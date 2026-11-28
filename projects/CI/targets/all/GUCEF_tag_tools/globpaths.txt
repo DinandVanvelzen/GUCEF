@@ -82,6 +82,7 @@ tools/DCSBruteInstaller/*
 tools/GUPPatchingService/*
 tools/GucefArchiver/*
 tools/HDFiller/*
+tools/Launcher/*
 tools/PatchSetGenerator/*
 tools/ProjectGen/*
 tools/ProjectGenerator/*

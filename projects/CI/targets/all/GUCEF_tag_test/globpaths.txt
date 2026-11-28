@@ -38,6 +38,7 @@ tests/gucefCOM_TestApp/*
 tests/gucefCORE_TestApp/*
 tests/gucefCORE_TestPlugin/*
 tests/gucefGEOMETRY_TestApp/*
+tests/gucefGUPPACK_TestApp/*
 tests/gucefKAITAI_TestApp/*
 tests/gucefLOADER_TestApp/*
 tests/gucefLabLink_TestApp/*

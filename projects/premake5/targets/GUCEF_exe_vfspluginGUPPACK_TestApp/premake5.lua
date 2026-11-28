@@ -23,6 +23,7 @@ workspace( "GUCEF_exe_vfspluginGUPPACK_TestApp" )
 filter "ALL"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -33,6 +34,7 @@ filter "ALL"
 filter "ANDROID"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -43,6 +45,7 @@ filter "ANDROID"
 filter "ANDROID32"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -53,6 +56,7 @@ filter "ANDROID32"
 filter "ANDROID64"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -63,6 +67,7 @@ filter "ANDROID64"
 filter "ARDUINO"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -73,6 +78,7 @@ filter "ARDUINO"
 filter "EMSCRIPTEN"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -84,6 +90,7 @@ filter "EMSCRIPTEN32"
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -95,6 +102,7 @@ filter "EMSCRIPTEN64"
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -105,6 +113,7 @@ filter "EMSCRIPTEN64"
 filter "IOS"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -115,6 +124,7 @@ filter "IOS"
 filter "IPHONE"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -125,6 +135,7 @@ filter "IPHONE"
 filter "IPHONEOS"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -135,6 +146,7 @@ filter "IPHONEOS"
 filter "LINUX"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -146,6 +158,7 @@ filter "LINUX32"
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -157,6 +170,7 @@ filter "LINUX64"
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -167,6 +181,7 @@ filter "LINUX64"
 filter "MAC"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -177,6 +192,7 @@ filter "MAC"
 filter "MACOS"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -187,6 +203,7 @@ filter "MACOS"
 filter "MACOSX"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -197,6 +214,7 @@ filter "MACOSX"
 filter "MSWIN"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -208,6 +226,7 @@ filter "OSX"
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -219,6 +238,7 @@ filter "WIN32"
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -230,6 +250,7 @@ filter "WIN64"
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
@@ -240,6 +261,7 @@ filter "WIN64"
 filter "WINDOWS"
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefMT" )
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )

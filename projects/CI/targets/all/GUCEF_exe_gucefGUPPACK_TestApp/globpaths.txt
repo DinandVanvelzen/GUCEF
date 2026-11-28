@@ -1,0 +1,9 @@
+common/include/*
+common/test/include/*
+dependencies/monocypher/*
+platform/gucefCORE/*
+platform/gucefGUPPACK/*
+platform/gucefMT/*
+plugins/CORE/codecspluginMONOCYPHER/*
+plugins/CORE/codecspluginZLIB/*
+tests/gucefGUPPACK_TestApp/*

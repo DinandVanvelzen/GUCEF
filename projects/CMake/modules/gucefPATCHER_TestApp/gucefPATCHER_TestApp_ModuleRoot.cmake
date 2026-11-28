@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules gucefPATCHER_TestApp depends on
-set( MODULE_DEPENDENCIES gucefCORE gucefDRN gucefHeaders gucefMT gucefPATCHER gucefTestHeaders )
+set( MODULE_DEPENDENCIES gucefCORE gucefDRN gucefHeaders gucefMT gucefPATCHER gucefTestHeaders gucefVFS )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

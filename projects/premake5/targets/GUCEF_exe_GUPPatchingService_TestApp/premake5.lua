@@ -30,6 +30,7 @@ filter "ALL"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -43,6 +44,7 @@ filter "ALL"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "ANDROID"
   include( "dependencies/json-builder" )
@@ -54,6 +56,7 @@ filter "ANDROID"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -67,6 +70,7 @@ filter "ANDROID"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "ANDROID32"
   include( "dependencies/json-builder" )
@@ -78,6 +82,7 @@ filter "ANDROID32"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -91,6 +96,7 @@ filter "ANDROID32"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "ANDROID64"
   include( "dependencies/json-builder" )
@@ -102,6 +108,7 @@ filter "ANDROID64"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -115,6 +122,7 @@ filter "ANDROID64"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "ARDUINO"
   include( "dependencies/json-builder" )
@@ -126,6 +134,7 @@ filter "ARDUINO"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -139,6 +148,7 @@ filter "ARDUINO"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "EMSCRIPTEN"
   include( "dependencies/json-builder" )
@@ -150,6 +160,7 @@ filter "EMSCRIPTEN"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -163,6 +174,7 @@ filter "EMSCRIPTEN"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "EMSCRIPTEN32"
   include( "dependencies/json-builder" )
@@ -175,6 +187,7 @@ filter "EMSCRIPTEN32"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -188,6 +201,7 @@ filter "EMSCRIPTEN32"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "EMSCRIPTEN64"
   include( "dependencies/json-builder" )
@@ -200,6 +214,7 @@ filter "EMSCRIPTEN64"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -213,6 +228,7 @@ filter "EMSCRIPTEN64"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "IOS"
   include( "dependencies/json-builder" )
@@ -224,6 +240,7 @@ filter "IOS"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -237,6 +254,7 @@ filter "IOS"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "IPHONE"
   include( "dependencies/json-builder" )
@@ -248,6 +266,7 @@ filter "IPHONE"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -261,6 +280,7 @@ filter "IPHONE"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "IPHONEOS"
   include( "dependencies/json-builder" )
@@ -272,6 +292,7 @@ filter "IPHONEOS"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -285,6 +306,7 @@ filter "IPHONEOS"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "LINUX"
   include( "dependencies/json-builder" )
@@ -296,6 +318,7 @@ filter "LINUX"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -309,6 +332,7 @@ filter "LINUX"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "LINUX32"
   include( "dependencies/json-builder" )
@@ -321,6 +345,7 @@ filter "LINUX32"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -334,6 +359,7 @@ filter "LINUX32"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "LINUX64"
   include( "dependencies/json-builder" )
@@ -346,6 +372,7 @@ filter "LINUX64"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -359,6 +386,7 @@ filter "LINUX64"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "MAC"
   include( "dependencies/json-builder" )
@@ -370,6 +398,7 @@ filter "MAC"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -383,6 +412,7 @@ filter "MAC"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "MACOS"
   include( "dependencies/json-builder" )
@@ -394,6 +424,7 @@ filter "MACOS"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -407,6 +438,7 @@ filter "MACOS"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "MACOSX"
   include( "dependencies/json-builder" )
@@ -418,6 +450,7 @@ filter "MACOSX"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -431,6 +464,7 @@ filter "MACOSX"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "MSWIN"
   include( "dependencies/json-builder" )
@@ -442,6 +476,7 @@ filter "MSWIN"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -455,6 +490,7 @@ filter "MSWIN"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "OSX"
   include( "dependencies/json-builder" )
@@ -467,6 +503,7 @@ filter "OSX"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -480,6 +517,7 @@ filter "OSX"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "WIN32"
   include( "dependencies/json-builder" )
@@ -492,6 +530,7 @@ filter "WIN32"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -505,6 +544,7 @@ filter "WIN32"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "WIN64"
   include( "dependencies/json-builder" )
@@ -517,6 +557,7 @@ filter "WIN64"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -530,6 +571,7 @@ filter "WIN64"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )
 
 filter "WINDOWS"
   include( "dependencies/json-builder" )
@@ -541,6 +583,7 @@ filter "WINDOWS"
   include( "platform/gucefCORE" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
+  include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
@@ -554,3 +597,4 @@ filter "WINDOWS"
   include( "plugins/VFS/vfspluginPATCHER" )
   include( "tests/GUPPatchingService_TestApp" )
   include( "tools/GUPPatchingService" )
+  include( "tools/PatchSetGenerator" )

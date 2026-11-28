@@ -10,6 +10,7 @@ platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
 platform/gucefDRNUTILS/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefMT/*
 platform/gucefPATCHER/*
@@ -19,5 +20,9 @@ platform/gucefWEB/*
 plugins/CORE/codecspluginMONOCYPHER/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/dstorepluginPARSIFALXML/*
+plugins/PRODMAN/prodmanpluginEPIC/*
+plugins/PRODMAN/prodmanpluginSTEAM/*
+plugins/SHARED/pluginglueEPIC/*
+plugins/SHARED/pluginglueSTEAM/*
 plugins/VFS/vfspluginDRN/*
 tests/gucefPRODMAN_TestApp/*

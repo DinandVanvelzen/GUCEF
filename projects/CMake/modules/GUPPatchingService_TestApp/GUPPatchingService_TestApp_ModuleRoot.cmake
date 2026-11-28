@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules GUPPatchingService_TestApp depends on
-set( MODULE_DEPENDENCIES gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefHeaders gucefMT gucefPATCHER gucefPRODMAN gucefTestHeaders gucefVFS gucefWEB )
+set( MODULE_DEPENDENCIES gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefGUPPACK gucefHeaders gucefMT gucefPATCHER gucefPRODMAN gucefTestHeaders gucefVFS gucefWEB )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

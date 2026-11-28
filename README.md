@@ -146,9 +146,11 @@ If you get into trouble for whatever reason with stale/bad output files (disk is
 - authpluginSTEAM: gucefAUTH plugin: Logging in with the Steam client and Steam OpenID
 - authpluginEOS: gucefAUTH plugin: Logging in with Epic Online Services
 - authpluginANDROID: gucefAUTH plugin: Logging in on Android devices (Play Games, Credential Manager, Login with Amazon, Custom Tabs)
+- prodmanpluginSTEAM: gucefPRODMAN plugin: The store integration of Steam: the installs Steam owns, how its games are started and the page of the Steam store of a product
+- prodmanpluginEPIC: gucefPRODMAN plugin: The store integration of the Epic Games launcher: the installs the launcher owns, how its games are started, the exchange-code arguments passed on and the page of the Epic store of a product
 - lobbyservicepluginEOS: gucefMULTIPLAY plugin: Lobby service for lobbies on Epic Online Services
 - drnchannelpluginEOSP2P: gucefDRN plugin: Channel that moves DRN packets over the Epic Online Services P2P interface
-- pluginglueAWSSDK, pluginglueEOS, pluginglueWAYLAND: Shared libraries that own what several plugins share: the AWS SDK, the Epic Online Services platform and the connection to the Wayland compositor
+- pluginglueAWSSDK, pluginglueEOS, pluginglueEPIC, pluginglueSTEAM, pluginglueWAYLAND: Shared libraries that own what several plugins share: the AWS SDK, the Epic Online Services platform, the detection of the Epic Games launcher and its games, the detection of the Steam client and its games, and the connection to the Wayland compositor
 - pubsubpluginFIX: gucefPUBSUB plugin: Adds a pub-sub concept compatible backend for the FIX protocol
 - pubsubpluginTEST: gucefPUBSUB plugin: Adds integration and system tests
 - pubsubpluginAWSSNS: gucefPUBSUB plugin: Adds a pub-sub concept compatible backend for AWS's SNS service. Uses the AWS C++ SDK.

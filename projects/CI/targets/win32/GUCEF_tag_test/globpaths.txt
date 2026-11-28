@@ -90,6 +90,7 @@ platform/gucefDRN/include/*
 platform/gucefGAMEGUI/*
 platform/gucefGEOMETRY/include/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/*
 platform/gucefMATH/include/*
@@ -98,6 +99,7 @@ platform/gucefMT/include/*
 platform/gucefMT/src//*
 platform/gucefMT/src/mswin//*
 platform/gucefMULTIPLAY/include/*
+platform/gucefPRODMANGUI/*
 platform/gucefPUBSUB/include/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
@@ -150,6 +152,7 @@ plugins/VIDEO/videocodecpluginWEBM/*
 tests/AssetConverterLib_TestApp/*
 tests/AssetStoreConverterHook_TestApp/*
 tests/AssetWorkbenchLib_TestApp/*
+tests/Launcher_TestApp/*
 tests/MemoryLeakFinder_TestApp/*
 tests/OgreTools_TestApp/*
 tests/assetcookerOGRE_TestApp/*
@@ -172,6 +175,7 @@ tests/gucefGAMEGUI_TestApp/*
 tests/gucefGUI_TestApp/*
 tests/gucefIMAGE_TestApp/*
 tests/gucefINPUT_TestApp/*
+tests/gucefPRODMANGUI_TestApp/*
 tests/gucefVFS_TestApp/src//*
 tests/gucefWEB_TestApp/src//*
 tests/guidriverImGuiOgre_TestApp/*
@@ -185,4 +189,5 @@ tests/vfspluginDRN_TestApp/*
 tools/AssetConverterLib/*
 tools/AssetStoreConverterHook/*
 tools/AssetWorkbenchLib/*
+tools/Launcher/*
 tools/MemoryLeakFinder/*

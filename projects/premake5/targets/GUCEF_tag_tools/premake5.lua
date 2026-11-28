@@ -101,6 +101,7 @@ filter "ALL"
   include( "tools/GUPPatchingService" )
   include( "tools/GucefArchiver" )
   include( "tools/HDFiller" )
+  include( "tools/Launcher" )
   include( "tools/PatchSetGenerator" )
   include( "tools/ProjectGen" )
   include( "tools/ProjectGenerator" )
