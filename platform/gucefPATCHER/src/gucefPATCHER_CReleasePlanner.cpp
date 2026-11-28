@@ -239,7 +239,7 @@ CPlanning::IndexTargets( void )
     for ( size_t c=0; c<m_target.components.size(); ++c )
     {
         const CReleaseComponent& component = m_target.components[ c ];
-        if ( component.optional && m_policy.deselectedOptionalComponents.find( component.name ) != m_policy.deselectedOptionalComponents.end() )
+        if ( m_policy.IsComponentLeftOut( component ) )
             continue;
         bool isProtected = IsProtected( component.name );
         for ( size_t f=0; f<component.files.size(); ++f )
@@ -755,9 +755,31 @@ CReleasePlanner::SScanResult::SScanResult( const CORE::CString& scanPath, bool s
 CReleasePlanner::SPolicy::SPolicy( void )
     : protectedComponents()
     , deselectedOptionalComponents()
+    , excludedComponents()
     , caseInsensitiveTarget( false )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CReleasePlanner::SPolicy::ExcludeStoreOwnedComponents( const CReleaseManifest& manifest )
+{GUCEF_TRACE;
+
+    for ( size_t c=0; c<manifest.components.size(); ++c )
+        if ( manifest.components[ c ].IsStoreOwned() )
+            excludedComponents.insert( manifest.components[ c ].name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReleasePlanner::SPolicy::IsComponentLeftOut( const CReleaseComponent& component ) const
+{GUCEF_TRACE;
+
+    return excludedComponents.find( component.name ) != excludedComponents.end() ||
+           ( component.optional && deselectedOptionalComponents.find( component.name ) != deselectedOptionalComponents.end() );
 }
 
 /*-------------------------------------------------------------------------*/

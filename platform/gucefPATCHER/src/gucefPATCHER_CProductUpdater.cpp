@@ -180,6 +180,8 @@ CProductUpdater::SJobResult::SJobResult( void )
     , scan()
     , transfer()
     , damagedFiles()
+    , packs()
+    , packsMaintained( 0 )
     , recoverResult( CApplyTransaction::RECOVER_NOTHING_TO_DO )
 {GUCEF_TRACE;
 
@@ -251,6 +253,8 @@ CProductUpdater::Initialize( void )
     m_healthProbe = GUCEF_NULL;
     m_healthClock = GUCEF_NULL;
     m_readHook = GUCEF_NULL;
+    m_contentRegistry = GUCEF_NULL;
+    m_activePackStage = GUCEF_NULL;
     m_testCrashAfterSteps = 0;
     m_testCancelAtPhase = PHASE_IDLE;
     m_busy = false;
@@ -337,6 +341,15 @@ CProductUpdater::SetReadHook( ITransferReadHook* readHook )
 /*-------------------------------------------------------------------------*/
 
 void
+CProductUpdater::SetContentUpdateRegistry( const CContentUpdateRegistry* registry )
+{GUCEF_TRACE;
+
+    m_contentRegistry = registry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CProductUpdater::SetTestApplyCrashAfterSteps( UInt32 steps )
 {GUCEF_TRACE;
 
@@ -400,6 +413,8 @@ CProductUpdater::RequestCancellation( void )
         m_activeScanner->RequestCancellation();
     if ( GUCEF_NULL != m_activeTransfer )
         m_activeTransfer->RequestCancellation();
+    if ( GUCEF_NULL != m_activePackStage )
+        m_activePackStage->RequestCancellation();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -845,7 +860,10 @@ CProductUpdater::DoJob( SJob& job )
         }
         case JOB_RECOVER:
         {
-            return StepLoadState( job ) && StepRecover( job, !job.settings.manualHealthDecision, true );
+            if ( !StepLoadState( job ) )
+                return false;
+            StepRecoverPacks( job );
+            return StepRecover( job, !job.settings.manualHealthDecision, true );
         }
         case JOB_COMMIT:
         case JOB_ROLLBACK:
@@ -1103,6 +1121,9 @@ CProductUpdater::StepScanAndPlan( SJob& job, bool verifyMode )
     if ( job.settings.protectStoreOwnedComponents )
         policy.ProtectStoreOwnedComponents( job.manifest );
     policy.deselectedOptionalComponents = job.settings.deselectedOptionalComponents;
+    policy.excludedComponents = job.settings.excludedComponents;
+    if ( job.settings.excludeStoreOwnedComponents )
+        policy.ExcludeStoreOwnedComponents( job.manifest );
     policy.caseInsensitiveTarget = job.settings.caseInsensitiveTarget;
     CReleasePlanner::TKnownDigestMap known;
     CReleaseValidationReport report;
@@ -1142,7 +1163,7 @@ CProductUpdater::RaiseLocalFileEvents( const SJob& job )
     for ( size_t c=0; c<job.manifest.components.size(); ++c )
     {
         const CReleaseComponent& component = job.manifest.components[ c ];
-        if ( component.optional && job.settings.deselectedOptionalComponents.find( component.name ) != job.settings.deselectedOptionalComponents.end() )
+        if ( job.settings.IsComponentLeftOut( component ) )
             continue;
         for ( size_t f=0; f<component.files.size(); ++f )
         {
@@ -1210,6 +1231,143 @@ CProductUpdater::StepTransfer( SJob& job )
 /*-------------------------------------------------------------------------*/
 
 bool
+CProductUpdater::StepPackDeltas( SJob& job )
+{GUCEF_TRACE;
+
+    SJobResult& result = *job.result;
+    result.packs.clear();
+
+    // a release that requires a kind of delivery that this engine cannot do is refused, with the reason, whatever the policy says
+    for ( size_t c=0; c<job.manifest.components.size(); ++c )
+    {
+        const CReleaseComponent& component = job.manifest.components[ c ];
+        if ( job.settings.IsComponentLeftOut( component ) )
+            continue;
+        for ( size_t p=0; p<component.packs.size(); ++p )
+        {
+            if ( component.packs[ p ].required && ( GUCEF_NULL == m_contentRegistry || !m_contentRegistry->IsRegistered( component.packs[ p ].kind ) ) )
+                return JobFail( job, "the release requires the pack \"" + component.packs[ p ].target + "\" to be delivered by the kind \"" +
+                                component.packs[ p ].kind + "\", for which this engine has no strategy" );
+        }
+    }
+    if ( !job.settings.packDelta.enabled || GUCEF_NULL == m_contentRegistry )
+        return !IsCancelled();
+    if ( IsCancelled() )
+        return false;
+
+    // packs of the release that the plan fetches are made from deltas where a chain is cheaper than the base
+    CPackDeltaStage stage;
+    stage.SetRegistry( m_contentRegistry );
+    stage.SetSettings( job.settings.packDelta );
+    stage.SetTransferSettings( job.settings.GetTransferSettings() );
+    stage.SetSources( job.settings.sources );
+    stage.SetListener( this );
+    stage.SetReadHook( m_readHook );
+    {
+        MT::CScopeMutex lock( m_lock );
+        stage.SetExcludedBlobs( m_excludedPackBlobs );
+        if ( m_hasJobSource )
+            stage.SetCancellationSource( m_jobSource );
+        if ( m_cancel )
+            stage.RequestCancellation();
+        m_activePackStage = &stage;
+    }
+    const bool ran = stage.Run( job.manifest, job.plan, job.root, job.contentRoot, job.manifest.sequence );
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_activePackStage = GUCEF_NULL;
+        m_excludedPackBlobs = stage.GetExcludedBlobs();
+    }
+    stage.Cleanup( job.root, job.manifest.sequence );
+    result.packs = stage.GetResults();
+    for ( size_t i=0; i<result.packs.size(); ++i )
+    {
+        const CPackDeltaStage::CPackResult& pack = result.packs[ i ];
+        TPackDeltaData data;
+        data.GetData().jobId = result.jobId;
+        data.GetData().component = pack.component;
+        data.GetData().target = pack.target;
+        data.GetData().kind = pack.kind;
+        data.GetData().installedVersion = pack.installedVersion;
+        data.GetData().targetVersion = pack.targetVersion;
+        data.GetData().links = pack.linksPlanned;
+        data.GetData().chainBytes = pack.chainBytes;
+        data.GetData().baseBytes = pack.baseBytes;
+        data.GetData().savedBytes = pack.GetSavedBytes();
+        data.GetData().detail = pack.detail;
+        if ( CPackDeltaPlanner::ACTION_APPLY_CHAIN == pack.action )
+            NotifyObserversFromThread( PackDeltaPlannedEvent, &data );
+        if ( pack.applied )
+            NotifyObserversFromThread( PackDeltaAppliedEvent, &data );
+        else
+            NotifyObserversFromThread( PackDeltaFellBackEvent, &data );
+    }
+    if ( !ran )
+    {
+        if ( IsCancelled() )
+            return false;
+        return JobFail( job, stage.GetLastError() );
+    }
+    return !IsCancelled();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CProductUpdater::StepRecoverPacks( SJob& job )
+{GUCEF_TRACE;
+
+    // what an update of a pack by the library left when it was cut (a tool run by hand, an earlier crash)
+    if ( !job.settings.packDelta.enabled || !job.settings.packDelta.recoverAtStart || GUCEF_NULL == m_contentRegistry )
+        return;
+    CORE::CDynamicBuffer bytes;
+    CReleaseManifest installed;
+    if ( CVfsDocumentFile::LOAD_OK != CVfsDocumentFile::LoadBytes( Vfs(), PatchFile( job.root, InstalledManifestFileName ), bytes ) ||
+         !CVfsDocumentFile::FromBytes( bytes, job.settings.documentCodec, installed ) )
+        return;
+    CPackDeltaStage stage;
+    stage.SetRegistry( m_contentRegistry );
+    stage.RecoverPacks( installed, job.contentRoot );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CProductUpdater::StepMaintainPacks( SJob& job )
+{GUCEF_TRACE;
+
+    SJobResult& result = *job.result;
+    result.packsMaintained = 0;
+    if ( !job.settings.packDelta.maintainAfterUpdate || GUCEF_NULL == m_contentRegistry )
+        return;
+    VFS::CVFS& vfs = Vfs();
+    for ( size_t c=0; c<job.manifest.components.size(); ++c )
+    {
+        const CReleaseComponent& component = job.manifest.components[ c ];
+        if ( job.settings.IsComponentLeftOut( component ) )
+            continue;
+        for ( size_t p=0; p<component.packs.size(); ++p )
+        {
+            TContentUpdateStrategyPtr strategy;
+            if ( !m_contentRegistry->TryGet( component.packs[ p ].kind, strategy ) || strategy.IsNULL() )
+                continue;
+            const CORE::CString path = CReleaseRepository::JoinVfsPath( job.contentRoot, component.packs[ p ].target );
+            bool wanted = false;
+            CContentUpdateOutcome outcome;
+            if ( !strategy->EvaluateMaintenance( vfs, path, wanted, outcome ) || !wanted )
+                continue;
+            CContentUpdateOutcome done;
+            if ( strategy->Maintain( vfs, path, done ) )
+                ++result.packsMaintained;
+            else
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "ProductUpdater: The maintenance of \"" << path << "\" failed: " << done.detail );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CProductUpdater::StepStoreTargetManifest( SJob& job )
 {GUCEF_TRACE;
 
@@ -1229,6 +1387,7 @@ CProductUpdater::PrepareJob( SJob& job, bool& newerAvailable )
     newerAvailable = false;
     if ( !StepLoadState( job ) || !StepRefuseUnfinishedApply( job ) )
         return false;
+    StepRecoverPacks( job );
 
     // what this object prepared before, when the install is still as it was then
     if ( JOB_APPLY == result.kind )
@@ -1281,7 +1440,7 @@ CProductUpdater::PrepareJob( SJob& job, bool& newerAvailable )
         result.outcome = OUTCOME_UP_TO_DATE;
         return !IsCancelled();
     }
-    if ( !StepTransfer( job ) || !StepStoreTargetManifest( job ) )
+    if ( !StepPackDeltas( job ) || !StepTransfer( job ) || !StepStoreTargetManifest( job ) )
         return false;
 
     MT::CScopeMutex lock( m_lock );
@@ -1533,7 +1692,7 @@ CProductUpdater::BuildCommittedState( const SJob& job ) const
     for ( size_t c=0; c<job.manifest.components.size(); ++c )
     {
         const CReleaseComponent& component = job.manifest.components[ c ];
-        if ( component.optional && job.settings.deselectedOptionalComponents.find( component.name ) != job.settings.deselectedOptionalComponents.end() )
+        if ( job.settings.IsComponentLeftOut( component ) )
             continue;
         for ( size_t f=0; f<component.files.size(); ++f )
         {
@@ -1595,6 +1754,7 @@ CProductUpdater::CommitApplied( SJob& job, CApplyTransaction& transaction )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "ProductUpdater: The backups of \"" << job.root << "\" cannot all be pruned: " << transaction.GetLastError() );
 
     RaiseApplyEvent( ApplyCompletedEvent, job, (UInt32) transaction.GetJournal().operations.size(), CORE::CString::Empty );
+    StepMaintainPacks( job );
     return true;
 }
 

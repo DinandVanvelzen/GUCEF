@@ -380,15 +380,39 @@ bool
 CPatcherViewArchive::Refresh( CORE::CString& failureReason )
 {GUCEF_TRACE;
 
+    return VFS::REFRESH_FAILED != RefreshWithResult( failureReason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+VFS::TRefreshResult
+CPatcherViewArchive::RefreshWithResult( CORE::CString& failureReason )
+{GUCEF_TRACE;
+
+    failureReason.Clear();
+    if ( GetCore().IsNULL() || m_backend.IsNULL() )
+        return VFS::REFRESH_UNSUPPORTED;
+
     CPatcherViewLoadResult result;
     const TRefreshOutcome outcome = Refresh( &result );
-    if ( REFRESH_UNCHANGED == outcome || REFRESH_SWITCHED == outcome )
-    {
-        failureReason.Clear();
-        return true;
-    }
+    if ( REFRESH_SWITCHED == outcome )
+        return VFS::REFRESH_CHANGED;
+    if ( REFRESH_UNCHANGED == outcome )
+        return VFS::REFRESH_UNCHANGED;
     failureReason = result.ToString();
-    return false;
+    return VFS::REFRESH_FAILED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPatcherViewArchive::GetLastLoadFailureReason( void ) const
+{GUCEF_TRACE;
+
+    const CPatcherViewLoadResult result = GetLastLoadResult();
+    if ( result.IsOk() )
+        return CORE::CString::Empty;
+    return result.ToString();
 }
 
 /*-------------------------------------------------------------------------*/

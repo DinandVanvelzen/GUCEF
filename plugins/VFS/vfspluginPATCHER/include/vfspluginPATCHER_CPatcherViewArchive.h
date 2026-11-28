@@ -145,6 +145,17 @@ class GUCEF_VFSPLUGIN_PATCHER_EXPORT_CPP CPatcherViewArchive : public VFS::CVfsR
      */
     virtual bool Refresh( CORE::CString& failureReason ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  The generic form that tells what happened (VFS::CArchive::RefreshWithResult()): REFRESH_CHANGED when the view switched
+     *  to a newer release, REFRESH_UNCHANGED when it serves the release the pointer names, REFRESH_FAILED, with the text of
+     *  the load result, when the refresh failed or was refused. An archive that is not loaded follows nothing:
+     *  REFRESH_UNSUPPORTED.
+     */
+    virtual VFS::TRefreshResult RefreshWithResult( CORE::CString& failureReason ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The text of the load result of the latest load that failed; empty after a load that worked */
+    virtual CORE::CString GetLastLoadFailureReason( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     /** Why the latest load or refresh went as it did */
     CPatcherViewLoadResult GetLastLoadResult( void ) const;
 

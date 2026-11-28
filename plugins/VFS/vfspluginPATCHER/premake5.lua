@@ -49,6 +49,7 @@ files( {
   "include/vfspluginPATCHER_CPatcherViewBlockSource.h",
   "include/vfspluginPATCHER_CPatcherViewGlobal.h",
   "include/vfspluginPATCHER_CPatcherViewIndex.h",
+  "include/vfspluginPATCHER_CPatcherViewKeyStatementSource.h",
   "include/vfspluginPATCHER_CPatcherViewLoadResult.h",
   "include/vfspluginPATCHER_CPatcherViewRelease.h",
   "include/vfspluginPATCHER_CPatcherViewReleaseLoader.h",
@@ -70,6 +71,7 @@ files( {
   "src/vfspluginPATCHER_CPatcherViewBlockSource.cpp",
   "src/vfspluginPATCHER_CPatcherViewGlobal.cpp",
   "src/vfspluginPATCHER_CPatcherViewIndex.cpp",
+  "src/vfspluginPATCHER_CPatcherViewKeyStatementSource.cpp",
   "src/vfspluginPATCHER_CPatcherViewLoadResult.cpp",
   "src/vfspluginPATCHER_CPatcherViewRelease.cpp",
   "src/vfspluginPATCHER_CPatcherViewReleaseLoader.cpp",
@@ -79,7 +81,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefDRN/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMT/include", "../../../platform/gucefPATCHER/include", "../../../platform/gucefVFS/include", "../../../platform/gucefWEB/include", "include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefDRN/include", "../../../platform/gucefGUPPACK/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMT/include", "../../../platform/gucefPATCHER/include", "../../../platform/gucefVFS/include", "../../../platform/gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )

@@ -99,6 +99,9 @@ class CPublisherFixture
 
     bool Publish( const PATCHER::CReleasePublisherSettings& settings, PATCHER::CReleasePublishResult& result ) const;
 
+    /** Publishes with the strategies that make the deltas of packs */
+    bool Publish( const PATCHER::CReleasePublisherSettings& settings, PATCHER::CReleasePublishResult& result, const PATCHER::CContentUpdateRegistry* registry ) const;
+
     const UInt8* GetSeed( void ) const;
     const CORE::CString& GetPublicKeyHex( void ) const;
     const PATCHER::CTrustedKeySet& GetTrustedKeys( void ) const;

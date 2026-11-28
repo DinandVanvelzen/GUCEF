@@ -28,6 +28,21 @@
 #define GUCEF_DRN_CDRNCRYPTO_H
 #endif /* GUCEF_DRN_CDRNCRYPTO_H ? */
 
+#ifndef GUCEF_PATCHER_CSIGNEDDOCUMENT_H
+#include "gucefPATCHER_CSignedDocument.h"
+#define GUCEF_PATCHER_CSIGNEDDOCUMENT_H
+#endif /* GUCEF_PATCHER_CSIGNEDDOCUMENT_H ? */
+
+#ifndef GUCEF_PATCHER_CKEYSTATEMENT_H
+#include "gucefPATCHER_CKeyStatement.h"
+#define GUCEF_PATCHER_CKEYSTATEMENT_H
+#endif /* GUCEF_PATCHER_CKEYSTATEMENT_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEREPOSITORY_H
+#include "gucefPATCHER_CReleaseRepository.h"
+#define GUCEF_PATCHER_CRELEASEREPOSITORY_H
+#endif /* GUCEF_PATCHER_CRELEASEREPOSITORY_H ? */
+
 #include "gucefPATCHER_CTrustedKeySet.h"
 
 /*-------------------------------------------------------------------------//
@@ -59,6 +74,10 @@ CTrustedKeySet::STrustedKey::STrustedKey( void )
     , publicKeyHex()
     , validFromUtc( 0 )
     , validToUtc( 0 )
+    , revoked( false )
+    , revokedFromUtc( 0 )
+    , introducedBySequence( 0 )
+    , introducedByKeyId()
 {GUCEF_TRACE;
 
     memset( publicKey, 0, PublicKeySize );
@@ -67,16 +86,26 @@ CTrustedKeySet::STrustedKey::STrustedKey( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CTrustedKeySet::STrustedKey::IsRevokedAt( UInt64 atUtc ) const
+{GUCEF_TRACE;
+
+    return revoked && atUtc >= revokedFromUtc;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CTrustedKeySet::STrustedKey::IsValidAt( UInt64 atUtc ) const
 {GUCEF_TRACE;
 
-    return atUtc >= validFromUtc && ( 0 == validToUtc || atUtc < validToUtc );
+    return !IsRevokedAt( atUtc ) && atUtc >= validFromUtc && ( 0 == validToUtc || atUtc < validToUtc );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CTrustedKeySet::CTrustedKeySet( void )
     : m_keys()
+    , m_revocations()
 {GUCEF_TRACE;
 
 }
@@ -127,6 +156,10 @@ CTrustedKeySet::AddKey( const CORE::CString& publicKeyHex ,
     key.validFromUtc = validFromUtc;
     key.validToUtc = validToUtc;
 
+    // a revoked key is never trusted again by adding it
+    if ( m_revocations.find( key.keyId ) != m_revocations.end() )
+        return false;
+
     TKeyMap::iterator existing = m_keys.find( key.keyId );
     if ( existing != m_keys.end() && 0 != memcmp( (*existing).second.publicKey, key.publicKey, PublicKeySize ) )
         return false;   // another key with the same id: an id must name one key
@@ -144,6 +177,172 @@ CTrustedKeySet::RemoveKey( const CORE::CString& keyId )
 {GUCEF_TRACE;
 
     return m_keys.erase( keyId ) > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const char*
+CTrustedKeySet::StatementVerdictToString( TStatementVerdict verdict )
+{GUCEF_TRACE;
+
+    switch ( verdict )
+    {
+        case STATEMENT_APPLIED:             return "applied";
+        case STATEMENT_ALREADY_KNOWN:       return "already known";
+        case STATEMENT_SIGNATURE_REFUSED:   return "signature refused";
+        case STATEMENT_MALFORMED:           return "malformed";
+        case STATEMENT_SIGNER_MISMATCH:     return "signer mismatch";
+        case STATEMENT_EXPIRED:             return "expired";
+        case STATEMENT_SEQUENCE_REFUSED:    return "sequence refused";
+        case STATEMENT_KEY_REVOKED:         return "key revoked";
+        case STATEMENT_KEY_CONFLICT:        return "key conflict";
+        default:                            return "unknown";
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTrustedKeySet::IsKeyRevoked( const CORE::CString& keyId ) const
+{GUCEF_TRACE;
+
+    return m_revocations.find( keyId ) != m_revocations.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTrustedKeySet::GetKeyIds( CORE::CString::StringVector& keyIds ) const
+{GUCEF_TRACE;
+
+    TKeyMap::const_iterator i = m_keys.begin();
+    while ( i != m_keys.end() )
+    {
+        keyIds.push_back( (*i).first );
+        ++i;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTrustedKeySet::TStatementVerdict
+CTrustedKeySet::ApplyStatement( const CSignedDocument& statement ,
+                                UInt64 atUtc                     ,
+                                CORE::CString& detail            ,
+                                const CORE::CString& documentCodec )
+{GUCEF_TRACE;
+
+    detail.Clear();
+    const CSignedDocument::TVerifyResult verified = statement.Verify( CSignedDocument::DOCUMENTKIND_KEYSTATEMENT, *this, atUtc );
+    if ( CSignedDocument::VERIFY_OK != verified )
+    {
+        detail = CSignedDocument::VerifyResultToString( verified );
+        return STATEMENT_SIGNATURE_REFUSED;
+    }
+
+    CKeyStatement parsed;
+    if ( !CReleaseRepository::DocumentFromBytes( statement.GetDocument(), documentCodec, parsed ) )
+    {
+        detail = "it is not a key statement";
+        return STATEMENT_MALFORMED;
+    }
+    if ( !parsed.Validate( detail ) )
+        return STATEMENT_MALFORMED;
+    if ( parsed.signerKeyId != statement.GetKeyId() )
+    {
+        detail = "it names the signer " + parsed.signerKeyId + " and is signed by " + statement.GetKeyId();
+        return STATEMENT_SIGNER_MISMATCH;
+    }
+    if ( 0 != parsed.expiresUtc && atUtc >= parsed.expiresUtc )
+    {
+        detail = "it expired";
+        return STATEMENT_EXPIRED;
+    }
+
+    TKeyMap::iterator signer = m_keys.find( parsed.signerKeyId );
+    if ( signer == m_keys.end() )
+    {
+        detail = "the signer is not in the set";
+        return STATEMENT_SIGNATURE_REFUSED;
+    }
+    if ( parsed.sequence <= (*signer).second.introducedBySequence )
+    {
+        detail = "the sequence " + CORE::ToString( parsed.sequence ) + " is not above the sequence " +
+                 CORE::ToString( (*signer).second.introducedBySequence ) + " of the statement that introduced the signer";
+        return STATEMENT_SEQUENCE_REFUSED;
+    }
+
+    if ( parsed.IsRevoke() )
+    {
+        detail = parsed.revokedKeyId;
+        bool changed = false;
+        TRevocationMap::iterator known = m_revocations.find( parsed.revokedKeyId );
+        if ( known == m_revocations.end() )
+        {
+            m_revocations[ parsed.revokedKeyId ] = parsed.revokedFromUtc;
+            changed = true;
+        }
+        else
+        if ( (*known).second > parsed.revokedFromUtc )
+        {
+            // a revocation only gets stricter: the earlier of the two times counts, and 0 is the earliest
+            (*known).second = parsed.revokedFromUtc;
+            changed = true;
+        }
+        TKeyMap::iterator revoked = m_keys.find( parsed.revokedKeyId );
+        if ( revoked != m_keys.end() )
+        {
+            const UInt64 from = m_revocations[ parsed.revokedKeyId ];
+            if ( !(*revoked).second.revoked || (*revoked).second.revokedFromUtc != from )
+            {
+                (*revoked).second.revoked = true;
+                (*revoked).second.revokedFromUtc = from;
+                changed = true;
+            }
+        }
+        return changed ? STATEMENT_APPLIED : STATEMENT_ALREADY_KNOWN;
+    }
+
+    // rotate
+    detail = parsed.newKeyId;
+    if ( IsKeyRevoked( parsed.newKeyId ) )
+        return STATEMENT_KEY_REVOKED;
+
+    bool changed = false;
+    TKeyMap::iterator existing = m_keys.find( parsed.newKeyId );
+    if ( existing != m_keys.end() )
+    {
+        UInt8 statedKey[ PublicKeySize ];
+        if ( !DRN::CDRNCrypto::FromHex( parsed.newPublicKeyHex, statedKey, PublicKeySize ) ||
+             0 != memcmp( (*existing).second.publicKey, statedKey, PublicKeySize ) )
+            return STATEMENT_KEY_CONFLICT;
+    }
+    else
+    {
+        if ( !AddKey( parsed.newPublicKeyHex, parsed.newKeyValidFromUtc, parsed.newKeyValidToUtc ) )
+            return STATEMENT_KEY_CONFLICT;
+        existing = m_keys.find( parsed.newKeyId );
+        (*existing).second.introducedBySequence = parsed.sequence;
+        (*existing).second.introducedByKeyId = parsed.signerKeyId;
+        changed = true;
+    }
+
+    if ( parsed.retireSigner )
+    {
+        // narrowing only: the end of the validity of the signer never moves later
+        STrustedKey& signerKey = (*signer).second;
+        if ( parsed.signerValidToUtc <= signerKey.validFromUtc )
+        {
+            detail = "the signer would end before it starts";
+            return STATEMENT_MALFORMED;
+        }
+        if ( 0 == signerKey.validToUtc || parsed.signerValidToUtc < signerKey.validToUtc )
+        {
+            signerKey.validToUtc = parsed.signerValidToUtc;
+            changed = true;
+        }
+    }
+    return changed ? STATEMENT_APPLIED : STATEMENT_ALREADY_KNOWN;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -174,6 +373,7 @@ CTrustedKeySet::Clear( void )
 {GUCEF_TRACE;
 
     m_keys.clear();
+    m_revocations.clear();
 }
 
 /*-------------------------------------------------------------------------//

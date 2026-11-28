@@ -124,8 +124,11 @@ CProductUpdaterSettings::CProductUpdaterSettings( void )
     , healthPollIntervalMs( 100 )
     , manualHealthDecision( false )
     , protectStoreOwnedComponents( false )
+    , excludeStoreOwnedComponents( false )
+    , excludedComponents()
     , caseInsensitiveTarget( false )
     , deselectedOptionalComponents()
+    , packDelta()
     , documentCodec( DefaultDocumentCodec )
     , progressIntervalMs( 250 )
 {GUCEF_TRACE;
@@ -160,8 +163,11 @@ CProductUpdaterSettings::CProductUpdaterSettings( const CProductUpdaterSettings&
     , healthPollIntervalMs( src.healthPollIntervalMs )
     , manualHealthDecision( src.manualHealthDecision )
     , protectStoreOwnedComponents( src.protectStoreOwnedComponents )
+    , excludeStoreOwnedComponents( src.excludeStoreOwnedComponents )
+    , excludedComponents( src.excludedComponents )
     , caseInsensitiveTarget( src.caseInsensitiveTarget )
     , deselectedOptionalComponents( src.deselectedOptionalComponents )
+    , packDelta( src.packDelta )
     , documentCodec( src.documentCodec )
     , progressIntervalMs( src.progressIntervalMs )
 {GUCEF_TRACE;
@@ -208,12 +214,26 @@ CProductUpdaterSettings::operator=( const CProductUpdaterSettings& src )
         healthPollIntervalMs = src.healthPollIntervalMs;
         manualHealthDecision = src.manualHealthDecision;
         protectStoreOwnedComponents = src.protectStoreOwnedComponents;
+        excludeStoreOwnedComponents = src.excludeStoreOwnedComponents;
+        excludedComponents = src.excludedComponents;
         caseInsensitiveTarget = src.caseInsensitiveTarget;
         deselectedOptionalComponents = src.deselectedOptionalComponents;
+        packDelta = src.packDelta;
         documentCodec = src.documentCodec;
         progressIntervalMs = src.progressIntervalMs;
     }
     return *this;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CProductUpdaterSettings::IsComponentLeftOut( const CReleaseComponent& component ) const
+{GUCEF_TRACE;
+
+    return ( excludeStoreOwnedComponents && component.IsStoreOwned() )                                  ||
+           excludedComponents.find( component.name ) != excludedComponents.end()                        ||
+           ( component.optional && deselectedOptionalComponents.find( component.name ) != deselectedOptionalComponents.end() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -283,11 +303,19 @@ CProductUpdaterSettings::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "healthPollIntervalMs", healthPollIntervalMs );
     config.SetAttribute( "manualHealthDecision", manualHealthDecision );
     config.SetAttribute( "protectStoreOwnedComponents", protectStoreOwnedComponents );
+    config.SetAttribute( "excludeStoreOwnedComponents", excludeStoreOwnedComponents );
+    CORE::CString::StringVector excluded;
+    for ( CORE::CString::StringSet::const_iterator i = excludedComponents.begin(); i != excludedComponents.end(); ++i )
+        excluded.push_back( (*i) );
+    SaveList( config, "excludedComponents", excluded );
     config.SetAttribute( "caseInsensitiveTarget", caseInsensitiveTarget );
     CORE::CString::StringVector deselected;
     for ( CORE::CString::StringSet::const_iterator i = deselectedOptionalComponents.begin(); i != deselectedOptionalComponents.end(); ++i )
         deselected.push_back( (*i) );
     SaveList( config, "deselectedOptionalComponents", deselected );
+    CORE::CDataNode* packDeltaNode = config.AddChild( "packDelta", GUCEF_DATATYPE_OBJECT );
+    if ( GUCEF_NULL == packDeltaNode || !packDelta.SaveConfig( *packDeltaNode ) )
+        return false;
     config.SetAttribute( "documentCodec", documentCodec );
     config.SetAttribute( "progressIntervalMs", progressIntervalMs );
     return true;
@@ -328,6 +356,14 @@ CProductUpdaterSettings::LoadConfig( const CORE::CDataNode& config )
     healthPollIntervalMs = config.GetAttributeValueOrChildValueByName( "healthPollIntervalMs" ).AsUInt32( healthPollIntervalMs, true );
     manualHealthDecision = config.GetAttributeValueOrChildValueByName( "manualHealthDecision" ).AsBool( manualHealthDecision, true );
     protectStoreOwnedComponents = config.GetAttributeValueOrChildValueByName( "protectStoreOwnedComponents" ).AsBool( protectStoreOwnedComponents, true );
+    excludeStoreOwnedComponents = config.GetAttributeValueOrChildValueByName( "excludeStoreOwnedComponents" ).AsBool( excludeStoreOwnedComponents, true );
+    CORE::CString::StringVector excludedList;
+    if ( LoadList( config, "excludedComponents", excludedList ) )
+    {
+        excludedComponents.clear();
+        for ( size_t i=0; i<excludedList.size(); ++i )
+            excludedComponents.insert( excludedList[ i ] );
+    }
     caseInsensitiveTarget = config.GetAttributeValueOrChildValueByName( "caseInsensitiveTarget" ).AsBool( caseInsensitiveTarget, true );
     CORE::CString::StringVector deselected;
     if ( LoadList( config, "deselectedOptionalComponents", deselected ) )
@@ -336,6 +372,9 @@ CProductUpdaterSettings::LoadConfig( const CORE::CDataNode& config )
         for ( size_t i=0; i<deselected.size(); ++i )
             deselectedOptionalComponents.insert( deselected[ i ] );
     }
+    const CORE::CDataNode* packDeltaNode = config.FindChild( "packDelta" );
+    if ( GUCEF_NULL != packDeltaNode && !packDelta.LoadConfig( *packDeltaNode ) )
+        return false;
     documentCodec = config.GetAttributeValueOrChildValueByName( "documentCodec" ).AsString( documentCodec, true );
     progressIntervalMs = config.GetAttributeValueOrChildValueByName( "progressIntervalMs" ).AsUInt32( progressIntervalMs, true );
     return true;

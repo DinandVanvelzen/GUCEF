@@ -18,12 +18,14 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefDRN" />
             <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefGUPPACK" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" Scope="public" />
             <Dependency Name="gucefCORE" Scope="public" />
             <Dependency Name="gucefDRN" Scope="public" />
             <Dependency Name="gucefVFS" Scope="public" />
+            <Dependency Name="gucefGUPPACK" Scope="private" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEFPATCHER_BUILD_MODULE" />

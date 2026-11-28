@@ -128,6 +128,13 @@ Files opened before the switch: one whose content changed (or that is gone) fail
 hold with `FILESYSTEMACCESS_REMOTE_RESOURCE_CHANGED` and stays failed, the rule of the bridge; opening it again gives the new
 content. One that did not change reads on. A refresh of a fixed manifest is `LOADRESULT_NOT_SUPPORTED`.
 
+A caller that mounts the view through the VFS needs none of the classes of the plugin. `CVFS::RefreshArchiveWithResult( name, reason )`
+(`VFS::CArchive::RefreshWithResult()`, which the view overrides) answers `VFS::REFRESH_CHANGED` for `REFRESH_SWITCHED`,
+`VFS::REFRESH_UNCHANGED`, `VFS::REFRESH_FAILED` with the text of the load result in the reason for `REFRESH_REFUSED` and `REFRESH_FAILED`, and
+`VFS::REFRESH_UNSUPPORTED` for a view that is not loaded; `CVFS::RefreshArchive()` is the bool form (everything but a failure is true).
+A mount that is refused leaves the text of the load result (`LOADRESULT_SIGNATURE_REFUSED: ...`) in `CVFS::GetLastMountFailureReason()`
+(`VFS::CArchive::GetLastLoadFailureReason()`, which the view overrides).
+
 ## Security rules
 
 * No document is parsed before its signature is verified (`CSignedDocument::Verify()` for the expected kind, against the trusted keys,

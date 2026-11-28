@@ -99,6 +99,9 @@ class GUCEF_PATCHER_EXPORT_CPP CReleaseRepository
     /** The names of the manifests of a product: <sequence>-<sha256>.json, without temporary and signature files */
     bool ListManifestNames( const CORE::CString& product, CORE::CString::StringVector& manifestNames ) const;
 
+    /** The names (without a directory part) of the files directly in a directory of the repository; an absent directory has none */
+    bool ListFileNames( const CORE::CString& directory, CORE::CString::StringVector& names ) const;
+
     /** Every file below the blobs directory, as paths of the repository */
     bool ListBlobDirectoryFiles( CORE::CString::StringVector& paths ) const;
 

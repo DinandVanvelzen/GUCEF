@@ -196,6 +196,53 @@ TestSwitching( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Refresh through the VFS: a newer release is changed, the same one unchanged, a pointer that is refused fails with the reason" )
+    try
+    {
+        CTestRepository repository( "patcherview_refresh_vfs" );
+        AddStandardFiles( repository );
+        ASSERT_TRUE( repository.Publish( 1 ) );
+        SSavedPointer first;
+        ASSERT_TRUE( first.Save( repository ) );
+
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        VFS::CArchiveSettings archiveSettings;
+        archiveSettings.SetArchiveName( "patcherview_refresh_vfs" );
+        archiveSettings.SetArchiveType( TViewArchive::ArchiveTypeName );
+        archiveSettings.SetArchivePath( repository.GetPointerUri() );
+        archiveSettings.SetActualArchivePath( repository.GetPointerUri() );
+        archiveSettings.SetMountPath( "/patcherview_refresh_vfs/" );
+        archiveSettings.SetWriteableRequested( false );
+        RefreshSettings( repository ).SaveToArchiveSettings( archiveSettings );
+        ASSERT_TRUE( vfs.MountArchive( archiveSettings ) );
+
+        CORE::CString reason( "stale text" );
+        ASSERT_TRUE( VFS::REFRESH_UNCHANGED == vfs.RefreshArchiveWithResult( "patcherview_refresh_vfs", reason ) );
+        ASSERT_TRUE( reason.IsNULLOrEmpty() );
+
+        ASSERT_TRUE( repository.ChangeFile( SmallFile, TextBuffer( "vfs second" ) ) );
+        ASSERT_TRUE( repository.Publish( 2 ) );
+        ASSERT_TRUE( VFS::REFRESH_CHANGED == vfs.RefreshArchiveWithResult( "patcherview_refresh_vfs", reason ) );
+        ASSERT_TRUE( reason.IsNULLOrEmpty() );
+        ASSERT_TRUE( VFS::REFRESH_UNCHANGED == vfs.RefreshArchiveWithResult( "patcherview_refresh_vfs", reason ) );
+        ASSERT_TRUE( vfs.RefreshArchive( "patcherview_refresh_vfs", reason ) );
+
+        // an older pointer is refused: the VFS says failed, with the text of the load result
+        SSavedPointer second;
+        ASSERT_TRUE( second.Save( repository ) );
+        ASSERT_TRUE( first.Restore( repository ) );
+        ASSERT_TRUE( VFS::REFRESH_FAILED == vfs.RefreshArchiveWithResult( "patcherview_refresh_vfs", reason ) );
+        ASSERT_TRUE( reason.HasSubstr( "LOADRESULT_ROLLBACK" ) >= 0 );
+        ASSERT_FALSE( vfs.RefreshArchive( "patcherview_refresh_vfs", reason ) );
+        ASSERT_TRUE( second.Restore( repository ) );
+        ASSERT_TRUE( vfs.UnmountArchiveByName( "patcherview_refresh_vfs" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Refresh: a lower sequence and a reused one are refused, the release served stays" )
     try
     {

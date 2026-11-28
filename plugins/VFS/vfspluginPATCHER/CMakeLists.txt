@@ -19,6 +19,7 @@ set( HEADER_FILES
   include/vfspluginPATCHER_CPatcherViewBlockSource.h
   include/vfspluginPATCHER_CPatcherViewGlobal.h
   include/vfspluginPATCHER_CPatcherViewIndex.h
+  include/vfspluginPATCHER_CPatcherViewKeyStatementSource.h
   include/vfspluginPATCHER_CPatcherViewLoadResult.h
   include/vfspluginPATCHER_CPatcherViewRelease.h
   include/vfspluginPATCHER_CPatcherViewReleaseLoader.h
@@ -36,6 +37,7 @@ set( SOURCE_FILES
   src/vfspluginPATCHER_CPatcherViewBlockSource.cpp
   src/vfspluginPATCHER_CPatcherViewGlobal.cpp
   src/vfspluginPATCHER_CPatcherViewIndex.cpp
+  src/vfspluginPATCHER_CPatcherViewKeyStatementSource.cpp
   src/vfspluginPATCHER_CPatcherViewLoadResult.cpp
   src/vfspluginPATCHER_CPatcherViewRelease.cpp
   src/vfspluginPATCHER_CPatcherViewReleaseLoader.cpp
@@ -60,7 +62,7 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../../common/include ../../../platform/gucefCOM/include ../../../platform/gucefCOMCORE/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefDRN/include ../../../platform/gucefIMAGE/include ../../../platform/gucefMT/include ../../../platform/gucefPATCHER/include ../../../platform/gucefVFS/include ../../../platform/gucefWEB/include include )
+include_directories( ../../../common/include ../../../platform/gucefCOM/include ../../../platform/gucefCOMCORE/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefDRN/include ../../../platform/gucefGUPPACK/include ../../../platform/gucefIMAGE/include ../../../platform/gucefMT/include ../../../platform/gucefPATCHER/include ../../../platform/gucefVFS/include ../../../platform/gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../../../platform/gucefCORE/include/android )

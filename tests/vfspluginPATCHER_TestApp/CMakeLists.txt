@@ -338,7 +338,7 @@ add_dependencies( ${MODULE_NAME} gucefCORE gucefDRN gucefMT gucefPATCHER gucefVF
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefDRN gucefMT gucefPATCHER gucefVFS vfspluginPATCHER )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_VFSPLUGIN_PATCHER_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=vfspluginPATCHER_TestApp;MODULE_NAME=vfspluginPATCHER_TestApp" )
 
-include_directories( ../../common/include ../../common/test/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/VFS/vfspluginPATCHER/include include )
+include_directories( ../../common/include ../../common/test/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefGUPPACK/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/VFS/vfspluginPATCHER/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCORE/include/android )

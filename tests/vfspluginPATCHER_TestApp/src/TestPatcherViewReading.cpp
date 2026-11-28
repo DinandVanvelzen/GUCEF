@@ -41,6 +41,21 @@
 #define GUCEF_VFSPLUGIN_PATCHER_CPATCHERVIEWINDEX_H
 #endif /* GUCEF_VFSPLUGIN_PATCHER_CPATCHERVIEWINDEX_H ? */
 
+#ifndef GUCEF_PATCHER_CREPOSITORYLAYOUT_H
+#include "gucefPATCHER_CRepositoryLayout.h"
+#define GUCEF_PATCHER_CREPOSITORYLAYOUT_H
+#endif /* GUCEF_PATCHER_CREPOSITORYLAYOUT_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEREPOSITORY_H
+#include "gucefPATCHER_CReleaseRepository.h"
+#define GUCEF_PATCHER_CRELEASEREPOSITORY_H
+#endif /* GUCEF_PATCHER_CRELEASEREPOSITORY_H ? */
+
+#ifndef GUCEF_CORE_DVCPPFILEUTILS_H
+#include "dvcppfileutils.h"
+#define GUCEF_CORE_DVCPPFILEUTILS_H
+#endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
+
 #include "TestPatcherViewUtils.h"
 #include "TestPatcherViewReading.h"
 
@@ -1015,6 +1030,93 @@ TestThroughVfs( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+/*-------------------------------------------------------------------------*/
+
+void
+TestPackDeltas( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Packs: the delta files of the packs of a release are served below the reserved directory, verified like any file, and are no files of the release" )
+    try
+    {
+        CTestRepository repository( "patcherview_read_packdeltas" );
+        AddStandardFiles( repository );
+        ASSERT_TRUE( repository.Publish( 1 ) );
+
+        // a manifest of the same files that says that one of them is a pack with a link: the delta file is a blob of the repository
+        PATCHER::CReleaseManifest manifest;
+        ASSERT_TRUE( repository.BuildManifest( 1, CTestRepository::SPublishOptions(), manifest ) );
+        const CORE::CDynamicBuffer deltaContent = MakeContent( 77, 5000 );
+        const CORE::CString deltaSha = Sha256Hex( deltaContent );
+        const CORE::CString deltaBlobPath = repository.GetBlobFilePath( deltaSha, false );
+        CORE::CreateDirs( CORE::StripFilename( deltaBlobPath ) );
+        ASSERT_TRUE( WriteFileBytes( deltaBlobPath, deltaContent ) );
+
+        PATCHER::CReleasePack pack;
+        pack.target = SmallFile;
+        pack.version = Sha256Hex( repository.FindFile( SmallFile )->content );
+        PATCHER::CReleasePackDelta link;
+        link.fromVersion = Sha256Hex( TextBuffer( "the version before" ) );
+        link.toVersion = pack.version;
+        link.file.sha256 = deltaSha;
+        link.file.blob = deltaSha;
+        link.file.merkleRoot = Sha256Hex( TextBuffer( "merkle:" ) );
+        link.file.size = deltaContent.GetDataSize();
+        link.file.storedSize = deltaContent.GetDataSize();
+        link.file.encoding = PATCHER::CReleaseFileEntry::EncodingIdentity;
+        link.file.path = PATCHER::CReleasePackDelta::MakeViewPath( deltaSha );
+        pack.deltas.push_back( link );
+        // two packs that name the same blob: one file in the view
+        PATCHER::CReleasePack second = pack;
+        second.target = MidFile;
+        second.version = Sha256Hex( repository.FindFile( MidFile )->content );
+        second.deltas[ 0 ].toVersion = second.version;
+        manifest.components[ 0 ].packs.push_back( pack );
+        manifest.components[ 0 ].packs.push_back( second );
+        ASSERT_TRUE( manifest.IsValid() );
+
+        CORE::CString filePath;
+        CORE::CString uri;
+        CORE::CDynamicBuffer manifestBytes;
+        ASSERT_TRUE( repository.WriteManifest( manifest, repository.GetKey(), filePath, uri, manifestBytes ) );
+        PATCHER::CChannelPointer pointer;
+        pointer.product = CTestRepository::Product;
+        pointer.channel = CTestRepository::Channel;
+        pointer.sequence = 1;
+        pointer.manifestSha256 = Sha256Hex( manifestBytes );
+        PATCHER::CRepositoryLayout::GetManifestName( 1, pointer.manifestSha256, pointer.manifestName );
+        pointer.createdUtc = manifest.createdUtc;
+        CORE::CDynamicBuffer pointerBytes;
+        ASSERT_TRUE( repository.WritePointer( pointer, repository.GetKey(), pointerBytes ) );
+
+        TViewArchive archive;
+        ASSERT_TRUE( archive.LoadArchive( ReadingSettings( repository ), "patcher-test" ) );
+        const CORE::CString viewPath = PATCHER::CReleasePackDelta::MakeViewPath( deltaSha );
+        ASSERT_TRUE( archive.FileExists( viewPath ) && archive.DirExists( ".release/deltas" ) );
+        ASSERT_TRUE( archive.GetFileSize( viewPath ) == deltaContent.GetDataSize() );
+        ASSERT_TRUE( archive.GetFileDigest( viewPath ).value == deltaSha );
+        CORE::CDynamicBuffer read;
+        ASSERT_TRUE( ReadArchiveFile( archive, viewPath, read ) && SameBytes( read, deltaContent ) );
+        ASSERT_TRUE( ReadArchiveRange( archive, viewPath, 1000, 500, read ) && SameBytes( deltaContent, 1000, read.GetConstBufferPtr(), 500 ) );
+
+        // the files of the release are what they were: the delta file is not counted among them
+        ASSERT_TRUE( archive.GetRelease()->fileCount == (UInt32) repository.GetFiles().size() );
+        ASSERT_TRUE( AllFilesMatch( archive, repository ) );
+
+        // a damaged delta file is refused like a damaged file
+        ASSERT_TRUE( CorruptFileByte( deltaBlobPath, 100 ) );
+        TViewArchive damaged;
+        ASSERT_TRUE( damaged.LoadArchive( ReadingSettings( repository ), "patcher-test-damaged" ) );
+        CORE::CDynamicBuffer damagedRead;
+        ASSERT_FALSE( ReadArchiveFile( damaged, viewPath, damagedRead ) && SameBytes( damagedRead, deltaContent ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 }; /* anonymous namespace */
 
 /*-------------------------------------------------------------------------//
@@ -1034,6 +1136,7 @@ PerformPatcherViewReadingTests( void )
     TestDamage();
     TestThreads();
     TestThroughVfs();
+    TestPackDeltas();
 }
 
 /*-------------------------------------------------------------------------*/

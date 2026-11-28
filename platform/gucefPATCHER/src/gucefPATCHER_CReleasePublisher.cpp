@@ -80,6 +80,7 @@ namespace PATCHER {
 
 CReleasePublisher::CReleasePublisher( void )
     : m_vfs( &VFS::CVfsGlobal::Instance()->GetVfs() )
+    , m_contentRegistry( GUCEF_NULL )
     , m_job()
     , m_lock()
 {GUCEF_TRACE;
@@ -90,6 +91,7 @@ CReleasePublisher::CReleasePublisher( void )
 
 CReleasePublisher::CReleasePublisher( VFS::CVFS& vfs )
     : m_vfs( &vfs )
+    , m_contentRegistry( GUCEF_NULL )
     , m_job()
     , m_lock()
 {GUCEF_TRACE;
@@ -108,6 +110,16 @@ CReleasePublisher::~CReleasePublisher()
 
 /*-------------------------------------------------------------------------*/
 
+void
+CReleasePublisher::SetContentUpdateRegistry( const CContentUpdateRegistry* registry )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    m_contentRegistry = registry;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CReleasePublishJobPtr
 CReleasePublisher::StartJob( const CReleasePublisherSettings& settings, const UInt8* privateKeySeed )
 {GUCEF_TRACE;
@@ -117,6 +129,7 @@ CReleasePublisher::StartJob( const CReleasePublisherSettings& settings, const UI
         return CReleasePublishJobPtr();
     CReleasePublishJobPtr job = CReleasePublishJob::CreateSharedObj();
     job->Setup( *m_vfs, settings, privateKeySeed );
+    job->SetContentUpdateRegistry( m_contentRegistry );
     m_job = job;
     return job;
 }

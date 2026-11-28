@@ -198,13 +198,29 @@ CReleaseRepository::ListProducts( CORE::CString::StringVector& products ) const
         return false;
     CORE::CString::StringVector names;
     BareNames( listed, names );
-    const CORE::CString blobs = CRepositoryLayout::GetBlobsDirectory();
     CORE::CString::StringSet unique;
     for ( size_t i=0; i<names.size(); ++i )
     {
-        if ( names[ i ] != blobs && CReleaseDocumentRules::IsIdentifier( names[ i ] ) && unique.insert( names[ i ] ).second )
+        if ( !CRepositoryLayout::IsReservedTopLevelName( names[ i ] ) && CReleaseDocumentRules::IsIdentifier( names[ i ] ) && unique.insert( names[ i ] ).second )
             products.push_back( names[ i ] );
     }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReleaseRepository::ListFileNames( const CORE::CString& directory, CORE::CString::StringVector& names ) const
+{GUCEF_TRACE;
+
+    names.clear();
+    const CORE::CString vfsDirectory = GetVfsPath( directory );
+    if ( !m_vfs->DirExists( vfsDirectory ) )
+        return true;
+    CORE::CString::StringVector listed;
+    if ( !m_vfs->GetFileList( listed, vfsDirectory, false, false, CORE::CString::EmptyStringSet ) )
+        return false;
+    BareNames( listed, names );
     return true;
 }
 

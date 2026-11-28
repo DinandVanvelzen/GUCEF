@@ -73,7 +73,7 @@ namespace PATCHER {
  *
  *  The repository maintenance and the key handling of a publisher are here too, as static functions: VerifyRepository(),
  *  PruneRepository(), GenerateKeyPair() and the key files (CReleaseSigningKey). Promotion of a release from one
- *  channel to another is not part of the publisher.
+ *  channel to another is CReleasePromoter; the key statements of a rotation are CKeyStatementStore.
  */
 class GUCEF_PATCHER_EXPORT_CPP CReleasePublisher
 {
@@ -100,6 +100,12 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublisher
      *  while one runs is refused (a future in an error status)
      */
     CORE::CFutureResult PublishAsync( const CReleasePublisherSettings& settings, const UInt8* privateKeySeed );
+
+    /**
+     *  The strategies that make the deltas of packs (CReleasePublisherSettings::packDelta), not owned; GUCEF_NULL, the
+     *  default, publishes every file as it is. Set it before the publish starts
+     */
+    void SetContentUpdateRegistry( const CContentUpdateRegistry* registry );
 
     /** Whether a publish runs */
     bool IsBusy( void ) const;
@@ -138,6 +144,7 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublisher
     CReleasePublishJobPtr StartJob( const CReleasePublisherSettings& settings, const UInt8* privateKeySeed );
 
     VFS::CVFS* m_vfs;
+    const CContentUpdateRegistry* m_contentRegistry;
     CReleasePublishJobPtr m_job;
     mutable MT::CMutex m_lock;
 };

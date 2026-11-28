@@ -56,7 +56,7 @@ namespace PATCHER {
  *
  *      "gucef-patcher-v1" 0x00 <kind> 0x00 <document bytes>
  *
- *  with kind "manifest", "pointer" or "catalogue": a signature over one kind of document never verifies as another.
+ *  with kind "manifest", "pointer", "catalogue", "keystatement" or "content": a signature over one kind of document never verifies as another.
  *  An unverifiable document is to be refused before it is parsed beyond this envelope.
  *
  *  The key id and the signature are published beside the document as <document>.sig, in a fixed text form:
@@ -76,7 +76,9 @@ class GUCEF_PATCHER_EXPORT_CPP CSignedDocument
     {
         DOCUMENTKIND_MANIFEST = 1   ,
         DOCUMENTKIND_POINTER        ,
-        DOCUMENTKIND_CATALOGUE
+        DOCUMENTKIND_CATALOGUE      ,
+        DOCUMENTKIND_KEYSTATEMENT   ,   /**< a statement about the keys that are trusted (CKeyStatement) */
+        DOCUMENTKIND_CONTENT            /**< the art and news pack of a launcher (gucefPRODMAN CContentPack) */
     };
 
     /** Why a document was refused, VERIFY_OK when it was not */
@@ -88,7 +90,8 @@ class GUCEF_PATCHER_EXPORT_CPP CSignedDocument
         VERIFY_KEY_NOT_VALID            ,   /**< the key is trusted, but not at the time of verification */
         VERIFY_BAD_SIGNATURE            ,   /**< the signature is not one of the key over these bytes of this kind */
         VERIFY_MALFORMED_ENVELOPE       ,   /**< no or a malformed key id or signature, or an unknown kind */
-        VERIFY_DOCUMENT_TOO_LARGE           /**< more bytes than the caller allows */
+        VERIFY_DOCUMENT_TOO_LARGE       ,   /**< more bytes than the caller allows */
+        VERIFY_KEY_REVOKED                  /**< the key is trusted, but a statement has revoked it for this time */
     };
 
     static const char* DomainPrefix;                    /**< "gucef-patcher-v1" */

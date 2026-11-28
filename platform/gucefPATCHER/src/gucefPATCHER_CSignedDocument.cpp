@@ -173,6 +173,8 @@ CSignedDocument::DocumentKindToString( TDocumentKind kind )
         case DOCUMENTKIND_MANIFEST:     return "manifest";
         case DOCUMENTKIND_POINTER:      return "pointer";
         case DOCUMENTKIND_CATALOGUE:    return "catalogue";
+        case DOCUMENTKIND_KEYSTATEMENT: return "keystatement";
+        case DOCUMENTKIND_CONTENT:      return "content";
         default:                        return GUCEF_NULL;
     }
 }
@@ -191,6 +193,12 @@ CSignedDocument::DocumentKindFromString( const CORE::CString& text, TDocumentKin
     else
     if ( "catalogue" == text )
         kind = DOCUMENTKIND_CATALOGUE;
+    else
+    if ( "keystatement" == text )
+        kind = DOCUMENTKIND_KEYSTATEMENT;
+    else
+    if ( "content" == text )
+        kind = DOCUMENTKIND_CONTENT;
     else
         return false;
     return true;
@@ -211,6 +219,7 @@ CSignedDocument::VerifyResultToString( TVerifyResult result )
         case VERIFY_BAD_SIGNATURE:          return "bad signature";
         case VERIFY_MALFORMED_ENVELOPE:     return "malformed envelope";
         case VERIFY_DOCUMENT_TOO_LARGE:     return "document too large";
+        case VERIFY_KEY_REVOKED:            return "key revoked";
         default:                            return "unknown result";
     }
 }
@@ -347,6 +356,8 @@ CSignedDocument::Verify( TDocumentKind expectedKind          ,
     const CTrustedKeySet::STrustedKey* key = trustedKeys.FindKey( m_keyId );
     if ( GUCEF_NULL == key )
         return VERIFY_UNKNOWN_KEY;
+    if ( key->IsRevokedAt( atUtc ) )
+        return VERIFY_KEY_REVOKED;
     if ( !key->IsValidAt( atUtc ) )
         return VERIFY_KEY_NOT_VALID;
     if ( !DRN::CDRNCrypto::IsSignatureAvailable() )

@@ -245,6 +245,11 @@ TestSignAndVerify( void )
         ASSERT_TRUE( TDoc::DocumentKindFromString( "pointer", kind ) && TDoc::DOCUMENTKIND_POINTER == kind );
         ASSERT_TRUE( TDoc::DocumentKindFromString( "catalogue", kind ) && TDoc::DOCUMENTKIND_CATALOGUE == kind );
         ASSERT_TRUE( TDoc::DocumentKindFromString( "manifest", kind ) && TDoc::DOCUMENTKIND_MANIFEST == kind );
+        ASSERT_TRUE( TDoc::DocumentKindFromString( "content", kind ) && TDoc::DOCUMENTKIND_CONTENT == kind );
+        ASSERT_TRUE( TDoc::BuildSignedBytes( TDoc::DOCUMENTKIND_CONTENT, "abc", 3, signedBytes ) );
+        const char expectedContent[] = "gucef-patcher-v1\0content\0abc";
+        ASSERT_TRUE( sizeof( expectedContent ) - 1 == signedBytes.GetDataSize() && 0 == memcmp( expectedContent, signedBytes.GetConstBufferPtr(), sizeof( expectedContent ) - 1 ) );
+        ASSERT_TRUE( CORE::CString( "content" ) == TDoc::DocumentKindToString( TDoc::DOCUMENTKIND_CONTENT ) );
         ASSERT_FALSE( TDoc::DocumentKindFromString( "Manifest", kind ) );
     }
     catch ( ... )
@@ -260,8 +265,8 @@ TestSignAndVerify( void )
         STestKey key( 1 );
         CTrustedKeySet keys;
         ASSERT_TRUE( keys.AddKey( key.publicKeyHex ) );
-        TDoc::TDocumentKind kinds[] = { TDoc::DOCUMENTKIND_MANIFEST, TDoc::DOCUMENTKIND_POINTER, TDoc::DOCUMENTKIND_CATALOGUE };
-        for ( UInt32 k=0; k<3; ++k )
+        TDoc::TDocumentKind kinds[] = { TDoc::DOCUMENTKIND_MANIFEST, TDoc::DOCUMENTKIND_POINTER, TDoc::DOCUMENTKIND_CATALOGUE, TDoc::DOCUMENTKIND_KEYSTATEMENT, TDoc::DOCUMENTKIND_CONTENT };
+        for ( UInt32 k=0; k<5; ++k )
         {
             TDoc document = SignedSample( key, kinds[ k ] );
             ASSERT_TRUE( 16 == document.GetKeyId().Length() && 128 == document.GetSignatureHex().Length() );
@@ -374,11 +379,11 @@ TestSignAndVerify( void )
         STestKey key( 5 );
         CTrustedKeySet keys;
         ASSERT_TRUE( keys.AddKey( key.publicKeyHex ) );
-        TDoc::TDocumentKind kinds[] = { TDoc::DOCUMENTKIND_MANIFEST, TDoc::DOCUMENTKIND_POINTER, TDoc::DOCUMENTKIND_CATALOGUE };
-        for ( UInt32 s=0; s<3; ++s )
+        TDoc::TDocumentKind kinds[] = { TDoc::DOCUMENTKIND_MANIFEST, TDoc::DOCUMENTKIND_POINTER, TDoc::DOCUMENTKIND_CATALOGUE, TDoc::DOCUMENTKIND_KEYSTATEMENT, TDoc::DOCUMENTKIND_CONTENT };
+        for ( UInt32 s=0; s<5; ++s )
         {
             TDoc document = SignedSample( key, kinds[ s ] );
-            for ( UInt32 v=0; v<3; ++v )
+            for ( UInt32 v=0; v<5; ++v )
             {
                 TDoc::TVerifyResult result = document.Verify( kinds[ v ], keys, 1 );
                 ASSERT_TRUE( s == v ? TDoc::VERIFY_OK == result : TDoc::VERIFY_BAD_SIGNATURE == result );

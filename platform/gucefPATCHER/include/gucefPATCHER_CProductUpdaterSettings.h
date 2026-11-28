@@ -39,6 +39,16 @@
 #define GUCEF_PATCHER_CTRANSFERSTAGE_H
 #endif /* GUCEF_PATCHER_CTRANSFERSTAGE_H ? */
 
+#ifndef GUCEF_PATCHER_CRELEASECOMPONENT_H
+#include "gucefPATCHER_CReleaseComponent.h"
+#define GUCEF_PATCHER_CRELEASECOMPONENT_H
+#endif /* GUCEF_PATCHER_CRELEASECOMPONENT_H ? */
+
+#ifndef GUCEF_PATCHER_CPACKDELTASETTINGS_H
+#include "gucefPATCHER_CPackDeltaSettings.h"
+#define GUCEF_PATCHER_CPACKDELTASETTINGS_H
+#endif /* GUCEF_PATCHER_CPACKDELTASETTINGS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -97,8 +107,11 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdaterSettings : public CORE::CIConfigur
     bool manualHealthDecision;                      /**< Apply() leaves the decision to the caller: Commit() or Rollback(); default false */
 
     bool protectStoreOwnedComponents;               /**< a store-managed install: store-owned components are never touched; default false */
+    bool excludeStoreOwnedComponents;               /**< the install root is a content root next to a store-managed install: the components the manifest marks as store-owned are no part of this install (not planned, not protected, not recorded); default false */
+    CORE::CString::StringSet excludedComponents;    /**< further components, by their names in the manifests, that are no part of this install in the same way (the components a store reports as its own) */
     bool caseInsensitiveTarget;                     /**< the install is on a case insensitive file system; default false */
     CORE::CString::StringSet deselectedOptionalComponents;  /**< optional components that are not installed */
+    CPackDeltaSettings packDelta;                   /**< whether and how packs are updated by deltas (notes of the delta packs, section 12.9); the child "packDelta" of the configuration */
 
     CORE::CString documentCodec;                    /**< of the release documents of the sources and of the state: "json" */
     UInt32 progressIntervalMs;                      /**< the shortest time between two UpdateProgress events; default 250 */
@@ -107,6 +120,9 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdaterSettings : public CORE::CIConfigur
     CProductUpdaterSettings( const CProductUpdaterSettings& src );
     virtual ~CProductUpdaterSettings();
     CProductUpdaterSettings& operator=( const CProductUpdaterSettings& src );
+
+    /** Whether the component is no part of this install: excluded by name or as store-owned, or optional and deselected */
+    bool IsComponentLeftOut( const CReleaseComponent& component ) const;
 
     /** The scanner settings these settings give */
     CInstallScanner::SSettings GetScannerSettings( bool verifyMode ) const;

@@ -45,6 +45,9 @@ const CORE::CEvent CProductUpdaterEvents::ScanProgressEvent = "GUCEF::PATCHER::C
 const CORE::CEvent CProductUpdaterEvents::LocalFileIsOkEvent = "GUCEF::PATCHER::CProductUpdaterEvents::LocalFileIsOkEvent";
 const CORE::CEvent CProductUpdaterEvents::LocalFileHashMismatchEvent = "GUCEF::PATCHER::CProductUpdaterEvents::LocalFileHashMismatchEvent";
 const CORE::CEvent CProductUpdaterEvents::LocalFileNotFoundEvent = "GUCEF::PATCHER::CProductUpdaterEvents::LocalFileNotFoundEvent";
+const CORE::CEvent CProductUpdaterEvents::PackDeltaPlannedEvent = "GUCEF::PATCHER::CProductUpdaterEvents::PackDeltaPlannedEvent";
+const CORE::CEvent CProductUpdaterEvents::PackDeltaAppliedEvent = "GUCEF::PATCHER::CProductUpdaterEvents::PackDeltaAppliedEvent";
+const CORE::CEvent CProductUpdaterEvents::PackDeltaFellBackEvent = "GUCEF::PATCHER::CProductUpdaterEvents::PackDeltaFellBackEvent";
 const CORE::CEvent CProductUpdaterEvents::PlanReadyEvent = "GUCEF::PATCHER::CProductUpdaterEvents::PlanReadyEvent";
 const CORE::CEvent CProductUpdaterEvents::BlobStartedEvent = "GUCEF::PATCHER::CProductUpdaterEvents::BlobStartedEvent";
 const CORE::CEvent CProductUpdaterEvents::BlobProgressEvent = "GUCEF::PATCHER::CProductUpdaterEvents::BlobProgressEvent";
@@ -144,6 +147,24 @@ CProductUpdaterEvents::SPlanData::SPlanData( void )
 
 /*-------------------------------------------------------------------------*/
 
+CProductUpdaterEvents::SPackDeltaData::SPackDeltaData( void )
+    : jobId( 0 )
+    , component()
+    , target()
+    , kind()
+    , installedVersion()
+    , targetVersion()
+    , links( 0 )
+    , chainBytes( 0 )
+    , baseBytes( 0 )
+    , savedBytes( 0 )
+    , detail()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CProductUpdaterEvents::SApplyData::SApplyData( void )
     : jobId( 0 )
     , previousSequence( 0 )
@@ -183,6 +204,9 @@ CProductUpdaterEvents::RegisterEvents( void )
     LocalFileHashMismatchEvent.Initialize();
     LocalFileNotFoundEvent.Initialize();
     PlanReadyEvent.Initialize();
+    PackDeltaPlannedEvent.Initialize();
+    PackDeltaAppliedEvent.Initialize();
+    PackDeltaFellBackEvent.Initialize();
     BlobStartedEvent.Initialize();
     BlobProgressEvent.Initialize();
     BlobVerifiedEvent.Initialize();

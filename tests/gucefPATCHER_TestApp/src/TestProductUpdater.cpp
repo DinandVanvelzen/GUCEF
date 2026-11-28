@@ -507,6 +507,9 @@ PerformProductUpdaterTests( void )
         settings.healthTimeoutMs = 4321;
         settings.manualHealthDecision = true;
         settings.deselectedOptionalComponents.insert( "hd-textures" );
+        settings.excludeStoreOwnedComponents = true;
+        settings.excludedComponents.insert( "engine" );
+        settings.excludedComponents.insert( "movies" );
         CORE::CDataNode config;
         ASSERT_TRUE( settings.SaveConfig( config ) );
         CProductUpdaterSettings back;
@@ -519,6 +522,8 @@ PerformProductUpdaterTests( void )
         ASSERT_TRUE( settings.retryPolicy == back.retryPolicy );
         ASSERT_TRUE( 4321 == back.healthTimeoutMs && back.manualHealthDecision );
         ASSERT_TRUE( 1 == back.deselectedOptionalComponents.size() );
+        ASSERT_TRUE( back.excludeStoreOwnedComponents && 2 == back.excludedComponents.size() && back.excludedComponents.count( "movies" ) > 0 );
+        ASSERT_FALSE( CProductUpdaterSettings().excludeStoreOwnedComponents || !CProductUpdaterSettings().excludedComponents.empty() );
         CORE::CDataNode wrong;
         wrong.SetAttribute( "applyMode", "sideways" );
         ASSERT_FALSE( back.LoadConfig( wrong ) );
@@ -757,6 +762,60 @@ PerformProductUpdaterTests( void )
                 rig.pulse->ForceDirectPulse();
         }
         ASSERT_TRUE( crashes >= 5 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "a store-owned component that is left out of the install is never planned, written or counted as a conflict" )
+    try
+    {
+        CUpdaterRig rig( "UpdLeftOut" );
+        ASSERT_TRUE( rig.install.IsMounted() );
+        TReleaseFileVector files = ReleaseOne();
+        CReleaseManifest manifest = MakeRelease( rig.product, Channel, 1, files );
+        CReleaseComponent& store = AddComponent( manifest, "storeowned", CReleaseComponent::OwnershipStore );
+        store.files.push_back( MakeEntry( "store/game.bin", "the store's bytes" ) );
+        files.push_back( SReleaseFile( "store/game.bin", "the store's bytes" ) );
+        CTestReleaseSource source( "LeftOut" );
+        ASSERT_TRUE( source.Publish( manifest, files ) );
+
+        // the store has its own bytes there: they differ from the release and must stay as they are
+        ASSERT_TRUE( rig.install.WriteFile( "store/game.bin", "other bytes of a store" ) );
+        rig.settings.sources.push_back( source.GetPrefix() );
+        rig.settings.excludeStoreOwnedComponents = true;
+        rig.Apply();
+        TU::SJobResult result = rig.Update();
+        ASSERT_TRUE( result.success );
+        ASSERT_TRUE( IsOutcome( result, TE::OUTCOME_COMMITTED ) );
+        ASSERT_FALSE( result.plan.HasConflicts() );
+        for ( size_t i=0; i<result.plan.operations.size(); ++i )
+            ASSERT_FALSE( result.plan.operations[ i ].path.StartsWith( "store/" ) );
+        CORE::CString content;
+        ASSERT_TRUE( rig.install.ReadFile( "store/game.bin", content ) && "other bytes of a store" == content );
+        const CInstallState installed = rig.State();
+        ASSERT_TRUE( 1 == installed.sequence && rig.install.FileExists( "bin/app" ) );
+        ASSERT_TRUE( GUCEF_NULL == installed.FindFile( "store/game.bin" ) );
+
+        // the same by name, for the components that a store reports as its own
+        CUpdaterRig named( "UpdLeftOutName" );
+        ASSERT_TRUE( named.install.IsMounted() );
+        CReleaseManifest manifestTwo = MakeRelease( named.product, Channel, 1, ReleaseOne() );
+        CReleaseComponent& other = AddComponent( manifestTwo, "launcher-extra", CReleaseComponent::OwnershipLauncher );
+        other.files.push_back( MakeEntry( "extra/a.txt", "extra" ) );
+        TReleaseFileVector served = ReleaseOne();
+        served.push_back( SReleaseFile( "extra/a.txt", "extra" ) );
+        CTestReleaseSource sourceTwo( "LeftOutName" );
+        ASSERT_TRUE( sourceTwo.Publish( manifestTwo, served ) );
+        named.settings.sources.push_back( sourceTwo.GetPrefix() );
+        named.settings.excludedComponents.insert( "launcher-extra" );
+        named.Apply();
+        result = named.Update();
+        ASSERT_TRUE( result.success );
+        ASSERT_FALSE( named.install.FileExists( "extra/a.txt" ) );
+        ASSERT_TRUE( named.install.FileExists( "bin/app" ) );
     }
     catch ( ... )
     {

@@ -105,6 +105,10 @@ class GUCEF_PATCHER_EXPORT_CPP CReleaseValidationReport
         ISSUE_TOTAL_TOO_LARGE               ,
 
         ISSUE_BAD_MANIFEST_NAME             ,   /**< channel pointer: the manifest name is not a safe relative path */
+        ISSUE_BAD_PACK                      ,   /**< a pack of a component: its target, kind or version is wrong */
+        ISSUE_BAD_PACK_DELTA                ,   /**< a link of the delta chain of a pack is wrong */
+        ISSUE_TOO_MANY_PACKS                ,
+        ISSUE_UNSUPPORTED_REQUIRED_KIND     ,   /**< a pack that is required whose kind this reader does not know */
 
         WARNING_CASE_COLLISION              ,   /**< two paths that differ only in case: one file on Windows and macOS */
         WARNING_UNPORTABLE_NAME                 /**< a segment Windows cannot store: <>"|?*, a trailing dot or space, a device name */

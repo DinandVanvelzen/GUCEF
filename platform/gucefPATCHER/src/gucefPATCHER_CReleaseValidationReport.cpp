@@ -259,6 +259,10 @@ CReleaseValidationReport::IssueCodeToString( TIssueCode code )
         case ISSUE_TOO_MANY_FILES:          return "too many files";
         case ISSUE_TOTAL_TOO_LARGE:         return "total size too large";
         case ISSUE_BAD_MANIFEST_NAME:       return "bad manifest name";
+        case ISSUE_BAD_PACK:                return "bad pack";
+        case ISSUE_BAD_PACK_DELTA:          return "bad delta of a pack";
+        case ISSUE_TOO_MANY_PACKS:          return "too many packs";
+        case ISSUE_UNSUPPORTED_REQUIRED_KIND: return "required pack of a kind this reader does not know";
         case WARNING_CASE_COLLISION:        return "paths that differ only in case";
         case WARNING_UNPORTABLE_NAME:       return "name Windows cannot store";
         default:                            return "unknown issue";

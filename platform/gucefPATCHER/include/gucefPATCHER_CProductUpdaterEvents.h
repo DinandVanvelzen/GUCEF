@@ -70,6 +70,7 @@ namespace PATCHER {
  *  | apply    | FileReplaced, FileReplacementFailed                     | TFileData      |
  *  | job      | UpdateStarted, UpdateCompleted, UpdateFailed, UpdateCancelled | TJobData |
  *  | job      | UpdateProgress                                          | TProgressData  |
+ *  | transfer | PackDeltaPlanned, PackDeltaApplied, PackDeltaFellBack   | TPackDeltaData |
  *
  *  Every job raises UpdateStarted first and exactly one of UpdateCompleted, UpdateFailed or UpdateCancelled last,
  *  whatever happens in between. A blob is named by the path of the file it is staged for: the engine reads the files
@@ -92,6 +93,9 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdaterEvents
     static const CORE::CEvent BlobVerifiedEvent;
     static const CORE::CEvent BlobFailedEvent;
     static const CORE::CEvent SourceDemotedEvent;
+    static const CORE::CEvent PackDeltaPlannedEvent;    /**< a pack is to be made from a chain of deltas */
+    static const CORE::CEvent PackDeltaAppliedEvent;    /**< the chain made the pack, verified */
+    static const CORE::CEvent PackDeltaFellBackEvent;   /**< the chain failed, or none was used: the base is fetched; the detail says why */
     static const CORE::CEvent ApplyStartedEvent;
     static const CORE::CEvent FileReplacedEvent;
     static const CORE::CEvent FileReplacementFailedEvent;
@@ -235,6 +239,23 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdaterEvents
         SPlanData( void );
     };
     typedef CORE::CTCloneableObj< SPlanData > TPlanData;
+
+    struct GUCEF_PATCHER_EXPORT_CPP SPackDeltaData
+    {
+        UInt64 jobId;
+        CORE::CString component;
+        CORE::CString target;
+        CORE::CString kind;
+        CORE::CString installedVersion;     /**< empty when not known */
+        CORE::CString targetVersion;
+        UInt32 links;                       /**< the length of the chain that was decided on */
+        UInt64 chainBytes;
+        UInt64 baseBytes;
+        UInt64 savedBytes;                  /**< PackDeltaApplied: what the chain saved against the base */
+        CORE::CString detail;               /**< PackDeltaFellBack: why */
+        SPackDeltaData( void );
+    };
+    typedef CORE::CTCloneableObj< SPackDeltaData > TPackDeltaData;
 
     struct GUCEF_PATCHER_EXPORT_CPP SApplyData
     {

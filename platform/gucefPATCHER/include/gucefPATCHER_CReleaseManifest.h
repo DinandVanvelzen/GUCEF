@@ -117,6 +117,12 @@ class GUCEF_PATCHER_EXPORT_CPP CReleaseManifest : public CORE::CIDataNodeSeriali
     /** The sum of the stored sizes of all blobs, without deduplication */
     UInt64 GetTotalStoredSize( void ) const;
 
+    /**
+     *  Every entry whose blob a client may need: the files of all components, and the delta files of their packs (in that
+     *  order). Whoever walks the blobs of a release (the verifier, the pruner, the promoter) takes them from here
+     */
+    void CollectBlobEntries( TReleaseFileEntryVector& entries ) const;
+
     const CReleaseComponent* FindComponent( const CORE::CString& name ) const;
 
     /** The entry of the path and its component, GUCEF_NULL when the manifest has no such file. Linear in the file count */

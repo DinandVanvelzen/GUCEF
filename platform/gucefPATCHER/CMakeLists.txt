@@ -16,7 +16,11 @@ set( HEADER_FILES
   include/gucefPATCHER_CApplyJournal.h
   include/gucefPATCHER_CApplyTransaction.h
   include/gucefPATCHER_CChannelPointer.h
+  include/gucefPATCHER_CContentUpdateOutcome.h
+  include/gucefPATCHER_CContentUpdateRegistry.h
   include/gucefPATCHER_CExternalInstall.h
+  include/gucefPATCHER_CGupPackContentUpdateSettings.h
+  include/gucefPATCHER_CGupPackContentUpdateStrategy.h
   include/gucefPATCHER_CHealthGate.h
   include/gucefPATCHER_CHealthProbeAlways.h
   include/gucefPATCHER_CHealthProbeFile.h
@@ -24,7 +28,14 @@ set( HEADER_FILES
   include/gucefPATCHER_CInstallScanner.h
   include/gucefPATCHER_CInstallState.h
   include/gucefPATCHER_CInstallStateStore.h
+  include/gucefPATCHER_CKeyStatement.h
+  include/gucefPATCHER_CKeyStatementResolver.h
+  include/gucefPATCHER_CKeyStatementStore.h
   include/gucefPATCHER_CModule.h
+  include/gucefPATCHER_CPackDeltaPlanner.h
+  include/gucefPATCHER_CPackDeltaPublishSettings.h
+  include/gucefPATCHER_CPackDeltaSettings.h
+  include/gucefPATCHER_CPackDeltaStage.h
   include/gucefPATCHER_CProductUpdater.h
   include/gucefPATCHER_CProductUpdaterEvents.h
   include/gucefPATCHER_CProductUpdaterSettings.h
@@ -33,7 +44,10 @@ set( HEADER_FILES
   include/gucefPATCHER_CReleaseDocumentRules.h
   include/gucefPATCHER_CReleaseFileEntry.h
   include/gucefPATCHER_CReleaseManifest.h
+  include/gucefPATCHER_CReleasePack.h
+  include/gucefPATCHER_CReleasePackDelta.h
   include/gucefPATCHER_CReleasePlanner.h
+  include/gucefPATCHER_CReleasePromoter.h
   include/gucefPATCHER_CReleasePublishJob.h
   include/gucefPATCHER_CReleasePublishProgress.h
   include/gucefPATCHER_CReleasePublishResult.h
@@ -46,10 +60,13 @@ set( HEADER_FILES
   include/gucefPATCHER_CRepositoryPruner.h
   include/gucefPATCHER_CRepositoryVerifier.h
   include/gucefPATCHER_CSignedDocument.h
+  include/gucefPATCHER_CSourceTreeWalker.h
   include/gucefPATCHER_CTransferStage.h
   include/gucefPATCHER_CTrustedKeySet.h
   include/gucefPATCHER_CVfsDocumentFile.h
   include/gucefPATCHER_ETypes.h
+  include/gucefPATCHER_IContentUpdateStrategy.h
+  include/gucefPATCHER_IKeyStatementSource.h
   include/gucefPATCHER_ITransferReadHook.h
   include/gucefPATCHER_IUpdateHealthProbe.h
   include/gucefPATCHER_IUpdateStageListener.h
@@ -63,7 +80,11 @@ set( SOURCE_FILES
   src/gucefPATCHER_CApplyJournal.cpp
   src/gucefPATCHER_CApplyTransaction.cpp
   src/gucefPATCHER_CChannelPointer.cpp
+  src/gucefPATCHER_CContentUpdateOutcome.cpp
+  src/gucefPATCHER_CContentUpdateRegistry.cpp
   src/gucefPATCHER_CExternalInstall.cpp
+  src/gucefPATCHER_CGupPackContentUpdateSettings.cpp
+  src/gucefPATCHER_CGupPackContentUpdateStrategy.cpp
   src/gucefPATCHER_CHealthGate.cpp
   src/gucefPATCHER_CHealthProbeAlways.cpp
   src/gucefPATCHER_CHealthProbeFile.cpp
@@ -71,7 +92,14 @@ set( SOURCE_FILES
   src/gucefPATCHER_CInstallScanner.cpp
   src/gucefPATCHER_CInstallState.cpp
   src/gucefPATCHER_CInstallStateStore.cpp
+  src/gucefPATCHER_CKeyStatement.cpp
+  src/gucefPATCHER_CKeyStatementResolver.cpp
+  src/gucefPATCHER_CKeyStatementStore.cpp
   src/gucefPATCHER_CModule.cpp
+  src/gucefPATCHER_CPackDeltaPlanner.cpp
+  src/gucefPATCHER_CPackDeltaPublishSettings.cpp
+  src/gucefPATCHER_CPackDeltaSettings.cpp
+  src/gucefPATCHER_CPackDeltaStage.cpp
   src/gucefPATCHER_CProductUpdater.cpp
   src/gucefPATCHER_CProductUpdaterEvents.cpp
   src/gucefPATCHER_CProductUpdaterSettings.cpp
@@ -80,7 +108,10 @@ set( SOURCE_FILES
   src/gucefPATCHER_CReleaseDocumentRules.cpp
   src/gucefPATCHER_CReleaseFileEntry.cpp
   src/gucefPATCHER_CReleaseManifest.cpp
+  src/gucefPATCHER_CReleasePack.cpp
+  src/gucefPATCHER_CReleasePackDelta.cpp
   src/gucefPATCHER_CReleasePlanner.cpp
+  src/gucefPATCHER_CReleasePromoter.cpp
   src/gucefPATCHER_CReleasePublishJob.cpp
   src/gucefPATCHER_CReleasePublishProgress.cpp
   src/gucefPATCHER_CReleasePublishResult.cpp
@@ -93,9 +124,12 @@ set( SOURCE_FILES
   src/gucefPATCHER_CRepositoryPruner.cpp
   src/gucefPATCHER_CRepositoryVerifier.cpp
   src/gucefPATCHER_CSignedDocument.cpp
+  src/gucefPATCHER_CSourceTreeWalker.cpp
   src/gucefPATCHER_CTransferStage.cpp
   src/gucefPATCHER_CTrustedKeySet.cpp
   src/gucefPATCHER_CVfsDocumentFile.cpp
+  src/gucefPATCHER_IContentUpdateStrategy.cpp
+  src/gucefPATCHER_IKeyStatementSource.cpp
   src/gucefPATCHER_ITransferReadHook.cpp
   src/gucefPATCHER_IUpdateHealthProbe.cpp
   src/gucefPATCHER_IUpdateStageListener.cpp
@@ -113,13 +147,14 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "gucefPATCHER" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefCORE gucefDRN gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} gucefCORE gucefDRN gucefGUPPACK gucefMT gucefVFS )
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefDRN gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PRIVATE gucefGUPPACK )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEFPATCHER_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefPATCHER;MODULE_NAME=gucefPATCHER;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../common/include ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefDRN/include ../gucefIMAGE/include ../gucefMT/include ../gucefVFS/include ../gucefWEB/include include )
+include_directories( ../../common/include ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefDRN/include ../gucefGUPPACK/include ../gucefIMAGE/include ../gucefMT/include ../gucefVFS/include ../gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../gucefCORE/include/android )

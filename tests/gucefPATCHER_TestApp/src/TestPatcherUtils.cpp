@@ -424,7 +424,7 @@ DiskMatchesTarget( const TDisk& disk, const CReleaseManifest& target, const CRel
     for ( size_t c=0; c<target.components.size(); ++c )
     {
         const CReleaseComponent& component = target.components[ c ];
-        if ( component.optional && policy.deselectedOptionalComponents.count( component.name ) > 0 )
+        if ( policy.IsComponentLeftOut( component ) )
             continue;
         for ( size_t f=0; f<component.files.size(); ++f )
         {

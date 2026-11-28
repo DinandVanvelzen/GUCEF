@@ -543,6 +543,41 @@ TestOwnership( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_TESTCASE( "components that are left out of the install are neither planned nor protected, whoever owns them" )
+    try
+    {
+        // a content root next to a store-managed install: the store's component is no part of it, the launcher's component is
+        SFixture f;
+        f.Component( "store.base", CReleaseComponent::OwnershipStore );
+        f.Want( "store.base", "store/game.dll", "the stores bytes" );
+        f.Want( "core", "mods/m.pak", "mod" );
+        f.Installed( "core", "mods/m.pak", "old mod" );
+        f.policy.ExcludeStoreOwnedComponents( f.target );
+        ASSERT_TRUE( 1 == f.policy.excludedComponents.size() && f.policy.excludedComponents.count( "store.base" ) > 0 && f.policy.protectedComponents.empty() );
+        ASSERT_TRUE( f.policy.IsComponentLeftOut( f.target.components[ 0 ] ) && !f.policy.IsComponentLeftOut( f.target.components[ 1 ] ) );
+        ASSERT_TRUE( PlanAndSimulate( f ) );
+        ASSERT_FALSE( f.plan.HasConflicts() );
+        ASSERT_TRUE( GUCEF_NULL != FindOperation( f.plan, "mods/m.pak", TP::OPERATION_FETCH ) );
+        for ( size_t i=0; i<f.plan.operations.size(); ++i )
+            ASSERT_FALSE( f.plan.operations[ i ].path.StartsWith( "store/" ) );
+
+        // by name, for the components a store reports as its own
+        f.policy = TP::SPolicy();
+        f.policy.excludedComponents.insert( "core" );
+        ASSERT_TRUE( PlanAndSimulate( f ) );
+        ASSERT_TRUE( GUCEF_NULL != FindOperation( f.plan, "store/game.dll", TP::OPERATION_FETCH ) );
+        ASSERT_TRUE( GUCEF_NULL == FindOperation( f.plan, "mods/m.pak", TP::OPERATION_FETCH ) );
+
+        // a component that is both optional and deselected, and one that is not optional and excluded
+        f.policy = TP::SPolicy();
+        ASSERT_FALSE( f.policy.IsComponentLeftOut( f.target.components[ 0 ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
     GUCEF_TESTFW_TESTCASE( "a protected file is not a move source and not a path to write" )
     try
     {

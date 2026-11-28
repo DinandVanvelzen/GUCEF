@@ -314,9 +314,10 @@ CRepositoryPruner::Prune( VFS::CVFS& vfs                         ,
                 referencesKnown = false;
                 continue;
             }
-            for ( size_t c=0; c<info.manifest.components.size(); ++c )
             {
-                const TReleaseFileEntryVector& files = info.manifest.components[ c ].files;
+                // the files of the release and the delta files of its packs: a delta is kept by the releases that carry its link
+                TReleaseFileEntryVector files;
+                info.manifest.CollectBlobEntries( files );
                 for ( size_t f=0; f<files.size(); ++f )
                 {
                     CORE::CString blobPath;
