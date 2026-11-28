@@ -101,6 +101,16 @@
 #define GUCEF_PATCHER_CINSTALLSTATESTORE_H
 #endif /* GUCEF_PATCHER_CINSTALLSTATESTORE_H ? */
 
+#ifndef GUCEF_PATCHER_CRELEASECOMPONENT_H
+#include "gucefPATCHER_CReleaseComponent.h"
+#define GUCEF_PATCHER_CRELEASECOMPONENT_H
+#endif /* GUCEF_PATCHER_CRELEASECOMPONENT_H ? */
+
+#ifndef GUCEF_DRN_CDRNCRYPTO_H
+#include "gucefDRN_CDRNCrypto.h"
+#define GUCEF_DRN_CDRNCRYPTO_H
+#endif /* GUCEF_DRN_CDRNCRYPTO_H ? */
+
 #include "TestUpdateTargetFixture.h"
 
 /*-------------------------------------------------------------------------//
@@ -163,6 +173,112 @@ PrepareCodecs( void )
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+PrepareProductCodecs( void )
+{
+    if ( !PrepareCodecs() )
+        return false;
+    if ( !DRN::CDRNCrypto::IsSignatureAvailable() )
+        LoadTestPlugin( "codecspluginMONOCYPHER" );
+    if ( !DRN::CDRNCrypto::IsSignatureAvailable() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "ProductTest: codecspluginMONOCYPHER is not available, the product layer tests are skipped" );
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTestKey::CTestKey( UInt8 fill )
+    : m_publicKeyHex()
+    , m_keyId()
+{
+    for ( UInt32 i=0; i<sizeof( m_seed ); ++i )
+        m_seed[ i ] = (UInt8) ( fill + i * 7 );
+    UInt8 publicKey[ PATCHER::CTrustedKeySet::PublicKeySize ];
+    memset( publicKey, 0, sizeof( publicKey ) );
+    if ( DRN::CDRNCrypto::GetSignaturePublicKey( m_seed, publicKey ) )
+    {
+        m_publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+        m_keyId = PATCHER::CTrustedKeySet::ComputeKeyId( publicKey );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+const UInt8*
+CTestKey::GetSeed( void ) const
+{
+    return m_seed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CTestKey::GetPublicKeyHex( void ) const
+{
+    return m_publicKeyHex;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CTestKey::GetKeyId( void ) const
+{
+    return m_keyId;
+}
+
+/*-------------------------------------------------------------------------*/
+
+PATCHER::CTrustedKeySet
+CTestKey::MakeKeySet( UInt64 validFromUtc, UInt64 validToUtc ) const
+{
+    PATCHER::CTrustedKeySet keys;
+    keys.AddKey( m_publicKeyHex, validFromUtc, validToUtc );
+    return keys;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+DocumentBytes( const CORE::CIDataNodeSerializable& document, CORE::CDynamicBuffer& bytes )
+{
+    return PATCHER::CVfsDocumentFile::ToBytes( document, JsonCodec, bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SignBytes( const CORE::CDynamicBuffer& bytes, PATCHER::CSignedDocument::TDocumentKind kind, const CTestKey& key, CORE::CDynamicBuffer& signatureFile )
+{
+    PATCHER::CSignedDocument signedDocument;
+    signedDocument.SetDocument( bytes );
+    return signedDocument.Sign( kind, key.GetSeed() ) && signedDocument.SerializeSignatureFile( signatureFile );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+WriteSignedDocument( const CORE::CString& vfsPath, const CORE::CIDataNodeSerializable& document, PATCHER::CSignedDocument::TDocumentKind kind, const CTestKey* key )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CORE::CDynamicBuffer bytes;
+    if ( !DocumentBytes( document, bytes ) )
+        return false;
+    if ( GUCEF_NULL != key )
+    {
+        CORE::CDynamicBuffer signatureFile;
+        if ( !SignBytes( bytes, kind, *key, signatureFile ) )
+            return false;
+        if ( !PATCHER::CVfsDocumentFile::StoreBytesAtomically( vfs, vfsPath + PATCHER::CRepositoryLayout::SignatureSuffix, signatureFile ) )
+            return false;
+    }
+    return PATCHER::CVfsDocumentFile::StoreBytesAtomically( vfs, vfsPath, bytes );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -362,15 +478,27 @@ bool
 CReleaseSourceDir::Publish( const CORE::CString& product, const CORE::CString& channel, UInt64 sequence, const TReleaseFileVector& files,
                             CORE::CString* manifestSha256 )
 {
+    TReleaseComponentVector components;
+    components.push_back( SReleaseComponent( "main", PATCHER::CReleaseComponent::OwnershipLauncher, files ) );
+    return PublishComponents( product, channel, sequence, components, manifestSha256 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReleaseSourceDir::PublishWithPack( const CORE::CString& product, const CORE::CString& channel, UInt64 sequence, const TReleaseFileVector& files,
+                                    const CORE::CString& packPath, const CORE::CString& packVersion, const TPackDeltaSpecVector& deltas,
+                                    CORE::CString* manifestSha256 )
+{
     PATCHER::CReleaseManifest manifest;
     manifest.product = product;
     manifest.channel = channel;
     manifest.sequence = sequence;
     manifest.version = "1.0." + CORE::ToString( sequence );
     manifest.createdUtc = 1764000000000ULL + sequence;
-    manifest.expiresUtc = 0;
     PATCHER::CReleaseComponent component;
     component.name = "main";
+    component.ownership = PATCHER::CReleaseComponent::OwnershipLauncher;
     for ( size_t i=0; i<files.size(); ++i )
     {
         if ( !m_dir.WriteFile( files[ i ].path, files[ i ].content ) )
@@ -386,7 +514,103 @@ CReleaseSourceDir::Publish( const CORE::CString& product, const CORE::CString& c
         entry.executable = files[ i ].executable;
         component.files.push_back( entry );
     }
+    PATCHER::CReleasePack pack;
+    pack.target = packPath;
+    pack.kind = PATCHER::CReleasePack::KindGupPack;
+    pack.version = packVersion;
+    for ( size_t d=0; d<deltas.size(); ++d )
+    {
+        PATCHER::CReleasePackDelta link;
+        link.fromVersion = deltas[ d ].fromVersion;
+        link.toVersion = deltas[ d ].toVersion;
+        link.file.sha256 = Sha256OfText( deltas[ d ].content );
+        link.file.blob = link.file.sha256;
+        link.file.merkleRoot = Sha256OfText( "merkle:" + deltas[ d ].content );
+        link.file.size = ByteLength( deltas[ d ].content );
+        link.file.storedSize = link.file.size;
+        link.file.encoding = PATCHER::CReleaseFileEntry::EncodingIdentity;
+        link.file.path = PATCHER::CReleasePackDelta::MakeViewPath( link.file.blob );
+        if ( !m_dir.WriteFile( link.file.path, deltas[ d ].content ) )
+            return false;
+        pack.deltas.push_back( link );
+    }
+    component.packs.push_back( pack );
     manifest.components.push_back( component );
+    if ( !manifest.IsValid() )
+        return false;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString documents = m_dir.GetRoot() + '/' + PATCHER::CProductUpdater::ReleaseDocumentDir;
+    if ( !vfs.DirExists( documents ) && !vfs.CreateDir( documents ) )
+        return false;
+    CORE::CDynamicBuffer bytes;
+    if ( !PATCHER::CVfsDocumentFile::ToBytes( manifest, JsonCodec, bytes ) )
+        return false;
+    const CORE::CString sha = PATCHER::CVfsDocumentFile::Sha256Hex( bytes );
+    vfs.DeleteFile( documents + '/' + PATCHER::CProductUpdater::PointerFileName, true );
+    if ( !PATCHER::CVfsDocumentFile::StoreBytesAtomically( vfs, documents + '/' + PATCHER::CProductUpdater::ManifestFileName, bytes ) )
+        return false;
+    PATCHER::CChannelPointer pointer;
+    pointer.product = product;
+    pointer.channel = channel;
+    pointer.sequence = sequence;
+    pointer.manifestSha256 = sha;
+    PATCHER::CRepositoryLayout::GetManifestName( sequence, sha, pointer.manifestName );
+    pointer.createdUtc = manifest.createdUtc;
+    if ( !PATCHER::CVfsDocumentFile::StoreAtomically( vfs, documents + '/' + PATCHER::CProductUpdater::PointerFileName, pointer, JsonCodec ) )
+        return false;
+    if ( GUCEF_NULL != manifestSha256 )
+        *manifestSha256 = sha;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CReleaseSourceDir::Withdraw( void )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString documents = m_dir.GetRoot() + '/' + PATCHER::CProductUpdater::ReleaseDocumentDir;
+    vfs.DeleteFile( documents + '/' + PATCHER::CProductUpdater::PointerFileName, true );
+    vfs.DeleteFile( documents + '/' + PATCHER::CProductUpdater::ManifestFileName, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReleaseSourceDir::PublishComponents( const CORE::CString& product, const CORE::CString& channel, UInt64 sequence, const TReleaseComponentVector& components,
+                                      CORE::CString* manifestSha256 )
+{
+    PATCHER::CReleaseManifest manifest;
+    manifest.product = product;
+    manifest.channel = channel;
+    manifest.sequence = sequence;
+    manifest.version = "1.0." + CORE::ToString( sequence );
+    manifest.createdUtc = 1764000000000ULL + sequence;
+    manifest.expiresUtc = 0;
+    for ( size_t c=0; c<components.size(); ++c )
+    {
+        PATCHER::CReleaseComponent component;
+        component.name = components[ c ].name;
+        component.ownership = components[ c ].ownership;
+        const TReleaseFileVector& files = components[ c ].files;
+        for ( size_t i=0; i<files.size(); ++i )
+        {
+            if ( !m_dir.WriteFile( files[ i ].path, files[ i ].content ) )
+                return false;
+            PATCHER::CReleaseFileEntry entry;
+            entry.path = files[ i ].path;
+            entry.size = ByteLength( files[ i ].content );
+            entry.sha256 = Sha256OfText( files[ i ].content );
+            entry.merkleRoot = Sha256OfText( "merkle:" + files[ i ].content );
+            entry.blob = entry.sha256;
+            entry.encoding = PATCHER::CReleaseFileEntry::EncodingIdentity;
+            entry.storedSize = entry.size;
+            entry.executable = files[ i ].executable;
+            component.files.push_back( entry );
+        }
+        manifest.components.push_back( component );
+    }
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString documents = m_dir.GetRoot() + '/' + PATCHER::CProductUpdater::ReleaseDocumentDir;

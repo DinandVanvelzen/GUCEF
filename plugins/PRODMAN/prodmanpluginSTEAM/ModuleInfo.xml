@@ -1,0 +1,31 @@
+<ModuleInfoEntry>
+    <Module Name="prodmanpluginSTEAM" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefPRODMAN plugin: the store integration of Steam</DescriptionHeadline>
+            <DescriptionDetails>Implements the store integration interface of gucefPRODMAN for Steam over the detection of pluginglueSTEAM and registers it as the provider "steam" when it loads: which installs Steam owns, which components Steam verifies, how a product is started (through the client, or as a child process when Steam started the launcher), the Steam store page of a product and the state of the client. Needs neither the Steamworks SDK nor a running Steam.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="pluginglueSTEAM" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="pluginglueSTEAM" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_PRODMANPLUGIN_STEAM_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

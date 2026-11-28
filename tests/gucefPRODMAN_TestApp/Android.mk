@@ -21,6 +21,11 @@ LOCAL_MODULE := gucefPRODMAN_TestApp
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/TestCatalogue.cpp \
+  src/TestCatalogueSigning.cpp \
+  src/TestContentFeed.cpp \
+  src/TestEntitlement.cpp \
+  src/TestEpicStorePlugin.cpp \
   src/TestExternalInstall.cpp \
   src/TestFleetContract.cpp \
   src/TestFleetCoordinator.cpp \
@@ -30,12 +35,19 @@ LOCAL_SRC_FILES := \
   src/TestFleetNodeHandler.cpp \
   src/TestFleetNodeHandlerEndToEnd.cpp \
   src/TestFleetRpc.cpp \
+  src/TestInstalledProducts.cpp \
+  src/TestProductLauncher.cpp \
   src/TestProductListRetrieval.cpp \
+  src/TestProductState.cpp \
+  src/TestProviderRegistries.cpp \
+  src/TestSteamStorePlugin.cpp \
+  src/TestStoreIntegration.cpp \
   src/TestUpdateCoordinator.cpp \
   src/TestUpdateServiceMounts.cpp \
   src/TestUpdateServiceSettings.cpp \
   src/TestUpdateTarget.cpp \
   src/TestUpdateTargetFixture.cpp \
+  src/TestUpdateTargetPackDeltas.cpp \
   src/gucefPRODMAN_TestApp.cpp
 
 LOCAL_C_INCLUDES := \
@@ -49,12 +61,17 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
   $(MY_MODULE_PATH)/../../platform/gucefDRNUTILS/include \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefPATCHER/include \
   $(MY_MODULE_PATH)/../../platform/gucefPRODMAN/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../platform/gucefWEB/include \
+  $(MY_MODULE_PATH)/../../plugins/PRODMAN/prodmanpluginEPIC/include \
+  $(MY_MODULE_PATH)/../../plugins/PRODMAN/prodmanpluginSTEAM/include \
+  $(MY_MODULE_PATH)/../../plugins/SHARED/pluginglueEPIC/include \
+  $(MY_MODULE_PATH)/../../plugins/SHARED/pluginglueSTEAM/include \
   $(MY_MODULE_PATH)/../../plugins/VFS/vfspluginDRN/include
 
 LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=gucefPRODMAN_TestApp -DMODULE_NAME=gucefPRODMAN_TestApp
@@ -71,6 +88,10 @@ LOCAL_SHARED_LIBRARIES := \
   gucefPATCHER \
   gucefPRODMAN \
   gucefVFS \
+  pluginglueEPIC \
+  pluginglueSTEAM \
+  prodmanpluginEPIC \
+  prodmanpluginSTEAM \
   vfspluginDRN
 
 include $(BUILD_EXECUTABLE)

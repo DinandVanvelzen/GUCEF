@@ -14,6 +14,10 @@
             <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefDRNUTILS" />
             <Dependency Name="vfspluginDRN" />
+            <Dependency Name="prodmanpluginSTEAM" />
+            <Dependency Name="prodmanpluginEPIC" />
+            <Dependency Name="pluginglueSTEAM" />
+            <Dependency Name="pluginglueEPIC" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -27,6 +31,10 @@
             <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefDRNUTILS" />
             <Dependency Name="vfspluginDRN" />
+            <Dependency Name="prodmanpluginSTEAM" />
+            <Dependency Name="prodmanpluginEPIC" />
+            <Dependency Name="pluginglueSTEAM" />
+            <Dependency Name="pluginglueEPIC" />
         </Linker>
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginPARSIFALXML" />

@@ -463,6 +463,137 @@ PerformOrderTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Fleet: The kind of an order: update is the default, a verify or repair may name any installed release, a kind an older reader does not know is written as version 2" )
+    try
+    {
+        CORE::CString reason;
+        CFleetOrder update = MakeFleetOrder( "order-kind" );
+        ASSERT_TRUE( FLEETORDERKIND_UPDATE == update.kind && update.IsValid( reason ) );
+
+        // names of the kinds
+        for ( UInt32 k=0; k<(UInt32) FLEETORDERKIND_COUNT; ++k )
+        {
+            TFleetOrderKind kind = FLEETORDERKIND_UPDATE;
+            const CORE::CString name = FleetOrderKindToString( (TFleetOrderKind) k );
+            ASSERT_TRUE( !name.IsNULLOrEmpty() && TryParseFleetOrderKind( name, kind ) && kind == (TFleetOrderKind) k );
+            ASSERT_TRUE( TryParseFleetOrderKind( name.Uppercase(), kind ) && kind == (TFleetOrderKind) k );
+            ASSERT_TRUE( 0 != FleetOrderKindBit( (TFleetOrderKind) k ) );
+        }
+        TFleetOrderKind unknownKind = FLEETORDERKIND_UPDATE;
+        ASSERT_FALSE( TryParseFleetOrderKind( "restart", unknownKind ) );
+        ASSERT_TRUE( FleetOrderKindToString( FLEETORDERKIND_COUNT ).IsNULLOrEmpty() && 0 == FleetOrderKindBit( FLEETORDERKIND_COUNT ) );
+        ASSERT_TRUE( 7 == GetAllFleetOrderKindsMask() );
+
+        // a verify or repair of the release the nodes have, or of any release
+        CFleetOrder repair = update;
+        repair.kind = FLEETORDERKIND_REPAIR;
+        ASSERT_TRUE( repair.IsValid( reason ) );
+        CFleetOrder any = repair;
+        any.sequence = 0;
+        any.manifestSha256.Clear();
+        ASSERT_TRUE( any.IsValid( reason ) );
+        any.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( any.IsValid( reason ) );
+        // while an update of no release is no order
+        CFleetOrder noRelease = any;
+        noRelease.kind = FLEETORDERKIND_UPDATE;
+        ASSERT_FALSE( noRelease.IsValid( reason ) );
+
+        // a digest without a sequence, a sequence without a digest, nothing to stage, a kind that is not one
+        CFleetOrder digestOnly = any;
+        digestOnly.manifestSha256 = update.manifestSha256;
+        ASSERT_FALSE( digestOnly.IsValid( reason ) );
+        ASSERT_TRUE( reason.HasSubstr( "any installed release" ) >= 0 );
+        CFleetOrder sequenceOnly = any;
+        sequenceOnly.sequence = 4;
+        ASSERT_FALSE( sequenceOnly.IsValid( reason ) );
+        ASSERT_TRUE( reason.HasSubstr( "digest" ) >= 0 );
+        CFleetOrder stages = repair;
+        stages.mode = FLEETORDERMODE_PREPARE_ONLY;
+        ASSERT_FALSE( stages.IsValid( reason ) );
+        ASSERT_TRUE( reason.HasSubstr( "nothing to stage" ) >= 0 );
+        CFleetOrder strange = repair;
+        strange.kind = FLEETORDERKIND_COUNT;
+        ASSERT_FALSE( strange.IsValid( reason ) );
+        ASSERT_TRUE( reason.HasSubstr( "kind" ) >= 0 );
+
+        // the documents: an update is version 1 as it always was, with the kind named; the other kinds are version 2
+        CORE::CDataNode updateDocument( "order", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( update.Serialize( updateDocument, CORE::CDataNodeSerializableSettings() ) );
+        ASSERT_TRUE( 1 == updateDocument.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0, true ) );
+        ASSERT_TRUE( "update" == updateDocument.GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true ) );
+        CORE::CDataNode repairDocument( "order", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( any.Serialize( repairDocument, CORE::CDataNodeSerializableSettings() ) );
+        ASSERT_TRUE( 2 == repairDocument.GetAttributeValueOrChildValueByName( "version" ).AsUInt32( 0, true ) );
+        CFleetOrder read;
+        ASSERT_TRUE( read.Deserialize( repairDocument, CORE::CDataNodeSerializableSettings() ) );
+        ASSERT_TRUE( read == any && FLEETORDERKIND_VERIFY == read.kind && 0 == read.sequence );
+        ASSERT_TRUE( read != update );
+
+        // a document of an older writer has no kind: an update; one of an unknown kind is refused, and so is a version above this one
+        CORE::CDataNode oldDocument( updateDocument );
+        oldDocument.DelAttribute( "kind" );
+        CFleetOrder readOld;
+        ASSERT_TRUE( readOld.Deserialize( oldDocument, CORE::CDataNodeSerializableSettings() ) && FLEETORDERKIND_UPDATE == readOld.kind && readOld == update );
+        CORE::CDataNode unknownDocument( repairDocument );
+        unknownDocument.SetAttribute( "kind", "restart" );
+        ASSERT_FALSE( read.Deserialize( unknownDocument, CORE::CDataNodeSerializableSettings() ) );
+        CORE::CDataNode futureDocument( repairDocument );
+        futureDocument.SetAttribute( "version", (UInt32) CFleetOrder::CurrentVersion + 1 );
+        ASSERT_FALSE( read.Deserialize( futureDocument, CORE::CDataNodeSerializableSettings() ) );
+
+        // a document without a mode is an update the writer left unfinished, and a verify or repair that needs none
+        CORE::CDataNode noMode( repairDocument );
+        noMode.DelAttribute( "mode" );
+        ASSERT_TRUE( read.Deserialize( noMode, CORE::CDataNodeSerializableSettings() ) && FLEETORDERMODE_PREPARE_AND_APPLY == read.mode && read.IsValid() );
+        CORE::CDataNode updateNoMode( updateDocument );
+        updateNoMode.DelAttribute( "mode" );
+        ASSERT_FALSE( read.Deserialize( updateNoMode, CORE::CDataNodeSerializableSettings() ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Fleet: The kinds a node announces survive its document; a node that announced none knows updates only" )
+    try
+    {
+        CFleetNodeInfo legacy = MakeFleetNode( "m1", "node-1" );
+        ASSERT_TRUE( 0 == legacy.orderKindMask && legacy.SupportsOrderKind( FLEETORDERKIND_UPDATE ) );
+        ASSERT_FALSE( legacy.SupportsOrderKind( FLEETORDERKIND_VERIFY ) || legacy.SupportsOrderKind( FLEETORDERKIND_REPAIR ) );
+
+        CFleetNodeInfo modern = legacy;
+        modern.orderKindMask = GetAllFleetOrderKindsMask();
+        ASSERT_TRUE( modern.SupportsOrderKind( FLEETORDERKIND_VERIFY ) && modern.SupportsOrderKind( FLEETORDERKIND_REPAIR ) );
+        ASSERT_TRUE( modern != legacy );
+        CFleetNodeInfo verifyOnly = legacy;
+        verifyOnly.orderKindMask = FleetOrderKindBit( FLEETORDERKIND_VERIFY );
+        ASSERT_TRUE( verifyOnly.SupportsOrderKind( FLEETORDERKIND_VERIFY ) && !verifyOnly.SupportsOrderKind( FLEETORDERKIND_REPAIR ) );
+
+        CORE::CDataNode document( "node", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( modern.Serialize( document, CORE::CDataNodeSerializableSettings() ) );
+        CFleetNodeInfo read;
+        ASSERT_TRUE( read.Deserialize( document, CORE::CDataNodeSerializableSettings() ) && read == modern );
+
+        // a node without kinds writes none: the document of an older hub reads the same
+        CORE::CDataNode legacyDocument( "node", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( legacy.Serialize( legacyDocument, CORE::CDataNodeSerializableSettings() ) && GUCEF_NULL == legacyDocument.FindChild( "orderKinds" ) );
+        ASSERT_TRUE( read.Deserialize( legacyDocument, CORE::CDataNodeSerializableSettings() ) && read == legacy && 0 == read.orderKindMask );
+
+        // commands: the kind is part of what a command is
+        CFleetCommand update( FLEETCOMMAND_PREPARE, "m1", "o1", "p", "c", 3, FLEETTEST_DIGEST );
+        CFleetCommand repair( FLEETCOMMAND_PREPARE, "m1", "o1", "p", "c", 3, FLEETTEST_DIGEST, 0, FLEETORDERKIND_REPAIR );
+        ASSERT_TRUE( FLEETORDERKIND_UPDATE == update.kind && FLEETORDERKIND_REPAIR == repair.kind );
+        ASSERT_TRUE( update != repair && repair == CFleetCommand( repair ) );
+        ASSERT_TRUE( update.ToString().HasSubstr( "(" ) < 0 && repair.ToString().HasSubstr( "(repair)" ) >= 0 );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Fleet: An order document of an unknown version, mode or strategy is refused" )
     try
     {

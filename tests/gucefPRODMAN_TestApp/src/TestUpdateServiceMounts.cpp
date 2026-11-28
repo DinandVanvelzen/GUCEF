@@ -61,6 +61,16 @@
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
 
+#ifndef GUCEF_VFS_CFILESYSTEMARCHIVE_H
+#include "gucefVFS_CFileSystemArchive.h"
+#define GUCEF_VFS_CFILESYSTEMARCHIVE_H
+#endif /* GUCEF_VFS_CFILESYSTEMARCHIVE_H ? */
+
+#ifndef GUCEF_CORE_CTFACTORY_H
+#include "CTFactory.h"
+#define GUCEF_CORE_CTFACTORY_H
+#endif /* GUCEF_CORE_CTFACTORY_H ? */
+
 #ifndef GUCEF_PRODMAN_CUPDATECOORDINATOR_H
 #include "gucefPRODMAN_CUpdateCoordinator.h"
 #define GUCEF_PRODMAN_CUPDATECOORDINATOR_H
@@ -145,6 +155,35 @@ class CScriptedMounts : public CUpdateServiceMounts
         return refreshOutcome;
     }
 };
+
+/*-------------------------------------------------------------------------*/
+
+/** An archive of the file system that follows a source: what a refresh answers is what the script says */
+class CFollowingArchive : public VFS::CFileSystemArchive
+{
+    public:
+
+    static VFS::TRefreshResult next;
+    static UInt32 refreshes;
+
+    CFollowingArchive( void ) : VFS::CFileSystemArchive() {}
+    virtual ~CFollowingArchive() GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual VFS::TRefreshResult RefreshWithResult( CORE::CString& failureReason ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++refreshes;
+        if ( VFS::REFRESH_FAILED == next )
+            failureReason = "the scripted source cannot be reached";
+        else
+            failureReason.Clear();
+        return next;
+    }
+};
+
+VFS::TRefreshResult CFollowingArchive::next = VFS::REFRESH_UNCHANGED;
+UInt32 CFollowingArchive::refreshes = 0;
+
+typedef CORE::CTFactory< VFS::CArchive, CFollowingArchive, MT::CMutex > TFollowingArchiveFactory;
 
 /*-------------------------------------------------------------------------*/
 
@@ -624,6 +663,68 @@ PerformRepositoryTests( void )
         mounts.Update( 9000 );
         ASSERT_TRUE( calls == mounts.refreshCalls );
         ASSERT_TRUE( mounts.IsRepositoryMounted( "source" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "UpdateServiceMounts: the refresh asks the archive of the mount: only a changed state is an event, an archive that follows no source is not asked again, a mount that is gone is mounted again" )
+    try
+    {
+        TESTFW::CScopedTestDir scratch( "gucefPRODMAN_TestApp_MountsRefreshVfs" );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        TFollowingArchiveFactory factory;
+        vfs.RegisterArchiveFactory( "prodmanfollowing", factory );
+
+        CUpdateServiceSettings settings;
+        CUpdateRepositorySettings following = FileSystemRepository( "following", scratch.GetPath(), 1000, 4000, 500 );
+        following.type = "prodmanfollowing";
+        CUpdateRepositorySettings plain = FileSystemRepository( "plain", scratch.GetPath(), 1000, 4000, 500 );
+        settings.repositories.push_back( following );
+        settings.repositories.push_back( plain );
+        CUpdateServiceTargetSettings target = ServiceTarget( "svc", CORE::CombinePath( scratch.GetPath(), "svc" ), "following" );
+        target.repositories.push_back( "plain" );
+        settings.targets.push_back( target );
+
+        CUpdateServiceMounts mounts( vfs );
+        CMountEvents events( mounts );
+        CORE::CString error;
+        ASSERT_TRUE( mounts.SetSettings( settings, error ) && mounts.MountInstallRoots( error ) );
+        mounts.MountRepositories( 100 );
+        ASSERT_TRUE( mounts.IsRepositoryMounted( "following" ) && mounts.IsRepositoryMounted( "plain" ) );
+
+        CFollowingArchive::refreshes = 0;
+        CFollowingArchive::next = VFS::REFRESH_UNCHANGED;
+        mounts.Update( 600 );
+        ASSERT_TRUE( 1 == CFollowingArchive::refreshes && 0 == events.refreshed );
+
+        CFollowingArchive::next = VFS::REFRESH_CHANGED;
+        mounts.Update( 1100 );
+        ASSERT_TRUE( 2 == CFollowingArchive::refreshes && 1 == events.refreshed && events.lastId == "following" );
+        CUpdateServiceMounts::SRepositoryState state;
+        ASSERT_TRUE( mounts.GetRepositoryState( "following", state ) && 1 == state.switches && 2 == state.refreshes );
+
+        // a failed check keeps the mount and is no event
+        CFollowingArchive::next = VFS::REFRESH_FAILED;
+        mounts.Update( 1600 );
+        ASSERT_TRUE( 3 == CFollowingArchive::refreshes && 1 == events.refreshed && mounts.IsRepositoryMounted( "following" ) );
+
+        // the archive of the file system follows no source: it is asked once, and not again
+        ASSERT_TRUE( mounts.GetRepositoryState( "plain", state ) && 1 == state.refreshes );
+        mounts.Update( 2100 );
+        mounts.Update( 2600 );
+        ASSERT_TRUE( mounts.GetRepositoryState( "plain", state ) && 1 == state.refreshes && 0 == state.switches );
+        ASSERT_TRUE( mounts.IsRepositoryMounted( "plain" ) );
+
+        // a mount that went away is mounted again with the retries
+        ASSERT_TRUE( vfs.UnmountArchiveByName( following.GetArchiveName() ) );
+        CFollowingArchive::next = VFS::REFRESH_UNCHANGED;
+        mounts.Update( 3100 );
+        ASSERT_TRUE( mounts.IsRepositoryMounted( "following" ) && 1 == events.unavailable && 3 == events.mounted );
+        mounts.UnmountAll();
+        vfs.UnregisterArchiveFactory( "prodmanfollowing" );
     }
     catch ( ... )
     {

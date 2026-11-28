@@ -59,6 +59,11 @@
 #define GUCEF_PATCHER_CINSTALLSTATE_H
 #endif /* GUCEF_PATCHER_CINSTALLSTATE_H ? */
 
+#ifndef GUCEF_PATCHER_CSIGNEDDOCUMENT_H
+#include "gucefPATCHER_CSignedDocument.h"
+#define GUCEF_PATCHER_CSIGNEDDOCUMENT_H
+#endif /* GUCEF_PATCHER_CSIGNEDDOCUMENT_H ? */
+
 #ifndef GUCEF_PRODMAN_CUPDATECOORDINATOR_H
 #include "gucefPRODMAN_CUpdateCoordinator.h"
 #define GUCEF_PRODMAN_CUPDATECOORDINATOR_H
@@ -91,6 +96,41 @@ extern const char* JsonCodec;
 
 /** Loads the plugins the tests need (JSON); false when the JSON codec is not there */
 bool PrepareCodecs( void );
+
+/** PrepareCodecs() and the Ed25519 signature codec of the signed documents of the product layer; false when one is not there */
+bool PrepareProductCodecs( void );
+
+/** A signing key of a fixed seed: signs documents and makes the key set that trusts it */
+class CTestKey
+{
+    public:
+
+    explicit CTestKey( UInt8 fill );
+
+    const UInt8* GetSeed( void ) const;
+
+    const CORE::CString& GetPublicKeyHex( void ) const;
+
+    const CORE::CString& GetKeyId( void ) const;
+
+    /** The set of keys that trusts this key for the period (0: no limit) */
+    PATCHER::CTrustedKeySet MakeKeySet( UInt64 validFromUtc = 0, UInt64 validToUtc = 0 ) const;
+
+    private:
+
+    UInt8 m_seed[ PATCHER::CSignedDocument::PrivateKeySeedSize ];
+    CORE::CString m_publicKeyHex;
+    CORE::CString m_keyId;
+};
+
+/** The bytes of a document through the JSON codec */
+bool DocumentBytes( const CORE::CIDataNodeSerializable& document, CORE::CDynamicBuffer& bytes );
+
+/** Signs the bytes as the kind of document with the key: the signature file as published beside the document */
+bool SignBytes( const CORE::CDynamicBuffer& bytes, PATCHER::CSignedDocument::TDocumentKind kind, const CTestKey& key, CORE::CDynamicBuffer& signatureFile );
+
+/** Writes the document and, when a key is given, its signature file ("<path>.sig"), atomically, at a VFS path */
+bool WriteSignedDocument( const CORE::CString& vfsPath, const CORE::CIDataNodeSerializable& document, PATCHER::CSignedDocument::TDocumentKind kind, const CTestKey* key );
 
 bool IsCodecAvailable( const char* codecName );
 
@@ -152,6 +192,18 @@ class CScratchDir
     bool m_mounted;
 };
 
+/** The files of one component of a release, with its owner (PATCHER::CReleaseComponent::OwnershipLauncher or OwnershipStore) */
+struct SReleaseComponent
+{
+    CORE::CString name;
+    CORE::CString ownership;
+    TReleaseFileVector files;
+
+    SReleaseComponent( void ) : name(), ownership(), files() {}
+    SReleaseComponent( const CORE::CString& n, const CORE::CString& o, const TReleaseFileVector& f ) : name( n ), ownership( o ), files( f ) {}
+};
+typedef GUCEF::vector< SReleaseComponent > TReleaseComponentVector;
+
 /** A release source: a plain directory in the VFS that holds one release (the newest published) */
 class CReleaseSourceDir
 {
@@ -170,6 +222,32 @@ class CReleaseSourceDir
      */
     bool Publish( const CORE::CString& product, const CORE::CString& channel, UInt64 sequence, const TReleaseFileVector& files,
                   CORE::CString* manifestSha256 = GUCEF_NULL );
+
+    /** Publish() for a release of several components, each with its owner */
+    bool PublishComponents( const CORE::CString& product, const CORE::CString& channel, UInt64 sequence, const TReleaseComponentVector& components,
+                            CORE::CString* manifestSha256 = GUCEF_NULL );
+
+    /** A delta file of a pack: the versions it leads between and its content */
+    struct SPackDeltaSpec
+    {
+        CORE::CString fromVersion;
+        CORE::CString toVersion;
+        CORE::CString content;
+        SPackDeltaSpec( void ) : fromVersion(), toVersion(), content() {}
+        SPackDeltaSpec( const CORE::CString& from, const CORE::CString& to, const CORE::CString& text ) : fromVersion( from ), toVersion( to ), content( text ) {}
+    };
+    typedef GUCEF::vector< SPackDeltaSpec > TPackDeltaSpecVector;
+
+    /**
+     *  Publishes a release as Publish() does, and says that the file 'packPath' of it (one of the files) is a pack of the kind
+     *  "guppack" at the version given, with the delta files given as its links (written where the release view serves them)
+     */
+    bool PublishWithPack( const CORE::CString& product, const CORE::CString& channel, UInt64 sequence, const TReleaseFileVector& files,
+                          const CORE::CString& packPath, const CORE::CString& packVersion, const TPackDeltaSpecVector& deltas,
+                          CORE::CString* manifestSha256 = GUCEF_NULL );
+
+    /** Takes the release away: nothing is published any more, a source that is not there (the repository is unreachable) */
+    void Withdraw( void );
 
     private:
 

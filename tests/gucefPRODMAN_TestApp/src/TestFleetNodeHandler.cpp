@@ -511,6 +511,131 @@ PerformDecisionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "FleetNodeHandler: A verify and a repair stage nothing: they check what the order names against the install, apply on command, and end DONE or FAILED with the files named" )
+    try
+    {
+        CHandlerRig rig( "HandlerScans" );
+        ASSERT_TRUE( rig.Make() );
+        ASSERT_TRUE( rig.InstallRelease( 1 ) );
+        const CORE::CString digest = rig.install.LoadState().manifestSha256;
+        ASSERT_TRUE( !digest.IsNULLOrEmpty() );
+        CORE::CString reason;
+        TFleetNodeOrderStatusVector orders;
+        TFleetNodeTargetVector targets;
+
+        // what the order names has to be what is installed; the reason says which part is not
+        CFleetCommand wrongSequence = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-seq", 2, digest );
+        wrongSequence.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( FLEETDECISION_REFUSED == rig.handler->OnPrepare( wrongSequence, reason ) && reason.HasSubstr( "not the sequence 2" ) >= 0 );
+        CFleetCommand wrongDigest = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-digest", 1, "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" );
+        wrongDigest.kind = FLEETORDERKIND_REPAIR;
+        ASSERT_TRUE( FLEETDECISION_REFUSED == rig.handler->OnPrepare( wrongDigest, reason ) && reason.HasSubstr( "not the one the order names" ) >= 0 );
+        CFleetCommand refusingTarget = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-ci", 0, "", RefusingProduct );
+        refusingTarget.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( FLEETDECISION_REFUSED == rig.handler->OnPrepare( refusingTarget, reason ) && reason.HasSubstr( "does not accept force push" ) >= 0 );
+        CFleetCommand unknownKind = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-kind", 1, digest );
+        unknownKind.kind = FLEETORDERKIND_COUNT;
+        ASSERT_TRUE( FLEETDECISION_REFUSED == rig.handler->OnPrepare( unknownKind, reason ) && reason.HasSubstr( "does not know the kind" ) >= 0 );
+        unknownKind.type = FLEETCOMMAND_APPLY;
+        ASSERT_TRUE( FLEETDECISION_REFUSED == rig.handler->OnApply( unknownKind, reason ) && reason.HasSubstr( "does not know the kind" ) >= 0 );
+        ASSERT_TRUE( FLEETNODESTATE_COUNT == rig.OrderState( "o-seq" ) && FLEETNODESTATE_COUNT == rig.OrderState( "o-digest" ) && FLEETNODESTATE_COUNT == rig.OrderState( "o-kind" ) );
+
+        // a verify of the release that is installed: prepared at once, nothing is fetched
+        CFleetCommand verifyPrepare = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-verify", 1, digest );
+        verifyPrepare.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnPrepare( verifyPrepare, reason ) );
+        ASSERT_TRUE( FLEETNODESTATE_PREPARED == rig.OrderState( "o-verify" ) );
+        CUpdateOrderRecord record;
+        ASSERT_TRUE( rig.handler->GetOrder( "o-verify", record ) && FLEETORDERKIND_VERIFY == record.kind && 1 == record.verifiedSequence );
+        ASSERT_TRUE( rig.coordinator->FindTarget( "lablink" )->GetStatus().preparedSequence == 0 && !rig.coordinator->HasPendingRequest( "lablink" ) );
+        rig.handler->GetStatus( orders, targets );
+        ASSERT_TRUE( 1 == orders.size() && FLEETNODESTATE_PREPARED == orders[ 0 ].state );
+
+        // asked again: the same answer; an apply of another kind than the order is refused
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnPrepare( verifyPrepare, reason ) );
+        CFleetCommand otherKind = verifyPrepare;
+        otherKind.type = FLEETCOMMAND_APPLY;
+        otherKind.kind = FLEETORDERKIND_REPAIR;
+        ASSERT_TRUE( FLEETDECISION_REFUSED == rig.handler->OnApply( otherKind, reason ) && reason.HasSubstr( "is a verify here" ) >= 0 );
+
+        // the verify of an install that is intact: DONE, nothing stopped
+        rig.services.ClearCalls();
+        CFleetCommand verifyApply = verifyPrepare;
+        verifyApply.type = FLEETCOMMAND_APPLY;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnApply( verifyApply, reason ) );
+        ASSERT_TRUE( rig.WaitOrder( "o-verify", FLEETNODESTATE_DONE ) );
+        ASSERT_TRUE( rig.handler->GetOrder( "o-verify", record ) && record.detail.HasSubstr( "intact" ) >= 0 );
+        ASSERT_TRUE( rig.services.StopsAndStarts().IsNULLOrEmpty() );
+        ASSERT_TRUE( FLEETDECISION_ALREADY_DONE == rig.handler->OnApply( verifyApply, reason ) );
+
+        // a file damaged: the verify fails the order and names the file, the install is as it was
+        ASSERT_TRUE( rig.install.WriteFile( "current/data/config.txt", "damaged" ) );
+        CFleetCommand secondVerify = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-verify-2", 0, "" );
+        secondVerify.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnPrepare( secondVerify, reason ) );       // sequence 0: any installed release
+        secondVerify.type = FLEETCOMMAND_APPLY;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnApply( secondVerify, reason ) );
+        ASSERT_TRUE( rig.WaitOrder( "o-verify-2", FLEETNODESTATE_FAILED ) );
+        ASSERT_TRUE( rig.handler->GetOrder( "o-verify-2", record ) && record.detail.HasSubstr( "damaged: 1 files differ from the release: data/config.txt" ) >= 0 );
+        CORE::CString content;
+        ASSERT_TRUE( rig.install.ReadFile( "current/data/config.txt", content ) && "damaged" == content );
+
+        // the repair of it: the target stops around the repair, the file is the release's again, the order is DONE with what it restored
+        rig.services.ClearCalls();
+        CFleetCommand repair = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-repair", 1, digest );
+        repair.kind = FLEETORDERKIND_REPAIR;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnPrepare( repair, reason ) );
+        repair.type = FLEETCOMMAND_APPLY;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnApply( repair, reason ) );
+        ASSERT_TRUE( rig.WaitOrder( "o-repair", FLEETNODESTATE_DONE ) );
+        ASSERT_TRUE( rig.handler->GetOrder( "o-repair", record ) && record.detail.HasSubstr( "repaired 1 files: data/config.txt" ) >= 0 );
+        ASSERT_TRUE( "stop:svc-lablink,start:svc-lablink" == rig.services.StopsAndStarts() );
+        ASSERT_TRUE( rig.HasRelease( 1 ) && 1 == rig.Installed() );
+
+        // the repair of a target without a source waits for one: BUSY until a source is back
+        CScriptedSources sources;
+        rig.handler->SetSourceAvailability( &sources );
+        sources.available = false;
+        CFleetCommand waiting = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-wait", 1, digest );
+        waiting.kind = FLEETORDERKIND_REPAIR;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnPrepare( waiting, reason ) );
+        waiting.type = FLEETCOMMAND_APPLY;
+        ASSERT_TRUE( FLEETDECISION_BUSY == rig.handler->OnApply( waiting, reason ) && reason.HasSubstr( "waiting for a source" ) >= 0 );
+        ASSERT_TRUE( FLEETNODESTATE_PREPARED == rig.OrderState( "o-wait" ) );
+        sources.available = true;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnApply( waiting, reason ) );
+        ASSERT_TRUE( rig.WaitOrder( "o-wait", FLEETNODESTATE_DONE ) );
+        rig.handler->SetSourceAvailability( GUCEF_NULL );
+
+        // an order that waits for its apply is superseded by a newer one, as for an update; an abort drops it
+        CFleetCommand first = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-first", 1, digest );
+        first.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnPrepare( first, reason ) );
+        CFleetCommand second = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-second", 1, digest );
+        second.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnPrepare( second, reason ) );
+        ASSERT_TRUE( FLEETNODESTATE_ABORTED == rig.OrderState( "o-first" ) && FLEETNODESTATE_PREPARED == rig.OrderState( "o-second" ) );
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnAbort( "o-second", reason ) && FLEETNODESTATE_ABORTED == rig.OrderState( "o-second" ) );
+        second.type = FLEETCOMMAND_APPLY;
+        ASSERT_TRUE( FLEETDECISION_REFUSED == rig.handler->OnApply( second, reason ) );
+
+        // the records survive a restart as they were; what was prepared is prepared, the kind is kept
+        CFleetCommand kept = CHandlerRig::Command( FLEETCOMMAND_PREPARE, "o-kept", 1, digest );
+        kept.kind = FLEETORDERKIND_REPAIR;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnPrepare( kept, reason ) );
+        ASSERT_TRUE( rig.Make() );
+        ASSERT_TRUE( rig.handler->GetOrder( "o-kept", record ) && FLEETORDERKIND_REPAIR == record.kind && FLEETNODESTATE_PREPARED == record.state );
+        ASSERT_TRUE( rig.handler->GetOrder( "o-repair", record ) && FLEETORDERKIND_REPAIR == record.kind && FLEETNODESTATE_DONE == record.state );
+        kept.type = FLEETCOMMAND_APPLY;
+        ASSERT_TRUE( FLEETDECISION_ACCEPTED == rig.handler->OnApply( kept, reason ) );
+        ASSERT_TRUE( rig.WaitOrder( "o-kept", FLEETNODESTATE_DONE ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "FleetNodeHandler: A node that restarts in the middle of an order resumes it and reports the right state" )
     try
     {
