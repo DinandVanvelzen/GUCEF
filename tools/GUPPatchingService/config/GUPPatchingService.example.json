@@ -1,0 +1,120 @@
+{
+    "GUPPatchingService": {
+        "pulseIntervalMs": 100,
+        "shutdownApplyWaitMs": 60000,
+        "Pools": {
+            "maxParallelPrepares": 2,
+            "cpuPool": "gup.cpu",
+            "cpuThreads": 0,
+            "ioPool": "gup.io",
+            "ioThreads": 0,
+            "jobPool": "gup.job"
+        },
+        "Repositories": [
+            {
+                "id": "lab",
+                "type": "patcher",
+                "pointerUri": "https://repo.example.org/releases/",
+                "product": "gucef-mcp",
+                "channel": "stable",
+                "trustedKeysFile": "config/release-keys.txt",
+                "refreshIntervalMs": 300000,
+                "retryInitialMs": 5000,
+                "retryMaxMs": 300000
+            },
+            {
+                "id": "lablink-hub",
+                "type": "patcher",
+                "source": "hubShare",
+                "share": "releases",
+                "product": "gucef-lablink",
+                "channel": "stable",
+                "trustedKeys": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "refreshIntervalMs": 60000
+            },
+            {
+                "id": "lablink",
+                "type": "patcher",
+                "pointerUri": "file:///srv/gucef/releases/",
+                "product": "gucef-lablink",
+                "channel": "stable",
+                "trustedKeys": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            },
+            {
+                "id": "gup",
+                "type": "patcher",
+                "pointerUri": "file:///srv/gucef/releases/",
+                "product": "GUPPatchingService",
+                "channel": "stable",
+                "trustedKeys": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+        ],
+        "Targets": [
+            {
+                "id": "mcp",
+                "installPath": "/opt/gucef-mcp",
+                "repositories": [ "lab" ],
+                "kind": "service",
+                "serviceName": "gucef-mcp",
+                "policy": "automatic",
+                "scheduleCron": "17 3 * * *",
+                "windowStartUtc": "02:00",
+                "windowEndUtc": "05:00",
+                "healthType": "external",
+                "healthParams": { "url": "http://127.0.0.1:8790/health/ready", "expectedStatus": "200", "timeout": "3000" },
+                "healthSettleMs": 5000,
+                "healthTimeoutMs": 60000,
+                "updateOnStart": true
+            },
+            {
+                "id": "lablink",
+                "installPath": "/opt/gucef-lablink",
+                "repositories": [ "lablink-hub", "lablink" ],
+                "kind": "service",
+                "serviceName": "gucef-lablink",
+                "dependsOn": [ "mcp" ],
+                "policy": "automatic",
+                "scheduleCron": "47 3 * * *",
+                "healthType": "file",
+                "healthParams": { "relativePath": "run/healthy" },
+                "healthTimeoutMs": 60000
+            },
+            {
+                "id": "self",
+                "installPath": "/opt/gup-patching",
+                "repositories": [ "gup" ],
+                "kind": "service",
+                "serviceName": "gup-patching",
+                "selfUpdate": true,
+                "policy": "automatic",
+                "scheduleCron": "27 3 * * *",
+                "healthType": "external",
+                "healthParams": { "url": "http://127.0.0.1:47820/health/ready", "expectedStatus": "200", "timeout": "3000" },
+                "healthSettleMs": 5000,
+                "healthTimeoutMs": 90000
+            }
+        ],
+        "ServiceControl": { "command": "", "scope": "system" },
+        "SelfUpdate": { "launchCommand": "", "launchOptions": [], "copyToHelperDirectory": true, "keepCopies": 1 },
+        "Health": { "httpEnabled": true, "bindAddress": "127.0.0.1", "port": 47820, "checkDetails": "automatic" },
+        "Hub": {
+            "enabled": true,
+            "discovery": "mdns",
+            "addresses": [],
+            "key": "",
+            "service": "gucef.patch",
+            "session": "gucef-lab",
+            "credentials": "hub",
+            "credentialDirectory": "/var/lib/gup/credentials",
+            "name": "",
+            "discoveryServiceType": "_gucef-patch._tcp",
+            "pollIntervalMs": 60000,
+            "reconnectBaseMs": 500,
+            "reconnectMaxMs": 30000,
+            "refusedRetryMs": 3600000,
+            "unsupportedRetryMs": 3600000,
+            "discoveryIntervalMs": 60000
+        },
+        "Logging": { "logFile": "/var/log/gup-patching-service.txt", "minimalLogLevel": 1, "maxRolloverFiles": 10 }
+    }
+}

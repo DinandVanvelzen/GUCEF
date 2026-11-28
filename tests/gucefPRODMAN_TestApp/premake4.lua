@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefPATCHER", "gucefPRODMAN" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "vfspluginDRN" } )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefPATCHER", "gucefPRODMAN" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "vfspluginDRN" } )
 
 
 configuration( {} )
@@ -48,7 +48,21 @@ defines( { "MODULE_CONSENSUS_NAME=gucefPRODMAN_TestApp", "MODULE_NAME=gucefPRODM
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
-  "include/TestProductListRetrieval.h"
+  "include/TestExternalInstall.h",
+  "include/TestFleetContract.h",
+  "include/TestFleetCoordinator.h",
+  "include/TestFleetHelpers.h",
+  "include/TestFleetHubLink.h",
+  "include/TestFleetModel.h",
+  "include/TestFleetNodeHandler.h",
+  "include/TestFleetNodeHandlerEndToEnd.h",
+  "include/TestFleetRpc.h",
+  "include/TestProductListRetrieval.h",
+  "include/TestUpdateCoordinator.h",
+  "include/TestUpdateServiceMounts.h",
+  "include/TestUpdateServiceSettings.h",
+  "include/TestUpdateTarget.h",
+  "include/TestUpdateTargetFixture.h"
  } )
 
 
@@ -56,13 +70,27 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/TestExternalInstall.cpp",
+  "src/TestFleetContract.cpp",
+  "src/TestFleetCoordinator.cpp",
+  "src/TestFleetHelpers.cpp",
+  "src/TestFleetHubLink.cpp",
+  "src/TestFleetModel.cpp",
+  "src/TestFleetNodeHandler.cpp",
+  "src/TestFleetNodeHandlerEndToEnd.cpp",
+  "src/TestFleetRpc.cpp",
   "src/TestProductListRetrieval.cpp",
+  "src/TestUpdateCoordinator.cpp",
+  "src/TestUpdateServiceMounts.cpp",
+  "src/TestUpdateServiceSettings.cpp",
+  "src/TestUpdateTarget.cpp",
+  "src/TestUpdateTargetFixture.cpp",
   "src/gucefPRODMAN_TestApp.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/VFS/vfspluginDRN/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )

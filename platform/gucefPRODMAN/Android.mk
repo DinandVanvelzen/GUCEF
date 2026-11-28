@@ -25,33 +25,82 @@ LOCAL_SRC_FILES := \
   src/gucefPRODMAN.cpp \
   src/gucefPRODMAN_CCodecBasedProductInfoListProvider.cpp \
   src/gucefPRODMAN_CDownloadsManager.cpp \
+  src/gucefPRODMAN_CFleetCommand.cpp \
+  src/gucefPRODMAN_CFleetContract.cpp \
+  src/gucefPRODMAN_CFleetCoordinator.cpp \
+  src/gucefPRODMAN_CFleetDefaultAccessPolicy.cpp \
+  src/gucefPRODMAN_CFleetHubDispatcher.cpp \
+  src/gucefPRODMAN_CFleetHubLink.cpp \
+  src/gucefPRODMAN_CFleetHubService.cpp \
+  src/gucefPRODMAN_CFleetHubServiceHost.cpp \
+  src/gucefPRODMAN_CFleetHubShareMounts.cpp \
+  src/gucefPRODMAN_CFleetNodeInfo.cpp \
+  src/gucefPRODMAN_CFleetNodeLink.cpp \
+  src/gucefPRODMAN_CFleetNodeOrderState.cpp \
+  src/gucefPRODMAN_CFleetNodeOrderStatus.cpp \
+  src/gucefPRODMAN_CFleetNodeService.cpp \
+  src/gucefPRODMAN_CFleetNodeTarget.cpp \
+  src/gucefPRODMAN_CFleetOrder.cpp \
+  src/gucefPRODMAN_CFleetOrderState.cpp \
+  src/gucefPRODMAN_CFleetTargetSelector.cpp \
+  src/gucefPRODMAN_CIFleetAccessPolicy.cpp \
+  src/gucefPRODMAN_CIFleetHubVerifier.cpp \
+  src/gucefPRODMAN_CIFleetNodeHandler.cpp \
+  src/gucefPRODMAN_CIRepositoryShareSource.cpp \
+  src/gucefPRODMAN_CIUpdateSourceAvailability.cpp \
+  src/gucefPRODMAN_CInstallUpdateLock.cpp \
   src/gucefPRODMAN_CProdManGlobal.cpp \
   src/gucefPRODMAN_CProductInfo.cpp \
   src/gucefPRODMAN_CProductInfoList.cpp \
   src/gucefPRODMAN_CProductInfoListProvider.cpp \
   src/gucefPRODMAN_CProductInfoListProviderRegistry.cpp \
   src/gucefPRODMAN_CProductInfoListRetrievedEventData.cpp \
-  src/gucefPRODMAN_CProductManager.cpp
+  src/gucefPRODMAN_CProductManager.cpp \
+  src/gucefPRODMAN_CReleaseShareDecision.cpp \
+  src/gucefPRODMAN_CReleaseShareProvider.cpp \
+  src/gucefPRODMAN_CSelfUpdateHelper.cpp \
+  src/gucefPRODMAN_CServiceTargetControl.cpp \
+  src/gucefPRODMAN_CUpdateCoordinator.cpp \
+  src/gucefPRODMAN_CUpdateCoordinatorFleetHandler.cpp \
+  src/gucefPRODMAN_CUpdateOrderRecord.cpp \
+  src/gucefPRODMAN_CUpdateRepositorySettings.cpp \
+  src/gucefPRODMAN_CUpdateServiceMounts.cpp \
+  src/gucefPRODMAN_CUpdateServiceSettings.cpp \
+  src/gucefPRODMAN_CUpdateServiceTargetSettings.cpp \
+  src/gucefPRODMAN_CUpdateTarget.cpp \
+  src/gucefPRODMAN_CUpdateTargetSettings.cpp \
+  src/gucefPRODMAN_FleetTypes.cpp \
+  src/gucefPRODMAN_IUpdateHealthProbeFactory.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../gucefAUTH/include \
   $(MY_MODULE_PATH)/../gucefCOM/include \
   $(MY_MODULE_PATH)/../gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../gucefDRN/include \
+  $(MY_MODULE_PATH)/../gucefDRNUTILS/include \
+  $(MY_MODULE_PATH)/../gucefIMAGE/include \
   $(MY_MODULE_PATH)/../gucefMT/include \
-  $(MY_MODULE_PATH)/../gucefPATCHER/include
+  $(MY_MODULE_PATH)/../gucefPATCHER/include \
+  $(MY_MODULE_PATH)/../gucefVFS/include \
+  $(MY_MODULE_PATH)/../gucefWEB/include
 
 LOCAL_CFLAGS := -DGUCEF_PRODMAN_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefPRODMAN -DMODULE_NAME=gucefPRODMAN -DMODULE_SEMVER=0_1_0_0
 
 
 LOCAL_SHARED_LIBRARIES := \
+  gucefAUTH \
   gucefCOM \
   gucefCOMCORE \
   gucefCORE \
+  gucefDRN \
+  gucefDRNUTILS \
   gucefMT \
-  gucefPATCHER
+  gucefPATCHER \
+  gucefVFS
 
 include $(BUILD_SHARED_LIBRARY)
 

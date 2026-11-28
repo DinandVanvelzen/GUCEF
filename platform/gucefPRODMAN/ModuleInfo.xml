@@ -19,6 +19,10 @@
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" Scope="public" />
@@ -26,6 +30,10 @@
             <Dependency Name="gucefCOMCORE" Scope="public" />
             <Dependency Name="gucefCOM" Scope="public" />
             <Dependency Name="gucefPATCHER" Scope="public" />
+            <Dependency Name="gucefVFS" Scope="public" />
+            <Dependency Name="gucefDRN" Scope="public" />
+            <Dependency Name="gucefAUTH" Scope="public" />
+            <Dependency Name="gucefDRNUTILS" Scope="public" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_PRODMAN_BUILD_MODULE" />

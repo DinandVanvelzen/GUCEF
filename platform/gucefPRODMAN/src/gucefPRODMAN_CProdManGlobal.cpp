@@ -33,6 +33,11 @@
 #define GUCEF_COMCORE_CCOMCOREGLOBAL_H
 #endif /* GUCEF_COMCORE_CCOMCOREGLOBAL_H ? */
 
+#ifndef GUCEF_DRNUTILS_CDRNUTILSGLOBAL_H
+#include "gucefDRNUTILS_CDrnUtilsGlobal.h"
+#define GUCEF_DRNUTILS_CDRNUTILSGLOBAL_H
+#endif /* GUCEF_DRNUTILS_CDRNUTILSGLOBAL_H ? */
+
 #ifndef GUCEF_PRODMAN_CPRODUCTMANAGER_H
 #include "gucefPRODMAN_CProductManager.h"
 #define GUCEF_PRODMAN_CPRODUCTMANAGER_H
@@ -109,6 +114,7 @@ CProdManGlobal::Initialize( void )
     // Ensure the systems we depend on are initialzed first
     CORE::CCoreGlobal::Instance();
     COMCORE::CComCoreGlobal::Instance();
+    DRNUTILS::CDrnUtilsGlobal::Instance();     // the remote service kit of the fleet hub link
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Initializing gucefPRODMAN Global systems" );
 

@@ -1,0 +1,46 @@
+<ModuleInfoEntry>
+    <Module Name="GUPPatchingService_TestApp" Type="Executable" Platform="All" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUPPATCHINGSERVICE_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <!-- the classes of the tool that are tested on their own: their sources come in through ProjectGenInstructions.xml -->
+        <Includes Source="Dependency">
+            <Include Path="../../tools/GUPPatchingService/include" />
+        </Includes>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="vfspluginPATCHER" />
+            <RuntimeDependency Name="GUPPatchingService" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

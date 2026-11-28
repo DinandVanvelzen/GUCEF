@@ -1,0 +1,27 @@
+# The update service as a systemd unit (optional: the packages gucef-mcp, gucef-lablink and the
+# install scripts install and update their products without it).
+#
+#   install -d /opt/gup-patching /etc/gup-patching
+#   copy the release GUPPatchingService (bin/, lib/) to /opt/gup-patching/current, or install it with the
+#   first update: GUPPatchingService update self configPath=/etc/gup-patching/GUPPatchingService.json
+#   copy config/GUPPatchingService.example.json to /etc/gup-patching/GUPPatchingService.json and adjust it
+#   copy this file to /etc/systemd/system/gup-patching.service, systemctl daemon-reload, systemctl enable --now gup-patching
+#
+# The service updates itself through a helper that systemd-run starts outside this unit's control group: the
+# target with "selfUpdate": true in the settings, and "serviceName" gup-patching.
+[Unit]
+Description=GUCEF update service: updates the lab products from signed releases
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/gup-patching/current/bin/GUPPatchingService --console configPath=/etc/gup-patching/GUPPatchingService.json
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGTERM
+# above shutdownApplyWaitMs of the settings
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target
