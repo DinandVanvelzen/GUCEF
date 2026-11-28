@@ -1,0 +1,56 @@
+<ModuleInfoEntry>
+    <Module Name="gucefPRODMANGUI" Type="SharedLibrary" Platform="All" Tags="platform">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF module providing the product forms of a launcher and updater: product action, status, list, update banner and the update queue</DescriptionHeadline>
+            <DescriptionDetails></DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefVIDEO" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+            <Dependency Name="gucefPRODMAN" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" Scope="public" />
+            <Dependency Name="gucefCORE" Scope="public" />
+            <Dependency Name="gucefVFS" Scope="public" />
+            <Dependency Name="gucefIMAGE" Scope="public" />
+            <Dependency Name="gucefINPUT" Scope="public" />
+            <Dependency Name="gucefAUDIO" Scope="public" />
+            <Dependency Name="gucefVIDEO" Scope="public" />
+            <Dependency Name="gucefGUI" Scope="public" />
+            <Dependency Name="gucefCOMCORE" Scope="public" />
+            <Dependency Name="gucefCOM" Scope="public" />
+            <Dependency Name="gucefWEB" Scope="public" />
+            <Dependency Name="gucefPATCHER" Scope="public" />
+            <Dependency Name="gucefDRN" Scope="public" />
+            <Dependency Name="gucefAUTH" Scope="public" />
+            <Dependency Name="gucefDRNUTILS" Scope="public" />
+            <Dependency Name="gucefPRODMAN" Scope="public" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_PRODMANGUI_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>
