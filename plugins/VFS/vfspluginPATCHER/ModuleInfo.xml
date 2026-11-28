@@ -1,0 +1,31 @@
+<ModuleInfoEntry>
+    <Module Name="vfspluginPATCHER" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF VFS plugin presenting a release of a patcher repository as a VFS archive</DescriptionHeadline>
+            <DescriptionDetails>Read only release view: the channel pointer and the manifest are fetched through the URI layer and verified with gucefPATCHER, the file tree comes from the index of the verified manifest and the bytes of each file from its content addressed blob, read by range or fetched, decoded and verified whole. The archive is a remote archive of gucefVFS, so the block cache, the thread rule and digest verification are those of the generic layer.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefPATCHER" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefPATCHER" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_VFSPLUGIN_PATCHER_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

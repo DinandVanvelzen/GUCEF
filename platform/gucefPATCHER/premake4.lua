@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT" } )
+links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT" } )
+links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -43,6 +43,17 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/gucefPATCHER.h",
+  "include/gucefPATCHER_CApplyJournal.h",
+  "include/gucefPATCHER_CApplyTransaction.h",
+  "include/gucefPATCHER_CChannelPointer.h",
+  "include/gucefPATCHER_CExternalInstall.h",
+  "include/gucefPATCHER_CHealthGate.h",
+  "include/gucefPATCHER_CHealthProbeAlways.h",
+  "include/gucefPATCHER_CHealthProbeFile.h",
+  "include/gucefPATCHER_CHealthProbeProcess.h",
+  "include/gucefPATCHER_CInstallScanner.h",
+  "include/gucefPATCHER_CInstallState.h",
+  "include/gucefPATCHER_CInstallStateStore.h",
   "include/gucefPATCHER_CModule.h",
   "include/gucefPATCHER_CPatchConfig.h",
   "include/gucefPATCHER_CPatchEngine.h",
@@ -60,7 +71,35 @@ files( {
   "include/gucefPATCHER_CPatchSetParser.h",
   "include/gucefPATCHER_CPatchTaskConsumer.h",
   "include/gucefPATCHER_CPatchTaskData.h",
+  "include/gucefPATCHER_CProductUpdater.h",
+  "include/gucefPATCHER_CProductUpdaterEvents.h",
+  "include/gucefPATCHER_CProductUpdaterSettings.h",
+  "include/gucefPATCHER_CReleaseBlobIO.h",
+  "include/gucefPATCHER_CReleaseComponent.h",
+  "include/gucefPATCHER_CReleaseDocumentRules.h",
+  "include/gucefPATCHER_CReleaseFileEntry.h",
+  "include/gucefPATCHER_CReleaseManifest.h",
+  "include/gucefPATCHER_CReleasePlanner.h",
+  "include/gucefPATCHER_CReleasePublishJob.h",
+  "include/gucefPATCHER_CReleasePublishProgress.h",
+  "include/gucefPATCHER_CReleasePublishResult.h",
+  "include/gucefPATCHER_CReleasePublisher.h",
+  "include/gucefPATCHER_CReleasePublisherSettings.h",
+  "include/gucefPATCHER_CReleaseRepository.h",
+  "include/gucefPATCHER_CReleaseSigningKey.h",
+  "include/gucefPATCHER_CReleaseValidationReport.h",
+  "include/gucefPATCHER_CRepositoryLayout.h",
+  "include/gucefPATCHER_CRepositoryPruner.h",
+  "include/gucefPATCHER_CRepositoryVerifier.h",
+  "include/gucefPATCHER_CSignedDocument.h",
+  "include/gucefPATCHER_CTransferStage.h",
+  "include/gucefPATCHER_CTrustedKeySet.h",
+  "include/gucefPATCHER_CVfsDocumentFile.h",
   "include/gucefPATCHER_ETypes.h",
+  "include/gucefPATCHER_ITransferReadHook.h",
+  "include/gucefPATCHER_IUpdateHealthProbe.h",
+  "include/gucefPATCHER_IUpdateStageListener.h",
+  "include/gucefPATCHER_IUpdateTargetControl.h",
   "include/gucefPATCHER_config.h",
   "include/gucefPATCHER_macros.h"
  } )
@@ -71,6 +110,17 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/gucefPATCHER.cpp",
+  "src/gucefPATCHER_CApplyJournal.cpp",
+  "src/gucefPATCHER_CApplyTransaction.cpp",
+  "src/gucefPATCHER_CChannelPointer.cpp",
+  "src/gucefPATCHER_CExternalInstall.cpp",
+  "src/gucefPATCHER_CHealthGate.cpp",
+  "src/gucefPATCHER_CHealthProbeAlways.cpp",
+  "src/gucefPATCHER_CHealthProbeFile.cpp",
+  "src/gucefPATCHER_CHealthProbeProcess.cpp",
+  "src/gucefPATCHER_CInstallScanner.cpp",
+  "src/gucefPATCHER_CInstallState.cpp",
+  "src/gucefPATCHER_CInstallStateStore.cpp",
   "src/gucefPATCHER_CModule.cpp",
   "src/gucefPATCHER_CPatchConfig.cpp",
   "src/gucefPATCHER_CPatchEngine.cpp",
@@ -87,12 +137,40 @@ files( {
   "src/gucefPATCHER_CPatchSetGenerator.cpp",
   "src/gucefPATCHER_CPatchSetParser.cpp",
   "src/gucefPATCHER_CPatchTaskConsumer.cpp",
-  "src/gucefPATCHER_CPatchTaskData.cpp"
+  "src/gucefPATCHER_CPatchTaskData.cpp",
+  "src/gucefPATCHER_CProductUpdater.cpp",
+  "src/gucefPATCHER_CProductUpdaterEvents.cpp",
+  "src/gucefPATCHER_CProductUpdaterSettings.cpp",
+  "src/gucefPATCHER_CReleaseBlobIO.cpp",
+  "src/gucefPATCHER_CReleaseComponent.cpp",
+  "src/gucefPATCHER_CReleaseDocumentRules.cpp",
+  "src/gucefPATCHER_CReleaseFileEntry.cpp",
+  "src/gucefPATCHER_CReleaseManifest.cpp",
+  "src/gucefPATCHER_CReleasePlanner.cpp",
+  "src/gucefPATCHER_CReleasePublishJob.cpp",
+  "src/gucefPATCHER_CReleasePublishProgress.cpp",
+  "src/gucefPATCHER_CReleasePublishResult.cpp",
+  "src/gucefPATCHER_CReleasePublisher.cpp",
+  "src/gucefPATCHER_CReleasePublisherSettings.cpp",
+  "src/gucefPATCHER_CReleaseRepository.cpp",
+  "src/gucefPATCHER_CReleaseSigningKey.cpp",
+  "src/gucefPATCHER_CReleaseValidationReport.cpp",
+  "src/gucefPATCHER_CRepositoryLayout.cpp",
+  "src/gucefPATCHER_CRepositoryPruner.cpp",
+  "src/gucefPATCHER_CRepositoryVerifier.cpp",
+  "src/gucefPATCHER_CSignedDocument.cpp",
+  "src/gucefPATCHER_CTransferStage.cpp",
+  "src/gucefPATCHER_CTrustedKeySet.cpp",
+  "src/gucefPATCHER_CVfsDocumentFile.cpp",
+  "src/gucefPATCHER_ITransferReadHook.cpp",
+  "src/gucefPATCHER_IUpdateHealthProbe.cpp",
+  "src/gucefPATCHER_IUpdateStageListener.cpp",
+  "src/gucefPATCHER_IUpdateTargetControl.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefMT/include", "include" } )
+includedirs( { "../../common/include", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefDRN/include", "../gucefIMAGE/include", "../gucefMT/include", "../gucefVFS/include", "../gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../gucefCOMCORE/include/android", "../gucefCORE/include/android" } )

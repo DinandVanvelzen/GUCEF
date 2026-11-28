@@ -1,0 +1,10 @@
+<PROJECTGENERATOR>
+    <!-- the archive conformance suite of gucefVFS_TestApp with its fixture interface and capabilities: their sources here, their headers through the
+         files of the same name in include/. The reference tree is not shared: TestPatcherConformanceTree.cpp implements it without its empty
+         directories, which a release cannot have -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformance.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

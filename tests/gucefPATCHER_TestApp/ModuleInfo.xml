@@ -1,0 +1,26 @@
+<ModuleInfoEntry>
+    <Module Name="gucefPATCHER_TestApp" Type="Executable" Platform="All" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefPATCHER" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefPATCHER" />
+        </Linker>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="PatchSetGenerator" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>
