@@ -22,8 +22,8 @@
 			<RuntimeDependency Name="codecspluginSTBRUMMEHASH" />
 			<RuntimeDependency Name="vfspluginAWSS3" />
 			<RuntimeDependency Name="vfspluginVP" />
-			<RuntimeDependency Name="vfspluginDVP" />
 			<RuntimeDependency Name="vfspluginZIP" />
+			<RuntimeDependency Name="vfspluginGUPPACK" />
 			<RuntimeDependency Name="vfspluginITV" />
 		</RuntimeDependencies>		
         <Preprocessor>

@@ -73,6 +73,13 @@ class GucefArchiver : public CORE::CObservingNotifier
 
     bool PerformWork( void );
 
+    /**
+     *  Builds an archive of the type given by the parameter archiveType (or the extension of the file) from the files of a directory.
+     *  Parameters: create=<archive file>, input=<directory>, archiveType, compression=none|deflate|<family/type of a codec>,
+     *  compressionLevel, scope=block|stream (guppack only).
+     */
+    bool CreateArchive( void );
+
     void SetConsoleAccess( CORE::CPlatformNativeConsoleLogger& console );
 
     void SetParams( const CORE::CValueList& keyValueList );
