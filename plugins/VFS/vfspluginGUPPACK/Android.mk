@@ -25,29 +25,17 @@ LOCAL_SRC_FILES := \
   src/vfspluginGUPPACK.cpp \
   src/vfspluginGUPPACK_CGupPackArchive.cpp \
   src/vfspluginGUPPACK_CGupPackArchiveWriter.cpp \
-  src/vfspluginGUPPACK_CGupPackBuildTask.cpp \
-  src/vfspluginGUPPACK_CGupPackBuilder.cpp \
-  src/vfspluginGUPPACK_CGupPackCatalog.cpp \
-  src/vfspluginGUPPACK_CGupPackCipher.cpp \
-  src/vfspluginGUPPACK_CGupPackCrypto.cpp \
-  src/vfspluginGUPPACK_CGupPackDecoder.cpp \
-  src/vfspluginGUPPACK_CGupPackEntryIOAccess.cpp \
-  src/vfspluginGUPPACK_CGupPackFileVolumeOpener.cpp \
-  src/vfspluginGUPPACK_CGupPackFormat.cpp \
-  src/vfspluginGUPPACK_CGupPackIndex.cpp \
-  src/vfspluginGUPPACK_CGupPackMemoryStateStore.cpp \
-  src/vfspluginGUPPACK_CGupPackPolicyRegistry.cpp \
-  src/vfspluginGUPPACK_CGupPackReader.cpp \
-  src/vfspluginGUPPACK_CGupPackSet.cpp \
-  src/vfspluginGUPPACK_CGupPackStaticKeyProvider.cpp \
-  src/vfspluginGUPPACK_CGupPackTrustPolicy.cpp \
-  src/vfspluginGUPPACK_CGupPackWorkers.cpp
+  src/vfspluginGUPPACK_CGupPackDeltaArchive.cpp \
+  src/vfspluginGUPPACK_CGupPackLayeredArchive.cpp \
+  src/vfspluginGUPPACK_CGupPackTreeLister.cpp \
+  src/vfspluginGUPPACK_CGupPackVfsFileAccess.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include
 
@@ -56,6 +44,7 @@ LOCAL_CFLAGS := -DGUCEF_VFSPLUGIN_GUPPACK_BUILD_MODULE -DMODULE_CONSENSUS_NAME=v
 
 LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
+  gucefGUPPACK \
   gucefMT \
   gucefVFS
 

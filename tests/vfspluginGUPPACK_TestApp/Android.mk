@@ -27,6 +27,8 @@ LOCAL_SRC_FILES := \
   ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp \
   src/TestGupPack.cpp \
   src/TestGupPackConformance.cpp \
+  src/TestGupPackDeltaMount.cpp \
+  src/TestGupPackLayeredMount.cpp \
   src/vfspluginGUPPACK_TestApp.cpp
 
 LOCAL_C_INCLUDES := \
@@ -35,6 +37,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../common/test/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../plugins/VFS/vfspluginGUPPACK/include
@@ -44,6 +47,7 @@ LOCAL_CFLAGS := -DGUCEF_VFSPLUGIN_GUPPACK_TESTAPP_BUILD_MODULE -DMODULE_CONSENSU
 
 LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
+  gucefGUPPACK \
   gucefMT \
   gucefVFS \
   vfspluginGUPPACK

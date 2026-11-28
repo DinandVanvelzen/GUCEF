@@ -19,8 +19,9 @@
 #define GUCEF_VFSPLUGIN_GUPPACK_TESTAPP_TESTGUPPACK_H
 
 /**
- *  Tests vfspluginGUPPACK: packs written with the archive writer and the builder are mounted through the VFS, read
- *  back with every compression mode, listed, checked against corruption and mounted recursively.
+ *  Tests vfspluginGUPPACK as a VFS archive: packs written with the archive writer and the builder are mounted through
+ *  the VFS, listed, mounted recursively and from resources, and the mount settings and the VFS file access reach the
+ *  guppack library. The format itself is tested by gucefGUPPACK_TestApp.
  */
 void
 PerformGupPackTests( void );

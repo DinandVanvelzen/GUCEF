@@ -38,10 +38,10 @@
 #define GUCEF_CORE_CROIOACCESS_H
 #endif /* GUCEF_CORE_CROIOACCESS_H ? */
 
-#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKBUILDER_H
-#include "vfspluginGUPPACK_CGupPackBuilder.h"
-#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKBUILDER_H
-#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKBUILDER_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKBUILDER_H
+#include "gucefGUPPACK_CGupPackBuilder.h"
+#define GUCEF_GUPPACK_CGUPPACKBUILDER_H
+#endif /* GUCEF_GUPPACK_CGUPPACKBUILDER_H ? */
 
 #ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKARCHIVE_H
 #include "vfspluginGUPPACK_CGupPackArchive.h"
@@ -58,6 +58,7 @@
 //-------------------------------------------------------------------------*/
 
 using namespace GUCEF;
+using namespace GUCEF::GUPPACK;
 using namespace GUCEF::VFSPLUGIN::GUPPACK;
 
 namespace {
@@ -166,9 +167,9 @@ class CGupPackConformanceFixture : public CArchiveConformanceFixture
             CORE::CFileAccess output( m_packPath, "wb" );
             if ( !output.Opened() )
                 return false;
-            SGupPackBuilderSettings packSettings;
-            packSettings.packName = "conformance";
-            packSettings.useSolidBlocks = ( m_scope == GUPPACK_SCOPE_BLOCK );
+            CGupPackBuilderSettings packSettings;
+            packSettings.SetPackName( "conformance" );
+            packSettings.SetUseSolidBlocks( ( m_scope == GUPPACK_SCOPE_BLOCK ) );
             CGupPackBuilder builder( output, packSettings );
 
             const CArchiveConformanceTree::TEntryVector& entries = m_tree.GetEntries();
@@ -180,8 +181,8 @@ class CGupPackConformanceFixture : public CArchiveConformanceFixture
                         return Failed( builder, (*i).path );
                     continue;
                 }
-                SGupPackEntrySettings settings;
-                settings.scope = m_scope;
+                CGupPackEntrySettings settings;
+                settings.SetScope( m_scope );
                 CTreeSource source( *i );
                 if ( !builder.AddEntry( (*i).path, source, settings ) )
                     return Failed( builder, (*i).path );

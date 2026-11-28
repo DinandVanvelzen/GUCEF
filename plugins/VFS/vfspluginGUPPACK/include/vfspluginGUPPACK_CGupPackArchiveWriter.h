@@ -24,15 +24,20 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_MACROS_H
+#include "vfspluginGUPPACK_macros.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_MACROS_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_MACROS_H ? */
+
 #ifndef GUCEF_VFS_CIARCHIVEWRITER_H
 #include "gucefVFS_CIArchiveWriter.h"
 #define GUCEF_VFS_CIARCHIVEWRITER_H
 #endif /* GUCEF_VFS_CIARCHIVEWRITER_H ? */
 
-#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKBUILDER_H
-#include "vfspluginGUPPACK_CGupPackBuilder.h"
-#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKBUILDER_H
-#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKBUILDER_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKBUILDER_H
+#include "gucefGUPPACK_CGupPackBuilder.h"
+#define GUCEF_GUPPACK_CGUPPACKBUILDER_H
+#endif /* GUCEF_GUPPACK_CGUPPACKBUILDER_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -43,6 +48,9 @@
 namespace GUCEF {
 namespace VFSPLUGIN {
 namespace GUPPACK {
+
+/** the guppack library, which holds the format and everything that does not need the VFS */
+namespace PACKLIB = ::GUCEF::GUPPACK;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -70,7 +78,7 @@ class GUCEF_VFSPLUGIN_GUPPACK_EXPORT_CPP CGupPackArchiveWriter : public VFS::CIA
 
     virtual ~CGupPackArchiveWriter() GUCEF_VIRTUAL_OVERRIDE;
 
-    void SetBuilderSettings( const SGupPackBuilderSettings& settings );
+    void SetBuilderSettings( const PACKLIB::CGupPackBuilderSettings& settings );
 
     virtual bool Open( CORE::CIOAccess& output ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -94,8 +102,8 @@ class GUCEF_VFSPLUGIN_GUPPACK_EXPORT_CPP CGupPackArchiveWriter : public VFS::CIA
 
     private:
 
-    SGupPackBuilderSettings m_builderSettings;
-    CGupPackBuilder* m_builder;
+    PACKLIB::CGupPackBuilderSettings m_builderSettings;
+    PACKLIB::CGupPackBuilder* m_builder;
 };
 
 /*-------------------------------------------------------------------------//
