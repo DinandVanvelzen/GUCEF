@@ -35,22 +35,6 @@ LOCAL_SRC_FILES := \
   src/gucefPATCHER_CInstallState.cpp \
   src/gucefPATCHER_CInstallStateStore.cpp \
   src/gucefPATCHER_CModule.cpp \
-  src/gucefPATCHER_CPatchConfig.cpp \
-  src/gucefPATCHER_CPatchEngine.cpp \
-  src/gucefPATCHER_CPatchListEngine.cpp \
-  src/gucefPATCHER_CPatchListEngineEvents.cpp \
-  src/gucefPATCHER_CPatchListParser.cpp \
-  src/gucefPATCHER_CPatchManager.cpp \
-  src/gucefPATCHER_CPatchSetDirEngine.cpp \
-  src/gucefPATCHER_CPatchSetDirEngineEvents.cpp \
-  src/gucefPATCHER_CPatchSetEngine.cpp \
-  src/gucefPATCHER_CPatchSetEngineEvents.cpp \
-  src/gucefPATCHER_CPatchSetFileEngine.cpp \
-  src/gucefPATCHER_CPatchSetFileEngineEvents.cpp \
-  src/gucefPATCHER_CPatchSetGenerator.cpp \
-  src/gucefPATCHER_CPatchSetParser.cpp \
-  src/gucefPATCHER_CPatchTaskConsumer.cpp \
-  src/gucefPATCHER_CPatchTaskData.cpp \
   src/gucefPATCHER_CProductUpdater.cpp \
   src/gucefPATCHER_CProductUpdaterEvents.cpp \
   src/gucefPATCHER_CProductUpdaterSettings.cpp \
@@ -97,8 +81,6 @@ LOCAL_CFLAGS := -DGUCEFPATCHER_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefPATCHER
 
 
 LOCAL_SHARED_LIBRARIES := \
-  gucefCOM \
-  gucefCOMCORE \
   gucefCORE \
   gucefDRN \
   gucefMT \

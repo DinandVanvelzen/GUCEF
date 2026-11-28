@@ -41,10 +41,20 @@
 #define GUCEF_CORE_CTASKCONSUMER_H
 #endif /* GUCEF_CORE_CTASKCONSUMER_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHENGINE_H
-#include "gucefPATCHER_CPatchEngine.h"
-#define GUCEF_PATCHER_CPATCHENGINE_H
-#endif /* GUCEF_PATCHER_CPATCHENGINE_H ? */
+#ifndef GUCEF_PATCHER_ETYPES_H
+#include "gucefPATCHER_ETypes.h"
+#define GUCEF_PATCHER_ETYPES_H
+#endif /* GUCEF_PATCHER_ETYPES_H ? */
+
+#ifndef GUCEF_PATCHER_CONFIG_H
+#include "gucefPATCHER_config.h"
+#define GUCEF_PATCHER_CONFIG_H
+#endif /* GUCEF_PATCHER_CONFIG_H ? */
+
+#ifndef GUCEF_PATCHER_MACROS_H
+#include "gucefPATCHER_macros.h"
+#define GUCEF_PATCHER_MACROS_H
+#endif /* GUCEF_PATCHER_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

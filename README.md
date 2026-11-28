@@ -183,7 +183,6 @@ If you get into trouble for whatever reason with stale/bad output files (disk is
 
 ## Contained Applications
 - gucefLOBBYSERVER: Standalone lobby server for gucefMULTIPLAY, the same server that can be embedded in a game
-- gucefPATCHERAPP: Patcher application built on gucefPATCHER
 - gucefPRODMANAPP: Product management application built on gucefPRODMAN
 
 ## Contained Tools

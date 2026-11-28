@@ -1,6 +1,5 @@
 /*
 apps/gucefLOBBYSERVER/*
-apps/gucefPATCHERAPP/*
 apps/gucefPRODMANAPP/*
 common/include/*
 common/test/include/*
@@ -54,7 +53,6 @@ tests/gucefMULTIPLAY_MailProvider_TestApp/*
 tests/gucefMULTIPLAY_TestApp/*
 tests/gucefMcpCi_TestApp/*
 tests/gucefMcpLocalLlm_TestApp/*
-tests/gucefPATCHERAPP_TestApp/*
 tests/gucefPATCHER_TestApp/*
 tests/gucefPRODMAN_TestApp/*
 tests/gucefPUBSUB_TestApp/*

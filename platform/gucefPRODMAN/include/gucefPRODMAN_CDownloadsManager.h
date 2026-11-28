@@ -26,6 +26,21 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_COBSERVINGNOTIFIER_H
+#include "CObservingNotifier.h"
+#define GUCEF_CORE_COBSERVINGNOTIFIER_H
+#endif /* GUCEF_CORE_COBSERVINGNOTIFIER_H ? */
+
+#ifndef GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H
+#include "gucefCORE_CTEventHandlerFunctor.h"
+#define GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H
+#endif /* GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #ifndef GUCEF_CORE_CTCLONEABLEOBJ_H
 #include "CTCloneableObj.h"
 #define GUCEF_CORE_CTCLONEABLEOBJ_H
@@ -35,11 +50,6 @@
 #include "gucefCORE_CAsyncUriResourceRetriever.h"
 #define GUCEF_CORE_CASYNCURIRESOURCERETRIEVER_H
 #endif /* GUCEF_CORE_CASYNCURIRESOURCERETRIEVER_H ? */
-
-#ifndef GUCEF_PATCHER_CPATCHMANAGER_H
-#include "gucefPATCHER_CPatchManager.h"
-#define GUCEF_PATCHER_CPATCHMANAGER_H
-#endif /* GUCEF_PATCHER_CPATCHMANAGER_H ? */
 
 #ifndef GUCEF_PRODMAN_CPRODUCTINFO_H
 #include "gucefPRODMAN_CProductInfo.h"
@@ -62,7 +72,9 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
  
 /**
- *  Manager for all content downloads
+ *  Keeps the list of products that are offered for download and retrieves that list from a URL.
+ *  Installing and updating a product is done by a CUpdateTarget of the CUpdateCoordinator, not by this class: the
+ *  functions that start, pause, resume and stop a download report that they cannot do it.
  */
 class GUCEF_PRODMAN_PUBLIC_CPP CDownloadsManager : public CORE::CObservingNotifier
 {
@@ -74,7 +86,6 @@ class GUCEF_PRODMAN_PUBLIC_CPP CDownloadsManager : public CORE::CObservingNotifi
     static const CORE::CEvent DownloadFinishedEvent;
     static const CORE::CEvent DownloadPausedEvent;
     static const CORE::CEvent DownloadResumedEvent;
-    static const CORE::CEvent PatchTaskEventReceivedEvent;
     
     typedef GUCEF::CORE::CTCloneableObj< CProductInfo > TDownloadEventData;
     typedef TDownloadEventData  TDownloadStartedEventData;
@@ -83,16 +94,6 @@ class GUCEF_PRODMAN_PUBLIC_CPP CDownloadsManager : public CORE::CObservingNotifi
     typedef TDownloadEventData  TDownloadFinishedEventData;
     typedef TDownloadEventData  TDownloadPausedEventData;
     typedef TDownloadEventData  TDownloadResumedEventData;
-    
-    struct SProductPatchEventData
-    {
-        CProductInfo productInfo;        /** product for which a patch event was emitted */ 
-        PATCHER::CPatchEngine& notifier; /** patch engine that emitted the event */
-        CORE::CEvent patchEvent;         /** patch event emitted for the given product */
-        CORE::CICloneable* eventData;    /** event data for the given patch event */
-    };
-    typedef struct SProductPatchEventData TProductPatchEventData;
-    typedef CORE::CTCloneableObj< TProductPatchEventData > TPatchTaskEventReceivedEventData;
     
     static void RegisterEvents( void );
     
@@ -142,9 +143,6 @@ class GUCEF_PRODMAN_PUBLIC_CPP CDownloadsManager : public CORE::CObservingNotifi
     private:    
      
     TProductMap m_productMap;
-    CString m_patchEngineConfigTemplatePath;
-    CString m_patchEngineConfigTemplateCodec;
-    PATCHER::CPatchManager m_patchManager;
     CString m_adListUrl;
     CORE::CDynamicBuffer m_adListBuffer;                    /**< destination of the list retrieval, must outlive the retriever */
     CORE::CAsyncUriResourceRetriever m_adListRetriever;

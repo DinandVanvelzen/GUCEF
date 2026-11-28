@@ -9,7 +9,6 @@
 #-------------------------------------------------------------------
 #
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../apps/gucefLOBBYSERVER ${CMAKE_BINARY_DIR}/gucefLOBBYSERVER )
-add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../apps/gucefPATCHERAPP ${CMAKE_BINARY_DIR}/gucefPATCHERAPP )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../apps/gucefPRODMANAPP ${CMAKE_BINARY_DIR}/gucefPRODMANAPP )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/DevIL/DevIL ${CMAKE_BINARY_DIR}/DevIL2 )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/FreeImage ${CMAKE_BINARY_DIR}/FreeImage )
@@ -312,7 +311,6 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefMULTIPLAY_M
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefMULTIPLAY_TestApp ${CMAKE_BINARY_DIR}/gucefMULTIPLAY_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefMcpCi_TestApp ${CMAKE_BINARY_DIR}/gucefMcpCi_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefMcpLocalLlm_TestApp ${CMAKE_BINARY_DIR}/gucefMcpLocalLlm_TestApp )
-add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefPATCHERAPP_TestApp ${CMAKE_BINARY_DIR}/gucefPATCHERAPP_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefPRODMAN_TestApp ${CMAKE_BINARY_DIR}/gucefPRODMAN_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefPUBSUB_TestApp ${CMAKE_BINARY_DIR}/gucefPUBSUB_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefVFS_TestApp ${CMAKE_BINARY_DIR}/gucefVFS_TestApp )
@@ -360,7 +358,6 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ImageConvertor $
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/MemoryLeakFinder ${CMAKE_BINARY_DIR}/MemoryLeakFinder )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/PackageUpgrader ${CMAKE_BINARY_DIR}/PackageUpgrader )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/PatchSetGenerator ${CMAKE_BINARY_DIR}/PatchSetGenerator )
-add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/PatcherGUI/MFCPatcherGUI ${CMAKE_BINARY_DIR}/MFCPatcherGUI )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ProcessMetrics ${CMAKE_BINARY_DIR}/ProcessMetrics )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ProjectGen ${CMAKE_BINARY_DIR}/ProjectGen )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ProjectGenerator ${CMAKE_BINARY_DIR}/ProjectGenerator )

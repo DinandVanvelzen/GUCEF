@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefMT", "gucefVFS" } )
+links( { "gucefCORE", "gucefDRN", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefMT", "gucefVFS" } )
+links( { "gucefCORE", "gucefDRN", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -55,22 +55,6 @@ files( {
   "include/gucefPATCHER_CInstallState.h",
   "include/gucefPATCHER_CInstallStateStore.h",
   "include/gucefPATCHER_CModule.h",
-  "include/gucefPATCHER_CPatchConfig.h",
-  "include/gucefPATCHER_CPatchEngine.h",
-  "include/gucefPATCHER_CPatchListEngine.h",
-  "include/gucefPATCHER_CPatchListEngineEvents.h",
-  "include/gucefPATCHER_CPatchListParser.h",
-  "include/gucefPATCHER_CPatchManager.h",
-  "include/gucefPATCHER_CPatchSetDirEngine.h",
-  "include/gucefPATCHER_CPatchSetDirEngineEvents.h",
-  "include/gucefPATCHER_CPatchSetEngine.h",
-  "include/gucefPATCHER_CPatchSetEngineEvents.h",
-  "include/gucefPATCHER_CPatchSetFileEngine.h",
-  "include/gucefPATCHER_CPatchSetFileEngineEvents.h",
-  "include/gucefPATCHER_CPatchSetGenerator.h",
-  "include/gucefPATCHER_CPatchSetParser.h",
-  "include/gucefPATCHER_CPatchTaskConsumer.h",
-  "include/gucefPATCHER_CPatchTaskData.h",
   "include/gucefPATCHER_CProductUpdater.h",
   "include/gucefPATCHER_CProductUpdaterEvents.h",
   "include/gucefPATCHER_CProductUpdaterSettings.h",
@@ -122,22 +106,6 @@ files( {
   "src/gucefPATCHER_CInstallState.cpp",
   "src/gucefPATCHER_CInstallStateStore.cpp",
   "src/gucefPATCHER_CModule.cpp",
-  "src/gucefPATCHER_CPatchConfig.cpp",
-  "src/gucefPATCHER_CPatchEngine.cpp",
-  "src/gucefPATCHER_CPatchListEngine.cpp",
-  "src/gucefPATCHER_CPatchListEngineEvents.cpp",
-  "src/gucefPATCHER_CPatchListParser.cpp",
-  "src/gucefPATCHER_CPatchManager.cpp",
-  "src/gucefPATCHER_CPatchSetDirEngine.cpp",
-  "src/gucefPATCHER_CPatchSetDirEngineEvents.cpp",
-  "src/gucefPATCHER_CPatchSetEngine.cpp",
-  "src/gucefPATCHER_CPatchSetEngineEvents.cpp",
-  "src/gucefPATCHER_CPatchSetFileEngine.cpp",
-  "src/gucefPATCHER_CPatchSetFileEngineEvents.cpp",
-  "src/gucefPATCHER_CPatchSetGenerator.cpp",
-  "src/gucefPATCHER_CPatchSetParser.cpp",
-  "src/gucefPATCHER_CPatchTaskConsumer.cpp",
-  "src/gucefPATCHER_CPatchTaskData.cpp",
   "src/gucefPATCHER_CProductUpdater.cpp",
   "src/gucefPATCHER_CProductUpdaterEvents.cpp",
   "src/gucefPATCHER_CProductUpdaterSettings.cpp",
@@ -173,22 +141,22 @@ configuration( {} )
 includedirs( { "../../common/include", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefDRN/include", "../gucefIMAGE/include", "../gucefMT/include", "../gucefVFS/include", "../gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
-includedirs( { "../gucefCOMCORE/include/android", "../gucefCORE/include/android" } )
+includedirs( { "../gucefCORE/include/android" } )
 
 configuration( { "ANDROID64" } )
-includedirs( { "../gucefCOMCORE/include/android", "../gucefCORE/include/android" } )
+includedirs( { "../gucefCORE/include/android" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../gucefCOMCORE/include/linux", "../gucefCORE/include/linux" } )
+includedirs( { "../gucefCORE/include/linux" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../gucefCOMCORE/include/linux", "../gucefCORE/include/linux" } )
+includedirs( { "../gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../gucefCOMCORE/include/osx", "../gucefCORE/include/osx" } )
+includedirs( { "../gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../gucefCOMCORE/include/mswin", "../gucefCORE/include/mswin", "../gucefMT/include/mswin" } )
+includedirs( { "../gucefCORE/include/mswin", "../gucefMT/include/mswin" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../gucefCOMCORE/include/mswin", "../gucefCORE/include/mswin", "../gucefMT/include/mswin" } )
+includedirs( { "../gucefCORE/include/mswin", "../gucefMT/include/mswin" } )

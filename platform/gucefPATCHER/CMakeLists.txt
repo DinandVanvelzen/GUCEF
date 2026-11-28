@@ -25,22 +25,6 @@ set( HEADER_FILES
   include/gucefPATCHER_CInstallState.h
   include/gucefPATCHER_CInstallStateStore.h
   include/gucefPATCHER_CModule.h
-  include/gucefPATCHER_CPatchConfig.h
-  include/gucefPATCHER_CPatchEngine.h
-  include/gucefPATCHER_CPatchListEngine.h
-  include/gucefPATCHER_CPatchListEngineEvents.h
-  include/gucefPATCHER_CPatchListParser.h
-  include/gucefPATCHER_CPatchManager.h
-  include/gucefPATCHER_CPatchSetDirEngine.h
-  include/gucefPATCHER_CPatchSetDirEngineEvents.h
-  include/gucefPATCHER_CPatchSetEngine.h
-  include/gucefPATCHER_CPatchSetEngineEvents.h
-  include/gucefPATCHER_CPatchSetFileEngine.h
-  include/gucefPATCHER_CPatchSetFileEngineEvents.h
-  include/gucefPATCHER_CPatchSetGenerator.h
-  include/gucefPATCHER_CPatchSetParser.h
-  include/gucefPATCHER_CPatchTaskConsumer.h
-  include/gucefPATCHER_CPatchTaskData.h
   include/gucefPATCHER_CProductUpdater.h
   include/gucefPATCHER_CProductUpdaterEvents.h
   include/gucefPATCHER_CProductUpdaterSettings.h
@@ -88,22 +72,6 @@ set( SOURCE_FILES
   src/gucefPATCHER_CInstallState.cpp
   src/gucefPATCHER_CInstallStateStore.cpp
   src/gucefPATCHER_CModule.cpp
-  src/gucefPATCHER_CPatchConfig.cpp
-  src/gucefPATCHER_CPatchEngine.cpp
-  src/gucefPATCHER_CPatchListEngine.cpp
-  src/gucefPATCHER_CPatchListEngineEvents.cpp
-  src/gucefPATCHER_CPatchListParser.cpp
-  src/gucefPATCHER_CPatchManager.cpp
-  src/gucefPATCHER_CPatchSetDirEngine.cpp
-  src/gucefPATCHER_CPatchSetDirEngineEvents.cpp
-  src/gucefPATCHER_CPatchSetEngine.cpp
-  src/gucefPATCHER_CPatchSetEngineEvents.cpp
-  src/gucefPATCHER_CPatchSetFileEngine.cpp
-  src/gucefPATCHER_CPatchSetFileEngineEvents.cpp
-  src/gucefPATCHER_CPatchSetGenerator.cpp
-  src/gucefPATCHER_CPatchSetParser.cpp
-  src/gucefPATCHER_CPatchTaskConsumer.cpp
-  src/gucefPATCHER_CPatchTaskData.cpp
   src/gucefPATCHER_CProductUpdater.cpp
   src/gucefPATCHER_CProductUpdaterEvents.cpp
   src/gucefPATCHER_CProductUpdaterSettings.cpp
@@ -145,8 +113,8 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "gucefPATCHER" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} gucefCORE gucefDRN gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefDRN gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEFPATCHER_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefPATCHER;MODULE_NAME=gucefPATCHER;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
@@ -154,31 +122,31 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 include_directories( ../../common/include ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefDRN/include ../gucefIMAGE/include ../gucefMT/include ../gucefVFS/include ../gucefWEB/include include )
 
 if ( ANDROID32 )
-  include_directories( ../gucefCOMCORE/include/android ../gucefCORE/include/android )
+  include_directories( ../gucefCORE/include/android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../gucefCOMCORE/include/android ../gucefCORE/include/android )
+  include_directories( ../gucefCORE/include/android )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  include_directories( ../gucefCOMCORE/include/linux ../gucefCORE/include/linux )
+  include_directories( ../gucefCORE/include/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../gucefCOMCORE/include/linux ../gucefCORE/include/linux )
+  include_directories( ../gucefCORE/include/linux )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCOMCORE/include/osx ../gucefCOMCORE/src ../gucefCOMCORE/src/osx ../gucefCORE/src/osx )
+  include_directories( ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../gucefCOMCORE/include/mswin ../gucefCORE/include/mswin ../gucefMT/include/mswin )
+  include_directories( ../gucefCORE/include/mswin ../gucefMT/include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../gucefCOMCORE/include/mswin ../gucefCORE/include/mswin ../gucefMT/include/mswin )
+  include_directories( ../gucefCORE/include/mswin ../gucefMT/include/mswin )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

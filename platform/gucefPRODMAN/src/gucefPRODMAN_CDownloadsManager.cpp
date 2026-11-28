@@ -25,6 +25,7 @@
 
 #ifndef GUCEF_CORE_CDATANODE_H
 #include "CDataNode.h"
+#include "gucefCORE_Logging.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
@@ -61,7 +62,6 @@ const GUCEF::CORE::CEvent CDownloadsManager::DownloadStopRequestedEvent = "GUCEF
 const GUCEF::CORE::CEvent CDownloadsManager::DownloadFinishedEvent = "GUCEF::PRODMAN::CDownloadsManager::DownloadStartedEvent";
 const GUCEF::CORE::CEvent CDownloadsManager::DownloadPausedEvent = "GUCEF::PRODMAN::CDownloadsManager::DownloadStartedEvent";
 const GUCEF::CORE::CEvent CDownloadsManager::DownloadResumedEvent = "GUCEF::PRODMAN::CDownloadsManager::DownloadStartedEvent";
-const GUCEF::CORE::CEvent CDownloadsManager::PatchTaskEventReceivedEvent = "GUCEF::PRODMAN::CDownloadsManager::PatchTaskEventReceivedEvent";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -79,16 +79,12 @@ CDownloadsManager::RegisterEvents( void )
     DownloadFinishedEvent.Initialize();
     DownloadPausedEvent.Initialize();
     DownloadResumedEvent.Initialize();
-    PatchTaskEventReceivedEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
 
 CDownloadsManager::CDownloadsManager( void )
     : m_productMap()                                                        ,
-      m_patchEngineConfigTemplatePath( "Products/PatchConfigTemplate.xml" ) ,
-      m_patchEngineConfigTemplateCodec( "xml" )                             ,
-      m_patchManager()                                                      ,
       m_adListUrl()                                                         ,
       m_adListBuffer( true )                                                ,
       m_adListRetriever()                                                   ,
@@ -147,21 +143,7 @@ bool
 CDownloadsManager::StartDownload( const CProductInfo& productInfo )
 {GUCEF_TRACE;
 
-    //GUCEF::CORE::CDataNode configTemplate;
-    //CString productString = productInfo.GetCombinedProductString();
-    //
-    //if ( GUCE::CORE::VFSLoadDataTree( m_patchEngineConfigTemplatePath  ,
-    //                                  m_patchEngineConfigTemplateCodec ,
-    //                                  &configTemplate                  ) )
-    //{
-    //    GUCEF::CORE::CDataNode* node = configTemplate.Find( "CPatchEngine" );
-    //    node->SetAttribute( "PatchListURL", productInfo.GetPatchListURL() );
-    //
-    //    m_productMap[ productString ] = productInfo;
-    //
-    //    return m_patchManager.StartTask( productString  ,
-    //                                     configTemplate );
-    //}
+    GUCEF_WARNING_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "CDownloadsManager: a download is started as an update of a CUpdateTarget, not here: " << productInfo.GetCombinedProductString() );
     return false;
 }
 
@@ -171,7 +153,8 @@ bool
 CDownloadsManager::PauseDownload( const CProductInfo& productInfo )
 {GUCEF_TRACE;
 
-    return m_patchManager.PauseTask( productInfo.GetCombinedProductString() );
+    GUCEF_WARNING_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "CDownloadsManager: a download is paused through its CUpdateTarget, not here: " << productInfo.GetCombinedProductString() );
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -180,7 +163,8 @@ bool
 CDownloadsManager::ResumeDownload( const CProductInfo& productInfo )
 {GUCEF_TRACE;
 
-    return m_patchManager.ResumeTask( productInfo.GetCombinedProductString() );
+    GUCEF_WARNING_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "CDownloadsManager: a download is resumed through its CUpdateTarget, not here: " << productInfo.GetCombinedProductString() );
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -189,7 +173,8 @@ bool
 CDownloadsManager::RequestDownloadToStop( const CProductInfo& productInfo )
 {GUCEF_TRACE;
 
-    return m_patchManager.RequestTaskToStop( productInfo.GetCombinedProductString() );
+    GUCEF_WARNING_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "CDownloadsManager: a download is stopped through its CUpdateTarget, not here: " << productInfo.GetCombinedProductString() );
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -279,16 +264,7 @@ CDownloadsManager::OnNotify( GUCEF::CORE::CNotifier* notifier    ,
 
 {GUCEF_TRACE;
 
-    if ( GUCEF::PATCHER::CPatchManager::PatchTaskStartedEvent == eventid )
-    {
-       // const CString& taskName = static_cast< GUCEF::PATCHER::CPatchManager::TPatchTaskStartedEventData* >( eventdata )->GetData();
-       // TProductMap::iterator i = m_productMap.find( taskName );
-       // if ( i != m_productMap.end() )
-        {
-       //     TDownloadStartedEventData eData( (*i).second );
-         //   NotifyObservers( DownloadStartedEvent, &eData );
-        }
-    }
+    CORE::CObservingNotifier::OnNotify( notifier, eventid, eventdata );
 }
 
 /*-------------------------------------------------------------------------//

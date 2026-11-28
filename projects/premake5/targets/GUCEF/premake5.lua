@@ -22,7 +22,6 @@ workspace( "GUCEF" )
 
 filter "ALL"
   include( "apps/gucefLOBBYSERVER" )
-  include( "apps/gucefPATCHERAPP" )
   include( "apps/gucefPRODMANAPP" )
   include( "dependencies/DevIL/DevIL" )
   include( "dependencies/FreeImage" )
@@ -325,7 +324,6 @@ filter "ALL"
   include( "tests/gucefMULTIPLAY_TestApp" )
   include( "tests/gucefMcpCi_TestApp" )
   include( "tests/gucefMcpLocalLlm_TestApp" )
-  include( "tests/gucefPATCHERAPP_TestApp" )
   include( "tests/gucefPRODMAN_TestApp" )
   include( "tests/gucefPUBSUB_TestApp" )
   include( "tests/gucefVFS_TestApp" )
@@ -373,7 +371,6 @@ filter "ALL"
   include( "tools/MemoryLeakFinder" )
   include( "tools/PackageUpgrader" )
   include( "tools/PatchSetGenerator" )
-  include( "tools/PatcherGUI/MFCPatcherGUI" )
   include( "tools/ProcessMetrics" )
   include( "tools/ProjectGen" )
   include( "tools/ProjectGenerator" )
