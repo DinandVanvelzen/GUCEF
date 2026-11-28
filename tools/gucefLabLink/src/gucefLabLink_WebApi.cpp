@@ -276,6 +276,7 @@ CLabWebApi::FindRoute( const CORE::CString& path, bool& pathKnown )
         { "/api/v1/nodes", "GET", false, true, false, ROUTE_NODES },
         { "/api/v1/nodes/", "GET", true, true, false, ROUTE_NODE },
         { "/api/v1/endpoints", "GET", false, true, false, ROUTE_ENDPOINTS },
+        { "/api/v1/fleet", "GET", false, true, false, ROUTE_FLEET },
         { "/api/v1/users", "GET", false, true, true, ROUTE_USERS },
         { "/api/v1/users/add", "POST", false, true, true, ROUTE_USERS_ADD },
         { "/api/v1/users/disable", "POST", false, true, true, ROUTE_USERS_DISABLE },
@@ -406,7 +407,8 @@ CLabWebApi::Respond( WEB::CHttpResponseData& response, int statusCode, const COR
     response.contentType = "application/json; charset=utf-8";
     response.cacheability = "no-store";
     response.content.Clear();
-    response.content.Append( json.C_String(), json.Length() );
+    // bytes, not characters: names in the JSON can be of more than one byte
+    response.content.Append( json.C_String(), json.ByteSize() > 0 ? json.ByteSize() - 1 : 0 );
     response.otherHeaders[ "X-Content-Type-Options" ] = "nosniff";
     response.otherHeaders[ "X-Frame-Options" ] = "DENY";
     response.otherHeaders[ "Referrer-Policy" ] = "no-referrer";
@@ -624,6 +626,23 @@ CLabWebApi::Handle( const WEB::CHttpRequestData& request, const CORE::CString* p
                 return true;
             }
             Respond( response, 200, CWebJson::Endpoints( m_hub.GetHubName(), m_hub.GetHubTimeInUnixSecs(), endpoints ) );
+            return true;
+        }
+        case ROUTE_FLEET:
+        {
+            CORE::CString json;
+            bool served = false;
+            if ( !m_hub.GetFleetJson( json, served ) )
+            {
+                RespondError( response, 503, "The hub does not answer." );
+                return true;
+            }
+            if ( !served )
+            {
+                RespondError( response, 404, "The hub has no patch endpoint." );
+                return true;
+            }
+            Respond( response, 200, json );
             return true;
         }
         case ROUTE_USERS:

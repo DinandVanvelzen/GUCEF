@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefMT", "gucefVFS", "gucefWEB" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "gucefWEB" } )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefMT", "gucefVFS", "gucefWEB" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "gucefWEB" } )
 
 
 configuration( {} )
@@ -60,12 +60,16 @@ files( {
   "include/gucefLabLink_CiRegistryFile.h",
   "include/gucefLabLink_Cluster.h",
   "include/gucefLabLink_ConfigFile.h",
+  "include/gucefLabLink_FleetCommands.h",
+  "include/gucefLabLink_FleetHub.h",
+  "include/gucefLabLink_FleetRequests.h",
   "include/gucefLabLink_HubStore.h",
   "include/gucefLabLink_HubView.h",
   "include/gucefLabLink_LoginThrottle.h",
   "include/gucefLabLink_Machine.h",
   "include/gucefLabLink_NodeReport.h",
   "include/gucefLabLink_PasswordHash.h",
+  "include/gucefLabLink_PatchSettings.h",
   "include/gucefLabLink_PlatformDefaults.h",
   "include/gucefLabLink_Probes.h",
   "include/gucefLabLink_Protocol.h",
@@ -97,6 +101,9 @@ files( {
   "src/gucefLabLink_CiRegistryFile.cpp",
   "src/gucefLabLink_Cluster.cpp",
   "src/gucefLabLink_ConfigFile.cpp",
+  "src/gucefLabLink_FleetCommands.cpp",
+  "src/gucefLabLink_FleetHub.cpp",
+  "src/gucefLabLink_FleetRequests.cpp",
   "src/gucefLabLink_HubStore.cpp",
   "src/gucefLabLink_HubView.cpp",
   "src/gucefLabLink_LoginThrottle.cpp",
@@ -139,7 +146,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "include" } )
+includedirs( { "../../common/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )

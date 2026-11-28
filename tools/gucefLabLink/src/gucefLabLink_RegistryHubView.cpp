@@ -24,6 +24,7 @@
 
 #include "gucefLabLink_Protocol.h"
 #include "gucefLabLink_RegistryHubView.h"
+#include "gucefLabLink_FleetHub.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -45,8 +46,29 @@ CRegistryHubView::CRegistryHubView( const CNodeRegistry& registry, const CORE::C
     : ILabHubView()
     , m_registry( registry )
     , m_hubName( hubName )
+    , m_fleetHub( GUCEF_NULL )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRegistryHubView::SetFleetHub( const CFleetHub* fleetHub )
+{GUCEF_TRACE;
+
+    m_fleetHub = fleetHub;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRegistryHubView::GetFleetJson( CORE::CString& json, bool& served ) const
+{GUCEF_TRACE;
+
+    json.Clear();
+    served = GUCEF_NULL != m_fleetHub;
+    return !served || m_fleetHub->GetFleetJson( json );
 }
 
 /*-------------------------------------------------------------------------*/

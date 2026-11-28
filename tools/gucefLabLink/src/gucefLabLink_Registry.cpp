@@ -289,6 +289,33 @@ CNodeRegistry::Find( const CORE::CString& machineId, SNodeEntry& entry ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CNodeRegistry::FindIdByName( const CORE::CString& name, CORE::CString& machineId ) const
+{GUCEF_TRACE;
+
+    if ( name.IsNULLOrEmpty() )
+        return false;
+    MT::CScopeMutex lock( m_lock );
+    const SNodeEntry* best = GUCEF_NULL;
+    for ( TEntryMap::const_iterator i = m_entries.begin(); i != m_entries.end(); ++i )
+    {
+        const SNodeEntry& entry = (*i).second;
+        if ( !entry.report.name.Equals( name, false ) )
+            continue;
+        const bool better = GUCEF_NULL == best ||
+                            ( NODELIVENESS_ONLINE == entry.liveness && NODELIVENESS_ONLINE != best->liveness ) ||
+                            ( ( NODELIVENESS_ONLINE == entry.liveness ) == ( NODELIVENESS_ONLINE == best->liveness ) && entry.lastSeenInUnixSecs > best->lastSeenInUnixSecs );
+        if ( better )
+            best = &entry;
+    }
+    if ( GUCEF_NULL == best )
+        return false;
+    machineId = best->report.machineId;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CNodeRegistry::GetAll( vector< SNodeEntry >& entries ) const
 {GUCEF_TRACE;

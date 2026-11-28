@@ -85,6 +85,11 @@
 #define GUCEF_DRN_CDRNGLOBAL_H
 #endif /* GUCEF_DRN_CDRNGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_CSTANDARDOUTPUTWRITER_H
+#include "gucefCORE_CStandardOutputWriter.h"
+#define GUCEF_CORE_CSTANDARDOUTPUTWRITER_H
+#endif /* GUCEF_CORE_CSTANDARDOUTPUTWRITER_H ? */
+
 #ifndef GUCEF_DRN_CDRNCRYPTO_H
 #include "gucefDRN_CDRNCrypto.h"
 #define GUCEF_DRN_CDRNCRYPTO_H
@@ -100,6 +105,7 @@
 #include "gucefLabLink_PlatformDefaults.h"
 #include "gucefLabLink_ServiceHost.h"
 #include "gucefLabLink_WebCommands.h"
+#include "gucefLabLink_FleetCommands.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -163,6 +169,7 @@ using namespace GUCEFLabLink;
  *                           (scope "build,deploy" in the hash file), repeatable; default none: every machine may only build
  *    --no-ci                machine: do not ask the cluster for the CI configuration (<mcp dir>/ci)
  *    --web and its options, the user commands of the website: see gucefLabLink_WebCommands.h
+ *    --no-patch, --patch-... and the commands of the fleet (--fleet-...): see gucefLabLink_FleetCommands.h
  */
 struct SOptions
 {
@@ -171,9 +178,10 @@ struct SOptions
     CORE::CString role;
     CORE::CString command;
     CORE::CString commandArgument;
+    SFleetCommandOptions fleet;
     bool help;
 
-    SOptions( void ) : settings(), ranges(), role(), command(), commandArgument(), help( false ) {}
+    SOptions( void ) : settings(), ranges(), role(), command(), commandArgument(), fleet(), help( false ) {}
 };
 
 /*-------------------------------------------------------------------------*/
@@ -192,7 +200,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
             arg = CORE::CString( argv[ i ], (UInt32) ( equals - argv[ i ] ) );
         }
         const bool flag = arg == "--init" || arg == "--list" || arg == "--no-mdns" || arg == "--no-broadcast" || arg == "--permanent" || arg == "--no-report" || arg == "--no-ci" ||
-                          arg == "--help" || arg == "--console" || CWebCommands::IsFlag( arg );
+                          arg == "--help" || arg == "--console" || CWebCommands::IsFlag( arg ) || CFleetCommands::IsFlag( arg );
         if ( !flag && value.IsNULLOrEmpty() )
         {
             if ( i+1 >= argc )
@@ -254,6 +262,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
         }
         else if ( arg == "--no-ci" ) s.ci = false;
         else if ( CWebCommands::ParseOption( arg, value, s.web, options.command, options.commandArgument ) ) continue;
+        else if ( CFleetCommands::ParseOption( arg, value, s.patch, options.fleet, options.command, options.commandArgument ) ) continue;
         else if ( arg == "--help" ) options.help = true;
         else if ( arg == "--console" ) continue;     // read by the entry point of the framework
         else return false;
@@ -276,6 +285,7 @@ PrintUsage( void )
                      "  --db-schema NAME, --db-password-file PATH, --history-days N, --history-max N,\n"
                      "  --ci-registry FILE, --ci-gateway-url URL, --ci-gateway-tokens FILE, --ci-gateway-user NAME, --ci-deploy-machines A,B, --no-ci\n" );
     fprintf( stdout, "%s", CWebCommands::Usage() );
+    fprintf( stdout, "%s", CFleetCommands::Usage() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -524,6 +534,20 @@ GUCEF_OSMAIN_BEGIN
         return ChangeApprovals( store, options.settings, options.command, options.commandArgument );
     if ( CWebCommands::IsCommand( options.command ) )
         return CWebCommands::Run( store, options.settings.web, options.command, options.commandArgument, options.role );
+    if ( CFleetCommands::IsCommand( options.command ) )
+    {
+        // the lines go to the terminal only: the answer to --fleet-pair holds the code of the window, which is never logged
+        CORE::CString::StringVector lines;
+        const int fleetExitCode = CFleetCommands::Run( store, options.fleet, options.command, options.commandArgument, lines );
+        CORE::CStandardOutputWriter out;
+        if ( out.Start() )
+        {
+            for ( size_t i=0; i<lines.size(); ++i )
+                out.WriteLine( lines[ i ] );
+            out.Stop( true );
+        }
+        return fleetExitCode;
+    }
 
     // the service
     CORE::CString role = options.role;

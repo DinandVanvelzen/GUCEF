@@ -18,12 +18,16 @@ set( HEADER_FILES
   include/gucefLabLink_CiRegistryFile.h
   include/gucefLabLink_Cluster.h
   include/gucefLabLink_ConfigFile.h
+  include/gucefLabLink_FleetCommands.h
+  include/gucefLabLink_FleetHub.h
+  include/gucefLabLink_FleetRequests.h
   include/gucefLabLink_HubStore.h
   include/gucefLabLink_HubView.h
   include/gucefLabLink_LoginThrottle.h
   include/gucefLabLink_Machine.h
   include/gucefLabLink_NodeReport.h
   include/gucefLabLink_PasswordHash.h
+  include/gucefLabLink_PatchSettings.h
   include/gucefLabLink_PlatformDefaults.h
   include/gucefLabLink_Probes.h
   include/gucefLabLink_Protocol.h
@@ -51,6 +55,9 @@ set( SOURCE_FILES
   src/gucefLabLink_CiRegistryFile.cpp
   src/gucefLabLink_Cluster.cpp
   src/gucefLabLink_ConfigFile.cpp
+  src/gucefLabLink_FleetCommands.cpp
+  src/gucefLabLink_FleetHub.cpp
+  src/gucefLabLink_FleetRequests.cpp
   src/gucefLabLink_HubStore.cpp
   src/gucefLabLink_HubView.cpp
   src/gucefLabLink_LoginThrottle.cpp
@@ -107,8 +114,8 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefMT gucefVFS gucefWEB )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefMT gucefVFS gucefWEB )
+add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=gucefLabLink;MODULE_NAME=gucefLabLink" )
 
 if ( WIN32 )
@@ -119,7 +126,7 @@ if ( WIN64 )
   target_link_libraries( ${MODULE_NAME} PRIVATE Advapi32.lib )
 endif( WIN64 )
 
-include_directories( ../../common/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include include )
+include_directories( ../../common/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )

@@ -112,6 +112,7 @@
 #include "gucefLabLink_RegistryHubView.h"
 #include "gucefLabLink_WebSite.h"
 #include "gucefLabLink_CiHub.h"
+#include "gucefLabLink_FleetHub.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -573,6 +574,7 @@ CClusterRole::CClusterRole( const SSettings& settings, CStore& store )
     , m_hubView( GUCEF_NULL )
     , m_web( GUCEF_NULL )
     , m_ciHub( GUCEF_NULL )
+    , m_fleetHub( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -663,6 +665,15 @@ CClusterRole::GetCiHub( void )
 
 /*-------------------------------------------------------------------------*/
 
+CFleetHub*
+CClusterRole::GetFleetHub( void )
+{GUCEF_TRACE;
+
+    return m_fleetHub;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CClusterRole::StartWebSite( void )
 {GUCEF_TRACE;
@@ -670,6 +681,7 @@ CClusterRole::StartWebSite( void )
     if ( !m_settings.web.enabled )
         return;
     m_hubView = GUCEF_NEW CRegistryHubView( m_registry, m_settings.clusterName );
+    m_hubView->SetFleetHub( m_fleetHub );
     m_web = GUCEF_NEW CLabWebSite( m_settings.web, m_settings.allowedRanges, *m_hubView, m_store, m_settings.mcpDir,
                                    CORE::CCoreGlobal::Instance()->GetPulseGenerator() );
     CORE::CString problem;
@@ -688,6 +700,10 @@ CClusterRole::StartWebSite( void )
 void
 CClusterRole::Update( void )
 {GUCEF_TRACE;
+
+    // the fleet follows its sessions and the commands of the command line at every turn of the main loop
+    if ( GUCEF_NULL != m_fleetHub )
+        m_fleetHub->Update();
 
     const UInt64 now = NowInMs();
     if ( now < m_nextEvaluationInMs )
@@ -1000,6 +1016,19 @@ CClusterRole::Start( CORE::CString& problem )
     }
     if ( !AddDiscoveryClients( m_settings, "gucef-lablink", m_discoveryClients ) )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: No discovery is available: machines find the cluster only when they are told where it is" );
+
+    // the patch endpoint: the lab goes on without it, linking, approvals and joining do not depend on it, and it is tried again
+    if ( m_settings.patch.enabled )
+    {
+        SSettings fleetSettings = m_settings;
+        fleetSettings.patch.lanDiscovery = fleetSettings.patch.lanDiscovery && ( m_settings.useMdns || m_settings.useBroadcast );
+        m_fleetHub = GUCEF_NEW CFleetHub( fleetSettings, m_store, CORE::CCoreGlobal::Instance()->GetPulseGenerator() );
+        m_fleetHub->SetMachineNames( &m_registry );
+        CORE::CString fleetProblem;
+        if ( !m_fleetHub->Start( fleetProblem ) )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefLabLink: The patch endpoint does not start, it is tried again in " <<
+                             ( m_settings.patch.retryStartMs / 1000 ) << " seconds: " << fleetProblem );
+    }
     StartWebSite();
     Advertise();
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: Cluster " << m_settings.clusterName << " (k3s " << m_k3sVersion << ") answers machines in " <<
@@ -1027,6 +1056,10 @@ CClusterRole::Stop( void )
     m_web = GUCEF_NULL;
     GUCEF_DELETE m_hubView;
     m_hubView = GUCEF_NULL;
+
+    // the orders are written, the nodes are told the hub goes
+    GUCEF_DELETE m_fleetHub;
+    m_fleetHub = GUCEF_NULL;
 
     COMCORE::CRpcHost** hosts[ 2 ] = { &m_labHost, &m_accessHost };
     DRN::CDRNNode** nodes[ 2 ] = { &m_labNode, &m_accessNode };

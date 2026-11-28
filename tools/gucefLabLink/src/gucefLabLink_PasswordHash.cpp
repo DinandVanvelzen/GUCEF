@@ -169,7 +169,8 @@ bool
 CPasswordHash::Derive( const CORE::CString& password, const SPasswordParams& params, const void* salt, UInt32 saltSize, UInt8* hash )
 {GUCEF_TRACE;
 
-    const UInt32 passwordSize = password.Length();
+    // Length() counts code points, the hash is over the UTF-8 bytes; ByteSize() includes the terminator and is 0 for an empty string
+    const UInt32 passwordSize = password.ByteSize() > 0 ? password.ByteSize() - 1 : 0;
     if ( params.algorithm == Pbkdf2Sha256 )
         return params.iterations > 0 && CORE::CPbkdf2HmacSha256::Derive( password.C_String(), passwordSize, salt, saltSize, params.iterations, hash, HashSize );
     if ( params.algorithm != Argon2id )
@@ -323,7 +324,8 @@ void
 CPasswordHash::Wipe( CORE::CString& text )
 {GUCEF_TRACE;
 
-    const UInt32 length = text.Length();
+    // bytes, not code points: all of the text is wiped
+    const UInt32 length = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
     if ( length > 0 )
         WipeMemory( text.C_String(), length );
     text.Clear();

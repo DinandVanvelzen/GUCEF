@@ -2,20 +2,28 @@
 <ModuleInfoEntry>
     <Module Name="gucefLabLink" Platform="All" Type="Executable" Tags="tools" >
         <Dependencies>
+            <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefDRNUTILS" />
             <Dependency Name="gucefMT" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefPRODMAN" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefWEB" />
         </Dependencies>
         <Linker>
+            <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefDRNUTILS" />
             <Dependency Name="gucefMT" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefPRODMAN" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefWEB" />
         </Linker>

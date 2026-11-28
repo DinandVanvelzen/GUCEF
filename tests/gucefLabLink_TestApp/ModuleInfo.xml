@@ -3,20 +3,34 @@
     <Module Name="gucefLabLink_TestApp" Platform="All" Type="Executable" Tags="test" >
         <Dependencies>
             <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefDRNUTILS" />
             <Dependency Name="gucefMT" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefVFS" />
             <Dependency Name="gucefWEB" />
+            <Dependency Name="vfspluginDRN" />
+            <Dependency Name="vfspluginPATCHER" />
         </Dependencies>
         <Linker>
+            <Dependency Name="gucefAUTH" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefDRNUTILS" />
             <Dependency Name="gucefMT" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefVFS" />
             <Dependency Name="gucefWEB" />
+            <Dependency Name="vfspluginDRN" />
+            <Dependency Name="vfspluginPATCHER" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_LABLINK_TESTAPP_BUILD_MODULE" />
@@ -34,6 +48,9 @@
                 <File Name="gucefLabLink_CiRegistryFile.cpp" />
                 <File Name="gucefLabLink_Cluster.cpp" />
                 <File Name="gucefLabLink_ConfigFile.cpp" />
+                <File Name="gucefLabLink_FleetCommands.cpp" />
+                <File Name="gucefLabLink_FleetHub.cpp" />
+                <File Name="gucefLabLink_FleetRequests.cpp" />
                 <File Name="gucefLabLink_HubStore.cpp" />
                 <File Name="gucefLabLink_HubView.cpp" />
                 <File Name="gucefLabLink_LoginThrottle.cpp" />
@@ -62,6 +79,10 @@
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
             <RuntimeDependency Name="tablecodecpluginPARQUET" />
             <RuntimeDependency Name="dbpluginVFSTABLES" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <!-- the programs the process tests run: the hub and the node of the fleet -->
+            <RuntimeDependency Name="gucefLabLink" />
+            <RuntimeDependency Name="GUPPatchingService" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="mswin">

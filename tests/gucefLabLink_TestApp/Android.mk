@@ -27,6 +27,9 @@ LOCAL_SRC_FILES := \
   ../../tools/gucefLabLink/src/gucefLabLink_CiRegistryFile.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_Cluster.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_ConfigFile.cpp \
+  ../../tools/gucefLabLink/src/gucefLabLink_FleetCommands.cpp \
+  ../../tools/gucefLabLink/src/gucefLabLink_FleetHub.cpp \
+  ../../tools/gucefLabLink/src/gucefLabLink_FleetRequests.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_HubStore.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_HubView.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_LoginThrottle.cpp \
@@ -50,6 +53,7 @@ LOCAL_SRC_FILES := \
   ../../tools/gucefLabLink/src/gucefLabLink_WebUsers.cpp \
   src/TestLabLink.cpp \
   src/TestLabLinkCi.cpp \
+  src/TestLabLinkFleet.cpp \
   src/TestLabLinkService.cpp \
   src/TestLabLinkWeb.cpp \
   src/gucefLabLink_TestApp_main.cpp
@@ -58,27 +62,40 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
   $(MY_MODULE_PATH)/../../common/test/include \
+  $(MY_MODULE_PATH)/../../platform/gucefAUTH/include \
   $(MY_MODULE_PATH)/../../platform/gucefCOM/include \
   $(MY_MODULE_PATH)/../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
+  $(MY_MODULE_PATH)/../../platform/gucefDRNUTILS/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefPATCHER/include \
+  $(MY_MODULE_PATH)/../../platform/gucefPRODMAN/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../platform/gucefWEB/include \
+  $(MY_MODULE_PATH)/../../plugins/VFS/vfspluginDRN/include \
+  $(MY_MODULE_PATH)/../../plugins/VFS/vfspluginPATCHER/include \
   $(MY_MODULE_PATH)/../../tools/gucefLabLink/include
 
 LOCAL_CFLAGS := -DGUCEF_LABLINK_TESTAPP_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefLabLink_TestApp -DMODULE_NAME=gucefLabLink_TestApp
 
 
 LOCAL_SHARED_LIBRARIES := \
+  gucefAUTH \
   gucefCOM \
   gucefCOMCORE \
   gucefCORE \
   gucefDRN \
+  gucefDRNUTILS \
   gucefMT \
-  gucefWEB
+  gucefPATCHER \
+  gucefPRODMAN \
+  gucefVFS \
+  gucefWEB \
+  vfspluginDRN \
+  vfspluginPATCHER
 
 include $(BUILD_EXECUTABLE)
 

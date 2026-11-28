@@ -204,6 +204,7 @@ class CLab
             clusterSettings.accessPort = TESTFW::CTlsTestServer::FindFreePort();
         clusterSettings.useMdns = false;
         clusterSettings.useBroadcast = false;
+        clusterSettings.patch.enabled = false;           // the patch endpoint has tests of its own (TestLabLinkFleet)
         clusterSettings.joinCommand = Path( "bin/join-command.sh" );
         clusterSettings.k3sBin = Path( "bin/no-k3s" );
         clusterSettings.mcpDir = Path( "mcp" );
@@ -565,6 +566,7 @@ PerformLabLinkTests( void )
             args.push_back( "--lab-port" ); args.push_back( CORE::ToString( lab.clusterSettings.labPort ) );
             args.push_back( "--access-port" ); args.push_back( CORE::ToString( lab.clusterSettings.accessPort ) );
             args.push_back( "--no-mdns" );
+            args.push_back( "--no-patch" );
             args.push_back( "--broadcast-port" ); args.push_back( CORE::ToString( broadcastPort ) );
             args.push_back( "--join-command" ); args.push_back( lab.Path( "bin/join-command.sh" ) );
             args.push_back( "--k3s-bin" ); args.push_back( lab.Path( "bin/no-k3s" ) );

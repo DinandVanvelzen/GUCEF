@@ -60,6 +60,17 @@ ILabHubView::~ILabHubView()
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+ILabHubView::GetFleetJson( GUCEF::CORE::CString& json, bool& served ) const
+{GUCEF_TRACE;
+
+    json.Clear();
+    served = false;
+    return true;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

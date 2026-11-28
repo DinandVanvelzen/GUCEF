@@ -291,6 +291,7 @@ class CCiLab
             clusterSettings.accessPort = TESTFW::CTlsTestServer::FindFreePort();
         clusterSettings.useMdns = false;
         clusterSettings.useBroadcast = false;
+        clusterSettings.patch.enabled = false;           // the patch endpoint has tests of its own (TestLabLinkFleet)
         clusterSettings.k3sBin = Path( "bin/no-k3s" );
         clusterSettings.mcpDir = Path( "mcp" );
         clusterSettings.dbType = "none";

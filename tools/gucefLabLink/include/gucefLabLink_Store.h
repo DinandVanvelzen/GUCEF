@@ -106,10 +106,31 @@ class CStore
     /** A file of the state directory */
     GUCEF::CORE::CString GetPath( const char* fileName ) const;
 
+    /**
+     *  A file below the state directory by its relative path with '/' ("fleet/requests/x.request"), read with the
+     *  checks of the other files; missing is set when there is no such file
+     */
+    bool ReadStateFile( const GUCEF::CORE::CString& relativePath, GUCEF::CORE::CString& content, bool& missing, GUCEF::CORE::CString& problem ) const;
+
+    /** Writes such a file with the access of the other files, replaced atomically; its directory is made, with that access, when it is missing */
+    bool WriteStateFile( const GUCEF::CORE::CString& relativePath, const GUCEF::CORE::CString& content, GUCEF::CORE::CString& problem ) const;
+
+    /** Makes a directory below the state directory, with the access of the state directory, when it is missing */
+    bool MakeStateDir( const GUCEF::CORE::CString& relativeDir, GUCEF::CORE::CString& problem ) const;
+
+    /** Renames such a file within the state directory, replacing what is at the new path */
+    bool MoveStateFile( const GUCEF::CORE::CString& relativePath, const GUCEF::CORE::CString& newRelativePath ) const;
+
+    bool RemoveStateFile( const GUCEF::CORE::CString& relativePath ) const;
+
+    /** The names of the files of a directory below the state directory whose names end in the suffix; none when it is missing */
+    void ListStateFiles( const GUCEF::CORE::CString& relativeDir, const GUCEF::CORE::CString& suffix, GUCEF::CORE::CString::StringVector& names ) const;
+
     private:
 
-    bool ReadFile( const char* fileName, GUCEF::CORE::CString& content, bool& missing, GUCEF::CORE::CString& problem ) const;
-    bool WriteFile( const char* fileName, const GUCEF::CORE::CString& content, GUCEF::CORE::CString& problem ) const;
+    bool ReadFile( const GUCEF::CORE::CString& fileName, GUCEF::CORE::CString& content, bool& missing, GUCEF::CORE::CString& problem ) const;
+    bool WriteFile( const GUCEF::CORE::CString& fileName, const GUCEF::CORE::CString& content, GUCEF::CORE::CString& problem ) const;
+    bool MakeDirectory( const GUCEF::CORE::CString& directory, GUCEF::CORE::CString& problem ) const;
 
     GUCEF::CORE::CString m_stateDir;
     mutable GUCEF::MT::CMutex m_lock;

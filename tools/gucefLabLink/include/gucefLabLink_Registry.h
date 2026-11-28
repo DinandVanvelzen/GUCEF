@@ -136,6 +136,13 @@ class CNodeRegistry
 
     void GetAll( GUCEF::vector< SNodeEntry >& entries ) const;
 
+    /**
+     *  The machine id of the node of this name (the name a node reports), ignoring the case. Several nodes may carry a
+     *  name: the one heard from last wins, an online one before an offline one
+     *  @return false when no node has the name
+     */
+    bool FindIdByName( const GUCEF::CORE::CString& name, GUCEF::CORE::CString& machineId ) const;
+
     GUCEF::UInt32 GetCount( void ) const;
 
     /** Moves the events since the last call out */

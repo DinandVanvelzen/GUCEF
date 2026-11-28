@@ -184,6 +184,9 @@ class CAddressRanges
 
     GUCEF::CORE::CString Describe( void ) const;
 
+    /** The ranges as they were set (trimmed, without the empty ones), for what takes them as text */
+    const GUCEF::CORE::CString::StringVector& GetTexts( void ) const;
+
     private:
 
     GUCEF::vector< GUCEF::COMCORE::CIPv4Info > m_ranges;
