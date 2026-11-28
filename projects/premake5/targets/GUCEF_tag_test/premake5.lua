@@ -145,6 +145,7 @@ filter "ALL"
   include( "tests/tablecodecpluginPARQUET_TestApp" )
   include( "tests/tablecodecpluginXLSX_TestApp" )
   include( "tests/vfspluginUNITYPACKAGE_TestApp" )
+  include( "tests/vfspluginGUPPACK_TestApp" )
   include( "tools/AncestryDotComBackupLib" )
   include( "tools/ProjectGen" )
   include( "tools/gucefMcpCi" )

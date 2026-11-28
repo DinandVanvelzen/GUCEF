@@ -341,6 +341,7 @@ filter "ALL"
   include( "tests/tablecodecpluginXLSX_TestApp" )
   include( "tests/vfspluginDRN_TestApp" )
   include( "tests/vfspluginUNITYPACKAGE_TestApp" )
+  include( "tests/vfspluginGUPPACK_TestApp" )
   include( "tools/AncestryDotComBackup" )
   include( "tools/AncestryDotComBackupLib" )
   include( "tools/ArchiveDiff" )

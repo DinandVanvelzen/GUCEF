@@ -132,6 +132,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefWEB_TestApp
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/tablecodecpluginPARQUET_TestApp ${CMAKE_BINARY_DIR}/tablecodecpluginPARQUET_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/tablecodecpluginXLSX_TestApp ${CMAKE_BINARY_DIR}/tablecodecpluginXLSX_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/vfspluginUNITYPACKAGE_TestApp ${CMAKE_BINARY_DIR}/vfspluginUNITYPACKAGE_TestApp )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/vfspluginGUPPACK_TestApp ${CMAKE_BINARY_DIR}/vfspluginGUPPACK_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/AncestryDotComBackupLib ${CMAKE_BINARY_DIR}/AncestryDotComBackupLib )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ProjectGen ${CMAKE_BINARY_DIR}/ProjectGen )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/gucefMcpCi ${CMAKE_BINARY_DIR}/gucefMcpCi )

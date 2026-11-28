@@ -1,0 +1,11 @@
+common/include/*
+common/test/include/*
+dependencies/monocypher/*
+platform/gucefCORE/*
+platform/gucefMT/*
+platform/gucefVFS/*
+plugins/CORE/codecspluginMONOCYPHER/*
+plugins/CORE/codecspluginZLIB/*
+plugins/VFS/vfspluginGUPPACK/*
+tests/gucefVFS_TestApp/src//*
+tests/vfspluginGUPPACK_TestApp/*

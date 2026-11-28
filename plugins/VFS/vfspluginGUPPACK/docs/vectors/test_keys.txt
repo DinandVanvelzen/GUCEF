@@ -1,0 +1,8 @@
+signing seed (Ed25519, 32 bytes):  0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a
+signing public key:                542821e9529dd1ad243bfdff5c640a65194b4816987a650de861d7ce9e417a63
+content key (32 bytes):            c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9
+key id (16 bytes):                 0102030405060708090a0b0c0d0e0f10
+content domain id (16 bytes):      28292a2b2c2d2e2f3031323334353637
+title id (16 bytes):               5a5b5c5d5e5f60616263646566676869
+key generation:                    1
+channel:                           1

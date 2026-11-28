@@ -37,3 +37,4 @@ tests/tablecodecpluginPARQUET_TestApp/*
 tests/tablecodecpluginXLSX_TestApp/*
 tests/vfspluginUNITYPACKAGE_TestApp/*
 tools/*
+tests/vfspluginGUPPACK_TestApp/*

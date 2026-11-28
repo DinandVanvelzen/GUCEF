@@ -71,3 +71,4 @@ tests/tablecodecpluginXLSX_TestApp/*
 tests/vfspluginDRN_TestApp/*
 tests/vfspluginUNITYPACKAGE_TestApp/*
 tools/*
+tests/vfspluginGUPPACK_TestApp/*

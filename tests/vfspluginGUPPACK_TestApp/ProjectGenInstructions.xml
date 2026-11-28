@@ -1,0 +1,9 @@
+<PROJECTGENERATOR>
+    <!-- the archive conformance suite is shared from gucefVFS_TestApp: its sources here, its headers through the files of the same name in include/ -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformance.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformanceCapabilities.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformanceFixture.cpp" TYPE="FILE" />
+        <ITEM NAME="../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

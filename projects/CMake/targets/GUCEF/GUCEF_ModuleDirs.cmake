@@ -328,6 +328,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/tablecodecplugin
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/tablecodecpluginXLSX_TestApp ${CMAKE_BINARY_DIR}/tablecodecpluginXLSX_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/vfspluginDRN_TestApp ${CMAKE_BINARY_DIR}/vfspluginDRN_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/vfspluginUNITYPACKAGE_TestApp ${CMAKE_BINARY_DIR}/vfspluginUNITYPACKAGE_TestApp )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/vfspluginGUPPACK_TestApp ${CMAKE_BINARY_DIR}/vfspluginGUPPACK_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/AncestryDotComBackup ${CMAKE_BINARY_DIR}/AncestryDotComBackup )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/AncestryDotComBackupLib ${CMAKE_BINARY_DIR}/AncestryDotComBackupLib )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ArchiveDiff ${CMAKE_BINARY_DIR}/ArchiveDiff )
