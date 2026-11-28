@@ -1057,11 +1057,11 @@ PerformMcpCiDeployTests( void )
             ASSERT_TRUE( Contains( server.GetTranscript(), "The CI registry entry \"BROKEN\" is refused" ) && Contains( server.GetTranscript(), "has no namespace" ) );
 
             // the example of the hub, with its deploy block
-            const char* candidates[] = { "$MODULEDIR$/../../../../projects/k3s/lablink/ci.json.example", "$MODULEDIR$/../../../../../projects/k3s/lablink/ci.json.example" };
+            const char* candidates[] = { "$MODULEDIR$/../../../../infra/k3s/lablink/ci.json.example", "$MODULEDIR$/../../../../../infra/k3s/lablink/ci.json.example" };
             CORE::CString example;
             for ( int i=0; i<2 && example.IsNULLOrEmpty(); ++i )
                 ReadFile( CORE::RelativePath( candidates[ i ] ), example );
-            GUCEF_TESTFW_SKIP_IF( example.IsNULLOrEmpty(), "projects/k3s/lablink/ci.json.example is not found from the test application" );
+            GUCEF_TESTFW_SKIP_IF( example.IsNULLOrEmpty(), "infra/k3s/lablink/ci.json.example is not found from the test application" );
             const CORE::CString examplePath = CORE::CombinePath( fixture.dir, "example.json" );
             ASSERT_TRUE( WriteFile( examplePath, example ) );
             CORE::CProcess::TStringVector exampleArgs = args;

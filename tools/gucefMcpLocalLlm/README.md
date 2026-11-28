@@ -3,7 +3,7 @@
 An MCP server built on GUCEF's MCP framework. It lets Claude Code hand work to local LLM servers (llama.cpp
 `llama-server`, or any other OpenAI-compatible server), which saves Anthropic tokens. On the nodes of the k3s home
 lab it runs as the systemd service `gucef-mcp`, which every Claude session of the node uses over HTTP and sessions
-on other machines over HTTPS: see [projects/k3s/llm/mcp/README.md](../../projects/k3s/llm/mcp/README.md). Every tool
+on other machines over HTTPS: see [infra/k3s/llm/mcp/README.md](../../infra/k3s/llm/mcp/README.md). Every tool
 call of Claude re-reads the whole conversation, so the tools are built to do a whole job per call:
 
 
@@ -51,7 +51,7 @@ the root of a GUCEF checkout; builds the tool, the libraries it needs and its te
 cmake -S projects/CMake/targets/GUCEF_exe_gucefMcpLocalLlm_TestApp -B build/gucefMcpLocalLlm -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/gucefMcpLocalLlm
 # tests; those that need an LLM server and the agent are skipped without them
-LOCAL_LLM_URL=http://<node-ip>:8080 LOCAL_AGENT_SCRIPT=$PWD/projects/k3s/llm/clients/local-agent.sh \
+LOCAL_LLM_URL=http://<node-ip>:8080 LOCAL_AGENT_SCRIPT=$PWD/infra/k3s/llm/clients/local-agent.sh \
     build/gucefMcpLocalLlm/bin/gucefMcpLocalLlm_TestApp
 ```
 
@@ -60,7 +60,7 @@ Register with Claude Code for all projects (`--endpoint`, `--ephemeral-endpoint`
 ```bash
 claude mcp add local-llm --scope user -- <build>/bin/gucefMcpLocalLlm \
     --endpoint http://<node-ip>:8080 --ephemeral-endpoint http://<workstation>:8080 \
-    --agent-script <gucef>/projects/k3s/llm/clients/local-agent.sh \
+    --agent-script <gucef>/infra/k3s/llm/clients/local-agent.sh \
     --allow-command "cmake --build *" --allow-command "ctest *" --allow-command "ninja *"
 ```
 

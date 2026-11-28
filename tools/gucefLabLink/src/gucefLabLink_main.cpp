@@ -432,7 +432,7 @@ ParseFileOptions( CServiceHost& host, CORE::CString& problem )
 
 /*
  *      Application entry point
- *      Windows: the service gucefLabLink (projects/k3s/lablink/install.ps1), running once its role has started;
+ *      Windows: the service gucefLabLink (infra/k3s/lablink/install.ps1), running once its role has started;
  *      --console runs it in a console. Linux: a plain program, which systemd runs as the service gucef-lablink.
  */
 #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
