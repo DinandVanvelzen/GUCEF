@@ -35,7 +35,20 @@
 #     same files. On Windows itself lablink/build-installer.ps1 makes the setup
 #     program from a checkout
 #
+#   - releases: with --release-repository and --release-key every product is also
+#     published as a signed release (PatchSetGenerator, tools/PatchSetGenerator)
+#     into a repository directory, from the same build outputs as the packages:
+#     gucef-lablink, gucef-mcp, gucefMcpCi and GUPPatchingService, per architecture
+#     in the channel <channel>-<architecture> (amd64, arm64). The directory is the
+#     one a lab hub shares to its nodes (gucefLabLink --patch-repository DIR), so
+#     GUPPatchingService on a node updates from it. The packages stay the way a
+#     node gets its first install; GUPPatchingService and the packages can both
+#     update an install afterwards (host-node/update-coexistence.sh). Without
+#     PatchSetGenerator built (common/bin/CBNINJA_PatchSetGenerator*, or
+#     --patchsetgenerator PATH) the releases are skipped with a message
+#
 # Usage: ./make-media.sh [TARGET] [--arch LIST] [--with-secret] [--skip-tests] [--windows-bin DIR]
+#                        [--release-repository DIR --release-key FILE [--release-channel NAME] [--patchsetgenerator PATH]]
 #   TARGET         the directory the medium goes in, e.g. the mount point of a
 #                  USB stick; default: common/bin/cluster-node-installation-media
 #                  of this checkout
@@ -48,6 +61,14 @@
 #   --skip-tests   make the medium without running the tests
 #   --windows-bin DIR  the directory with gucefLabLink.exe and its DLLs of a
 #                  Windows build: the medium gets the Windows setup program
+#   --release-repository DIR  publish signed releases of the products into this
+#                  repository directory (made when it is not there)
+#   --release-key FILE  the private key file of PatchSetGenerator keygen, which signs the
+#                  releases; keep it off the machines that serve the repository
+#   --release-channel NAME  the channel of the releases, default stable; the
+#                  architecture is added: stable-amd64, stable-arm64
+#   --patchsetgenerator PATH  the PatchSetGenerator program, default the one of a
+#                  build in common/bin or on the PATH
 #
 # Internal: --packages-for ARCH --work-dir DIR --version VERSION builds,
 # tests and packages the programs for ARCH in the current environment.
@@ -64,6 +85,11 @@ ARCHES="amd64,arm64"
 WITH_SECRET=false
 SKIP_TESTS=false
 WINDOWS_BIN=""
+RELEASE_REPOSITORY=""
+RELEASE_KEY=""
+RELEASE_CHANNEL="stable"
+PATCHSETGENERATOR=""
+STAGE_RELEASES=false
 PACKAGES_FOR=""
 WORK_DIR=""
 VERSION=""
@@ -73,6 +99,11 @@ while [ $# -gt 0 ]; do
         --with-secret) WITH_SECRET=true ;;
         --skip-tests) SKIP_TESTS=true ;;
         --windows-bin) WINDOWS_BIN="$2"; shift ;;
+        --release-repository) RELEASE_REPOSITORY="$2"; shift ;;
+        --release-key) RELEASE_KEY="$2"; shift ;;
+        --release-channel) RELEASE_CHANNEL="$2"; shift ;;
+        --patchsetgenerator) PATCHSETGENERATOR="$2"; shift ;;
+        --stage-releases) STAGE_RELEASES=true ;;
         --packages-for) PACKAGES_FOR="$2"; shift ;;
         --work-dir) WORK_DIR="$2"; shift ;;
         --version) VERSION="$2"; shift ;;
@@ -171,6 +202,25 @@ PYEOF
         --doc "${K3S_DIR}/lablink/README.md" --doc "${GUCEF_ROOT}/tools/gucefLabLink/README.md:gucefLabLink.md" \
         "${build_root}/gucef-lablink" "${dist_dir}/gucef-lablink" gucefLabLink libcodecspluginMONOCYPHER.so \
         libdstorepluginJSONPARSER.so libtablecodecpluginPARQUET.so libdbpluginVFSTABLES.so || exit 1
+
+    # the programs that only the releases carry: the CI MCP client (no package: a checkout installs it) and the update service
+    if [ "${STAGE_RELEASES}" = "true" ]; then
+        build gucef-mcp-ci GUCEF_exe_gucefMcpCi gucefMcpCi dstorepluginJSONPARSER codecspluginZLIB
+        build gucef-patching GUCEF_exe_GUPPatchingService GUPPatchingService dstorepluginJSONPARSER codecspluginMONOCYPHER \
+            codecspluginZLIB vfspluginDRN
+        as_builder "${SCRIPT_DIR}/stage.sh" \
+            --doc "${K3S_DIR}/ci/mcp/README.md" --doc "${GUCEF_ROOT}/tools/gucefMcpCi/README.md:gucefMcpCi.md" \
+            "${build_root}/gucef-mcp-ci" "${dist_dir}/gucef-mcp-ci" gucefMcpCi libdstorepluginJSONPARSER.so libcodecspluginZLIB.so || exit 1
+        as_builder "${SCRIPT_DIR}/stage.sh" \
+            --doc "${GUCEF_ROOT}/tools/GUPPatchingService/README.md" \
+            "${build_root}/gucef-patching" "${dist_dir}/gucef-patching" GUPPatchingService libdstorepluginJSONPARSER.so \
+            libcodecspluginMONOCYPHER.so libcodecspluginZLIB.so libvfspluginDRN.so || exit 1
+        # the plugin list and the settings the service starts with beside it, as it looks for them
+        as_builder install -m 644 "${GUCEF_ROOT}/tools/GUPPatchingService/config/GUPPatchingService_bootstrap.ini" "${dist_dir}/gucef-patching/bin/" || exit 1
+        as_builder install -d -m 755 "${dist_dir}/gucef-patching/config" || exit 1
+        as_builder install -m 644 "${GUCEF_ROOT}/tools/GUPPatchingService/config/GUPPatchingService.example.json" "${dist_dir}/gucef-patching/config/" || exit 1
+        as_builder install -m 644 "${GUCEF_ROOT}/tools/GUPPatchingService/config/gup-patching.service.example" "${dist_dir}/gucef-patching/config/" || exit 1
+    fi
 
     # the newest glibc the programs need, for the package dependencies
     glibc="$(find "${dist_dir}" -type f \( -path '*/bin/*' -o -name '*.so*' \) -exec "${OBJDUMP}" -T {} + 2>/dev/null | \
@@ -271,6 +321,32 @@ if [ -n "${WINDOWS_BIN}" ]; then
     command -v makensis > /dev/null 2>&1 || echo "NOTE: makensis is not there, so windows/ gets a ZIP and no setup program (Ubuntu: sudo apt-get install nsis)."
 fi
 
+# the signed releases: both options, or none
+if [ -n "${RELEASE_REPOSITORY}" ] || [ -n "${RELEASE_KEY}" ]; then
+    if [ -z "${RELEASE_REPOSITORY}" ] || [ -z "${RELEASE_KEY}" ]; then
+        echo "ERROR: --release-repository and --release-key go together: the directory of the releases and the private key file that signs them."
+        echo "       PatchSetGenerator keygen --private-key FILE makes a key file."
+        exit 1
+    fi
+    if [ ! -f "${RELEASE_KEY}" ]; then
+        echo "ERROR: the release key ${RELEASE_KEY} is not there (PatchSetGenerator keygen --private-key ${RELEASE_KEY} makes it)."
+        exit 1
+    fi
+    if [ -z "${PATCHSETGENERATOR}" ]; then
+        for candidate in "${GUCEF_ROOT}"/common/bin/CBNINJA_PatchSetGenerator*/bin/PatchSetGenerator "$(command -v PatchSetGenerator 2>/dev/null)"; do
+            [ -x "${candidate}" ] && { PATCHSETGENERATOR="${candidate}"; break; }
+        done
+    fi
+    if [ -z "${PATCHSETGENERATOR}" ] || [ ! -x "${PATCHSETGENERATOR}" ]; then
+        echo "NOTE: PatchSetGenerator is not built, so the signed releases are skipped. Build it:"
+        echo "      cmake -G Ninja -S ${TARGETS_DIR}/GUCEF_exe_PatchSetGenerator -B ${GUCEF_ROOT}/common/bin/CBNINJA_PatchSetGenerator -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+        echo "      ninja -C ${GUCEF_ROOT}/common/bin/CBNINJA_PatchSetGenerator    (or pass --patchsetgenerator PATH)"
+        RELEASE_REPOSITORY=""
+    else
+        STAGE_RELEASES=true
+    fi
+fi
+
 LAB_SECRET=""
 if [ "${WITH_SECRET}" = "true" ]; then
     LAB_SECRET="$(as_root cat "${LAB_STATE_DIR}/secret" 2>/dev/null | tr -d '[:space:]')"
@@ -312,6 +388,8 @@ for arch in "${ARCH_LIST[@]}"; do
         exit 1
     fi
     test_option=()
+    stage_option=()
+    [ "${STAGE_RELEASES}" = "true" ] && stage_option=(--stage-releases)
     if [ "${SKIP_TESTS}" = "true" ]; then
         test_option=(--skip-tests)
     elif ! grep -qs '^enabled' "/proc/sys/fs/binfmt_misc/qemu-$(multiarch_triplet "${arch}" | cut -d- -f1)"; then
@@ -322,9 +400,48 @@ for arch in "${ARCH_LIST[@]}"; do
     # the checkout read-only and the work directory at the same paths as here
     as_builder docker run --rm -u "${BUILD_UID}:$(id -g "${BUILD_USER}")" -e HOME=/tmp \
         -v "${GUCEF_ROOT}:${GUCEF_ROOT}:ro" -v "${WORK_DIR}:${WORK_DIR}" "${image}" \
-        bash "${SCRIPT_DIR}/make-media.sh" --packages-for "${arch}" --work-dir "${WORK_DIR}" --version "${VERSION}" "${test_option[@]}" \
+        bash "${SCRIPT_DIR}/make-media.sh" --packages-for "${arch}" --work-dir "${WORK_DIR}" --version "${VERSION}" "${test_option[@]}" "${stage_option[@]}" \
         || exit 1
 done
+
+# ---------------------------------------------------------------------------
+# Releases: one signed release per product and architecture, from the build outputs the packages were made of
+# ---------------------------------------------------------------------------
+PUBLISHED=()
+if [ -n "${RELEASE_REPOSITORY}" ]; then
+    mkdir -p "${RELEASE_REPOSITORY}" || { echo "ERROR: cannot write ${RELEASE_REPOSITORY}"; exit 1; }
+    for arch in "${ARCH_LIST[@]}"; do
+        case "${arch}" in amd64) platform="linux/x86_64" ;; arm64) platform="linux/aarch64" ;; esac
+        # product id and the staged directory of its files
+        for entry in gucef-lablink:gucef-lablink gucef-mcp:gucef-mcp gucefMcpCi:gucef-mcp-ci GUPPatchingService:gucef-patching; do
+            product="${entry%%:*}"
+            source_dir="${WORK_DIR}/dist/${arch}/${entry#*:}"
+            if [ ! -d "${source_dir}" ]; then
+                echo "ERROR: ${source_dir} is not there: the release of ${product} (${arch}) cannot be made."
+                exit 1
+            fi
+            echo "Publishing ${product} ${VERSION} (${arch}) to ${RELEASE_REPOSITORY}, channel ${RELEASE_CHANNEL}-${arch}"
+            if ! as_builder env GUCEF_CONSOLE_LOGGER=none "${PATCHSETGENERATOR}" publish --source "${source_dir}" --repository "${RELEASE_REPOSITORY}" \
+                    --product "${product}" --channel "${RELEASE_CHANNEL}-${arch}" --private-key "${RELEASE_KEY}" --version "${VERSION}" \
+                    --platform "${platform}" > "${LOG_DIR}/release-${product}-${arch}.log" 2>&1; then
+                tail -20 "${LOG_DIR}/release-${product}-${arch}.log"
+                echo "ERROR: publishing ${product} (${arch}) failed, see ${LOG_DIR}/release-${product}-${arch}.log"
+                exit 1
+            fi
+            PUBLISHED+=("${product}/${RELEASE_CHANNEL}-${arch}")
+        done
+    done
+    if [ -f "${RELEASE_KEY}.pub" ]; then
+        if as_builder env GUCEF_CONSOLE_LOGGER=none "${PATCHSETGENERATOR}" verify-repo --repository "${RELEASE_REPOSITORY}" --public-key "${RELEASE_KEY}.pub" \
+                > "${LOG_DIR}/release-verify.log" 2>&1; then
+            echo "The repository ${RELEASE_REPOSITORY} verifies with ${RELEASE_KEY}.pub."
+        else
+            tail -20 "${LOG_DIR}/release-verify.log"
+            echo "ERROR: the repository ${RELEASE_REPOSITORY} does not verify, see ${LOG_DIR}/release-verify.log"
+            exit 1
+        fi
+    fi
+fi
 
 # ---------------------------------------------------------------------------
 # Medium
@@ -392,6 +509,10 @@ for arch in "${ARCH_LIST[@]}"; do
     echo "${arch}: built on glibc $(cat "${WORK_DIR}/dist/${arch}/glibc" 2>/dev/null): for Linux distributions with that glibc or newer."
 done
 [ ${#UNTESTED[@]} -gt 0 ] && echo "Not tested: ${UNTESTED[*]}."
+if [ ${#PUBLISHED[@]} -gt 0 ]; then
+    echo "Signed releases ${VERSION} in ${RELEASE_REPOSITORY}: ${PUBLISHED[*]}"
+    echo "The hub shares them with: gucefLabLink --patch-repository ${RELEASE_REPOSITORY}"
+fi
 echo "On a machine of the lab network:  sudo bash <where the medium is mounted>/gucef-lab/install.sh"
 if [ -n "${LAB_SECRET}" ]; then
     echo "The medium holds the lab secret: machines link without approval. Keep it like a key; delete lab-secret from it when done."

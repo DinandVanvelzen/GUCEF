@@ -9,7 +9,8 @@
 #   close    takes out the rules this script added: ufw rules with the comment
 #            "gucef-lab"; firewalld rules of the lab ports from a network
 #   ROLE     cluster  a k3s server node: k3s API 6443/tcp, kubelet 10250/tcp,
-#                     flannel 8472/udp, lab link 47810-47811/tcp, MCP 8791/tcp,
+#                     flannel 8472/udp, lab link 47810-47811/tcp, the patch
+#                     endpoint of the hub 47814-47815/tcp, MCP 8791/tcp,
 #                     discovery 5353/udp and 47812/udp
 #            node     an agent node: kubelet 10250/tcp, flannel 8472/udp,
 #                     MCP 8791/tcp, discovery 5353/udp and 47812/udp
@@ -25,7 +26,7 @@ shift
 RANGES="$*"
 
 case "${ROLE}" in
-    cluster) TCP_PORTS="6443 10250 47810 47811 8791"; UDP_PORTS="8472 5353 47812" ;;
+    cluster) TCP_PORTS="6443 10250 47810 47811 47814 47815 8791"; UDP_PORTS="8472 5353 47812" ;;
     node)    TCP_PORTS="10250 8791";                  UDP_PORTS="8472 5353 47812" ;;
     machine) TCP_PORTS="";                            UDP_PORTS="5353 47812" ;;
     web)     TCP_PORTS="47813";                       UDP_PORTS="" ;;
@@ -48,7 +49,7 @@ if [ "${ROLE}" = "close" ]; then
         echo "Firewall (ufw): the ports of the lab are closed again"
     elif command -v firewall-cmd > /dev/null 2>&1 && firewall-cmd --state > /dev/null 2>&1; then
         firewall-cmd --permanent --list-rich-rules 2>/dev/null | \
-            grep -E 'port port="?(6443|10250|47810|47811|47813|8791|8792|8472|5353|47812)"? protocol="?(tcp|udp)"? accept' | \
+            grep -E 'port port="?(6443|10250|47810|47811|47813|47814|47815|8791|8792|8472|5353|47812)"? protocol="?(tcp|udp)"? accept' | \
             while read -r rule; do firewall-cmd --permanent --quiet --remove-rich-rule="${rule}"; done
         firewall-cmd --reload --quiet
         echo "Firewall (firewalld): the ports of the lab are closed again"

@@ -67,9 +67,21 @@ within 2 minutes after a machine joined, so the new node's MCP service gets its 
 | `LAB_CI_DEPLOY_MACHINES` | cluster: empty, every machine may only build; otherwise the approved machines (names or machine ids, comma separated) whose gateway token may also deploy |
 | `LAB_CI` | machine: `true`, the machine asks the hub for the CI configuration; `false`: it does not |
 
-Ports: 47810/tcp and 47811/tcp on the cluster, 5353/udp (mDNS) and 47812/udp (broadcast) everywhere, and those of k3s
-and the MCP service on nodes. `install.sh` opens them for the lab networks (`LAB_ALLOW`) when ufw or firewalld is active
-([../host-node/open_firewall_ports.sh](../host-node/open_firewall_ports.sh)).
+Ports: 47810/tcp and 47811/tcp on the cluster, 47814/tcp (the patch endpoint: nodes of the update service link there) and
+47815/tcp (its pairing listener, open only while a pairing window is), 5353/udp (mDNS) and 47812/udp (broadcast) everywhere,
+and those of k3s and the MCP service on nodes. `install.sh` opens them for the lab networks (`LAB_ALLOW`) when ufw or
+firewalld is active ([../host-node/open_firewall_ports.sh](../host-node/open_firewall_ports.sh)).
+
+The update service (GUPPatchingService, [tools/GUPPatchingService](../../../tools/GUPPatchingService/README.md)) is optional.
+The packages install and update the products on their own; with the service on a node, its updates and the package
+upgrades (`install.sh --upgrade`) share the install without fighting: the scripts and the service take the lock
+`/opt/<name>/.update.lock` while they change the install, the service adopts what a package installed, and a package
+upgrade over a release of the service keeps that release as `versions/package-<time>`
+([../host-node/update-coexistence.sh](../host-node/update-coexistence.sh), section 11 of the design). `make-media.sh
+--release-repository DIR --release-key FILE` also publishes a signed release per product (`gucef-lablink`, `gucef-mcp`,
+`gucefMcpCi`, `GUPPatchingService`, channel `stable-<architecture>`) into the directory the hub shares
+(`gucefLabLink --patch-repository DIR`). The unit and settings of the service are examples in
+`tools/GUPPatchingService/config` (`gup-patching.service.example`, `GUPPatchingService.example.json`).
 
 ```bash
 systemctl status gucef-lablink

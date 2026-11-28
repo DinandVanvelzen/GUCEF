@@ -201,6 +201,12 @@ else
 fi
 chmod -R a+rX,go-w "${STAGE}"
 VERSION="$(cd "${STAGE}" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)"
+# the update service (GUPPatchingService) can update this install too: whoever changes it holds the lock, and this
+# script keeps it until it ends, restart of the service included (host-node/update-coexistence.sh)
+# shellcheck disable=SC1091
+. "${SCRIPT_DIR}/../../host-node/update-coexistence.sh" || exit 1
+gucef_update_lock "${INSTALL_ROOT}" "gucef-mcp" || exit 1
+# read after the lock: the update service may have changed it while this script built
 CURRENT_VERSION="$(basename "$(readlink "${INSTALL_ROOT}/current" 2>/dev/null)")"
 
 if [ "${VERSION}" = "${CURRENT_VERSION}" ]; then
@@ -226,15 +232,14 @@ PYEOF
         fi
         echo "Tests passed."
     fi
+    gucef_make_room_for_link "${INSTALL_ROOT}" || exit 1
     mv "${STAGE}" "${INSTALL_ROOT}/${VERSION}"
     trap - EXIT
     ln -sfn "${VERSION}" "${INSTALL_ROOT}/current.new"
     mv -T "${INSTALL_ROOT}/current.new" "${INSTALL_ROOT}/current"
     echo "Installed version ${VERSION} in ${INSTALL_ROOT}/${VERSION}"
     # the newest versions stay, for sessions that started on them and to go back
-    ls -1dt "${INSTALL_ROOT}"/*/ 2>/dev/null | grep -v '/current/$' | tail -n +$(( KEEP_VERSIONS + 1 )) | while read -r old; do
-        [ "$(basename "${old}")" != "${VERSION}" ] && rm -rf "${old}"
-    done
+    gucef_prune_versions "${INSTALL_ROOT}" "${KEEP_VERSIONS}" "${VERSION}"
 fi
 
 # ---------------------------------------------------------------------------
