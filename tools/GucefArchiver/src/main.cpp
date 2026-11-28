@@ -265,6 +265,8 @@ GUCEF_OSMAIN_BEGIN
 
     archiver.SetParams( keyValueList );
     int returnValue = CORE::CCoreGlobal::Instance()->GetApplication().main( argc, argv, true );
+    if ( returnValue == 0 )
+        returnValue = archiver.GetExitCode();
 
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Wrote log file to: " + logFilename );
     CORE::CCoreGlobal::Instance()->GetLogManager().ClearLoggers();

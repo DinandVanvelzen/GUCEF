@@ -10,6 +10,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefWEB" />
             <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefGUPPACK" />
             <Dependency Name="gucefPRODMAN" />
             <Dependency Name="gucefDRN" />
             <Dependency Name="gucefAUTH" />
@@ -23,6 +24,7 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefWEB" />
             <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefGUPPACK" />
             <Dependency Name="gucefPRODMAN" />
             <Dependency Name="gucefDRN" />
             <Dependency Name="gucefAUTH" />
@@ -41,6 +43,7 @@
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="vfspluginPATCHER" />
             <RuntimeDependency Name="GUPPatchingService" />
+            <RuntimeDependency Name="PatchSetGenerator" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

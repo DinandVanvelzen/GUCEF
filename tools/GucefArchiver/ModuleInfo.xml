@@ -6,12 +6,14 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
 			<Dependency Name="gucefKAITAI" />
+            <Dependency Name="gucefGUPPACK" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
 			<Dependency Name="gucefKAITAI" />
+            <Dependency Name="gucefGUPPACK" />
         </Linker>
 		<RuntimeDependencies>
 			<RuntimeDependency Name="dstorepluginPARSIFALXML" />
@@ -19,6 +21,7 @@
 			<RuntimeDependency Name="dstorepluginYAML" />
 			<RuntimeDependency Name="dstorepluginPROTOBUF" />
 			<RuntimeDependency Name="codecspluginZLIB" />
+			<RuntimeDependency Name="codecspluginMONOCYPHER" />
 			<RuntimeDependency Name="codecspluginSTBRUMMEHASH" />
 			<RuntimeDependency Name="vfspluginAWSS3" />
 			<RuntimeDependency Name="vfspluginVP" />

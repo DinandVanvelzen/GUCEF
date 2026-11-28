@@ -15,6 +15,7 @@ set( HEADER_FILES
   include/TestCommandLine.h
   include/TestGupFixture.h
   include/TestHttpHealthProbe.h
+  include/TestPackDeltaDelivery.h
   include/TestServiceCoexistence.h
   include/TestServiceHub.h
   include/TestServiceResident.h
@@ -29,6 +30,7 @@ set( SOURCE_FILES
   src/TestCommandLine.cpp
   src/TestGupFixture.cpp
   src/TestHttpHealthProbe.cpp
+  src/TestPackDeltaDelivery.cpp
   src/TestServiceCoexistence.cpp
   src/TestServiceHub.cpp
   src/TestServiceResident.cpp
@@ -331,11 +333,11 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB )
+add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefGUPPACK gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefGUPPACK gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUPPATCHINGSERVICE_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=GUPPatchingService_TestApp;MODULE_NAME=GUPPatchingService_TestApp" )
 
-include_directories( ../../common/include ../../common/test/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../tools/GUPPatchingService/include include )
+include_directories( ../../common/include ../../common/test/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGUPPACK/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../tools/GUPPatchingService/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )

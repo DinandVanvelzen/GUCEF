@@ -298,16 +298,45 @@ SToolRun::Has( const CORE::CString& text ) const
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+FindNamedTool( const CORE::CString& name )
+{
+    const CORE::CString dir = CORE::RelativePath( "$MODULEDIR$" );
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    const CORE::CString names[] = { name + "_d.exe", name + ".exe" };
+    #else
+    const CORE::CString names[] = { name + "_d", name };
+    #endif
+    for ( int i=0; i<2; ++i )
+    {
+        const CORE::CString candidate = CORE::CombinePath( dir, names[ i ] );
+        if ( CORE::FileExists( candidate ) )
+            return candidate;
+    }
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 RunTool( const CORE::CProcess::TStringVector& arguments, SToolRun& run, UInt32 timeoutMs, CIToolWaitPump* pump )
 {
-    run = SToolRun();
     const CORE::CString tool = FindTool();
     if ( tool.IsNULLOrEmpty() )
     {
+        run = SToolRun();
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "GupTest: the tool GUPPatchingService is not beside the test application" );
         return false;
     }
+    return RunToolFile( tool, arguments, run, timeoutMs, pump );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+RunToolFile( const CORE::CString& tool, const CORE::CProcess::TStringVector& arguments, SToolRun& run, UInt32 timeoutMs, CIToolWaitPump* pump )
+{
+    run = SToolRun();
     CORE::CProcess::TStringMap environment;
     environment[ "GUCEF_CONSOLE_LOGGER" ] = "stderr";
     TESTFW::KeepChildExitCodeUnderSanitizers( environment );
@@ -551,6 +580,71 @@ CServiceWorld::Publish( const CORE::CString& product, UInt64 sequence, CORE::CSt
 /*-------------------------------------------------------------------------*/
 
 bool
+CServiceWorld::PublishWithPack( const CORE::CString& product, UInt64 sequence, const CORE::CDynamicBuffer& pack, const PATCHER::CContentUpdateRegistry* registry,
+                                const PATCHER::CPackDeltaPublishSettings& packDelta, PATCHER::CReleasePublishResult& result )
+{
+    const CORE::CString seq = CORE::ToString( sequence );
+    const CORE::CString sourceDir = CORE::CombinePath( m_root, "source " + product + " " + seq );
+    if ( !WriteTextFile( ToDiskPath( sourceDir, "bin/service" ), "#!/bin/sh\necho " + product + " " + seq + "\n" ) ||
+         !WriteTextFile( ToDiskPath( sourceDir, "data/config.txt" ), ConfigTextOf( product, sequence ) ) ||
+         !WriteTextFile( ToDiskPath( sourceDir, GUPTEST_CAFE "/men\xC3\xBC \xE2\x82\xAC.txt" ), "pri\xC3\xA8re " + product + " " + seq ) )
+        return false;
+    {
+        CORE::CFileAccess file( ToDiskPath( sourceDir, "data/game.guppack" ), "wb" );
+        if ( !file.IsValid() || pack.GetDataSize() != file.Write( pack.GetConstBufferPtr(), 1, pack.GetDataSize() ) )
+            return false;
+    }
+    CORE::CResourceMetaData executable;
+    executable.hasIsExecutable = true;
+    executable.isExecutable = true;
+    CORE::SetFileMetaData( ToDiskPath( sourceDir, "bin/service" ), executable );
+    const CORE::CString scratchDir = CORE::CombinePath( m_root, "pack scratch" );
+    CORE::CreateDirs( scratchDir );
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString sourceMount = TESTFW::UniqueTestName( "gupsource" );
+    const CORE::CString repositoryMount = TESTFW::UniqueTestName( "guprepository" );
+    const CORE::CString scratchMount = TESTFW::UniqueTestName( "gupscratch" );
+    if ( !vfs.AddRoot( sourceDir, sourceMount, false, false, sourceMount ) )
+        return false;
+    if ( !vfs.AddRoot( GetRepositoryDir(), repositoryMount, true, false, repositoryMount ) )
+    {
+        vfs.UnmountArchiveByName( sourceMount );
+        return false;
+    }
+    if ( !vfs.AddRoot( scratchDir, scratchMount, true, false, scratchMount ) )
+    {
+        vfs.UnmountArchiveByName( sourceMount );
+        vfs.UnmountArchiveByName( repositoryMount );
+        return false;
+    }
+
+    PATCHER::CReleasePublisherSettings settings;
+    settings.sourcePath = sourceMount;
+    settings.repositoryPath = repositoryMount;
+    settings.product = product;
+    settings.channel = Channel;
+    settings.sequence = sequence;
+    settings.version = "1.0." + seq;
+    settings.cpuThreadPoolName = "gup.test.cpu";
+    settings.cpuThreads = 2;
+    settings.jobThreadPoolName = "gup.test.job";
+    settings.packDelta = packDelta;
+    settings.packDelta.scratchPath = scratchMount;
+    PATCHER::CReleasePublisher publisher( vfs );
+    publisher.SetContentUpdateRegistry( registry );
+    const bool published = publisher.Publish( settings, m_seed, result );
+    vfs.UnmountArchiveByName( sourceMount );
+    vfs.UnmountArchiveByName( repositoryMount );
+    vfs.UnmountArchiveByName( scratchMount );
+    if ( !published )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "GupTest: the release " << product << " " << seq << " with a pack was not published: " << result.GetFirstError() );
+    return published;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CServiceWorld::HasInstalledRelease( const CORE::CString& targetId, const CORE::CString& product, UInt64 sequence ) const
 {
     const CORE::CString seq = CORE::ToString( sequence );
@@ -675,7 +769,9 @@ CServiceWorld::WriteConfig( const SConfigSpec& spec )
             ", \"healthType\": " + Json( target.healthFile.IsNULLOrEmpty() ? "none" : "file" ) +
             ( target.healthFile.IsNULLOrEmpty() ? CORE::CString::Empty : ", \"healthParams\": { \"relativePath\": " + Json( target.healthFile ) + " }" ) +
             ", \"healthTimeoutMs\": " + CORE::ToString( target.healthTimeoutMs ) + ", \"updateOnStart\": " + ( target.updateOnStart ? "true" : "false" ) +
-            ( target.selfUpdate ? ", \"selfUpdate\": true" : CORE::CString::Empty ) + " }";
+            ( target.selfUpdate ? ", \"selfUpdate\": true" : CORE::CString::Empty ) +
+            ( target.launch.IsNULLOrEmpty() ? CORE::CString::Empty : ", \"launch\": " + target.launch ) +
+            ( target.engineJson.IsNULLOrEmpty() ? CORE::CString::Empty : ", \"engine\": " + target.engineJson ) + " }";
     }
 
     const CORE::CString json =
@@ -690,6 +786,7 @@ CServiceWorld::WriteConfig( const SConfigSpec& spec )
         ", \"checkIntervalMs\": 100, \"stalenessMs\": 5000 },\n" +
         ( spec.hubSection.IsNULLOrEmpty() ? CORE::CString::Empty : "  \"Hub\": " + spec.hubSection + ",\n" ) +
         ( spec.selfUpdateSection.IsNULLOrEmpty() ? CORE::CString::Empty : "  \"SelfUpdate\": " + spec.selfUpdateSection + ",\n" ) +
+        ( spec.contentUpdateSection.IsNULLOrEmpty() ? CORE::CString::Empty : "  \"contentUpdate\": " + spec.contentUpdateSection + ",\n" ) +
         "  \"Logging\": { \"minimalLogLevel\": 0 }\n"
         "} }\n";
     return WriteTextFile( m_configPath, json );

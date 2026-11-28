@@ -22,6 +22,8 @@ LOCAL_MODULE := GucefArchiver
 
 LOCAL_SRC_FILES := \
   src/GucefArchiver.cpp \
+  src/GucefArchiver_CVfsRootSource.cpp \
+  src/GucefArchiver_Delta.cpp \
   src/main.cpp
 
 LOCAL_C_INCLUDES := \
@@ -29,6 +31,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../common/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefKAITAI/includes \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include
@@ -38,6 +41,7 @@ LOCAL_CFLAGS := -DGUCEF_ARCHIVER_BUILD_MODULE -DMODULE_CONSENSUS_NAME=GucefArchi
 
 LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
+  gucefGUPPACK \
   gucefKAITAI \
   gucefMT \
   gucefVFS

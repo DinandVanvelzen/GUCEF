@@ -24,7 +24,6 @@ LOCAL_SRC_FILES := \
   src/GUPPatchingService_CCommandLine.cpp \
   src/GUPPatchingService_CHttpHealthProbe.cpp \
   src/GUPPatchingService_CHttpHealthProbeFactory.cpp \
-  src/GUPPatchingService_CPatcherServiceMounts.cpp \
   src/GUPPatchingService_CPatchingServiceApp.cpp \
   src/GUPPatchingService_CServiceHealthCheck.cpp \
   src/GUPPatchingService_main.cpp
@@ -39,13 +38,13 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
   $(MY_MODULE_PATH)/../../platform/gucefDRNUTILS/include \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefPATCHER/include \
   $(MY_MODULE_PATH)/../../platform/gucefPRODMAN/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
-  $(MY_MODULE_PATH)/../../platform/gucefWEB/include \
-  $(MY_MODULE_PATH)/../../plugins/VFS/vfspluginPATCHER/include
+  $(MY_MODULE_PATH)/../../platform/gucefWEB/include
 
 LOCAL_CFLAGS := -DGUPPATCHINGSERVICE_BUILD_MODULE -DMODULE_CONSENSUS_NAME=GUPPatchingService -DMODULE_NAME=GUPPatchingService -DMODULE_SEMVER=0_1_0_0
 
@@ -57,12 +56,12 @@ LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
   gucefDRN \
   gucefDRNUTILS \
+  gucefGUPPACK \
   gucefMT \
   gucefPATCHER \
   gucefPRODMAN \
   gucefVFS \
-  gucefWEB \
-  vfspluginPATCHER
+  gucefWEB
 
 include $(BUILD_EXECUTABLE)
 

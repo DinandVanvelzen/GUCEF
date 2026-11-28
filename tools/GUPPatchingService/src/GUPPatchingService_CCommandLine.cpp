@@ -26,6 +26,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -128,6 +133,9 @@ CCommandLine::CCommandLine( void )
     , hub()
     , code()
     , deviceName()
+    , codeEnvironment()
+    , hubKey()
+    , saveHub()
 {GUCEF_TRACE;
 
 }
@@ -190,7 +198,7 @@ CCommandLine::Parse( const CORE::CString::StringVector& arguments, CORE::CString
                 verbose = true;
                 continue;
             }
-            if ( argument == "--hub" || argument == "--code" || argument == "--name" )
+            if ( argument == "--hub" || argument == "--code" || argument == "--name" || argument == "--code-env" || argument == "--hub-key" || argument == "--save-hub" )
             {
                 // the options of pair take the next argument as their value
                 if ( i + 1 >= arguments.size() || arguments[ i + 1 ].Trim( true ).Trim( false ).IsNULLOrEmpty() )
@@ -204,6 +212,15 @@ CCommandLine::Parse( const CORE::CString::StringVector& arguments, CORE::CString
                 else
                 if ( argument == "--code" )
                     code = optionValue;
+                else
+                if ( argument == "--code-env" )
+                    codeEnvironment = optionValue;
+                else
+                if ( argument == "--hub-key" )
+                    hubKey = optionValue;
+                else
+                if ( argument == "--save-hub" )
+                    saveHub = optionValue;
                 else
                     deviceName = optionValue;
                 continue;
@@ -291,14 +308,23 @@ CCommandLine::Parse( const CORE::CString::StringVector& arguments, CORE::CString
         error = "the verb launch needs a target";
         return false;
     }
+    // the code from the environment of this process: nobody else can read it there as they can read a command line
+    if ( VERB_PAIR == verb && !help && code.IsNULLOrEmpty() && !codeEnvironment.IsNULLOrEmpty() )
+        code = CORE::GetEnv( codeEnvironment );
     if ( VERB_PAIR == verb && !help && ( hub.IsNULLOrEmpty() || code.IsNULLOrEmpty() ) )
     {
-        error = "the verb pair needs --hub <host:port|discover> and --code <code>";
+        error = "the verb pair needs --hub <host:port|discover> and --code <code> (or --code-env <variable> with the code in it)";
         return false;
     }
-    if ( VERB_PAIR != verb && ( !hub.IsNULLOrEmpty() || !code.IsNULLOrEmpty() || !deviceName.IsNULLOrEmpty() ) )
+    if ( VERB_PAIR == verb && !help && !hubKey.IsNULLOrEmpty() && 64 != hubKey.Length() )
     {
-        error = "--hub, --code and --name are options of the verb pair";
+        error = "--hub-key is the static key of the hub as 64 hexadecimal digits";
+        return false;
+    }
+    if ( VERB_PAIR != verb && ( !hub.IsNULLOrEmpty() || !code.IsNULLOrEmpty() || !deviceName.IsNULLOrEmpty() || !codeEnvironment.IsNULLOrEmpty() ||
+                                !hubKey.IsNULLOrEmpty() || !saveHub.IsNULLOrEmpty() ) )
+    {
+        error = "--hub, --code, --code-env, --hub-key, --save-hub and --name are options of the verb pair";
         return false;
     }
     return true;
@@ -323,6 +349,9 @@ CCommandLine::GetUsage( CORE::CString::StringVector& lines )
     lines.push_back( "  GUPPatchingService launch <target> [options]                  start the product with its launch plan" );
     lines.push_back( "  GUPPatchingService pair --hub <host:port|discover> --code <code> [--name <device name>] [options]" );
     lines.push_back( "                                                                pair with a fleet hub once (the code of its pairing window)" );
+    lines.push_back( "      --code-env <variable>     the code is in this environment variable, not on the command line" );
+    lines.push_back( "      --hub-key <hex>           the hub has to prove this static key (64 hexadecimal digits)" );
+    lines.push_back( "      --save-hub <host:port>    afterwards enable the section Hub of the settings file with this session address and the key" );
     lines.push_back( "Options:" );
     lines.push_back( "  configPath=<file>            the settings (default: GUPPatchingService.json beside the executable)" );
     lines.push_back( "  bootstrapConfigPath=<file>   the plugins (default: GUPPatchingService_bootstrap.ini beside the executable)" );

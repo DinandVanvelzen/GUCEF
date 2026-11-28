@@ -34,6 +34,11 @@
 #define GUCEF_CORE_CPROCESS_H
 #endif /* GUCEF_CORE_CPROCESS_H ? */
 
+#ifndef GUCEF_PATCHER_CRELEASEPUBLISHER_H
+#include "gucefPATCHER_CReleasePublisher.h"
+#define GUCEF_PATCHER_CRELEASEPUBLISHER_H
+#endif /* GUCEF_PATCHER_CRELEASEPUBLISHER_H ? */
+
 #ifndef GUCEF_PATCHER_CSIGNEDDOCUMENT_H
 #include "gucefPATCHER_CSignedDocument.h"
 #define GUCEF_PATCHER_CSIGNEDDOCUMENT_H
@@ -89,6 +94,12 @@ class CIToolWaitPump
  */
 bool RunTool( const CORE::CProcess::TStringVector& arguments, SToolRun& run, UInt32 timeoutMs = 180000, CIToolWaitPump* pump = GUCEF_NULL );
 
+/** As RunTool() for the executable at the path: the publisher tool is run this way */
+bool RunToolFile( const CORE::CString& tool, const CORE::CProcess::TStringVector& arguments, SToolRun& run, UInt32 timeoutMs = 180000, CIToolWaitPump* pump = GUCEF_NULL );
+
+/** The executable with the name beside the test application, empty when it is not there */
+CORE::CString FindNamedTool( const CORE::CString& name );
+
 /** A text file of the file system; empty when it is not there */
 CORE::CString ReadTextFile( const CORE::CString& path );
 
@@ -116,8 +127,10 @@ struct STargetSpec
     CORE::CString policy;                       /**< "automatic" (the default), "downloadOnly" or "manual" */
     CORE::CString forcePush;                    /**< "accept" or "refuse"; empty: not written (the default of the settings) */
     bool selfUpdate;                            /**< the target is the service itself: its apply is handed to the helper */
+    CORE::CString launch;                       /**< the JSON object of the launch plan; empty: the target has none */
+    CORE::CString engineJson;                   /**< the JSON object of the child "engine" (the advanced settings of the engine, for example "packDelta"); empty: not written */
 
-    STargetSpec( void ) : id(), product(), serviceName(), dependsOn(), healthFile(), healthTimeoutMs( 1500 ), updateOnStart( false ), policy( "automatic" ), forcePush(), selfUpdate( false ) {}
+    STargetSpec( void ) : id(), product(), serviceName(), dependsOn(), healthFile(), healthTimeoutMs( 1500 ), updateOnStart( false ), policy( "automatic" ), forcePush(), selfUpdate( false ), launch(), engineJson() {}
 };
 typedef GUCEF::vector< STargetSpec > TTargetSpecVector;
 
@@ -133,8 +146,9 @@ struct SConfigSpec
     UInt16 healthPort;
     CORE::CString hubSection;                   /**< the JSON object of the section Hub; empty: no section */
     CORE::CString selfUpdateSection;            /**< the JSON object of the section SelfUpdate; empty: no section */
+    CORE::CString contentUpdateSection;         /**< the JSON object of the section contentUpdate (what the guppack strategy trusts); empty: no section */
 
-    SConfigSpec( void ) : targets(), trustedKey(), repositoryUri(), refreshIntervalMs( 0 ), retryInitialMs( 1000 ), healthHttp( false ), healthPort( 0 ), hubSection(), selfUpdateSection() {}
+    SConfigSpec( void ) : targets(), trustedKey(), repositoryUri(), refreshIntervalMs( 0 ), retryInitialMs( 1000 ), healthHttp( false ), healthPort( 0 ), hubSection(), selfUpdateSection(), contentUpdateSection() {}
 };
 
 /**
@@ -174,6 +188,14 @@ class CServiceWorld
      *  sequence; 'manifestSha256' (may be GUCEF_NULL) receives the digest of the manifest, what a force push order names
      */
     bool Publish( const CORE::CString& product, UInt64 sequence, CORE::CString* manifestSha256 = GUCEF_NULL );
+
+    /**
+     *  Publishes a release as Publish() does, with one more file, data/game.guppack, whose bytes are given; the publisher makes the delta
+     *  of the pack against the previous release with the strategies of the registry and the policy of the pack settings (its scratch
+     *  directory is made in the world)
+     */
+    bool PublishWithPack( const CORE::CString& product, UInt64 sequence, const CORE::CDynamicBuffer& pack, const PATCHER::CContentUpdateRegistry* registry,
+                          const PATCHER::CPackDeltaPublishSettings& packDelta, PATCHER::CReleasePublishResult& result );
 
     /** The content of the file data/config.txt of a release */
     static CORE::CString ConfigTextOf( const CORE::CString& product, UInt64 sequence );

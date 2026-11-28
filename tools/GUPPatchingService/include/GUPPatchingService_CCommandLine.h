@@ -53,7 +53,8 @@ namespace GUPPATCHINGSERVICE {
  *      GUPPatchingService apply-self-update <target> [options]
  *      GUPPatchingService validate [options]
  *      GUPPatchingService launch <target> [options]
- *      GUPPatchingService pair --hub <host:port|discover> --code <code> [--name <device name>] [options]
+ *      GUPPatchingService pair --hub <host:port|discover> (--code <code> | --code-env <variable>) [--name <device name>]
+ *                              [--hub-key <64 hex digits>] [--save-hub <host:port>] [options]
  *
  *  The verb apply-self-update is the helper that the resident service starts outside its own control group to replace
  *  itself (a target with selfUpdate): it is the verb update of that target, which applies instead of handing over.
@@ -91,6 +92,9 @@ class CCommandLine
     CORE::CString hub;                  /**< pair: "host:port" of the hub's pairing listener or "discover" */
     CORE::CString code;                 /**< pair: the one-time pairing code; a secret, never logged */
     CORE::CString deviceName;           /**< pair: the name of the device at the hub; empty for the default */
+    CORE::CString codeEnvironment;      /**< pair: the environment variable that holds the code instead of the command line (which every user of the machine can read); the code is taken from it */
+    CORE::CString hubKey;               /**< pair: the static key of the hub the pairing has to prove (64 hex digits); empty: the one of the settings */
+    CORE::CString saveHub;              /**< pair: "host:port" of the session listener of the hub: after a pairing the section Hub of the settings file is enabled with it and the key */
 
     CCommandLine( void );
 
