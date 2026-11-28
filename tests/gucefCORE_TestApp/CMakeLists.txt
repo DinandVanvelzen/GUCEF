@@ -81,6 +81,7 @@ set( HEADER_FILES
   include/TestGlobalONRegistry.h
   include/TestIniParser.h
   include/TestInt128.h
+  include/TestJobRequestWorkSource.h
   include/TestJobRunProgress.h
   include/TestJobScheduler.h
   include/TestJobSchedulerPolicies.h
@@ -215,6 +216,7 @@ set( SOURCE_FILES
   src/TestGlobalONRegistry.cpp
   src/TestIniParser.cpp
   src/TestInt128.cpp
+  src/TestJobRequestWorkSource.cpp
   src/TestJobRunProgress.cpp
   src/TestJobScheduler.cpp
   src/TestJobSchedulerPolicies.cpp

@@ -87,6 +87,7 @@ LOCAL_SRC_FILES := \
   src/TestGlobalONRegistry.cpp \
   src/TestIniParser.cpp \
   src/TestInt128.cpp \
+  src/TestJobRequestWorkSource.cpp \
   src/TestJobRunProgress.cpp \
   src/TestJobScheduler.cpp \
   src/TestJobSchedulerPolicies.cpp \

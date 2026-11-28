@@ -280,6 +280,9 @@ set( HEADER_FILES
   include/gucefCORE_CJobDefinition.h
   include/gucefCORE_CJobLaneDefinition.h
   include/gucefCORE_CJobLaneStatus.h
+  include/gucefCORE_CJobRequest.h
+  include/gucefCORE_CJobRequestStatus.h
+  include/gucefCORE_CJobRequestWorkSource.h
   include/gucefCORE_CJobRetryPolicy.h
   include/gucefCORE_CJobRunHistory.h
   include/gucefCORE_CJobRunRecord.h
@@ -743,6 +746,7 @@ set( SOURCE_FILES
   src/gucefCORE_CJobDefinition.cpp
   src/gucefCORE_CJobLaneDefinition.cpp
   src/gucefCORE_CJobLaneStatus.cpp
+  src/gucefCORE_CJobRequestWorkSource.cpp
   src/gucefCORE_CJobRetryPolicy.cpp
   src/gucefCORE_CJobRunHistory.cpp
   src/gucefCORE_CJobRunRecord.cpp

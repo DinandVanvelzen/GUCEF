@@ -15,6 +15,7 @@ set( HEADER_FILES
   include/TestAccessTokenKeeper.h
   include/TestAccountProfile.h
   include/TestAccountRef.h
+  include/TestAllocationCounter.h
   include/TestAuthManager.h
   include/TestAuthTypes.h
   include/TestBrowser.h
@@ -44,6 +45,7 @@ set( HEADER_FILES
   include/TestRsaKeys.h
   include/TestRsaSigner.h
   include/TestRsaVectors.h
+  include/TestSealedFile.h
   include/TestSettings.h
   include/TestSigner.h
   include/TestText.h
@@ -55,6 +57,7 @@ set( SOURCE_FILES
   src/TestAccessTokenKeeper.cpp
   src/TestAccountProfile.cpp
   src/TestAccountRef.cpp
+  src/TestAllocationCounterShared.cpp
   src/TestAuthManager.cpp
   src/TestAuthTypes.cpp
   src/TestBrowser.cpp
@@ -75,6 +78,7 @@ set( SOURCE_FILES
   src/TestOAuth2Verify.cpp
   src/TestOpenId2Backend.cpp
   src/TestRsaSigner.cpp
+  src/TestSealedFile.cpp
   src/TestSettings.cpp
   src/TestSigner.cpp
   src/TestUnavailableProviders.cpp

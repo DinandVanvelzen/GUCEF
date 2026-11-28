@@ -24,6 +24,7 @@ LOCAL_SRC_FILES := \
   src/TestAccessTokenKeeper.cpp \
   src/TestAccountProfile.cpp \
   src/TestAccountRef.cpp \
+  src/TestAllocationCounterShared.cpp \
   src/TestAuthManager.cpp \
   src/TestAuthTypes.cpp \
   src/TestBrowser.cpp \
@@ -44,6 +45,7 @@ LOCAL_SRC_FILES := \
   src/TestOAuth2Verify.cpp \
   src/TestOpenId2Backend.cpp \
   src/TestRsaSigner.cpp \
+  src/TestSealedFile.cpp \
   src/TestSettings.cpp \
   src/TestSigner.cpp \
   src/TestUnavailableProviders.cpp \

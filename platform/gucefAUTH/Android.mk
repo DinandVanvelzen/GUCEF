@@ -67,6 +67,9 @@ LOCAL_SRC_FILES := \
   src/gucefAUTH_COAuth2Protocol.cpp \
   src/gucefAUTH_COpenId2.cpp \
   src/gucefAUTH_COpenId2ProfileRegistry.cpp \
+  src/gucefAUTH_CSealedFileFormat.cpp \
+  src/gucefAUTH_CSealedFileReader.cpp \
+  src/gucefAUTH_CSealedFileWriter.cpp \
   src/gucefAUTH_CSecretString.cpp \
   src/gucefAUTH_CWebSession.cpp \
   src/gucefAUTH_CWebSessionCookie.cpp \

@@ -275,6 +275,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CJobDefinition.cpp \
   src/gucefCORE_CJobLaneDefinition.cpp \
   src/gucefCORE_CJobLaneStatus.cpp \
+  src/gucefCORE_CJobRequestWorkSource.cpp \
   src/gucefCORE_CJobRetryPolicy.cpp \
   src/gucefCORE_CJobRunHistory.cpp \
   src/gucefCORE_CJobRunRecord.cpp \
