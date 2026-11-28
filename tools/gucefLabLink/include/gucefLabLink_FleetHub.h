@@ -60,6 +60,11 @@
 #define GUCEF_PRODMAN_CFLEETNODEINFO_H
 #endif /* GUCEF_PRODMAN_CFLEETNODEINFO_H ? */
 
+#ifndef GUCEF_COMCORE_CRPCSERVERCALL_H
+#include "gucefCOMCORE_CRpcServerCall.h"
+#define GUCEF_COMCORE_CRPCSERVERCALL_H
+#endif /* GUCEF_COMCORE_CRPCSERVERCALL_H ? */
+
 #include "gucefLabLink_Settings.h"
 #include "gucefLabLink_Store.h"
 
@@ -78,6 +83,7 @@ namespace GUCEF {
 namespace GUCEFLabLink {
 
 class CNodeRegistry;
+class CFleetEnrollment;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -173,6 +179,16 @@ class CFleetHub
     bool GetOrderState( const GUCEF::CORE::CString& orderId, GUCEF::PRODMAN::CFleetOrderState& state ) const;
     bool GetNodeInfo( const GUCEF::CORE::CString& machineId, GUCEF::PRODMAN::CFleetNodeInfo& node ) const;
 
+    /**
+     *  PatchEnrollment of the lab endpoint: an approved machine asks for the one-time code with which the update service of
+     *  its machine pairs with this endpoint (CFleetEnrollment). Answered from Update(); RPC_HANDLER_DEFERRED, or the call
+     *  is failed here. Callable from the threads of the RPC pool
+     */
+    GUCEF::COMCORE::TRpcHandlerResult Enroll( GUCEF::COMCORE::CRpcServerCall& call, const GUCEF::CORE::CString& peerAddress );
+
+    /** The enrollment of the machines; NULL when switched off (--no-enroll); for the tests */
+    CFleetEnrollment* GetEnrollment( void ) const;
+
     /** The host while the hub runs, else NULL; for the tests */
     GUCEF::DRNUTILS::CRemoteServiceHost* GetHost( void ) const;
 
@@ -210,6 +226,7 @@ class CFleetHub
     GUCEF::DRNUTILS::CRemoteServiceHost* m_host;
     GUCEF::PRODMAN::CFleetCoordinator* m_coordinator;
     const CNodeRegistry* m_machineNames;
+    CFleetEnrollment* m_enrollment;             /**< NULL with --no-enroll */
     mutable GUCEF::MT::CMutex m_coordinatorLock;
     GUCEF::PRODMAN::CFleetHubServiceHost* m_fleet;
     GUCEF::PRODMAN::CReleaseShareDecision* m_shareDecision;

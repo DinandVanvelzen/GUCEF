@@ -788,7 +788,7 @@ PerformLabLinkWebTests( void )
             ASSERT_TRUE( Contains( BodyOf( response ), "\"user\":\"alice\"" ) && Contains( BodyOf( response ), "\"role\":\"admin\"" ) );
             ASSERT_TRUE( 200 == AskWith( api, Request( "GET", "/api/v1/session" ), aliceSession, now, response ) && Contains( BodyOf( response ), "\"user\":\"alice\"" ) );
             ASSERT_TRUE( 200 == AskWith( api, Request( "GET", "/api/v1/nodes" ), aliceSession, now, response ) );
-            ASSERT_TRUE( 401 == AskWith( api, Request( "GET", "/api/v1/nodes" ), aliceSession.SubstrToIndex( 63, true ) + "0", now, response ) );
+            ASSERT_TRUE( 401 == AskWith( api, Request( "GET", "/api/v1/nodes" ), aliceSession.SubstrToIndex( 63, true ) + ( '0' == aliceSession.C_String()[ 63 ] ? "1" : "0" ), now, response ) );
             ASSERT_TRUE( 200 == Ask( api, Request( "POST", "/api/v1/login", LoginBody( "alice", "alice-long-password", true ) ), "127.0.0.1", now, response ) );
             ASSERT_TRUE( Contains( HeaderOf( response, "Set-Cookie" ), "; Max-Age=2592000" ) );
 

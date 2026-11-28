@@ -111,6 +111,7 @@
 #include "gucefLabLink_Protocol.h"
 #include "gucefLabLink_Registry.h"
 #include "gucefLabLink_FleetRequests.h"
+#include "gucefLabLink_FleetEnrollment.h"
 #include "gucefLabLink_FleetHub.h"
 
 /*-------------------------------------------------------------------------//
@@ -194,6 +195,7 @@ CFleetHub::CFleetHub( const SSettings& settings, CStore& store, const CORE::Puls
     , m_host( GUCEF_NULL )
     , m_coordinator( GUCEF_NULL )
     , m_machineNames( GUCEF_NULL )
+    , m_enrollment( settings.enroll.grant ? GUCEF_NEW CFleetEnrollment( settings, store ) : GUCEF_NULL )
     , m_coordinatorLock()
     , m_fleet( GUCEF_NULL )
     , m_shareDecision( GUCEF_NULL )
@@ -218,8 +220,33 @@ CFleetHub::~CFleetHub()
 {GUCEF_TRACE;
 
     Stop();
+    GUCEF_DELETE m_enrollment;
+    m_enrollment = GUCEF_NULL;
     GUCEF_DELETE m_keys;
     m_keys = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COMCORE::TRpcHandlerResult
+CFleetHub::Enroll( COMCORE::CRpcServerCall& call, const CORE::CString& peerAddress )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_enrollment )
+    {
+        call.Fail( COMCORE::CRpcStatus( COMCORE::RPC_STATUS_UNIMPLEMENTED, "this hub does not enroll the update service of machines" ) );
+        return COMCORE::RPC_HANDLER_DONE;
+    }
+    return m_enrollment->Request( call, peerAddress );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CFleetEnrollment*
+CFleetHub::GetEnrollment( void ) const
+{GUCEF_TRACE;
+
+    return m_enrollment;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -600,6 +627,8 @@ CFleetHub::Update( void )
     }
     if ( m_running )
         m_fleet->Pump( NowUtcMs() );
+    if ( GUCEF_NULL != m_enrollment )
+        m_enrollment->Update( now, m_running ? m_host : GUCEF_NULL, m_running ? m_fleet : GUCEF_NULL );
 
     // the commands of the command line are answered whether the endpoint runs or not
     if ( now >= m_nextRequestsMs )
@@ -773,7 +802,7 @@ CFleetHub::OrderFromDocument( const CORE::CDataNode& document, UInt64 nowUtcMs, 
         filled.SetAttribute( "deadlineUtcMs", nowUtcMs + deadlineMinutes * 60000 );
     if ( !order.Deserialize( filled, CORE::CDataNodeSerializableSettings() ) )
     {
-        reason = "the order document has a version, mode or strategy that is not known";
+        reason = "the order document has a version, kind, mode or strategy that is not known";
         return false;
     }
     return order.IsValid( reason );
@@ -824,8 +853,8 @@ CFleetHub::TakeOrder( const CORE::CDataNode& request, bool dryRun, CORE::CDataNo
         Fail( answer, AddOrderResultToString( result ) + ( reason.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + reason ) );
         return;
     }
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The order " << order.orderId << " (" << order.product << " " << order.channel << " " <<
-                      order.sequence << ", " << PRODMAN::FleetOrderModeToString( order.mode ) << ", " << PRODMAN::FleetOrderStrategyToString( order.strategy ) <<
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The order " << order.orderId << " (" << PRODMAN::FleetOrderKindToString( order.kind ) << " " <<
+                      order.product << " " << order.channel << " " << order.sequence << ", " << PRODMAN::FleetOrderModeToString( order.mode ) << ", " << PRODMAN::FleetOrderStrategyToString( order.strategy ) <<
                       ") is taken on from the " << OperatorName );
 }
 
@@ -1024,6 +1053,12 @@ CFleetHub::GetFleetDocument( CORE::CDataNode& fleet ) const
             node->SetAttribute( "os", info.os );
             node->SetAttribute( "arch", info.arch );
             node->SetValuesOfChildByName( "capabilities", info.capabilities );
+            // the kinds of order the node announced; a node that announced none is an older one that knows updates only
+            CORE::CString::StringVector orderKinds;
+            for ( UInt32 k=0; k<(UInt32) PRODMAN::FLEETORDERKIND_COUNT; ++k )
+                if ( info.SupportsOrderKind( (PRODMAN::TFleetOrderKind) k ) )
+                    orderKinds.push_back( PRODMAN::FleetOrderKindToString( (PRODMAN::TFleetOrderKind) k ) );
+            node->SetValuesOfChildByName( "orderKinds", orderKinds );
         }
 
         // the machine of the lab this node is: the name the node announces, else the name of the device
@@ -1046,6 +1081,7 @@ CFleetHub::GetFleetDocument( CORE::CDataNode& fleet ) const
                 continue;
             CORE::CDataNode* entry = inOrders->AddChild( "order", GUCEF_DATATYPE_OBJECT );
             entry->SetAttribute( "orderId", orderIds[ o ] );
+            entry->SetAttribute( "kind", PRODMAN::FleetOrderKindToString( states[ o ].order.kind ) );
             entry->SetAttribute( "orderStatus", PRODMAN::FleetOrderStatusToString( states[ o ].status ) );
             entry->SetAttribute( "state", PRODMAN::FleetNodeStateToString( member->GetDisplayState() ) );
             entry->SetAttribute( "detail", member->detail );

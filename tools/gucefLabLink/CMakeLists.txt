@@ -18,7 +18,10 @@ set( HEADER_FILES
   include/gucefLabLink_CiRegistryFile.h
   include/gucefLabLink_Cluster.h
   include/gucefLabLink_ConfigFile.h
+  include/gucefLabLink_EnrollGrant.h
+  include/gucefLabLink_EnrollSettings.h
   include/gucefLabLink_FleetCommands.h
+  include/gucefLabLink_FleetEnrollment.h
   include/gucefLabLink_FleetHub.h
   include/gucefLabLink_FleetRequests.h
   include/gucefLabLink_HubStore.h
@@ -27,6 +30,7 @@ set( HEADER_FILES
   include/gucefLabLink_Machine.h
   include/gucefLabLink_NodeReport.h
   include/gucefLabLink_PasswordHash.h
+  include/gucefLabLink_PatchEnroller.h
   include/gucefLabLink_PatchSettings.h
   include/gucefLabLink_PlatformDefaults.h
   include/gucefLabLink_Probes.h
@@ -56,6 +60,7 @@ set( SOURCE_FILES
   src/gucefLabLink_Cluster.cpp
   src/gucefLabLink_ConfigFile.cpp
   src/gucefLabLink_FleetCommands.cpp
+  src/gucefLabLink_FleetEnrollment.cpp
   src/gucefLabLink_FleetHub.cpp
   src/gucefLabLink_FleetRequests.cpp
   src/gucefLabLink_HubStore.cpp
@@ -64,6 +69,7 @@ set( SOURCE_FILES
   src/gucefLabLink_Machine.cpp
   src/gucefLabLink_NodeReport.cpp
   src/gucefLabLink_PasswordHash.cpp
+  src/gucefLabLink_PatchEnroller.cpp
   src/gucefLabLink_PlatformDefaults.cpp
   src/gucefLabLink_Probes.cpp
   src/gucefLabLink_Protocol.cpp
@@ -126,7 +132,7 @@ if ( WIN64 )
   target_link_libraries( ${MODULE_NAME} PRIVATE Advapi32.lib )
 endif( WIN64 )
 
-include_directories( ../../common/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include include )
+include_directories( ../../common/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGUPPACK/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )

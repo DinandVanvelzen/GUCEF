@@ -7,13 +7,18 @@
 # gucefLabLink, see README.md.
 #
 # Usage (a Developer PowerShell; an administrator is not needed):
-#   .\build-installer.ps1 [-Prebuilt DIR] [-OutDir DIR] [-Version X.Y.Z]
+#   .\build-installer.ps1 [-Prebuilt DIR] [-OutDir DIR] [-Version X.Y.Z] [-WithPatching | -PatchingPrebuilt DIR] [-ReleaseKey FILE]
 #   -Prebuilt DIR  pack the built files in DIR (gucefLabLink.exe and its DLLs,
 #                  as a Windows build puts them in its bin directory) instead
 #                  of building
 #   -OutDir DIR    where the setup program goes; default:
 #                  common\bin\lablink-windows-installer of this checkout
 #   -Version X.Y.Z the version of the package; default: that of the program
+#   -WithPatching  also build the update service GUPPatchingService and put it in the setup program, which then sets up the
+#                  Windows service gup-patching (the lab products are updated from the signed releases of the hub)
+#   -PatchingPrebuilt DIR  the same with the built files in DIR (GUPPatchingService.exe, its DLLs and
+#                  GUPPatchingService_bootstrap.ini) instead of building
+#   -ReleaseKey FILE  the public key of the releases of the lab (the .pub file of PatchSetGenerator keygen)
 # Needs cmake, and for building ninja and the compiler of Visual Studio, in the
 # PATH. NSIS (makensis.exe, https://nsis.sourceforge.io, winget install
 # NSIS.NSIS) makes the setup program; without it a ZIP is made.
@@ -22,7 +27,10 @@
 param(
     [string] $Prebuilt = "",
     [string] $OutDir = "",
-    [string] $Version = ""
+    [string] $Version = "",
+    [switch] $WithPatching,
+    [string] $PatchingPrebuilt = "",
+    [string] $ReleaseKey = ""
 )
 
 Set-StrictMode -Version 2.0
@@ -73,11 +81,39 @@ else
 }
 if ( -not ( Test-Path -LiteralPath ( Join-Path $BinDir "gucefLabLink.exe" ) ) ) { Fail "$BinDir\gucefLabLink.exe is not there." }
 
+# the update service
+$PatchingDir = ""
+if ( $PatchingPrebuilt -ne "" )
+{
+    $PatchingDir = ( Resolve-Path -LiteralPath $PatchingPrebuilt ).Path
+}
+elseif ( $WithPatching )
+{
+    $patchingSource = Join-Path $GucefRoot "projects\CMake\targets\GUCEF_exe_GUPPatchingService"
+    if ( -not ( Test-Path -LiteralPath $patchingSource ) ) { Fail "$patchingSource is not there: run this from a checkout, or give -PatchingPrebuilt DIR." }
+    New-Item -ItemType Directory -Force -Path $Work | Out-Null
+    $PatchingBuild = Join-Path $Work "patching"
+    $patchingLog = Join-Path $Work "build-patching.log"
+    Remove-Item -LiteralPath $patchingLog -Force -ErrorAction SilentlyContinue
+    Write-Host "Building GUPPatchingService from $GucefRoot (log: $patchingLog)"
+    & cmake -S $patchingSource -B $PatchingBuild -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON *>> $patchingLog
+    if ( $LASTEXITCODE -eq 0 ) { & cmake --build $PatchingBuild *>> $patchingLog }
+    if ( $LASTEXITCODE -ne 0 )
+    {
+        Select-String -LiteralPath $patchingLog -Pattern "error" | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line }
+        Fail "the build of GUPPatchingService failed, see $patchingLog."
+    }
+    $PatchingDir = Join-Path $PatchingBuild "bin"
+}
+if ( $PatchingDir -ne "" -and -not ( Test-Path -LiteralPath ( Join-Path $PatchingDir "GUPPatchingService.exe" ) ) ) { Fail "$PatchingDir\GUPPatchingService.exe is not there." }
+
 New-Item -ItemType Directory -Force -Path $Work, $OutDir | Out-Null
 $PackageDir = Join-Path $Work "package"
 Remove-Item -LiteralPath $PackageDir -Recurse -Force -ErrorAction SilentlyContinue
 $arguments = @( "-S", $InstallerSource, "-B", $PackageDir, "-G", "Ninja", "-DLABLINK_BIN_DIR=$BinDir" )
 if ( $Version -ne "" ) { $arguments += "-DLABLINK_VERSION=$Version" }
+if ( $PatchingDir -ne "" ) { $arguments += "-DPATCHING_BIN_DIR=$PatchingDir" }
+if ( $ReleaseKey -ne "" ) { $arguments += "-DRELEASE_PUBLIC_KEY=$( ( Resolve-Path -LiteralPath $ReleaseKey ).Path )" }
 & cmake @arguments
 if ( $LASTEXITCODE -ne 0 ) { Fail "the installer project could not be configured." }
 & cpack --config ( Join-Path $PackageDir "CPackConfig.cmake" ) -B $OutDir

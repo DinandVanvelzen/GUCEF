@@ -49,6 +49,7 @@
                 <File Name="gucefLabLink_Cluster.cpp" />
                 <File Name="gucefLabLink_ConfigFile.cpp" />
                 <File Name="gucefLabLink_FleetCommands.cpp" />
+                <File Name="gucefLabLink_FleetEnrollment.cpp" />
                 <File Name="gucefLabLink_FleetHub.cpp" />
                 <File Name="gucefLabLink_FleetRequests.cpp" />
                 <File Name="gucefLabLink_HubStore.cpp" />
@@ -57,6 +58,7 @@
                 <File Name="gucefLabLink_Machine.cpp" />
                 <File Name="gucefLabLink_NodeReport.cpp" />
                 <File Name="gucefLabLink_PasswordHash.cpp" />
+                <File Name="gucefLabLink_PatchEnroller.cpp" />
                 <File Name="gucefLabLink_PlatformDefaults.cpp" />
                 <File Name="gucefLabLink_Probes.cpp" />
                 <File Name="gucefLabLink_Protocol.cpp" />

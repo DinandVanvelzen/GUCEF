@@ -28,6 +28,7 @@ LOCAL_SRC_FILES := \
   src/gucefLabLink_Cluster.cpp \
   src/gucefLabLink_ConfigFile.cpp \
   src/gucefLabLink_FleetCommands.cpp \
+  src/gucefLabLink_FleetEnrollment.cpp \
   src/gucefLabLink_FleetHub.cpp \
   src/gucefLabLink_FleetRequests.cpp \
   src/gucefLabLink_HubStore.cpp \
@@ -36,6 +37,7 @@ LOCAL_SRC_FILES := \
   src/gucefLabLink_Machine.cpp \
   src/gucefLabLink_NodeReport.cpp \
   src/gucefLabLink_PasswordHash.cpp \
+  src/gucefLabLink_PatchEnroller.cpp \
   src/gucefLabLink_PlatformDefaults.cpp \
   src/gucefLabLink_Probes.cpp \
   src/gucefLabLink_Protocol.cpp \
@@ -63,6 +65,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
   $(MY_MODULE_PATH)/../../platform/gucefDRNUTILS/include \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefPATCHER/include \

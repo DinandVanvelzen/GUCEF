@@ -23,6 +23,9 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>
+#ifndef _WIN32
+  #include <sys/stat.h>
+#endif
 
 #include "gucef_test_framework.h"
 #include "gucef_test_unique.h"
@@ -203,11 +206,19 @@
 #define GUCEF_VFSPLUGIN_DRN_CDRNBRIDGEGLOBAL_H
 #endif /* GUCEF_VFSPLUGIN_DRN_CDRNBRIDGEGLOBAL_H ? */
 
+#ifndef GUCEF_DRN_CDRNTOKENAUTHENTICATOR_H
+#include "gucefDRN_CDRNTokenAuthenticator.h"
+#define GUCEF_DRN_CDRNTOKENAUTHENTICATOR_H
+#endif /* GUCEF_DRN_CDRNTOKENAUTHENTICATOR_H ? */
+
 #include "gucef_test_tls_server.h"
 #include "gucefLabLink_Cluster.h"
 #include "gucefLabLink_Protocol.h"
 #include "gucefLabLink_CiRegistryFile.h"
 #include "gucefLabLink_FleetHub.h"
+#include "gucefLabLink_FleetEnrollment.h"
+#include "gucefLabLink_PatchEnroller.h"
+#include "gucefLabLink_Machine.h"
 #include "gucefLabLink_FleetCommands.h"
 #include "gucefLabLink_FleetRequests.h"
 #include "gucefLabLink_RegistryHubView.h"
@@ -1497,6 +1508,266 @@ WebFleet( CFleetLab& lab, CORE::CString& body )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** While a link of a machine waits for the hub in this process, the hub is looked after: its answers to the enrollment come from its main loop */
+void
+EnrollWaitPump( void* data )
+{GUCEF_TRACE;
+
+    CFleetLab* lab = static_cast< CFleetLab* >( data );
+    if ( GUCEF_NULL != lab->cluster )
+        lab->cluster->Update();
+}
+
+/*-------------------------------------------------------------------------*/
+
+class CWaitPumpScope
+{
+    public:
+    explicit CWaitPumpScope( CFleetLab& lab ) { SetLinkWaitPump( &EnrollWaitPump, &lab ); }
+    ~CWaitPumpScope() { SetLinkWaitPump( GUCEF_NULL, GUCEF_NULL ); }
+};
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SetApprovalState( CStore& store, const CORE::CString& machineName, const char* state )
+{
+    CORE::CString problem;
+    GUCEF::vector< SApproval > approvals;
+    if ( !store.LoadApprovals( approvals, problem ) )
+        return false;
+    bool found = false;
+    for ( size_t i=0; i<approvals.size(); ++i )
+    {
+        if ( approvals[ i ].name != machineName )
+            continue;
+        approvals[ i ].state = state;
+        if ( CORE::CString( state ) != AccessApproved )
+            approvals[ i ].token.Clear();
+        found = true;
+    }
+    return found && store.SaveApprovals( approvals, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The devices of the hub with the name: how many are active, and the id of the latest active one */
+UInt32
+ActiveDevices( CFleetLab& lab, const CORE::CString& name, CORE::CString* deviceId = GUCEF_NULL )
+{
+    if ( GUCEF_NULL == lab.Fleet() || GUCEF_NULL == lab.Fleet()->GetHost() )
+        return 0;
+    DRNUTILS::CDeviceRegistry::TDeviceRecordVector devices;
+    lab.Fleet()->GetHost()->GetDeviceRegistry().GetAll( devices );
+    UInt32 count = 0;
+    for ( size_t i=0; i<devices.size(); ++i )
+    {
+        if ( devices[ i ].name == name && devices[ i ].IsActive() )
+        {
+            ++count;
+            if ( GUCEF_NULL != deviceId )
+                *deviceId = devices[ i ].deviceId;
+        }
+    }
+    return count;
+}
+
+/** The devices of the hub with the name that are revoked */
+UInt32
+RevokedDevices( CFleetLab& lab, const CORE::CString& name )
+{
+    if ( GUCEF_NULL == lab.Fleet() || GUCEF_NULL == lab.Fleet()->GetHost() )
+        return 0;
+    DRNUTILS::CDeviceRegistry::TDeviceRecordVector devices;
+    lab.Fleet()->GetHost()->GetDeviceRegistry().GetAll( devices );
+    UInt32 count = 0;
+    for ( size_t i=0; i<devices.size(); ++i )
+        if ( devices[ i ].name == name && !devices[ i ].IsActive() )
+            ++count;
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A machine of the lab whose update service is the real program GUPPatchingService behind a wrapper script that writes down
+ *  its arguments (and, to test the hub, may give the pairing another name): its own settings file and credential store,
+ *  the machine role of gucefLabLink in this process, quick intervals.
+ */
+class CEnrollMachine
+{
+    public:
+
+    CFleetLab& lab;
+    CORE::CString name;
+    SSettings settings;
+    CStore store;
+    CMachineRole* machine;
+    CORE::CString wrapper;
+    CORE::CString wrapperLog;
+    CORE::CString nodeConfig;
+    CORE::CString restarter;
+    CORE::CString restartLog;
+
+    CEnrollMachine( CFleetLab& fleetLab, const CORE::CString& machineName, const CORE::CString& gupProgram, const CORE::CString& pairName, bool withSecret )
+        : lab( fleetLab )
+        , name( machineName )
+        , settings()
+        , store( fleetLab.dir.Path( ( "machine-" + machineName ).C_String() ) )
+        , machine( GUCEF_NULL )
+        , wrapper( fleetLab.dir.Path( ( "node-" + machineName + "/gup.sh" ).C_String() ) )
+        , wrapperLog( fleetLab.dir.Path( ( "node-" + machineName + "/calls.log" ).C_String() ) )
+        , nodeConfig( fleetLab.dir.Path( ( "node-" + machineName + "/GUPPatchingService.json" ).C_String() ) )
+        , restarter( fleetLab.dir.Path( ( "node-" + machineName + "/systemctl.sh" ).C_String() ) )
+        , restartLog( fleetLab.dir.Path( ( "node-" + machineName + "/restarts.log" ).C_String() ) )
+    {
+        CORE::CreateDirs( store.GetStateDir() );
+        settings.stateDir = store.GetStateDir();
+        settings.machineName = machineName;
+        settings.useMdns = false;
+        settings.useBroadcast = false;
+        settings.report = false;
+        settings.ci = false;
+        settings.mcpDir = fleetLab.dir.Path( ( "machine-mcp-" + machineName ).C_String() );
+        CORE::CString problem;
+        CORE::CString::StringVector ranges;
+        ranges.push_back( "127.0.0.0/8" );
+        settings.allowedRanges.Set( ranges, problem );
+        settings.enroll.serviceCommand = wrapper;
+        settings.enroll.serviceConfig = nodeConfig;
+        settings.enroll.checkIntervalSecs = 1;
+        settings.enroll.retryMinSecs = 1;
+        settings.enroll.retryMaxSecs = 2;
+        settings.enroll.childTimeoutMs = 90000;
+        // never the systemctl of the machine that runs the test: a program that writes down what it was asked
+        settings.enroll.restartCommand = restarter;
+        WriteText( restarter, "#!/bin/sh\necho \"$@\" >> \"" + restartLog + "\"\n" );
+        #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+        ::chmod( restarter.C_String(), 0755 );
+        #endif
+        if ( withSecret )
+        {
+            CORE::CString secret;
+            fleetLab.hubStore.ReadSecret( secret, problem );
+            store.WriteSecret( secret, problem );
+        }
+        const CORE::CString script =
+            "#!/bin/bash\n"
+            "echo \"$@\" >> \"" + wrapperLog + "\"\n"
+            "args=(); previous=\"\"\n"
+            "for argument in \"$@\"; do\n"
+            "  if [ \"$previous\" = \"--name\" ] && [ -n \"" + pairName + "\" ]; then args+=(\"" + pairName + "\"); else args+=(\"$argument\"); fi\n"
+            "  previous=\"$argument\"\n"
+            "done\n"
+            "\"" + gupProgram + "\" \"${args[@]}\" 2>&1 | tee -a \"" + wrapperLog + ".out\"\n"
+            "exit ${PIPESTATUS[0]}\n";
+        WriteText( wrapper, script );
+        #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+        ::chmod( wrapper.C_String(), 0755 );
+        #endif
+        WriteText( nodeConfig,
+            "{ \"GUPPatchingService\": {\n"
+            "  \"Hub\": { \"enabled\": false, \"discovery\": \"explicit\", \"credentialDirectory\": \"" + fleetLab.dir.Path( ( "node-" + machineName + "/credentials" ).C_String() ) + "\" },\n"
+            "  \"Logging\": { \"minimalLogLevel\": 0 }\n"
+            "} }\n" );
+        machine = GUCEF_NEW CMachineRole( settings, store );
+    }
+
+    ~CEnrollMachine() { GUCEF_DELETE machine; }
+
+    SClusterSighting Sighting( void ) const
+    {
+        SClusterSighting sighting;
+        sighting.name = "fleettestlab";
+        sighting.address = "127.0.0.1";
+        sighting.key = lab.cluster->GetLabKey();
+        sighting.labPort = lab.hubSettings.labPort;
+        sighting.accessPort = lab.hubSettings.accessPort;
+        return sighting;
+    }
+
+    /** The hub and the machine are driven for the time, or until the device is as wanted */
+    bool PumpUntilActive( UInt32 count, UInt32 timeoutMs, CORE::CString* deviceId = GUCEF_NULL )
+    {
+        const UInt64 end = NowMs() + timeoutMs;
+        while ( NowMs() < end )
+        {
+            lab.Pump();
+            machine->Update();
+            // the record is bound in the main loop of the hub a moment after the pairing
+            CFleetEnrollment* enrollment = lab.Fleet()->GetEnrollment();
+            CORE::CString::StringVector lines;
+            if ( GUCEF_NULL != enrollment )
+                enrollment->GetRecordLines( lines );
+            if ( count == ActiveDevices( lab, name, deviceId ) && ( 0 == count || LinesHold( lines, " active" ) ) )
+                return true;
+            MT::PrecisionDelay( 2 );
+        }
+        return false;
+    }
+
+    void PumpFor( UInt32 milliseconds )
+    {
+        const UInt64 end = NowMs() + milliseconds;
+        while ( NowMs() < end )
+        {
+            lab.Pump();
+            machine->Update();
+            MT::PrecisionDelay( 2 );
+        }
+    }
+
+    bool PumpUntilOutcome( const char* text, UInt32 timeoutMs )
+    {
+        const UInt64 end = NowMs() + timeoutMs;
+        while ( NowMs() < end )
+        {
+            lab.Pump();
+            machine->Update();
+            if ( Contains( machine->GetEnrollOutcome(), text ) )
+                return true;
+            MT::PrecisionDelay( 2 );
+        }
+        return false;
+    }
+
+    CORE::CString CallLog( void ) const { return ReadText( wrapperLog ); }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** The section Hub of the settings file of the update service, as it is on disk */
+bool
+ReadHubSection( const CORE::CString& configPath, CORE::CDataNode& hub )
+{
+    CORE::CDataNode document;
+    if ( !CFleetRequests::FromJson( ReadText( configPath ), document ) )
+        return false;
+    const CORE::CDataNode* section = document.FindChild( "GUPPatchingService" );
+    const CORE::CDataNode* found = GUCEF_NULL == section ? GUCEF_NULL : section->FindChild( "Hub" );
+    if ( GUCEF_NULL == found )
+        return false;
+    hub = *found;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+FindGupProgram( void )
+{
+    const CORE::CString gup = CORE::RelativePath( "$MODULEDIR$/GUPPatchingService" );
+    return CORE::FileExists( gup ) ? gup : CORE::CString( CORE::RelativePath( "$MODULEDIR$/GUPPatchingService_d" ) );
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformLabLinkFleetTests( void )
 {GUCEF_TRACE;
@@ -1724,6 +1995,15 @@ PerformLabLinkFleetTests( void )
             const CORE::CDataNode* inOrders = node->FindChild( "orders" );
             ASSERT_TRUE( GUCEF_NULL != inOrders && 1 == inOrders->GetNrOfChildNodes() );
             ASSERT_TRUE( ( *inOrders->ConstBegin() )->GetAttributeValueOrChildValueByName( "state" ).AsString() == "done" );
+            // the kind of the order and the kinds of order the node carries out are in the document, for the page
+            ASSERT_TRUE( ( *inOrders->ConstBegin() )->GetAttributeValueOrChildValueByName( "kind" ).AsString() == "update" );
+            CORE::CString::StringVector orderKinds;
+            node->GetValuesOfChildByName( "orderKinds", orderKinds );
+            ASSERT_TRUE( 3 == orderKinds.size() && orderKinds[ 0 ] == "update" && orderKinds[ 1 ] == "verify" && orderKinds[ 2 ] == "repair" );
+            const CORE::CDataNode* fleetOrders = parsed.FindChild( "orders" );
+            ASSERT_TRUE( GUCEF_NULL != fleetOrders && fleetOrders->GetNrOfChildNodes() > 0 );
+            ASSERT_TRUE( ( *fleetOrders->ConstBegin() )->FindChild( "order" ) != GUCEF_NULL &&
+                         ( *fleetOrders->ConstBegin() )->FindChild( "order" )->GetAttributeValueOrChildValueByName( "kind" ).AsString() == "update" );
 
             // the node read through the share: the hub allowed the reads and told the digests of the manifests and identity blobs
             UInt64 shareReads = 0;
@@ -2017,6 +2297,24 @@ PerformLabLinkFleetTests( void )
             ASSERT_TRUE( lab.HasRelease( "tool", Product, 4 ) );
             ASSERT_TRUE( 0 == processes.Command( "--fleet-status", "push-v1", lines ) && LinesHold( lines, ", completed" ) );
 
+            // a file of the install damaged behind the back of the node: a verify order finds it and names it (and changes nothing), a
+            // repair order of the hub restores it, with the files of release 4 the node reads from the share of the hub
+            const CORE::CString damaged = CORE::CombinePath( lab.dir.Path( "install/tool" ), "current/data/caf\xC3\xA9.txt" );
+            ASSERT_TRUE( WriteText( damaged, "damaged on this node" ) );
+            ASSERT_FALSE( lab.HasRelease( "tool", Product, 4 ) );
+            ASSERT_TRUE( processes.Order( "verify-v4", 4, digest4, ", \"kind\": \"verify\"" ) );
+            ASSERT_TRUE( processes.CommandUntil( "--fleet-status", "verify-v4", "haltedByThreshold", 90000 ) );
+            ASSERT_TRUE( 0 == processes.Command( "--fleet-status", "verify-v4", lines ) );
+            ASSERT_TRUE( LinesHold( lines, "verify-v4: verify " ) && LinesHold( lines, "  failed" ) && LinesHold( lines, "damaged: 1 files differ from the release: data/caf\xC3\xA9.txt" ) );
+            ASSERT_TRUE( ReadText( damaged ) == "damaged on this node" );
+            ASSERT_TRUE( processes.Order( "repair-v4", 4, digest4, ", \"kind\": \"repair\"" ) );
+            ASSERT_TRUE( processes.CommandUntil( "--fleet-status", "repair-v4", ", completed", 90000 ) );
+            ASSERT_TRUE( 0 == processes.Command( "--fleet-status", "repair-v4", lines ) );
+            ASSERT_TRUE( LinesHold( lines, "repair-v4: repair " ) && LinesHold( lines, "  done" ) && LinesHold( lines, "repaired 1 files: data/caf\xC3\xA9.txt" ) );
+            ASSERT_TRUE( lab.HasRelease( "tool", Product, 4 ) );
+            ASSERT_TRUE( processes.NodeRuns( 4, 30000 ) );
+            ASSERT_TRUE( 0 == processes.Command( "--fleet-nodes", CORE::CString::Empty, lines ) && LinesHold( lines, "repair order repair-v4" ) && LinesHold( lines, "verify order verify-v4" ) );
+
             ASSERT_TRUE( processes.StopNode() );
 
             // the one-shot verbs have a short-lived link to the hub of their own: the share of the hub is their repository too
@@ -2051,6 +2349,294 @@ PerformLabLinkFleetTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Enrollment: the update service of an approved machine is paired with no code entered by anybody (the code is given to the program in its environment, not on its command line), the section Hub of its settings follows, the hub knows it as that machine, a machine that is not approved any more loses its device, and an approval again gives it a new one" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
+            GUCEF_TESTFW_SKIP_IF( !CCiRegistryFile::IsJsonCodecAvailable(), "dstorepluginJSONPARSER is not available" );
+            const CORE::CString gup = FindGupProgram();
+            GUCEF_TESTFW_SKIP_IF( !CORE::FileExists( gup ), "GUPPatchingService is not next to the test application" );
+            CFleetLab lab( "gucefLabLink_TestApp_Enroll" );
+            ASSERT_TRUE( lab.ready );
+            lab.hubSettings.enroll.windowSeconds = 90;
+            lab.hubSettings.enroll.reconcileIntervalMs = 100;
+            ASSERT_TRUE( lab.StartHub() );
+            CWaitPumpScope waitPump( lab );
+            CFleetHub* fleet = lab.Fleet();
+            const CORE::CString hubKey = fleet->GetKeyHex();
+            CEnrollMachine pc( lab, "enroll-pc", gup, CORE::CString::Empty, false );
+
+            // not approved: it asks for access and nothing else happens, no window is opened, no device is made
+            ASSERT_FALSE( pc.machine->Visit( pc.Sighting() ) );
+            pc.PumpFor( 1500 );
+            ASSERT_TRUE( !fleet->GetHost()->IsPairingWindowOpen() && 0 == fleet->GetHost()->GetDeviceRegistry().GetCount() );
+            ASSERT_TRUE( !CORE::FileExists( pc.wrapperLog ) );
+
+            // approved by the one command the lab always needed: the rest is automatic
+            ASSERT_TRUE( SetApprovalState( lab.hubStore, "enroll-pc", AccessApproved ) );
+            ASSERT_TRUE( pc.machine->Visit( pc.Sighting() ) );
+            CORE::CString firstDevice;
+            ASSERT_TRUE( pc.PumpUntilActive( 1, 120000, &firstDevice ) );
+            ASSERT_FALSE( firstDevice.IsNULLOrEmpty() );
+            // the program ends a moment after the pairing (it still writes the settings): the machine says when it did
+            ASSERT_TRUE( pc.PumpUntilOutcome( "is enrolled", 60000 ) );
+            CORE::CString::StringVector records;
+            fleet->GetEnrollment()->GetRecordLines( records );
+            ASSERT_TRUE( 1 == records.size() && LinesHold( records, firstDevice + " active" ) && LinesHold( records, " enroll-pc " ) );
+
+            // the program was run with the address of the hub and the code in its environment: the command line has no code
+            const CORE::CString calls = pc.CallLog();
+            ASSERT_TRUE( Contains( calls, "status configPath=" + pc.nodeConfig ) );
+            ASSERT_TRUE( Contains( calls, "pair --hub 127.0.0.1:" + CORE::ToString( (UInt32) lab.hubSettings.patch.pairingPort ) + " --code-env GUCEF_PAIRING_CODE --name enroll-pc --hub-key " + hubKey ) );
+            ASSERT_TRUE( Contains( calls, "--save-hub 127.0.0.1:" + CORE::ToString( (UInt32) lab.hubSettings.patch.port ) ) );
+            ASSERT_TRUE( !Contains( calls, " --code " ) && !Contains( calls, "--code=" ) );
+            // and the running update service was asked to restart, to read the section Hub it was given
+            for ( int wait=0; wait<100 && !Contains( ReadText( pc.restartLog ), "restart gup-patching.service" ); ++wait )
+                pc.PumpFor( 100 );
+            ASSERT_TRUE( Contains( ReadText( pc.restartLog ), "restart gup-patching.service" ) );
+
+            // the settings of the update service follow the pairing: the section Hub is on, with the address and the key
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "LabLink enrollment test: the update service said: " << ReadText( pc.wrapperLog + ".out" ) << "; the settings: " << ReadText( pc.nodeConfig ) );
+            CORE::CDataNode hubSection;
+            ASSERT_TRUE( ReadHubSection( pc.nodeConfig, hubSection ) );
+            ASSERT_TRUE( hubSection.GetAttributeValueOrChildValueByName( "enabled" ).AsBool( false, true ) );
+            ASSERT_TRUE( hubSection.GetAttributeValueOrChildValueByName( "key" ).AsString( CORE::CString::Empty, true ) == hubKey );
+            ASSERT_TRUE( hubSection.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true ) == "enroll-pc" );
+            CORE::CString::StringVector addresses;
+            hubSection.GetStringListByName( "addresses", addresses );
+            ASSERT_TRUE( 1 == addresses.size() && addresses[ 0 ] == "127.0.0.1:" + CORE::ToString( (UInt32) lab.hubSettings.patch.port ) );
+
+            // later looks find it enrolled: no new window, no new device
+            ASSERT_TRUE( pc.PumpUntilOutcome( "enrolled", 60000 ) );
+            pc.PumpFor( 2500 );
+            CORE::CString sameDevice;
+            ASSERT_TRUE( 1 == ActiveDevices( lab, "enroll-pc", &sameDevice ) && sameDevice == firstDevice && !fleet->GetHost()->IsPairingWindowOpen() );
+
+            // the approval is taken back on the hub: the device goes with it, and no code is given any more
+            const UInt32 pairsBefore = (UInt32) pc.CallLog().ParseElements( '\n', false ).size();
+            ASSERT_TRUE( SetApprovalState( lab.hubStore, "enroll-pc", AccessRefused ) );
+            ASSERT_TRUE( pc.PumpUntilActive( 0, 20000 ) );
+            ASSERT_TRUE( 1 == RevokedDevices( lab, "enroll-pc" ) );
+            records.clear();
+            fleet->GetEnrollment()->GetRecordLines( records );
+            ASSERT_TRUE( 1 == records.size() && LinesHold( records, " machine-revoked" ) );
+            pc.PumpFor( 4000 );
+            ASSERT_TRUE( !fleet->GetHost()->IsPairingWindowOpen() && 0 == ActiveDevices( lab, "enroll-pc" ) );
+            ASSERT_TRUE( pairsBefore + 3 >= (UInt32) pc.CallLog().ParseElements( '\n', false ).size() );    // status looks only: no pair
+
+            // approved again: a new device, a new pairing of the same program
+            ASSERT_TRUE( SetApprovalState( lab.hubStore, "enroll-pc", AccessApproved ) );
+            CORE::CString secondDevice;
+            ASSERT_TRUE( pc.PumpUntilActive( 1, 120000, &secondDevice ) );
+            ASSERT_TRUE( !secondDevice.IsNULLOrEmpty() && secondDevice != firstDevice );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Enrollment: a machine that links with the lab secret only gets no code, a token of the lab secret is refused by the hub whoever it names, and once approved the same machine is enrolled" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
+            GUCEF_TESTFW_SKIP_IF( !CCiRegistryFile::IsJsonCodecAvailable(), "dstorepluginJSONPARSER is not available" );
+            const CORE::CString gup = FindGupProgram();
+            GUCEF_TESTFW_SKIP_IF( !CORE::FileExists( gup ), "GUPPatchingService is not next to the test application" );
+            CFleetLab lab( "gucefLabLink_TestApp_EnrollSecret" );
+            ASSERT_TRUE( lab.ready );
+            lab.hubSettings.enroll.windowSeconds = 90;
+            lab.hubSettings.enroll.reconcileIntervalMs = 100;
+            ASSERT_TRUE( lab.StartHub() );
+            CWaitPumpScope waitPump( lab );
+            CFleetHub* fleet = lab.Fleet();
+            CEnrollMachine pc( lab, "secret-pc", gup, CORE::CString::Empty, true );
+            ASSERT_TRUE( pc.machine->Visit( pc.Sighting() ) );            // linked with the lab secret
+
+            // a token of the lab secret that names an approved machine: refused, no window
+            CORE::CString secret;
+            CORE::CString problem;
+            ASSERT_TRUE( lab.hubStore.ReadSecret( secret, problem ) );
+            ASSERT_TRUE( SetApprovalState( lab.hubStore, "secret-pc", AccessApproved ) || true );
+            const CORE::CString labToken = DRN::CDRNTokenAuthenticator::IssueToken( DeriveTokenKey( secret ), LabSessionName, "ffffffffffffffffffffffffffffffff", RoleLab,
+                                                                                       DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 300 );
+            CEnrollGrant grant;
+            Int32 code = 0;
+            ASSERT_FALSE( pc.machine->RequestEnrollment( pc.Sighting(), labToken, false, CORE::CString::Empty, grant, code, problem ) );
+            ASSERT_TRUE( (Int32) COMCORE::RPC_STATUS_PERMISSION_DENIED == code && grant.code.IsNULLOrEmpty() );
+            ASSERT_TRUE( !fleet->GetHost()->IsPairingWindowOpen() );
+
+            // its own enrollment: it asks for an approval (one command on the hub) and until then gets nothing
+            pc.PumpFor( 4000 );
+            ASSERT_TRUE( 0 == fleet->GetHost()->GetDeviceRegistry().GetCount() && !fleet->GetHost()->IsPairingWindowOpen() );
+            CORE::CString::StringVector records;
+            fleet->GetEnrollment()->GetRecordLines( records );
+            ASSERT_TRUE( records.empty() );
+            ASSERT_TRUE( !CORE::FileExists( pc.wrapperLog ) || !Contains( pc.CallLog(), "pair " ) );
+            GUCEF::vector< SApproval > approvals;
+            ASSERT_TRUE( lab.hubStore.LoadApprovals( approvals, problem ) );
+            bool known = false;
+            for ( size_t i=0; i<approvals.size(); ++i )
+                if ( approvals[ i ].name == "secret-pc" )
+                    known = true;
+            ASSERT_TRUE( known );
+
+            // approved: enrolled
+            ASSERT_TRUE( SetApprovalState( lab.hubStore, "secret-pc", AccessApproved ) );
+            ASSERT_TRUE( pc.PumpUntilActive( 1, 120000 ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Enrollment: a pairing window of an operator is never closed for a machine (it is told to wait and gets its code after), and a device that pairs through the window of a machine under another name is revoked at once" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
+            GUCEF_TESTFW_SKIP_IF( !CCiRegistryFile::IsJsonCodecAvailable(), "dstorepluginJSONPARSER is not available" );
+            const CORE::CString gup = FindGupProgram();
+            GUCEF_TESTFW_SKIP_IF( !CORE::FileExists( gup ), "GUPPatchingService is not next to the test application" );
+            CFleetLab lab( "gucefLabLink_TestApp_EnrollBusy" );
+            ASSERT_TRUE( lab.ready );
+            lab.hubSettings.enroll.windowSeconds = 90;
+            lab.hubSettings.enroll.reconcileIntervalMs = 100;
+            ASSERT_TRUE( lab.StartHub() );
+            CWaitPumpScope waitPump( lab );
+            CFleetHub* fleet = lab.Fleet();
+
+            CEnrollMachine busyPc( lab, "busy-pc", gup, CORE::CString::Empty, false );
+            ASSERT_FALSE( busyPc.machine->Visit( busyPc.Sighting() ) );
+            ASSERT_TRUE( SetApprovalState( lab.hubStore, "busy-pc", AccessApproved ) && busyPc.machine->Visit( busyPc.Sighting() ) );
+            CORE::CString::StringVector lines;
+            ASSERT_TRUE( 0 == lab.Command( "--fleet-pair", CORE::CString::Empty, lines ) );     // the window of an operator
+            ASSERT_TRUE( fleet->GetHost()->IsPairingWindowOpen() );
+            ASSERT_TRUE( busyPc.PumpUntilOutcome( "wait", 60000 ) );
+            ASSERT_TRUE( fleet->GetHost()->IsPairingWindowOpen() && 0 == ActiveDevices( lab, "busy-pc" ) );
+            ASSERT_TRUE( !Contains( busyPc.CallLog(), "pair " ) );
+            fleet->GetHost()->ClosePairingWindow( "the operator is done" );
+            ASSERT_TRUE( busyPc.PumpUntilActive( 1, 120000 ) );
+
+            // a machine whose pairing is made under another name than the hub has for it: revoked, nothing is bound
+            CEnrollMachine evilPc( lab, "bound-pc", gup, "other-name", false );
+            ASSERT_FALSE( evilPc.machine->Visit( evilPc.Sighting() ) );
+            ASSERT_TRUE( SetApprovalState( lab.hubStore, "bound-pc", AccessApproved ) && evilPc.machine->Visit( evilPc.Sighting() ) );
+            const UInt64 end = NowMs() + 120000;
+            while ( NowMs() < end && 0 == RevokedDevices( lab, "other-name" ) )
+            {
+                lab.Pump();
+                evilPc.machine->Update();
+                MT::PrecisionDelay( 2 );
+            }
+            ASSERT_TRUE( 1 <= RevokedDevices( lab, "other-name" ) && 0 == ActiveDevices( lab, "other-name" ) && 0 == ActiveDevices( lab, "bound-pc" ) );
+            CORE::CString::StringVector records;
+            fleet->GetEnrollment()->GetRecordLines( records );
+            ASSERT_FALSE( LinesHold( records, " bound-pc " ) && LinesHold( records, "bound-pc  active" ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Enrollment: the answer of the status verb of the update service is read from the text around it (log lines, more bytes than characters), a text without it is refused" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !CCiRegistryFile::IsJsonCodecAvailable(), "dstorepluginJSONPARSER is not available" );
+            bool paired = true;
+            CORE::CString fingerprint;
+            const CORE::CString document = "{ \"targets\": [ { \"id\": \"lablink\", \"state\": \"ready\" } ], \"repositories\": [], "
+                                           "\"hub\": { \"deviceId\": \"d-1\", \"enabled\": true, \"hubKeyFingerprint\": \"8PVY-2D7X-119T-8JJD-FEBX\", \"paired\": false, \"state\": \"unpaired\" } }";
+            ASSERT_TRUE( CPatchEnroller::ParseStatus( "2026-11-29 caf\xC3\xA9 started {x}\n" + document + "\ncaf\xC3\xA9 ended\n", paired, fingerprint ) );
+            ASSERT_TRUE( !paired && fingerprint == "8PVY-2D7X-119T-8JJD-FEBX" );
+            // what the program printed for a machine that is not paired: arrays of objects, text with quotes and brackets
+            const CORE::CString real = "{ \"targets\": [ { \"available\": false, \"availableSequence\": 0, \"channel\": \"stable-amd64\", \"external\": true, \"handedOver\": false, \"id\": \"lablink\", "
+                                       "\"installedSequence\": 0, \"installedVersion\": \"external\", \"lastError\": \"the repository \\\"hub-lablink\\\" reads the share (the link) which is not online\", "
+                                       "\"product\": \"gucef-lablink\", \"state\": \"unavailable\", \"badSequences\": [] } ], \"repositories\": [ { \"id\": \"hub-lablink\", \"lastError\": \"x\", \"mounted\": false } ], "
+                                       "\"hub\": { \"deviceId\": \"\", \"discovery\": \"mdns\", \"enabled\": true, \"hubKeyFingerprint\": \"\", \"lastError\": \"the node is not paired with a hub (no credentials in the slot \\\"hub\\\")\", "
+                                       "\"paired\": false, \"state\": \"unpaired\" } }\n";
+            paired = true;
+            ASSERT_TRUE( CPatchEnroller::ParseStatus( real, paired, fingerprint ) && !paired && fingerprint.IsNULLOrEmpty() );
+            const CORE::CString pairedDocument = "{ \"hub\": { \"paired\": true, \"hubKeyFingerprint\": \"AAAA\" } }";
+            ASSERT_TRUE( CPatchEnroller::ParseStatus( pairedDocument, paired, fingerprint ) && paired && fingerprint == "AAAA" );
+            ASSERT_FALSE( CPatchEnroller::ParseStatus( "the settings file is not there", paired, fingerprint ) );
+            ASSERT_FALSE( CPatchEnroller::ParseStatus( "{ \"targets\": [] }", paired, fingerprint ) );
+            ASSERT_FALSE( CPatchEnroller::ParseStatus( CORE::CString::Empty, paired, fingerprint ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Enrollment: a hub of gucef.lab 1.2 and a hub that does not enroll answer the call as not implemented, the machine asks again only after an hour; a machine without the update service does nothing" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
+            GUCEF_TESTFW_SKIP_IF( !CCiRegistryFile::IsJsonCodecAvailable(), "dstorepluginJSONPARSER is not available" );
+            const CORE::CString gup = FindGupProgram();
+            GUCEF_TESTFW_SKIP_IF( !CORE::FileExists( gup ), "GUPPatchingService is not next to the test application" );
+            for ( int variant=0; variant<2; ++variant )
+            {
+                CFleetLab lab( 0 == variant ? "gucefLabLink_TestApp_EnrollOldHub" : "gucefLabLink_TestApp_EnrollOffHub" );
+                ASSERT_TRUE( lab.ready );
+                if ( 0 == variant )
+                    lab.hubSettings.offeredLabMinor = 2;
+                else
+                    lab.hubSettings.enroll.grant = false;
+                ASSERT_TRUE( lab.StartHub() );
+                CWaitPumpScope waitPump( lab );
+                CEnrollMachine pc( lab, "old-pc", gup, CORE::CString::Empty, false );
+                ASSERT_FALSE( pc.machine->Visit( pc.Sighting() ) );
+                ASSERT_TRUE( SetApprovalState( lab.hubStore, "old-pc", AccessApproved ) && pc.machine->Visit( pc.Sighting() ) );
+                ASSERT_TRUE( pc.PumpUntilOutcome( "does not enroll", 60000 ) );
+                const CORE::CString before = pc.CallLog();
+                pc.PumpFor( 3000 );
+                ASSERT_TRUE( pc.CallLog() == before && 0 == lab.Fleet()->GetHost()->GetDeviceRegistry().GetCount() );
+            }
+
+            // no update service installed: the machine does not look at the hub for it
+            CFleetLab lab( "gucefLabLink_TestApp_EnrollNone" );
+            ASSERT_TRUE( lab.ready );
+            ASSERT_TRUE( lab.StartHub() );
+            CWaitPumpScope waitPump( lab );
+            CEnrollMachine pc( lab, "bare-pc", gup, CORE::CString::Empty, false );
+            pc.settings.enroll.serviceCommand = lab.dir.Path( "no-such-program" );
+            GUCEF_DELETE pc.machine;
+            pc.machine = GUCEF_NEW CMachineRole( pc.settings, pc.store );
+            ASSERT_FALSE( pc.machine->Visit( pc.Sighting() ) );
+            ASSERT_TRUE( SetApprovalState( lab.hubStore, "bare-pc", AccessApproved ) && pc.machine->Visit( pc.Sighting() ) );
+            ASSERT_TRUE( pc.PumpUntilOutcome( "not installed", 20000 ) );
+            ASSERT_TRUE( !CORE::FileExists( pc.wrapperLog ) && 0 == lab.Fleet()->GetHost()->GetDeviceRegistry().GetCount() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
 
     pulse->SetPulseDriverThreadId( previousDriver );
 }

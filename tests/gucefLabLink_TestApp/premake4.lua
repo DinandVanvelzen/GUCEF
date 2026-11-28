@@ -73,6 +73,7 @@ files( {
   "../../tools/gucefLabLink/src/gucefLabLink_Cluster.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_ConfigFile.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_FleetCommands.cpp",
+  "../../tools/gucefLabLink/src/gucefLabLink_FleetEnrollment.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_FleetHub.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_FleetRequests.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_HubStore.cpp",
@@ -81,6 +82,7 @@ files( {
   "../../tools/gucefLabLink/src/gucefLabLink_Machine.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_NodeReport.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_PasswordHash.cpp",
+  "../../tools/gucefLabLink/src/gucefLabLink_PatchEnroller.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_PlatformDefaults.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_Probes.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_Protocol.cpp",
@@ -122,7 +124,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/VFS/vfspluginDRN/include", "../../plugins/VFS/vfspluginPATCHER/include", "../../tools/gucefLabLink/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/VFS/vfspluginDRN/include", "../../plugins/VFS/vfspluginPATCHER/include", "../../tools/gucefLabLink/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )

@@ -132,6 +132,7 @@
 #include "gucefLabLink_Machine.h"
 #include "gucefLabLink_Probes.h"
 #include "gucefLabLink_Reporter.h"
+#include "gucefLabLink_PatchEnroller.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -154,6 +155,7 @@ static const UInt32 CallTimeoutInMs = 90000;
 static const UInt32 JoinTimeoutInMs = 45 * 60 * 1000;
 static const char* ProfileMarker = "# gucef-lab";
 static const UInt64 CiUnsupportedRetryInMs = 3600 * 1000;
+static const UInt64 EnrollUnsupportedRetryInMs = 3600 * 1000;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -171,11 +173,28 @@ NowInMs( void )
 
 /*-------------------------------------------------------------------------*/
 
+static TLinkWaitPump g_linkWaitPump = GUCEF_NULL;
+static void* g_linkWaitPumpData = GUCEF_NULL;
+
+/*-------------------------------------------------------------------------*/
+
+void
+SetLinkWaitPump( TLinkWaitPump pump, void* userData )
+{GUCEF_TRACE;
+
+    g_linkWaitPump = pump;
+    g_linkWaitPumpData = userData;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** One pulse of the application, and of the node when it has a pulse generator of its own */
 static void
 PumpOnce( DRN::CDRNNode* node )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != g_linkWaitPump )
+        g_linkWaitPump( g_linkWaitPumpData );
     CORE::PulseGeneratorPtr global = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
     global->ForceDirectPulse();
     if ( GUCEF_NULL != node )
@@ -362,6 +381,10 @@ CMachineRole::CMachineRole( const SSettings& settings, CStore& store )
     , m_ciFiles( CORE::CombinePath( settings.mcpDir, "ci" ), settings.claudeUser )
     , m_ciUnsupportedUntilInMs( 0 )
     , m_ciOutcome()
+    , m_enroller( GUCEF_NULL )
+    , m_enrollUnsupportedUntilInMs( 0 )
+    , m_enrollOutcome()
+    , m_enrollMissingReported( false )
 {GUCEF_TRACE;
 
 }
@@ -390,6 +413,8 @@ const SClusterAnswers& CMachineRole::GetLastAnswers( void ) const { return m_las
 const CORE::CString& CMachineRole::GetLastOutcome( void ) const { return m_lastOutcome; }
 const CNodeReporter* CMachineRole::GetReporter( void ) const { return m_reporter; }
 const CORE::CString& CMachineRole::GetCiOutcome( void ) const { return m_ciOutcome; }
+const CORE::CString& CMachineRole::GetEnrollOutcome( void ) const { return m_enrollOutcome; }
+const CPatchEnroller* CMachineRole::GetEnroller( void ) const { return m_enroller; }
 
 /*-------------------------------------------------------------------------*/
 
@@ -425,6 +450,8 @@ CMachineRole::Stop( void )
     UnsubscribeAllFromObserver();
     GUCEF_DELETE m_reporter;
     m_reporter = GUCEF_NULL;
+    GUCEF_DELETE m_enroller;
+    m_enroller = GUCEF_NULL;
     COMCORE::CDiscoveryManager& manager = COMCORE::CComCoreGlobal::Instance()->GetDiscoveryManager();
     if ( !m_discoveryClients.empty() )
     {
@@ -495,6 +522,7 @@ CMachineRole::Update( void )
         }
         m_reporter->Update();
     }
+    UpdateEnrollment();
 
     if ( !m_haveSighting || NowInMs() < m_nextVisitInMs )
         return;
@@ -924,6 +952,203 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
     CORE::CString problem;
     if ( !CORE::WriteFileAtomically( recordFile, newRecord.C_String(), ( newRecord.ByteSize() > 0 ? newRecord.ByteSize() - 1 : 0 ) ) )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: cannot write " << recordFile );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMachineRole::AskEnrollment( const SClusterSighting& cluster, bool paired, const CORE::CString& fingerprint, CEnrollGrant& grant,
+                             Int32& code, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    code = (Int32) COMCORE::RPC_STATUS_UNAVAILABLE;
+
+    // the token of the approval, whatever this machine links with otherwise: a token of the lab secret gets no code. A machine
+    // that has none yet asks for access, so that its approval is one command on the hub
+    CORE::CString token;
+    if ( m_identity.token.IsNULLOrEmpty() || m_identity.clusterKey != cluster.key )
+    {
+        if ( 0 == cluster.accessPort )
+        {
+            problem = "the hub takes no access requests, and the update service is only enrolled for an approved machine";
+            return false;
+        }
+        const CORE::CString outcome = m_lastOutcome;
+        const bool approved = AskForAccess( cluster, token );
+        problem = m_lastOutcome;
+        m_lastOutcome = outcome;
+        code = (Int32) COMCORE::RPC_STATUS_PERMISSION_DENIED;
+        if ( !approved )
+            return false;
+    }
+    else
+        token = m_identity.token;
+    return RequestEnrollment( cluster, token, paired, fingerprint, grant, code, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMachineRole::RequestEnrollment( const SClusterSighting& cluster, const CORE::CString& token, bool paired, const CORE::CString& fingerprint,
+                                 CEnrollGrant& grant, Int32& code, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    code = (Int32) COMCORE::RPC_STATUS_UNAVAILABLE;
+    CORE::CString error;
+    COMCORE::CRpcContractPtr contract = BuildLabContract( error );
+    DRN::CDRNAuthSettings credentials;
+    credentials.authenticatorType = "token";
+    credentials.SetSetting( "token", CORE::CVariant( token ) );
+    CRpcLink link;
+    if ( contract.IsNULL() || !link.Open( MachineName( m_settings ), cluster.address, cluster.labPort, cluster.key, LabSessionName, credentials, contract, problem ) )
+        return false;
+
+    COMCORE::CRpcMessage request = link.NewRequest( PatchEnrollmentPath );
+    request.SetBool( 1, paired );
+    request.SetString( 2, fingerprint );
+    COMCORE::CRpcMessage response;
+    COMCORE::TRpcStatusCode status = COMCORE::RPC_STATUS_OK;
+    if ( !link.Call( PatchEnrollmentPath, request, response, problem, &status ) )
+    {
+        code = (Int32) status;
+        return false;
+    }
+    code = (Int32) COMCORE::RPC_STATUS_OK;
+    grant.state = response.GetString( 1 );
+    grant.code = response.GetString( 2 );
+    grant.hubKey = response.GetString( 3 );
+    grant.pairingPort = (UInt16) response.GetUInt32( 4 );
+    grant.sessionPort = (UInt16) response.GetUInt32( 5 );
+    grant.seconds = response.GetUInt32( 6 );
+    grant.deviceName = response.GetString( 7 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMachineRole::UpdateEnrollment( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_enroller && m_settings.enroll.enabled )
+        m_enroller = GUCEF_NEW CPatchEnroller( m_settings.enroll );
+    if ( GUCEF_NULL == m_enroller )
+        return;
+    const UInt64 now = NowInMs();
+    m_enroller->Poll( now );
+
+    // a pairing that ended: the update service says by itself what went wrong, and never shows the code
+    bool pairedNow = false;
+    CORE::CString detail;
+    if ( m_enroller->TakePairResult( pairedNow, detail ) )
+    {
+        if ( pairedNow )
+        {
+            m_enrollOutcome = "the update service is enrolled";
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The update service of this machine is paired with the hub: " << StripText( detail ) );
+            // the running update service reads the section Hub of its settings (the address and the key) at its start
+            if ( !m_enroller->StartRestart( now ) )
+                m_enroller->ScheduleWait( now, 5 );     // looked at again soon: the status confirms it and the hub binds the device
+        }
+        else
+        {
+            m_enrollOutcome = "the update service could not be paired: " + StripText( detail );
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: " << m_enrollOutcome );
+            m_enroller->ScheduleRetry( now );
+        }
+        return;
+    }
+    bool restarted = false;
+    if ( m_enroller->TakeRestartResult( restarted, detail ) )
+    {
+        if ( restarted )
+        {
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The update service is restarted to read its pairing" );
+        }
+        else
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The update service could not be restarted: " << StripText( detail ) << "; it reads its pairing at its next start" );
+        }
+        m_enroller->ScheduleWait( now, 5 );
+        return;
+    }
+    if ( !m_linked || !m_enroller->IsDue( now ) || now < m_enrollUnsupportedUntilInMs )
+        return;
+
+    CORE::CString reason;
+    if ( !m_enroller->IsServiceInstalled( reason ) )
+    {
+        m_enrollOutcome = reason;
+        if ( !m_enrollMissingReported )
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: No enrollment of the update service: " << reason );
+        m_enrollMissingReported = true;
+        m_enroller->ScheduleCheck( now );
+        return;
+    }
+    m_enrollMissingReported = false;
+
+    // what the update service holds: the program answers on a thread of the pool, the next pulse goes on from there
+    if ( !m_enroller->HasStatus() )
+    {
+        m_enroller->StartStatus( now );
+        return;
+    }
+
+    CEnrollGrant grant;
+    Int32 code = 0;
+    CORE::CString problem;
+    const SClusterSighting cluster = m_linkedSighting;
+    if ( !AskEnrollment( cluster, m_enroller->IsPaired(), m_enroller->GetHubFingerprint(), grant, code, problem ) )
+    {
+        m_enrollOutcome = "no pairing code from the hub: " + problem;
+        if ( (Int32) COMCORE::RPC_STATUS_UNIMPLEMENTED == code )
+        {
+            // a hub of the version before the enrollment: nothing is wrong, the update service is paired by hand there
+            m_enrollUnsupportedUntilInMs = now + EnrollUnsupportedRetryInMs;
+            m_enrollOutcome = "the hub does not enroll update services; asked again in an hour";
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: Cluster " << cluster.name << " does not enroll update services; asked again in an hour" );
+            m_enroller->ScheduleCheck( now );
+        }
+        else
+        if ( (Int32) COMCORE::RPC_STATUS_PERMISSION_DENIED == code )
+        {
+            // waiting for the approval on the hub: nothing to do here until then
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: " << m_enrollOutcome );
+            m_enroller->ScheduleWait( now, m_settings.retryIntervalInSecs < 60 ? 60 : m_settings.retryIntervalInSecs );
+        }
+        else
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: " << m_enrollOutcome );
+            m_enroller->ScheduleRetry( now );
+        }
+        return;
+    }
+
+    if ( grant.state == CEnrollGrant::StateEnrolled )
+    {
+        m_enrollOutcome = "enrolled";
+        m_enroller->ScheduleCheck( now );
+    }
+    else
+    if ( grant.state == CEnrollGrant::StateCode )
+    {
+        m_enrollOutcome = "pairing the update service";
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: The hub gave this machine a pairing code for its update service: pairing as " << grant.deviceName );
+        if ( !m_enroller->StartPair( grant, cluster.address, now ) )
+            m_enrollOutcome = "the update service cannot be paired now";
+    }
+    else
+    if ( grant.state == CEnrollGrant::StateBusy || grant.state == CEnrollGrant::StateUnavailable )
+    {
+        m_enrollOutcome = "the hub asks to wait: " + grant.state;
+        m_enroller->ScheduleWait( now, grant.seconds );
+    }
+    else
+    {
+        m_enrollOutcome = "the hub answered an enrollment state this machine does not know: " + grant.state;
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: " << m_enrollOutcome );
+        m_enroller->ScheduleRetry( now );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

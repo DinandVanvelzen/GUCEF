@@ -53,6 +53,14 @@ foreach ( $directory in $InstallRoot, $BuildDir )
 }
 Write-Host "Removed the service $Service."
 
+# the update service, when it was set up with this one
+$PatchingUninstall = Join-Path ( Split-Path -Parent $MyInvocation.MyCommand.Path ) "patching\uninstall.ps1"
+if ( -not ( Test-Path -LiteralPath $PatchingUninstall ) ) { $PatchingUninstall = Join-Path ( Split-Path -Parent ( Split-Path -Parent $MyInvocation.MyCommand.Path ) ) "patching\uninstall.ps1" }
+if ( ( Test-Path -LiteralPath $PatchingUninstall ) -and ( $null -ne ( Get-Service -Name "gup-patching" -ErrorAction SilentlyContinue ) ) )
+{
+    if ( $Purge ) { & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $PatchingUninstall -Purge } else { & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $PatchingUninstall }
+}
+
 if ( $Purge )
 {
     if ( Test-Path -LiteralPath $StateDir ) { Remove-Item -LiteralPath $StateDir -Recurse -Force }

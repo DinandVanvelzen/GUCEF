@@ -75,6 +75,7 @@ const char* JoinPath = "gucef.lab.Lab/Join";
 const char* ClientConfigPath = "gucef.lab.Lab/ClientConfig";
 const char* ReportPath = "gucef.lab.Lab/Report";
 const char* CiConfigPath = "gucef.lab.Lab/CiConfig";
+const char* PatchEnrollmentPath = "gucef.lab.Lab/PatchEnrollment";
 const char* RequestAccessPath = "gucef.lab.access.Access/RequestAccess";
 const char* AttributeCluster = "cluster";
 const char* AttributeKey = "key";
@@ -206,6 +207,23 @@ BuildLabContractOfMinor( UInt32 minor, CORE::CString& error )
         b.AddField( "CiConfigResponse", 4, "gatewayUrl", "string", COMCORE::RPC_CARDINALITY_SINGLE, 2 );
     }
 
+    // minor 3: the pairing code of the update service of an approved machine. A cluster of minor 2 or lower answers a call
+    // of it as not implemented; the methods above and their fields are the same as in minor 2
+    if ( minor >= 3 )
+    {
+        b.AddType( "PatchEnrollmentRequest" );
+        b.AddField( "PatchEnrollmentRequest", 1, "paired", "bool", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
+        b.AddField( "PatchEnrollmentRequest", 2, "hubKeyFingerprint", "string", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
+        b.AddType( "PatchEnrollmentResponse" );
+        b.AddField( "PatchEnrollmentResponse", 1, "state", "string", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
+        b.AddField( "PatchEnrollmentResponse", 2, "code", "string", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
+        b.AddField( "PatchEnrollmentResponse", 3, "hubKey", "string", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
+        b.AddField( "PatchEnrollmentResponse", 4, "pairingPort", "uint32", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
+        b.AddField( "PatchEnrollmentResponse", 5, "sessionPort", "uint32", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
+        b.AddField( "PatchEnrollmentResponse", 6, "seconds", "uint32", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
+        b.AddField( "PatchEnrollmentResponse", 7, "deviceName", "string", COMCORE::RPC_CARDINALITY_SINGLE, 3 );
+    }
+
     b.AddService( "Lab", 1 );
     b.AddMethod( "Lab", 1, "Hello", COMCORE::RPC_METHODKIND_UNARY, "HelloRequest", "HelloResponse" );
     b.AddMethod( "Lab", 2, "Join", COMCORE::RPC_METHODKIND_UNARY, "JoinRequest", "JoinResponse" );
@@ -214,6 +232,8 @@ BuildLabContractOfMinor( UInt32 minor, CORE::CString& error )
         b.AddMethod( "Lab", 4, "Report", COMCORE::RPC_METHODKIND_UNARY, "ReportRequest", "ReportResponse", 0, 0, 1 );
     if ( minor >= 2 )
         b.AddMethod( "Lab", 5, "CiConfig", COMCORE::RPC_METHODKIND_UNARY, "CiConfigRequest", "CiConfigResponse", 0, 0, 2 );
+    if ( minor >= 3 )
+        b.AddMethod( "Lab", 6, "PatchEnrollment", COMCORE::RPC_METHODKIND_UNARY, "PatchEnrollmentRequest", "PatchEnrollmentResponse", 0, 0, 3 );
     return b.Build( error );
 }
 

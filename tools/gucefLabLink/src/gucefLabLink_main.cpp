@@ -168,6 +168,13 @@ using namespace GUCEFLabLink;
  *    --ci-deploy-machines A,B   cluster: names or machine ids of approved machines whose gateway token may also deploy
  *                           (scope "build,deploy" in the hash file), repeatable; default none: every machine may only build
  *    --no-ci                machine: do not ask the cluster for the CI configuration (<mcp dir>/ci)
+ *    --no-enroll            cluster: hand out no pairing codes to the update service of machines; machine: do not ask for one
+ *    --enroll-window SECONDS  cluster: how long a pairing code is valid, default 120
+ *    --patch-service PATH   machine: the program GUPPatchingService whose pairing with the hub is kept up to date; the enrollment
+ *                           only happens while it is there; default /opt/gup-patching/current/bin/GUPPatchingService
+ *    --patch-config FILE    machine: the settings file of that program; default /etc/gup-patching/GUPPatchingService.json
+ *    --patch-systemctl PATH, --patch-unit NAME   machine: after a pairing "PATH restart NAME" makes the running update service read its
+ *                           settings; default /usr/bin/systemctl and gup-patching.service (empty PATH: not done)
  *    --web and its options, the user commands of the website: see gucefLabLink_WebCommands.h
  *    --no-patch, --patch-... and the commands of the fleet (--fleet-...): see gucefLabLink_FleetCommands.h
  */
@@ -199,7 +206,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
             value = equals + 1;
             arg = CORE::CString( argv[ i ], (UInt32) ( equals - argv[ i ] ) );
         }
-        const bool flag = arg == "--init" || arg == "--list" || arg == "--no-mdns" || arg == "--no-broadcast" || arg == "--permanent" || arg == "--no-report" || arg == "--no-ci" ||
+        const bool flag = arg == "--init" || arg == "--list" || arg == "--no-mdns" || arg == "--no-broadcast" || arg == "--permanent" || arg == "--no-report" || arg == "--no-ci" || arg == "--no-enroll" ||
                           arg == "--help" || arg == "--console" || CWebCommands::IsFlag( arg ) || CFleetCommands::IsFlag( arg );
         if ( !flag && value.IsNULLOrEmpty() )
         {
@@ -261,6 +268,12 @@ ParseOptions( int argc, char* argv[], SOptions& options )
             }
         }
         else if ( arg == "--no-ci" ) s.ci = false;
+        else if ( arg == "--no-enroll" ) { s.enroll.grant = false; s.enroll.enabled = false; }
+        else if ( arg == "--patch-service" ) s.enroll.serviceCommand = value;
+        else if ( arg == "--patch-config" ) s.enroll.serviceConfig = value;
+        else if ( arg == "--patch-systemctl" ) s.enroll.restartCommand = value;
+        else if ( arg == "--patch-unit" ) s.enroll.restartUnit = value;
+        else if ( arg == "--enroll-window" ) s.enroll.windowSeconds = CORE::StringToUInt32( value, 120 );
         else if ( CWebCommands::ParseOption( arg, value, s.web, options.command, options.commandArgument ) ) continue;
         else if ( CFleetCommands::ParseOption( arg, value, s.patch, options.fleet, options.command, options.commandArgument ) ) continue;
         else if ( arg == "--help" ) options.help = true;
@@ -283,7 +296,8 @@ PrintUsage( void )
                      "  --local-node NAME, --refresh SECONDS, --retry SECONDS, --no-report, --report-interval SECONDS,\n"
                      "  --db vfstables|postgresql|none, --db-dir DIR, --db-host HOST, --db-port N, --db-name NAME, --db-user NAME, --db-ssl-mode MODE,\n"
                      "  --db-schema NAME, --db-password-file PATH, --history-days N, --history-max N,\n"
-                     "  --ci-registry FILE, --ci-gateway-url URL, --ci-gateway-tokens FILE, --ci-gateway-user NAME, --ci-deploy-machines A,B, --no-ci\n" );
+                     "  --ci-registry FILE, --ci-gateway-url URL, --ci-gateway-tokens FILE, --ci-gateway-user NAME, --ci-deploy-machines A,B, --no-ci,\n"
+                     "  --no-enroll, --enroll-window SECONDS, --patch-service PATH, --patch-config FILE, --patch-systemctl PATH, --patch-unit NAME\n" );
     fprintf( stdout, "%s", CWebCommands::Usage() );
     fprintf( stdout, "%s", CFleetCommands::Usage() );
 }

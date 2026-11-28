@@ -219,6 +219,9 @@ class CLabService : public COMCORE::CRpcServiceImpl
         // minor 2; a hub that offers an older minor (tests of older hubs) has no such method
         if ( m_role.GetSettings().offeredLabMinor >= 2 )
             BindMethod( "CiConfig", GUCEF_NEW THandler( this, &CLabService::OnCiConfig ) );
+        // minor 3, and only on a hub whose patch endpoint enrolls machines: without it the call is answered as not implemented
+        if ( m_role.GetSettings().offeredLabMinor >= 3 && m_role.GetSettings().patch.enabled && m_role.GetSettings().enroll.grant )
+            BindMethod( "PatchEnrollment", GUCEF_NEW THandler( this, &CLabService::OnPatchEnrollment ) );
     }
 
     /** A call of a peer that may not use the service any more is refused: the approval was taken back */
@@ -398,6 +401,23 @@ class CLabService : public COMCORE::CRpcServiceImpl
         response.SetString( 4, answer.gatewayUrl );
         call.Reply( response );
         return COMCORE::RPC_HANDLER_DONE;
+    }
+
+    /**
+     *  The pairing code of the update service of an approved machine (see CFleetEnrollment). The patch endpoint answers it
+     *  from the main loop: the host of that endpoint lives there, and this runs on a thread of the RPC pool
+     */
+    COMCORE::TRpcHandlerResult OnPatchEnrollment( COMCORE::CRpcServerCall& call )
+    {
+        if ( Refuse( call ) )
+            return COMCORE::RPC_HANDLER_DONE;
+        CFleetHub* hub = m_role.GetFleetHub();
+        if ( GUCEF_NULL == hub )
+        {
+            call.Fail( COMCORE::CRpcStatus( COMCORE::RPC_STATUS_UNAVAILABLE, "the cluster has no patch endpoint" ) );
+            return COMCORE::RPC_HANDLER_DONE;
+        }
+        return hub->Enroll( call, m_role.GetLabPeerAddress( call.GetPrincipal() ) );
     }
 
     private:

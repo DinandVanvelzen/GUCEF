@@ -447,7 +447,7 @@ PerformLabLinkCiTests( void )
             CORE::CString error;
             COMCORE::CRpcContractPtr contract = BuildLabContract( error );
             ASSERT_FALSE( contract.IsNULL() );
-            ASSERT_TRUE( 1 == contract->GetMajor() && 2 == contract->GetMinor() && 2 == LabContractMinor );
+            ASSERT_TRUE( 1 == contract->GetMajor() && 3 == contract->GetMinor() && 3 == LabContractMinor );
             const COMCORE::CRpcMethodDescriptor* method = contract->FindMethod( CiConfigPath );
             ASSERT_TRUE( GUCEF_NULL != method && 2 == method->GetSince() );
             ASSERT_TRUE( 1 == contract->FindMethod( ReportPath )->GetSince() && 0 == contract->FindMethod( HelloPath )->GetSince() );
@@ -468,7 +468,25 @@ PerformLabLinkCiTests( void )
             ASSERT_FALSE( older.IsNULL() );
             ASSERT_TRUE( 1 == older->GetMinor() && GUCEF_NULL == older->FindMethod( CiConfigPath ) && GUCEF_NULL != older->FindMethod( ReportPath ) );
             ASSERT_TRUE( GUCEF_NULL == older->FindType( "CiConfigResponse" ) );
-            ASSERT_TRUE( BuildLabContractOfMinor( 3, error ).IsNULL() && !error.IsNULLOrEmpty() );
+            ASSERT_TRUE( BuildLabContractOfMinor( 4, error ).IsNULL() && !error.IsNULLOrEmpty() );
+
+            // minor 3 adds PatchEnrollment: the earlier contracts are those of before, and the fields of its messages round trip
+            const COMCORE::CRpcMethodDescriptor* enrollment = contract->FindMethod( PatchEnrollmentPath );
+            ASSERT_TRUE( GUCEF_NULL != enrollment && 3 == enrollment->GetSince() );
+            ASSERT_TRUE( 2 == contract->FindMethod( CiConfigPath )->GetSince() && 1 == contract->FindMethod( ReportPath )->GetSince() );
+            COMCORE::CRpcContractPtr minor2 = BuildLabContractOfMinor( 2, error );
+            ASSERT_TRUE( !minor2.IsNULL() && GUCEF_NULL == minor2->FindMethod( PatchEnrollmentPath ) && GUCEF_NULL != minor2->FindMethod( CiConfigPath ) );
+            ASSERT_TRUE( GUCEF_NULL == minor2->FindType( "PatchEnrollmentResponse" ) );
+            COMCORE::CRpcMessage enrollRequest( contract, contract->FindType( "PatchEnrollmentRequest" ) );
+            enrollRequest.SetBool( 1, true );
+            enrollRequest.SetString( 2, "K7QM-3XRD-9HTV-W2PA" );
+            ASSERT_TRUE( enrollRequest.GetBool( 1 ) && enrollRequest.GetString( 2 ) == "K7QM-3XRD-9HTV-W2PA" );
+            COMCORE::CRpcMessage enrollResponse( contract, contract->FindType( "PatchEnrollmentResponse" ) );
+            enrollResponse.SetString( 1, "code" );
+            enrollResponse.SetUInt32( 4, 47815 );
+            enrollResponse.SetUInt32( 5, 47814 );
+            enrollResponse.SetUInt32( 6, 120 );
+            ASSERT_TRUE( enrollResponse.GetString( 1 ) == "code" && 47815 == enrollResponse.GetUInt32( 4 ) && 47814 == enrollResponse.GetUInt32( 5 ) && 120 == enrollResponse.GetUInt32( 6 ) );
         }
         catch ( ... )
         {

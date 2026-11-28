@@ -3,16 +3,26 @@
 # that are built and tested already (see ../make-media.sh):
 #
 #   gucef-k3s-scripts  the scripts of projects/k3s a node and a machine run:
-#                      agent-node, nvidia, host-node, llm/mcp, lablink;
+#                      agent-node, nvidia, host-node, llm/mcp, lablink, patching;
 #                      in /usr/share/gucef-k3s
 #   gucef-mcp          the MCP server gucefMcpLocalLlm, in /usr/lib/gucef-mcp
 #   gucef-lablink      gucefLabLink, in /usr/lib/gucef-lablink
+#   gucef-patching     the update service GUPPatchingService, in /usr/lib/gucef-patching, with the public key of the
+#                      releases of the lab (release-key.pub) the medium builder gives it; its service gup-patching is
+#                      installed, enabled and started by its postinst (patching/install.sh)
 #
-# The program packages hold the files; their service is set up by the
-# install.sh of the scripts (llm/mcp/install.sh, lablink/install.sh), which
-# use the package files when there is no checkout. A package upgrade brings a
-# service that is set up to the new files; removing a package removes its
-# service.
+# The program packages hold the files; the service of gucef-mcp and
+# gucef-lablink is set up by the install.sh of the scripts (llm/mcp/install.sh,
+# lablink/install.sh), which use the package files when there is no checkout.
+# The update service is set up by its own postinst: it is the one thing a
+# machine needs once, so that every later change of every product arrives as a
+# signed release from the hub. A package upgrade brings a service that is set
+# up to the new files; removing a package removes its service.
+#
+# Why a package of its own and not part of gucef-lablink: the update service is a
+# product of its own (it updates itself, and the other packages, from releases);
+# a machine may have it without the lab link; its files, version and release
+# repository entry (GUPPatchingService) are its own.
 #
 # Variables:
 #   GUCEF_PACKAGE          one of the names above
@@ -45,13 +55,13 @@ set( VERSION "${GUCEF_PACKAGE_VERSION}" )
 if( GUCEF_PACKAGE STREQUAL "gucef-k3s-scripts" )
 
   set( SUMMARY "GUCEF k3s home lab: scripts to join a node and set up its services" )
-  set( DESCRIPTION "The scripts of projects/k3s that a machine of the home lab runs: joining the k3s cluster as an agent node (agent-node), NVIDIA host preparation (nvidia), the MCP service (llm/mcp) and the lab link service (lablink)." )
+  set( DESCRIPTION "The scripts of projects/k3s that a machine of the home lab runs: joining the k3s cluster as an agent node (agent-node), NVIDIA host preparation (nvidia), the MCP service (llm/mcp), the lab link service (lablink) and the update service (patching)." )
   set( DEB_ARCH "all" )
   set( RPM_ARCH "noarch" )
   set( DEB_DEPENDS "bash, curl, sudo, systemd" )
   set( RPM_REQUIRES "bash, curl, sudo, systemd" )
   set( FILE_ARCH "all" )
-  foreach( directory agent-node nvidia lablink llm/mcp )
+  foreach( directory agent-node nvidia lablink patching llm/mcp )
     get_filename_component( parent "${directory}" DIRECTORY )
     install( DIRECTORY "${GUCEF_PACKAGE_SOURCE}/${directory}"
              DESTINATION "share/gucef-k3s/${parent}"
@@ -62,7 +72,7 @@ if( GUCEF_PACKAGE STREQUAL "gucef-k3s-scripts" )
              PATTERN ".gitignore" EXCLUDE
              PATTERN "*.old" EXCLUDE )
   endforeach()
-  install( PROGRAMS "${GUCEF_PACKAGE_SOURCE}/host-node/set_inotify_limits.sh" "${GUCEF_PACKAGE_SOURCE}/host-node/open_firewall_ports.sh"
+  install( PROGRAMS "${GUCEF_PACKAGE_SOURCE}/host-node/set_inotify_limits.sh" "${GUCEF_PACKAGE_SOURCE}/host-node/open_firewall_ports.sh" "${GUCEF_PACKAGE_SOURCE}/host-node/update-coexistence.sh"
            DESTINATION "share/gucef-k3s/host-node" )
 
 else()
@@ -71,13 +81,23 @@ else()
     set( SUMMARY "GUCEF MCP server: local LLM tools for Claude sessions" )
     set( DESCRIPTION "gucefMcpLocalLlm, the MCP server of the service gucef-mcp. Set it up with: sudo ${SCRIPTS_DIR}/llm/mcp/install.sh" )
     set( SETUP_SCRIPT "${SCRIPTS_DIR}/llm/mcp/install.sh" )
+    set( SETUP_ARGS "--upgrade" )
     set( UNINSTALL_SCRIPT "${SCRIPTS_DIR}/llm/mcp/uninstall.sh" )
     set( DEB_EXTRA_DEPENDS ", libssl3 | libssl3t64" )
     set( RPM_EXTRA_REQUIRES ", libssl.so.3()(64bit)" )
+  elseif( GUCEF_PACKAGE STREQUAL "gucef-patching" )
+    set( SUMMARY "GUCEF update service: the lab products are updated from signed releases the hub pushes" )
+    set( DESCRIPTION "GUPPatchingService, the program of the service gup-patching: it updates gucef-lablink, gucef-mcp, gucefMcpCi and itself from the signed releases of the hub of the lab, in waves, with a rollback. The package sets it up and starts it (${SCRIPTS_DIR}/patching/install.sh)." )
+    set( SETUP_SCRIPT "${SCRIPTS_DIR}/patching/install.sh" )
+    set( SETUP_ARGS "--package" )
+    set( UNINSTALL_SCRIPT "${SCRIPTS_DIR}/patching/uninstall.sh" )
+    set( DEB_EXTRA_DEPENDS ", python3" )
+    set( RPM_EXTRA_REQUIRES ", python3" )
   elseif( GUCEF_PACKAGE STREQUAL "gucef-lablink" )
     set( SUMMARY "GUCEF lab link: machines of the home network find, join and use the k3s cluster" )
     set( DESCRIPTION "gucefLabLink, the program of the service gucef-lablink. Set it up with: sudo ${SCRIPTS_DIR}/lablink/install.sh" )
     set( SETUP_SCRIPT "${SCRIPTS_DIR}/lablink/install.sh" )
+    set( SETUP_ARGS "--upgrade" )
     set( UNINSTALL_SCRIPT "${SCRIPTS_DIR}/lablink/uninstall.sh" )
     set( DEB_EXTRA_DEPENDS ", python3, iproute2, gucef-mcp (= ${VERSION})" )
     set( RPM_EXTRA_REQUIRES ", python3, iproute, gucef-mcp = ${VERSION}" )

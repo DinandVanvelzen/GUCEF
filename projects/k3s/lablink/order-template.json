@@ -1,0 +1,13 @@
+{
+    "orderId": "gucef-lablink-stable-amd64-7",
+    "kind": "update",
+    "product": "gucef-lablink",
+    "channel": "stable-amd64",
+    "sequence": 7,
+    "manifestSha256": "<the SHA-256 of the manifest of release 7: update-lab.sh order takes it from the channel>",
+    "targets": { "namePatterns": [ "*" ], "os": [ "linux" ], "arch": [ "x86_64" ] },
+    "mode": "prepareAndApply",
+    "strategy": { "type": "waves", "canary": [ "<hub node name>" ], "waveSizeCount": 2, "pauseBetweenWavesMs": 60000 },
+    "abort": { "failureCount": 1 },
+    "deadlineMinutes": 20160
+}
