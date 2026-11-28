@@ -1,6 +1,5 @@
 common/include/*
 common/test/include/*
-dependencies/DVPACKSYS/*
 dependencies/DevIL/DevIL/*
 dependencies/FreeImage/*
 dependencies/Little-CMS/*
@@ -73,7 +72,6 @@ plugins/INPUT/inputdriverOIS/*
 plugins/SHARED/pluginglueAWSSDK/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/VFS/vfspluginAWSS3/*
-plugins/VFS/vfspluginDVP/*
 plugins/VFS/vfspluginITV/*
 plugins/VFS/vfspluginVP/*
 plugins/VFS/vfspluginZIP/*

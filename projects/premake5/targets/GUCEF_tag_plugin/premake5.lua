@@ -21,7 +21,6 @@ workspace( "GUCEF_tag_plugin" )
   --
 
 filter "ALL"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/MyGui/MyGUIEngine" )
   include( "dependencies/Ogre/Components/MeshLodGenerator" )
   include( "dependencies/Ogre/Components/RTShaderSystem" )
@@ -157,7 +156,7 @@ filter "ALL"
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
   include( "plugins/VFS/vfspluginDRN" )
-  include( "plugins/VFS/vfspluginDVP" )
+  include( "plugins/VFS/vfspluginGUPPACK" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )

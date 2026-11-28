@@ -8,7 +8,6 @@
 # free to make use of it in any way you like.
 #-------------------------------------------------------------------
 #
-add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/DVPACKSYS ${CMAKE_BINARY_DIR}/DVPACKSYS )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/MyGui/MyGUIEngine ${CMAKE_BINARY_DIR}/MyGUI.Engine )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/Ogre/Components/MeshLodGenerator ${CMAKE_BINARY_DIR}/OgreMeshLodGenerator )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/Ogre/Components/RTShaderSystem ${CMAKE_BINARY_DIR}/OgreRTShaderSystem )
@@ -144,7 +143,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/SHARED/pluging
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/VFS/vfspluginAWSS3 ${CMAKE_BINARY_DIR}/vfspluginAWSS3 )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/VFS/vfspluginCUEBIN ${CMAKE_BINARY_DIR}/vfspluginCUEBIN )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/VFS/vfspluginDRN ${CMAKE_BINARY_DIR}/vfspluginDRN )
-add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/VFS/vfspluginDVP ${CMAKE_BINARY_DIR}/vfspluginDVP )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/VFS/vfspluginGUPPACK ${CMAKE_BINARY_DIR}/vfspluginGUPPACK )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/VFS/vfspluginISO9660 ${CMAKE_BINARY_DIR}/vfspluginISO9660 )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/VFS/vfspluginITV ${CMAKE_BINARY_DIR}/vfspluginITV )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/VFS/vfspluginLIBARCHIVE ${CMAKE_BINARY_DIR}/vfspluginLIBARCHIVE )

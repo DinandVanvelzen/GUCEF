@@ -21,7 +21,6 @@ workspace( "GUCEF_tag_test" )
   --
 
 filter "ALL"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -103,7 +102,7 @@ filter "ALL"
   include( "plugins/SHARED/pluginglueEOS" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
+  include( "plugins/VFS/vfspluginGUPPACK" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )

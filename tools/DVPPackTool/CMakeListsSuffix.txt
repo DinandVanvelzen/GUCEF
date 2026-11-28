@@ -1,6 +1,0 @@
-
-add_executable( DVPPackTool ${HEADER_FILES} ${SOURCE_FILES} )
-add_dependencies( DVPPackTool DVPACKSYS gucefCORE gucefMT )
-target_link_libraries( DVPPackTool DVPACKSYS gucefCORE gucefMT )
-set_target_properties( DVPPackTool PROPERTIES COMPILE_DEFINITIONS DVPPACKTOOL_BUILD_MODULE )
-GUCEF_config_tool( DVPPackTool )

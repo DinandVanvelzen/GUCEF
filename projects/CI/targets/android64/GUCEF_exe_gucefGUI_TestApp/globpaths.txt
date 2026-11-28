@@ -1,6 +1,5 @@
 common/include/*
 common/test/include/*
-dependencies/DVPACKSYS/*
 dependencies/MyGui/MyGUIEngine/*
 dependencies/MyGui/Platforms/OgrePlatform/*
 dependencies/MyGui/Platforms/OpenGLESPlatform/*
@@ -54,7 +53,6 @@ plugins/INPUT/inputdriverNANDROID/*
 plugins/SHARED/pluginglueAWSSDK/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/VFS/vfspluginAWSS3/*
-plugins/VFS/vfspluginDVP/*
 plugins/VFS/vfspluginITV/*
 plugins/VFS/vfspluginVP/*
 plugins/VFS/vfspluginZIP/*

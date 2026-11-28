@@ -1,7 +1,6 @@
 firstrun.txt
 libs/armeabi/libArchiveDiffLib.so
 libs/armeabi/libdstorepluginPARSIFALXML.so
-libs/armeabi/libDVPACKSYS.so
 libs/armeabi/libfreetype.so
 libs/armeabi/libgucefCOM.so
 libs/armeabi/libgucefCOMCORE.so
@@ -27,7 +26,6 @@ libs/armeabi/libinputdriverNANDROID.so
 libs/armeabi/liblibparsifal.so
 libs/armeabi/libminiupnpc.so
 libs/armeabi/libMyGUI.Engine.so
-libs/armeabi/libvfspluginDVP.so
 libs/armeabi/libvfspluginVP.so
 libs/armeabi/libvfspluginZIP.so
 libs/armeabi/libzziplib.so

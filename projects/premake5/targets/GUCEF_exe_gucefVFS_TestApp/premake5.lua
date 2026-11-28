@@ -21,7 +21,6 @@ workspace( "GUCEF_exe_gucefVFS_TestApp" )
   --
 
 filter "ALL"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -46,7 +45,6 @@ filter "ALL"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -55,7 +53,6 @@ filter "ALL"
   include( "tests/gucefVFS_TestApp" )
 
 filter "ANDROID"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -80,7 +77,6 @@ filter "ANDROID"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -89,7 +85,6 @@ filter "ANDROID"
   include( "tests/gucefVFS_TestApp" )
 
 filter "ANDROID32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -114,7 +109,6 @@ filter "ANDROID32"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -123,7 +117,6 @@ filter "ANDROID32"
   include( "tests/gucefVFS_TestApp" )
 
 filter "ANDROID64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -148,7 +141,6 @@ filter "ANDROID64"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -157,7 +149,6 @@ filter "ANDROID64"
   include( "tests/gucefVFS_TestApp" )
 
 filter "ARDUINO"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -182,7 +173,6 @@ filter "ARDUINO"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -191,7 +181,6 @@ filter "ARDUINO"
   include( "tests/gucefVFS_TestApp" )
 
 filter "EMSCRIPTEN"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -216,7 +205,6 @@ filter "EMSCRIPTEN"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -225,7 +213,6 @@ filter "EMSCRIPTEN"
   include( "tests/gucefVFS_TestApp" )
 
 filter "EMSCRIPTEN32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -251,7 +238,6 @@ filter "EMSCRIPTEN32"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -260,7 +246,6 @@ filter "EMSCRIPTEN32"
   include( "tests/gucefVFS_TestApp" )
 
 filter "EMSCRIPTEN64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -286,7 +271,6 @@ filter "EMSCRIPTEN64"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -295,7 +279,6 @@ filter "EMSCRIPTEN64"
   include( "tests/gucefVFS_TestApp" )
 
 filter "IOS"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -320,7 +303,6 @@ filter "IOS"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -329,7 +311,6 @@ filter "IOS"
   include( "tests/gucefVFS_TestApp" )
 
 filter "IPHONE"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -354,7 +335,6 @@ filter "IPHONE"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -363,7 +343,6 @@ filter "IPHONE"
   include( "tests/gucefVFS_TestApp" )
 
 filter "IPHONEOS"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -388,7 +367,6 @@ filter "IPHONEOS"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -397,7 +375,6 @@ filter "IPHONEOS"
   include( "tests/gucefVFS_TestApp" )
 
 filter "LINUX"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -422,7 +399,6 @@ filter "LINUX"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -431,7 +407,6 @@ filter "LINUX"
   include( "tests/gucefVFS_TestApp" )
 
 filter "LINUX32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -457,7 +432,6 @@ filter "LINUX32"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -466,7 +440,6 @@ filter "LINUX32"
   include( "tests/gucefVFS_TestApp" )
 
 filter "LINUX64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -492,7 +465,6 @@ filter "LINUX64"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -501,7 +473,6 @@ filter "LINUX64"
   include( "tests/gucefVFS_TestApp" )
 
 filter "MAC"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -526,7 +497,6 @@ filter "MAC"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -535,7 +505,6 @@ filter "MAC"
   include( "tests/gucefVFS_TestApp" )
 
 filter "MACOS"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -560,7 +529,6 @@ filter "MACOS"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -569,7 +537,6 @@ filter "MACOS"
   include( "tests/gucefVFS_TestApp" )
 
 filter "MACOSX"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -594,7 +561,6 @@ filter "MACOSX"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -603,7 +569,6 @@ filter "MACOSX"
   include( "tests/gucefVFS_TestApp" )
 
 filter "MSWIN"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -628,7 +593,6 @@ filter "MSWIN"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -637,7 +601,6 @@ filter "MSWIN"
   include( "tests/gucefVFS_TestApp" )
 
 filter "OSX"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -663,7 +626,6 @@ filter "OSX"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -672,7 +634,6 @@ filter "OSX"
   include( "tests/gucefVFS_TestApp" )
 
 filter "WIN32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -698,7 +659,6 @@ filter "WIN32"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -707,7 +667,6 @@ filter "WIN32"
   include( "tests/gucefVFS_TestApp" )
 
 filter "WIN64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -733,7 +692,6 @@ filter "WIN64"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
@@ -742,7 +700,6 @@ filter "WIN64"
   include( "tests/gucefVFS_TestApp" )
 
 filter "WINDOWS"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -767,7 +724,6 @@ filter "WINDOWS"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
   include( "plugins/VFS/vfspluginCUEBIN" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginISO9660" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )

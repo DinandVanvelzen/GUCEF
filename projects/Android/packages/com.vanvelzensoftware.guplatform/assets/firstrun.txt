@@ -15,7 +15,6 @@ MOVEFILE assets/libs/armeabi/libgucefPRODMAN.so assets/libs/armeabi/LIB/GUCEF/0.
 MOVEFILE assets/libs/armeabi/libgucefMATH.so assets/libs/armeabi/LIB/GUCEF/0.0/gucefMATH/0.0/libgucefMATH.so
 MOVEFILE assets/libs/armeabi/libgucefMULTIPLAY.so assets/libs/armeabi/LIB/GUCEF/0.0/gucefMULTIPLAY/0.0/libgucefMULTIPLAY.so
 MOVEFILE assets/libs/armeabi/libvfspluginZIP.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/vfspluginZIP/0.0/libvfspluginZIP.so
-MOVEFILE assets/libs/armeabi/libvfspluginDVP.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/vfspluginDVP/0.0/libvfspluginDVP.so
 MOVEFILE assets/libs/armeabi/libvfspluginVP.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/vfspluginVP/0.0/libvfspluginVP.so
 MOVEFILE assets/libs/armeabi/libguidriverAndroidGLES.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/guidriverAndroidGLES/0.0/libguidriverAndroidGLES.so
 MOVEFILE assets/libs/armeabi/libguidriverMyGUI.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/guidriverMyGUI/0.0/libguidriverMyGUI.so
@@ -24,7 +23,6 @@ MOVEFILE assets/libs/armeabi/libinputdriverNANDROID.so assets/libs/armeabi/LIB/G
 MOVEFILE assets/libs/armeabi/libGucefLogServiceClientPlugin.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/GucefLogServiceClientPlugin/0.0/libGucefLogServiceClientPlugin.so
 MOVEFILE assets/libs/armeabi/libGucefLogServiceLib.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/GucefLogServiceLib/0.0/libGucefLogServiceLib.so
 MOVEFILE assets/libs/armeabi/libdstorepluginPARSIFALXML.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/dstorepluginPARSIFALXML/0.0/libdstorepluginPARSIFALXML.so
-MOVEFILE assets/libs/armeabi/libDVPACKSYS.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/DVPACKSYS/0.0/libDVPACKSYS.so
 MOVEFILE assets/libs/armeabi/libArchiveDiffLib.so assets/libs/armeabi/LIB/GUCEFPLUGINS/0.0/ArchiveDiffLib/0.0/libArchiveDiffLib.so
 MOVEFILE assets/libs/armeabi/libfreetype.so assets/libs/armeabi/LIB/freetype/0.0/freetype/0.0/libfreetype.so
 MOVEFILE assets/libs/armeabi/libMyGUI.Engine.so assets/libs/armeabi/LIB/mygui/0.0/MyGUI.Engine/0.0/libMyGUI.Engine.so

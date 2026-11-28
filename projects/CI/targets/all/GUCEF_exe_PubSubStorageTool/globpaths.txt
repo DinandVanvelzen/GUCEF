@@ -1,5 +1,4 @@
 common/include/*
-dependencies/DVPACKSYS/*
 dependencies/aws-cpp-sdk-core/*
 dependencies/aws-cpp-sdk-s3/*
 dependencies/aws-crt-cpp/*
@@ -27,7 +26,6 @@ plugins/CORE/dstorepluginYAML/*
 plugins/PUBSUB/pubsubpluginSTORAGE/*
 plugins/SHARED/pluginglueAWSSDK/*
 plugins/VFS/vfspluginAWSS3/*
-plugins/VFS/vfspluginDVP/*
 plugins/VFS/vfspluginITV/*
 plugins/VFS/vfspluginVP/*
 plugins/VFS/vfspluginZIP/*

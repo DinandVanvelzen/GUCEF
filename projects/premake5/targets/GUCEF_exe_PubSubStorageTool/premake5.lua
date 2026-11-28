@@ -21,7 +21,6 @@ workspace( "GUCEF_exe_PubSubStorageTool" )
   --
 
 filter "ALL"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -61,14 +60,12 @@ filter "ALL"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "ANDROID"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -108,14 +105,12 @@ filter "ANDROID"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "ANDROID32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -155,14 +150,12 @@ filter "ANDROID32"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "ANDROID64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -202,14 +195,12 @@ filter "ANDROID64"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "ARDUINO"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -249,14 +240,12 @@ filter "ARDUINO"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "EMSCRIPTEN"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -296,14 +285,12 @@ filter "EMSCRIPTEN"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "EMSCRIPTEN32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -344,14 +331,12 @@ filter "EMSCRIPTEN32"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "EMSCRIPTEN64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -392,14 +377,12 @@ filter "EMSCRIPTEN64"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "IOS"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -439,14 +422,12 @@ filter "IOS"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "IPHONE"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -486,14 +467,12 @@ filter "IPHONE"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "IPHONEOS"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -533,14 +512,12 @@ filter "IPHONEOS"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "LINUX"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -580,14 +557,12 @@ filter "LINUX"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "LINUX32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -628,14 +603,12 @@ filter "LINUX32"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "LINUX64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -676,14 +649,12 @@ filter "LINUX64"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "MAC"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -723,14 +694,12 @@ filter "MAC"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "MACOS"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -770,14 +739,12 @@ filter "MACOS"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "MACOSX"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -817,14 +784,12 @@ filter "MACOSX"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "MSWIN"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -864,14 +829,12 @@ filter "MSWIN"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "OSX"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -912,14 +875,12 @@ filter "OSX"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "WIN32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -960,14 +921,12 @@ filter "WIN32"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "WIN64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -1008,14 +967,12 @@ filter "WIN64"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tools/PubSubStorageTool" )
 
 filter "WINDOWS"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -1055,7 +1012,6 @@ filter "WINDOWS"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
