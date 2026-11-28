@@ -121,6 +121,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CDevicePairingClient : public CORE::CTSGNotifier
         CORE::CString appVersion;
         UInt32 connectTimeoutMs;            /**< default 20000 */
         UInt32 confirmationTimeoutMs;       /**< default 300000 */
+        CORE::CString expectedServerKeyHex; /**< the static key (64 hex digits) the service has to show: checked once the service proved the code and before Complete, so a service of another key never registers the device (a wrong-key pairing leaves no record on it); empty: any key, the credentials pin the one that was shown */
         bool lanDiscovery;                  /**< when no pairing endpoint is given: look on the local network for the pairing listener of the service; default true */
         COMCORE::CServiceFinderSettings lanDiscoveryFinder; /**< the look: service type (default "_gucef-service._tcp", a product sets its own), the filter (set filter.keyFingerprint when the key of the service is known), the discovery clients; it looks for the whole findTimeoutMs (findMinCandidates 0), so that a candidate that answers first is not the only one that is considered */
 

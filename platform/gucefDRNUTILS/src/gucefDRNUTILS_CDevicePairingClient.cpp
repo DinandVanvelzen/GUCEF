@@ -223,6 +223,7 @@ CDevicePairingClient::SRequest::SRequest( void )
     , appVersion()
     , connectTimeoutMs( 20000 )
     , confirmationTimeoutMs( 300000 )
+    , expectedServerKeyHex()
     , lanDiscovery( true )
     , lanDiscoveryFinder()
 {GUCEF_TRACE;
@@ -603,6 +604,13 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
                 {
                     failureKind = PAIRINGFAILURE_SERVER_PROOF;
                     failure = "the service could not prove that it knows the pairing code";
+                }
+                else if ( !request.expectedServerKeyHex.IsNULLOrEmpty() &&
+                          !request.expectedServerKeyHex.Equals( DRN::CDRNCrypto::ToHex( handshakeKey, 32 ), false ) )
+                {
+                    // before Complete: the service has not registered anything of this device yet
+                    failureKind = PAIRINGFAILURE_SERVER_PROOF;
+                    failure = "the service shows another static key than the one that is expected";
                 }
                 else
                 {

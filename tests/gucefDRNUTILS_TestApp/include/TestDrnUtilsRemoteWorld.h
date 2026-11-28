@@ -637,7 +637,8 @@ class CRemoteWorld
     }
 
     bool PairWithCode( const CORE::CString& code, DRNUTILS::CDeviceCredentials& credentials, CORE::CString& error,
-                       DRNUTILS::CDevicePairingClient::TPairingFailure* failure = GUCEF_NULL )
+                       DRNUTILS::CDevicePairingClient::TPairingFailure* failure = GUCEF_NULL,
+                       const CORE::CString& expectedServerKeyHex = CORE::CString::Empty, UInt32 connectTimeoutMs = 5000 )
     {
         DRNUTILS::CDevicePairingClient client( pulse );
         DRNUTILS::CDevicePairingClient::SRequest request;
@@ -649,8 +650,9 @@ class CRemoteWorld
         request.deviceName = "test device";
         request.platform = "linux";
         request.appVersion = "1.0";
-        request.connectTimeoutMs = 5000;
+        request.connectTimeoutMs = connectTimeoutMs;
         request.confirmationTimeoutMs = 10000;
+        request.expectedServerKeyHex = expectedServerKeyHex;
         CConfirmer confirmer( *this );
         client.Subscribe( &confirmer );
         bool paired = client.Pair( request, credentials, error );

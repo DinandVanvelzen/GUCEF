@@ -115,6 +115,11 @@
 #define GUCEF_DRN_CDRNSECURITYPOLICY_H
 #endif /* GUCEF_DRN_CDRNSECURITYPOLICY_H ? */
 
+#ifndef GUCEF_DRNUTILS_CREMOTEADDRESSFILTER_H
+#include "gucefDRNUTILS_CRemoteAddressFilter.h"
+#define GUCEF_DRNUTILS_CREMOTEADDRESSFILTER_H
+#endif /* GUCEF_DRNUTILS_CREMOTEADDRESSFILTER_H ? */
+
 #ifndef GUCEF_DRNUTILS_CREMOTESERVICEHOSTSETTINGS_H
 #include "gucefDRNUTILS_CRemoteServiceHostSettings.h"
 #define GUCEF_DRNUTILS_CREMOTESERVICEHOSTSETTINGS_H
@@ -218,6 +223,17 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
     static const char* const KeyProviderSuffix;     /**< ".host": the credential store provider is serviceName + this */
     static const char* const LocalAdmin;            /**< "local-admin": who acted when the service itself was asked */
 
+    /**
+     *  The RPC host (GetRpcHost()) is made by every Start() and deleted by Stop(). RpcHostStartedEvent comes at the end of
+     *  a Start() that succeeded: the product registers its services on it (RegisterService()) and builds what follows its
+     *  endpoints. RpcHostStoppingEvent comes in Stop() while the RPC host still exists: what was built over it goes now.
+     *  No event data; raised on the thread that calls Start() and Stop()
+     */
+    static const CORE::CEvent RpcHostStartedEvent;
+    static const CORE::CEvent RpcHostStoppingEvent;
+
+    static void RegisterEvents( void );
+
     /** What the event ring of a session holds */
     struct GUCEF_DRNUTILS_PUBLIC_CPP SRingState
     {
@@ -290,13 +306,30 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
 
     DRN::CDRNNode* GetNode( void ) const;
     DRN::CDRNSession* GetDrnSession( void ) const;
+
+    /**
+     *  The RPC host of the session listener while the host runs (NULL otherwise; a new one at every Start(), see
+     *  RpcHostStartedEvent). Its endpoints are the RPC sessions of the members: one per control channel and per bulk
+     *  channel of every connected client, and CRpcHost::EndpointCreatedEvent / EndpointClosedEvent follow them. The device
+     *  of an endpoint is CDeviceAccessRules::DeviceIdOfPrincipal( endpoint->GetPeerPrincipal() ) (subject
+     *  "drn:<deviceId>"; the registry says whether it is ACTIVE and its roles). A client that offers a service
+     *  (CRemoteServiceConnection::RegisterService()) offers it in the HELLO of its control channel; the host calls it
+     *  after endpoint->AddWantedContract( name, major ) once the contract is bound (IsContractBound(), ContractBoundEvent).
+     *  Calls the host makes of a device are checked by the device's side only; calls a device makes of a service of the
+     *  host are checked by the access rules (GetAccessRules(): the method pattern and the roles of the device in the
+     *  registry). Objects that keep the RPC host (a dispatcher following its endpoints) are made after Start() and go
+     *  before Stop() deletes it: RpcHostStoppingEvent
+     */
     COMCORE::CRpcHost* GetRpcHost( void ) const;
     COMCORE::CRpcServiceSetPtr GetServiceSet( void ) const;
     const CORE::PulseGeneratorPtr& GetPulseGenerator( void ) const;
 
     // ---- for the components of a service ------------------------------------------------------------------------
 
-    /** A service of a product on every RPC session; before or after Start() */
+    /**
+     *  A service of a product on every RPC session. Only while the host runs (false before Start()): the RPC host is made
+     *  new by every Start(), so register again at RpcHostStartedEvent
+     */
     bool RegisterService( const COMCORE::CRpcContractPtr& contract, const CORE::CString& serviceName,
                           COMCORE::CIRpcServiceImpl* impl, COMCORE::TRpcExecutionMode mode = COMCORE::RPC_EXECUTION_NOTIFICATION_THREAD );
 
@@ -404,6 +437,9 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
     CDeviceRegistry& GetDeviceRegistry( void );
     CRemoteSessionCache& GetSessionCache( void );
     DRN::CDRNBanList& GetBanList( void );
+
+    /** The address ranges both listeners accept channels from (the setting allowedAddressRanges), and how many channels they refused */
+    const CRemoteAddressFilter& GetAddressFilter( void ) const;
     const CRemoteServiceHostSettings& GetSettings( void ) const;
 
     /** Values for an info page: state, ports, devices, sessions, rings (no names, no secrets) */
@@ -528,6 +564,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
     COMCORE::CIRpcAccessPolicyPtr m_accessRulesPtr;
     CDeviceDrnAccessPolicy m_drnPolicy;
     DRN::CDRNBanList m_bans;
+    CRemoteAddressFilter m_addressFilter;               /**< the allowed address ranges of the settings, in front of m_bans: what the node of the session listener asks */
     DRN::CDRNNode* m_node;
     DRN::CDRNSession* m_drnSession;
     COMCORE::CIRpcTransportListenerPtr m_listener;

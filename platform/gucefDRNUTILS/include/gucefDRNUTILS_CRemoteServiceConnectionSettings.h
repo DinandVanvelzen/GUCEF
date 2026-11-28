@@ -72,6 +72,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceConnectionSettings : public CORE::
     CORE::CString clientVersion;
     CORE::CString::StringVector capabilities;
     CORE::CString::StringVector wantedContracts;    /**< bound on the control channel besides gucef.drnutils.session (major 1) */
+    CORE::CString::StringVector optionalContracts;  /**< wanted on the control channel too (major 1), so the HELLO asks the service for them, but not waited for: a service without one connects all the same and the contract is not bound (IsContractBound() of the endpoint says which); for a contract an older service may not have */
     CORE::CString::StringVector bulkContracts;      /**< bound on the bulk channels (major 1) */
     UInt32 bulkChannels;                        /**< bulk channels (DRN links of their own) attached to the session, 0 to 2; default 0 */
     CORE::CString hostOverride;                 /**< "host:port" tried first instead of the endpoints of the credentials (tests, a second address) */
@@ -100,7 +101,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceConnectionSettings : public CORE::
     CRemoteServiceConnectionSettings( void );
 
     /**
-     *  The settings as a configuration node: every member above by its name, the lists (capabilities, wantedContracts, bulkContracts) as arrays or as comma
+     *  The settings as a configuration node: every member above by its name, the lists (capabilities, wantedContracts, optionalContracts, bulkContracts) as arrays or as comma
      *  separated text, lanDiscoveryFinder as the child "lanDiscoveryFinder". LoadConfig() refuses a key it does not know (logged) and leaves the settings as they were.
      */
     virtual bool SaveConfig( CORE::CDataNode& config ) const GUCEF_VIRTUAL_OVERRIDE;

@@ -105,6 +105,16 @@
 #define GUCEF_COMCORE_CRPCCALLOPTIONS_H
 #endif /* GUCEF_COMCORE_CRPCCALLOPTIONS_H ? */
 
+#ifndef GUCEF_COMCORE_CRPCSERVICESET_H
+#include "gucefCOMCORE_CRpcServiceSet.h"
+#define GUCEF_COMCORE_CRPCSERVICESET_H
+#endif /* GUCEF_COMCORE_CRPCSERVICESET_H ? */
+
+#ifndef GUCEF_COMCORE_CIRPCACCESSPOLICY_H
+#include "gucefCOMCORE_CIRpcAccessPolicy.h"
+#define GUCEF_COMCORE_CIRPCACCESSPOLICY_H
+#endif /* GUCEF_COMCORE_CIRPCACCESSPOLICY_H ? */
+
 #ifndef GUCEF_DRNUTILS_REMOTESERVICETYPES_H
 #include "gucefDRNUTILS_RemoteServiceTypes.h"
 #define GUCEF_DRNUTILS_REMOTESERVICETYPES_H
@@ -179,6 +189,15 @@ typedef CORE::CTCloneableObj< CORE::CDataNode > TRemoteServiceStoppingEventData;
  *  forms (Connect(), Call(), RenewToken(), Close()) run on the calling thread: when that thread drives the notification
  *  pulse generator (or nobody drives it) they pump it while they wait, otherwise they only wait for the thread that
  *  drives it. StartConnect() and CallAsync() return at once. Secrets (the token, the resume secret) are never logged.
+ *
+ *  Services the client offers (RegisterService()): RPC is symmetric, so the service the client connects to can call the
+ *  client back over the RPC session of the control channel, for example to push a command to a node. The registrations
+ *  are the connection's and are applied to every RPC session the control channel makes, before it starts: the first
+ *  one, and the new one after case B or D, so that its HELLO offers them; a resumed RPC session (case A) keeps them.
+ *  A new RPC session that the service makes out of a resume it did not know (a restarted service) carries no offers,
+ *  since a resume HELLO has none: with services offered the control channel ends it and opens one with a HELLO of its own.
+ *  The host reaches the session through CRemoteServiceHost::GetRpcHost() (its endpoints and EndpointCreatedEvent) and
+ *  binds the contract with CRpcEndpoint::AddWantedContract(). Bulk channels offer nothing.
  */
 class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceConnection : public CORE::CTSGNotifier
 {
@@ -304,6 +323,46 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceConnection : public CORE::CTSGNoti
     /** State, counters and the round trip time of each channel */
     void GetTelemetry( CORE::CDataNode& telemetry ) const;
 
+    // ---- services the client offers to the service, on the control channel ------------------------------------
+
+    /**
+     *  A service of a contract this client offers; the service it connects to may call it (see the class description).
+     *  Register before StartConnect(): an RPC session that is up already answers the service, but only the HELLO of the
+     *  next one offers it. The calls come from the peer of the control channel, the service whose static key the
+     *  credentials pin: the transport's principal is subject "drn-node:<node id>" with the attribute drn.publicKey (the
+     *  pinned key), authenticated by the pin. The device access rules of the host decide nothing here; a product that
+     *  wants a check of its own sets SetOfferedServiceAccessPolicy() or checks the principal in its handlers.
+     *  The implementation is not owned. It may be destroyed once UnregisterService() returned for it, or once the
+     *  connection is gone (the destructor unregisters every service): from then on none of its handlers runs.
+     *  'serviceName' is full or within the contract, as for COMCORE::CRpcServiceSet. False when the contract has no
+     *  such service. Call from the thread that drives the notification pulse generator, or before connecting
+     */
+    bool RegisterService( const COMCORE::CRpcContractPtr& contract, const CORE::CString& serviceName,
+                          COMCORE::CIRpcServiceImpl* impl, COMCORE::TRpcExecutionMode mode = COMCORE::RPC_EXECUTION_NOTIFICATION_THREAD );
+
+    /**
+     *  Takes the service away: the next RPC session does not offer it, calls on the current one are answered
+     *  UNIMPLEMENTED (UNAVAILABLE for one that waited for its thread). Waits for its handlers on other threads. False
+     *  when it was not registered
+     */
+    bool UnregisterService( const COMCORE::CRpcContractPtr& contract, const CORE::CString& serviceName );
+
+    /** UnregisterService() of every service the connection offers */
+    void UnregisterAllServices( void );
+
+    /** The services the connection offers */
+    UInt32 GetRegisteredServiceCount( void ) const;
+
+    /** The set every RPC session of the control channel gets (shared, never NULL) */
+    COMCORE::CRpcServiceSetPtr GetOfferedServiceSet( void ) const;
+
+    /**
+     *  An access policy for the calls the service makes of the offered services, given to every RPC session of the
+     *  control channel (the current one too). NULL (the default): every call of the pinned peer is taken
+     */
+    void SetOfferedServiceAccessPolicy( const COMCORE::CIRpcAccessPolicyPtr& policy );
+    COMCORE::CIRpcAccessPolicyPtr GetOfferedServiceAccessPolicy( void ) const;
+
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     protected:
@@ -328,6 +387,13 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceConnection : public CORE::CTSGNoti
         SBulkState( void );
     };
     typedef GUCEF::vector< SBulkState > TBulkStateVector;
+
+    struct SOfferedService
+    {
+        COMCORE::CRpcContractPtr contract;
+        CORE::CString serviceName;
+    };
+    typedef GUCEF::vector< SOfferedService > TOfferedServiceVector;
 
     CRemoteServiceConnection( const CRemoteServiceConnection& src );                /**< not implemented */
     CRemoteServiceConnection& operator=( const CRemoteServiceConnection& src );     /**< not implemented */
@@ -410,6 +476,9 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceConnection : public CORE::CTSGNoti
     UInt32 m_duplicateEvents;
     UInt32 m_bulkAttaches;
     bool m_inTick;
+    COMCORE::CRpcServiceSetPtr m_offeredServices;      /**< what every RPC session of the control channel offers */
+    TOfferedServiceVector m_offered;                    /**< under m_lock: what to unregister */
+    COMCORE::CIRpcAccessPolicyPtr m_offeredPolicy;      /**< under m_lock */
 };
 
 /*-------------------------------------------------------------------------//

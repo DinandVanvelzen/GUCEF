@@ -108,6 +108,7 @@ CRemoteServiceChannel::SSettings::SSettings( void )
     , maxMessageBytes( 4 * 1024 * 1024 )
     , sendQueueBytes( 4 * 1024 * 1024 )
     , wantedContracts()
+    , optionalContracts()
 {GUCEF_TRACE;
 
 }
@@ -463,9 +464,19 @@ CRemoteServiceChannel::StepJoining( void )
         endpointSettings.limits.maxMessageSize = m_settings.maxMessageBytes;
         endpointSettings.sendQueueMaxBytes = m_settings.sendQueueBytes;
         COMCORE::CRpcEndpointPtr endpoint = COMCORE::CRpcEndpoint::Create( m_pulse, endpointSettings );
+        if ( 0 == m_index && GUCEF_NULL != m_owner )
+        {
+            // the services the client offers: given before the start, so the HELLO of this RPC session offers them
+            endpoint->SetServiceSet( m_owner->GetOfferedServiceSet() );
+            COMCORE::CIRpcAccessPolicyPtr policy = m_owner->GetOfferedServiceAccessPolicy();
+            if ( !policy.IsNULL() )
+                endpoint->SetAccessPolicy( policy );
+        }
         endpoint->AddWantedContract( CRemoteSessionContracts::ContractName, CRemoteSessionContracts::Major );
         for ( UInt32 i=0; i<m_settings.wantedContracts.size(); ++i )
             endpoint->AddWantedContract( m_settings.wantedContracts[ i ], 1 );
+        for ( UInt32 i=0; i<m_settings.optionalContracts.size(); ++i )
+            endpoint->AddWantedContract( m_settings.optionalContracts[ i ], 1 );
         TEventCallback onResumed( this, &CRemoteServiceChannel::OnRpcResumed );
         SubscribeTo( endpoint.GetPointerAlways(), COMCORE::CRpcEndpoint::SessionResumedEvent, onResumed );
         TEventCallback onGap( this, &CRemoteServiceChannel::OnRpcGap );
@@ -557,6 +568,21 @@ CRemoteServiceChannel::StepBinding( void )
             return;
         }
         m_awaitingRebind = false;
+        if ( m_rpcNewSession && !m_rpcResumed && 0 == m_index && GUCEF_NULL != m_owner && m_owner->GetRegisteredServiceCount() > 0 )
+        {
+            // The service did not know the RPC session and made a new one out of the resume. A resume carries no offers,
+            // so the services this client offers would not be known on that session: it is ended (GOODBYE) and a new RPC
+            // session with a HELLO of its own is made over the member link at the next step. Only with offered services
+            UnsubscribeFrom( m_endpoint.GetPointerAlways() );
+            m_endpoint->Close( true );
+            m_endpoint.Unlink();
+            m_transport.Unlink();
+            m_rpcClosed = false;
+            m_state = CHANNEL_JOINING;
+            m_stepStartedMs = CRemoteServiceHost::NowMs();
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteServiceChannel(" << m_index << "): the service made a new RPC session out of the resume; a new one is opened so it hears the offered services" );
+            return;
+        }
     }
     if ( !m_endpoint->IsContractBound( CRemoteSessionContracts::ContractName, CRemoteSessionContracts::Major ) )
         return;

@@ -187,6 +187,9 @@ CRemoteServiceConnection::CRemoteServiceConnection( const CORE::PulseGeneratorPt
     , m_duplicateEvents( 0 )
     , m_bulkAttaches( 0 )
     , m_inTick( false )
+    , m_offeredServices( COMCORE::CRpcServiceSet::Create() )
+    , m_offered()
+    , m_offeredPolicy()
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -205,6 +208,8 @@ CRemoteServiceConnection::CRemoteServiceConnection( const CORE::PulseGeneratorPt
 CRemoteServiceConnection::~CRemoteServiceConnection()
 {GUCEF_TRACE;
 
+    // first: no handler of an offered service runs once the connection is gone, so its implementation may go too
+    UnregisterAllServices();
     m_timer.SetEnabled( false );
     UnsubscribeAllFromObserver();
     m_events.Unlink();
@@ -226,6 +231,123 @@ CRemoteServiceConnection::GetClassTypeName( void ) const
 
     static const CORE::CString classTypeName = "GUCEF::DRNUTILS::CRemoteServiceConnection";
     return classTypeName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRemoteServiceConnection::RegisterService( const COMCORE::CRpcContractPtr& contract, const CORE::CString& serviceName,
+                                           COMCORE::CIRpcServiceImpl* impl, COMCORE::TRpcExecutionMode mode )
+{GUCEF_TRACE;
+
+    if ( contract.IsNULL() || GUCEF_NULL == impl )
+        return false;
+    if ( !m_offeredServices->RegisterService( contract, serviceName, impl, mode ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteServiceConnection: the contract " << contract->GetName() << " has no service " << serviceName << " to offer" );
+        return false;
+    }
+    MT::CScopeMutex lock( m_lock );
+    for ( UInt32 i=0; i<m_offered.size(); ++i )
+    {
+        if ( m_offered[ i ].contract->GetHash() == contract->GetHash() && m_offered[ i ].serviceName == serviceName )
+            return true;    // a new implementation of a service offered already
+    }
+    SOfferedService offered;
+    offered.contract = contract;
+    offered.serviceName = serviceName;
+    m_offered.push_back( offered );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRemoteServiceConnection::UnregisterService( const COMCORE::CRpcContractPtr& contract, const CORE::CString& serviceName )
+{GUCEF_TRACE;
+
+    if ( contract.IsNULL() )
+        return false;
+    bool found = false;
+    {
+        MT::CScopeMutex lock( m_lock );
+        TOfferedServiceVector::iterator i = m_offered.begin();
+        for ( ; i != m_offered.end(); ++i )
+        {
+            if ( (*i).contract->GetHash() == contract->GetHash() && (*i).serviceName == serviceName )
+            {
+                m_offered.erase( i );
+                found = true;
+                break;
+            }
+        }
+    }
+    if ( !found )
+        return false;
+
+    // outside the lock: it waits for the handlers that run on other threads
+    m_offeredServices->UnregisterService( contract, serviceName );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRemoteServiceConnection::UnregisterAllServices( void )
+{GUCEF_TRACE;
+
+    TOfferedServiceVector offered;
+    {
+        MT::CScopeMutex lock( m_lock );
+        offered = m_offered;
+        m_offered.clear();
+    }
+    for ( UInt32 i=0; i<offered.size(); ++i )
+        m_offeredServices->UnregisterService( offered[ i ].contract, offered[ i ].serviceName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CRemoteServiceConnection::GetRegisteredServiceCount( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return (UInt32) m_offered.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
+COMCORE::CRpcServiceSetPtr
+CRemoteServiceConnection::GetOfferedServiceSet( void ) const
+{GUCEF_TRACE;
+
+    return m_offeredServices;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRemoteServiceConnection::SetOfferedServiceAccessPolicy( const COMCORE::CIRpcAccessPolicyPtr& policy )
+{GUCEF_TRACE;
+
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_offeredPolicy = policy;
+    }
+    COMCORE::CRpcEndpointPtr endpoint = GetEndpoint( 0 );
+    if ( !endpoint.IsNULL() )
+        endpoint->SetAccessPolicy( policy );
+}
+
+/*-------------------------------------------------------------------------*/
+
+COMCORE::CIRpcAccessPolicyPtr
+CRemoteServiceConnection::GetOfferedServiceAccessPolicy( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return m_offeredPolicy;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -413,6 +535,7 @@ CRemoteServiceConnection::MakeChannelSettings( UInt32 channel ) const
         settings.maxMessageBytes = m_settings.controlMaxMessageBytes;
         settings.sendQueueBytes = m_settings.controlSendQueueBytes;
         settings.wantedContracts = m_settings.wantedContracts;
+        settings.optionalContracts = m_settings.optionalContracts;
     }
     else
     {

@@ -127,6 +127,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceChannel : public CORE::CObservingN
         UInt32 maxMessageBytes;
         UInt32 sendQueueBytes;
         CORE::CString::StringVector wantedContracts;   /**< bound at the start (major 1) */
+        CORE::CString::StringVector optionalContracts; /**< wanted at the start (major 1), READY does not wait for them */
 
         SSettings( void );
     };

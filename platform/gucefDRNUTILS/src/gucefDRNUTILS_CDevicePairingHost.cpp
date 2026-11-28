@@ -149,6 +149,7 @@ CDevicePairingHost::CDevicePairingHost( CRemoteServiceHost& host, const CORE::Pu
     , m_rpcHost( GUCEF_NULL )
     , m_pairingService()
     , m_bans()
+    , m_addressFilter( &m_bans )
     , m_request()
     , m_windowId()
     , m_openedBy()
@@ -200,6 +201,7 @@ UInt32 CDevicePairingHost::GetPendingCount( void ) const { return (UInt32) m_pen
 UInt32 CDevicePairingHost::GetPairedCount( void ) const { return m_paired; }
 bool CDevicePairingHost::HasNode( void ) const { return GUCEF_NULL != m_node; }
 const DRN::CDRNBanList& CDevicePairingHost::GetBans( void ) const { return m_bans; }
+const CRemoteAddressFilter& CDevicePairingHost::GetAddressFilter( void ) const { return m_addressFilter; }
 
 /*-------------------------------------------------------------------------*/
 
@@ -312,7 +314,13 @@ CDevicePairingHost::StartNode( const CORE::CString& authSecretHex, CORE::CString
         error = "the DRN node of the pairing listener cannot be set up";
         return false;
     }
-    m_node->SetBanList( &m_bans );
+    CORE::CString rangesProblem;
+    if ( !m_addressFilter.SetRanges( settings.allowedAddressRanges, rangesProblem ) )
+    {
+        error = "the setting allowedAddressRanges: " + rangesProblem;
+        return false;
+    }
+    m_node->SetBanList( &m_addressFilter );
     TEventCallback onRefused( this, &CDevicePairingHost::OnLinkRefused );
     SubscribeTo( m_node, DRN::CDRNNode::LinkRefusedEvent, onRefused );
     TEventCallback onClosed( this, &CDevicePairingHost::OnLinkRefused );

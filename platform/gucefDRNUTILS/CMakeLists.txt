@@ -52,6 +52,7 @@ set( HEADER_FILES
   include/gucefDRNUTILS_CPairingWindowRequest.h
   include/gucefDRNUTILS_CPoolsTableSchema.h
   include/gucefDRNUTILS_CReconnectBackoff.h
+  include/gucefDRNUTILS_CRemoteAddressFilter.h
   include/gucefDRNUTILS_CRemoteServiceChannel.h
   include/gucefDRNUTILS_CRemoteServiceConnection.h
   include/gucefDRNUTILS_CRemoteServiceConnectionSettings.h
@@ -147,6 +148,7 @@ set( SOURCE_FILES
   src/gucefDRNUTILS_CModule.cpp
   src/gucefDRNUTILS_CPoolsTableSchema.cpp
   src/gucefDRNUTILS_CReconnectBackoff.cpp
+  src/gucefDRNUTILS_CRemoteAddressFilter.cpp
   src/gucefDRNUTILS_CRemoteServiceChannel.cpp
   src/gucefDRNUTILS_CRemoteServiceConnection.cpp
   src/gucefDRNUTILS_CRemoteServiceConnectionSettings.cpp
@@ -235,7 +237,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCOMCORE/include/osx ../gucefCORE/include/osx )
+  include_directories( ../gucefCOMCORE/include/osx ../gucefCOMCORE/src ../gucefCOMCORE/src/osx ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

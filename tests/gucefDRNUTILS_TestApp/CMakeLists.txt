@@ -21,6 +21,7 @@ if (LINUX32)
     include/TestDrnUtilsFakeTaskManagerSource.h
     include/TestDrnUtilsLanDiscovery.h
     include/TestDrnUtilsRemoteKit.h
+    include/TestDrnUtilsRemoteOffer.h
     include/TestDrnUtilsRemoteService.h
     include/TestDrnUtilsRemoteShare.h
     include/TestDrnUtilsRemoteWorld.h
@@ -41,6 +42,7 @@ if (LINUX32)
     src/TestDrnUtilsFakeSources.cpp
     src/TestDrnUtilsLanDiscovery.cpp
     src/TestDrnUtilsRemoteKit.cpp
+    src/TestDrnUtilsRemoteOffer.cpp
     src/TestDrnUtilsRemoteService.cpp
     src/TestDrnUtilsRemoteShare.cpp
     src/TestDrnUtilsSchedulerHost.cpp
@@ -62,6 +64,7 @@ elseif (LINUX64)
     include/TestDrnUtilsFakeTaskManagerSource.h
     include/TestDrnUtilsLanDiscovery.h
     include/TestDrnUtilsRemoteKit.h
+    include/TestDrnUtilsRemoteOffer.h
     include/TestDrnUtilsRemoteService.h
     include/TestDrnUtilsRemoteShare.h
     include/TestDrnUtilsRemoteWorld.h
@@ -82,6 +85,7 @@ elseif (LINUX64)
     src/TestDrnUtilsFakeSources.cpp
     src/TestDrnUtilsLanDiscovery.cpp
     src/TestDrnUtilsRemoteKit.cpp
+    src/TestDrnUtilsRemoteOffer.cpp
     src/TestDrnUtilsRemoteService.cpp
     src/TestDrnUtilsRemoteShare.cpp
     src/TestDrnUtilsSchedulerHost.cpp
@@ -103,6 +107,7 @@ elseif (WIN32)
     include/TestDrnUtilsFakeTaskManagerSource.h
     include/TestDrnUtilsLanDiscovery.h
     include/TestDrnUtilsRemoteKit.h
+    include/TestDrnUtilsRemoteOffer.h
     include/TestDrnUtilsRemoteService.h
     include/TestDrnUtilsRemoteShare.h
     include/TestDrnUtilsRemoteWorld.h
@@ -123,6 +128,7 @@ elseif (WIN32)
     src/TestDrnUtilsFakeSources.cpp
     src/TestDrnUtilsLanDiscovery.cpp
     src/TestDrnUtilsRemoteKit.cpp
+    src/TestDrnUtilsRemoteOffer.cpp
     src/TestDrnUtilsRemoteService.cpp
     src/TestDrnUtilsRemoteShare.cpp
     src/TestDrnUtilsSchedulerHost.cpp
@@ -144,6 +150,7 @@ elseif (WIN64)
     include/TestDrnUtilsFakeTaskManagerSource.h
     include/TestDrnUtilsLanDiscovery.h
     include/TestDrnUtilsRemoteKit.h
+    include/TestDrnUtilsRemoteOffer.h
     include/TestDrnUtilsRemoteService.h
     include/TestDrnUtilsRemoteShare.h
     include/TestDrnUtilsRemoteWorld.h
@@ -164,6 +171,7 @@ elseif (WIN64)
     src/TestDrnUtilsFakeSources.cpp
     src/TestDrnUtilsLanDiscovery.cpp
     src/TestDrnUtilsRemoteKit.cpp
+    src/TestDrnUtilsRemoteOffer.cpp
     src/TestDrnUtilsRemoteService.cpp
     src/TestDrnUtilsRemoteShare.cpp
     src/TestDrnUtilsSchedulerHost.cpp
