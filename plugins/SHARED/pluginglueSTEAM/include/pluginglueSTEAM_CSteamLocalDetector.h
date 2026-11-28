@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_CSTEAMLOCALDETECTOR_H
-#define GUCEF_AUTHPLUGIN_STEAM_CSTEAMLOCALDETECTOR_H
+#ifndef GUCEF_PLUGINGLUE_STEAM_CSTEAMLOCALDETECTOR_H
+#define GUCEF_PLUGINGLUE_STEAM_CSTEAMLOCALDETECTOR_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,15 +25,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H
-#include "authpluginSTEAM_ISteamHostView.h"
-#define GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H
-#endif /* GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H ? */
+#ifndef GUCEF_PLUGINGLUE_STEAM_ISTEAMHOSTVIEW_H
+#include "pluginglueSTEAM_ISteamHostView.h"
+#define GUCEF_PLUGINGLUE_STEAM_ISTEAMHOSTVIEW_H
+#endif /* GUCEF_PLUGINGLUE_STEAM_ISTEAMHOSTVIEW_H ? */
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_CSTEAMKEYVALUES_H
-#include "authpluginSTEAM_CSteamKeyValues.h"
-#define GUCEF_AUTHPLUGIN_STEAM_CSTEAMKEYVALUES_H
-#endif /* GUCEF_AUTHPLUGIN_STEAM_CSTEAMKEYVALUES_H ? */
+#ifndef GUCEF_PLUGINGLUE_STEAM_CSTEAMKEYVALUES_H
+#include "pluginglueSTEAM_CSteamKeyValues.h"
+#define GUCEF_PLUGINGLUE_STEAM_CSTEAMKEYVALUES_H
+#endif /* GUCEF_PLUGINGLUE_STEAM_CSTEAMKEYVALUES_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -52,7 +52,7 @@ namespace STEAM {
 //-------------------------------------------------------------------------*/
 
 /** A user the Steam client on this machine has had logged in, as its files say; nothing of it is verified */
-class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSteamLocalUser
+class GUCEF_PLUGINGLUE_STEAM_EXPORT_CPP CSteamLocalUser
 {
     public:
 
@@ -72,7 +72,7 @@ typedef GUCEF::vector< CSteamLocalUser > TSteamLocalUserVector;
 /*-------------------------------------------------------------------------*/
 
 /** What CSteamLocalDetector found */
-class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSteamLocalInfo
+class GUCEF_PLUGINGLUE_STEAM_EXPORT_CPP CSteamLocalInfo
 {
     public:
 
@@ -101,7 +101,8 @@ class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSteamLocalInfo
  *
  *  Where the client is, per platform:
  *      Linux       ~/.steam/steam, ~/.local/share/Steam, the Flatpak one ~/.var/app/com.valvesoftware.Steam/.local/share/Steam
- *      Windows     the registry value SteamPath of HKCU\Software\Valve\Steam, else "%ProgramFiles(x86)%\Steam" and "%ProgramFiles%\Steam"
+ *      Windows     the registry value SteamPath of HKCU\Software\Valve\Steam, the value InstallPath of HKLM\SOFTWARE\Valve\Steam in the 32 bit view of the registry
+ *                  (HKLM\SOFTWARE\WOW6432Node\Valve\Steam on a 64 bit Windows), else "%ProgramFiles(x86)%\Steam" and "%ProgramFiles%\Steam"
  *      macOS       ~/Library/Application Support/Steam
  *  Who: config/loginusers.vdf, the user with the key MostRecent set to 1, else the one with the latest Timestamp; while the client
  *  is running the user that is logged in now (ActiveUser) when the file knows it.
@@ -112,7 +113,7 @@ class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSteamLocalInfo
  *  Files are read with a size limit and parsed with CSteamKeyValues; whatever is wrong with them (missing, cut short,
  *  huge, nonsense) gives less information, never an error.
  */
-class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSteamLocalDetector
+class GUCEF_PLUGINGLUE_STEAM_EXPORT_CPP CSteamLocalDetector
 {
     public:
 
@@ -188,4 +189,4 @@ class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSteamLocalDetector
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_AUTHPLUGIN_STEAM_CSTEAMLOCALDETECTOR_H ? */
+#endif /* GUCEF_PLUGINGLUE_STEAM_CSTEAMLOCALDETECTOR_H ? */

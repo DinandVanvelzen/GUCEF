@@ -1,5 +1,5 @@
 /*
- *  authpluginSTEAM: gucefAUTH plugin for logging in with the Steam client
+ *  pluginglueEPIC: Library that detects the Epic Games launcher, the games installed through it and how it started a game
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_CSYSTEMSTEAMHOSTVIEW_H
-#define GUCEF_AUTHPLUGIN_STEAM_CSYSTEMSTEAMHOSTVIEW_H
+#ifndef GUCEF_PLUGINGLUE_EPIC_EPICAPPSTATE_H
+#define GUCEF_PLUGINGLUE_EPIC_EPICAPPSTATE_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,10 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H
-#include "authpluginSTEAM_ISteamHostView.h"
-#define GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H
-#endif /* GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H ? */
+#ifndef GUCEF_PLUGINGLUE_EPIC_MACROS_H
+#include "pluginglueEPIC_macros.h"
+#define GUCEF_PLUGINGLUE_EPIC_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_EPIC_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -37,49 +37,26 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace AUTHPLUGIN {
-namespace STEAM {
+namespace PLUGINGLUE {
+namespace EPIC {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      CLASSES                                                            //
+//      TYPES                                                              //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/**
- *  The view of the machine the process runs on. Files are read through gucefCORE; the home directory is the one of the
- *  user ($HOME, the profile folder). A process is looked for with the process table (/proc on Linux, kill( id, 0 ) on
- *  macOS, OpenProcess on Windows); the registry exists on Windows only (HKEY_CURRENT_USER).
- */
-class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSystemSteamHostView : public ISteamHostView
+/** What the detection can say about the install of an app of the Epic launcher */
+enum EEpicAppState
 {
-    public:
-
-    CSystemSteamHostView( void );
-
-    virtual ~CSystemSteamHostView();
-
-    /** The one view of the real machine; it keeps no state */
-    static const CSystemSteamHostView& Instance( void );
-
-    virtual TSteamHostPlatform GetPlatform( void ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual CORE::CString GetHomeDirectory( void ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual CORE::CString GetEnvironmentValue( const CORE::CString& name ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool DirectoryExists( const CORE::CString& path ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool FileExists( const CORE::CString& path ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool ReadTextFile( const CORE::CString& path, UInt32 maxBytes, CORE::CString& content ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool IsProcessRunning( UInt32 processId, const CORE::CString& nameHint ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool ReadRegistryString( const CORE::CString& key, const CORE::CString& valueName, CORE::CString& value ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool ReadRegistryDword( const CORE::CString& key, const CORE::CString& valueName, UInt32& value ) const GUCEF_VIRTUAL_OVERRIDE;
+    EPICAPPSTATE_NOT_INSTALLED = 0  ,   /**< nothing of the launcher or the install folder knows the app */
+    EPICAPPSTATE_INSTALLED          ,   /**< the launcher lists the app as installed, or the install folder has the store folder of the launcher */
+    EPICAPPSTATE_INCOMPLETE         ,   /**< the launcher says the install is not complete (bIsIncompleteInstall of the item manifest) */
+    EPICAPPSTATE_STAGED                 /**< the store folder has staged files: an install or an update has been started and not finished */
 };
+
+typedef enum EEpicAppState TEpicAppState;
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -87,10 +64,10 @@ class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSystemSteamHostView : public ISteamHost
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace STEAM */
-}; /* namespace AUTHPLUGIN */
+}; /* namespace EPIC */
+}; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_AUTHPLUGIN_STEAM_CSYSTEMSTEAMHOSTVIEW_H ? */
+#endif /* GUCEF_PLUGINGLUE_EPIC_EPICAPPSTATE_H ? */

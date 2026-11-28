@@ -1,5 +1,5 @@
 /*
- *  authpluginSTEAM: gucefAUTH plugin for logging in with the Steam client
+ *  pluginglueEPIC: Library that detects the Epic Games launcher, the games installed through it and how it started a game
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -31,11 +31,9 @@
   #undef  WIN32_LEAN_AND_MEAN
   #include <windows.h>
 
-#elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS ) )
+#elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS )
 
-  #include <sys/types.h>
-  #include <signal.h>
-  #include <errno.h>
+  #include <crt_externs.h>
 
 #endif
 
@@ -54,7 +52,22 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#include "authpluginSTEAM_CSystemSteamHostView.h"
+#ifndef GUCEF_PLUGINGLUE_EPIC_TEXTUTILS_H
+#include "pluginglueEPIC_TextUtils.h"
+#define GUCEF_PLUGINGLUE_EPIC_TEXTUTILS_H
+#endif /* GUCEF_PLUGINGLUE_EPIC_TEXTUTILS_H ? */
+
+#ifndef GUCEF_CORE_SECUREMEMORY_H
+#include "gucefCORE_SecureMemory.h"
+#define GUCEF_CORE_SECUREMEMORY_H
+#endif /* GUCEF_CORE_SECUREMEMORY_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
+#include "pluginglueEPIC_CSystemEpicHostView.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -63,8 +76,36 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace AUTHPLUGIN {
-namespace STEAM {
+namespace PLUGINGLUE {
+namespace EPIC {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+
+/** The arguments as one command line text; the argument texts are wiped as they are used */
+static CORE::CString
+JoinArguments( CORE::CString::StringVector& arguments )
+{GUCEF_TRACE;
+
+    CORE::CString line;
+    for ( size_t i=0; i<arguments.size(); ++i )
+    {
+        CORE::CString quoted = QuoteArgument( arguments[ i ] );
+        if ( i > 0 )
+            line += " ";
+        line += quoted;
+        CORE::SecureWipeString( quoted );
+        CORE::SecureWipeString( arguments[ i ] );
+    }
+    return line;
+}
+
+#endif
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -72,50 +113,53 @@ namespace STEAM {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CSystemSteamHostView::CSystemSteamHostView( void )
-    : ISteamHostView()
+CSystemEpicHostView::CSystemEpicHostView( void )
+    : IEpicHostView()
+    , m_hasCommandLine( false )
+    , m_commandLine()
 {GUCEF_TRACE;
 
 }
 
 /*-------------------------------------------------------------------------*/
 
-CSystemSteamHostView::~CSystemSteamHostView()
+CSystemEpicHostView::~CSystemEpicHostView()
 {GUCEF_TRACE;
 
+    CORE::SecureWipeString( m_commandLine );
 }
 
 /*-------------------------------------------------------------------------*/
 
-const CSystemSteamHostView&
-CSystemSteamHostView::Instance( void )
+const CSystemEpicHostView&
+CSystemEpicHostView::Instance( void )
 {GUCEF_TRACE;
 
-    static const CSystemSteamHostView view;
+    static const CSystemEpicHostView view;
     return view;
 }
 
 /*-------------------------------------------------------------------------*/
 
-TSteamHostPlatform
-CSystemSteamHostView::GetPlatform( void ) const
+TEpicHostPlatform
+CSystemEpicHostView::GetPlatform( void ) const
 {GUCEF_TRACE;
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-    return STEAMHOST_WINDOWS;
+    return EPICHOST_WINDOWS;
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-    return STEAMHOST_LINUX;
+    return EPICHOST_LINUX;
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS )
-    return STEAMHOST_MACOS;
+    return EPICHOST_MACOS;
     #else
-    return STEAMHOST_OTHER;
+    return EPICHOST_OTHER;
     #endif
 }
 
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CSystemSteamHostView::GetHomeDirectory( void ) const
+CSystemEpicHostView::GetHomeDirectory( void ) const
 {GUCEF_TRACE;
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
@@ -140,7 +184,7 @@ CSystemSteamHostView::GetHomeDirectory( void ) const
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CSystemSteamHostView::GetEnvironmentValue( const CORE::CString& name ) const
+CSystemEpicHostView::GetEnvironmentValue( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
     return CORE::GetEnv( name );
@@ -149,7 +193,7 @@ CSystemSteamHostView::GetEnvironmentValue( const CORE::CString& name ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CSystemSteamHostView::DirectoryExists( const CORE::CString& path ) const
+CSystemEpicHostView::DirectoryExists( const CORE::CString& path ) const
 {GUCEF_TRACE;
 
     return !path.IsNULLOrEmpty() && CORE::DirExists( path );
@@ -158,7 +202,7 @@ CSystemSteamHostView::DirectoryExists( const CORE::CString& path ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CSystemSteamHostView::FileExists( const CORE::CString& path ) const
+CSystemEpicHostView::FileExists( const CORE::CString& path ) const
 {GUCEF_TRACE;
 
     return !path.IsNULLOrEmpty() && CORE::FileExists( path );
@@ -167,7 +211,7 @@ CSystemSteamHostView::FileExists( const CORE::CString& path ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CSystemSteamHostView::ReadTextFile( const CORE::CString& path, UInt32 maxBytes, CORE::CString& content ) const
+CSystemEpicHostView::ReadTextFile( const CORE::CString& path, UInt32 maxBytes, CORE::CString& content ) const
 {GUCEF_TRACE;
 
     content.Clear();
@@ -183,129 +227,83 @@ CSystemSteamHostView::ReadTextFile( const CORE::CString& path, UInt32 maxBytes, 
 /*-------------------------------------------------------------------------*/
 
 bool
-CSystemSteamHostView::IsProcessRunning( UInt32 processId, const CORE::CString& nameHint ) const
+CSystemEpicHostView::ListDirectory( const CORE::CString& path, CORE::CString::StringVector& names ) const
 {GUCEF_TRACE;
 
-    if ( 0 == processId )
+    names.clear();
+    if ( path.IsNULLOrEmpty() || !CORE::DirExists( path ) )
         return false;
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    CORE::CFileSystemIterator iterator;
+    if ( iterator.FindFirst( path ) )
+    {
+        do
+        {
+            const CORE::CString name = iterator.GetResourceName();
+            if ( !name.IsNULLOrEmpty() && "." != name && ".." != name )
+                names.push_back( name );
+        }
+        while ( iterator.FindNext() );
+        iterator.FindClose();
+    }
+    return true;
+}
 
-    // the process table of the kernel: the directory of the process, and its name where that can be read
-    const CORE::CString processDir = "/proc/" + CORE::UInt32ToString( processId );
-    if ( !CORE::DirExists( processDir ) )
-        return false;
-    if ( nameHint.IsNULLOrEmpty() )
-        return true;
-    CORE::CString name;
-    if ( !CORE::LoadTextFileAsString( processDir + "/comm", name, false ) )
-        return true;
-    return name.Lowercase().HasSubstr( nameHint.Lowercase(), true ) >= 0;
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CSystemEpicHostView::GetCommandLineText( void ) const
+{GUCEF_TRACE;
+
+    if ( m_hasCommandLine )
+        return m_commandLine;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    // the Win32 wide API forces a wide string at this boundary only
+    const WCHAR* line = ::GetCommandLineW();
+    if ( GUCEF_NULL == line )
+        return CORE::CString::Empty;
+    return CORE::ToUtf8String( std::wstring( line ) );
+
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+
+    // the arguments are null terminated strings, one after the other
+    CORE::CDynamicBuffer data;
+    if ( !data.LoadContentFromFile( "/proc/self/cmdline" ) )
+        return CORE::CString::Empty;
+    CORE::CString::StringVector arguments = data.ParseUtf8StringElements( '\0', false );
+    CORE::CString line = JoinArguments( arguments );
+    CORE::SecureWipe( data.GetBufferPtr(), data.GetDataSize() );
+    return line;
 
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS )
 
-    // signal 0 only asks whether the process is there; a process of another user answers EPERM
-    return 0 == kill( (pid_t) processId, 0 ) || EPERM == errno;
-
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-
-    HANDLE process = ::OpenProcess( PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD) processId );
-    if ( GUCEF_NULL == process )
-        return false;
-    bool running = false;
-    DWORD exitCode = 0;
-    if ( ::GetExitCodeProcess( process, &exitCode ) && STILL_ACTIVE == exitCode )
-    {
-        running = true;
-        if ( !nameHint.IsNULLOrEmpty() )
-        {
-            WCHAR imagePath[ 1024 ];
-            DWORD imagePathLength = 1024;
-            if ( ::QueryFullProcessImageNameW( process, 0, imagePath, &imagePathLength ) && imagePathLength > 0 )
-            {
-                // the Win32 wide API forces a wide string at this boundary only
-                const CORE::CString imageName = CORE::ToUtf8String( std::wstring( imagePath, (size_t) imagePathLength ) );
-                running = imageName.Lowercase().HasSubstr( nameHint.Lowercase(), true ) >= 0;
-            }
-        }
-    }
-    ::CloseHandle( process );
-    return running;
+    const int argc = *_NSGetArgc();
+    char** argv = *_NSGetArgv();
+    CORE::CString::StringVector arguments;
+    for ( int i=0; i<argc && GUCEF_NULL != argv; ++i )
+        arguments.push_back( argv[ i ] );
+    return JoinArguments( arguments );
 
     #else
 
-    return false;
+    return CORE::CString::Empty;
 
     #endif
 }
 
 /*-------------------------------------------------------------------------*/
 
-bool
-CSystemSteamHostView::ReadRegistryString( const CORE::CString& key, const CORE::CString& valueName, CORE::CString& value ) const
+void
+CSystemEpicHostView::SetCommandLine( const CORE::CString& commandLine )
 {GUCEF_TRACE;
 
-    value.Clear();
-
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-
-    // the Win32 wide registry API forces wide strings at this boundary only
-    const std::wstring wideKey = CORE::ToWString( key );
-    const std::wstring wideValue = CORE::ToWString( valueName );
-    HKEY handle = GUCEF_NULL;
-    if ( ERROR_SUCCESS != ::RegOpenKeyExW( HKEY_CURRENT_USER, wideKey.c_str(), 0, KEY_READ, &handle ) )
-        return false;
-    WCHAR buffer[ 2048 ];
-    DWORD bufferSize = sizeof( buffer ) - sizeof( WCHAR );
-    DWORD type = 0;
-    bool found = false;
-    if ( ERROR_SUCCESS == ::RegQueryValueExW( handle, wideValue.c_str(), GUCEF_NULL, &type, (LPBYTE) buffer, &bufferSize ) && REG_SZ == type )
-    {
-        buffer[ bufferSize / sizeof( WCHAR ) ] = 0;
-        value = CORE::ToUtf8String( std::wstring( buffer ) );
-        found = !value.IsNULLOrEmpty();
-    }
-    ::RegCloseKey( handle );
-    return found;
-
-    #else
-
-    return false;
-
-    #endif
+    CORE::SecureWipeString( m_commandLine );
+    m_commandLine = commandLine;
+    m_hasCommandLine = true;
 }
 
-/*-------------------------------------------------------------------------*/
-
-bool
-CSystemSteamHostView::ReadRegistryDword( const CORE::CString& key, const CORE::CString& valueName, UInt32& value ) const
-{GUCEF_TRACE;
-
-    value = 0;
-
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-
-    // the Win32 wide registry API forces wide strings at this boundary only
-    const std::wstring wideKey = CORE::ToWString( key );
-    const std::wstring wideValue = CORE::ToWString( valueName );
-    HKEY handle = GUCEF_NULL;
-    if ( ERROR_SUCCESS != ::RegOpenKeyExW( HKEY_CURRENT_USER, wideKey.c_str(), 0, KEY_READ, &handle ) )
-        return false;
-    DWORD data = 0;
-    DWORD dataSize = sizeof( data );
-    DWORD type = 0;
-    bool found = ERROR_SUCCESS == ::RegQueryValueExW( handle, wideValue.c_str(), GUCEF_NULL, &type, (LPBYTE) &data, &dataSize ) && REG_DWORD == type;
-    ::RegCloseKey( handle );
-    if ( found )
-        value = (UInt32) data;
-    return found;
-
-    #else
-
-    return false;
-
-    #endif
-}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -313,8 +311,8 @@ CSystemSteamHostView::ReadRegistryDword( const CORE::CString& key, const CORE::C
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace STEAM */
-}; /* namespace AUTHPLUGIN */
+}; /* namespace EPIC */
+}; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

@@ -29,12 +29,17 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_CSYSTEMSTEAMHOSTVIEW_H
-#include "authpluginSTEAM_CSystemSteamHostView.h"
-#define GUCEF_AUTHPLUGIN_STEAM_CSYSTEMSTEAMHOSTVIEW_H
-#endif /* GUCEF_AUTHPLUGIN_STEAM_CSYSTEMSTEAMHOSTVIEW_H ? */
+#ifndef GUCEF_PLUGINGLUE_STEAM_TEXTUTILS_H
+#include "pluginglueSTEAM_TextUtils.h"
+#define GUCEF_PLUGINGLUE_STEAM_TEXTUTILS_H
+#endif /* GUCEF_PLUGINGLUE_STEAM_TEXTUTILS_H ? */
 
-#include "authpluginSTEAM_CSteamLocalDetector.h"
+#ifndef GUCEF_PLUGINGLUE_STEAM_CSYSTEMSTEAMHOSTVIEW_H
+#include "pluginglueSTEAM_CSystemSteamHostView.h"
+#define GUCEF_PLUGINGLUE_STEAM_CSYSTEMSTEAMHOSTVIEW_H
+#endif /* GUCEF_PLUGINGLUE_STEAM_CSYSTEMSTEAMHOSTVIEW_H ? */
+
+#include "pluginglueSTEAM_CSteamLocalDetector.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -55,77 +60,6 @@ namespace STEAM {
 const UInt32 CSteamLocalDetector::MaxFileBytes;
 const UInt32 CSteamLocalDetector::MaxNameLength;
 const UInt64 CSteamLocalDetector::SteamIdBase;
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      UTILITIES                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-/** A folder and a name below it, joined with one separator; the separator of Windows paths is accepted by every call that follows */
-static CORE::CString
-Join( const CORE::CString& folder, const char* name )
-{GUCEF_TRACE;
-
-    size_t bytes = strlen( folder.C_String() );
-    while ( bytes > 1 && ( '/' == folder.C_String()[ bytes - 1 ] || '\\' == folder.C_String()[ bytes - 1 ] ) )
-        --bytes;
-    return CORE::CString( folder.C_String(), (UInt32) bytes ) + "/" + name;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The text without the blanks, tabs and line ends at its start and its end */
-static CORE::CString
-TrimBlanks( const CORE::CString& text )
-{GUCEF_TRACE;
-
-    const char* chars = text.C_String();
-    if ( GUCEF_NULL == chars )
-        return CORE::CString::Empty;
-    size_t begin = 0;
-    size_t end = strlen( chars );
-    while ( begin < end && ( ' ' == chars[ begin ] || '\t' == chars[ begin ] || '\r' == chars[ begin ] || '\n' == chars[ begin ] ) )
-        ++begin;
-    while ( end > begin && ( ' ' == chars[ end - 1 ] || '\t' == chars[ end - 1 ] || '\r' == chars[ end - 1 ] || '\n' == chars[ end - 1 ] ) )
-        --end;
-    return CORE::CString( chars + begin, (UInt32)( end - begin ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** Digits only, at most 20 of them: the text of a 64 bit number */
-static bool
-ParseDecimal( const CORE::CString& text, UInt64& value )
-{GUCEF_TRACE;
-
-    const char* p = text.C_String();
-    value = 0;
-    if ( GUCEF_NULL == p || '\0' == *p )
-        return false;
-    UInt32 digits = 0;
-    while ( '\0' != *p )
-    {
-        if ( *p < '0' || *p > '9' || ++digits > 20 )
-            return false;
-        const UInt64 digit = (UInt64)( *p - '0' );
-        if ( value > ( 0xFFFFFFFFFFFFFFFFULL - digit ) / 10 )
-            return false;
-        value = value * 10 + digit;
-        ++p;
-    }
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-static bool
-IsDigits( const CORE::CString& text )
-{GUCEF_TRACE;
-
-    UInt64 value = 0;
-    return ParseDecimal( text, value );
-}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -397,9 +331,9 @@ CSteamLocalDetector::GetCandidateInstallFolders( CORE::CString::StringVector& fo
             const CORE::CString home = m_view->GetHomeDirectory();
             if ( !home.IsNULLOrEmpty() )
             {
-                folders.push_back( Join( home, ".steam/steam" ) );
-                folders.push_back( Join( home, ".local/share/Steam" ) );
-                folders.push_back( Join( home, ".var/app/com.valvesoftware.Steam/.local/share/Steam" ) );
+                folders.push_back( JoinPath( home, ".steam/steam" ) );
+                folders.push_back( JoinPath( home, ".local/share/Steam" ) );
+                folders.push_back( JoinPath( home, ".var/app/com.valvesoftware.Steam/.local/share/Steam" ) );
             }
             break;
         }
@@ -408,19 +342,21 @@ CSteamLocalDetector::GetCandidateInstallFolders( CORE::CString::StringVector& fo
             CORE::CString path;
             if ( m_view->ReadRegistryString( "Software\\Valve\\Steam", "SteamPath", path ) && !path.IsNULLOrEmpty() )
                 folders.push_back( path );
+            if ( m_view->ReadMachineRegistryString( "SOFTWARE\\Valve\\Steam", "InstallPath", path ) && !path.IsNULLOrEmpty() )
+                folders.push_back( path );
             path = m_view->GetEnvironmentValue( "ProgramFiles(x86)" );
             if ( !path.IsNULLOrEmpty() )
-                folders.push_back( Join( path, "Steam" ) );
+                folders.push_back( JoinPath( path, "Steam" ) );
             path = m_view->GetEnvironmentValue( "ProgramFiles" );
             if ( !path.IsNULLOrEmpty() )
-                folders.push_back( Join( path, "Steam" ) );
+                folders.push_back( JoinPath( path, "Steam" ) );
             break;
         }
         case STEAMHOST_MACOS:
         {
             const CORE::CString home = m_view->GetHomeDirectory();
             if ( !home.IsNULLOrEmpty() )
-                folders.push_back( Join( home, "Library/Application Support/Steam" ) );
+                folders.push_back( JoinPath( home, "Library/Application Support/Steam" ) );
             break;
         }
         default:
@@ -437,12 +373,12 @@ CSteamLocalDetector::LooksLikeSteam( const CORE::CString& folder ) const
     // a folder that is there and has what the client puts in it, so that an empty or unrelated folder of that name is not taken for a client
     if ( !m_view->DirectoryExists( folder ) )
         return false;
-    return m_view->DirectoryExists( Join( folder, "config" ) )     ||
-           m_view->DirectoryExists( Join( folder, "steamapps" ) )  ||
-           m_view->DirectoryExists( Join( folder, "ubuntu12_32" ) ) ||
-           m_view->FileExists( Join( folder, "steam.sh" ) )        ||
-           m_view->FileExists( Join( folder, "steam.exe" ) )       ||
-           m_view->FileExists( Join( folder, "loginusers.vdf" ) );
+    return m_view->DirectoryExists( JoinPath( folder, "config" ) )     ||
+           m_view->DirectoryExists( JoinPath( folder, "steamapps" ) )  ||
+           m_view->DirectoryExists( JoinPath( folder, "ubuntu12_32" ) ) ||
+           m_view->FileExists( JoinPath( folder, "steam.sh" ) )        ||
+           m_view->FileExists( JoinPath( folder, "steam.exe" ) )       ||
+           m_view->FileExists( JoinPath( folder, "loginusers.vdf" ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -461,7 +397,7 @@ CSteamLocalDetector::FindInstallFolder( CORE::CString& folder, CORE::CString::St
             continue;
         if ( firstFound.IsNULLOrEmpty() )
             firstFound = allFolders[ i ];
-        if ( m_view->FileExists( Join( Join( allFolders[ i ], "config" ), "loginusers.vdf" ) ) )
+        if ( m_view->FileExists( JoinPath( JoinPath( allFolders[ i ], "config" ), "loginusers.vdf" ) ) )
         {
             folder = allFolders[ i ];
             return true;
@@ -500,10 +436,10 @@ CSteamLocalDetector::IsClientRunning( const CORE::CString& installFolder, UInt32
     CORE::CString::StringVector registryFiles;
     if ( STEAMHOST_LINUX == m_view->GetPlatform() && !home.IsNULLOrEmpty() )
     {
-        pidFiles.push_back( Join( home, ".steam/steam.pid" ) );
-        registryFiles.push_back( Join( home, ".steam/registry.vdf" ) );
+        pidFiles.push_back( JoinPath( home, ".steam/steam.pid" ) );
+        registryFiles.push_back( JoinPath( home, ".steam/registry.vdf" ) );
     }
-    registryFiles.push_back( Join( installFolder, "registry.vdf" ) );
+    registryFiles.push_back( JoinPath( installFolder, "registry.vdf" ) );
 
     CORE::CString content;
     for ( size_t i=0; i<pidFiles.size() && !running; ++i )
@@ -549,7 +485,7 @@ CSteamLocalDetector::Detect( CSteamLocalInfo& info ) const
     // the users of the client: the file of the folder in use
     CORE::CString content;
     TSteamLocalUserVector users;
-    if ( m_view->ReadTextFile( Join( Join( folder, "config" ), "loginusers.vdf" ), MaxFileBytes, content ) )
+    if ( m_view->ReadTextFile( JoinPath( JoinPath( folder, "config" ), "loginusers.vdf" ), MaxFileBytes, content ) )
         ParseLoginUsers( content, users );
     if ( ChooseUser( users, info.running ? activeAccountId : 0, info.user ) )
         info.hasUser = true;

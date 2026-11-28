@@ -88,6 +88,8 @@
 #include "TestPluginsCommon.h"
 #include "TestSteamPlugin.h"
 #include "TestSteamDetector.h"
+#include "TestSteamGlue.h"
+#include "TestEpicGlue.h"
 #include "TestSteamOpenId2.h"
 #include "TestEosPlugin.h"
 #include "TestAndroidPlugin.h"
@@ -134,6 +136,8 @@ GUCEF_OSMAIN_BEGIN
 
         PerformSteamPluginTests();
         PerformSteamDetectorTests();
+        PerformSteamGlueTests();
+        PerformEpicGlueTests();
         PerformEosPluginTests();
         PerformAndroidPluginTests();
         PerformPluginLoadingTests();

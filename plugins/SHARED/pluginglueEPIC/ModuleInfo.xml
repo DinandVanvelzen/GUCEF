@@ -1,0 +1,27 @@
+<ModuleInfoEntry>
+    <Module Name="pluginglueEPIC" Type="SharedLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>Shared detection of the Epic Games launcher, the games installed through it and how it started a game</DescriptionHeadline>
+            <DescriptionDetails>Reads what the Epic Games launcher leaves on the machine (the .egstore folder of an install, LauncherInstalled.dat, the .item manifests, the launch arguments of the launcher including the exchange code, which is held in memory that is wiped) through a host view of the machine, so that a store integration and tests share one copy. Does not use the Epic Online Services SDK, which stays with pluginglueEOS. The files are json: the application loads a json data store codec plugin.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_PLUGINGLUE_EPIC_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

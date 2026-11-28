@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_CSTEAMKEYVALUES_H
-#define GUCEF_AUTHPLUGIN_STEAM_CSTEAMKEYVALUES_H
+#ifndef GUCEF_PLUGINGLUE_STEAM_CSTEAMKEYVALUES_H
+#define GUCEF_PLUGINGLUE_STEAM_CSTEAMKEYVALUES_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -30,10 +30,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_MACROS_H
-#include "authpluginSTEAM_macros.h"
-#define GUCEF_AUTHPLUGIN_STEAM_MACROS_H
-#endif /* GUCEF_AUTHPLUGIN_STEAM_MACROS_H ? */
+#ifndef GUCEF_PLUGINGLUE_STEAM_MACROS_H
+#include "pluginglueSTEAM_macros.h"
+#define GUCEF_PLUGINGLUE_STEAM_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_STEAM_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -64,7 +64,7 @@ namespace STEAM {
  *  The entries are kept in one list, an entry knows its parent: the root (index 0) is the file, a block has children,
  *  a value has not. Keys are compared without regard to case, as the client does.
  */
-class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSteamKeyValues
+class GUCEF_PLUGINGLUE_STEAM_EXPORT_CPP CSteamKeyValues
 {
     public:
 
@@ -145,4 +145,4 @@ class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSteamKeyValues
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_AUTHPLUGIN_STEAM_CSTEAMKEYVALUES_H ? */
+#endif /* GUCEF_PLUGINGLUE_STEAM_CSTEAMKEYVALUES_H ? */

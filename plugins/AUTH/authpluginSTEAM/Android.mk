@@ -25,12 +25,8 @@ LOCAL_SRC_FILES := \
   src/authpluginSTEAM.cpp \
   src/authpluginSTEAM_CSteamAuthProvider.cpp \
   src/authpluginSTEAM_CSteamAuthSettings.cpp \
-  src/authpluginSTEAM_CSteamKeyValues.cpp \
-  src/authpluginSTEAM_CSteamLocalDetector.cpp \
   src/authpluginSTEAM_CSteamOpenId2Profile.cpp \
-  src/authpluginSTEAM_CSteamRuntime.cpp \
-  src/authpluginSTEAM_CSystemSteamHostView.cpp \
-  src/authpluginSTEAM_ISteamHostView.cpp
+  src/authpluginSTEAM_CSteamRuntime.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
@@ -43,7 +39,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
-  $(MY_MODULE_PATH)/../../../platform/gucefWEB/include
+  $(MY_MODULE_PATH)/../../../platform/gucefWEB/include \
+  $(MY_MODULE_PATH)/../../SHARED/pluginglueSTEAM/include
 
 LOCAL_CFLAGS := -DGUCEF_AUTHPLUGIN_STEAM_BUILD_MODULE -DMODULE_CONSENSUS_NAME=authpluginSTEAM -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=authpluginSTEAM -DMODULE_SEMVER=0_1_0_0
 
@@ -53,7 +50,8 @@ LOCAL_SHARED_LIBRARIES := \
   gucefCOMCORE \
   gucefCORE \
   gucefMT \
-  gucefWEB
+  gucefWEB \
+  pluginglueSTEAM
 
 include $(BUILD_SHARED_LIBRARY)
 

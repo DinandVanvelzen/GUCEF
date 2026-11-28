@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H
-#define GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H
+#ifndef GUCEF_PLUGINGLUE_STEAM_ISTEAMHOSTVIEW_H
+#define GUCEF_PLUGINGLUE_STEAM_ISTEAMHOSTVIEW_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -30,10 +30,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_MACROS_H
-#include "authpluginSTEAM_macros.h"
-#define GUCEF_AUTHPLUGIN_STEAM_MACROS_H
-#endif /* GUCEF_AUTHPLUGIN_STEAM_MACROS_H ? */
+#ifndef GUCEF_PLUGINGLUE_STEAM_MACROS_H
+#include "pluginglueSTEAM_macros.h"
+#define GUCEF_PLUGINGLUE_STEAM_MACROS_H
+#endif /* GUCEF_PLUGINGLUE_STEAM_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -74,7 +74,7 @@ typedef enum ESteamHostPlatform TSteamHostPlatform;
  *  Steam installation in a temporary directory (CSystemSteamHostView is the view of the real machine).
  *  Everything here is a read: a view never changes the machine.
  */
-class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP ISteamHostView
+class GUCEF_PLUGINGLUE_STEAM_EXPORT_CPP ISteamHostView
 {
     public:
 
@@ -109,6 +109,20 @@ class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP ISteamHostView
     /** A DWORD value of the registry of the current user; false without a registry or a value */
     virtual bool ReadRegistryDword( const CORE::CString& key, const CORE::CString& valueName, UInt32& value ) const = 0;
 
+    /**
+     *  A string value of the registry of the machine (HKEY_LOCAL_MACHINE) in the 32 bit view of the registry, for example key
+     *  "SOFTWARE\\Valve\\Steam" and value "InstallPath". The 32 bit view is the key "SOFTWARE\\WOW6432Node\\Valve\\Steam" on a 64 bit
+     *  Windows and "SOFTWARE\\Valve\\Steam" on a 32 bit one, which is where the 32 bit Steam client keeps its install path;
+     *  the caller names the key without the WOW6432Node. False without a registry or a value.
+     */
+    virtual bool ReadMachineRegistryString( const CORE::CString& key, const CORE::CString& valueName, CORE::CString& value ) const = 0;
+
+    /**
+     *  The names (no path) of the files and folders directly in the folder, without "." and "..". False when the folder is not
+     *  there or cannot be listed; the list is empty then.
+     */
+    virtual bool ListDirectory( const CORE::CString& path, CORE::CString::StringVector& names ) const = 0;
+
     private:
 
     ISteamHostView( const ISteamHostView& src );
@@ -127,4 +141,4 @@ class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP ISteamHostView
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H ? */
+#endif /* GUCEF_PLUGINGLUE_STEAM_ISTEAMHOSTVIEW_H ? */

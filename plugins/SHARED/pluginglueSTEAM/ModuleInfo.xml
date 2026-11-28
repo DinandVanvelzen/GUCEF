@@ -1,0 +1,27 @@
+<ModuleInfoEntry>
+    <Module Name="pluginglueSTEAM" Type="SharedLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>Shared detection of the Steam client, its libraries and the games installed through it</DescriptionHeadline>
+            <DescriptionDetails>Reads what the Steam client leaves on the machine (the installation, the users, the library folders, the appmanifest files, the environment of a game that Steam started, the markers of a Steam Deck) through a host view of the machine, so that the plugins that need it (the Steam login, a store integration) link one copy and tests run against a made up machine. Needs neither the Steamworks SDK nor a running Steam.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_PLUGINGLUE_STEAM_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

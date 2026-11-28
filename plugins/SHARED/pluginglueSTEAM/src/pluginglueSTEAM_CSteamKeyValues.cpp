@@ -24,7 +24,7 @@
 
 #include <string.h>
 
-#include "authpluginSTEAM_CSteamKeyValues.h"
+#include "pluginglueSTEAM_CSteamKeyValues.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

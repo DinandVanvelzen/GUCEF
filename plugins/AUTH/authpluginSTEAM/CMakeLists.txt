@@ -15,12 +15,8 @@ set( HEADER_FILES
   include/authpluginSTEAM.h
   include/authpluginSTEAM_CSteamAuthProvider.h
   include/authpluginSTEAM_CSteamAuthSettings.h
-  include/authpluginSTEAM_CSteamKeyValues.h
-  include/authpluginSTEAM_CSteamLocalDetector.h
   include/authpluginSTEAM_CSteamOpenId2Profile.h
   include/authpluginSTEAM_CSteamRuntime.h
-  include/authpluginSTEAM_CSystemSteamHostView.h
-  include/authpluginSTEAM_ISteamHostView.h
   include/authpluginSTEAM_SteamShim.h
   include/authpluginSTEAM_config.h
   include/authpluginSTEAM_macros.h
@@ -30,12 +26,8 @@ set( SOURCE_FILES
   src/authpluginSTEAM.cpp
   src/authpluginSTEAM_CSteamAuthProvider.cpp
   src/authpluginSTEAM_CSteamAuthSettings.cpp
-  src/authpluginSTEAM_CSteamKeyValues.cpp
-  src/authpluginSTEAM_CSteamLocalDetector.cpp
   src/authpluginSTEAM_CSteamOpenId2Profile.cpp
   src/authpluginSTEAM_CSteamRuntime.cpp
-  src/authpluginSTEAM_CSystemSteamHostView.cpp
-  src/authpluginSTEAM_ISteamHostView.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
@@ -49,13 +41,13 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "authpluginSTEAM" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOMCORE gucefCORE gucefMT gucefWEB )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOMCORE gucefCORE gucefMT gucefWEB )
+add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOMCORE gucefCORE gucefMT gucefWEB pluginglueSTEAM )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOMCORE gucefCORE gucefMT gucefWEB pluginglueSTEAM )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_AUTHPLUGIN_STEAM_BUILD_MODULE;MODULE_CONSENSUS_NAME=authpluginSTEAM;MODULE_IS_PLUGIN=1;MODULE_NAME=authpluginSTEAM;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../../common/include ../../../platform/gucefAUTH/include ../../../platform/gucefCOM/include ../../../platform/gucefCOMCORE/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefIMAGE/include ../../../platform/gucefMT/include ../../../platform/gucefVFS/include ../../../platform/gucefWEB/include include )
+include_directories( ../../../common/include ../../../platform/gucefAUTH/include ../../../platform/gucefCOM/include ../../../platform/gucefCOMCORE/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefIMAGE/include ../../../platform/gucefMT/include ../../../platform/gucefVFS/include ../../../platform/gucefWEB/include ../../SHARED/pluginglueSTEAM/include include )
 
 if ( ANDROID32 )
   include_directories( ../../../platform/gucefCOMCORE/include/android ../../../platform/gucefCORE/include/android )
@@ -74,7 +66,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../../platform/gucefCOMCORE/include/osx ../../../platform/gucefCORE/include/osx )
+  include_directories( ../../../platform/gucefCOMCORE/include/osx ../../../platform/gucefCOMCORE/src ../../../platform/gucefCOMCORE/src/osx ../../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )
