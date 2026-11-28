@@ -40,6 +40,7 @@ LOCAL_SRC_FILES := \
   src/TestRpcPerf.cpp \
   src/TestRpcSession.cpp \
   src/TestServiceDiscovery.cpp \
+  src/TestSocketInheritance.cpp \
   src/TestSocketReadiness.cpp \
   src/TestTcpSocketThreads.cpp \
   src/gucefCOMCORE_TestApp.cpp

@@ -53,6 +53,16 @@
 
 #include "TestString.h"
 
+#ifndef GUCEF_CORE_CTSTRINGSTREAMABLE_H
+#include "CTStringStreamable.h"
+#define GUCEF_CORE_CTSTRINGSTREAMABLE_H
+#endif /* GUCEF_CORE_CTSTRINGSTREAMABLE_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      MACROS                                                             //
@@ -1743,6 +1753,95 @@ PerformTypedEmptyStringTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  A hexadecimal digest as the documents write it: exact length in bytes, lower case digits only
+ */
+static void
+PerformLowerHexDigestTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "IsLowerHexDigest: exact length of lower case hex digits" )
+    try
+    {
+        const CORE::CString sha256( "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" );
+        ASSERT_TRUE( CORE::IsLowerHexDigest( sha256, 64 ) );
+        ASSERT_FALSE( CORE::IsLowerHexDigest( sha256, 63 ) );
+        ASSERT_FALSE( CORE::IsLowerHexDigest( sha256, 65 ) );
+        ASSERT_FALSE( CORE::IsLowerHexDigest( sha256, 0 ) );
+        ASSERT_TRUE( CORE::IsLowerHexDigest( "d41d8cd98f00b204e9800998ecf8427e", 32 ) );
+
+        // nothing that merely resembles a digest
+        ASSERT_FALSE( CORE::IsLowerHexDigest( "0123456789ABCDEF", 16 ) );          // upper case
+        ASSERT_FALSE( CORE::IsLowerHexDigest( "0x23456789abcdef", 16 ) );          // prefix
+        ASSERT_FALSE( CORE::IsLowerHexDigest( "0123456789abcdeg", 16 ) );          // not a hex digit
+        ASSERT_FALSE( CORE::IsLowerHexDigest( "0123456789abcde ", 16 ) );          // white space
+        ASSERT_FALSE( CORE::IsLowerHexDigest( "0123456789abcde\n", 16 ) );
+
+        // an empty text is a digest of length 0 only: the length of what is checked decides
+        ASSERT_TRUE( CORE::IsLowerHexDigest( CORE::CString(), 0 ) );
+        ASSERT_FALSE( CORE::IsLowerHexDigest( CORE::CString(), 64 ) );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "IsLowerHexDigest: the length is counted in bytes, not in characters, and an embedded NUL fails" )
+    try
+    {
+        // 14 hex digits and one two byte character: 15 characters, 16 bytes, so it is no digest of either length
+        const CORE::CString multiByte( "0123456789abcd\xC3\xA9" );
+        ASSERT_TRUE( 15 == multiByte.Length() );
+        ASSERT_FALSE( CORE::IsLowerHexDigest( multiByte, 15 ) );
+        ASSERT_FALSE( CORE::IsLowerHexDigest( multiByte, 16 ) );
+
+        // 8 digits and two characters of two bytes: 10 characters, 12 bytes
+        const CORE::CString shortMultiByte( "01234567\xC3\xA9\xC3\xA9" );
+        ASSERT_FALSE( CORE::IsLowerHexDigest( shortMultiByte, 10 ) );
+        ASSERT_FALSE( CORE::IsLowerHexDigest( shortMultiByte, 12 ) );
+
+        CORE::CString withNul( "0123456789abcde" );
+        withNul.Append( "\0", 1 );
+        ASSERT_FALSE( CORE::IsLowerHexDigest( withNul, 16 ) );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A streamable string streams its bytes: Length() counts code points, so a string with multi byte characters was cut
+ *  short and not terminated
+ */
+static void
+PerformStreamableStringTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Streamable string: the size, the bytes and the terminator of a string with multi byte characters" )
+    try
+    {
+        CORE::CTStreamableObj< CORE::CString > streamable;
+        streamable.GetDataRef() = "Gr\xC3\xBC\xC3\x9F" "e \xE2\x82\xAC";
+        const CORE::UInt32 bytes = streamable.GetConstDataRef().ByteSize() - 1;
+        ASSERT_TRUE( 11 == bytes );
+        ASSERT_TRUE( 7 == streamable.GetConstDataRef().Length() );
+        ASSERT_TRUE( bytes + 1 == streamable.GetStreamedSize() );
+
+        // a buffer of exactly the size takes it, one byte less does not, and the terminator is written
+        char exact[ 12 ];
+        memset( exact, 'X', sizeof( exact ) );
+        ASSERT_TRUE( streamable.StreamTo( exact, 12 ) );
+        ASSERT_TRUE( 0 == memcmp( exact, "Gr\xC3\xBC\xC3\x9F" "e \xE2\x82\xAC", 11 ) && 0 == exact[ 11 ] );
+        ASSERT_FALSE( streamable.StreamTo( exact, 11 ) );
+
+        CORE::CDynamicBuffer buffer;
+        ASSERT_TRUE( streamable.StreamToBuffer( buffer ) );
+        ASSERT_TRUE( 12 == buffer.GetDataSize() );
+        ASSERT_TRUE( 0 == memcmp( buffer.GetConstBufferPtr(), exact, 12 ) );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformStringTests( void )
 {
@@ -1779,6 +1878,8 @@ PerformStringTests( void )
     PerformTypedEmptyStringTests< CORE::CUtf8String  >();
     PerformTypedEmptyStringTests< CORE::CUtf16String >();
     PerformTypedEmptyStringTests< CORE::CUtf32String >();
+    PerformLowerHexDigestTests();
+    PerformStreamableStringTests();
 
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL CString TESTS COMPLETED" );

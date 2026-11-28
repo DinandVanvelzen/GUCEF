@@ -28,6 +28,11 @@
 
 #include "gucefCORE_CTime.h"
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"                    /* GetBrokenDownTime() */
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
@@ -83,15 +88,14 @@ CTime::CTime( const time_t& src, bool isUtc )
     , m_milliseconds( 0 )
 {GUCEF_TRACE;
 
-    struct tm* brokenDownTime = GUCEF_NULL;
-    if ( isUtc )
-        brokenDownTime = gmtime( &src );
-    else
-        brokenDownTime = localtime( &src );
-
-    m_hours = (Int8) brokenDownTime->tm_hour;
-    m_minutes = (Int8) brokenDownTime->tm_min;
-    m_seconds = (Int8) brokenDownTime->tm_sec;
+    // not gmtime() and localtime(): they are not thread safe
+    struct tm brokenDownTime;
+    if ( GetBrokenDownTime( src, isUtc, brokenDownTime ) )
+    {
+        m_hours = (Int8) brokenDownTime.tm_hour;
+        m_minutes = (Int8) brokenDownTime.tm_min;
+        m_seconds = (Int8) brokenDownTime.tm_sec;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -142,8 +146,9 @@ CTime::NowUTCTime( void )
     struct timespec time;
     ::memset( &time, 0, sizeof(time) );
     ::clock_gettime( CLOCK_REALTIME, &time );
-    struct tm* utcTime = ::gmtime( &time.tv_sec );
-    return CTime( (Int8) utcTime->tm_hour, (Int8) utcTime->tm_min, (Int8) utcTime->tm_sec, (Int16) ( time.tv_nsec / 1000000 ) );
+    struct tm utcTime;
+    GetBrokenDownTime( time.tv_sec, true, utcTime );
+    return CTime( (Int8) utcTime.tm_hour, (Int8) utcTime.tm_min, (Int8) utcTime.tm_sec, (Int16) ( time.tv_nsec / 1000000 ) );
 
     #else
 
@@ -169,8 +174,9 @@ CTime::NowLocalTime( void )
     struct timespec time;
     ::memset( &time, 0, sizeof(time) );
     ::clock_gettime( CLOCK_REALTIME, &time );
-    struct tm* utcTime = ::localtime( &time.tv_sec );
-    return CTime( (Int8) utcTime->tm_hour, (Int8) utcTime->tm_min, (Int8) utcTime->tm_sec, (Int16) ( time.tv_nsec / 1000000 ) );
+    struct tm hereTime;
+    GetBrokenDownTime( time.tv_sec, false, hereTime );
+    return CTime( (Int8) hereTime.tm_hour, (Int8) hereTime.tm_min, (Int8) hereTime.tm_sec, (Int16) ( time.tv_nsec / 1000000 ) );
 
     #else
 

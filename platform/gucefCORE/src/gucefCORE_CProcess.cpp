@@ -33,6 +33,11 @@
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -941,7 +946,7 @@ CProcess::Terminate( bool graceful, UInt32 gracePeriodInMs )
     Int32 exitCode = 0;
     if ( graceful )
     {
-        ::kill( (pid_t) m_processId, SIGTERM );
+        RequestProcessGracefulStop( m_processId );
         if ( WaitForExit( gracePeriodInMs, exitCode ) )
             return true;
     }
@@ -1251,18 +1256,6 @@ CProcess::IsRunning( void )
 
 /*-------------------------------------------------------------------------*/
 
-static BOOL CALLBACK
-PostCloseToProcessWindow( HWND window, LPARAM processId )
-{
-    DWORD windowProcessId = 0;
-    ::GetWindowThreadProcessId( window, &windowProcessId );
-    if ( windowProcessId == (DWORD) processId )
-        ::PostMessage( window, WM_CLOSE, 0, 0 );
-    return TRUE;
-}
-
-/*-------------------------------------------------------------------------*/
-
 bool
 CProcess::Terminate( bool graceful, UInt32 gracePeriodInMs )
 {GUCEF_TRACE;
@@ -1273,7 +1266,7 @@ CProcess::Terminate( bool graceful, UInt32 gracePeriodInMs )
     Int32 exitCode = 0;
     if ( graceful )
     {
-        ::EnumWindows( PostCloseToProcessWindow, (LPARAM) m_processId );
+        RequestProcessGracefulStop( m_processId );
         if ( WaitForExit( gracePeriodInMs, exitCode ) )
             return true;
     }

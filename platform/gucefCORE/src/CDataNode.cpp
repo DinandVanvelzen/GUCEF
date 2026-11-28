@@ -2295,7 +2295,7 @@ CDataNode::SetMappedValuesOfChildByName( const CString& name                  ,
         while ( v != values.end() )
         {
             CDataNode* childNode = collectionNode->FindOrAddChild( v->first );
-            if ( GUCEF_NULL == childNode )
+            if ( GUCEF_NULL != childNode )
             {
                 if ( linkIfPossible )
                 {
@@ -2330,7 +2330,7 @@ CDataNode::SetMappedValuesOfChildByName( const CString& name              ,
         while ( v != values.end() )
         {
             CDataNode* childNode = collectionNode->FindOrAddChild( v->first );
-            if ( GUCEF_NULL == childNode )
+            if ( GUCEF_NULL != childNode )
             {
                 childNode->SetValue( v->second );
             }

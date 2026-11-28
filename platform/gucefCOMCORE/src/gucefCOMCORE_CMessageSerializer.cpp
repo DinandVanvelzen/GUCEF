@@ -456,7 +456,7 @@ CMessageSerializer::Deserialize( const CMessageSerializerOptions& options ,
                 if ( !iso8601.IsNULLOrEmpty() )
                 {
                     CORE::CString iso8601Str = iso8601.AsString();
-                    msg.GetMsgDateTime().FromIso8601DateTimeString( iso8601Str.C_String(), iso8601Str.Length() );
+                    msg.GetMsgDateTime().FromIso8601DateTimeString( iso8601Str.C_String(), ( iso8601Str.ByteSize() > 0 ? iso8601Str.ByteSize() - 1 : 0 ) );
                 }
             }
         }

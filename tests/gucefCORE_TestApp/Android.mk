@@ -83,6 +83,7 @@ LOCAL_SRC_FILES := \
   src/TestFrameworkSkip.cpp \
   src/TestFrameworkSuites.cpp \
   src/TestFreeList.cpp \
+  src/TestFutureResultGroup.cpp \
   src/TestFutureResultSource.cpp \
   src/TestGlobalONRegistry.cpp \
   src/TestIniParser.cpp \
@@ -116,6 +117,7 @@ LOCAL_SRC_FILES := \
   src/TestScheduleTrigger.cpp \
   src/TestScopedValue.cpp \
   src/TestSecureBuffer.cpp \
+  src/TestServiceControl.cpp \
   src/TestServiceHealthRegistry.cpp \
   src/TestServiceHosting.cpp \
   src/TestServiceProcessKit.cpp \

@@ -95,7 +95,7 @@ CTCPConnection::SendString( const CString& data )
 {GUCEF_TRACE;
 
     return Send( data.C_String() ,
-                 data.Length()   );
+                 ( data.ByteSize() > 0 ? data.ByteSize() - 1 : 0 )   );
 }
 
 /*-------------------------------------------------------------------------//

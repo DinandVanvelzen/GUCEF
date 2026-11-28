@@ -1315,7 +1315,7 @@ CVariantStream::WriteAsStringTo( CDynamicBuffer& destBuffer ) const
             CString varStr = var.AsString();
             if ( !varStr.IsNULLOrEmpty() )
             {
-                destBuffer.Append( varStr.C_String(), varStr.Length() );
+                destBuffer.Append( varStr.C_String(), ( varStr.ByteSize() > 0 ? varStr.ByteSize() - 1 : 0 ) );
             }
         }
         else

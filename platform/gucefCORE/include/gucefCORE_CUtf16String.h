@@ -297,9 +297,11 @@ class GUCEF_CORE_PUBLIC_CPP CUtf16String
     std::string STL_String( void ) const;
 
     /**
-     *  Returns the number of Unicode code points.
-     *  May differ from the code-unit count for strings with supplementary
-     *  characters (surrogate pairs).
+     *  Returns the length of the string counted in CODE POINTS (characters), NOT in bytes and NOT in 16 bit code units.
+     *  A code point outside the basic plane takes two code units (a surrogate pair), and every code unit is two bytes.
+     *  Do not use Length() where a byte count is needed: not as the size of a buffer, not as the length argument of
+     *  memcmp / memcpy, and not as an offset into the buffer.
+     *  Use ByteSize() for that. It is the size of the storage in bytes INCLUDING the null terminator.
      */
     UInt32 Length( void ) const;
 

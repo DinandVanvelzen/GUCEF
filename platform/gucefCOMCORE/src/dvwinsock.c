@@ -22,7 +22,12 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#if ( defined( __linux__ ) || defined( __ANDROID__ ) ) && !defined( _GNU_SOURCE )
+  #define _GNU_SOURCE                  /* accept4() and SOCK_CLOEXEC */
+#endif
+
 #include <assert.h>
+#include <errno.h>
 #include <string.h>
 
 #ifndef GUCEF_COMCORE_MACROS_H
@@ -38,6 +43,8 @@
 
 #include <sys/types.h>
 #include <sys/socket.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netdb.h>
@@ -56,6 +63,27 @@
 #else
   #define DVSOCKET_SEND_FLAGS     0
 #endif
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A socket is never inherited by a child process: a process started by the application would otherwise keep a
+ *  listening port or a connection open after the application closed it. On POSIX the descriptor is marked
+ *  close-on-exec, on Windows the handle is marked not inheritable.
+ */
+static void
+dvsocket_set_not_inheritable( SOCKET sock )
+{
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    SetHandleInformation( (HANDLE) sock, HANDLE_FLAG_INHERIT, 0 );
+    #elif defined( FD_CLOEXEC )
+    int flags = fcntl( sock, F_GETFD, 0 );
+    if ( flags >= 0 && 0 == ( flags & FD_CLOEXEC ) )
+        fcntl( sock, F_SETFD, flags | FD_CLOEXEC );
+    #else
+    (void) sock;
+    #endif
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -205,13 +233,22 @@ dvsocket_socket( int af       ,
                  int* error   )
 {
     SOCKET sock;
+    #ifdef SOCK_CLOEXEC
+    /* created close-on-exec in one step, so that no other thread can start a process in between */
+    sock = socket( af, type | SOCK_CLOEXEC, protocol );
+    if ( sock == SOCKET_ERROR && EINVAL == errno )
+        sock = socket( af, type, protocol );
+    if ( sock == SOCKET_ERROR )
+    #else
     if ( ( sock = socket( af       ,
                           type     ,
                           protocol ) ) == SOCKET_ERROR )
+    #endif
     {
         *error = LastSocketError;
         return sock;
     }
+    dvsocket_set_not_inheritable( sock );
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     if ( AF_INET == af && SOCK_DGRAM == type && IPPROTO_UDP == protocol )
@@ -286,13 +323,21 @@ dvsocket_accept( SOCKET s              ,
                  int* error            )
 {
     SOCKET sock;
+    #if ( defined( __linux__ ) || ( defined( __ANDROID__ ) && defined( __ANDROID_API__ ) && __ANDROID_API__ >= 21 ) ) && defined( SOCK_CLOEXEC )
+    sock = accept4( s, addr, (socklen_t*) addrlen, SOCK_CLOEXEC );
+    if ( sock == SOCKET_ERROR && ( ENOSYS == errno || EINVAL == errno ) )
+        sock = accept( s, addr, (socklen_t*) addrlen );
+    if ( sock == SOCKET_ERROR )
+    #else
     if ( ( sock = accept( s       ,
                           addr    ,
                           addrlen ) ) == SOCKET_ERROR )
+    #endif
     {
         *error = LastSocketError;
         return sock;
     }
+    dvsocket_set_not_inheritable( sock );
     dvsocket_disable_sigpipe( sock );
     *error = 0;
     return sock;

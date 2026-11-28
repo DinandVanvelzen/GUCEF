@@ -43,10 +43,18 @@
 
 #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
   #include <sys/stat.h>
+  #include <sys/syscall.h>
   #include <unistd.h>
   #include <dirent.h>
   #include <string.h>
+  #include <stdio.h>
+  #include <fcntl.h>
 #endif
+
+#ifndef GUCEF_CORE_CPROCESS_H
+#include "gucefCORE_CProcess.h"
+#define GUCEF_CORE_CPROCESS_H
+#endif /* GUCEF_CORE_CPROCESS_H ? */
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -161,6 +169,76 @@ TestRelativePathFunction( void )
 }
 /*-------------------------------------------------------------------------*/
 
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) ) && !defined( __SANITIZE_ADDRESS__ ) && !defined( __SANITIZE_THREAD__ )
+
+#define GUCEF_TEST_CAN_OBSERVE_FSYNC 1
+
+/**
+ *  What the calls of fsync() of this process are, as the durability tests look at them: this definition takes the
+ *  place of the one of the C library for the libraries of the process too, and does the real call itself
+ */
+struct SFsyncObservation
+{
+    bool observing;
+    const char* watchedPath;            /**< the path whose existence is recorded at every sync */
+    UInt32 fileSyncs;
+    UInt32 directorySyncs;
+    bool watchedExistedAtFirstFileSync;
+    bool watchedExistedAtLastDirectorySync;
+    UInt32 syncsBeforeDirectorySync;    /**< file syncs that came before the last directory sync */
+
+    SFsyncObservation( void ) : observing( false ), watchedPath( GUCEF_NULL ), fileSyncs( 0 ), directorySyncs( 0 ), watchedExistedAtFirstFileSync( false ),
+                                watchedExistedAtLastDirectorySync( false ), syncsBeforeDirectorySync( 0 ) {}
+};
+
+static SFsyncObservation g_fsyncObservation;
+
+extern "C" int
+fsync( int fd )
+{
+    if ( g_fsyncObservation.observing )
+    {
+        struct stat info;
+        if ( 0 == fstat( fd, &info ) )
+        {
+            const bool exists = GUCEF_NULL != g_fsyncObservation.watchedPath && 0 == access( g_fsyncObservation.watchedPath, F_OK );
+            if ( S_ISDIR( info.st_mode ) )
+            {
+                ++g_fsyncObservation.directorySyncs;
+                g_fsyncObservation.watchedExistedAtLastDirectorySync = exists;
+                g_fsyncObservation.syncsBeforeDirectorySync = g_fsyncObservation.fileSyncs;
+            }
+            else
+            {
+                if ( 0 == g_fsyncObservation.fileSyncs )
+                    g_fsyncObservation.watchedExistedAtFirstFileSync = exists;
+                ++g_fsyncObservation.fileSyncs;
+            }
+        }
+    }
+    return (int) syscall( SYS_fsync, fd );
+}
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether this process may make a symbolic link here: Windows asks for a privilege or the developer mode for it */
+static bool
+CanMakeSymbolicLinks( void )
+{
+    TESTFW::CScopedTestDir probeDir( "gucefCORE_TestApp_SymbolicLinkProbe" );
+    if ( !CORE::CreateDirs( probeDir.GetPath() ) )
+        return false;
+    const CORE::CString link = CORE::CombinePath( probeDir.GetPath(), "probelink" );
+    const bool made = CORE::CreateSymbolicLink( link, "nowhere", false );
+    if ( made )
+        CORE::DeleteLink( link );
+    return made;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformFileUtilsTests( void )
 {
@@ -194,6 +272,214 @@ PerformFileUtilsTests( void )
     GUCEF_TESTFW_TESTCASE( "Test: RelativePath function" )
         TestRelativePathFunction();
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: CDynamicBuffer writes an empty buffer as an empty file and appends nothing without failing" )
+        try
+        {
+            TESTFW::CScopedTestDir scratch( "gucefCORE_TestApp_WriteContent" );
+
+            const CORE::CString emptyPath = CORE::CombinePath( scratch.GetPath(), "empty.bin" );
+            CORE::CDynamicBuffer empty;
+            ASSERT_TRUE( empty.WriteContentToFile( emptyPath, 0, true ) );
+            ASSERT_TRUE( CORE::FileExists( emptyPath ) );
+            ASSERT_TRUE( 0 == CORE::FileSize( emptyPath ) );
+
+            // an empty buffer written over a file with content makes it an empty file
+            const CORE::CString filledPath = CORE::CombinePath( scratch.GetPath(), "filled.bin" );
+            CORE::CDynamicBuffer filled;
+            filled.Append( "abcdef", 6 );
+            ASSERT_TRUE( filled.WriteContentToFile( filledPath, 0, true ) );
+            ASSERT_TRUE( 6 == CORE::FileSize( filledPath ) );
+            ASSERT_TRUE( empty.WriteContentToFile( filledPath, 0, true ) );
+            ASSERT_TRUE( CORE::FileExists( filledPath ) && 0 == CORE::FileSize( filledPath ) );
+
+            // appending nothing keeps the file as it is, and appending content adds to it
+            ASSERT_TRUE( filled.AppendContentToFile( filledPath ) );
+            ASSERT_TRUE( 6 == CORE::FileSize( filledPath ) );
+            ASSERT_TRUE( empty.AppendContentToFile( filledPath ) );
+            ASSERT_TRUE( 6 == CORE::FileSize( filledPath ) );
+            ASSERT_TRUE( filled.AppendContentToFile( filledPath ) );
+            ASSERT_TRUE( 12 == CORE::FileSize( filledPath ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Resource meta data says whether a resource is executable, and clears and copies that flag" )
+        try
+        {
+            CORE::CResourceMetaData metaData;
+            ASSERT_FALSE( metaData.hasIsExecutable );
+            ASSERT_FALSE( metaData.isExecutable );
+            metaData.hasIsExecutable = true;
+            metaData.isExecutable = true;
+            CORE::CResourceMetaData copy( metaData );
+            ASSERT_TRUE( copy.hasIsExecutable && copy.isExecutable );
+            metaData.Clear();
+            ASSERT_FALSE( metaData.hasIsExecutable );
+            ASSERT_FALSE( metaData.isExecutable );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+    GUCEF_TESTFW_TESTCASE( "Test: Resource meta data says whether a resource is a symbolic link, and clears and copies that flag" )
+        try
+        {
+            CORE::CResourceMetaData metaData;
+            ASSERT_FALSE( metaData.hasIsSymlink );
+            ASSERT_FALSE( metaData.isSymlink );
+            metaData.hasIsSymlink = true;
+            metaData.isSymlink = true;
+            CORE::CResourceMetaData copy( metaData );
+            ASSERT_TRUE( copy.hasIsSymlink && copy.isSymlink );
+            metaData.Clear();
+            ASSERT_FALSE( metaData.hasIsSymlink );
+            ASSERT_FALSE( metaData.isSymlink );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+    GUCEF_TESTFW_TESTCASE( "Test: GetFileMetaData tells a symbolic link from the file or directory it points to" )
+        try
+        {
+            TESTFW::CScopedTestDir scratch( "gucefCORE_TestApp_Symlink" );
+            const CORE::CString realFile = CORE::CombinePath( scratch.GetPath(), "real.txt" );
+            const CORE::CString realDir = CORE::CombinePath( scratch.GetPath(), "dir" );
+            FILE* file = ::fopen( realFile.C_String(), "wb" );
+            ASSERT_TRUE( GUCEF_NULL != file );
+            ::fputs( "content", file );
+            ::fclose( file );
+            ASSERT_TRUE( CORE::CreateDirs( realDir ) );
+
+            const CORE::CString fileLink = CORE::CombinePath( scratch.GetPath(), "file.link" );
+            const CORE::CString dirLink = CORE::CombinePath( scratch.GetPath(), "dir.link" );
+            const CORE::CString loopLink = CORE::CombinePath( realDir, "up.link" );
+            const CORE::CString dangling = CORE::CombinePath( scratch.GetPath(), "dangling.link" );
+            ASSERT_TRUE( 0 == ::symlink( "real.txt", fileLink.C_String() ) );
+            ASSERT_TRUE( 0 == ::symlink( "dir", dirLink.C_String() ) );
+            ASSERT_TRUE( 0 == ::symlink( "..", loopLink.C_String() ) );
+            ASSERT_TRUE( 0 == ::symlink( "nowhere", dangling.C_String() ) );
+
+            CORE::CResourceMetaData info;
+
+            // what is not a link says so, and has a flag
+            ASSERT_TRUE( CORE::GetFileMetaData( realFile, info ) );
+            ASSERT_TRUE( info.hasIsSymlink && !info.isSymlink );
+            ASSERT_TRUE( CORE::GetFileMetaData( realDir, info ) );
+            ASSERT_TRUE( info.hasIsSymlink && !info.isSymlink );
+
+            // a link says so, and the rest is that of what it points to
+            ASSERT_TRUE( CORE::GetFileMetaData( fileLink, info ) );
+            ASSERT_TRUE( info.hasIsSymlink && info.isSymlink );
+            ASSERT_TRUE( info.hasResourceSizeInBytes && 7 == info.resourceSizeInBytes );
+            ASSERT_TRUE( CORE::GetFileMetaData( dirLink, info ) );
+            ASSERT_TRUE( info.hasIsSymlink && info.isSymlink );
+            ASSERT_TRUE( CORE::GetFileMetaData( loopLink, info ) );
+            ASSERT_TRUE( info.hasIsSymlink && info.isSymlink );
+
+            // a link to nothing is not a resource: no flag
+            ASSERT_FALSE( CORE::GetFileMetaData( dangling, info ) );
+            ASSERT_FALSE( info.resourceExists );
+            ASSERT_FALSE( info.hasIsSymlink );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+    #endif
+
+    GUCEF_TESTFW_TESTCASE( "Test: SetFileMetaData sets the execute permission and the times of a file on POSIX systems, and GetFileMetaData reads them" )
+        try
+        {
+            TESTFW::CScopedTestDir scratch( "gucefCORE_TestApp_FileMetaData" );
+            const CORE::CString path = CORE::CombinePath( scratch.GetPath(), "tool.sh" );
+            FILE* file = ::fopen( path.C_String(), "wb" );
+            ASSERT_TRUE( GUCEF_NULL != file );
+            ::fputs( "#!/bin/sh\n", file );
+            ::fclose( file );
+            ASSERT_TRUE( 0 == ::chmod( path.C_String(), 0644 ) );
+
+            CORE::CResourceMetaData info;
+            ASSERT_TRUE( CORE::GetFileMetaData( path, info ) );
+            ASSERT_TRUE( info.hasIsExecutable );
+            ASSERT_FALSE( info.isExecutable );
+
+            // on: the execute permission goes where the read permission is
+            CORE::CResourceMetaData change;
+            change.hasIsExecutable = true;
+            change.isExecutable = true;
+            ASSERT_TRUE( CORE::SetFileMetaData( path, change ) );
+            struct stat st;
+            ASSERT_TRUE( 0 == ::stat( path.C_String(), &st ) );
+            ASSERT_TRUE( 0755 == ( st.st_mode & 07777 ) );
+            ASSERT_TRUE( CORE::GetFileMetaData( path, info ) );
+            ASSERT_TRUE( info.hasIsExecutable && info.isExecutable );
+
+            // off again
+            change.isExecutable = false;
+            ASSERT_TRUE( CORE::SetFileMetaData( path, change ) );
+            ASSERT_TRUE( 0 == ::stat( path.C_String(), &st ) );
+            ASSERT_TRUE( 0644 == ( st.st_mode & 07777 ) );
+
+            // a file that others cannot read does not become executable for them
+            ASSERT_TRUE( 0 == ::chmod( path.C_String(), 0600 ) );
+            change.isExecutable = true;
+            ASSERT_TRUE( CORE::SetFileMetaData( path, change ) );
+            ASSERT_TRUE( 0 == ::stat( path.C_String(), &st ) );
+            ASSERT_TRUE( 0700 == ( st.st_mode & 07777 ) );
+
+            // the times, to the millisecond that the system keeps; the execute permission was left as it was
+            CORE::CResourceMetaData times;
+            times.hasModifiedDateTime = true;
+            times.modifiedDateTime.FromUnixEpochBasedTicksInMillisecs( 1700000000123ULL );
+            times.hasLastAccessedDateTime = true;
+            times.lastAccessedDateTime.FromUnixEpochBasedTicksInMillisecs( 1700000100456ULL );
+            ASSERT_TRUE( CORE::SetFileMetaData( path, times ) );
+            ASSERT_TRUE( CORE::GetFileMetaData( path, info ) );
+            ASSERT_TRUE( info.hasModifiedDateTime );
+            ASSERT_TRUE( 1700000000 == (UInt64) ( info.modifiedDateTime.ToUnixEpochBasedTicksInMillisecs() / 1000 ) );
+            ASSERT_TRUE( info.hasLastAccessedDateTime );
+            ASSERT_TRUE( 1700000100 == (UInt64) ( info.lastAccessedDateTime.ToUnixEpochBasedTicksInMillisecs() / 1000 ) );
+            ASSERT_TRUE( info.hasIsExecutable && info.isExecutable );
+
+            // only the modified time: the access time stays
+            CORE::CResourceMetaData onlyModified;
+            onlyModified.hasModifiedDateTime = true;
+            onlyModified.modifiedDateTime.FromUnixEpochBasedTicksInMillisecs( 1600000000000ULL );
+            ASSERT_TRUE( CORE::SetFileMetaData( path, onlyModified ) );
+            ASSERT_TRUE( CORE::GetFileMetaData( path, info ) );
+            ASSERT_TRUE( 1600000000 == (UInt64) ( info.modifiedDateTime.ToUnixEpochBasedTicksInMillisecs() / 1000 ) );
+            ASSERT_TRUE( 1700000100 == (UInt64) ( info.lastAccessedDateTime.ToUnixEpochBasedTicksInMillisecs() / 1000 ) );
+
+            // attributes that have no place in a POSIX file system are no failure
+            CORE::CResourceMetaData hidden;
+            hidden.hasIsHidden = true;
+            hidden.isHidden = true;
+            ASSERT_TRUE( CORE::SetFileMetaData( path, hidden ) );
+
+            // a directory has no execute flag in the meta data, and a file that is not there cannot be changed
+            ASSERT_TRUE( CORE::GetFileMetaData( scratch.GetPath(), info ) );
+            ASSERT_FALSE( info.hasIsExecutable );
+            ASSERT_FALSE( CORE::SetFileMetaData( CORE::CombinePath( scratch.GetPath(), "missing.sh" ), change ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+    #endif
+
 
     // Regression: StripFilename() returned the input as-is when there was no directory part
     // which caused CFileAccess to create a directory named after the file
@@ -1204,6 +1490,314 @@ PerformFileUtilsTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
     #endif
+
+    #ifdef GUCEF_TEST_CAN_OBSERVE_FSYNC
+    GUCEF_TESTFW_TESTCASE( "Test: WriteFileAtomically puts the data on storage before the rename and the directory entry after it" )
+        try
+        {
+            TESTFW::CScopedTestDir scoped_Durable( "gucefCORE_TestApp_Durable" );
+            CORE::CString dir = scoped_Durable.GetPath();
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+            CORE::CString path = CORE::CombinePath( dir, "durable.txt" );
+            CORE::DeleteFile( path );
+
+            g_fsyncObservation = SFsyncObservation();
+            g_fsyncObservation.watchedPath = path.C_String();
+            g_fsyncObservation.observing = true;
+            const bool stored = CORE::WriteFileAtomically( path, "durable content", 15 );
+            g_fsyncObservation.observing = false;
+            ASSERT_TRUE( stored );
+
+            // the data of the temporary file was synced while the target was not there yet, and the directory was synced after the rename
+            ASSERT_TRUE( g_fsyncObservation.fileSyncs >= 1 );
+            ASSERT_FALSE( g_fsyncObservation.watchedExistedAtFirstFileSync );
+            ASSERT_TRUE( g_fsyncObservation.directorySyncs >= 1 );
+            ASSERT_TRUE( g_fsyncObservation.watchedExistedAtLastDirectorySync );
+            ASSERT_TRUE( g_fsyncObservation.syncsBeforeDirectorySync >= 1 );
+
+            // replacing a file: the same sequence
+            g_fsyncObservation = SFsyncObservation();
+            g_fsyncObservation.watchedPath = path.C_String();
+            g_fsyncObservation.observing = true;
+            const bool replaced = CORE::WriteFileAtomically( path, "replaced content", 16 );
+            g_fsyncObservation.observing = false;
+            ASSERT_TRUE( replaced );
+            ASSERT_TRUE( g_fsyncObservation.fileSyncs >= 1 && g_fsyncObservation.directorySyncs >= 1 );
+            ASSERT_TRUE( g_fsyncObservation.syncsBeforeDirectorySync >= 1 );
+        }
+        catch( ... )
+        {
+            g_fsyncObservation.observing = false;
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: a failed WriteFileAtomically reports no success and leaves no temporary file" )
+        try
+        {
+            TESTFW::CScopedTestDir scoped_DurableFail( "gucefCORE_TestApp_DurableFail" );
+            CORE::CString dir = scoped_DurableFail.GetPath();
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+            ASSERT_FALSE( CORE::WriteFileAtomically( CORE::CombinePath( CORE::CombinePath( dir, "missing-directory" ), "file.txt" ), "x", 1 ) );
+            UInt32 entries = 0;
+            CORE::CFileSystemIterator it;
+            if ( it.FindFirst( dir ) )
+            {
+                do { ++entries; } while ( it.FindNext() );
+                it.FindClose();
+            }
+            ASSERT_TRUE( 0 == entries );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+    #endif
+
+    GUCEF_TESTFW_TESTCASE( "Test: GetFreeStorageSpace gives the free space of the volume of a path that need not exist" )
+        try
+        {
+            TESTFW::CScopedTestDir scoped_Free( "gucefCORE_TestApp_FreeSpace" );
+            CORE::CString dir = scoped_Free.GetPath();
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+
+            UInt64 freeBytes = 0;
+            ASSERT_TRUE( CORE::GetFreeStorageSpace( dir, freeBytes ) );
+            ASSERT_TRUE( freeBytes > 0 );
+
+            // the volume is not smaller than what is free of it
+            CORE::CStorageVolumeInformation volumeInfo;
+            if ( CORE::GetFileSystemStorageVolumeInformationByDirPath( volumeInfo, dir ) && volumeInfo.hasTotalNumberOfBytes )
+                ASSERT_TRUE( freeBytes <= volumeInfo.totalNumberOfBytes );
+
+            // a file that is not there, in a directory that is not there: the volume of what is
+            UInt64 freeForNew = 0;
+            ASSERT_TRUE( CORE::GetFreeStorageSpace( CORE::CombinePath( CORE::CombinePath( dir, "not/yet/there" ), "file.bin" ), freeForNew ) );
+            ASSERT_TRUE( freeForNew > 0 );
+
+            // a file that is there: the volume of its directory
+            CORE::CString existing = CORE::CombinePath( dir, "existing.txt" );
+            ASSERT_TRUE( CORE::WriteFileAtomically( existing, "x", 1 ) );
+            UInt64 freeForFile = 0;
+            ASSERT_TRUE( CORE::GetFreeStorageSpace( existing, freeForFile ) );
+            ASSERT_TRUE( freeForFile > 0 );
+
+            // nothing to ask about
+            freeBytes = 5;
+            ASSERT_FALSE( CORE::GetFreeStorageSpace( CORE::CString(), freeBytes ) );
+            ASSERT_TRUE( 0 == freeBytes );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: GetStorageVolumeIdOfPath is equal for paths on one volume and differs between volumes" )
+        try
+        {
+            TESTFW::CScopedTestDir scoped_Vol( "gucefCORE_TestApp_VolumeId" );
+            CORE::CString dir = scoped_Vol.GetPath();
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+
+            CORE::CString dirId;
+            ASSERT_TRUE( CORE::GetStorageVolumeIdOfPath( dir, dirId ) );
+            ASSERT_FALSE( dirId.IsNULLOrEmpty() );
+
+            CORE::CString deeperId;
+            ASSERT_TRUE( CORE::GetStorageVolumeIdOfPath( CORE::CombinePath( dir, "not/yet/there.bin" ), deeperId ) );
+            ASSERT_TRUE( dirId == deeperId );
+
+            CORE::CString nothing( "stale" );
+            ASSERT_FALSE( CORE::GetStorageVolumeIdOfPath( CORE::CString(), nothing ) );
+            ASSERT_TRUE( nothing.IsNULLOrEmpty() );
+
+            #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+            // /proc is a file system of its own
+            if ( CORE::DirExists( "/proc/self" ) )
+            {
+                CORE::CString procId;
+                ASSERT_TRUE( CORE::GetStorageVolumeIdOfPath( "/proc/self", procId ) );
+                ASSERT_TRUE( procId != dirId );
+            }
+            #endif
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+    GUCEF_TESTFW_TESTCASE( "Test: a file that CFileAccess opened is not inherited by a process that is started while it is open" )
+        try
+        {
+            TESTFW::CScopedTestDir scoped_Inherit( "gucefCORE_TestApp_NotInherited" );
+            CORE::CString dir = scoped_Inherit.GetPath();
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+            CORE::CString path = CORE::CombinePath( dir, "open.bin" );
+
+            CORE::CFileAccess file( path, "wb" );
+            ASSERT_TRUE( file.IsValid() );
+            ASSERT_TRUE( 4 == file.Write( "data", 1, 4 ) );
+
+            CORE::CProcess child;
+            CORE::CProcess::TStringVector args;
+            args.push_back( "30" );
+            ASSERT_TRUE( child.Launch( "sleep", args ) );
+            ASSERT_TRUE( child.IsRunning() );
+
+            // every descriptor the child has: none of them is the file
+            char fdDir[ 64 ];
+            snprintf( fdDir, sizeof( fdDir ), "/proc/%u/fd", (unsigned int) child.GetProcessId() );
+            bool childHasFile = false;
+            DIR* d = opendir( fdDir );
+            ASSERT_TRUE( GUCEF_NULL != d );
+            if ( GUCEF_NULL != d )
+            {
+                struct dirent* entry = GUCEF_NULL;
+                while ( GUCEF_NULL != ( entry = readdir( d ) ) )
+                {
+                    char linkPath[ 512 ];
+                    char target[ 1024 ];
+                    snprintf( linkPath, sizeof( linkPath ), "%s/%s", fdDir, entry->d_name );
+                    ssize_t length = readlink( linkPath, target, sizeof( target ) - 1 );
+                    if ( length > 0 )
+                    {
+                        target[ length ] = 0;
+                        if ( 0 == strcmp( target, path.C_String() ) )
+                            childHasFile = true;
+                    }
+                }
+                closedir( d );
+            }
+            ASSERT_FALSE( childHasFile );
+            child.Terminate( false );
+            file.Close();
+
+            // and SetFileNotInheritable() does it for a file of someone else
+            FILE* plain = fopen( path.C_String(), "rb" );
+            ASSERT_TRUE( GUCEF_NULL != plain );
+            ASSERT_TRUE( CORE::SetFileNotInheritable( plain ) );
+            const int flags = fcntl( fileno( plain ), F_GETFD, 0 );
+            ASSERT_TRUE( flags >= 0 && 0 != ( flags & FD_CLOEXEC ) );
+            fclose( plain );
+            ASSERT_FALSE( CORE::SetFileNotInheritable( GUCEF_NULL ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+    #endif
+
+    GUCEF_TESTFW_TESTCASE( "Test: symbolic links are made, read, recognised and removed as links, a dangling one and a relative target included" )
+        GUCEF_TESTFW_SKIP_IF( !CanMakeSymbolicLinks(), "the system does not let this process make symbolic links" );
+        try
+        {
+            TESTFW::CScopedTestDir scoped_Links( "gucefCORE_TestApp_SymbolicLinks" );
+            const CORE::CString dir = scoped_Links.GetPath();
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+            const CORE::CString realDir = CORE::CombinePath( dir, "realdir" );
+            ASSERT_TRUE( CORE::CreateDirs( realDir ) );
+            ASSERT_TRUE( CORE::WriteFileAtomically( CORE::CombinePath( realDir, "inside.txt" ), "inside", 6 ) );
+            ASSERT_TRUE( CORE::WriteFileAtomically( CORE::CombinePath( dir, "realfile.txt" ), "real", 4 ) );
+
+            const CORE::CString dirLink = CORE::CombinePath( dir, "dirlink" );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( dirLink, "realdir", true ) );
+
+            // a link to a directory with a relative target: read as it was made, a link and a directory at the same time
+            CORE::CString target;
+            ASSERT_TRUE( CORE::IsSymbolicLink( dirLink ) );
+            ASSERT_TRUE( CORE::ReadLink( dirLink, target ) );
+            ASSERT_TRUE( target == "realdir" );
+            ASSERT_TRUE( CORE::DirExists( dirLink ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( dirLink, "inside.txt" ) ) );
+            ASSERT_FALSE( CORE::IsSymbolicLink( realDir ) );
+            ASSERT_FALSE( CORE::ReadLink( realDir, target ) );
+            ASSERT_TRUE( target.IsNULLOrEmpty() );
+
+            // nothing that is there is replaced, also not by a link to a file
+            ASSERT_FALSE( CORE::CreateSymbolicLink( dirLink, "realfile.txt", false ) );
+            ASSERT_FALSE( CORE::CreateSymbolicLink( CORE::CombinePath( dir, "realfile.txt" ), "realdir", true ) );
+
+            // a link to a file, and one that points nowhere
+            const CORE::CString fileLink = CORE::CombinePath( dir, "filelink" );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( fileLink, "realfile.txt", false ) );
+            ASSERT_TRUE( CORE::IsSymbolicLink( fileLink ) && CORE::ReadLink( fileLink, target ) && target == "realfile.txt" );
+            const CORE::CString danglingLink = CORE::CombinePath( dir, "danglinglink" );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( danglingLink, "nothing-is-here", false ) );
+            ASSERT_TRUE( CORE::IsSymbolicLink( danglingLink ) && CORE::ReadLink( danglingLink, target ) && target == "nothing-is-here" );
+            ASSERT_FALSE( CORE::CreateSymbolicLink( danglingLink, "realfile.txt", false ) );
+
+            // a target with a character of more than one byte is read whole, also when it starts with a space
+            const CORE::CString utf8Link = CORE::CombinePath( dir, "utf8link" );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( utf8Link, " gr\xC3\xBC\xC3\x9F" "e/\xE2\x82\xAC", false ) );
+            ASSERT_TRUE( CORE::ReadLink( utf8Link, target ) );
+            ASSERT_TRUE( target == " gr\xC3\xBC\xC3\x9F" "e/\xE2\x82\xAC" );
+
+            // the links are removed, what they point to is not
+            ASSERT_FALSE( CORE::DeleteLink( realDir ) );
+            ASSERT_TRUE( CORE::DeleteLink( fileLink ) );
+            ASSERT_TRUE( CORE::DeleteLink( danglingLink ) );
+            ASSERT_TRUE( CORE::DeleteLink( utf8Link ) );
+            ASSERT_TRUE( CORE::DeleteLink( dirLink ) );
+            ASSERT_FALSE( CORE::IsSymbolicLink( dirLink ) || CORE::IsSymbolicLink( fileLink ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( dir, "realfile.txt" ) ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( realDir, "inside.txt" ) ) );
+            ASSERT_FALSE( CORE::IsSymbolicLink( "" ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: DeleteDir of a path that is a link to a directory removes the link and leaves the target alone" )
+        GUCEF_TESTFW_SKIP_IF( !CanMakeSymbolicLinks(), "the system does not let this process make symbolic links" );
+        try
+        {
+            TESTFW::CScopedTestDir scoped_LinkDelete( "gucefCORE_TestApp_DeleteDirLink" );
+            const CORE::CString dir = scoped_LinkDelete.GetPath();
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+            const CORE::CString realDir = CORE::CombinePath( dir, "realdir" );
+            ASSERT_TRUE( CORE::CreateDirs( CORE::CombinePath( realDir, "sub" ) ) );
+            ASSERT_TRUE( CORE::WriteFileAtomically( CORE::CombinePath( realDir, "keep.txt" ), "keep", 4 ) );
+            ASSERT_TRUE( CORE::WriteFileAtomically( CORE::CombinePath( CORE::CombinePath( realDir, "sub" ), "deep.txt" ), "deep", 4 ) );
+
+            const CORE::CString dirLink = CORE::CombinePath( dir, "dirlink" );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( dirLink, realDir, true ) );
+
+            // with the contents, then without them
+            ASSERT_TRUE( CORE::DeleteDir( dirLink, true ) );
+            ASSERT_FALSE( CORE::IsSymbolicLink( dirLink ) );
+            ASSERT_FALSE( CORE::DirExists( dirLink ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( realDir, "keep.txt" ) ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( CORE::CombinePath( realDir, "sub" ), "deep.txt" ) ) );
+
+            ASSERT_TRUE( CORE::CreateSymbolicLink( dirLink, realDir, true ) );
+            ASSERT_TRUE( CORE::DeleteDir( dirLink, false ) );
+            ASSERT_FALSE( CORE::IsSymbolicLink( dirLink ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( realDir, "keep.txt" ) ) );
+
+            // a directory with a link in it keeps the target of the link as before, and the directory itself goes
+            const CORE::CString outerDir = CORE::CombinePath( dir, "outer" );
+            ASSERT_TRUE( CORE::CreateDirs( outerDir ) );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( CORE::CombinePath( outerDir, "inner" ), realDir, true ) );
+            ASSERT_TRUE( CORE::DeleteDir( outerDir, true ) );
+            ASSERT_FALSE( CORE::DirExists( outerDir ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( realDir, "keep.txt" ) ) );
+
+            // the real directory is deleted as it was
+            ASSERT_TRUE( CORE::DeleteDir( realDir, true ) );
+            ASSERT_FALSE( CORE::DirExists( realDir ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL File Utils TESTS COMPLETED" );

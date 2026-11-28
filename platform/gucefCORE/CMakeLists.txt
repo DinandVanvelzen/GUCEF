@@ -223,6 +223,7 @@ set( HEADER_FILES
   include/gucefCORE_CFunctionParamMeta.h
   include/gucefCORE_CFunctionRegistry.h
   include/gucefCORE_CFutureResult.h
+  include/gucefCORE_CFutureResultGroup.h
   include/gucefCORE_CFutureResultSource.h
   include/gucefCORE_CGenericCallbackTaskConsumer.h
   include/gucefCORE_CGenericValueToDataNodeSerializer.h
@@ -260,6 +261,7 @@ set( HEADER_FILES
   include/gucefCORE_CIPluginLoadLogic.h
   include/gucefCORE_CIPluginMetaData.h
   include/gucefCORE_CIPulseGeneratorDriver.h
+  include/gucefCORE_CIServiceControl.h
   include/gucefCORE_CIServiceHealthCheck.h
   include/gucefCORE_CIServiceResourceSource.h
   include/gucefCORE_CITableCodec.h
@@ -310,12 +312,12 @@ set( HEADER_FILES
   include/gucefCORE_CLoggingGlobal.h
   include/gucefCORE_CLoggingTask.h
   include/gucefCORE_CMemoryDataTable.h
+  include/gucefCORE_CMemoryMappedFile.h
   include/gucefCORE_CMetricsClientManager.h
   include/gucefCORE_CMonthlyJsonLinesFile.h
   include/gucefCORE_CMultiLogger.h
   include/gucefCORE_CNativeFileSystemAccess.h
   include/gucefCORE_COSWindow.h
-  include/gucefCORE_CMemoryMappedFile.h
   include/gucefCORE_CObserverSwitch.h
   include/gucefCORE_COsCryptoCodecs.h
   include/gucefCORE_CPbkdf2HmacSha256.h
@@ -361,6 +363,7 @@ set( HEADER_FILES
   include/gucefCORE_CString.h
   include/gucefCORE_CSubFileAccess.h
   include/gucefCORE_CSubIOAccess.h
+  include/gucefCORE_CSystemServiceControl.h
   include/gucefCORE_CSystemUtcClock.h
   include/gucefCORE_CTAbstractFactoryRegistry.h
   include/gucefCORE_CTBasicAbstractFactory.h
@@ -373,15 +376,15 @@ set( HEADER_FILES
   include/gucefCORE_CTFraction.h
   include/gucefCORE_CTFractionIntegerOps.h
   include/gucefCORE_CTFreeList.h
+  include/gucefCORE_CTJobWorkerPool.h
+  include/gucefCORE_CTPooledRef.h
+  include/gucefCORE_CTRefCountedPool.h
   include/gucefCORE_CTGlobalONRegistry.h
   include/gucefCORE_CTIOAccessToStlStream.h
   include/gucefCORE_CTIOAccessToStlStreambuff.h
   include/gucefCORE_CTLinkedCloneable.h
   include/gucefCORE_CTMailboxForSharedCloneables.h
   include/gucefCORE_CTMultiRegistry.h
-  include/gucefCORE_CTJobWorkerPool.h
-  include/gucefCORE_CTPooledRef.h
-  include/gucefCORE_CTRefCountedPool.h
   include/gucefCORE_CTNotifyingAbstractFactoryRegistry.h
   include/gucefCORE_CTScopedValue.h
   include/gucefCORE_CTWeakPtr.h
@@ -691,6 +694,7 @@ set( SOURCE_FILES
   src/gucefCORE_CFunctionParamMeta.cpp
   src/gucefCORE_CFunctionRegistry.cpp
   src/gucefCORE_CFutureResult.cpp
+  src/gucefCORE_CFutureResultGroup.cpp
   src/gucefCORE_CFutureResultSource.cpp
   src/gucefCORE_CGenericCallbackTaskConsumer.cpp
   src/gucefCORE_CGenericValueToDataNodeSerializer.cpp
@@ -727,6 +731,7 @@ set( SOURCE_FILES
   src/gucefCORE_CIPluginLoadLogic.cpp
   src/gucefCORE_CIPluginMetaData.cpp
   src/gucefCORE_CIPulseGeneratorDriver.cpp
+  src/gucefCORE_CIServiceControl.cpp
   src/gucefCORE_CIServiceHealthCheck.cpp
   src/gucefCORE_CIServiceResourceSource.cpp
   src/gucefCORE_CITableCodec.cpp
@@ -774,6 +779,7 @@ set( SOURCE_FILES
   src/gucefCORE_CLoggingGlobal.cpp
   src/gucefCORE_CLoggingTask.cpp
   src/gucefCORE_CMemoryDataTable.cpp
+  src/gucefCORE_CMemoryMappedFile.cpp
   src/gucefCORE_CMetricsClientManager.cpp
   src/gucefCORE_CMonthlyJsonLinesFile.cpp
   src/gucefCORE_CMultiLogger.cpp
@@ -783,7 +789,6 @@ set( SOURCE_FILES
   src/gucefCORE_COsCryptoCodecs.cpp
   src/gucefCORE_CPbkdf2HmacSha256.cpp
   src/gucefCORE_CPlatformNativeConsoleLogger.cpp
-  src/gucefCORE_CMemoryMappedFile.cpp
   src/gucefCORE_CPlatformNativeConsoleWindow.cpp
   src/gucefCORE_CPluginFactoryAdapterForDataDrivenDStoreCodec.cpp
   src/gucefCORE_CPluginGroup.cpp
@@ -825,6 +830,7 @@ set( SOURCE_FILES
   src/gucefCORE_CStringLogHelper.cpp
   src/gucefCORE_CSubFileAccess.cpp
   src/gucefCORE_CSubIOAccess.cpp
+  src/gucefCORE_CSystemServiceControl.cpp
   src/gucefCORE_CSystemUtcClock.cpp
   src/gucefCORE_CTEventHandlerFunctor.cpp
   src/gucefCORE_CTEventHandlerFunctorProxy.cpp

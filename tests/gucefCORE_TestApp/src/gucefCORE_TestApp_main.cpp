@@ -294,6 +294,8 @@
 #include "TestTaskPulseRequests.h"
 #include "TestBusyWaitPulseGeneratorDriver.h"
 #include "TestFutureResultSource.h"
+#include "TestFutureResultGroup.h"
+#include "TestServiceControl.h"
 #include "TestFileSystemAccess.h"
 #include "TestVariantMapAdapter.h"
 #include "TestPluginUnload.h"
@@ -509,6 +511,7 @@
 
 /** runs only the suites about lock order between observers, notifiers and pulse threads (a quick, repeatable run) */
 #define GUCEF_CORE_TESTAPP_LOCK_ORDER_SUITES_ARG    "--lock-order-suites"
+#define GUCEF_CORE_TESTAPP_X11_CLIPBOARD_SUITES_ARG    "--x11-clipboard-suites"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -644,6 +647,17 @@ GUCEF_OSMAIN_BEGIN
             return GUCEF_TESTFW_EXITCODE;
         }
 
+        if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_X11_CLIPBOARD_SUITES_ARG ) )
+        {
+            PerformX11EventDispatcherTests();
+            PerformX11ClipboardTests();
+
+            GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
+            GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
+            GUCEF_TESTFW_WRITE_RESULTS( subsetXmlPath.C_String() );
+            return GUCEF_TESTFW_EXITCODE;
+        }
+
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_JOB_SCHEDULER_SUITES_ARG ) )
         {
             PerformTaskManagerCounterTests();
@@ -665,6 +679,8 @@ GUCEF_OSMAIN_BEGIN
         PerformStringTests();
         PerformVarsTests();
         PerformFileUtilsTests();
+        PerformMemoryMappedFileTests();
+        PerformPoolsAndWorkersTests();
         PerformFractionTests();
         PerformUInt128Tests();
         PerformInt128Tests();
@@ -681,8 +697,6 @@ GUCEF_OSMAIN_BEGIN
         PerformVersionTests();
         PerformVersionRangeTests();
         PerformCronScheduleTests();
-        PerformMemoryMappedFileTests();
-        PerformPoolsAndWorkersTests();
         PerformScheduleTests();
         PerformScheduleTriggerTests();
         PerformFloatTextTests();
@@ -725,6 +739,8 @@ GUCEF_OSMAIN_BEGIN
         PerformBusyWaitPulseGeneratorDriverTests();
         PerformTaskDelegatorWakeUpTests();
         PerformFutureResultSourceTests();
+        PerformFutureResultGroupTests();
+        PerformServiceControlTests();
         PerformFileSystemAccessTests();
         PerformVariantMapAdapterTests();
         PerformExternalThreadTests();

@@ -33,6 +33,7 @@
 //-------------------------------------------------------------------------*/
 
 #include  <time.h>
+#include  <stdio.h>
 
 #ifndef GUCEF_MT_CMUTEX_H
 #include "gucefMT_CMutex.h"
@@ -300,6 +301,64 @@ SyncDirectory( const CString& dirPath );
 /*-------------------------------------------------------------------------*/
 
 /**
+ *  Makes an open file private to this process: a process this process starts does not inherit it. A child process
+ *  that inherited a file keeps it open (and a socket, a port) after this process closed it. POSIX: the descriptor is
+ *  marked close-on-exec; Windows: the handle is marked not inheritable.
+ *  @return whether the file is now not inherited
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+SetFileNotInheritable( FILE* file );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Whether the path itself is a symbolic link, which is not followed: a link to a directory is a link and no directory
+ *  here. POSIX: lstat(); Windows: a reparse point whose tag is that of a symbolic link or of a junction.
+ *  False when the path does not exist.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+IsSymbolicLink( const CString& path );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The text a symbolic link holds as its target, as it was made: a relative target stays relative to the directory of the
+ *  link and is not resolved or checked for existence. POSIX: readlink(); Windows: the print name (or the substitute name
+ *  without its \??\ prefix) of the reparse point of the link.
+ *  @return false when the path is not a symbolic link or cannot be read, and then the target is empty
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+ReadLink( const CString& linkPath ,
+          CString& target         );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes a symbolic link at linkPath that holds target as its target text (relative to the directory of the link when it is
+ *  relative). Nothing that exists at linkPath is replaced, a link that points nowhere included: that fails. The
+ *  target need not exist. POSIX: symlink(); Windows: CreateSymbolicLinkW() with the flag for a directory when
+ *  targetIsDirectory, and with the flag that allows it without the privilege for it where the system has that (developer
+ *  mode); the separators of the target become backslashes there. Otherwise a system without the right to make links
+ *  fails.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+CreateSymbolicLink( const CString& linkPath ,
+                    const CString& target   ,
+                    bool targetIsDirectory  );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Removes a symbolic link and only the link: what it points to stays, also for a link to a directory. False when the
+ *  path is not a symbolic link or it cannot be removed. POSIX: unlink(); Windows: RemoveDirectoryW() for a link to a
+ *  directory, DeleteFileW() for a link to a file.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+DeleteLink( const CString& linkPath );
+
+/*-------------------------------------------------------------------------*/
+
+/**
  *  Tells whether a path is on a file system that keeps its files in memory, so that what is written there never
  *  reaches a disk (unless the system swaps). Linux and Android: tmpfs or ramfs (statfs()); macOS: tmpfs. Windows has no
  *  such file system of its own and a RAM disk driver cannot be told from a disk.
@@ -308,6 +367,34 @@ SyncDirectory( const CString& dirPath );
 GUCEF_CORE_PUBLIC_CPP bool
 IsOnMemoryBackedFileSystem( const CString& path ,
                             bool& memoryBacked  );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The free space of the storage volume that a native path is on, in bytes that the process may use (what is
+ *  free for an ordinary user: the reserved blocks of a file system are not counted). The path need not exist: the
+ *  closest directory above it that does is asked, so that the space for a file or a directory that is about to be
+ *  made can be found without making a probe file. A relative path is relative to the working directory.
+ *  POSIX: statvfs(); Windows: GetDiskFreeSpaceExW().
+ *  @return false when no part of the path exists or the system does not tell, and freeBytes is 0
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+GetFreeStorageSpace( const CString& path ,
+                     UInt64& freeBytes   );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  An identifier of the storage volume (the mounted file system) that a native path is on, to tell whether two
+ *  paths are on the same volume: the ids of paths on one volume are equal, those on different volumes differ. The
+ *  path need not exist, the closest directory above it that does is used. The id is a text that has no meaning
+ *  beyond that and is stable while the volume stays mounted: POSIX: the device number of the file system; Windows:
+ *  the volume GUID path, or the root of the volume where it has none.
+ *  @return false when no part of the path exists or the system does not tell, and volumeId is empty
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+GetStorageVolumeIdOfPath( const CString& path ,
+                          CString& volumeId   );
 
 /*-------------------------------------------------------------------------*/
 

@@ -78,9 +78,11 @@ mfa_readl( struct SIOAccess* access ,
            char **dest              ) GUCEF_CALLSPEC_SUFFIX
 {
         CString str = ( (CMFileAccess*) access->privdata )->ReadLine();
-        *dest = GUCEF_NEW char[ str.Length()+1 ];
-        memcpy( *dest, str.C_String(), str.Length() );        
-        return str.Length();
+        const UInt32 byteCount = ( str.ByteSize() > 0 ? str.ByteSize() - 1 : 0 );
+        *dest = GUCEF_NEW char[ byteCount+1 ];
+        memcpy( *dest, str.C_String(), byteCount );
+        (*dest)[ byteCount ] = '\0';
+        return byteCount;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -90,9 +92,11 @@ mfa_reads( struct SIOAccess* access ,
            char **dest              ) GUCEF_CALLSPEC_SUFFIX
 {
         CString str = ( (CMFileAccess*) access->privdata )->ReadString();
-        *dest = GUCEF_NEW char[ str.Length()+1 ];
-        memcpy( *dest, str.C_String(), str.Length() );
-        return str.Length();
+        const UInt32 byteCount = ( str.ByteSize() > 0 ? str.ByteSize() - 1 : 0 );
+        *dest = GUCEF_NEW char[ byteCount+1 ];
+        memcpy( *dest, str.C_String(), byteCount );
+        (*dest)[ byteCount ] = '\0';
+        return byteCount;
 }
 
 /*-------------------------------------------------------------------------*/

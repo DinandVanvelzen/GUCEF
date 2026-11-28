@@ -63,9 +63,9 @@ class CTStreamableObj< CString > : public CIStreamable
                            const UInt32 destBufferSize ) const
     {GUCEF_TRACE;
         
-        if ( destBufferSize >= m_data.Length()+1 )
+        if ( destBufferSize >= ( m_data.ByteSize() > 0 ? m_data.ByteSize() - 1 : 0 )+1 )
         {
-            memcpy( destBuffer, m_data.C_String(), m_data.Length()+1 );
+            memcpy( destBuffer, m_data.C_String(), ( m_data.ByteSize() > 0 ? m_data.ByteSize() - 1 : 0 )+1 );
             return true;
         }
         return false;
@@ -82,13 +82,13 @@ class CTStreamableObj< CString > : public CIStreamable
     virtual UInt32 GetStreamedSize( void ) const
     {GUCEF_TRACE;
         
-        return m_data.Length()+1;
+        return ( m_data.ByteSize() > 0 ? m_data.ByteSize() - 1 : 0 )+1;
     }
     
     virtual bool StreamToBuffer( CDynamicBuffer& buffer ) const
     {GUCEF_TRACE;
 
-        buffer.Append( m_data.C_String(), m_data.Length()+1 );
+        buffer.Append( m_data.C_String(), ( m_data.ByteSize() > 0 ? m_data.ByteSize() - 1 : 0 )+1 );
         return true;
     }
     

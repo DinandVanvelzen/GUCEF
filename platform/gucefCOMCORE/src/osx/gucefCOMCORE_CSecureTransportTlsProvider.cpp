@@ -461,7 +461,7 @@ LoadAnchors( const CTlsSettings& settings, CTlsError& error, bool& haveAny )
     const CORE::CString& caData = settings.GetCaBundleData();
     if ( !caData.IsNULLOrEmpty() )
     {
-        if ( !AppendPemCertificates( caData.C_String(), caData.Length(), anchors ) )
+        if ( !AppendPemCertificates( caData.C_String(), ( caData.ByteSize() > 0 ? caData.ByteSize() - 1 : 0 ), anchors ) )
         {
             error = CTlsError( TLSERR_SETTINGS, "the CA certificates given as data cannot be read" );
             ::CFRelease( anchors );

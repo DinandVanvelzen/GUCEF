@@ -690,6 +690,37 @@ PerformLoggingTests( void )
         ASSERT_TRUE( logOutput.HasSubstr( "PlainMessage" ) >= 0 );
     GUCEF_TESTFW_TESTCASE_END
 
+    // Test 4b: CStdLogger writes every byte of a message that is not pure ASCII: the size is a count of bytes, not of code points
+    GUCEF_TESTFW_TESTCASE( "Test 4b: CStdLogger writes the bytes of a UTF-8 message and its line end" )
+        try
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Test 4b: CStdLogger writes the bytes of a UTF-8 message" );
+            CORE::CDynamicBuffer outputBuffer;
+            CORE::CDynamicBufferAccess outputAccess( outputBuffer );
+            outputAccess.Open();
+            CORE::CStdLogger stdLogger( outputAccess );
+            stdLogger.SetMinimalLogLevel( CORE::LOGLEVEL_EVERYTHING );
+
+            // 'caf' + e acute (2 bytes) + ' ' + euro sign (3 bytes) + ' end': 12 bytes, 10 code points
+            const char* utf8Text = "caf\xC3\xA9 \xE2\x82\xAC end";
+            const UInt32 utf8Bytes = (UInt32) ::strlen( utf8Text );
+            CORE::CTimestamp ts = CORE::CTimestamp::NowUTCTime();
+            stdLogger.LogWithoutFormatting( CORE::LOG_STANDARD, CORE::LOGLEVEL_NORMAL, utf8Text, 1, ts );
+            stdLogger.LogWithoutFormatting( CORE::LOG_STANDARD, CORE::LOGLEVEL_NORMAL, "second", 1, ts );
+
+            ASSERT_TRUE( (UInt32) ( utf8Bytes + 1 + 6 + 1 ) == (UInt32) outputBuffer.GetDataSize() );
+            const char* data = outputBuffer.AsConstTypePtr< char >();
+            ASSERT_TRUE( 0 == ::memcmp( data, utf8Text, utf8Bytes ) );
+            ASSERT_TRUE( '\n' == data[ utf8Bytes ] );
+            ASSERT_TRUE( 's' == data[ utf8Bytes + 1 ] );
+            ASSERT_TRUE( '\n' == data[ utf8Bytes + 1 + 6 ] );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     // Test 5: CStdLogger CVariantStream LogWithoutFormatting converts and writes without metadata
     GUCEF_TESTFW_TESTCASE( "Test 5: CStdLogger CVariantStream LogWithoutFormatting" )
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Test 5: CStdLogger CVariantStream LogWithoutFormatting" );

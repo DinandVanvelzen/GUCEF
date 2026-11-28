@@ -200,8 +200,20 @@ class GUCEF_CORE_PUBLIC_CPP CAsciiString
 
     std::string STL_String( void ) const;
 
+    /**
+     *  Returns the length of the string counted in characters. In this ASCII string one character is one byte, so
+     *  the value equals ByteSize() - 1. Code that means a count of BYTES (buffer sizes, the length argument of
+     *  strncmp / memcmp / memcpy / fwrite, offsets into C_String()) should say so with ByteSize() - 1, because the same code
+     *  is used with CString, which is the UTF-8 string in a build whose GUCEF_DEFAULT_STRING_FORMAT is UTF-8:
+     *  there Length() counts CODE POINTS and is LESS than the number of bytes for any text that is not pure ASCII.
+     *  ByteSize() is the size of the storage in bytes INCLUDING the null terminator.
+     */
     UInt32 Length( void ) const;
 
+    /**
+     *  The size of the storage in bytes INCLUDING the null terminator: the number of bytes of the text is ByteSize() - 1 (guard the empty string: its ByteSize() can be 0).
+     *  This is the value to use for byte counts; see Length() for why Length() is not.
+     */
     UInt32 ByteSize( void ) const;
 
     /**

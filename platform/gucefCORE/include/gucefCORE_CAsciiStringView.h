@@ -78,6 +78,12 @@ class GUCEF_CORE_PUBLIC_CPP CAsciiStringView
 
     /* --- Const read operations — all delegate to the inner string --- */
 
+    /**
+     *  Returns the length counted in CODE POINTS (characters) of the viewed string, NOT in bytes: the same as Length() of the string
+     *  that is viewed. For a UTF-8 or UTF-16 string it is LESS than the number of bytes for any text that is not pure ASCII.
+     *  Do not use Length() where a byte count is needed (buffer sizes, the length argument of strncmp / memcmp / memcpy,
+     *  offsets into C_String()): use ByteSize(), which includes the null terminator, so the bytes of the text are ByteSize() - 1 (guard the empty string: ByteSize() can be 0).
+     */
     UInt32          Length( void ) const;
     UInt32          ByteSize( void ) const;
     bool            IsNULLOrEmpty( void ) const;

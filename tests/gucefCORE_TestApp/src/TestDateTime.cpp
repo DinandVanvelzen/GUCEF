@@ -25,6 +25,26 @@
 
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
+
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
+#ifndef GUCEF_MT_CACTIVEOBJECT_H
+#include "gucefMT_CActiveObject.h"
+#define GUCEF_MT_CACTIVEOBJECT_H
+#endif /* GUCEF_MT_CACTIVEOBJECT_H ? */
+
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
 
@@ -590,6 +610,66 @@ PerformDateCalendarTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  A thread that converts many points in time to calendar fields and counts the conversions that do not match what the
+ *  reentrant system call gives. gmtime() and localtime() share one buffer between threads and gave the fields of another
+ *  thread's time now and then.
+ */
+class CTimeConversionThread : public MT::CActiveObject
+{
+    public:
+
+    CTimeConversionThread( Int64 base, UInt32 conversions )
+        : MT::CActiveObject(), m_base( base ), m_conversions( conversions ), m_wrong( 0 ), m_done( false )
+    {}
+
+    virtual bool OnThreadStart( void* taskdata ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+
+    virtual bool OnThreadCycle( void* taskdata ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+        for ( UInt32 i=0; i<m_conversions; ++i )
+        {
+            const time_t seconds = (time_t) ( m_base + (Int64) ( i % 1000 ) * 5 );
+            struct tm expected;
+            if ( !CORE::GetBrokenDownTime( seconds, true, expected ) )
+            {
+                m_wrong.FetchAdd( 1, MT::MEMORDER_RELAXED );
+                continue;
+            }
+            CORE::CDateTime converted( seconds, true );
+            if ( converted.GetSeconds() != expected.tm_sec || converted.GetMinutes() != expected.tm_min ||
+                 converted.GetHours() != expected.tm_hour || converted.GetDay() != expected.tm_mday )
+                m_wrong.FetchAdd( 1, MT::MEMORDER_RELAXED );
+        }
+        m_done.Store( true, MT::MEMORDER_RELEASE );
+        return true;
+    }
+
+    virtual const MT::CILockable* AsLockable( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL; }
+
+    UInt32 GetWrong( void ) const { return (UInt32) m_wrong.Load( MT::MEMORDER_ACQUIRE ); }
+
+    bool WaitUntilDone( UInt32 timeoutInMs )
+    {
+        UInt32 waited = 0;
+        while ( ( !m_done.Load( MT::MEMORDER_ACQUIRE ) || IsActive() ) && waited < timeoutInMs )
+        {
+            MT::PrecisionDelay( 1 );
+            ++waited;
+        }
+        return m_done.Load( MT::MEMORDER_ACQUIRE ) && !IsActive();
+    }
+
+    private:
+
+    Int64 m_base;
+    UInt32 m_conversions;
+    MT::CTAtomic< Int32 > m_wrong;
+    MT::CTAtomic< bool > m_done;
+};
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformDateTimeTests( void )
 {
@@ -599,6 +679,52 @@ PerformDateTimeTests( void )
 
     PerformDateTimeStringParsingTests();
     PerformDateCalendarTests();
+
+    GUCEF_TESTFW_TESTCASE( "Test: GetBrokenDownTime gives the calendar fields of a time in UTC" )
+        try
+        {
+            struct tm fields;
+            ASSERT_TRUE( CORE::GetBrokenDownTime( (time_t) 0, true, fields ) );
+            ASSERT_TRUE( 70 == fields.tm_year && 0 == fields.tm_mon && 1 == fields.tm_mday && 0 == fields.tm_hour && 0 == fields.tm_min && 0 == fields.tm_sec );
+            ASSERT_TRUE( CORE::GetBrokenDownTime( (time_t) 1700000000, true, fields ) );
+            ASSERT_TRUE( 123 == fields.tm_year && 10 == fields.tm_mon && 14 == fields.tm_mday && 22 == fields.tm_hour && 13 == fields.tm_min && 20 == fields.tm_sec );
+
+            CORE::CDateTime converted( (time_t) 1700000000, true );
+            ASSERT_TRUE( 22 == converted.GetHours() && 13 == converted.GetMinutes() && 20 == converted.GetSeconds() && 14 == converted.GetDay() );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Times converted by several threads at once come out right" )
+        try
+        {
+            const UInt32 threadCount = 8;
+            CTimeConversionThread* threads[ threadCount ];
+            for ( UInt32 i=0; i<threadCount; ++i )
+            {
+                threads[ i ] = GUCEF_NEW CTimeConversionThread( 1700000000 + (Int64) i * 7919, 200000 );
+                ASSERT_TRUE( threads[ i ]->Activate( GUCEF_NULL, 0, 0 ) );
+            }
+
+            UInt32 wrong = 0;
+            bool allDone = true;
+            for ( UInt32 i=0; i<threadCount; ++i )
+            {
+                allDone = threads[ i ]->WaitUntilDone( 120000 ) && allDone;
+                wrong += threads[ i ]->GetWrong();
+                GUCEF_DELETE threads[ i ];
+            }
+            ASSERT_TRUE( allDone );
+            ASSERT_TRUE( 0 == wrong );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 
     // Regression: on Linux the time difference 'from A towards B' had its sign inverted
     GUCEF_TESTFW_TESTCASE( "Test: Time difference towards a later time is positive" )

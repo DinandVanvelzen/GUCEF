@@ -155,7 +155,7 @@ static CFStringRef
 MakeCFString( const CORE::CString& text )
 {GUCEF_TRACE;
 
-    return ::CFStringCreateWithBytes( kCFAllocatorDefault, (const UInt8*) text.C_String(), (CFIndex) text.Length(), kCFStringEncodingUTF8, false );
+    return ::CFStringCreateWithBytes( kCFAllocatorDefault, (const UInt8*) text.C_String(), (CFIndex) ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ), kCFStringEncodingUTF8, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -538,13 +538,13 @@ CSecureTransportTlsSession::Initialize( CTlsError& error )
         status = ::SSLSetSessionOption( context, kSSLSessionOptionBreakOnServerAuth, true );
 
         if ( noErr == status && !m_serverName.IsNULLOrEmpty() && !m_isIpAddress )
-            status = ::SSLSetPeerDomainName( context, m_serverName.C_String(), m_serverName.Length() );
+            status = ::SSLSetPeerDomainName( context, m_serverName.C_String(), ( m_serverName.ByteSize() > 0 ? m_serverName.ByteSize() - 1 : 0 ) );
 
         if ( noErr == status && m_settings.GetAllowResumption() && m_settings.GetSessionCacheSize() > 0 )
         {
             // The system resumes a session it knows the id of
             CORE::CString peerId = m_settings.GetContextKey() + "#" + m_serverName;
-            status = ::SSLSetPeerID( context, peerId.C_String(), peerId.Length() );
+            status = ::SSLSetPeerID( context, peerId.C_String(), ( peerId.ByteSize() > 0 ? peerId.ByteSize() - 1 : 0 ) );
         }
     }
 

@@ -135,7 +135,7 @@ CStdLogger::Log( const TLogMsgType logMsgType ,
                                                                     timestamp  ) + "\n" );
 
             m_output->Write( actualLogMsg.C_String() ,
-                             actualLogMsg.Length()   ,
+                             ( actualLogMsg.ByteSize() > 0 ? actualLogMsg.ByteSize() - 1 : 0 ) ,
                              1                       );
         }
     }
@@ -157,7 +157,7 @@ CStdLogger::LogWithoutFormatting( const TLogMsgType logMsgType ,
         {
             CString actualLogMsg( logMessage.operator+( "\n" ) );
             m_output->Write( actualLogMsg.C_String() ,
-                             actualLogMsg.Length()   ,
+                             ( actualLogMsg.ByteSize() > 0 ? actualLogMsg.ByteSize() - 1 : 0 ) ,
                              1                       );
         }
     }

@@ -33,6 +33,11 @@
 #include <string.h>
 #include <assert.h>
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"        /* precision tick count and delay */
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVSTRUTILS_H
 #include "dvstrutils.h"               /* needed for str to int */
 #define GUCEF_CORE_DVSTRUTILS_H
@@ -106,6 +111,7 @@
   #include <sys/times.h>
   #include <sys/types.h>
   #include <sys/stat.h>
+  #include <sys/utsname.h>            /* uname(), the architecture of the machine */
   #include <limits.h>                 /* Linux OS limits */
   #include <dlfcn.h>                  /* dynamic linking utilities */
   #include <dirent.h>
@@ -1471,35 +1477,32 @@ GetExeImagePathForProcessId( TProcessId pid     ,
                                  );
     if ( GUCEF_NULL != handle )
     {
+        // on success the size is the number of characters written, without the terminator; a buffer that is too small
+        // fails with ERROR_INSUFFICIENT_BUFFER and is tried again with a larger one
         std::wstring outNameBuffer;
         outNameBuffer.resize( MAX_PATH );
-        DWORD buffSize = (DWORD) outNameBuffer.size();
-
-        bool mayBeTruncated = false;
-        bool hadError = false;
-        do
+        bool succeeded = false;
+        for ( UInt32 attempt=0; attempt<8 && !succeeded; ++attempt )
         {
-            BOOL result = ::QueryFullProcessImageNameW( handle, 0, &outNameBuffer[0], &buffSize );
-            if ( result != FALSE )
+            DWORD buffSize = (DWORD) outNameBuffer.size();
+            if ( FALSE != ::QueryFullProcessImageNameW( handle, 0, &outNameBuffer[0], &buffSize ) )
             {
-                if ( buffSize == (DWORD) outNameBuffer.size() )
-                {
-                    outNameBuffer.resize( outNameBuffer.size() * 2 );
-                    buffSize = (DWORD) outNameBuffer.size();
-                    mayBeTruncated = true;
-                }
+                outNameBuffer.resize( buffSize );
+                succeeded = true;
             }
-        }
-        while ( !hadError && mayBeTruncated );
-
-        if ( !hadError )
-        {
-            outNameBuffer.shrink_to_fit();
-            imagePath = ToString( outNameBuffer ).Trim( true );
-            ::CloseHandle( handle );
-            return true;
+            else
+            if ( ERROR_INSUFFICIENT_BUFFER == ::GetLastError() )
+                outNameBuffer.resize( outNameBuffer.size() * 2 );
+            else
+                break;
         }
         ::CloseHandle( handle );
+
+        if ( succeeded )
+        {
+            imagePath = ToString( outNameBuffer );
+            return true;
+        }
     }
     return false;
 
@@ -2027,6 +2030,310 @@ GetProcessInstanceId( TProcessId pid, CString& instanceId )
     return false;
 
     #endif
+}
+
+/*--------------------------------------------------------------------------*/
+
+namespace {
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  The number of BYTES of the text, without the null terminator. CString::Length() counts code points, which is fewer than
+ *  the bytes for any text that is not pure ASCII (a path with a non-ASCII directory name, for example): only the byte count
+ *  is right for strncmp, memcmp, and offsets into C_String().
+ */
+UInt32
+ByteLengthOf( const CString& text )
+{GUCEF_TRACE;
+
+    const UInt32 byteSize = text.ByteSize();
+    return byteSize > 0 ? byteSize - 1 : 0;
+}
+
+/*--------------------------------------------------------------------------*/
+
+/** An image path as it is compared: one kind of separator, without the Linux " (deleted)" mark, case folded where the file system folds it */
+CString
+NormalizeImagePathForCompare( const CString& path )
+{GUCEF_TRACE;
+
+    CString normalized = path.ReplaceChar( '\\', '/' );
+
+    static const char* const deletedMark = " (deleted)";
+    const UInt32 markLength = (UInt32) strlen( deletedMark );
+    const UInt32 normalizedBytes = ByteLengthOf( normalized );
+    if ( normalizedBytes > markLength )
+        if ( 0 == strcmp( normalized.C_String() + ( normalizedBytes - markLength ), deletedMark ) )
+            normalized = normalized.CutChars( markLength, false );
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+    normalized = normalized.Lowercase();
+    #endif
+
+    return normalized;
+}
+
+/*--------------------------------------------------------------------------*/
+
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+
+/** A process that ended but was not collected by its parent yet: it still has a pid and no longer runs */
+bool
+IsZombieProcess( TProcessId pid )
+{GUCEF_TRACE;
+
+    char statPath[ 64 ];
+    sprintf( statPath, "/proc/%d/stat", (int) pid );
+
+    FILE* statFile = ::fopen( statPath, "r" );
+    if ( GUCEF_NULL == statFile )
+        return false;
+
+    char line[ 512 ];
+    size_t got = ::fread( line, 1, sizeof( line ) - 1, statFile );
+    ::fclose( statFile );
+    line[ got ] = '\0';
+
+    // "pid (name) S ...": the name can hold anything, including ')', so the state follows the last ')'
+    const char* closer = ::strrchr( line, ')' );
+    if ( GUCEF_NULL == closer || '\0' == closer[ 1 ] || '\0' == closer[ 2 ] )
+        return false;
+    return 'Z' == closer[ 2 ] || 'X' == closer[ 2 ] || 'x' == closer[ 2 ];
+}
+
+#endif
+
+/*--------------------------------------------------------------------------*/
+
+/** Whether the process still runs. A process whose state cannot be determined counts as running */
+bool
+IsProcessStillRunning( TProcessId pid )
+{GUCEF_TRACE;
+
+    bool alive = true;
+    if ( !CheckOnProcessAliveStatus( pid, alive ) )
+        return true;
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+    if ( alive && IsZombieProcess( pid ) )
+        return false;
+    #endif
+
+    return alive;
+}
+
+/*--------------------------------------------------------------------------*/
+
+bool
+WaitUntilProcessGone( TProcessId pid, UInt32 timeoutInMs )
+{GUCEF_TRACE;
+
+    UInt64 startTicks = MT::PrecisionTickCount();
+    for (;;)
+    {
+        if ( !IsProcessStillRunning( pid ) )
+            return true;
+        if ( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - startTicks ) >= timeoutInMs )
+            return !IsProcessStillRunning( pid );
+        MT::PrecisionDelay( 20 );
+    }
+}
+
+/*--------------------------------------------------------------------------*/
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+BOOL CALLBACK
+PostCloseToProcessWindow( HWND window, LPARAM processId )
+{
+    DWORD windowProcessId = 0;
+    ::GetWindowThreadProcessId( window, &windowProcessId );
+    if ( windowProcessId == (DWORD) processId )
+        ::PostMessage( window, WM_CLOSE, 0, 0 );
+    return TRUE;
+}
+
+#endif
+
+/*--------------------------------------------------------------------------*/
+
+}
+
+/*--------------------------------------------------------------------------*/
+
+TProcessId
+GetOwnProcessId( void )
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    return (TProcessId) ::GetCurrentProcessId();
+    #else
+    return (TProcessId) ::getpid();
+    #endif
+}
+
+/*--------------------------------------------------------------------------*/
+
+bool
+GetBrokenDownTime( const time_t& seconds, bool isUtc, struct tm& result )
+{GUCEF_TRACE;
+
+    ::memset( &result, 0, sizeof( result ) );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    return 0 == ( isUtc ? ::gmtime_s( &result, &seconds ) : ::localtime_s( &result, &seconds ) );
+
+    #else
+
+    struct tm* converted = isUtc ? ::gmtime_r( &seconds, &result ) : ::localtime_r( &seconds, &result );
+    return GUCEF_NULL != converted;
+
+    #endif
+}
+
+/*--------------------------------------------------------------------------*/
+
+bool
+FindProcessesByImagePath( const CString& imagePath   ,
+                          TProcessImageMatch matchBy ,
+                          TProcessIdVector& pids     )
+{GUCEF_TRACE;
+
+    pids.clear();
+    if ( imagePath.IsNULLOrEmpty() )
+        return false;
+
+    TProcessIdVector processes;
+    if ( !GetProcessList( processes ) )
+        return false;
+
+    CString wanted = NormalizeImagePathForCompare( imagePath );
+    if ( PROCESSIMAGEMATCH_FILE_NAME == matchBy )
+    {
+        wanted = ExtractFilename( wanted );
+    }
+    else
+    if ( PROCESSIMAGEMATCH_UNDER_DIRECTORY == matchBy )
+    {
+        while ( ByteLengthOf( wanted ) > 1 && '/' == wanted.C_String()[ ByteLengthOf( wanted ) - 1 ] )
+            wanted = wanted.CutChars( 1, false );
+        wanted += '/';
+    }
+    if ( wanted.IsNULLOrEmpty() )
+        return false;
+
+    for ( TProcessIdVector::const_iterator i = processes.begin(); i != processes.end(); ++i )
+    {
+        CString image;
+        if ( !GetExeImagePathForProcessId( *i, image ) || image.IsNULLOrEmpty() )
+            continue;
+
+        CString candidate = NormalizeImagePathForCompare( image );
+        bool matches = false;
+        switch ( matchBy )
+        {
+            case PROCESSIMAGEMATCH_FILE_NAME:
+            {
+                matches = ExtractFilename( candidate ) == wanted;
+                break;
+            }
+            case PROCESSIMAGEMATCH_UNDER_DIRECTORY:
+            {
+                matches = ByteLengthOf( candidate ) > ByteLengthOf( wanted ) && 0 == ::strncmp( candidate.C_String(), wanted.C_String(), ByteLengthOf( wanted ) );
+                break;
+            }
+            default:
+            {
+                matches = candidate == wanted;
+                break;
+            }
+        }
+        if ( matches )
+            pids.push_back( *i );
+    }
+    return true;
+}
+
+/*--------------------------------------------------------------------------*/
+
+bool
+RequestProcessGracefulStop( TProcessId pid )
+{GUCEF_TRACE;
+
+    if ( 0 == pid )
+        return false;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    ::EnumWindows( PostCloseToProcessWindow, (LPARAM) pid );
+    return true;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    return 0 == ::kill( (pid_t) pid, SIGTERM );
+
+    #else
+
+    GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "RequestProcessGracefulStop: Platform has no supported implementation" );
+    return false;
+
+    #endif
+}
+
+/*--------------------------------------------------------------------------*/
+
+bool
+TerminateProcessById( TProcessId pid          ,
+                      bool graceful           ,
+                      UInt32 gracePeriodInMs  ,
+                      UInt32 hardWaitInMs     )
+{GUCEF_TRACE;
+
+    if ( 0 == pid )
+        return false;
+
+    if ( GetOwnProcessId() == pid )
+        return false;
+
+    if ( !IsProcessStillRunning( pid ) )
+        return true;
+
+    // a request that could not be delivered (not permitted) gets no waiting for an answer: the forced stop follows at once
+    if ( graceful && RequestProcessGracefulStop( pid ) )
+    {
+        if ( WaitUntilProcessGone( pid, gracePeriodInMs ) )
+            return true;
+    }
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    HANDLE handle = ::OpenProcess( PROCESS_TERMINATE, FALSE, pid );
+    if ( GUCEF_NULL == handle )
+    {
+        GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "TerminateProcessById: Failed to open process " << pid << " for termination, error " << (UInt32) ::GetLastError() );
+        return !IsProcessStillRunning( pid );
+    }
+    ::TerminateProcess( handle, 1 );
+    ::CloseHandle( handle );
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    if ( 0 != ::kill( (pid_t) pid, SIGKILL ) && ESRCH != errno )
+    {
+        GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "TerminateProcessById: Not permitted to end process " << pid << ", errno " << (Int32) errno );
+        return false;
+    }
+
+    #else
+
+    GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "TerminateProcessById: Platform has no supported implementation" );
+    return false;
+
+    #endif
+
+    return WaitUntilProcessGone( pid, hardWaitInMs );
 }
 
 /*--------------------------------------------------------------------------*/
@@ -2579,6 +2886,130 @@ ParseProcCpuInfo( const char* text                          ,
 /*--------------------------------------------------------------------------*/
 
 bool
+ParseProcCpuInfo( const CString& text                       ,
+                  TLogicalCpuDescriptionVector& descriptions )
+{GUCEF_TRACE;
+
+    // Length() counts code points, the parser wants the bytes
+    return ParseProcCpuInfo( text.C_String(), text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, descriptions );
+}
+
+/*--------------------------------------------------------------------------*/
+
+CString
+GetPlatformName( void )
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    return "windows";
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+    return "android";
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS )
+    return "macos";
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_IPHONEOS )
+    return "ios";
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_IPADOS )
+    return "ipados";
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_TVOS )
+    return "tvos";
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_VISIONOS )
+    return "visionos";
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
+    return "wasm";
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ARDUINO )
+    return "arduino";
+    #else
+    return "linux";
+    #endif
+}
+
+/*--------------------------------------------------------------------------*/
+
+CString
+NormalizeArchitectureName( const CString& name )
+{GUCEF_TRACE;
+
+    const CString lower = name.Lowercase();
+    if ( lower == "x86_64" || lower == "amd64" || lower == "x64" )
+        return "x86_64";
+    if ( lower == "arm64" || lower == "aarch64" || lower == "arm64e" || lower == "aarch64_be" )
+        return "arm64";
+    if ( lower == "x86" || lower == "i386" || lower == "i486" || lower == "i586" || lower == "i686" || lower == "ia32" )
+        return "x86";
+    if ( lower == "wasm32" || lower == "wasm" )
+        return "wasm32";
+    if ( lower == "arm" || lower == "armhf" || lower == "armel" || ( lower.StartsWith( "armv" ) && lower.Length() >= 5 ) )
+        return "arm";
+    return lower;
+}
+
+/*--------------------------------------------------------------------------*/
+
+CString
+GetNativeArchitectureName( void )
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    SYSTEM_INFO systemInfo;
+    memset( &systemInfo, 0, sizeof( systemInfo ) );
+    ::GetNativeSystemInfo( &systemInfo );
+    switch ( systemInfo.wProcessorArchitecture )
+    {
+        case PROCESSOR_ARCHITECTURE_AMD64: return "x86_64";
+        case PROCESSOR_ARCHITECTURE_ARM64: return "arm64";
+        case PROCESSOR_ARCHITECTURE_INTEL: return "x86";
+        case PROCESSOR_ARCHITECTURE_ARM:   return "arm";
+        default: return CString();
+    }
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    struct utsname systemName;
+    memset( &systemName, 0, sizeof( systemName ) );
+    if ( 0 != ::uname( &systemName ) )
+        return CString();
+    return NormalizeArchitectureName( systemName.machine );
+
+    #else
+
+    return CString();
+
+    #endif
+}
+
+/*--------------------------------------------------------------------------*/
+
+CString
+GetArchitectureName( void )
+{GUCEF_TRACE;
+
+    #if defined( GUCEF_CPU_ARCHITECTURE )
+      #if ( GUCEF_CPU_ARCHITECTURE == GUCEF_CPU_ARCHITECTURE_AMD64 )
+      return "x86_64";
+      #elif ( GUCEF_CPU_ARCHITECTURE == GUCEF_CPU_ARCHITECTURE_ARM64 )
+      return "arm64";
+      #elif ( GUCEF_CPU_ARCHITECTURE == GUCEF_CPU_ARCHITECTURE_X86 )
+      return "x86";
+      #elif ( GUCEF_CPU_ARCHITECTURE == GUCEF_CPU_ARCHITECTURE_ARM )
+      return "arm";
+      #elif ( GUCEF_CPU_ARCHITECTURE == GUCEF_CPU_ARCHITECTURE_WASM )
+      return "wasm32";
+      #else
+      return "avr";
+      #endif
+    #else
+
+    // a build for an architecture this module has no name for in its platform header (riscv, ppc, mips, ...): the
+    // machine says. A 32 bit process of such a system is not told apart from a 64 bit one here
+    return GetNativeArchitectureName();
+
+    #endif
+}
+
+/*--------------------------------------------------------------------------*/
+
+bool
 GetLogicalCpuDescriptions( TLogicalCpuDescriptionVector& descriptions )
 {GUCEF_TRACE;
 
@@ -2598,7 +3029,7 @@ GetLogicalCpuDescriptions( TLogicalCpuDescriptionVector& descriptions )
         text.Append( buffer, (UInt32) bytesRead );
     fclose( procCpuInfoFile );
 
-    return ParseProcCpuInfo( text.C_String(), text.Length(), descriptions );
+    return ParseProcCpuInfo( text, descriptions );
 
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
 

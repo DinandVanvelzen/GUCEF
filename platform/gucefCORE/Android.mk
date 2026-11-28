@@ -220,6 +220,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CFunctionParamMeta.cpp \
   src/gucefCORE_CFunctionRegistry.cpp \
   src/gucefCORE_CFutureResult.cpp \
+  src/gucefCORE_CFutureResultGroup.cpp \
   src/gucefCORE_CFutureResultSource.cpp \
   src/gucefCORE_CGenericCallbackTaskConsumer.cpp \
   src/gucefCORE_CGenericValueToDataNodeSerializer.cpp \
@@ -256,6 +257,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CIPluginLoadLogic.cpp \
   src/gucefCORE_CIPluginMetaData.cpp \
   src/gucefCORE_CIPulseGeneratorDriver.cpp \
+  src/gucefCORE_CIServiceControl.cpp \
   src/gucefCORE_CIServiceHealthCheck.cpp \
   src/gucefCORE_CIServiceResourceSource.cpp \
   src/gucefCORE_CITableCodec.cpp \
@@ -303,10 +305,10 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CLoggingGlobal.cpp \
   src/gucefCORE_CLoggingTask.cpp \
   src/gucefCORE_CMemoryDataTable.cpp \
+  src/gucefCORE_CMemoryMappedFile.cpp \
   src/gucefCORE_CMetricsClientManager.cpp \
   src/gucefCORE_CMonthlyJsonLinesFile.cpp \
   src/gucefCORE_CMultiLogger.cpp \
-  src/gucefCORE_CMemoryMappedFile.cpp \
   src/gucefCORE_CNativeFileSystemAccess.cpp \
   src/gucefCORE_COSWindow.cpp \
   src/gucefCORE_CObserverSwitch.cpp \
@@ -354,6 +356,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CStringLogHelper.cpp \
   src/gucefCORE_CSubFileAccess.cpp \
   src/gucefCORE_CSubIOAccess.cpp \
+  src/gucefCORE_CSystemServiceControl.cpp \
   src/gucefCORE_CSystemUtcClock.cpp \
   src/gucefCORE_CTEventHandlerFunctor.cpp \
   src/gucefCORE_CTEventHandlerFunctorProxy.cpp \

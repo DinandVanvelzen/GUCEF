@@ -586,8 +586,10 @@ bool
 CIniParser::LoadFrom( const CString& iniText )
 {GUCEF_TRACE;
 
+    // The bytes of the text with its terminator: Length() counts code points, and a buffer access reads a line up to the
+    // last byte of the data, which is taken for the terminator, so that a last line without a line end is read whole
     CDynamicBuffer stringBuffer;
-    stringBuffer.LinkTo( iniText.C_String(), iniText.Length() );
+    stringBuffer.LinkTo( iniText.C_String(), iniText.ByteSize() );
     CDynamicBufferAccess stringBufferAccess( &stringBuffer, false );
     return LoadFrom( stringBufferAccess );
 }

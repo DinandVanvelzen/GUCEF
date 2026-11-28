@@ -34,6 +34,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <time.h>                /* time_t and struct tm for GetBrokenDownTime() */
+
 #ifndef GUCEF_CORE_DVOSWRAP_H
 #include "DVOSWRAP.h"        /* basic C versions of functions exposed here */
 #define GUCEF_CORE_DVOSWRAP_H
@@ -331,6 +333,14 @@ ParseProcCpuInfo( const char* text                          ,
                   UInt32 textLength                         ,
                   TLogicalCpuDescriptionVector& descriptions );
 
+/**
+ *  The same for text in a string: the bytes of the string are parsed, whatever their number of characters is
+ *  (a model name may hold characters that take more than one byte)
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+ParseProcCpuInfo( const CString& text                       ,
+                  TLogicalCpuDescriptionVector& descriptions );
+
 /*--------------------------------------------------------------------------*/
 
 /**
@@ -340,6 +350,51 @@ ParseProcCpuInfo( const char* text                          ,
  */
 GUCEF_CORE_PUBLIC_CPP bool
 GetLogicalCpuDescriptions( TLogicalCpuDescriptionVector& descriptions );
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  The operating system this code runs on as a stable lower case name, for places that name an operating system in
+ *  a file name, a protocol or a report: "windows", "linux", "macos", "android", "ios", "ipados", "tvos", "visionos",
+ *  "wasm" (a browser or an Emscripten host) or "arduino". Fixed when the module is built: the platform of the
+ *  build is the platform it runs on.
+ */
+GUCEF_CORE_PUBLIC_CPP CString
+GetPlatformName( void );
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  The instruction set architecture this process runs as, a stable lower case name: "x86_64", "arm64", "x86",
+ *  "arm", "wasm32", "avr", or for an architecture the build does not know the machine name of the system in the
+ *  form of NormalizeArchitectureName(). The architecture of the process, not that of the machine: a 32 bit process
+ *  on a 64 bit system is "x86" or "arm", a process of an emulated architecture is the architecture it was built for.
+ *  See GetNativeArchitectureName() for the machine.
+ */
+GUCEF_CORE_PUBLIC_CPP CString
+GetArchitectureName( void );
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  The instruction set architecture of the machine the system runs on, as asked of the operating system at run time
+ *  (uname() on POSIX, GetNativeSystemInfo() on Windows), as NormalizeArchitectureName() names it. Differs from
+ *  GetArchitectureName() for a 32 bit process on a 64 bit system. Empty when the system does not tell.
+ */
+GUCEF_CORE_PUBLIC_CPP CString
+GetNativeArchitectureName( void );
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Maps the names the operating systems and tool chains give an architecture to the one name this module uses:
+ *  "amd64", "x64", "x86_64" to "x86_64"; "aarch64", "arm64", "arm64e" to "arm64"; "i386", "i486", "i586", "i686",
+ *  "x86", "ia32" to "x86"; "arm", "armv5" .. "armv8l" ("armv8l" is a 32 bit userland), "armhf", "armel" to "arm";
+ *  "wasm32", "wasm" to "wasm32". Case is ignored. Any other name is given back in lower case, the one of "riscv64",
+ *  "ppc64le", "s390x", "mips" and the like.
+ */
+GUCEF_CORE_PUBLIC_CPP CString
+NormalizeArchitectureName( const CString& name );
 
 /*--------------------------------------------------------------------------*/
 
@@ -364,6 +419,81 @@ CheckOnProcessAliveStatus( TProcessId pid, bool& status );
  */
 GUCEF_CORE_PUBLIC_CPP bool
 GetProcessInstanceId( TProcessId pid, CString& instanceId );
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  The full path of the executable image of a process, as the system reports it.
+ *  False for a process that does not exist or that we are not allowed to look at (some system processes).
+ *  On Linux the path of a process whose executable was replaced or removed while it runs ends in " (deleted)".
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+GetExeImagePathForProcessId( TProcessId pid     ,
+                             CString& imagePath );
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Breaks a point in time (seconds since the Unix epoch) down in the fields of a calendar: UTC or the local time of
+ *  this machine. Thread safe. The standard gmtime() and localtime() are NOT: they give a pointer to one buffer that all
+ *  threads share, so threads that convert at the same time get the time of each other. Use this instead.
+ *
+ *  @return false when the time cannot be represented, then 'result' is all zeroes
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+GetBrokenDownTime( const time_t& seconds, bool isUtc, struct tm& result );
+
+/*--------------------------------------------------------------------------*/
+
+/** The id of the process that calls this: what a program must never end or restart by accident */
+GUCEF_CORE_PUBLIC_CPP TProcessId
+GetOwnProcessId( void );
+
+/*--------------------------------------------------------------------------*/
+
+/** How FindProcessesByImagePath() compares an image path with the path it was given */
+enum EProcessImageMatch
+{
+    PROCESSIMAGEMATCH_EXACT_PATH = 0    ,   /**< the image is that file */
+    PROCESSIMAGEMATCH_FILE_NAME         ,   /**< the image has that file name, whatever directory it is in */
+    PROCESSIMAGEMATCH_UNDER_DIRECTORY       /**< the image is a file anywhere below that directory: for a product that lives in a versioned directory */
+};
+typedef enum EProcessImageMatch TProcessImageMatch;
+
+/**
+ *  Finds the processes that run an executable. Separators are compared as one kind, a Linux " (deleted)" mark is ignored,
+ *  and case is ignored where the file system ignores it (Windows, macOS). Processes that we are not allowed to look at
+ *  are not found. The pids are those the system listed, in that order.
+ *
+ *  @return false when the process list could not be obtained or the path is empty
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+FindProcessesByImagePath( const CString& imagePath    ,
+                          TProcessImageMatch matchBy  ,
+                          TProcessIdVector& pids      );
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Asks a process to stop by itself: SIGTERM on POSIX systems, a close message to every window of the process on Windows.
+ *  A Windows process without windows (a console program, a service) does not react: stop a service through its service manager.
+ *  False when the request could not be delivered.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+RequestProcessGracefulStop( TProcessId pid );
+
+/**
+ *  Stops a process that is not a child of ours (for a child use CProcess::Terminate()). Asks politely first when 'graceful'
+ *  and waits up to 'gracePeriodInMs' for it to end, then ends it by force and waits up to 'hardWaitInMs'. A process that is
+ *  already gone counts as stopped. Never stops the calling process.
+ *
+ *  @return true when the process is gone, false when it is still there (not permitted, or it did not end in time)
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+TerminateProcessById( TProcessId pid                 ,
+                      bool graceful = true           ,
+                      UInt32 gracePeriodInMs = 5000  ,
+                      UInt32 hardWaitInMs = 5000     );
 
 /*--------------------------------------------------------------------------*/
 
