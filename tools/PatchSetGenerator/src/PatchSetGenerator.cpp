@@ -1,92 +1,92 @@
 /*
- *  PatchSetGenerator: Tool shell using the gucefPATCHER module
- *  Copyright (C) 2002 - 2008.  Dinand Vanvelzen
+ *  PatchSetGenerator: command line publisher of gucefPATCHER releases
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
- *  This library is free software; you can redistribute it and/or
- *  modify it under the terms of the GNU Lesser General Public
- *  License as published by the Free Software Foundation; either
- *  version 2.1 of the License, or (at your option) any later version.
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
  *
- *  This library is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- *  Lesser General Public License for more details.
+ *    http://www.apache.org/licenses/LICENSE-2.0
  *
- *  You should have received a copy of the GNU Lesser General Public
- *  License along with this library; if not, write to the Free Software
- *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA 
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
  */
- 
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      INCLUDES                                                           //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_MACROS_H
-#include "gucef_macros.h"
-#define GUCEF_MACROS_H
-#endif /* GUCEF_MACROS_H ? */
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
-#ifdef GUCEF_MSWIN_BUILD
-#include <windows.h>
-#endif /* GUCEF_MSWIN_BUILD ? */
+#ifndef GUCEF_CORE_CLOGMANAGER_H
+#include "CLogManager.h"
+#define GUCEF_CORE_CLOGMANAGER_H
+#endif /* GUCEF_CORE_CLOGMANAGER_H ? */
 
-#ifndef GUCEF_CORE_CFILEACCESS_H
-#include "CFileAccess.h"
-#define GUCEF_CORE_CFILEACCESS_H
-#endif /* GUCEF_CORE_CFILEACCESS_H ? */
-
-#ifndef GUCEF_CORE_LOGGING_H
-#include "gucefCORE_Logging.h"
-#define GUCEF_CORE_LOGGING_H
-#endif /* GUCEF_CORE_LOGGING_H ? */
+#ifndef GUCEF_CORE_CONFIGSTORE_H
+#include "CConfigStore.h"
+#define GUCEF_CORE_CONFIGSTORE_H
+#endif /* GUCEF_CORE_CONFIGSTORE_H ? */
 
 #ifndef GUCEF_CORE_CPLUGINCONTROL_H
 #include "CPluginControl.h"
 #define GUCEF_CORE_CPLUGINCONTROL_H
 #endif /* GUCEF_CORE_CPLUGINCONTROL_H ? */
 
+#ifndef GUCEF_CORE_CFILEACCESS_H
+#include "CFileAccess.h"
+#define GUCEF_CORE_CFILEACCESS_H
+#endif /* GUCEF_CORE_CFILEACCESS_H ? */
+
+#ifndef GUCEF_CORE_CSTDLOGGER_H
+#include "CStdLogger.h"
+#define GUCEF_CORE_CSTDLOGGER_H
+#endif /* GUCEF_CORE_CSTDLOGGER_H ? */
+
+#ifndef GUCEF_CORE_CPLATFORMNATIVECONSOLELOGGER_H
+#include "gucefCORE_CPlatformNativeConsoleLogger.h"
+#define GUCEF_CORE_CPLATFORMNATIVECONSOLELOGGER_H
+#endif /* GUCEF_CORE_CPLATFORMNATIVECONSOLELOGGER_H ? */
+
+#ifndef GUCEF_CORE_PROCESSARGUMENTS_H
+#include "gucefCORE_ProcessArguments.h"
+#define GUCEF_CORE_PROCESSARGUMENTS_H
+#endif /* GUCEF_CORE_PROCESSARGUMENTS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef GUCEF_CORE_CVALUELIST_H
-#include "CValueList.h"
-#define GUCEF_CORE_CVALUELIST_H
-#endif /* GUCEF_CORE_CVALUELIST_H ? */
+#ifndef GUCEF_CORE_DVCPPFILEUTILS_H
+#include "dvcppfileutils.h"
+#define GUCEF_CORE_DVCPPFILEUTILS_H
+#endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
 
-#ifndef GUCEF_CORE_CDSTORECODECREGISTRY_H
-#include "CDStoreCodecRegistry.h"
-#define GUCEF_CORE_CDSTORECODECREGISTRY_H
-#endif /* GUCEF_CORE_CDSTORECODECREGISTRY_H ? */
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHSETGENERATOR_H
-#include "gucefPATCHER_CPatchSetGenerator.h"
-#define GUCEF_PATCHER_CPATCHSETGENERATOR_H
-#endif /* GUCEF_PATCHER_CPATCHSETGENERATOR_H ? */
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
 
-#ifndef GUCEF_CORE_CCOREGLOBAL_H
-#include "gucefCORE_CCoreGlobal.h"
-#define GUCEF_CORE_CCOREGLOBAL_H
-#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+#ifndef GUCEF_OSMAIN_H
+#include "gucef_osmain.h"
+#define GUCEF_OSMAIN_H
+#endif /* GUCEF_OSMAIN_H ? */
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      TYPES                                                              //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-typedef GUCEF::CORE::CString::StringVector      TStringVector;
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      CONSTANTS                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-#define VERSION_NUMBER  1.1
+#include "PatchSetGenerator_CPatchSetGeneratorApp.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -94,284 +94,117 @@ typedef GUCEF::CORE::CString::StringVector      TStringVector;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifdef GUCEF_MSWIN_BUILD
+namespace {
 
-void cls( void )
+/** A config file: the given one, else the default name in the working directory or beside the tool */
+GUCEF::CORE::CString
+LookForConfigFile( const GUCEF::CORE::CString& given, const GUCEF::CORE::CString& defaultName )
 {GUCEF_TRACE;
 
-    COORD coordScreen = { 0, 0 }; /* here's where we'll home the cursor */
-    DWORD cCharsWritten;
-    CONSOLE_SCREEN_BUFFER_INFO csbi; /* to get buffer info */
-    DWORD dwConSize; /* number of character cells in the current buffer */
-
-    /* get the output console handle */
-    HANDLE hConsole=GetStdHandle(STD_OUTPUT_HANDLE);
-    
-    /* get the number of character cells in the current buffer */
-    GetConsoleScreenBufferInfo(hConsole, &csbi);    
-    dwConSize = csbi.dwSize.X * csbi.dwSize.Y;
-    
-    /* fill the entire screen with blanks */
-    FillConsoleOutputCharacter(hConsole, (TCHAR) ' ',
-      dwConSize, coordScreen, &cCharsWritten);
-      
-    /* get the current text attribute */
-    GetConsoleScreenBufferInfo(hConsole, &csbi);
-    
-    /* now set the buffer's attributes accordingly */
-    FillConsoleOutputAttribute(hConsole, csbi.wAttributes,
-      dwConSize, coordScreen, &cCharsWritten);
-      
-    /* put the cursor at (0, 0) */
-    SetConsoleCursorPosition(hConsole, coordScreen);
-    return;
-}
-
-/*---------------------------------------------------------------------------*/
-
-class CMSWin32ConsoleWindow
-{
-    public:
-    
-    CMSWin32ConsoleWindow( void )
+    if ( !given.IsNULLOrEmpty() )
     {
-        AllocConsole();
-        
-        /* reopen stdin handle as console window input */
-        freopen( "CONIN$", "rb", stdin );
-        
-        /* reopen stout handle as console window output */
-        freopen( "CONOUT$", "wb", stdout );
-        
-        /* reopen stderr handle as console window output */
-        freopen( "CONOUT$", "wb", stderr );        
+        const GUCEF::CORE::CString path = GUCEF::CORE::RelativePath( given );
+        return GUCEF::CORE::FileExists( path ) ? path : GUCEF::CORE::CString::Empty;
     }
-    
-    ~CMSWin32ConsoleWindow()
+    const char* const folders[] = { "$CURWORKDIR$", "$MODULEDIR$" };
+    for ( size_t i=0; i<sizeof( folders ) / sizeof( folders[ 0 ] ); ++i )
     {
-        FreeConsole();
+        const GUCEF::CORE::CString path = GUCEF::CORE::RelativePath( GUCEF::CORE::CombinePath( folders[ i ], defaultName ) );
+        if ( GUCEF::CORE::FileExists( path ) )
+            return path;
     }
-};
-
-#endif /* GUCEF_MSWIN_BUILD ? */
-
-/*---------------------------------------------------------------------------*/
-
-void
-PrintHeader( void )
-{GUCEF_TRACE;
-
-    cls();
-    printf( "*****************************************\n" );
-    printf( "*                                       *\n" );
-    printf( "*  Patch Set Generator                  *\n" );
-    printf( "*                                       *\n" );
-    printf( "*    Copyright (C) Dinand Vanvelzen     *\n");
-    printf( "*    2002 - 2010. LGPL Licenced.        *\n");
-    printf( "*                                       *\n" );
-    printf( "*****************************************\n" );
-    printf( "\n" );
-    printf( " - Tool Version %f\n" , VERSION_NUMBER );    
+    return GUCEF::CORE::CString::Empty;
 }
 
-/*---------------------------------------------------------------------------*/
-
-void
-PrintHelp( void )
-{GUCEF_TRACE;
-
-    printf( "\n" );
-    printf( " - Program arguments:\n" );
-    printf( "  Arguments should be passed in the form \'key=value\'\n" );
-    printf( "    'RootDirPath'     : the root directory of the patch set\n" );
-    printf( "    'PatchSetOutFile' : the output patch set file\n" );
-    printf( "    'URLRoot'         : the root of the URL to which the paths will be appended\n" );
-    printf( "    'PluginDir'       : optional parameter: path to a dir where plugins can be\n" );
-    printf( "                        found\n" );
-    printf( "    'Plugins'         : optional param: ; seperated list of plugins to load\n" );
-    printf( "    'PatchSetOutCodec': optional parameter: the codec to use for the output\n" );
-    printf( "                        patch set file, the default codec is 'xml'\n" );
-    printf( "    'DirsToIgnore     : optional param: ; seperated list of dirs to ignore\n" );
 }
 
-/*---------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------*/
 
-void
-ParseParams( const int argc                        , 
-             char* argv[]                          ,
-             GUCEF::CORE::CValueList& keyValueList )
-{GUCEF_TRACE;
-    
-    keyValueList.DeleteAll();
-    GUCEF::CORE::CString argString;
-    if ( argc > 0 )
-    {
-        argString = *argv;
-
-        for ( int i=1; i<argc; ++i )
-        {
-            argString += ( ' ' + argv[ i ] );
-        }
-        
-        keyValueList.SetMultiple( argString, '\'' );
-    }
-}
-
-/*---------------------------------------------------------------------------*/
-
-/*
- *      Application entry point
- */
 GUCEF_OSMAIN_BEGIN
 {GUCEF_TRACE;
-    
-    GUCEF::CORE::CString logFilename = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
-    GUCEF::CORE::AppendToPath( logFilename, "PatchSetGenerator_Log.txt" );
-    GUCEF::CORE::CFileAccess logFileAccess( logFilename, "w" );
 
-    GUCEF::CORE::CStdLogger logger( logFileAccess );
-    GUCEF::CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( &logger );
+    using namespace GUCEF;
+    typedef PATCHSETGENERATOR::CPatchSetGeneratorApp TApp;
 
-    #ifdef GUCEF_MSWIN_BUILD
-    GUCEF::CORE::CMSWinConsoleLogger consoleOut;
-    GUCEF::CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( &consoleOut );
-    #endif /* GUCEF_MSWIN_BUILD ? */
-    
-    GUCEF::CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();
+    // the systems whose plugins the bootstrap config loads
+    CORE::CCoreGlobal::Instance();
+    VFS::CVfsGlobal::Instance();
 
-    GUCEF_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "This tool was compiled on: " __DATE__ " @ " __TIME__ );
-    
-	if ( 0 == argc )
-	{
-	    #ifdef GUCEF_MSWIN_BUILD
-	    CMSWin32ConsoleWindow console;
-	    #endif
-	    
-	    PrintHeader();
-	    PrintHelp();
-	    getchar();
-	}
-	else
-	{
-	    GUCEF::CORE::CValueList argList;
-	    ParseParams( argc    ,
-	                 argv    ,
-	                 argList ); 
-	                 
-        if ( !argList.HasKey( "RootDirPath" )     ||
-             !argList.HasKey( "PatchSetOutFile" ) ||
-             !argList.HasKey( "URLRoot" )          )
+    // the console, as the GUCEF_CONSOLE_LOGGER environment variable allows
+    CORE::CLogManager& logManager = CORE::CCoreGlobal::Instance()->GetLogManager();
+    CORE::CPlatformNativeConsoleLogger console;
+    logManager.AddLogger( console.GetLogger() );
+
+    Int32 exitCode = TApp::ExitUsage;
+    try
+    {
+        CORE::CString::StringVector arguments;
+        CORE::GetProcessArguments( argc, argv, arguments );
+        TApp app( arguments );
+        if ( !app.ParseCommandLine() )
         {
-            printf( "ERROR: Not enough parameters where provided\n\n" );
-            PrintHelp();
-            getchar();
-            return 1;
-        }
-               
-        GUCEF::CORE::CString rootDirPath = argList[ "RootDirPath" ];
-        GUCEF::CORE::CString patchSetOutFile = argList[ "PatchSetOutFile" ];
-        GUCEF::CORE::CString URLRoot = argList[ "URLRoot" ];
-        GUCEF::CORE::CString patchSetOutCodec = argList.GetValueAlways( "PatchSetOutCodec" );
-        GUCEF::CORE::CString pluginDir = argList.GetValueAlways( "PluginDir" );
-        GUCEF::CORE::CString plugins = argList.GetValueAlways( "Plugins" );
-        GUCEF::CORE::CString dirsToIgnoreStr = argList.GetValueAlways( "DirsToIgnore" );
-        GUCEF::CORE::CString fileTypesToIgnoreStr = argList.GetValueAlways( "FileTypesToIgnore" );
-        
-        // parse list of dirs to ignore
-        GUCEF::PATCHER::CPatchSetGenerator::TStringSet dirsToIgnore;
-        if ( dirsToIgnoreStr.Length() != 0 )
-        { 
-            TStringVector dirsToIgnoreVector = dirsToIgnoreStr.ParseElements( ';', false );
-            TStringVector::iterator i = dirsToIgnoreVector.begin();
-            while ( i != dirsToIgnoreVector.end() )
-            {
-                dirsToIgnore.insert( (*i) );
-                ++i;
-            }
-        }
-        dirsToIgnoreStr.Clear();
-        
-        // parse list of file types to ignore
-        GUCEF::PATCHER::CPatchSetGenerator::TStringSet fileTypesToIgnore;
-        if ( fileTypesToIgnoreStr.Length() != 0 )
-        { 
-            TStringVector fileTypesToIgnoreVector = fileTypesToIgnoreStr.ParseElements( ';', false );
-            TStringVector::iterator i = fileTypesToIgnoreVector.begin();
-            while ( i != fileTypesToIgnoreVector.end() )
-            {
-                fileTypesToIgnore.insert( (*i).Lowercase() );
-                ++i;
-            }
-        }
-        fileTypesToIgnoreStr.Clear();
-        
-        if ( patchSetOutCodec.Length() == 0 )
-        {
-            // Use our codec default which is xml
-            patchSetOutCodec = "xml";
-        }
-        if ( pluginDir.Length() != 0 )
-        {
-            // Load all plugins, this allows us to support multiple codec's
-            // with our minimal console interface
-            GUCEF::CORE::CCoreGlobal::Instance()->GetPluginControl().AddAllPluginsFromDir( pluginDir, GUCEF::CORE::CString(), true );
-        }
-        if ( plugins.Length() != 0 )
-        {
-            // Load all plugins that where specifically specified
-            TStringVector pluginList = plugins.ParseElements( ';', false );
-            GUCEF::CORE::CPluginControl* pluginControl = &GUCEF::CORE::CCoreGlobal::Instance()->GetPluginControl();
-            TStringVector::iterator i = pluginList.begin();
-            while ( i != pluginList.end() )
-            {
-                pluginControl->AddPluginFromDir( (*i), GUCEF::CORE::CString(), true );
-                ++i;
-            }
+            TApp::LogUsage();
+            logManager.FlushBootstrapLogEntriesToLogs();
+            logManager.RemoveLogger( console.GetLogger() );
+            return TApp::ExitUsage;
         }
 
-
-        // Validate in advance that we have a codec loaded of the desired type
-        // This will save us some work if it is not available
-        if ( GUCEF::CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().IsRegistered( patchSetOutCodec ) )
+        // the log file of the run
+        logManager.SetMinLogLevel( app.GetMinimalLogLevel() );
+        CORE::CFileAccess* logAccess = GUCEF_NULL;
+        CORE::CStdLogger* logger = GUCEF_NULL;
+        if ( !app.GetLogFile().IsNULLOrEmpty() )
         {
-            GUCEF::CORE::CFileAccess fileAccess( patchSetOutFile, "wb" );
-            if ( fileAccess.Opened() && fileAccess.IsValid() )
-            {        
-                GUCEF::PATCHER::CPatchSetGenerator psGenerator;
-                if ( psGenerator.GeneratePatchSet( rootDirPath        ,
-                                                   URLRoot            ,
-                                                   patchSetOutCodec   ,
-                                                   fileAccess         ,
-                                                   &dirsToIgnore      ,
-                                                   &fileTypesToIgnore ) )
-                {
-                    printf( "SUCCESS: The patch set generation process has been successfully completed\n" );
-                    return 0;
-                }
-                else
-                {
-                    printf( "ERROR: An error occurred during the patch set generation process\n" );
-                    getchar();
-                    return 1;
-                }
-            }
-            else
-            {
-                printf( "ERROR: failed to open output file for writing\n" );
-                getchar();
-                return 1;        
-            }
+            logAccess = GUCEF_NEW CORE::CFileAccess( CORE::RelativePath( app.GetLogFile() ), "w" );
+            logger = GUCEF_NEW CORE::CStdLogger( *logAccess );
+            logManager.AddLogger( logger );
+        }
+
+        // the plugins: from the bootstrap config beside the tool, else straight from the directory of the tool
+        #ifdef GUCEF_DEBUG_MODE
+        const CORE::CString bootstrapName = CORE::CString( TApp::AppName ) + "_bootstrap_d.ini";
+        #else
+        const CORE::CString bootstrapName = CORE::CString( TApp::AppName ) + "_bootstrap.ini";
+        #endif
+        const CORE::CString bootstrapPath = LookForConfigFile( app.GetBootstrapConfigFile(), bootstrapName );
+        if ( !app.GetBootstrapConfigFile().IsNULLOrEmpty() && bootstrapPath.IsNULLOrEmpty() )
+        {
+            GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, TApp::AppName << ": the bootstrap config \"" << app.GetBootstrapConfigFile() << "\" is not there" );
+            exitCode = TApp::ExitUsage;
         }
         else
         {
-            printf( "ERROR: no data storage codec is available of the given type\n" );
-            getchar();
-            return 1;         
+            if ( !bootstrapPath.IsNULLOrEmpty() )
+            {
+                CORE::CConfigStore& configStore = CORE::CCoreGlobal::Instance()->GetConfigStore();
+                configStore.SetBootstrapConfigFile( bootstrapPath );
+                if ( !configStore.LoadConfig() )
+                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, TApp::AppName << ": the bootstrap config \"" << bootstrapPath << "\" could not be loaded whole" );
+            }
+            app.EnsurePlugins();
+            logManager.FlushBootstrapLogEntriesToLogs();
+
+            exitCode = app.Run();
+            app.Unmount();
         }
-	}
-	
-	return 0;
+
+        logManager.FlushLogs();
+        if ( GUCEF_NULL != logger )
+        {
+            logManager.RemoveLogger( logger );
+            GUCEF_DELETE logger;
+            GUCEF_DELETE logAccess;
+        }
+    }
+    catch ( ... )
+    {
+        GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_CRITICAL, "PatchSetGenerator: an exception ended the tool" );
+        exitCode = TApp::ExitFailure;
+    }
+
+    logManager.RemoveLogger( console.GetLogger() );
+    return exitCode;
 }
 GUCEF_OSMAIN_END
 
-/*---------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------*/
