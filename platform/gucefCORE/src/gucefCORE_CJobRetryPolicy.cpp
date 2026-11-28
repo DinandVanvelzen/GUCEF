@@ -24,6 +24,11 @@
 
 #include "gucefCORE_CJobRetryPolicy.h"
 
+#ifndef GUCEF_CORE_CRANDOM_H
+#include "gucefCORE_CRandom.h"
+#define GUCEF_CORE_CRANDOM_H
+#endif /* GUCEF_CORE_CRANDOM_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -58,6 +63,37 @@ CJobRetryPolicy::operator==( const CJobRetryPolicy& other ) const
            m_backoffInitialMs == other.m_backoffInitialMs &&
            m_backoffMaxMs == other.m_backoffMaxMs         &&
            m_jitterPercent == other.m_jitterPercent;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CJobRetryPolicy::GetBackoffMs( UInt32 attempt ) const
+{GUCEF_TRACE;
+
+    UInt64 backoffMs = m_backoffInitialMs;
+    for ( UInt32 a=1; a<attempt && ( 0 == m_backoffMaxMs || backoffMs < m_backoffMaxMs ); ++a )
+    {
+        // doubling is bounded by the representable range as well, a policy without an upper bound does not wrap around
+        if ( backoffMs > GUCEF_UINT64MAX / 2 )
+        {
+            backoffMs = GUCEF_UINT64MAX;
+            break;
+        }
+        backoffMs *= 2;
+    }
+    if ( 0 != m_backoffMaxMs && backoffMs > m_backoffMaxMs )
+        backoffMs = m_backoffMaxMs;
+
+    const UInt32 jitterPercent = m_jitterPercent > 50 ? 50 : m_jitterPercent;
+    if ( jitterPercent > 0 && backoffMs > 0 )
+    {
+        const UInt64 spread = backoffMs <= GUCEF_UINT64MAX / 100 ? backoffMs * jitterPercent / 100 : backoffMs / 100 * jitterPercent;
+        const UInt64 range = 2 * spread > 0xFFFFFFFFULL ? 0xFFFFFFFFULL : 2 * spread;
+        const UInt64 offset = (UInt64) CRandom::GetRandomUInt32( 0, (UInt32) range );
+        backoffMs = backoffMs - spread + offset;
+    }
+    return backoffMs;
 }
 
 /*-------------------------------------------------------------------------*/

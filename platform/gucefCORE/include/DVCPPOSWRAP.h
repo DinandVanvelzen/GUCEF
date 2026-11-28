@@ -355,6 +355,18 @@ CheckOnProcessAliveStatus( TProcessId pid, bool& status );
 
 /*--------------------------------------------------------------------------*/
 
+/**
+ *  A text that names one run of a process: the same for as long as the process runs, and another for a process that
+ *  gets the same process id later, so that a process id that was given out again does not pass for the process that
+ *  had it before. Linux and Android: the boot id and the start time of the process in clock ticks since the boot
+ *  (/proc/<pid>/stat); Windows: the creation time of the process (GetProcessTimes()); macOS: its start time
+ *  (proc_pidinfo()). False when the process is not there or cannot be looked at (another user, no permission).
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+GetProcessInstanceId( TProcessId pid, CString& instanceId );
+
+/*--------------------------------------------------------------------------*/
+
 class GUCEF_CORE_PUBLIC_CPP CProcessInformation
 {
     public:

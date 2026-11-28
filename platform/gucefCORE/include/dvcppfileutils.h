@@ -258,6 +258,60 @@ ReadOwnerOnlyFile( const CString& path      ,
 /*-------------------------------------------------------------------------*/
 
 /**
+ *  Makes a new file that only the user that runs the process can access, as CreateOwnerOnlyFile() does (nothing that
+ *  exists at the path is used, a symbolic link included), and gives the open file to the caller instead of closing it:
+ *  a C runtime file descriptor opened for writing in binary mode, for CFileAccess::OpenFromFileDescriptor( fd, "wb" ).
+ *  Writing through it, never through the path again, is what keeps something that is put at the path after the
+ *  creation from being written to. POSIX: open() with O_CREAT | O_EXCL | O_NOFOLLOW, mode exactly 0600; Windows:
+ *  CreateFileW() with CREATE_NEW and a protected DACL of the current user, the handle given to _open_osfhandle().
+ *  @return the descriptor, or -1 with the reason in 'problem'; the caller closes it (or lets CFileAccess own it)
+ */
+GUCEF_CORE_PUBLIC_CPP int
+OpenNewOwnerOnlyFile( const CString& path ,
+                      CString& problem    );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes a new directory that only the user that runs the process can access. Nothing that exists at the path is
+ *  used: an existing directory (whoever made it), a file or a symbolic link makes it fail, so a directory planted
+ *  beforehand at a predictable path is never trusted. The parent must exist. POSIX: mkdir() with mode 0700, then the
+ *  result is checked with lstat() (a directory of the effective user) and set to exactly 0700; Windows:
+ *  CreateDirectoryW() with a protected DACL of the current user that is passed on to what is made in it.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+CreateOwnerOnlyDirectory( const CString& path ,
+                          CString& problem    );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes the entries of a directory durable: a rename into it, a file made or removed in it survives a power loss
+ *  only once the directory itself is on storage (POSIX). Call it after MoveFileAtomically(), a creation or a removal
+ *  whose outcome must outlive a crash. POSIX: fsync() of the directory; false when it cannot be opened or synced.
+ *  Windows: the directory is opened with FILE_FLAG_BACKUP_SEMANTICS and flushed with FlushFileBuffers(); NTFS logs
+ *  its directory changes and MoveFileAtomically() moves with MOVEFILE_WRITE_THROUGH, so a file system that refuses the
+ *  flush of a directory is no failure (true); false only when the path is not a directory.
+ *  An empty path is the working directory.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+SyncDirectory( const CString& dirPath );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Tells whether a path is on a file system that keeps its files in memory, so that what is written there never
+ *  reaches a disk (unless the system swaps). Linux and Android: tmpfs or ramfs (statfs()); macOS: tmpfs. Windows has no
+ *  such file system of its own and a RAM disk driver cannot be told from a disk.
+ *  @return whether the platform could tell; 'memoryBacked' is the answer when it could, false otherwise
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+IsOnMemoryBackedFileSystem( const CString& path ,
+                            bool& memoryBacked  );
+
+/*-------------------------------------------------------------------------*/
+
+/**
  *  Reads a secret from a read only mount provisioned for the process by someone else, such as a Kubernetes Secret
  *  volume, where ReadOwnerOnlyFile() cannot apply: the files are owned by root, each one is a symbolic link into a
  *  "..data" directory, and a group may read them (fsGroup). POSIX (Linux, Android) only:

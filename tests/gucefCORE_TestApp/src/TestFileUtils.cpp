@@ -1061,6 +1061,148 @@ PerformFileUtilsTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: OpenNewOwnerOnlyFile gives the open file of an owner-only creation: writes go to it, not to what is put at the path afterwards" )
+        try
+        {
+            TESTFW::CScopedTestDir scoped( "gucefCORE_TestApp_OwnerOnlyDescriptor" );
+            CORE::CString dir = scoped.GetPath();
+            CORE::Remove_Directory( dir.C_String(), 1 );
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+            CORE::CString problem;
+
+            const CORE::CString work = CORE::CombinePath( dir, "work.bin" );
+            const mode_t oldMask = ::umask( 0 );
+            const int fd = CORE::OpenNewOwnerOnlyFile( work, problem );
+            struct stat info;
+            const bool statted = 0 == ::lstat( work.C_String(), &info );
+            ::umask( oldMask );
+            ASSERT_TRUE( fd >= 0 );
+            ASSERT_TRUE( statted && S_ISREG( info.st_mode ) && 0600 == ( info.st_mode & 07777 ) && info.st_uid == ::geteuid() );
+
+            // the path is taken away and a link to another file put there: the writes still go to the file that was made
+            const CORE::CString victim = CORE::CombinePath( dir, "victim.txt" );
+            const CORE::CString moved = CORE::CombinePath( dir, "work.moved" );
+            ASSERT_TRUE( CORE::WriteStringAsTextFile( victim, "untouched" ) );
+            ASSERT_TRUE( 0 == ::rename( work.C_String(), moved.C_String() ) );
+            ASSERT_TRUE( 0 == ::symlink( victim.C_String(), work.C_String() ) );
+            {
+                CORE::CFileAccess file;
+                ASSERT_TRUE( file.OpenFromFileDescriptor( fd, "wb", true ) );
+                ASSERT_TRUE( 6 == file.Write( "sealed", 1, 6 ) );
+                ASSERT_TRUE( file.Sync() );
+                file.Close();
+            }
+            CORE::CString text;
+            ASSERT_TRUE( CORE::LoadTextFileAsString( victim, text ) && text == "untouched" );
+            ASSERT_TRUE( CORE::LoadTextFileAsString( moved, text ) && text == "sealed" );
+
+            // nothing that exists is used: a file, a link to a file, a link to nothing, a directory
+            ASSERT_TRUE( -1 == CORE::OpenNewOwnerOnlyFile( moved, problem ) && !problem.IsNULLOrEmpty() );
+            ASSERT_TRUE( -1 == CORE::OpenNewOwnerOnlyFile( work, problem ) );
+            const CORE::CString linkToNothing = CORE::CombinePath( dir, "link-to-nothing" );
+            ASSERT_TRUE( 0 == ::symlink( CORE::CombinePath( dir, "planted-later" ).C_String(), linkToNothing.C_String() ) );
+            ASSERT_TRUE( -1 == CORE::OpenNewOwnerOnlyFile( linkToNothing, problem ) );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( dir, "planted-later" ) ) );
+            ASSERT_TRUE( -1 == CORE::OpenNewOwnerOnlyFile( dir, problem ) );
+            ASSERT_TRUE( -1 == CORE::OpenNewOwnerOnlyFile( CORE::CString::Empty, problem ) );
+
+            CORE::Remove_Directory( dir.C_String(), 1 );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: CreateOwnerOnlyDirectory makes a new directory 0700 also with umask 0, and refuses whatever is at the path already" )
+        try
+        {
+            TESTFW::CScopedTestDir scoped( "gucefCORE_TestApp_OwnerOnlyDirectory" );
+            CORE::CString dir = scoped.GetPath();
+            CORE::Remove_Directory( dir.C_String(), 1 );
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+            CORE::CString problem;
+
+            const CORE::CString made = CORE::CombinePath( dir, "work-1" );
+            const mode_t oldMask = ::umask( 0 );
+            const bool created = CORE::CreateOwnerOnlyDirectory( made, problem );
+            struct stat info;
+            const bool statted = 0 == ::lstat( made.C_String(), &info );
+            ::umask( oldMask );
+            ASSERT_TRUE( created );
+            ASSERT_TRUE( statted && S_ISDIR( info.st_mode ) && 0700 == ( info.st_mode & 07777 ) && info.st_uid == ::geteuid() );
+
+            // a directory planted beforehand at the predictable name, even one of the user and 0700, is not taken
+            ASSERT_FALSE( CORE::CreateOwnerOnlyDirectory( made, problem ) );
+            ASSERT_TRUE( !problem.IsNULLOrEmpty() );
+            const CORE::CString planted = CORE::CombinePath( dir, "work-2" );
+            ASSERT_TRUE( 0 == ::mkdir( planted.C_String(), 0777 ) );
+            ASSERT_FALSE( CORE::CreateOwnerOnlyDirectory( planted, problem ) );
+            // a link to a directory and a link to nothing are not followed; a file is refused; no parent, no directory
+            const CORE::CString linkToDir = CORE::CombinePath( dir, "work-3" );
+            const CORE::CString linkToNothing = CORE::CombinePath( dir, "work-4" );
+            ASSERT_TRUE( 0 == ::symlink( planted.C_String(), linkToDir.C_String() ) );
+            ASSERT_TRUE( 0 == ::symlink( CORE::CombinePath( dir, "later" ).C_String(), linkToNothing.C_String() ) );
+            ASSERT_FALSE( CORE::CreateOwnerOnlyDirectory( linkToDir, problem ) );
+            ASSERT_FALSE( CORE::CreateOwnerOnlyDirectory( linkToNothing, problem ) );
+            ASSERT_FALSE( CORE::DirExists( CORE::CombinePath( dir, "later" ) ) );
+            const CORE::CString file = CORE::CombinePath( dir, "work-5" );
+            ASSERT_TRUE( CORE::WriteStringAsTextFile( file, "x" ) );
+            ASSERT_FALSE( CORE::CreateOwnerOnlyDirectory( file, problem ) );
+            ASSERT_FALSE( CORE::CreateOwnerOnlyDirectory( CORE::CombinePath( CORE::CombinePath( dir, "absent" ), "child" ), problem ) );
+
+            CORE::Remove_Directory( dir.C_String(), 1 );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: SyncDirectory syncs a directory and fails for what it cannot open: a missing path, a file, a directory without read permission" )
+        try
+        {
+            TESTFW::CScopedTestDir scoped( "gucefCORE_TestApp_SyncDirectory" );
+            CORE::CString dir = scoped.GetPath();
+            CORE::Remove_Directory( dir.C_String(), 1 );
+            ASSERT_TRUE( CORE::CreateDirs( dir ) );
+            ASSERT_TRUE( CORE::SyncDirectory( dir ) );
+            ASSERT_FALSE( CORE::SyncDirectory( CORE::CombinePath( dir, "absent" ) ) );
+            const CORE::CString file = CORE::CombinePath( dir, "file.txt" );
+            ASSERT_TRUE( CORE::WriteStringAsTextFile( file, "x" ) );
+            ASSERT_FALSE( CORE::SyncDirectory( file ) );
+            // write and search permission only: entries can be renamed into it, the directory cannot be opened to sync it
+            const CORE::CString closed = CORE::CombinePath( dir, "closed" );
+            ASSERT_TRUE( 0 == ::mkdir( closed.C_String(), 0300 ) );
+            if ( 0 != ::geteuid() )
+                ASSERT_FALSE( CORE::SyncDirectory( closed ) );
+            ASSERT_TRUE( 0 == ::chmod( closed.C_String(), 0700 ) );
+            ASSERT_TRUE( CORE::SyncDirectory( closed ) );
+            CORE::Remove_Directory( dir.C_String(), 1 );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: IsOnMemoryBackedFileSystem tells tmpfs from a disk file system on Linux" )
+        try
+        {
+            bool memoryBacked = true;
+            ASSERT_FALSE( CORE::IsOnMemoryBackedFileSystem( "/nonexistent-gucef-path/child", memoryBacked ) );
+            ASSERT_FALSE( memoryBacked );
+            if ( CORE::DirExists( "/dev/shm" ) )
+                ASSERT_TRUE( CORE::IsOnMemoryBackedFileSystem( "/dev/shm", memoryBacked ) && memoryBacked );
+            // /proc is a file system of its own kind: known, not memory backed for files
+            ASSERT_TRUE( CORE::IsOnMemoryBackedFileSystem( "/proc", memoryBacked ) && !memoryBacked );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
     #endif
 
     CORE::CLogStreamScope::FlushLogs();

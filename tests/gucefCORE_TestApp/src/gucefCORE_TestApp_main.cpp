@@ -488,6 +488,7 @@
 
 #ifndef GUCEF_CORE_TESTAPP_TESTJOBSCHEDULERPOLICIES_H
 #include "TestJobSchedulerPolicies.h"
+#include "TestJobRequestWorkSource.h"
 #define GUCEF_CORE_TESTAPP_TESTJOBSCHEDULERPOLICIES_H
 #endif /* GUCEF_CORE_TESTAPP_TESTJOBSCHEDULERPOLICIES_H ? */
 
@@ -648,6 +649,7 @@ GUCEF_OSMAIN_BEGIN
             PerformTaskManagerCounterTests();
             PerformJobSchedulerPolicyTests();
             PerformJobSchedulerTests();
+            PerformJobRequestWorkSourceTests();
             PerformJobRunProgressTests();
             PerformCommandIdempotencyCacheTests();
             PerformTaskPoolHotPathTests();
@@ -784,6 +786,7 @@ GUCEF_OSMAIN_BEGIN
         PerformTaskManagerCounterTests();
         PerformJobSchedulerPolicyTests();
         PerformJobSchedulerTests();
+        PerformJobRequestWorkSourceTests();
         PerformJobRunProgressTests();
         PerformCommandIdempotencyCacheTests();
         PerformGlobalONRegistryTests();     // last: it unregisters all plugins of the process

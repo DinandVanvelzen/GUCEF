@@ -458,15 +458,13 @@ CFileAccess::OpenFromFileDescriptor( int fd             ,
     {
         GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "FileAccess:OpenFromFileDescriptor: Failed to open file descriptor " << fd << " using mode=" << mode << " error=" << GetErrorString( errno ) );
 
-        // Only the duplicate is ours to clean up, the original is the caller's
-        if ( !takeOwnership )
-        {
-            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-            _close( useFd );
-            #else
-            close( useFd );
-            #endif
-        }
+        // The descriptor in use is ours to close: the duplicate, or the original that was handed over (the caller no longer
+        // uses it after a failure either)
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+        _close( useFd );
+        #else
+        close( useFd );
+        #endif
         return false;
     }
 

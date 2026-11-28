@@ -30,6 +30,7 @@
 #include <stdexcept>
 #include <string>
 #include <stdio.h>
+#include <string.h>
 #include <assert.h>
 
 #ifndef GUCEF_CORE_DVSTRUTILS_H
@@ -1923,6 +1924,109 @@ CheckOnProcessAliveStatus( TProcessId pid, bool& status )
 
     #endif
 
+}
+
+/*--------------------------------------------------------------------------*/
+
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+
+/** The boot id of the system, read once: it does not change while the process runs */
+static MT::CMutex g_bootIdLock;
+static CString g_bootId;
+
+#endif
+
+/*--------------------------------------------------------------------------*/
+
+bool
+GetProcessInstanceId( TProcessId pid, CString& instanceId )
+{GUCEF_TRACE;
+
+    instanceId.Clear();
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    // the creation time of the process, in 100 ns units: another process with the same id has another one
+    HANDLE hProcess = ::OpenProcess( PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid );
+    if ( GUCEF_NULL == hProcess )
+        return false;
+    FILETIME creation, exitTime, kernel, user;
+    const BOOL gotTimes = ::GetProcessTimes( hProcess, &creation, &exitTime, &kernel, &user );
+    ::CloseHandle( hProcess );
+    if ( FALSE == gotTimes )
+        return false;
+    const UInt64 ticks = ( ( (UInt64) creation.dwHighDateTime ) << 32 ) | (UInt64) creation.dwLowDateTime;
+    instanceId = "win:" + ToString( ticks );
+    return true;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+
+    // the boot (a pid of another boot is another process) and the start time of the process in clock ticks since the
+    // boot: field 22 of /proc/<pid>/stat, counted after the ')' that ends the name, which may itself hold spaces
+    CString bootId;
+    {
+        MT::CScopeMutex lock( g_bootIdLock );
+        if ( g_bootId.IsNULLOrEmpty() )
+        {
+            FILE* boot = ::fopen( "/proc/sys/kernel/random/boot_id", "r" );
+            if ( GUCEF_NULL != boot )
+            {
+                char text[ 64 ];
+                if ( GUCEF_NULL != ::fgets( text, sizeof( text ), boot ) )
+                {
+                    char* end = text + strlen( text );
+                    while ( end > text && ( '\n' == end[ -1 ] || '\r' == end[ -1 ] ) )
+                        *--end = '\0';
+                    g_bootId = text;
+                }
+                ::fclose( boot );
+            }
+        }
+        bootId = g_bootId;
+    }
+    char statPath[ 64 ];
+    ::snprintf( statPath, sizeof( statPath ), "/proc/%lu/stat", (unsigned long) pid );
+    FILE* stat = ::fopen( statPath, "r" );
+    if ( GUCEF_NULL == stat )
+        return false;
+    char line[ 1024 ];
+    const size_t got = ::fread( line, 1, sizeof( line ) - 1, stat );
+    ::fclose( stat );
+    line[ got ] = '\0';
+    const char* nameEnd = ::strrchr( line, ')' );
+    if ( GUCEF_NULL == nameEnd )
+        return false;
+    // after ')': field 3 (the state) is the first, so the start time (field 22) is the 20th
+    const char* field = nameEnd + 1;
+    for ( UInt32 n=0; n<19 && GUCEF_NULL != field; ++n )
+    {
+        field = ::strchr( field + 1, ' ' );
+    }
+    if ( GUCEF_NULL == field )
+        return false;
+    ++field;
+    const char* digitsEnd = field;
+    while ( *digitsEnd >= '0' && *digitsEnd <= '9' )
+        ++digitsEnd;
+    if ( digitsEnd == field )
+        return false;
+    instanceId = "linux:" + bootId + ":" + CString( field, (UInt32) ( digitsEnd - field ) );
+    return true;
+
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+
+    // the start time of the process in seconds and microseconds
+    struct proc_bsdinfo bsdInfo;
+    if ( (int) sizeof( bsdInfo ) != ::proc_pidinfo( pid, PROC_PIDTBSDINFO, 0, &bsdInfo, (int) sizeof( bsdInfo ) ) )
+        return false;
+    instanceId = "macos:" + ToString( (UInt64) bsdInfo.pbi_start_tvsec ) + "." + ToString( (UInt64) bsdInfo.pbi_start_tvusec );
+    return true;
+
+    #else
+
+    return false;
+
+    #endif
 }
 
 /*--------------------------------------------------------------------------*/

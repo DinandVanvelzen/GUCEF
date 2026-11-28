@@ -69,6 +69,16 @@ class GUCEF_CORE_PUBLIC_CPP CJobRetryPolicy
     /** Random spread of each backoff, 0..50 percent */
     void SetJitterPercent( UInt32 jitterPercent );
     UInt32 GetJitterPercent( void ) const;
+
+    /**
+     *  The wait before the next try of a run whose try number "attempt" failed (1 = the first try, so the wait before
+     *  the second): the initial backoff doubled for every try after the first, at most the upper bound (0 = no upper
+     *  bound), spread randomly by the jitter percentage around that value: between value minus and value plus the
+     *  spread, so a jitter of 0 gives the exact doubling. An attempt of 0 is taken for 1. The one formula for every
+     *  user of the policy.
+     */
+    UInt64 GetBackoffMs( UInt32 attempt ) const;
+
     bool operator==( const CJobRetryPolicy& other ) const;
 
     private:

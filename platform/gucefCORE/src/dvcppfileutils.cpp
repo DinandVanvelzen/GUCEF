@@ -137,6 +137,13 @@
   #include <android/log.h>
 #endif
 
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+  #include <sys/vfs.h>            /* statfs(): the type of the file system of a path */
+#elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+  #include <sys/param.h>
+  #include <sys/mount.h>          /* statfs(): the type of the file system of a path */
+#endif
+
 #ifndef GUCEF_CORE_GUCEF_ESSENTIALS_H
 #include "gucef_essentials.h"
 #define GUCEF_CORE_GUCEF_ESSENTIALS_H
@@ -1380,14 +1387,43 @@ MoveFileAtomically( const CString& oldPath ,
 
 /*-------------------------------------------------------------------------*/
 
-static bool
+bool
 SyncDirectory( const CString& dirPath )
 {GUCEF_TRACE;
 
-    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+    const CString actualPath = dirPath.IsNULLOrEmpty() ? CString( "." ) : RelativePath( dirPath );
 
-    // The rename itself is only durable once the directory entry is on disk
-    int fd = ::open( dirPath.IsNULLOrEmpty() ? "." : dirPath.C_String(), O_RDONLY | O_DIRECTORY );
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    // NTFS logs the changes of its directories; a handle of the directory opened for writing is flushed where the
+    // file system takes it (FILE_FLAG_BACKUP_SEMANTICS opens a directory). A file system that refuses the flush of a
+    // directory has no other means to make its entries durable: that is no failure of the caller
+    std::wstring wActualPath = ToWString( actualPath );
+    const DWORD attributes = ::GetFileAttributesW( wActualPath.c_str() );
+    if ( INVALID_FILE_ATTRIBUTES == attributes || 0 == ( attributes & FILE_ATTRIBUTE_DIRECTORY ) )
+        return false;
+    HANDLE directory = ::CreateFileW( wActualPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, GUCEF_NULL,
+                                      OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, GUCEF_NULL );
+    if ( INVALID_HANDLE_VALUE == directory )
+    {
+        GUCEF_DEBUG_LOG( LOGLEVEL_BELOW_NORMAL, "SyncDirectory: the directory cannot be opened for a flush, error code " << (UInt32) ::GetLastError() );
+        return true;
+    }
+    if ( FALSE == ::FlushFileBuffers( directory ) )
+    {
+        GUCEF_DEBUG_LOG( LOGLEVEL_BELOW_NORMAL, "SyncDirectory: the file system does not flush the directory, error code " << (UInt32) ::GetLastError() );
+    }
+    ::CloseHandle( directory );
+    return true;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    // a rename, a creation or a removal of an entry is only durable once the directory is on storage
+    int flags = O_RDONLY | O_DIRECTORY;
+    #ifdef O_CLOEXEC
+    flags |= O_CLOEXEC;
+    #endif
+    int fd = ::open( actualPath.C_String(), flags );
     if ( fd < 0 )
         return false;
     bool success = 0 == ::fsync( fd );
@@ -1396,8 +1432,7 @@ SyncDirectory( const CString& dirPath )
 
     #else
 
-    // MoveFile uses MOVEFILE_WRITE_THROUGH on Windows which covers this
-    return true;
+    return false;
 
     #endif
 }
@@ -1722,6 +1757,246 @@ CreateOwnerOnlyFile( const CString& path      ,
     #else
 
     problem = "owner-only files are not supported on this platform";
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+/**
+ *  The security attributes of a new file or directory that only the user of the process can access: a protected DACL
+ *  with the one entry of that user. For a directory the entry is passed on to what is made in it. The ACL is the
+ *  caller's to free with LocalFree() once the object is made
+ */
+static bool
+MakeOwnerOnlySecurityAttributes( bool forDirectory                   ,
+                                 CDynamicBuffer& userInfo            ,
+                                 PACL& acl                           ,
+                                 SECURITY_DESCRIPTOR& descriptor     ,
+                                 SECURITY_ATTRIBUTES& attributes     ,
+                                 CString& problem                    )
+{GUCEF_TRACE;
+
+    acl = GUCEF_NULL;
+    PSID userSid = GetProcessUserSid( userInfo );
+    if ( GUCEF_NULL == userSid )
+    {
+        problem = "the user of the process is not known";
+        return false;
+    }
+    EXPLICIT_ACCESSW access;
+    ::ZeroMemory( &access, sizeof( access ) );
+    access.grfAccessPermissions = FILE_ALL_ACCESS;
+    access.grfAccessMode = SET_ACCESS;
+    access.grfInheritance = forDirectory ? SUB_CONTAINERS_AND_OBJECTS_INHERIT : NO_INHERITANCE;
+    access.Trustee.TrusteeForm = TRUSTEE_IS_SID;
+    access.Trustee.TrusteeType = TRUSTEE_IS_USER;
+    access.Trustee.ptstrName = (LPWSTR) userSid;
+    if ( ERROR_SUCCESS != ::SetEntriesInAclW( 1, &access, GUCEF_NULL, &acl ) )
+    {
+        acl = GUCEF_NULL;
+        problem = "the access list cannot be made";
+        return false;
+    }
+    if ( FALSE == ::InitializeSecurityDescriptor( &descriptor, SECURITY_DESCRIPTOR_REVISION ) ||
+         FALSE == ::SetSecurityDescriptorDacl( &descriptor, TRUE, acl, FALSE ) ||
+         FALSE == ::SetSecurityDescriptorControl( &descriptor, SE_DACL_PROTECTED, SE_DACL_PROTECTED ) )
+    {
+        ::LocalFree( acl );
+        acl = GUCEF_NULL;
+        problem = "the security descriptor cannot be made";
+        return false;
+    }
+    attributes.nLength = sizeof( attributes );
+    attributes.lpSecurityDescriptor = &descriptor;
+    attributes.bInheritHandle = FALSE;
+    return true;
+}
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
+int
+OpenNewOwnerOnlyFile( const CString& path ,
+                      CString& problem    )
+{GUCEF_TRACE;
+
+    problem.Clear();
+    if ( path.IsNULLOrEmpty() )
+    {
+        problem = "no path";
+        return -1;
+    }
+    const CString actualPath = RelativePath( path );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    CDynamicBuffer userInfo;
+    PACL acl = GUCEF_NULL;
+    SECURITY_DESCRIPTOR descriptor;
+    SECURITY_ATTRIBUTES attributes;
+    if ( !MakeOwnerOnlySecurityAttributes( false, userInfo, acl, descriptor, attributes, problem ) )
+        return -1;
+
+    // CREATE_NEW fails for anything that exists, a symbolic link included
+    std::wstring wPath = ToWString( actualPath );
+    HANDLE file = ::CreateFileW( wPath.c_str(), GENERIC_WRITE, 0, &attributes, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, GUCEF_NULL );
+    const DWORD createError = ::GetLastError();
+    ::LocalFree( acl );
+    if ( INVALID_HANDLE_VALUE == file )
+    {
+        problem = ( ERROR_FILE_EXISTS == createError || ERROR_ALREADY_EXISTS == createError ) ? "something exists at the path already" : "the file cannot be made";
+        return -1;
+    }
+    // the descriptor of the C runtime owns the handle from here on
+    int fd = ::_open_osfhandle( (intptr_t) file, _O_WRONLY | _O_BINARY );
+    if ( fd < 0 )
+    {
+        ::CloseHandle( file );
+        ::DeleteFileW( wPath.c_str() );
+        problem = "the file has no descriptor";
+        return -1;
+    }
+    return fd;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || \
+            ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS ) )
+
+    int flags = O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW;
+    #ifdef O_CLOEXEC
+    flags |= O_CLOEXEC;
+    #endif
+    int fd = ::open( actualPath.C_String(), flags, S_IRUSR | S_IWUSR );
+    if ( fd < 0 )
+    {
+        problem = EEXIST == errno ? CString( "something exists at the path already" ) : "the file cannot be made: " + CString( ::strerror( errno ) );
+        return -1;
+    }
+    // the umask can only have narrowed the mode given to open(): exactly 0600
+    if ( 0 != ::fchmod( fd, S_IRUSR | S_IWUSR ) )
+    {
+        problem = "the mode of the file cannot be set: " + CString( ::strerror( errno ) );
+        ::close( fd );
+        ::unlink( actualPath.C_String() );
+        return -1;
+    }
+    return fd;
+
+    #else
+
+    problem = "owner-only files are not supported on this platform";
+    return -1;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CreateOwnerOnlyDirectory( const CString& path ,
+                          CString& problem    )
+{GUCEF_TRACE;
+
+    problem.Clear();
+    if ( path.IsNULLOrEmpty() )
+    {
+        problem = "no path";
+        return false;
+    }
+    const CString actualPath = RelativePath( path );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    CDynamicBuffer userInfo;
+    PACL acl = GUCEF_NULL;
+    SECURITY_DESCRIPTOR descriptor;
+    SECURITY_ATTRIBUTES attributes;
+    if ( !MakeOwnerOnlySecurityAttributes( true, userInfo, acl, descriptor, attributes, problem ) )
+        return false;
+    // CreateDirectoryW fails for anything that exists, a junction or a symbolic link included
+    std::wstring wPath = ToWString( actualPath );
+    const BOOL made = ::CreateDirectoryW( wPath.c_str(), &attributes );
+    const DWORD createError = ::GetLastError();
+    ::LocalFree( acl );
+    if ( FALSE == made )
+    {
+        problem = ERROR_ALREADY_EXISTS == createError ? "something exists at the path already" : "the directory cannot be made";
+        return false;
+    }
+    return true;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || \
+            ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS ) )
+
+    // mkdir() fails with EEXIST for anything at the path, a symbolic link that points nowhere included
+    if ( 0 != ::mkdir( actualPath.C_String(), S_IRWXU ) )
+    {
+        problem = EEXIST == errno ? CString( "something exists at the path already" ) : "the directory cannot be made: " + CString( ::strerror( errno ) );
+        return false;
+    }
+    // what is there now is checked, not assumed: a directory of the effective user, mode exactly 0700
+    struct stat info;
+    bool success = 0 == ::lstat( actualPath.C_String(), &info ) && S_ISDIR( info.st_mode ) && info.st_uid == ::geteuid();
+    success = success && 0 == ::chmod( actualPath.C_String(), S_IRWXU );
+    success = success && 0 == ::lstat( actualPath.C_String(), &info ) && S_ISDIR( info.st_mode ) && S_IRWXU == ( info.st_mode & 07777 );
+    if ( !success )
+    {
+        problem = "the directory made is not the user's own with mode 0700";
+        ::rmdir( actualPath.C_String() );
+        return false;
+    }
+    return true;
+
+    #else
+
+    problem = "owner-only directories are not supported on this platform";
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+IsOnMemoryBackedFileSystem( const CString& path ,
+                            bool& memoryBacked  )
+{GUCEF_TRACE;
+
+    memoryBacked = false;
+    if ( path.IsNULLOrEmpty() )
+        return false;
+    const CString actualPath = RelativePath( path );
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+
+    // the magic numbers of linux/magic.h: tmpfs and ramfs keep their files in memory
+    struct statfs info;
+    if ( 0 != ::statfs( actualPath.C_String(), &info ) )
+        return false;
+    const unsigned long type = (unsigned long) info.f_type;
+    memoryBacked = 0x01021994UL == type || 0x858458F6UL == type;
+    return true;
+
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+
+    // a tmpfs mount says so; a RAM disk formatted with a disk file system cannot be told from a disk
+    struct statfs info;
+    if ( 0 != ::statfs( actualPath.C_String(), &info ) )
+        return false;
+    if ( 0 == strcmp( info.f_fstypename, "tmpfs" ) )
+    {
+        memoryBacked = true;
+        return true;
+    }
+    return false;
+
+    #else
+
+    // Windows has no memory backed file system of its own; a RAM disk driver cannot be told from a disk
     return false;
 
     #endif

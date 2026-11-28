@@ -254,6 +254,43 @@ PerformProcessTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: GetProcessInstanceId names one run of a process: the same while it runs, another for another process, none once it ended" )
+        try
+        {
+            CORE::CString own;
+            CORE::CString ownAgain;
+            ASSERT_TRUE( CORE::GetProcessInstanceId( GetOwnProcessId(), own ) && !own.IsNULLOrEmpty() );
+            ASSERT_TRUE( CORE::GetProcessInstanceId( GetOwnProcessId(), ownAgain ) && own == ownAgain );
+
+            // a child that waits until the pipe closes
+            int fds[ 2 ];
+            ASSERT_TRUE( 0 == ::pipe( fds ) );
+            pid_t childPid = ::fork();
+            if ( 0 == childPid )
+            {
+                ::close( fds[ 1 ] );
+                char c = 0;
+                while ( ::read( fds[ 0 ], &c, 1 ) > 0 ) {}
+                ::_exit( 0 );
+            }
+            ASSERT_TRUE( childPid > 0 );
+            ::close( fds[ 0 ] );
+            CORE::CString child;
+            ASSERT_TRUE( CORE::GetProcessInstanceId( (CORE::TProcessId) childPid, child ) && !child.IsNULLOrEmpty() );
+            ASSERT_TRUE( child != own );
+            ::close( fds[ 1 ] );
+            int childStatus = 0;
+            ASSERT_TRUE( childPid == ::waitpid( childPid, &childStatus, 0 ) );
+            CORE::CString gone;
+            ASSERT_FALSE( CORE::GetProcessInstanceId( (CORE::TProcessId) childPid, gone ) );
+            ASSERT_TRUE( gone.IsNULLOrEmpty() );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     #endif
 
     GUCEF_TESTFW_TESTCASE( "Test: CProcess::SplitCommandLine" )
