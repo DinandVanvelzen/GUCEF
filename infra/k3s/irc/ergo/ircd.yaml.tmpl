@@ -60,7 +60,7 @@ server:
         max-connections-per-window: 32
         cidr-len-ipv4: 32
         cidr-len-ipv6: 64
-        # the pod network of the node: the kubelet's health checks and gucefIrcHub
+        # the pod network of the node: the kubelet's health checks and gucefChatHub
         exempted:
             - "localhost"
             - "${IRC_POD_CIDR}"
@@ -160,7 +160,7 @@ oper-classes:
             - "massmessage"
             - "metadata"
 
-    # The LLM bots of gucefIrcHub: no flood limits, so a long answer arrives without delays
+    # The LLM bots of gucefChatHub: no flood limits, so a long answer arrives without delays
     "bot":
         title: Bot
         capabilities:
@@ -174,14 +174,14 @@ opers:
         whois-line: is the server administrator
         password: "${ADMIN_OPER_HASH}"
 
-    # The Steward account (setup.sh provisioning, later gucefIrcHub)
+    # The Steward account (setup.sh provisioning, later gucefChatHub)
     steward:
         class: "server-admin"
         hidden: true
         whois-line: manages accounts and channels
         password: "${STEWARD_OPER_HASH}"
 
-    # Every LLM bot of gucefIrcHub: /OPER bot <IRC_BOT_OPER_PASSWORD>
+    # Every LLM bot of gucefChatHub: /OPER bot <IRC_BOT_OPER_PASSWORD>
     bot:
         class: "bot"
         hidden: true

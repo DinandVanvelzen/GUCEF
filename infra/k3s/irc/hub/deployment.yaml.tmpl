@@ -1,4 +1,4 @@
-# gucefIrcHub: the LLM bots. Rendered by ../setup.sh (placeholders ${IRC_...}).
+# gucefChatHub: the LLM bots. Rendered by ../setup.sh (placeholders ${IRC_...}).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,7 +20,7 @@ spec:
         app: irc-hub
       annotations:
         # a changed configuration or secret starts the hub again
-        gucef.org/config-hash: "${IRC_HUB_CONFIG_HASH}"
+        gucef.org/config-hash: "${CHAT_HUB_CONFIG_HASH}"
     spec:
       # Never: the image is imported into the containerd of this node only; a registry image by digest: IfNotPresent
       nodeSelector:
@@ -33,7 +33,7 @@ spec:
         - name: hub
           image: ${IRC_HUB_IMAGE}
           imagePullPolicy: ${IRC_HUB_PULL_POLICY}
-          args: ["--config", "/etc/gucef-irc-hub/hub.json"]
+          args: ["--config", "/etc/gucef-chat-hub/hub.json"]
           envFrom:
             - secretRef:
                 name: irc-hub-secrets
@@ -50,7 +50,7 @@ spec:
               drop: ["ALL"]
           volumeMounts:
             - name: config
-              mountPath: /etc/gucef-irc-hub
+              mountPath: /etc/gucef-chat-hub
               readOnly: true
             - name: server-ca
               mountPath: /irc-tls

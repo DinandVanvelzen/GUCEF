@@ -1,7 +1,7 @@
 # IRC server
 
 [Ergo](https://ergo.chat) (`ghcr.io/ergochat/ergo:v2.19.1`, pinned by digest) for the family: chat between people
-and with LLM bots (gucefIrcHub). Standard IRC apps connect to it, such as Goguma or Revolution IRC on Android.
+and with LLM bots (gucefChatHub). Standard IRC apps connect to it, such as Goguma or Revolution IRC on Android.
 
 - Namespace `irc`, Deployment `ergo`. In-cluster address: `ergo.irc.svc.cluster.local:6697` (TLS).
 - Clients connect to `IRC_HOST:IRC_LAN_PORT` (default port 32004). The port is a host port of the node
@@ -48,7 +48,7 @@ Channels in `IRC_CHANNELS` (default `#family`) are registered and invite-only (`
 
 ## Bots
 
-`gucefIrcHub` (`tools/gucefIrcHub`, Deployment `irc-hub`) puts each model on the server as a bot with an account of
+`gucefChatHub` (`tools/gucefChatHub`, Deployment `irc-hub`) puts each model on the server as a bot with an account of
 its own:
 
 | bot      | model                                         | runs when                                         |
@@ -70,7 +70,7 @@ its own:
 
 To turn on a cloud bot: put its API key in `secrets.env` (the empty lines are there) and run `./setup.sh`. Models,
 names, rooms and limits: the `IRC_BOT_*` settings in `config.env.example`. Behaviour and vendors in detail:
-`tools/gucefIrcHub/README.md`.
+`tools/gucefChatHub/README.md`.
 
 How it runs:
 - `hub/build-image.sh` (run by `setup.sh`) builds the hub from this checkout and makes the image

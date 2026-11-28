@@ -9,6 +9,7 @@ PG_NAMESPACE="postgresql"
 IRC_ERGO_IMAGE_DEFAULT="ghcr.io/ergochat/ergo:v2.19.1@sha256:ef885e44f7fa19101bbbc41baef11dc280dc8107465dccaf6f0860f41b48a682"
 IRC_RELOADER_IMAGE="busybox:1.37"
 LLM_NAMESPACE="llm"
+source "$(dirname "${BASH_SOURCE[0]}")/../chathub/bot-defaults.sh"
 
 irc_fail()
 {
@@ -101,40 +102,9 @@ irc_bot_setting()
     case "${key}" in
         ROOM) echo "#${bot}"; return ;;
         CHANNELS) echo "${IRC_BOT_CHANNELS}"; return ;;
-        SYSTEM_PROMPT|EFFORT) echo ""; return ;;
+        SYSTEM_PROMPT) echo ""; return ;;
     esac
-    case "${bot}:${key}" in
-        qwen:VENDOR) value="llamacpp" ;;
-        qwen:BASE_URL) value="http://llama-server.${LLM_NAMESPACE}.svc.cluster.local:8080/v1" ;;
-        qwen:DISPLAY_NAME) value="Qwen, running on our own server" ;;
-        qwen:DAILY_TOKENS) value="0" ;;
-        qwen:MAX_TOKENS) value="2048" ;;
-        claude:VENDOR) value="anthropic" ;;
-        claude:BASE_URL) value="https://api.anthropic.com/v1" ;;
-        claude:MODEL) value="claude-opus-5-5" ;;
-        claude:API_KEY) value="IRC_ANTHROPIC_API_KEY" ;;
-        claude:DISPLAY_NAME) value="Claude, by Anthropic" ;;
-        claude:EFFORT) value="low" ;;
-        gpt:VENDOR) value="openai" ;;
-        gpt:BASE_URL) value="https://api.openai.com/v1" ;;
-        gpt:MODEL) value="gpt-5" ;;
-        gpt:API_KEY) value="IRC_OPENAI_API_KEY" ;;
-        gpt:DISPLAY_NAME) value="GPT, by OpenAI" ;;
-        gemini:VENDOR) value="openai-compatible" ;;
-        gemini:BASE_URL) value="https://generativelanguage.googleapis.com/v1beta/openai" ;;
-        gemini:MODEL) value="gemini-2.5-flash" ;;
-        gemini:API_KEY) value="IRC_GEMINI_API_KEY" ;;
-        gemini:DISPLAY_NAME) value="Gemini, by Google" ;;
-        grok:VENDOR) value="openai-compatible" ;;
-        grok:BASE_URL) value="https://api.x.ai/v1" ;;
-        grok:MODEL) value="grok-4" ;;
-        grok:API_KEY) value="IRC_XAI_API_KEY" ;;
-        grok:DISPLAY_NAME) value="Grok, by xAI" ;;
-        *:DAILY_TOKENS) value="${IRC_BOT_DAILY_TOKENS}" ;;
-        *:MAX_TOKENS) value="4096" ;;
-        *:DISPLAY_NAME) value="${bot}" ;;
-        *) value="" ;;
-    esac
+    value=$(chathub_bot_default "${bot}" "${key}" "${IRC_BOT_DAILY_TOKENS}" IRC)
     echo "${value}"
 }
 

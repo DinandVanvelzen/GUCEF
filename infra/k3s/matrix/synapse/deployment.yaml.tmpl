@@ -1,0 +1,86 @@
+# Synapse (the Matrix server). Rendered by ../setup.sh (placeholders ${MATRIX_...}).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: synapse
+  namespace: matrix
+  labels:
+    app: synapse
+spec:
+  replicas: 1
+  # one writer of the media store and the signing key (ReadWriteOnce volume)
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: synapse
+  template:
+    metadata:
+      labels:
+        app: synapse
+    spec:
+      securityContext:
+        runAsUser: 991
+        runAsGroup: 991
+        fsGroup: 991
+      containers:
+        - name: synapse
+          image: ${MATRIX_SYNAPSE_IMAGE}
+          env:
+            # a given configuration file is used as it is: the image does not generate one
+            - name: SYNAPSE_CONFIG_PATH
+              value: /config/homeserver.yaml
+          ports:
+            - name: http
+              containerPort: 8008
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8008
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8008
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8008
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: synapse-data-pvc
+        - name: config
+          secret:
+            secretName: synapse-config
+---
+# In-cluster address of the server: synapse.matrix.svc.cluster.local:8008
+apiVersion: v1
+kind: Service
+metadata:
+  name: synapse
+  namespace: matrix
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8008
+      targetPort: 8008
+  selector:
+    app: synapse

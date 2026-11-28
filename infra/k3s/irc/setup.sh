@@ -82,7 +82,7 @@ STEWARD_OPER_HASH=$(irc_secret STEWARD_OPER_HASH)
 BOT_OPER_HASH=$(irc_secret BOT_OPER_HASH)
 
 # ---------------------------------------------------------------------------
-# Bots: a bot runs when gucefIrcHub is enabled and its model can be reached:
+# Bots: a bot runs when gucefChatHub is enabled and its model can be reached:
 # llama-server in namespace llm, or a vendor whose API key is in secrets.env
 # ---------------------------------------------------------------------------
 ACTIVE_BOTS=""
@@ -362,7 +362,7 @@ irc_send "QUIT :provisioning done"
 exec 3>&-
 
 # ---------------------------------------------------------------------------
-# gucefIrcHub: the bots
+# gucefChatHub: the bots
 # ---------------------------------------------------------------------------
 # A JSON string of the text
 json_str()
@@ -418,7 +418,7 @@ if [ -n "${ACTIVE_BOTS}" ]; then
     ${KC} -n ${NAMESPACE} create secret generic irc-hub-secrets "${HUB_SECRET_ARGS[@]}" --dry-run=client -o yaml > "${RENDER_DIR}/hub-secret.yaml"
     ${KC} apply -f "${RENDER_DIR}/hub-secret.yaml" >/dev/null
     ${KC} -n ${NAMESPACE} create configmap irc-hub-config --from-file=hub.json="${RENDER_DIR}/hub.json" --dry-run=client -o yaml | ${KC} apply -f - >/dev/null
-    IRC_HUB_CONFIG_HASH=$(cat "${RENDER_DIR}/hub.json" "${RENDER_DIR}/hub-secret.yaml" | sha256sum | cut -c1-16)
+    CHAT_HUB_CONFIG_HASH=$(cat "${RENDER_DIR}/hub.json" "${RENDER_DIR}/hub-secret.yaml" | sha256sum | cut -c1-16)
 
     # A hub that the CI deployed (an image of the registry, by digest) keeps its image: nothing is built or imported, and
     # the nodes pull the image (the registry is in their registries.yaml, forgejo/registry/setup-node.sh)
@@ -426,7 +426,7 @@ if [ -n "${ACTIVE_BOTS}" ]; then
     if [[ "${CURRENT_HUB_IMAGE}" == */*@sha256:* ]]; then
         IRC_HUB_IMAGE="${CURRENT_HUB_IMAGE}"
         IRC_HUB_PULL_POLICY=IfNotPresent
-        irc_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" IRC_HUB_IMAGE IRC_HUB_PULL_POLICY IRC_HUB_CONFIG_HASH IRC_NODE | ${KC} apply -f -
+        irc_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" IRC_HUB_IMAGE IRC_HUB_PULL_POLICY CHAT_HUB_CONFIG_HASH IRC_NODE | ${KC} apply -f -
         ${KC} -n ${NAMESPACE} rollout status deployment/irc-hub --timeout=2m || {
             echo "ERROR: the hub did not start. Check: ${KC} -n ${NAMESPACE} logs deploy/irc-hub"
             PROVISION_FAIL=1
@@ -447,7 +447,7 @@ if [ -n "${ACTIVE_BOTS}" ]; then
                 HUB_STATUS="not installed: the image could not be made"
             else
                 IRC_HUB_PULL_POLICY=Never
-                irc_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" IRC_HUB_IMAGE IRC_HUB_PULL_POLICY IRC_HUB_CONFIG_HASH IRC_NODE | ${KC} apply -f -
+                irc_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" IRC_HUB_IMAGE IRC_HUB_PULL_POLICY CHAT_HUB_CONFIG_HASH IRC_NODE | ${KC} apply -f -
                 if ! ${KC} -n ${NAMESPACE} rollout status deployment/irc-hub --timeout=2m; then
                     # an image that was imported before may be gone (k3s reinstalled): import it again
                     if ${KC} -n ${NAMESPACE} get pods -l app=irc-hub -o jsonpath='{.items[*].status.containerStatuses[*].state.waiting.reason}' | grep -q ErrImageNeverPull; then

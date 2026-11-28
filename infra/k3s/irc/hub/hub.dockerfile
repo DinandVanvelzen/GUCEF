@@ -1,4 +1,4 @@
-# gucefIrcHub: the staged build of build-image.sh on the Ubuntu release it was built on
+# gucefChatHub: the staged build of build-image.sh on the Ubuntu release it was built on
 ARG UBUNTU_VERSION=22.04
 FROM ubuntu:${UBUNTU_VERSION}
 # openssl brings the libssl the TLS provider of GUCEF loads; ca-certificates the authorities for the vendor APIs;
@@ -9,4 +9,4 @@ RUN apt-get update \
 COPY stage/ /opt/gucef-irc-hub/
 ENV GUCEF_CONSOLE_LOGGER=stderr
 USER 65534:65534
-ENTRYPOINT ["/opt/gucef-irc-hub/bin/gucefIrcHub"]
+ENTRYPOINT ["/opt/gucef-irc-hub/bin/gucefChatHub"]
