@@ -247,6 +247,7 @@ set( HEADER_FILES
   include/gucefCORE_CIDocumentParserCallbacks.h
   include/gucefCORE_CIEnumerable.h
   include/gucefCORE_CIEventHandlerFunctorBase.h
+  include/gucefCORE_CIFileManagerHandler.h
   include/gucefCORE_CIFunction.h
   include/gucefCORE_CIJobPayloadValidator.h
   include/gucefCORE_CIJobSchedulerStateStore.h
@@ -353,6 +354,7 @@ set( HEADER_FILES
   include/gucefCORE_CSha256.h
   include/gucefCORE_CSha512.h
   include/gucefCORE_CSimplisticPluginLoadLogic.h
+  include/gucefCORE_CSingleInstance.h
   include/gucefCORE_CSingleTaskDelegator.h
   include/gucefCORE_CSlidingWindowThrottlePolicy.h
   include/gucefCORE_CSoftwareCryptoCodecs.h
@@ -376,16 +378,16 @@ set( HEADER_FILES
   include/gucefCORE_CTFraction.h
   include/gucefCORE_CTFractionIntegerOps.h
   include/gucefCORE_CTFreeList.h
-  include/gucefCORE_CTJobWorkerPool.h
-  include/gucefCORE_CTPooledRef.h
-  include/gucefCORE_CTRefCountedPool.h
   include/gucefCORE_CTGlobalONRegistry.h
   include/gucefCORE_CTIOAccessToStlStream.h
   include/gucefCORE_CTIOAccessToStlStreambuff.h
+  include/gucefCORE_CTJobWorkerPool.h
   include/gucefCORE_CTLinkedCloneable.h
   include/gucefCORE_CTMailboxForSharedCloneables.h
   include/gucefCORE_CTMultiRegistry.h
   include/gucefCORE_CTNotifyingAbstractFactoryRegistry.h
+  include/gucefCORE_CTPooledRef.h
+  include/gucefCORE_CTRefCountedPool.h
   include/gucefCORE_CTScopedValue.h
   include/gucefCORE_CTWeakPtr.h
   include/gucefCORE_CTableCodecPlugin.h
@@ -433,6 +435,7 @@ set( HEADER_FILES
   include/gucefCORE_EFileSystemAccessResult.h
   include/gucefCORE_ETypes.h
   include/gucefCORE_ExecutionOperation.h
+  include/gucefCORE_FileManagerLauncher.h
   include/gucefCORE_GenericPluginAPI.h
   include/gucefCORE_IFileSystemAccess.h
   include/gucefCORE_IFileSystemIterator.h
@@ -820,6 +823,7 @@ set( SOURCE_FILES
   src/gucefCORE_CSha256.cpp
   src/gucefCORE_CSha512.cpp
   src/gucefCORE_CSimplisticPluginLoadLogic.cpp
+  src/gucefCORE_CSingleInstance.cpp
   src/gucefCORE_CSingleTaskDelegator.cpp
   src/gucefCORE_CSlidingWindowThrottlePolicy.cpp
   src/gucefCORE_CSoftwareCryptoCodecs.cpp
@@ -882,6 +886,7 @@ set( SOURCE_FILES
   src/gucefCORE_CoreCodecTypes.cpp
   src/gucefCORE_DataTableTypes.cpp
   src/gucefCORE_EFileSystemAccessResult.cpp
+  src/gucefCORE_FileManagerLauncher.cpp
   src/gucefCORE_IFileSystemAccess.cpp
   src/gucefCORE_IFileSystemIterator.cpp
   src/gucefCORE_JobSchedulerTypes.cpp

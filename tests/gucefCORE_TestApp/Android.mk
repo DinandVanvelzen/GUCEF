@@ -73,11 +73,10 @@ LOCAL_SRC_FILES := \
   src/TestExternalThreads.cpp \
   src/TestFileAccess.cpp \
   src/TestFileDataTable.cpp \
+  src/TestFileManagerLauncher.cpp \
   src/TestFileSystemAccess.cpp \
   src/TestFileSystemAccessResultC.c \
   src/TestFileUtils.cpp \
-  src/TestMemoryMappedFile.cpp \
-  src/TestPoolsAndWorkers.cpp \
   src/TestFloatText.cpp \
   src/TestFraction.cpp \
   src/TestFrameworkSkip.cpp \
@@ -100,6 +99,7 @@ LOCAL_SRC_FILES := \
   src/TestLogManagerLoggerChanges.cpp \
   src/TestLogging.cpp \
   src/TestMemoryDataTable.cpp \
+  src/TestMemoryMappedFile.cpp \
   src/TestNotificationCost.cpp \
   src/TestNotifierDelivery.cpp \
   src/TestNotifierObserver.cpp \
@@ -107,6 +107,7 @@ LOCAL_SRC_FILES := \
   src/TestPbkdf2HmacSha256.cpp \
   src/TestPluginLoadOrder.cpp \
   src/TestPluginUnload.cpp \
+  src/TestPoolsAndWorkers.cpp \
   src/TestProcess.cpp \
   src/TestPumpedObserverLockOrder.cpp \
   src/TestPumpedObserverMail.cpp \
@@ -124,6 +125,7 @@ LOCAL_SRC_FILES := \
   src/TestSfinaeUtils.cpp \
   src/TestSha1.cpp \
   src/TestSharedPtr.cpp \
+  src/TestSingleInstance.cpp \
   src/TestStandardStreams.cpp \
   src/TestStopwatch.cpp \
   src/TestString.cpp \

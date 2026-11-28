@@ -389,6 +389,16 @@
 #define GUCEF_CORE_TESTAPP_TESTBROWSERLAUNCHER_H
 #endif /* GUCEF_CORE_TESTAPP_TESTBROWSERLAUNCHER_H ? */
 
+#ifndef GUCEF_CORE_TESTAPP_TESTFILEMANAGERLAUNCHER_H
+#include "TestFileManagerLauncher.h"
+#define GUCEF_CORE_TESTAPP_TESTFILEMANAGERLAUNCHER_H
+#endif /* GUCEF_CORE_TESTAPP_TESTFILEMANAGERLAUNCHER_H ? */
+
+#ifndef GUCEF_CORE_TESTAPP_TESTSINGLEINSTANCE_H
+#include "TestSingleInstance.h"
+#define GUCEF_CORE_TESTAPP_TESTSINGLEINSTANCE_H
+#endif /* GUCEF_CORE_TESTAPP_TESTSINGLEINSTANCE_H ? */
+
 #ifndef GUCEF_CORE_TESTAPP_TESTUSERNAMES_H
 #include "TestUserNames.h"
 #define GUCEF_CORE_TESTAPP_TESTUSERNAMES_H
@@ -774,6 +784,8 @@ GUCEF_OSMAIN_BEGIN
         PerformRedactorTests();
         PerformBigUnsignedTests();
         PerformBrowserLauncherTests();
+        PerformFileManagerLauncherTests();
+        PerformSingleInstanceTests();
         PerformUserNameTests();
         PerformPluginUnloadTests();
         PerformPluginLoadOrderTests();

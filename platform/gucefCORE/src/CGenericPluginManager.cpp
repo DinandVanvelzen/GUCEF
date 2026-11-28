@@ -91,6 +91,15 @@ CGenericPluginManager::RegisterPlugin( void* modulePtr                   ,
 {GUCEF_TRACE;
 
     CGenericPlugin* plugin = GUCEF_NEW CGenericPlugin();
+
+    // the parameters of the plugin in its meta data (the "Param" lines of the bootstrap config) are the arguments of its Load()
+    if ( !pluginMetaData.IsNULL() )
+    {
+        CValueList pluginParams;
+        pluginMetaData->GetParams( pluginParams );
+        plugin->SetPluginParams( pluginParams );
+    }
+
     if ( plugin->Link( modulePtr      ,
                        pluginMetaData ) )
     {
