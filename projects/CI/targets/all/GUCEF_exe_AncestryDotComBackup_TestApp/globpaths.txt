@@ -5,6 +5,7 @@ dependencies/json-parser/*
 dependencies/libarchive/*
 dependencies/stbrumme-hash-library/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
 platform/gucefMT/*

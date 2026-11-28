@@ -5,6 +5,7 @@ dependencies/imgui/*
 dependencies/zlib/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*

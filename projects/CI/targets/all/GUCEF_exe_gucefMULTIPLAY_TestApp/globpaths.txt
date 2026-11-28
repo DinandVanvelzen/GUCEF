@@ -6,6 +6,7 @@ dependencies/libparsifal/*
 dependencies/monocypher/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
 platform/gucefIMAGE/*

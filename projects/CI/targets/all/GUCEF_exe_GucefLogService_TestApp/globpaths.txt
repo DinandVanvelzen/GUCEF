@@ -1,5 +1,6 @@
 common/include/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefMT/*
 tools/GucefLogServiceLib/*

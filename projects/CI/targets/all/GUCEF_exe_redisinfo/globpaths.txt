@@ -1,6 +1,15 @@
 common/include/*
 dependencies//*
+dependencies/hiredis/*
+dependencies/json-builder/*
+dependencies/json-parser/*
+dependencies/libparsifal/*
+dependencies/libyaml/*
+dependencies/redis-plus-plus/src//*
+dependencies/redis-plus-plus/src/sw/redis++/*
+dependencies/stbrumme-hash-library/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
 platform/gucefMT/*

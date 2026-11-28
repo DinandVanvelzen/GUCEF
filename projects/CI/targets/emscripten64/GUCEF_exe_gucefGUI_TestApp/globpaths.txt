@@ -6,6 +6,7 @@ dependencies/freetype/*
 dependencies/zlib/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
@@ -19,6 +20,7 @@ plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverEmscripten/*
 plugins/GUI/guidriverNull/*
 plugins/GUI/guidriverRmlUI/*
+plugins/GUI/guidriverRmlUIOpenGL/*
 plugins/INPUT/inputdriverEMSCRIPTEN/*
 tests/gucefGUI_TestApp/*
 tests/gucefWEB_TestApp/src//*

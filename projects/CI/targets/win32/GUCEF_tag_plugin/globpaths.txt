@@ -21,6 +21,8 @@ dependencies/Ogre/PlugIns/PCZSceneManager/*
 dependencies/Ogre/RenderSystems/Direct3D11/*
 dependencies/Ogre/RenderSystems/Direct3D9/*
 dependencies/Ogre/RenderSystems/GL/*
+dependencies/Ogre/RenderSystems/GL3Plus/*
+dependencies/Ogre/RenderSystems/GLSupport/*
 dependencies/Ogre/RenderSystems/Vulkan/*
 dependencies/Ogre/include/*
 dependencies/Vulkan-Headers/include/*
@@ -45,6 +47,7 @@ dependencies/msdfgen/*
 dependencies/ncnn/*
 dependencies/openexr/*
 dependencies/opus/*
+dependencies/opusfile/*
 dependencies/pugixml/src/*
 dependencies/tiff/libtiff/*
 dependencies/utfcpp/*
@@ -68,6 +71,8 @@ plugins/AUDIO/audiodriverWASAPI/*
 plugins/AUDIO/audiovoicecodecOPUS/*
 plugins/COMCORE/dbpluginPOSTGRESQL/*
 plugins/GUI/guidriverWin32/*
+plugins/GUI/guidriverWin32D3D9/*
+plugins/GUI/guidriverWin32GL/*
 plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/IMAGE/imgupscalepluginNCNN/*

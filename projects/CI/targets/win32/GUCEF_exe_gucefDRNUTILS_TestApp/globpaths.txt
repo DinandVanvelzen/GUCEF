@@ -5,8 +5,10 @@ dependencies/json-parser/*
 dependencies/monocypher/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
+platform/gucefDRNUTILS/*
 platform/gucefIMAGE/*
 platform/gucefMT/*
 platform/gucefVFS/*

@@ -1,7 +1,12 @@
 common/include/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
+platform/gucefDRN/*
+platform/gucefIMAGE/*
 platform/gucefMT/*
 platform/gucefPATCHER/*
+platform/gucefVFS/*
+platform/gucefWEB/*
 tools/ArchiveDiffLib/*
 tools/SVNMagicMerge/*

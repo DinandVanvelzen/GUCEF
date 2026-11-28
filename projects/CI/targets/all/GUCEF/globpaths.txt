@@ -11,6 +11,7 @@ tests/AncestryDotComBackup_TestApp/*
 tests/AssetConverterLib_TestApp/*
 tests/AssetStoreConverterHook_TestApp/*
 tests/AssetWorkbenchLib_TestApp/*
+tests/GUPPatchingService_TestApp/*
 tests/MemoryLeakFinder_TestApp/*
 tests/OgreTools_TestApp/*
 tests/ProjectGen_TestApp/*
@@ -54,6 +55,7 @@ tests/gucefMULTIPLAY_TestApp/*
 tests/gucefMcpCi_TestApp/*
 tests/gucefMcpLocalLlm_TestApp/*
 tests/gucefPATCHERAPP_TestApp/*
+tests/gucefPATCHER_TestApp/*
 tests/gucefPRODMAN_TestApp/*
 tests/gucefPUBSUB_TestApp/*
 tests/gucefVFS_TestApp/*
@@ -70,5 +72,6 @@ tests/tablecodecpluginPARQUET_TestApp/*
 tests/tablecodecpluginXLSX_TestApp/*
 tests/vfspluginDRN_TestApp/*
 tests/vfspluginGUPPACK_TestApp/*
+tests/vfspluginPATCHER_TestApp/*
 tests/vfspluginUNITYPACKAGE_TestApp/*
 tools/*

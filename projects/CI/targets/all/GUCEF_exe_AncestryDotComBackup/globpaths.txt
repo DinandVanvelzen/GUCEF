@@ -5,6 +5,7 @@ dependencies/json-parser/*
 dependencies/libarchive/*
 dependencies/stbrumme-hash-library/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
 platform/gucefMT/*
@@ -16,3 +17,4 @@ plugins/CORE/dstorepluginJSONPARSER/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/WEB/httpclientpluginCURL/*
 tools/AncestryDotComBackup/*
+tools/AncestryDotComBackupLib/*

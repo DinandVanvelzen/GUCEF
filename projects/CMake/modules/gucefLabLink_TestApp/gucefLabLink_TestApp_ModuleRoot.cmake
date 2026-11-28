@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules gucefLabLink_TestApp depends on
-set( MODULE_DEPENDENCIES gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefHeaders gucefMT gucefTestHeaders gucefWEB )
+set( MODULE_DEPENDENCIES gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefHeaders gucefMT gucefPATCHER gucefPRODMAN gucefTestHeaders gucefVFS gucefWEB vfspluginDRN vfspluginPATCHER )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

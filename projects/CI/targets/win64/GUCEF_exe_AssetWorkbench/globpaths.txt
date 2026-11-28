@@ -1,5 +1,6 @@
 common/include/*
 dependencies/FreeImage/*
+dependencies/Ogre/Components/MeshLodGenerator/*
 dependencies/Ogre/Components/Paging/*
 dependencies/Ogre/Components/RTShaderSystem/*
 dependencies/Ogre/Components/Terrain/*
@@ -29,9 +30,12 @@ dependencies/zlib/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
+platform/gucefAUTHGUI/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
+platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
@@ -41,6 +45,7 @@ platform/gucefMT/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*
+plugins/ASSETS/assetcookerOGRE/*
 plugins/ASSETS/assetpluginFBX/*
 plugins/ASSETS/assetpluginGLTF/*
 plugins/ASSETS/assetpluginGODOT/*
@@ -53,6 +58,7 @@ plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverImGui/*
+plugins/GUI/guidriverImGuiOgre/*
 plugins/GUI/guidriverOgre/*
 plugins/GUI/guidriverWin32/*
 plugins/IMAGE/imgpluginFreeImage/*
@@ -60,8 +66,11 @@ plugins/INPUT/inputdriverMSWINMSG/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
+plugins/VFS/vfspluginDRN/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*
 tools/AssetConverterLib/*
 tools/AssetStoreConverterHook/*
 tools/AssetWorkbench/*
+tools/AssetWorkbenchLib/*

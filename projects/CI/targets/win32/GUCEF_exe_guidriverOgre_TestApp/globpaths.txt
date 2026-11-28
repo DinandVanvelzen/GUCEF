@@ -11,6 +11,7 @@ dependencies/Vulkan-Headers/include/*
 dependencies/glslang/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
@@ -25,4 +26,5 @@ plugins/GUI/guidriverWin32/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
 tests/guidriverOgre_TestApp/*

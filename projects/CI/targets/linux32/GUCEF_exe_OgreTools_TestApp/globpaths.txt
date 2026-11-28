@@ -20,4 +20,5 @@ platform/gucefMT/*
 platform/gucefVFS/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
 tests/OgreTools_TestApp/*

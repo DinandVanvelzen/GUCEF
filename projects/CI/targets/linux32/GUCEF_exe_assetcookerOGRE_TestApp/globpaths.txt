@@ -27,5 +27,6 @@ plugins/CORE/dstorepluginJSONPARSER/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
 tests/assetcookerOGRE_TestApp/*
 tools/AssetConverterLib/*

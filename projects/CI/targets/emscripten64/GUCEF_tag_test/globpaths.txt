@@ -22,8 +22,10 @@ plugins/AUDIO/audiodriverWEBAUDIO/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverEmscripten/*
 plugins/GUI/guidriverImGui/*
+plugins/GUI/guidriverImGuiOpenGL/*
 plugins/GUI/guidriverNull/*
 plugins/GUI/guidriverRmlUI/*
+plugins/GUI/guidriverRmlUIOpenGL/*
 plugins/INPUT/inputdriverEMSCRIPTEN/*
 tests/gucefGUI_TestApp/*
 tests/gucefWEB_TestApp/src//*

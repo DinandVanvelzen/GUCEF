@@ -19,7 +19,14 @@ dependencies/Ogre/PlugIns/GLSLang/*
 dependencies/Ogre/PlugIns/OctreeZone/*
 dependencies/Ogre/PlugIns/PCZSceneManager/*
 dependencies/Ogre/RenderSystems/GL/*
+dependencies/Ogre/RenderSystems/GL3Plus/*
+dependencies/Ogre/RenderSystems/GL3Plus_Wayland/*
+dependencies/Ogre/RenderSystems/GLES2/*
+dependencies/Ogre/RenderSystems/GLES2_Wayland/*
+dependencies/Ogre/RenderSystems/GLSupport/*
+dependencies/Ogre/RenderSystems/GLSupport_Wayland/*
 dependencies/Ogre/RenderSystems/Vulkan/*
+dependencies/Ogre/RenderSystems/Vulkan_Wayland/*
 dependencies/Ogre/include/*
 dependencies/Vulkan-Headers/include/*
 dependencies/cegui/cegui/include/*
@@ -43,6 +50,7 @@ dependencies/msdfgen/*
 dependencies/ncnn/*
 dependencies/openexr/*
 dependencies/opus/*
+dependencies/opusfile/*
 dependencies/pugixml/src/*
 dependencies/tiff/libtiff/*
 dependencies/utfcpp/*

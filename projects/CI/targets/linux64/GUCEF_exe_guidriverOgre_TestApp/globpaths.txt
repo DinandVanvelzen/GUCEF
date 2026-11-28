@@ -4,13 +4,17 @@ dependencies/Ogre/Components/RTShaderSystem/*
 dependencies/Ogre/OgreMain/*
 dependencies/Ogre/PlugIns/GLSLang/*
 dependencies/Ogre/RenderSystems/GL3Plus/*
+dependencies/Ogre/RenderSystems/GL3Plus_Wayland/*
 dependencies/Ogre/RenderSystems/GLSupport/*
+dependencies/Ogre/RenderSystems/GLSupport_Wayland/*
 dependencies/Ogre/RenderSystems/Vulkan/*
+dependencies/Ogre/RenderSystems/Vulkan_Wayland/*
 dependencies/Ogre/include/*
 dependencies/Vulkan-Headers/include/*
 dependencies/glslang/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
@@ -26,5 +30,6 @@ plugins/GUI/guidriverXWinGL/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueWAYLAND/*
 tests/guidriverOgre_TestApp/*

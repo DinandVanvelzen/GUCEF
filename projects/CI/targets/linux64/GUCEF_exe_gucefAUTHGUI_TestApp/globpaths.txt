@@ -6,7 +6,9 @@ dependencies/monocypher/*
 dependencies/zlib/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
+platform/gucefAUTHGUI/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*

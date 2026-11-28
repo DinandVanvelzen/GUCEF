@@ -2,6 +2,7 @@ common/include/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
 platform/gucefMT/*

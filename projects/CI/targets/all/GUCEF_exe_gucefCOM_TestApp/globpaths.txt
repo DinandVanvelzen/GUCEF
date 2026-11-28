@@ -4,6 +4,7 @@ dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/miniupnpc/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
 platform/gucefMT/*

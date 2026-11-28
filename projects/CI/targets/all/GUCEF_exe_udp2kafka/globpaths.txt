@@ -4,6 +4,7 @@ dependencies/json-parser/*
 dependencies/libparsifal/*
 dependencies/librdkafka/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefIMAGE/*
 platform/gucefMT/*

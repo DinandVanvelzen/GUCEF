@@ -15,6 +15,7 @@ dependencies/zlib/*
 dependencies/zziplib/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
@@ -26,6 +27,7 @@ platform/gucefVIDEO/*
 platform/gucefWEB/*
 plugins/CORE/codecspluginZLIB/*
 plugins/GUI/guidriverMyGUI/*
+plugins/GUI/guidriverMyGUIOpenGL/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/VFS/vfspluginZIP/*
 tests/guidriverMyGUI_TestApp/*
