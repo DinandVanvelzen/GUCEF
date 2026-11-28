@@ -1,0 +1,13 @@
+common/include/*
+dependencies/json-builder/*
+dependencies/json-parser/*
+platform/gucefAUDIO/*
+platform/gucefCOM/*
+platform/gucefCORE/*
+platform/gucefIMAGE/*
+platform/gucefMATH/*
+platform/gucefMT/*
+platform/gucefVFS/*
+platform/gucefWEB/*
+plugins/CORE/dstorepluginJSONPARSER/*
+tools/gucefChatHub/*

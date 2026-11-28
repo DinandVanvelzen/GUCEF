@@ -1,0 +1,223 @@
+/*
+ *  gucefChatHub: chat hub with LLM bots for the family chat servers (IRC, Matrix)
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef GUCEF_CHATHUB_LLMBOT_H
+#define GUCEF_CHATHUB_LLMBOT_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#include <map>
+#include <vector>
+
+#ifndef GUCEF_MT_CMUTEX_H
+#include "gucefMT_CMutex.h"
+#define GUCEF_MT_CMUTEX_H
+#endif /* GUCEF_MT_CMUTEX_H ? */
+
+#ifndef GUCEF_CORE_COBSERVER_H
+#include "CObserver.h"
+#define GUCEF_CORE_COBSERVER_H
+#endif /* GUCEF_CORE_COBSERVER_H ? */
+
+#ifndef GUCEF_CORE_CTIMER_H
+#include "CTimer.h"
+#define GUCEF_CORE_CTIMER_H
+#endif /* GUCEF_CORE_CTIMER_H ? */
+
+#include "gucefChatHub_IChatBackend.h"
+#include "gucefChatHub_BotSettings.h"
+#include "gucefChatHub_SpeechToText.h"
+#include "gucefChatHub_LlmVendorClient.h"
+#include "gucefChatHub_CBotCall.h"
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEFChatHub {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  An LLM as a member of a chat server (IRC or Matrix, whatever its IChatBackend is), logged in as its own account.
+ *
+ *  It answers every message in its room, messages addressed to it in the shared rooms, and every private message.
+ *  What counts as addressed is decided by the backend. Each room and each private chat is a conversation with its own
+ *  memory of the last maxHistoryTurns messages. A message that arrives while the model works on an answer in the same
+ *  conversation is answered after it, together with any others that arrived meanwhile.
+ *
+ *  Voice: a recording that comes with a message (a voice message) is sent to the speech to text service, and what was
+ *  said is handled as if it had been typed. The bot says what it heard before it answers (SSttSettings::echoTranscript).
+ *
+ *  Commands, as a message of their own (in a shared room addressed to it): !help, !reset (forget the conversation),
+ *  !model, !usage.
+ *
+ *  The requests to the speech to text service and to the model run on the thread pool given; their answers are sent
+ *  from the thread that pulses the application.
+ */
+class CLlmBot : public GUCEF::CORE::CObserver ,
+                public IChatBackendSink        ,
+                public ICallListener
+{
+    public:
+
+    /**
+     *  @param settings        the bot
+     *  @param backend         the connection to the chat server; the bot owns it and deletes it
+     *  @param stt             the speech to text service; without a baseUrl voice messages are not understood
+     *  @param threadPoolName  the thread pool the requests to the speech to text service and the model run on
+     */
+    CLlmBot( const SBotSettings& settings                  ,
+             IChatBackend* backend                         ,
+             const SSttSettings& stt                       ,
+             const GUCEF::CORE::CString& threadPoolName    );
+
+    virtual ~CLlmBot() GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  Lets people call the bot: calls are answered through this endpoint, which is shared by the bots of the hub and
+     *  has to outlive the bot. Without it, or without speech to text, a call is refused politely.
+     */
+    void SetCallEndpoint( GUCEF::WEB::CWebRtcEndpoint* endpoint );
+
+    bool Start( void );
+
+    /** Disconnects and waits up to waitInMs for requests that are running */
+    void Stop( GUCEF::UInt32 waitInMs );
+
+    const SBotSettings& GetSettings( void ) const;
+
+    /** The system prompt for a bot without one of its own */
+    static GUCEF::CORE::CString DefaultSystemPrompt( const SBotSettings& settings, const GUCEF::CORE::CString& chatSystemName );
+
+    /** Runs one request: the recording to text when the job has one, then the model; called on a thread of the pool */
+    bool RunJob( GUCEF::UInt32 jobId );
+
+    virtual void OnChatConnected( void ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnChatDisconnected( void ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnChatMessage( const SChatMessage& message ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnChatCall( const SChatCall& call ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnChatCallEnded( const GUCEF::CORE::CString& callId ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void OnCallConnected( const SChatCall& call ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnCallOver( const SChatCall& call, bool wasConnected, const GUCEF::CORE::CString& detail ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnCallSpeech( const SChatCall& call, const GUCEF::CORE::CDynamicBuffer& wavFile, GUCEF::UInt32 durationInMs ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual const GUCEF::CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    protected:
+
+    virtual void OnNotify( GUCEF::CORE::CNotifier* notifier                 ,
+                           const GUCEF::CORE::CEvent& eventId               ,
+                           GUCEF::CORE::CICloneable* eventData = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE;
+
+    private:
+
+    struct SConversation
+    {
+        TChatTurnVector history;
+        TChatTurnVector pending;                /**< messages that arrived while a request ran */
+        GUCEF::CORE::CString pendingNick;       /**< who wrote the last of them */
+        GUCEF::CORE::CString pendingAccount;
+        GUCEF::CORE::CString roomName;          /**< for the system prompt; empty in a private chat */
+        bool busy;
+
+        SConversation( void ) : history(), pending(), pendingNick(), pendingAccount(), roomName(), busy( false ) {}
+    };
+    typedef std::map< GUCEF::CORE::CString, SConversation > TConversationMap;
+
+    struct SJob
+    {
+        GUCEF::UInt32 id;
+        GUCEF::CORE::CString conversationKey;
+        GUCEF::CORE::CString replyTarget;       /**< room or person, as the backend wants it */
+        GUCEF::CORE::CString replyNick;         /**< addressed in the answer in a room */
+        GUCEF::CORE::CString account;           /**< whose usage it counts as */
+        GUCEF::CORE::CString system;
+        EChatScope scope;
+        TChatTurnVector turns;
+        bool hasAudio;                          /**< the last turn is the start of what was said in audio */
+        SChatAudio audio;
+        GUCEF::CORE::CString turnPrefix;        /**< in front of the transcript in the turn: the name of who spoke in a room */
+        GUCEF::CORE::CString transcript;        /**< what was heard */
+        bool heardNothing;                      /**< the recording had no speech in it */
+        SLlmResult result;
+        bool done;
+
+        SJob( void ) : id( 0 ), conversationKey(), replyTarget(), replyNick(), account(), system(), scope( CHATSCOPE_PRIVATE ), turns(),
+                       hasAudio( false ), audio(), turnPrefix(), transcript(), heardNothing( false ), result(), done( false ) {}
+    };
+    typedef std::map< GUCEF::UInt32, SJob > TJobMap;
+    typedef std::map< GUCEF::CORE::CString, GUCEF::UInt64 > TUsageMap;
+
+    CLlmBot( const CLlmBot& src );
+    CLlmBot& operator=( const CLlmBot& src );
+
+    void OnTimer( void );
+    bool CanTakeCalls( void ) const;
+    void CloseCall( const GUCEF::CORE::CString& callId, bool tellTheOtherSide, const GUCEF::CORE::CString& reason );
+    void CloseAllCalls( void );
+    bool HandleCommand( const SChatMessage& message );
+    void Ask( const SChatMessage& message );
+    void StartJob( const GUCEF::CORE::CString& conversationKey, SConversation& conversation, const SChatMessage& message );
+    void FinishJob( SJob& job );
+    void Reply( const SChatMessage& to, const GUCEF::CORE::CString& text );
+    void Reply( const GUCEF::CORE::CString& target, EChatScope scope, const GUCEF::CORE::CString& nick, const GUCEF::CORE::CString& text );
+    void TrimHistory( TChatTurnVector& history ) const;
+    GUCEF::CORE::CString SystemPromptFor( const SChatMessage& message ) const;
+    GUCEF::UInt64 UsageToday( const GUCEF::CORE::CString& account );
+
+    typedef std::map< GUCEF::CORE::CString, CBotCall* > TCallMap;
+
+    SBotSettings m_settings;
+    IChatBackend* m_backend;
+    GUCEF::WEB::CWebRtcEndpoint* m_calls;
+    TCallMap m_activeCalls;                     /**< by the id of the call */
+    std::vector< GUCEF::CORE::CString > m_overCalls;    /**< calls that ended inside a callback: closed from the timer */
+    SSttSettings m_stt;
+    GUCEF::CORE::CString m_threadPoolName;
+    GUCEF::CORE::CTimer m_timer;
+    bool m_started;
+    TConversationMap m_conversations;
+    TUsageMap m_usage;                          /**< tokens per account today */
+    GUCEF::CORE::CString m_usageDay;
+    GUCEF::CORE::CString m_reportedModel;       /**< the model the API says answered */
+    GUCEF::UInt32 m_ticks;
+    GUCEF::UInt32 m_nextJobId;
+    TJobMap m_jobs;                             /**< shared with the threads of the pool */
+    GUCEF::UInt32 m_jobsRunning;
+    mutable GUCEF::MT::CMutex m_jobLock;
+};
+
+/*-------------------------------------------------------------------------*/
+
+}; /* namespace GUCEFChatHub */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* GUCEF_CHATHUB_LLMBOT_H ? */

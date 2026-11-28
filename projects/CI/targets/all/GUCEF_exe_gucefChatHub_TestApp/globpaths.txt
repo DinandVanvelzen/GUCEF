@@ -1,0 +1,16 @@
+common/include/*
+common/test/include/*
+dependencies/json-builder/*
+dependencies/json-parser/*
+platform/gucefAUDIO/*
+platform/gucefCOM/*
+platform/gucefCORE/*
+platform/gucefIMAGE/*
+platform/gucefMATH/*
+platform/gucefMT/*
+platform/gucefVFS/*
+platform/gucefWEB/*
+plugins/CORE/dstorepluginJSONPARSER/*
+tests/gucefChatHub_TestApp/*
+tools/gucefChatHub/include/*
+tools/gucefChatHub/src//*

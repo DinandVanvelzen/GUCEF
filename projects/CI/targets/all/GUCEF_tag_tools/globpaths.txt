@@ -17,6 +17,7 @@ dependencies/protobuf/src/*
 dependencies/stbrumme-hash-library/*
 dependencies/zziplib/*
 platform/gucefASSETSTORE/*
+platform/gucefAUDIO/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
 platform/gucefCORE/*
@@ -63,6 +64,7 @@ tools/GucefArchiver/*
 tools/HDFiller/*
 tools/ProjectGen/*
 tools/PubSubStorageTool/*
+tools/gucefChatHub/*
 tools/gucefLabLink/*
 tools/gucefMcpCi/*
 tools/gucefMcpEcho/*
