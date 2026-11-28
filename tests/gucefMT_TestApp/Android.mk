@@ -30,6 +30,7 @@ LOCAL_SRC_FILES := \
   src/TestSemaphore.cpp \
   src/TestSlotDataExchange.cpp \
   src/TestSpscQueue.cpp \
+  src/TestBoundedQueue.cpp \
   src/TestThreadData.cpp \
   src/TestThreadIdentity.cpp \
   src/gucefMT_TestApp.cpp

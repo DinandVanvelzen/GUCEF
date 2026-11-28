@@ -81,6 +81,7 @@
 
 #ifndef GUCEF_MT_TESTAPP_TESTSPSCQUEUE_H
 #include "TestSpscQueue.h"
+#include "TestBoundedQueue.h"
 #define GUCEF_MT_TESTAPP_TESTSPSCQUEUE_H
 #endif /* GUCEF_MT_TESTAPP_TESTSPSCQUEUE_H ? */
 
@@ -263,6 +264,7 @@ GUCEF_OSMAIN_BEGIN
         PerformAtomicTests();
         PerformSemaphoreTests();
         PerformSpscQueueTests();
+        PerformBoundedQueueTests();
         PerformSlotDataExchangeTests();
         PerformThreadDataTests();
         PerformThreadIdentityTests();
