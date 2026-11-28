@@ -154,6 +154,29 @@
 namespace GUCEF {
 namespace VFS {
 
+/** The number of bytes of a text: Length() counts code points and ByteSize() counts the terminator */
+static UInt32
+ByteCountOf( const CORE::CString& text )
+{
+    return text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+}
+
+/** Counts a mount as pending for as long as its archive loads */
+class CPendingMountScope
+{
+    public:
+
+    explicit CPendingMountScope( MT::CTAtomic< UInt32 >& counter ) : m_counter( counter ) { ++m_counter; }
+    ~CPendingMountScope() { --m_counter; }
+
+    private:
+
+    CPendingMountScope( const CPendingMountScope& src );
+    CPendingMountScope& operator=( const CPendingMountScope& src );
+
+    MT::CTAtomic< UInt32 >& m_counter;
+};
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      GLOBAL VARS                                                        //
@@ -220,6 +243,7 @@ CVFS::CVFS( void )
     , m_remoteOpsThreadPool( CVfsFetchScheduler::DefaultThreadPoolName )
     , m_maxAsyncReadBytes( 67108864 )
     , m_rwdataLock( true )
+    , m_pendingMountCount( 0 )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -859,6 +883,183 @@ CVFS::MoveFileAtomically( const CString& oldFilePath ,
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CVFS::StoreAsFileAtomically( const CORE::CString& filepath    ,
+                             const CORE::CDynamicBuffer& data ,
+                             const bool overwrite             )
+{GUCEF_TRACE;
+
+    CString path = ConformVfsFilePath( filepath );
+    if ( path.IsNULLOrEmpty() )
+        return false;
+
+    MT::CScopeReaderLock lock( m_rwdataLock );
+
+    TConstMountLinkVector mountLinks;
+    GetEligableMounts( path, true, mountLinks );
+
+    // the first writeable archive that takes it, as StoreAsFile() does
+    TConstMountLinkVector::iterator i = mountLinks.begin();
+    while ( i != mountLinks.end() )
+    {
+        TConstMountLinkPtr& mountLink = (*i);
+        TArchivePtr archive = mountLink->mountEntry->archive;
+        if ( archive->StoreAsFileAtomically( mountLink->remainder, data, overwrite ) )
+        {
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "VFS:StoreAsFileAtomically: Stored " << data.GetDataSize() << " bytes as \"" << filepath <<
+                "\" in archive \"" << archive->GetArchiveName() << "\"" );
+            return true;
+        }
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:StoreAsFileAtomically: Archive \"" << archive->GetArchiveName() << "\" refused to store \"" << filepath << "\"" );
+        ++i;
+    }
+
+    if ( mountLinks.empty() )
+        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFS:StoreAsFileAtomically: Unable to store \"" << filepath << "\": no eligible archives mounted" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::RefreshArchive( const CString& archiveName ,
+                      CString& failureReason     )
+{GUCEF_TRACE;
+
+    failureReason.Clear();
+
+    // A refresh can block on the network: the lock is not held for it, a mount or an unmount must not wait for a
+    // refresh. The archive is kept alive by the pointer
+    TArchivePtr archive;
+    {
+        MT::CScopeReaderLock lock( m_rwdataLock );
+        TMountVector::const_iterator i = m_mountList.begin();
+        while ( i != m_mountList.end() )
+        {
+            const TMountEntryPtr mountEntry = (*i);
+            if ( mountEntry->archive->GetArchiveName() == archiveName )
+            {
+                archive = mountEntry->archive;
+                break;
+            }
+            ++i;
+        }
+    }
+
+    if ( archive.IsNULL() )
+    {
+        failureReason = "No archive is mounted with the name \"" + archiveName + "\"";
+        return false;
+    }
+    return archive->Refresh( failureReason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::GetNativePath( const CString& vfsPath ,
+                     CString& nativePath    ,
+                     bool forWriting        ) const
+{GUCEF_TRACE;
+
+    nativePath.Clear();
+    if ( vfsPath.IsNULLOrEmpty() )
+        return false;
+
+    // a path that ends in a separator names a directory, which may be the root of a mount
+    const char lastChar = vfsPath[ vfsPath.Length()-1 ];
+    const CString location = ( '/' == lastChar || '\\' == lastChar ) ? ConformVfsDirPath( vfsPath ) : ConformVfsFilePath( vfsPath );
+
+    MT::CScopeReaderLock lock( m_rwdataLock );
+
+    TConstMountLinkVector mountLinks;
+    GetEligableMounts( location, forWriting, mountLinks );
+
+    // what is there wins, otherwise the first mount that is a directory of the native file system
+    CString firstCandidate;
+    TConstMountLinkVector::iterator i = mountLinks.begin();
+    while ( i != mountLinks.end() )
+    {
+        TConstMountLinkPtr& mountLink = (*i);
+        CString candidate;
+        if ( mountLink->mountEntry->archive->GetNativePath( mountLink->remainder, candidate ) )
+        {
+            if ( forWriting || mountLink->mountEntry->archive->FileExists( mountLink->remainder ) || mountLink->mountEntry->archive->DirExists( mountLink->remainder ) )
+            {
+                nativePath = candidate;
+                return true;
+            }
+            if ( firstCandidate.IsNULLOrEmpty() )
+                firstCandidate = candidate;
+        }
+        ++i;
+    }
+
+    nativePath = firstCandidate;
+    return !nativePath.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::GetFreeStorageSpace( const CString& vfsPath ,
+                           UInt64& freeBytes      ,
+                           bool forWriting        ) const
+{GUCEF_TRACE;
+
+    freeBytes = 0;
+    CString nativePath;
+    if ( !GetNativePath( vfsPath, nativePath, forWriting ) )
+        return false;
+    return CORE::GetFreeStorageSpace( nativePath, freeBytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::GetStorageVolumeId( const CString& vfsPath ,
+                          CString& volumeId      ,
+                          bool forWriting        ) const
+{GUCEF_TRACE;
+
+    volumeId.Clear();
+    CString nativePath;
+    if ( !GetNativePath( vfsPath, nativePath, forWriting ) )
+        return false;
+    return CORE::GetStorageVolumeIdOfPath( nativePath, volumeId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFS::SetMountFailureReason( const CString& reason )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_mountFailureLock );
+    m_lastMountFailureReason = reason;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CVFS::GetLastMountFailureReason( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_mountFailureLock );
+    return m_lastMountFailureReason;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CVFS::GetPendingMountCount( void ) const
+{GUCEF_TRACE;
+
+    return m_pendingMountCount.Load();
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CFutureResult
 CVFS::MoveFileAsync( const CORE::CString& oldFilePath    ,
                      const CORE::CString& newFilePath    ,
@@ -952,6 +1153,32 @@ CVFS::DeleteDir( const CString& dirPath, bool deleteContents )
         TArchivePtr archive = mountLink->mountEntry->archive;
         if ( !remainder.IsNULLOrEmpty() && archive->DirExists( remainder ) )
             return archive->DeleteDir( remainder, deleteContents );
+        ++i;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::DeleteLink( const CString& linkPath )
+{GUCEF_TRACE;
+
+    CString path = ConformVfsFilePath( linkPath );
+    if ( path.IsNULLOrEmpty() )
+        return false;
+
+    MT::CScopeReaderLock lock( m_rwdataLock );
+
+    TConstMountLinkVector mountLinks;
+    GetEligableMounts( path, true, mountLinks );
+    TConstMountLinkVector::iterator i = mountLinks.begin();
+    while ( i != mountLinks.end() )
+    {
+        TConstMountLinkPtr& mountLink = (*i);
+        TArchivePtr archive = mountLink->mountEntry->archive;
+        if ( !mountLink->remainder.IsNULLOrEmpty() && archive->DeleteLink( mountLink->remainder ) )
+            return true;
         ++i;
     }
     return false;
@@ -1949,67 +2176,91 @@ bool
 CVFS::MountArchive( const CArchiveSettings& settings )
 {GUCEF_TRACE;
 
-    // The archive is made before the lock is taken and declared before it, so it is also let go of after the lock: making or
-    // destroying an archive may wait for other locks (a file system archive subscribes its directory watcher to the pulse
-    // generator), and the thread that holds those may be waiting for the VFS meanwhile
+    // The archive is made and loaded outside of the lock of the VFS: the load of a remote archive takes as long as its network
+    // needs, and a lock held for that stalls every other mount (and unmount, and any other writer) behind it. What is shared
+    // is only touched under the lock: the path of the archive is resolved from what is mounted already before the load,
+    // and the loaded archive is published in the mount list afterwards. The archive is declared before anything that locks
+    // and so is also let go of after it: making or destroying an archive may wait for other locks (a file system archive
+    // subscribes its directory watcher to the pulse generator), and the thread that holds those may be waiting for the VFS meanwhile
     TArchivePtr archive = m_abstractArchiveFactory.Create( settings.GetArchiveType() );
-
-    MT::CScopeWriterLock lock( m_rwdataLock );
-
-    // Either determine the actual non-vfs path based on previously loaded/mounted archives or use the given explicit path if any
-    CString actualArchivePath = CORE::ResolveVars( settings.GetActualArchivePath() );
-    if ( !actualArchivePath.IsNULLOrEmpty() || GetActualFilePath( settings.GetArchivePath(), actualArchivePath ) )
+    if ( archive.IsNULL() )
     {
-        // Found a compatible type,.. the archive made for the type
-        if ( !archive.IsNULL() )
-        {
-            // Try to load from the resource
-            CArchiveSettings updatedSettings( settings );
-            if ( actualArchivePath != settings.GetActualArchivePath() )
-                updatedSettings.SetActualArchivePath( actualArchivePath );
-
-            // Regardless of how the settings are presented we want to ensure a consistent mounting scheme
-            // As such we enforce having a start '/' and a trailing '/' for mount paths, with the start '/' signaling 'root'
-            updatedSettings.SetMountPath( ConformVfsDirPath( updatedSettings.GetMountPath() ) );
-
-            if ( archive->LoadArchive( updatedSettings ) )
-            {
-                // Successfully loaded/linked the archive
-                // We will add it to our mount list
-                TMountEntryPtr archiveEntry = MountEntry::CreateSharedObj();
-                archiveEntry->abspath = actualArchivePath;
-                archiveEntry->archiveType = settings.GetArchiveType();
-                archiveEntry->path = actualArchivePath;
-                archiveEntry->writeable = updatedSettings.GetWriteableRequested();
-                archiveEntry->archive = archive;
-                archiveEntry->mountPath = updatedSettings.GetMountPath();
-                archiveEntry->parentArchiveName = updatedSettings.GetParentArchiveName();
-
-                m_mountList.push_back( archiveEntry );
-                m_archivePtrToMountEntryLookup[ archive.GetPointerAlways() ] = archiveEntry;
-
-                SubscribeTo( archive.GetPointerAlways() );
-
-                GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: Mounted archive of type \"" +
-                    settings.GetArchiveType() + "\" at path: " + updatedSettings.GetMountPath() );
-
-                TArchiveMountedEventData eData( archiveEntry->mountPath );
-                NotifyObservers( ArchiveMountedEvent, &eData );
-                return true;
-            }
-            else
-            {
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: Failed to load archive of type \"" +
-                    settings.GetArchiveType() + "\" which was to be mounted at path: " + updatedSettings.GetMountPath() );
-            }
-        }
-        else
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: No factory available to handle archive of type: " + settings.GetArchiveType() );
-        }
+        const CString reason = "No factory available to handle archive of type: " + settings.GetArchiveType();
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
+        SetMountFailureReason( reason );
+        return false;
     }
 
-    return false;
+    // Either determine the actual non-vfs path based on previously loaded/mounted archives or use the given explicit path if any
+    // (GetActualFilePath() takes the reader lock itself for as long as it looks)
+    CString actualArchivePath = CORE::ResolveVars( settings.GetActualArchivePath() );
+    if ( actualArchivePath.IsNULLOrEmpty() && !GetActualFilePath( settings.GetArchivePath(), actualArchivePath ) )
+    {
+        const CString reason = "The archive path \"" + settings.GetArchivePath() + "\" does not resolve to a file of what is mounted";
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
+        SetMountFailureReason( reason );
+        return false;
+    }
+
+    CArchiveSettings updatedSettings( settings );
+    if ( actualArchivePath != settings.GetActualArchivePath() )
+        updatedSettings.SetActualArchivePath( actualArchivePath );
+
+    // Regardless of how the settings are presented we want to ensure a consistent mounting scheme
+    // As such we enforce having a start '/' and a trailing '/' for mount paths, with the start '/' signaling 'root'
+    updatedSettings.SetMountPath( ConformVfsDirPath( updatedSettings.GetMountPath() ) );
+    if ( !IsMountAllowed( updatedSettings.GetMountPath(), settings.GetArchiveType(), false ) )
+    {
+        SetMountFailureReason( "A mount of type \"" + settings.GetArchiveType() + "\" at \"" + updatedSettings.GetMountPath() + "\" is refused by the sealed prefixes" );
+        return false;
+    }
+
+    // Try to load: no lock of the VFS is held
+    bool loaded = false;
+    {
+        CPendingMountScope pending( m_pendingMountCount );
+        loaded = archive->LoadArchive( updatedSettings );
+    }
+    if ( !loaded )
+    {
+        const CString reason = "Failed to load archive of type \"" + settings.GetArchiveType() + "\" which was to be mounted at path: " + updatedSettings.GetMountPath();
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
+        SetMountFailureReason( reason );
+        return false;
+    }
+
+    // Publish: the seals may have changed while the archive loaded, so they are looked at again under the lock
+    MT::CScopeWriterLock lock( m_rwdataLock );
+    if ( !IsMountAllowed( updatedSettings.GetMountPath(), settings.GetArchiveType(), false ) )
+    {
+        SetMountFailureReason( "A mount of type \"" + settings.GetArchiveType() + "\" at \"" + updatedSettings.GetMountPath() + "\" was refused by the sealed prefixes once it was loaded" );
+        archive->UnloadArchive();
+        return false;
+    }
+
+    // Successfully loaded/linked the archive
+    // We will add it to our mount list
+    TMountEntryPtr archiveEntry = MountEntry::CreateSharedObj();
+    archiveEntry->abspath = actualArchivePath;
+    archiveEntry->archiveType = settings.GetArchiveType();
+    archiveEntry->path = actualArchivePath;
+    archiveEntry->writeable = updatedSettings.GetWriteableRequested();
+    archiveEntry->archive = archive;
+    archiveEntry->mountPath = updatedSettings.GetMountPath();
+    archiveEntry->parentArchiveName = updatedSettings.GetParentArchiveName();
+
+    m_mountList.push_back( archiveEntry );
+    m_archivePtrToMountEntryLookup[ archive.GetPointerAlways() ] = archiveEntry;
+
+    SubscribeTo( archive.GetPointerAlways() );
+
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: Mounted archive of type \"" <<
+        settings.GetArchiveType() << "\" at path: " << updatedSettings.GetMountPath() );
+    SetMountFailureReason( CString::Empty );
+
+    TArchiveMountedEventData eData( archiveEntry->mountPath );
+    NotifyObservers( ArchiveMountedEvent, &eData );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2023,56 +2274,76 @@ CVFS::MountArchive( const CString& archiveName           ,
 {GUCEF_TRACE;
 
     if ( archiveResource.IsNULL() )
+    {
+        SetMountFailureReason( "No resource was given to mount the archive \"" + archiveName + "\" from" );
         return false;
+    }
 
     // create an archive for the type, before the lock and declared before it (see MountArchive( const CArchiveSettings& ))
     TArchivePtr archive = m_abstractArchiveFactory.Create( archiveType );
+    if ( archive.IsNULL() )
+    {
+        const CString reason = "No factory available to handle archive of type: " + archiveType;
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
+        SetMountFailureReason( reason );
+        return false;
+    }
+
+    // Regardless of how the settings are presented we want to ensure a conistent mounting scheme
+    // As such we enforce having a start '/' and no trailing '/' for mount paths, with the start '/' signaling 'root'
+    const CString mountPath = ConformVfsDirPath( mountPoint );
+    if ( !IsMountAllowed( mountPath, archiveType, true ) )
+    {
+        SetMountFailureReason( "A mount of type \"" + archiveType + "\" at \"" + mountPath + "\" is refused by the sealed prefixes" );
+        return false;
+    }
+
+    // Try to load from the resource: no lock of the VFS is held, see MountArchive( const CArchiveSettings& )
+    bool loaded = false;
+    {
+        CPendingMountScope pending( m_pendingMountCount );
+        loaded = archive->LoadArchive( archiveName      ,
+                                       archiveResource  ,
+                                       writeableRequest );
+    }
+    if ( !loaded )
+    {
+        const CString reason = "Failed to load archive of type \"" + archiveType + "\" from a resource, which was to be mounted at path: " + mountPoint;
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
+        SetMountFailureReason( reason );
+        return false;
+    }
 
     MT::CScopeWriterLock lock( m_rwdataLock );
-    if ( !archive.IsNULL() )
+    if ( !IsMountAllowed( mountPath, archiveType, true ) )
     {
-        // Try to load from the resource
-        if ( archive->LoadArchive( archiveName      ,
-                                   archiveResource  ,
-                                   writeableRequest ) )
-        {
-            // Successfully loaded/linked the archive
-            // We will add it to our mount list
-            TMountEntryPtr archiveEntry = MountEntry::CreateSharedObj();
-            archiveEntry->path = archiveResource->GetFilename();
-            archiveEntry->abspath = archiveResource->GetFilePath();
-            archiveEntry->archiveType = archiveType;
-            archiveEntry->writeable = writeableRequest;
-            archiveEntry->archive = archive;
-
-            // Regardless of how the settings are presented we want to ensure a conistent mounting scheme
-            // As such we enforce having a start '/' and no trailing '/' for mount paths, with the start '/' signaling 'root'
-            archiveEntry->mountPath = ConformVfsDirPath( mountPoint );
-
-            m_mountList.push_back( archiveEntry );
-            m_archivePtrToMountEntryLookup[ archive.GetPointerAlways() ] = archiveEntry;
-
-            SubscribeTo( archive.GetPointerAlways() );
-
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: Mounted archive of type \"" << archiveType <<
-                "\" from a resource at path: " << archiveEntry->mountPath );
-
-            TArchiveMountedEventData eData( archiveEntry->mountPath );
-            NotifyObservers( ArchiveMountedEvent, &eData );
-            return true;
-        }
-        else
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: Failed to load archive of type \"" << archiveType <<
-                "\" from a resource, which was to be mounted at path: " << mountPoint );
-        }
-    }
-    else
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: No factory available to handle archive of type: " << archiveType );
+        SetMountFailureReason( "A mount of type \"" + archiveType + "\" at \"" + mountPath + "\" was refused by the sealed prefixes once it was loaded" );
+        archive->UnloadArchive();
+        return false;
     }
 
-    return false;
+    // Successfully loaded/linked the archive
+    // We will add it to our mount list
+    TMountEntryPtr archiveEntry = MountEntry::CreateSharedObj();
+    archiveEntry->path = archiveResource->GetFilename();
+    archiveEntry->abspath = archiveResource->GetFilePath();
+    archiveEntry->archiveType = archiveType;
+    archiveEntry->writeable = writeableRequest;
+    archiveEntry->archive = archive;
+    archiveEntry->mountPath = mountPath;
+
+    m_mountList.push_back( archiveEntry );
+    m_archivePtrToMountEntryLookup[ archive.GetPointerAlways() ] = archiveEntry;
+
+    SubscribeTo( archive.GetPointerAlways() );
+
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: Mounted archive of type \"" << archiveType <<
+        "\" from a resource at path: " << archiveEntry->mountPath );
+    SetMountFailureReason( CString::Empty );
+
+    TArchiveMountedEventData eData( archiveEntry->mountPath );
+    NotifyObservers( ArchiveMountedEvent, &eData );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2406,6 +2677,104 @@ CVFS::IsFilePathSubOfDirPath( const CORE::CString& dirPath         ,
 /*-------------------------------------------------------------------------*/
 
 bool
+CVFS::MountArchive( const CArchiveSettings& settings     ,
+                    TBasicVfsResourcePtr archiveResource )
+{GUCEF_TRACE;
+
+    if ( archiveResource.IsNULL() )
+    {
+        SetMountFailureReason( "No resource was given to mount the archive \"" + settings.GetArchiveName() + "\" from" );
+        return false;
+    }
+
+    // made before the lock and declared before it, see MountArchive( const CArchiveSettings& )
+    TArchivePtr archive = m_abstractArchiveFactory.Create( settings.GetArchiveType() );
+    if ( archive.IsNULL() )
+    {
+        const CString reason = "No factory available to handle archive of type: " + settings.GetArchiveType();
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
+        SetMountFailureReason( reason );
+        return false;
+    }
+
+    CArchiveSettings updatedSettings( settings );
+    updatedSettings.SetMountPath( ConformVfsDirPath( settings.GetMountPath() ) );
+    if ( !IsMountAllowed( updatedSettings.GetMountPath(), settings.GetArchiveType(), true ) )
+    {
+        SetMountFailureReason( "A mount of type \"" + settings.GetArchiveType() + "\" at \"" + updatedSettings.GetMountPath() + "\" is refused by the sealed prefixes" );
+        return false;
+    }
+
+    // no lock of the VFS is held while the archive loads
+    bool loaded = false;
+    {
+        CPendingMountScope pending( m_pendingMountCount );
+        loaded = archive->LoadArchive( updatedSettings, archiveResource );
+    }
+    if ( !loaded )
+    {
+        const CString reason = "Failed to load archive of type \"" + settings.GetArchiveType() + "\" from a resource, which was to be mounted at path: " + updatedSettings.GetMountPath();
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
+        SetMountFailureReason( reason );
+        return false;
+    }
+
+    MT::CScopeWriterLock lock( m_rwdataLock );
+    if ( !IsMountAllowed( updatedSettings.GetMountPath(), settings.GetArchiveType(), true ) )
+    {
+        SetMountFailureReason( "A mount of type \"" + settings.GetArchiveType() + "\" at \"" + updatedSettings.GetMountPath() + "\" was refused by the sealed prefixes once it was loaded" );
+        archive->UnloadArchive();
+        return false;
+    }
+
+    TMountEntryPtr archiveEntry = MountEntry::CreateSharedObj();
+    archiveEntry->path = archiveResource->GetFilename();
+    archiveEntry->abspath = archiveResource->GetFilePath();
+    archiveEntry->archiveType = settings.GetArchiveType();
+    archiveEntry->writeable = updatedSettings.GetWriteableRequested();
+    archiveEntry->archive = archive;
+    archiveEntry->mountPath = updatedSettings.GetMountPath();
+    archiveEntry->parentArchiveName = updatedSettings.GetParentArchiveName();
+
+    m_mountList.push_back( archiveEntry );
+    m_archivePtrToMountEntryLookup[ archive.GetPointerAlways() ] = archiveEntry;
+
+    SubscribeTo( archive.GetPointerAlways() );
+
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: Mounted archive of type \"" << settings.GetArchiveType() <<
+        "\" from a resource at path: " << archiveEntry->mountPath );
+    SetMountFailureReason( CString::Empty );
+
+    TArchiveMountedEventData eData( archiveEntry->mountPath );
+    NotifyObservers( ArchiveMountedEvent, &eData );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CArchiveSettings
+CVFS::MakeSubArchiveSettings( const CArchiveSettings& parentSettings ,
+                              const CString& entryPath               ,
+                              const CString& archiveType             )
+{GUCEF_TRACE;
+
+    const CString vfsPath = CORE::CombinePath( parentSettings.GetMountPath(), entryPath ).ReplaceChar( '\\', '/' );
+
+    CArchiveSettings settings;
+    settings.SetArchiveName( vfsPath );
+    settings.SetArchivePath( vfsPath );
+    settings.SetArchiveType( archiveType );
+    settings.SetMountPath( vfsPath );
+    settings.SetWriteableRequested( false );
+    settings.SetParentArchiveName( parentSettings.GetArchiveName() );
+    settings.SetAutoMountSubArchives( parentSettings.GetAutoMountSubArchives() && parentSettings.GetAutoMountSubArchivesIsRecursive() );
+    settings.SetAutoMountSubArchivesIsRecursive( parentSettings.GetAutoMountSubArchivesIsRecursive() );
+    return settings;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CVFS::UnmountArchiveByName( const CString& archiveName )
 {GUCEF_TRACE;
 
@@ -2728,6 +3097,129 @@ CVFS::LoadConfig( const CORE::CDataNode& tree )
 
 /*-------------------------------------------------------------------------*/
 
+VFS::CString
+CVFS::MakeSealKey( const VFS::CString& path )
+{GUCEF_TRACE;
+
+    // one separator between segments, none at the ends, and the case folded: a conservative comparison that variants of a path cannot get around
+    CString key;
+    const UInt32 length = ByteCountOf( path );
+    bool pendingSeparator = false;
+    for ( UInt32 i = 0; i < length; ++i )
+    {
+        char c = path.C_String()[ i ];
+        if ( c == '\\' || c == '/' )
+        {
+            pendingSeparator = !key.IsNULLOrEmpty();
+            continue;
+        }
+        if ( pendingSeparator )
+        {
+            key += '/';
+            pendingSeparator = false;
+        }
+        if ( c >= 'A' && c <= 'Z' )
+            c = (char) ( c - 'A' + 'a' );
+        key += c;
+    }
+    return key;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::IsMountAllowed( const VFS::CString& mountPath, const VFS::CString& archiveType, bool fromResource ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_sealedLock );
+    if ( m_sealedPrefixes.empty() )
+        return true;
+
+    const CString key = MakeSealKey( mountPath );
+    for ( CORE::CString::StringMap::const_iterator i = m_sealedPrefixes.begin(); i != m_sealedPrefixes.end(); ++i )
+    {
+        const CString& sealed = (*i).first;
+        const bool same = key == sealed;
+        const bool inside = !same && ByteCountOf( key ) > ByteCountOf( sealed ) && 0 == memcmp( key.C_String(), sealed.C_String(), ByteCountOf( sealed ) ) && key.C_String()[ ByteCountOf( sealed ) ] == '/';
+        const bool contains = !same && !inside && ( key.IsNULLOrEmpty() || ( ByteCountOf( sealed ) > ByteCountOf( key ) && 0 == memcmp( sealed.C_String(), key.C_String(), ByteCountOf( key ) ) && sealed.C_String()[ ByteCountOf( key ) ] == '/' ) );
+
+        if ( contains )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS: A mount at \"" + mountPath + "\" is refused: it would serve a sealed prefix" );
+            return false;
+        }
+        if ( same || inside )
+        {
+            // what is below a sealed prefix is served by the archive type that the prefix is sealed for, or is nested in it
+            if ( archiveType == (*i).second || ( inside && fromResource ) )
+                continue;
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS: A mount of type \"" + archiveType + "\" at \"" + mountPath + "\" is refused: the prefix is sealed for type \"" + (*i).second + "\"" );
+            return false;
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::SealPrefix( const CString& prefix, const CString& allowedArchiveType )
+{GUCEF_TRACE;
+
+    const CString key = MakeSealKey( prefix );
+    if ( key.IsNULLOrEmpty() || allowedArchiveType.IsNULLOrEmpty() )
+        return false;
+
+    // what is mounted already may not be something else that could serve a path of the prefix
+    {
+        MT::CScopeReaderLock readerLock( m_rwdataLock );
+        for ( TMountVector::const_iterator i = m_mountList.begin(); i != m_mountList.end(); ++i )
+        {
+            const TMountEntryPtr& entry = (*i);
+            CString::StringSet paths = entry->mountPathAliases;
+            paths.insert( entry->mountPath );
+            for ( CString::StringSet::const_iterator p = paths.begin(); p != paths.end(); ++p )
+            {
+                const CString mountKey = MakeSealKey( (*p) );
+                const bool same = mountKey == key;
+                const bool inside = !same && ByteCountOf( mountKey ) > ByteCountOf( key ) && 0 == memcmp( mountKey.C_String(), key.C_String(), ByteCountOf( key ) ) && mountKey.C_String()[ ByteCountOf( key ) ] == '/';
+                const bool contains = !same && !inside && ( mountKey.IsNULLOrEmpty() || ( ByteCountOf( key ) > ByteCountOf( mountKey ) && 0 == memcmp( key.C_String(), mountKey.C_String(), ByteCountOf( mountKey ) ) && key.C_String()[ ByteCountOf( mountKey ) ] == '/' ) );
+                if ( contains || ( ( same || inside ) && entry->archiveType != allowedArchiveType && entry->parentArchiveName.IsNULLOrEmpty() ) )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:SealPrefix: The prefix \"" + prefix + "\" cannot be sealed: an archive of type \"" + entry->archiveType + "\" is mounted at \"" + (*p) + "\"" );
+                    return false;
+                }
+            }
+        }
+    }
+
+    MT::CScopeMutex lock( m_sealedLock );
+    m_sealedPrefixes[ key ] = allowedArchiveType;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::IsPrefixSealed( const CString& prefix ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_sealedLock );
+    return m_sealedPrefixes.find( MakeSealKey( prefix ) ) != m_sealedPrefixes.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::UnsealPrefix( const CString& prefix )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_sealedLock );
+    return 0 != m_sealedPrefixes.erase( MakeSealKey( prefix ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CVFS::AddMountAliases( const CString& mountPath                   ,
                        const CString::StringSet& mountPathAliases )
@@ -2751,11 +3243,16 @@ CVFS::AddMountAliases( const CString& mountPath                   ,
             while ( n != mountPathAliases.end() )
             {
                 const CString& alias = (*n);
+                if ( !IsMountAllowed( ConformVfsDirPath( alias ), mountEntry->archiveType, false ) )
+                {
+                    ++n;
+                    continue;
+                }
+                addedAliases = true;
                 aliases.insert( alias );
                 GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "VFS:AddMountAliases: Path alias \"" + alias + "\" added for existing mount path \"" + mountPath + "\"" );
                 ++n;
             }
-            addedAliases = true;
         }
         ++i;
     }
@@ -3179,8 +3676,9 @@ CVFS::GetFileList( CORE::CDataNode& outputDataTree        ,
         CORE::CDataNode* pathRootNode = outputDataTree.Structure( "DIR", "Name", path, '/' );
 
         // Extract the filename from the path
-        CORE::CString filename( (*i).C_String() + path.Length() ,
-                                (*i).Length() - path.Length()   );
+        const UInt32 pathBytes = ByteCountOf( path );
+        CORE::CString filename( (*i).C_String() + pathBytes ,
+                                ByteCountOf( *i ) - pathBytes   );
 
         // Create the file node and set all the attributes
         CORE::CDataNode fileNode( "FILE" );

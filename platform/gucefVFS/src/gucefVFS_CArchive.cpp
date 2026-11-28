@@ -21,6 +21,16 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CRANDOM_H
+#include "gucefCORE_CRandom.h"
+#define GUCEF_CORE_CRANDOM_H
+#endif /* GUCEF_CORE_CRANDOM_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefVFS_CArchive.h"
 
 /*-------------------------------------------------------------------------//
@@ -170,11 +180,75 @@ CArchive::MoveFileAtomically( const CString& oldFilePath ,
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CArchive::StoreAsFileAtomically( const CString& filePath          ,
+                                 const CORE::CDynamicBuffer& data ,
+                                 const bool overwrite             )
+{GUCEF_TRACE;
+
+    if ( filePath.IsNULLOrEmpty() )
+        return false;
+    if ( !overwrite && FileExists( filePath ) )
+        return false;
+
+    // a temporary sibling of the file, so that the move is within the one archive; named so that two writers do not meet
+    CString tempPath = filePath + ".tmp";
+    UInt8 randomBytes[ 4 ];
+    if ( CORE::CRandom::GetRandomBytes( randomBytes, sizeof( randomBytes ) ) )
+        tempPath += CORE::Base16Encode( randomBytes, sizeof( randomBytes ) ).Lowercase();
+
+    if ( !StoreAsFile( tempPath, data, 0, true ) )
+    {
+        // a part of the temporary may have been written
+        DeleteFile( tempPath );
+        return false;
+    }
+    if ( !MoveFileAtomically( tempPath, filePath, overwrite ) )
+    {
+        DeleteFile( tempPath );
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CArchive::Refresh( CORE::CString& failureReason )
+{GUCEF_TRACE;
+
+    failureReason.Clear();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CArchive::GetNativePath( const CString& archivePath ,
+                         CString& nativePath        ) const
+{GUCEF_TRACE;
+
+    nativePath.Clear();
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CVfsDigest
 CArchive::GetFileDigest( const CString& file ) const
 {GUCEF_TRACE;
 
     return CVfsDigest( CVfsDigest::ALGORITHM_UNKNOWN, GetFileHash( file ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CArchive::LoadArchive( const CArchiveSettings& settings ,
+                       TBasicVfsResourcePtr vfsResource )
+{GUCEF_TRACE;
+
+    return LoadArchive( settings.GetArchiveName(), vfsResource, settings.GetWriteableRequested() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -217,6 +291,15 @@ CArchive::DeleteDir( const CString& dirPath, bool deleteContents )
 
 bool
 CArchive::MoveDir( const CString& oldDirPath, const CString& newDirPath )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CArchive::DeleteLink( const CString& linkPath )
 {GUCEF_TRACE;
 
     return false;

@@ -79,6 +79,14 @@ class GUCEF_VFS_PUBLIC_CPP CArchiveWriterEntrySettings
 
     ECompression compression;
     Int32 compressionLevel;             /**< format specific, -1 for the default level */
+
+    /**
+     *  A GUCEF codec to compress the entry with, as "family/type" for example "CompressionCodec/zstd", for formats
+     *  that describe the codec of an entry (guppack). Empty: the format decides, from the value of 'compression'.
+     *  The parameters are those of the codec, for example "level".
+     */
+    CORE::CString compressionCodecName;
+    CORE::CString::StringMap compressionCodecParameters;
     CORE::CDateTime modificationTime;
 };
 

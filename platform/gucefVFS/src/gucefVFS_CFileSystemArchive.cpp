@@ -74,6 +74,9 @@
 namespace GUCEF {
 namespace VFS {
 
+/** the deepest directory that a recursive listing goes into */
+static const UInt32 MaxListingDepth = 64;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -86,6 +89,7 @@ CFileSystemArchive::CFileSystemArchive( void )
     , m_rootDir()         
     , m_archiveName() 
     , m_writable( false )
+    , m_followSymlinks( false )
     , m_fsWatcher()
 {GUCEF_TRACE;
 
@@ -102,6 +106,7 @@ CFileSystemArchive::CFileSystemArchive( const CString& archiveName ,
     , m_rootDir( rootDir )         
     , m_archiveName( archiveName ) 
     , m_writable( writeable )
+    , m_followSymlinks( false )
     , m_fsWatcher()
 {GUCEF_TRACE;
 
@@ -125,6 +130,8 @@ CFileSystemArchive::LoadArchive( const CArchiveSettings& settings )
     m_archiveName = settings.GetArchiveName();
     m_rootDir = settings.GetActualArchivePath();
     m_writable = settings.GetWriteableRequested();
+    const CORE::CValueList& specific = settings.GetArchiveSpecificSettings();
+    m_followSymlinks = specific.HasKey( "followSymlinks" ) && specific.GetValue( "followSymlinks" ).AsBool( false );
 
     if ( settings.GetAutoMountSubArchives() )
     {
@@ -284,6 +291,37 @@ CFileSystemArchive::MoveFileAtomically( const CString& oldFilePath ,
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CFileSystemArchive::StoreAsFileAtomically( const CString& filePath          ,
+                                           const CORE::CDynamicBuffer& data ,
+                                           const bool overwrite             )
+{GUCEF_TRACE;
+
+    CString path = CORE::CombinePath( m_rootDir, filePath.ReplaceChar( GUCEF_DIRSEPCHAROPPOSITE, GUCEF_DIRSEPCHAR ) );
+    if ( !overwrite && CORE::FileExists( path ) )
+        return false;
+
+    CString dir = CORE::StripFilename( path );
+    if ( !CORE::DirExists( dir ) && !CORE::CreateDirs( dir ) )
+        return false;
+
+    ForgetCachedFiles( path, false );
+    return CORE::WriteFileAtomically( path, data );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CFileSystemArchive::GetNativePath( const CString& archivePath ,
+                                   CString& nativePath        ) const
+{GUCEF_TRACE;
+
+    nativePath = CORE::CombinePath( m_rootDir, archivePath.ReplaceChar( GUCEF_DIRSEPCHAROPPOSITE, GUCEF_DIRSEPCHAR ) );
+    return !m_rootDir.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool 
 CFileSystemArchive::StoreAsFile( const CORE::CString& filePath    ,
                                  const CORE::CDynamicBuffer& data ,
@@ -377,7 +415,14 @@ CFileSystemArchive::GetListFromRoot( const CORE::CString& actualFsDir  ,
                         }
                     }
 
-                    if ( recursive )
+                    // a directory that is a symbolic link is listed as a directory but not entered, unless the archive is told to
+                    // follow links: a link to a parent directory would otherwise be listed again and again until the path is too long.
+                    // The depth is limited either way, so that a following listing ends also where links go around in a circle
+                    UInt32 depth = 0;
+                    for ( UInt32 c = 0; c < ( relativeDir.ByteSize() > 0 ? relativeDir.ByteSize() - 1 : 0 ); ++c )
+                        if ( relativeDir.C_String()[ c ] == '/' )
+                            ++depth;
+                    if ( recursive && ( !fileSystemIterator.IsSymlink() || m_followSymlinks ) && depth < MaxListingDepth )
                     {
                         CORE::CString fsSubdir = CORE::CombinePath( actualFsDir, dirName );
                         CORE::CString vfsSubdir = CORE::CombinePath( vfsArchiveLocation, dirName );
@@ -1066,9 +1111,27 @@ CFileSystemArchive::MoveDir( const CString& oldDirPath, const CString& newDirPat
     if ( !CORE::DirExists( oldPath ) || CORE::DirExists( newPath ) || CORE::FileExists( newPath ) )
         return false;
 
-    // the rename of MoveFile() also moves a directory
+    // the rename of MoveFile() also moves a directory. A link is moved as the link: with a target that is relative to the
+    // directory of the link it points somewhere else once it is in another directory, and no directory may be there any
+    // more at the new path, but it was moved
+    const bool isLink = CORE::IsSymbolicLink( oldPath );
     ForgetCachedFiles( oldPath, true );
-    return CORE::MoveFile( oldPath, newPath, false ) && CORE::DirExists( newPath );
+    return CORE::MoveFile( oldPath, newPath, false ) && ( CORE::DirExists( newPath ) || ( isLink && CORE::IsSymbolicLink( newPath ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CFileSystemArchive::DeleteLink( const CString& linkPath )
+{GUCEF_TRACE;
+
+    if ( !m_writable || !IsWithinArchive( linkPath ) )
+        return false;
+    CString path = CORE::CombinePath( m_rootDir, linkPath.ReplaceChar( GUCEF_DIRSEPCHAROPPOSITE, GUCEF_DIRSEPCHAR ) );
+    if ( !CORE::IsSymbolicLink( path ) )
+        return false;
+    ForgetCachedFiles( path, true );
+    return CORE::DeleteLink( path );
 }
 
 /*-------------------------------------------------------------------------*/

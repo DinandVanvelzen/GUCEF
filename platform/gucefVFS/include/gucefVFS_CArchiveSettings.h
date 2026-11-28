@@ -146,6 +146,9 @@ class GUCEF_VFS_PUBLIC_CPP CArchiveSettings : public CORE::CIConfigurable
     
     const CORE::CValueList& GetArchiveSpecificSettings( void ) const;
 
+    /** For code that makes settings at run time, for example to hand a value to an archive that is mounted from inside another archive */
+    CORE::CValueList& GetArchiveSpecificSettings( void );
+
     private:
     
     CORE::CString m_archiveName;

@@ -90,7 +90,8 @@
 #endif /* GUCEF_VFS_TESTAPP_TESTLIBARCHIVE_H ? */
 
 #ifndef GUCEF_VFS_TESTAPP_TESTFILESYSTEMACCESS_H
-#include "TestFileSystemAccess.h"
+#include "TestFileSystemAccess.h"
+#include "TestFileSystemSymlinks.h"
 #define GUCEF_VFS_TESTAPP_TESTFILESYSTEMACCESS_H
 #endif /* GUCEF_VFS_TESTAPP_TESTFILESYSTEMACCESS_H ? */
 
@@ -466,7 +467,8 @@ GUCEF_OSMAIN_BEGIN
             PerformItvArchiveTests();
             PerformIso9660ArchiveTests();
             PerformCueBinArchiveTests();
-            PerformFileSystemAccessTests();
+            PerformFileSystemAccessTests();
+            PerformFileSystemSymlinksTests();
             PerformVfsConfigTests();
             PerformVfsMountRootsTests();
             PerformVfsCodecTests();

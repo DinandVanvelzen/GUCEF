@@ -92,6 +92,13 @@ class GUCEF_VFS_PUBLIC_CPP CIRemoteArchive
 
     virtual ~CIRemoteArchive() {}
 
+    /**
+     *  Re-indexes what the archive is a view of when its source changed behind it, as CArchive::Refresh() does for the
+     *  archive as a whole. The default has nothing to re-index and succeeds without doing anything.
+     *  @param failureReason    when it returns false: why the archive is not up to date; otherwise empty
+     */
+    virtual bool Refresh( CORE::CString& failureReason ) { failureReason.Clear(); return true; }
+
     /** The result of the latest call of the calling thread on the archive, a success when the call went well or none was made */
     virtual CVfsCallResult GetLastResult( void ) const = 0;
 

@@ -29,6 +29,7 @@ LOCAL_SRC_FILES := \
   src/TestCode_VFSFileLoadUnloadTest.cpp \
   src/TestCueBinArchive.cpp \
   src/TestFileSystemAccess.cpp \
+  src/TestFileSystemSymlinks.cpp \
   src/TestFileSystemArchiveConformance.cpp \
   src/TestIso9660Archive.cpp \
   src/TestItvArchive.cpp \

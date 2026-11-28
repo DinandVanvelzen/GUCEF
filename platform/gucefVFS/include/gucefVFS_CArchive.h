@@ -176,6 +176,36 @@ class GUCEF_VFS_PUBLIC_CPP CArchive : public CORE::CObservingNotifier           
                                      const CString& newFilePath ,
                                      const bool overwrite       );
 
+    /**
+     *  Stores the content of a file as a whole or not at all: a reader of the path sees the old content or the new,
+     *  never a part of it, and a failure leaves the old file as it was. The new content is on storage before this
+     *  returns where the archive has storage to put it on.
+     *  Default implementation: writes a temporary sibling of the file with StoreAsFile() and moves it over the file
+     *  with MoveFileAtomically(); an archive that does not offer MoveFileAtomically() fails (and the temporary is removed).
+     *  With overwrite false an existing file makes it fail.
+     */
+    virtual bool StoreAsFileAtomically( const CString& filePath                 ,
+                                        const CORE::CDynamicBuffer& data        ,
+                                        const bool overwrite                    );
+
+    /**
+     *  Brings the archive up to date with what it is a view of, for an archive whose content can change behind it (a
+     *  release repository that published a newer release): what it serves is re-indexed. The default has nothing to
+     *  re-index: it succeeds without doing anything. Archives that do override it, and may block the calling thread
+     *  for the network round trips the check needs.
+     *  @param failureReason    when it returns false: why the archive is not up to date; otherwise empty
+     *  @return whether the archive serves the current state of its source after the call
+     */
+    virtual bool Refresh( CORE::CString& failureReason );
+
+    /**
+     *  The path in the native file system of a path in the archive, for an archive that is a directory of the native file
+     *  system (the path need not exist: it is where it would be). Lets a caller ask the operating system about what
+     *  backs the archive, such as the free space or the volume. The default fails: most archives have no such path.
+     */
+    virtual bool GetNativePath( const CString& archivePath ,
+                                CString& nativePath        ) const;
+
     virtual bool FileExists( const CString& filePath ) const = 0;
 
     virtual bool DirExists( const CString& dirPath ) const = 0;
@@ -216,6 +246,15 @@ class GUCEF_VFS_PUBLIC_CPP CArchive : public CORE::CObservingNotifier           
     virtual bool LoadArchive( const CString& archiveName       ,
                               TBasicVfsResourcePtr vfsResource ,
                               const bool writeableRequest      ) = 0;
+
+    /**
+     *  Loads the archive from an already opened resource with the settings that a mount by path would have had:
+     *  the archive type, the mount path, the recursion flags for sub archives and the archive specific settings.
+     *  The default implementation ignores the settings and calls the resource form above, so an archive that does
+     *  not need the settings needs no change.
+     */
+    virtual bool LoadArchive( const CArchiveSettings& settings ,
+                              TBasicVfsResourcePtr vfsResource );
                               
     virtual bool UnloadArchive( void ) = 0;
     
@@ -264,6 +303,13 @@ class GUCEF_VFS_PUBLIC_CPP CArchive : public CORE::CObservingNotifier           
     virtual bool DeleteDir( const CString& dirPath, bool deleteContents );
 
     virtual bool MoveDir( const CString& oldDirPath, const CString& newDirPath );
+
+    /**
+     *  Optional: removes a symbolic link and only the link, which also is the way to remove a link to a directory
+     *  without anything of what it points to being touched. False when the path is not a link. The default fails: an
+     *  archive that has no links does not offer it.
+     */
+    virtual bool DeleteLink( const CString& linkPath );
 
     /**
      *  The interface of an archive of a remote or slow place (state of what it holds locally, digest hints, offline files, whole

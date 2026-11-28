@@ -34,6 +34,11 @@
 #define GUCEF_MT_CREADWRITELOCK_H
 #endif /* GUCEF_MT_CREADWRITELOCK_H ? */
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_CORE_CFUTURERESULT_H
 #include "gucefCORE_CFutureResult.h"
 #define GUCEF_CORE_CFUTURERESULT_H
@@ -273,8 +278,42 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
                        const CString& archiveType           ,
                        const CString& mountPoint            ,
                        const bool writeableRequest          );
+
+    /**
+     *  Mounts an archive from an already opened resource with all the settings of a mount by path (archive type,
+     *  mount path, recursion flags for sub archives, parent archive name, archive specific settings).
+     *  This is how an archive mounts the archives that it contains, so that the recursion flags and the settings
+     *  reach them. The archive type has to support loading from a resource.
+     */
+    bool MountArchive( const CArchiveSettings& settings     ,
+                       TBasicVfsResourcePtr archiveResource );
+
+    /**
+     *  Makes the settings for mounting an archive that is an entry of another archive: named and mounted at the path
+     *  of the entry below the mount path of the parent, read only, with the parent as parent archive and the
+     *  recursion flags of the parent.
+     */
+    static CArchiveSettings MakeSubArchiveSettings( const CArchiveSettings& parentSettings ,
+                                                    const CString& entryPath               ,
+                                                    const CString& archiveType             );
     
     bool UnmountArchiveByName( const CString& archiveName );
+
+    /**
+     *  Seals a path prefix: from now on only archives of the given type can be mounted at the prefix or below it,
+     *  and no archive, alias or root of another type can be mounted at, above or below it. An archive that is mounted
+     *  from a resource (a nested archive of an archive that is mounted below the prefix) may be of another type, since
+     *  resources can only be had from what is mounted already. The prefix is compared with the case folded and
+     *  the separators and repeated separators normalised, so that variants of the prefix are sealed too.
+     *  An application that has no sealed prefixes has the behaviour that the VFS always had.
+     *  Fails if something of another type is mounted there already.
+     */
+    bool SealPrefix( const CString& prefix, const CString& allowedArchiveType );
+
+    /** whether the prefix, in its normalised form, is sealed */
+    bool IsPrefixSealed( const CString& prefix ) const;
+
+    bool UnsealPrefix( const CString& prefix );
 
     void UnmountAllArchives( void );
                   
@@ -634,6 +673,68 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
                              const CString& newFilePath ,
                              const bool overwrite       );
 
+    /**
+     *  Stores the content of a file as a whole or not at all, through the first writeable archive that takes it (as
+     *  StoreAsFile does): a reader of the path sees the old content or the new, never a part of it, a failure leaves the
+     *  old file, and where the archive has storage the data and the directory entry are on it when this returns. A file
+     *  system archive writes a temporary file beside the target, syncs it and renames it over the target; another type of
+     *  archive writes a temporary sibling and moves it with MoveFileAtomically(), and fails when it cannot do that.
+     *  With overwrite false an existing file makes it fail.
+     */
+    bool StoreAsFileAtomically( const CORE::CString& filepath       ,
+                                const CORE::CDynamicBuffer& data    ,
+                                const bool overwrite = true         );
+
+    /**
+     *  Asks the archive of the mount with the given name to bring itself up to date with its source (CArchive::Refresh()),
+     *  for an archive that is a view of something that changes, such as a release repository. An archive without such
+     *  a source succeeds without doing anything. Blocks the calling thread for as long as the archive needs.
+     *  @param failureReason    when it returns false: why; otherwise empty
+     *  @return false when no archive has the name or the archive could not bring itself up to date
+     */
+    bool RefreshArchive( const CString& archiveName ,
+                         CString& failureReason     );
+
+    /**
+     *  The path in the native file system that a path of the VFS is at, for a path that a file system archive serves
+     *  (the path need not exist: it is where it would be). For a path to write to the mount has to be writeable.
+     *  False when no mount that serves the path is a directory of the native file system.
+     */
+    bool GetNativePath( const CString& vfsPath ,
+                        CString& nativePath    ,
+                        bool forWriting        ) const;
+
+    /**
+     *  The free space of the storage that a VFS path is on, as CORE::GetFreeStorageSpace() gives it for the native path
+     *  (the path need not exist). False when the path is not served by a file system archive or the system does not tell.
+     */
+    bool GetFreeStorageSpace( const CString& vfsPath ,
+                              UInt64& freeBytes      ,
+                              bool forWriting = true ) const;
+
+    /**
+     *  The identifier of the storage volume that a VFS path is on (CORE::GetStorageVolumeIdOfPath()): equal for the paths
+     *  on one volume. False when the path is not served by a file system archive or the system does not tell.
+     */
+    bool GetStorageVolumeId( const CString& vfsPath ,
+                             CString& volumeId      ,
+                             bool forWriting = true ) const;
+
+    /**
+     *  Why the latest MountArchive() or AddRoot() that was refused was refused: the seal of a prefix, an archive type
+     *  without a factory, a path that does not resolve, an archive that could not load. Empty when the latest mount
+     *  succeeded or none was tried. When mounts run on several threads this is the latest of any of them: a caller that
+     *  must know the reason of its own mount calls MountArchive() with a reason to fill.
+     */
+    CString GetLastMountFailureReason( void ) const;
+
+    /**
+     *  The mounts that are loading their archive right now. An archive is loaded outside of the lock of the VFS (a
+     *  remote archive can take long) and is published under the lock once it has loaded; until then it is not mounted
+     *  and not found by anything: this tells there is one on its way.
+     */
+    UInt32 GetPendingMountCount( void ) const;
+
     CORE::CFutureResult MoveFileAsync( const CString& oldFilePath                                 ,
                                        const CString& newFilePath                                 ,
                                        const bool overwrite                                       ,
@@ -650,6 +751,12 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
 
     /** Moves a directory with its contents; both paths must be in one writeable mount, there is no copy between archives */
     bool MoveDir( const CString& oldDirPath, const CString& newDirPath );
+
+    /**
+     *  Removes a symbolic link, also one to a directory, in the first writeable mount that has it: the link goes and what it
+     *  points to is not touched. False when the path is no link, or no writeable mount has it.
+     */
+    bool DeleteLink( const CString& linkPath );
 
     /** Whether a writeable mount covers the path */
     bool IsWriteable( const CString& path ) const;
@@ -1149,6 +1256,15 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
 
     VFS::CString ConformVfsDirPath( const VFS::CString& originalDirPath ) const;
 
+    /** the form in which sealed prefixes and mount paths are compared: no outer separators, one separator between segments, case folded */
+    static VFS::CString MakeSealKey( const VFS::CString& path );
+
+    /** records why a mount was refused, or clears the reason when there is none */
+    void SetMountFailureReason( const CString& reason );
+
+    /** whether a mount at the path, or an alias of it, is allowed by the sealed prefixes */
+    bool IsMountAllowed( const VFS::CString& mountPath, const VFS::CString& archiveType, bool fromResource ) const;
+
     VFS::CString ConformVfsFilePath( const VFS::CString& originalFilePath ) const;
 
     void OnArchiveDirectoryWatcherEvent( CORE::CNotifier* notifier    ,
@@ -1200,6 +1316,11 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
     CString m_remoteOpsThreadPool;
     UInt32 m_maxAsyncReadBytes;
     MT::CReadWriteLock m_rwdataLock;
+    mutable MT::CMutex m_sealedLock;                  /**< guards the sealed prefixes and nothing else, so it never waits for another lock */
+    mutable MT::CMutex m_mountFailureLock;            /**< guards the reason of the latest refused mount and nothing else */
+    CString m_lastMountFailureReason;
+    MT::CTAtomic< UInt32 > m_pendingMountCount;       /**< the mounts that are loading their archive, outside of m_rwdataLock */
+    CORE::CString::StringMap m_sealedPrefixes;        /**< sealed prefix key to the archive type that may be mounted there */
 };
 
 /*-------------------------------------------------------------------------//

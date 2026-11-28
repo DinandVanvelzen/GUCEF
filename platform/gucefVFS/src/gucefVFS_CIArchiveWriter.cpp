@@ -58,6 +58,8 @@ namespace VFS {
 CArchiveWriterEntrySettings::CArchiveWriterEntrySettings( void )
     : compression( COMPRESSION_STORE )
     , compressionLevel( -1 )
+    , compressionCodecName()
+    , compressionCodecParameters()
     , modificationTime( CORE::CDateTime::NowLocalDateTime() )
 {GUCEF_TRACE;
 

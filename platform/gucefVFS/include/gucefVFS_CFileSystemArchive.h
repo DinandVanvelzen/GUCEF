@@ -113,6 +113,15 @@ class GUCEF_VFS_PUBLIC_CPP CFileSystemArchive : public CArchive
     virtual bool MoveFileAtomically( const CString& oldFilePath ,
                                      const CString& newFilePath ,
                                      const bool overwrite       ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** CORE::WriteFileAtomically: the data and the directory entry are synced to storage before it returns */
+    virtual bool StoreAsFileAtomically( const CString& filePath          ,
+                                        const CORE::CDynamicBuffer& data ,
+                                        const bool overwrite             ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The root directory of the archive with the path appended */
+    virtual bool GetNativePath( const CString& archivePath ,
+                                CString& nativePath        ) const GUCEF_VIRTUAL_OVERRIDE;
     
     virtual bool FileExists( const CString& filePath ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -177,6 +186,9 @@ class GUCEF_VFS_PUBLIC_CPP CFileSystemArchive : public CArchive
     virtual bool DeleteDir( const CString& dirPath, bool deleteContents ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool MoveDir( const CString& oldDirPath, const CString& newDirPath ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** CORE::DeleteLink: the link goes, the target of the link stays */
+    virtual bool DeleteLink( const CString& linkPath ) GUCEF_VIRTUAL_OVERRIDE;
     
     const CString& GetRootDir( void ) const;
 
@@ -258,6 +270,7 @@ class GUCEF_VFS_PUBLIC_CPP CFileSystemArchive : public CArchive
     CString m_rootDir;
     CString m_archiveName;
     bool m_writable;
+    bool m_followSymlinks;                  /**< whether a recursive listing goes into directories that are symbolic links, the archive setting "followSymlinks", off by default */
     CORE::CFileSystemDirectoryWatcher m_fsWatcher;
 };
 
