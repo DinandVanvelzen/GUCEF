@@ -106,6 +106,16 @@ static const int OSSL_SSL_TLSEXT_ERR_OK = 0;
 static const int OSSL_SSL_TLSEXT_ERR_ALERT_FATAL = 2;
 static const int OSSL_SSL_TLSEXT_ERR_NOACK = 3;
 
+/* DTLS, SRTP key export and certificate generation (WebRTC) */
+static const int OSSL_SSL_CTRL_SET_READ_AHEAD = 41;
+static const int OSSL_DTLS_CTRL_GET_TIMEOUT = 73;
+static const int OSSL_DTLS_CTRL_HANDLE_TIMEOUT = 74;
+static const int OSSL_SSL_CTRL_SET_MTU = 17;
+static const int OSSL_DTLS1_2_VERSION = 0xFEFD;
+static const int OSSL_SRTP_AES128_CM_SHA1_80_ID = 0x0001;
+static const UInt64 OSSL_SSL_OP_NO_QUERY_MTU = 0x00001000ULL;
+static const int OSSL_MBSTRING_ASC = 0x1001;
+
 /* SSL_CTX_set_verify */
 static const int OSSL_SSL_VERIFY_NONE = 0;
 static const int OSSL_SSL_VERIFY_PEER = 1;
@@ -249,6 +259,32 @@ struct GUCEF_COMCORE_EXPORT_CPP SOpenSslApi
      */
     void* ( *PeerCertificate )( const void* ssl );
 
+    // WebRTC: DTLS-SRTP over memory BIOs and a generated certificate. Optional, HasDtls() says whether they are all there
+    const void* ( *DTLS_method )( void );
+    int ( *SSL_CTX_set_tlsext_use_srtp )( void* ctx, const char* profiles );
+    const void* ( *SSL_get_selected_srtp_profile )( void* ssl );
+    int ( *SSL_export_keying_material )( void* ssl, unsigned char* out, size_t olen, const char* label, size_t llen,
+                                         const unsigned char* context, size_t contextlen, int useContext );
+    int ( *SSL_CTX_use_certificate )( void* ctx, void* x509 );
+    int ( *SSL_CTX_use_PrivateKey )( void* ctx, void* pkey );
+    void* ( *EVP_PKEY_Q_keygen )( void* libCtx, const char* propQuery, const char* type, ... );
+    void ( *EVP_PKEY_free )( void* pkey );
+    const void* ( *EVP_sha256 )( void );
+    void* ( *X509_new )( void );
+    int ( *X509_set_version )( void* x509, long version );
+    void* ( *X509_get_serialNumber )( void* x509 );
+    int ( *ASN1_INTEGER_set )( void* integer, long value );
+    void* ( *X509_getm_notBefore )( const void* x509 );
+    void* ( *X509_getm_notAfter )( const void* x509 );
+    void* ( *X509_gmtime_adj )( void* asn1Time, long adjustSecs );
+    int ( *X509_set_pubkey )( void* x509, void* pkey );
+    int ( *X509_NAME_add_entry_by_txt )( void* name, const char* field, int type, const unsigned char* bytes, int len, int loc, int set );
+    int ( *X509_set_subject_name )( void* x509, const void* name );
+    int ( *X509_set_issuer_name )( void* x509, const void* name );
+    int ( *X509_sign )( void* x509, void* pkey, const void* md );
+    int ( *i2d_X509 )( const void* x509, unsigned char** out );
+    void ( *CRYPTO_free )( void* ptr, const char* file, int line );
+
     /** SSL_CTX_set_options in the form of the loaded version, kept raw: use SetOptions() */
     void* SSL_CTX_set_options_raw;
 
@@ -263,6 +299,9 @@ struct GUCEF_COMCORE_EXPORT_CPP SOpenSslApi
 
     /** Whether the entry points of the server side were found */
     bool HasServerSide( void ) const;
+
+    /** Whether the entry points that DTLS-SRTP and the generated certificate of WebRTC need were found (OpenSSL 3) */
+    bool HasDtls( void ) const;
 
     /** Sets the options of a context the way the loaded version declares the function. @return the options now set */
     UInt64 SetOptions( void* ctx, UInt64 options ) const;
