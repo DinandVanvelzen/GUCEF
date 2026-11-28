@@ -171,6 +171,10 @@ BuildDarkTheme( CORE::CDataNode& theme, const CString& fontName )
     SetStyleProperty( *style, "BackgroundColour", "16,18,22,255" );
     SetStyleProperty( *style, "BorderColour", BorderColour );
 
+    style = AddStyle( theme, "RichTextView" );
+    SetStyleProperty( *style, "BackgroundColour", "16,18,22,255" );
+    SetStyleProperty( *style, "BorderColour", BorderColour );
+
     style = AddStyle( theme, "Slider" );
     SetStyleProperty( *style, "TrackColour", ControlColour );
     SetStyleProperty( *style, "ThumbColour", AccentColour );

@@ -40,6 +40,7 @@ if (ANDROID32)
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
     src/TestGuiBrowser.cpp
+    src/TestGuiCarousel.cpp
     src/TestGuiChart.cpp
     src/TestGuiChartMarkers.cpp
     src/TestGuiContentBrowserForm.cpp
@@ -59,8 +60,10 @@ if (ANDROID32)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutLint.cpp
+    src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
@@ -68,10 +71,12 @@ if (ANDROID32)
     src/TestGuiPropertyInspectorForm.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
+    src/TestGuiRichTextView.cpp
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
     src/TestGuiTransferQueueForm.cpp
@@ -113,6 +118,7 @@ elseif (ANDROID64)
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
     src/TestGuiBrowser.cpp
+    src/TestGuiCarousel.cpp
     src/TestGuiChart.cpp
     src/TestGuiChartMarkers.cpp
     src/TestGuiContentBrowserForm.cpp
@@ -132,8 +138,10 @@ elseif (ANDROID64)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutLint.cpp
+    src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
@@ -141,10 +149,12 @@ elseif (ANDROID64)
     src/TestGuiPropertyInspectorForm.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
+    src/TestGuiRichTextView.cpp
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
     src/TestGuiTransferQueueForm.cpp
@@ -186,6 +196,7 @@ elseif (EMSCRIPTEN32)
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
     src/TestGuiBrowser.cpp
+    src/TestGuiCarousel.cpp
     src/TestGuiChart.cpp
     src/TestGuiChartMarkers.cpp
     src/TestGuiContentBrowserForm.cpp
@@ -205,8 +216,10 @@ elseif (EMSCRIPTEN32)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutLint.cpp
+    src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
@@ -214,10 +227,12 @@ elseif (EMSCRIPTEN32)
     src/TestGuiPropertyInspectorForm.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
+    src/TestGuiRichTextView.cpp
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
     src/TestGuiTransferQueueForm.cpp
@@ -259,6 +274,7 @@ elseif (EMSCRIPTEN64)
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
     src/TestGuiBrowser.cpp
+    src/TestGuiCarousel.cpp
     src/TestGuiChart.cpp
     src/TestGuiChartMarkers.cpp
     src/TestGuiContentBrowserForm.cpp
@@ -278,8 +294,10 @@ elseif (EMSCRIPTEN64)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutLint.cpp
+    src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
@@ -287,10 +305,12 @@ elseif (EMSCRIPTEN64)
     src/TestGuiPropertyInspectorForm.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
+    src/TestGuiRichTextView.cpp
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
     src/TestGuiTransferQueueForm.cpp
@@ -332,6 +352,7 @@ elseif (LINUX32)
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
     src/TestGuiBrowser.cpp
+    src/TestGuiCarousel.cpp
     src/TestGuiChart.cpp
     src/TestGuiChartMarkers.cpp
     src/TestGuiContentBrowserForm.cpp
@@ -351,8 +372,10 @@ elseif (LINUX32)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutLint.cpp
+    src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
@@ -360,10 +383,12 @@ elseif (LINUX32)
     src/TestGuiPropertyInspectorForm.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
+    src/TestGuiRichTextView.cpp
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
     src/TestGuiTransferQueueForm.cpp
@@ -405,6 +430,7 @@ elseif (LINUX64)
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
     src/TestGuiBrowser.cpp
+    src/TestGuiCarousel.cpp
     src/TestGuiChart.cpp
     src/TestGuiChartMarkers.cpp
     src/TestGuiContentBrowserForm.cpp
@@ -424,8 +450,10 @@ elseif (LINUX64)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutLint.cpp
+    src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
@@ -433,10 +461,12 @@ elseif (LINUX64)
     src/TestGuiPropertyInspectorForm.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
+    src/TestGuiRichTextView.cpp
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
     src/TestGuiTransferQueueForm.cpp
@@ -478,6 +508,7 @@ elseif (WIN32)
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
     src/TestGuiBrowser.cpp
+    src/TestGuiCarousel.cpp
     src/TestGuiChart.cpp
     src/TestGuiChartMarkers.cpp
     src/TestGuiContentBrowserForm.cpp
@@ -497,8 +528,10 @@ elseif (WIN32)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutLint.cpp
+    src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
@@ -506,10 +539,12 @@ elseif (WIN32)
     src/TestGuiPropertyInspectorForm.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
+    src/TestGuiRichTextView.cpp
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
     src/TestGuiTransferQueueForm.cpp
@@ -551,6 +586,7 @@ elseif (WIN64)
     src/TestGuiAssetFormRender.cpp
     src/TestGuiAssetSearchForm.cpp
     src/TestGuiBrowser.cpp
+    src/TestGuiCarousel.cpp
     src/TestGuiChart.cpp
     src/TestGuiChartMarkers.cpp
     src/TestGuiContentBrowserForm.cpp
@@ -570,8 +606,10 @@ elseif (WIN64)
     src/TestGuiGridUx.cpp
     src/TestGuiImageViewForm.cpp
     src/TestGuiInput.cpp
+    src/TestGuiInstallSettings.cpp
     src/TestGuiLayout.cpp
     src/TestGuiLayoutLint.cpp
+    src/TestGuiLocalizedStrings.cpp
     src/TestGuiMedia.cpp
     src/TestGuiNavigationUx.cpp
     src/TestGuiOnScreenKeyboard.cpp
@@ -579,10 +617,12 @@ elseif (WIN64)
     src/TestGuiPropertyInspectorForm.cpp
     src/TestGuiRender.cpp
     src/TestGuiReportViewForm.cpp
+    src/TestGuiRichTextView.cpp
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
     src/TestGuiTransferQueueForm.cpp

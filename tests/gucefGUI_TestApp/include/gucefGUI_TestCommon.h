@@ -116,6 +116,11 @@ void PerformGuiWebViewTests( void );
 void PerformGuiActivityServiceTests( void );
 void PerformGuiLayoutLintTests( void );
 void PerformGuiSplitterTests( void );
+void PerformGuiInstallSettingsTests( void );
+void PerformGuiCarouselTests( void );
+void PerformGuiRichTextViewTests( void );
+void PerformGuiTickerTests( void );
+void PerformGuiLocalizedStringsTests( void );
 
 /*-------------------------------------------------------------------------*/
 

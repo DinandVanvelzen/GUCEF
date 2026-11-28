@@ -106,7 +106,8 @@ class GUCEF_GUI_PUBLIC_CPP CHelpDocument
     /**
      *  The content as the text a reader sees: headings on a line of their own with a blank line before them, paragraphs and
      *  notes followed by a blank line, bullets indented with "- ", definitions as "term: text", the cells of a table row
-     *  separated by " | ". Bold markup is removed; a link shows its label, else the title of its topic in 'source', else its id
+     *  separated by " | ". Bold markup is removed; a link shows its label, else the title of its topic in 'source', else its id.
+     *  It is the text of the lines of CRichTextContent, which a CRichTextView draws with emphasis and links
      */
     CString ToPlainText( const CIHelpSource* source ) const;
 };

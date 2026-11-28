@@ -66,6 +66,7 @@ class CGUIManager;
 class CWidgetTypeRegistry;
 class CFontRasterizerRegistry;
 class CKeyboardLayoutRegistry;
+class CLocalizedStrings;
 
 /*-------------------------------------------------------------------------*/
 
@@ -90,6 +91,9 @@ class GUCEF_GUI_PUBLIC_CPP CGuiGlobal
 
     /** The keyboard layouts of the on screen keyboard, by name */
     CKeyboardLayoutRegistry& GetKeyboardLayoutRegistry( void );
+
+    /** The texts of the application by key and language, with the current and the fallback language; for the thread of the GUI */
+    CLocalizedStrings& GetLocalizedStrings( void );
 
     /** Where MountData() mounts the data files gucefGUI comes with in the VFS */
     static const CString DataMountPoint;
@@ -128,6 +132,7 @@ class GUCEF_GUI_PUBLIC_CPP CGuiGlobal
     CWidgetTypeRegistry* m_widgetTypeRegistry;
     CFontRasterizerRegistry* m_fontRasterizerRegistry;
     CKeyboardLayoutRegistry* m_keyboardLayoutRegistry;
+    CLocalizedStrings* m_localizedStrings;
     CORE::CTaskManager::TTaskConsumerFactory* m_gridCsvExportTaskFactory;   /**< makes the tasks of CGridCsvExporter::ExportAsync() */
 
     static CGuiGlobal* g_instance;

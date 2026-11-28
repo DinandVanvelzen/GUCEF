@@ -492,6 +492,13 @@ class GUCEF_GUI_PUBLIC_CPP CWidget : public CORE::CObservingNotifier
     virtual bool NeedsUpdate( void ) const;
 
     /**
+     *  Whether a widget below this one (at any depth) that needs updates gets them. A widget that keeps parts of its content
+     *  dormant (the slides of a carousel that are not on screen) says no for the widgets in those, so they do not run animations
+     *  or play movies that nobody sees. The default is yes for every widget
+     */
+    virtual bool AllowsUpdateOf( const CWidget& widget ) const;
+
+    /**
      *  The default behaviour of the widget type for an event nobody handled, after routing:
      *  for example a list box selects the row that was clicked. Return true when it did something.
      */

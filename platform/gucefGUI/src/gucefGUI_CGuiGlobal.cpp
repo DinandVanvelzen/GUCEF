@@ -61,6 +61,7 @@
 #include "gucefGUI_CWidgetTypeRegistry.h"
 #include "gucefGUI_CFontRasterizerRegistry.h"
 #include "gucefGUI_CKeyboardLayoutRegistry.h"
+#include "gucefGUI_CLocalizedStrings.h"
 #include "gucefGUI_StandardWidgetTypes.h"
 #include "gucefGUI_CSettingsForm.h"
 #include "gucefGUI_CVideoSettingsForm.h"
@@ -182,6 +183,7 @@ CGuiGlobal::Initialize( void )
     CWebViewImageBinding::RegisterEvents();
     CWebViewForm::RegisterEvents();
     CGUIManager::RegisterEvents();
+    CLocalizedStrings::RegisterEvents();
 
     /*
      *      Instantiate all singletons
@@ -190,6 +192,7 @@ CGuiGlobal::Initialize( void )
     RegisterStandardWidgetTypes( *m_widgetTypeRegistry );
     m_fontRasterizerRegistry = new CFontRasterizerRegistry();
     m_keyboardLayoutRegistry = new CKeyboardLayoutRegistry();
+    m_localizedStrings = new CLocalizedStrings();
     CSettingsForm::RegisterStandardPages();
     m_gridCsvExportTaskFactory = GUCEF_NEW TAsyncGridCsvExportTaskFactory();
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAsyncGridCsvExport::TaskType, m_gridCsvExportTaskFactory );
@@ -214,6 +217,7 @@ CGuiGlobal::CGuiGlobal( void )
       m_widgetTypeRegistry( GUCEF_NULL ) ,
       m_fontRasterizerRegistry( GUCEF_NULL ) ,
       m_keyboardLayoutRegistry( GUCEF_NULL ) ,
+      m_localizedStrings( GUCEF_NULL ) ,
       m_gridCsvExportTaskFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
@@ -239,6 +243,8 @@ CGuiGlobal::~CGuiGlobal()
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CAsyncGridCsvExport::TaskType );
     GUCEF_DELETE m_gridCsvExportTaskFactory;
     m_gridCsvExportTaskFactory = GUCEF_NULL;
+    delete m_localizedStrings;
+    m_localizedStrings = GUCEF_NULL;
     delete m_keyboardLayoutRegistry;
     m_keyboardLayoutRegistry = GUCEF_NULL;
     delete m_fontRasterizerRegistry;
@@ -290,6 +296,15 @@ CGuiGlobal::GetKeyboardLayoutRegistry( void )
 {GUCEF_TRACE;
 
     return *m_keyboardLayoutRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CLocalizedStrings&
+CGuiGlobal::GetLocalizedStrings( void )
+{GUCEF_TRACE;
+
+    return *m_localizedStrings;
 }
 
 /*-------------------------------------------------------------------------*/

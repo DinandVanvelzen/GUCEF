@@ -775,6 +775,11 @@
 #define GUCEF_GUI_CNAVIGATIONHISTORY_H
 #endif /* GUCEF_GUI_CNAVIGATIONHISTORY_H ? */
 
+#ifndef GUCEF_GUI_CLOCALIZEDSTRINGS_H
+#include "gucefGUI_CLocalizedStrings.h"
+#define GUCEF_GUI_CLOCALIZEDSTRINGS_H
+#endif /* GUCEF_GUI_CLOCALIZEDSTRINGS_H ? */
+
 #ifndef GUCEF_GUI_CBREADCRUMBBAR_H
 #include "gucefGUI_CBreadcrumbBar.h"
 #define GUCEF_GUI_CBREADCRUMBBAR_H
@@ -909,6 +914,76 @@
 #include "gucefGUI_CPseudoLocalizer.h"
 #define GUCEF_GUI_CPSEUDOLOCALIZER_H
 #endif /* GUCEF_GUI_CPSEUDOLOCALIZER_H ? */
+
+#ifndef GUCEF_GUI_EAUTOUPDATEMODE_H
+#include "gucefGUI_EAutoUpdateMode.h"
+#define GUCEF_GUI_EAUTOUPDATEMODE_H
+#endif /* GUCEF_GUI_EAUTOUPDATEMODE_H ? */
+
+#ifndef GUCEF_GUI_CINSTALLSETTINGS_H
+#include "gucefGUI_CInstallSettings.h"
+#define GUCEF_GUI_CINSTALLSETTINGS_H
+#endif /* GUCEF_GUI_CINSTALLSETTINGS_H ? */
+
+#ifndef GUCEF_GUI_CINSTALLSETTINGSFORM_H
+#include "gucefGUI_CInstallSettingsForm.h"
+#define GUCEF_GUI_CINSTALLSETTINGSFORM_H
+#endif /* GUCEF_GUI_CINSTALLSETTINGSFORM_H ? */
+
+#ifndef GUCEF_GUI_CICAROUSELMODEL_H
+#include "gucefGUI_CICarouselModel.h"
+#define GUCEF_GUI_CICAROUSELMODEL_H
+#endif /* GUCEF_GUI_CICAROUSELMODEL_H ? */
+
+#ifndef GUCEF_GUI_CCAROUSEL_H
+#include "gucefGUI_CCarousel.h"
+#define GUCEF_GUI_CCAROUSEL_H
+#endif /* GUCEF_GUI_CCAROUSEL_H ? */
+
+#ifndef GUCEF_GUI_CCAROUSELPAINTER_H
+#include "gucefGUI_CCarouselPainter.h"
+#define GUCEF_GUI_CCAROUSELPAINTER_H
+#endif /* GUCEF_GUI_CCAROUSELPAINTER_H ? */
+
+#ifndef GUCEF_GUI_CRICHTEXTCONTENT_H
+#include "gucefGUI_CRichTextContent.h"
+#define GUCEF_GUI_CRICHTEXTCONTENT_H
+#endif /* GUCEF_GUI_CRICHTEXTCONTENT_H ? */
+
+#ifndef GUCEF_GUI_CRICHTEXTLAYOUT_H
+#include "gucefGUI_CRichTextLayout.h"
+#define GUCEF_GUI_CRICHTEXTLAYOUT_H
+#endif /* GUCEF_GUI_CRICHTEXTLAYOUT_H ? */
+
+#ifndef GUCEF_GUI_CRICHTEXTVIEW_H
+#include "gucefGUI_CRichTextView.h"
+#define GUCEF_GUI_CRICHTEXTVIEW_H
+#endif /* GUCEF_GUI_CRICHTEXTVIEW_H ? */
+
+#ifndef GUCEF_GUI_CRICHTEXTVIEWPAINTER_H
+#include "gucefGUI_CRichTextViewPainter.h"
+#define GUCEF_GUI_CRICHTEXTVIEWPAINTER_H
+#endif /* GUCEF_GUI_CRICHTEXTVIEWPAINTER_H ? */
+
+#ifndef GUCEF_GUI_CTICKERITEM_H
+#include "gucefGUI_CTickerItem.h"
+#define GUCEF_GUI_CTICKERITEM_H
+#endif /* GUCEF_GUI_CTICKERITEM_H ? */
+
+#ifndef GUCEF_GUI_CITICKERMODEL_H
+#include "gucefGUI_CITickerModel.h"
+#define GUCEF_GUI_CITICKERMODEL_H
+#endif /* GUCEF_GUI_CITICKERMODEL_H ? */
+
+#ifndef GUCEF_GUI_CTICKER_H
+#include "gucefGUI_CTicker.h"
+#define GUCEF_GUI_CTICKER_H
+#endif /* GUCEF_GUI_CTICKER_H ? */
+
+#ifndef GUCEF_GUI_CTICKERPAINTER_H
+#include "gucefGUI_CTickerPainter.h"
+#define GUCEF_GUI_CTICKERPAINTER_H
+#endif /* GUCEF_GUI_CTICKERPAINTER_H ? */
 
 #ifndef GUCEF_GUI_ELAYOUTLINTSEVERITY_H
 #include "gucefGUI_ELayoutLintSeverity.h"
