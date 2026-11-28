@@ -112,9 +112,9 @@ CRedisClusterKeyPrunerTask::GetKeyIdleTime( RedisClusterPtr redisCluster, const 
 
     try
     {
-        sw::redis::StringView objectCmdSV( objectCmd.C_String(), objectCmd.Length() );
-        sw::redis::StringView idletimeParamSV( idletimeParam.C_String(), idletimeParam.Length() );
-        sw::redis::StringView keyParamSV( key.C_String(), key.Length() );
+        sw::redis::StringView objectCmdSV( objectCmd.C_String(), ( objectCmd.ByteSize() > 0 ? objectCmd.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView idletimeParamSV( idletimeParam.C_String(), ( idletimeParam.ByteSize() > 0 ? idletimeParam.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView keyParamSV( key.C_String(), ( key.ByteSize() > 0 ? key.ByteSize() - 1 : 0 ) );
 
         sw::redis::ReplyUPtr cmdReply = redisCluster->command( objectCmdSV, idletimeParamSV, keyParamSV );
         if ( cmdReply )
@@ -152,7 +152,7 @@ CRedisClusterKeyPrunerTask::DeleteKey( RedisClusterPtr redisCluster, const CORE:
 
     try
     {
-        sw::redis::StringView keyParamSV( key.C_String(), key.Length() );
+        sw::redis::StringView keyParamSV( key.C_String(), ( key.ByteSize() > 0 ? key.ByteSize() - 1 : 0 ) );
         long long itemsdeleted = redisCluster->del( keyParamSV );
         return 1 == itemsdeleted;
     }

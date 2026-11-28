@@ -74,6 +74,10 @@ CResourceMetaData::CResourceMetaData( void )
     , isTemporary( false )
     , hasIsOffline( false )
     , isOffline( false )
+    , hasIsExecutable( false )
+    , isExecutable( false )
+    , hasIsSymlink( false )
+    , isSymlink( false )
 {GUCEF_TRACE;
 
 }
@@ -114,6 +118,10 @@ CResourceMetaData::CResourceMetaData( const CResourceMetaData& src )
     , isTemporary( src.isTemporary )
     , hasIsOffline( src.hasIsOffline )
     , isOffline( src.isOffline )
+    , hasIsExecutable( src.hasIsExecutable )
+    , isExecutable( src.isExecutable )
+    , hasIsSymlink( src.hasIsSymlink )
+    , isSymlink( src.isSymlink )
 {GUCEF_TRACE;
 
 }
@@ -157,6 +165,10 @@ CResourceMetaData::Clear( void )
     isTemporary = false;
     hasIsOffline = false;
     isOffline = false;
+    hasIsExecutable = false;
+    isExecutable = false;
+    hasIsSymlink = false;
+    isSymlink = false;
 
     resourceExists = false;
 }

@@ -805,7 +805,7 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
     if ( !answers.caCertificate.IsNULLOrEmpty() )
     {
         CORE::CreateDirs( caDir );
-        CORE::WriteFileAtomically( caFile, answers.caCertificate.C_String(), answers.caCertificate.Length() );
+        CORE::WriteFileAtomically( caFile, answers.caCertificate.C_String(), ( answers.caCertificate.ByteSize() > 0 ? answers.caCertificate.ByteSize() - 1 : 0 ) );
         #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
         if ( uid >= 0 && 0 == ::geteuid() )
         {
@@ -834,7 +834,7 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
             }
             updated += line + "\n";
             const bool existed = CORE::FileExists( profile );
-            CORE::WriteFileAtomically( profile, updated.C_String(), updated.Length() );
+            CORE::WriteFileAtomically( profile, updated.C_String(), ( updated.ByteSize() > 0 ? updated.ByteSize() - 1 : 0 ) );
             #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
             if ( !existed && uid >= 0 && 0 == ::geteuid() && 0 != ::chown( profile.C_String(), (uid_t) uid, (gid_t) gid ) )
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: cannot give " << profile << " to " << m_settings.claudeUser );
@@ -862,7 +862,7 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
 
     // what was registered: "name url token-hash" lines of the state directory
     UInt8 digest[ 32 ];
-    DRN::CDRNCrypto::Sha256( answers.mcpToken.C_String(), answers.mcpToken.Length(), digest );
+    DRN::CDRNCrypto::Sha256( answers.mcpToken.C_String(), ( answers.mcpToken.ByteSize() > 0 ? answers.mcpToken.ByteSize() - 1 : 0 ), digest );
     const CORE::CString tokenHash = DRN::CDRNCrypto::ToHex( digest, 8 );
     const CORE::CString recordFile = m_store.GetPath( "claude-registrations" );
     TStringMap registered;
@@ -922,7 +922,7 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: Removed " << (*i).first << " from Claude Code of " << m_settings.claudeUser );
     }
     CORE::CString problem;
-    if ( !CORE::WriteFileAtomically( recordFile, newRecord.C_String(), newRecord.Length() ) )
+    if ( !CORE::WriteFileAtomically( recordFile, newRecord.C_String(), ( newRecord.ByteSize() > 0 ? newRecord.ByteSize() - 1 : 0 ) ) )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: cannot write " << recordFile );
 }
 

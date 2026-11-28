@@ -1,0 +1,29 @@
+<ModuleInfoEntry>
+    <Module Name="vfspluginPATCHER_TestApp" Type="Executable" Platform="All" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="vfspluginPATCHER" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="vfspluginPATCHER" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_VFSPLUGIN_PATCHER_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

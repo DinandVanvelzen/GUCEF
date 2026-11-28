@@ -1,5 +1,0 @@
-common/include/*
-dependencies/DVPACKSYS/*
-platform/gucefCORE/*
-platform/gucefMT/*
-tools/DVPPackTool/*

@@ -363,6 +363,21 @@ CVfsRemoteArchive::GetRemoteArchiveInterface( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CVfsRemoteArchive::Refresh( CORE::CString& failureReason )
+{GUCEF_TRACE;
+
+    CVfsRemoteArchiveCorePtr core = m_core;
+    if ( core.IsNULL() )
+    {
+        failureReason.Clear();
+        return true;
+    }
+    return core->Refresh( failureReason );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CVfsRemoteArchive::DestroyObject( CVFSHandle* objectToBeDestroyed ) const
 {GUCEF_TRACE;

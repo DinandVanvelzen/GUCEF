@@ -13,8 +13,10 @@ dependencies/ufbx/*
 platform/gucefASSETSTORE/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
+platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*
 platform/gucefMATH/*
@@ -34,6 +36,7 @@ plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*
 tools/AssetConverterLib/*

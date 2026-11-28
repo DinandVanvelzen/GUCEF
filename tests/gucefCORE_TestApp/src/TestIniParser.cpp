@@ -103,6 +103,26 @@ PerformIniParserTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    // The text is handed to the parser by its bytes: Length() counts code points, so the end of a text with multi byte
+    // characters was cut off
+    GUCEF_TESTFW_TESTCASE( "Test: INI text with multi byte characters is parsed to its last byte" )
+        try
+        {
+            CORE::CIniParser iniParser;
+            const CORE::CString text( "[first]\nname=Gr\xC3\xBC\xC3\x9F" "e \xE2\x82\xAC\nlast=\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\nend=done" );
+            ASSERT_TRUE( iniParser.LoadFrom( text ) );
+            ASSERT_TRUE( 1 == iniParser.GetData().size() );
+            const CORE::CIniParser::TIniSection& section = iniParser.GetData()[ 0 ];
+            ASSERT_TRUE( section.sectionData.GetValueAlways( "name" ) == "Gr\xC3\xBC\xC3\x9F" "e \xE2\x82\xAC" );
+            ASSERT_TRUE( section.sectionData.GetValueAlways( "end" ) == "done" );
+            ASSERT_TRUE( section.sectionData.GetValueAlways( "last" ) == "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E" );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL CIniParser TESTS COMPLETED" );
 }

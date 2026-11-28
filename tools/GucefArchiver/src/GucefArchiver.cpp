@@ -155,9 +155,95 @@ GucefArchiver::SetParams( const CORE::CValueList& keyValueList )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+GucefArchiver::CreateArchive( void )
+{GUCEF_TRACE;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+
+    CORE::CString archivePath = m_params.GetValueAlways( "create" ).AsString().Trim( true ).Trim( false );
+    CORE::CString inputDir = m_params.GetValueAlways( "input" ).AsString().Trim( true ).Trim( false );
+    if ( archivePath.IsNULLOrEmpty() || inputDir.IsNULLOrEmpty() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "GucefArchiver: Creating an archive needs the parameters create=<archive file> and input=<directory>" );
+        return false;
+    }
+
+    CORE::CString archiveType = m_params.GetValueAlways( "archiveType" ).AsString().Trim( true ).Trim( false );
+    if ( archiveType.IsNULLOrEmpty() )
+        archiveType = CORE::ExtractFileExtention( archivePath ).Lowercase();
+
+    VFS::CVFS::TArchiveWriterPtr writer = vfs.CreateArchiveWriter( archiveType );
+    if ( writer.IsNULL() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "GucefArchiver: There is no archive writer for the archive type \"" + archiveType + "\"" );
+        return false;
+    }
+
+    // the files of the input directory, with paths relative to it
+    const CORE::CString rootAlias = "archiverinput";
+    if ( !vfs.AddRoot( inputDir, "ArchiverInput", false, false, rootAlias ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "GucefArchiver: The input directory cannot be used: " + inputDir );
+        return false;
+    }
+    VFS::CVFS::TStringVector files;
+    vfs.GetFileList( files, rootAlias, true, true, CORE::CString::EmptyStringSet );
+
+    // the compression of the entries
+    VFS::CArchiveWriterEntrySettings entrySettings;
+    const CORE::CString compressionParam = m_params.GetValueAlways( "compression" ).AsString().Trim( true ).Trim( false );
+    const CORE::CString compression = compressionParam.Lowercase();
+    if ( compression == "deflate" )
+        entrySettings.compression = VFS::CArchiveWriterEntrySettings::COMPRESSION_DEFLATE;
+    else if ( 0 <= compressionParam.HasChar( '/', true ) )
+        entrySettings.compressionCodecName = compressionParam;
+    entrySettings.compressionLevel = m_params.GetValueAlways( "compressionLevel", -1 ).AsInt32( -1 );
+    const CORE::CString scope = m_params.GetValueAlways( "scope" ).AsString().Trim( true ).Trim( false ).Lowercase();
+    if ( !scope.IsNULLOrEmpty() )
+        entrySettings.compressionCodecParameters[ "guppack.scope" ] = scope;
+
+    CORE::CFileAccess output( archivePath, "wb" );
+    if ( !output.Opened() || !writer->Open( output ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "GucefArchiver: The archive file cannot be written: " + archivePath );
+        return false;
+    }
+
+    const CORE::CString prefix = "/" + rootAlias + "/";
+    CORE::UInt32 added = 0;
+    for ( VFS::CVFS::TStringVector::const_iterator i = files.begin(); i != files.end(); ++i )
+    {
+        CORE::CString name = (*i).ReplaceChar( '\\', '/' );
+        if ( 0 == name.HasSubstr( prefix, true ) )
+            name = name.CutChars( prefix.Length(), true );
+        const CORE::CString filePath = CORE::CombinePath( inputDir, name );
+        if ( !writer->AddFileFromPath( name, filePath, entrySettings ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "GucefArchiver: The file cannot be added: " + name );
+            writer->Close();
+            return false;
+        }
+        ++added;
+    }
+    const bool closed = writer->Close();
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GucefArchiver: Created " + archivePath + " of type " + archiveType + " with " + CORE::ToString( added ) + " entries" );
+    return closed;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool 
 GucefArchiver::PerformWork( void )
 {GUCEF_TRACE;
+
+    if ( m_params.HasKey( "create" ) )
+    {
+        // the application ends when the work is done, whether it worked or not
+        const bool created = CreateArchive();
+        CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+        return created;
+    }
 
     CORE::CString outputDir = m_params.GetValueAlways( "outputDir" );
 
@@ -221,7 +307,7 @@ GucefArchiver::PerformWork( void )
                         vfs.GetFileList( archiveFileContent, mount, true, true, CORE::CString::Empty );
 
                         // Write the contents to the log which includes the console
-                        if ( GUCEF_NULL != m_console )
+                        if ( GUCEF_NULL != m_console && GUCEF_NULL != m_console->GetLogger() )
                         {
                             m_console->GetLogger()->SetFormatAsConsoleUI( true );
                             GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_NORMAL, "***** BEGIN ARCHIVE CONTENTS *****" );

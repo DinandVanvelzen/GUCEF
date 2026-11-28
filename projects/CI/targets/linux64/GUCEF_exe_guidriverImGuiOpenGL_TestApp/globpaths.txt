@@ -5,6 +5,7 @@ dependencies/imgui/*
 dependencies/zlib/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
@@ -17,4 +18,5 @@ platform/gucefWEB/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverEGL/*
 plugins/GUI/guidriverImGui/*
+plugins/GUI/guidriverImGuiOpenGL/*
 tests/guidriverImGuiOpenGL_TestApp/*

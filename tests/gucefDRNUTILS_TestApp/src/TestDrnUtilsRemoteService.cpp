@@ -360,6 +360,156 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_TESTCASE( "RS-T3b a pairing that expects another static key of the service is refused before Complete: no device record is left, not even a pending one; the expected key pairs" )
+    try
+    {
+        CRemoteWorld world( "t3b" );
+        REQUIRE_TRUE( world.StartHost() );
+        DRNUTILS::CPairingWindowRequest window;
+        window.deviceKind = "viewer";
+        window.roles.insert( "viewer" );
+        CORE::CString windowId, code, error;
+        UInt64 expires = 0;
+        REQUIRE_TRUE( world.host->OpenPairingWindow( window, "test", windowId, code, expires, error ) );
+        DRNUTILS::CDeviceCredentials credentials;
+        DRNUTILS::CDevicePairingClient::TPairingFailure failure = DRNUTILS::CDevicePairingClient::PAIRINGFAILURE_NONE;
+        const CORE::CString otherKey = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+        ASSERT_TRUE( otherKey != world.host->GetStaticPublicKeyHex() );
+        ASSERT_TRUE( !world.PairWithCode( code, credentials, error, &failure, otherKey ) );
+        ASSERT_TRUE( DRNUTILS::CDevicePairingClient::PAIRINGFAILURE_SERVER_PROOF == failure );
+        ASSERT_TRUE( !credentials.IsComplete() );
+        PumpFor( 50 );
+        ASSERT_TRUE( 0 == world.host->GetDeviceRegistry().GetCount() );
+        ASSERT_TRUE( 0 == world.host->GetDeviceRegistry().GetActiveCount() );
+
+        // the window is still open and the code still good: the key the service has pairs
+        ASSERT_TRUE( world.host->IsPairingWindowOpen() );
+        ASSERT_TRUE( world.PairWithCode( code, credentials, error, &failure, world.host->GetStaticPublicKeyHex().Uppercase() ) );
+        ASSERT_TRUE( credentials.IsComplete() && credentials.serverStaticKeyHex == world.host->GetStaticPublicKeyHex() );
+        DRNUTILS::CDeviceRecord record;
+        ASSERT_TRUE( world.host->GetDeviceRegistry().Find( credentials.deviceId, record ) && record.IsActive() );
+        ASSERT_TRUE( 1 == world.host->GetDeviceRegistry().GetCount() );
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RS-T3c address ranges: a listener refuses channels from outside them before any handshake (the pairing and the session listener), accepts those inside; an entry that is no range stops the start" )
+    try
+    {
+        // outside the ranges: nothing pairs, nothing is registered
+        {
+            CRemoteWorld world( "t3c1" );
+            world.settings.allowedAddressRanges.push_back( "10.0.0.0/8" );
+            world.settings.allowedAddressRanges.push_back( " 192.168.7.0/24 " );
+            REQUIRE_TRUE( world.StartHost() );
+            ASSERT_TRUE( !world.host->GetAddressFilter().IsEmpty() );
+            ASSERT_TRUE( world.host->GetAddressFilter().Describe() == "10.0.0.0/8, 192.168.7.0/24" );
+            DRNUTILS::CPairingWindowRequest window;
+            window.deviceKind = "viewer";
+            window.roles.insert( "viewer" );
+            CORE::CString windowId, code, error;
+            UInt64 expires = 0;
+            REQUIRE_TRUE( world.host->OpenPairingWindow( window, "test", windowId, code, expires, error ) );
+            DRNUTILS::CDeviceCredentials credentials;
+            DRNUTILS::CDevicePairingClient::TPairingFailure failure = DRNUTILS::CDevicePairingClient::PAIRINGFAILURE_NONE;
+            ASSERT_TRUE( !world.PairWithCode( code, credentials, error, &failure, CORE::CString::Empty, 2000 ) );
+            ASSERT_TRUE( !credentials.IsComplete() );
+            PumpFor( 50 );
+            ASSERT_TRUE( 0 == world.host->GetDeviceRegistry().GetCount() );
+            ASSERT_TRUE( 0 == world.host->GetPairingHost()->GetFailedProofCount() );
+            ASSERT_TRUE( world.host->GetPairingHost()->GetAddressFilter().GetRefusedCount() > 0 );
+        }
+
+        // inside the ranges: everything works, and the same host restarted with other ranges refuses the session of the device
+        {
+            CRemoteWorld world( "t3c2" );
+            world.settings.allowedAddressRanges.push_back( "127.0.0.0/8" );
+            REQUIRE_TRUE( world.StartHost() );
+            DRNUTILS::CDeviceCredentials credentials;
+            CORE::CString error;
+            REQUIRE_TRUE( world.Pair( "viewer", "viewer", credentials, error ) );
+            {
+                CTestClient client( world.pulse, world.ClientSettings() );
+                REQUIRE_TRUE( client.connection.Connect( credentials, error ) );
+                ASSERT_TRUE( 1 == world.host->GetSessionCache().GetActiveCount() );
+                client.connection.Close( true );
+                PumpFor( 100 );
+            }
+            ASSERT_TRUE( 0 == world.host->GetAddressFilter().GetRefusedCount() );
+
+            world.StopHost();
+            world.settings.allowedAddressRanges.clear();
+            world.settings.allowedAddressRanges.push_back( "10.1.2.3/32" );
+            REQUIRE_TRUE( world.StartHost() );
+            DRNUTILS::CRemoteServiceConnectionSettings clientSettings = world.ClientSettings();
+            clientSettings.connectTimeoutMs = 2000;
+            CTestClient refused( world.pulse, clientSettings );
+            ASSERT_TRUE( !refused.connection.Connect( credentials, error ) );
+            ASSERT_TRUE( world.host->GetAddressFilter().GetRefusedCount() > 0 );
+            ASSERT_TRUE( 0 == world.host->GetSessionCache().GetActiveCount() );
+        }
+
+        // a text that is no range: the host does not start, and says which
+        {
+            CRemoteWorld world( "t3c3" );
+            world.settings.allowedAddressRanges.push_back( "172.16.0.0/24" );
+            world.settings.allowedAddressRanges.push_back( "172.16.1.0" );
+            ASSERT_TRUE( !world.StartHost() );
+            DRNUTILS::CRemoteServiceHost probe( world.pulse, world.settings );
+            CORE::CString error;
+            ASSERT_TRUE( !probe.Start( error ) );
+            ASSERT_TRUE( error.HasSubstr( "172.16.1.0" ) >= 0 && error.HasSubstr( "allowedAddressRanges" ) >= 0 );
+        }
+
+        // the setting is part of the configuration: saved, loaded, and unknown keys stay refused
+        {
+            DRNUTILS::CRemoteServiceHostSettings settings;
+            settings.allowedAddressRanges.push_back( "10.0.0.0/8" );
+            settings.allowedAddressRanges.push_back( "172.16.1.0/24" );
+            CORE::CDataNode config;
+            ASSERT_TRUE( settings.SaveConfig( config ) );
+            DRNUTILS::CRemoteServiceHostSettings loaded;
+            ASSERT_TRUE( loaded.LoadConfig( config ) );
+            ASSERT_TRUE( 2 == loaded.allowedAddressRanges.size() && loaded.allowedAddressRanges[ 0 ] == "10.0.0.0/8" && loaded.allowedAddressRanges[ 1 ] == "172.16.1.0/24" );
+        }
+
+        // the filter on its own: IPv4 only; an address it cannot place is refused as soon as there are ranges
+        {
+            DRNUTILS::CRemoteAddressFilter filter;
+            ASSERT_TRUE( filter.Allows( "1.2.3.4" ) && filter.Allows( "::1" ) && filter.Allows( "" ) );
+            CORE::CString::StringVector ranges;
+            ranges.push_back( "10.0.0.0/8" );
+            CORE::CString problem;
+            ASSERT_TRUE( filter.SetRanges( ranges, problem ) );
+            ASSERT_TRUE( filter.Allows( "10.255.1.2" ) && !filter.Allows( "11.0.0.1" ) && !filter.Allows( "::1" ) && !filter.Allows( "" ) && !filter.Allows( "not an address" ) );
+            DRN::CDRNBanEntry entry;
+            ASSERT_TRUE( filter.IsBanned( DRN::DRN_BAN_ADDRESS, "11.0.0.1", &entry ) && !entry.reason.IsNULLOrEmpty() );
+            ASSERT_TRUE( !filter.IsBanned( DRN::DRN_BAN_ADDRESS, "10.0.0.9" ) );
+            ASSERT_TRUE( !filter.IsBanned( DRN::DRN_BAN_USER_ID, "anyone" ) );
+            DRN::CDRNBanList bans;
+            bans.Ban( DRN::DRN_BAN_ADDRESS, "10.0.0.9", 0, "test" );
+            DRNUTILS::CRemoteAddressFilter wrapping( &bans );
+            ASSERT_TRUE( wrapping.SetRanges( ranges, problem ) );
+            ASSERT_TRUE( wrapping.IsBanned( DRN::DRN_BAN_ADDRESS, "10.0.0.9" ) && !wrapping.IsBanned( DRN::DRN_BAN_ADDRESS, "10.0.0.10" ) );
+        }
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
     GUCEF_TESTFW_TESTCASE( "RS-T4 Hello and the event stream: events arrive once and in order; a viewer is refused the device administration" )
     try
     {

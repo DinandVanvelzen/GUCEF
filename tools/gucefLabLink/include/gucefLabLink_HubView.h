@@ -112,6 +112,13 @@ class ILabHubView
     /** The services the nodes that are online offer */
     virtual bool GetEndpoints( GUCEF::vector< SHubEndpoint >& endpoints ) const = 0;
 
+    /**
+     *  The fleet of the patch endpoint as JSON (CFleetHub::GetFleetDocument()): the paired nodes with what they run and
+     *  their state in the orders, and the orders. @param served set to false when the hub has no patch endpoint; the
+     *  default is a hub without one
+     */
+    virtual bool GetFleetJson( GUCEF::CORE::CString& json, bool& served ) const;
+
     private:
 
     ILabHubView( const ILabHubView& src );

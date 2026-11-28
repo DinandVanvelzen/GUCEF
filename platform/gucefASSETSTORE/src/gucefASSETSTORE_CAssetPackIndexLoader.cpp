@@ -204,7 +204,7 @@ CAssetPackIndexLoader::MakeResourceId( const CORE::CString& packId, const CORE::
 
     CAssetDigest idDigest( CAssetDigest::Sha256 );
     const CORE::CString key = packId + "\n" + path;
-    idDigest.Update( key.C_String(), key.Length() );
+    idDigest.Update( key.C_String(), ( key.ByteSize() > 0 ? key.ByteSize() - 1 : 0 ) );
     return "as" + idDigest.FinalHex().SubstrToIndex( 20, true );
 }
 

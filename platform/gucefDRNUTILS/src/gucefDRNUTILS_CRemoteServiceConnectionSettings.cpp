@@ -50,6 +50,7 @@ CRemoteServiceConnectionSettings::CRemoteServiceConnectionSettings( void )
     , clientVersion()
     , capabilities()
     , wantedContracts()
+    , optionalContracts()
     , bulkContracts()
     , bulkChannels( 0 )
     , hostOverride()
@@ -83,7 +84,7 @@ CRemoteServiceConnectionSettings::CRemoteServiceConnectionSettings( void )
 
 namespace {
 
-const char* const KnownKeys[] = { "clientKind", "clientVersion", "capabilities", "wantedContracts", "bulkContracts", "bulkChannels", "hostOverride", "connectTimeoutMs", "linkTimeoutMs",
+const char* const KnownKeys[] = { "clientKind", "clientVersion", "capabilities", "wantedContracts", "optionalContracts", "bulkContracts", "bulkChannels", "hostOverride", "connectTimeoutMs", "linkTimeoutMs",
                                   "echoIntervalMs", "resumeGraceMs", "controlWindowBytes", "controlMaxMessageBytes", "controlSendQueueBytes", "bulkWindowBytes", "bulkMaxMessageBytes",
                                   "bulkSendQueueBytes", "autoReconnect", "reconnectFirstMaxMs", "reconnectBaseMs", "reconnectMaxMs", "reconnectStableResetMs", "wakeDetectMs",
                                   "clockSkewNoticeMs", "openEventStream", "tickIntervalMs", "lanDiscovery", "lanDiscoveryFinder", GUCEF_NULL };
@@ -152,6 +153,7 @@ CRemoteServiceConnectionSettings::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "clientVersion", clientVersion );
     SaveList( config, "capabilities", capabilities );
     SaveList( config, "wantedContracts", wantedContracts );
+    SaveList( config, "optionalContracts", optionalContracts );
     SaveList( config, "bulkContracts", bulkContracts );
     config.SetAttribute( "bulkChannels", bulkChannels );
     config.SetAttribute( "hostOverride", hostOverride );
@@ -210,6 +212,7 @@ CRemoteServiceConnectionSettings::LoadConfig( const CORE::CDataNode& config )
     loaded.clientVersion = config.GetAttributeValueOrChildValueByName( "clientVersion" ).AsString( clientVersion, true );
     LoadList( config, "capabilities", loaded.capabilities );
     LoadList( config, "wantedContracts", loaded.wantedContracts );
+    LoadList( config, "optionalContracts", loaded.optionalContracts );
     LoadList( config, "bulkContracts", loaded.bulkContracts );
     loaded.bulkChannels = config.GetAttributeValueOrChildValueByName( "bulkChannels" ).AsUInt32( bulkChannels, true );
     loaded.hostOverride = config.GetAttributeValueOrChildValueByName( "hostOverride" ).AsString( hostOverride, true );

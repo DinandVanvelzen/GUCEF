@@ -193,6 +193,7 @@ commands take effect while it runs: a login sees a change at once, a session wit
 | `GET /api/v1/nodes` | session or token | `hub`, `hubTime` and `nodes`: online first, then unknown, then offline |
 | `GET /api/v1/nodes/{id}` | session or token | one node by its machine id |
 | `GET /api/v1/endpoints` | session or token | the services the workloads of the online nodes publish |
+| `GET /api/v1/fleet` | session or token | the fleet of the patch endpoint, see [Patch endpoint and fleet](#patch-endpoint-and-fleet); 404 without one |
 | `GET /api/v1/users` | admin | the users, without their password records |
 | `POST /api/v1/users/add`, `POST /api/v1/users/disable`, `POST /api/v1/users/enable` | admin | form field `name`; `role` and `password` to add |
 
@@ -200,6 +201,114 @@ The discovery entry of the cluster carries the attribute `webPort` while the sit
 through the interface `ILabHubView` only, so that it can later run in a process of its own. `install.sh` adds `--web`
 when `LAB_WEB=true` is set in its settings, and then opens 47813/tcp in the firewall for the lab networks;
 `LAB_WEB_PLAIN_HTTP=true` adds `--web-allow-plain-http`.
+
+## Patch endpoint and fleet
+
+The cluster hosts the hub side of the force push of `GUPPatchingService` (`tools/GUPPatchingService`): an operator on
+the hub tells the nodes that paired with it to update a product to a named release now, in a controlled sequence, and
+sees the outcome. An order is a trigger, never a payload: it names the release (product, channel, sequence and the
+SHA-256 of its manifest), and each node fetches the signed release and verifies it itself. The orders, the waves and
+the states of the nodes are those of `CFleetCoordinator` of gucefPRODMAN, the protocol (`gucef.patch`) is that of
+`CFleetHubServiceHost`; the program only puts them together with the state of the hub.
+
+**Endpoint.** A remote service host of gucefDRNUTILS of its own, beside the lab endpoint: DRN service `gucef.patch`,
+session `gucef-lab`, the session listener on 47814/tcp and a pairing listener on 47815/tcp that listens only while a
+pairing window is open. It is announced on the local network as `_gucef-patch._tcp`, with its service id and the
+fingerprint of its key, which is what a paired node looks for; `--no-mdns` with `--no-broadcast` keeps it quiet. Its
+static key and the key of its device tokens are kept in `fleet/keys` of the state directory, so a restarted hub is the
+same hub to its nodes. When it cannot start (a port in use) the reason is logged, the rest of the cluster runs as
+before, and it is tried again every minute.
+
+**Pairing.** A node pairs once with a code of a pairing window, through the device pairing of gucefDRNUTILS (an Ed25519
+key per device, the code as 16 Crockford base32 characters, the key of the hub pinned by the node); LabLink's own tokens
+and approvals play no part. `gucefLabLink --fleet-pair` opens a window for one node (device kind and role
+`fleet-node`), and prints the code and the line to give on the node:
+
+```
+gucefLabLink --fleet-pair
+  A pairing window for one fleet node is open for 300 seconds.
+    K7QM-3XRD-9HTV-W2PA
+  On the node: GUPPatchingService pair --hub hub.lab:47815 --code K7QM-3XRD-9HTV-W2PA
+  The key of the hub, which the node pins: ...
+```
+
+The code is only printed by the command: it is never logged. The paired devices are in `fleet/devices/devices.json`;
+`--fleet-devices` lists them, `--fleet-revoke ID|NAME` revokes one: its links and sessions are closed, it is refused
+from then on, and it is no longer part of any order.
+
+**Orders.** `--fleet-order FILE` hands the order document FILE (JSON) to the hub; with `--dry-run` the hub lists the
+nodes the order would address, the state each would start in and its wave, and takes nothing on. The document has the
+fields of `CFleetOrder`:
+
+| Field | | |
+|---|---|---|
+| `orderId` | optional | made when missing: `order-<UTC milliseconds>` |
+| `product`, `channel`, `sequence`, `manifestSha256` | required | the release; the digest is 64 lower case hex digits, the SHA-256 of the manifest bytes (what the publisher reports) |
+| `targets` | required | `machineIds`, `namePatterns` (`*`, `?`, `[abc]`, `{a,b}`), `os`, `arch`, `requiredCapabilities`, all lists; a node has to pass every criterion that is not empty, an empty selector addresses nothing |
+| `mode` | | `prepareOnly` or `prepareAndApply` |
+| `strategy` | | `{ "type": "allAtOnce" }` or `{ "type": "waves", "canary": [ name patterns ], "waveSizeCount": n, "waveSizePercent": n, "pauseBetweenWavesMs": n }` |
+| `abort` | | `{ "failureCount": n, "failurePercent": n }`: the order halts for good when that many nodes failed or rolled back |
+| `deadlineUtcMs` or `deadlineMinutes` | | when the order expires; `deadlineMinutes` counts from the moment the hub takes it on |
+| `version` | | 1, the default |
+
+```json
+{ "orderId": "lablink-42", "product": "gucef-lablink", "channel": "stable", "sequence": 42,
+  "manifestSha256": "<64 hex digits>", "targets": { "namePatterns": [ "*" ], "os": [ "linux" ] },
+  "mode": "prepareAndApply", "strategy": { "type": "waves", "canary": [ "lab-01" ], "waveSizeCount": 2, "pauseBetweenWavesMs": 60000 },
+  "abort": { "failureCount": 1 }, "deadlineMinutes": 120 }
+```
+
+`--fleet-status[=ORDER]` shows every order or one, with the state of each node in it; `--fleet-halt ORDER` stops new
+applies (prepare goes on), `--fleet-resume ORDER` continues, `--fleet-cancel ORDER` ends it (nodes that were not told
+to apply are told to abort). Only paired devices with the role `fleet-node` are part of the fleet; a target of a node
+that refuses force push is recorded refused, one that runs the sequence already skipped. The nodes and the orders are
+written to `fleet/orders.json` whenever they changed, so a restart of the hub loses no order.
+
+**What each node runs.** `--fleet-nodes` lists the paired devices with what they announced: the name, the operating
+system, every target with its product, channel, installed sequence and version and whether it accepts force push,
+and the state of the node in every order. The website serves the same as `GET /api/v1/fleet`: `hub`, `hubTimeUtcMs`,
+`served`, `sessionPort`, `pairingPort`, `keyFingerprint`, `repositoryShared`, `nodes` (`deviceId`, `deviceName`,
+`kind`, `status`, `roles`, `pairedUtcMs`, `lastSeenUtcMs`, `lastAddress`, `announced`, `connected`, `name`, `os`,
+`arch`, `capabilities`, `paired`, `labMachineId`, `targets`, `orders`: `orderId`, `orderStatus`, `state`, `detail`,
+`wave`) and `orders` (the state of every order). The page of the website shows it read only beside the nodes of the lab:
+a Patch column with what each node runs and its state in the orders, and a list of the orders with the states of their
+nodes.
+
+The node of the fleet is a paired device, with a device id of its own, and the machine of the lab has its own machine id.
+They are one list: a node of the fleet whose name (the name it announces, which is the name `GUPPatchingService` is
+given or its host name, else the name of the device) is the name a machine of the lab reports, ignoring the case, is that
+machine: `labMachineId` of its entry in the fleet names it, the page shows one row for it, and `--fleet-nodes` says
+`is the machine ... of the lab`. A node of the fleet without such a machine has a row of its own on the page. When
+several machines of the lab have the name, the one that is online, then the one heard from last, is taken.
+
+**Release repository.** With `--patch-repository DIR` the hub shares the directory, a release repository as the
+publisher of gucefPATCHER writes it, as the DRN share `releases`, read only, for the devices with the role `fleet-node`
+as the registry has them at every request (`CReleaseShareProvider` and `CReleaseShareDecision` of gucefPRODMAN). A node
+reads its releases from it with a repository of the source `hubShare` of `GUPPatchingService`: the share is mounted with
+`vfspluginDRN` over the session of the node's link to this endpoint, and a release view of `vfspluginPATCHER` over it. The
+share tells the SHA-256 of the manifests and of the blobs stored without encoding from their names, without reading them.
+It reads the directory through the file system of the operating system, not the VFS: the VFS holds its writer lock while
+an archive loads.
+
+**How the commands reach the hub.** As `--approve` does through the approvals file: a command writes its request to
+`fleet/requests` of the state directory, the running hub carries it out within a moment and writes the answer next to
+it, and the command prints it. Both files are written with the access of the other files of the state directory and
+appear whole. A command waits 30 seconds for the answer (`--fleet-wait SECONDS`); a hub that does not answer is not
+running as the cluster with that state directory, or has the patch endpoint switched off.
+
+| Option | Default | |
+|---|---|---|
+| `--no-patch` | | no patch endpoint |
+| `--patch-port N` | 47814 | the session listener |
+| `--patch-pairing-port N` | 47815 | the pairing listener |
+| `--patch-listen ADDR` | every address | the address both bind to |
+| `--patch-host HOST` | the cluster name | the host name or address nodes are told to reach the hub at, in the pairing |
+| `--patch-repository DIR` | none | the release repository shared with the nodes |
+
+The address ranges of `--allow` apply to both listeners of the patch endpoint (the setting `allowedAddressRanges` of the
+remote service host): a channel from outside them is refused before any handshake step and logged. IPv4 ranges only: with
+ranges, an address that is not an IPv4 address is refused too. Beyond that the key of a paired device decides, and the
+pairing listener listens only while a window is open.
 
 ## What a machine does with it
 
@@ -299,6 +408,11 @@ nobody else can read:
 | `gucefLabLink --set-password NAME` | cluster | gives a user of the website a new password; its sessions end |
 | `gucefLabLink --disable-user NAME` / `--enable-user NAME` / `--remove-user NAME` | cluster | users of the website; disabling or removing ends their sessions |
 | `gucefLabLink --list-users` | cluster | the users of the website, their roles and states |
+| `gucefLabLink --fleet-pair [--fleet-pair-seconds N]` | cluster | opens a pairing window for one fleet node and prints its code |
+| `gucefLabLink --fleet-devices` / `--fleet-revoke ID\|NAME` | cluster | the devices paired with the patch endpoint / revokes one |
+| `gucefLabLink --fleet-nodes` | cluster | the fleet: what each node runs and its state in the orders |
+| `gucefLabLink --fleet-order FILE [--dry-run]` | cluster | takes an order document on, or lists what it would address |
+| `gucefLabLink --fleet-status[=ORDER]`, `--fleet-halt ORDER`, `--fleet-resume ORDER`, `--fleet-cancel ORDER` | cluster | the orders |
 
 Without a command it runs as the service; `--help` lists its options. `infra/k3s/lablink/install.sh` builds, tests
 and installs it as the systemd service `gucef-lablink`; `infra/k3s/cluster-node-installation-media/make-media.sh` makes packages of it and an
@@ -358,6 +472,8 @@ On Windows the program is the Windows service `gucefLabLink`, installed by `infr
 | 5353/udp | mDNS |
 | 47812/udp | UDP broadcast discovery |
 | 47813/tcp | website of the hub (cluster, only with `--web`) |
+| 47814/tcp | patch endpoint, session listener (cluster, unless `--no-patch`) |
+| 47815/tcp | patch endpoint, pairing listener (cluster, only while a pairing window is open) |
 
 ## Files
 
@@ -373,6 +489,10 @@ On Windows the program is the Windows service `gucefLabLink`, installed by `infr
 | `/var/lib/gucef-lablink/ci.json` | cluster | the CI registry (`--ci-registry`), written by the administrator |
 | `/var/lib/gucef-lablink/ci-gateway-tokens` | cluster, root only | the CI gateway token of every machine that has one |
 | `/var/lib/gucef-lablink/ci/gateway-tokens` | cluster, the gateway user only | the SHA-256 of every CI gateway token with its machine id and scopes, for the CI gateway (`--ci-gateway-tokens`) |
+| `/var/lib/gucef-lablink/fleet/keys/` | cluster | the keys of the patch endpoint (credential store of gucefAUTH) |
+| `/var/lib/gucef-lablink/fleet/devices/` | cluster | the devices paired with the patch endpoint (`devices.json`) and the bans (`bans.txt`) |
+| `/var/lib/gucef-lablink/fleet/orders.json` | cluster | the nodes and the orders of the fleet |
+| `/var/lib/gucef-lablink/fleet/requests/` | cluster | the requests of the fleet commands and their answers, for a moment |
 | `/var/lib/gucef-mcp/ci/` | machine | `ci.json`, `gateway.token` and `ca.crt` for `gucefMcpCi`, owned by the user of Claude Code |
 
 On Windows the same files are in `%ProgramData%\gucef-lablink`, with `lablink.conf` (the settings of the service) and

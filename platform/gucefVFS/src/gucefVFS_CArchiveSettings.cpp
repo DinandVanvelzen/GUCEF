@@ -407,6 +407,15 @@ CArchiveSettings::GetArchiveSpecificSettings( void ) const
     return m_archiveSpecificSettings;
 }
 
+/*-------------------------------------------------------------------------*/
+
+CORE::CValueList&
+CArchiveSettings::GetArchiveSpecificSettings( void )
+{GUCEF_TRACE;
+
+    return m_archiveSpecificSettings;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

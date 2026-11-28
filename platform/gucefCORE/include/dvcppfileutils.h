@@ -33,6 +33,7 @@
 //-------------------------------------------------------------------------*/
 
 #include  <time.h>
+#include  <stdio.h>
 
 #ifndef GUCEF_MT_CMUTEX_H
 #include "gucefMT_CMutex.h"
@@ -254,6 +255,146 @@ ReadOwnerOnlyFile( const CString& path      ,
                    CDynamicBuffer& content  ,
                    CString& problem         ,
                    bool* isMissing = GUCEF_NULL );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes a new file that only the user that runs the process can access, as CreateOwnerOnlyFile() does (nothing that
+ *  exists at the path is used, a symbolic link included), and gives the open file to the caller instead of closing it:
+ *  a C runtime file descriptor opened for writing in binary mode, for CFileAccess::OpenFromFileDescriptor( fd, "wb" ).
+ *  Writing through it, never through the path again, is what keeps something that is put at the path after the
+ *  creation from being written to. POSIX: open() with O_CREAT | O_EXCL | O_NOFOLLOW, mode exactly 0600; Windows:
+ *  CreateFileW() with CREATE_NEW and a protected DACL of the current user, the handle given to _open_osfhandle().
+ *  @return the descriptor, or -1 with the reason in 'problem'; the caller closes it (or lets CFileAccess own it)
+ */
+GUCEF_CORE_PUBLIC_CPP int
+OpenNewOwnerOnlyFile( const CString& path ,
+                      CString& problem    );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes a new directory that only the user that runs the process can access. Nothing that exists at the path is
+ *  used: an existing directory (whoever made it), a file or a symbolic link makes it fail, so a directory planted
+ *  beforehand at a predictable path is never trusted. The parent must exist. POSIX: mkdir() with mode 0700, then the
+ *  result is checked with lstat() (a directory of the effective user) and set to exactly 0700; Windows:
+ *  CreateDirectoryW() with a protected DACL of the current user that is passed on to what is made in it.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+CreateOwnerOnlyDirectory( const CString& path ,
+                          CString& problem    );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes the entries of a directory durable: a rename into it, a file made or removed in it survives a power loss
+ *  only once the directory itself is on storage (POSIX). Call it after MoveFileAtomically(), a creation or a removal
+ *  whose outcome must outlive a crash. POSIX: fsync() of the directory; false when it cannot be opened or synced.
+ *  Windows: the directory is opened with FILE_FLAG_BACKUP_SEMANTICS and flushed with FlushFileBuffers(); NTFS logs
+ *  its directory changes and MoveFileAtomically() moves with MOVEFILE_WRITE_THROUGH, so a file system that refuses the
+ *  flush of a directory is no failure (true); false only when the path is not a directory.
+ *  An empty path is the working directory.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+SyncDirectory( const CString& dirPath );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes an open file private to this process: a process this process starts does not inherit it. A child process
+ *  that inherited a file keeps it open (and a socket, a port) after this process closed it. POSIX: the descriptor is
+ *  marked close-on-exec; Windows: the handle is marked not inheritable.
+ *  @return whether the file is now not inherited
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+SetFileNotInheritable( FILE* file );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Whether the path itself is a symbolic link, which is not followed: a link to a directory is a link and no directory
+ *  here. POSIX: lstat(); Windows: a reparse point whose tag is that of a symbolic link or of a junction.
+ *  False when the path does not exist.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+IsSymbolicLink( const CString& path );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The text a symbolic link holds as its target, as it was made: a relative target stays relative to the directory of the
+ *  link and is not resolved or checked for existence. POSIX: readlink(); Windows: the print name (or the substitute name
+ *  without its \??\ prefix) of the reparse point of the link.
+ *  @return false when the path is not a symbolic link or cannot be read, and then the target is empty
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+ReadLink( const CString& linkPath ,
+          CString& target         );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes a symbolic link at linkPath that holds target as its target text (relative to the directory of the link when it is
+ *  relative). Nothing that exists at linkPath is replaced, a link that points nowhere included: that fails. The
+ *  target need not exist. POSIX: symlink(); Windows: CreateSymbolicLinkW() with the flag for a directory when
+ *  targetIsDirectory, and with the flag that allows it without the privilege for it where the system has that (developer
+ *  mode); the separators of the target become backslashes there. Otherwise a system without the right to make links
+ *  fails.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+CreateSymbolicLink( const CString& linkPath ,
+                    const CString& target   ,
+                    bool targetIsDirectory  );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Removes a symbolic link and only the link: what it points to stays, also for a link to a directory. False when the
+ *  path is not a symbolic link or it cannot be removed. POSIX: unlink(); Windows: RemoveDirectoryW() for a link to a
+ *  directory, DeleteFileW() for a link to a file.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+DeleteLink( const CString& linkPath );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Tells whether a path is on a file system that keeps its files in memory, so that what is written there never
+ *  reaches a disk (unless the system swaps). Linux and Android: tmpfs or ramfs (statfs()); macOS: tmpfs. Windows has no
+ *  such file system of its own and a RAM disk driver cannot be told from a disk.
+ *  @return whether the platform could tell; 'memoryBacked' is the answer when it could, false otherwise
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+IsOnMemoryBackedFileSystem( const CString& path ,
+                            bool& memoryBacked  );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The free space of the storage volume that a native path is on, in bytes that the process may use (what is
+ *  free for an ordinary user: the reserved blocks of a file system are not counted). The path need not exist: the
+ *  closest directory above it that does is asked, so that the space for a file or a directory that is about to be
+ *  made can be found without making a probe file. A relative path is relative to the working directory.
+ *  POSIX: statvfs(); Windows: GetDiskFreeSpaceExW().
+ *  @return false when no part of the path exists or the system does not tell, and freeBytes is 0
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+GetFreeStorageSpace( const CString& path ,
+                     UInt64& freeBytes   );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  An identifier of the storage volume (the mounted file system) that a native path is on, to tell whether two
+ *  paths are on the same volume: the ids of paths on one volume are equal, those on different volumes differ. The
+ *  path need not exist, the closest directory above it that does is used. The id is a text that has no meaning
+ *  beyond that and is stable while the volume stays mounted: POSIX: the device number of the file system; Windows:
+ *  the volume GUID path, or the root of the volume where it has none.
+ *  @return false when no part of the path exists or the system does not tell, and volumeId is empty
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+GetStorageVolumeIdOfPath( const CString& path ,
+                          CString& volumeId   );
 
 /*-------------------------------------------------------------------------*/
 

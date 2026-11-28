@@ -180,6 +180,7 @@ class CLabWebApi
         ROUTE_NODES,
         ROUTE_NODE,
         ROUTE_ENDPOINTS,
+        ROUTE_FLEET,
         ROUTE_USERS,
         ROUTE_USERS_ADD,
         ROUTE_USERS_DISABLE,

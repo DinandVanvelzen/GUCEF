@@ -356,6 +356,114 @@ PerformOsWrapProcessAndCpuTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CpuInfo: a text with multi byte characters is parsed to its last byte when it comes in a string" )
+    try
+    {
+        // the model name has characters of two and three bytes, the text has no newline at its end: Length() would have
+        // cut off the last bytes of it, and with them the last field
+        const CORE::CString text( "processor\t: 0\nmodel name\t: Prozessor Gr\xC3\xBC\xC3\x9F" "e \xE2\x84\xA2\ncpu MHz\t\t: 3600.000\ncache size\t: 12288 KB" );
+        ASSERT_TRUE( text.Length() < text.ByteSize() - 1 );
+
+        CORE::TLogicalCpuDescriptionVector cpus;
+        ASSERT_TRUE( CORE::ParseProcCpuInfo( text, cpus ) );
+        ASSERT_TRUE( 1 == cpus.size() );
+        ASSERT_TRUE( cpus[ 0 ].modelName == "Prozessor Gr\xC3\xBC\xC3\x9F" "e \xE2\x84\xA2" );
+        ASSERT_TRUE( cpus[ 0 ].cpuMhz > 3599.9f && cpus[ 0 ].cpuMhz < 3600.1f );
+        ASSERT_TRUE( 12288 * 1024 == cpus[ 0 ].cacheSizeInBytes );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "PlatformName: the operating system of this build as a stable lower case name" )
+    try
+    {
+        const CORE::CString platform = CORE::GetPlatformName();
+        ASSERT_TRUE( !platform.IsNULLOrEmpty() );
+        ASSERT_TRUE( platform == platform.Lowercase() );
+
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+        ASSERT_TRUE( platform == "linux" );
+        #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+        ASSERT_TRUE( platform == "windows" );
+        #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+        ASSERT_TRUE( platform == "macos" );
+        #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+        ASSERT_TRUE( platform == "android" );
+        #endif
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ArchitectureName: the architecture of the process, and of the machine" )
+    try
+    {
+        const CORE::CString arch = CORE::GetArchitectureName();
+        ASSERT_TRUE( !arch.IsNULLOrEmpty() );
+        ASSERT_TRUE( arch == arch.Lowercase() );
+
+        // what the compiler made this process for
+        #if defined( __x86_64__ ) || defined( _M_AMD64 )
+        ASSERT_TRUE( arch == "x86_64" );
+        #elif defined( __aarch64__ ) || defined( _M_ARM64 )
+        ASSERT_TRUE( arch == "arm64" );
+        #elif defined( __i386__ ) || defined( _M_IX86 )
+        ASSERT_TRUE( arch == "x86" );
+        #elif defined( __arm__ ) || defined( _M_ARM )
+        ASSERT_TRUE( arch == "arm" );
+        #endif
+
+        // a process is never wider than the machine it runs on: the machine of a 64 bit process is the same
+        // architecture, that of a 32 bit process on a 64 bit machine is its 64 bit sibling
+        const CORE::CString native = CORE::GetNativeArchitectureName();
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+        ASSERT_TRUE( !native.IsNULLOrEmpty() );
+        ASSERT_TRUE( native == native.Lowercase() );
+        if ( arch == "x86_64" || arch == "arm64" )
+            ASSERT_TRUE( native == arch );
+        if ( arch == "x86" )
+            ASSERT_TRUE( native == "x86" || native == "x86_64" );
+        if ( arch == "arm" )
+            ASSERT_TRUE( native == "arm" || native == "arm64" );
+        #endif
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ArchitectureName: the names of the operating systems and tool chains are mapped to one name" )
+    try
+    {
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "x86_64" ) == "x86_64" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "AMD64" ) == "x86_64" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "x64" ) == "x86_64" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "aarch64" ) == "arm64" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "arm64" ) == "arm64" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "ARM64e" ) == "arm64" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "i386" ) == "x86" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "i686" ) == "x86" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "x86" ) == "x86" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "armv7l" ) == "arm" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "armv8l" ) == "arm" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "armhf" ) == "arm" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "wasm32" ) == "wasm32" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "RISCV64" ) == "riscv64" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "ppc64le" ) == "ppc64le" );
+        ASSERT_TRUE( CORE::NormalizeArchitectureName( "" ).IsNULLOrEmpty() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

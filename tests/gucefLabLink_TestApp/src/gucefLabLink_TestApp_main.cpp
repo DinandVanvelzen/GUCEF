@@ -53,6 +53,7 @@
 #include "TestLabLinkCi.h"
 #include "TestLabLinkService.h"
 #include "TestLabLinkWeb.h"
+#include "TestLabLinkFleet.h"
 
 /*
  *      Application entry point
@@ -80,10 +81,15 @@ GUCEF_OSMAIN_BEGIN
         GUCEF_TESTFW_INIT( "gucefLabLink_TestApp" );
         GUCEF_TESTFW_SET_CALLBACK( TESTFW::TestFrameworkLogCallback, GUCEF_NULL );
 
-        PerformLabLinkTests();
-        PerformLabLinkServiceTests();
-        PerformLabLinkWebTests();
-        PerformLabLinkCiTests();
+        // GUCEF_LABLINK_TEST_ONLY=fleet runs the fleet suite alone, to repeat it
+        if ( CORE::GetEnv( "GUCEF_LABLINK_TEST_ONLY" ) != "fleet" )
+        {
+            PerformLabLinkTests();
+            PerformLabLinkServiceTests();
+            PerformLabLinkWebTests();
+            PerformLabLinkCiTests();
+        }
+        PerformLabLinkFleetTests();
 
         CORE::CLogStreamScope::FlushLogs();
 

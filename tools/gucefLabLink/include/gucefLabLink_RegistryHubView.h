@@ -36,6 +36,8 @@
 
 namespace GUCEFLabLink {
 
+class CFleetHub;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -61,6 +63,11 @@ class CRegistryHubView : public ILabHubView
 
     virtual bool GetEndpoints( GUCEF::vector< SHubEndpoint >& endpoints ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool GetFleetJson( GUCEF::CORE::CString& json, bool& served ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The patch endpoint of the hub, NULL for none; not owned, it outlives the view */
+    void SetFleetHub( const CFleetHub* fleetHub );
+
     /** A registry entry as the view shows it */
     static void ToHubNode( const SNodeEntry& entry, SHubNode& node );
 
@@ -71,6 +78,7 @@ class CRegistryHubView : public ILabHubView
 
     const CNodeRegistry& m_registry;
     GUCEF::CORE::CString m_hubName;
+    const CFleetHub* m_fleetHub;
 };
 
 /*-------------------------------------------------------------------------//

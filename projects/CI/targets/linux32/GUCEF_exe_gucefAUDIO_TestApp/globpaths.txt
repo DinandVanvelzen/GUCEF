@@ -2,6 +2,7 @@ common/include/*
 dependencies/libogg/*
 dependencies/libvorbis/*
 dependencies/opus/*
+dependencies/opusfile/*
 platform/gucefAUDIO/include/*
 platform/gucefCORE/include/*
 platform/gucefMATH/include/*

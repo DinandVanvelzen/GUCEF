@@ -535,6 +535,32 @@ ZlibEndStream( TZlibInstance* instance )
 
 /*---------------------------------------------------------------------------*/
 
+/*
+ *  Ends a message but keeps the stream and the memory that zlib allocated for it (about 250 KiB for a deflate or inflate
+ *  stream), so that the next message of the same direction does not have to allocate and free them again.
+ *  Falls back to ending the stream if zlib cannot reset it.
+ */
+static void
+ZlibResetStream( TZlibInstance* instance )
+{
+    int zlibResult = Z_STREAM_ERROR;
+    if ( 1 == instance->streamMode )
+        zlibResult = deflateReset( &instance->strm );
+    else
+    if ( 2 == instance->streamMode )
+        zlibResult = inflateReset( &instance->strm );
+    if ( Z_OK != zlibResult )
+    {
+        ZlibEndStream( instance );
+        return;
+    }
+    instance->streamEnded = 0;
+    instance->pendingInputSize = 0;
+    instance->pendingInputOffset = 0;
+}
+
+/*---------------------------------------------------------------------------*/
+
 static void GUCEF_PLUGIN_CALLSPEC_PREFIX
 ZlibDestroyInstance( void* instanceData ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {
@@ -630,15 +656,23 @@ ZlibInstanceProcess( void* instanceData         ,
     /* a new stream, or a stream of the other direction */
     if ( 0 != ( flags & GUCEF_CODEC_PROCESS_BEGIN ) || 0 == instance->streamMode || ( encode ? 1 : 2 ) != instance->streamMode )
     {
-        ZlibEndStream( instance );
-        memset( &instance->strm, 0, sizeof( instance->strm ) );
-        if ( encode )
-            zlibResult = deflateInit2( &instance->strm, instance->level, Z_DEFLATED, instance->codec->encodeWindowBits, 8, Z_DEFAULT_STRATEGY );
-        else
-            zlibResult = inflateInit2( &instance->strm, instance->codec->decodeWindowBits );
-        if ( Z_OK != zlibResult )
-            return SetError( error, GUCEF_CODEC_STATUS_FAILED, "zlib refused to start a stream" );
-        instance->streamMode = encode ? 1 : 2;
+        if ( 0 != instance->streamMode && ( encode ? 1 : 2 ) == instance->streamMode )
+        {
+            /* the stream of the same direction is still there from an earlier message: it starts over, with the memory that it has */
+            ZlibResetStream( instance );
+        }
+        if ( ( encode ? 1 : 2 ) != instance->streamMode )
+        {
+            ZlibEndStream( instance );
+            memset( &instance->strm, 0, sizeof( instance->strm ) );
+            if ( encode )
+                zlibResult = deflateInit2( &instance->strm, instance->level, Z_DEFLATED, instance->codec->encodeWindowBits, 8, Z_DEFAULT_STRATEGY );
+            else
+                zlibResult = inflateInit2( &instance->strm, instance->codec->decodeWindowBits );
+            if ( Z_OK != zlibResult )
+                return SetError( error, GUCEF_CODEC_STATUS_FAILED, "zlib refused to start a stream" );
+            instance->streamMode = encode ? 1 : 2;
+        }
     }
 
     /* input kept from a call that ran out of room comes first, then that of this call */
@@ -679,7 +713,7 @@ ZlibInstanceProcess( void* instanceData         ,
         instance->pendingInputSize = 0;
         instance->pendingInputOffset = 0;
         if ( isFinal )
-            ZlibEndStream( instance );
+            ZlibResetStream( instance );
         return GUCEF_CODEC_STATUS_OK;
     }
 
@@ -715,7 +749,7 @@ ZlibInstanceProcess( void* instanceData         ,
     if ( isFinal )
     {
         int ended = instance->streamEnded;
-        ZlibEndStream( instance );
+        ZlibResetStream( instance );
         if ( !ended )
             return SetError( error, GUCEF_CODEC_STATUS_INVALID_INPUT, "The input ended before the end of the compressed data" );
     }

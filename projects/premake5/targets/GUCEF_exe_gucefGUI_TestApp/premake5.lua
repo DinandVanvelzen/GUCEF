@@ -21,7 +21,6 @@ workspace( "GUCEF_exe_gucefGUI_TestApp" )
   --
 
 filter "ANDROID32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/MyGui/MyGUIEngine" )
   include( "dependencies/MyGui/Platforms/OgrePlatform" )
   include( "dependencies/MyGui/Platforms/OpenGLESPlatform" )
@@ -92,14 +91,12 @@ filter "ANDROID32"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tests/gucefGUI_TestApp" )
 
 filter "ANDROID64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/MyGui/MyGUIEngine" )
   include( "dependencies/MyGui/Platforms/OgrePlatform" )
   include( "dependencies/MyGui/Platforms/OpenGLESPlatform" )
@@ -170,7 +167,6 @@ filter "ANDROID64"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
@@ -225,7 +221,6 @@ filter "EMSCRIPTEN64"
   include( "tests/gucefGUI_TestApp" )
 
 filter "LINUX32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/DevIL/DevIL" )
   include( "dependencies/FreeImage" )
   include( "dependencies/Little-CMS" )
@@ -314,14 +309,12 @@ filter "LINUX32"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tests/gucefGUI_TestApp" )
 
 filter "LINUX64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/DevIL/DevIL" )
   include( "dependencies/FreeImage" )
   include( "dependencies/Little-CMS" )
@@ -410,14 +403,12 @@ filter "LINUX64"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tests/gucefGUI_TestApp" )
 
 filter "WIN32"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/DevIL/DevIL" )
   include( "dependencies/FreeImage" )
   include( "dependencies/Little-CMS" )
@@ -508,14 +499,12 @@ filter "WIN32"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "tests/gucefGUI_TestApp" )
 
 filter "WIN64"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/DevIL/DevIL" )
   include( "dependencies/FreeImage" )
   include( "dependencies/Little-CMS" )
@@ -606,7 +595,6 @@ filter "WIN64"
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )

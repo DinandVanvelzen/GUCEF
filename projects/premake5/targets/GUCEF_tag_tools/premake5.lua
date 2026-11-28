@@ -21,7 +21,6 @@ workspace( "GUCEF_tag_tools" )
   --
 
 filter "ALL"
-  include( "dependencies/DVPACKSYS" )
   include( "dependencies/aws-cpp-sdk-core" )
   include( "dependencies/aws-cpp-sdk-s3" )
   include( "dependencies/aws-crt-cpp" )
@@ -63,6 +62,7 @@ filter "ALL"
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
   include( "platform/gucefPATCHER" )
+  include( "platform/gucefPRODMAN" )
   include( "platform/gucefPUBSUB" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
@@ -83,9 +83,10 @@ filter "ALL"
   include( "plugins/PUBSUB/pubsubpluginSTORAGE" )
   include( "plugins/SHARED/pluginglueAWSSDK" )
   include( "plugins/VFS/vfspluginAWSS3" )
-  include( "plugins/VFS/vfspluginDVP" )
+  include( "plugins/VFS/vfspluginGUPPACK" )
   include( "plugins/VFS/vfspluginITV" )
   include( "plugins/VFS/vfspluginLIBARCHIVE" )
+  include( "plugins/VFS/vfspluginPATCHER" )
   include( "plugins/VFS/vfspluginVP" )
   include( "plugins/VFS/vfspluginZIP" )
   include( "plugins/WEB/httpclientpluginCURL" )
@@ -98,8 +99,10 @@ filter "ALL"
   include( "tools/AssetStoreService" )
   include( "tools/AssetToolsMcp" )
   include( "tools/DCSBruteInstaller" )
+  include( "tools/GUPPatchingService" )
   include( "tools/GucefArchiver" )
   include( "tools/HDFiller" )
+  include( "tools/PatchSetGenerator" )
   include( "tools/ProjectGen" )
   include( "tools/ProjectGenerator" )
   include( "tools/PubSubStorageTool" )
@@ -339,7 +342,6 @@ filter "WIN32"
   include( "tools/AssetWorkbenchLib" )
   include( "tools/CMakeListGenerator" )
   include( "tools/ImageConvertor" )
-  include( "tools/PatchSetGenerator" )
 
 filter "WIN64"
   include( "dependencies/DevIL/DevIL" )
@@ -404,6 +406,5 @@ filter "WIN64"
   include( "tools/AssetWorkbenchLib" )
   include( "tools/CMakeListGenerator" )
   include( "tools/ImageConvertor" )
-  include( "tools/PatchSetGenerator" )
 
 filter "WINDOWS"

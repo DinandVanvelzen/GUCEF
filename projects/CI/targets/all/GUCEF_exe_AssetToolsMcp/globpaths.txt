@@ -6,8 +6,10 @@ dependencies/libarchive/*
 platform/gucefASSETSTORE/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
+platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*
 platform/gucefMATH/*

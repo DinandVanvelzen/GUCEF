@@ -77,6 +77,7 @@ files( {
   "include/TestRpcSupport.h",
   "include/TestRpcTransportSuite.h",
   "include/TestServiceDiscovery.h",
+  "include/TestSocketInheritance.h",
   "include/TestSocketReadiness.h",
   "include/TestTcpSocketThreads.h"
  } )
@@ -105,6 +106,7 @@ files( {
   "src/TestRpcPerf.cpp",
   "src/TestRpcSession.cpp",
   "src/TestServiceDiscovery.cpp",
+  "src/TestSocketInheritance.cpp",
   "src/TestSocketReadiness.cpp",
   "src/TestTcpSocketThreads.cpp",
   "src/gucefCOMCORE_TestApp.cpp"

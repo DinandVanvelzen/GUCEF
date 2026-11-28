@@ -1170,7 +1170,7 @@ CRedisClusterPubSubClientTopic::SubscribeImpl( const std::string& readOffset )
             return false;
         }
 
-        sw::redis::StringView topicNameSV( m_config.topicName.C_String(), m_config.topicName.Length() );
+        sw::redis::StringView topicNameSV( m_config.topicName.C_String(), ( m_config.topicName.ByteSize() > 0 ? m_config.topicName.ByteSize() - 1 : 0 ) );
         UInt64 streamLength = m_redisContext->xlen( topicNameSV );
 
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "RedisClusterPubSubClientTopic(" + CORE::ToString( this ) + "):SubscribeImpl: current stream length for steam with name \"" + 
@@ -1454,7 +1454,7 @@ CRedisClusterPubSubClientTopic::InitializeConnectivity( bool reset )
             if ( reset || GUCEF_NULL == m_redisPipeline )
             {
                 // Connect to the specific shard used for this channel's stream with a single dedicated connection
-                sw::redis::StringView cnSV( m_config.topicName.C_String(), m_config.topicName.Length() );
+                sw::redis::StringView cnSV( m_config.topicName.C_String(), ( m_config.topicName.ByteSize() > 0 ? m_config.topicName.ByteSize() - 1 : 0 ) );
                 GUCEF_DELETE m_redisPipeline;
                 m_redisPipeline = GUCEF_NEW sw::redis::Pipeline( m_redisContext->pipeline( cnSV ) );
 
@@ -1505,8 +1505,8 @@ CRedisClusterPubSubClientTopic::GetRedisClusterNodeMap( RedisNodeMap& nodeMap )
         CORE::CString clusterCmd( "CLUSTER" );
         CORE::CString nodesParam( "NODES" );
 
-        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), clusterCmd.Length() );
-        sw::redis::StringView nodesParamSV( nodesParam.C_String(), nodesParam.Length() );
+        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), ( clusterCmd.ByteSize() > 0 ? clusterCmd.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView nodesParamSV( nodesParam.C_String(), ( nodesParam.ByteSize() > 0 ? nodesParam.ByteSize() - 1 : 0 ) );
 
         sw::redis::ReplyUPtr reply = m_redisContext->command( clusterCmdSV, nodesParamSV );
         if ( reply )

@@ -5,7 +5,9 @@ dependencies/freetype/*
 dependencies/monocypher/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
+platform/gucefAUTHGUI/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*

@@ -510,7 +510,7 @@ CMyGUIContext::LoadFontDefinition( const CString& definition, const CString& nam
 
     try
     {
-        CMyGUIVfsDataStream stream( definition.C_String(), definition.Length() );
+        CMyGUIVfsDataStream stream( definition.C_String(), ( definition.ByteSize() > 0 ? definition.ByteSize() - 1 : 0 ) );
         MyGUI::xml::Document document;
         if ( !document.open( &stream ) )
             return false;
@@ -611,7 +611,7 @@ CMyGUIContext::MeasureText( const CString& fontName, const CString& text, Int32 
     float widest = 0.0f;
     float line = 0.0f;
     UInt32 lines = 1;
-    MyGUI::UString converted( std::string_view( text.C_String(), text.Length() ) );
+    MyGUI::UString converted( std::string_view( text.C_String(), ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ) ) );
     for ( size_t c=0; c<converted.size(); ++c )
     {
         MyGUI::Char ch = converted[ c ];

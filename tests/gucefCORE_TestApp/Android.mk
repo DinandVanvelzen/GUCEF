@@ -76,15 +76,19 @@ LOCAL_SRC_FILES := \
   src/TestFileSystemAccess.cpp \
   src/TestFileSystemAccessResultC.c \
   src/TestFileUtils.cpp \
+  src/TestMemoryMappedFile.cpp \
+  src/TestPoolsAndWorkers.cpp \
   src/TestFloatText.cpp \
   src/TestFraction.cpp \
   src/TestFrameworkSkip.cpp \
   src/TestFrameworkSuites.cpp \
   src/TestFreeList.cpp \
+  src/TestFutureResultGroup.cpp \
   src/TestFutureResultSource.cpp \
   src/TestGlobalONRegistry.cpp \
   src/TestIniParser.cpp \
   src/TestInt128.cpp \
+  src/TestJobRequestWorkSource.cpp \
   src/TestJobRunProgress.cpp \
   src/TestJobScheduler.cpp \
   src/TestJobSchedulerPolicies.cpp \
@@ -113,6 +117,7 @@ LOCAL_SRC_FILES := \
   src/TestScheduleTrigger.cpp \
   src/TestScopedValue.cpp \
   src/TestSecureBuffer.cpp \
+  src/TestServiceControl.cpp \
   src/TestServiceHealthRegistry.cpp \
   src/TestServiceHosting.cpp \
   src/TestServiceProcessKit.cpp \

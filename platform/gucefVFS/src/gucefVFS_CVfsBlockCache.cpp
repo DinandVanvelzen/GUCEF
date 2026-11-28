@@ -240,16 +240,7 @@ SubClamped( MT::CTAtomic< UInt64 >& value, UInt64 amount )
 bool
 IsLowerHex( const CORE::CString& text, UInt32 length )
 {
-    if ( text.Length() != length )
-        return false;
-    const char* chars = text.C_String();
-    for ( UInt32 i=0; i<length; ++i )
-    {
-        const char c = chars[ i ];
-        if ( !( ( c >= '0' && c <= '9' ) || ( c >= 'a' && c <= 'f' ) ) )
-            return false;
-    }
-    return true;
+    return CORE::IsLowerHexDigest( text, length );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -547,7 +538,7 @@ CVfsBlockCache::TakeFolderLock( bool breakStaleLock )
     for ( UInt32 attempt = 0; attempt < 2; ++attempt )
     {
         CORE::CString problem;
-        if ( CORE::CreateOwnerOnlyFile( lockPath, text.C_String(), text.Length(), problem ) )
+        if ( CORE::CreateOwnerOnlyFile( lockPath, text.C_String(), ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ), problem ) )
         {
             m_lockHeld = true;
             return true;

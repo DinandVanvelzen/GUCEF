@@ -3,7 +3,7 @@
 		<ModuleMetaData>
 			<License>APACHEv2</License>
 			<SemVer>0.1.0.0</SemVer>
-			<DescriptionHeadline>GUCEF RAD module providing a patch delivery system</DescriptionHeadline>
+			<DescriptionHeadline>GUCEF module providing a release distribution and update engine</DescriptionHeadline>
 			<DescriptionDetails></DescriptionDetails>
 			<Authors>
 				<Author>Dinand Vanvelzen</Author>
@@ -16,14 +16,14 @@
             <Dependency Name="gucefHeaders" />
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
-            <Dependency Name="gucefCOMCORE" />
-            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefVFS" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" Scope="public" />
             <Dependency Name="gucefCORE" Scope="public" />
-            <Dependency Name="gucefCOMCORE" Scope="public" />
-            <Dependency Name="gucefCOM" Scope="public" />
+            <Dependency Name="gucefDRN" Scope="public" />
+            <Dependency Name="gucefVFS" Scope="public" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEFPATCHER_BUILD_MODULE" />

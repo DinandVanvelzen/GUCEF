@@ -57,6 +57,9 @@ set( HEADER_FILES
   include/gucefAUTH_COAuth2Protocol.h
   include/gucefAUTH_COpenId2.h
   include/gucefAUTH_COpenId2ProfileRegistry.h
+  include/gucefAUTH_CSealedFileFormat.h
+  include/gucefAUTH_CSealedFileReader.h
+  include/gucefAUTH_CSealedFileWriter.h
   include/gucefAUTH_CSecretString.h
   include/gucefAUTH_CWebSession.h
   include/gucefAUTH_CWebSessionCookie.h
@@ -127,6 +130,9 @@ set( SOURCE_FILES
   src/gucefAUTH_COAuth2Protocol.cpp
   src/gucefAUTH_COpenId2.cpp
   src/gucefAUTH_COpenId2ProfileRegistry.cpp
+  src/gucefAUTH_CSealedFileFormat.cpp
+  src/gucefAUTH_CSealedFileReader.cpp
+  src/gucefAUTH_CSealedFileWriter.cpp
   src/gucefAUTH_CSecretString.cpp
   src/gucefAUTH_CWebSession.cpp
   src/gucefAUTH_CWebSessionCookie.cpp

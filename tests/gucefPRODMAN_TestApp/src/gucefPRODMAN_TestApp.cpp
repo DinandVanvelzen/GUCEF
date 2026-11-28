@@ -70,6 +70,11 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_CPLUGINCONTROL_H
+#include "CPluginControl.h"
+#define GUCEF_CORE_CPLUGINCONTROL_H
+#endif /* GUCEF_CORE_CPLUGINCONTROL_H ? */
+
 #ifndef GUCEF_COMCORE_CCOMCOREGLOBAL_H
 #include "gucefCOMCORE_CComCoreGlobal.h"
 #define GUCEF_COMCORE_CCOMCOREGLOBAL_H
@@ -84,6 +89,66 @@
 #include "TestProductListRetrieval.h"
 #define GUCEF_PRODMAN_TESTAPP_TESTPRODUCTLISTRETRIEVAL_H
 #endif /* GUCEF_PRODMAN_TESTAPP_TESTPRODUCTLISTRETRIEVAL_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTFLEETMODEL_H
+#include "TestFleetModel.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTFLEETMODEL_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTFLEETMODEL_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTFLEETCOORDINATOR_H
+#include "TestFleetCoordinator.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTFLEETCOORDINATOR_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTFLEETCOORDINATOR_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTFLEETCONTRACT_H
+#include "TestFleetContract.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTFLEETCONTRACT_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTFLEETCONTRACT_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTFLEETRPC_H
+#include "TestFleetRpc.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTFLEETRPC_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTFLEETRPC_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTUPDATETARGET_H
+#include "TestUpdateTarget.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTUPDATETARGET_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTUPDATETARGET_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTUPDATECOORDINATOR_H
+#include "TestUpdateCoordinator.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTUPDATECOORDINATOR_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTUPDATECOORDINATOR_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTFLEETNODEHANDLER_H
+#include "TestFleetNodeHandler.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTFLEETNODEHANDLER_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTFLEETNODEHANDLER_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTFLEETNODEHANDLERENDTOEND_H
+#include "TestFleetNodeHandlerEndToEnd.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTFLEETNODEHANDLERENDTOEND_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTFLEETNODEHANDLERENDTOEND_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTEXTERNALINSTALL_H
+#include "TestExternalInstall.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTEXTERNALINSTALL_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTEXTERNALINSTALL_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTUPDATESERVICESETTINGS_H
+#include "TestUpdateServiceSettings.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTUPDATESERVICESETTINGS_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTUPDATESERVICESETTINGS_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTUPDATESERVICEMOUNTS_H
+#include "TestUpdateServiceMounts.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTUPDATESERVICEMOUNTS_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTUPDATESERVICEMOUNTS_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTFLEETHUBLINK_H
+#include "TestFleetHubLink.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTFLEETHUBLINK_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTFLEETHUBLINK_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -118,13 +183,29 @@ GUCEF_OSMAIN_BEGIN
         GUCEF_TESTFW_SET_CALLBACK( TESTFW::TestFrameworkLogCallback, GUCEF_NULL );
 
         PerformProductListRetrievalTests();
+        PerformFleetModelTests();
+        PerformFleetCoordinatorTests();
+        PerformFleetContractTests();
+        PerformFleetRpcTests();
+        PerformUpdateTargetTests();
+        PerformUpdateCoordinatorTests();
+        PerformFleetNodeHandlerTests();
+        PerformFleetNodeHandlerEndToEndTests();
+        PerformUpdateServiceSettingsTests();
+        PerformExternalInstallTests();
+        PerformUpdateServiceMountsTests();
+        PerformFleetHubLinkTests();
 
         CORE::CLogStreamScope::FlushLogs();
 
         CORE::CString xmlPath = CORE::RelativePath( "$CURWORKDIR$" );
         CORE::AppendToPath( xmlPath, "gucefPRODMAN_TestApp_Results.xml" );
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
-        return GUCEF_TESTFW_EXITCODE;
+        int exitCode = GUCEF_TESTFW_EXITCODE;
+
+        // the factories of the plugins the tests loaded go away with them, before the global systems do
+        CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( "test" );
+        return exitCode;
     }
     catch ( ... )
     {

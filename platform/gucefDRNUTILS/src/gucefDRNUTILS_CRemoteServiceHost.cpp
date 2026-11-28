@@ -162,6 +162,8 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 const char* const CRemoteServiceHost::KeyProviderSuffix = ".host";
+const CORE::CEvent CRemoteServiceHost::RpcHostStartedEvent = "GUCEF::DRNUTILS::CRemoteServiceHost::RpcHostStartedEvent";
+const CORE::CEvent CRemoteServiceHost::RpcHostStoppingEvent = "GUCEF::DRNUTILS::CRemoteServiceHost::RpcHostStoppingEvent";
 const char* const CRemoteServiceHost::LocalAdmin = "local-admin";
 
 namespace {
@@ -262,6 +264,7 @@ CRemoteServiceHost::CRemoteServiceHost( const CORE::PulseGeneratorPtr& pulseGene
     , m_accessRulesPtr()
     , m_drnPolicy( m_registry )
     , m_bans()
+    , m_addressFilter( &m_bans )
     , m_node( GUCEF_NULL )
     , m_drnSession( GUCEF_NULL )
     , m_listener()
@@ -325,6 +328,17 @@ CRemoteServiceHost::CRemoteServiceHost( const CORE::PulseGeneratorPtr& pulseGene
 
     TEventCallback onTick( this, &CRemoteServiceHost::OnTick );
     SubscribeTo( &m_timer, CORE::CTimer::TimerUpdateEvent, onTick );
+    RegisterEvents();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRemoteServiceHost::RegisterEvents( void )
+{GUCEF_TRACE;
+
+    RpcHostStartedEvent.Initialize();
+    RpcHostStoppingEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -391,6 +405,7 @@ CDeviceDrnAccessPolicy& CRemoteServiceHost::GetDrnAccessPolicy( void ) { return 
 CDeviceRegistry& CRemoteServiceHost::GetDeviceRegistry( void ) { return m_registry; }
 CRemoteSessionCache& CRemoteServiceHost::GetSessionCache( void ) { return m_sessions; }
 DRN::CDRNBanList& CRemoteServiceHost::GetBanList( void ) { return m_bans; }
+const CRemoteAddressFilter& CRemoteServiceHost::GetAddressFilter( void ) const { return m_addressFilter; }
 const CRemoteServiceHostSettings& CRemoteServiceHost::GetSettings( void ) const { return m_settings; }
 const AUTH::CSecretString& CRemoteServiceHost::GetStaticPrivateKeyHex( void ) const { return m_staticPrivateHex; }
 CDevicePairingHost* CRemoteServiceHost::GetPairingHost( void ) const { return m_pairing; }
@@ -621,6 +636,14 @@ CRemoteServiceHost::Start( CORE::CString& error )
         error = "the contracts of the remote service kit cannot be built";
         return false;
     }
+    CORE::CString rangesProblem;
+    if ( !m_addressFilter.SetRanges( m_settings.allowedAddressRanges, rangesProblem ) )
+    {
+        error = "the setting allowedAddressRanges: " + rangesProblem;
+        return false;
+    }
+    if ( !m_addressFilter.IsEmpty() )
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteServiceHost: " << m_settings.serviceName << " accepts channels from " << m_addressFilter.Describe() << " only" );
     if ( !LoadKeys( error ) )
         return false;
 
@@ -682,7 +705,7 @@ CRemoteServiceHost::Start( CORE::CString& error )
         return false;
     }
     m_node->SetAccessPolicy( &m_drnPolicy );
-    m_node->SetBanList( &m_bans );
+    m_node->SetBanList( &m_addressFilter );
     CORE::CString host = m_settings.bindAddress.IsNULLOrEmpty() ? CORE::CString( "0.0.0.0" ) : m_settings.bindAddress;
     DRN::CDRNEndpoint endpoint( "tcp://" + host + ":" + CORE::ToString( m_settings.sessionPort ) );
     if ( !m_settings.bindAddress.IsNULLOrEmpty() )
@@ -758,6 +781,9 @@ CRemoteServiceHost::Start( CORE::CString& error )
     StartLanDiscovery();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteServiceHost: " << m_settings.serviceName << " listens on port " << m_sessionPort << " as " << m_serviceId
                << " (instance " << m_hostInstanceId << "), " << m_registry.GetActiveCount() << " active devices" );
+
+    // the products register their services on this RPC host and follow its endpoints
+    NotifyObservers( RpcHostStartedEvent );
     return true;
 }
 
@@ -1189,6 +1215,8 @@ CRemoteServiceHost::Stop( void )
     NotifyClosed( closed, "the host stops" );
     if ( GUCEF_NULL != m_rpcHost )
     {
+        // what a product built over the RPC host goes before it does
+        NotifyObservers( RpcHostStoppingEvent );
         UnsubscribeFrom( m_rpcHost );
         GUCEF::vector< COMCORE::CRpcEndpointPtr > endpoints;
         m_rpcHost->GetEndpoints( endpoints );

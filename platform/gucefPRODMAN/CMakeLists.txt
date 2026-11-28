@@ -15,6 +15,30 @@ set( HEADER_FILES
   include/gucefPRODMAN.h
   include/gucefPRODMAN_CCodecBasedProductInfoListProvider.h
   include/gucefPRODMAN_CDownloadsManager.h
+  include/gucefPRODMAN_CFleetCommand.h
+  include/gucefPRODMAN_CFleetContract.h
+  include/gucefPRODMAN_CFleetCoordinator.h
+  include/gucefPRODMAN_CFleetDefaultAccessPolicy.h
+  include/gucefPRODMAN_CFleetHubDispatcher.h
+  include/gucefPRODMAN_CFleetHubLink.h
+  include/gucefPRODMAN_CFleetHubService.h
+  include/gucefPRODMAN_CFleetHubServiceHost.h
+  include/gucefPRODMAN_CFleetHubShareMounts.h
+  include/gucefPRODMAN_CFleetNodeInfo.h
+  include/gucefPRODMAN_CFleetNodeLink.h
+  include/gucefPRODMAN_CFleetNodeOrderState.h
+  include/gucefPRODMAN_CFleetNodeOrderStatus.h
+  include/gucefPRODMAN_CFleetNodeService.h
+  include/gucefPRODMAN_CFleetNodeTarget.h
+  include/gucefPRODMAN_CFleetOrder.h
+  include/gucefPRODMAN_CFleetOrderState.h
+  include/gucefPRODMAN_CFleetTargetSelector.h
+  include/gucefPRODMAN_CIFleetAccessPolicy.h
+  include/gucefPRODMAN_CIFleetHubVerifier.h
+  include/gucefPRODMAN_CIFleetNodeHandler.h
+  include/gucefPRODMAN_CIRepositoryShareSource.h
+  include/gucefPRODMAN_CIUpdateSourceAvailability.h
+  include/gucefPRODMAN_CInstallUpdateLock.h
   include/gucefPRODMAN_CProdManGlobal.h
   include/gucefPRODMAN_CProductInfo.h
   include/gucefPRODMAN_CProductInfoList.h
@@ -22,7 +46,22 @@ set( HEADER_FILES
   include/gucefPRODMAN_CProductInfoListProviderRegistry.h
   include/gucefPRODMAN_CProductInfoListRetrievedEventData.h
   include/gucefPRODMAN_CProductManager.h
+  include/gucefPRODMAN_CReleaseShareDecision.h
+  include/gucefPRODMAN_CReleaseShareProvider.h
+  include/gucefPRODMAN_CSelfUpdateHelper.h
+  include/gucefPRODMAN_CServiceTargetControl.h
+  include/gucefPRODMAN_CUpdateCoordinator.h
+  include/gucefPRODMAN_CUpdateCoordinatorFleetHandler.h
+  include/gucefPRODMAN_CUpdateOrderRecord.h
+  include/gucefPRODMAN_CUpdateRepositorySettings.h
+  include/gucefPRODMAN_CUpdateServiceMounts.h
+  include/gucefPRODMAN_CUpdateServiceSettings.h
+  include/gucefPRODMAN_CUpdateServiceTargetSettings.h
+  include/gucefPRODMAN_CUpdateTarget.h
+  include/gucefPRODMAN_CUpdateTargetSettings.h
   include/gucefPRODMAN_ETypes.h
+  include/gucefPRODMAN_FleetTypes.h
+  include/gucefPRODMAN_IUpdateHealthProbeFactory.h
   include/gucefPRODMAN_config.h
   include/gucefPRODMAN_macros.h
 )
@@ -31,6 +70,30 @@ set( SOURCE_FILES
   src/gucefPRODMAN.cpp
   src/gucefPRODMAN_CCodecBasedProductInfoListProvider.cpp
   src/gucefPRODMAN_CDownloadsManager.cpp
+  src/gucefPRODMAN_CFleetCommand.cpp
+  src/gucefPRODMAN_CFleetContract.cpp
+  src/gucefPRODMAN_CFleetCoordinator.cpp
+  src/gucefPRODMAN_CFleetDefaultAccessPolicy.cpp
+  src/gucefPRODMAN_CFleetHubDispatcher.cpp
+  src/gucefPRODMAN_CFleetHubLink.cpp
+  src/gucefPRODMAN_CFleetHubService.cpp
+  src/gucefPRODMAN_CFleetHubServiceHost.cpp
+  src/gucefPRODMAN_CFleetHubShareMounts.cpp
+  src/gucefPRODMAN_CFleetNodeInfo.cpp
+  src/gucefPRODMAN_CFleetNodeLink.cpp
+  src/gucefPRODMAN_CFleetNodeOrderState.cpp
+  src/gucefPRODMAN_CFleetNodeOrderStatus.cpp
+  src/gucefPRODMAN_CFleetNodeService.cpp
+  src/gucefPRODMAN_CFleetNodeTarget.cpp
+  src/gucefPRODMAN_CFleetOrder.cpp
+  src/gucefPRODMAN_CFleetOrderState.cpp
+  src/gucefPRODMAN_CFleetTargetSelector.cpp
+  src/gucefPRODMAN_CIFleetAccessPolicy.cpp
+  src/gucefPRODMAN_CIFleetHubVerifier.cpp
+  src/gucefPRODMAN_CIFleetNodeHandler.cpp
+  src/gucefPRODMAN_CIRepositoryShareSource.cpp
+  src/gucefPRODMAN_CIUpdateSourceAvailability.cpp
+  src/gucefPRODMAN_CInstallUpdateLock.cpp
   src/gucefPRODMAN_CProdManGlobal.cpp
   src/gucefPRODMAN_CProductInfo.cpp
   src/gucefPRODMAN_CProductInfoList.cpp
@@ -38,6 +101,21 @@ set( SOURCE_FILES
   src/gucefPRODMAN_CProductInfoListProviderRegistry.cpp
   src/gucefPRODMAN_CProductInfoListRetrievedEventData.cpp
   src/gucefPRODMAN_CProductManager.cpp
+  src/gucefPRODMAN_CReleaseShareDecision.cpp
+  src/gucefPRODMAN_CReleaseShareProvider.cpp
+  src/gucefPRODMAN_CSelfUpdateHelper.cpp
+  src/gucefPRODMAN_CServiceTargetControl.cpp
+  src/gucefPRODMAN_CUpdateCoordinator.cpp
+  src/gucefPRODMAN_CUpdateCoordinatorFleetHandler.cpp
+  src/gucefPRODMAN_CUpdateOrderRecord.cpp
+  src/gucefPRODMAN_CUpdateRepositorySettings.cpp
+  src/gucefPRODMAN_CUpdateServiceMounts.cpp
+  src/gucefPRODMAN_CUpdateServiceSettings.cpp
+  src/gucefPRODMAN_CUpdateServiceTargetSettings.cpp
+  src/gucefPRODMAN_CUpdateTarget.cpp
+  src/gucefPRODMAN_CUpdateTargetSettings.cpp
+  src/gucefPRODMAN_FleetTypes.cpp
+  src/gucefPRODMAN_IUpdateHealthProbeFactory.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
@@ -51,13 +129,13 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "gucefPRODMAN" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefCOM gucefCOMCORE gucefCORE gucefMT gucefPATCHER )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCOM gucefCOMCORE gucefCORE gucefMT gucefPATCHER )
+add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PRODMAN_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefPRODMAN;MODULE_NAME=gucefPRODMAN;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../common/include ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefMT/include ../gucefPATCHER/include include )
+include_directories( ../../common/include ../gucefAUTH/include ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefDRN/include ../gucefDRNUTILS/include ../gucefIMAGE/include ../gucefMT/include ../gucefPATCHER/include ../gucefVFS/include ../gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../gucefCOMCORE/include/android ../gucefCORE/include/android )
@@ -76,7 +154,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCOMCORE/include/osx ../gucefCORE/include/osx )
+  include_directories( ../gucefCOMCORE/include/osx ../gucefCOMCORE/src ../gucefCOMCORE/src/osx ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

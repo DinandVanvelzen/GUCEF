@@ -18,5 +18,6 @@ plugins/IMAGE/imgpluginFreeImage/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginZIP/*
 tests/pluginglueOGRE_TestApp/*

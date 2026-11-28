@@ -374,7 +374,7 @@ COodleToolProvider::TryBlock( const void* compressed, UInt32 compressedSize, UIn
 
     EAttempt result = ATTEMPT_LOST;
     CORE::CProcessPipe* input = m_process.GetStdinPipe();
-    if ( GUCEF_NULL == input || input->Write( request.C_String(), 1, request.Length() ) != request.Length() )
+    if ( GUCEF_NULL == input || input->Write( request.C_String(), 1, ( request.ByteSize() > 0 ? request.ByteSize() - 1 : 0 ) ) != ( request.ByteSize() > 0 ? request.ByteSize() - 1 : 0 ) )
     {
         error = "The oodle tool does not accept requests (it ended)";
     }

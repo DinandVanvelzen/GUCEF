@@ -1,5 +1,7 @@
 common/include/*
 dependencies/zlib/*
 platform/gucefMT/include//*
+platform/gucefMT/include/mswin//*
 platform/gucefMT/src//*
+platform/gucefMT/src/mswin//*
 tools/MemoryLeakFinder/*

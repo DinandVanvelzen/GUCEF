@@ -570,7 +570,7 @@ CRpcMessageCodec::ConvertValue( const CRpcFieldDescriptor& field, TRpcFieldType 
             {
                 CORE::CAsciiString text = CORE::ToAsciiString( in.AsString() );
                 Int32 days = 0;
-                if ( !CORE::CDataTableValues::ParseDate( text.C_String(), text.Length(), days ) )
+                if ( !CORE::CDataTableValues::ParseDate( text.C_String(), ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ), days ) )
                     return false;
                 out = CORE::CDataTableValues::Date( days );
                 return true;
@@ -591,7 +591,7 @@ CRpcMessageCodec::ConvertValue( const CRpcFieldDescriptor& field, TRpcFieldType 
             if ( in.IsString() )
             {
                 CORE::CAsciiString text = CORE::ToAsciiString( in.AsString() );
-                if ( !CORE::CDataTableValues::ParseTimestamp( text.C_String(), text.Length(), CORE::DATATABLE_TIMEUNIT_MICROSECONDS, micros ) )
+                if ( !CORE::CDataTableValues::ParseTimestamp( text.C_String(), ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ), CORE::DATATABLE_TIMEUNIT_MICROSECONDS, micros ) )
                     return false;
             }
             else if ( in.IsInteger() && !in.IsBoolean() )

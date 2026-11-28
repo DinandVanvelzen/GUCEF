@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefPATCHER" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefVFS" } )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefPATCHER" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefVFS" } )
 
 
 configuration( {} )
@@ -45,6 +45,30 @@ files( {
   "include/gucefPRODMAN.h",
   "include/gucefPRODMAN_CCodecBasedProductInfoListProvider.h",
   "include/gucefPRODMAN_CDownloadsManager.h",
+  "include/gucefPRODMAN_CFleetCommand.h",
+  "include/gucefPRODMAN_CFleetContract.h",
+  "include/gucefPRODMAN_CFleetCoordinator.h",
+  "include/gucefPRODMAN_CFleetDefaultAccessPolicy.h",
+  "include/gucefPRODMAN_CFleetHubDispatcher.h",
+  "include/gucefPRODMAN_CFleetHubLink.h",
+  "include/gucefPRODMAN_CFleetHubService.h",
+  "include/gucefPRODMAN_CFleetHubServiceHost.h",
+  "include/gucefPRODMAN_CFleetHubShareMounts.h",
+  "include/gucefPRODMAN_CFleetNodeInfo.h",
+  "include/gucefPRODMAN_CFleetNodeLink.h",
+  "include/gucefPRODMAN_CFleetNodeOrderState.h",
+  "include/gucefPRODMAN_CFleetNodeOrderStatus.h",
+  "include/gucefPRODMAN_CFleetNodeService.h",
+  "include/gucefPRODMAN_CFleetNodeTarget.h",
+  "include/gucefPRODMAN_CFleetOrder.h",
+  "include/gucefPRODMAN_CFleetOrderState.h",
+  "include/gucefPRODMAN_CFleetTargetSelector.h",
+  "include/gucefPRODMAN_CIFleetAccessPolicy.h",
+  "include/gucefPRODMAN_CIFleetHubVerifier.h",
+  "include/gucefPRODMAN_CIFleetNodeHandler.h",
+  "include/gucefPRODMAN_CIRepositoryShareSource.h",
+  "include/gucefPRODMAN_CIUpdateSourceAvailability.h",
+  "include/gucefPRODMAN_CInstallUpdateLock.h",
   "include/gucefPRODMAN_CProdManGlobal.h",
   "include/gucefPRODMAN_CProductInfo.h",
   "include/gucefPRODMAN_CProductInfoList.h",
@@ -52,7 +76,22 @@ files( {
   "include/gucefPRODMAN_CProductInfoListProviderRegistry.h",
   "include/gucefPRODMAN_CProductInfoListRetrievedEventData.h",
   "include/gucefPRODMAN_CProductManager.h",
+  "include/gucefPRODMAN_CReleaseShareDecision.h",
+  "include/gucefPRODMAN_CReleaseShareProvider.h",
+  "include/gucefPRODMAN_CSelfUpdateHelper.h",
+  "include/gucefPRODMAN_CServiceTargetControl.h",
+  "include/gucefPRODMAN_CUpdateCoordinator.h",
+  "include/gucefPRODMAN_CUpdateCoordinatorFleetHandler.h",
+  "include/gucefPRODMAN_CUpdateOrderRecord.h",
+  "include/gucefPRODMAN_CUpdateRepositorySettings.h",
+  "include/gucefPRODMAN_CUpdateServiceMounts.h",
+  "include/gucefPRODMAN_CUpdateServiceSettings.h",
+  "include/gucefPRODMAN_CUpdateServiceTargetSettings.h",
+  "include/gucefPRODMAN_CUpdateTarget.h",
+  "include/gucefPRODMAN_CUpdateTargetSettings.h",
   "include/gucefPRODMAN_ETypes.h",
+  "include/gucefPRODMAN_FleetTypes.h",
+  "include/gucefPRODMAN_IUpdateHealthProbeFactory.h",
   "include/gucefPRODMAN_config.h",
   "include/gucefPRODMAN_macros.h"
  } )
@@ -65,18 +104,57 @@ files( {
   "src/gucefPRODMAN.cpp",
   "src/gucefPRODMAN_CCodecBasedProductInfoListProvider.cpp",
   "src/gucefPRODMAN_CDownloadsManager.cpp",
+  "src/gucefPRODMAN_CFleetCommand.cpp",
+  "src/gucefPRODMAN_CFleetContract.cpp",
+  "src/gucefPRODMAN_CFleetCoordinator.cpp",
+  "src/gucefPRODMAN_CFleetDefaultAccessPolicy.cpp",
+  "src/gucefPRODMAN_CFleetHubDispatcher.cpp",
+  "src/gucefPRODMAN_CFleetHubLink.cpp",
+  "src/gucefPRODMAN_CFleetHubService.cpp",
+  "src/gucefPRODMAN_CFleetHubServiceHost.cpp",
+  "src/gucefPRODMAN_CFleetHubShareMounts.cpp",
+  "src/gucefPRODMAN_CFleetNodeInfo.cpp",
+  "src/gucefPRODMAN_CFleetNodeLink.cpp",
+  "src/gucefPRODMAN_CFleetNodeOrderState.cpp",
+  "src/gucefPRODMAN_CFleetNodeOrderStatus.cpp",
+  "src/gucefPRODMAN_CFleetNodeService.cpp",
+  "src/gucefPRODMAN_CFleetNodeTarget.cpp",
+  "src/gucefPRODMAN_CFleetOrder.cpp",
+  "src/gucefPRODMAN_CFleetOrderState.cpp",
+  "src/gucefPRODMAN_CFleetTargetSelector.cpp",
+  "src/gucefPRODMAN_CIFleetAccessPolicy.cpp",
+  "src/gucefPRODMAN_CIFleetHubVerifier.cpp",
+  "src/gucefPRODMAN_CIFleetNodeHandler.cpp",
+  "src/gucefPRODMAN_CIRepositoryShareSource.cpp",
+  "src/gucefPRODMAN_CIUpdateSourceAvailability.cpp",
+  "src/gucefPRODMAN_CInstallUpdateLock.cpp",
   "src/gucefPRODMAN_CProdManGlobal.cpp",
   "src/gucefPRODMAN_CProductInfo.cpp",
   "src/gucefPRODMAN_CProductInfoList.cpp",
   "src/gucefPRODMAN_CProductInfoListProvider.cpp",
   "src/gucefPRODMAN_CProductInfoListProviderRegistry.cpp",
   "src/gucefPRODMAN_CProductInfoListRetrievedEventData.cpp",
-  "src/gucefPRODMAN_CProductManager.cpp"
+  "src/gucefPRODMAN_CProductManager.cpp",
+  "src/gucefPRODMAN_CReleaseShareDecision.cpp",
+  "src/gucefPRODMAN_CReleaseShareProvider.cpp",
+  "src/gucefPRODMAN_CSelfUpdateHelper.cpp",
+  "src/gucefPRODMAN_CServiceTargetControl.cpp",
+  "src/gucefPRODMAN_CUpdateCoordinator.cpp",
+  "src/gucefPRODMAN_CUpdateCoordinatorFleetHandler.cpp",
+  "src/gucefPRODMAN_CUpdateOrderRecord.cpp",
+  "src/gucefPRODMAN_CUpdateRepositorySettings.cpp",
+  "src/gucefPRODMAN_CUpdateServiceMounts.cpp",
+  "src/gucefPRODMAN_CUpdateServiceSettings.cpp",
+  "src/gucefPRODMAN_CUpdateServiceTargetSettings.cpp",
+  "src/gucefPRODMAN_CUpdateTarget.cpp",
+  "src/gucefPRODMAN_CUpdateTargetSettings.cpp",
+  "src/gucefPRODMAN_FleetTypes.cpp",
+  "src/gucefPRODMAN_IUpdateHealthProbeFactory.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefMT/include", "../gucefPATCHER/include", "include" } )
+includedirs( { "../../common/include", "../gucefAUTH/include", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefDRN/include", "../gucefDRNUTILS/include", "../gucefIMAGE/include", "../gucefMT/include", "../gucefPATCHER/include", "../gucefVFS/include", "../gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../gucefCOMCORE/include/android", "../gucefCORE/include/android" } )

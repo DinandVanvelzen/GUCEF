@@ -9,7 +9,7 @@
 #-------------------------------------------------------------------
 
 
-ifndef $(MY_MODULE_PATH)
+ifndef MY_MODULE_PATH
   MY_MODULE_PATH := $(call my-dir)
 endif
 LOCAL_PATH := $(MY_MODULE_PATH)
@@ -21,21 +21,32 @@ LOCAL_MODULE := PatchSetGenerator
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
-  src/PatchSetGenerator.cpp
+  src/PatchSetGenerator.cpp \
+  src/PatchSetGenerator_CPatchSetGeneratorApp.cpp
 
 LOCAL_C_INCLUDES := \
+  $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
-  $(MY_MODULE_PATH)/../../gucefCOM/include \
-  $(MY_MODULE_PATH)/../../gucefCOMCORE/include \
-  $(MY_MODULE_PATH)/../../gucefCORE/include \
-  $(MY_MODULE_PATH)/../../gucefMT/include \
-  $(MY_MODULE_PATH)/../../gucefPATCHER/include
+  $(MY_MODULE_PATH)/../../platform/gucefCOM/include \
+  $(MY_MODULE_PATH)/../../platform/gucefCOMCORE/include \
+  $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
+  $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
+  $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefPATCHER/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../platform/gucefWEB/include
+
+LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=PatchSetGenerator -DMODULE_NAME=PatchSetGenerator -DMODULE_SEMVER=0_2_0_0 -DPATCHSETGENERATOR_BUILD_MODULE
 
 
 LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
+  gucefDRN \
   gucefMT \
-  gucefPATCHER
+  gucefPATCHER \
+  gucefVFS
 
 include $(BUILD_EXECUTABLE)
 

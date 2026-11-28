@@ -12,6 +12,7 @@ dependencies/imgui/*
 dependencies/zlib/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
@@ -23,10 +24,13 @@ platform/gucefVIDEO/*
 platform/gucefWEB/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverImGui/*
+plugins/GUI/guidriverImGuiOgre/*
 plugins/GUI/guidriverOgre/*
 plugins/GUI/guidriverRmlUI/*
+plugins/GUI/guidriverRmlUIOgre/*
 plugins/GUI/guidriverWin32/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
 plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
 tests/guidriverImGuiOgre_TestApp/*

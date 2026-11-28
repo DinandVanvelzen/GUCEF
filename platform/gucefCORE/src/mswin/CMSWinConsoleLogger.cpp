@@ -202,7 +202,7 @@ CMSWinConsoleLogger::Log( const TLogMsgType logMsgType ,
 
             DWORD charsWritten = 0;
             ::SetConsoleTextAttribute( m_consoleHandle, GetColorForMsgType( logMsgType ) );
-            ::WriteConsoleA( m_consoleHandle, actualLogMsg.C_String(), (DWORD)actualLogMsg.Length(), &charsWritten, GUCEF_NULL );
+            ::WriteConsoleA( m_consoleHandle, actualLogMsg.C_String(), (DWORD)( actualLogMsg.ByteSize() > 0 ? actualLogMsg.ByteSize() - 1 : 0 ), &charsWritten, GUCEF_NULL );
             ::SetConsoleTextAttribute( m_consoleHandle, m_originalConsoleAttribs );
         }
     }
@@ -212,7 +212,7 @@ CMSWinConsoleLogger::Log( const TLogMsgType logMsgType ,
         {
             DWORD charsWritten = 0;
             ::SetConsoleTextAttribute( m_consoleHandle, GetColorForMsgType( logMsgType ) );
-            ::WriteConsoleA( m_consoleHandle, logMessage.C_String(), (DWORD)logMessage.Length(), &charsWritten, GUCEF_NULL );
+            ::WriteConsoleA( m_consoleHandle, logMessage.C_String(), (DWORD)( logMessage.ByteSize() > 0 ? logMessage.ByteSize() - 1 : 0 ), &charsWritten, GUCEF_NULL );
             ::SetConsoleTextAttribute( m_consoleHandle, m_originalConsoleAttribs );
         }
     }
@@ -239,7 +239,7 @@ CMSWinConsoleLogger::LogWithoutFormatting( const TLogMsgType logMsgType ,
         {
             DWORD charsWritten = 0;
             ::SetConsoleTextAttribute( m_consoleHandle, GetColorForMsgType( logMsgType ) );
-            ::WriteConsoleA( m_consoleHandle, logMessage.C_String(), (DWORD)logMessage.Length(), &charsWritten, GUCEF_NULL );
+            ::WriteConsoleA( m_consoleHandle, logMessage.C_String(), (DWORD)( logMessage.ByteSize() > 0 ? logMessage.ByteSize() - 1 : 0 ), &charsWritten, GUCEF_NULL );
             ::SetConsoleTextAttribute( m_consoleHandle, m_originalConsoleAttribs );
         }
     }
@@ -249,7 +249,7 @@ CMSWinConsoleLogger::LogWithoutFormatting( const TLogMsgType logMsgType ,
         {
             DWORD charsWritten = 0;
             ::SetConsoleTextAttribute( m_consoleHandle, GetColorForMsgType( logMsgType ) );
-            ::WriteConsoleA( m_consoleHandle, logMessage.C_String(), (DWORD)logMessage.Length(), &charsWritten, GUCEF_NULL );
+            ::WriteConsoleA( m_consoleHandle, logMessage.C_String(), (DWORD)( logMessage.ByteSize() > 0 ? logMessage.ByteSize() - 1 : 0 ), &charsWritten, GUCEF_NULL );
             ::SetConsoleTextAttribute( m_consoleHandle, m_originalConsoleAttribs );
         }
     }

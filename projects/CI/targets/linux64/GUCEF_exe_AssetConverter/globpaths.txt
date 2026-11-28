@@ -27,6 +27,8 @@ plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*
 tools/AssetConverter/*
+tools/AssetConverterLib/*

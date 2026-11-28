@@ -237,7 +237,9 @@ CProductManager::LoadConfig( const GUCEF::CORE::CDataNode& node )
         m_downloadsManager.LoadConfig( node );
         return true;
     }
-    return false;
+    // an application that uses no product list has no section: the defaults stay, which is no failure
+    GUCEF_SYSTEM_LOG( GUCEF::CORE::LOGLEVEL_BELOW_NORMAL, "CProductManager: The configuration has no section GUCEF%PRODMAN%CProductManager, the defaults stay" );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

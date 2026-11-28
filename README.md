@@ -118,10 +118,10 @@ If you get into trouble for whatever reason with stale/bad output files (disk is
 - videocodecpluginSMK: gucefVIDEO plugin: Adds codec support for Smacker video
 - videocodecpluginWEBM: gucefVIDEO plugin: Adds codec support for WebM video (VP8 / VP9 with Opus)
 - vfspluginAWSS3: gucefVFS plugin: Adds VFS backend for mounting and using AWS S3 as part of the virtual filesystem
-- vfspluginDVP: gucefVFS plugin: Obsolete VFS backend for mounting and using DVP archive files as part of the virtual filesystem
 - vfspluginCUEBIN: gucefVFS plugin: VFS backend for CD images described by a CUE sheet (BIN/CUE)
 - vfspluginISO9660: gucefVFS plugin: VFS backend for ISO 9660 disc images
 - vfspluginLIBARCHIVE: gucefVFS plugin: VFS backend for archives handled by libarchive
+- vfspluginGUPPACK: gucefVFS plugin: VFS backend and writer for the guppack asset package format (fast block based reads, optional compression, signing and encryption, split volumes and patch packs)
 - vfspluginITV: gucefVFS plugin: VFS backend for mounting and using ITV archive files as part of the virtual filesystem
 - vfspluginVP: gucefVFS plugin: VFS backend for mounting and using 'Violation Pack' archive files as part of the virtual filesystem such as used by the games Decent and FreeSpace
 - vfspluginZIP: gucefVFS plugin: VFS backend for mounting and using zlib compatible archive files as part of the virtual filesystem such as .gz and .zip
@@ -183,7 +183,6 @@ If you get into trouble for whatever reason with stale/bad output files (disk is
 
 ## Contained Applications
 - gucefLOBBYSERVER: Standalone lobby server for gucefMULTIPLAY, the same server that can be embedded in a game
-- gucefPATCHERAPP: Patcher application built on gucefPATCHER
 - gucefPRODMANAPP: Product management application built on gucefPRODMAN
 
 ## Contained Tools

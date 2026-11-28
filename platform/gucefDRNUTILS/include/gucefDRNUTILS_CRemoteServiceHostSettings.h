@@ -89,6 +89,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHostSettings : public CORE::CIConf
     CORE::CString bindAddress;               /**< the address both listeners bind to; empty binds every interface; default "" */
     CORE::CString::StringVector sessionEndpoints; /**< the session endpoints clients are told ("tcp://host:port", in order); empty: tcp://127.0.0.1:<bound port> (one machine only); default empty */
     CORE::CString::StringVector pairingEndpoints; /**< the pairing endpoints an admin is told when it opens a window; empty: tcp://127.0.0.1:<bound port>; default empty */
+    CORE::CString::StringVector allowedAddressRanges; /**< the IPv4 ranges in CIDR notation ("172.16.1.0/24") that both listeners accept channels from; any other address is refused before the handshake (CRemoteAddressFilter); empty accepts every address; default empty */
     UInt32 linkTimeoutMs;                    /**< DRN link timeout of both listeners; default 15000 */
     UInt32 echoIntervalMs;                   /**< DRN echo interval when nothing else was sent; default 1000 */
     UInt32 handshakeTimeoutMs;               /**< per DRN handshake step; default 5000 */

@@ -2655,146 +2655,6 @@
 			</Includes>
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-11-18T04:22:21.000Z" PlatformKeysAreExact="true" ProjRelRootDir="dependencies/DVPACKSYS" >
-		<Module BuildOrder="108" Name="DVPACKSYS" Platform="all" Type="SharedLibrary" >
-			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="2" Path="include" >
-					<File Name="DVPACKSYS.h" />
-					<File Name="DVPACKSYS_ETypes.h" />
-				</Dir>
-			</Files>
-			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="1" Path="src" >
-					<File Name="DVPACKSYS.c" />
-				</Dir>
-			</Files>
-			<Includes Count="4" Source="Dependency" >
-				<Include Path="../../common/include" />
-				<Include Path="../../platform/gucefCORE/include" />
-				<Include Path="../../platform/gucefCORE/include/c_api" />
-				<Include Path="../../platform/gucefMT/include" />
-			</Includes>
-			<Includes Count="1" Source="Self" >
-				<Include Path="include" />
-			</Includes>
-			<Dependencies Count="2" >
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-			</Dependencies>
-			<LogicalDependencies Count="1" >
-				<LogicalDependency Name="gucefHeaders" />
-			</LogicalDependencies>
-			<Preprocessor>
-				<Define String="DVPACKSYS_BUILD_MODULE" />
-				<Define String="MODULE_CONSENSUS_NAME=DVPACKSYS" />
-				<Define String="MODULE_NAME=DVPACKSYS" />
-			</Preprocessor>
-			<Linker>
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-			</Linker>
-		</Module>
-		<Module BuildOrder="123" Platform="android32" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="123" Platform="android64" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="105" Platform="emscripten32" />
-		<Module BuildOrder="105" Platform="emscripten64" />
-		<Module BuildOrder="123" Platform="linux32" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="123" Platform="linux64" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="109" Platform="osx" />
-		<Module BuildOrder="130" Platform="win32" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../platform/gucefMT/include/mswin" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="130" Platform="win64" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../platform/gucefMT/include/mswin" />
-			</Includes>
-		</Module>
-	</ModuleInfoEntry>
-	<ModuleInfoEntry PlatformKeysAreExact="true" ProjRelRootDir="tools/DVPPackTool" >
-		<Module BuildOrder="132" Name="DVPPackTool" Platform="all" Type="Executable" >
-			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="1" Path="src" >
-					<File Name="DVP_Pack_Tool.c" />
-				</Dir>
-			</Files>
-			<Includes Count="5" Source="Dependency" >
-				<Include Path="../../common/include" />
-				<Include Path="../../dependencies/DVPACKSYS/include" />
-				<Include Path="../../platform/gucefCORE/include" />
-				<Include Path="../../platform/gucefCORE/include/c_api" />
-				<Include Path="../../platform/gucefMT/include" />
-			</Includes>
-			<Dependencies Count="3" >
-				<Dependency Name="DVPACKSYS" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-			</Dependencies>
-			<Preprocessor>
-				<Define String="MODULE_CONSENSUS_NAME=DVPPackTool" />
-				<Define String="MODULE_NAME=DVPPackTool" />
-			</Preprocessor>
-			<Linker>
-				<Dependency Name="DVPACKSYS" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-			</Linker>
-		</Module>
-		<Module BuildOrder="150" Platform="android32" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="150" Platform="android64" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="136" Platform="emscripten32" />
-		<Module BuildOrder="136" Platform="emscripten64" />
-		<Module BuildOrder="167" Platform="linux32" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="167" Platform="linux64" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="133" Platform="osx" />
-		<Module BuildOrder="174" Platform="win32" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../platform/gucefMT/include/mswin" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="174" Platform="win64" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../platform/gucefMT/include/mswin" />
-			</Includes>
-		</Module>
-	</ModuleInfoEntry>
 	<ModuleInfoEntry DefFileLastModified="2026-11-18T04:22:21.000Z" PlatformKeysAreExact="true" ProjRelRootDir="dependencies/DevIL/DevIL" >
 		<Module BuildOrder="109" Name="DevIL2" Platform="all" Type="SharedLibrary" >
 			<ModuleMetaData>
@@ -9271,7 +9131,6 @@
 				<RuntimeDependency Name="dstorepluginPROTOBUF" />
 				<RuntimeDependency Name="dstorepluginYAML" />
 				<RuntimeDependency Name="vfspluginAWSS3" />
-				<RuntimeDependency Name="vfspluginDVP" />
 				<RuntimeDependency Name="vfspluginITV" />
 				<RuntimeDependency Name="vfspluginVP" />
 				<RuntimeDependency Name="vfspluginZIP" />
@@ -9748,136 +9607,6 @@
 				<Include Path="../../platform/gucefCORE/include/mswin" />
 				<Include Path="../../platform/gucefMT/include/mswin" />
 			</Includes>
-		</Module>
-	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-11-18T04:22:24.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/PatcherGUI/MFCPatcherGUI" >
-		<Module Platform="all" >
-			<Includes Count="8" Source="Dependency" >
-				<Include Path="../../../common/include" />
-				<Include Path="../../../platform/gucefCOM/include" />
-				<Include Path="../../../platform/gucefCOMCORE/include" />
-				<Include Path="../../../platform/gucefCORE/include" />
-				<Include Path="../../../platform/gucefCORE/include/c_api" />
-				<Include Path="../../../platform/gucefMT/include" />
-				<Include Path="../../../platform/gucefPATCHER/include" />
-				<Include Path="../../../platform/gucefVFS/include" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="245" Name="MFCPatcherGUI" Platform="win32" Type="SharedLibrary" >
-			<Files DirCount="3" Type="Headers" >
-				<Dir FileCount="6" Path="include" >
-					<File Name="CGUCEFAppWin32MFCDriver.h" />
-					<File Name="CMFCCommandLineInfo.h" />
-					<File Name="ChildView.h" />
-					<File Name="MFCPatcherGUI.h" />
-					<File Name="MainFrm.h" />
-					<File Name="stdafx.h" />
-				</Dir>
-				<Dir FileCount="1" Path="projects/MVC8/res" >
-					<File Name="Resource.h" />
-				</Dir>
-				<Dir FileCount="1" Path="projects/MVC9/res" >
-					<File Name="Resource.h" />
-				</Dir>
-			</Files>
-			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="6" Path="src" >
-					<File Name="CGUCEFAppWin32MFCDriver.cpp" />
-					<File Name="CMFCCommandLineInfo.cpp" />
-					<File Name="ChildView.cpp" />
-					<File Name="MFCPatcherGUI.cpp" />
-					<File Name="MainFrm.cpp" />
-					<File Name="stdafx.cpp" />
-				</Dir>
-			</Files>
-			<Includes Count="3" Source="Dependency" >
-				<Include Path="../../../platform/gucefCOMCORE/include/mswin" />
-				<Include Path="../../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../../platform/gucefMT/include/mswin" />
-			</Includes>
-			<Includes Count="3" Source="Self" >
-				<Include Path="include" />
-				<Include Path="projects/MVC8/res" />
-				<Include Path="projects/MVC9/res" />
-			</Includes>
-			<Dependencies Count="6" >
-				<Dependency Name="gucefCOM" />
-				<Dependency Name="gucefCOMCORE" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefPATCHER" />
-				<Dependency Name="gucefVFS" />
-			</Dependencies>
-			<Preprocessor>
-				<Define String="MODULE_NAME=MFCPatcherGUI" />
-				<Define String="_AFXDLL" />
-			</Preprocessor>
-			<Linker>
-				<Dependency Name="gucefCOM" />
-				<Dependency Name="gucefCOMCORE" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefPATCHER" />
-				<Dependency Name="gucefVFS" />
-			</Linker>
-		</Module>
-		<Module BuildOrder="245" Name="MFCPatcherGUI" Platform="win64" Type="SharedLibrary" >
-			<Files DirCount="3" Type="Headers" >
-				<Dir FileCount="6" Path="include" >
-					<File Name="CGUCEFAppWin32MFCDriver.h" />
-					<File Name="CMFCCommandLineInfo.h" />
-					<File Name="ChildView.h" />
-					<File Name="MFCPatcherGUI.h" />
-					<File Name="MainFrm.h" />
-					<File Name="stdafx.h" />
-				</Dir>
-				<Dir FileCount="1" Path="projects/MVC8/res" >
-					<File Name="Resource.h" />
-				</Dir>
-				<Dir FileCount="1" Path="projects/MVC9/res" >
-					<File Name="Resource.h" />
-				</Dir>
-			</Files>
-			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="6" Path="src" >
-					<File Name="CGUCEFAppWin32MFCDriver.cpp" />
-					<File Name="CMFCCommandLineInfo.cpp" />
-					<File Name="ChildView.cpp" />
-					<File Name="MFCPatcherGUI.cpp" />
-					<File Name="MainFrm.cpp" />
-					<File Name="stdafx.cpp" />
-				</Dir>
-			</Files>
-			<Includes Count="3" Source="Dependency" >
-				<Include Path="../../../platform/gucefCOMCORE/include/mswin" />
-				<Include Path="../../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../../platform/gucefMT/include/mswin" />
-			</Includes>
-			<Includes Count="3" Source="Self" >
-				<Include Path="include" />
-				<Include Path="projects/MVC8/res" />
-				<Include Path="projects/MVC9/res" />
-			</Includes>
-			<Dependencies Count="6" >
-				<Dependency Name="gucefCOM" />
-				<Dependency Name="gucefCOMCORE" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefPATCHER" />
-				<Dependency Name="gucefVFS" />
-			</Dependencies>
-			<Preprocessor>
-				<Define String="MODULE_NAME=MFCPatcherGUI" />
-				<Define String="_AFXDLL" />
-			</Preprocessor>
-			<Linker>
-				<Dependency Name="gucefCOM" />
-				<Dependency Name="gucefCOMCORE" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefPATCHER" />
-				<Dependency Name="gucefVFS" />
-			</Linker>
 		</Module>
 	</ModuleInfoEntry>
 	<ModuleInfoEntry DefFileLastModified="2026-11-18T04:22:24.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/MemoryLeakFinder" >
@@ -25167,7 +24896,6 @@
 				<RuntimeDependency Name="dstorepluginYAML" />
 				<RuntimeDependency Name="pubsubpluginSTORAGE" />
 				<RuntimeDependency Name="vfspluginAWSS3" />
-				<RuntimeDependency Name="vfspluginDVP" />
 				<RuntimeDependency Name="vfspluginITV" />
 				<RuntimeDependency Name="vfspluginVP" />
 				<RuntimeDependency Name="vfspluginZIP" />
@@ -48432,7 +48160,6 @@
 				<RuntimeDependency Name="imgpluginITV" />
 				<RuntimeDependency Name="inputdriverNANDROID" />
 				<RuntimeDependency Name="vfspluginAWSS3" />
-				<RuntimeDependency Name="vfspluginDVP" />
 				<RuntimeDependency Name="vfspluginITV" />
 				<RuntimeDependency Name="vfspluginVP" />
 				<RuntimeDependency Name="vfspluginZIP" />
@@ -48539,7 +48266,6 @@
 				<RuntimeDependency Name="imgpluginITV" />
 				<RuntimeDependency Name="inputdriverNANDROID" />
 				<RuntimeDependency Name="vfspluginAWSS3" />
-				<RuntimeDependency Name="vfspluginDVP" />
 				<RuntimeDependency Name="vfspluginITV" />
 				<RuntimeDependency Name="vfspluginVP" />
 				<RuntimeDependency Name="vfspluginZIP" />
@@ -48840,7 +48566,6 @@
 				<RuntimeDependency Name="inputdriverOIS" />
 				<RuntimeDependency Name="inputdriverXWINMSG" />
 				<RuntimeDependency Name="vfspluginAWSS3" />
-				<RuntimeDependency Name="vfspluginDVP" />
 				<RuntimeDependency Name="vfspluginITV" />
 				<RuntimeDependency Name="vfspluginVP" />
 				<RuntimeDependency Name="vfspluginZIP" />
@@ -48951,7 +48676,6 @@
 				<RuntimeDependency Name="inputdriverOIS" />
 				<RuntimeDependency Name="inputdriverXWINMSG" />
 				<RuntimeDependency Name="vfspluginAWSS3" />
-				<RuntimeDependency Name="vfspluginDVP" />
 				<RuntimeDependency Name="vfspluginITV" />
 				<RuntimeDependency Name="vfspluginVP" />
 				<RuntimeDependency Name="vfspluginZIP" />
@@ -49065,7 +48789,6 @@
 				<RuntimeDependency Name="inputdriverMSWINMSG" />
 				<RuntimeDependency Name="inputdriverOIS" />
 				<RuntimeDependency Name="vfspluginAWSS3" />
-				<RuntimeDependency Name="vfspluginDVP" />
 				<RuntimeDependency Name="vfspluginITV" />
 				<RuntimeDependency Name="vfspluginVP" />
 				<RuntimeDependency Name="vfspluginZIP" />
@@ -49179,7 +48902,6 @@
 				<RuntimeDependency Name="inputdriverMSWINMSG" />
 				<RuntimeDependency Name="inputdriverOIS" />
 				<RuntimeDependency Name="vfspluginAWSS3" />
-				<RuntimeDependency Name="vfspluginDVP" />
 				<RuntimeDependency Name="vfspluginITV" />
 				<RuntimeDependency Name="vfspluginVP" />
 				<RuntimeDependency Name="vfspluginZIP" />
@@ -56891,252 +56613,6 @@
 			</Includes>
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-11-18T04:22:21.000Z" PlatformKeysAreExact="true" ProjRelRootDir="apps/gucefPATCHERAPP" >
-		<Module BuildOrder="224" Name="gucefPATCHERAPP" Platform="all" Type="SharedLibrary" >
-			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="7" Path="include" >
-					<File Name="gucefPATCHERAPP_CMainPatcherAppLogic.h" />
-					<File Name="gucefPATCHERAPP_CPatcherAppConfig.h" />
-					<File Name="gucefPATCHERAPP_CPatcherAppGlobal.h" />
-					<File Name="gucefPATCHERAPP_SimpleTypes.h" />
-					<File Name="gucefPATCHERAPP_config.h" />
-					<File Name="gucefPATCHERAPP_macros.h" />
-					<File Name="gucefPATCHERAPP_main.h" />
-				</Dir>
-			</Files>
-			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="4" Path="src" >
-					<File Name="gucefPATCHERAPP_CMainPatcherAppLogic.cpp" />
-					<File Name="gucefPATCHERAPP_CPatcherAppConfig.cpp" />
-					<File Name="gucefPATCHERAPP_CPatcherAppGlobal.cpp" />
-					<File Name="gucefPATCHERAPP_main.cpp" />
-				</Dir>
-			</Files>
-			<Includes Count="17" Source="Dependency" >
-				<Include Path="../../common/include" />
-				<Include Path="../../platform/gucefAUDIO/include" />
-				<Include Path="../../platform/gucefAUDIO/include/c_api" />
-				<Include Path="../../platform/gucefCOM/include" />
-				<Include Path="../../platform/gucefCOMCORE/include" />
-				<Include Path="../../platform/gucefCORE/include" />
-				<Include Path="../../platform/gucefCORE/include/c_api" />
-				<Include Path="../../platform/gucefGUI/include" />
-				<Include Path="../../platform/gucefIMAGE/include" />
-				<Include Path="../../platform/gucefINPUT/include" />
-				<Include Path="../../platform/gucefMATH/include" />
-				<Include Path="../../platform/gucefMATH/src" />
-				<Include Path="../../platform/gucefMT/include" />
-				<Include Path="../../platform/gucefPATCHER/include" />
-				<Include Path="../../platform/gucefVFS/include" />
-				<Include Path="../../platform/gucefVIDEO/include" />
-				<Include Path="../../platform/gucefVIDEO/include/c_api" />
-			</Includes>
-			<Includes Count="1" Source="Self" >
-				<Include Path="include" />
-			</Includes>
-			<Dependencies Count="8" >
-				<Dependency Name="gucefCOM" />
-				<Dependency Name="gucefCOMCORE" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefGUI" />
-				<Dependency Name="gucefIMAGE" />
-				<Dependency Name="gucefINPUT" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefPATCHER" />
-			</Dependencies>
-			<LogicalDependencies Count="1" >
-				<LogicalDependency Name="gucefHeaders" />
-			</LogicalDependencies>
-			<Preprocessor>
-				<Define String="GUCEF_PATCHERAPP_BUILD_MODULE" />
-				<Define String="MODULE_CONSENSUS_NAME=gucefPATCHERAPP" />
-				<Define String="MODULE_NAME=gucefPATCHERAPP" />
-			</Preprocessor>
-			<Linker>
-				<Dependency Name="gucefCOM" />
-				<Dependency Name="gucefCOMCORE" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefGUI" />
-				<Dependency Name="gucefIMAGE" />
-				<Dependency Name="gucefINPUT" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefPATCHER" />
-			</Linker>
-		</Module>
-		<Module BuildOrder="247" Platform="android32" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/android" />
-				<Include Path="../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="247" Platform="android64" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/android" />
-				<Include Path="../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="234" Platform="emscripten32" />
-		<Module BuildOrder="234" Platform="emscripten64" />
-		<Module BuildOrder="277" Platform="linux32" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/linux" />
-				<Include Path="../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="277" Platform="linux64" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/linux" />
-				<Include Path="../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="225" Platform="osx" />
-		<Module BuildOrder="284" Platform="win32" >
-			<Includes Count="3" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/mswin" />
-				<Include Path="../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../platform/gucefMT/include/mswin" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="284" Platform="win64" >
-			<Includes Count="3" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/mswin" />
-				<Include Path="../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../platform/gucefMT/include/mswin" />
-			</Includes>
-		</Module>
-	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-11-18T04:22:24.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tests/gucefPATCHERAPP_TestApp" >
-		<Module BuildOrder="198" Name="gucefPATCHERAPP_TestApp" Platform="all" Tags="test" Type="Executable" >
-			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="1" Path="include" >
-					<File Name="TestPatchEngine.h" />
-				</Dir>
-			</Files>
-			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="2" Path="src" >
-					<File Name="TestPatchEngine.cpp" />
-					<File Name="gucefPATCHERAPP_TestApp.cpp" />
-				</Dir>
-			</Files>
-			<Includes Count="8" Source="Dependency" >
-				<Include Path="../../common/include" />
-				<Include Path="../../common/test/include" />
-				<Include Path="../../platform/gucefCOM/include" />
-				<Include Path="../../platform/gucefCOMCORE/include" />
-				<Include Path="../../platform/gucefCORE/include" />
-				<Include Path="../../platform/gucefCORE/include/c_api" />
-				<Include Path="../../platform/gucefMT/include" />
-				<Include Path="../../platform/gucefPATCHER/include" />
-			</Includes>
-			<Includes Count="1" Source="Self" >
-				<Include Path="include" />
-			</Includes>
-			<Dependencies Count="5" >
-				<Dependency Name="gucefCOM" />
-				<Dependency Name="gucefCOMCORE" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefPATCHER" />
-			</Dependencies>
-			<LogicalDependencies Count="2" >
-				<LogicalDependency Name="gucefHeaders" />
-				<LogicalDependency Name="gucefTestHeaders" />
-			</LogicalDependencies>
-			<RuntimeDependencies Count="1" >
-				<RuntimeDependency Name="dstorepluginPARSIFALXML" />
-			</RuntimeDependencies>
-			<Preprocessor>
-				<Define String="MODULE_CONSENSUS_NAME=gucefPATCHERAPP_TestApp" />
-				<Define String="MODULE_NAME=gucefPATCHERAPP_TestApp" />
-			</Preprocessor>
-			<Linker>
-				<Dependency Name="gucefCOM" />
-				<Dependency Name="gucefCOMCORE" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefPATCHER" />
-			</Linker>
-		</Module>
-		<Module BuildOrder="221" Platform="android32" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/android" />
-				<Include Path="../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="221" Platform="android64" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/android" />
-				<Include Path="../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="208" Platform="emscripten32" />
-		<Module BuildOrder="208" Platform="emscripten64" />
-		<Module BuildOrder="250" Platform="linux32" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/linux" />
-				<Include Path="../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="250" Platform="linux64" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../platform/gucefCOMCORE/include/linux" />
-				<Include Path="../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="199" Platform="osx" />
-		<Module BuildOrder="257" Platform="win32" >
-			<Includes Count="16" Source="Dependency" >
-				<Include Path="../../common/include" />
-				<Include Path="../../platform" />
-				<Include Path="../../platform/gucefCOMCORE/include/mswin" />
-				<Include Path="../../platform/gucefCORE" />
-				<Include Path="../../platform/gucefCORE/include" />
-				<Include Path="../../platform/gucefCORE/include/" />
-				<Include Path="../../platform/gucefCORE/include/c_api" />
-				<Include Path="../../platform/gucefCORE/include/c_api/" />
-				<Include Path="../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../platform/gucefCORE/include/mswin/" />
-				<Include Path="../../platform/gucefLOADER/include" />
-				<Include Path="../../platform/gucefMT" />
-				<Include Path="../../platform/gucefMT/include" />
-				<Include Path="../../platform/gucefMT/include/" />
-				<Include Path="../../platform/gucefMT/include/mswin" />
-				<Include Path="../../platform/gucefMT/include/mswin/" />
-			</Includes>
-			<Dependencies Count="1" >
-				<Dependency Name="gucefLOADER" />
-			</Dependencies>
-			<Linker>
-				<Dependency Name="gucefLOADER" />
-			</Linker>
-		</Module>
-		<Module BuildOrder="257" Platform="win64" >
-			<Includes Count="16" Source="Dependency" >
-				<Include Path="../../common/include" />
-				<Include Path="../../platform" />
-				<Include Path="../../platform/gucefCOMCORE/include/mswin" />
-				<Include Path="../../platform/gucefCORE" />
-				<Include Path="../../platform/gucefCORE/include" />
-				<Include Path="../../platform/gucefCORE/include/" />
-				<Include Path="../../platform/gucefCORE/include/c_api" />
-				<Include Path="../../platform/gucefCORE/include/c_api/" />
-				<Include Path="../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../platform/gucefCORE/include/mswin/" />
-				<Include Path="../../platform/gucefLOADER/include" />
-				<Include Path="../../platform/gucefMT" />
-				<Include Path="../../platform/gucefMT/include" />
-				<Include Path="../../platform/gucefMT/include/" />
-				<Include Path="../../platform/gucefMT/include/mswin" />
-				<Include Path="../../platform/gucefMT/include/mswin/" />
-			</Includes>
-			<Dependencies Count="1" >
-				<Dependency Name="gucefLOADER" />
-			</Dependencies>
-			<Linker>
-				<Dependency Name="gucefLOADER" />
-			</Linker>
-		</Module>
-	</ModuleInfoEntry>
 	<ModuleInfoEntry DefFileLastModified="2026-11-18T04:22:23.000Z" PlatformKeysAreExact="true" ProjRelRootDir="platform/gucefPRODMAN" >
 		<Module BuildOrder="199" Name="gucefPRODMAN" Platform="all" Tags="platform" Type="SharedLibrary" >
 			<ModuleMetaData>
@@ -58123,7 +57599,6 @@
 			<RuntimeDependencies Count="8" >
 				<RuntimeDependency Name="vfspluginAWSS3" />
 				<RuntimeDependency Name="vfspluginCUEBIN" />
-				<RuntimeDependency Name="vfspluginDVP" />
 				<RuntimeDependency Name="vfspluginISO9660" />
 				<RuntimeDependency Name="vfspluginITV" />
 				<RuntimeDependency Name="vfspluginLIBARCHIVE" />
@@ -92039,93 +91514,6 @@
 			</Includes>
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-11-18T04:22:23.000Z" PlatformKeysAreExact="true" ProjRelRootDir="plugins/VFS/vfspluginDVP" >
-		<Module BuildOrder="157" Name="vfspluginDVP" Platform="all" Tags="plugin" Type="SharedLibrary" >
-			<ModuleMetaData>
-				<License>APACHEv2</License>
-				<Authors/>
-				<Maintainers/>
-			</ModuleMetaData>
-			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="4" Path="include" >
-					<File Name="vfspluginDVP.h" />
-					<File Name="vfspluginDVP_CDVPArchive.h" />
-					<File Name="vfspluginDVP_config.h" />
-					<File Name="vfspluginDVP_macros.h" />
-				</Dir>
-			</Files>
-			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="2" Path="src" >
-					<File Name="vfspluginDVP.cpp" />
-					<File Name="vfspluginDVP_CDVPArchive.cpp" />
-				</Dir>
-			</Files>
-			<Includes Count="6" Source="Dependency" >
-				<Include Path="../../../common/include" />
-				<Include Path="../../../dependencies/DVPACKSYS/include" />
-				<Include Path="../../../platform/gucefCORE/include" />
-				<Include Path="../../../platform/gucefCORE/include/c_api" />
-				<Include Path="../../../platform/gucefMT/include" />
-				<Include Path="../../../platform/gucefVFS/include" />
-			</Includes>
-			<Includes Count="1" Source="Self" >
-				<Include Path="include" />
-			</Includes>
-			<Dependencies Count="4" >
-				<Dependency Name="DVPACKSYS" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefVFS" />
-			</Dependencies>
-			<Preprocessor>
-				<Define String="GUCEF_VFSPLUGIN_DVP_BUILD_MODULE" />
-				<Define String="MODULE_CONSENSUS_NAME=vfspluginDVP" />
-				<Define String="MODULE_IS_PLUGIN=1" />
-				<Define String="MODULE_NAME=vfspluginDVP" />
-			</Preprocessor>
-			<Linker>
-				<Dependency Name="DVPACKSYS" />
-				<Dependency Name="gucefCORE" />
-				<Dependency Name="gucefMT" />
-				<Dependency Name="gucefVFS" />
-			</Linker>
-		</Module>
-		<Module BuildOrder="179" Platform="android32" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="179" Platform="android64" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../../platform/gucefCORE/include/android" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="164" Platform="emscripten32" />
-		<Module BuildOrder="164" Platform="emscripten64" />
-		<Module BuildOrder="202" Platform="linux32" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="202" Platform="linux64" >
-			<Includes Count="1" Source="Dependency" >
-				<Include Path="../../../platform/gucefCORE/include/linux" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="158" Platform="osx" />
-		<Module BuildOrder="207" Platform="win32" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../../platform/gucefMT/include/mswin" />
-			</Includes>
-		</Module>
-		<Module BuildOrder="207" Platform="win64" >
-			<Includes Count="2" Source="Dependency" >
-				<Include Path="../../../platform/gucefCORE/include/mswin" />
-				<Include Path="../../../platform/gucefMT/include/mswin" />
-			</Includes>
-		</Module>
-	</ModuleInfoEntry>
 	<ModuleInfoEntry DefFileLastModified="2026-11-18T04:22:23.000Z" PlatformKeysAreExact="true" ProjRelRootDir="plugins/VFS/vfspluginISO9660" >
 		<Module BuildOrder="158" Name="vfspluginISO9660" Platform="all" Tags="plugin" Type="SharedLibrary" >
 			<ModuleMetaData>
@@ -94030,8 +93418,6 @@
 					<ModuleName>CEGUI.WindowRendererSets.Core</ModuleName>
 					<ModuleName>CMakeListGenerator</ModuleName>
 					<ModuleName>DCSBruteInstaller</ModuleName>
-					<ModuleName>DVPACKSYS</ModuleName>
-					<ModuleName>DVPPackTool</ModuleName>
 					<ModuleName>DevIL2</ModuleName>
 					<ModuleName>DevIL2.Include</ModuleName>
 					<ModuleName>Direct3D10</ModuleName>
@@ -94051,7 +93437,6 @@
 					<ModuleName>GucefLogServiceLib</ModuleName>
 					<ModuleName>GucefLogService_TestApp</ModuleName>
 					<ModuleName>HDFiller</ModuleName>
-					<ModuleName>MFCPatcherGUI</ModuleName>
 					<ModuleName>MemoryLeakFinder</ModuleName>
 					<ModuleName>MemoryLeakFinder_TestApp</ModuleName>
 					<ModuleName>MsmqMetrics</ModuleName>
@@ -94244,8 +93629,6 @@
 					<ModuleName>gucefMcpLocalLlm</ModuleName>
 					<ModuleName>gucefMcpLocalLlm_TestApp</ModuleName>
 					<ModuleName>gucefPATCHER</ModuleName>
-					<ModuleName>gucefPATCHERAPP</ModuleName>
-					<ModuleName>gucefPATCHERAPP_TestApp</ModuleName>
 					<ModuleName>gucefPRODMAN</ModuleName>
 					<ModuleName>gucefPRODMANAPP</ModuleName>
 					<ModuleName>gucefPRODMAN_TestApp</ModuleName>
@@ -94369,7 +93752,6 @@
 					<ModuleName>utfcpp</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
 					<ModuleName>vfspluginCUEBIN</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginISO9660</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginLIBARCHIVE</ModuleName>
@@ -94667,16 +94049,6 @@
 				</ModuleNames>
 			</PlatformTargetInfo>
 		</Target>
-		<Target name="GUCEF_exe_DVPPackTool" >
-			<PlatformTargetInfo MainModuleName="DVPPackTool" Platform="all" ProjectName="GUCEF_exe_DVPPackTool" >
-				<ModuleNames>
-					<ModuleName>DVPACKSYS</ModuleName>
-					<ModuleName>DVPPackTool</ModuleName>
-					<ModuleName>gucefCORE</ModuleName>
-					<ModuleName>gucefMT</ModuleName>
-				</ModuleNames>
-			</PlatformTargetInfo>
-		</Target>
 		<Target name="GUCEF_exe_DuplicateFileFinder" >
 			<PlatformTargetInfo MainModuleName="DuplicateFileFinder" Platform="all" ProjectName="GUCEF_exe_DuplicateFileFinder" >
 				<ModuleNames>
@@ -94813,7 +94185,6 @@
 		<Target name="GUCEF_exe_GucefArchiver" >
 			<PlatformTargetInfo MainModuleName="GucefArchiver" Platform="all" ProjectName="GUCEF_exe_GucefArchiver" >
 				<ModuleNames>
-					<ModuleName>DVPACKSYS</ModuleName>
 					<ModuleName>GucefArchiver</ModuleName>
 					<ModuleName>aws-c-auth</ModuleName>
 					<ModuleName>aws-c-cal</ModuleName>
@@ -94848,7 +94219,6 @@
 					<ModuleName>pluginglueAWSSDK</ModuleName>
 					<ModuleName>stbrumme-hash</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginVP</ModuleName>
 					<ModuleName>vfspluginZIP</ModuleName>
@@ -95124,7 +94494,6 @@
 		<Target name="GUCEF_exe_PubSubStorageTool" >
 			<PlatformTargetInfo MainModuleName="PubSubStorageTool" Platform="all" ProjectName="GUCEF_exe_PubSubStorageTool" >
 				<ModuleNames>
-					<ModuleName>DVPACKSYS</ModuleName>
 					<ModuleName>PubSubStorageTool</ModuleName>
 					<ModuleName>aws-c-auth</ModuleName>
 					<ModuleName>aws-c-cal</ModuleName>
@@ -95162,7 +94531,6 @@
 					<ModuleName>pubsubpluginSTORAGE</ModuleName>
 					<ModuleName>stbrumme-hash</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginVP</ModuleName>
 					<ModuleName>vfspluginZIP</ModuleName>
@@ -95702,7 +95070,6 @@
 					<ModuleName>CEGUI</ModuleName>
 					<ModuleName>CEGUI.RendererModule.Ogre</ModuleName>
 					<ModuleName>CEGUI.RendererModule.OpenGLES</ModuleName>
-					<ModuleName>DVPACKSYS</ModuleName>
 					<ModuleName>MyGUI.Engine</ModuleName>
 					<ModuleName>MyGUI.OgrePlatform</ModuleName>
 					<ModuleName>MyGUI.OpenGLESPlatform</ModuleName>
@@ -95767,7 +95134,6 @@
 					<ModuleName>pluginglueOGRE</ModuleName>
 					<ModuleName>pugixml</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginVP</ModuleName>
 					<ModuleName>vfspluginZIP</ModuleName>
@@ -95802,7 +95168,6 @@
 					<ModuleName>CEGUI</ModuleName>
 					<ModuleName>CEGUI.RendererModule.Ogre</ModuleName>
 					<ModuleName>CEGUI.RendererModule.OpenGL</ModuleName>
-					<ModuleName>DVPACKSYS</ModuleName>
 					<ModuleName>DevIL2</ModuleName>
 					<ModuleName>FreeImage</ModuleName>
 					<ModuleName>MyGUI.Engine</ModuleName>
@@ -95884,7 +95249,6 @@
 					<ModuleName>pugixml</ModuleName>
 					<ModuleName>squish</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginVP</ModuleName>
 					<ModuleName>vfspluginZIP</ModuleName>
@@ -95897,7 +95261,6 @@
 					<ModuleName>CEGUI</ModuleName>
 					<ModuleName>CEGUI.RendererModule.Ogre</ModuleName>
 					<ModuleName>CEGUI.RendererModule.OpenGL</ModuleName>
-					<ModuleName>DVPACKSYS</ModuleName>
 					<ModuleName>DevIL2</ModuleName>
 					<ModuleName>FreeImage</ModuleName>
 					<ModuleName>MyGUI.Engine</ModuleName>
@@ -95981,7 +95344,6 @@
 					<ModuleName>pugixml</ModuleName>
 					<ModuleName>squish</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginVP</ModuleName>
 					<ModuleName>vfspluginZIP</ModuleName>
@@ -96351,25 +95713,6 @@
 				</ModuleNames>
 			</PlatformTargetInfo>
 		</Target>
-		<Target name="GUCEF_exe_gucefPATCHERAPP_TestApp" >
-			<PlatformTargetInfo MainModuleName="gucefPATCHERAPP_TestApp" Platform="all" ProjectName="GUCEF_exe_gucefPATCHERAPP_TestApp" >
-				<ModuleNames>
-					<ModuleName>dstorepluginPARSIFALXML</ModuleName>
-					<ModuleName>gucefCOM</ModuleName>
-					<ModuleName>gucefCOMCORE</ModuleName>
-					<ModuleName>gucefCORE</ModuleName>
-					<ModuleName>gucefMT</ModuleName>
-					<ModuleName>gucefPATCHER</ModuleName>
-					<ModuleName>gucefPATCHERAPP_TestApp</ModuleName>
-					<ModuleName>libparsifal</ModuleName>
-				</ModuleNames>
-			</PlatformTargetInfo>
-			<PlatformTargetInfo Platform="mswin" ProjectName="GUCEF_exe_gucefPATCHERAPP_TestApp" >
-				<ModuleNames>
-					<ModuleName>gucefLOADER</ModuleName>
-				</ModuleNames>
-			</PlatformTargetInfo>
-		</Target>
 		<Target name="GUCEF_exe_gucefPRODMAN_TestApp" >
 			<PlatformTargetInfo MainModuleName="gucefPRODMAN_TestApp" Platform="all" ProjectName="GUCEF_exe_gucefPRODMAN_TestApp" >
 				<ModuleNames>
@@ -96476,7 +95819,6 @@
 		<Target name="GUCEF_exe_gucefVFS_TestApp" >
 			<PlatformTargetInfo MainModuleName="gucefVFS_TestApp" Platform="all" ProjectName="GUCEF_exe_gucefVFS_TestApp" >
 				<ModuleNames>
-					<ModuleName>DVPACKSYS</ModuleName>
 					<ModuleName>aws-c-auth</ModuleName>
 					<ModuleName>aws-c-cal</ModuleName>
 					<ModuleName>aws-c-common</ModuleName>
@@ -96501,7 +95843,6 @@
 					<ModuleName>pluginglueAWSSDK</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
 					<ModuleName>vfspluginCUEBIN</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginISO9660</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginLIBARCHIVE</ModuleName>
@@ -97324,7 +96665,6 @@
 				<ModuleNames>
 					<ModuleName>CEGUI</ModuleName>
 					<ModuleName>CEGUI.RendererModule.Ogre</ModuleName>
-					<ModuleName>DVPACKSYS</ModuleName>
 					<ModuleName>MyGUI.Engine</ModuleName>
 					<ModuleName>Ogre</ModuleName>
 					<ModuleName>OgreCodec_Assimp</ModuleName>
@@ -97447,7 +96787,6 @@
 					<ModuleName>tablecodecpluginPARQUET</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
 					<ModuleName>vfspluginCUEBIN</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginISO9660</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginLIBARCHIVE</ModuleName>
@@ -97725,7 +97064,6 @@
 				<ModuleNames>
 					<ModuleName>AncestryDotComBackupLib</ModuleName>
 					<ModuleName>AncestryDotComBackup_TestApp</ModuleName>
-					<ModuleName>DVPACKSYS</ModuleName>
 					<ModuleName>ProjectGen</ModuleName>
 					<ModuleName>ProjectGen_TestApp</ModuleName>
 					<ModuleName>RdKafka</ModuleName>
@@ -97798,7 +97136,6 @@
 					<ModuleName>gucefMcpLocalLlm</ModuleName>
 					<ModuleName>gucefMcpLocalLlm_TestApp</ModuleName>
 					<ModuleName>gucefPATCHER</ModuleName>
-					<ModuleName>gucefPATCHERAPP_TestApp</ModuleName>
 					<ModuleName>gucefPRODMAN</ModuleName>
 					<ModuleName>gucefPRODMAN_TestApp</ModuleName>
 					<ModuleName>gucefPUBSUB</ModuleName>
@@ -97838,7 +97175,6 @@
 					<ModuleName>tablecodecpluginPARQUET_TestApp</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
 					<ModuleName>vfspluginCUEBIN</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginISO9660</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginLIBARCHIVE</ModuleName>
@@ -98180,7 +97516,6 @@
 					<ModuleName>ArchiveDiff</ModuleName>
 					<ModuleName>ArchiveDiffLib</ModuleName>
 					<ModuleName>DCSBruteInstaller</ModuleName>
-					<ModuleName>DVPACKSYS</ModuleName>
 					<ModuleName>GucefArchiver</ModuleName>
 					<ModuleName>HDFiller</ModuleName>
 					<ModuleName>ProjectGen</ModuleName>
@@ -98240,7 +97575,6 @@
 					<ModuleName>pubsubpluginSTORAGE</ModuleName>
 					<ModuleName>stbrumme-hash</ModuleName>
 					<ModuleName>vfspluginAWSS3</ModuleName>
-					<ModuleName>vfspluginDVP</ModuleName>
 					<ModuleName>vfspluginITV</ModuleName>
 					<ModuleName>vfspluginLIBARCHIVE</ModuleName>
 					<ModuleName>vfspluginVP</ModuleName>

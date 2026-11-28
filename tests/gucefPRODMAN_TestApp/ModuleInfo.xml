@@ -9,6 +9,11 @@
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefPATCHER" />
             <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+            <Dependency Name="vfspluginDRN" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -17,9 +22,16 @@
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefPATCHER" />
             <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+            <Dependency Name="vfspluginDRN" />
         </Linker>
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

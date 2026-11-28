@@ -10,10 +10,8 @@
 # Configure Tools build
 
 add_subdirectory(DuplicateFileFinder)
-add_subdirectory(DVPPackTool)
 add_subdirectory(FileReplacer)
 add_subdirectory(HDFiller)
-add_subdirectory(PatcherGUI)
 add_subdirectory(PatchSetGenerator)
 add_subdirectory(ServerPortExtender)
 add_subdirectory(CMakeListGenerator)

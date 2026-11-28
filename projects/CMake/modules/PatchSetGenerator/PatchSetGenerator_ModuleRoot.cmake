@@ -10,13 +10,7 @@
 #
 
 # Packages of the modules PatchSetGenerator depends on
-set( MODULE_DEPENDENCIES gucefHeaders )
-if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES gucefCORE gucefMT gucefPATCHER )
-endif( WIN32 )
-if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES gucefCORE gucefMT gucefPATCHER )
-endif( WIN64 )
+set( MODULE_DEPENDENCIES gucefCORE gucefDRN gucefHeaders gucefMT gucefPATCHER gucefVFS )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

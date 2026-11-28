@@ -114,6 +114,7 @@
 #include "TestOAuth2Flows.h"
 #include "TestOAuth2Tls.h"
 #include "TestOAuth2Verify.h"
+#include "TestSealedFile.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -193,6 +194,7 @@ GUCEF_OSMAIN_BEGIN
         if ( RunGroup( "AuthTypes" ) )      PerformAuthTypesTests();
         if ( RunGroup( "Settings" ) )       PerformSettingsTests();
         if ( RunGroup( "AccountProfile" ) ) PerformAccountProfileTests();
+        if ( RunGroup( "SealedFile" ) )     PerformSealedFileTests();
         if ( RunGroup( "CredentialStore" ) ) PerformCredentialStoreTests();
         if ( RunGroup( "CredentialKeyFile" ) ) PerformCredentialStoreKeyFileTests();
         if ( RunGroup( "Keyring" ) )        PerformKeyringTests();

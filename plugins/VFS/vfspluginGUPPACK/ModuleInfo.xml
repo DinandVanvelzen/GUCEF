@@ -1,0 +1,29 @@
+<ModuleInfoEntry>
+    <Module Name="vfspluginGUPPACK" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF VFS plugin for the guppack asset package format</DescriptionHeadline>
+            <DescriptionDetails>Reads and writes guppack packs: indexed, block based asset packages with optional per resource compression through the GUCEF codecs, optional integrity and protection, recursive sub archive mounting and a layout that suits memory mapping. The format is specified in docs/GuppackFormatSpecification.md.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_VFSPLUGIN_GUPPACK_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

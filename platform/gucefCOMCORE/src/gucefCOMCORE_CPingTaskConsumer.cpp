@@ -741,6 +741,9 @@ CPingTaskConsumer::InitializePosixPingEntries( void )
         if ( flags >= 0 )
             fcntl( entry.socketFd, F_SETFL, flags | O_NONBLOCK );
 
+        // not inherited by the processes this process starts
+        fcntl( entry.socketFd, F_SETFD, FD_CLOEXEC );
+
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CPingTaskConsumer: Initialized ping counter for " + entry.host->GetHostname() );
     }
 }

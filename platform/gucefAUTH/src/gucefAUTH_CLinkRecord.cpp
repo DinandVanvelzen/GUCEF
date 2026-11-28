@@ -76,13 +76,7 @@ IsLowerHex( const CORE::CString& text, UInt32 digits, bool allowEmpty )
 
     if ( text.IsNULLOrEmpty() )
         return allowEmpty;
-    if ( GetByteLength( text ) != digits )
-        return false;
-    const char* chars = text.C_String();
-    for ( UInt32 i=0; i<digits; ++i )
-        if ( !( ( chars[ i ] >= '0' && chars[ i ] <= '9' ) || ( chars[ i ] >= 'a' && chars[ i ] <= 'f' ) ) )
-            return false;
-    return true;
+    return CORE::IsLowerHexDigest( text, digits );
 }
 
 /*-------------------------------------------------------------------------*/

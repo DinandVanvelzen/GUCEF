@@ -61,6 +61,7 @@ LOCAL_SRC_FILES := \
   src/gucefDRNUTILS_CModule.cpp \
   src/gucefDRNUTILS_CPoolsTableSchema.cpp \
   src/gucefDRNUTILS_CReconnectBackoff.cpp \
+  src/gucefDRNUTILS_CRemoteAddressFilter.cpp \
   src/gucefDRNUTILS_CRemoteServiceChannel.cpp \
   src/gucefDRNUTILS_CRemoteServiceConnection.cpp \
   src/gucefDRNUTILS_CRemoteServiceConnectionSettings.cpp \

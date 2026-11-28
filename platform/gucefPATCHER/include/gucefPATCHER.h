@@ -1,24 +1,26 @@
 /*
- * Copyright (C) Dinand Vanvelzen. 2002 - 2007.  All rights reserved.
+ *  gucefPATCHER: GUCEF module providing a release distribution and update engine
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
- * All source code herein is the property of Dinand Vanvelzen. You may not sell
- * or otherwise commercially exploit the source or things you created based on
- * the source.
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
  *
- * THE SOFTWARE IS PROVIDED "AS-IS" AND WITHOUT WARRANTY OF ANY KIND,
- * EXPRESS, IMPLIED OR OTHERWISE, INCLUDING WITHOUT LIMITATION, ANY 
- * WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
- * IN NO EVENT SHALL DINAND VANVELZEN BE LIABLE FOR ANY SPECIAL, INCIDENTAL, 
- * INDIRECT OR CONSEQUENTIAL DAMAGES OF ANY KIND, OR ANY DAMAGES WHATSOEVER 
- * RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER OR NOT ADVISED OF 
- * THE POSSIBILITY OF DAMAGE, AND ON ANY THEORY OF LIABILITY, ARISING OUT 
- * OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE. 
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
  */
 
 /*
  *      This is the main include header for the gucefPATCHER library.
  *      It is part of a framework called GUCEF.
- *      All classes in this library have to do with file patching/updating/sync'ing
+ *      The library publishes product releases as signed manifests and content addressed blobs,
+ *      and installs, verifies and repairs them: planning, transfer, journaled apply, install
+ *      state and health gating.
  */
 
 #ifndef GUCEF_PATCHER_H
@@ -30,11 +32,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/*---------------------------------------------------------------------------/
-
-        C++ includes
-
-/---------------------------------------------------------------------------*/
 #ifdef __cplusplus
 
 #ifndef GUCEF_PATCHER_ETYPES_H
@@ -52,50 +49,200 @@
 #define GUCEF_PATCHER_MACROS_H
 #endif /* GUCEF_PATCHER_MACROS_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHLISTPARSER_H
-#include "gucefPATCHER_CPatchListParser.h"
-#define GUCEF_PATCHER_CPATCHLISTPARSER_H
-#endif /* GUCEF_PATCHER_CPATCHLISTPARSER_H ? */
+#ifndef GUCEF_PATCHER_CAPPLYJOURNAL_H
+#include "gucefPATCHER_CApplyJournal.h"
+#define GUCEF_PATCHER_CAPPLYJOURNAL_H
+#endif /* GUCEF_PATCHER_CAPPLYJOURNAL_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHSETPARSER_H
-#include "gucefPATCHER_CPatchSetParser.h"
-#define GUCEF_PATCHER_CPATCHSETPARSER_H
-#endif /* GUCEF_PATCHER_CPATCHSETPARSER_H ? */
+#ifndef GUCEF_PATCHER_CAPPLYTRANSACTION_H
+#include "gucefPATCHER_CApplyTransaction.h"
+#define GUCEF_PATCHER_CAPPLYTRANSACTION_H
+#endif /* GUCEF_PATCHER_CAPPLYTRANSACTION_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHSETFILEENGINEEVENTS_H
-#include "gucefPATCHER_CPatchSetFileEngineEvents.h"
-#define GUCEF_PATCHER_CPATCHSETFILEENGINEEVENTS_H
-#endif /* GUCEF_PATCHER_CPATCHSETFILEENGINEEVENTS_H ? */
+#ifndef GUCEF_PATCHER_CCHANNELPOINTER_H
+#include "gucefPATCHER_CChannelPointer.h"
+#define GUCEF_PATCHER_CCHANNELPOINTER_H
+#endif /* GUCEF_PATCHER_CCHANNELPOINTER_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHSETDIRENGINEEVENTS_H
-#include "gucefPATCHER_CPatchSetDirEngineEvents.h"
-#define GUCEF_PATCHER_CPATCHSETDIRENGINEEVENTS_H
-#endif /* GUCEF_PATCHER_CPATCHSETDIRENGINEEVENTS_H ? */
+#ifndef GUCEF_PATCHER_CEXTERNALINSTALL_H
+#include "gucefPATCHER_CExternalInstall.h"
+#define GUCEF_PATCHER_CEXTERNALINSTALL_H
+#endif /* GUCEF_PATCHER_CEXTERNALINSTALL_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHSETENGINEEVENTS_H
-#include "gucefPATCHER_CPatchSetEngineEvents.h"
-#define GUCEF_PATCHER_CPATCHSETENGINEEVENTS_H
-#endif /* GUCEF_PATCHER_CPATCHSETENGINEEVENTS_H ? */
+#ifndef GUCEF_PATCHER_CHEALTHGATE_H
+#include "gucefPATCHER_CHealthGate.h"
+#define GUCEF_PATCHER_CHEALTHGATE_H
+#endif /* GUCEF_PATCHER_CHEALTHGATE_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHLISTENGINEEVENTS_H
-#include "gucefPATCHER_CPatchListEngineEvents.h"
-#define GUCEF_PATCHER_CPATCHLISTENGINEEVENTS_H
-#endif /* GUCEF_PATCHER_CPATCHLISTENGINEEVENTS_H ? */
+#ifndef GUCEF_PATCHER_CHEALTHPROBEALWAYS_H
+#include "gucefPATCHER_CHealthProbeAlways.h"
+#define GUCEF_PATCHER_CHEALTHPROBEALWAYS_H
+#endif /* GUCEF_PATCHER_CHEALTHPROBEALWAYS_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHENGINE_H
-#include "gucefPATCHER_CPatchEngine.h"
-#define GUCEF_PATCHER_CPATCHENGINE_H
-#endif /* GUCEF_PATCHER_CPATCHENGINE_H ? */
+#ifndef GUCEF_PATCHER_CHEALTHPROBEFILE_H
+#include "gucefPATCHER_CHealthProbeFile.h"
+#define GUCEF_PATCHER_CHEALTHPROBEFILE_H
+#endif /* GUCEF_PATCHER_CHEALTHPROBEFILE_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHTASKCONSUMER_H
-#include "gucefPATCHER_CPatchTaskConsumer.h"
-#define GUCEF_PATCHER_CPATCHTASKCONSUMER_H
-#endif /* GUCEF_PATCHER_CPATCHTASKCONSUMER_H ? */
+#ifndef GUCEF_PATCHER_CHEALTHPROBEPROCESS_H
+#include "gucefPATCHER_CHealthProbeProcess.h"
+#define GUCEF_PATCHER_CHEALTHPROBEPROCESS_H
+#endif /* GUCEF_PATCHER_CHEALTHPROBEPROCESS_H ? */
 
-#ifndef GUCEF_PATCHER_CPATCHMANAGER_H
-#include "gucefPATCHER_CPatchManager.h"
-#define GUCEF_PATCHER_CPATCHMANAGER_H
-#endif /* GUCEF_PATCHER_CPATCHMANAGER_H ? */
+#ifndef GUCEF_PATCHER_CINSTALLSCANNER_H
+#include "gucefPATCHER_CInstallScanner.h"
+#define GUCEF_PATCHER_CINSTALLSCANNER_H
+#endif /* GUCEF_PATCHER_CINSTALLSCANNER_H ? */
+
+#ifndef GUCEF_PATCHER_CINSTALLSTATE_H
+#include "gucefPATCHER_CInstallState.h"
+#define GUCEF_PATCHER_CINSTALLSTATE_H
+#endif /* GUCEF_PATCHER_CINSTALLSTATE_H ? */
+
+#ifndef GUCEF_PATCHER_CINSTALLSTATESTORE_H
+#include "gucefPATCHER_CInstallStateStore.h"
+#define GUCEF_PATCHER_CINSTALLSTATESTORE_H
+#endif /* GUCEF_PATCHER_CINSTALLSTATESTORE_H ? */
+
+#ifndef GUCEF_PATCHER_CPRODUCTUPDATER_H
+#include "gucefPATCHER_CProductUpdater.h"
+#define GUCEF_PATCHER_CPRODUCTUPDATER_H
+#endif /* GUCEF_PATCHER_CPRODUCTUPDATER_H ? */
+
+#ifndef GUCEF_PATCHER_CPRODUCTUPDATEREVENTS_H
+#include "gucefPATCHER_CProductUpdaterEvents.h"
+#define GUCEF_PATCHER_CPRODUCTUPDATEREVENTS_H
+#endif /* GUCEF_PATCHER_CPRODUCTUPDATEREVENTS_H ? */
+
+#ifndef GUCEF_PATCHER_CPRODUCTUPDATERSETTINGS_H
+#include "gucefPATCHER_CProductUpdaterSettings.h"
+#define GUCEF_PATCHER_CPRODUCTUPDATERSETTINGS_H
+#endif /* GUCEF_PATCHER_CPRODUCTUPDATERSETTINGS_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEBLOBIO_H
+#include "gucefPATCHER_CReleaseBlobIO.h"
+#define GUCEF_PATCHER_CRELEASEBLOBIO_H
+#endif /* GUCEF_PATCHER_CRELEASEBLOBIO_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASECOMPONENT_H
+#include "gucefPATCHER_CReleaseComponent.h"
+#define GUCEF_PATCHER_CRELEASECOMPONENT_H
+#endif /* GUCEF_PATCHER_CRELEASECOMPONENT_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEDOCUMENTRULES_H
+#include "gucefPATCHER_CReleaseDocumentRules.h"
+#define GUCEF_PATCHER_CRELEASEDOCUMENTRULES_H
+#endif /* GUCEF_PATCHER_CRELEASEDOCUMENTRULES_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEFILEENTRY_H
+#include "gucefPATCHER_CReleaseFileEntry.h"
+#define GUCEF_PATCHER_CRELEASEFILEENTRY_H
+#endif /* GUCEF_PATCHER_CRELEASEFILEENTRY_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEMANIFEST_H
+#include "gucefPATCHER_CReleaseManifest.h"
+#define GUCEF_PATCHER_CRELEASEMANIFEST_H
+#endif /* GUCEF_PATCHER_CRELEASEMANIFEST_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEPLANNER_H
+#include "gucefPATCHER_CReleasePlanner.h"
+#define GUCEF_PATCHER_CRELEASEPLANNER_H
+#endif /* GUCEF_PATCHER_CRELEASEPLANNER_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEPUBLISHJOB_H
+#include "gucefPATCHER_CReleasePublishJob.h"
+#define GUCEF_PATCHER_CRELEASEPUBLISHJOB_H
+#endif /* GUCEF_PATCHER_CRELEASEPUBLISHJOB_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEPUBLISHPROGRESS_H
+#include "gucefPATCHER_CReleasePublishProgress.h"
+#define GUCEF_PATCHER_CRELEASEPUBLISHPROGRESS_H
+#endif /* GUCEF_PATCHER_CRELEASEPUBLISHPROGRESS_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEPUBLISHRESULT_H
+#include "gucefPATCHER_CReleasePublishResult.h"
+#define GUCEF_PATCHER_CRELEASEPUBLISHRESULT_H
+#endif /* GUCEF_PATCHER_CRELEASEPUBLISHRESULT_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEPUBLISHER_H
+#include "gucefPATCHER_CReleasePublisher.h"
+#define GUCEF_PATCHER_CRELEASEPUBLISHER_H
+#endif /* GUCEF_PATCHER_CRELEASEPUBLISHER_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEPUBLISHERSETTINGS_H
+#include "gucefPATCHER_CReleasePublisherSettings.h"
+#define GUCEF_PATCHER_CRELEASEPUBLISHERSETTINGS_H
+#endif /* GUCEF_PATCHER_CRELEASEPUBLISHERSETTINGS_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEREPOSITORY_H
+#include "gucefPATCHER_CReleaseRepository.h"
+#define GUCEF_PATCHER_CRELEASEREPOSITORY_H
+#endif /* GUCEF_PATCHER_CRELEASEREPOSITORY_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASESIGNINGKEY_H
+#include "gucefPATCHER_CReleaseSigningKey.h"
+#define GUCEF_PATCHER_CRELEASESIGNINGKEY_H
+#endif /* GUCEF_PATCHER_CRELEASESIGNINGKEY_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEVALIDATIONREPORT_H
+#include "gucefPATCHER_CReleaseValidationReport.h"
+#define GUCEF_PATCHER_CRELEASEVALIDATIONREPORT_H
+#endif /* GUCEF_PATCHER_CRELEASEVALIDATIONREPORT_H ? */
+
+#ifndef GUCEF_PATCHER_CREPOSITORYLAYOUT_H
+#include "gucefPATCHER_CRepositoryLayout.h"
+#define GUCEF_PATCHER_CREPOSITORYLAYOUT_H
+#endif /* GUCEF_PATCHER_CREPOSITORYLAYOUT_H ? */
+
+#ifndef GUCEF_PATCHER_CREPOSITORYPRUNER_H
+#include "gucefPATCHER_CRepositoryPruner.h"
+#define GUCEF_PATCHER_CREPOSITORYPRUNER_H
+#endif /* GUCEF_PATCHER_CREPOSITORYPRUNER_H ? */
+
+#ifndef GUCEF_PATCHER_CREPOSITORYVERIFIER_H
+#include "gucefPATCHER_CRepositoryVerifier.h"
+#define GUCEF_PATCHER_CREPOSITORYVERIFIER_H
+#endif /* GUCEF_PATCHER_CREPOSITORYVERIFIER_H ? */
+
+#ifndef GUCEF_PATCHER_CSIGNEDDOCUMENT_H
+#include "gucefPATCHER_CSignedDocument.h"
+#define GUCEF_PATCHER_CSIGNEDDOCUMENT_H
+#endif /* GUCEF_PATCHER_CSIGNEDDOCUMENT_H ? */
+
+#ifndef GUCEF_PATCHER_CTRANSFERSTAGE_H
+#include "gucefPATCHER_CTransferStage.h"
+#define GUCEF_PATCHER_CTRANSFERSTAGE_H
+#endif /* GUCEF_PATCHER_CTRANSFERSTAGE_H ? */
+
+#ifndef GUCEF_PATCHER_CTRUSTEDKEYSET_H
+#include "gucefPATCHER_CTrustedKeySet.h"
+#define GUCEF_PATCHER_CTRUSTEDKEYSET_H
+#endif /* GUCEF_PATCHER_CTRUSTEDKEYSET_H ? */
+
+#ifndef GUCEF_PATCHER_CVFSDOCUMENTFILE_H
+#include "gucefPATCHER_CVfsDocumentFile.h"
+#define GUCEF_PATCHER_CVFSDOCUMENTFILE_H
+#endif /* GUCEF_PATCHER_CVFSDOCUMENTFILE_H ? */
+
+#ifndef GUCEF_PATCHER_ITRANSFERREADHOOK_H
+#include "gucefPATCHER_ITransferReadHook.h"
+#define GUCEF_PATCHER_ITRANSFERREADHOOK_H
+#endif /* GUCEF_PATCHER_ITRANSFERREADHOOK_H ? */
+
+#ifndef GUCEF_PATCHER_IUPDATEHEALTHPROBE_H
+#include "gucefPATCHER_IUpdateHealthProbe.h"
+#define GUCEF_PATCHER_IUPDATEHEALTHPROBE_H
+#endif /* GUCEF_PATCHER_IUPDATEHEALTHPROBE_H ? */
+
+#ifndef GUCEF_PATCHER_IUPDATESTAGELISTENER_H
+#include "gucefPATCHER_IUpdateStageListener.h"
+#define GUCEF_PATCHER_IUPDATESTAGELISTENER_H
+#endif /* GUCEF_PATCHER_IUPDATESTAGELISTENER_H ? */
+
+#ifndef GUCEF_PATCHER_IUPDATETARGETCONTROL_H
+#include "gucefPATCHER_IUpdateTargetControl.h"
+#define GUCEF_PATCHER_IUPDATETARGETCONTROL_H
+#endif /* GUCEF_PATCHER_IUPDATETARGETCONTROL_H ? */
 
 #endif /* __cplusplus ? */
 
@@ -110,14 +257,3 @@ GUCEF_PATCHER_EXPORT_C const char* GUCEF_PATCHER_ModuleCompileTimeStamp( void );
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_PATCHER_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 02-01-2007 :
-       - Initial version.
-
-----------------------------------------------------------------------------*/

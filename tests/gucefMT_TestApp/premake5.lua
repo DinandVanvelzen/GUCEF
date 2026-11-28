@@ -57,6 +57,7 @@ files( {
   "include/TestSemaphore.h",
   "include/TestSlotDataExchange.h",
   "include/TestSpscQueue.h",
+  "include/TestBoundedQueue.h",
   "include/TestThreadData.h",
   "include/TestThreadIdentity.h"
  } )
@@ -75,6 +76,7 @@ files( {
   "src/TestSemaphore.cpp",
   "src/TestSlotDataExchange.cpp",
   "src/TestSpscQueue.cpp",
+  "src/TestBoundedQueue.cpp",
   "src/TestThreadData.cpp",
   "src/TestThreadIdentity.cpp",
   "src/gucefMT_TestApp.cpp"

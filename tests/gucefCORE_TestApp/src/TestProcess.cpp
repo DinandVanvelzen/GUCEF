@@ -21,6 +21,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_CORE_DVCPPOSWRAP_H
 #include "DVCPPOSWRAP.h"
 #define GUCEF_CORE_DVCPPOSWRAP_H
@@ -247,6 +249,43 @@ PerformProcessTests( void )
             bool isAlive = true;
             ASSERT_TRUE( CORE::CheckOnProcessAliveStatus( (CORE::TProcessId) childPid, isAlive ) );
             ASSERT_FALSE( isAlive );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: GetProcessInstanceId names one run of a process: the same while it runs, another for another process, none once it ended" )
+        try
+        {
+            CORE::CString own;
+            CORE::CString ownAgain;
+            ASSERT_TRUE( CORE::GetProcessInstanceId( GetOwnProcessId(), own ) && !own.IsNULLOrEmpty() );
+            ASSERT_TRUE( CORE::GetProcessInstanceId( GetOwnProcessId(), ownAgain ) && own == ownAgain );
+
+            // a child that waits until the pipe closes
+            int fds[ 2 ];
+            ASSERT_TRUE( 0 == ::pipe( fds ) );
+            pid_t childPid = ::fork();
+            if ( 0 == childPid )
+            {
+                ::close( fds[ 1 ] );
+                char c = 0;
+                while ( ::read( fds[ 0 ], &c, 1 ) > 0 ) {}
+                ::_exit( 0 );
+            }
+            ASSERT_TRUE( childPid > 0 );
+            ::close( fds[ 0 ] );
+            CORE::CString child;
+            ASSERT_TRUE( CORE::GetProcessInstanceId( (CORE::TProcessId) childPid, child ) && !child.IsNULLOrEmpty() );
+            ASSERT_TRUE( child != own );
+            ::close( fds[ 1 ] );
+            int childStatus = 0;
+            ASSERT_TRUE( childPid == ::waitpid( childPid, &childStatus, 0 ) );
+            CORE::CString gone;
+            ASSERT_FALSE( CORE::GetProcessInstanceId( (CORE::TProcessId) childPid, gone ) );
+            ASSERT_TRUE( gone.IsNULLOrEmpty() );
         }
         catch( ... )
         {
@@ -1030,6 +1069,191 @@ PerformProcessTests( void )
             ASSERT_TRUE( plainLaunched && 0 == plainExitCode );
             ASSERT_TRUE( reachedStdout.HasSubstr( "leaked" ) < 0 );
             ASSERT_TRUE( childError.HasSubstr( "leaked-to-stdout" ) >= 0 && childError.HasSubstr( "to-err" ) >= 0 );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    #endif
+
+    GUCEF_TESTFW_TESTCASE( "Test: FindProcessesByImagePath finds a running process by exact path, file name and directory" )
+        try
+        {
+            CORE::CString exe;
+            CORE::CProcess::TStringVector args;
+            GetSleeperCommand( exe, args );
+
+            CORE::CProcess process;
+            ASSERT_TRUE( process.Launch( exe, args ) );
+            const CORE::TProcessId pid = process.GetProcessId();
+
+            CORE::CString image;
+            ASSERT_TRUE( CORE::GetExeImagePathForProcessId( pid, image ) );
+            ASSERT_FALSE( image.IsNULLOrEmpty() );
+
+            CORE::TProcessIdVector found;
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( image, CORE::PROCESSIMAGEMATCH_EXACT_PATH, found ) );
+            ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) != found.end() );
+
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( CORE::ExtractFilename( image ), CORE::PROCESSIMAGEMATCH_FILE_NAME, found ) );
+            ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) != found.end() );
+
+            const CORE::CString directory = CORE::StripFilename( image );
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( directory, CORE::PROCESSIMAGEMATCH_UNDER_DIRECTORY, found ) );
+            ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) != found.end() );
+
+            // a trailing separator makes no difference, a sibling directory that only starts the same does
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( directory + "/", CORE::PROCESSIMAGEMATCH_UNDER_DIRECTORY, found ) );
+            ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) != found.end() );
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( directory + "x", CORE::PROCESSIMAGEMATCH_UNDER_DIRECTORY, found ) );
+            ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) == found.end() );
+
+            // nothing runs there: success with no processes. An empty path is refused
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( "/gucef/no/such/place/nothing", CORE::PROCESSIMAGEMATCH_EXACT_PATH, found ) );
+            ASSERT_TRUE( found.empty() );
+            ASSERT_FALSE( CORE::FindProcessesByImagePath( "", CORE::PROCESSIMAGEMATCH_EXACT_PATH, found ) );
+
+            ASSERT_TRUE( process.Terminate( false ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+    GUCEF_TESTFW_TESTCASE( "Test: FindProcessesByImagePath compares directories in bytes, also when their names have non-ASCII characters" )
+        try
+        {
+            CORE::CString exe;
+            CORE::CProcess::TStringVector args;
+            GetSleeperCommand( exe, args );
+
+            // find the image of the sleeper, to copy it into two directories whose names differ only after a multi byte character
+            CORE::CProcess probe;
+            ASSERT_TRUE( probe.Launch( exe, args ) );
+            CORE::CString original;
+            ASSERT_TRUE( CORE::GetExeImagePathForProcessId( probe.GetProcessId(), original ) );
+            ASSERT_TRUE( probe.Terminate( false ) );
+
+            TESTFW::CScopedTestDir scratch( "gucefCORE_TestApp_FindProcessUnicode" );
+            const CORE::CString dirCafe = CORE::CombinePath( scratch.GetPath(), "caf\xC3\xA9" );
+            const CORE::CString dirCafe2 = CORE::CombinePath( scratch.GetPath(), "caf\xC3\xA9" "2" );
+            ASSERT_TRUE( CORE::CreateDirs( dirCafe ) && CORE::CreateDirs( dirCafe2 ) );
+
+            // a copy of the program in the second directory under its own name (a multi call binary such as the
+            // coreutils sleep needs it), as a program: the execute permission set
+            const CORE::CString copyPath = CORE::CombinePath( dirCafe2, CORE::ExtractFilename( original ) );
+            ASSERT_TRUE( CORE::CopyFile( original, copyPath, true ) );
+            CORE::CResourceMetaData asProgram;
+            asProgram.hasIsExecutable = true;
+            asProgram.isExecutable = true;
+            ASSERT_TRUE( CORE::SetFileMetaData( copyPath, asProgram ) );
+
+            CORE::CProcess process;
+            ASSERT_TRUE( process.Launch( copyPath, args ) );
+            const CORE::TProcessId pid = process.GetProcessId();
+
+            CORE::TProcessIdVector found;
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( dirCafe2, CORE::PROCESSIMAGEMATCH_UNDER_DIRECTORY, found ) );
+            ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) != found.end() );
+
+            // the directory whose name is the start of the other one is not the directory of the program
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( dirCafe, CORE::PROCESSIMAGEMATCH_UNDER_DIRECTORY, found ) );
+            ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) == found.end() );
+
+            ASSERT_TRUE( CORE::FindProcessesByImagePath( copyPath, CORE::PROCESSIMAGEMATCH_EXACT_PATH, found ) );
+            ASSERT_TRUE( std::find( found.begin(), found.end(), pid ) != found.end() );
+
+            ASSERT_TRUE( process.Terminate( false ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+    #endif
+
+    GUCEF_TESTFW_TESTCASE( "Test: GetOwnProcessId is the process that asks, and a child has another one" )
+        try
+        {
+            ASSERT_TRUE( CORE::GetOwnProcessId() == GetOwnProcessId() );
+            ASSERT_TRUE( 0 != CORE::GetOwnProcessId() );
+
+            bool isAlive = false;
+            ASSERT_TRUE( CORE::CheckOnProcessAliveStatus( CORE::GetOwnProcessId(), isAlive ) );
+            ASSERT_TRUE( isAlive );
+
+            CORE::CString exe;
+            CORE::CProcess::TStringVector args;
+            GetSleeperCommand( exe, args );
+            CORE::CProcess process;
+            ASSERT_TRUE( process.Launch( exe, args ) );
+            ASSERT_TRUE( process.GetProcessId() != CORE::GetOwnProcessId() );
+            ASSERT_TRUE( process.Terminate( false ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: TerminateProcessById ends a process, accepts one that is gone, and refuses the own process" )
+        try
+        {
+            CORE::CString exe;
+            CORE::CProcess::TStringVector args;
+            GetSleeperCommand( exe, args );
+
+            CORE::CProcess process;
+            ASSERT_TRUE( process.Launch( exe, args ) );
+            const CORE::TProcessId pid = process.GetProcessId();
+            ASSERT_TRUE( process.IsRunning() );
+
+            // the short grace period makes this take the polite route where there is one and the forced route elsewhere
+            ASSERT_TRUE( CORE::TerminateProcessById( pid, true, 300 ) );
+            ASSERT_FALSE( process.IsRunning() );
+
+            // already gone
+            ASSERT_TRUE( CORE::TerminateProcessById( pid, true, 300 ) );
+
+            ASSERT_FALSE( CORE::TerminateProcessById( 0 ) );
+            ASSERT_FALSE( CORE::TerminateProcessById( GetOwnProcessId() ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+
+    GUCEF_TESTFW_TESTCASE( "Test: TerminateProcessById ends a process that ignores the polite request by force" )
+        try
+        {
+            CORE::CProcess::TStringVector args;
+            args.push_back( "-c" );
+            args.push_back( "trap '' TERM; while :; do sleep 1; done" );
+
+            CORE::CProcess process;
+            ASSERT_TRUE( process.Launch( "sh", args ) );
+            const CORE::TProcessId pid = process.GetProcessId();
+            ASSERT_TRUE( process.IsRunning() );
+
+            // give the shell time to install the trap, or the polite request would end it
+            MT::PrecisionDelay( 200 );
+
+            UInt64 start = MT::PrecisionTickCount();
+            ASSERT_TRUE( CORE::TerminateProcessById( pid, true, 400 ) );
+            ASSERT_TRUE( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start ) >= 300 );
+            ASSERT_FALSE( process.IsRunning() );
+
+            // a forced end without asking
+            ASSERT_TRUE( process.Launch( "sh", args ) );
+            ASSERT_TRUE( CORE::TerminateProcessById( process.GetProcessId(), false ) );
+            ASSERT_FALSE( process.IsRunning() );
         }
         catch( ... )
         {

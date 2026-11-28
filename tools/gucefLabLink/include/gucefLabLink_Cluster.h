@@ -67,6 +67,7 @@ class CHubStore;
 class CRegistryHubView;
 class CLabWebSite;
 class CCiHub;
+class CFleetHub;
 
 /**
  *  The cluster side, on a k3s server node: the lab endpoint (DRN, HMAC tokens of the lab secret or of an approval),
@@ -100,6 +101,9 @@ class CClusterRole
 
     /** The CI configuration the hub hands to approved machines; NULL before Start() */
     CCiHub* GetCiHub( void );
+
+    /** The patch endpoint (force push to the fleet); NULL with --no-patch or before Start(). It may not run yet: IsRunning() */
+    CFleetHub* GetFleetHub( void );
 
     // for the services
 
@@ -157,6 +161,7 @@ class CClusterRole
     CRegistryHubView* m_hubView;                /**< what the website reads of the hub; NULL without the website */
     CLabWebSite* m_web;                         /**< NULL unless --web */
     CCiHub* m_ciHub;                            /**< the CI registry and the gateway tokens */
+    CFleetHub* m_fleetHub;                      /**< the patch endpoint; NULL with --no-patch */
 };
 
 /** Makes the discovery clients the settings ask for in the manager of the application: "mdns" and "broadcast" */

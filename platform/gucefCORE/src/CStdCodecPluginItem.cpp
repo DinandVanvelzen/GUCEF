@@ -150,6 +150,12 @@ class CStdCodecPluginInstance : public CCodecInstanceBase
             room = ( inputSize < GUCEF_UINT32MAX - 4096 ) ? inputSize + 4096 : GUCEF_UINT32MAX - output.GetDataSize();
         }
 
+        // room that the caller made in the buffer costs nothing: a caller that knows what to expect (the size of a block that
+        // is decompressed) gets its answer in one pass, without the growth that a codec that cannot state a bound asks for
+        const UInt32 spare = output.GetBufferSize() > output.GetDataSize() ? output.GetBufferSize() - output.GetDataSize() : 0;
+        if ( spare > room )
+            room = spare;
+
         UInt32 callFlags = flags;
         const void* callInput = input;
         UInt32 callInputSize = inputSize;

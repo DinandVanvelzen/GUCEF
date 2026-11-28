@@ -375,6 +375,18 @@ Base16Decode( const CString& base16Str, bool hasHexPrefix, void* byteBuffer, UIn
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Tells whether a text is a hexadecimal digest as it is written in documents and manifests: exactly
+ *  'expectedLength' characters (bytes of the UTF-8 text, a hex digit is one byte: 64 for a SHA-256, 40 for a SHA-1,
+ *  32 for an MD5) and every one of them a lower case hex digit, 0-9 or a-f. Nothing else is accepted: no prefix, no
+ *  white space, no upper case, no embedded NUL, and a text with multi byte characters is never a digest of the
+ *  length whatever its count of characters is.
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+IsLowerHexDigest( const CString& text, UInt32 expectedLength );
+
+/*-------------------------------------------------------------------------*/
+
 GUCEF_CORE_PUBLIC_CPP CString
 Base64Encode( const void* byteBuffer, UInt32 bufferSize );
 

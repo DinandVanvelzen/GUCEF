@@ -6,3 +6,4 @@ plugins/CORE/dstorepluginPARSIFALXML/*
 plugins/PROJECTGEN/ProjectGenDependsFilter/*
 plugins/PROJECTGEN/ProjectGenVSImporter/*
 tools/ProjectGen/*
+tools/ProjectGenerator/*

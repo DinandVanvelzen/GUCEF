@@ -1,6 +1,5 @@
 common/include/*
 common/test/include/*
-dependencies/DVPACKSYS/*
 dependencies/DevIL/DevIL/*
 dependencies/FreeImage/*
 dependencies/Little-CMS/*
@@ -44,6 +43,7 @@ dependencies/zlib/*
 dependencies/zziplib/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGUI/*
 platform/gucefIMAGE/*
@@ -57,12 +57,18 @@ plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/dstorepluginPARSIFALXML/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverCEGUI/*
+plugins/GUI/guidriverCEGUIOgre/*
+plugins/GUI/guidriverCEGUIOpenGL/*
 plugins/GUI/guidriverEGL/*
 plugins/GUI/guidriverImGui/*
+plugins/GUI/guidriverImGuiOpenGL/*
 plugins/GUI/guidriverMyGUI/*
+plugins/GUI/guidriverMyGUIOgre/*
+plugins/GUI/guidriverMyGUIOpenGL/*
 plugins/GUI/guidriverNull/*
 plugins/GUI/guidriverOgre/*
 plugins/GUI/guidriverRmlUI/*
+plugins/GUI/guidriverRmlUIOpenGL/*
 plugins/GUI/guidriverXWinGL/*
 plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFLIC/*
@@ -72,8 +78,8 @@ plugins/INPUT/inputdriverOIS/*
 plugins/INPUT/inputdriverXWINMSG/*
 plugins/SHARED/pluginglueAWSSDK/*
 plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginAWSS3/*
-plugins/VFS/vfspluginDVP/*
 plugins/VFS/vfspluginITV/*
 plugins/VFS/vfspluginVP/*
 plugins/VFS/vfspluginZIP/*

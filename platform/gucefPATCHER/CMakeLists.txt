@@ -13,47 +13,93 @@
 
 set( HEADER_FILES 
   include/gucefPATCHER.h
+  include/gucefPATCHER_CApplyJournal.h
+  include/gucefPATCHER_CApplyTransaction.h
+  include/gucefPATCHER_CChannelPointer.h
+  include/gucefPATCHER_CExternalInstall.h
+  include/gucefPATCHER_CHealthGate.h
+  include/gucefPATCHER_CHealthProbeAlways.h
+  include/gucefPATCHER_CHealthProbeFile.h
+  include/gucefPATCHER_CHealthProbeProcess.h
+  include/gucefPATCHER_CInstallScanner.h
+  include/gucefPATCHER_CInstallState.h
+  include/gucefPATCHER_CInstallStateStore.h
   include/gucefPATCHER_CModule.h
-  include/gucefPATCHER_CPatchConfig.h
-  include/gucefPATCHER_CPatchEngine.h
-  include/gucefPATCHER_CPatchListEngine.h
-  include/gucefPATCHER_CPatchListEngineEvents.h
-  include/gucefPATCHER_CPatchListParser.h
-  include/gucefPATCHER_CPatchManager.h
-  include/gucefPATCHER_CPatchSetDirEngine.h
-  include/gucefPATCHER_CPatchSetDirEngineEvents.h
-  include/gucefPATCHER_CPatchSetEngine.h
-  include/gucefPATCHER_CPatchSetEngineEvents.h
-  include/gucefPATCHER_CPatchSetFileEngine.h
-  include/gucefPATCHER_CPatchSetFileEngineEvents.h
-  include/gucefPATCHER_CPatchSetGenerator.h
-  include/gucefPATCHER_CPatchSetParser.h
-  include/gucefPATCHER_CPatchTaskConsumer.h
-  include/gucefPATCHER_CPatchTaskData.h
+  include/gucefPATCHER_CProductUpdater.h
+  include/gucefPATCHER_CProductUpdaterEvents.h
+  include/gucefPATCHER_CProductUpdaterSettings.h
+  include/gucefPATCHER_CReleaseBlobIO.h
+  include/gucefPATCHER_CReleaseComponent.h
+  include/gucefPATCHER_CReleaseDocumentRules.h
+  include/gucefPATCHER_CReleaseFileEntry.h
+  include/gucefPATCHER_CReleaseManifest.h
+  include/gucefPATCHER_CReleasePlanner.h
+  include/gucefPATCHER_CReleasePublishJob.h
+  include/gucefPATCHER_CReleasePublishProgress.h
+  include/gucefPATCHER_CReleasePublishResult.h
+  include/gucefPATCHER_CReleasePublisher.h
+  include/gucefPATCHER_CReleasePublisherSettings.h
+  include/gucefPATCHER_CReleaseRepository.h
+  include/gucefPATCHER_CReleaseSigningKey.h
+  include/gucefPATCHER_CReleaseValidationReport.h
+  include/gucefPATCHER_CRepositoryLayout.h
+  include/gucefPATCHER_CRepositoryPruner.h
+  include/gucefPATCHER_CRepositoryVerifier.h
+  include/gucefPATCHER_CSignedDocument.h
+  include/gucefPATCHER_CTransferStage.h
+  include/gucefPATCHER_CTrustedKeySet.h
+  include/gucefPATCHER_CVfsDocumentFile.h
   include/gucefPATCHER_ETypes.h
+  include/gucefPATCHER_ITransferReadHook.h
+  include/gucefPATCHER_IUpdateHealthProbe.h
+  include/gucefPATCHER_IUpdateStageListener.h
+  include/gucefPATCHER_IUpdateTargetControl.h
   include/gucefPATCHER_config.h
   include/gucefPATCHER_macros.h
 )
 
 set( SOURCE_FILES 
   src/gucefPATCHER.cpp
+  src/gucefPATCHER_CApplyJournal.cpp
+  src/gucefPATCHER_CApplyTransaction.cpp
+  src/gucefPATCHER_CChannelPointer.cpp
+  src/gucefPATCHER_CExternalInstall.cpp
+  src/gucefPATCHER_CHealthGate.cpp
+  src/gucefPATCHER_CHealthProbeAlways.cpp
+  src/gucefPATCHER_CHealthProbeFile.cpp
+  src/gucefPATCHER_CHealthProbeProcess.cpp
+  src/gucefPATCHER_CInstallScanner.cpp
+  src/gucefPATCHER_CInstallState.cpp
+  src/gucefPATCHER_CInstallStateStore.cpp
   src/gucefPATCHER_CModule.cpp
-  src/gucefPATCHER_CPatchConfig.cpp
-  src/gucefPATCHER_CPatchEngine.cpp
-  src/gucefPATCHER_CPatchListEngine.cpp
-  src/gucefPATCHER_CPatchListEngineEvents.cpp
-  src/gucefPATCHER_CPatchListParser.cpp
-  src/gucefPATCHER_CPatchManager.cpp
-  src/gucefPATCHER_CPatchSetDirEngine.cpp
-  src/gucefPATCHER_CPatchSetDirEngineEvents.cpp
-  src/gucefPATCHER_CPatchSetEngine.cpp
-  src/gucefPATCHER_CPatchSetEngineEvents.cpp
-  src/gucefPATCHER_CPatchSetFileEngine.cpp
-  src/gucefPATCHER_CPatchSetFileEngineEvents.cpp
-  src/gucefPATCHER_CPatchSetGenerator.cpp
-  src/gucefPATCHER_CPatchSetParser.cpp
-  src/gucefPATCHER_CPatchTaskConsumer.cpp
-  src/gucefPATCHER_CPatchTaskData.cpp
+  src/gucefPATCHER_CProductUpdater.cpp
+  src/gucefPATCHER_CProductUpdaterEvents.cpp
+  src/gucefPATCHER_CProductUpdaterSettings.cpp
+  src/gucefPATCHER_CReleaseBlobIO.cpp
+  src/gucefPATCHER_CReleaseComponent.cpp
+  src/gucefPATCHER_CReleaseDocumentRules.cpp
+  src/gucefPATCHER_CReleaseFileEntry.cpp
+  src/gucefPATCHER_CReleaseManifest.cpp
+  src/gucefPATCHER_CReleasePlanner.cpp
+  src/gucefPATCHER_CReleasePublishJob.cpp
+  src/gucefPATCHER_CReleasePublishProgress.cpp
+  src/gucefPATCHER_CReleasePublishResult.cpp
+  src/gucefPATCHER_CReleasePublisher.cpp
+  src/gucefPATCHER_CReleasePublisherSettings.cpp
+  src/gucefPATCHER_CReleaseRepository.cpp
+  src/gucefPATCHER_CReleaseSigningKey.cpp
+  src/gucefPATCHER_CReleaseValidationReport.cpp
+  src/gucefPATCHER_CRepositoryLayout.cpp
+  src/gucefPATCHER_CRepositoryPruner.cpp
+  src/gucefPATCHER_CRepositoryVerifier.cpp
+  src/gucefPATCHER_CSignedDocument.cpp
+  src/gucefPATCHER_CTransferStage.cpp
+  src/gucefPATCHER_CTrustedKeySet.cpp
+  src/gucefPATCHER_CVfsDocumentFile.cpp
+  src/gucefPATCHER_ITransferReadHook.cpp
+  src/gucefPATCHER_IUpdateHealthProbe.cpp
+  src/gucefPATCHER_IUpdateStageListener.cpp
+  src/gucefPATCHER_IUpdateTargetControl.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
@@ -67,40 +113,40 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "gucefPATCHER" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefCOM gucefCOMCORE gucefCORE gucefMT )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCOM gucefCOMCORE gucefCORE gucefMT )
+add_dependencies( ${MODULE_NAME} gucefCORE gucefDRN gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefDRN gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEFPATCHER_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefPATCHER;MODULE_NAME=gucefPATCHER;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../common/include ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefMT/include include )
+include_directories( ../../common/include ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefDRN/include ../gucefIMAGE/include ../gucefMT/include ../gucefVFS/include ../gucefWEB/include include )
 
 if ( ANDROID32 )
-  include_directories( ../gucefCOMCORE/include/android ../gucefCORE/include/android )
+  include_directories( ../gucefCORE/include/android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../gucefCOMCORE/include/android ../gucefCORE/include/android )
+  include_directories( ../gucefCORE/include/android )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  include_directories( ../gucefCOMCORE/include/linux ../gucefCORE/include/linux )
+  include_directories( ../gucefCORE/include/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../gucefCOMCORE/include/linux ../gucefCORE/include/linux )
+  include_directories( ../gucefCORE/include/linux )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCOMCORE/include/osx ../gucefCORE/include/osx )
+  include_directories( ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../gucefCOMCORE/include/mswin ../gucefCORE/include/mswin ../gucefMT/include/mswin )
+  include_directories( ../gucefCORE/include/mswin ../gucefMT/include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../gucefCOMCORE/include/mswin ../gucefCORE/include/mswin ../gucefMT/include/mswin )
+  include_directories( ../gucefCORE/include/mswin ../gucefMT/include/mswin )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

@@ -3,6 +3,7 @@ dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libparsifal/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefMT/*
 plugins/CORE/dstorepluginJSONPARSER/*

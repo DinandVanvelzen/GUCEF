@@ -434,7 +434,7 @@ CAssetPackListing::GetSubFolders( const CORE::CString& folder, CORE::CString::St
     for ( size_t i=0; i<m_files.size(); ++i )
     {
         const CORE::CString lower = m_files[ i ].Lowercase();
-        if ( lower.Length() <= prefix.Length() || 0 != memcmp( lower.C_String(), prefix.C_String(), prefix.Length() ) )
+        if ( lower.Length() <= prefix.Length() || 0 != memcmp( lower.C_String(), prefix.C_String(), ( prefix.ByteSize() > 0 ? prefix.ByteSize() - 1 : 0 ) ) )
             continue;
         const CORE::CString rest = m_files[ i ].SubstrFromRange( prefix.Length(), m_files[ i ].Length() );
         const Int32 slash = rest.HasChar( '/', true );

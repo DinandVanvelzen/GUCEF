@@ -185,8 +185,8 @@ CGenericPlugin::Link( void* modulePtr                   ,
                 for ( UInt32 i=0; i<argc; ++i )
                 {
                     CString keyValuePair = m_params.GetPair( i );
-                    argv[ i ] = GUCEF_NEW char[ keyValuePair.Length()+1 ];
-                    memcpy( (void*)argv[ i ], keyValuePair.C_String(), keyValuePair.Length()+1 );
+                    argv[ i ] = GUCEF_NEW char[ ( keyValuePair.ByteSize() > 0 ? keyValuePair.ByteSize() - 1 : 0 )+1 ];
+                    memcpy( (void*)argv[ i ], keyValuePair.C_String(), ( keyValuePair.ByteSize() > 0 ? keyValuePair.ByteSize() - 1 : 0 )+1 );
                 } 
             }
             

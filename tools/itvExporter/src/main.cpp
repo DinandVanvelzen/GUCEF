@@ -890,7 +890,7 @@ WriteStringToFile( const CORE::CString& filePath ,
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Unable to open target file for writing: " << filePath );
         return false;
     }
-    file.Write( content.C_String(), 1, content.Length() );
+    file.Write( content.C_String(), 1, ( content.ByteSize() > 0 ? content.ByteSize() - 1 : 0 ) );
     file.Close();
     return true;
 }

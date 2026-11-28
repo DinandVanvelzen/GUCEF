@@ -106,6 +106,7 @@
   #include <unistd.h>             /* POSIX utilities */
   #include <limits.h>             /* Linux OS limits */
   #include <sys/stat.h>           /* needed for stat function */
+  #include <sys/time.h>           /* utimes() */
   #include <sys/statvfs.h>
   #include <errno.h>
   #include <fcntl.h>
@@ -135,6 +136,13 @@
 
 #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
   #include <android/log.h>
+#endif
+
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+  #include <sys/vfs.h>            /* statfs(): the type of the file system of a path */
+#elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+  #include <sys/param.h>
+  #include <sys/mount.h>          /* statfs(): the type of the file system of a path */
 #endif
 
 #ifndef GUCEF_CORE_GUCEF_ESSENTIALS_H
@@ -916,10 +924,55 @@ SetFileMetaData( const CString& filePath           ,
 
         #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
 
-        /*
-         *  Unsupported platform  - @TODO
-         */
-        return false;
+        // Of what the meta data can say, POSIX file systems keep the times and the execute permission. The other
+        // attributes (hidden, system, archive, ...) have no place there: they are ignored and are no failure
+        struct stat buf;
+        if ( 0 != ::stat( filePath.C_String(), &buf ) )
+            return false;
+
+        bool totalSuccess = true;
+
+        if ( metaData.hasIsExecutable && S_ISREG( buf.st_mode ) )
+        {
+            // the execute permission goes where the read permission is, as 'chmod +x' does without a umask
+            const mode_t mode = buf.st_mode & 07777;
+            const mode_t executeBits = ( ( mode & S_IRUSR ) ? S_IXUSR : 0 ) | ( ( mode & S_IRGRP ) ? S_IXGRP : 0 ) | ( ( mode & S_IROTH ) ? S_IXOTH : 0 );
+            const mode_t newMode = metaData.isExecutable ? ( mode | executeBits ) : ( mode & ~( S_IXUSR | S_IXGRP | S_IXOTH ) );
+            if ( newMode != mode && 0 != ::chmod( filePath.C_String(), newMode ) )
+            {
+                GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "SetFileMetaData: chmod failed with error code: " + ToString( (Int32) errno ) );
+                totalSuccess = false;
+            }
+        }
+
+        if ( metaData.hasModifiedDateTime || metaData.hasLastAccessedDateTime )
+        {
+            struct timeval times[ 2 ];
+            times[ 0 ].tv_sec = (time_t) GUCEF_STAT_ATIME( buf ).tv_sec;
+            times[ 0 ].tv_usec = (suseconds_t) ( GUCEF_STAT_ATIME( buf ).tv_nsec / 1000 );
+            times[ 1 ].tv_sec = (time_t) GUCEF_STAT_MTIME( buf ).tv_sec;
+            times[ 1 ].tv_usec = (suseconds_t) ( GUCEF_STAT_MTIME( buf ).tv_nsec / 1000 );
+
+            if ( metaData.hasLastAccessedDateTime )
+            {
+                const UInt64 ms = metaData.lastAccessedDateTime.ToUnixEpochBasedTicksInMillisecs();
+                times[ 0 ].tv_sec = (time_t) ( ms / 1000 );
+                times[ 0 ].tv_usec = (suseconds_t) ( ( ms % 1000 ) * 1000 );
+            }
+            if ( metaData.hasModifiedDateTime )
+            {
+                const UInt64 ms = metaData.modifiedDateTime.ToUnixEpochBasedTicksInMillisecs();
+                times[ 1 ].tv_sec = (time_t) ( ms / 1000 );
+                times[ 1 ].tv_usec = (suseconds_t) ( ( ms % 1000 ) * 1000 );
+            }
+            if ( 0 != ::utimes( filePath.C_String(), times ) )
+            {
+                GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "SetFileMetaData: utimes failed with error code: " + ToString( (Int32) errno ) );
+                totalSuccess = false;
+            }
+        }
+
+        return totalSuccess;
 
         #else
 
@@ -985,6 +1038,20 @@ GetFileMetaData( const CString& filePath     ,
             metaData.hasIsTemporary = true;
             data.dwFileAttributes & FILE_ATTRIBUTE_OFFLINE ? metaData.isOffline = true : metaData.isOffline = false;
             metaData.hasIsOffline = true;
+            // a reparse point is a symbolic link or a junction when its tag says so (the tag of the find data of
+            // the path), others (a placeholder of a cloud file, a deduplicated file, a mount point of a volume) are none
+            metaData.isSymlink = false;
+            if ( 0 != ( data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) )
+            {
+                WIN32_FIND_DATAW findData;
+                HANDLE findHandle = ::FindFirstFileW( wFilepath.c_str(), &findData );
+                if ( INVALID_HANDLE_VALUE != findHandle )
+                {
+                    metaData.isSymlink = IO_REPARSE_TAG_SYMLINK == findData.dwReserved0 || IO_REPARSE_TAG_MOUNT_POINT == findData.dwReserved0;
+                    ::FindClose( findHandle );
+                }
+            }
+            metaData.hasIsSymlink = true;
         }
         else
         {
@@ -1011,6 +1078,21 @@ GetFileMetaData( const CString& filePath     ,
             metaData.hasLastAccessedDateTime = true;
             metaData.resourceSizeInBytes = (UInt64) buf.st_size;
             metaData.hasResourceSizeInBytes = true;
+
+            // the execute permission of the owner: of a file, a directory has it to be entered
+            if ( S_ISREG( buf.st_mode ) )
+            {
+                metaData.hasIsExecutable = true;
+                metaData.isExecutable = 0 != ( buf.st_mode & S_IXUSR );
+            }
+
+            // stat() followed a link to what it points to: lstat() looks at the path itself
+            struct stat linkBuf;
+            if ( 0 == ::lstat( filePath.C_String(), &linkBuf ) )
+            {
+                metaData.hasIsSymlink = true;
+                metaData.isSymlink = S_ISLNK( linkBuf.st_mode );
+            }
         }
 
         // true no matter what since access rights also factor into it
@@ -1380,14 +1462,43 @@ MoveFileAtomically( const CString& oldPath ,
 
 /*-------------------------------------------------------------------------*/
 
-static bool
+bool
 SyncDirectory( const CString& dirPath )
 {GUCEF_TRACE;
 
-    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+    const CString actualPath = dirPath.IsNULLOrEmpty() ? CString( "." ) : RelativePath( dirPath );
 
-    // The rename itself is only durable once the directory entry is on disk
-    int fd = ::open( dirPath.IsNULLOrEmpty() ? "." : dirPath.C_String(), O_RDONLY | O_DIRECTORY );
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    // NTFS logs the changes of its directories; a handle of the directory opened for writing is flushed where the
+    // file system takes it (FILE_FLAG_BACKUP_SEMANTICS opens a directory). A file system that refuses the flush of a
+    // directory has no other means to make its entries durable: that is no failure of the caller
+    std::wstring wActualPath = ToWString( actualPath );
+    const DWORD attributes = ::GetFileAttributesW( wActualPath.c_str() );
+    if ( INVALID_FILE_ATTRIBUTES == attributes || 0 == ( attributes & FILE_ATTRIBUTE_DIRECTORY ) )
+        return false;
+    HANDLE directory = ::CreateFileW( wActualPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, GUCEF_NULL,
+                                      OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, GUCEF_NULL );
+    if ( INVALID_HANDLE_VALUE == directory )
+    {
+        GUCEF_DEBUG_LOG( LOGLEVEL_BELOW_NORMAL, "SyncDirectory: the directory cannot be opened for a flush, error code " << (UInt32) ::GetLastError() );
+        return true;
+    }
+    if ( FALSE == ::FlushFileBuffers( directory ) )
+    {
+        GUCEF_DEBUG_LOG( LOGLEVEL_BELOW_NORMAL, "SyncDirectory: the file system does not flush the directory, error code " << (UInt32) ::GetLastError() );
+    }
+    ::CloseHandle( directory );
+    return true;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    // a rename, a creation or a removal of an entry is only durable once the directory is on storage
+    int flags = O_RDONLY | O_DIRECTORY;
+    #ifdef O_CLOEXEC
+    flags |= O_CLOEXEC;
+    #endif
+    int fd = ::open( actualPath.C_String(), flags );
     if ( fd < 0 )
         return false;
     bool success = 0 == ::fsync( fd );
@@ -1396,8 +1507,42 @@ SyncDirectory( const CString& dirPath )
 
     #else
 
-    // MoveFile uses MOVEFILE_WRITE_THROUGH on Windows which covers this
-    return true;
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SetFileNotInheritable( FILE* file )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == file )
+        return false;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    const intptr_t osHandle = ::_get_osfhandle( ::_fileno( file ) );
+    if ( -1 == osHandle )
+        return false;
+    return FALSE != ::SetHandleInformation( (HANDLE) osHandle, HANDLE_FLAG_INHERIT, 0 );
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    const int fd = ::fileno( file );
+    if ( fd < 0 )
+        return false;
+    const int flags = ::fcntl( fd, F_GETFD, 0 );
+    if ( flags < 0 )
+        return false;
+    if ( 0 != ( flags & FD_CLOEXEC ) )
+        return true;
+    return 0 == ::fcntl( fd, F_SETFD, flags | FD_CLOEXEC );
+
+    #else
+
+    return false;
 
     #endif
 }
@@ -1722,6 +1867,362 @@ CreateOwnerOnlyFile( const CString& path      ,
     #else
 
     problem = "owner-only files are not supported on this platform";
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+/**
+ *  The security attributes of a new file or directory that only the user of the process can access: a protected DACL
+ *  with the one entry of that user. For a directory the entry is passed on to what is made in it. The ACL is the
+ *  caller's to free with LocalFree() once the object is made
+ */
+static bool
+MakeOwnerOnlySecurityAttributes( bool forDirectory                   ,
+                                 CDynamicBuffer& userInfo            ,
+                                 PACL& acl                           ,
+                                 SECURITY_DESCRIPTOR& descriptor     ,
+                                 SECURITY_ATTRIBUTES& attributes     ,
+                                 CString& problem                    )
+{GUCEF_TRACE;
+
+    acl = GUCEF_NULL;
+    PSID userSid = GetProcessUserSid( userInfo );
+    if ( GUCEF_NULL == userSid )
+    {
+        problem = "the user of the process is not known";
+        return false;
+    }
+    EXPLICIT_ACCESSW access;
+    ::ZeroMemory( &access, sizeof( access ) );
+    access.grfAccessPermissions = FILE_ALL_ACCESS;
+    access.grfAccessMode = SET_ACCESS;
+    access.grfInheritance = forDirectory ? SUB_CONTAINERS_AND_OBJECTS_INHERIT : NO_INHERITANCE;
+    access.Trustee.TrusteeForm = TRUSTEE_IS_SID;
+    access.Trustee.TrusteeType = TRUSTEE_IS_USER;
+    access.Trustee.ptstrName = (LPWSTR) userSid;
+    if ( ERROR_SUCCESS != ::SetEntriesInAclW( 1, &access, GUCEF_NULL, &acl ) )
+    {
+        acl = GUCEF_NULL;
+        problem = "the access list cannot be made";
+        return false;
+    }
+    if ( FALSE == ::InitializeSecurityDescriptor( &descriptor, SECURITY_DESCRIPTOR_REVISION ) ||
+         FALSE == ::SetSecurityDescriptorDacl( &descriptor, TRUE, acl, FALSE ) ||
+         FALSE == ::SetSecurityDescriptorControl( &descriptor, SE_DACL_PROTECTED, SE_DACL_PROTECTED ) )
+    {
+        ::LocalFree( acl );
+        acl = GUCEF_NULL;
+        problem = "the security descriptor cannot be made";
+        return false;
+    }
+    attributes.nLength = sizeof( attributes );
+    attributes.lpSecurityDescriptor = &descriptor;
+    attributes.bInheritHandle = FALSE;
+    return true;
+}
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
+int
+OpenNewOwnerOnlyFile( const CString& path ,
+                      CString& problem    )
+{GUCEF_TRACE;
+
+    problem.Clear();
+    if ( path.IsNULLOrEmpty() )
+    {
+        problem = "no path";
+        return -1;
+    }
+    const CString actualPath = RelativePath( path );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    CDynamicBuffer userInfo;
+    PACL acl = GUCEF_NULL;
+    SECURITY_DESCRIPTOR descriptor;
+    SECURITY_ATTRIBUTES attributes;
+    if ( !MakeOwnerOnlySecurityAttributes( false, userInfo, acl, descriptor, attributes, problem ) )
+        return -1;
+
+    // CREATE_NEW fails for anything that exists, a symbolic link included
+    std::wstring wPath = ToWString( actualPath );
+    HANDLE file = ::CreateFileW( wPath.c_str(), GENERIC_WRITE, 0, &attributes, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, GUCEF_NULL );
+    const DWORD createError = ::GetLastError();
+    ::LocalFree( acl );
+    if ( INVALID_HANDLE_VALUE == file )
+    {
+        problem = ( ERROR_FILE_EXISTS == createError || ERROR_ALREADY_EXISTS == createError ) ? "something exists at the path already" : "the file cannot be made";
+        return -1;
+    }
+    // the descriptor of the C runtime owns the handle from here on
+    int fd = ::_open_osfhandle( (intptr_t) file, _O_WRONLY | _O_BINARY );
+    if ( fd < 0 )
+    {
+        ::CloseHandle( file );
+        ::DeleteFileW( wPath.c_str() );
+        problem = "the file has no descriptor";
+        return -1;
+    }
+    return fd;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || \
+            ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS ) )
+
+    int flags = O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW;
+    #ifdef O_CLOEXEC
+    flags |= O_CLOEXEC;
+    #endif
+    int fd = ::open( actualPath.C_String(), flags, S_IRUSR | S_IWUSR );
+    if ( fd < 0 )
+    {
+        problem = EEXIST == errno ? CString( "something exists at the path already" ) : "the file cannot be made: " + CString( ::strerror( errno ) );
+        return -1;
+    }
+    // the umask can only have narrowed the mode given to open(): exactly 0600
+    if ( 0 != ::fchmod( fd, S_IRUSR | S_IWUSR ) )
+    {
+        problem = "the mode of the file cannot be set: " + CString( ::strerror( errno ) );
+        ::close( fd );
+        ::unlink( actualPath.C_String() );
+        return -1;
+    }
+    return fd;
+
+    #else
+
+    problem = "owner-only files are not supported on this platform";
+    return -1;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CreateOwnerOnlyDirectory( const CString& path ,
+                          CString& problem    )
+{GUCEF_TRACE;
+
+    problem.Clear();
+    if ( path.IsNULLOrEmpty() )
+    {
+        problem = "no path";
+        return false;
+    }
+    const CString actualPath = RelativePath( path );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    CDynamicBuffer userInfo;
+    PACL acl = GUCEF_NULL;
+    SECURITY_DESCRIPTOR descriptor;
+    SECURITY_ATTRIBUTES attributes;
+    if ( !MakeOwnerOnlySecurityAttributes( true, userInfo, acl, descriptor, attributes, problem ) )
+        return false;
+    // CreateDirectoryW fails for anything that exists, a junction or a symbolic link included
+    std::wstring wPath = ToWString( actualPath );
+    const BOOL made = ::CreateDirectoryW( wPath.c_str(), &attributes );
+    const DWORD createError = ::GetLastError();
+    ::LocalFree( acl );
+    if ( FALSE == made )
+    {
+        problem = ERROR_ALREADY_EXISTS == createError ? "something exists at the path already" : "the directory cannot be made";
+        return false;
+    }
+    return true;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || \
+            ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS ) )
+
+    // mkdir() fails with EEXIST for anything at the path, a symbolic link that points nowhere included
+    if ( 0 != ::mkdir( actualPath.C_String(), S_IRWXU ) )
+    {
+        problem = EEXIST == errno ? CString( "something exists at the path already" ) : "the directory cannot be made: " + CString( ::strerror( errno ) );
+        return false;
+    }
+    // what is there now is checked, not assumed: a directory of the effective user, mode exactly 0700
+    struct stat info;
+    bool success = 0 == ::lstat( actualPath.C_String(), &info ) && S_ISDIR( info.st_mode ) && info.st_uid == ::geteuid();
+    success = success && 0 == ::chmod( actualPath.C_String(), S_IRWXU );
+    success = success && 0 == ::lstat( actualPath.C_String(), &info ) && S_ISDIR( info.st_mode ) && S_IRWXU == ( info.st_mode & 07777 );
+    if ( !success )
+    {
+        problem = "the directory made is not the user's own with mode 0700";
+        ::rmdir( actualPath.C_String() );
+        return false;
+    }
+    return true;
+
+    #else
+
+    problem = "owner-only directories are not supported on this platform";
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The closest existing directory of a path: the path itself when it is a directory, otherwise what is above it.
+ *  Native, resolved path in, native path out. Empty when not even the root or the working directory is found.
+ */
+static CString
+ClosestExistingDirectory( const CString& path )
+{GUCEF_TRACE;
+
+    CString current = RelativePath( path );
+    // bounded by the depth of the path: every step removes at least one path element
+    for ( UInt32 i=0; i<4096; ++i )
+    {
+        if ( current.IsNULLOrEmpty() )
+            return DirExists( "." ) ? CString( "." ) : CString();
+        if ( DirExists( current ) )
+            return current;
+
+        // a separator at the end is no element of its own
+        while ( current.Length() > 1 && ( '/' == current[ current.Length()-1 ] || '\\' == current[ current.Length()-1 ] ) )
+            current = current.CutChars( 1, false );
+        const CString parent = StripFilename( current );
+        if ( parent == current )
+            return CString();
+        current = parent;
+    }
+    return CString();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetFreeStorageSpace( const CString& path ,
+                     UInt64& freeBytes   )
+{GUCEF_TRACE;
+
+    freeBytes = 0;
+    if ( path.IsNULLOrEmpty() )
+        return false;
+    const CString dirPath = ClosestExistingDirectory( path );
+    if ( dirPath.IsNULLOrEmpty() )
+        return false;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    ULARGE_INTEGER freeBytesAvailableToCaller;
+    ULARGE_INTEGER totalNumberOfBytes;
+    ULARGE_INTEGER totalNumberOfFreeBytes;
+    std::wstring wDirPath = ToWString( dirPath );
+    if ( FALSE == ::GetDiskFreeSpaceExW( wDirPath.c_str(), &freeBytesAvailableToCaller, &totalNumberOfBytes, &totalNumberOfFreeBytes ) )
+        return false;
+    freeBytes = freeBytesAvailableToCaller.QuadPart;
+    return true;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    struct statvfs fileSystemInfo;
+    if ( 0 != ::statvfs( dirPath.C_String(), &fileSystemInfo ) )
+        return false;
+
+    // the block counts are in units of the fundamental block size, which some file systems report as zero
+    const UInt64 blockSize = 0 != fileSystemInfo.f_frsize ? (UInt64) fileSystemInfo.f_frsize : (UInt64) fileSystemInfo.f_bsize;
+    const UInt64 availableBlocks = (UInt64) fileSystemInfo.f_bavail;
+    freeBytes = ( 0 != blockSize && availableBlocks > GUCEF_UINT64MAX / blockSize ) ? GUCEF_UINT64MAX : availableBlocks * blockSize;
+    return true;
+
+    #else
+
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetStorageVolumeIdOfPath( const CString& path ,
+                          CString& volumeId   )
+{GUCEF_TRACE;
+
+    volumeId.Clear();
+    if ( path.IsNULLOrEmpty() )
+        return false;
+    const CString dirPath = ClosestExistingDirectory( path );
+    if ( dirPath.IsNULLOrEmpty() )
+        return false;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    std::wstring wDirPath = ToWString( dirPath );
+    wchar_t volumeRoot[ MAX_PATH + 1 ] = { 0 };
+    if ( FALSE == ::GetVolumePathNameW( wDirPath.c_str(), volumeRoot, MAX_PATH ) )
+        return false;
+    wchar_t volumeGuidPath[ MAX_PATH + 1 ] = { 0 };
+    if ( TRUE == ::GetVolumeNameForVolumeMountPointW( volumeRoot, volumeGuidPath, MAX_PATH ) )
+        volumeId = ToString( volumeGuidPath );
+    else
+        volumeId = ToString( volumeRoot );
+    return !volumeId.IsNULLOrEmpty();
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    struct stat info;
+    if ( 0 != ::stat( dirPath.C_String(), &info ) )
+        return false;
+    volumeId = "dev:" + UInt64ToString( (UInt64) info.st_dev );
+    return true;
+
+    #else
+
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+IsOnMemoryBackedFileSystem( const CString& path ,
+                            bool& memoryBacked  )
+{GUCEF_TRACE;
+
+    memoryBacked = false;
+    if ( path.IsNULLOrEmpty() )
+        return false;
+    const CString actualPath = RelativePath( path );
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+
+    // the magic numbers of linux/magic.h: tmpfs and ramfs keep their files in memory
+    struct statfs info;
+    if ( 0 != ::statfs( actualPath.C_String(), &info ) )
+        return false;
+    const unsigned long type = (unsigned long) info.f_type;
+    memoryBacked = 0x01021994UL == type || 0x858458F6UL == type;
+    return true;
+
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+
+    // a tmpfs mount says so; a RAM disk formatted with a disk file system cannot be told from a disk
+    struct statfs info;
+    if ( 0 != ::statfs( actualPath.C_String(), &info ) )
+        return false;
+    if ( 0 == strcmp( info.f_fstypename, "tmpfs" ) )
+    {
+        memoryBacked = true;
+        return true;
+    }
+    return false;
+
+    #else
+
+    // Windows has no memory backed file system of its own; a RAM disk driver cannot be told from a disk
     return false;
 
     #endif
@@ -2168,6 +2669,228 @@ FileExists( const CString& filename )
 
 /*-------------------------------------------------------------------------*/
 
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+bool TryResolveLinuxSymlinkPath( const CString& symlinkPath, CString& resolvedPath );
+#endif
+
+/*-------------------------------------------------------------------------*/
+
+bool
+IsSymbolicLink( const CString& path )
+{GUCEF_TRACE;
+
+    if ( path.IsNULLOrEmpty() )
+        return false;
+    const CString actualPath = RelativePath( path );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    std::wstring wPath = ToWString( actualPath );
+    const DWORD attributes = ::GetFileAttributesW( wPath.c_str() );
+    if ( INVALID_FILE_ATTRIBUTES == attributes || 0 == ( attributes & FILE_ATTRIBUTE_REPARSE_POINT ) )
+        return false;
+    WIN32_FIND_DATAW findData;
+    HANDLE findHandle = ::FindFirstFileW( wPath.c_str(), &findData );
+    if ( INVALID_HANDLE_VALUE == findHandle )
+        return false;
+    const bool isLink = IO_REPARSE_TAG_SYMLINK == findData.dwReserved0 || IO_REPARSE_TAG_MOUNT_POINT == findData.dwReserved0;
+    ::FindClose( findHandle );
+    return isLink;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    struct stat info;
+    return 0 == ::lstat( actualPath.C_String(), &info ) && S_ISLNK( info.st_mode );
+
+    #else
+
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+/** The reparse data of a symbolic link or a junction, which the headers for user mode code do not have */
+struct SGucefReparseDataBuffer
+{
+    ULONG reparseTag;
+    USHORT reparseDataLength;
+    USHORT reserved;
+    union
+    {
+        struct
+        {
+            USHORT substituteNameOffset;
+            USHORT substituteNameLength;
+            USHORT printNameOffset;
+            USHORT printNameLength;
+            ULONG flags;
+            WCHAR pathBuffer[ 1 ];
+        } symbolicLink;
+        struct
+        {
+            USHORT substituteNameOffset;
+            USHORT substituteNameLength;
+            USHORT printNameOffset;
+            USHORT printNameLength;
+            WCHAR pathBuffer[ 1 ];
+        } mountPoint;
+    } data;
+};
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
+bool
+ReadLink( const CString& linkPath ,
+          CString& target         )
+{GUCEF_TRACE;
+
+    target.Clear();
+    if ( linkPath.IsNULLOrEmpty() )
+        return false;
+    const CString actualPath = RelativePath( linkPath );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    if ( !IsSymbolicLink( actualPath ) )
+        return false;
+    std::wstring wPath = ToWString( actualPath );
+    HANDLE handle = ::CreateFileW( wPath.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, GUCEF_NULL,
+                                   OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, GUCEF_NULL );
+    if ( INVALID_HANDLE_VALUE == handle )
+        return false;
+
+    GUCEF::vector< char > buffer( MAXIMUM_REPARSE_DATA_BUFFER_SIZE );
+    DWORD bytesReturned = 0;
+    const BOOL read = ::DeviceIoControl( handle, FSCTL_GET_REPARSE_POINT, GUCEF_NULL, 0, &buffer[ 0 ], (DWORD) buffer.size(), &bytesReturned, GUCEF_NULL );
+    ::CloseHandle( handle );
+    if ( FALSE == read || bytesReturned < sizeof( SGucefReparseDataBuffer ) )
+        return false;
+
+    const SGucefReparseDataBuffer* reparse = reinterpret_cast< const SGucefReparseDataBuffer* >( &buffer[ 0 ] );
+    const WCHAR* pathBuffer = GUCEF_NULL;
+    USHORT substituteOffset = 0, substituteLength = 0, printOffset = 0, printLength = 0;
+    if ( IO_REPARSE_TAG_SYMLINK == reparse->reparseTag )
+    {
+        pathBuffer = reparse->data.symbolicLink.pathBuffer;
+        substituteOffset = reparse->data.symbolicLink.substituteNameOffset;
+        substituteLength = reparse->data.symbolicLink.substituteNameLength;
+        printOffset = reparse->data.symbolicLink.printNameOffset;
+        printLength = reparse->data.symbolicLink.printNameLength;
+    }
+    else
+    if ( IO_REPARSE_TAG_MOUNT_POINT == reparse->reparseTag )
+    {
+        pathBuffer = reparse->data.mountPoint.pathBuffer;
+        substituteOffset = reparse->data.mountPoint.substituteNameOffset;
+        substituteLength = reparse->data.mountPoint.substituteNameLength;
+        printOffset = reparse->data.mountPoint.printNameOffset;
+        printLength = reparse->data.mountPoint.printNameLength;
+    }
+    else
+        return false;
+
+    // the offsets are in bytes from the start of the path buffer
+    std::wstring name;
+    if ( printLength > 0 )
+        name.assign( pathBuffer + printOffset / sizeof( WCHAR ), printLength / sizeof( WCHAR ) );
+    else
+    {
+        name.assign( pathBuffer + substituteOffset / sizeof( WCHAR ), substituteLength / sizeof( WCHAR ) );
+        if ( name.compare( 0, 4, L"\\??\\" ) == 0 )
+            name.erase( 0, 4 );
+    }
+    target = ToString( name );
+    return !target.IsNULLOrEmpty();
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    return TryResolveLinuxSymlinkPath( actualPath, target );
+
+    #else
+
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CreateSymbolicLink( const CString& linkPath ,
+                    const CString& target   ,
+                    bool targetIsDirectory  )
+{GUCEF_TRACE;
+
+    if ( linkPath.IsNULLOrEmpty() || target.IsNULLOrEmpty() )
+        return false;
+    const CString actualPath = RelativePath( linkPath );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    std::wstring wLink = ToWString( actualPath );
+    std::wstring wTarget = ToWString( target );
+    for ( size_t i=0; i<wTarget.size(); ++i )
+        if ( L'/' == wTarget[ i ] )
+            wTarget[ i ] = L'\\';
+
+    #ifndef SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE
+    #define SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE 0x2
+    #endif
+    const DWORD directoryFlag = targetIsDirectory ? SYMBOLIC_LINK_FLAG_DIRECTORY : 0;
+    if ( 0 != ::CreateSymbolicLinkW( wLink.c_str(), wTarget.c_str(), directoryFlag | SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE ) )
+        return true;
+
+    // a system that does not know the flag for unprivileged creation takes the call without it
+    if ( ERROR_INVALID_PARAMETER == ::GetLastError() )
+        return 0 != ::CreateSymbolicLinkW( wLink.c_str(), wTarget.c_str(), directoryFlag );
+    return false;
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    return 0 == ::symlink( target.C_String(), actualPath.C_String() );
+
+    #else
+
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+DeleteLink( const CString& linkPath )
+{GUCEF_TRACE;
+
+    if ( !IsSymbolicLink( linkPath ) )
+        return false;
+    const CString actualPath = RelativePath( linkPath );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    // a link to a directory is removed as a directory, which leaves its target alone
+    std::wstring wPath = ToWString( actualPath );
+    return 0 != ::RemoveDirectoryW( wPath.c_str() ) || 0 != ::DeleteFileW( wPath.c_str() );
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    return 0 == ::unlink( actualPath.C_String() );
+
+    #else
+
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 DeleteDir( const CString& path       ,
            const bool deleteContents )
@@ -2189,6 +2912,10 @@ DeleteDir( const CString& path       ,
     const CString actualPath = RelativePath( path );
     if ( !DirExists( actualPath ) )
         return false;
+
+    // A path that is a link to a directory is removed as the link: what it points to is not in the directory and stays
+    if ( IsSymbolicLink( actualPath ) )
+        return DeleteLink( actualPath );
 
     if ( deleteContents )
     {
@@ -2435,7 +3162,7 @@ TryResolveLinuxSymlinkPath( const CString& symlinkPath, CString& resolvedPath )
         }
 
         linkedPath.DetermineLength();
-        resolvedPath = linkedPath.Trim( true );
+        resolvedPath = linkedPath;
         return true;
     }
     return false;

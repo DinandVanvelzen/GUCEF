@@ -2,9 +2,14 @@ common/include/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
+platform/gucefAUTHGUI/*
 platform/gucefCOM/*
+platform/gucefCOMCORE/*
+platform/gucefCOMPUTE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
+platform/gucefDRNUTILS/*
+platform/gucefDRNUTILSGUI/*
 platform/gucefGAMEGUI/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*

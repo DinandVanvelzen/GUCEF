@@ -26,6 +26,11 @@
 
 #include "gucefCORE_CDate.h"
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"                    /* GetBrokenDownTime() */
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
@@ -75,15 +80,14 @@ CDate::CDate( const time_t& src, bool isUtc )
     , m_day( 0 )
 {GUCEF_TRACE;
 
-    struct tm* brokenDownTime = GUCEF_NULL;
-    if ( isUtc )
-        brokenDownTime = gmtime( &src );
-    else
-        brokenDownTime = localtime( &src );
-
-    m_year = (Int16) brokenDownTime->tm_year+1900;
-    m_month = (UInt8) brokenDownTime->tm_mon+1;
-    m_day = (UInt8) brokenDownTime->tm_mday;
+    // not gmtime() and localtime(): they are not thread safe
+    struct tm brokenDownTime;
+    if ( GetBrokenDownTime( src, isUtc, brokenDownTime ) )
+    {
+        m_year = (Int16) brokenDownTime.tm_year+1900;
+        m_month = (UInt8) brokenDownTime.tm_mon+1;
+        m_day = (UInt8) brokenDownTime.tm_mday;
+    }
 }
 
 /*-------------------------------------------------------------------------*/

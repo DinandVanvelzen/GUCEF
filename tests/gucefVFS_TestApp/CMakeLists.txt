@@ -20,6 +20,7 @@ set( HEADER_FILES
   include/TestCode_VFSFileLoadUnloadTest.h
   include/TestCueBinArchive.h
   include/TestFileSystemAccess.h
+  include/TestFileSystemSymlinks.h
   include/TestFileSystemArchiveConformance.h
   include/TestIso9660Archive.h
   include/TestItvArchive.h
@@ -56,6 +57,7 @@ set( SOURCE_FILES
   src/TestCode_VFSFileLoadUnloadTest.cpp
   src/TestCueBinArchive.cpp
   src/TestFileSystemAccess.cpp
+  src/TestFileSystemSymlinks.cpp
   src/TestFileSystemArchiveConformance.cpp
   src/TestIso9660Archive.cpp
   src/TestItvArchive.cpp

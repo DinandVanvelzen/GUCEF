@@ -1,6 +1,8 @@
 common/include/*
 dependencies/DevIL/DevIL/include/*
 dependencies/DevIL/DevIL/src-IL/*
+dependencies/DevIL/DevIL/src-ILU/*
+dependencies/DevIL/DevIL/src-ILUT/*
 dependencies/Little-CMS/include/*
 dependencies/Little-CMS/src/*
 dependencies/jasper/src/libjasper/bmp/*

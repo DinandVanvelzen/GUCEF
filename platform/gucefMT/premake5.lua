@@ -65,6 +65,7 @@ files( {
   "include/gucefMT_CScopeRwLock.h",
   "include/gucefMT_CSemaphore.h",
   "include/gucefMT_CTAtomic.h",
+  "include/gucefMT_CTBoundedQueue.h",
   "include/gucefMT_CTMailBox.h",
   "include/gucefMT_CTSlotDataExchange.h",
   "include/gucefMT_CTSpscQueue.h",

@@ -112,9 +112,11 @@ fa_readl( struct SIOAccess* access ,
     }
 
     CString str = static_cast< CIOAccess* >( access->privdata )->ReadLine();
-    *dest = GUCEF_NEW char[ str.Length()+1 ];
-    memcpy( *dest, str.C_String(), str.Length() );
-    return str.Length();
+    const UInt32 byteCount = ( str.ByteSize() > 0 ? str.ByteSize() - 1 : 0 );
+    *dest = GUCEF_NEW char[ byteCount+1 ];
+    memcpy( *dest, str.C_String(), byteCount );
+    (*dest)[ byteCount ] = '\0';
+    return byteCount;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -130,9 +132,11 @@ fa_reads( struct SIOAccess* access ,
     }
 
     CString str = static_cast< CIOAccess* >( access->privdata )->ReadString();
-    *dest = GUCEF_NEW char[ str.Length()+1 ];
-    memcpy( *dest, str.C_String(), str.Length() );
-    return str.Length();
+    const UInt32 byteCount = ( str.ByteSize() > 0 ? str.ByteSize() - 1 : 0 );
+    *dest = GUCEF_NEW char[ byteCount+1 ];
+    memcpy( *dest, str.C_String(), byteCount );
+    (*dest)[ byteCount ] = '\0';
+    return byteCount;
 }
 
 /*-------------------------------------------------------------------------*/

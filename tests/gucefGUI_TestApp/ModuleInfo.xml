@@ -34,7 +34,6 @@
     </Module>
     <Module Platform="mswin;linux;android" >
 		<RuntimeDependencies>
-			<RuntimeDependency Name="vfspluginDVP" />
 			<RuntimeDependency Name="vfspluginITV" />
 			<RuntimeDependency Name="vfspluginVP" />
 			<RuntimeDependency Name="vfspluginZIP" />

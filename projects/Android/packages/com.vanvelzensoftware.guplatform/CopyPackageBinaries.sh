@@ -62,7 +62,6 @@ echo "* Copy plugins"
 
 cp -f $SRCDIR/libdstorepluginPARSIFALXML.so $DSTDIR
 cp -f $SRCDIR/libGucefLogServiceClientPlugin.so $DSTDIR
-cp -f $SRCDIR/libvfspluginDVP.so $DSTDIR
 cp -f $SRCDIR/libvfspluginVP.so $DSTDIR
 cp -f $SRCDIR/libvfspluginZIP.so $DSTDIR
 cp -f $SRCDIR/libguidriverAndroidGLES.so $DSTDIR
@@ -74,7 +73,6 @@ cp -f $SRCDIR/libinputdriverNANDROID.so $DSTDIR
 
 echo "* Copy plugin dependencies"
 
-cp -f $SRCDIR/libDVPACKSYS.so $DSTDIR
 cp -f $SRCDIR/libGucefLogServiceLib.so $DSTDIR
 cp -f $SRCDIR/libArchiveDiffLib.so $DSTDIR
 

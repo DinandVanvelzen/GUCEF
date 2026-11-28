@@ -162,11 +162,21 @@ class CTestX11ClipboardPeer : public GUCEF::MT::CActiveObject
     bool m_sentIncr;
     GUCEF::UInt32 m_servedRequests;
 
-    ::Window m_incrRequestor;
-    ::Atom m_incrProperty;
-    ::Atom m_incrType;
-    GUCEF::UInt32 m_incrOffset;
-    bool m_incrActive;
+    /**
+     *  A transfer in parts that is under way to a requestor. There can be several at the same time: on a desktop the
+     *  clipboard is also asked for by the clipboard manager of the session, next to the client that the case is about,
+     *  and a transfer to one must not end the transfer to the other
+     */
+    struct SIncrTransfer
+    {
+        ::Window requestor;
+        ::Atom property;
+        ::Atom type;
+        GUCEF::UInt32 offset;
+    };
+    typedef GUCEF::vector< SIncrTransfer > TIncrTransferVector;
+
+    TIncrTransferVector m_incrTransfers;
 };
 
 /*-------------------------------------------------------------------------*/

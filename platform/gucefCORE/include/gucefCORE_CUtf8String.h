@@ -293,9 +293,12 @@ class GUCEF_CORE_PUBLIC_CPP CUtf8String
     std::string STL_String( void ) const;
 
     /**
-     *  Returns the length of the string counted in code points
-     *  It may differ from the storage size due to UTF8s variable length encoding. 
-     *  For size of the underlying storage use ByteSize() instead
+     *  Returns the length of the string counted in CODE POINTS (characters), NOT in bytes.
+     *  UTF-8 stores a code point in 1 to 4 bytes, so for any text that is not pure ASCII this is LESS than the number of bytes.
+     *  Do not use Length() where a byte count is needed: not as the size of a buffer, not as the length argument of
+     *  strncmp / memcmp / memcpy / fwrite, and not as an offset into C_String().
+     *  Use ByteSize() for that. It is the size of the storage in bytes INCLUDING the null terminator,
+     *  so the number of bytes of the text itself is ByteSize() - 1, but guard the empty string: its ByteSize() can be 0, so use ByteSize() > 0 ? ByteSize() - 1 : 0.
      */
     UInt32 Length( void ) const;
 

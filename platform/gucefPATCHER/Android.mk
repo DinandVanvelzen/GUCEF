@@ -23,23 +23,46 @@ LOCAL_MODULE_FILENAME := libgucefPATCHER
 
 LOCAL_SRC_FILES := \
   src/gucefPATCHER.cpp \
+  src/gucefPATCHER_CApplyJournal.cpp \
+  src/gucefPATCHER_CApplyTransaction.cpp \
+  src/gucefPATCHER_CChannelPointer.cpp \
+  src/gucefPATCHER_CExternalInstall.cpp \
+  src/gucefPATCHER_CHealthGate.cpp \
+  src/gucefPATCHER_CHealthProbeAlways.cpp \
+  src/gucefPATCHER_CHealthProbeFile.cpp \
+  src/gucefPATCHER_CHealthProbeProcess.cpp \
+  src/gucefPATCHER_CInstallScanner.cpp \
+  src/gucefPATCHER_CInstallState.cpp \
+  src/gucefPATCHER_CInstallStateStore.cpp \
   src/gucefPATCHER_CModule.cpp \
-  src/gucefPATCHER_CPatchConfig.cpp \
-  src/gucefPATCHER_CPatchEngine.cpp \
-  src/gucefPATCHER_CPatchListEngine.cpp \
-  src/gucefPATCHER_CPatchListEngineEvents.cpp \
-  src/gucefPATCHER_CPatchListParser.cpp \
-  src/gucefPATCHER_CPatchManager.cpp \
-  src/gucefPATCHER_CPatchSetDirEngine.cpp \
-  src/gucefPATCHER_CPatchSetDirEngineEvents.cpp \
-  src/gucefPATCHER_CPatchSetEngine.cpp \
-  src/gucefPATCHER_CPatchSetEngineEvents.cpp \
-  src/gucefPATCHER_CPatchSetFileEngine.cpp \
-  src/gucefPATCHER_CPatchSetFileEngineEvents.cpp \
-  src/gucefPATCHER_CPatchSetGenerator.cpp \
-  src/gucefPATCHER_CPatchSetParser.cpp \
-  src/gucefPATCHER_CPatchTaskConsumer.cpp \
-  src/gucefPATCHER_CPatchTaskData.cpp
+  src/gucefPATCHER_CProductUpdater.cpp \
+  src/gucefPATCHER_CProductUpdaterEvents.cpp \
+  src/gucefPATCHER_CProductUpdaterSettings.cpp \
+  src/gucefPATCHER_CReleaseBlobIO.cpp \
+  src/gucefPATCHER_CReleaseComponent.cpp \
+  src/gucefPATCHER_CReleaseDocumentRules.cpp \
+  src/gucefPATCHER_CReleaseFileEntry.cpp \
+  src/gucefPATCHER_CReleaseManifest.cpp \
+  src/gucefPATCHER_CReleasePlanner.cpp \
+  src/gucefPATCHER_CReleasePublishJob.cpp \
+  src/gucefPATCHER_CReleasePublishProgress.cpp \
+  src/gucefPATCHER_CReleasePublishResult.cpp \
+  src/gucefPATCHER_CReleasePublisher.cpp \
+  src/gucefPATCHER_CReleasePublisherSettings.cpp \
+  src/gucefPATCHER_CReleaseRepository.cpp \
+  src/gucefPATCHER_CReleaseSigningKey.cpp \
+  src/gucefPATCHER_CReleaseValidationReport.cpp \
+  src/gucefPATCHER_CRepositoryLayout.cpp \
+  src/gucefPATCHER_CRepositoryPruner.cpp \
+  src/gucefPATCHER_CRepositoryVerifier.cpp \
+  src/gucefPATCHER_CSignedDocument.cpp \
+  src/gucefPATCHER_CTransferStage.cpp \
+  src/gucefPATCHER_CTrustedKeySet.cpp \
+  src/gucefPATCHER_CVfsDocumentFile.cpp \
+  src/gucefPATCHER_ITransferReadHook.cpp \
+  src/gucefPATCHER_IUpdateHealthProbe.cpp \
+  src/gucefPATCHER_IUpdateStageListener.cpp \
+  src/gucefPATCHER_IUpdateTargetControl.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
@@ -48,16 +71,20 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
-  $(MY_MODULE_PATH)/../gucefMT/include
+  $(MY_MODULE_PATH)/../gucefDRN/include \
+  $(MY_MODULE_PATH)/../gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../gucefMT/include \
+  $(MY_MODULE_PATH)/../gucefVFS/include \
+  $(MY_MODULE_PATH)/../gucefWEB/include
 
 LOCAL_CFLAGS := -DGUCEFPATCHER_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefPATCHER -DMODULE_NAME=gucefPATCHER -DMODULE_SEMVER=0_1_0_0
 
 
 LOCAL_SHARED_LIBRARIES := \
-  gucefCOM \
-  gucefCOMCORE \
   gucefCORE \
-  gucefMT
+  gucefDRN \
+  gucefMT \
+  gucefVFS
 
 include $(BUILD_SHARED_LIBRARY)
 

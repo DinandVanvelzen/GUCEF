@@ -75,6 +75,11 @@
 #define GUCEF_DRN_CDRNBANLIST_H
 #endif /* GUCEF_DRN_CDRNBANLIST_H ? */
 
+#ifndef GUCEF_DRNUTILS_CREMOTEADDRESSFILTER_H
+#include "gucefDRNUTILS_CRemoteAddressFilter.h"
+#define GUCEF_DRNUTILS_CREMOTEADDRESSFILTER_H
+#endif /* GUCEF_DRNUTILS_CREMOTEADDRESSFILTER_H ? */
+
 #ifndef GUCEF_DRNUTILS_CDEVICERECORD_H
 #include "gucefDRNUTILS_CDeviceRecord.h"
 #define GUCEF_DRNUTILS_CDEVICERECORD_H
@@ -152,6 +157,9 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CDevicePairingHost : public CORE::CObservingNoti
     /** The bans of the pairing listener: addresses with too many wrong codes */
     const DRN::CDRNBanList& GetBans( void ) const;
 
+    /** The allowed address ranges of the host's settings, as the pairing listener applies them, and how many channels it refused */
+    const CRemoteAddressFilter& GetAddressFilter( void ) const;
+
     /** Decides a pairing that waits; the fingerprint has to be the one of the device's key (any grouping and case) */
     bool Confirm( const CORE::CString& deviceId, const CORE::CString& fingerprint, bool approve,
                   const CORE::CString& by, CORE::CString& error );
@@ -205,6 +213,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CDevicePairingHost : public CORE::CObservingNoti
     COMCORE::CRpcHost* m_rpcHost;
     COMCORE::CRpcServiceImpl m_pairingService;
     DRN::CDRNBanList m_bans;
+    CRemoteAddressFilter m_addressFilter;       /**< the allowed address ranges of the host's settings, in front of m_bans */
     CPairingWindowRequest m_request;
     CORE::CString m_windowId;
     CORE::CString m_openedBy;

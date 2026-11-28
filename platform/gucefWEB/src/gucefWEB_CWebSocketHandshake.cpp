@@ -147,7 +147,7 @@ CWebSocketHandshake::ComputeAcceptKey( const CORE::CString& clientKey ,
     // RFC 6455 section 4.2.2: the digest of the key and GUID is the raw 20 bytes, not its hex representation
     CORE::CString combined = clientKey + WEBSOCKET_GUID;
     CORE::CDynamicBuffer inBuffer;
-    inBuffer.CopyFrom( combined.Length(), combined.C_String() );
+    inBuffer.CopyFrom( ( combined.ByteSize() > 0 ? combined.ByteSize() - 1 : 0 ), combined.C_String() );
     CORE::CDynamicBufferAccess inBufferAccess( inBuffer );
 
     CORE::CDynamicBuffer outBuffer( true );

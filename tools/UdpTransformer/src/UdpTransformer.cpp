@@ -297,8 +297,8 @@ UdpTransformer::TransformUdpPacket( const CORE::CDynamicBuffer& udpPacketBuffer 
                         srcAddr = srcAddr.ReplaceChar( '.', m_udpSourceAddrTransformAsStringDotReplacementChar );
                     }
 
-                    transformedUdpOutputBuffer.CopyFrom( dataSize, srcAddr.Length(), srcAddr.C_String() );
-                    dataSize += srcAddr.Length();
+                    transformedUdpOutputBuffer.CopyFrom( dataSize, ( srcAddr.ByteSize() > 0 ? srcAddr.ByteSize() - 1 : 0 ), srcAddr.C_String() );
+                    dataSize += ( srcAddr.ByteSize() > 0 ? srcAddr.ByteSize() - 1 : 0 );
                 }
                 else
                 {
@@ -327,8 +327,8 @@ UdpTransformer::TransformUdpPacket( const CORE::CDynamicBuffer& udpPacketBuffer 
             {
                 // Everything else we just put in place as-is after resolving potential standard variables, including environment variables
                 CORE::CString segmentText = CORE::ResolveVars( (*i) );
-                transformedUdpOutputBuffer.CopyFrom( dataSize, segmentText.Length(), segmentText.C_String() );
-                dataSize += segmentText.Length();
+                transformedUdpOutputBuffer.CopyFrom( dataSize, ( segmentText.ByteSize() > 0 ? segmentText.ByteSize() - 1 : 0 ), segmentText.C_String() );
+                dataSize += ( segmentText.ByteSize() > 0 ? segmentText.ByteSize() - 1 : 0 );
             }
             ++i;
         }

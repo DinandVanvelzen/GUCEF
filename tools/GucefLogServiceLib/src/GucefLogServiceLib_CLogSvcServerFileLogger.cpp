@@ -325,7 +325,7 @@ CLogSvcServerFileLogger::Log( const TClientInfo& clientInfo    ,
         if ( 0 != fileAccess )
         {
             fileAccess->Write( actualLogMsg.C_String() ,
-                               actualLogMsg.Length()   ,
+                               ( actualLogMsg.ByteSize() > 0 ? actualLogMsg.ByteSize() - 1 : 0 )   ,
                                1                       );
         }
     }

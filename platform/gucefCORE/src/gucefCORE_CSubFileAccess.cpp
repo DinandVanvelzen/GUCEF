@@ -79,6 +79,7 @@ CSubFileAccess::Load( const CString& file ,
     m_filename = file;
     m_file = fopen( m_filename.C_String() ,
                     "rb"                  );
+    SetFileNotInheritable( m_file );
 
     if ( GUCEF_NULL != m_file )
     {
@@ -107,6 +108,7 @@ CSubFileAccess::Open( void )
     
     m_file = fopen( m_filename.C_String() ,
                     "rb"                  );
+    SetFileNotInheritable( m_file );
     fseek( m_file, (long) m_offset, SEEK_SET );
     m_totalSize = FileSize( m_filename );
 }

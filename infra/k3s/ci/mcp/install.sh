@@ -134,7 +134,8 @@ dry && echo "DRY-RUN: nothing is changed; checks that need root may be incomplet
 
 # an upgrade keeps the role, the user and the registration of the installation
 if [ "${UPGRADE}" = "true" ]; then
-    if [ ! -L "${INSTALL_ROOT}/current" ] || [ ! -f "${INSTALL_RECORD}" ]; then
+    # "current" is a link when a package installed it and a directory when the update service did
+    if { [ ! -L "${INSTALL_ROOT}/current" ] && [ ! -d "${INSTALL_ROOT}/current" ]; } || [ ! -f "${INSTALL_RECORD}" ]; then
         exit 0
     fi
     CI_INSTALLED_ROLE=""
@@ -355,6 +356,13 @@ else
     fi
     chmod -R a+rX,go-w "${STAGE}"
     VERSION="$(cd "${STAGE}" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)"
+    # the update service (GUPPatchingService) can update this install too: whoever changes it holds the lock, and this
+    # script keeps it until it ends (host-node/update-coexistence.sh)
+    # shellcheck disable=SC1091
+    . "${K3S_DIR}/host-node/update-coexistence.sh" || exit 1
+    gucef_update_lock "${INSTALL_ROOT}" "gucef-mcp-ci" || exit 1
+    # read after the lock: the update service may have changed it while this script built
+    CURRENT_VERSION="$(basename "$(readlink "${INSTALL_ROOT}/current" 2>/dev/null)" 2>/dev/null)"
 
     if [ "${VERSION}" = "${CURRENT_VERSION}" ]; then
         echo "Version ${VERSION} is installed already."
@@ -375,15 +383,14 @@ PYEOF
             fi
             echo "Tests passed."
         fi
+        gucef_make_room_for_link "${INSTALL_ROOT}" || exit 1
         mv "${STAGE}" "${INSTALL_ROOT}/${VERSION}" || exit 1
         STAGE=""
         ln -sfn "${VERSION}" "${INSTALL_ROOT}/current.new"
         mv -T "${INSTALL_ROOT}/current.new" "${INSTALL_ROOT}/current"
         echo "Installed version ${VERSION} in ${INSTALL_ROOT}/${VERSION}"
         # the newest versions stay, for sessions that started on them and to go back
-        ls -1dt "${INSTALL_ROOT}"/*/ 2>/dev/null | grep -v '/current/$' | tail -n +$(( KEEP_VERSIONS + 1 )) | while read -r old; do
-            [ "$(basename "${old}")" != "${VERSION}" ] && rm -rf "${old}"
-        done
+        gucef_prune_versions "${INSTALL_ROOT}" "${KEEP_VERSIONS}" "${VERSION}"
     fi
 fi
 VERSION_CHANGED=false

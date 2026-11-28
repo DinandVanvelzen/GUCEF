@@ -298,7 +298,7 @@ Derive( const CORE::CString& labSecret, const char* label, const CORE::CString& 
     const CORE::CString info = CORE::CString( label ) + "|" + data;
     UInt8 okm[ 32 ];
     const char* salt = "gucef-lab";
-    if ( !DRN::CDRNCrypto::Hkdf( salt, (UInt32) strlen( salt ), labSecret.C_String(), labSecret.Length(), info.C_String(), info.Length(), okm, sizeof( okm ) ) )
+    if ( !DRN::CDRNCrypto::Hkdf( salt, (UInt32) strlen( salt ), labSecret.C_String(), ( labSecret.ByteSize() > 0 ? labSecret.ByteSize() - 1 : 0 ), info.C_String(), ( info.ByteSize() > 0 ? info.ByteSize() - 1 : 0 ), okm, sizeof( okm ) ) )
         return CORE::CString::Empty;
     return DRN::CDRNCrypto::ToHex( okm, sizeof( okm ) );
 }
@@ -399,6 +399,15 @@ CAddressRanges::IsEmpty( void ) const
 {GUCEF_TRACE;
 
     return m_ranges.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString::StringVector&
+CAddressRanges::GetTexts( void ) const
+{GUCEF_TRACE;
+
+    return m_texts;
 }
 
 /*-------------------------------------------------------------------------*/

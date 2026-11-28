@@ -74,6 +74,7 @@
 #include "TestRpcPerf.h"
 #include "TestRpcLifecycle.h"
 #include "TestSocketReadiness.h"
+#include "TestSocketInheritance.h"
 #include "TestTcpSocketThreads.h"
 
 /*-------------------------------------------------------------------------//
@@ -154,6 +155,7 @@ GUCEF_OSMAIN_BEGIN
         RUN_SUITE( PerformRpcPerfTests );
         RUN_SUITE( PerformRpcLifecycleTests );
         RUN_SUITE( PerformSocketReadinessTests );
+        RUN_SUITE( PerformSocketInheritanceTests );
         RUN_SUITE( PerformTcpSocketThreadsTests );
 
         CORE::CLogStreamScope::FlushLogs();

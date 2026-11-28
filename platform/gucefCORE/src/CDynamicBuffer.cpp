@@ -730,7 +730,8 @@ CDynamicBuffer::WriteContentToFile( const CORE::CString& filepath ,
     if ( GUCEF_NULL != fptr )
     {
         fseek( fptr, (long) offset, SEEK_SET );
-        bool success = 1 == fwrite( _buffer, m_dataSize, 1, fptr );
+        // fwrite() of zero items reports 0: nothing to write is no failure, an empty buffer makes an empty file
+        bool success = 0 == m_dataSize || 1 == fwrite( _buffer, m_dataSize, 1, fptr );
         fclose( fptr );
         if ( !success )
         {
@@ -756,7 +757,8 @@ CDynamicBuffer::AppendContentToFile( const CORE::CString& filepath ) const
     FILE* fptr = fopen( filepath.C_String(), "ab" );
     if ( GUCEF_NULL != fptr )
     {
-        bool success = 1 == fwrite( _buffer, m_dataSize, 1, fptr );
+        // fwrite() of zero items reports 0: nothing to write is no failure, an empty buffer makes an empty file
+        bool success = 0 == m_dataSize || 1 == fwrite( _buffer, m_dataSize, 1, fptr );
         fclose( fptr );
         return success;
     }

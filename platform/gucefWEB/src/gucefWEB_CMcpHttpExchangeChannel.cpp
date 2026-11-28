@@ -464,7 +464,7 @@ CMcpHttpExchangeChannel::DecodeHeaderValue( const CORE::CString& headerValue, CO
             return true;
         }
         CORE::CDynamicBuffer bytes;
-        bytes.SetBufferSize( base64.Length() + 4, false );
+        bytes.SetBufferSize( ( base64.ByteSize() > 0 ? base64.ByteSize() - 1 : 0 ) + 4, false );
         UInt32 used = 0;
         if ( !CORE::Base64Decode( base64, bytes.GetBufferPtr(), bytes.GetBufferSize(), used ) )
             return false;

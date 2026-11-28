@@ -12,11 +12,39 @@
 # Configuration for module: gucefPRODMAN_TestApp
 
 set( HEADER_FILES 
+  include/TestExternalInstall.h
+  include/TestFleetContract.h
+  include/TestFleetCoordinator.h
+  include/TestFleetHelpers.h
+  include/TestFleetHubLink.h
+  include/TestFleetModel.h
+  include/TestFleetNodeHandler.h
+  include/TestFleetNodeHandlerEndToEnd.h
+  include/TestFleetRpc.h
   include/TestProductListRetrieval.h
+  include/TestUpdateCoordinator.h
+  include/TestUpdateServiceMounts.h
+  include/TestUpdateServiceSettings.h
+  include/TestUpdateTarget.h
+  include/TestUpdateTargetFixture.h
 )
 
 set( SOURCE_FILES 
+  src/TestExternalInstall.cpp
+  src/TestFleetContract.cpp
+  src/TestFleetCoordinator.cpp
+  src/TestFleetHelpers.cpp
+  src/TestFleetHubLink.cpp
+  src/TestFleetModel.cpp
+  src/TestFleetNodeHandler.cpp
+  src/TestFleetNodeHandlerEndToEnd.cpp
+  src/TestFleetRpc.cpp
   src/TestProductListRetrieval.cpp
+  src/TestUpdateCoordinator.cpp
+  src/TestUpdateServiceMounts.cpp
+  src/TestUpdateServiceSettings.cpp
+  src/TestUpdateTarget.cpp
+  src/TestUpdateTargetFixture.cpp
   src/gucefPRODMAN_TestApp.cpp
 )
 
@@ -35,11 +63,11 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefCOM gucefCOMCORE gucefCORE gucefMT gucefPATCHER gucefPRODMAN )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCOM gucefCOMCORE gucefCORE gucefMT gucefPATCHER gucefPRODMAN )
+add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS vfspluginDRN )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS vfspluginDRN )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=gucefPRODMAN_TestApp;MODULE_NAME=gucefPRODMAN_TestApp" )
 
-include_directories( ../../common/include ../../common/test/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include include )
+include_directories( ../../common/include ../../common/test/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/VFS/vfspluginDRN/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )

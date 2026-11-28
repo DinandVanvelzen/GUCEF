@@ -377,7 +377,7 @@ COpenSslTlsProviderState::CreateContext( const CTlsSettings& settings, CTlsError
         if ( !caData.IsNULLOrEmpty() )
         {
             UInt32 added = 0;
-            void* bio = api.BIO_new_mem_buf( caData.C_String(), (int) caData.Length() );
+            void* bio = api.BIO_new_mem_buf( caData.C_String(), (int) ( caData.ByteSize() > 0 ? caData.ByteSize() - 1 : 0 ) );
             void* store = api.SSL_CTX_get_cert_store( ctx );
             if ( GUCEF_NULL != bio && GUCEF_NULL != store )
             {
@@ -504,9 +504,9 @@ COpenSslTlsProviderState::CreateServerContext( const CTlsServerSettings& setting
         CORE::CDynamicBuffer* wire = GUCEF_NEW CORE::CDynamicBuffer();
         for ( size_t i=0; i<alpn.size(); ++i )
         {
-            UInt8 lengthByte = (UInt8) alpn[ i ].Length();
+            UInt8 lengthByte = (UInt8) ( alpn[ i ].ByteSize() > 0 ? alpn[ i ].ByteSize() - 1 : 0 );
             wire->Append( &lengthByte, 1 );
-            wire->Append( alpn[ i ].C_String(), alpn[ i ].Length() );
+            wire->Append( alpn[ i ].C_String(), ( alpn[ i ].ByteSize() > 0 ? alpn[ i ].ByteSize() - 1 : 0 ) );
         }
         m_alpnLists.push_back( wire );
         api.SSL_CTX_set_alpn_select_cb( ctx, &ServerAlpnSelect, wire );

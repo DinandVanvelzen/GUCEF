@@ -251,6 +251,59 @@ PerformDataNodeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "DataNode: SetMappedValuesOfChildByName stores the pairs and GetMappedValuesOfChildByName returns them" )
+    try
+    {
+        CORE::CDataNode root( "root" );
+
+        CORE::CString::StringMap strings;
+        strings[ "alpha" ] = "1";
+        strings[ "beta" ] = "two";
+        ASSERT_TRUE( root.SetMappedValuesOfChildByName( "params", strings ) );
+
+        const CORE::CDataNode* node = root.FindChild( "params" );
+        ASSERT_TRUE( GUCEF_NULL != node );
+        ASSERT_TRUE( 2 == node->GetNrOfChildNodes() );
+
+        CORE::CString::StringMap read;
+        ASSERT_TRUE( root.GetMappedValuesOfChildByName( "params", read ) );
+        ASSERT_TRUE( 2 == read.size() );
+        ASSERT_TRUE( read[ "alpha" ] == "1" );
+        ASSERT_TRUE( read[ "beta" ] == "two" );
+
+        // the same with values that are variants, copied and linked
+        CORE::CDataNode::TVariantMap variants;
+        variants[ CORE::CVariant( CORE::CString( "n" ) ) ] = CORE::CVariant( (Int32) 5 );
+        variants[ CORE::CVariant( CORE::CString( "s" ) ) ] = CORE::CVariant( CORE::CString( "text" ) );
+        ASSERT_TRUE( root.SetMappedValuesOfChildByName( "copied", variants, false ) );
+        ASSERT_TRUE( root.SetMappedValuesOfChildByName( "linked", variants, true ) );
+
+        CORE::CString::StringMap copied;
+        ASSERT_TRUE( root.GetMappedValuesOfChildByName( "copied", copied ) );
+        ASSERT_TRUE( 2 == copied.size() && copied[ "n" ] == "5" && copied[ "s" ] == "text" );
+        CORE::CString::StringMap linked;
+        ASSERT_TRUE( root.GetMappedValuesOfChildByName( "linked", linked ) );
+        ASSERT_TRUE( 2 == linked.size() && linked[ "n" ] == "5" && linked[ "s" ] == "text" );
+
+        // storing again under the same name updates the pairs and keeps the others
+        CORE::CString::StringMap update;
+        update[ "beta" ] = "three";
+        update[ "gamma" ] = "4";
+        ASSERT_TRUE( root.SetMappedValuesOfChildByName( "params", update ) );
+        ASSERT_TRUE( root.GetMappedValuesOfChildByName( "params", read ) );
+        ASSERT_TRUE( 3 == read.size() && read[ "alpha" ] == "1" && read[ "beta" ] == "three" && read[ "gamma" ] == "4" );
+
+        // an empty map is a node that is there with nothing in it
+        CORE::CString::StringMap none;
+        ASSERT_TRUE( root.SetMappedValuesOfChildByName( "empty", none ) );
+        ASSERT_TRUE( GUCEF_NULL != root.FindChild( "empty" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "DataNode: GetStringListByName reads an array of children, or a text with separators from an attribute or a child value, and trims it" )
     try
     {

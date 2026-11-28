@@ -241,6 +241,25 @@ PerformFileAccessTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+    GUCEF_TESTFW_TESTCASE( "Test: A descriptor handed over is closed when it cannot be opened: the caller no longer uses it, and it does not leak" )
+        try
+        {
+            // a descriptor opened for reading cannot be a stream for writing (fdopen() refuses the mode)
+            int fd = OpenDescriptorForReading( filePath );
+            ASSERT_TRUE( fd >= 0 );
+            CORE::CFileAccess access;
+            ASSERT_FALSE( access.OpenFromFileDescriptor( fd, "wb", true ) );
+            ASSERT_FALSE( access.Opened() );
+            ASSERT_TRUE( -1 == ::fcntl( fd, F_GETFD ) && EBADF == errno );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+    #endif
+
     GUCEF_TESTFW_TESTCASE( "Test: A named file keeps working with the 64 bit capable positioning" )
         try
         {

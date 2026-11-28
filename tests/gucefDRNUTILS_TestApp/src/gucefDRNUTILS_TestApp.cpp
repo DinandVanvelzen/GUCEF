@@ -92,6 +92,11 @@
 #define GUCEF_TESTDRNUTILSREMOTESERVICE_H
 #endif /* GUCEF_TESTDRNUTILSREMOTESERVICE_H ? */
 
+#ifndef GUCEF_TESTDRNUTILSREMOTEOFFER_H
+#include "TestDrnUtilsRemoteOffer.h"
+#define GUCEF_TESTDRNUTILSREMOTEOFFER_H
+#endif /* GUCEF_TESTDRNUTILSREMOTEOFFER_H ? */
+
 #ifndef GUCEF_TESTDRNUTILSLANDISCOVERY_H
 #include "TestDrnUtilsLanDiscovery.h"
 #define GUCEF_TESTDRNUTILSLANDISCOVERY_H
@@ -126,7 +131,7 @@ DrnUtilsTestEventCallback( GUCEF::TESTFW::ETestEvent eventType ,
 
 /**
  *  Whether a suite runs: GUCEF_DRNUTILS_TEST_SUITES, a comma separated list of suite names (Skeleton, SchedulerHost,
- *  TaskManagerHost, Tables, Drn, RemoteKit, RemoteService, LanDiscovery, RemoteShare, RemoteShareHost, Soak), selects suites; unset or empty runs every suite
+ *  TaskManagerHost, Tables, Drn, RemoteKit, RemoteService, RemoteOffer, LanDiscovery, RemoteShare, RemoteShareHost, Soak), selects suites; unset or empty runs every suite
  */
 static bool
 IsSuiteSelected( const char* suiteName )
@@ -201,6 +206,8 @@ GUCEF_OSMAIN_BEGIN
                 PerformDrnUtilsRemoteKitTests();
             if ( IsSuiteSelected( "RemoteService" ) )
                 PerformDrnUtilsRemoteServiceTests();
+            if ( IsSuiteSelected( "RemoteOffer" ) )
+                PerformDrnUtilsRemoteOfferTests();
             if ( IsSuiteSelected( "LanDiscovery" ) )
                 PerformDrnUtilsLanDiscoveryTests();
             if ( IsSuiteSelected( "RemoteShare" ) )

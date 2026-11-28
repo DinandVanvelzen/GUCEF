@@ -146,7 +146,7 @@ CAssetCook::WriteText( const CORE::CString& name, const CORE::CString& text )
     const CORE::CString path = ToVfsPath( name );
     vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
     CORE::CDynamicBuffer bytes;
-    bytes.CopyFrom( text.Length(), text.C_String() );
+    bytes.CopyFrom( ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ), text.C_String() );
     if ( !vfs.StoreAsFile( path, bytes, 0, true ) )
     {
         m_report.AddError( SourceName, path, "the file cannot be written" );

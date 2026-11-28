@@ -46,7 +46,7 @@ namespace DRNUTILS {
 
 namespace {
 
-const char* const KnownKeys[] = { "serviceName", "serviceVersion", "drnSessionName", "sessionPort", "pairingPort", "bindAddress", "sessionEndpoints", "pairingEndpoints", "linkTimeoutMs", "echoIntervalMs", "handshakeTimeoutMs", "maxPendingHandshakes", "maxHandshakesPerAddressPerMinute", "tokenLifetimeDays", "renewBeforeDays", "resumeGraceSeconds", "maxSessions", "maxSessionsPerDevice", "maxBulkLinksPerSession", "eventRetentionEvents", "eventRetentionBytes", "sessionBudgetBytes", "controlWindowBytes", "controlMaxMessageBytes", "controlSendQueueBytes", "bulkWindowBytes", "bulkMaxMessageBytes", "bulkSendQueueBytes", "maxConcurrentCalls", "pairingDefaultSeconds", "pairingMaxSeconds", "maxFailedProofs", "banAfterFailedProofs", "banMinutes", "confirmationTimeoutSeconds", "requireConfirmationForRoles", "adminRoles", "ownerUserId", "drainSeconds", "expectedBackSeconds", "tickIntervalMs", "staticPrivateKeyHex", "issuerSeedHex", "lanDiscovery", "lanDiscoveryAdvertiser", "lanDiscoveryKeyFingerprint", "lanDiscoveryPairingPort", "lanDiscoveryProtocolVersion", GUCEF_NULL };
+const char* const KnownKeys[] = { "serviceName", "serviceVersion", "drnSessionName", "sessionPort", "pairingPort", "bindAddress", "sessionEndpoints", "pairingEndpoints", "allowedAddressRanges", "linkTimeoutMs", "echoIntervalMs", "handshakeTimeoutMs", "maxPendingHandshakes", "maxHandshakesPerAddressPerMinute", "tokenLifetimeDays", "renewBeforeDays", "resumeGraceSeconds", "maxSessions", "maxSessionsPerDevice", "maxBulkLinksPerSession", "eventRetentionEvents", "eventRetentionBytes", "sessionBudgetBytes", "controlWindowBytes", "controlMaxMessageBytes", "controlSendQueueBytes", "bulkWindowBytes", "bulkMaxMessageBytes", "bulkSendQueueBytes", "maxConcurrentCalls", "pairingDefaultSeconds", "pairingMaxSeconds", "maxFailedProofs", "banAfterFailedProofs", "banMinutes", "confirmationTimeoutSeconds", "requireConfirmationForRoles", "adminRoles", "ownerUserId", "drainSeconds", "expectedBackSeconds", "tickIntervalMs", "staticPrivateKeyHex", "issuerSeedHex", "lanDiscovery", "lanDiscoveryAdvertiser", "lanDiscoveryKeyFingerprint", "lanDiscoveryPairingPort", "lanDiscoveryProtocolVersion", GUCEF_NULL };
 
 /*-------------------------------------------------------------------------*/
 
@@ -131,6 +131,7 @@ CRemoteServiceHostSettings::CRemoteServiceHostSettings( void )
     , bindAddress( "" )
     , sessionEndpoints(  )
     , pairingEndpoints(  )
+    , allowedAddressRanges(  )
     , linkTimeoutMs( 15000 )
     , echoIntervalMs( 1000 )
     , handshakeTimeoutMs( 5000 )
@@ -202,6 +203,7 @@ CRemoteServiceHostSettings::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "bindAddress", bindAddress );
     SaveList( config, "sessionEndpoints", sessionEndpoints );
     SaveList( config, "pairingEndpoints", pairingEndpoints );
+    SaveList( config, "allowedAddressRanges", allowedAddressRanges );
     config.SetAttribute( "linkTimeoutMs", linkTimeoutMs );
     config.SetAttribute( "echoIntervalMs", echoIntervalMs );
     config.SetAttribute( "handshakeTimeoutMs", handshakeTimeoutMs );
@@ -278,6 +280,7 @@ CRemoteServiceHostSettings::LoadConfig( const CORE::CDataNode& config )
     bindAddress = config.GetAttributeValueOrChildValueByName( "bindAddress" ).AsString( bindAddress, true );
     LoadList( config, "sessionEndpoints", sessionEndpoints );
     LoadList( config, "pairingEndpoints", pairingEndpoints );
+    LoadList( config, "allowedAddressRanges", allowedAddressRanges );
     linkTimeoutMs = config.GetAttributeValueOrChildValueByName( "linkTimeoutMs" ).AsUInt32( linkTimeoutMs, true );
     echoIntervalMs = config.GetAttributeValueOrChildValueByName( "echoIntervalMs" ).AsUInt32( echoIntervalMs, true );
     handshakeTimeoutMs = config.GetAttributeValueOrChildValueByName( "handshakeTimeoutMs" ).AsUInt32( handshakeTimeoutMs, true );

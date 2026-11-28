@@ -21,6 +21,7 @@ set( HEADER_FILES
   include/TestSemaphore.h
   include/TestSlotDataExchange.h
   include/TestSpscQueue.h
+  include/TestBoundedQueue.h
   include/TestThreadData.h
   include/TestThreadIdentity.h
 )
@@ -35,6 +36,7 @@ set( SOURCE_FILES
   src/TestSemaphore.cpp
   src/TestSlotDataExchange.cpp
   src/TestSpscQueue.cpp
+  src/TestBoundedQueue.cpp
   src/TestThreadData.cpp
   src/TestThreadIdentity.cpp
   src/gucefMT_TestApp.cpp

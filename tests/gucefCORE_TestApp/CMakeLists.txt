@@ -71,14 +71,18 @@ set( HEADER_FILES
   include/TestFileDataTable.h
   include/TestFileSystemAccess.h
   include/TestFileUtils.h
+  include/TestMemoryMappedFile.h
+  include/TestPoolsAndWorkers.h
   include/TestFloatText.h
   include/TestFraction.h
   include/TestFrameworkSkip.h
   include/TestFrameworkSuites.h
+  include/TestFutureResultGroup.h
   include/TestFutureResultSource.h
   include/TestGlobalONRegistry.h
   include/TestIniParser.h
   include/TestInt128.h
+  include/TestJobRequestWorkSource.h
   include/TestJobRunProgress.h
   include/TestJobScheduler.h
   include/TestJobSchedulerPolicies.h
@@ -109,6 +113,7 @@ set( HEADER_FILES
   include/TestScheduleTrigger.h
   include/TestScopedValue.h
   include/TestSecureBuffer.h
+  include/TestServiceControl.h
   include/TestServiceHealthRegistry.h
   include/TestServiceHosting.h
   include/TestServiceProcessKit.h
@@ -202,15 +207,19 @@ set( SOURCE_FILES
   src/TestFileSystemAccess.cpp
   src/TestFileSystemAccessResultC.c
   src/TestFileUtils.cpp
+  src/TestMemoryMappedFile.cpp
+  src/TestPoolsAndWorkers.cpp
   src/TestFloatText.cpp
   src/TestFraction.cpp
   src/TestFrameworkSkip.cpp
   src/TestFrameworkSuites.cpp
   src/TestFreeList.cpp
+  src/TestFutureResultGroup.cpp
   src/TestFutureResultSource.cpp
   src/TestGlobalONRegistry.cpp
   src/TestIniParser.cpp
   src/TestInt128.cpp
+  src/TestJobRequestWorkSource.cpp
   src/TestJobRunProgress.cpp
   src/TestJobScheduler.cpp
   src/TestJobSchedulerPolicies.cpp
@@ -239,6 +248,7 @@ set( SOURCE_FILES
   src/TestScheduleTrigger.cpp
   src/TestScopedValue.cpp
   src/TestSecureBuffer.cpp
+  src/TestServiceControl.cpp
   src/TestServiceHealthRegistry.cpp
   src/TestServiceHosting.cpp
   src/TestServiceProcessKit.cpp

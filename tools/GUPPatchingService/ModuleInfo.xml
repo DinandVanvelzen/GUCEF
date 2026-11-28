@@ -1,0 +1,54 @@
+<ModuleInfoEntry>
+    <Module Name="GUPPatchingService" Type="Executable" Platform="All" Tags="tools">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>Headless updater of the products of a machine: console program, Windows service or systemd unit</DescriptionHeadline>
+            <DescriptionDetails>Runs the update coordinator of gucefPRODMAN over the targets of its settings: the repositories are mounted as release views of vfspluginPATCHER (unavailable ones are retried, mounted ones refreshed), the install directories as writeable mounts. Resident it recovers every target and updates by schedule, policy and maintenance window, with health checks and optional health HTTP endpoints; the verbs check, update, verify, repair and status run once and report through the exit code.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+            <Dependency Name="vfspluginPATCHER" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+            <Dependency Name="vfspluginPATCHER" />
+        </Linker>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="vfspluginDRN" />
+        </RuntimeDependencies>
+        <Preprocessor>
+            <Define String="GUPPATCHINGSERVICE_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

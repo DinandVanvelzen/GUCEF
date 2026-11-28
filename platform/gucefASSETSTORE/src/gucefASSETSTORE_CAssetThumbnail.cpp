@@ -124,7 +124,7 @@ CAssetThumbnail::Deserialize( const CORE::CDataNode& domRootNode                
     text = domRootNode.GetAttributeValueOrChildValueByName( "png" ).AsString();
     if ( !text.IsNULLOrEmpty() )
     {
-        encoded.SetBufferSize( text.Length() );
+        encoded.SetBufferSize( ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ) );
         const UInt32 decoded = encoded.CopyAndDecodeBase64From( text, 0 );
         encoded.SetDataSize( decoded );
     }

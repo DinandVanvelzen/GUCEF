@@ -32,6 +32,11 @@
 #define GUCEF_CORE_CDYNAMICBUFFER_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
 
+#ifndef GUCEF_CORE_CNATIVEFILESYSTEMACCESS_H
+#include "gucefCORE_CNativeFileSystemAccess.h"
+#define GUCEF_CORE_CNATIVEFILESYSTEMACCESS_H
+#endif /* GUCEF_CORE_CNATIVEFILESYSTEMACCESS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
@@ -109,12 +114,121 @@ CStore::GetPath( const char* fileName ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CStore::ReadFile( const char* fileName, CORE::CString& content, bool& missing, CORE::CString& problem ) const
+CStore::MakeDirectory( const CORE::CString& directory, CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    // the service (SYSTEM) and the command line (an administrator) both use the files: a directory below the state
+    // directory takes the access the state directory passes on
+    if ( CORE::DirExists( CORE::RelativePath( directory ) ) )
+        return true;
+    if ( !CORE::DirExists( CORE::RelativePath( m_stateDir ) ) && !ProtectStateDirectory( m_stateDir, problem ) )
+        return false;
+    if ( CORE::DirExists( CORE::RelativePath( directory ) ) || CORE::CreateDirs( directory ) )
+        return true;
+    #else
+    if ( !CORE::DirExists( m_stateDir ) && !CORE::CreateDirs( m_stateDir ) && !CORE::DirExists( m_stateDir ) )
+    {
+        problem = "cannot make " + m_stateDir;
+        return false;
+    }
+    if ( CORE::DirExists( directory ) )
+        return true;
+    // below the state directory: for its owner only, as the files
+    if ( CORE::CreateDirs( directory ) && CORE::SetOwnerOnlyAccess( directory ) )
+        return true;
+    #endif
+    problem = "cannot make " + directory;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStore::MakeStateDir( const CORE::CString& relativeDir, CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return MakeDirectory( CORE::CombinePath( m_stateDir, relativeDir ), problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStore::ReadStateFile( const CORE::CString& relativePath, CORE::CString& content, bool& missing, CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return ReadFile( relativePath, content, missing, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStore::WriteStateFile( const CORE::CString& relativePath, const CORE::CString& content, CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return WriteFile( relativePath, content, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStore::MoveStateFile( const CORE::CString& relativePath, const CORE::CString& newRelativePath ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return CORE::MoveFile( CORE::CombinePath( m_stateDir, relativePath ), CORE::CombinePath( m_stateDir, newRelativePath ), true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStore::RemoveStateFile( const CORE::CString& relativePath ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    const CORE::CString path = CORE::CombinePath( m_stateDir, relativePath );
+    return !CORE::FileExists( path ) || CORE::DeleteFile( path );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CStore::ListStateFiles( const CORE::CString& relativeDir, const CORE::CString& suffix, CORE::CString::StringVector& names ) const
+{GUCEF_TRACE;
+
+    names.clear();
+    const CORE::CString directory = CORE::CombinePath( m_stateDir, relativeDir );
+    if ( !CORE::DirExists( directory ) )
+        return;
+    CORE::CNativeFileSystemAccess fileSystem;
+    CORE::TFileSystemIteratorPtr iterator;
+    if ( CORE::FILESYSTEMACCESS_SUCCESS != fileSystem.TryGetFileSystemIterator( directory, iterator ) || iterator.IsNULL() )
+        return;
+    if ( iterator->FindFirst( directory ) )
+    {
+        do
+        {
+            const CORE::CString name = iterator->GetResourceName();
+            if ( iterator->IsAFile() && !iterator->IsSymlink() && name.EndsWith( suffix ) )
+                names.push_back( name );
+        }
+        while ( iterator->FindNext() );
+    }
+    iterator->FindClose();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStore::ReadFile( const CORE::CString& fileName, CORE::CString& content, bool& missing, CORE::CString& problem ) const
 {GUCEF_TRACE;
 
     CORE::CDynamicBuffer buffer;
     missing = false;
-    if ( !CORE::ReadOwnerOnlyFile( GetPath( fileName ), buffer, problem, &missing ) )
+    if ( !CORE::ReadOwnerOnlyFile( CORE::CombinePath( m_stateDir, fileName ), buffer, problem, &missing ) )
         return false;
     content = ( 0 == buffer.GetDataSize() ? CORE::CString::Empty : CORE::CString( static_cast< const char* >( buffer.GetConstBufferPtr() ), buffer.GetDataSize() ) );
     return true;
@@ -123,24 +237,20 @@ CStore::ReadFile( const char* fileName, CORE::CString& content, bool& missing, C
 /*-------------------------------------------------------------------------*/
 
 bool
-CStore::WriteFile( const char* fileName, const CORE::CString& content, CORE::CString& problem ) const
+CStore::WriteFile( const CORE::CString& fileName, const CORE::CString& content, CORE::CString& problem ) const
 {GUCEF_TRACE;
 
-    const CORE::CString path = GetPath( fileName );
+    const CORE::CString path = CORE::CombinePath( m_stateDir, fileName );
+    if ( !MakeDirectory( CORE::StripFilename( path ), problem ) )
+        return false;
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     // the service (SYSTEM) and the command line (an administrator) both read and write the files
     return WriteProtectedStateFile( m_stateDir, path, content.C_String(), content.ByteSize() > 0 ? content.ByteSize() - 1 : 0, problem );
     #endif
-    const UInt32 size = content.Length();
+    // bytes, not characters: a name in the file can be of more than one byte
+    const UInt32 size = content.ByteSize() > 0 ? content.ByteSize() - 1 : 0;
     if ( !CORE::FileExists( path ) )
-    {
-        if ( !CORE::CreateDirs( m_stateDir ) && !CORE::DirExists( m_stateDir ) )
-        {
-            problem = "cannot make " + m_stateDir;
-            return false;
-        }
         return CORE::CreateOwnerOnlyFile( path, content.C_String(), size, problem );
-    }
     // keeps the permissions of the file it replaces
     if ( !CORE::WriteFileAtomically( path, content.C_String(), size ) )
     {

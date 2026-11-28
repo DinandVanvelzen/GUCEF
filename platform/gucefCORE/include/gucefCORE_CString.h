@@ -81,6 +81,13 @@ namespace CORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/*
+ *  CString is the default string of GUCEF: the ASCII string or the UTF-8 string, selected by GUCEF_DEFAULT_STRING_FORMAT
+ *  (gucefCORE_macros.h; the default is UTF-8).
+ *  Write code that is right for both: CString::Length() counts CODE POINTS, which is fewer than the bytes of any
+ *  text that is not pure ASCII in the UTF-8 configuration. For a count of BYTES (buffers, the length argument of
+ *  strncmp / memcmp / memcpy, offsets into C_String()) use ByteSize() - 1 (ByteSize() includes the null terminator; an empty string can have a ByteSize() of 0, so guard it: ByteSize() > 0 ? ByteSize() - 1 : 0).
+ */
 #if ( GUCEF_DEFAULT_STRING_FORMAT == GUCEF_DATATYPE_ASCII_STRING )
 
 typedef CAsciiString                          CString;

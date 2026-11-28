@@ -102,11 +102,7 @@ CTestX11ClipboardPeer::CTestX11ClipboardPeer( void )
     , m_lostClipboard( false )
     , m_sentIncr( false )
     , m_servedRequests( 0 )
-    , m_incrRequestor( 0 )
-    , m_incrProperty( None )
-    , m_incrType( None )
-    , m_incrOffset( 0 )
-    , m_incrActive( false )
+    , m_incrTransfers()
 {GUCEF_TRACE;
 
 }
@@ -433,7 +429,7 @@ CTestX11ClipboardPeer::TakeClipboard( const CORE::CDynamicBuffer& text, bool asL
     m_lostClipboard = false;
     m_sentIncr = false;
     m_servedRequests = 0;
-    m_incrActive = false;
+    m_incrTransfers.clear();
 
     ::XSetSelectionOwner( m_display, m_atomClipboard, m_window, CurrentTime );
     return m_window == ::XGetSelectionOwner( m_display, m_atomClipboard );
@@ -524,23 +520,38 @@ CTestX11ClipboardPeer::ProcessOwnerEvent( ::XEvent& event )
         m_lostClipboard = true;
     }
     else
-    if ( PropertyNotify == event.type && m_incrActive && event.xproperty.window == m_incrRequestor &&
-         event.xproperty.atom == m_incrProperty && PropertyDelete == event.xproperty.state )
+    if ( PropertyNotify == event.type && PropertyDelete == event.xproperty.state )
     {
-        UInt32 remaining = m_ownText.GetDataSize() - m_incrOffset;
-        if ( 0 == remaining )
+        // the requestor took the part that was there: the next one goes into the same property of the same window
+        for ( TIncrTransferVector::iterator i = m_incrTransfers.begin(); i != m_incrTransfers.end(); ++i )
         {
-            unsigned char nothing = 0;
-            ::XChangeProperty( m_display, m_incrRequestor, m_incrProperty, m_incrType, 8, PropModeReplace, &nothing, 0 );
-            ::XSelectInput( m_display, m_incrRequestor, NoEventMask );
-            m_incrActive = false;
-        }
-        else
-        {
-            UInt32 chunkSize = remaining < m_incrChunkSize ? remaining : m_incrChunkSize;
-            ::XChangeProperty( m_display, m_incrRequestor, m_incrProperty, m_incrType, 8, PropModeReplace,
-                               static_cast< const unsigned char* >( m_ownText.GetConstBufferPtr( m_incrOffset ) ), (int) chunkSize );
-            m_incrOffset += chunkSize;
+            SIncrTransfer& transfer = (*i);
+            if ( event.xproperty.window != transfer.requestor || event.xproperty.atom != transfer.property )
+                continue;
+
+            UInt32 remaining = m_ownText.GetDataSize() - transfer.offset;
+            if ( 0 == remaining )
+            {
+                unsigned char nothing = 0;
+                ::XChangeProperty( m_display, transfer.requestor, transfer.property, transfer.type, 8, PropModeReplace, &nothing, 0 );
+
+                // another transfer to the same window keeps its need of the events of the window
+                bool windowInUse = false;
+                for ( TIncrTransferVector::iterator n = m_incrTransfers.begin(); n != m_incrTransfers.end(); ++n )
+                    if ( n != i && (*n).requestor == transfer.requestor )
+                        windowInUse = true;
+                if ( !windowInUse )
+                    ::XSelectInput( m_display, transfer.requestor, NoEventMask );
+                m_incrTransfers.erase( i );
+            }
+            else
+            {
+                UInt32 chunkSize = remaining < m_incrChunkSize ? remaining : m_incrChunkSize;
+                ::XChangeProperty( m_display, transfer.requestor, transfer.property, transfer.type, 8, PropModeReplace,
+                                   static_cast< const unsigned char* >( m_ownText.GetConstBufferPtr( transfer.offset ) ), (int) chunkSize );
+                transfer.offset += chunkSize;
+            }
+            break;
         }
     }
 }
@@ -585,11 +596,22 @@ CTestX11ClipboardPeer::OnSelectionRequest( const ::XSelectionRequestEvent& reque
                 ::XSelectInput( m_display, request.requestor, PropertyChangeMask );
                 long incrSize = (long) size;
                 ::XChangeProperty( m_display, request.requestor, request.property, incr, 32, PropModeReplace, (unsigned char*) &incrSize, 1 );
-                m_incrRequestor = request.requestor;
-                m_incrProperty = request.property;
-                m_incrType = textType;
-                m_incrOffset = 0;
-                m_incrActive = true;
+
+                // a new request for a property of a window that is served still starts over
+                for ( TIncrTransferVector::iterator i = m_incrTransfers.begin(); i != m_incrTransfers.end(); ++i )
+                {
+                    if ( (*i).requestor == request.requestor && (*i).property == request.property )
+                    {
+                        m_incrTransfers.erase( i );
+                        break;
+                    }
+                }
+                SIncrTransfer transfer;
+                transfer.requestor = request.requestor;
+                transfer.property = request.property;
+                transfer.type = textType;
+                transfer.offset = 0;
+                m_incrTransfers.push_back( transfer );
                 m_sentIncr = true;
             }
             else

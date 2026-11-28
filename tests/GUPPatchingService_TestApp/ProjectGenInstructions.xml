@@ -1,0 +1,9 @@
+<PROJECTGENERATOR>
+    <!-- the classes of GUPPatchingService that have unit tests here, compiled into the test application; the tool itself is
+         run as a child process -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../../tools/GUPPatchingService/src/GUPPatchingService_CCommandLine.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/GUPPatchingService/src/GUPPatchingService_CHttpHealthProbe.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/GUPPatchingService/src/GUPPatchingService_CHttpHealthProbeFactory.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

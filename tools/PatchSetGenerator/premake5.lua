@@ -12,11 +12,7 @@
 -- Configuration for module: PatchSetGenerator
 
 
-configuration( { "WIN32" } )
-  project( "PatchSetGenerator" )
-
-configuration( { "WIN64" } )
-  project( "PatchSetGenerator" )
+project( "PatchSetGenerator" )
 
 configuration( {} )
   location( os.getenv( "PM5OUTPUTDIR" ) )
@@ -25,12 +21,6 @@ configuration( {} )
   targetdir( os.getenv( "PM5TARGETDIR" ) )
 
 configuration( {} )
-language( "C" )
-
-configuration( { "WIN32" } )
-language( "C++" )
-
-configuration( { "WIN64" } )
 language( "C++" )
 
 configuration( { "WIN32" } )
@@ -38,50 +28,56 @@ configuration( { "WIN32" } )
 
 configuration( { "WIN32" } )
 kind( "WindowedApp" )
-configuration( { "WIN64" } )
+configuration( { "NOT WIN32" } )
+  
 
+configuration( {} )
+kind( "ConsoleApp" )
 
-configuration( { "WIN64" } )
-kind( "WindowedApp" )
+configuration( {} )
+links( { "gucefCORE", "gucefDRN", "gucefMT", "gucefPATCHER", "gucefVFS" } )
 
-configuration( { "WIN32" } )
-links( { "gucefCORE", "gucefMT", "gucefPATCHER" } )
-
-configuration( { "WIN32" } )
-links( { "gucefCORE", "gucefMT", "gucefPATCHER" } )
-
-
-configuration( { "WIN32" } )
-defines( { "MODULE_NAME=PatchSetGenerator", "PATCHSETGENERATOR_BUILD_MODULE" } )
-
-configuration( { "WIN64" } )
-links( { "gucefCORE", "gucefMT", "gucefPATCHER" } )
-
-configuration( { "WIN64" } )
-links( { "gucefCORE", "gucefMT", "gucefPATCHER" } )
-
-
-configuration( { "WIN64" } )
-defines( { "MODULE_NAME=PatchSetGenerator", "PATCHSETGENERATOR_BUILD_MODULE" } )
-
-
-configuration( { "WIN32" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "src/PatchSetGenerator.cpp"
-    } )
-
-
-
-configuration( { "WIN64" } )
-    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
-    files( {
-      "src/PatchSetGenerator.cpp"
-    } )
+configuration( {} )
+links( { "gucefCORE", "gucefDRN", "gucefMT", "gucefPATCHER", "gucefVFS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include" } )
+defines( { "MODULE_CONSENSUS_NAME=PatchSetGenerator", "MODULE_NAME=PatchSetGenerator", "MODULE_SEMVER=0_2_0_0", "PATCHSETGENERATOR_BUILD_MODULE" } )
+
+
+configuration( {} )
+vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+files( {
+  "include/PatchSetGenerator_CPatchSetGeneratorApp.h"
+ } )
+
+
+
+configuration( {} )
+vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+files( {
+  "src/PatchSetGenerator.cpp",
+  "src/PatchSetGenerator_CPatchSetGeneratorApp.cpp"
+ } )
+
+
+configuration( {} )
+includedirs( { "../../common/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "include" } )
+
+configuration( { "ANDROID32" } )
+includedirs( { "../../platform/gucefCORE/include/android" } )
+
+configuration( { "ANDROID64" } )
+includedirs( { "../../platform/gucefCORE/include/android" } )
+
+configuration( { "LINUX32" } )
+includedirs( { "../../platform/gucefCORE/include/linux" } )
+
+configuration( { "LINUX64" } )
+includedirs( { "../../platform/gucefCORE/include/linux" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../platform/gucefCORE/include/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

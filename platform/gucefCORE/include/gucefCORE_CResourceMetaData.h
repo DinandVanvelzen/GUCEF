@@ -99,6 +99,18 @@ class GUCEF_CORE_PUBLIC_CPP CResourceMetaData
     bool hasIsOffline;
     bool isOffline;
 
+    /** Whether the resource is a program or script that the system may run. Systems without such a file attribute (Windows) leave 'has' false */
+    bool hasIsExecutable;
+    bool isExecutable;
+
+    /**
+     *  Whether the path itself is a symbolic link (POSIX: lstat; Windows: a reparse point such as a symbolic link or a junction).
+     *  The other values (size, times) are those of what the link points to, as before. A link that points to nothing does not
+     *  exist as a resource: the meta data of it says so (resourceExists false) and has no flag.
+     */
+    bool hasIsSymlink;
+    bool isSymlink;
+
     bool resourceExists;
 
     CResourceMetaData( void );

@@ -111,17 +111,9 @@ bool
 CVfsDigest::IsWellFormed( void ) const
 {GUCEF_TRACE;
 
-    if ( ALGORITHM_UNKNOWN == algorithm || value.Length() != GetHexLength( algorithm ) )
+    if ( ALGORITHM_UNKNOWN == algorithm )
         return false;
-
-    const char* chars = value.C_String();
-    for ( UInt32 i=0; i<value.Length(); ++i )
-    {
-        const char c = chars[ i ];
-        if ( !( ( c >= '0' && c <= '9' ) || ( c >= 'a' && c <= 'f' ) ) )
-            return false;
-    }
-    return true;
+    return CORE::IsLowerHexDigest( value, GetHexLength( algorithm ) );
 }
 
 /*-------------------------------------------------------------------------*/

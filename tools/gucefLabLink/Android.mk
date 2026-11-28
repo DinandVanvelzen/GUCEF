@@ -27,6 +27,9 @@ LOCAL_SRC_FILES := \
   src/gucefLabLink_CiRegistryFile.cpp \
   src/gucefLabLink_Cluster.cpp \
   src/gucefLabLink_ConfigFile.cpp \
+  src/gucefLabLink_FleetCommands.cpp \
+  src/gucefLabLink_FleetHub.cpp \
+  src/gucefLabLink_FleetRequests.cpp \
   src/gucefLabLink_HubStore.cpp \
   src/gucefLabLink_HubView.cpp \
   src/gucefLabLink_LoginThrottle.cpp \
@@ -53,13 +56,17 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../platform/gucefAUTH/include \
   $(MY_MODULE_PATH)/../../platform/gucefCOM/include \
   $(MY_MODULE_PATH)/../../platform/gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
+  $(MY_MODULE_PATH)/../../platform/gucefDRNUTILS/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefPATCHER/include \
+  $(MY_MODULE_PATH)/../../platform/gucefPRODMAN/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../platform/gucefWEB/include
 
@@ -67,11 +74,15 @@ LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=gucefLabLink -DMODULE_NAME=gucefLabLink
 
 
 LOCAL_SHARED_LIBRARIES := \
+  gucefAUTH \
   gucefCOM \
   gucefCOMCORE \
   gucefCORE \
   gucefDRN \
+  gucefDRNUTILS \
   gucefMT \
+  gucefPATCHER \
+  gucefPRODMAN \
   gucefVFS \
   gucefWEB
 

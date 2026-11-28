@@ -363,6 +363,79 @@ PerformHealthCheckTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+PerformRetryPolicyTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "RetryPolicy: the backoff doubles per attempt up to the upper bound" )
+    {
+        CORE::CJobRetryPolicy retry;
+        retry.SetBackoffInitialMs( 1000 );
+        retry.SetBackoffMaxMs( 10000 );
+        retry.SetJitterPercent( 0 );
+        ASSERT_TRUE( 1000 == retry.GetBackoffMs( 1 ) );
+        ASSERT_TRUE( 2000 == retry.GetBackoffMs( 2 ) );
+        ASSERT_TRUE( 4000 == retry.GetBackoffMs( 3 ) );
+        ASSERT_TRUE( 8000 == retry.GetBackoffMs( 4 ) );
+        ASSERT_TRUE( 10000 == retry.GetBackoffMs( 5 ) );
+        ASSERT_TRUE( 10000 == retry.GetBackoffMs( 40 ) );
+        ASSERT_TRUE( 10000 == retry.GetBackoffMs( 0xFFFFFFFF ) );
+
+        // attempt 0 is the first attempt
+        ASSERT_TRUE( 1000 == retry.GetBackoffMs( 0 ) );
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RetryPolicy: an initial backoff above the upper bound is cut to it, a bound of 0 is no bound" )
+    {
+        CORE::CJobRetryPolicy retry;
+        retry.SetBackoffInitialMs( 5000 );
+        retry.SetBackoffMaxMs( 3000 );
+        ASSERT_TRUE( 3000 == retry.GetBackoffMs( 1 ) );
+        ASSERT_TRUE( 3000 == retry.GetBackoffMs( 2 ) );
+
+        retry.SetBackoffMaxMs( 0 );
+        ASSERT_TRUE( 5000 == retry.GetBackoffMs( 1 ) );
+        ASSERT_TRUE( 10000 == retry.GetBackoffMs( 2 ) );
+        ASSERT_TRUE( 40000 == retry.GetBackoffMs( 4 ) );
+
+        // without a bound the doubling stops at what a UInt64 holds
+        ASSERT_TRUE( GUCEF_UINT64MAX == retry.GetBackoffMs( 0xFFFFFFFF ) );
+
+        retry.SetBackoffInitialMs( 0 );
+        ASSERT_TRUE( 0 == retry.GetBackoffMs( 7 ) );
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RetryPolicy: the jitter stays within its percentage of the backoff and does vary" )
+    {
+        CORE::CJobRetryPolicy retry;
+        retry.SetBackoffInitialMs( 1000 );
+        retry.SetBackoffMaxMs( 60000 );
+        retry.SetJitterPercent( 20 );
+        UInt64 lowest = GUCEF_UINT64MAX;
+        UInt64 highest = 0;
+        for ( UInt32 i=0; i<200; ++i )
+        {
+            const UInt64 backoffMs = retry.GetBackoffMs( 3 );        // 4000 +- 800
+            ASSERT_TRUE( backoffMs >= 3200 && backoffMs <= 4800 );
+            if ( backoffMs < lowest ) lowest = backoffMs;
+            if ( backoffMs > highest ) highest = backoffMs;
+        }
+        ASSERT_TRUE( highest > lowest );
+
+        // more than 50 percent is taken for 50
+        retry.SetJitterPercent( 90 );
+        for ( UInt32 i=0; i<200; ++i )
+        {
+            const UInt64 backoffMs = retry.GetBackoffMs( 1 );
+            ASSERT_TRUE( backoffMs >= 500 && backoffMs <= 1500 );
+        }
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformJobSchedulerPolicyTests( void )
 {GUCEF_TRACE;
@@ -373,6 +446,7 @@ PerformJobSchedulerPolicyTests( void )
     PerformThrottleTests();
     PerformFileStoreTests();
     PerformHealthCheckTests();
+    PerformRetryPolicyTests();
     UnregisterJsTestTaskType();
 }
 

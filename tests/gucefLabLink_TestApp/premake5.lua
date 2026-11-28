@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefMT", "gucefWEB" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "gucefWEB", "vfspluginDRN", "vfspluginPATCHER" } )
 
 configuration( {} )
-links( { "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefMT", "gucefWEB" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "gucefWEB", "vfspluginDRN", "vfspluginPATCHER" } )
 
 
 configuration( {} )
@@ -56,6 +56,7 @@ vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/TestLabLink.h",
   "include/TestLabLinkCi.h",
+  "include/TestLabLinkFleet.h",
   "include/TestLabLinkService.h",
   "include/TestLabLinkWeb.h"
  } )
@@ -71,6 +72,9 @@ files( {
   "../../tools/gucefLabLink/src/gucefLabLink_CiRegistryFile.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_Cluster.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_ConfigFile.cpp",
+  "../../tools/gucefLabLink/src/gucefLabLink_FleetCommands.cpp",
+  "../../tools/gucefLabLink/src/gucefLabLink_FleetHub.cpp",
+  "../../tools/gucefLabLink/src/gucefLabLink_FleetRequests.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_HubStore.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_HubView.cpp",
   "../../tools/gucefLabLink/src/gucefLabLink_LoginThrottle.cpp",
@@ -94,6 +98,7 @@ files( {
   "../../tools/gucefLabLink/src/gucefLabLink_WebUsers.cpp",
   "src/TestLabLink.cpp",
   "src/TestLabLinkCi.cpp",
+  "src/TestLabLinkFleet.cpp",
   "src/TestLabLinkService.cpp",
   "src/TestLabLinkWeb.cpp",
   "src/gucefLabLink_TestApp_main.cpp"
@@ -117,7 +122,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../tools/gucefLabLink/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/VFS/vfspluginDRN/include", "../../plugins/VFS/vfspluginPATCHER/include", "../../tools/gucefLabLink/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )

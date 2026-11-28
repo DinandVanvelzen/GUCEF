@@ -15,7 +15,6 @@
             <Define String="GUCEF_VFS_TESTAPP_BUILD_MODULE" />
         </Preprocessor>
         <RuntimeDependencies>
-            <RuntimeDependency Name="vfspluginDVP" />
             <RuntimeDependency Name="vfspluginITV" />
             <RuntimeDependency Name="vfspluginVP" />
             <RuntimeDependency Name="vfspluginZIP" />

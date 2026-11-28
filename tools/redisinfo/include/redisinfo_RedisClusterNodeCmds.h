@@ -97,12 +97,12 @@ class RedisClusterNodeCmds
         static const CORE::CString countParam( "COUNT" );         
         CORE::CString countValueParam( CORE::ToString( maxResults ) );        
 
-        sw::redis::StringView scanCmdSV( scanCmd.C_String(), scanCmd.Length() );
-        sw::redis::StringView itteratorParamSV( itteratorParam.C_String(), itteratorParam.Length() );
-        sw::redis::StringView typeParamSV( typeParam.C_String(), typeParam.Length() );
-        sw::redis::StringView typeValueParamSV( keyType.C_String(), keyType.Length() );
-        sw::redis::StringView countParamSV( countParam.C_String(), countParam.Length() );
-        sw::redis::StringView countValueParamSV( countValueParam.C_String(), countValueParam.Length() );
+        sw::redis::StringView scanCmdSV( scanCmd.C_String(), ( scanCmd.ByteSize() > 0 ? scanCmd.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView itteratorParamSV( itteratorParam.C_String(), ( itteratorParam.ByteSize() > 0 ? itteratorParam.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView typeParamSV( typeParam.C_String(), ( typeParam.ByteSize() > 0 ? typeParam.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView typeValueParamSV( keyType.C_String(), ( keyType.ByteSize() > 0 ? keyType.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView countParamSV( countParam.C_String(), ( countParam.ByteSize() > 0 ? countParam.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView countValueParamSV( countValueParam.C_String(), ( countValueParam.ByteSize() > 0 ? countValueParam.ByteSize() - 1 : 0 ) );
 
         return command( connection, scanCmdSV, itteratorParamSV, typeParamSV, typeValueParamSV, countParamSV, countValueParamSV );
     }   

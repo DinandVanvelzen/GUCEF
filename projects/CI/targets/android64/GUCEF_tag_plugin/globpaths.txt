@@ -27,6 +27,7 @@ dependencies/libvpx/*
 dependencies/libwebm/*
 dependencies/msdfgen/*
 dependencies/opus/*
+dependencies/opusfile/*
 dependencies/pugixml/src/*
 dependencies/utfcpp/*
 platform/gucefAUDIO/include/*

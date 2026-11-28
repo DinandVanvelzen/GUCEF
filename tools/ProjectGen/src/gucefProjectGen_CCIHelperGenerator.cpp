@@ -744,7 +744,12 @@ GenerateGlobPatternPathListPerTarget( const CProjectInfo& projectInfo           
                         --p2;
                         const CORE::CString& otherPath = (*p2);
                         
-                        if ( testPath.HasSubstr( otherPath, true ) >= 0 )
+                        // the other path covers this one only when it is a whole parent path element: 
+                        // 'platform/gucefDRN' does not cover 'platform/gucefDRNUTILS'
+                        const UInt32 otherSize = otherPath.ByteSize() > 0 ? otherPath.ByteSize() - 1 : 0;
+                        const UInt32 testSize = testPath.ByteSize() > 0 ? testPath.ByteSize() - 1 : 0;
+                        if ( otherSize > 0 && testSize > otherSize && testPath.HasSubstr( otherPath, true ) == 0 &&
+                             ( testPath.C_String()[ otherSize ] == '/' || testPath.C_String()[ otherSize ] == '\\' ) )
                         {
                             shorterVersionFound = true;
                             break;

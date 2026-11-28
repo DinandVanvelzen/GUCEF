@@ -492,6 +492,7 @@ class CHubProgram
         args.push_back( "--access-port" ); args.push_back( CORE::ToString( accessPort ) );
         args.push_back( "--no-mdns" );
         args.push_back( "--no-broadcast" );
+        args.push_back( "--no-patch" );
         args.push_back( "--k3s-bin" ); args.push_back( Path( "no-k3s" ) );
         args.push_back( "--mcp-dir" ); args.push_back( Path( "mcp" ) );
         args.push_back( "--db" ); args.push_back( "none" );
@@ -541,6 +542,15 @@ PerformLabLinkWebTests( void )
             ASSERT_FALSE( CPasswordHash::Verify( CORE::CString::Empty, record, cheap, upgrade ) );
             CORE::CString again;
             ASSERT_TRUE( CPasswordHash::MakeRecord( password, cheap, again ) && again != record );
+
+            // a password with non-ASCII characters is hashed over all of its UTF-8 bytes: one that only
+            // differs after the first Length() bytes must not verify
+            const CORE::CString unicodePassword = "caf\xC3\xA9 \xE2\x82\xAC tail-one";
+            const CORE::CString unicodeOther = "caf\xC3\xA9 \xE2\x82\xAC tail-two";
+            CORE::CString unicodeRecord;
+            ASSERT_TRUE( CPasswordHash::MakeRecord( unicodePassword, cheap, unicodeRecord ) );
+            ASSERT_TRUE( CPasswordHash::Verify( unicodePassword, unicodeRecord, cheap, upgrade ) );
+            ASSERT_FALSE( CPasswordHash::Verify( unicodeOther, unicodeRecord, cheap, upgrade ) );
 
             // the record keeps its parameters: raised parameters still verify it and ask for a new one
             SPasswordParams stronger = cheap;
@@ -724,6 +734,9 @@ PerformLabLinkWebTests( void )
             ASSERT_TRUE( 200 == Ask( api, Request( "GET", "/" ), "127.0.0.1", now, response ) && Contains( response.contentType, "text/html" ) );
             ASSERT_TRUE( Contains( BodyOf( response ), "<title>Lab hub</title>" ) && !HeaderOf( response, "Content-Security-Policy" ).IsNULLOrEmpty() );
             ASSERT_TRUE( 200 == Ask( api, Request( "GET", "/app.js" ), "127.0.0.1", now, response ) && Contains( response.contentType, "javascript" ) );
+            // the page shows the fleet beside the nodes: one row per machine, read only
+            ASSERT_TRUE( Contains( BodyOf( response ), "/api/v1/fleet" ) && Contains( BodyOf( response ), "labMachineId" ) && Contains( BodyOf( response ), "installedSequence" ) );
+            ASSERT_TRUE( 200 == Ask( api, Request( "GET", "/" ), "127.0.0.1", now, response ) && Contains( BodyOf( response ), "<th>Patch</th>" ) && Contains( BodyOf( response ), "id=\"orders\"" ) );
             ASSERT_TRUE( 401 == Ask( api, Request( "GET", "/api/v1/nodes" ), "127.0.0.1", now, response ) );
             ASSERT_TRUE( 401 == Ask( api, Request( "GET", "/api/v1/session" ), "127.0.0.1", now, response ) );
             ASSERT_TRUE( 404 == Ask( api, Request( "GET", "/nothing-here" ), "127.0.0.1", now, response ) );
@@ -1140,6 +1153,9 @@ PerformLabLinkWebTests( void )
             ASSERT_TRUE( 200 == Ask( emptyApi, request, "127.0.0.1", 1, response ) && Contains( BodyOf( response ), "\"endpoints\":[]}" ) );
             request.requestUri = "/api/v1/nodes";
             ASSERT_TRUE( 200 == Ask( emptyApi, request, "127.0.0.1", 1, response ) && Contains( BodyOf( response ), "\"nodes\":[]}" ) );
+            // a hub without a patch endpoint has no fleet
+            request.requestUri = "/api/v1/fleet";
+            ASSERT_TRUE( 404 == Ask( emptyApi, request, "127.0.0.1", 1, response ) && Contains( BodyOf( response ), "no patch endpoint" ) );
         }
         catch ( const TESTFW::STestSkipRequest& )
         {
@@ -1201,6 +1217,7 @@ PerformLabLinkWebTests( void )
             settings.clusterName = "testhub";
             settings.useMdns = false;
             settings.useBroadcast = false;
+            settings.patch.enabled = false;
             settings.dbType = "none";
             settings.k3sBin = CORE::CombinePath( dir.GetPath(), "no-k3s" );
             settings.mcpDir = CORE::CombinePath( dir.GetPath(), "mcp" );

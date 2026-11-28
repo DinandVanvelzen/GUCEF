@@ -229,6 +229,7 @@ CFileAccess::Open( void )
         
     m_file = fopen( m_filename.C_String() ,
                     m_mode.C_String()    );                      
+    SetFileNotInheritable( m_file );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -266,6 +267,7 @@ CFileAccess::Open( const CString& file ,
     
     errno = 0;
     m_file = fopen( m_filename.C_String(), mode );
+    SetFileNotInheritable( m_file );
     if ( m_file == GUCEF_NULL && 0 != errno )
     {
         GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "FileAccess:Open: Failed to open file \"" + file + "\". mode=" + CString(mode) + " error=" + GetErrorString( errno ) );
@@ -453,20 +455,19 @@ CFileAccess::OpenFromFileDescriptor( int fd             ,
     #else
     m_file = fdopen( useFd, mode );
     #endif
+    SetFileNotInheritable( m_file );
 
     if ( GUCEF_NULL == m_file )
     {
         GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "FileAccess:OpenFromFileDescriptor: Failed to open file descriptor " << fd << " using mode=" << mode << " error=" << GetErrorString( errno ) );
 
-        // Only the duplicate is ours to clean up, the original is the caller's
-        if ( !takeOwnership )
-        {
-            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-            _close( useFd );
-            #else
-            close( useFd );
-            #endif
-        }
+        // The descriptor in use is ours to close: the duplicate, or the original that was handed over (the caller no longer
+        // uses it after a failure either)
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+        _close( useFd );
+        #else
+        close( useFd );
+        #endif
         return false;
     }
 
@@ -767,6 +768,7 @@ CFileAccess::SetFileToUse( const CString& filename  ,
     }
 
     m_file = fopen( filename.C_String(), mode );
+    SetFileNotInheritable( m_file );
     if ( GUCEF_NULL != m_file )
     {
         m_filename = filename;

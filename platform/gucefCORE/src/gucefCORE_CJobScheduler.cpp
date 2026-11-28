@@ -2793,18 +2793,7 @@ CJobScheduler::EndRun( UInt64 runId, TJobRunState state, const CString& note, co
         if ( ( JOBRUNSTATE_FAILED == state || JOBRUNSTATE_TIMED_OUT == state ) && hostRunning && job->enabled &&
              run.record.attempt < retry.GetMaxAttempts() )
         {
-            UInt64 backoffMs = retry.GetBackoffInitialMs();
-            for ( UInt32 a=1; a<run.record.attempt && backoffMs < retry.GetBackoffMaxMs(); ++a )
-                backoffMs *= 2;
-            if ( 0 != retry.GetBackoffMaxMs() && backoffMs > retry.GetBackoffMaxMs() )
-                backoffMs = retry.GetBackoffMaxMs();
-            UInt32 jitterPercent = retry.GetJitterPercent() > 50 ? 50 : retry.GetJitterPercent();
-            if ( jitterPercent > 0 && backoffMs > 0 )
-            {
-                UInt64 spread = backoffMs * jitterPercent / 100;
-                UInt64 offset = (UInt64) CRandom::GetRandomUInt32( 0, (UInt32) ( 2 * spread > 0xFFFFFFFF ? 0xFFFFFFFF : 2 * spread ) );
-                backoffMs = backoffMs - spread + offset;
-            }
+            const UInt64 backoffMs = retry.GetBackoffMs( run.record.attempt );
 
             const SJobWorkItem* item = run.hasWorkItem ? &run.workItem : GUCEF_NULL;
             UInt64 retryRunId = QueueRun( *job, JOBRUNCAUSE_RETRY, run.record.scheduledUtcMs, run.priority, run.record.requestedBy, item, deferred, false );

@@ -1,0 +1,11 @@
+{
+    "GUPPatchingService": {
+        "Pools": { "maxParallelPrepares": 2 },
+        "Repositories": [],
+        "Targets": [],
+        "ServiceControl": { "command": "", "scope": "system" },
+        "Health": { "httpEnabled": false, "bindAddress": "127.0.0.1", "port": 47820 },
+        "Hub": { "enabled": false },
+        "Logging": { "logFile": "", "minimalLogLevel": 1, "maxRolloverFiles": 10 }
+    }
+}

@@ -348,6 +348,23 @@ Base16Encode( const void* byteBuffer, UInt32 bufferSize )
 /*-------------------------------------------------------------------------*/
 
 bool
+IsLowerHexDigest( const CString& text, UInt32 expectedLength )
+{GUCEF_TRACE;
+
+    // Length() counts code points: the digits are counted as bytes
+    const UInt32 byteLength = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    if ( byteLength != expectedLength )
+        return false;
+    const char* chars = text.C_String();
+    for ( UInt32 i=0; i<byteLength; ++i )
+        if ( !( ( chars[ i ] >= '0' && chars[ i ] <= '9' ) || ( chars[ i ] >= 'a' && chars[ i ] <= 'f' ) ) )
+            return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 Base16Decode( const CString& base16Str, bool hasHexPrefix, void* byteBuffer, UInt32 bufferSize, UInt32& bytesUsed )
 {GUCEF_TRACE;
 

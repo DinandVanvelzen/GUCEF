@@ -62,7 +62,6 @@ ECHO * Copy plugins
 
 xcopy %SRCDIR%\libdstorepluginPARSIFALXML.so %DSTDIR% /Y /I /F
 xcopy %SRCDIR%\libGucefLogServiceClientPlugin.so %DSTDIR% /Y /I /F
-xcopy %SRCDIR%\libvfspluginDVP.so %DSTDIR% /Y /I /F
 xcopy %SRCDIR%\libvfspluginVP.so %DSTDIR% /Y /I /F
 xcopy %SRCDIR%\libvfspluginZIP.so %DSTDIR% /Y /I /F
 xcopy %SRCDIR%\libguidriverAndroidGLES.so %DSTDIR% /Y /I /F
@@ -74,7 +73,6 @@ xcopy %SRCDIR%\libinputdriverNANDROID.so %DSTDIR% /Y /I /F
 
 ECHO * Copy plugin dependencies
 
-xcopy %SRCDIR%\libDVPACKSYS.so %DSTDIR% /Y /I /F
 xcopy %SRCDIR%\libGucefLogServiceLib.so %DSTDIR% /Y /I /F
 xcopy %SRCDIR%\libArchiveDiffLib.so %DSTDIR% /Y /I /F
 
