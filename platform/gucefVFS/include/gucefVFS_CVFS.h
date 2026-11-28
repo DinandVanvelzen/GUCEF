@@ -696,6 +696,15 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
                          CString& failureReason     );
 
     /**
+     *  As RefreshArchive(), telling what happened (CArchive::RefreshWithResult()): REFRESH_UNSUPPORTED for an archive that
+     *  follows no source (a caller can stop asking), REFRESH_UNCHANGED when it was current, REFRESH_CHANGED when it serves
+     *  a newer state now, REFRESH_FAILED, with the reason, when no archive has the name or it could not be brought up to date.
+     *  The bool form maps everything but REFRESH_FAILED to true.
+     */
+    TRefreshResult RefreshArchiveWithResult( const CString& archiveName ,
+                                             CString& failureReason     );
+
+    /**
      *  The path in the native file system that a path of the VFS is at, for a path that a file system archive serves
      *  (the path need not exist: it is where it would be). For a path to write to the mount has to be writeable.
      *  False when no mount that serves the path is a directory of the native file system.
@@ -1261,6 +1270,9 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
 
     /** records why a mount was refused, or clears the reason when there is none */
     void SetMountFailureReason( const CString& reason );
+
+    /** The archive that is mounted with the name; NULL when there is none */
+    TArchivePtr GetArchiveByMountName( const CString& archiveName ) const;
 
     /** whether a mount at the path, or an alias of it, is allowed by the sealed prefixes */
     bool IsMountAllowed( const VFS::CString& mountPath, const VFS::CString& archiveType, bool fromResource ) const;

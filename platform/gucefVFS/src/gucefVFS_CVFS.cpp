@@ -930,28 +930,49 @@ CVFS::RefreshArchive( const CString& archiveName ,
 
     // A refresh can block on the network: the lock is not held for it, a mount or an unmount must not wait for a
     // refresh. The archive is kept alive by the pointer
-    TArchivePtr archive;
-    {
-        MT::CScopeReaderLock lock( m_rwdataLock );
-        TMountVector::const_iterator i = m_mountList.begin();
-        while ( i != m_mountList.end() )
-        {
-            const TMountEntryPtr mountEntry = (*i);
-            if ( mountEntry->archive->GetArchiveName() == archiveName )
-            {
-                archive = mountEntry->archive;
-                break;
-            }
-            ++i;
-        }
-    }
-
+    TArchivePtr archive = GetArchiveByMountName( archiveName );
     if ( archive.IsNULL() )
     {
         failureReason = "No archive is mounted with the name \"" + archiveName + "\"";
         return false;
     }
     return archive->Refresh( failureReason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TRefreshResult
+CVFS::RefreshArchiveWithResult( const CString& archiveName ,
+                                CString& failureReason     )
+{GUCEF_TRACE;
+
+    failureReason.Clear();
+
+    TArchivePtr archive = GetArchiveByMountName( archiveName );
+    if ( archive.IsNULL() )
+    {
+        failureReason = "No archive is mounted with the name \"" + archiveName + "\"";
+        return REFRESH_FAILED;
+    }
+    return archive->RefreshWithResult( failureReason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVFS::TArchivePtr
+CVFS::GetArchiveByMountName( const CString& archiveName ) const
+{GUCEF_TRACE;
+
+    MT::CScopeReaderLock lock( m_rwdataLock );
+    TMountVector::const_iterator i = m_mountList.begin();
+    while ( i != m_mountList.end() )
+    {
+        const TMountEntryPtr mountEntry = (*i);
+        if ( mountEntry->archive->GetArchiveName() == archiveName )
+            return mountEntry->archive;
+        ++i;
+    }
+    return TArchivePtr();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2223,7 +2244,9 @@ CVFS::MountArchive( const CArchiveSettings& settings )
     }
     if ( !loaded )
     {
-        const CString reason = "Failed to load archive of type \"" + settings.GetArchiveType() + "\" which was to be mounted at path: " + updatedSettings.GetMountPath();
+        const CString detail = archive->GetLastLoadFailureReason();
+        const CString reason = "Failed to load archive of type \"" + settings.GetArchiveType() + "\" which was to be mounted at path: " + updatedSettings.GetMountPath() +
+                               ( detail.IsNULLOrEmpty() ? CString::Empty : ": " + detail );
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
         SetMountFailureReason( reason );
         return false;
@@ -2308,7 +2331,9 @@ CVFS::MountArchive( const CString& archiveName           ,
     }
     if ( !loaded )
     {
-        const CString reason = "Failed to load archive of type \"" + archiveType + "\" from a resource, which was to be mounted at path: " + mountPoint;
+        const CString detail = archive->GetLastLoadFailureReason();
+        const CString reason = "Failed to load archive of type \"" + archiveType + "\" from a resource, which was to be mounted at path: " + mountPoint +
+                               ( detail.IsNULLOrEmpty() ? CString::Empty : ": " + detail );
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
         SetMountFailureReason( reason );
         return false;
@@ -2713,7 +2738,9 @@ CVFS::MountArchive( const CArchiveSettings& settings     ,
     }
     if ( !loaded )
     {
-        const CString reason = "Failed to load archive of type \"" + settings.GetArchiveType() + "\" from a resource, which was to be mounted at path: " + updatedSettings.GetMountPath();
+        const CString detail = archive->GetLastLoadFailureReason();
+        const CString reason = "Failed to load archive of type \"" + settings.GetArchiveType() + "\" from a resource, which was to be mounted at path: " + updatedSettings.GetMountPath() +
+                               ( detail.IsNULLOrEmpty() ? CString::Empty : ": " + detail );
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
         SetMountFailureReason( reason );
         return false;
