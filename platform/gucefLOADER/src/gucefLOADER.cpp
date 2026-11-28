@@ -912,9 +912,9 @@ GetSystemPathForAppModule( char* pathOutputBuffer  ,
     if ( appPath.Length() > 0 )
     {
         // Check to see if we can fit the resulting path in the output buffer
-        if ( appPath.Length()+1 <= outputBufferSize )
+        if ( ( appPath.ByteSize() > 0 ? appPath.ByteSize() - 1 : 0 )+1 <= outputBufferSize )
         {
-            memcpy( pathOutputBuffer, appPath.C_String(), appPath.Length()+1 );
+            memcpy( pathOutputBuffer, appPath.C_String(), ( appPath.ByteSize() > 0 ? appPath.ByteSize() - 1 : 0 )+1 );
             return 0;
         }
 
@@ -1381,9 +1381,9 @@ GetSystemPathForModule( char* pathOutputBuffer      ,
     if ( 0 == resultValue )
     {
         // Check to see if we can fit the resulting path in the output buffer
-        if ( pathStr.Length()+1 <= outputBufferSize )
+        if ( ( pathStr.ByteSize() > 0 ? pathStr.ByteSize() - 1 : 0 )+1 <= outputBufferSize )
         {
-            memcpy( pathOutputBuffer, pathStr.C_String(), pathStr.Length()+1 );
+            memcpy( pathOutputBuffer, pathStr.C_String(), ( pathStr.ByteSize() > 0 ? pathStr.ByteSize() - 1 : 0 )+1 );
             return 0;
         }
 

@@ -250,7 +250,7 @@ CLogSvcClient::OnTaskCycleLog( const CORE::TLogMsgType logMsgType ,
         {
             // Now send the logging text
             m_tcpClient.Send( logMessage.C_String() ,
-                              logMessage.Length()   );
+                              ( logMessage.ByteSize() > 0 ? logMessage.ByteSize() - 1 : 0 )   );
         }
     }
     else
@@ -327,7 +327,7 @@ CLogSvcClient::SendAllQueuedItems( void )
         {
             // Now send the logging text
             m_tcpClient.Send( logMessage.logMsg.C_String() ,
-                              logMessage.logMsg.Length()   );
+                              ( logMessage.logMsg.ByteSize() > 0 ? logMessage.logMsg.ByteSize() - 1 : 0 )   );
         }
         ++i;
     }

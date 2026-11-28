@@ -883,8 +883,8 @@ CRedisClusterPubSubClient::GetRedisClusterNodeMap( RedisNodeMap& nodeMap )
         CORE::CString clusterCmd( "CLUSTER" );
         CORE::CString slotsParam( "SLOTS" );
 
-        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), clusterCmd.Length() );
-        sw::redis::StringView slotsParamSV( slotsParam.C_String(), slotsParam.Length() );
+        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), ( clusterCmd.ByteSize() > 0 ? clusterCmd.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView slotsParamSV( slotsParam.C_String(), ( slotsParam.ByteSize() > 0 ? slotsParam.ByteSize() - 1 : 0 ) );
 
         auto reply = m_redisContext->command( clusterCmdSV, slotsParamSV );
         if ( reply )

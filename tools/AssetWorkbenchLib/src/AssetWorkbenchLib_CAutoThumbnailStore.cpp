@@ -399,7 +399,7 @@ CAutoThumbnailStore::HashPack( const CORE::CString& vfsFolder )
     for ( size_t i=0; i<paths.size(); ++i )
     {
         const CORE::CString line = paths[ i ] + "\t" + CORE::UInt64ToString( vfs.GetFileSize( paths[ i ] ) ) + "\n";
-        sha.Update( line.C_String(), line.Length() );
+        sha.Update( line.C_String(), ( line.ByteSize() > 0 ? line.ByteSize() - 1 : 0 ) );
     }
     UInt8 digest[ CORE::CSha256::DigestSize ];
     sha.Final( digest );

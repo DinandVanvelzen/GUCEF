@@ -514,13 +514,13 @@ CInputDriverPlugin::CreateArgMatrix( const CORE::CValueList& params, char**& arg
         value = params.GetValue( i );
         key = params.GetKey( i );
 
-        argv[ n ] = new char[ key.Length()+2 ];
+        argv[ n ] = new char[ ( key.ByteSize() > 0 ? key.ByteSize() - 1 : 0 )+2 ];
         argv[ n ][ 0 ] = '-';
-        memcpy( ((argv[ n ])+1), key.C_String(), key.Length()+1 );
+        memcpy( ((argv[ n ])+1), key.C_String(), ( key.ByteSize() > 0 ? key.ByteSize() - 1 : 0 )+1 );
         ++n;
 
-        argv[ n ] = new char[ value.Length()+1 ];
-        memcpy( argv[ n ], value.C_String(), value.Length()+1 );
+        argv[ n ] = new char[ ( value.ByteSize() > 0 ? value.ByteSize() - 1 : 0 )+1 ];
+        memcpy( argv[ n ], value.C_String(), ( value.ByteSize() > 0 ? value.ByteSize() - 1 : 0 )+1 );
         ++n;
     }
 }

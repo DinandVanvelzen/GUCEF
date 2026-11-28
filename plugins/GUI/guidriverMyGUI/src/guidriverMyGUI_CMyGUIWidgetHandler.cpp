@@ -80,9 +80,10 @@ ToCaption( const CString& text )
 {
     std::string converted;
     const char* p = text.C_String();
-    for ( UInt32 i=0; i<text.Length(); ++i )
+    const UInt32 textBytes = ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 );
+    for ( UInt32 i=0; i<textBytes; ++i )
     {
-        if ( '\\' == p[ i ] && i+1 < text.Length() && 'n' == p[ i+1 ] )
+        if ( '\\' == p[ i ] && i+1 < textBytes && 'n' == p[ i+1 ] )
         {
             converted += '\n';
             ++i;

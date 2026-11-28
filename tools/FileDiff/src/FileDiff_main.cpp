@@ -494,7 +494,7 @@ WriteBlockMatchesAsTextFile( const TBlockMatchComboMap& blockMatchComboMap ,
             + CORE::UInt32ToString( repeatValueInfo.sequenceLength ) + " offset=" + CORE::UInt32ToString( repeatValueInfo.offsetInBlock ) + "\n"
         "#Block matches: (match count=" + CORE::UInt32ToString( blockMatchVector.size() ) + ")\n";
 
-        fwrite( textFileContent.C_String(), 1, textFileContent.Length(), fileOut );
+        fwrite( textFileContent.C_String(), 1, ( textFileContent.ByteSize() > 0 ? textFileContent.ByteSize() - 1 : 0 ), fileOut );
 
         int m = 1;
         TBlockMatchVector::const_iterator n = blockMatchVector.begin();
@@ -509,7 +509,7 @@ WriteBlockMatchesAsTextFile( const TBlockMatchComboMap& blockMatchComboMap ,
             "block size: " + CORE::UInt32ToString( matchedBlock.sizeOfBlock ) + "\n"
             "sub block count: " + CORE::UInt32ToString( matchedBlock.subBlockCount ) + "\n";
 
-            fwrite( textFileContent.C_String(), 1, textFileContent.Length(), fileOut );
+            fwrite( textFileContent.C_String(), 1, ( textFileContent.ByteSize() > 0 ? textFileContent.ByteSize() - 1 : 0 ), fileOut );
 
             ++n;++m;
         }
@@ -765,13 +765,13 @@ WriteBlocksAsHexInTextFile( const TBlockMatchVector& blocks ,
                                                  false                                                   );
 
         totalBlockBytes += blockmatch.sizeOfBlock;
-        fwrite( content.C_String(), 1, content.Length(), outFile );
+        fwrite( content.C_String(), 1, ( content.ByteSize() > 0 ? content.ByteSize() - 1 : 0 ), outFile );
 
         ++i;++n;
     }
 
     content = "\n\nTotal bytes for all blocks: " + CORE::UInt32ToString( totalBlockBytes );
-    fwrite( content.C_String(), 1, content.Length(), outFile );
+    fwrite( content.C_String(), 1, ( content.ByteSize() > 0 ? content.ByteSize() - 1 : 0 ), outFile );
 
     fclose( outFile );
 
@@ -810,13 +810,13 @@ WriteBlockMatchGapsAsTextFile( const TBlockMatchVector& unmatchedBlocks ,
 
         totalBlockBytes += blockmatch.sizeOfBlock;
 
-        fwrite( content.C_String(), 1, content.Length(), outFile );
+        fwrite( content.C_String(), 1, ( content.ByteSize() > 0 ? content.ByteSize() - 1 : 0 ), outFile );
 
         ++i;++n;
     }
 
     content = "\n\nTotal bytes for all blocks: " + CORE::UInt32ToString( totalBlockBytes );
-    fwrite( content.C_String(), 1, content.Length(), outFile );
+    fwrite( content.C_String(), 1, ( content.ByteSize() > 0 ? content.ByteSize() - 1 : 0 ), outFile );
 
     fclose( outFile );
 

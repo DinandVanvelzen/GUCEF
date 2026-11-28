@@ -344,7 +344,7 @@ CAssetToolContext::Sha256Hex( const CORE::CString& text )
 {GUCEF_TRACE;
 
     UInt8 digest[ CORE::CSha256::DigestSize ];
-    CORE::CSha256::Hash( text.C_String(), text.Length(), digest );
+    CORE::CSha256::Hash( text.C_String(), ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ), digest );
     return CORE::ConvertBytesToHexString( digest, CORE::CSha256::DigestSize, false, false );
 }
 

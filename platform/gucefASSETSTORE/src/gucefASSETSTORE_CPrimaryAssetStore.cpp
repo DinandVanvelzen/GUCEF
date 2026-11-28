@@ -1557,7 +1557,7 @@ CORE::CString
 LastFolderName( const CORE::CString& path )
 {
     CORE::CString text = path.ReplaceChar( '\\', '/' );
-    while ( text.Length() > 0 && '/' == text.C_String()[ text.Length() - 1 ] )
+    while ( text.Length() > 0 && '/' == text.C_String()[ ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ) - 1 ] )
         text = text.SubstrToIndex( text.Length() - 1, true );
     return text.SubstrToChar( '/', false );
 }

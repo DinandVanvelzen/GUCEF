@@ -635,9 +635,9 @@ ClusterChannelRedisWriter::RedisSendSyncImpl( const TPacketEntryVectorPtrVector&
         static const CORE::CString msgId = "*";
         static const CORE::CString maxLen = "MAXLEN";
 
-        sw::redis::StringView cnSV( m_channelSettings.channelStreamName.C_String(), m_channelSettings.channelStreamName.Length() );
-        sw::redis::StringView idSV( msgId.C_String(), msgId.Length() );
-        sw::redis::StringView fnSV( fieldName.C_String(), fieldName.Length() );
+        sw::redis::StringView cnSV( m_channelSettings.channelStreamName.C_String(), ( m_channelSettings.channelStreamName.ByteSize() > 0 ? m_channelSettings.channelStreamName.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView idSV( msgId.C_String(), ( msgId.ByteSize() > 0 ? msgId.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView fnSV( fieldName.C_String(), ( fieldName.ByteSize() > 0 ? fieldName.ByteSize() - 1 : 0 ) );
 
         CORE::UInt32 totalPacketCount = 0;
         for ( CORE::UInt32 n=0; n<packetCounts.size(); ++n )
@@ -868,8 +868,8 @@ ClusterChannelRedisWriter::GetRedisClusterNodeMap( RedisNodeMap& nodeMap )
         CORE::CString clusterCmd( "CLUSTER" );
         CORE::CString slotsParam( "SLOTS" );
 
-        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), clusterCmd.Length() );
-        sw::redis::StringView slotsParamSV( slotsParam.C_String(), slotsParam.Length() );
+        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), ( clusterCmd.ByteSize() > 0 ? clusterCmd.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView slotsParamSV( slotsParam.C_String(), ( slotsParam.ByteSize() > 0 ? slotsParam.ByteSize() - 1 : 0 ) );
 
         auto reply = m_redisContext->command( clusterCmdSV, slotsParamSV );
         if ( reply )
@@ -1065,7 +1065,7 @@ ClusterChannelRedisWriter::RedisConnect( void )
         }
 
         // Connect to the specific shard used for this channel's stream with a single dedicated connection
-        sw::redis::StringView cnSV( m_channelSettings.channelStreamName.C_String(), m_channelSettings.channelStreamName.Length() );
+        sw::redis::StringView cnSV( m_channelSettings.channelStreamName.C_String(), ( m_channelSettings.channelStreamName.ByteSize() > 0 ? m_channelSettings.channelStreamName.ByteSize() - 1 : 0 ) );
         delete m_redisPipeline;
         m_redisPipeline = new sw::redis::Pipeline( m_redisContext->pipeline( cnSV ) );
 

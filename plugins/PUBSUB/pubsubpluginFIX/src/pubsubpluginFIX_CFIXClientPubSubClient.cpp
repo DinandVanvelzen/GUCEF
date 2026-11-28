@@ -505,7 +505,7 @@ CFIXClientPubSubClient::Disconnect( void )
         CORE::CAsciiString logoutMsg = CFIXClientMessage::BuildLogout(
             m_fixConfig.senderCompId, m_fixConfig.targetCompId,
             m_fixConfig.fixVersion, m_outgoingSeqNum );
-        m_tcpSocket.Send( logoutMsg.C_String(), (CORE::UInt32) logoutMsg.Length() );
+        m_tcpSocket.Send( logoutMsg.C_String(), (CORE::UInt32) ( logoutMsg.ByteSize() > 0 ? logoutMsg.ByteSize() - 1 : 0 ) );
         ++m_outgoingSeqNum;
         m_sessionState = STATE_LOGGING_OUT;
     }
@@ -642,7 +642,7 @@ CFIXClientPubSubClient::SendRawFix( const CORE::CAsciiString& rawMsg )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CFIXClientPubSubClient::SendRawFix: Session not active" );
         return false;
     }
-    return m_tcpSocket.Send( rawMsg.C_String(), (CORE::UInt32) rawMsg.Length() );
+    return m_tcpSocket.Send( rawMsg.C_String(), (CORE::UInt32) ( rawMsg.ByteSize() > 0 ? rawMsg.ByteSize() - 1 : 0 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -730,7 +730,7 @@ CFIXClientPubSubClient::RequestReplayFrom( CORE::UInt64 fromSeqNum )
         m_fixConfig.senderCompId, m_fixConfig.targetCompId,
         m_fixConfig.fixVersion, m_outgoingSeqNum, fromSeqNum, 0 );
     ++m_outgoingSeqNum;
-    m_tcpSocket.Send( resendReq.C_String(), (CORE::UInt32) resendReq.Length() );
+    m_tcpSocket.Send( resendReq.C_String(), (CORE::UInt32) ( resendReq.ByteSize() > 0 ? resendReq.ByteSize() - 1 : 0 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1047,7 +1047,7 @@ CFIXClientPubSubClient::DispatchIncomingMessage( const char* msgStart           
                     m_fixConfig.senderCompId, m_fixConfig.targetCompId,
                     m_fixConfig.fixVersion, m_outgoingSeqNum,
                     m_expectedIncomingSeqNum, incomingSeqNum - 1 );
-                m_tcpSocket.Send( resendReq.C_String(), (CORE::UInt32) resendReq.Length() );
+                m_tcpSocket.Send( resendReq.C_String(), (CORE::UInt32) ( resendReq.ByteSize() > 0 ? resendReq.ByteSize() - 1 : 0 ) );
                 ++m_outgoingSeqNum;
                 m_resendRequestSentForExpectedSeq = m_expectedIncomingSeqNum;
             }
@@ -1161,7 +1161,7 @@ CFIXClientPubSubClient::HandleLogout( const char* msgStart                  ,
         CORE::CAsciiString logoutReply = CFIXClientMessage::BuildLogout(
             m_fixConfig.senderCompId, m_fixConfig.targetCompId,
             m_fixConfig.fixVersion, m_outgoingSeqNum );
-        m_tcpSocket.Send( logoutReply.C_String(), (CORE::UInt32) logoutReply.Length() );
+        m_tcpSocket.Send( logoutReply.C_String(), (CORE::UInt32) ( logoutReply.ByteSize() > 0 ? logoutReply.ByteSize() - 1 : 0 ) );
         ++m_outgoingSeqNum;
     }
 
@@ -1198,7 +1198,7 @@ CFIXClientPubSubClient::HandleHeartbeat( const char* msgStart                  ,
         CORE::CAsciiString heartbeat = CFIXClientMessage::BuildHeartbeat(
             m_fixConfig.senderCompId, m_fixConfig.targetCompId,
             m_fixConfig.fixVersion, m_outgoingSeqNum, testReqId );
-        m_tcpSocket.Send( heartbeat.C_String(), (CORE::UInt32) heartbeat.Length() );
+        m_tcpSocket.Send( heartbeat.C_String(), (CORE::UInt32) ( heartbeat.ByteSize() > 0 ? heartbeat.ByteSize() - 1 : 0 ) );
         ++m_outgoingSeqNum;
     }
 
@@ -1228,7 +1228,7 @@ CFIXClientPubSubClient::HandleTestRequest( const char* msgStart                 
     CORE::CAsciiString heartbeat = CFIXClientMessage::BuildHeartbeat(
         m_fixConfig.senderCompId, m_fixConfig.targetCompId,
         m_fixConfig.fixVersion, m_outgoingSeqNum, testReqId );
-    m_tcpSocket.Send( heartbeat.C_String(), (CORE::UInt32) heartbeat.Length() );
+    m_tcpSocket.Send( heartbeat.C_String(), (CORE::UInt32) ( heartbeat.ByteSize() > 0 ? heartbeat.ByteSize() - 1 : 0 ) );
     ++m_outgoingSeqNum;
 
     // Also pass to topics if configured
@@ -1260,7 +1260,7 @@ CFIXClientPubSubClient::HandleResendRequest( const char* msgStart               
     CORE::CAsciiString seqReset = CFIXClientMessage::BuildSequenceReset(
         m_fixConfig.senderCompId, m_fixConfig.targetCompId,
         m_fixConfig.fixVersion, beginSeqNo, m_outgoingSeqNum, true /* gapFill */ );
-    m_tcpSocket.Send( seqReset.C_String(), (CORE::UInt32) seqReset.Length() );
+    m_tcpSocket.Send( seqReset.C_String(), (CORE::UInt32) ( seqReset.ByteSize() > 0 ? seqReset.ByteSize() - 1 : 0 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1330,7 +1330,7 @@ CFIXClientPubSubClient::OnTcpConnected( CORE::CNotifier* notifier    ,
         m_fixConfig.senderCompId, m_fixConfig.targetCompId,
         m_fixConfig.fixVersion, m_outgoingSeqNum,
         m_fixConfig.heartbeatIntervalSecs, m_fixConfig.resetSeqNumOnLogon );
-    m_tcpSocket.Send( logonMsg.C_String(), (CORE::UInt32) logonMsg.Length() );
+    m_tcpSocket.Send( logonMsg.C_String(), (CORE::UInt32) ( logonMsg.ByteSize() > 0 ? logonMsg.ByteSize() - 1 : 0 ) );
     ++m_outgoingSeqNum;
 
     // Start logon timeout
@@ -1417,7 +1417,7 @@ CFIXClientPubSubClient::OnHeartbeatTimerCycle( CORE::CNotifier* notifier    ,
     CORE::CAsciiString testReq = CFIXClientMessage::BuildTestRequest(
         m_fixConfig.senderCompId, m_fixConfig.targetCompId,
         m_fixConfig.fixVersion, m_outgoingSeqNum, testReqId );
-    m_tcpSocket.Send( testReq.C_String(), (CORE::UInt32) testReq.Length() );
+    m_tcpSocket.Send( testReq.C_String(), (CORE::UInt32) ( testReq.ByteSize() > 0 ? testReq.ByteSize() - 1 : 0 ) );
     ++m_outgoingSeqNum;
 }
 

@@ -131,7 +131,7 @@ class GUCEF_MATH_TEMPLATE_PUBLIC CTViewport
         CORE::CString text = ComponentsToString( components );
         if ( ndcYDown && text.Length() > 0 )
         {
-            CORE::CString opened( text.C_String(), text.Length() - 1 );
+            CORE::CString opened( text.C_String(), ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ) - 1 );
             opened += ", ndcYDown)";
             text = opened;
         }

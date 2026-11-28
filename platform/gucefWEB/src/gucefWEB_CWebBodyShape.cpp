@@ -498,7 +498,7 @@ CWebBodyShape::DescribeMultipart( const CORE::CString& body             ,
             ++pos;
         if ( pos >= len )
             break;
-        UInt32 next = FindBytes( b, len, pos, delimiter.C_String(), delimiter.Length() );
+        UInt32 next = FindBytes( b, len, pos, delimiter.C_String(), ( delimiter.ByteSize() > 0 ? delimiter.ByteSize() - 1 : 0 ) );
         const UInt32 partEnd = next;
         UInt32 headerEnd = FindBytes( b, partEnd, pos, "\r\n\r\n", 4 );
         UInt32 contentStart = headerEnd < partEnd ? headerEnd + 4 : partEnd;
@@ -615,7 +615,8 @@ CWebBodyShape::ToKeys( const CWebBodyShape& shape, CORE::CString::StringVector& 
 static bool
 IsNonEmptyMarker( const CORE::CString& key )
 {
-    return key.Length() > 10 && 0 == strcmp( key.C_String() + key.Length() - 10, ": array[+]" );
+    const UInt32 keyBytes = ( key.ByteSize() > 0 ? key.ByteSize() - 1 : 0 );
+    return keyBytes > 10 && 0 == strcmp( key.C_String() + keyBytes - 10, ": array[+]" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -711,8 +712,8 @@ FindContainerKey( const CORE::CString& path, CORE::CString& containerKey, bool& 
     if ( parent == "[]" )
         containerKey = "(root): array[+]";
     else
-    if ( parent.Length() >= 2 && 0 == strcmp( parent.C_String() + parent.Length() - 2, "[]" ) )
-        containerKey = CORE::CString( parent.C_String(), parent.Length() - 2 ) + ": array[+]";
+    if ( ( parent.ByteSize() > 0 ? parent.ByteSize() - 1 : 0 ) >= 2 && 0 == strcmp( parent.C_String() + ( parent.ByteSize() > 0 ? parent.ByteSize() - 1 : 0 ) - 2, "[]" ) )
+        containerKey = CORE::CString( parent.C_String(), ( parent.ByteSize() > 0 ? parent.ByteSize() - 1 : 0 ) - 2 ) + ": array[+]";
     else
         containerKey = parent + ": object";
     return true;

@@ -204,7 +204,7 @@ StoreText( const CORE::CString& vfsPath, const CORE::CString& text )
 
     CORE::CDynamicBuffer buffer;
     if ( text.Length() > 0 )
-        buffer.CopyFrom( text.Length(), text.C_String() );
+        buffer.CopyFrom( ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ), text.C_String() );
     return VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( vfsPath, buffer, 0, true );
 }
 

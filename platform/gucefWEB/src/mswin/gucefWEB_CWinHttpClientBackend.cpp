@@ -673,7 +673,7 @@ class CWinHttpRequest : public CHttpClientBackendRequestBase ,
                 continue;
             if ( isStatusLine )
             {
-                if ( !OnResponseStatusLine( line.C_String(), line.Length() ) )
+                if ( !OnResponseStatusLine( line.C_String(), ( line.ByteSize() > 0 ? line.ByteSize() - 1 : 0 ) ) )
                 {
                     Finish( false, "The server did not reply with a HTTP response" );
                     return;
@@ -682,7 +682,7 @@ class CWinHttpRequest : public CHttpClientBackendRequestBase ,
             }
             else
             {
-                OnResponseHeaderLine( line.C_String(), line.Length() );
+                OnResponseHeaderLine( line.C_String(), ( line.ByteSize() > 0 ? line.ByteSize() - 1 : 0 ) );
             }
         }
         OnResponseHeadersComplete();

@@ -784,7 +784,7 @@ RedisInfoService::RefreshRedisNodePipes( void )
                 try
                 {
                     CORE::CString hashString = *hashStrings.begin();
-                    sw::redis::StringView hashStringSV( hashString.C_String(), hashString.Length() );
+                    sw::redis::StringView hashStringSV( hashString.C_String(), ( hashString.ByteSize() > 0 ? hashString.ByteSize() - 1 : 0 ) );
 
                     delete node.redisPipe;
                     node.redisPipe = GUCEF_NULL;
@@ -1752,8 +1752,8 @@ RedisInfoService::GetRedisInfo( const CORE::CString& cmd  ,
 
     try
     {
-        sw::redis::StringView infoCmdSV( cmd.C_String(), cmd.Length() );
-        sw::redis::StringView typeParamSV( type.C_String(), type.Length() );
+        sw::redis::StringView infoCmdSV( cmd.C_String(), ( cmd.ByteSize() > 0 ? cmd.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView typeParamSV( type.C_String(), ( type.ByteSize() > 0 ? type.ByteSize() - 1 : 0 ) );
 
         if ( GUCEF_NULL != node && GUCEF_NULL != node->redisPipe )
         {
@@ -1944,9 +1944,9 @@ RedisInfoService::GetRedisStreamInfo( const CORE::CString& streamName        ,
         CORE::CString xinfoCmd( "XINFO" );
         CORE::CString streamParam( "STREAM" );
 
-        sw::redis::StringView xinfoCmdSV( xinfoCmd.C_String(), xinfoCmd.Length() );
-        sw::redis::StringView streamParamSV( streamParam.C_String(), streamParam.Length() );
-        sw::redis::StringView streamNameParamSV( streamName.C_String(), streamName.Length() );
+        sw::redis::StringView xinfoCmdSV( xinfoCmd.C_String(), ( xinfoCmd.ByteSize() > 0 ? xinfoCmd.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView streamParamSV( streamParam.C_String(), ( streamParam.ByteSize() > 0 ? streamParam.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView streamNameParamSV( streamName.C_String(), ( streamName.ByteSize() > 0 ? streamName.ByteSize() - 1 : 0 ) );
 
         node->redisPipe->command( xinfoCmdSV, streamParamSV, streamNameParamSV );
         sw::redis::QueuedReplies redisReplies = node->redisPipe->exec();
@@ -2061,14 +2061,14 @@ RedisInfoService::GetRedisKeysForNode( RedisNodeWithPipe& node           ,
         CORE::CString countValueParam( CORE::ToString( m_settings.redisScanCountSize ) );
 
         CORE::UInt32 iterationCounter = 0;
-        sw::redis::StringView scanCmdSV( scanCmd.C_String(), scanCmd.Length() );
+        sw::redis::StringView scanCmdSV( scanCmd.C_String(), ( scanCmd.ByteSize() > 0 ? scanCmd.ByteSize() - 1 : 0 ) );
         do
         {
-            sw::redis::StringView itteratorParamSV( itteratorParam.C_String(), itteratorParam.Length() );
-            sw::redis::StringView typeParamSV( typeParam.C_String(), typeParam.Length() );
-            sw::redis::StringView typeValueParamSV( keyType.C_String(), keyType.Length() );
-            sw::redis::StringView countParamSV( countParam.C_String(), countParam.Length() );
-            sw::redis::StringView countValueParamSV( countValueParam.C_String(), countValueParam.Length() );
+            sw::redis::StringView itteratorParamSV( itteratorParam.C_String(), ( itteratorParam.ByteSize() > 0 ? itteratorParam.ByteSize() - 1 : 0 ) );
+            sw::redis::StringView typeParamSV( typeParam.C_String(), ( typeParam.ByteSize() > 0 ? typeParam.ByteSize() - 1 : 0 ) );
+            sw::redis::StringView typeValueParamSV( keyType.C_String(), ( keyType.ByteSize() > 0 ? keyType.ByteSize() - 1 : 0 ) );
+            sw::redis::StringView countParamSV( countParam.C_String(), ( countParam.ByteSize() > 0 ? countParam.ByteSize() - 1 : 0 ) );
+            sw::redis::StringView countValueParamSV( countValueParam.C_String(), ( countValueParam.ByteSize() > 0 ? countValueParam.ByteSize() - 1 : 0 ) );
 
             node.redisPipe->command( scanCmdSV, itteratorParamSV, typeParamSV, typeValueParamSV, countParamSV, countValueParamSV );
             sw::redis::QueuedReplies redisReplies = node.redisPipe->exec();
@@ -2147,8 +2147,8 @@ RedisInfoService::GetRedisClusterNodeMap( RedisNodeMap& nodeMap )
         CORE::CString clusterCmd( "CLUSTER" );
         CORE::CString nodesParam( "NODES" );
 
-        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), clusterCmd.Length() );
-        sw::redis::StringView nodesParamSV( nodesParam.C_String(), nodesParam.Length() );
+        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), ( clusterCmd.ByteSize() > 0 ? clusterCmd.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView nodesParamSV( nodesParam.C_String(), ( nodesParam.ByteSize() > 0 ? nodesParam.ByteSize() - 1 : 0 ) );
 
         auto reply = m_redisContext->command( clusterCmdSV, nodesParamSV );
         if ( reply )
@@ -2258,8 +2258,8 @@ RedisInfoService::GetRedisClusterSlots( RedisNodeMap& nodeMap )
         CORE::CString clusterCmd( "CLUSTER" );
         CORE::CString slotsParam( "SLOTS" );
 
-        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), clusterCmd.Length() );
-        sw::redis::StringView slotsParamSV( slotsParam.C_String(), slotsParam.Length() );
+        sw::redis::StringView clusterCmdSV( clusterCmd.C_String(), ( clusterCmd.ByteSize() > 0 ? clusterCmd.ByteSize() - 1 : 0 ) );
+        sw::redis::StringView slotsParamSV( slotsParam.C_String(), ( slotsParam.ByteSize() > 0 ? slotsParam.ByteSize() - 1 : 0 ) );
 
         auto reply = m_redisContext->command( clusterCmdSV, slotsParamSV );
         if ( reply )

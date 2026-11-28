@@ -158,7 +158,7 @@ AppendText( CORE::CDynamicBuffer& buffer, const CString& text )
 
     AppendU32( buffer, text.Length() );
     if ( text.Length() > 0 )
-        buffer.Append( text.C_String(), text.Length() );
+        buffer.Append( text.C_String(), ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -674,7 +674,7 @@ CGupImgImageCodec::Encode( const CImage& inputImage       ,
             AppendU32( levelTable, level.crc );
             AppendU16( levelTable, (UInt16) level.compressionCodec.Length() );
             if ( level.compressionCodec.Length() > 0 )
-                levelTable.Append( level.compressionCodec.C_String(), level.compressionCodec.Length() );
+                levelTable.Append( level.compressionCodec.C_String(), ( level.compressionCodec.ByteSize() > 0 ? level.compressionCodec.ByteSize() - 1 : 0 ) );
             dataOffset += level.bytes.GetDataSize();
         }
     }

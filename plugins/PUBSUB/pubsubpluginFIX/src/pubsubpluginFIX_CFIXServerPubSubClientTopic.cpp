@@ -432,7 +432,7 @@ CFIXServerPubSubClientTopic::SendRawFix( const CORE::CAsciiString& rawMsg )
             "CFIXServerPubSubClientTopic::SendRawFix: No active connection or session not active for topic " + m_config.topicName );
         return false;
     }
-    return m_activeConnection->Send( rawMsg.C_String(), (CORE::UInt32) rawMsg.Length() );
+    return m_activeConnection->Send( rawMsg.C_String(), (CORE::UInt32) ( rawMsg.ByteSize() > 0 ? rawMsg.ByteSize() - 1 : 0 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -818,7 +818,7 @@ CFIXServerPubSubClientTopic::DispatchIncomingMessage( const char* msgStart      
                     cfg.senderCompId, CORE::CAsciiString( m_config.topicName ),
                     cfg.fixVersion, m_outgoingSeqNum,
                     m_expectedIncomingSeqNum, incomingSeqNum - 1 );
-                m_activeConnection->Send( resendReq.C_String(), (CORE::UInt32) resendReq.Length() );
+                m_activeConnection->Send( resendReq.C_String(), (CORE::UInt32) ( resendReq.ByteSize() > 0 ? resendReq.ByteSize() - 1 : 0 ) );
                 ++m_outgoingSeqNum;
                 m_resendRequestSentForExpectedSeq = m_expectedIncomingSeqNum;
             }
@@ -920,7 +920,7 @@ CFIXServerPubSubClientTopic::HandleLogon( const char* msgStart                  
         cfg.senderCompId, remoteCompId,
         cfg.fixVersion, m_outgoingSeqNum,
         cfg.heartbeatIntervalSecs, false /* no reset */ );
-    m_activeConnection->Send( logonReply.C_String(), (CORE::UInt32) logonReply.Length() );
+    m_activeConnection->Send( logonReply.C_String(), (CORE::UInt32) ( logonReply.ByteSize() > 0 ? logonReply.ByteSize() - 1 : 0 ) );
     ++m_outgoingSeqNum;
 
     m_sessionState = STATE_ACTIVE;
@@ -961,7 +961,7 @@ CFIXServerPubSubClientTopic::HandleLogout( const char* msgStart                 
         CORE::CAsciiString logoutReply = CFIXClientMessage::BuildLogout(
             cfg.senderCompId, remoteCompId,
             cfg.fixVersion, m_outgoingSeqNum );
-        m_activeConnection->Send( logoutReply.C_String(), (CORE::UInt32) logoutReply.Length() );
+        m_activeConnection->Send( logoutReply.C_String(), (CORE::UInt32) ( logoutReply.ByteSize() > 0 ? logoutReply.ByteSize() - 1 : 0 ) );
         ++m_outgoingSeqNum;
     }
 
@@ -999,7 +999,7 @@ CFIXServerPubSubClientTopic::HandleHeartbeat( const char* msgStart              
         CORE::CAsciiString heartbeat = CFIXClientMessage::BuildHeartbeat(
             cfg.senderCompId, remoteCompId,
             cfg.fixVersion, m_outgoingSeqNum, testReqId );
-        m_activeConnection->Send( heartbeat.C_String(), (CORE::UInt32) heartbeat.Length() );
+        m_activeConnection->Send( heartbeat.C_String(), (CORE::UInt32) ( heartbeat.ByteSize() > 0 ? heartbeat.ByteSize() - 1 : 0 ) );
         ++m_outgoingSeqNum;
     }
 
@@ -1031,7 +1031,7 @@ CFIXServerPubSubClientTopic::HandleTestRequest( const char* msgStart            
     CORE::CAsciiString heartbeat = CFIXClientMessage::BuildHeartbeat(
         cfg.senderCompId, remoteCompId,
         cfg.fixVersion, m_outgoingSeqNum, testReqId );
-    m_activeConnection->Send( heartbeat.C_String(), (CORE::UInt32) heartbeat.Length() );
+    m_activeConnection->Send( heartbeat.C_String(), (CORE::UInt32) ( heartbeat.ByteSize() > 0 ? heartbeat.ByteSize() - 1 : 0 ) );
     ++m_outgoingSeqNum;
 
     DeliverToSubscribers( msgStart, msgLen, fields );
@@ -1097,7 +1097,7 @@ CFIXServerPubSubClientTopic::HandleResendRequest( const char* msgStart          
     CORE::CAsciiString seqReset = CFIXClientMessage::BuildSequenceReset(
         cfg.senderCompId, remoteCompId,
         cfg.fixVersion, beginSeqNo, m_outgoingSeqNum, true /* gapFill */ );
-    m_activeConnection->Send( seqReset.C_String(), (CORE::UInt32) seqReset.Length() );
+    m_activeConnection->Send( seqReset.C_String(), (CORE::UInt32) ( seqReset.ByteSize() > 0 ? seqReset.ByteSize() - 1 : 0 ) );
 
     DeliverToSubscribers( msgStart, msgLen, fields );
 }
@@ -1211,7 +1211,7 @@ CFIXServerPubSubClientTopic::OnHeartbeatTimerCycle( CORE::CNotifier* notifier   
     CORE::CAsciiString testReq = CFIXClientMessage::BuildTestRequest(
         cfg.senderCompId, CORE::CAsciiString( m_config.topicName ),
         cfg.fixVersion, m_outgoingSeqNum, testReqId );
-    m_activeConnection->Send( testReq.C_String(), (CORE::UInt32) testReq.Length() );
+    m_activeConnection->Send( testReq.C_String(), (CORE::UInt32) ( testReq.ByteSize() > 0 ? testReq.ByteSize() - 1 : 0 ) );
     ++m_outgoingSeqNum;
 }
 

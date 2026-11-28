@@ -564,7 +564,7 @@ CEMailMatchCodec::ExtractData( const COM::CEMailMessage& message  ,
         return MAILPAYLOAD_TOO_LARGE;
     MULTIPLAY::CMatchTextArmor armor( label );
     UInt32 found = 0;
-    const MULTIPLAY::TMatchArmorResult result = armor.Decode( text.C_String(), text.Length(), matchId, wantedRevision, data, &found );
+    const MULTIPLAY::TMatchArmorResult result = armor.Decode( text.C_String(), ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ), matchId, wantedRevision, data, &found );
     switch ( result )
     {
         case MULTIPLAY::MATCHARMOR_OK:
