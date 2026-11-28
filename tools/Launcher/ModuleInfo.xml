@@ -1,0 +1,83 @@
+<ModuleInfoEntry>
+    <Module Name="Launcher" Type="Executable" Platform="All" Tags="tools">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>Product launcher and updater: a rail of products with artwork and news, install, update and play with progress, launch of the product and closing itself afterwards</DescriptionHeadline>
+            <DescriptionDetails>Composes gucefPRODMAN (catalogue, registry, update coordinator, content feed, store integration), the product forms of gucefPRODMANGUI and the forms of gucefGUI. The window opens at once and the catalogue and the content load asynchronously. Settings in Launcher.json, plugins in the bootstrap ini, a headless capture of every state with --shot, a single instance that takes over the command line of a second start, and its own update as a product with a helper that switches the release and starts the new one.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefVIDEO" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefPRODMANGUI" />
+            <Dependency Name="gucefAUTHGUI" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefVIDEO" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefPRODMANGUI" />
+            <Dependency Name="gucefAUTHGUI" />
+        </Linker>
+        <Preprocessor>
+            <Define String="LAUNCHER_BUILD_MODULE" />
+        </Preprocessor>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="vfspluginPATCHER" />
+            <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="fontpluginFREETYPE" />
+            <RuntimeDependency Name="guidriverNull" />
+            <RuntimeDependency Name="guidriverRmlUIOpenGL" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="linux">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverXWinGL" />
+            <RuntimeDependency Name="guidriverEGL" />
+            <RuntimeDependency Name="inputdriverXWINMSG" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="mswin">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverWin32GL" />
+            <RuntimeDependency Name="inputdriverMSWINMSG" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

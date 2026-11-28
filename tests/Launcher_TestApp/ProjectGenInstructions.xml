@@ -1,0 +1,23 @@
+<PROJECTGENERATOR>
+    <!-- the classes of the Launcher that are tested here, compiled into the test application; main is the launcher's own -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CHeroArtPlacement.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CHeroPanelForm.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherActionSink.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherApp.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherCommandLine.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherEngine.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherGuiSetup.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherSelfUpdate.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherSettings.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherSettingsPageForm.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherShellForm.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherShots.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherTexts.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CLauncherTheme.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CNewsActionRunner.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CNewsCarouselForm.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CNewsCarouselModel.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/Launcher/src/Launcher_CStaticContentFeed.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

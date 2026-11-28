@@ -1,0 +1,63 @@
+<ModuleInfoEntry>
+    <Module Name="Launcher_TestApp" Type="Executable" Platform="mswin;linux" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefVIDEO" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefPRODMANGUI" />
+            <Dependency Name="gucefAUTHGUI" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefVIDEO" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefDRNUTILS" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="gucefPRODMANGUI" />
+            <Dependency Name="gucefAUTHGUI" />
+        </Linker>
+        <Preprocessor>
+            <Define String="LAUNCHER_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <!-- the classes of the tool are compiled into the test application through ProjectGenInstructions.xml -->
+        <Includes Source="Dependency">
+            <Include Path="../../tools/Launcher/include" />
+        </Includes>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverNull" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="vfspluginPATCHER" />
+            <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="fontpluginFREETYPE" />
+            <RuntimeDependency Name="Launcher" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>
