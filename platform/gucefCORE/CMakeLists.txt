@@ -312,6 +312,7 @@ set( HEADER_FILES
   include/gucefCORE_CMultiLogger.h
   include/gucefCORE_CNativeFileSystemAccess.h
   include/gucefCORE_COSWindow.h
+  include/gucefCORE_CMemoryMappedFile.h
   include/gucefCORE_CObserverSwitch.h
   include/gucefCORE_COsCryptoCodecs.h
   include/gucefCORE_CPbkdf2HmacSha256.h
@@ -375,6 +376,9 @@ set( HEADER_FILES
   include/gucefCORE_CTLinkedCloneable.h
   include/gucefCORE_CTMailboxForSharedCloneables.h
   include/gucefCORE_CTMultiRegistry.h
+  include/gucefCORE_CTJobWorkerPool.h
+  include/gucefCORE_CTPooledRef.h
+  include/gucefCORE_CTRefCountedPool.h
   include/gucefCORE_CTNotifyingAbstractFactoryRegistry.h
   include/gucefCORE_CTScopedValue.h
   include/gucefCORE_CTWeakPtr.h
@@ -775,6 +779,7 @@ set( SOURCE_FILES
   src/gucefCORE_COsCryptoCodecs.cpp
   src/gucefCORE_CPbkdf2HmacSha256.cpp
   src/gucefCORE_CPlatformNativeConsoleLogger.cpp
+  src/gucefCORE_CMemoryMappedFile.cpp
   src/gucefCORE_CPlatformNativeConsoleWindow.cpp
   src/gucefCORE_CPluginFactoryAdapterForDataDrivenDStoreCodec.cpp
   src/gucefCORE_CPluginGroup.cpp

@@ -76,6 +76,8 @@ LOCAL_SRC_FILES := \
   src/TestFileSystemAccess.cpp \
   src/TestFileSystemAccessResultC.c \
   src/TestFileUtils.cpp \
+  src/TestMemoryMappedFile.cpp \
+  src/TestPoolsAndWorkers.cpp \
   src/TestFloatText.cpp \
   src/TestFraction.cpp \
   src/TestFrameworkSkip.cpp \

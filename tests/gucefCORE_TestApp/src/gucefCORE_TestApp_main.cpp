@@ -158,6 +158,8 @@
                                 
 #ifndef GUCEF_CORE_TESTAPP_TESTFILEUTILS_H
 #include "TestFileUtils.h"
+#include "TestMemoryMappedFile.h"
+#include "TestPoolsAndWorkers.h"
 #define GUCEF_CORE_TESTAPP_TESTFILEUTILS_H
 #endif /* GUCEF_CORE_TESTAPP_TESTFILEUTILS_H ? */
 
@@ -677,6 +679,8 @@ GUCEF_OSMAIN_BEGIN
         PerformVersionTests();
         PerformVersionRangeTests();
         PerformCronScheduleTests();
+        PerformMemoryMappedFileTests();
+        PerformPoolsAndWorkersTests();
         PerformScheduleTests();
         PerformScheduleTriggerTests();
         PerformFloatTextTests();

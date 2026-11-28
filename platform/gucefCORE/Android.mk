@@ -305,6 +305,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CMetricsClientManager.cpp \
   src/gucefCORE_CMonthlyJsonLinesFile.cpp \
   src/gucefCORE_CMultiLogger.cpp \
+  src/gucefCORE_CMemoryMappedFile.cpp \
   src/gucefCORE_CNativeFileSystemAccess.cpp \
   src/gucefCORE_COSWindow.cpp \
   src/gucefCORE_CObserverSwitch.cpp \

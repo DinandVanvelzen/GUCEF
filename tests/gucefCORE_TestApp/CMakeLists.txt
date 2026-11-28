@@ -71,6 +71,8 @@ set( HEADER_FILES
   include/TestFileDataTable.h
   include/TestFileSystemAccess.h
   include/TestFileUtils.h
+  include/TestMemoryMappedFile.h
+  include/TestPoolsAndWorkers.h
   include/TestFloatText.h
   include/TestFraction.h
   include/TestFrameworkSkip.h
@@ -205,6 +207,8 @@ set( SOURCE_FILES
   src/TestFloatText.cpp
   src/TestFraction.cpp
   src/TestFrameworkSkip.cpp
+  src/TestMemoryMappedFile.cpp
+  src/TestPoolsAndWorkers.cpp
   src/TestFrameworkSuites.cpp
   src/TestFreeList.cpp
   src/TestFutureResultSource.cpp
