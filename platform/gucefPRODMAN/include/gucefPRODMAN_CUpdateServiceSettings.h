@@ -191,6 +191,8 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateServiceSettings : public CORE::CIDataNodeS
     SHealth health;
     SHub hub;
     SLogging logging;
+    bool hasContentUpdate;
+    CORE::CDataNode contentUpdate;          /**< the section "contentUpdate", kept as it is and not read here: what the content update strategies of the application trust (notes of the delta packs, section 12.2) */
     UInt32 pulseIntervalMs;
     UInt32 shutdownApplyWaitMs;
 

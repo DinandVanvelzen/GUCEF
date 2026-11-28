@@ -73,6 +73,14 @@ namespace PRODMAN {
  *  - A node is addressed by an order when it is approved, the selector of the order matches it and it has a target
  *    for the product on the channel of the order. A target that refuses force push is recorded REFUSED, one that is
  *    already at or above the sequence SKIPPED; neither is told anything.
+ *  - An order has a kind (CFleetOrder::kind). UPDATE is what the rules here describe. For a VERIFY or REPAIR the
+ *    target needs no release to be staged: a node that carries the kind out is addressed when it has the release the
+ *    order names (any installed one for sequence 0), the others are SKIPPED, a target that refuses force push is
+ *    REFUSED, and a node that did not announce the kind (an older node) is REFUSED with that reason in its detail. The
+ *    work of the kind is the apply step: PREPARE goes out as for an update and the node answers it at once with
+ *    PREPARED, then APPLY (verify or repair, with the kind in the command) follows by the strategy of the order,
+ *    so waves, canary, the failure threshold, halt, resume, cancel and the deadline work as they do for an update.
+ *    A node reports DONE when its install is intact or repaired, FAILED when a verify found damage or the work failed.
  *  - PREPARE goes to every addressed connected node at once. A node that is not connected stays PENDING (shown as
  *    UNREACHABLE) until it announces itself.
  *  - Prepare-and-apply orders: all at once tells a node to APPLY as soon as it is PREPARED. Waves: wave 0 holds the
@@ -323,7 +331,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetCoordinator : public CORE::CIDataNodeSerial
 
     bool IsAddressed( const CFleetOrder& order, const CFleetNodeInfo& node ) const;
 
-    static TFleetNodeState GetInitialState( const CFleetOrder& order, const CFleetNodeInfo& node );
+    static TFleetNodeState GetInitialState( const CFleetOrder& order, const CFleetNodeInfo& node, CORE::CString* detail = GUCEF_NULL );
 
     void BuildRecord( const CFleetOrder& order, UInt64 nowMs, COrderRecord& record ) const;
 

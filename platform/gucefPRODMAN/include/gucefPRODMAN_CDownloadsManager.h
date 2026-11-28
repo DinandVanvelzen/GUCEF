@@ -75,6 +75,7 @@ namespace PRODMAN {
  *  Keeps the list of products that are offered for download and retrieves that list from a URL.
  *  Installing and updating a product is done by a CUpdateTarget of the CUpdateCoordinator, not by this class: the
  *  functions that start, pause, resume and stop a download report that they cannot do it.
+ *  Superseded by the signed catalogue (CProductCatalogue, CProductManager); kept for the legacy list.
  */
 class GUCEF_PRODMAN_PUBLIC_CPP CDownloadsManager : public CORE::CObservingNotifier
 {

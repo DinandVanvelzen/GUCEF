@@ -87,6 +87,7 @@ CFleetOrder::CFleetOrder( void )
     , deadlineUtcMs( 0 )
     , product()
     , channel()
+    , kind( FLEETORDERKIND_UPDATE )
     , sequence( 0 )
     , manifestSha256()
     , selector()
@@ -111,6 +112,7 @@ CFleetOrder::CFleetOrder( const CFleetOrder& src )
     , deadlineUtcMs( src.deadlineUtcMs )
     , product( src.product )
     , channel( src.channel )
+    , kind( src.kind )
     , sequence( src.sequence )
     , manifestSha256( src.manifestSha256 )
     , selector( src.selector )
@@ -146,6 +148,7 @@ CFleetOrder::operator=( const CFleetOrder& src )
         deadlineUtcMs = src.deadlineUtcMs;
         product = src.product;
         channel = src.channel;
+        kind = src.kind;
         sequence = src.sequence;
         manifestSha256 = src.manifestSha256;
         selector = src.selector;
@@ -172,6 +175,7 @@ CFleetOrder::operator==( const CFleetOrder& other ) const
            deadlineUtcMs == other.deadlineUtcMs             &&
            product == other.product                         &&
            channel == other.channel                         &&
+           kind == other.kind                               &&
            sequence == other.sequence                       &&
            manifestSha256 == other.manifestSha256           &&
            selector == other.selector                       &&
@@ -210,11 +214,23 @@ CFleetOrder::IsValid( CORE::CString& reason ) const
     if ( !IsPlainId( channel ) )
         reason = "the channel is missing, too long or holds spaces or control characters";
     else
-    if ( 0 == sequence )
+    if ( (UInt32) kind >= (UInt32) FLEETORDERKIND_COUNT )
+        reason = "the kind is not known";
+    else
+    if ( FLEETORDERKIND_UPDATE == kind && 0 == sequence )
         reason = "the sequence must be above 0";
     else
-    if ( !CORE::IsLowerHexDigest( manifestSha256, Sha256HexDigits ) )
+    if ( FLEETORDERKIND_UPDATE == kind && !CORE::IsLowerHexDigest( manifestSha256, Sha256HexDigits ) )
         reason = "the manifest digest must be 64 lower case hex digits";
+    else
+    if ( FLEETORDERKIND_UPDATE != kind && 0 == sequence && !manifestSha256.IsNULLOrEmpty() )
+        reason = "a " + FleetOrderKindToString( kind ) + " of any installed release (sequence 0) names no manifest digest";
+    else
+    if ( FLEETORDERKIND_UPDATE != kind && 0 != sequence && !CORE::IsLowerHexDigest( manifestSha256, Sha256HexDigits ) )
+        reason = "the manifest digest of the release to " + FleetOrderKindToString( kind ) + " must be 64 lower case hex digits";
+    else
+    if ( FLEETORDERKIND_UPDATE != kind && FLEETORDERMODE_PREPARE_AND_APPLY != mode )
+        reason = "a " + FleetOrderKindToString( kind ) + " has nothing to stage: its mode is prepare and apply";
     else
     if ( selector.IsEmpty() )
         reason = "the selector names no targets";
@@ -256,8 +272,10 @@ CFleetOrder::Serialize( CORE::CDataNode& domRootNode                        ,
                         const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
 
-    domRootNode.SetAttribute( "version", CurrentVersion );
+    // a kind an older reader does not know is a document it refuses, not an update
+    domRootNode.SetAttribute( "version", FLEETORDERKIND_UPDATE == kind ? (UInt32) 1 : CurrentVersion );
     domRootNode.SetAttribute( "orderId", orderId );
+    domRootNode.SetAttribute( "kind", FleetOrderKindToString( kind ) );
     domRootNode.SetAttribute( "createdUtcMs", createdUtcMs );
     domRootNode.SetAttribute( "deadlineUtcMs", deadlineUtcMs );
     domRootNode.SetAttribute( "product", product );
@@ -307,7 +325,16 @@ CFleetOrder::Deserialize( const CORE::CDataNode& domRootNode                  ,
     sequence = domRootNode.GetAttributeValueOrChildValueByName( "sequence" ).AsUInt64( 0, true );
     manifestSha256 = domRootNode.GetAttributeValueOrChildValueByName( "manifestSha256" ).AsString( CORE::CString::Empty, true );
 
-    bool known = TryParseFleetOrderMode( domRootNode.GetAttributeValueOrChildValueByName( "mode" ).AsString( CORE::CString::Empty, true ), mode );
+    kind = FLEETORDERKIND_UPDATE;
+    bool known = true;
+    const CORE::CString kindText = domRootNode.GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true );
+    if ( !kindText.IsNULLOrEmpty() )
+        known = TryParseFleetOrderKind( kindText, kind );
+    const CORE::CString modeText = domRootNode.GetAttributeValueOrChildValueByName( "mode" ).AsString( CORE::CString::Empty, true );
+    if ( !modeText.IsNULLOrEmpty() || FLEETORDERKIND_UPDATE == kind )
+        known = TryParseFleetOrderMode( modeText, mode ) && known;
+    else
+        mode = FLEETORDERMODE_PREPARE_AND_APPLY;
 
     selector = CFleetTargetSelector();
     const CORE::CDataNode* selectorNode = domRootNode.FindChild( "targets" );

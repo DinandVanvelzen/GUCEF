@@ -60,6 +60,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetCommand
     UInt64 sequence;
     CORE::CString manifestSha256;
     UInt64 deadlineUtcMs;               /**< the deadline of the order, milliseconds since 1970-01-01 UTC; 0 for none */
+    TFleetOrderKind kind;               /**< what the order is; for a verify or repair the sequence and the digest may be 0 and empty: any installed release */
 
     CFleetCommand( void );
 
@@ -70,7 +71,8 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetCommand
                    const CORE::CString& commandChannel   ,
                    UInt64 commandSequence                ,
                    const CORE::CString& commandManifestSha256 ,
-                   UInt64 commandDeadlineUtcMs = 0       );
+                   UInt64 commandDeadlineUtcMs = 0       ,
+                   TFleetOrderKind commandKind = FLEETORDERKIND_UPDATE );
 
     CFleetCommand( const CFleetCommand& src );
 
@@ -82,7 +84,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetCommand
 
     bool operator!=( const CFleetCommand& other ) const;
 
-    /** For logs and diagnostics: "prepare <machineId> <orderId> <product>/<channel>#<sequence>" */
+    /** For logs and diagnostics: "prepare <machineId> <orderId> <product>/<channel>#<sequence>", with " (verify)" or " (repair)" for those kinds */
     CORE::CString ToString( void ) const;
 };
 

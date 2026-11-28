@@ -131,6 +131,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateTarget : public CORE::CTSGNotifier        
     static const CORE::CEvent StateChangedEvent;    /**< TStatusData: the state or the progress changed */
     static const CORE::CEvent JobEndedEvent;        /**< TJobEndData: a job ended, once per job */
     static const UInt64 DefaultSelfUpdateHandOverTimeoutMs = 900000;
+    static const UInt32 MaxReportedDamagedFiles = 64;   /**< the most paths of damaged files a job end names; the count is complete */
 
     static void RegisterEvents( void );
 
@@ -154,9 +155,26 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateTarget : public CORE::CTSGNotifier        
         TARGETJOB_CHECK         ,
         TARGETJOB_PREPARE       ,
         TARGETJOB_APPLY         ,
-        TARGETJOB_RECOVER
+        TARGETJOB_RECOVER       ,
+        TARGETJOB_VERIFY        ,
+        TARGETJOB_REPAIR
     };
     typedef enum EJob TJob;
+
+    /**
+     *  What the delivery of packs by deltas did (notes of the delta packs, section 12.9): in a status since the target was
+     *  made, in a job end for that job. The policy is the child "packDelta" of the "engine" settings of the target
+     */
+    struct GUCEF_PRODMAN_PUBLIC_CPP SPackDeltaSummary
+    {
+        bool enabled;                           /**< the policy of the target uses deltas */
+        UInt32 packsApplied;                    /**< packs made from a chain of deltas */
+        UInt32 packsFellBack;                   /**< packs that a chain was decided on or that had no chain, and that were fetched whole */
+        UInt64 bytesSaved;                      /**< what the chains saved against the bases */
+        UInt32 packsMaintained;                 /**< packs that the strategy maintained after an update (a compaction) */
+        CORE::CString lastFallbackDetail;       /**< why the latest pack was fetched whole */
+        SPackDeltaSummary( void );
+    };
 
     /** What the target is, for reports and the GUI */
     struct GUCEF_PRODMAN_PUBLIC_CPP SStatus
@@ -171,6 +189,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateTarget : public CORE::CTSGNotifier        
         PATCHER::CProductUpdaterEvents::TPhase phase;
         UInt64 installedSequence;               /**< 0 when nothing is installed, or the install is one of others (external) */
         CORE::CString installedVersion;
+        CORE::CString installedManifestSha256;  /**< of the manifest of the installed release; empty when nothing is installed or the install is one of others */
         bool external;                          /**< the install is one the engine did not make (a package): it is the baseline, nothing of it is deleted */
         bool handedOver;                        /**< the apply was handed to the helper of a self update: this process ends when the helper stops it */
         UInt64 preparedSequence;                /**< of the release staged by this object, 0 for none */
@@ -181,6 +200,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateTarget : public CORE::CTSGNotifier        
         UInt64 bytesTotal;
         UInt64 jobsEnded;
         TFleetForcePushPolicy forcePush;
+        SPackDeltaSummary packDeltas;           /**< since the target was made */
 
         SStatus( void );
     };
@@ -203,6 +223,9 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateTarget : public CORE::CTSGNotifier        
         CORE::CString manifestSha256;           /**< a prepare that staged a release: the SHA-256 of the manifest bytes it verified */
         UInt64 installedSequence;               /**< after the job */
         TState state;                           /**< after the job */
+        UInt32 damagedFileCount;                /**< verify and repair: the files that differed from the installed release; with outcome VERIFIED_DAMAGED the verify found them, with REPAIRED the repair restored them */
+        CORE::CString::StringVector damagedFiles;   /**< the paths of the first MaxReportedDamagedFiles of them */
+        SPackDeltaSummary packDeltas;           /**< what the job did for the packs of the release */
 
         SJobEnd( void );
     };
@@ -247,6 +270,20 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateTarget : public CORE::CTSGNotifier        
      */
     bool UpdateAsync( const CORE::CString& tag = CORE::CString::Empty, CORE::CString* reason = GUCEF_NULL );
 
+    /**
+     *  Rehashes the install against the release it holds and reports the files that differ (the job end has them, the
+     *  outcome is VERIFIED_INTACT or VERIFIED_DAMAGED). The target keeps running and nothing is changed. False when a job runs
+     */
+    bool VerifyAsync( const CORE::CString& tag = CORE::CString::Empty, CORE::CString* reason = GUCEF_NULL );
+
+    /**
+     *  Verify, then restore what differs from the sources, without a health gate: the target and its dependents stop
+     *  before the files change and start again after (the control of this target), and the install lock is held as for an
+     *  apply. The outcome is VERIFIED_INTACT when nothing differed, else REPAIRED. A target that is the update service
+     *  itself (selfUpdate) is not repaired while it runs: false with the reason. False when a job runs
+     */
+    bool RepairAsync( const CORE::CString& tag = CORE::CString::Empty, CORE::CString* reason = GUCEF_NULL );
+
     /** Whether UpdateAsync() prepared a release whose apply has not started yet */
     bool IsApplyPending( void ) const;
 
@@ -277,6 +314,12 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateTarget : public CORE::CTSGNotifier        
 
     /** How long a hand over to the helper may go without the helper stopping this process; DefaultSelfUpdateHandOverTimeoutMs by default */
     void SetSelfUpdateHandOverTimeoutMs( UInt64 timeoutMs );
+
+    /**
+     *  The strategies that deliver packs by deltas (not owned; it outlives the object), given to the engine of the target.
+     *  Without one, or with the policy of the target off, every pack is fetched whole
+     */
+    void SetContentUpdateRegistry( const PATCHER::CContentUpdateRegistry* registry );
 
     /** Asks the running job to stop: a prepare is cancelled; an apply is rolled back unless the health gate decided */
     void RequestCancellation( void );

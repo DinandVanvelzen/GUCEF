@@ -88,7 +88,7 @@ const CORE::CString CUpdateServiceSettings::DefaultHubDiscoveryServiceType = "_g
 
 namespace {
 
-const char* const SectionKeys[] = { "Pools", "Repositories", "Targets", "ServiceControl", "SelfUpdate", "Health", "Hub", "Logging", "pulseIntervalMs", "shutdownApplyWaitMs" };
+const char* const SectionKeys[] = { "Pools", "Repositories", "Targets", "ServiceControl", "SelfUpdate", "Health", "Hub", "Logging", "contentUpdate", "pulseIntervalMs", "shutdownApplyWaitMs" };
 const char* const PoolsKeys[] = { "maxParallelPrepares", "cpuPool", "cpuThreads", "ioPool", "ioThreads", "jobPool" };
 const char* const ServiceControlKeys[] = { "command", "scope" };
 const char* const SelfUpdateKeys[] = { "launchCommand", "launchOptions", "copyToHelperDirectory", "keepCopies" };
@@ -360,6 +360,8 @@ CUpdateServiceSettings::CUpdateServiceSettings( void )
     , health()
     , hub()
     , logging()
+    , hasContentUpdate( false )
+    , contentUpdate()
     , pulseIntervalMs( DefaultPulseIntervalMs )
     , shutdownApplyWaitMs( DefaultShutdownApplyWaitMs )
 {GUCEF_TRACE;
@@ -378,6 +380,8 @@ CUpdateServiceSettings::CUpdateServiceSettings( const CUpdateServiceSettings& sr
     , health( src.health )
     , hub( src.hub )
     , logging( src.logging )
+    , hasContentUpdate( src.hasContentUpdate )
+    , contentUpdate( src.contentUpdate )
     , pulseIntervalMs( src.pulseIntervalMs )
     , shutdownApplyWaitMs( src.shutdownApplyWaitMs )
 {GUCEF_TRACE;
@@ -408,6 +412,8 @@ CUpdateServiceSettings::operator=( const CUpdateServiceSettings& src )
         health = src.health;
         hub = src.hub;
         logging = src.logging;
+        hasContentUpdate = src.hasContentUpdate;
+        contentUpdate = src.contentUpdate;
         pulseIntervalMs = src.pulseIntervalMs;
         shutdownApplyWaitMs = src.shutdownApplyWaitMs;
     }
@@ -707,6 +713,11 @@ CUpdateServiceSettings::Load( const CORE::CDataNode& config, CORE::CString& erro
     pulseIntervalMs = config.GetAttributeValueOrChildValueByName( "pulseIntervalMs" ).AsUInt32( pulseIntervalMs, true );
     shutdownApplyWaitMs = config.GetAttributeValueOrChildValueByName( "shutdownApplyWaitMs" ).AsUInt32( shutdownApplyWaitMs, true );
 
+    const CORE::CDataNode* contentUpdateSection = config.FindChild( "contentUpdate" );
+    hasContentUpdate = GUCEF_NULL != contentUpdateSection;
+    if ( hasContentUpdate )
+        contentUpdate = *contentUpdateSection;
+
     const CORE::CDataNode* section = config.FindChild( "Pools" );
     if ( GUCEF_NULL != section )
     {
@@ -894,6 +905,14 @@ CUpdateServiceSettings::Serialize( CORE::CDataNode& domRootNode                 
         return false;
     node->SetAttribute( "command", serviceControl.command );
     node->SetAttribute( "scope", serviceControl.scope );
+
+    if ( hasContentUpdate )
+    {
+        node = domRootNode.AddChild( "contentUpdate", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == node )
+            return false;
+        node->Copy( contentUpdate );
+    }
 
     node = domRootNode.AddChild( "SelfUpdate", GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL == node )

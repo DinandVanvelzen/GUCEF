@@ -106,11 +106,12 @@ namespace PRODMAN {
  *
  *  What the mount and the refresh do depends on the archive type, so they are virtual:
  *  - MountRepositoryArchive() mounts with CVFS::MountArchive() and the settings of
- *    CUpdateRepositorySettings::GetArchiveSettings(). The VFS logs why an archive refuses a mount; an application
- *    that links the plugin of the type can override it to give the reason to the caller.
- *  - RefreshRepositoryArchive() is not supported by the VFS archive interface, so the default answers
- *    REFRESH_NOT_SUPPORTED and the repository is not refreshed; an application that links the plugin overrides it
- *    (for the type "patcher": CPatcherViewArchive::Refresh()).
+ *    CUpdateRepositorySettings::GetArchiveSettings(); the reason of a refusal is CVFS::GetLastMountFailureReason(),
+ *    which carries what the archive of the type says about its failed load (a release that does not verify).
+ *  - RefreshRepositoryArchive() asks the archive of the mount with CVFS::RefreshArchiveWithResult(): a changed state is
+ *    REFRESH_SWITCHED (the event RepositoryRefreshedEvent), a current one REFRESH_UNCHANGED, an archive that follows no
+ *    source REFRESH_NOT_SUPPORTED (the repository is not asked again), a failure REFRESH_FAILED, a mount that is gone
+ *    REFRESH_LOST. Neither needs the plugin of the type linked: it is loaded by name like any VFS plugin.
  *
  *  Times are monotonic milliseconds given by the caller, so the retries and refreshes are testable.
  *  Threading: the operations are for the owner's thread (mounting blocks it for the time the archive takes to load);

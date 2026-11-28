@@ -39,6 +39,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 static const char* ForcePushPolicyNames[] = { "refuse", "accept" };
+static const char* OrderKindNames[] = { "update", "verify", "repair" };
 static const char* OrderModeNames[] = { "prepareOnly", "prepareAndApply" };
 static const char* OrderStrategyNames[] = { "allAtOnce", "waves" };
 static const char* OrderStatusNames[] = { "active", "haltedByOperator", "haltedByThreshold", "completed", "expired", "cancelled" };
@@ -98,6 +99,48 @@ TryParseFleetForcePushPolicy( const CORE::CString& text, TFleetForcePushPolicy& 
         return false;
     policy = (TFleetForcePushPolicy) index;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+FleetOrderKindToString( TFleetOrderKind kind )
+{GUCEF_TRACE;
+
+    return NameOf( OrderKindNames, GUCEF_PRODMAN_COUNTOF( OrderKindNames ), (Int32) kind );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+TryParseFleetOrderKind( const CORE::CString& text, TFleetOrderKind& kind )
+{GUCEF_TRACE;
+
+    Int32 index = FindName( OrderKindNames, GUCEF_PRODMAN_COUNTOF( OrderKindNames ), text );
+    if ( index < 0 )
+        return false;
+    kind = (TFleetOrderKind) index;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+FleetOrderKindBit( TFleetOrderKind kind )
+{GUCEF_TRACE;
+
+    if ( (UInt32) kind >= (UInt32) FLEETORDERKIND_COUNT )
+        return 0;
+    return (UInt32) 1 << (UInt32) kind;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+GetAllFleetOrderKindsMask( void )
+{GUCEF_TRACE;
+
+    return ( (UInt32) 1 << (UInt32) FLEETORDERKIND_COUNT ) - 1;
 }
 
 /*-------------------------------------------------------------------------*/
