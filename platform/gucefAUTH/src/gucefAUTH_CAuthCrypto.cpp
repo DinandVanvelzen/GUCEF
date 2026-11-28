@@ -96,6 +96,7 @@ const UInt32 CAuthCrypto::NonceSize;
 const UInt32 CAuthCrypto::TagSize;
 const UInt32 CAuthCrypto::DigestSize;
 const UInt32 CAuthCrypto::SignatureSize;
+const UInt32 CAuthCrypto::WrappedKeySize;
 const CORE::CString CAuthCrypto::AeadCipher = "xchacha20-poly1305";
 const CORE::CString CAuthCrypto::SignatureType = "ed25519";
 const CORE::CString CAuthCrypto::PassphraseKdf = "argon2id";
@@ -179,6 +180,8 @@ CAuthCrypto::ToHex( const void* data, UInt32 size )
         result.Append( block, count * 2 );
         done += count;
     }
+    // the hex of a key is a copy of the key: the block on the stack does not keep it
+    Wipe( block, sizeof( block ) );
     return result;
 }
 
@@ -272,9 +275,44 @@ CAuthCrypto::IsAeadAvailable( void )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CAuthCrypto::LinkKeyParameter( const UInt8* key, CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    // linked, not copied: a copied variant would leave the key in heap memory that CVariant gives back without wiping.
+    // The codec instance copies it into its own state, which it wipes when it goes
+    params.Set( "key", CORE::CVariant::Empty );
+    params.GetValue( "key" ).LinkTo( key, KeySize, GUCEF_DATATYPE_BINARY_BLOB );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAuthCrypto::CreateAead( const UInt8* key                       ,
+                         CORE::CICodecInstancePtr& instance     )
+{GUCEF_TRACE;
+
+    instance.Unlink();
+    if ( GUCEF_NULL == key )
+        return false;
+    CORE::CCodecRegistry::TICodecPtr codec = GetCodec( CORE::CoreCodecTypes::EncryptionCodec, AeadCipher );
+    if ( codec.IsNULL() )
+        return false;
+    CORE::CValueList params;
+    LinkKeyParameter( key, params );
+    if ( !codec->CreateInstance( params, instance ) || instance.IsNULL() )
+    {
+        instance.Unlink();
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static bool
-RunAead( bool encode                        ,
-         const UInt8* key                   ,
+RunAead( CORE::CICodecInstance& aead        ,
+         bool encode                        ,
          const UInt8* nonce                 ,
          const void* aad                    ,
          UInt32 aadSize                     ,
@@ -283,17 +321,8 @@ RunAead( bool encode                        ,
          CORE::CDynamicBuffer& output       )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == key || GUCEF_NULL == nonce )
+    if ( GUCEF_NULL == nonce )
         return false;
-    CORE::CCodecRegistry::TICodecPtr codec = GetCodec( CORE::CoreCodecTypes::EncryptionCodec, CAuthCrypto::AeadCipher );
-    if ( codec.IsNULL() )
-        return false;
-    CORE::CValueList params;
-    params.Set( "key", CORE::CVariant( key, CAuthCrypto::KeySize ) );
-    CORE::CICodecInstancePtr instance;
-    if ( !codec->CreateInstance( params, instance ) || instance.IsNULL() )
-        return false;
-
     CORE::SCodecCallArgs args;
     memset( &args, 0, sizeof( args ) );
     args.structSize = sizeof( args );
@@ -304,10 +333,42 @@ RunAead( bool encode                        ,
 
     // The codec appends: on failure the output is put back as it was
     UInt32 sizeBefore = output.GetDataSize();
-    bool ok = instance->Process( encode ? GUCEF_CODEC_PROCESS_ENCODE_MESSAGE : GUCEF_CODEC_PROCESS_DECODE_MESSAGE, input, inputSize, &args, output );
+    bool ok = aead.Process( encode ? GUCEF_CODEC_PROCESS_ENCODE_MESSAGE : GUCEF_CODEC_PROCESS_DECODE_MESSAGE, input, inputSize, &args, output );
     if ( !ok )
         output.SetDataSize( sizeBefore );
     return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAuthCrypto::AeadSeal( CORE::CICodecInstance& aead          ,
+                       const UInt8* nonce                   ,
+                       const void* aad                      ,
+                       UInt32 aadSize                       ,
+                       const void* plaintext                ,
+                       UInt32 plaintextSize                 ,
+                       CORE::CDynamicBuffer& output         )
+{GUCEF_TRACE;
+
+    return RunAead( aead, true, nonce, aad, aadSize, plaintext, plaintextSize, output );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAuthCrypto::AeadOpen( CORE::CICodecInstance& aead          ,
+                       const UInt8* nonce                   ,
+                       const void* aad                      ,
+                       UInt32 aadSize                       ,
+                       const void* sealed                   ,
+                       UInt32 sealedSize                    ,
+                       CORE::CDynamicBuffer& output         )
+{GUCEF_TRACE;
+
+    if ( sealedSize < TagSize )
+        return false;
+    return RunAead( aead, false, nonce, aad, aadSize, sealed, sealedSize, output );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -322,7 +383,10 @@ CAuthCrypto::AeadSeal( const UInt8* key                 ,
                        CORE::CDynamicBuffer& output     )
 {GUCEF_TRACE;
 
-    return RunAead( true, key, nonce, aad, aadSize, plaintext, plaintextSize, output );
+    CORE::CICodecInstancePtr aead;
+    if ( !CreateAead( key, aead ) )
+        return false;
+    return RunAead( *aead, true, nonce, aad, aadSize, plaintext, plaintextSize, output );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -339,7 +403,66 @@ CAuthCrypto::AeadOpen( const UInt8* key                 ,
 
     if ( sealedSize < TagSize )
         return false;
-    return RunAead( false, key, nonce, aad, aadSize, sealed, sealedSize, output );
+    CORE::CICodecInstancePtr aead;
+    if ( !CreateAead( key, aead ) )
+        return false;
+    return RunAead( *aead, false, nonce, aad, aadSize, sealed, sealedSize, output );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAuthCrypto::WrapKey( const UInt8* keyEncryptionKey    ,
+                      const void* aad                  ,
+                      UInt32 aadSize                   ,
+                      const UInt8* key                 ,
+                      UInt32 keySize                   ,
+                      CORE::CDynamicBuffer& wrapped    )
+{GUCEF_TRACE;
+
+    wrapped.SetDataSize( 0 );
+    if ( GUCEF_NULL == keyEncryptionKey || GUCEF_NULL == key || 0 == keySize || ( GUCEF_NULL == aad && aadSize > 0 ) )
+        return false;
+    UInt8 nonce[ NonceSize ];
+    if ( !RandomBytes( nonce, NonceSize ) )
+        return false;
+    // sized once: the buffer never moves, so no copy of anything is left in memory it gave back
+    wrapped.SetBufferSize( NonceSize + keySize + TagSize );
+    wrapped.Append( nonce, NonceSize );
+    if ( !AeadSeal( keyEncryptionKey, nonce, aad, aadSize, key, keySize, wrapped ) || wrapped.GetDataSize() != NonceSize + keySize + TagSize )
+    {
+        wrapped.SetDataSize( 0 );
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAuthCrypto::UnwrapKey( const UInt8* keyEncryptionKey   ,
+                        const void* aad                 ,
+                        UInt32 aadSize                  ,
+                        const void* wrapped             ,
+                        UInt32 wrappedSize              ,
+                        UInt8* key                      ,
+                        UInt32 keySize                  )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == key || 0 == keySize )
+        return false;
+    Wipe( key, keySize );
+    if ( GUCEF_NULL == keyEncryptionKey || GUCEF_NULL == wrapped || ( GUCEF_NULL == aad && aadSize > 0 ) || wrappedSize != NonceSize + keySize + TagSize )
+        return false;
+    const UInt8* bytes = static_cast< const UInt8* >( wrapped );
+    CORE::CDynamicBuffer opened;
+    opened.SetBufferSize( keySize );
+    bool ok = AeadOpen( keyEncryptionKey, bytes, aad, aadSize, bytes + NonceSize, wrappedSize - NonceSize, opened ) && opened.GetDataSize() == keySize;
+    if ( ok )
+        memcpy( key, opened.GetConstBufferPtr(), keySize );
+    if ( opened.GetBufferSize() > 0 )
+        Wipe( opened.GetBufferPtr(), opened.GetBufferSize() );
+    return ok;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -35,6 +35,16 @@
 #define GUCEF_CORE_CDYNAMICBUFFER_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
 
+#ifndef GUCEF_CORE_CVALUELIST_H
+#include "CValueList.h"
+#define GUCEF_CORE_CVALUELIST_H
+#endif /* GUCEF_CORE_CVALUELIST_H ? */
+
+#ifndef GUCEF_CORE_CICODECINSTANCE_H
+#include "gucefCORE_CICodecInstance.h"
+#define GUCEF_CORE_CICODECINSTANCE_H
+#endif /* GUCEF_CORE_CICODECINSTANCE_H ? */
+
 #ifndef GUCEF_AUTH_MACROS_H
 #include "gucefAUTH_macros.h"
 #define GUCEF_AUTH_MACROS_H
@@ -99,7 +109,44 @@ class GUCEF_AUTH_EXPORT_CPP CAuthCrypto
 
     static bool IsAeadAvailable( void );
 
-    /** Encrypts and authenticates: appends the ciphertext followed by the tag to output */
+    /**
+     *  Prepares the AEAD for one key: the instance seals and opens any number of messages under it with AeadSeal() and
+     *  AeadOpen() below, without a lookup or an allocation per call once the output buffer has room. The key is handed to
+     *  the codec as a linked (not copied) parameter; the codec instance keeps its own copy, which the "xchacha20-poly1305"
+     *  instance of codecspluginMONOCYPHER wipes when it is destroyed (releasing the last reference of 'instance').
+     *  One instance is used by one thread at a time. False without the codec or for a refused key, 'instance' is NULL then.
+     */
+    static bool CreateAead( const UInt8* key                       ,
+                            CORE::CICodecInstancePtr& instance     );
+
+    /**
+     *  Puts the parameter "key" of KeySize bytes into 'params' as a link to 'key' (no copy is made): the parameters of
+     *  CreateAead(). 'key' must outlive the use of 'params'
+     */
+    static void LinkKeyParameter( const UInt8* key, CORE::CValueList& params );
+
+    /** AeadSeal() with an instance of CreateAead() */
+    static bool AeadSeal( CORE::CICodecInstance& aead          ,
+                          const UInt8* nonce                   ,
+                          const void* aad                      ,
+                          UInt32 aadSize                       ,
+                          const void* plaintext                ,
+                          UInt32 plaintextSize                 ,
+                          CORE::CDynamicBuffer& output         );
+
+    /** AeadOpen() with an instance of CreateAead() */
+    static bool AeadOpen( CORE::CICodecInstance& aead          ,
+                          const UInt8* nonce                   ,
+                          const void* aad                      ,
+                          UInt32 aadSize                       ,
+                          const void* sealed                   ,
+                          UInt32 sealedSize                    ,
+                          CORE::CDynamicBuffer& output         );
+
+    /**
+     *  Encrypts and authenticates: appends the ciphertext followed by the tag to output. Makes an instance of the codec for
+     *  this one message (CreateAead()): a caller that seals or opens many messages under one key makes its own instance
+     */
     static bool AeadSeal( const UInt8* key                  ,
                           const UInt8* nonce                ,
                           const void* aad                   ,
@@ -116,6 +163,34 @@ class GUCEF_AUTH_EXPORT_CPP CAuthCrypto
                           const void* sealed                ,
                           UInt32 sealedSize                 ,
                           CORE::CDynamicBuffer& output      );
+
+    /** The size of what WrapKey() gives for a key of KeySize bytes: nonce, sealed key and tag */
+    static const UInt32 WrappedKeySize = NonceSize + KeySize + TagSize;
+
+    /**
+     *  Wraps a key under a key encryption key: a fresh random nonce followed by the key sealed with AeadSeal() under that nonce,
+     *  bound to 'aad' (the name of what the key is for, so that a wrap cannot be moved to another item). 'wrapped' receives
+     *  nonce, ciphertext and tag: NonceSize + keySize + TagSize bytes. False without random bytes or the AEAD, 'wrapped' is
+     *  empty then. Wrapping the same key twice gives different bytes.
+     */
+    static bool WrapKey( const UInt8* keyEncryptionKey    ,
+                         const void* aad                  ,
+                         UInt32 aadSize                   ,
+                         const UInt8* key                 ,
+                         UInt32 keySize                   ,
+                         CORE::CDynamicBuffer& wrapped    );
+
+    /**
+     *  Opens what WrapKey() made into 'key' (keySize bytes). False when the wrap is not authentic under the key encryption key
+     *  and 'aad', or does not hold a key of keySize bytes; 'key' is wiped then. Every copy of the key made on the way is wiped.
+     */
+    static bool UnwrapKey( const UInt8* keyEncryptionKey   ,
+                           const void* aad                 ,
+                           UInt32 aadSize                  ,
+                           const void* wrapped             ,
+                           UInt32 wrappedSize              ,
+                           UInt8* key                      ,
+                           UInt32 keySize                  );
 
     /** Whether the "argon2id" key derivation codec is there (codecspluginMONOCYPHER) */
     static bool IsPassphraseKdfAvailable( void );
