@@ -116,6 +116,12 @@ class GUCEF_COMCORE_EXPORT_CPP COpenSslTlsProvider : public ITlsProvider
     virtual TTlsSessionPtr CreateServerSession( const CTlsServerSettings& settings ,
                                                 CTlsError& error                   ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  The entry points of the loaded libraries, for users of OpenSSL other than TLS over a socket (DTLS of WebRTC).
+     *  @return NULL when the libraries are not available. Valid for the life of the provider
+     */
+    const SOpenSslApi* GetApi( void ) const;
+
     /** Test hook: the unix time the certificates are checked at, 0 for the clock. Never part of the settings of an application */
     void SetVerificationTimeForTesting( Int64 unixTime );
 

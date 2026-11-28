@@ -355,7 +355,7 @@ CServiceHost::PrintUsage( void )
 
     fprintf( stdout, "Configuration: --config FILE  the options of the command line, one per line (\"name = value\" or \"name\"), read before\n"
                      "  the command line; the command line wins. Default on Windows: %%ProgramData%%\\gucef-lablink\\lablink.conf when it exists.\n"
-                     "Windows: runs as the service gucefLabLink (projects/k3s/lablink/install.ps1); --console runs it, and the commands, in a console.\n" );
+                     "Windows: runs as the service gucefLabLink (infra/k3s/lablink/install.ps1); --console runs it, and the commands, in a console.\n" );
 }
 
 /*-------------------------------------------------------------------------//

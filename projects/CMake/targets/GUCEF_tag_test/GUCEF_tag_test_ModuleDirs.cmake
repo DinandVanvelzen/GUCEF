@@ -118,6 +118,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefCOMPUTE_Tes
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefCOM_TestApp ${CMAKE_BINARY_DIR}/gucefCOM_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefCORE_TestApp ${CMAKE_BINARY_DIR}/gucefCORE_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefCORE_TestPlugin ${CMAKE_BINARY_DIR}/gucefCORE_TestPlugin )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefChatHub_TestApp ${CMAKE_BINARY_DIR}/gucefChatHub_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefGEOMETRY_TestApp ${CMAKE_BINARY_DIR}/gucefGEOMETRY_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefGUPPACK_TestApp ${CMAKE_BINARY_DIR}/gucefGUPPACK_TestApp )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tests/gucefKAITAI_TestApp ${CMAKE_BINARY_DIR}/gucefKAITAI_TestApp )

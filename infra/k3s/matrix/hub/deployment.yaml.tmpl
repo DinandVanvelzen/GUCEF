@@ -1,0 +1,59 @@
+# gucefChatHub with the Matrix backend: the LLM bots. Rendered by ../setup.sh (placeholders ${MATRIX_...}).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chat-hub
+  namespace: matrix
+  labels:
+    app: chat-hub
+spec:
+  replicas: 1
+  # one set of bot sessions at a time
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: chat-hub
+  template:
+    metadata:
+      labels:
+        app: chat-hub
+      annotations:
+        # a changed configuration or secret starts the hub again
+        gucef.org/config-hash: "${CHAT_HUB_CONFIG_HASH}"
+    spec:
+      # Never: the image is imported into the containerd of this node only; a registry image by digest: IfNotPresent
+      nodeSelector:
+        kubernetes.io/hostname: ${MATRIX_HUB_NODE}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+      containers:
+        - name: hub
+          image: ${MATRIX_HUB_IMAGE}
+          imagePullPolicy: ${MATRIX_HUB_PULL_POLICY}
+          args: ["--config", "/etc/gucef-chat-hub/hub.json"]
+          ${HUB_PORTS_YAML}
+          envFrom:
+            - secretRef:
+                name: matrix-hub-secrets
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/gucef-chat-hub
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: matrix-hub-config

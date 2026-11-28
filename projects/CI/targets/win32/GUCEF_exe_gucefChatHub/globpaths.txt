@@ -1,0 +1,8 @@
+common/include/*
+dependencies/opus/*
+platform/gucefAUDIO/include/*
+platform/gucefCORE/include/*
+platform/gucefMATH/include/*
+platform/gucefMATH/src/*
+platform/gucefMT/include/*
+plugins/AUDIO/audiovoicecodecOPUS/*

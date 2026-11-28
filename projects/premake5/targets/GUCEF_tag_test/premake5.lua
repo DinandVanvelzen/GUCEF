@@ -131,6 +131,7 @@ filter "ALL"
   include( "tests/gucefCOM_TestApp" )
   include( "tests/gucefCORE_TestApp" )
   include( "tests/gucefCORE_TestPlugin" )
+  include( "tests/gucefChatHub_TestApp" )
   include( "tests/gucefGEOMETRY_TestApp" )
   include( "tests/gucefGUPPACK_TestApp" )
   include( "tests/gucefKAITAI_TestApp" )

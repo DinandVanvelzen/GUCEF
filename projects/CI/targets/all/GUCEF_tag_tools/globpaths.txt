@@ -21,6 +21,7 @@ dependencies/stbrumme-hash-library/*
 dependencies/ufbx/*
 dependencies/zziplib/*
 platform/gucefASSETSTORE/*
+platform/gucefAUDIO/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
@@ -87,7 +88,7 @@ tools/PatchSetGenerator/*
 tools/ProjectGen/*
 tools/ProjectGenerator/*
 tools/PubSubStorageTool/*
-tools/gucefIrcHub/*
+tools/gucefChatHub/*
 tools/gucefLabLink/*
 tools/gucefMcpCi/*
 tools/gucefMcpEcho/*

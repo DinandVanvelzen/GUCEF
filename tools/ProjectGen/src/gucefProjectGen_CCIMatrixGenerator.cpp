@@ -409,7 +409,7 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
             "# Manual runs can also build container images (input 'images': names from " + dir + "/images.json, or 'all') on the\n"
             "# image runner after every selected cell passed, see projects/CI/scripts/ci_image.sh. The images are pushed with the\n"
             "# repository secret CI_REGISTRY_TOKEN (a token of the registry user that may write packages of the registry owner,\n"
-            "# set on the scratch repository by projects/k3s/forgejo/scratch-repo.sh); the job report is uploaded like the cell reports.\n";
+            "# set on the scratch repository by infra/k3s/forgejo/scratch-repo.sh); the job report is uploaded like the cell reports.\n";
         imagesInput =
             "      images:\n"
             "        description: 'Container images to build and push after every selected cell passed: comma separated image names, all, empty: none'\n"

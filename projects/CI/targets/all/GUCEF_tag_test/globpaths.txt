@@ -37,6 +37,7 @@ tests/gucefCOMPUTE_TestApp/*
 tests/gucefCOM_TestApp/*
 tests/gucefCORE_TestApp/*
 tests/gucefCORE_TestPlugin/*
+tests/gucefChatHub_TestApp/*
 tests/gucefGEOMETRY_TestApp/*
 tests/gucefGUPPACK_TestApp/*
 tests/gucefKAITAI_TestApp/*

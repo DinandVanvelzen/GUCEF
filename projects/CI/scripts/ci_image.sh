@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds and pushes the container images a manual CI run asked for (workflow input 'images'), after every selected matrix
 # cell passed. Runs on the image runner (label of cihelpergen:Matrix:ImageRunnerLabel), the only runner with an image
-# builder. Every image is built from source by projects/k3s/gucef_service/scripts/build_image.sh and pushed to
+# builder. Every image is built from source by infra/k3s/gucef_service/scripts/build_image.sh and pushed to
 # <registry host>/<owner>/<registryName> under the tag sha-<first 12 characters of the commit>, plus scratch-<run id> when
 # the ref is not one of the push branches (a scratch snapshot) or candidate when it is (a published branch).
 # Environment:
@@ -26,7 +26,7 @@
 #                        http://forgejo:3000/api/packages/<owner>/generic; with CI_REPORT_TOKEN (or a file named by
 #                        CI_REPORT_TOKEN_FILE) the report and the logs are uploaded as package ci-reports, version
 #                        <run id>-images. Upload failures are warnings.
-#   CI_BUILD_IMAGE_SCRIPT for tests only: the script called instead of projects/k3s/gucef_service/scripts/build_image.sh
+#   CI_BUILD_IMAGE_SCRIPT for tests only: the script called instead of infra/k3s/gucef_service/scripts/build_image.sh
 # images.json (hand maintained): { "schema": 1, "images": [ { "name", "serviceEnv", "registryName", "builder" } ] };
 # registryName must be the last part of IMAGE_NAME in the service file, the name build_image.sh pushes.
 # The host needs bash (the workflow step installs it when missing), python3, git and rsync (build_image.sh), curl (the
@@ -41,7 +41,7 @@ REPO_ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 cd "${REPO_ROOT}" || exit 1
 MATRIX_DIR="${CI_MATRIX_DIR:-projects/CI/matrix}"
 IMAGES_FILE="${MATRIX_DIR}/images.json"
-BUILD_IMAGE_SCRIPT="${CI_BUILD_IMAGE_SCRIPT:-projects/k3s/gucef_service/scripts/build_image.sh}"
+BUILD_IMAGE_SCRIPT="${CI_BUILD_IMAGE_SCRIPT:-infra/k3s/gucef_service/scripts/build_image.sh}"
 LOG_TAIL_LINES=200
 
 RUN_ID="${CI_RUN_ID:-local}"

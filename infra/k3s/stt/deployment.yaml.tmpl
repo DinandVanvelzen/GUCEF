@@ -1,0 +1,83 @@
+# Speaches, the speech to text service. Rendered by ../setup.sh (placeholders ${STT_...}).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: speaches
+  namespace: stt
+  labels:
+    app: speaches
+spec:
+  replicas: 1
+  # one writer of the model volume (ReadWriteOnce)
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: speaches
+  template:
+    metadata:
+      labels:
+        app: speaches
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: ${STT_NODE}
+${STT_RUNTIME_CLASS_YAML}
+      containers:
+        - name: speaches
+          image: ${STT_IMAGE}
+          env:
+            # no web interface: the API is all that is used
+            - name: ENABLE_UI
+              value: "false"
+            # the models are kept on the volume
+            - name: HF_HUB_CACHE
+              value: /models
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              memory: ${STT_MEMORY_LIMIT}
+${STT_GPU_LIMIT_YAML}
+          volumeMounts:
+            - name: models
+              mountPath: /models
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: speaches-models-pvc
+---
+# In-cluster address: http://speaches.stt.svc.cluster.local:8000/v1
+apiVersion: v1
+kind: Service
+metadata:
+  name: speaches
+  namespace: stt
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  selector:
+    app: speaches

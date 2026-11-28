@@ -399,6 +399,15 @@ COpenSslTlsProvider::CreateServerSession( const CTlsServerSettings& settings ,
 
 /*-------------------------------------------------------------------------*/
 
+const SOpenSslApi*
+COpenSslTlsProvider::GetApi( void ) const
+{GUCEF_TRACE;
+
+    return Probe() ? &m_shared->api : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 COpenSslTlsProvider::SetVerificationTimeForTesting( Int64 unixTime )
 {GUCEF_TRACE;

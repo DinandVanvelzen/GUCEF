@@ -110,7 +110,7 @@ const char* Remote = "https://example.invalid/acme/widget.git";
 /** What every server of these tests answered and logged */
 CORE::CString g_transcripts;
 
-/** The example of the lablink hub, as projects/k3s/lablink/ci.json.example has it; the file is read when it is found */
+/** The example of the lablink hub, as infra/k3s/lablink/ci.json.example has it; the file is read when it is found */
 const char* LablinkExample =
     "{\n"
     "  \"ci\": [\n"
@@ -472,7 +472,7 @@ Submit( CTestCiServer& server, const CGatewayFixture& fixture, const CORE::CStri
 CORE::CString
 LablinkExampleText( void )
 {
-    const char* candidates[] = { "$MODULEDIR$/../../../../projects/k3s/lablink/ci.json.example", "$MODULEDIR$/../../../../../projects/k3s/lablink/ci.json.example" };
+    const char* candidates[] = { "$MODULEDIR$/../../../../infra/k3s/lablink/ci.json.example", "$MODULEDIR$/../../../../../infra/k3s/lablink/ci.json.example" };
     for ( int i=0; i<2; ++i )
     {
         CORE::CString text;

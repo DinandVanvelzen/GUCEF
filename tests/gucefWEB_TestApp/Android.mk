@@ -45,6 +45,7 @@ LOCAL_SRC_FILES := \
   src/TestServiceHealthHttpEndpoints.cpp \
   src/TestSiteDiscovery.cpp \
   src/TestWebLoginScript.cpp \
+  src/TestWebRtc.cpp \
   src/TestWebSocket.cpp \
   src/TestWebSocketCodec.cpp \
   src/TestWebViewConformance.cpp \

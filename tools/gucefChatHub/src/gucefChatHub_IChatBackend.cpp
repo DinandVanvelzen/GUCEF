@@ -1,0 +1,80 @@
+/*
+ *  gucefChatHub: chat hub with LLM bots for the family chat servers (IRC, Matrix)
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#include "gucefChatHub_IChatBackend.h"
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEFChatHub {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      IMPLEMENTATION                                                     //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+SChatAudio::SChatAudio( void )
+    : mimeType()
+    , source()
+    , fileName()
+    , sizeInBytes( 0 )
+    , durationInMs( 0 )
+    , hasBytes( false )
+    , bytes()
+    , quietWhenSilent( false )
+{
+}
+
+/*-------------------------------------------------------------------------*/
+
+SChatCall::SChatCall( void )
+    : callId()
+    , partyId()
+    , callVersion()
+    , offerSdp()
+    , senderName()
+    , accountId()
+    , conversationKey()
+    , replyTarget()
+{
+}
+
+/*-------------------------------------------------------------------------*/
+
+SChatMessage::SChatMessage( void )
+    : text()
+    , senderName()
+    , accountId()
+    , conversationKey()
+    , replyTarget()
+    , roomName()
+    , scope( CHATSCOPE_PRIVATE )
+    , hasAudio( false )
+    , audio()
+{
+}
+
+/*-------------------------------------------------------------------------*/
+
+}; /* namespace GUCEFChatHub */
+
+/*-------------------------------------------------------------------------*/

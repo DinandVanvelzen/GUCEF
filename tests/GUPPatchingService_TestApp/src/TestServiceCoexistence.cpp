@@ -132,7 +132,7 @@ FindScript( void )
     CORE::CString dir = CORE::RelativePath( "$MODULEDIR$" );
     for ( UInt32 i=0; i<12; ++i )
     {
-        const CORE::CString candidate = CORE::CombinePath( dir, "projects/k3s/host-node/update-coexistence.sh" );
+        const CORE::CString candidate = CORE::CombinePath( dir, "infra/k3s/host-node/update-coexistence.sh" );
         if ( CORE::FileExists( candidate ) )
             return candidate;
         const CORE::CString parent = CORE::StripFilename( dir );
@@ -140,7 +140,7 @@ FindScript( void )
             break;
         dir = parent;
     }
-    GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "GupTest: projects/k3s/host-node/update-coexistence.sh is not found above the test application" );
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "GupTest: infra/k3s/host-node/update-coexistence.sh is not found above the test application" );
     return CORE::CString::Empty;
 }
 

@@ -106,6 +106,21 @@ SOpenSslApi::HasServerSide( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+SOpenSslApi::HasDtls( void ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != DTLS_method && GUCEF_NULL != SSL_CTX_set_tlsext_use_srtp && GUCEF_NULL != SSL_get_selected_srtp_profile &&
+           GUCEF_NULL != SSL_export_keying_material && GUCEF_NULL != SSL_CTX_use_certificate && GUCEF_NULL != SSL_CTX_use_PrivateKey &&
+           GUCEF_NULL != EVP_PKEY_Q_keygen && GUCEF_NULL != EVP_PKEY_free && GUCEF_NULL != EVP_sha256 && GUCEF_NULL != X509_new &&
+           GUCEF_NULL != X509_set_version && GUCEF_NULL != X509_get_serialNumber && GUCEF_NULL != ASN1_INTEGER_set &&
+           GUCEF_NULL != X509_getm_notBefore && GUCEF_NULL != X509_getm_notAfter && GUCEF_NULL != X509_gmtime_adj &&
+           GUCEF_NULL != X509_set_pubkey && GUCEF_NULL != X509_NAME_add_entry_by_txt && GUCEF_NULL != X509_set_subject_name &&
+           GUCEF_NULL != X509_set_issuer_name && GUCEF_NULL != X509_sign && GUCEF_NULL != i2d_X509 && GUCEF_NULL != CRYPTO_free;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 SOpenSslApi::Resolve( void* sslLib, void* cryptoLib, CORE::CString& missing )
 {GUCEF_TRACE;
 
@@ -192,6 +207,31 @@ SOpenSslApi::Resolve( void* sslLib, void* cryptoLib, CORE::CString& missing )
     SSL_CTX_use_PrivateKey_file = (int ( * )( void*, const char*, int )) Lookup( sslLib, "SSL_CTX_use_PrivateKey_file", false, missing );
     SSL_CTX_check_private_key = (int ( * )( const void* )) Lookup( sslLib, "SSL_CTX_check_private_key", false, missing );
     SSL_CTX_set_alpn_select_cb = (void ( * )( void*, int ( * )( void*, const unsigned char**, unsigned char*, const unsigned char*, unsigned int, void* ), void* )) Lookup( sslLib, "SSL_CTX_set_alpn_select_cb", false, missing );
+
+    // WebRTC: DTLS-SRTP and the generated certificate
+    DTLS_method = (const void* ( * )( void )) Lookup( sslLib, "DTLS_method", false, missing );
+    SSL_CTX_set_tlsext_use_srtp = (int ( * )( void*, const char* )) Lookup( sslLib, "SSL_CTX_set_tlsext_use_srtp", false, missing );
+    SSL_get_selected_srtp_profile = (const void* ( * )( void* )) Lookup( sslLib, "SSL_get_selected_srtp_profile", false, missing );
+    SSL_export_keying_material = (int ( * )( void*, unsigned char*, size_t, const char*, size_t, const unsigned char*, size_t, int )) Lookup( sslLib, "SSL_export_keying_material", false, missing );
+    SSL_CTX_use_certificate = (int ( * )( void*, void* )) Lookup( sslLib, "SSL_CTX_use_certificate", false, missing );
+    SSL_CTX_use_PrivateKey = (int ( * )( void*, void* )) Lookup( sslLib, "SSL_CTX_use_PrivateKey", false, missing );
+    EVP_PKEY_Q_keygen = (void* ( * )( void*, const char*, const char*, ... )) Lookup( cryptoLib, "EVP_PKEY_Q_keygen", false, missing );
+    EVP_PKEY_free = (void ( * )( void* )) Lookup( cryptoLib, "EVP_PKEY_free", false, missing );
+    EVP_sha256 = (const void* ( * )( void )) Lookup( cryptoLib, "EVP_sha256", false, missing );
+    X509_new = (void* ( * )( void )) Lookup( cryptoLib, "X509_new", false, missing );
+    X509_set_version = (int ( * )( void*, long )) Lookup( cryptoLib, "X509_set_version", false, missing );
+    X509_get_serialNumber = (void* ( * )( void* )) Lookup( cryptoLib, "X509_get_serialNumber", false, missing );
+    ASN1_INTEGER_set = (int ( * )( void*, long )) Lookup( cryptoLib, "ASN1_INTEGER_set", false, missing );
+    X509_getm_notBefore = (void* ( * )( const void* )) Lookup( cryptoLib, "X509_getm_notBefore", false, missing );
+    X509_getm_notAfter = (void* ( * )( const void* )) Lookup( cryptoLib, "X509_getm_notAfter", false, missing );
+    X509_gmtime_adj = (void* ( * )( void*, long )) Lookup( cryptoLib, "X509_gmtime_adj", false, missing );
+    X509_set_pubkey = (int ( * )( void*, void* )) Lookup( cryptoLib, "X509_set_pubkey", false, missing );
+    X509_NAME_add_entry_by_txt = (int ( * )( void*, const char*, int, const unsigned char*, int, int, int )) Lookup( cryptoLib, "X509_NAME_add_entry_by_txt", false, missing );
+    X509_set_subject_name = (int ( * )( void*, const void* )) Lookup( cryptoLib, "X509_set_subject_name", false, missing );
+    X509_set_issuer_name = (int ( * )( void*, const void* )) Lookup( cryptoLib, "X509_set_issuer_name", false, missing );
+    X509_sign = (int ( * )( void*, void*, const void* )) Lookup( cryptoLib, "X509_sign", false, missing );
+    i2d_X509 = (int ( * )( const void*, unsigned char** )) Lookup( cryptoLib, "i2d_X509", false, missing );
+    CRYPTO_free = (void ( * )( void*, const char*, int )) Lookup( cryptoLib, "CRYPTO_free", false, missing );
 
     // The one that was renamed: OpenSSL 3.x exports SSL_get1_peer_certificate (SSL_get_peer_certificate is only a macro
     // there), OpenSSL 1.1.1 exports SSL_get_peer_certificate. Both give a reference the caller frees with X509_free

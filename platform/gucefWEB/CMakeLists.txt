@@ -89,8 +89,10 @@ set( HEADER_FILES
   include/gucefWEB_CSiteDiscoverySession.h
   include/gucefWEB_CSiteDiscoverySettings.h
   include/gucefWEB_CSiteEndpointCatalog.h
+  include/gucefWEB_CSrtpContext.h
   include/gucefWEB_CSseEventWriter.h
   include/gucefWEB_CStdParamParser.h
+  include/gucefWEB_CStunMessage.h
   include/gucefWEB_CTConfigurableMapHttpServerResource.h
   include/gucefWEB_CTDataNodeSerializableHttpServerResourceExpansion.h
   include/gucefWEB_CTDataNodeSerializableMapHttpServerResource.h
@@ -108,6 +110,10 @@ set( HEADER_FILES
   include/gucefWEB_CWebLoginScriptStep.h
   include/gucefWEB_CWebPageScriptHelpers.h
   include/gucefWEB_CWebResponseTap.h
+  include/gucefWEB_CWebRtcCrypto.h
+  include/gucefWEB_CWebRtcDtls.h
+  include/gucefWEB_CWebRtcEndpoint.h
+  include/gucefWEB_CWebRtcSdp.h
   include/gucefWEB_CWebSessionEndedCheck.h
   include/gucefWEB_CWebSignInBrowserSettings.h
   include/gucefWEB_CWebSignInEventData.h
@@ -243,8 +249,10 @@ set( SOURCE_FILES
   src/gucefWEB_CSiteDiscoverySession.cpp
   src/gucefWEB_CSiteDiscoverySettings.cpp
   src/gucefWEB_CSiteEndpointCatalog.cpp
+  src/gucefWEB_CSrtpContext.cpp
   src/gucefWEB_CSseEventWriter.cpp
   src/gucefWEB_CStdParamParser.cpp
+  src/gucefWEB_CStunMessage.cpp
   src/gucefWEB_CTDataNodeSerializableHttpServerResourceExpansion.cpp
   src/gucefWEB_CTDataNodeSerializableMapHttpServerResource.cpp
   src/gucefWEB_CTReadableMapIndexHttpServerResource.cpp
@@ -261,6 +269,10 @@ set( SOURCE_FILES
   src/gucefWEB_CWebLoginScriptStep.cpp
   src/gucefWEB_CWebPageScriptHelpers.cpp
   src/gucefWEB_CWebResponseTap.cpp
+  src/gucefWEB_CWebRtcCrypto.cpp
+  src/gucefWEB_CWebRtcDtls.cpp
+  src/gucefWEB_CWebRtcEndpoint.cpp
+  src/gucefWEB_CWebRtcSdp.cpp
   src/gucefWEB_CWebSessionEndedCheck.cpp
   src/gucefWEB_CWebSignInBrowserSettings.cpp
   src/gucefWEB_CWebSignInEventData.cpp

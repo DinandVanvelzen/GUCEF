@@ -9,7 +9,7 @@
 #
 # The plugin used is gucefCORE_TestPlugin, which with GUCEF_TESTPLUGIN_UNLOAD_NEEDS_STATIC=1 makes a static of that kind
 # when it loads and exits with code 97 when it is unloaded after the static is gone. Not run by the kit tests of
-# projects/k3s/gucef_service: it needs a debug build of the program and of the test plugin, and starts the service.
+# infra/k3s/gucef_service: it needs a debug build of the program and of the test plugin, and starts the service.
 #
 # usage: test_exit_with_plugins.sh <build directory of AssetStoreService> <directory with libgucefCORE_TestPlugin_d.so>
 #   the build directory holds bin/AssetStoreService and lib/ (common/bin/CBNINJA_AssetStoreService_svc)

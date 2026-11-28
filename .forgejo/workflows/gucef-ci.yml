@@ -9,7 +9,7 @@
 # Manual runs can also build container images (input 'images': names from projects/CI/matrix/images.json, or 'all') on the
 # image runner after every selected cell passed, see projects/CI/scripts/ci_image.sh. The images are pushed with the
 # repository secret CI_REGISTRY_TOKEN (a token of the registry user that may write packages of the registry owner,
-# set on the scratch repository by projects/k3s/forgejo/scratch-repo.sh); the job report is uploaded like the cell reports.
+# set on the scratch repository by infra/k3s/forgejo/scratch-repo.sh); the job report is uploaded like the cell reports.
 name: gucef-ci
 
 on:

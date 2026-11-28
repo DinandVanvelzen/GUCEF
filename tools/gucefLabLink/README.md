@@ -56,7 +56,7 @@ who can try, the token decides.
 | Method | Gives |
 |---|---|
 | `Hello` | the cluster name, the k3s version, the proof of the cluster |
-| `Join(name, os, arch, ephemeral)` | what `projects/k3s/agent-node/join.sh` needs: the server URL, the k3s version and a bootstrap token valid for one hour |
+| `Join(name, os, arch, ephemeral)` | what `infra/k3s/agent-node/join.sh` needs: the server URL, the k3s version and a bootstrap token valid for one hour |
 | `ClientConfig` | the certificate authority of the MCP services, the MCP token, and the MCP endpoint of every node |
 | `Report(...)` | (contract minor 1) what a node tells the hub about itself, see below; answers the hub time, whether the node counts as verified and the report interval |
 | `CiConfig` | (contract minor 2) for an approved machine only: the CI registry, the URL of the CI gateway, the gateway token of the machine and the certificate authority of the gateway, see [CI configuration](#ci-configuration) |
@@ -131,7 +131,7 @@ website.
 | `--web-token-file PATH` | none | the bearer token of the site; made, readable by its owner only, when the file does not exist |
 
 **Transport.** The site is served over HTTPS. Without `--web-cert` and `--web-key` it uses the certificate of this
-node that the cluster authority of `projects/k3s/llm/mcp/cluster.sh` issues to the MCP directory; a browser trusts it
+node that the cluster authority of `infra/k3s/llm/mcp/cluster.sh` issues to the MCP directory; a browser trusts it
 once that authority (`tls/ca.crt` of the MCP directory) is in its trust store. Without a certificate the site is
 served only with `--web-allow-plain-http`: the login page then warns that passwords cross the network unencrypted,
 and the session cookie has no `Secure` attribute. When the site cannot be served the reason is logged and the rest of
@@ -368,7 +368,7 @@ The hub hands the CI configuration of the lab to its approved machines, so that 
 (`tools/gucefMcpCi`) on a machine needs no token that is copied by hand.
 
 **On the hub.** The CI registry is `ci.json` in the state directory (`--ci-registry FILE` names another file), in the
-format of `gucefMcpCi`: an object with the list `ci` of CI definitions (`projects/k3s/lablink/ci.json.example`). The
+format of `gucefMcpCi`: an object with the list `ci` of CI definitions (`infra/k3s/lablink/ci.json.example`). The
 file is at most 64 KiB, must be a JSON object with that list, and is checked with the JSON codec of the plugin
 `dstorepluginJSONPARSER`; when the plugin cannot be loaded the hub says so in its log and hands out no registry. The
 file is read when a machine first asks and again only when its size or modification time changes. Without the file
@@ -457,8 +457,8 @@ nobody else can read:
 | `gucefLabLink --fleet-order FILE [--dry-run]` | cluster | takes an order document on, or lists what it would address |
 | `gucefLabLink --fleet-status[=ORDER]`, `--fleet-halt ORDER`, `--fleet-resume ORDER`, `--fleet-cancel ORDER` | cluster | the orders |
 
-Without a command it runs as the service; `--help` lists its options. `projects/k3s/lablink/install.sh` builds, tests
-and installs it as the systemd service `gucef-lablink`; `projects/k3s/cluster-node-installation-media/make-media.sh` makes packages of it and an
+Without a command it runs as the service; `--help` lists its options. `infra/k3s/lablink/install.sh` builds, tests
+and installs it as the systemd service `gucef-lablink`; `infra/k3s/cluster-node-installation-media/make-media.sh` makes packages of it and an
 install medium for machines without a checkout.
 
 ## Configuration file
@@ -485,7 +485,7 @@ On Linux no file is read without `--config`, so the systemd service runs exactly
 
 ## Windows service
 
-On Windows the program is the Windows service `gucefLabLink`, installed by `projects/k3s/lablink/install.ps1`
+On Windows the program is the Windows service `gucefLabLink`, installed by `infra/k3s/lablink/install.ps1`
 (removed by `uninstall.ps1`), which registers it with `sc.exe` for automatic start and restart after a failure.
 
 - **Settings.** The service reads `%ProgramData%\gucef-lablink\lablink.conf` (the registered command line names it with
@@ -544,5 +544,5 @@ On Windows the program is the Windows service `gucefLabLink`, installed by `proj
 On Windows the same files are in `%ProgramData%\gucef-lablink`, with `lablink.conf` (the settings of the service) and
 `logs\gucefLabLink.log`.
 
-The cluster reads the MCP files the DaemonSet of `projects/k3s/llm/mcp/cluster.sh` delivers to `/var/lib/gucef-mcp`:
+The cluster reads the MCP files the DaemonSet of `infra/k3s/llm/mcp/cluster.sh` delivers to `/var/lib/gucef-mcp`:
 `tls/ca.crt`, `lab-token` and `mcp-nodes`.
