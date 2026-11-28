@@ -172,6 +172,11 @@
 #define GUCEF_WEB_TESTAPP_TESTREACTFLIGHTPAYLOAD_H
 #endif /* GUCEF_WEB_TESTAPP_TESTREACTFLIGHTPAYLOAD_H ? */
 
+#ifndef GUCEF_WEB_TESTAPP_TESTWEBRTC_H
+#include "TestWebRtc.h"
+#define GUCEF_WEB_TESTAPP_TESTWEBRTC_H
+#endif /* GUCEF_WEB_TESTAPP_TESTWEBRTC_H ? */
+
 #ifndef GUCEF_WEB_TESTAPP_TESTHTMLTEXTEXTRACTOR_H
 #include "TestHtmlTextExtractor.h"
 #define GUCEF_WEB_TESTAPP_TESTHTMLTEXTEXTRACTOR_H
@@ -277,6 +282,7 @@ GUCEF_OSMAIN_BEGIN
         PerformWebLoginScriptTests();
         PerformReactFlightPayloadTests();
         PerformHtmlTextExtractorTests();
+        PerformWebRtcTests();
 
         // the web views: the engines of the bootstrap of a real application, each allowed to be absent
         WEB::CWebViewGlobal::Instance()->SetApplicationName( "gucefWEB_TestApp" );

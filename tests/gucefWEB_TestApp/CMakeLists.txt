@@ -38,6 +38,7 @@ set( HEADER_FILES
   include/TestServiceHealthHttpEndpoints.h
   include/TestSiteDiscovery.h
   include/TestWebLoginScript.h
+  include/TestWebRtc.h
   include/TestWebSocket.h
   include/TestWebSocketCodec.h
   include/TestWebViewEventLog.h
@@ -72,6 +73,7 @@ set( SOURCE_FILES
   src/TestServiceHealthHttpEndpoints.cpp
   src/TestSiteDiscovery.cpp
   src/TestWebLoginScript.cpp
+  src/TestWebRtc.cpp
   src/TestWebSocket.cpp
   src/TestWebSocketCodec.cpp
   src/TestWebViewConformance.cpp

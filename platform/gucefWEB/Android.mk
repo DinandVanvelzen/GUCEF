@@ -97,8 +97,10 @@ LOCAL_SRC_FILES := \
   src/gucefWEB_CSiteDiscoverySession.cpp \
   src/gucefWEB_CSiteDiscoverySettings.cpp \
   src/gucefWEB_CSiteEndpointCatalog.cpp \
+  src/gucefWEB_CSrtpContext.cpp \
   src/gucefWEB_CSseEventWriter.cpp \
   src/gucefWEB_CStdParamParser.cpp \
+  src/gucefWEB_CStunMessage.cpp \
   src/gucefWEB_CTDataNodeSerializableHttpServerResourceExpansion.cpp \
   src/gucefWEB_CTDataNodeSerializableMapHttpServerResource.cpp \
   src/gucefWEB_CTReadableMapIndexHttpServerResource.cpp \
@@ -115,6 +117,10 @@ LOCAL_SRC_FILES := \
   src/gucefWEB_CWebLoginScriptStep.cpp \
   src/gucefWEB_CWebPageScriptHelpers.cpp \
   src/gucefWEB_CWebResponseTap.cpp \
+  src/gucefWEB_CWebRtcCrypto.cpp \
+  src/gucefWEB_CWebRtcDtls.cpp \
+  src/gucefWEB_CWebRtcEndpoint.cpp \
+  src/gucefWEB_CWebRtcSdp.cpp \
   src/gucefWEB_CWebSessionEndedCheck.cpp \
   src/gucefWEB_CWebSignInBrowserSettings.cpp \
   src/gucefWEB_CWebSignInEventData.cpp \
