@@ -100,6 +100,8 @@ platform/gucefMATH/include/*
 platform/gucefMATH/src/*
 platform/gucefMT/include/*
 platform/gucefMULTIPLAY/include/*
+platform/gucefPATCHER/include/*
+platform/gucefPRODMAN/include/*
 platform/gucefPRODMANGUI/*
 platform/gucefPUBSUB/include/*
 platform/gucefVFS/include/*

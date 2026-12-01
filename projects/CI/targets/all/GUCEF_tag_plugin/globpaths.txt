@@ -52,6 +52,7 @@ platform/gucefCOMCORE/*
 platform/gucefCOMPUTE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
+platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
 platform/gucefGUPPACK/*
@@ -61,6 +62,7 @@ platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefMULTIPLAY/*
 platform/gucefPATCHER/*
+platform/gucefPRODMAN/*
 platform/gucefPUBSUB/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*

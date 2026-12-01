@@ -99,7 +99,9 @@ platform/gucefMT/include/*
 platform/gucefMT/src//*
 platform/gucefMT/src/mswin//*
 platform/gucefMULTIPLAY/include/*
+platform/gucefPATCHER/include/*
 platform/gucefPRODMANGUI/*
+platform/gucefPRODMAN/include/*
 platform/gucefPUBSUB/include/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*

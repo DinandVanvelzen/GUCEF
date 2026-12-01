@@ -333,6 +333,7 @@ filter "ALL"
   include( "tests/gucefMULTIPLAY_TestApp" )
   include( "tests/gucefMcpCi_TestApp" )
   include( "tests/gucefMcpLocalLlm_TestApp" )
+  include( "tests/gucefPATCHER_TestApp" )
   include( "tests/gucefPRODMANGUI_TestApp" )
   include( "tests/gucefPRODMAN_TestApp" )
   include( "tests/gucefPUBSUB_TestApp" )
