@@ -175,6 +175,7 @@ files( {
   "include/TestTaskPoolHotPath.h",
   "include/TestTaskPulseRequests.h",
   "include/TestThreadPoolCancellation.h",
+  "include/TestTicketQueue.h",
   "include/TestTimeZoneRules.h",
   "include/TestTimestamp.h",
   "include/TestTokenizer.h",
@@ -316,6 +317,7 @@ files( {
   "src/TestTaskPoolHotPath.cpp",
   "src/TestTaskPulseRequests.cpp",
   "src/TestThreadPoolCancellation.cpp",
+  "src/TestTicketQueue.cpp",
   "src/TestTimeZoneRules.cpp",
   "src/TestTimestamp.cpp",
   "src/TestTokenizer.cpp",
@@ -353,7 +355,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

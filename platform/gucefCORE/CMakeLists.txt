@@ -404,6 +404,7 @@ set( HEADER_FILES
   include/gucefCORE_CThreadPoolCounters.h
   include/gucefCORE_CThreadPoollnfo.h
   include/gucefCORE_CThreadlnfo.h
+  include/gucefCORE_CTicketQueue.h
   include/gucefCORE_CTime.h
   include/gucefCORE_CTimeZoneRules.h
   include/gucefCORE_CTimestamp.h
@@ -858,6 +859,7 @@ set( SOURCE_FILES
   src/gucefCORE_CThreadPoolCounters.cpp
   src/gucefCORE_CThreadPoollnfo.cpp
   src/gucefCORE_CThreadlnfo.cpp
+  src/gucefCORE_CTicketQueue.cpp
   src/gucefCORE_CTime.cpp
   src/gucefCORE_CTimeZoneRules.cpp
   src/gucefCORE_CTimestamp.cpp

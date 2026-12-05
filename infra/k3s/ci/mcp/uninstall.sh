@@ -67,6 +67,20 @@ if [ "${HAD_UNITS}" = "true" ]; then
     echo "Removed the service ${SERVICE}."
 fi
 
+# the local HTTP server and the token this machine used for its own gateway
+HTTP_UNITS=("${UNIT_DIR}/gucef-ci-mcp.service" "${UNIT_DIR}/gucef-ci-mcp-config.path" "${UNIT_DIR}/gucef-ci-mcp-config.service")
+if [ -e "${HTTP_UNITS[0]}" ]; then
+    systemctl disable --now gucef-ci-mcp.service gucef-ci-mcp-config.path > /dev/null 2>&1
+    rm -f "${HTTP_UNITS[@]}" "${CONFIG_DIR}/mcp-http.env"
+    rm -rf /var/lib/gucef-ci-mcp
+    systemctl daemon-reload
+    echo "Removed the service gucef-ci-mcp."
+fi
+if [ -e "${STATE_DIR}/local.token" ] || [ -e "${STATE_DIR}/local-client.token" ]; then
+    rm -f "${STATE_DIR}/local.token" "${STATE_DIR}/local-client.token" "${CONFIG_DIR}/ca.crt"
+    echo "Removed the gateway token of this machine."
+fi
+
 # ---------------------------------------------------------------------------
 # The registration with Claude Code: only when it is the program of this installation
 # ---------------------------------------------------------------------------

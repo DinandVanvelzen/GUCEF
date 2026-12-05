@@ -10,6 +10,9 @@ a short, bounded form. `install.sh` installs it in one of two roles.
 | `client` | any machine of the lab (default when the machine is no k3s server) | the program in `/opt/gucef-mcp-ci/<version>` (`current` points to the one in use) and its registration with Claude Code of the user as the stdio server `ci` |
 | `gateway` | the k3s server node that runs the lablink hub (default when `/etc/systemd/system/k3s.service` exists) | everything of the client role, and the systemd service `gucef-ci-gateway`, which serves the gateway API on `https://<host>:8792` and holds the Forgejo credentials |
 
+Both roles can also serve the program over HTTP on this machine only, for clients that cannot start it
+([Local HTTP server](#local-http-server)).
+
 On a client, Claude Code starts the program itself (`gucefMcpCi --stdio --mode auto`); no service runs. In `auto` mode
 the program works as a proxy of the gateway with the gateway URL, the gateway token of the machine and the authority of
 the lab that lablink writes to `/var/lib/gucef-mcp/ci` once the hub approved the machine. A client holds no Forgejo
@@ -47,7 +50,8 @@ the installed version. It is idempotent: it installs, registers and restarts onl
 differ. Without a checkout around the script it installs the files of `/usr/lib/gucef-mcp-ci` and reads its settings from
 `/etc/gucef-ci/settings.env`.
 
-`uninstall.sh [--purge]` removes the service and its units, the installed versions, the build and the registration with
+`uninstall.sh [--purge]` removes the services and their units (the local HTTP server and the token of the node
+included), the installed versions, the build and the registration with
 Claude Code. Without `--purge` the registry `/etc/gucef-ci/ci.json`, the state `/var/lib/gucef-ci`, the system user and the
 CI settings of the lablink hub stay; `--purge` removes them as well.
 
@@ -60,6 +64,9 @@ CI settings of the lablink hub stay; `--purge` removes them as well.
 | `CI_ROLE` | detected | `gateway` or `client` |
 | `CI_MCP_NAME` | `ci` | the name of the server in Claude Code |
 | `CI_REGISTER_CLAUDE` | `true` | register the server with Claude Code of the user |
+| `CI_LOCAL_TOKEN` | `true` | gateway: a gateway token for the node itself, see [The gateway node as a client](#the-gateway-node-as-a-client) |
+| `CI_HTTP` | `auto` | the local HTTP server: `true`, `false`, or `auto`, which means where the TrueForge chat UI of `llm/mcp/install.sh` runs or is asked for |
+| `CI_HTTP_PORT` | `38791` | the port of the local HTTP server |
 | `CI_GATEWAY_URL` | empty | client without lablink: the gateway; gateway: the URL the hub announces, default `https://<host name>:8792` |
 | `CI_GATEWAY_TOKEN_FILE` | empty | client without lablink: the gateway token of the machine, owner-only |
 | `CI_CA_FILE` | empty | client without lablink: the authority of the gateway certificate |
@@ -98,6 +105,32 @@ CI settings of the lablink hub stay; `--purge` removes them as well.
   home `HOME=/var/lib/gucef-ci`, where kubectl keeps its cache in `.kube`), `ProtectHome`, `PrivateTmp`, and restarts on
   failure.
 - `git` must be installed: the gateway takes the snapshots in with it. The script warns when it is missing.
+
+## The gateway node as a client
+
+The lablink hub hands its own node no CI configuration, so on that node the `auto` mode of `gucefMcpCi` finds neither a
+gateway token nor a Forgejo token it may read, and would offer no tools. With `CI_LOCAL_TOKEN=true` (the default)
+`install.sh --role gateway` therefore makes a token for the node:
+
+- `/var/lib/gucef-ci/local.token` (owner `gucef-ci`, mode 0600), which the gateway takes as its static token, machine
+  `admin`, scope `build`: it builds and reads, it cannot deploy. Like every gateway token it is accepted from any address
+  the gateway port is open to;
+- `/var/lib/gucef-ci/local-client.token`, a copy that only the user that ran `sudo` can read, and
+  `/etc/gucef-ci/ca.crt`, the lab certificate authority: the registration with Claude Code and the local HTTP server use
+  them with `https://localhost:8792`.
+
+The authority is copied from `/var/lib/gucef-mcp/tls` (`llm/mcp/cluster.sh`) with the certificate of the node, by itself
+when it arrives or is renewed. `CI_GATEWAY_TOKEN_FILE` set:
+that token is used instead and none is made. `CI_LOCAL_TOKEN=false` removes it.
+
+## Local HTTP server
+
+The service `gucef-ci-mcp` runs `gucefMcpCi --mode auto --listen 127.0.0.1:38791` as the user that ran `sudo`, never as
+root, with the same CI configuration as the registration. Clients send the bearer token of
+`/var/lib/gucef-ci-mcp/token`, which only that user can read; `/etc/gucef-ci/mcp-http.env` names URL and token file. It
+restarts when the CI configuration of lablink arrives or changes. The TrueForge chat UI reaches it through a gate that
+holds back the token and offers read-only tools unless more are enabled:
+[../../llm/mcp/README.md](../../llm/mcp/README.md#mcp-servers-in-trueforge). The UI has to run as the same user.
 
 ## Deployments
 
@@ -143,6 +176,10 @@ Only repositories that the registry knows are built.
 | `/var/lib/gucef-mcp/ci` | client | `ci.json`, `gateway.token`, `ca.crt`, written by lablink for the user of Claude Code |
 | `/etc/gucef-ci/ci.json` | gateway | the CI registry of the lab, also served by the lablink hub |
 | `/etc/gucef-ci/gateway.env` | gateway | the port, kubectl and the kubeconfig of the deployments, and the digests of the registry and the kubeconfig the service was started with |
+| `/var/lib/gucef-ci/local.token` | gateway | the token of the node as a client of its own gateway, owner `gucef-ci`, mode 0600 |
+| `/var/lib/gucef-ci/local-client.token`, `/etc/gucef-ci/ca.crt` | gateway | that token for the user, owner-only; the lab authority |
+| `/etc/gucef-ci/mcp-http.env`, `/var/lib/gucef-ci-mcp` | both | URL and token file of the local HTTP server; its token and logs |
+| 127.0.0.1:38791/tcp | both | the local HTTP server (bearer token), when installed |
 | `/var/lib/gucef-ci/forgejo.token` | gateway | the Forgejo token of `ci-bot`, owner `gucef-ci`, mode 0600 |
 | `/var/lib/gucef-ci/tokens/gateway-tokens` | gateway | the SHA-256 of each gateway token, written by the hub, owner `gucef-ci`, mode 0600 |
 | `/var/lib/gucef-ci/tls` | gateway | the copy of the node certificate and key |
@@ -156,7 +193,8 @@ Only repositories that the registry knows are built.
 
 | Symptom | Cause and remedy |
 |---|---|
-| The tools of `ci` say that no gateway or token is configured | `/var/lib/gucef-mcp/ci` is missing or incomplete: approve the machine on the hub (`sudo gucefLabLink --approve <name>`), check that lablink runs without `--no-ci`, and wait for its next visit (`journalctl -u gucef-lablink -f`) |
+| The tools of `ci` say that no gateway or token is configured, on the gateway node | run `install.sh --role gateway` with `CI_LOCAL_TOKEN` not `false`, as the user of Claude Code; sessions started before keep the old registration |
+| The tools of `ci` say that no gateway or token is configured, elsewhere | `/var/lib/gucef-mcp/ci` is missing or incomplete: approve the machine on the hub (`sudo gucefLabLink --approve <name>`), check that lablink runs without `--no-ci`, and wait for its next visit (`journalctl -u gucef-lablink -f`) |
 | A token file "cannot be used" | lablink gives the files to `LAB_CLAUDE_USER`; the server reads owner-only files of its own user only. Set `LAB_CLAUDE_USER` to the user of Claude Code |
 | The gateway cannot be reached | `systemctl status gucef-ci-gateway`, `journalctl -u gucef-ci-gateway -n 50`; the firewall must let 8792/tcp in; the client must trust the lab authority (`ca.crt`) |
 | `gucef-ci-gateway` is disabled | no Forgejo token: see the end of the output of `install.sh`, then run it again |

@@ -1,0 +1,74 @@
+# The web server of the voice assistant: the page, and the three services behind it on the same origin. Only the
+# calls the page makes are passed on. Rendered by lib.sh (placeholders ${...}).
+server {
+    ${LISTEN_LINES}
+    server_name ${SERVER_NAMES};
+    server_tokens off;
+    root /usr/share/nginx/voice;
+    ${AUTH_LINES}
+
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'" always;
+
+    # requests of pages of other sites are refused here; the services behind get no Origin, which they would compare
+    # with their own name
+    if ($http_sec_fetch_site ~ "^(cross-site|same-site)$") {
+        return 403;
+    }
+
+    include /etc/nginx/mime.types;
+    types { text/javascript mjs; }
+
+    location = /config.json {
+        alias /etc/nginx/conf.d/config.json;
+        default_type application/json;
+    }
+    location ^~ /vendor/ {
+        alias /usr/share/nginx/vendor/;
+    }
+    location = /healthz {
+        auth_basic off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+    location / {
+        index index.html;
+    }
+
+    # long answers and audio are passed on as they come
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_read_timeout 300s;
+    proxy_set_header Connection "";
+    proxy_set_header Authorization "";
+    proxy_set_header Origin "";
+    proxy_hide_header Access-Control-Allow-Origin;
+
+    location = /llm/models {
+        limit_except GET { deny all; }
+        ${LLM_AUTH_LINE}
+        proxy_pass ${LLM_URL}/models;
+    }
+    location = /llm/chat/completions {
+        limit_except POST { deny all; }
+        client_max_body_size 1m;
+        ${LLM_AUTH_LINE}
+        proxy_pass ${LLM_URL}/chat/completions;
+    }
+    location = /stt/audio/transcriptions {
+        limit_except POST { deny all; }
+        client_max_body_size 4m;
+        proxy_pass ${STT_URL}/audio/transcriptions;
+    }
+    location = /tts/v2/speakers {
+        limit_except GET { deny all; }
+        proxy_pass ${TTS_URL}/v2/speakers;
+    }
+    location = /tts/v1/audio/speech {
+        limit_except POST { deny all; }
+        client_max_body_size 64k;
+        proxy_pass ${TTS_URL}/v1/audio/speech;
+    }
+}

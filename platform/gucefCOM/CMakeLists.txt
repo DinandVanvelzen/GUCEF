@@ -120,6 +120,7 @@ set( HEADER_FILES
   include/gucefCOM_CMcpSubscription.h
   include/gucefCOM_CMcpTcpTransport.h
   include/gucefCOM_CMcpToolDescriptor.h
+  include/gucefCOM_CMcpToolJobs.h
   include/gucefCOM_CMcpToolRegistry.h
   include/gucefCOM_CMcpToolResult.h
   include/gucefCOM_CMdnsDiscoveryClient.h
@@ -264,6 +265,7 @@ set( SOURCE_FILES
   src/gucefCOM_CMcpSubscription.cpp
   src/gucefCOM_CMcpTcpTransport.cpp
   src/gucefCOM_CMcpToolDescriptor.cpp
+  src/gucefCOM_CMcpToolJobs.cpp
   src/gucefCOM_CMcpToolRegistry.cpp
   src/gucefCOM_CMcpToolResult.cpp
   src/gucefCOM_CMdnsDiscoveryClient.cpp
@@ -338,7 +340,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCOMCORE/include/osx ../gucefCORE/include/osx )
+  include_directories( ../gucefCOMCORE/include/osx ../gucefCOMCORE/src ../gucefCOMCORE/src/osx ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

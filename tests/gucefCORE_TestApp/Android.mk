@@ -137,6 +137,7 @@ LOCAL_SRC_FILES := \
   src/TestTaskPoolHotPath.cpp \
   src/TestTaskPulseRequests.cpp \
   src/TestThreadPoolCancellation.cpp \
+  src/TestTicketQueue.cpp \
   src/TestTimeZoneRules.cpp \
   src/TestTimestamp.cpp \
   src/TestTokenizer.cpp \

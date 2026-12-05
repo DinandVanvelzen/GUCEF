@@ -13,6 +13,7 @@
 
 set( HEADER_FILES 
   include/gucefMcpLocalLlm_BuildLogDigest.h
+  include/gucefMcpLocalLlm_ChangeReport.h
   include/gucefMcpLocalLlm_LlmClient.h
   include/gucefMcpLocalLlm_ProcessRun.h
   include/gucefMcpLocalLlm_Tools.h
@@ -20,6 +21,7 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/gucefMcpLocalLlm_BuildLogDigest.cpp
+  src/gucefMcpLocalLlm_ChangeReport.cpp
   src/gucefMcpLocalLlm_LlmClient.cpp
   src/gucefMcpLocalLlm_ProcessRun.cpp
   src/gucefMcpLocalLlm_Tools.cpp
@@ -64,7 +66,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCOMCORE/src ../../platform/gucefCOMCORE/src/osx ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

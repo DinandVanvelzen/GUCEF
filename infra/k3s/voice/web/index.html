@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice assistant</title>
+<link rel="icon" href="data:,">
+<style>
+    :root { color-scheme: dark; }
+    body { margin: 0 auto; max-width: 44rem; padding: 1rem; background: #0b1016; color: #d8e2ec; font: 16px/1.5 system-ui, sans-serif; }
+    header { display: flex; align-items: center; gap: 1rem; }
+    #orb { width: 3rem; height: 3rem; border-radius: 50%; background: #33414f; transition: background .15s, box-shadow .15s; }
+    body[data-state="listening"] #orb { background: #1f7a8c; box-shadow: 0 0 12px #1f7a8c; }
+    body[data-state="hearing"] #orb { background: #38c172; box-shadow: 0 0 24px #38c172; }
+    body[data-state="thinking"] #orb { background: #e0a458; box-shadow: 0 0 18px #e0a458; }
+    body[data-state="speaking"] #orb { background: #4ea8de; box-shadow: 0 0 32px #4ea8de; }
+    .controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: 1rem 0; }
+    button, select, input[type="text"] { font: inherit; padding: .4rem .7rem; border-radius: .4rem; border: 1px solid #33414f; background: #141c25; color: inherit; }
+    #log { min-height: 40vh; max-height: 55vh; overflow-y: auto; border: 1px solid #1d2935; border-radius: .5rem; padding: 0 1rem; }
+    .user { color: #9fd3c7; }
+    .user::before { content: "You: "; opacity: .6; }
+    .assistant::before { content: "Assistant: "; opacity: .6; }
+    .error { color: #ff8a80; }
+    #typed { display: flex; gap: .5rem; margin-top: .75rem; }
+    #text { flex: 1; }
+    small { opacity: .65; }
+</style>
+</head>
+<body data-state="stopped">
+<header>
+    <div id="orb"></div>
+    <div><strong>Voice assistant</strong><br><small id="state">stopped</small></div>
+</header>
+<div class="controls">
+    <button id="start" type="button">Start</button>
+    <button id="interrupt" type="button" title="Escape">Interrupt</button>
+    <label><input id="mute" type="checkbox"> mute</label>
+    <label>voice <select id="voice"></select></label>
+    <label>language
+        <select id="language">
+            <option value="">detect</option>
+            <option value="en">English</option>
+            <option value="nl">Nederlands</option>
+        </select>
+    </label>
+</div>
+<div id="log"></div>
+<form id="typed">
+    <input id="text" type="text" placeholder="or type here" autocomplete="off">
+    <button type="submit">Send</button>
+</form>
+<p><small id="metrics"></small></p>
+<p><small>Speak naturally; speaking while the assistant talks interrupts it. Headphones avoid that it hears itself.</small></p>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# The base voices training can start from: checkpoints of https://huggingface.co/datasets/rhasspy/piper-checkpoints
+# (revision in defaults.sh) with their SHA-256. A checkpoint is a Python pickle: only these are loaded, after their
+# checksum, inside a container without network. The licence of the recordings a base was trained on is in its MODEL_CARD.
+# name   quality espeak-voice  language noise_scale noise_w sha256                                                            path
+northern medium  en-gb-x-rp    en_GB    0.5         0.333   fdb0654d663cde949cf231a0d8cb6f1c1dc467b81995df68b2409f6a924047b6  en/en_GB/northern_english_male/medium/epoch=2999-step=384000.ckpt
+alan     medium  en-gb-x-rp    en_GB    0.5         0.333   cebcb04b238b0c15832adbe9b2bb14da25ca015c2732ba9cccbeb172d6304f7e  en/en_GB/alan/medium/epoch=1499-step=201000.ckpt
+lessac   medium  en-us         en_US    0.667       0.8     ab7e5b8dab40f834b7cc58ae4ad7b7009c954b901e4ddbb784bbe11ce379a1cd  en/en_US/lessac/medium/epoch=2164-step=1355540.ckpt
+cori-high   high en-gb-x-rp    en_GB    0.667       0.8     41a700fbe4e5ec7e937226a02f1a761c3a8ad16074f138f920d2be4582565fb2  en/en_GB/cori/high/cori-high-500.ckpt
+lessac-high high en-us         en_US    0.667       0.8     819034df018a7f91e658d3b4b1aa1b6a94a9d29c8e343f5678606ab66e10688e  en/en_US/lessac/high/epoch=2218-step=838782.ckpt

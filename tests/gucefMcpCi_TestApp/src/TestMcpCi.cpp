@@ -1367,6 +1367,58 @@ PerformMcpCiTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: the MCP gate of TrueForge has a rule for every CI tool and argument and passes calls over HTTP (needs MCPGATE_SCRIPT)" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer, "tools/gucefMcpCi is not next to the test application" );
+            const CORE::CString gate = CORE::GetEnv( "MCPGATE_SCRIPT" );
+            const CORE::CString script = gate.ReplaceSubstr( "infra/k3s/llm/clients/sandbox/mcpgate.py", "tests/gucefMcpLocalLlm_TestApp/scripts/test_mcpgate.py" );
+            GUCEF_TESTFW_SKIP_IF( gate.IsNULLOrEmpty() || script == gate || !CORE::FileExists( gate ) || !CORE::FileExists( script ),
+                                  "set MCPGATE_SCRIPT to llm/clients/sandbox/mcpgate.py of a checkout" );
+            CCiFixture fixture( "gucefMcpCi_TestApp_McpGate" );
+            ASSERT_TRUE( fixture.WriteConfig( "http://127.0.0.1:9" ) );
+            const CORE::CString tokenFile = CORE::CombinePath( fixture.dir, "mcp.token" );
+            const UInt16 port = TESTFW::CTlsTestServer::FindFreePort();
+            CORE::CProcess::TStringVector args = fixture.ServerArgs();
+            args.push_back( "--listen" ); args.push_back( "127.0.0.1:" + CORE::UInt16ToString( port ) );
+            args.push_back( "--token-file" ); args.push_back( tokenFile );
+            CORE::CProcess process;
+            process.SetIsolateFromParent( true );
+            ASSERT_TRUE( process.Launch( FindServer(), args, CORE::CString::Empty, ChildEnvironment() ) );
+            bool listening = false;
+            for ( int i=0; i<500 && !listening; ++i )
+            {
+                listening = TESTFW::CTlsTestServer::CanConnect( port ) && CORE::FileExists( tokenFile );
+                if ( !listening )
+                    MT::ThreadDelay( 20 );
+            }
+            ASSERT_TRUE( listening );
+
+            CORE::CProcess::TStringVector python;
+            python.push_back( "-I" );
+            python.push_back( script );
+            python.push_back( gate );
+            python.push_back( "--real" );
+            python.push_back( "ci" );
+            python.push_back( "http://127.0.0.1:" + CORE::UInt16ToString( port ) + "/mcp" );
+            python.push_back( tokenFile );
+            CORE::CString output;
+            const Int32 exitCode = RunCapture( "python3", python, output, CORE::CString::Empty, 60000 );
+            if ( 0 != exitCode )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, output );
+            ASSERT_TRUE( 0 == exitCode && Contains( output, "12 tools of the server, 12 offered with everything enabled" ) );
+            ASSERT_TRUE( process.Terminate( true, 15000 ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

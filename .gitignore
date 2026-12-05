@@ -57,3 +57,8 @@ infra/k3s/gucef_dev/pod_volume/*
 
 infra/k3s/immich/sealed-secret.yaml
 infra/k3s/config.env
+
+gucefMT_TestApp_Log.txt
+
+gucefMT_TestApp_Results.xml
+infra/k3s/llm/models.local/

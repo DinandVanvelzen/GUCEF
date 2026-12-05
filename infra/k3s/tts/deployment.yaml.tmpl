@@ -1,0 +1,166 @@
+# The voice service (ZONOS3-Mini, C++/ggml server). Rendered by setup.sh (placeholders ${...}).
+#
+# No image of its own: init containers build the server from a pinned commit, download the pinned model files and
+# learn the voices of the recordings, all on the data volume, and each does nothing when that is done.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tts
+  namespace: tts
+  labels:
+    app: tts
+spec:
+  # the first start builds the server and downloads the models: longer than the
+  # 10 minutes a rollout gets by default
+  progressDeadlineSeconds: 3700
+  replicas: 1
+  # one writer of the data volume (ReadWriteOnce)
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: tts
+  template:
+    metadata:
+      labels:
+        app: tts
+      annotations:
+        gucef.org/scripts-checksum: "${SCRIPTS_CHECKSUM}"
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: ${TTS_NODE}
+${MEDIA_RUNTIME_CLASS_YAML}
+# BEGIN zonos
+      initContainers:
+        - name: build
+          image: ${TTS_IMAGE_BUILD}
+          command: ["bash", "/scripts/build.sh"]
+          env:
+            - { name: ZONOS_REPO, value: "${TTS_ZONOS_REPO}" }
+            - { name: ZONOS_REF, value: "${TTS_ZONOS_REF}" }
+            - { name: CUDA_ARCH, value: "${TTS_CUDA_ARCH}" }
+            - { name: RUST_URL, value: "${TTS_RUST_URL}" }
+            - { name: RUST_SHA256, value: "${TTS_RUST_SHA256}" }
+            - { name: NVIDIA_VISIBLE_DEVICES, value: "void" }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: scripts, mountPath: /scripts }
+        - name: models
+          image: ${TTS_IMAGE_BUILD}
+          command: ["bash", "/scripts/models.sh"]
+          env:
+            - { name: MODEL_REPO, value: "${TTS_MODEL_REPO}" }
+            - { name: MODEL_REVISION, value: "${TTS_MODEL_REVISION}" }
+            - { name: TTS_TEACHER, value: "${TTS_TEACHER}" }
+            - { name: NVIDIA_VISIBLE_DEVICES, value: "void" }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: scripts, mountPath: /scripts }
+        - name: voices
+          image: ${TTS_IMAGE_BUILD}
+          command: ["bash", "/scripts/voices.sh"]
+          env:
+            - { name: REFERENCE_SECONDS, value: "${TTS_REFERENCE_SECONDS}" }
+            - { name: NVIDIA_VISIBLE_DEVICES, value: "void" }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: scripts, mountPath: /scripts }
+# END zonos
+      containers:
+# BEGIN zonos
+        - name: tts
+          image: ${TTS_IMAGE_RUN}
+          command: ["sh", "/scripts/serve.sh"]
+          env:
+            - { name: TTS_DEVICE, value: "${TTS_DEVICE}" }
+            - { name: TTS_TEACHER, value: "${TTS_TEACHER}" }
+            - { name: TTS_PORT, value: "8000" }
+            - { name: TTS_EXTRA_ARGS, value: "${TTS_EXTRA_ARGS}" }
+${MEDIA_GPU_ENV_YAML}
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /v2/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /v2/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 200m
+              memory: 1Gi
+            limits:
+              memory: ${TTS_MEMORY_LIMIT}
+${MEDIA_GPU_LIMIT_YAML}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: scripts, mountPath: /scripts }
+# END zonos
+# BEGIN piper
+        # the front of the service: trained Piper voices (on the CPU), everything else to the server above
+        - name: gateway
+          image: ${TTS_IMAGE_GATEWAY}
+          command: ["sh", "/scripts/piper.sh"]
+          env:
+            - { name: PORT, value: "8001" }
+            - { name: UPSTREAM, value: "${TTS_UPSTREAM}" }
+            - { name: NVIDIA_VISIBLE_DEVICES, value: "void" }
+          ports:
+            - name: gateway
+              containerPort: 8001
+          startupProbe:
+            httpGet:
+              path: /v2/speakers
+              port: gateway
+            periodSeconds: 5
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /v2/health
+              port: gateway
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: scripts, mountPath: /scripts }
+# END piper
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: tts-data-pvc
+        - name: scripts
+          configMap:
+            name: tts-scripts
+---
+# In-cluster address: http://tts.tts.svc.cluster.local:8000/v1
+apiVersion: v1
+kind: Service
+metadata:
+  name: tts
+  namespace: tts
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: ${TTS_TARGET_PORT}
+  selector:
+    app: tts

@@ -30,6 +30,11 @@
 
 #include "gucefCOM_CMcpToolResult.h"
 
+#ifndef GUCEF_COM_MCPTYPES_H
+#include "gucefCOM_McpTypes.h"
+#define GUCEF_COM_MCPTYPES_H
+#endif /* GUCEF_COM_MCPTYPES_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -52,6 +57,8 @@ CMcpToolResult::CMcpToolResult( void )
     , hasStructuredContent( false )
     , isError( false )
     , meta( GUCEF_DATATYPE_OBJECT )
+    , task( GUCEF_DATATYPE_OBJECT )
+    , isTask( false )
 {GUCEF_TRACE;
 
 }
@@ -65,6 +72,8 @@ CMcpToolResult::CMcpToolResult( const CMcpToolResult& src )
     , hasStructuredContent( src.hasStructuredContent )
     , isError( src.isError )
     , meta( src.meta )
+    , task( src.task )
+    , isTask( src.isTask )
 {GUCEF_TRACE;
 
 }
@@ -89,6 +98,8 @@ CMcpToolResult::operator=( const CMcpToolResult& src )
         hasStructuredContent = src.hasStructuredContent;
         isError = src.isError;
         meta = src.meta;
+        task = src.task;
+        isTask = src.isTask;
     }
     return *this;
 }
@@ -152,6 +163,8 @@ CMcpToolResult::Clear( void )
     hasStructuredContent = false;
     isError = false;
     meta = CORE::CDataNode( GUCEF_DATATYPE_OBJECT );
+    task = CORE::CDataNode( GUCEF_DATATYPE_OBJECT );
+    isTask = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -162,6 +175,15 @@ CMcpToolResult::ToDataNode( CORE::CDataNode& result ) const
 
     if ( GUCEF_DATATYPE_OBJECT != result.GetNodeType() )
         result.SetNodeType( GUCEF_DATATYPE_OBJECT );
+
+    if ( isTask )
+    {
+        // a task in place of a result: its members, and the result type that says so
+        result = task;
+        result.SetName( CORE::CString::Empty );
+        result.SetAttribute( "resultType", CORE::CVariant( CMcpResultType::Task ) );
+        return true;
+    }
 
     CORE::CDataNode* contentNode = result.AddChild( "content", GUCEF_DATATYPE_ARRAY );
     for ( TContentVector::const_iterator i = content.begin(); i != content.end(); ++i )

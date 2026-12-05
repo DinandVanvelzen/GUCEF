@@ -51368,6 +51368,7 @@
 					<File Name="gucefCOM_CMcpSubscription.h" />
 					<File Name="gucefCOM_CMcpTcpTransport.h" />
 					<File Name="gucefCOM_CMcpToolDescriptor.h" />
+					<File Name="gucefCOM_CMcpToolJobs.h" />
 					<File Name="gucefCOM_CMcpToolRegistry.h" />
 					<File Name="gucefCOM_CMcpToolResult.h" />
 					<File Name="gucefCOM_CMdnsDiscoveryClient.h" />
@@ -51513,6 +51514,7 @@
 					<File Name="gucefCOM_CMcpSubscription.cpp" />
 					<File Name="gucefCOM_CMcpTcpTransport.cpp" />
 					<File Name="gucefCOM_CMcpToolDescriptor.cpp" />
+					<File Name="gucefCOM_CMcpToolJobs.cpp" />
 					<File Name="gucefCOM_CMcpToolRegistry.cpp" />
 					<File Name="gucefCOM_CMcpToolResult.cpp" />
 					<File Name="gucefCOM_CMdnsDiscoveryClient.cpp" />
@@ -53555,6 +53557,7 @@
 					<File Name="gucefCORE_CTableCodecRegistry.cpp" />
 					<File Name="gucefCORE_CTask.cpp" />
 					<File Name="gucefCORE_CTaskConsumer.cpp" />
+					<File Name="gucefCORE_CTicketQueue.cpp" />
 					<File Name="gucefCORE_CTaskDelegator.cpp" />
 					<File Name="gucefCORE_CTaskInfo.cpp" />
 					<File Name="gucefCORE_CTaskManager.cpp" />
@@ -54707,6 +54710,7 @@
 					<File Name="gucefCORE_CTableCodecRegistry.cpp" />
 					<File Name="gucefCORE_CTask.cpp" />
 					<File Name="gucefCORE_CTaskConsumer.cpp" />
+					<File Name="gucefCORE_CTicketQueue.cpp" />
 					<File Name="gucefCORE_CTaskDelegator.cpp" />
 					<File Name="gucefCORE_CTaskInfo.cpp" />
 					<File Name="gucefCORE_CTaskManager.cpp" />
@@ -55100,6 +55104,7 @@
 					<File Name="TestCoreGlobalTeardown.h" />
 					<File Name="TestCpuIsaFeatures.h" />
 					<File Name="TestCronSchedule.h" />
+					<File Name="TestTicketQueue.h" />
 					<File Name="TestCryptoCodecs.h" />
 					<File Name="TestCsvTableCodec.h" />
 					<File Name="TestCsvTableCodecInference.h" />
@@ -55245,6 +55250,7 @@
 					<File Name="TestCoreGlobalTeardown.cpp" />
 					<File Name="TestCpuIsaFeatures.cpp" />
 					<File Name="TestCronSchedule.cpp" />
+					<File Name="TestTicketQueue.cpp" />
 					<File Name="TestCryptoCodecs.cpp" />
 					<File Name="TestCsvTableCodec.cpp" />
 					<File Name="TestCsvTableCodecInference.cpp" />
@@ -69764,16 +69770,18 @@
 	<ModuleInfoEntry DefFileLastModified="2026-12-01T04:47:22.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/gucefMcpLocalLlm" >
 		<Module BuildOrder="212" Name="gucefMcpLocalLlm" Platform="all" Tags="tools" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="4" Path="include" >
+				<Dir FileCount="6" Path="include" >
 					<File Name="gucefMcpLocalLlm_BuildLogDigest.h" />
+					<File Name="gucefMcpLocalLlm_ChangeReport.h" />
 					<File Name="gucefMcpLocalLlm_LlmClient.h" />
 					<File Name="gucefMcpLocalLlm_ProcessRun.h" />
 					<File Name="gucefMcpLocalLlm_Tools.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="5" Path="src" >
+				<Dir FileCount="7" Path="src" >
 					<File Name="gucefMcpLocalLlm_BuildLogDigest.cpp" />
+					<File Name="gucefMcpLocalLlm_ChangeReport.cpp" />
 					<File Name="gucefMcpLocalLlm_LlmClient.cpp" />
 					<File Name="gucefMcpLocalLlm_ProcessRun.cpp" />
 					<File Name="gucefMcpLocalLlm_Tools.cpp" />
@@ -72753,6 +72761,7 @@
 					<File Name="gucefWEB_CJsonRpcClient.h" />
 					<File Name="gucefWEB_CJsonRpcServer.h" />
 					<File Name="gucefWEB_CMcpHttpExchangeChannel.h" />
+					<File Name="gucefWEB_CMcpHttpServing.h" />
 					<File Name="gucefWEB_CMcpHttpTransportSettings.h" />
 					<File Name="gucefWEB_CMcpStaticBearerAuthenticator.h" />
 					<File Name="gucefWEB_CMcpStreamableHttpTransport.h" />
@@ -72914,6 +72923,7 @@
 					<File Name="gucefWEB_CJsonRpcClient.cpp" />
 					<File Name="gucefWEB_CJsonRpcServer.cpp" />
 					<File Name="gucefWEB_CMcpHttpExchangeChannel.cpp" />
+					<File Name="gucefWEB_CMcpHttpServing.cpp" />
 					<File Name="gucefWEB_CMcpHttpTransportSettings.cpp" />
 					<File Name="gucefWEB_CMcpStaticBearerAuthenticator.cpp" />
 					<File Name="gucefWEB_CMcpStreamableHttpTransport.cpp" />

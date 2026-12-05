@@ -71,7 +71,7 @@ class CProcessRun
      */
     bool Pump( GUCEF::UInt32 waitInMs );
 
-    /** Stops the child: asks first, then forces it */
+    /** Stops the child: asks first, then forces it. What it wrote while stopping is part of the output */
     void Stop( bool cancelled );
 
     /** Runs to the end; for short commands that need no progress or cancellation */
@@ -92,6 +92,7 @@ class CProcessRun
     CProcessRun( const CProcessRun& src );
     CProcessRun& operator=( const CProcessRun& src );
 
+    void Drain( void );
     void Finish( void );
 
     GUCEF::CORE::CProcess m_process;
@@ -120,7 +121,8 @@ GUCEF::UInt64 MilliSecsSince( GUCEF::UInt64 startTicks );
 /** Output of a git command in 'repoDir'. @return false when it failed, for example because it is not a repository */
 bool RunGit( const GUCEF::CORE::CString& repoDir                    ,
              const GUCEF::CORE::CProcess::TStringVector& gitArgs    ,
-             GUCEF::CORE::CString& output                           );
+             GUCEF::CORE::CString& output                           ,
+             const GUCEF::CORE::CProcess::TStringMap& env = GUCEF::CORE::CProcess::TStringMap() );
 
 /*-------------------------------------------------------------------------*/
 

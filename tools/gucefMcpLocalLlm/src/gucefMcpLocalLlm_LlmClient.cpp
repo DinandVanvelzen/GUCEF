@@ -183,6 +183,30 @@ HttpGetJson( const CORE::CString& url    ,
 /*-------------------------------------------------------------------------*/
 
 bool
+LoadJsonFile( const CORE::CString& path  ,
+              CORE::CDataNode& root      ,
+              CORE::CString& error       )
+{GUCEF_TRACE;
+
+    CORE::CDynamicBuffer content;
+    if ( !CORE::FileExists( path ) || !content.LoadContentFromFile( path ) )
+    {
+        error = "the file cannot be read";
+        return false;
+    }
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    CORE::CDynamicBufferAccess access( content );
+    if ( 0 == content.GetDataSize() || !GetJsonCodec( codec ) || !codec->BuildDataTree( &root, &access ) )
+    {
+        error = "the file is not JSON";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 HttpPostJson( const CORE::CString& url     ,
               const CORE::CString& apiKey  ,
               const CORE::CDataNode& body  ,
@@ -374,6 +398,9 @@ CLlmEndpointPool::CLlmEndpointPool( const CORE::CString::StringVector& urls     
     , m_minContextSize( minContextSize )
     , m_lock()
     , m_inFlight()
+    , m_agentRuns()
+    , m_agentQueue()
+    , m_agentSessions( 1 )
 {
     for ( size_t i=0; i<urls.size(); ++i )
     {
@@ -763,6 +790,201 @@ CLlmEndpointPool::Release( const CORE::CString& url )
     TInFlightMap::iterator found = m_inFlight.find( url );
     if ( found != m_inFlight.end() && (*found).second > 0 )
         --(*found).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Ticket filter that accepts the waiters an endpoint can serve, from the model they joined for */
+class CEndpointTicketFilter : public CORE::CITicketFilter
+{
+    public:
+
+    explicit CEndpointTicketFilter( const SEndpointState& state )
+        : CORE::CITicketFilter()
+        , m_state( state )
+    {GUCEF_TRACE;
+
+    }
+
+    virtual ~CEndpointTicketFilter()
+    {GUCEF_TRACE;
+
+    }
+
+    virtual bool Accepts( const CORE::CString& model ) const
+    {GUCEF_TRACE;
+
+        return CLlmEndpointPool::RunsModel( m_state, model );
+    }
+
+    private:
+
+    const SEndpointState& m_state;
+};
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLlmEndpointPool::AcquireForAgent( const std::vector< SEndpointState >& states ,
+                                   SEndpointState& chosen                     ,
+                                   const CORE::CString& model                 ,
+                                   bool& mustWait                             ,
+                                   UInt64 ticket                              )
+{GUCEF_TRACE;
+
+    mustWait = false;
+    MT::CScopeMutex lock( m_lock );
+    const SEndpointState* idle = GUCEF_NULL;
+    const SEndpointState* open = GUCEF_NULL;
+    bool anyUsable = false;
+    for ( size_t i=0; i<states.size() && GUCEF_NULL == idle; ++i )
+    {
+        const SEndpointState& state = states[ i ];
+        if ( !IsUsable( state ) || !RunsModel( state, model ) )
+            continue;
+        anyUsable = true;
+        TInFlightMap::const_iterator agents = m_agentRuns.find( state.url );
+        if ( agents != m_agentRuns.end() && (*agents).second >= AgentCapacity( state ) )
+            continue;
+        // it goes to who waits longer, when it can serve that one
+        const CEndpointTicketFilter filter( state );
+        if ( m_agentQueue.CountAhead( ticket, &filter ) > 0 )
+            continue;
+        if ( GUCEF_NULL == open )
+            open = &state;
+        TInFlightMap::const_iterator found = m_inFlight.find( state.url );
+        if ( state.idleSlots > ( found != m_inFlight.end() ? (*found).second : 0 ) )
+            idle = &state;
+    }
+    const SEndpointState* pick = GUCEF_NULL != idle ? idle : open;
+    if ( GUCEF_NULL == pick )
+    {
+        mustWait = anyUsable;
+        return false;
+    }
+
+    chosen = *pick;
+    ++m_inFlight[ pick->url ];
+    ++m_agentRuns[ pick->url ];
+    m_agentQueue.Leave( ticket );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLlmEndpointPool::SetAgentSessions( UInt32 sessions )
+{GUCEF_TRACE;
+
+    m_agentSessions = sessions > 0 ? sessions : 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CLlmEndpointPool::GetAgentSessions( void ) const
+{GUCEF_TRACE;
+
+    return m_agentSessions;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CLlmEndpointPool::AgentCapacity( const SEndpointState& state ) const
+{GUCEF_TRACE;
+
+    return state.slots > m_agentSessions ? state.slots : m_agentSessions;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CLlmEndpointPool::CountAgentCapacity( const std::vector< SEndpointState >& states, const CORE::CString& model ) const
+{GUCEF_TRACE;
+
+    UInt32 capacity = 0;
+    for ( size_t i=0; i<states.size(); ++i )
+        if ( IsUsable( states[ i ] ) && RunsModel( states[ i ], model ) )
+            capacity += AgentCapacity( states[ i ] );
+    return capacity;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CLlmEndpointPool::JoinAgentQueue( const CORE::CString& model, const CORE::CString& what )
+{GUCEF_TRACE;
+
+    return m_agentQueue.Join( model, what );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLlmEndpointPool::LeaveAgentQueue( UInt64 ticket )
+{GUCEF_TRACE;
+
+    m_agentQueue.Leave( ticket );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLlmEndpointPool::GetAgentQueue( UInt64 ticket, UInt32& position, UInt32& length, UInt32& running ) const
+{GUCEF_TRACE;
+
+    m_agentQueue.GetPosition( ticket, position, length );
+    MT::CScopeMutex lock( m_lock );
+    running = 0;
+    for ( TInFlightMap::const_iterator r = m_agentRuns.begin(); r != m_agentRuns.end(); ++r )
+        running += (*r).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CLlmEndpointPool::DescribeAgentRuns( const std::vector< SEndpointState >& states ) const
+{GUCEF_TRACE;
+
+    CORE::CString text = "Agent runs (delegated tasks and agent questions of all clients of this server): at most " +
+                         CORE::UInt32ToString( m_agentSessions ) + " at once per LLM server (--agent-sessions), or one per request slot where it has more.\n";
+    CORE::CTicketQueue::TEntryVector waiters;
+    m_agentQueue.GetEntries( waiters );
+    MT::CScopeMutex lock( m_lock );
+    for ( size_t i=0; i<states.size(); ++i )
+    {
+        if ( !IsUsable( states[ i ] ) )
+            continue;
+        TInFlightMap::const_iterator runs = m_agentRuns.find( states[ i ].url );
+        text += "  " + states[ i ].url + ": " + CORE::UInt32ToString( runs != m_agentRuns.end() ? (*runs).second : 0 ) + " running, limit " +
+                CORE::UInt32ToString( AgentCapacity( states[ i ] ) ) + ", request slots " + CORE::UInt32ToString( states[ i ].slots ) + "\n";
+    }
+    text += "Queue: " + ( waiters.empty() ? CORE::CString( "empty" ) : CORE::UInt32ToString( (UInt32) waiters.size() ) + " waiting" ) + "\n";
+    UInt32 at = 0;
+    for ( size_t w=0; w<waiters.size() && at < 10; ++w )
+    {
+        text += "  " + CORE::UInt32ToString( ++at ) + ". " + waiters[ w ].what + ", waiting " +
+                CORE::UInt64ToString( MilliSecsSince( waiters[ w ].sinceTicks ) / 1000 ) + "s" +
+                ( waiters[ w ].key.IsNULLOrEmpty() ? CORE::CString::Empty : ", for model " + waiters[ w ].key ) + "\n";
+    }
+    return text + "Why durations vary: runs beyond the request slots of a server take turns on it, so each is slower; "
+                  "runs beyond the limit wait in the queue, first come first served.\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLlmEndpointPool::ReleaseForAgent( const CORE::CString& url )
+{GUCEF_TRACE;
+
+    {
+        MT::CScopeMutex lock( m_lock );
+        TInFlightMap::iterator found = m_agentRuns.find( url );
+        if ( found != m_agentRuns.end() && (*found).second > 0 )
+            --(*found).second;
+    }
+    Release( url );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -11,13 +11,25 @@
 # otherwise runs on CPU. The model is chosen from available VRAM and memory unless
 # LLM_MODEL_HF is set. Settings: config.env (see config.env.example)
 #
-# Usage: ./setup.sh [--node NODE] [--instance NAME] [--no-wait] [--no-mcp]
+# On a node with several NVIDIA GPUs the server gets the compute GPUs (those not
+# driving a monitor), see LLM_GPUS. Model profiles (models/*.profile) are ready
+# made model settings to swap between, see model.sh.
+#
+# A profile that names its model for Basalt too is served by Basalt where the GPUs
+# can run it (engine-basalt.sh), otherwise by llama.cpp, see LLM_ENGINE.
+#
+# Usage: ./setup.sh [--node NODE] [--instance NAME] [--model NAME] [--engine ENGINE] [--no-wait] [--no-mcp]
 #   (no options)     the main instance "llama-server", on the first GPU node that
 #                    is not ephemeral, otherwise on this node
 #   --node NODE      an instance on that node. The instance name defaults to the
 #                    node name: llama-server-<node>
 #   --instance NAME  instance name; config.NAME.env, when present, is read after
 #                    config.env and overrides its settings for this instance
+#   --model NAME     serve the model profile NAME; the instance keeps it on later
+#                    runs. "auto" goes back to the settings of config.env
+#   --engine ENGINE  auto, llama.cpp or basalt; kept like the model
+#   --list-models    show the model profiles and which fit the target node
+#   --json           with --list-models: as one JSON object
 #   --no-wait        do not wait until the instance is ready (the first start
 #                    downloads the model) and skip the smoke test
 #   --no-mcp         leave the MCP services alone (the caller brings them up to
@@ -47,15 +59,25 @@ EPHEMERAL_TAINT_KEY="gucef.org/ephemeral"
 
 # shellcheck source=../nvidia/node_detect.sh
 . "${SCRIPT_DIR}/../nvidia/node_detect.sh"
+# shellcheck source=engine-basalt.sh
+. "${SCRIPT_DIR}/engine-basalt.sh"
 
 ARG_NODE=""
 ARG_INSTANCE=""
 NO_WAIT=false
 NO_MCP=false
+ARG_MODEL=""
+ARG_ENGINE=""
+LIST_MODELS=false
+LIST_JSON=false
 while [ $# -gt 0 ]; do
     case "$1" in
         --node) ARG_NODE="$2"; shift ;;
         --instance) ARG_INSTANCE="$2"; shift ;;
+        --model) ARG_MODEL="$2"; shift ;;
+        --engine) ARG_ENGINE="$2"; shift ;;
+        --list-models) LIST_MODELS=true ;;
+        --json) LIST_JSON=true ;;
         --no-wait) NO_WAIT=true ;;
         --no-mcp) NO_MCP=true ;;
         *) echo "Unknown option: $1"; exit 1 ;;
@@ -76,18 +98,17 @@ SECRET_NAME="${APP_NAME}-secrets"
 # ---------------------------------------------------------------------------
 if [ ! -f "${SCRIPT_DIR}/config.env" ]; then
     cp "${SCRIPT_DIR}/config.env.example" "${SCRIPT_DIR}/config.env"
-    echo "Created ${SCRIPT_DIR}/config.env (all settings commented out, defaults apply)."
+    echo "Created ${SCRIPT_DIR}/config.env (all settings commented out, defaults apply)." >&2
 fi
 # shellcheck disable=SC1091
 . "${SCRIPT_DIR}/config.env"
 if [ -n "${INSTANCE}" ] && [ -f "${SCRIPT_DIR}/config.${INSTANCE}.env" ]; then
     # shellcheck disable=SC1090
     . "${SCRIPT_DIR}/config.${INSTANCE}.env"
-    echo "Read ${SCRIPT_DIR}/config.${INSTANCE}.env"
+    echo "Read ${SCRIPT_DIR}/config.${INSTANCE}.env" >&2
 fi
 
 LLM_MCP="${LLM_MCP:-true}"
-LLM_CTX_SIZE="${LLM_CTX_SIZE:-131072}"
 LLM_MULTIMODAL="${LLM_MULTIMODAL:-false}"
 LLM_VRAM_RESERVE_MIB="${LLM_VRAM_RESERVE_MIB:-1024}"
 LLM_STORAGE_SIZE="${LLM_STORAGE_SIZE:-100Gi}"
@@ -155,10 +176,44 @@ if [ "$(${KUBECTL} get node "${TARGET_NODE}" -o jsonpath="{.metadata.labels.guce
     LLM_HOST_MODEL_DIR="${LLM_HOST_MODEL_DIR:-/var/lib/gucef/llm-models}"
 fi
 
+# GPUs: on a node with several, the server names the ones it uses (annotation gucef.org/gpus, nvidia/setup.sh);
+# otherwise it requests one nvidia.com/gpu from the device plugin
+LLM_GPUS="${LLM_GPUS:-auto}"
+GPU_DEVICES=""
+GPU_COUNT=0
+SELECTED_GPUS=""
+NODE_DRIVER=""
 VRAM_MIB=0
 if [ "${USE_GPU}" = "true" ]; then
     VRAM_MIB="$(${KUBECTL} get node "${TARGET_NODE}" -o jsonpath='{.metadata.labels.gucef\.org/gpu-vram-mib}')"
     VRAM_MIB="${VRAM_MIB:-0}"
+    GPU_COUNT=1
+    INVENTORY="$(${KUBECTL} get node "${TARGET_NODE}" -o jsonpath='{.metadata.annotations.gucef\.org/gpus}' | tr ',' '\n' | grep -E '^GPU-[^:]+:[0-9]+:')"
+    NODE_DRIVER="$(${KUBECTL} get node "${TARGET_NODE}" -o jsonpath='{.metadata.annotations.gucef\.org/nvidia-driver}')"
+    SELECTED_GPUS="${INVENTORY}"
+    if [ "$(echo "${INVENTORY}" | grep -c .)" -ge 2 ]; then
+        case "${LLM_GPUS}" in
+            auto)
+                SELECTED="$(echo "${INVENTORY}" | grep -E ':compute(:|$)')"
+                [ -n "${SELECTED}" ] || SELECTED="${INVENTORY}" ;;
+            all) SELECTED="${INVENTORY}" ;;
+            *)
+                SELECTED=""
+                for uuid in $(echo "${LLM_GPUS}" | tr ',' ' '); do
+                    LINE="$(echo "${INVENTORY}" | grep "^${uuid}:")"
+                    if [ -z "${LINE}" ]; then
+                        echo "ERROR: LLM_GPUS names ${uuid}, which node ${TARGET_NODE} does not have. Its GPUs:"
+                        echo "${INVENTORY}"
+                        exit 1
+                    fi
+                    SELECTED+="${LINE}"$'\n'
+                done ;;
+        esac
+        GPU_DEVICES="$(echo "${SELECTED}" | grep . | cut -d: -f1 | paste -sd, -)"
+        GPU_COUNT="$(echo "${SELECTED}" | grep -c .)"
+        VRAM_MIB="$(echo "${SELECTED}" | awk -F: 'NF >= 3 {sum += $2} END {print sum + 0}')"
+        SELECTED_GPUS="${SELECTED}"
+    fi
 fi
 
 # Node allocatable memory in MiB and CPU cores
@@ -194,7 +249,128 @@ case "${LLM_CPU_LIMIT}" in
 esac
 [ "${LLM_THREADS}" -lt 1 ] && LLM_THREADS=1
 
-# Model selection: the MoE model needs about 32 GiB of VRAM and memory together
+# ---------------------------------------------------------------------------
+# Model profiles: models/<name>.profile, and models.local/<name>.profile (gitignored)
+# which replaces a profile of the same name. The profile in use is kept on the
+# deployment, so later runs serve the same model.
+# ---------------------------------------------------------------------------
+PROFILE_ANNOTATION="gucef.org/llm-profile"
+
+profile_file() {
+    local dir
+    for dir in "${SCRIPT_DIR}/models.local" "${SCRIPT_DIR}/models"; do
+        [ -f "${dir}/$1.profile" ] && echo "${dir}/$1.profile" && return 0
+    done
+    return 1
+}
+
+# Prints why the profile read last does not fit the target node, or nothing when it does
+profile_misfit() {
+    if [ "${PROFILE_ENGINES:-}" = "basalt" ] && [ -n "$(basalt_blocker)" ]; then
+        echo "Basalt only: $(basalt_blocker)"
+    elif [ "${VRAM_MIB}" -lt "${PROFILE_MIN_VRAM_MIB:-0}" ]; then
+        echo "needs ${PROFILE_MIN_VRAM_MIB} MiB VRAM, has ${VRAM_MIB}"
+    elif [ $(( VRAM_MIB + MEM_LIMIT_MIB )) -lt "${PROFILE_MIN_TOTAL_MIB:-0}" ]; then
+        echo "needs ${PROFILE_MIN_TOTAL_MIB} MiB VRAM and memory together, has $(( VRAM_MIB + MEM_LIMIT_MIB ))"
+    fi
+}
+
+CURRENT_PROFILE="$(${KUBECTL} get deployment "${APP_NAME}" -n "${NAMESPACE}" -o jsonpath='{.metadata.annotations.gucef\.org/llm-profile}' 2>/dev/null)"
+PROFILE="${ARG_MODEL:-${CURRENT_PROFILE:-${LLM_PROFILE:-}}}"
+[ "${PROFILE}" = "auto" ] && PROFILE=""
+
+# Prints $1 as a JSON string
+json_string() {
+    local s="${1//\\/\\\\}"
+    printf '"%s"' "${s//\"/\\\"}"
+}
+
+if [ "${LIST_MODELS}" = "true" ] && [ "${LIST_JSON}" = "true" ]; then
+    ACTIVE_ENGINE="$(${KUBECTL} get deployment "${APP_NAME}" -n "${NAMESPACE}" -o jsonpath='{.metadata.annotations.gucef\.org/llm-engine}' 2>/dev/null)"
+    ENTRIES=""
+    for name in $(ls "${SCRIPT_DIR}/models" "${SCRIPT_DIR}/models.local" 2>/dev/null | sed -n 's/\.profile$//p' | sort -u); do
+        ENTRY="$(
+            # shellcheck disable=SC1090
+            . "$(profile_file "${name}")"
+            MISFIT="$(profile_misfit)"
+            ALIAS="${PROFILE_ALIAS:-}"
+            if [ -z "${ALIAS}" ]; then
+                ALIAS="${PROFILE_HF##*/}"; ALIAS="${ALIAS%%:*}"
+                ALIAS="$(echo "${ALIAS}" | tr '[:upper:]' '[:lower:]' | sed -e 's/-gguf$//')"
+            fi
+            if [ -z "$(basalt_blocker)" ]; then ENGINE_NAME="basalt"; else ENGINE_NAME="llama.cpp"; fi
+            FITS=true; [ -n "${MISFIT}" ] && FITS=false
+            printf '{"name":%s,"description":%s,"alias":%s,"fits":%s,"reason":%s,"engine":%s,"downloadGB":%s}' \
+                "$(json_string "${name}")" "$(json_string "${PROFILE_DESCRIPTION}")" "$(json_string "${ALIAS}")" \
+                "${FITS}" "$(json_string "${MISFIT}")" "$(json_string "${ENGINE_NAME}")" "${PROFILE_DOWNLOAD_GB:-0}"
+        )"
+        ENTRIES+="${ENTRIES:+,}${ENTRY}"
+    done
+    printf '{"node":%s,"namespace":%s,"instance":%s,"gpus":%s,"vramMiB":%s,"memoryLimitMiB":%s,"activeProfile":%s,"activeEngine":%s,"profiles":[%s]}\n' \
+        "$(json_string "${TARGET_NODE}")" "$(json_string "${NAMESPACE}")" "$(json_string "${APP_NAME}")" "${GPU_COUNT}" \
+        "${VRAM_MIB}" "${MEM_LIMIT_MIB}" "$(json_string "${CURRENT_PROFILE}")" "$(json_string "${ACTIVE_ENGINE}")" "${ENTRIES}"
+    exit 0
+fi
+
+if [ "${LIST_MODELS}" = "true" ]; then
+    echo "Node ${TARGET_NODE}: ${GPU_COUNT} GPU(s) for the LLM server, VRAM ${VRAM_MIB} MiB, memory limit ${MEM_LIMIT_MIB} MiB"
+    echo "In use: ${CURRENT_PROFILE:-no profile (settings of config.env)}"
+    echo
+    for name in $(ls "${SCRIPT_DIR}/models" "${SCRIPT_DIR}/models.local" 2>/dev/null | sed -n 's/\.profile$//p' | sort -u); do
+        (
+            # shellcheck disable=SC1090
+            . "$(profile_file "${name}")"
+            MISFIT="$(profile_misfit)"
+            if [ -z "$(basalt_blocker)" ]; then ENGINE_NAME="Basalt"; else ENGINE_NAME="llama.cpp"; fi
+            printf '  %-24s %s\n' "${name}" "${PROFILE_DESCRIPTION}"
+            printf '  %-24s %s\n' "" "${MISFIT:-fits this node, served by ${ENGINE_NAME}}"
+        )
+    done
+    exit 0
+fi
+
+PROFILE_ARGS=""
+PROFILE_ENGINES=""
+if [ -n "${PROFILE}" ]; then
+    if ! PROFILE_PATH="$(profile_file "${PROFILE}")"; then
+        echo "ERROR: no model profile '${PROFILE}'. See: ${SCRIPT_DIR}/model.sh list"
+        exit 1
+    fi
+    # shellcheck disable=SC1090
+    . "${PROFILE_PATH}"
+    MISFIT="$(profile_misfit)"
+    if [ -n "${MISFIT}" ]; then
+        echo "ERROR: model profile '${PROFILE}' does not fit node ${TARGET_NODE}: ${MISFIT}."
+        exit 1
+    fi
+    LLM_MODEL_HF="${PROFILE_HF}"
+    LLM_MODEL_ALIAS="${PROFILE_ALIAS:-}"
+    LLM_CTX_SIZE="${LLM_CTX_SIZE:-${PROFILE_CTX_SIZE:-}}"
+fi
+LLM_CTX_SIZE="${LLM_CTX_SIZE:-131072}"
+
+# ---------------------------------------------------------------------------
+# Engine: Basalt where the profile and the node allow it, otherwise llama.cpp
+# ---------------------------------------------------------------------------
+CURRENT_ENGINE="$(${KUBECTL} get deployment "${APP_NAME}" -n "${NAMESPACE}" -o jsonpath='{.metadata.annotations.gucef\.org/llm-engine-choice}' 2>/dev/null)"
+ENGINE_CHOICE="${ARG_ENGINE:-${CURRENT_ENGINE:-${LLM_ENGINE:-auto}}}"
+ENGINE="llama.cpp"
+BASALT_BLOCKER="$(basalt_blocker)"
+case "${ENGINE_CHOICE}" in
+    auto) [ -z "${BASALT_BLOCKER}" ] && ENGINE="basalt" ;;
+    llama.cpp) ;;
+    basalt)
+        if [ -n "${BASALT_BLOCKER}" ]; then
+            echo "ERROR: Basalt cannot serve this here: ${BASALT_BLOCKER}."
+            exit 1
+        fi
+        ENGINE="basalt" ;;
+    *) echo "ERROR: unknown engine '${ENGINE_CHOICE}' (auto, llama.cpp, basalt)."; exit 1 ;;
+esac
+[ "${PROFILE_ENGINES}" = "basalt" ] && ENGINE="basalt"
+[ "${ENGINE_CHOICE}" = "auto" ] && ENGINE_CHOICE=""
+
+# Model selection without a profile: the MoE model needs about 32 GiB of VRAM and memory together
 if [ -z "${LLM_MODEL_HF}" ]; then
     if [ $(( MEM_LIMIT_MIB + VRAM_MIB )) -ge 32768 ]; then
         LLM_MODEL_HF="unsloth/Qwen3.6-35B-A3B-GGUF:Q4_K_M"
@@ -215,7 +391,13 @@ fi
 
 echo "Instance:      ${APP_NAME}"
 echo "Target node:   ${TARGET_NODE}$([ "${EPHEMERAL}" = "true" ] && echo " (ephemeral)")"
-echo "GPU:           ${USE_GPU} (VRAM ${VRAM_MIB} MiB)"
+echo "GPU:           ${USE_GPU} (${GPU_COUNT} GPU(s), VRAM ${VRAM_MIB} MiB${GPU_DEVICES:+: ${GPU_DEVICES}})"
+echo "Profile:       ${PROFILE:-none}"
+if [ "${ENGINE}" = "basalt" ]; then
+    echo "Engine:        Basalt (${PROFILE_BASALT_CONVERT_REPO:-${PROFILE_BASALT_PACK_REPO}})"
+else
+    echo "Engine:        llama.cpp${PROFILE_BASALT_PACK_FILE:+ (Basalt: ${BASALT_BLOCKER:-not chosen})}"
+fi
 echo "Limits:        memory ${LLM_MEMORY_LIMIT}, cpu ${LLM_CPU_LIMIT}"
 echo "Model:         ${LLM_MODEL_HF} (served as '${LLM_MODEL_ALIAS}')"
 
@@ -367,23 +549,37 @@ fi
 if [ "${USE_GPU}" = "true" ]; then
     SERVER_ARGS+=(--fit-target "${LLM_VRAM_RESERVE_MIB}")
 fi
-if [ -n "${LLM_EXTRA_ARGS}" ]; then
-    read -r -a EXTRA_ARGS_ARRAY <<< "${LLM_EXTRA_ARGS}"
+if [ -n "${PROFILE_ARGS}${LLM_EXTRA_ARGS}" ]; then
+    read -r -a EXTRA_ARGS_ARRAY <<< "${PROFILE_ARGS} ${LLM_EXTRA_ARGS}"
     SERVER_ARGS+=("${EXTRA_ARGS_ARRAY[@]}")
 fi
 ARGS_YAML=""
 for arg in "${SERVER_ARGS[@]}"; do
-    ARGS_YAML+="            - \"${arg}\""$'\n'
+    # single quoted YAML: arguments may hold JSON
+    ARGS_YAML+="            - '${arg//\'/\'\'}'"$'\n'
 done
 
 if [ "${USE_GPU}" = "true" ]; then
     IMAGE="${LLM_IMAGE_CUDA}"
     RUNTIME_CLASS_YAML="      runtimeClassName: nvidia"
     GPU_LIMIT_YAML="              nvidia.com/gpu: 1"
+    GPU_ENV_YAML=""
+    if [ -n "${GPU_DEVICES}" ]; then
+        # the named GPUs instead of whichever the device plugin hands out
+        GPU_LIMIT_YAML=""
+        GPU_ENV_YAML="            - name: NVIDIA_VISIBLE_DEVICES
+              value: \"${GPU_DEVICES}\""
+        if [ "${LLM_GPU_P2P:-false}" = "true" ] && [ "${GPU_COUNT}" -ge 2 ]; then
+            GPU_ENV_YAML+="
+            - name: GGML_CUDA_P2P
+              value: \"1\""
+        fi
+    fi
 else
     IMAGE="${LLM_IMAGE_CPU}"
     RUNTIME_CLASS_YAML=""
     GPU_LIMIT_YAML=""
+    GPU_ENV_YAML=""
 fi
 
 TOLERATIONS_YAML=""
@@ -406,34 +602,19 @@ else
             claimName: ${PVC_NAME}"
 fi
 
-${KUBECTL} apply -f - <<EOF
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: ${APP_NAME}
-  namespace: ${NAMESPACE}
-  labels:
-    app: ${APP_NAME}
-spec:
-  replicas: 1
-  # Covers the startupProbe window (720 x 10s) so a long first model download
-  # is not reported as a failed rollout
-  progressDeadlineSeconds: 7500
-  strategy:
-    type: Recreate
-  selector:
-    matchLabels:
-      app: ${APP_NAME}
-  template:
-    metadata:
-      labels:
-        app: ${APP_NAME}
-    spec:
-${RUNTIME_CLASS_YAML}
-${TOLERATIONS_YAML}
-      priorityClassName: ${PRIORITY_CLASS_NAME}
-      nodeSelector:
-        kubernetes.io/hostname: ${TARGET_NODE_HOSTNAME}
+# ---------------------------------------------------------------------------
+# Containers of the pod, by engine
+# ---------------------------------------------------------------------------
+ENGINE_VOLUME_YAML=""
+ENGINE_CHECKSUM=""
+if [ "${ENGINE}" = "basalt" ]; then
+    basalt_prepare
+    CONTAINERS_YAML="$(basalt_containers_yaml)"
+    ENGINE_VOLUME_YAML="        - name: engine
+          configMap:
+            name: ${APP_NAME}-basalt"
+else
+    CONTAINERS_YAML="$(cat <<EOF
       containers:
         - name: ${APP_NAME}
           image: ${IMAGE}
@@ -441,6 +622,7 @@ ${TOLERATIONS_YAML}
 ${ARGS_YAML}          env:
             - name: LLAMA_CACHE
               value: /models
+${GPU_ENV_YAML}
             - name: LLAMA_API_KEY
               valueFrom:
                 secretKeyRef:
@@ -486,9 +668,50 @@ ${GPU_LIMIT_YAML}
           volumeMounts:
             - name: models
               mountPath: /models
+EOF
+)"
+fi
+
+${KUBECTL} apply -f - <<EOF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${APP_NAME}
+  namespace: ${NAMESPACE}
+  labels:
+    app: ${APP_NAME}
+  annotations:
+    ${PROFILE_ANNOTATION}: "${PROFILE}"
+    gucef.org/llm-engine: "${ENGINE}"
+    gucef.org/llm-engine-choice: "${ENGINE_CHOICE}"
+    gucef.org/llm-model: "${LLM_MODEL_ALIAS}"
+spec:
+  replicas: 1
+  # Covers the startupProbe window (720 x 10s) so a long first model download
+  # is not reported as a failed rollout
+  progressDeadlineSeconds: 7500
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ${APP_NAME}
+  template:
+    metadata:
+      labels:
+        app: ${APP_NAME}
+      annotations:
+        gucef.org/engine-checksum: "${ENGINE_CHECKSUM}"
+    spec:
+${RUNTIME_CLASS_YAML}
+${TOLERATIONS_YAML}
+      priorityClassName: ${PRIORITY_CLASS_NAME}
+      nodeSelector:
+        kubernetes.io/hostname: ${TARGET_NODE_HOSTNAME}
+${CONTAINERS_YAML}
       volumes:
         - name: models
 ${MODELS_VOLUME_YAML}
+${ENGINE_VOLUME_YAML}
 ---
 apiVersion: v1
 kind: Service

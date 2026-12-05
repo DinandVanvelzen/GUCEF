@@ -22,6 +22,32 @@
 #     is there only the local listener runs; the service starts HTTPS once it is
 #   - LLM servers: /var/lib/gucef-mcp/endpoints, kept up to date by the same
 #     DaemonSet; the server reads it again when it changes
+#   - model catalogue: /var/lib/gucef-mcp/model-catalogue.json, the same way
+#   - model switching (MCP_ALLOW_SWITCH=true, off by default): the service may
+#     run llm/model.sh of this checkout, when the service user has the access to
+#     the cluster and the settings it needs; the node is then labelled
+#     gucef.org/mcp-switch=true, so the other MCP services can name it
+#   - OpenHarness (MCP_OPENHARNESS=true, off by default): a second coding agent
+#     for the delegate tools, in a container. Its image is built by
+#     llm/clients/openharness-install.sh as the service user, who has to be able
+#     to use docker already; nothing else of it is installed on this machine.
+#     Shell commands in the container only with MCP_OPENHARNESS_ALLOW_SHELL=true
+#   - TrueForge (MCP_TRUEFORGE=true, off by default): a coding agent for the
+#     delegate tools that is then their default, in a container, with the image
+#     of llm/clients/trueforge-install.sh, on the same conditions. Shell
+#     commands only with MCP_TRUEFORGE_ALLOW_SHELL=true
+#   - TrueForge chat UI (MCP_TRUEFORGE_UI=true with MCP_TRUEFORGE, off by
+#     default): the service gucef-trueforge, as the same user, serves it on
+#     http://127.0.0.1:38790/. IT HAS NO LOGIN: every user of this machine can
+#     use it. Its data is in /var/lib/gucef-mcp/trueforge
+#   - MCP servers for the chat UI (MCP_TRUEFORGE_UI_MCP, on with the UI): this
+#     server and the CI one (ci/mcp/install.sh), read-only tools only unless
+#     MCP_TRUEFORGE_UI_MCP_ENABLE names more; paths of this machine only below
+#     MCP_TRUEFORGE_UI_MCP_DIRS. Delegated TrueForge tasks get read-only tools
+#     only with MCP_TRUEFORGE_AGENT_MCP=true
+#   - ask_local_llm (MCP_AGENTIC_DEFAULT=true, the default): a sandboxed agent
+#     that searches the allowed directory answers the question; false: the model
+#     gets the files the call names
 #   - Claude Code of the user: the coding agent and the registration need a
 #     claude command. When the user has Claude Code only as an editor extension
 #     (VS Code and forks), a wrapper ~/.local/bin/claude runs the newest one.
@@ -49,6 +75,7 @@ INSTALL_ROOT="/opt/gucef-mcp"
 CONFIG_DIR="/etc/gucef-mcp"
 UNIT_DIR="/etc/systemd/system"
 SERVICE="gucef-mcp"
+UI_SERVICE="gucef-trueforge"
 PACKAGE_DIR="/usr/lib/gucef-mcp"
 KEEP_VERSIONS=3
 
@@ -110,6 +137,68 @@ MCP_ALLOW_COMMANDS="${MCP_ALLOW_COMMANDS:-cmake --build *|ctest *|ninja *|make *
 MCP_MODEL="${MCP_MODEL:-}"
 MCP_REGISTER_CLAUDE="${MCP_REGISTER_CLAUDE:-true}"
 MCP_CLAUDE_NAME="${MCP_CLAUDE_NAME:-local-llm}"
+MCP_ALLOW_SWITCH="${MCP_ALLOW_SWITCH:-false}"
+MCP_SWITCH_KUBECONFIG="${MCP_SWITCH_KUBECONFIG:-/etc/rancher/k3s/k3s.yaml}"
+MCP_OPENHARNESS="${MCP_OPENHARNESS:-false}"
+MCP_OPENHARNESS_ALLOW_SHELL="${MCP_OPENHARNESS_ALLOW_SHELL:-false}"
+MCP_OPENHARNESS_BASE_IMAGE="${MCP_OPENHARNESS_BASE_IMAGE:-}"
+MCP_OPENHARNESS_MEMORY="${MCP_OPENHARNESS_MEMORY:-8g}"
+MCP_OPENHARNESS_CPUS="${MCP_OPENHARNESS_CPUS:-4}"
+MCP_TRUEFORGE="${MCP_TRUEFORGE:-false}"
+MCP_TRUEFORGE_ALLOW_SHELL="${MCP_TRUEFORGE_ALLOW_SHELL:-false}"
+MCP_TRUEFORGE_BASE_IMAGE="${MCP_TRUEFORGE_BASE_IMAGE:-}"
+MCP_TRUEFORGE_MEMORY="${MCP_TRUEFORGE_MEMORY:-8g}"
+MCP_TRUEFORGE_CPUS="${MCP_TRUEFORGE_CPUS:-4}"
+MCP_TRUEFORGE_QUESTION_MAX_TURNS="${MCP_TRUEFORGE_QUESTION_MAX_TURNS:-30}"
+MCP_TRUEFORGE_QUESTION_TIME_LIMIT="${MCP_TRUEFORGE_QUESTION_TIME_LIMIT:-300}"
+MCP_TRUEFORGE_MAX_TURNS="${MCP_TRUEFORGE_MAX_TURNS:-50}"
+MCP_AGENTIC_DEFAULT="${MCP_AGENTIC_DEFAULT:-true}"
+MCP_CONVENTIONS="${MCP_CONVENTIONS:-true}"
+MCP_AGENT_SESSIONS="${MCP_AGENT_SESSIONS:-2}"
+MCP_DEFAULT_AGENT="${MCP_DEFAULT_AGENT:-}"
+MCP_AGENT_TIMEOUT="${MCP_AGENT_TIMEOUT:-900}"
+MCP_TRUEFORGE_UI="${MCP_TRUEFORGE_UI:-false}"
+MCP_TRUEFORGE_UI_PORT="${MCP_TRUEFORGE_UI_PORT:-38790}"
+MCP_TRUEFORGE_UI_BIND="${MCP_TRUEFORGE_UI_BIND:-127.0.0.1}"
+MCP_TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN="${MCP_TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN:-false}"
+MCP_TRUEFORGE_UI_ALLOWED_HOSTS="${MCP_TRUEFORGE_UI_ALLOWED_HOSTS:-}"
+MCP_TRUEFORGE_UI_NETWORK="${MCP_TRUEFORGE_UI_NETWORK:-none}"
+MCP_TRUEFORGE_UI_ALLOW_SHELL="${MCP_TRUEFORGE_UI_ALLOW_SHELL:-false}"
+MCP_TRUEFORGE_UI_MCP="${MCP_TRUEFORGE_UI_MCP:-true}"
+MCP_TRUEFORGE_UI_MCP_CI="${MCP_TRUEFORGE_UI_MCP_CI:-true}"
+MCP_TRUEFORGE_UI_MCP_ENABLE="${MCP_TRUEFORGE_UI_MCP_ENABLE:-}"
+MCP_TRUEFORGE_UI_MCP_DIRS="${MCP_TRUEFORGE_UI_MCP_DIRS:-}"
+MCP_TRUEFORGE_AGENT_MCP="${MCP_TRUEFORGE_AGENT_MCP:-false}"
+# where ci/mcp/install.sh says how its local HTTP server is reached
+CI_MCP_HTTP_ENV="/etc/gucef-ci/mcp-http.env"
+# the port of an LLM server on this machine, for the UI while the cluster has named no server yet
+MCP_LLM_PORT="$( [ -r "${SCRIPT_DIR}/../config.env" ] && . "${SCRIPT_DIR}/../config.env" > /dev/null 2>&1; echo "${LLM_PORT:-8080}" )"
+
+# model switching: llm/model.sh next to this directory, run by the service as its user, never as root. It deploys with
+# the settings of the checkout, so the user has to read all of them: a setting it cannot read would be dropped
+MCP_SWITCH_COMMAND=""
+if [ "${MCP_ALLOW_SWITCH}" = "true" ]; then
+    LLM_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+    PROBLEM=""
+    for file in "${LLM_DIR}/model.sh" "${LLM_DIR}/setup.sh" "${LLM_DIR}/config.env" "${LLM_DIR}"/config.*.env \
+                "${LLM_DIR}"/models.local/*.profile "${MCP_SWITCH_KUBECONFIG}"; do
+        case "${file}" in *\**) continue ;; esac       # a pattern nothing matches
+        if [ ! -f "${file}" ]; then
+            PROBLEM="${file} is not there"
+        elif ! as_user test -r "${file}"; then
+            PROBLEM="${SERVICE_USER} cannot read ${file}"
+        fi
+        [ -z "${PROBLEM}" ] || break
+    done
+    if [ -z "${PROBLEM}" ] && ! as_user bash -c 'command -v kubectl' > /dev/null 2>&1; then
+        PROBLEM="${SERVICE_USER} has no kubectl"
+    fi
+    if [ -z "${PROBLEM}" ]; then
+        MCP_SWITCH_COMMAND="${LLM_DIR}/model.sh"
+    else
+        echo "WARNING: MCP_ALLOW_SWITCH is true but models cannot be switched from here: ${PROBLEM}."
+    fi
+fi
 
 # ---------------------------------------------------------------------------
 # The claude command of the user. The coding agent (local-agent.sh) runs it,
@@ -166,6 +255,8 @@ else
     command -v curl > /dev/null 2>&1 || MISSING_PACKAGES+=(curl)
     command -v strip > /dev/null 2>&1 || MISSING_PACKAGES+=(binutils)
     [ -e /usr/lib/x86_64-linux-gnu/libssl.so.3 ] || ls /usr/lib/*/libssl.so.3 > /dev/null 2>&1 || MISSING_PACKAGES+=(libssl3)
+    # gucefCORE links against the X11 client library, on a machine without a desktop too
+    [ -e /usr/include/X11/Xlib.h ] || MISSING_PACKAGES+=(libx11-dev)
     if [ ${#MISSING_PACKAGES[@]} -gt 0 ]; then
         if command -v apt-get > /dev/null 2>&1; then
             echo "Installing ${MISSING_PACKAGES[*]}"
@@ -197,9 +288,69 @@ else
     "${GUCEF_ROOT}/infra/k3s/cluster-node-installation-media/stage.sh" \
         --doc "${SCRIPT_DIR}/README.md" --doc "${GUCEF_ROOT}/tools/gucefMcpLocalLlm/README.md:gucefMcpLocalLlm.md" \
         "${BUILD_DIR}" "${STAGE}" gucefMcpLocalLlm libdstorepluginJSONPARSER.so || exit 1
-    install -m 755 "${GUCEF_ROOT}/infra/k3s/llm/clients/local-agent.sh" "${STAGE}/bin/"
+    install -m 755 "${GUCEF_ROOT}/infra/k3s/llm/clients/local-agent.sh" \
+        "${GUCEF_ROOT}/infra/k3s/llm/clients/openharness-agent.sh" \
+        "${GUCEF_ROOT}/infra/k3s/llm/clients/openharness-install.sh" "${STAGE}/bin/" || exit 1
+    install -m 755 "${GUCEF_ROOT}/infra/k3s/llm/clients/trueforge-agent.sh" \
+        "${GUCEF_ROOT}/infra/k3s/llm/clients/trueforge-install.sh" \
+        "${GUCEF_ROOT}/infra/k3s/llm/clients/trueforge-ui.sh" "${STAGE}/bin/" || exit 1
+    install -m 644 "${GUCEF_ROOT}/tools/gucefMcpLocalLlm/agent-conventions.md" "${STAGE}/bin/" || exit 1
+    # what the agent clients are made of: the shared sandbox and the image of each
+    for file in sandbox/sandbox.py sandbox/image.sh \
+                openharness/Dockerfile openharness/requirements.in openharness/requirements.lock openharness/host.py openharness/runner.py \
+                trueforge/Dockerfile trueforge/package.json trueforge/package-lock.json trueforge/host.py trueforge/ui.py \
+                trueforge/harness.mjs trueforge/tools.mjs trueforge/runner.mjs trueforge/ui.mjs sandbox/mcpgate.py; do
+        install -D -m 644 "${GUCEF_ROOT}/infra/k3s/llm/clients/${file}" "${STAGE}/bin/${file}" || exit 1
+    done
 fi
 chmod -R a+rX,go-w "${STAGE}"
+
+# ---------------------------------------------------------------------------
+# The sandboxed agents (OpenHarness, TrueForge): only their sandbox images,
+# built as the service user, who is the one that runs the containers. Whatever
+# is missing leaves the agent off; this script gives nobody access to docker,
+# which amounts to root on the machine.
+# ---------------------------------------------------------------------------
+# prepare_agent NAME TITLE SETTING BASE_IMAGE: sets AGENT_IMAGE, empty when the agent is not offered
+prepare_agent() {
+    local name="$1" title="$2" setting="$3" base="$4" problem=""
+    local script="${STAGE}/bin/${name}-install.sh" log="${STATE_DIR}/logs/${name}.log"
+    AGENT_IMAGE=""
+    if [ ! -x "${script}" ]; then
+        problem="the installed files do not include it: run this from a checkout"
+    elif ! command -v python3 > /dev/null 2>&1; then
+        problem="there is no python3"
+    elif ! as_user bash -c 'command -v docker' > /dev/null 2>&1; then
+        problem="there is no docker, and ${title} only runs inside a container"
+    elif ! as_user docker info > /dev/null 2>&1; then
+        problem="${SERVICE_USER} cannot use docker (membership of the group docker, which is root access, or rootless docker)"
+    else
+        local command=("${script}")
+        [ -n "${base}" ] && command+=(--base-image "${base}")
+        echo "Preparing the ${title} image"
+        if as_user "${command[@]}" > "${log}" 2>&1; then
+            AGENT_IMAGE="$(as_user "${command[@]}" --print-tag)"
+        else
+            tail -n 15 "${log}"
+            problem="its image could not be built, see ${log}"
+        fi
+    fi
+    [ -z "${problem}" ] || echo "WARNING: ${setting} is true but ${title} is not offered: ${problem}."
+}
+MCP_OPENHARNESS_IMAGE=""
+if [ "${MCP_OPENHARNESS}" = "true" ]; then
+    prepare_agent openharness OpenHarness MCP_OPENHARNESS "${MCP_OPENHARNESS_BASE_IMAGE}"
+    MCP_OPENHARNESS_IMAGE="${AGENT_IMAGE}"
+fi
+MCP_TRUEFORGE_IMAGE=""
+if [ "${MCP_TRUEFORGE}" = "true" ]; then
+    prepare_agent trueforge TrueForge MCP_TRUEFORGE "${MCP_TRUEFORGE_BASE_IMAGE}"
+    MCP_TRUEFORGE_IMAGE="${AGENT_IMAGE}"
+fi
+if [ "${MCP_TRUEFORGE_UI}" = "true" ] && [ -z "${MCP_TRUEFORGE_IMAGE}" ]; then
+    echo "WARNING: MCP_TRUEFORGE_UI is true but the TrueForge UI is not installed: it needs TrueForge (MCP_TRUEFORGE=true)."
+    MCP_TRUEFORGE_UI=false
+fi
 VERSION="$(cd "${STAGE}" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)"
 # the update service (GUPPatchingService) can update this install too: whoever changes it holds the lock, and this
 # script keeps it until it ends, restart of the service included (host-node/update-coexistence.sh)
@@ -217,6 +368,10 @@ else
         # no console logger: without it the test application opens a terminal window of the desktop
         TEST_ENV=(GUCEF_CONSOLE_LOGGER=none LOCAL_AGENT_SCRIPT="${GUCEF_ROOT}/infra/k3s/llm/clients/local-agent.sh"
                   PATH="${SERVICE_HOME}/.local/bin:${SERVICE_HOME}/.opencode/bin:${SERVICE_HOME}/bin:${PATH}")
+        TEST_ENV+=(LOCAL_OPENHARNESS_SCRIPT="${GUCEF_ROOT}/infra/k3s/llm/clients/openharness-agent.sh")
+        [ -n "${MCP_OPENHARNESS_IMAGE}" ] && TEST_ENV+=(OPENHARNESS_TEST_IMAGE="${MCP_OPENHARNESS_IMAGE}")
+        TEST_ENV+=(LOCAL_TRUEFORGE_SCRIPT="${GUCEF_ROOT}/infra/k3s/llm/clients/trueforge-agent.sh")
+        [ -n "${MCP_TRUEFORGE_IMAGE}" ] && TEST_ENV+=(TRUEFORGE_TEST_IMAGE="${MCP_TRUEFORGE_IMAGE}")
         FIRST_ENDPOINT="$(grep -v '^#' "${STATE_DIR}/endpoints" 2>/dev/null | sed 's/^ephemeral //' | awk 'NF {print $1; exit}')"
         [ -n "${FIRST_ENDPOINT}" ] && TEST_ENV+=(LOCAL_LLM_URL="${FIRST_ENDPOINT}")
         if ! ( cd "${BUILD_DIR}/bin" && as_user env "${TEST_ENV[@]}" ./gucefMcpLocalLlm_TestApp > "${STATE_DIR}/logs/test.log" 2>&1 ); then
@@ -252,6 +407,38 @@ MCP_PORT="${MCP_PORT}"
 MCP_TLS_PORT="${MCP_TLS_PORT}"
 MCP_ALLOW_COMMANDS="${MCP_ALLOW_COMMANDS}"
 MCP_MODEL="${MCP_MODEL}"
+MCP_SWITCH_COMMAND="${MCP_SWITCH_COMMAND}"
+MCP_SWITCH_KUBECONFIG="${MCP_SWITCH_KUBECONFIG}"
+MCP_OPENHARNESS_IMAGE="${MCP_OPENHARNESS_IMAGE}"
+MCP_OPENHARNESS_ALLOW_SHELL="${MCP_OPENHARNESS_ALLOW_SHELL}"
+MCP_OPENHARNESS_MEMORY="${MCP_OPENHARNESS_MEMORY}"
+MCP_OPENHARNESS_CPUS="${MCP_OPENHARNESS_CPUS}"
+MCP_TRUEFORGE_IMAGE="${MCP_TRUEFORGE_IMAGE}"
+MCP_TRUEFORGE_ALLOW_SHELL="${MCP_TRUEFORGE_ALLOW_SHELL}"
+MCP_TRUEFORGE_MEMORY="${MCP_TRUEFORGE_MEMORY}"
+MCP_TRUEFORGE_CPUS="${MCP_TRUEFORGE_CPUS}"
+MCP_TRUEFORGE_QUESTION_MAX_TURNS="${MCP_TRUEFORGE_QUESTION_MAX_TURNS}"
+MCP_TRUEFORGE_QUESTION_TIME_LIMIT="${MCP_TRUEFORGE_QUESTION_TIME_LIMIT}"
+MCP_TRUEFORGE_MAX_TURNS="${MCP_TRUEFORGE_MAX_TURNS}"
+MCP_AGENTIC_DEFAULT="${MCP_AGENTIC_DEFAULT}"
+MCP_CONVENTIONS="${MCP_CONVENTIONS}"
+MCP_AGENT_SESSIONS="${MCP_AGENT_SESSIONS}"
+MCP_DEFAULT_AGENT="${MCP_DEFAULT_AGENT}"
+MCP_AGENT_TIMEOUT="${MCP_AGENT_TIMEOUT}"
+MCP_TRUEFORGE_UI="${MCP_TRUEFORGE_UI}"
+MCP_TRUEFORGE_UI_PORT="${MCP_TRUEFORGE_UI_PORT}"
+MCP_TRUEFORGE_UI_BIND="${MCP_TRUEFORGE_UI_BIND}"
+MCP_TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN="${MCP_TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN}"
+MCP_TRUEFORGE_UI_ALLOWED_HOSTS="${MCP_TRUEFORGE_UI_ALLOWED_HOSTS}"
+MCP_TRUEFORGE_UI_NETWORK="${MCP_TRUEFORGE_UI_NETWORK}"
+MCP_TRUEFORGE_UI_ALLOW_SHELL="${MCP_TRUEFORGE_UI_ALLOW_SHELL}"
+MCP_LLM_PORT="${MCP_LLM_PORT}"
+MCP_TRUEFORGE_UI_MCP="${MCP_TRUEFORGE_UI_MCP}"
+MCP_TRUEFORGE_UI_MCP_CI="${MCP_TRUEFORGE_UI_MCP_CI}"
+MCP_TRUEFORGE_UI_MCP_ENABLE="${MCP_TRUEFORGE_UI_MCP_ENABLE}"
+MCP_TRUEFORGE_UI_MCP_DIRS="${MCP_TRUEFORGE_UI_MCP_DIRS}"
+MCP_TRUEFORGE_AGENT_MCP="${MCP_TRUEFORGE_AGENT_MCP}"
+CI_MCP_HTTP_ENV="${CI_MCP_HTTP_ENV}"
 EOF
 )"
 CONFIG_CHANGED=false
@@ -286,6 +473,48 @@ for command in "${COMMANDS[@]}"; do
 done
 [ -n "${MCP_MODEL}" ] && ARGS+=(--model "${MCP_MODEL}")
 
+# the model catalogue of the cluster, and llm/model.sh where switching is allowed; in the environment, which a version
+# without model tools ignores
+export LOCAL_LLM_CATALOGUE_FILE="${STATE_DIR}/model-catalogue.json"
+if [ -n "${MCP_SWITCH_COMMAND}" ]; then
+    export LOCAL_LLM_SWITCH_COMMAND="${MCP_SWITCH_COMMAND}" KUBECONFIG_PATH="${MCP_SWITCH_KUBECONFIG}"
+fi
+
+# the second coding agent, where its image was built; in the environment for the same reason
+if [ -n "${MCP_OPENHARNESS_IMAGE}" ]; then
+    export LOCAL_OPENHARNESS_SCRIPT=/opt/gucef-mcp/current/bin/openharness-agent.sh
+    export OPENHARNESS_IMAGE="${MCP_OPENHARNESS_IMAGE}" OPENHARNESS_ALLOW_SHELL="${MCP_OPENHARNESS_ALLOW_SHELL}"
+    export OPENHARNESS_MEMORY="${MCP_OPENHARNESS_MEMORY}" OPENHARNESS_CPUS="${MCP_OPENHARNESS_CPUS}"
+fi
+# TrueForge, the same way; installed, it is the default agent of the delegate tools unless MCP_DEFAULT_AGENT names another
+if [ -n "${MCP_TRUEFORGE_IMAGE}" ]; then
+    export LOCAL_TRUEFORGE_SCRIPT=/opt/gucef-mcp/current/bin/trueforge-agent.sh
+    export TRUEFORGE_IMAGE="${MCP_TRUEFORGE_IMAGE}" TRUEFORGE_ALLOW_SHELL="${MCP_TRUEFORGE_ALLOW_SHELL}"
+    export TRUEFORGE_MEMORY="${MCP_TRUEFORGE_MEMORY}" TRUEFORGE_CPUS="${MCP_TRUEFORGE_CPUS}"
+    export TRUEFORGE_MAX_TURNS="${MCP_TRUEFORGE_MAX_TURNS}"
+    # read-only MCP tools for its tasks, on their directory only; never a tool that delegates
+    if [ "${MCP_TRUEFORGE_AGENT_MCP}" = "true" ]; then
+        export TRUEFORGE_MCP=true TRUEFORGE_MCP_LLM_URL="http://127.0.0.1:${MCP_PORT}/mcp"
+        export TRUEFORGE_MCP_LLM_TOKEN_FILES="${STATE_DIR}/lab-token:${STATE_DIR}/token"
+        [ "${MCP_TRUEFORGE_UI_MCP_CI}" = "true" ] && export TRUEFORGE_MCP_CI_ENV="${CI_MCP_HTTP_ENV}"
+    fi
+fi
+[ -n "${MCP_DEFAULT_AGENT}" ] && export LOCAL_AGENT_DEFAULT="${MCP_DEFAULT_AGENT}"
+# how long a delegated task or a question to the agent may take, in seconds
+export LOCAL_LLM_TIMEOUT="${MCP_AGENT_TIMEOUT}"
+
+# ask_local_llm: a sandboxed agent that searches the directory answers, unless LOCAL_LLM_AGENTIC_DEFAULT is false, which
+# hands the named files to the model; the limits bound that read-only run
+export LOCAL_LLM_AGENTIC_DEFAULT="${MCP_AGENTIC_DEFAULT}"
+export LOCAL_LLM_AGENT_SESSIONS="${MCP_AGENT_SESSIONS}"
+export TRUEFORGE_QUESTION_MAX_TURNS="${MCP_TRUEFORGE_QUESTION_MAX_TURNS}"
+export TRUEFORGE_QUESTION_TIME_LIMIT="${MCP_TRUEFORGE_QUESTION_TIME_LIMIT}"
+
+# the conventions every delegated task starts with
+if [ "${MCP_CONVENTIONS}" = "true" ] && [ -f /opt/gucef-mcp/current/bin/agent-conventions.md ]; then
+    export LOCAL_LLM_CONVENTIONS=/opt/gucef-mcp/current/bin/agent-conventions.md
+fi
+
 if [ -s "${TLS_DIR}/tls.crt" ] && [ -s "${TLS_DIR}/tls.key" ]; then
     ARGS+=(--listen-tls "0.0.0.0:${MCP_TLS_PORT}" --tls-cert "${TLS_DIR}/tls.crt" --tls-key "${TLS_DIR}/tls.key")
     # the names clients on other machines use for this one
@@ -300,6 +529,30 @@ fi
 exec /opt/gucef-mcp/current/bin/gucefMcpLocalLlm "${ARGS[@]}"
 EOF
 chmod 755 "${INSTALL_ROOT}/run.sh"
+
+cat > "${INSTALL_ROOT}/run-trueforge-ui.sh" <<'EOF'
+#!/bin/bash
+# Starts the TrueForge chat UI of the service gucef-trueforge, written by llm/mcp/install.sh. It has no login
+. /etc/gucef-mcp/config.env
+STATE_DIR=/var/lib/gucef-mcp
+[ -s "${STATE_DIR}/llm-api-key" ] && LOCAL_LLM_API_KEY="$(cat "${STATE_DIR}/llm-api-key")" && export LOCAL_LLM_API_KEY
+export LOCAL_LLM_ENDPOINTS_FILE="${STATE_DIR}/endpoints" LLM_PORT="${MCP_LLM_PORT}"
+export TRUEFORGE_IMAGE="${MCP_TRUEFORGE_IMAGE}" TRUEFORGE_MEMORY="${MCP_TRUEFORGE_MEMORY}" TRUEFORGE_CPUS="${MCP_TRUEFORGE_CPUS}"
+export TRUEFORGE_UI_DATA_DIR="${STATE_DIR}/trueforge"
+export TRUEFORGE_UI_PORT="${MCP_TRUEFORGE_UI_PORT}" TRUEFORGE_UI_BIND="${MCP_TRUEFORGE_UI_BIND}"
+export TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN="${MCP_TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN}"
+export TRUEFORGE_UI_ALLOWED_HOSTS="${MCP_TRUEFORGE_UI_ALLOWED_HOSTS}"
+export TRUEFORGE_UI_NETWORK="${MCP_TRUEFORGE_UI_NETWORK}" TRUEFORGE_UI_ALLOW_SHELL="${MCP_TRUEFORGE_UI_ALLOW_SHELL}"
+# the MCP servers of this machine, through a gate outside the container: their tokens stay here
+if [ "${MCP_TRUEFORGE_UI_MCP}" = "true" ]; then
+    export TRUEFORGE_UI_MCP_LLM_URL="http://127.0.0.1:${MCP_PORT}/mcp"
+    export TRUEFORGE_UI_MCP_LLM_TOKEN_FILES="${STATE_DIR}/lab-token:${STATE_DIR}/token"
+    [ "${MCP_TRUEFORGE_UI_MCP_CI}" = "true" ] && export TRUEFORGE_UI_MCP_CI_ENV="${CI_MCP_HTTP_ENV}"
+    export TRUEFORGE_UI_MCP_ENABLE="${MCP_TRUEFORGE_UI_MCP_ENABLE}" TRUEFORGE_UI_MCP_DIRS="${MCP_TRUEFORGE_UI_MCP_DIRS}"
+fi
+exec /opt/gucef-mcp/current/bin/trueforge-ui.sh "$@"
+EOF
+chmod 755 "${INSTALL_ROOT}/run-trueforge-ui.sh"
 
 UNIT_CHANGED=false
 write_unit() {
@@ -353,6 +606,36 @@ ExecStart=/bin/sh -c 'if { [ -e ${STATE_DIR}/no-tls ] && [ -s ${STATE_DIR}/tls/t
 EOF
 )"
 
+# the chat UI of TrueForge, only where it is asked for
+if [ "${MCP_TRUEFORGE_UI}" = "true" ]; then
+    write_unit "${UNIT_DIR}/${UI_SERVICE}.service" "$(cat <<EOF
+[Unit]
+Description=TrueForge chat UI against the local LLM server (no login)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=${SERVICE_USER}
+Group=${SERVICE_GROUP}
+WorkingDirectory=${STATE_DIR}
+ExecStart=${INSTALL_ROOT}/run-trueforge-ui.sh
+Restart=always
+RestartSec=10
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
+EOF
+)"
+elif [ -e "${UNIT_DIR}/${UI_SERVICE}.service" ]; then
+    systemctl disable --now "${UI_SERVICE}.service" > /dev/null 2>&1
+    rm -f "${UNIT_DIR}/${UI_SERVICE}.service"
+    systemctl daemon-reload
+    echo "Removed the service ${UI_SERVICE}; its data stays in ${STATE_DIR}/trueforge."
+fi
+
 systemctl enable --quiet "${SERVICE}.service" "${SERVICE}-tls.path"
 [ "${UNIT_CHANGED}" = "true" ] && systemctl daemon-reload
 # a path unit watches the paths it had when it started: it starts again so that it watches those of its definition
@@ -386,6 +669,76 @@ else
     exit 1
 fi
 
+UI_PROBLEM=false
+if [ "${MCP_TRUEFORGE_UI}" = "true" ]; then
+    # wrong settings (an unknown tool, a directory that cannot be allowed) are reported here, not by a failing service
+    if UI_CHECK="$(as_user "${INSTALL_ROOT}/run-trueforge-ui.sh" --check 2>&1)"; then
+        echo "${UI_CHECK}" | grep -E 'MCP|WARNING'
+    else
+        echo "${UI_CHECK}"
+        UI_PROBLEM=true
+    fi
+    if [ "${MCP_TRUEFORGE_UI_MCP}" = "true" ]; then
+        if [ "${MCP_TRUEFORGE_UI_MCP_CI}" = "true" ] && [ ! -f "${CI_MCP_HTTP_ENV}" ]; then
+            echo "The CI tools reach the TrueForge UI once the CI MCP server serves HTTP here: sudo ${SCRIPT_DIR}/../../ci/mcp/install.sh"
+            echo "  (without a lab CI: MCP_TRUEFORGE_UI_MCP_CI=false)"
+        fi
+        case " ${MCP_TRUEFORGE_UI_MCP_ENABLE//,/ } " in
+            *" switch_local_model "*)
+                [ -n "${MCP_SWITCH_COMMAND}" ] || echo "WARNING: switch_local_model is enabled for TrueForge, but this server cannot switch models (MCP_ALLOW_SWITCH)." ;;
+        esac
+        case " ${MCP_TRUEFORGE_UI_MCP_ENABLE//,/ } " in
+            *" run_and_digest "*)
+                [ -n "${MCP_ALLOW_COMMANDS}" ] || echo "WARNING: run_and_digest is enabled for TrueForge, but MCP_ALLOW_COMMANDS is empty." ;;
+        esac
+    fi
+fi
+if [ "${MCP_TRUEFORGE_UI}" = "true" ] && [ "${UI_PROBLEM}" != "true" ]; then
+    systemctl enable --quiet "${UI_SERVICE}.service"
+    if ! systemctl is-active --quiet "${UI_SERVICE}.service"; then
+        systemctl start "${UI_SERVICE}.service"
+    elif [ "${VERSION}" != "${CURRENT_VERSION}" ] || [ "${CONFIG_CHANGED}" = "true" ] || [ "${UNIT_CHANGED}" = "true" ]; then
+        echo "Restarting ${UI_SERVICE}: a running turn of its chat ends."
+        systemctl restart "${UI_SERVICE}.service"
+    fi
+    UI_ADDRESS="${MCP_TRUEFORGE_UI_BIND}"
+    case "${UI_ADDRESS}" in 0.0.0.0|::) UI_ADDRESS="127.0.0.1" ;; *:*) UI_ADDRESS="[${UI_ADDRESS}]" ;; esac
+    UI_URL="http://${UI_ADDRESS}:${MCP_TRUEFORGE_UI_PORT}/"
+    UI_READY=false
+    for _ in $(seq 1 90); do
+        curl -sf -o /dev/null -m 2 "${UI_URL}api/v1/capabilities" && UI_READY=true && break
+        sleep 1
+    done
+    if [ "${UI_READY}" = "true" ]; then
+        echo "TrueForge chat UI: ${UI_URL}  -  NO LOGIN: whoever reaches it controls it, every user of this machine included."
+    else
+        echo "WARNING: the TrueForge UI does not answer on ${UI_URL}. See: journalctl -u ${UI_SERVICE} -n 50"
+    fi
+    case "${MCP_TRUEFORGE_UI_BIND}" in
+        127.*|localhost|::1) ;;
+        *) echo "WARNING: the TrueForge UI listens on ${MCP_TRUEFORGE_UI_BIND} WITHOUT LOGIN: anyone who can reach it is its administrator." ;;
+    esac
+fi
+
+# ---------------------------------------------------------------------------
+# The node tells the cluster whether its service switches models (server nodes)
+# ---------------------------------------------------------------------------
+NODE_DETECT="${SCRIPT_DIR}/../../nvidia/node_detect.sh"
+if [ -r "${MCP_SWITCH_KUBECONFIG}" ] && [ -r "${NODE_DETECT}" ] && command -v kubectl > /dev/null 2>&1; then
+    # shellcheck source=../../nvidia/node_detect.sh
+    . "${NODE_DETECT}"
+    NODE="$(gucef_k8s_node_name "${MCP_SWITCH_KUBECONFIG}")"
+    if [ -n "${NODE}" ]; then
+        if [ -n "${MCP_SWITCH_COMMAND}" ]; then
+            LABEL="gucef.org/mcp-switch=true"
+        else
+            LABEL="gucef.org/mcp-switch-"
+        fi
+        kubectl --kubeconfig "${MCP_SWITCH_KUBECONFIG}" label node "${NODE}" "${LABEL}" --overwrite > /dev/null 2>&1 ||
+            echo "WARNING: node ${NODE} could not be labelled; other MCP services may not name it for model switching."
+    fi
+fi
+
 # ---------------------------------------------------------------------------
 # Claude Code of the user
 # ---------------------------------------------------------------------------
@@ -416,4 +769,10 @@ if [ -s "${STATE_DIR}/tls/tls.crt" ]; then
 else
     echo "  HTTPS for other machines starts once this node's certificate is there: run llm/mcp/cluster.sh on a server"
     echo "  (llm/setup.sh does) after this machine joined the cluster."
+fi
+if [ "${UI_PROBLEM}" = "true" ]; then
+    echo ""
+    echo "ERROR: gucef-mcp is installed, but the TrueForge UI cannot start with these settings (see above) and was left as"
+    echo "       it is. Correct ${SETTINGS_FILE} and run this again."
+    exit 1
 fi

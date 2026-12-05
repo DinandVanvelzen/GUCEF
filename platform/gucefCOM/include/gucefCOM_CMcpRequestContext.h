@@ -185,6 +185,18 @@ class GUCEF_COM_PUBLIC_CPP CMcpRequestContext : public CORE::CTSharedObjCreator<
     /** "elicitation", "elicitation/form", "sampling", "roots": a handler can choose another path before asking for input */
     bool HasClientCapability( const CORE::CString& capabilityPath ) const;
 
+    /** True when a modern request declares the extension in its client capabilities, for example CMcpExtensions::Tasks */
+    bool HasClientExtension( const CORE::CString& extensionId ) const;
+
+    /**
+     *  True when this call may be answered with a task: a tools/call of a client that declared the tasks extension, at a
+     *  server that offers it. CMcpJobBridge::Wait() then answers with the task of the job instead of waiting for it
+     */
+    bool IsTaskResultAllowed( void ) const;
+
+    /** Set by the server before the handler runs */
+    void SetTaskResultAllowed( bool allowed );
+
     bool HasInputResponses( void ) const;
 
     /** The inputResponses of a retry, as the client sent them: an object node; unknown keys are to be ignored */
@@ -294,6 +306,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpRequestContext : public CORE::CTSharedObjCreator<
     EMcpProtocolEra m_era;
     CMcpPrincipal m_principal;
     CMcpRequestMeta m_meta;
+    bool m_taskResultAllowed;
     UInt64 m_channelId;
     UInt64 m_startTimeInMs;
     bool m_hasInputResponses;

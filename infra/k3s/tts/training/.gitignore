@@ -1,0 +1,3 @@
+# private sentence files of your own
+*.local.txt
+__pycache__/

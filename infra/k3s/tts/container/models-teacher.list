@@ -1,0 +1,2 @@
+# Files of zonos-as-teacher, on top of models.list. <directory below models/> <file of the repository> <sha256> <bytes>
+server gguf/zac.gguf 9dc8e29cb681dae320bd77329c0f7a39806ad5de6c231ad111adab1a1f6774d8 2199903264

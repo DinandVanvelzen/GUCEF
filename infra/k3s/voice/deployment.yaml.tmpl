@@ -1,0 +1,78 @@
+# The web server of the voice assistant. Rendered by setup.sh (placeholders ${...}).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voice
+  namespace: voice
+  labels:
+    app: voice
+spec:
+  # the first start downloads the browser assets: longer than the
+  # 10 minutes a rollout gets by default
+  progressDeadlineSeconds: 700
+  replicas: 1
+  selector:
+    matchLabels:
+      app: voice
+  template:
+    metadata:
+      labels:
+        app: voice
+      annotations:
+        gucef.org/config-checksum: "${CONFIG_CHECKSUM}"
+    spec:
+      initContainers:
+        # onnxruntime-web, Silero VAD and Smart Turn, pinned by checksum
+        - name: vendor
+          image: ${VOICE_IMAGE_WEB}
+          command: ["sh", "/scripts/vendor.sh", "/vendor"]
+          volumeMounts:
+            - { name: vendor, mountPath: /vendor }
+            - { name: scripts, mountPath: /scripts }
+      containers:
+        - name: web
+          image: ${VOICE_IMAGE_WEB}
+          ports:
+            # https with a password; plain http listens on the loopback of the pod only, for kubectl port-forward
+            - { name: https, containerPort: 8443 }
+          readinessProbe:
+            httpGet: { path: /healthz, port: https, scheme: HTTPS }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: https, scheme: HTTPS }
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: web, mountPath: /usr/share/nginx/voice }
+            - { name: vendor, mountPath: /usr/share/nginx/vendor }
+            # config.json of the page and the configuration of the web server, which holds the key of the model
+            - { name: config, mountPath: /etc/nginx/conf.d }
+            - { name: tls, mountPath: /etc/nginx/tls }
+      volumes:
+        - name: web
+          configMap: { name: voice-web }
+        - name: scripts
+          configMap: { name: voice-scripts }
+        - name: vendor
+          emptyDir: {}
+        - name: config
+          secret: { secretName: voice-config }
+        - name: tls
+          secret: { secretName: ${VOICE_TLS_SECRET} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: voice
+  namespace: voice
+spec:
+  type: NodePort
+  ports:
+    - name: https
+      port: 8443
+      targetPort: https
+      nodePort: ${VOICE_NODEPORT}
+  selector:
+    app: voice

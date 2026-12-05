@@ -49,6 +49,7 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/gucefMcpLocalLlm_BuildLogDigest.h",
+  "include/gucefMcpLocalLlm_ChangeReport.h",
   "include/gucefMcpLocalLlm_LlmClient.h",
   "include/gucefMcpLocalLlm_ProcessRun.h",
   "include/gucefMcpLocalLlm_Tools.h"
@@ -60,6 +61,7 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/gucefMcpLocalLlm_BuildLogDigest.cpp",
+  "src/gucefMcpLocalLlm_ChangeReport.cpp",
   "src/gucefMcpLocalLlm_LlmClient.cpp",
   "src/gucefMcpLocalLlm_ProcessRun.cpp",
   "src/gucefMcpLocalLlm_Tools.cpp",
@@ -83,7 +85,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCOMCORE/include/osx", "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCOMCORE/include/osx", "../../platform/gucefCOMCORE/src", "../../platform/gucefCOMCORE/src/osx", "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin" } )

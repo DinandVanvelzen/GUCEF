@@ -60,16 +60,19 @@ MilliSecsSince( UInt64 startTicks )
 /*-------------------------------------------------------------------------*/
 
 bool
-RunGit( const CORE::CString& repoDir, const CORE::CProcess::TStringVector& gitArgs, CORE::CString& output )
+RunGit( const CORE::CString& repoDir, const CORE::CProcess::TStringVector& gitArgs, CORE::CString& output, const CORE::CProcess::TStringMap& env )
 {GUCEF_TRACE;
 
     CORE::CProcess::TStringVector args;
     args.push_back( "-C" );
     args.push_back( repoDir );
+    // reading the state of a repository never runs a file system monitor program a nested configuration may name
+    args.push_back( "-c" );
+    args.push_back( "core.fsmonitor=" );
     args.insert( args.end(), gitArgs.begin(), gitArgs.end() );
 
     CProcessRun run;
-    if ( !run.Start( "git", args, CORE::CString::Empty, CORE::CProcess::TStringMap(), 60000 ) )
+    if ( !run.Start( "git", args, CORE::CString::Empty, env, 120000 ) )
         return false;
     run.RunToEnd();
     output = run.GetOutput();
@@ -198,7 +201,30 @@ CProcessRun::Stop( bool cancelled )
     m_cancelled = cancelled;
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, CORE::CString( "gucefMcpLocalLlm: Stopping " ) + m_exe + ( cancelled ? " (cancelled)" : " (timeout)" ) );
     m_process.Terminate( true, 5000 );
+    Drain();
     Finish();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CProcessRun::Drain( void )
+{
+    CORE::CProcessPipe* pipes[ 2 ] = { m_process.GetStdoutPipe(), m_process.GetStderrPipe() };
+    char buffer[ 8192 ];
+    const UInt64 startTicks = MT::PrecisionTickCount();
+    for ( int i=0; i<2; ++i )
+    {
+        // a process the child left behind may keep a pipe open: only what is there, and not for long
+        while ( m_open[ i ] && MilliSecsSince( startTicks ) < 1000 && pipes[ i ]->WaitForData( 50 ) )
+        {
+            const UInt32 bytesRead = pipes[ i ]->ReadSome( buffer, sizeof( buffer ) );
+            if ( 0 == bytesRead )
+                m_open[ i ] = false;
+            else
+                m_output.append( buffer, bytesRead );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

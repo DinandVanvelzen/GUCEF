@@ -21,7 +21,10 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: ${STT_NODE}
-${STT_RUNTIME_CLASS_YAML}
+      # the image runs as the user ubuntu (1000); the model volume has to be writable for it
+      securityContext:
+        fsGroup: 1000
+${MEDIA_RUNTIME_CLASS_YAML}
       containers:
         - name: speaches
           image: ${STT_IMAGE}
@@ -32,6 +35,11 @@ ${STT_RUNTIME_CLASS_YAML}
             # the models are kept on the volume
             - name: HF_HUB_CACHE
               value: /models
+            # how long an idle model stays loaded in seconds, -1: always
+            - name: WHISPER__TTL
+              value: "${STT_MODEL_TTL}"
+${STT_DEVICE_ENV_YAML}
+${MEDIA_GPU_ENV_YAML}
           ports:
             - name: http
               containerPort: 8000
@@ -58,7 +66,7 @@ ${STT_RUNTIME_CLASS_YAML}
               memory: 512Mi
             limits:
               memory: ${STT_MEMORY_LIMIT}
-${STT_GPU_LIMIT_YAML}
+${MEDIA_GPU_LIMIT_YAML}
           volumeMounts:
             - name: models
               mountPath: /models

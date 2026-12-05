@@ -38,6 +38,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_CORE_CTICKETQUEUE_H
+#include "gucefCORE_CTicketQueue.h"
+#define GUCEF_CORE_CTICKETQUEUE_H
+#endif /* GUCEF_CORE_CTICKETQUEUE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -58,6 +63,11 @@ bool HttpGetJson( const GUCEF::CORE::CString& url    ,
                   GUCEF::UInt32 timeoutInMs          ,
                   GUCEF::CORE::CDataNode& root       ,
                   GUCEF::CORE::CString& error        );
+
+/** Reads and parses a JSON file. @return false with the reason in 'error' */
+bool LoadJsonFile( const GUCEF::CORE::CString& path  ,
+                   GUCEF::CORE::CDataNode& root      ,
+                   GUCEF::CORE::CString& error       );
 
 /** POST a JSON body to url and parse the response as JSON */
 bool HttpPostJson( const GUCEF::CORE::CString& url    ,
@@ -188,6 +198,52 @@ class CLlmEndpointPool
 
     void Release( const GUCEF::CORE::CString& url );
 
+    /**
+     *  The agent runs an endpoint takes at the same time: this many, or one per request slot where it has more. Runs
+     *  beyond its request slots take turns on the server. Default 1
+     */
+    void SetAgentSessions( GUCEF::UInt32 sessions );
+
+    GUCEF::UInt32 GetAgentSessions( void ) const;
+
+    GUCEF::UInt32 AgentCapacity( const SEndpointState& state ) const;
+
+    /** AgentCapacity() summed over the usable endpoints of the model (empty: any) */
+    GUCEF::UInt32 CountAgentCapacity( const std::vector< SEndpointState >& states, const GUCEF::CORE::CString& model = GUCEF::CORE::CString::Empty ) const;
+
+    /**
+     *  Joins the queue of agent runs that wait: an endpoint goes to the one that waits longest among those it can
+     *  serve. @param what  the call that waits, for DescribeAgentRuns()
+     *  @return the ticket to pass to AcquireForAgent(), which takes it out of the queue; LeaveAgentQueue() otherwise
+     */
+    GUCEF::UInt64 JoinAgentQueue( const GUCEF::CORE::CString& model, const GUCEF::CORE::CString& what );
+
+    void LeaveAgentQueue( GUCEF::UInt64 ticket );
+
+    /** @param position  of the ticket, 1 is the head; 0 when it is not queued */
+    void GetAgentQueue( GUCEF::UInt64 ticket, GUCEF::UInt32& position, GUCEF::UInt32& length, GUCEF::UInt32& running ) const;
+
+    /** A text for the model about the limit on agent runs, those under way and those that wait */
+    GUCEF::CORE::CString DescribeAgentRuns( const std::vector< SEndpointState >& states ) const;
+
+    /**
+     *  Picks an endpoint for an agent run and counts the work as running on it until ReleaseForAgent(). An endpoint
+     *  takes at most AgentCapacity() of them. Other work is not held back by them and is not counted here
+     *  @param mustWait  set when there are usable endpoints but none is free for this caller
+     *  @param ticket    of a caller in the queue; 0: not queued, so behind everyone who is
+     *  @return false when no endpoint was picked
+     */
+    bool AcquireForAgent( const std::vector< SEndpointState >& states      ,
+                          SEndpointState& chosen                          ,
+                          const GUCEF::CORE::CString& model               ,
+                          bool& mustWait                                  ,
+                          GUCEF::UInt64 ticket = 0                        );
+
+    void ReleaseForAgent( const GUCEF::CORE::CString& url );
+
+    /** Work of this server running on the endpoint */
+    GUCEF::UInt32 InFlight( const GUCEF::CORE::CString& url ) const;
+
     /** Request slots that are idle and not occupied by work of this server, over all usable endpoints of the model (empty: any) */
     GUCEF::UInt32 CountFreeSlots( const std::vector< SEndpointState >& states, const GUCEF::CORE::CString& model = GUCEF::CORE::CString::Empty ) const;
 
@@ -237,8 +293,6 @@ class CLlmEndpointPool
     /** Takes in the endpoints file when it changed */
     void RefreshFromFile( void );
 
-    GUCEF::UInt32 InFlight( const GUCEF::CORE::CString& url ) const;
-
     /** 0: this machine, 1: other, 2: ephemeral on another machine. Resolves the host name until that succeeds */
     static GUCEF::UInt32 PreferenceClass( SEndpoint& endpoint );
 
@@ -250,6 +304,10 @@ class CLlmEndpointPool
     GUCEF::UInt32 m_minContextSize;
     mutable GUCEF::MT::CMutex m_lock;
     TInFlightMap m_inFlight;
+    TInFlightMap m_agentRuns;                       /**< those of m_inFlight that are agent runs */
+
+    GUCEF::CORE::CTicketQueue m_agentQueue;         /**< the agent runs that wait, in the order they joined in */
+    GUCEF::UInt32 m_agentSessions;
 };
 
 /*-------------------------------------------------------------------------*/

@@ -1,0 +1,6 @@
+# <directory below models/> <file of the repository> <sha256> <bytes>
+server gguf/backbone-ptq.gguf 66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec 663150624
+server gguf/zac-keep2.gguf 834e5b70b88294afc3c702a478487e0664dcc6b574c16fc6167d72444aabeafd 452325440
+encoders gguf/spk-encoder.gguf 9539f340b70be246005403b9c254732e180e85e0b3c57fb1973f0d6bc6c59bdc 45385728
+encoders gguf/zac-encoder.gguf 4c4335196486fd24cc56b24a40ac4548f8cc58a6400bce8e4af4e72160b18053 4034646368
+encoders gguf/ssl-teacher.gguf 59e4f150e1ccdf54e6349b06605c2274f2262139678688025b6614f1393e415a 1548700000

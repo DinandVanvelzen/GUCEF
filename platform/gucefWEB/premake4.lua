@@ -105,6 +105,7 @@ files( {
   "include/gucefWEB_CJsonRpcClient.h",
   "include/gucefWEB_CJsonRpcServer.h",
   "include/gucefWEB_CMcpHttpExchangeChannel.h",
+  "include/gucefWEB_CMcpHttpServing.h",
   "include/gucefWEB_CMcpHttpTransportSettings.h",
   "include/gucefWEB_CMcpStaticBearerAuthenticator.h",
   "include/gucefWEB_CMcpStreamableHttpTransport.h",
@@ -269,6 +270,7 @@ files( {
   "src/gucefWEB_CJsonRpcClient.cpp",
   "src/gucefWEB_CJsonRpcServer.cpp",
   "src/gucefWEB_CMcpHttpExchangeChannel.cpp",
+  "src/gucefWEB_CMcpHttpServing.cpp",
   "src/gucefWEB_CMcpHttpTransportSettings.cpp",
   "src/gucefWEB_CMcpStaticBearerAuthenticator.cpp",
   "src/gucefWEB_CMcpStreamableHttpTransport.cpp",
@@ -406,7 +408,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../gucefCOMCORE/include/linux", "../gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../gucefCOMCORE/include/osx", "../gucefCORE/include/osx" } )
+includedirs( { "../gucefCOMCORE/include/osx", "../gucefCOMCORE/src", "../gucefCOMCORE/src/osx", "../gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../gucefCOMCORE/include/mswin", "../gucefCORE/include/mswin", "../gucefMT/include/mswin", "include/mswin" } )

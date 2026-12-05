@@ -101,6 +101,11 @@
 #define GUCEF_COM_CIMCPTRANSPORT_H
 #endif /* GUCEF_COM_CIMCPTRANSPORT_H ? */
 
+#ifndef GUCEF_COM_CIMCPJOBRESULTBUILDER_H
+#include "gucefCOM_CIMcpJobResultBuilder.h"
+#define GUCEF_COM_CIMCPJOBRESULTBUILDER_H
+#endif /* GUCEF_COM_CIMCPJOBRESULTBUILDER_H ? */
+
 #ifndef GUCEF_COM_CMCPSUBSCRIPTION_H
 #include "gucefCOM_CMcpSubscription.h"
 #define GUCEF_COM_CMCPSUBSCRIPTION_H
@@ -164,6 +169,10 @@ typedef CORE::CTCloneableObj< CMcpAuditRecord > TMcpAuditEventData;
 //      CLASSES                                                            //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+class CMcpJobBridge;
+
+/*-------------------------------------------------------------------------*/
 
 /**
  *  The Model Context Protocol server: protocol revision 2026-07-28, stateless and versioned per request, plus the
@@ -238,6 +247,15 @@ class GUCEF_COM_PUBLIC_CPP CMcpServer : public CORE::CObservingNotifier         
     void SetAccessPolicy( const CIMcpAccessPolicyPtr& policy );
 
     CIMcpAccessPolicyPtr GetAccessPolicy( void ) const;
+
+    /**
+     *  Offers the tasks extension (io.modelcontextprotocol/tasks) to 2026-07-28 clients: a call of a client that declared
+     *  it may be answered with the task of a job of 'bridge' (CMcpJobBridge::Wait does so), which the client follows
+     *  with tasks/get and ends with tasks/cancel. Never for a 2025-11-25 request. Set before the server serves requests;
+     *  the bridge outlives the server. GUCEF_NULL: not offered
+     *  @param results  builds the result of a completed task; empty: the default result of the bridge
+     */
+    void SetTaskBridge( CMcpJobBridge* bridge, const CIMcpJobResultBuilderPtr& results = CIMcpJobResultBuilderPtr() );
 
     CMcpToolRegistry& GetToolRegistry( void );
 
@@ -397,6 +415,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpServer : public CORE::CObservingNotifier         
     void HandleResourceRead( SDispatch& dispatch, const CORE::CDataNode* params );
     void HandlePromptGet( SDispatch& dispatch, const CORE::CDataNode* params );
     void HandleListen( SDispatch& dispatch, const CORE::CDataNode* params );
+    void HandleTask( SDispatch& dispatch, const CORE::CDataNode* params );
     void HandleInitialize( SDispatch& dispatch, const CORE::CDataNode* params );
     void HandleLegacySubscribe( SDispatch& dispatch, const CORE::CDataNode* params, bool subscribe );
 
@@ -466,6 +485,8 @@ class GUCEF_COM_PUBLIC_CPP CMcpServer : public CORE::CObservingNotifier         
     CIMcpAccessPolicyPtr m_policy;
     CIMcpAccessPolicyPtr m_defaultPolicy;
     CMcpToolRegistry m_toolRegistry;
+    CMcpJobBridge* m_taskBridge;                        /**< not owned; GUCEF_NULL: no tasks extension */
+    CIMcpJobResultBuilderPtr m_taskResults;
     CMcpResourceRegistry m_resourceRegistry;
     CMcpPromptRegistry m_promptRegistry;
     CMcpRequestStateSealer m_sealer;

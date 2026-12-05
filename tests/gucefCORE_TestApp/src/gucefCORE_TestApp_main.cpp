@@ -100,6 +100,11 @@
 #define GUCEF_CORE_TESTAPP_TESTCRONSCHEDULE_H
 #endif /* GUCEF_CORE_TESTAPP_TESTCRONSCHEDULE_H ? */
 
+#ifndef GUCEF_CORE_TESTAPP_TESTTICKETQUEUE_H
+#include "TestTicketQueue.h"
+#define GUCEF_CORE_TESTAPP_TESTTICKETQUEUE_H
+#endif /* GUCEF_CORE_TESTAPP_TESTTICKETQUEUE_H ? */
+
 #ifndef GUCEF_CORE_TESTAPP_TESTCYCLICDYNAMICBUFFER_H
 #include "TestCyclicDynamicBuffer.h"
 #define GUCEF_CORE_TESTAPP_TESTCYCLICDYNAMICBUFFER_H
@@ -707,6 +712,7 @@ GUCEF_OSMAIN_BEGIN
         PerformVersionTests();
         PerformVersionRangeTests();
         PerformCronScheduleTests();
+        PerformTicketQueueTests();
         PerformScheduleTests();
         PerformScheduleTriggerTests();
         PerformFloatTextTests();

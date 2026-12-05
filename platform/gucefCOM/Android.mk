@@ -121,6 +121,7 @@ LOCAL_SRC_FILES := \
   src/gucefCOM_CMcpSubscription.cpp \
   src/gucefCOM_CMcpTcpTransport.cpp \
   src/gucefCOM_CMcpToolDescriptor.cpp \
+  src/gucefCOM_CMcpToolJobs.cpp \
   src/gucefCOM_CMcpToolRegistry.cpp \
   src/gucefCOM_CMcpToolResult.cpp \
   src/gucefCOM_CMdnsDiscoveryClient.cpp \

@@ -133,6 +133,7 @@ set( HEADER_FILES
   include/TestTaskPoolHotPath.h
   include/TestTaskPulseRequests.h
   include/TestThreadPoolCancellation.h
+  include/TestTicketQueue.h
   include/TestTimeZoneRules.h
   include/TestTimestamp.h
   include/TestTokenizer.h
@@ -270,6 +271,7 @@ set( SOURCE_FILES
   src/TestTaskPoolHotPath.cpp
   src/TestTaskPulseRequests.cpp
   src/TestThreadPoolCancellation.cpp
+  src/TestTicketQueue.cpp
   src/TestTimeZoneRules.cpp
   src/TestTimestamp.cpp
   src/TestTokenizer.cpp
@@ -336,7 +338,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )
