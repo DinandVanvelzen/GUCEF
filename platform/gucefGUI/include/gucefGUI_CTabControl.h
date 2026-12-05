@@ -157,7 +157,11 @@ class GUCEF_GUI_PUBLIC_CPP CTabControl : public CWidget
     /** Whether the title of a tab is wider than its room: with TextOverflow Ellipsis it is drawn cut with "..." and its tooltip is the whole title */
     bool IsTabTitleCut( UInt32 tabIndex ) const;
 
-    /** Over a tab whose title is cut (TextOverflow Ellipsis): the whole title; else the Tooltip property */
+    /**
+     *  Over a tab whose title is cut (TextOverflow Ellipsis): the whole title, above the tab's own tooltip; over a tab with a tooltip
+     *  of its own: that; else the Tooltip property. The tooltips of the tabs are the custom property "TabTooltips" (a string list
+     *  set by name, one entry per tab, empty for none), not a standard property of the type
+     */
     virtual CString GetTooltipAt( Int32 localX, Int32 localY ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;

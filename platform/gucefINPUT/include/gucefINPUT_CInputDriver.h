@@ -174,16 +174,3 @@ typedef CORE::CTSharedPtr< CInputDriver, MT::CMutex > TInputDriverPtr;
 /*-------------------------------------------------------------------------*/
           
 #endif /* GUCEF_INPUT_CINPUTDRIVER_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 15-10-2007 :
-        - Reworked class into a base class that interfaces with the controller
-- 13-09-2005 :
-        - Initial implementation
-
------------------------------------------------------------------------------*/

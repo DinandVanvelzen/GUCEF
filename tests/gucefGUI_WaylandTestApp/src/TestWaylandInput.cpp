@@ -1494,7 +1494,7 @@ PerformWaylandInputTests( void )
             GUCEF::GUIDRIVERWAYLAND::SWaylandWindowParams params;
             ASSERT_TRUE( window.Initialize( "Redux", settings, params ) );
 
-            // what Redux does: the WINDOW property of the window context is the parameter of the input context
+            // the WINDOW property of the window context is the parameter of the input context
             const UInt32 id = CORE::StringToUInt32( window.GetProperty( "WINDOW" ), 0 );
             CInputRecorder recorder;
             CWaylandInputContext input( connection, id, recorder.callbacks, GUCEF_NULL, false );

@@ -116,6 +116,9 @@ class GUCEF_GUI_PUBLIC_CPP CLayoutManager : public CORE::CObservingNotifier
 
     bool GetPreset( const CString& name, CLayoutState& state ) const;
 
+    /** Whether the preset is one of the application (AddPreset() with builtIn), which Save() does not write; false for none */
+    bool IsPresetBuiltIn( const CString& name ) const;
+
     TStringVector GetPresetNames( void ) const;
 
     /** Applies the preset; false when there is none with the name */

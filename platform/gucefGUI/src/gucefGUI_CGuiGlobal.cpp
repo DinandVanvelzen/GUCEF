@@ -162,6 +162,9 @@ CGuiGlobal::Initialize( void )
     CMessageBoxForm::RegisterEvents();
     CActivityService::RegisterEvents();
     CPathFieldForm::RegisterEvents();
+    CColourFieldForm::RegisterEvents();
+    CLightRigForm::RegisterEvents();
+    CTransformGizmoController::RegisterEvents();
     CFileSystemDialogForm::RegisterEvents();
     CGridView::RegisterEvents();
     CGridColumnChooserForm::RegisterEvents();

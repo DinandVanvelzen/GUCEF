@@ -57,6 +57,11 @@
 #define GUCEF_GUI_CCHECKBOX_H
 #endif /* GUCEF_GUI_CCHECKBOX_H ? */
 
+#ifndef GUCEF_GUI_CPOPUPMENU_H
+#include "gucefGUI_CPopupMenu.h"
+#define GUCEF_GUI_CPOPUPMENU_H
+#endif /* GUCEF_GUI_CPOPUPMENU_H ? */
+
 #include "gucefGUI_CViewportForm.h"
 
 /*-------------------------------------------------------------------------//
@@ -81,6 +86,12 @@ namespace {
 
 /** The height of the tool bar, and of the toggles in it */
 const Int32 ToolbarHeight = 34;
+
+/** The width of the overflow button of the tool bar */
+const Int32 OverflowButtonWidth = 40;
+
+/** The name of the overflow button in the tool bar */
+const char* const OverflowButtonName = "ToolbarOverflow";
 
 CString
 ToggleWidgetName( UInt32 index )
@@ -160,6 +171,11 @@ CViewportForm::CViewportForm( void )
     , m_labelWidths()
     , m_widgetWidths()
     , m_toolbarWidth( -1 )
+    , m_toolbarOverflow( false )
+    , m_firstOverflowToggle( -1 )
+    , m_overflowMenu( GUCEF_NULL )
+    , m_overflowItemToggles()
+    , m_overflowItemChoices()
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -179,6 +195,11 @@ CViewportForm::CViewportForm( CIGUIContext* context )
     , m_labelWidths()
     , m_widgetWidths()
     , m_toolbarWidth( -1 )
+    , m_toolbarOverflow( false )
+    , m_firstOverflowToggle( -1 )
+    , m_overflowMenu( GUCEF_NULL )
+    , m_overflowItemToggles()
+    , m_overflowItemChoices()
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -191,6 +212,14 @@ CViewportForm::~CViewportForm()
 
     UnsubscribeAllFromObserver();
     m_controller = GUCEF_NULL;
+    CWidget* root = GetRootWidget();
+    if ( GUCEF_NULL != m_overflowMenu && GUCEF_NULL != root && GUCEF_NULL != root->GetContext() )
+    {
+        if ( root->GetContext()->GetPopup() == m_overflowMenu )
+            root->GetContext()->ClosePopup();
+        root->GetContext()->DestroyWidget( m_overflowMenu );
+    }
+    m_overflowMenu = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -455,6 +484,18 @@ CViewportForm::BuildToggleWidgets( void )
     m_updatingWidgets = false;
     SubscribeToggleWidgets();
 
+    // the button of the overflow menu, at the right end of the row while toggles do not fit (SetToolbarOverflow())
+    CWidget* overflow = context->CreateWidget( "Button", OverflowButtonName, toolbar );
+    if ( GUCEF_NULL != overflow )
+    {
+        overflow->SetProperty( EWidgetProperty_Text, "..." );
+        overflow->SetProperty( EWidgetProperty_Tooltip, "More: the toggles that do not fit" );
+        overflow->SetVisibility( false );
+        TEventCallback callback( this, &CViewportForm::OnOverflowActivated );
+        SubscribeTo( overflow, CWidget::ActivatedEvent, callback );
+    }
+    m_firstOverflowToggle = -1;
+
     // the tool bar is there for toggles only; the surface takes the room it leaves
     toolbar->SetBoolProperty( EWidgetProperty_Visible, !m_toggles.empty() );
     m_toolbarWidth = -1;
@@ -478,14 +519,51 @@ CViewportForm::LayoutToolbar( void )
     m_toolbarWidth = width;
 
     // a toggle (its label and its check box or combo box) goes in the row it fits; the one that does not goes to the next row, and a
-    // combo box wider than a row is cut to the row, so that nothing is drawn beyond the tool bar or over what is next to it
+    // combo box wider than a row is cut to the row, so that nothing is drawn beyond the tool bar or over what is next to it.
+    // With the overflow menu there is one row: from the first toggle that does not fit (with the room of the button kept) the
+    // toggles are hidden and listed in the menu
     const Int32 margin = 6;
     Int32 x = margin;
     Int32 row = 0;
+    m_firstOverflowToggle = -1;
+    if ( m_toolbarOverflow )
+    {
+        Int32 all = margin;
+        for ( UInt32 i=0; i<(UInt32)m_toggles.size() && i<(UInt32)m_widgetWidths.size(); ++i )
+            all += m_labelWidths[ i ] + m_widgetWidths[ i ] + margin;
+        if ( all > width )
+        {
+            const Int32 room = width - OverflowButtonWidth - margin;
+            Int32 end = margin;
+            for ( UInt32 i=0; i<(UInt32)m_toggles.size() && i<(UInt32)m_widgetWidths.size(); ++i )
+            {
+                end += m_labelWidths[ i ] + m_widgetWidths[ i ] + margin;
+                if ( end > room )
+                {
+                    m_firstOverflowToggle = (Int32) i;
+                    break;
+                }
+            }
+        }
+    }
+    CWidget* overflow = GetWidget( OverflowButtonName );
+    if ( GUCEF_NULL != overflow )
+    {
+        overflow->SetVisibility( m_firstOverflowToggle >= 0 );
+        overflow->SetProperty( EWidgetProperty_Position, "1,-" + CORE::Int32ToString( OverflowButtonWidth + margin ) + " 0,3" );
+        overflow->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( OverflowButtonWidth ) + " 0,28" );
+    }
     for ( UInt32 i=0; i<(UInt32)m_toggles.size() && i<(UInt32)m_widgetWidths.size(); ++i )
     {
         CWidget* widget = GetWidget( ToggleWidgetName( i ) );
         if ( GUCEF_NULL == widget )
+            continue;
+        const bool inOverflow = m_firstOverflowToggle >= 0 && (Int32) i >= m_firstOverflowToggle;
+        widget->SetVisibility( !inOverflow );
+        CWidget* toggleLabel = GetWidget( ToggleLabelName( i ) );
+        if ( GUCEF_NULL != toggleLabel )
+            toggleLabel->SetVisibility( !inOverflow );
+        if ( inOverflow )
             continue;
         const Int32 labelWidth = m_labelWidths[ i ];
         Int32 widgetWidth = m_widgetWidths[ i ];
@@ -838,6 +916,203 @@ CViewportForm::OnToggleValueChanged( CORE::CNotifier* notifier    ,
     CCombobox* list = CWidget::As< CCombobox >( GetWidget( ToggleWidgetName( (UInt32) index ) ) );
     if ( GUCEF_NULL != list && list->GetSelectedIndex() >= 0 && list->GetSelectedIndex() != m_toggles[ index ].choice )
         ChangeToggle( (UInt32) index, false, list->GetSelectedIndex() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CViewportForm::SetToolbarOverflow( bool overflow )
+{GUCEF_TRACE;
+
+    if ( overflow == m_toolbarOverflow )
+        return;
+    m_toolbarOverflow = overflow;
+    m_toolbarWidth = -1;
+    LayoutToolbar();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CViewportForm::IsToolbarOverflow( void ) const
+{GUCEF_TRACE;
+
+    return m_toolbarOverflow;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString::StringVector
+CViewportForm::GetOverflowToggles( void ) const
+{GUCEF_TRACE;
+
+    CString::StringVector ids;
+    if ( m_firstOverflowToggle < 0 )
+        return ids;
+    for ( UInt32 i=(UInt32) m_firstOverflowToggle; i<(UInt32) m_toggles.size(); ++i )
+        ids.push_back( m_toggles[ i ].id );
+    return ids;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CViewportForm::IsToggleInOverflow( const CString& id ) const
+{GUCEF_TRACE;
+
+    const Int32 index = FindToggle( id );
+    return index >= 0 && m_firstOverflowToggle >= 0 && index >= m_firstOverflowToggle;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString::StringVector
+CViewportForm::GetToolbarOverflowItems( void ) const
+{GUCEF_TRACE;
+
+    // a check box: its state and text; a list: its text and a choice per entry, the picked one marked
+    CString::StringVector items;
+    if ( m_firstOverflowToggle < 0 )
+        return items;
+    for ( UInt32 i=(UInt32) m_firstOverflowToggle; i<(UInt32) m_toggles.size(); ++i )
+    {
+        const TToggle& toggle = m_toggles[ i ];
+        if ( !items.empty() )
+            items.push_back( "-" );
+        if ( toggle.choices.empty() )
+        {
+            items.push_back( ( toggle.checked ? "[x] " : "[  ] " ) + toggle.text );
+            continue;
+        }
+        for ( UInt32 c=0; c<(UInt32) toggle.choices.size(); ++c )
+            items.push_back( ( (Int32) c == toggle.choice ? "* " : "   " ) + toggle.text + ": " + toggle.choices[ c ] );
+    }
+    return items;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CViewportForm::OpenToolbarOverflowMenu( void )
+{GUCEF_TRACE;
+
+    CGUIContext* context = GetGUIContext();
+    CWidget* button = GetWidget( OverflowButtonName );
+    CWidget* root = GetRootWidget();
+    if ( GUCEF_NULL == context || GUCEF_NULL == button || GUCEF_NULL == root || m_firstOverflowToggle < 0 )
+        return false;
+    if ( GUCEF_NULL == m_overflowMenu )
+    {
+        m_overflowMenu = CWidget::As< CPopupMenu >( context->CreateWidget( CPopupMenu::GetRegisteredTypeName(), root->GetName() + "#ToolbarMenu", GUCEF_NULL ) );
+        if ( GUCEF_NULL == m_overflowMenu )
+            return false;
+        m_overflowMenu->SetProperty( EWidgetProperty_Font, button->GetPropertyRef( EWidgetProperty_Font ) );
+        TEventCallback callback( this, &CViewportForm::OnOverflowMenuItemActivated );
+        SubscribeTo( m_overflowMenu, CWidget::ItemActivatedEvent, callback );
+    }
+
+    // the entries and what each stands for
+    m_overflowItemToggles.clear();
+    m_overflowItemChoices.clear();
+    for ( UInt32 i=(UInt32) m_firstOverflowToggle; i<(UInt32) m_toggles.size(); ++i )
+    {
+        if ( !m_overflowItemToggles.empty() )
+        {
+            m_overflowItemToggles.push_back( -1 );
+            m_overflowItemChoices.push_back( -1 );
+        }
+        if ( m_toggles[ i ].choices.empty() )
+        {
+            m_overflowItemToggles.push_back( (Int32) i );
+            m_overflowItemChoices.push_back( -1 );
+            continue;
+        }
+        for ( UInt32 c=0; c<(UInt32) m_toggles[ i ].choices.size(); ++c )
+        {
+            m_overflowItemToggles.push_back( (Int32) i );
+            m_overflowItemChoices.push_back( (Int32) c );
+        }
+    }
+    m_overflowMenu->SetItems( GetToolbarOverflowItems() );
+    const CRect& rect = button->GetRect();
+    return m_overflowMenu->ShowAt( rect.left, rect.Bottom() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CViewportForm::IsToolbarOverflowMenuOpen( void ) const
+{GUCEF_TRACE;
+
+    CWidget* root = const_cast< CViewportForm* >( this )->GetRootWidget();
+    return GUCEF_NULL != m_overflowMenu && GUCEF_NULL != root && GUCEF_NULL != root->GetContext() && root->GetContext()->GetPopup() == m_overflowMenu;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CViewportForm::ChooseToolbarOverflowItem( UInt32 index )
+{GUCEF_TRACE;
+
+    // the entries as the menu shows them now (the menu may not have been opened)
+    if ( m_firstOverflowToggle < 0 )
+        return false;
+    UInt32 entry = 0;
+    for ( UInt32 i=(UInt32) m_firstOverflowToggle; i<(UInt32) m_toggles.size(); ++i )
+    {
+        if ( i > (UInt32) m_firstOverflowToggle )
+        {
+            if ( entry == index )
+                return false;           // the line between toggles
+            ++entry;
+        }
+        const TToggle& toggle = m_toggles[ i ];
+        if ( toggle.choices.empty() )
+        {
+            if ( entry == index )
+                return SetToggleChecked( toggle.id, !toggle.checked );
+            ++entry;
+            continue;
+        }
+        for ( UInt32 c=0; c<(UInt32) toggle.choices.size(); ++c )
+        {
+            if ( entry == index )
+                return SetToggleChoice( toggle.id, (Int32) c );
+            ++entry;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CViewportForm::OnOverflowActivated( CORE::CNotifier* notifier    ,
+                                    const CORE::CEvent& eventId  ,
+                                    CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    OpenToolbarOverflowMenu();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CViewportForm::OnOverflowMenuItemActivated( CORE::CNotifier* notifier    ,
+                                            const CORE::CEvent& eventId  ,
+                                            CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == eventData )
+        return;
+    CItemEventData* item = static_cast< CItemEventData* >( eventData );
+    if ( EVENTPHASE_TUNNEL == item->phase )
+        return;
+    CGUIContext* context = GetGUIContext();
+    if ( GUCEF_NULL != context && context->GetPopup() == m_overflowMenu )
+        context->ClosePopup();
+    if ( item->index >= 0 )
+        ChooseToolbarOverflowItem( (UInt32) item->index );
 }
 
 /*-------------------------------------------------------------------------*/

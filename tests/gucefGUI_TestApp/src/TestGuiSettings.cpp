@@ -1034,6 +1034,70 @@ PerformGuiSettingsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Settings: The input page groups the actions per scope: a key may be in two scopes, not twice in one scope nor against a global key, and Apply binds each group in its own map" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateSettingsContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL != context )
+        {
+            GUI::CKeyboardShortcutMap global, animator, rigging;
+            GUI::CSettingsForm form( context );
+            GUI::CInputSettingsForm page;
+            page.SetShortcutMap( &global );
+            ASSERT_TRUE( page.AddAction( "console", "Developer console", INPUT::KEYCODE_GRAVE, 0 ) );
+            ASSERT_TRUE( page.AddGroup( "animator", "Animator", &animator ) && page.AddGroup( "rigging", "Rigging", &rigging ) );
+            ASSERT_FALSE( page.AddGroup( "animator", "Again", &animator ) || page.AddGroup( "", "None", &animator ) );
+            ASSERT_TRUE( 2 == page.GetGroupCount() );
+            ASSERT_TRUE( page.AddGroupAction( "animator", "save", "Save the clip", INPUT::KEYCODE_S, INPUT::KEYMOD_CTRL ) );
+            ASSERT_TRUE( page.AddGroupAction( "animator", "key", "Key the posed joints", INPUT::KEYCODE_K, 0 ) );
+            // the same id and chord in another scope: no conflict
+            ASSERT_TRUE( page.AddGroupAction( "rigging", "save", "Save the rig", INPUT::KEYCODE_S, INPUT::KEYMOD_CTRL ) );
+            ASSERT_FALSE( page.AddGroupAction( "rigging", "save", "Again", INPUT::KEYCODE_F2, 0 ) || page.AddGroupAction( "nothing", "x", "X", INPUT::KEYCODE_F2, 0 ) );
+            ASSERT_TRUE( form.AddPage( &page ) && form.Build() && form.Open() );
+
+            // the list: each group under its title
+            const CORE::CString::StringVector lines = page.GetListLines();
+            ASSERT_TRUE( 7 == lines.size() && "[Global]" == lines[ 0 ] && "[Animator]" == lines[ 2 ] && "[Rigging]" == lines[ 5 ] );
+            ASSERT_TRUE( lines[ 6 ].HasSubstr( "Save the rig" ) >= 0 && lines[ 6 ].HasSubstr( "Ctrl+S" ) >= 0 );
+
+            // within a scope: refused; against a global key: refused both ways
+            ASSERT_FALSE( page.RebindGroupAction( "animator", "key", INPUT::KEYCODE_S, INPUT::KEYMOD_CTRL ) );
+            ASSERT_TRUE( page.GetStatusText().HasSubstr( "Save the clip (Animator)" ) >= 0 );
+            ASSERT_FALSE( page.RebindGroupAction( "rigging", "save", INPUT::KEYCODE_GRAVE, 0 ) );
+            ASSERT_FALSE( page.Rebind( "console", INPUT::KEYCODE_K, 0 ) );
+            // in another scope: fine
+            ASSERT_TRUE( page.RebindGroupAction( "rigging", "save", INPUT::KEYCODE_K, 0 ) );
+            INPUT::KeyCode key = INPUT::KEYCODE_UNASSIGNED;
+            UInt32 modifiers = 0;
+            ASSERT_TRUE( page.GetPendingGroupChord( "rigging", "save", key, modifiers ) && INPUT::KEYCODE_K == key && 0 == modifiers );
+
+            // rebinding by the keys: the selected line's action in its group
+            ASSERT_TRUE( page.SelectGroupAction( "animator", "key" ) );
+            ClickWidget( context, page.GetWidget( "Change" ) );
+            ASSERT_TRUE( page.IsRebinding() );
+            context->InjectKey( INPUT::KEYCODE_L, true, 0 );
+            ASSERT_TRUE( page.GetPendingGroupChord( "animator", "key", key, modifiers ) && INPUT::KEYCODE_L == key );
+            ASSERT_TRUE( page.ResetGroupAction( "animator", "key" ) && page.GetPendingGroupChord( "animator", "key", key, modifiers ) && INPUT::KEYCODE_K == key );
+            // a title line is no action
+            GUI::CListbox* list = page.GetWidgetAs< GUI::CListbox >( "Actions" );
+            ASSERT_TRUE( GUCEF_NULL != list && list->SetSelectedIndex( 2 ) );
+            ASSERT_FALSE( page.BeginRebind() );
+
+            // apply: each group in its own map
+            ClickWidget( context, form.GetWidget( "Apply" ) );
+            ASSERT_TRUE( "Ctrl+S" == animator.GetShortcutText( "save" ) && "K" == animator.GetShortcutText( "key" ) );
+            ASSERT_TRUE( "K" == rigging.GetShortcutText( "save" ) && "Grave" == global.GetShortcutText( "console" ) );
+            ASSERT_TRUE( 1 == global.GetBindingCount() && 2 == animator.GetBindingCount() && 1 == rigging.GetBindingCount() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Tooltips: a text provider gives the tooltip of a widget that has none of its own, and the tooltip of the widget goes first" )
     try
     {

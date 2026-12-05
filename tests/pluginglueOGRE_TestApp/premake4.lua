@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "gucefCORE", "gucefIMAGE", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX32" } )
-links( { "Ogre", "gucefCORE", "gucefIMAGE", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "gucefCORE", "gucefIMAGE", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "LINUX64" } )
-links( { "Ogre", "gucefCORE", "gucefIMAGE", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "gucefCORE", "gucefIMAGE", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN32" } )
-links( { "Ogre", "gucefCORE", "gucefIMAGE", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglueOGRE_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "gucefCORE", "gucefIMAGE", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 configuration( { "WIN64" } )
-links( { "Ogre", "gucefCORE", "gucefIMAGE", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
+links( { "Ogre", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS", "pluginglueOGRE" } )
 
 
 configuration( { "WIN64" } )
@@ -110,6 +110,7 @@ defines( { "GUCEF_PLUGINGLUE_OGRE_TESTAPP_BUILD_MODULE", "MODULE_NAME=pluginglue
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDebugDrawRenderer.h",
       "include/TestFutureBridge.h",
       "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
@@ -125,6 +126,7 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDebugDrawRenderer.cpp",
       "src/TestFutureBridge.cpp",
       "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
@@ -144,6 +146,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDebugDrawRenderer.h",
       "include/TestFutureBridge.h",
       "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
@@ -159,6 +162,7 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDebugDrawRenderer.cpp",
       "src/TestFutureBridge.cpp",
       "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
@@ -178,6 +182,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDebugDrawRenderer.h",
       "include/TestFutureBridge.h",
       "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
@@ -193,6 +198,7 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDebugDrawRenderer.cpp",
       "src/TestFutureBridge.cpp",
       "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
@@ -212,6 +218,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDebugDrawRenderer.h",
       "include/TestFutureBridge.h",
       "include/TestIOAccessArchive.h",
       "include/TestImageCodec.h",
@@ -227,6 +234,7 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDebugDrawRenderer.cpp",
       "src/TestFutureBridge.cpp",
       "src/TestIOAccessArchive.cpp",
       "src/TestImageCodec.cpp",
@@ -243,7 +251,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include" } )

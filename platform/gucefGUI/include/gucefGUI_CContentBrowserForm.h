@@ -297,6 +297,14 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
     /** Goes to the alternate root (its start) or back to where the files view was; the switch follows. No event: the caller asked */
     void SetAlternateViewActive( bool active );
 
+    /**
+     *  The part of the width the tree of the folders takes beside the items (0.25 by default; the alternate view has its own).
+     *  A browser in a narrow panel whose folders are the subject (a tree of joints) gives the tree more. Clamped to 0.1 .. 0.9;
+     *  0 is the default
+     */
+    void SetFolderShare( Float32 share );
+    Float32 GetFolderShare( void ) const;
+
     /** Reads the folder again */
     void Refresh( void );
 
@@ -580,6 +588,7 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
     Int32 m_toolbarMode;
     Int32 m_toolbarRowHeight;                /**< 0: one row, 1: two rows, 2: three rows, -1: not decided yet (see UpdateToolbarLayout()) */
     Int32 m_alternateRoot;                   /**< index of the root of the alternate view, -1 for none */
+    Float32 m_folderShare;                   /**< the part of the width of the tree of the folders; 0: the default */
     UInt32 m_normalRoot;                     /**< the root the files view was in when the alternate view was entered */
     CString m_normalDirectory;
     CString m_normalLabel;

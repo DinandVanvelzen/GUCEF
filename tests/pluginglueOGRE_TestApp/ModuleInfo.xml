@@ -6,6 +6,8 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre.CommonInclude" />
@@ -16,6 +18,8 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre" />
         </Linker>
@@ -24,6 +28,7 @@
         </Preprocessor>
         <Compiler MinCppStandard="14" />
         <RuntimeDependencies>
+            <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />
             <RuntimeDependency Name="OgrePlugin_GucefVFS" />
             <RuntimeDependency Name="OgreCodec_GucefIMAGE" />
             <RuntimeDependency Name="vfspluginZIP" />

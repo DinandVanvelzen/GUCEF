@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefAUDIO", "gucefCORE", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB" } )
 
 configuration( {} )
-links( { "gucefAUDIO", "gucefCORE", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB" } )
 
 
 configuration( {} )
@@ -64,6 +64,7 @@ files( {
   "include/gucefGUI_CChartSeries.h",
   "include/gucefGUI_CChartView.h",
   "include/gucefGUI_CCheckbox.h",
+  "include/gucefGUI_CColourFieldForm.h",
   "include/gucefGUI_CCombobox.h",
   "include/gucefGUI_CContentBrowserForm.h",
   "include/gucefGUI_CContextMenuItem.h",
@@ -153,6 +154,7 @@ files( {
   "include/gucefGUI_CLayoutLintSweep.h",
   "include/gucefGUI_CLayoutManager.h",
   "include/gucefGUI_CLayoutState.h",
+  "include/gucefGUI_CLightRigForm.h",
   "include/gucefGUI_CListBox.h",
   "include/gucefGUI_CLocalGridPreferenceStore.h",
   "include/gucefGUI_CLocalizedStrings.h",
@@ -192,6 +194,7 @@ files( {
   "include/gucefGUI_CSoftwareRenderer.h",
   "include/gucefGUI_CSpinner.h",
   "include/gucefGUI_CSplitter.h",
+  "include/gucefGUI_CStatusStripForm.h",
   "include/gucefGUI_CTabAreaNavigator.h",
   "include/gucefGUI_CTabContentPane.h",
   "include/gucefGUI_CTabControl.h",
@@ -212,6 +215,7 @@ files( {
   "include/gucefGUI_CTooltipPainter.h",
   "include/gucefGUI_CTooltipService.h",
   "include/gucefGUI_CTransferQueueForm.h",
+  "include/gucefGUI_CTransformGizmoController.h",
   "include/gucefGUI_CTreeview.h",
   "include/gucefGUI_CUDim.h",
   "include/gucefGUI_CUVector.h",
@@ -220,6 +224,7 @@ files( {
   "include/gucefGUI_CVideoSettings.h",
   "include/gucefGUI_CVideoSettingsForm.h",
   "include/gucefGUI_CVideoView.h",
+  "include/gucefGUI_CViewportControllerChain.h",
   "include/gucefGUI_CViewportForm.h",
   "include/gucefGUI_CWebPageView.h",
   "include/gucefGUI_CWebViewForm.h",
@@ -236,12 +241,16 @@ files( {
   "include/gucefGUI_CWindowContext.h",
   "include/gucefGUI_CWindowManager.h",
   "include/gucefGUI_CWindowManagerBackend.h",
+  "include/gucefGUI_CWorkspace.h",
+  "include/gucefGUI_CWorkspaceManager.h",
+  "include/gucefGUI_CWorkspaceSwitcherForm.h",
   "include/gucefGUI_EAutoUpdateMode.h",
   "include/gucefGUI_ELayoutLintRule.h",
   "include/gucefGUI_ELayoutLintSeverity.h",
   "include/gucefGUI_ETextOverflow.h",
   "include/gucefGUI_ETypes.h",
   "include/gucefGUI_EWidgetProperty.h",
+  "include/gucefGUI_SViewportCamera.h",
   "include/gucefGUI_StandardThemes.h",
   "include/gucefGUI_StandardWidgetTypes.h",
   "include/gucefGUI_Types.h",
@@ -277,6 +286,7 @@ files( {
   "src/gucefGUI_CChartSeries.cpp",
   "src/gucefGUI_CChartView.cpp",
   "src/gucefGUI_CCheckbox.cpp",
+  "src/gucefGUI_CColourFieldForm.cpp",
   "src/gucefGUI_CCombobox.cpp",
   "src/gucefGUI_CContentBrowserForm.cpp",
   "src/gucefGUI_CContextMenuItem.cpp",
@@ -365,6 +375,7 @@ files( {
   "src/gucefGUI_CLayoutLintSweep.cpp",
   "src/gucefGUI_CLayoutManager.cpp",
   "src/gucefGUI_CLayoutState.cpp",
+  "src/gucefGUI_CLightRigForm.cpp",
   "src/gucefGUI_CListbox.cpp",
   "src/gucefGUI_CLocalGridPreferenceStore.cpp",
   "src/gucefGUI_CLocalizedStrings.cpp",
@@ -404,6 +415,7 @@ files( {
   "src/gucefGUI_CSoftwareRenderer.cpp",
   "src/gucefGUI_CSpinner.cpp",
   "src/gucefGUI_CSplitter.cpp",
+  "src/gucefGUI_CStatusStripForm.cpp",
   "src/gucefGUI_CTabAreaNavigator.cpp",
   "src/gucefGUI_CTabContentPane.cpp",
   "src/gucefGUI_CTabControl.cpp",
@@ -424,6 +436,7 @@ files( {
   "src/gucefGUI_CTooltipPainter.cpp",
   "src/gucefGUI_CTooltipService.cpp",
   "src/gucefGUI_CTransferQueueForm.cpp",
+  "src/gucefGUI_CTransformGizmoController.cpp",
   "src/gucefGUI_CTreeview.cpp",
   "src/gucefGUI_CUDim.cpp",
   "src/gucefGUI_CUVector.cpp",
@@ -432,6 +445,7 @@ files( {
   "src/gucefGUI_CVideoSettings.cpp",
   "src/gucefGUI_CVideoSettingsForm.cpp",
   "src/gucefGUI_CVideoView.cpp",
+  "src/gucefGUI_CViewportControllerChain.cpp",
   "src/gucefGUI_CViewportForm.cpp",
   "src/gucefGUI_CWebPageView.cpp",
   "src/gucefGUI_CWebViewForm.cpp",
@@ -448,11 +462,15 @@ files( {
   "src/gucefGUI_CWindowContext.cpp",
   "src/gucefGUI_CWindowManager.cpp",
   "src/gucefGUI_CWindowManagerBackend.cpp",
+  "src/gucefGUI_CWorkspace.cpp",
+  "src/gucefGUI_CWorkspaceManager.cpp",
+  "src/gucefGUI_CWorkspaceSwitcherForm.cpp",
   "src/gucefGUI_EAutoUpdateMode.cpp",
   "src/gucefGUI_ELayoutLintRule.cpp",
   "src/gucefGUI_ELayoutLintSeverity.cpp",
   "src/gucefGUI_ETextOverflow.cpp",
   "src/gucefGUI_EWidgetProperty.cpp",
+  "src/gucefGUI_SViewportCamera.cpp",
   "src/gucefGUI_StandardThemes.cpp",
   "src/gucefGUI_StandardWidgetTypes.cpp",
   "src/gucefGUI_Types.cpp",
@@ -461,7 +479,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../gucefAUDIO/include", "../gucefAUDIO/include/c_api", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefIMAGE/include", "../gucefINPUT/include", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "../gucefVFS/include", "../gucefVIDEO/include", "../gucefVIDEO/include/c_api", "../gucefWEB/include", "include" } )
+includedirs( { "../../common/include", "../gucefAUDIO/include", "../gucefAUDIO/include/c_api", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefGEOMETRY/include", "../gucefIMAGE/include", "../gucefINPUT/include", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "../gucefVFS/include", "../gucefVIDEO/include", "../gucefVIDEO/include/c_api", "../gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../gucefCORE/include/android" } )
@@ -476,7 +494,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../gucefCORE/include/osx" } )
+includedirs( { "../gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../gucefCOMCORE/include/mswin", "../gucefCORE/include/mswin", "../gucefMT/include/mswin", "../gucefWEB/include/mswin" } )

@@ -59,6 +59,9 @@ CInputSettingsForm::CInputSettingsForm( void )
     , m_actions()
     , m_rebindingActionId()
     , m_status()
+    , m_groups()
+    , m_rebindingGroupId()
+    , m_lineActions()
 {GUCEF_TRACE;
 
 }
@@ -98,6 +101,7 @@ CInputSettingsForm::AddAction( const CString& actionId, const CString& title, IN
     if ( actionId.IsNULLOrEmpty() || GUCEF_NULL != FindAction( actionId ) )
         return false;
     TAction action;
+    action.groupId.Clear();
     action.actionId = actionId;
     action.title = title.IsNULLOrEmpty() ? actionId : title;
     action.defaultKey = defaultKey;
@@ -142,10 +146,7 @@ CInputSettingsForm::TAction*
 CInputSettingsForm::FindAction( const CString& actionId )
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
-        if ( m_actions[ i ].actionId == actionId )
-            return &m_actions[ i ];
-    return GUCEF_NULL;
+    return FindGroupAction( CString::Empty, actionId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -154,10 +155,102 @@ const CInputSettingsForm::TAction*
 CInputSettingsForm::FindAction( const CString& actionId ) const
 {GUCEF_TRACE;
 
+    return FindGroupAction( CString::Empty, actionId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CInputSettingsForm::TAction*
+CInputSettingsForm::FindGroupAction( const CString& groupId, const CString& actionId )
+{GUCEF_TRACE;
+
     for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
-        if ( m_actions[ i ].actionId == actionId )
+        if ( m_actions[ i ].actionId == actionId && m_actions[ i ].groupId == groupId )
             return &m_actions[ i ];
     return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CInputSettingsForm::TAction*
+CInputSettingsForm::FindGroupAction( const CString& groupId, const CString& actionId ) const
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
+        if ( m_actions[ i ].actionId == actionId && m_actions[ i ].groupId == groupId )
+            return &m_actions[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CInputSettingsForm::TGroup*
+CInputSettingsForm::FindGroup( const CString& groupId ) const
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<(UInt32) m_groups.size(); ++i )
+        if ( m_groups[ i ].groupId == groupId )
+            return &m_groups[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CKeyboardShortcutMap*
+CInputSettingsForm::GetMapOfGroup( const CString& groupId ) const
+{GUCEF_TRACE;
+
+    if ( groupId.IsNULLOrEmpty() )
+        return m_shortcuts;
+    const TGroup* group = FindGroup( groupId );
+    return GUCEF_NULL != group ? group->shortcuts : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::AddGroup( const CString& groupId, const CString& title, CKeyboardShortcutMap* shortcuts )
+{GUCEF_TRACE;
+
+    if ( groupId.IsNULLOrEmpty() || GUCEF_NULL != FindGroup( groupId ) )
+        return false;
+    TGroup group;
+    group.groupId = groupId;
+    group.title = title.IsNULLOrEmpty() ? groupId : title;
+    group.shortcuts = shortcuts;
+    m_groups.push_back( group );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CInputSettingsForm::GetGroupCount( void ) const
+{GUCEF_TRACE;
+
+    return (UInt32) m_groups.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::AddGroupAction( const CString& groupId, const CString& actionId, const CString& title, INPUT::KeyCode defaultKey, UInt32 defaultModifiers )
+{GUCEF_TRACE;
+
+    if ( groupId.IsNULLOrEmpty() )
+        return AddAction( actionId, title, defaultKey, defaultModifiers );
+    if ( actionId.IsNULLOrEmpty() || GUCEF_NULL == FindGroup( groupId ) || GUCEF_NULL != FindGroupAction( groupId, actionId ) )
+        return false;
+    TAction action;
+    action.groupId = groupId;
+    action.actionId = actionId;
+    action.title = title.IsNULLOrEmpty() ? actionId : title;
+    action.defaultKey = defaultKey;
+    action.defaultModifiers = CKeyboardShortcutMap::NormalizeModifiers( defaultModifiers );
+    action.key = defaultKey;
+    action.modifiers = action.defaultModifiers;
+    m_actions.push_back( action );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -166,9 +259,32 @@ CString
 CInputSettingsForm::FindOwner( const CString& exceptActionId, INPUT::KeyCode key, UInt32 modifiers ) const
 {GUCEF_TRACE;
 
+    const TAction* except = FindAction( exceptActionId );
+    if ( GUCEF_NULL != except )
+        return FindOwner( *except, key, modifiers );
     for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
-        if ( m_actions[ i ].actionId != exceptActionId && m_actions[ i ].key == key && m_actions[ i ].modifiers == modifiers )
+        if ( m_actions[ i ].key == key && m_actions[ i ].modifiers == modifiers )
             return m_actions[ i ].title;
+    return CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CInputSettingsForm::FindOwner( const TAction& except, INPUT::KeyCode key, UInt32 modifiers ) const
+{GUCEF_TRACE;
+
+    // a chord is unique within a group and against the global group; two other groups may share it
+    for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
+    {
+        const TAction& other = m_actions[ i ];
+        if ( &other == &except || other.key != key || other.modifiers != modifiers )
+            continue;
+        if ( other.groupId != except.groupId && !other.groupId.IsNULLOrEmpty() && !except.groupId.IsNULLOrEmpty() )
+            continue;
+        const TGroup* group = FindGroup( other.groupId );
+        return GUCEF_NULL != group ? other.title + " (" + group->title + ")" : other.title;
+    }
     return CString::Empty;
 }
 
@@ -178,7 +294,16 @@ bool
 CInputSettingsForm::GetPendingChord( const CString& actionId, INPUT::KeyCode& key, UInt32& modifiers ) const
 {GUCEF_TRACE;
 
-    const TAction* action = FindAction( actionId );
+    return GetPendingGroupChord( CString::Empty, actionId, key, modifiers );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::GetPendingGroupChord( const CString& groupId, const CString& actionId, INPUT::KeyCode& key, UInt32& modifiers ) const
+{GUCEF_TRACE;
+
+    const TAction* action = FindGroupAction( groupId, actionId );
     if ( GUCEF_NULL == action )
         return false;
     key = action->key;
@@ -188,13 +313,23 @@ CInputSettingsForm::GetPendingChord( const CString& actionId, INPUT::KeyCode& ke
 
 /*-------------------------------------------------------------------------*/
 
-CString
-CInputSettingsForm::GetSelectedActionId( void )
+Int32
+CInputSettingsForm::GetSelectedActionIndex( void )
 {GUCEF_TRACE;
 
     CListbox* list = GetWidgetAs< CListbox >( "Actions" );
     const Int32 selected = GUCEF_NULL != list ? list->GetSelectedIndex() : -1;
-    return selected >= 0 && selected < (Int32) m_actions.size() ? m_actions[ (UInt32) selected ].actionId : CString::Empty;
+    return selected >= 0 && selected < (Int32) m_lineActions.size() ? m_lineActions[ (UInt32) selected ] : -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CInputSettingsForm::GetSelectedActionId( void )
+{GUCEF_TRACE;
+
+    const Int32 index = GetSelectedActionIndex();
+    return index >= 0 ? m_actions[ (UInt32) index ].actionId : CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -203,13 +338,66 @@ bool
 CInputSettingsForm::SelectAction( const CString& actionId )
 {GUCEF_TRACE;
 
+    return SelectGroupAction( CString::Empty, actionId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::SelectGroupAction( const CString& groupId, const CString& actionId )
+{GUCEF_TRACE;
+
     CListbox* list = GetWidgetAs< CListbox >( "Actions" );
-    if ( GUCEF_NULL == list )
+    const TAction* action = FindGroupAction( groupId, actionId );
+    if ( GUCEF_NULL == list || GUCEF_NULL == action )
         return false;
-    for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
-        if ( m_actions[ i ].actionId == actionId )
-            return list->SetSelectedIndex( (Int32) i );
+    const Int32 index = (Int32) ( action - &m_actions[ 0 ] );
+    for ( UInt32 line=0; line<(UInt32) m_lineActions.size(); ++line )
+        if ( m_lineActions[ line ] == index )
+            return list->SetSelectedIndex( (Int32) line );
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInputSettingsForm::BuildLines( CString::StringVector& lines, GUCEF::vector< Int32 >& lineActions ) const
+{GUCEF_TRACE;
+
+    // without groups a line per action; with groups the global actions under "Global", then each group under its title
+    lines.clear();
+    lineActions.clear();
+    const bool titled = !m_groups.empty();
+    for ( Int32 g=-1; g<(Int32) m_groups.size(); ++g )
+    {
+        const CString groupId = g < 0 ? CString::Empty : m_groups[ (UInt32) g ].groupId;
+        bool titleShown = false;
+        for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
+        {
+            if ( m_actions[ i ].groupId != groupId )
+                continue;
+            if ( titled && !titleShown )
+            {
+                lines.push_back( "[" + ( g < 0 ? CString( "Global" ) : m_groups[ (UInt32) g ].title ) + "]" );
+                lineActions.push_back( -1 );
+                titleShown = true;
+            }
+            lines.push_back( titled ? "    " + MakeLine( m_actions[ i ] ) : MakeLine( m_actions[ i ] ) );
+            lineActions.push_back( (Int32) i );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString::StringVector
+CInputSettingsForm::GetListLines( void ) const
+{GUCEF_TRACE;
+
+    CString::StringVector lines;
+    GUCEF::vector< Int32 > lineActions;
+    BuildLines( lines, lineActions );
+    return lines;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -241,15 +429,17 @@ CInputSettingsForm::ShowActions( void )
     if ( GUCEF_NULL == list )
         return;
     const Int32 selected = list->GetSelectedIndex();
+    CString::StringVector built;
+    BuildLines( built, m_lineActions );
     CListbox::TStringVector lines;
-    for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
-        lines.push_back( MakeLine( m_actions[ i ] ) );
+    for ( UInt32 i=0; i<(UInt32) built.size(); ++i )
+        lines.push_back( built[ i ] );
     list->SetItems( lines );
     if ( selected >= 0 && selected < (Int32) lines.size() )
         list->SetSelectedIndex( selected );
     else
     if ( !lines.empty() )
-        list->SetSelectedIndex( 0 );
+        list->SetSelectedIndex( m_lineActions.empty() || m_lineActions[ 0 ] >= 0 || lines.size() < 2 ? 0 : 1 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -258,11 +448,12 @@ bool
 CInputSettingsForm::BeginRebind( void )
 {GUCEF_TRACE;
 
-    const CString actionId = GetSelectedActionId();
-    const TAction* action = FindAction( actionId );
-    if ( GUCEF_NULL == action )
+    const Int32 index = GetSelectedActionIndex();
+    if ( index < 0 )
         return false;
-    m_rebindingActionId = actionId;
+    const TAction* action = &m_actions[ (UInt32) index ];
+    m_rebindingActionId = action->actionId;
+    m_rebindingGroupId = action->groupId;
     // the keys that follow come through this page: its button holds the focus
     CWidget* change = GetWidget( "Change" );
     if ( GUCEF_NULL != change && !change->HasFocus() )
@@ -286,11 +477,20 @@ bool
 CInputSettingsForm::Rebind( const CString& actionId, INPUT::KeyCode key, UInt32 modifiers )
 {GUCEF_TRACE;
 
-    TAction* action = FindAction( actionId );
+    return RebindGroupAction( CString::Empty, actionId, key, modifiers );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::RebindGroupAction( const CString& groupId, const CString& actionId, INPUT::KeyCode key, UInt32 modifiers )
+{GUCEF_TRACE;
+
+    TAction* action = FindGroupAction( groupId, actionId );
     if ( GUCEF_NULL == action || INPUT::KEYCODE_UNASSIGNED == key )
         return false;
     const UInt32 normalized = CKeyboardShortcutMap::NormalizeModifiers( modifiers );
-    const CString owner = FindOwner( actionId, key, normalized );
+    const CString owner = FindOwner( *action, key, normalized );
     const CString chord = CKeyboardShortcutMap::DescribeChord( key, normalized );
     if ( !owner.IsNULLOrEmpty() )
     {
@@ -312,8 +512,17 @@ bool
 CInputSettingsForm::ResetAction( const CString& actionId )
 {GUCEF_TRACE;
 
-    const TAction* action = FindAction( actionId );
-    return GUCEF_NULL != action && Rebind( actionId, action->defaultKey, action->defaultModifiers );
+    return ResetGroupAction( CString::Empty, actionId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInputSettingsForm::ResetGroupAction( const CString& groupId, const CString& actionId )
+{GUCEF_TRACE;
+
+    const TAction* action = FindGroupAction( groupId, actionId );
+    return GUCEF_NULL != action && RebindGroupAction( groupId, actionId, action->defaultKey, action->defaultModifiers );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -407,12 +616,14 @@ CInputSettingsForm::ReadSettings( void )
 {GUCEF_TRACE;
 
     m_rebindingActionId.Clear();
+    m_rebindingGroupId.Clear();
     for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
     {
         TAction& action = m_actions[ i ];
         INPUT::KeyCode key = INPUT::KEYCODE_UNASSIGNED;
         UInt32 modifiers = 0;
-        if ( GUCEF_NULL != m_shortcuts && m_shortcuts->GetChord( action.actionId, key, modifiers ) )
+        CKeyboardShortcutMap* shortcuts = GetMapOfGroup( action.groupId );
+        if ( GUCEF_NULL != shortcuts && shortcuts->GetChord( action.actionId, key, modifiers ) )
         {
             action.key = key;
             action.modifiers = modifiers;
@@ -437,14 +648,21 @@ bool
 CInputSettingsForm::ApplySettings( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_shortcuts )
+    if ( GUCEF_NULL == m_shortcuts && m_groups.empty() )
         return false;
-    // unbound first, then bound: actions may have taken each other's chords
+    // unbound first, then bound: actions may have taken each other's chords; every group in its own map
     for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
-        m_shortcuts->Unbind( m_actions[ i ].actionId );
+    {
+        CKeyboardShortcutMap* shortcuts = GetMapOfGroup( m_actions[ i ].groupId );
+        if ( GUCEF_NULL != shortcuts )
+            shortcuts->Unbind( m_actions[ i ].actionId );
+    }
     for ( UInt32 i=0; i<(UInt32) m_actions.size(); ++i )
-        if ( INPUT::KEYCODE_UNASSIGNED != m_actions[ i ].key )
-            m_shortcuts->Bind( m_actions[ i ].actionId, m_actions[ i ].key, m_actions[ i ].modifiers );
+    {
+        CKeyboardShortcutMap* shortcuts = GetMapOfGroup( m_actions[ i ].groupId );
+        if ( GUCEF_NULL != shortcuts && INPUT::KEYCODE_UNASSIGNED != m_actions[ i ].key )
+            shortcuts->Bind( m_actions[ i ].actionId, m_actions[ i ].key, m_actions[ i ].modifiers );
+    }
     SetHasChanges( false );
     NotifyObservers( SettingsAppliedEvent );
     return true;
@@ -466,7 +684,9 @@ CInputSettingsForm::OnResetActivated( CORE::CNotifier* notifier, const CORE::CEv
 {GUCEF_TRACE;
 
     m_rebindingActionId.Clear();
-    ResetAction( GetSelectedActionId() );
+    const Int32 index = GetSelectedActionIndex();
+    if ( index >= 0 )
+        ResetGroupAction( m_actions[ (UInt32) index ].groupId, m_actions[ (UInt32) index ].actionId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -500,14 +720,16 @@ CInputSettingsForm::OnRootKeyDown( CORE::CNotifier* notifier, const CORE::CEvent
     }
     key->handled = true;
     const CString actionId = m_rebindingActionId;
+    const CString groupId = m_rebindingGroupId;
     const UInt32 modifiers = CKeyboardShortcutMap::NormalizeModifiers( key->modifiers );
     m_rebindingActionId.Clear();
+    m_rebindingGroupId.Clear();
     if ( INPUT::KEYCODE_ESCAPE == key->keyCode && 0 == modifiers )
     {
         ShowStatus( "The key was not changed." );
         return;
     }
-    Rebind( actionId, key->keyCode, modifiers );
+    RebindGroupAction( groupId, actionId, key->keyCode, modifiers );
 }
 
 /*-------------------------------------------------------------------------*/

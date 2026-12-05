@@ -106,7 +106,10 @@ void PerformGuiReportViewFormTests( void );
 void PerformGuiTransferQueueFormTests( void );
 void PerformGuiAssetSearchFormTests( void );
 void PerformGuiViewportFormTests( void );
+void PerformGuiTransformGizmoControllerTests( void );
 void PerformGuiPropertyInspectorFormTests( void );
+void PerformGuiColourFieldFormTests( void );
+void PerformGuiLightRigFormTests( void );
 void PerformGuiContentBrowserFormTests( void );
 void PerformGuiImageViewFormTests( void );
 void PerformGuiTooltipAndHelpTests( void );
@@ -121,6 +124,7 @@ void PerformGuiCarouselTests( void );
 void PerformGuiRichTextViewTests( void );
 void PerformGuiTickerTests( void );
 void PerformGuiLocalizedStringsTests( void );
+void PerformGuiWorkspaceTests( void );
 
 /*-------------------------------------------------------------------------*/
 

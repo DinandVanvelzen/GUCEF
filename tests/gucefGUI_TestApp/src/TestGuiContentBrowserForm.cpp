@@ -23,6 +23,7 @@
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
+#include "gucefMT_dvmtoswrap.h"
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
@@ -574,6 +575,39 @@ PerformGuiContentBrowserFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Content browser: The list and the tiles stay inside the form at every width (the parts of the width are rounded each)" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        GUI::CWidget* host = context->CreateWidget( "Panel", "BrowserWidthHost", GUCEF_NULL );
+        ASSERT_TRUE( GUCEF_NULL != host && context->ShowRoot( host, false ) );
+        GUI::CContentBrowserForm form( context );
+        ASSERT_TRUE( form.AddRoot( "Content", MakeContent() ) && form.Build( host ) );
+        for ( UInt32 width=438; width<=446; ++width )
+        {
+            host->SetProperty( GUI::EWidgetProperty_Size, "0," + CORE::UInt32ToString( width ) + " 0,400" );
+            context->RenderFrame( 16 );
+            const char* const bodies[ 2 ] = { "Items", "Thumbs" };
+            for ( UInt32 b=0; b<2; ++b )
+            {
+                GUI::CWidget* body = form.GetWidget( bodies[ b ] );
+                ASSERT_TRUE( GUCEF_NULL != body && GUCEF_NULL != body->GetParentWidget() );
+                if ( GUCEF_NULL == body || GUCEF_NULL == body->GetParentWidget() )
+                    continue;
+                const GUI::CRect inner = body->GetRect();
+                const GUI::CRect outer = body->GetParentWidget()->GetRect();
+                ASSERT_TRUE( inner.left + inner.width <= outer.left + outer.width );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Content browser: A folder that a remote place has not told yet is read again when it arrives and is no warning, a folder that cannot be read is one" )
     try
     {
@@ -715,6 +749,55 @@ PerformGuiContentBrowserFormTests( void )
         ASSERT_TRUE( "Content/meshes" == tree->GetSelectedItem() );
         ASSERT_TRUE( form.NavigateTo( "", "/textures/detail" ) && "Content/textures/detail" == tree->GetSelectedItem() );
         ASSERT_TRUE( tree->IsExpanded( "Content" ) && tree->IsExpanded( "Content/textures" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser: A folder deep in a large file system (twenty thousand folders beside the way to it) is shown in the tree in tree order, in a time that grows with the size of the tree and not with its square" )
+    try
+    {
+        // a scratch folder of the tests next to thousands of others, as /tmp of a busy machine is
+        CTestContentFileSystem* fs = GUCEF_NEW CTestContentFileSystem();
+        const UInt32 folderCount = 20000;
+        for ( UInt32 i=0; i<folderCount; ++i )
+        {
+            CORE::CString number = CORE::UInt32ToString( i );
+            while ( number.Length() < 5 )
+                number = "0" + number;
+            fs->AddDirectory( "/tmp/d" + number );
+        }
+        fs->AddDirectory( "/tmp" );
+        fs->AddDirectory( "/tmp/d10000/scratch" );
+        fs->AddDirectory( "/tmp/d10000/scratch/model" );
+        fs->AddFile( "/tmp/d10000/scratch/model/worm.glb", 100 );
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        GUI::CContentBrowserForm form( context );
+        ASSERT_TRUE( form.Build() );
+        ASSERT_TRUE( form.AddRoot( "Content", fs->CreateSharedPtr() ) );
+        const UInt64 start = MT::PrecisionTickCount();
+        ASSERT_TRUE( form.NavigateTo( "", "/tmp/d10000/scratch/model" ) );
+        const UInt64 resolution = MT::PrecisionTimerResolution();
+        const UInt64 elapsedInMs = 0 == resolution ? 0 : ( MT::PrecisionTickCount() - start ) * 1000 / resolution;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Content browser: the way to a folder beside " << folderCount << " others was shown in " << elapsedInMs << " ms" );
+        // the bound requires that building the text of the tree takes a time linear in its size
+        ASSERT_TRUE( elapsedInMs < 5000 );
+        const CORE::CString::StringVector items = TreeItems( form );
+        ASSERT_TRUE( items.size() >= (size_t) folderCount + 3 );
+        // tree order: a folder, what is below it, then the folder after it
+        size_t before = items.size(), way = items.size(), after = items.size(), deepest = items.size();
+        for ( size_t i=0; i<items.size(); ++i )
+        {
+            if ( "Content/tmp/d09999" == items[ i ] ) before = i;
+            if ( "Content/tmp/d10000" == items[ i ] ) way = i;
+            if ( "Content/tmp/d10000/scratch/model" == items[ i ] ) deepest = i;
+            if ( "Content/tmp/d10001" == items[ i ] ) after = i;
+        }
+        ASSERT_TRUE( before < way && way < deepest && deepest < after && after < items.size() );
+        ASSERT_TRUE( "Content/tmp/d10000/scratch/model" == form.GetWidgetAs< GUI::CTreeview >( "Folders" )->GetSelectedItem() );
     }
     catch ( ... )
     {
@@ -1319,6 +1402,22 @@ PerformGuiContentBrowserFormTests( void )
         form.Update( 0 );
         context->RenderFrame( 16 );
         ASSERT_TRUE( form.GetWidget( "Folders" )->GetRect().width == filesTree );
+
+        // a share of the width of its own for the tree (a narrow panel of a tree of joints), clamped; 0 is the default again
+        ASSERT_TRUE( 0.0f == form.GetFolderShare() );
+        form.SetFolderShare( 0.5f );
+        context->RenderFrame( 16 );
+        form.Update( 0 );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( 0.5f == form.GetFolderShare() && form.GetWidget( "Folders" )->GetRect().width > filesTree + 20 );
+        ASSERT_TRUE( form.GetWidget( "Items" )->GetRect().left >= form.GetWidget( "Folders" )->GetRect().left + form.GetWidget( "Folders" )->GetRect().width );
+        form.SetFolderShare( 2.0f );
+        ASSERT_TRUE( 0.9f == form.GetFolderShare() );
+        form.SetFolderShare( 0.0f );
+        context->RenderFrame( 16 );
+        form.Update( 0 );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( 0.0f == form.GetFolderShare() && form.GetWidget( "Folders" )->GetRect().width == filesTree );
     }
     catch ( ... )
     {

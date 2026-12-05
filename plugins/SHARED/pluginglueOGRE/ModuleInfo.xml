@@ -17,6 +17,8 @@
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="Ogre" />
@@ -26,6 +28,8 @@
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
         </Linker>

@@ -155,7 +155,7 @@ FnvPrime( void )
     return ( (UInt64) 0x100 << 32 ) | (UInt64) 0x1b3;
 }
 
-/** A hash of the pixels, so a frame can be compared with the frame of an earlier version of the code */
+/** A hash of the pixels, so a frame can be compared with a recorded one */
 UInt64
 HashPixels( const IMAGE::TPixelMapPtr& pixels )
 {

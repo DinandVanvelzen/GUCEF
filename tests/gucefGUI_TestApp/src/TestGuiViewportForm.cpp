@@ -108,6 +108,80 @@ class CRecordingController : public GUI::CIViewportController
     virtual void OnSurfaceResized( UInt32 w, UInt32 h ) GUCEF_VIRTUAL_OVERRIDE { width = w; height = h; ++resizes; }
 };
 
+/** A recording controller of a chain: it takes the events it is told to, and can change the chain while it handles a press */
+class CChainedController : public CRecordingController
+{
+    public:
+
+    CORE::CString name;
+    CORE::CString::StringVector* order;     /**< the names of the controllers in the order they got an event */
+    bool takesMoves;
+    bool takesDowns;
+    bool takesUps;
+    bool takesWheel;
+    bool takesKeys;
+    GUI::CViewportControllerChain* chain;
+    GUI::CIViewportController* addOnDown;
+    GUI::CIViewportController* removeOnDown;
+
+    CChainedController( const char* controllerName, CORE::CString::StringVector& orderList )
+        : CRecordingController(), name( controllerName ), order( &orderList ), takesMoves( false ), takesDowns( false ), takesUps( false )
+        , takesWheel( false ), takesKeys( false ), chain( GUCEF_NULL ), addOnDown( GUCEF_NULL ), removeOnDown( GUCEF_NULL )
+    {
+    }
+
+    void TakeAll( bool take ) { takesMoves = takesDowns = takesUps = takesWheel = takesKeys = take; }
+
+    virtual void OnPointerMove( Int32 x, Int32 y, UInt32 buttonStates, UInt32 modifiers ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        CRecordingController::OnPointerMove( x, y, buttonStates, modifiers );
+        order->push_back( name );
+        if ( takesMoves )
+            ConsumeEvent();
+    }
+
+    virtual void OnPointerButton( Int32 x, Int32 y, GUI::TMouseButton button, bool pressed, UInt32 clickCount, UInt32 modifiers ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        CRecordingController::OnPointerButton( x, y, button, pressed, clickCount, modifiers );
+        order->push_back( name );
+        if ( pressed ? takesDowns : takesUps )
+            ConsumeEvent();
+        if ( pressed && GUCEF_NULL != chain )
+        {
+            if ( GUCEF_NULL != removeOnDown )
+                chain->Remove( removeOnDown );
+            if ( GUCEF_NULL != addOnDown )
+                chain->Insert( 0, addOnDown );
+        }
+    }
+
+    virtual void OnWheel( Int32 x, Int32 y, Int32 delta, UInt32 modifiers ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        CRecordingController::OnWheel( x, y, delta, modifiers );
+        order->push_back( name );
+        if ( takesWheel )
+            ConsumeEvent();
+    }
+
+    virtual void OnKey( INPUT::KeyCode keyCode, bool pressed, UInt32 modifiers ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        CRecordingController::OnKey( keyCode, pressed, modifiers );
+        order->push_back( name );
+        if ( takesKeys )
+            ConsumeEvent();
+    }
+};
+
+CORE::CString
+Joined( CORE::CString::StringVector& order )
+{
+    CORE::CString text;
+    for ( size_t i=0; i<order.size(); ++i )
+        text += order[ i ];
+    order.clear();
+    return text;
+}
+
 GUI::CViewportForm::TToggleVector
 MakeToggles( void )
 {
@@ -149,6 +223,47 @@ BuildViewportScene( GUI::CGUIContext* context )
     return new CViewportScene( context );
 }
 
+/** The toggles of a view with many of them, as a modelling application has: lists and check boxes */
+GUI::CViewportForm::TToggleVector
+MakeManyToggles( void )
+{
+    GUI::CViewportForm::TToggleVector toggles;
+    const char* lists[] = { "Display", "Light", "View", "Skeleton", "Gizmo", "Root" };
+    for ( UInt32 i=0; i<6; ++i )
+    {
+        GUI::CViewportForm::TToggle toggle( CORE::CString( lists[ i ] ).Lowercase(), lists[ i ], CORE::CString( "The " ) + lists[ i ] );
+        toggle.choices.push_back( "First choice" );
+        toggle.choices.push_back( "Second" );
+        toggles.push_back( toggle );
+    }
+    toggles.push_back( GUI::CViewportForm::TToggle( "grid", "Grid", "The floor grid", true ) );
+    toggles.push_back( GUI::CViewportForm::TToggle( "bounds", "Bounds", "The bounding box", false ) );
+    return toggles;
+}
+
+/** The view with many toggles and the overflow menu: one row at every size */
+class CViewportOverflowScene : public CFormScene
+{
+    public:
+
+    GUI::CViewportForm form;
+
+    explicit CViewportOverflowScene( GUI::CGUIContext* context ) : CFormScene(), form( context )
+    {
+        GUI::CWidget* screen = MakeScreen( context );
+        form.Build( screen );
+        form.SetToolbarOverflow( true );
+        form.SetToggles( MakeManyToggles() );
+        context->RenderFrame( 16 );
+    }
+};
+
+CFormScene*
+BuildViewportOverflowScene( GUI::CGUIContext* context )
+{
+    return new CViewportOverflowScene( context );
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -156,6 +271,185 @@ BuildViewportScene( GUI::CGUIContext* context )
 //      TESTS                                                              //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+static void
+TestViewportControllerChain( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Viewport chain: the events go to the controllers in order until one takes them, and the chain counts as having taken what one of them took" )
+    try
+    {
+        CORE::CString::StringVector order;
+        CChainedController a( "a", order ), b( "b", order ), c( "c", order );
+        GUI::CViewportControllerChain chain;
+        ASSERT_TRUE( 0 == chain.GetCount() && GUCEF_NULL == chain.Get( 0 ) );
+        ASSERT_TRUE( chain.Add( &a ) && chain.Add( &c ) && chain.Insert( 1, &b ) );
+        ASSERT_TRUE( !chain.Add( &a ) && !chain.Add( GUCEF_NULL ) && !chain.Add( &chain ) );
+        ASSERT_TRUE( 3 == chain.GetCount() && &a == chain.Get( 0 ) && &b == chain.Get( 1 ) && &c == chain.Get( 2 ) && chain.Contains( &b ) );
+
+        chain.ClearEventConsumed();
+        chain.OnPointerMove( 1, 2, 0, 0 );
+        ASSERT_TRUE( "abc" == Joined( order ) && !chain.IsEventConsumed() );
+        chain.OnWheel( 1, 2, 3, 0 );
+        ASSERT_TRUE( "abc" == Joined( order ) && !chain.IsEventConsumed() );
+        chain.OnKey( INPUT::KEYCODE_W, true, 0 );
+        ASSERT_TRUE( "abc" == Joined( order ) && !chain.IsEventConsumed() );
+        ASSERT_TRUE( 1 == c.Count( "move" ) && 3 == c.Last( "wheel" )->value && 1 == c.Count( "keydown" ) );
+
+        b.TakeAll( true );
+        chain.OnPointerMove( 1, 2, 0, 0 );
+        ASSERT_TRUE( "ab" == Joined( order ) && chain.IsEventConsumed() );
+        chain.ClearEventConsumed();
+        chain.OnWheel( 1, 2, 3, 0 );
+        ASSERT_TRUE( "ab" == Joined( order ) && chain.IsEventConsumed() );
+        chain.ClearEventConsumed();
+        chain.OnKey( INPUT::KEYCODE_W, true, 0 );
+        ASSERT_TRUE( "ab" == Joined( order ) && chain.IsEventConsumed() );
+        // taken once is not taken for ever
+        b.TakeAll( false );
+        chain.ClearEventConsumed();
+        chain.OnWheel( 1, 2, 3, 0 );
+        ASSERT_TRUE( "abc" == Joined( order ) && !chain.IsEventConsumed() );
+
+        // a chain in a chain takes what its controllers take
+        CChainedController d( "d", order );
+        GUI::CViewportControllerChain outer;
+        ASSERT_TRUE( outer.Add( &chain ) && outer.Add( &d ) );
+        outer.OnWheel( 0, 0, 1, 0 );
+        ASSERT_TRUE( "abcd" == Joined( order ) );
+        a.takesWheel = true;
+        outer.OnWheel( 0, 0, 1, 0 );
+        ASSERT_TRUE( "a" == Joined( order ) );
+
+        ASSERT_TRUE( chain.Remove( &a ) && !chain.Remove( &a ) && 2 == chain.GetCount() );
+        chain.Clear();
+        ASSERT_TRUE( 0 == chain.GetCount() );
+        chain.OnWheel( 0, 0, 1, 0 );
+        ASSERT_TRUE( Joined( order ).IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Viewport chain: a release goes to every controller that got the press, a taken press keeps the drag from the controllers behind, and the lost capture and the size reach all" )
+    try
+    {
+        CORE::CString::StringVector order;
+        CChainedController gizmo( "g", order ), tool( "t", order ), camera( "c", order );
+        GUI::CViewportControllerChain chain;
+        chain.OnSurfaceResized( 300, 200 );
+        ASSERT_TRUE( chain.Add( &gizmo ) && chain.Add( &tool ) && chain.Add( &camera ) );
+        ASSERT_TRUE( 1 == camera.resizes && 300 == camera.width && 200 == camera.height );        // added later: told the size at once
+        chain.OnSurfaceResized( 320, 240 );
+        ASSERT_TRUE( 320 == gizmo.width && 320 == tool.width && 320 == camera.width );
+        const UInt32 left = 1u << (UInt32) GUI::MOUSEBUTTON_LEFT;
+
+        // the tool takes the press: the camera gets nothing of the drag, even when the tool stops taking
+        tool.takesDowns = true;
+        chain.ClearEventConsumed();
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        ASSERT_TRUE( "gt" == Joined( order ) && chain.IsEventConsumed() );
+        chain.OnPointerMove( 2, 2, left, 0 );
+        ASSERT_TRUE( "gt" == Joined( order ) );
+        chain.ClearEventConsumed();
+        chain.OnPointerButton( 2, 2, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        ASSERT_TRUE( "gt" == Joined( order ) && !chain.IsEventConsumed() );
+        ASSERT_TRUE( 0 == camera.Count( "down" ) && 0 == camera.Count( "up" ) && 0 == camera.Count( "move" ) );
+        // after the release the moves reach the camera again
+        chain.OnPointerMove( 3, 3, 0, 0 );
+        ASSERT_TRUE( "gtc" == Joined( order ) );
+
+        // nobody takes the press, an earlier one takes the release: those that saw the press still get it
+        tool.takesDowns = false;
+        gizmo.takesUps = true;
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        ASSERT_TRUE( "gtc" == Joined( order ) );
+        chain.ClearEventConsumed();
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        ASSERT_TRUE( "gtc" == Joined( order ) && chain.IsEventConsumed() && 1 == camera.Count( "up" ) );
+        // a release without a press goes through the chain as other events do
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_RIGHT, false, 1, 0 );
+        ASSERT_TRUE( "g" == Joined( order ) );
+        gizmo.takesUps = false;
+
+        // the buttons are apart: a taken right press does not keep the moves of a left drag from the camera
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        gizmo.takesDowns = true;
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_RIGHT, true, 1, 0 );
+        gizmo.takesDowns = false;
+        Joined( order );
+        chain.OnPointerMove( 2, 2, left, 0 );
+        ASSERT_TRUE( "gtc" == Joined( order ) );
+        chain.OnPointerMove( 2, 2, left | ( 1u << (UInt32) GUI::MOUSEBUTTON_RIGHT ), 0 );
+        ASSERT_TRUE( "g" == Joined( order ) );
+
+        chain.OnPointerCaptureLost();
+        ASSERT_TRUE( 1 == gizmo.captureLost && 1 == tool.captureLost && 1 == camera.captureLost );
+        chain.OnPointerMove( 2, 2, left, 0 );
+        ASSERT_TRUE( "gtc" == Joined( order ) );
+
+        // a controller that is taken out during its drag is told that the drag is over
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        ASSERT_TRUE( chain.Remove( &tool ) && 2 == tool.captureLost );
+        ASSERT_TRUE( chain.Insert( 1, &tool ) );
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        Joined( order );
+
+        // a controller changes the chain while it handles a press: the removed one gets nothing, the added one takes part from the next event on
+        CChainedController late( "l", order );
+        gizmo.chain = &chain;
+        gizmo.removeOnDown = &tool;
+        gizmo.addOnDown = &late;
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_MIDDLE, true, 1, 0 );
+        ASSERT_TRUE( "gc" == Joined( order ) && 3 == chain.GetCount() && &late == chain.Get( 0 ) && !chain.Contains( &tool ) && 1 == late.resizes );
+        gizmo.chain = GUCEF_NULL;
+        chain.OnPointerButton( 1, 1, GUI::MOUSEBUTTON_MIDDLE, false, 1, 0 );
+        ASSERT_TRUE( "gc" == Joined( order ) );
+        chain.OnWheel( 0, 0, 1, 0 );
+        ASSERT_TRUE( "lgc" == Joined( order ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Viewport chain: as the controller of a viewport form it hands the input of the surface on to its controllers" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        GUI::CViewportForm form( context );
+        ASSERT_TRUE( form.Build() );
+        CORE::CString::StringVector order;
+        CChainedController tool( "t", order ), camera( "c", order );
+        GUI::CViewportControllerChain chain;
+        ASSERT_TRUE( chain.Add( &tool ) && chain.Add( &camera ) );
+        form.SetController( &chain );
+        context->RenderFrame( 16 );
+        const GUI::CRect rect = form.GetSurfaceRect();
+        ASSERT_TRUE( rect.width > 0 && (UInt32) rect.width == tool.width && (UInt32) rect.width == camera.width );
+        context->InjectMouseMove( rect.left + 20, rect.top + 30 );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, true );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, false );
+        context->InjectMouseWheel( 1 );
+        ASSERT_TRUE( 1 == tool.Count( "down" ) && 1 == camera.Count( "down" ) && 1 == camera.Count( "up" ) && 1 == camera.Count( "wheel" ) );
+        ASSERT_TRUE( 20 == camera.Last( "down" )->x && 30 == camera.Last( "down" )->y );
+        tool.TakeAll( true );
+        context->InjectMouseWheel( 1 );
+        ASSERT_TRUE( 2 == tool.Count( "wheel" ) && 1 == camera.Count( "wheel" ) );
+        form.SetController( GUCEF_NULL );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
 
 void
 PerformGuiViewportFormTests( void )
@@ -421,8 +715,77 @@ PerformGuiViewportFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Viewport: With the overflow menu the tool bar keeps one row: the toggles that do not fit are in the menu, and a choice there changes them as the widget would" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CWidget* host = context->CreateWidget( "Panel", "Host", screen );
+        host->SetProperty( "Size", "0,420 0,300" );
+        GUI::CViewportForm form;
+        ASSERT_TRUE( form.Build( host ) );
+        form.SetToggles( MakeManyToggles() );
+        context->RenderFrame( 16 );
+        context->RenderFrame( 16 );
+        // wrapping (the default): more than one row
+        ASSERT_FALSE( form.IsToolbarOverflow() );
+        ASSERT_TRUE( form.GetWidget( "Toolbar" )->GetRect().height > 34 && form.GetOverflowToggles().empty() );
+
+        form.SetToolbarOverflow( true );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( 34 == form.GetWidget( "Toolbar" )->GetRect().height && 34 == form.GetSurface()->GetRect().top - form.GetWidget( "Toolbar" )->GetRect().top );
+        const CORE::CString::StringVector hidden = form.GetOverflowToggles();
+        ASSERT_TRUE( !hidden.empty() && "bounds" == hidden.back() && form.IsToggleInOverflow( "grid" ) && !form.IsToggleInOverflow( "display" ) );
+        ASSERT_TRUE( form.GetWidget( "ToolbarOverflow" )->IsVisible() && !form.GetToggleWidget( "bounds" )->IsVisible() );
+        // every toggle that is shown is inside the tool bar, left of the button
+        const GUI::CRect& button = form.GetWidget( "ToolbarOverflow" )->GetRect();
+        ASSERT_TRUE( button.Right() <= form.GetWidget( "Toolbar" )->GetRect().Right() );
+        for ( UInt32 i=0; i<(UInt32) form.GetToggles().size(); ++i )
+        {
+            GUI::CWidget* widget = form.GetToggleWidget( form.GetToggles()[ i ].id );
+            if ( widget->IsVisible() )
+                ASSERT_TRUE( widget->GetRect().Right() <= button.left );
+        }
+
+        // the menu: a check box with its state, a list with an entry per choice, the picked one marked
+        const CORE::CString::StringVector items = form.GetToolbarOverflowItems();
+        ASSERT_TRUE( "[  ] Bounds" == items.back() && "[x] Grid" == items[ items.size() - 3 ] && "-" == items[ items.size() - 2 ] );
+        CEventRecorder changed( &form, GUI::CViewportForm::ToggleChangedEvent );
+        ASSERT_TRUE( form.ChooseToolbarOverflowItem( (UInt32) items.size() - 1 ) && form.GetToggleChecked( "bounds" ) && 1 == changed.count );
+        ASSERT_FALSE( form.ChooseToolbarOverflowItem( (UInt32) items.size() - 2 ) );
+        ClickWidget( context, form.GetWidget( "ToolbarOverflow" ) );
+        ASSERT_TRUE( form.IsToolbarOverflowMenuOpen() );
+        context->ClosePopup();
+        ASSERT_TRUE( form.IsToggleInOverflow( "root" ) );
+        const CORE::CString::StringVector again = form.GetToolbarOverflowItems();
+        UInt32 second = 0;
+        for ( UInt32 i=0; i<(UInt32) again.size(); ++i )
+        {
+            if ( again[ i ] == "* Root: First choice" )
+                ASSERT_TRUE( again[ i + 1 ] == "   Root: Second" );
+            if ( again[ i ] == "   Root: Second" )
+                second = i;
+        }
+        ASSERT_TRUE( second > 0 && form.ChooseToolbarOverflowItem( second ) && 1 == form.GetToggleChoice( "root" ) );
+
+        // room enough: no menu, no button
+        host->SetProperty( "Size", "0,3000 0,300" );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( form.GetOverflowToggles().empty() && !form.GetWidget( "ToolbarOverflow" )->IsVisible() && form.GetToggleWidget( "bounds" )->IsVisible() );
+        ASSERT_FALSE( form.OpenToolbarOverflowMenu() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    TestViewportControllerChain();
+
     RunFormRenderTests( "viewport", &BuildViewportScene );
     RunFormLintBaseline( "Viewport", &BuildViewportScene );
+    RunFormLintBaseline( "ViewportOverflow", &BuildViewportOverflowScene );
 }
 
 /*-------------------------------------------------------------------------*/

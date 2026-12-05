@@ -401,6 +401,16 @@
 #define GUCEF_GUI_CPROPERTYINSPECTORFORM_H
 #endif /* GUCEF_GUI_CPROPERTYINSPECTORFORM_H ? */
 
+#ifndef GUCEF_GUI_CCOLOURFIELDFORM_H
+#include "gucefGUI_CColourFieldForm.h"
+#define GUCEF_GUI_CCOLOURFIELDFORM_H
+#endif /* GUCEF_GUI_CCOLOURFIELDFORM_H ? */
+
+#ifndef GUCEF_GUI_CLIGHTRIGFORM_H
+#include "gucefGUI_CLightRigForm.h"
+#define GUCEF_GUI_CLIGHTRIGFORM_H
+#endif /* GUCEF_GUI_CLIGHTRIGFORM_H ? */
+
 #ifndef GUCEF_GUI_CIMAGEVIEWFORM_H
 #include "gucefGUI_CImageViewForm.h"
 #define GUCEF_GUI_CIMAGEVIEWFORM_H
@@ -410,6 +420,21 @@
 #include "gucefGUI_CIViewportController.h"
 #define GUCEF_GUI_CIVIEWPORTCONTROLLER_H
 #endif /* GUCEF_GUI_CIVIEWPORTCONTROLLER_H ? */
+
+#ifndef GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H
+#include "gucefGUI_CViewportControllerChain.h"
+#define GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H
+#endif /* GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H ? */
+
+#ifndef GUCEF_GUI_SVIEWPORTCAMERA_H
+#include "gucefGUI_SViewportCamera.h"
+#define GUCEF_GUI_SVIEWPORTCAMERA_H
+#endif /* GUCEF_GUI_SVIEWPORTCAMERA_H ? */
+
+#ifndef GUCEF_GUI_CTRANSFORMGIZMOCONTROLLER_H
+#include "gucefGUI_CTransformGizmoController.h"
+#define GUCEF_GUI_CTRANSFORMGIZMOCONTROLLER_H
+#endif /* GUCEF_GUI_CTRANSFORMGIZMOCONTROLLER_H ? */
 
 #ifndef GUCEF_GUI_CVIEWPORTFORM_H
 #include "gucefGUI_CViewportForm.h"
@@ -820,6 +845,26 @@
 #define GUCEF_GUI_CLAYOUTMANAGER_H
 #endif /* GUCEF_GUI_CLAYOUTMANAGER_H ? */
 
+#ifndef GUCEF_GUI_CWORKSPACE_H
+#include "gucefGUI_CWorkspace.h"
+#define GUCEF_GUI_CWORKSPACE_H
+#endif /* GUCEF_GUI_CWORKSPACE_H ? */
+
+#ifndef GUCEF_GUI_CWORKSPACEMANAGER_H
+#include "gucefGUI_CWorkspaceManager.h"
+#define GUCEF_GUI_CWORKSPACEMANAGER_H
+#endif /* GUCEF_GUI_CWORKSPACEMANAGER_H ? */
+
+#ifndef GUCEF_GUI_CWORKSPACESWITCHERFORM_H
+#include "gucefGUI_CWorkspaceSwitcherForm.h"
+#define GUCEF_GUI_CWORKSPACESWITCHERFORM_H
+#endif /* GUCEF_GUI_CWORKSPACESWITCHERFORM_H ? */
+
+#ifndef GUCEF_GUI_CSTATUSSTRIPFORM_H
+#include "gucefGUI_CStatusStripForm.h"
+#define GUCEF_GUI_CSTATUSSTRIPFORM_H
+#endif /* GUCEF_GUI_CSTATUSSTRIPFORM_H ? */
+
 #ifndef GUCEF_GUI_CPROGRESSBAR_H
 #include "gucefGUI_CProgressBar.h"
 #define GUCEF_GUI_CPROGRESSBAR_H
@@ -1058,14 +1103,3 @@ GUCEF_GUI_PUBLIC_C const char* GUCEF_GUI_ModuleCompileTimeStamp( void );
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_GUI_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 21-04-2007 :
-       - Made the initial version of the library header.
-
----------------------------------------------------------------------------*/

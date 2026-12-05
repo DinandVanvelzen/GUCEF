@@ -13,6 +13,9 @@
 
 set( HEADER_FILES 
   include/pluginglueOGRE.h
+  include/pluginglueOGRE_COgreDebugDrawLayer.h
+  include/pluginglueOGRE_COgreDebugDrawRenderer.h
+  include/pluginglueOGRE_COgreDebugDrawSection.h
   include/pluginglueOGRE_COgreFutureBridge.h
   include/pluginglueOGRE_COgreGlobal.h
   include/pluginglueOGRE_COgreLogAdapter.h
@@ -32,6 +35,9 @@ set( HEADER_FILES
 )
 
 set( SOURCE_FILES 
+  src/pluginglueOGRE_COgreDebugDrawLayer.cpp
+  src/pluginglueOGRE_COgreDebugDrawRenderer.cpp
+  src/pluginglueOGRE_COgreDebugDrawSection.cpp
   src/pluginglueOGRE_COgreFutureBridge.cpp
   src/pluginglueOGRE_COgreGlobal.cpp
   src/pluginglueOGRE_COgreLogAdapter.cpp
@@ -73,8 +79,8 @@ elseif( EMSCRIPTEN64 )
 else()
   add_library( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefCORE gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefCORE gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} Ogre OgreRTShaderSystem gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC Ogre OgreRTShaderSystem gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRE_BUILD_MODULE;MODULE_CONSENSUS_NAME=pluginglueOGRE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRE;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
@@ -88,7 +94,7 @@ if ( EMSCRIPTEN64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_API_PREFIX=pluginglueOGRE" )
 endif( EMSCRIPTEN64 )
 
-include_directories( ../../../common/include ../../../dependencies/Ogre/Components/RTShaderSystem/include ../../../dependencies/Ogre/Components/RTShaderSystem/src ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip ../../../dependencies/Ogre/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefMT/include ../../../platform/gucefVFS/include ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include include )
+include_directories( ../../../common/include ../../../dependencies/Ogre/Components/RTShaderSystem/include ../../../dependencies/Ogre/Components/RTShaderSystem/src ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip ../../../dependencies/Ogre/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefGEOMETRY/include ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src ../../../platform/gucefMT/include ../../../platform/gucefVFS/include ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include include )
 
 if ( ANDROID32 )
   include_directories( ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/Android ../../../platform/gucefCORE/include/android )
@@ -115,7 +121,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../../platform/gucefCORE/include/osx )
+  include_directories( ../../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

@@ -40,6 +40,7 @@ namespace GUI {
 //-------------------------------------------------------------------------*/
 
 CIViewportController::CIViewportController( void )
+    : m_eventConsumed( false )
 {GUCEF_TRACE;
 
 }
@@ -49,6 +50,33 @@ CIViewportController::CIViewportController( void )
 CIViewportController::~CIViewportController()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIViewportController::IsEventConsumed( void ) const
+{GUCEF_TRACE;
+
+    return m_eventConsumed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIViewportController::ClearEventConsumed( void )
+{GUCEF_TRACE;
+
+    m_eventConsumed = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIViewportController::ConsumeEvent( void )
+{GUCEF_TRACE;
+
+    m_eventConsumed = true;
 }
 
 /*-------------------------------------------------------------------------*/

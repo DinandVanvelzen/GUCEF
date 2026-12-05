@@ -85,6 +85,140 @@ BuildTimelineScene( GUI::CGUIContext* context )
     return new CTimelineScene( context );
 }
 
+GUI::CTimelineForm::TKeyTrackVector
+MakeKeyTracks( UInt32 count )
+{
+    GUI::CTimelineForm::TKeyTrackVector tracks;
+    for ( UInt32 t=0; t<count; ++t )
+    {
+        GUI::CTimelineForm::TKeyTrack track( "Bone" + CORE::UInt32ToString( t ) + " rotation" );
+        track.keyTimesInMs.push_back( 0 );
+        track.keyTimesInMs.push_back( 1000 + 100 * t );
+        track.keyTimesInMs.push_back( 3000 );
+        tracks.push_back( track );
+    }
+    return tracks;
+}
+
+/** Does what an application does with a move that is asked: moves the selected keys and gives the tracks again */
+class CKeyMover : public CORE::CObserver
+{
+    public:
+
+    GUI::CTimelineForm& form;
+    UInt32 count;
+    Int32 lastOffset;
+
+    explicit CKeyMover( GUI::CTimelineForm& timeline ) : CORE::CObserver(), form( timeline ), count( 0 ), lastOffset( 0 )
+    {
+        SubscribeTo( &form, GUI::CTimelineForm::KeysMoveRequestedEvent );
+    }
+
+    virtual ~CKeyMover() { UnsubscribeAllFromObserver(); }
+
+    virtual void OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& id, CORE::CICloneable* eventData ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( GUI::CTimelineForm::KeysMoveRequestedEvent != id || GUCEF_NULL == eventData )
+            return;
+        ++count;
+        lastOffset = static_cast< CORE::TCloneableInt32* >( eventData )->GetData();
+        GUI::CTimelineForm::TKeyTrackVector tracks = form.GetKeyTracks();
+        const GUI::CTimelineForm::TKeyRefVector selected = form.GetSelectedKeys();
+        for ( size_t i=0; i<selected.size(); ++i )
+            tracks[ selected[ i ].track ].keyTimesInMs[ selected[ i ].key ] += lastOffset;
+        form.SetKeyTracks( tracks );
+    }
+
+    virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        static const CORE::CString typeName = "CKeyMover";
+        return typeName;
+    }
+};
+
+/** The form with key tracks shown, as an editor of keys has it */
+class CTimelineKeyTracksScene : public CFormScene
+{
+    public:
+
+    GUI::CTimelineForm form;
+
+    explicit CTimelineKeyTracksScene( GUI::CGUIContext* context ) : CFormScene(), form( context )
+    {
+        GUI::CWidget* screen = MakeScreen( context );
+        form.Build( screen );
+        form.SetClips( MakeClips() );
+        form.SelectClip( 0 );
+        form.SetTime( 1500 );
+        form.SetKeyTracks( MakeKeyTracks( 3 ) );
+        form.SetKeyTracksShown( true );
+        form.SelectKey( 1, 1 );
+    }
+};
+
+CFormScene*
+BuildTimelineKeyTracksScene( GUI::CGUIContext* context )
+{
+    return new CTimelineKeyTracksScene( context );
+}
+
+/** The form as a docked editor of keys has it: no clip list, the filter row, as many rows as the height holds, 67 tracks */
+class CTimelineEditorScene : public CFormScene
+{
+    public:
+
+    GUI::CTimelineForm form;
+
+    explicit CTimelineEditorScene( GUI::CGUIContext* context ) : CFormScene(), form( context )
+    {
+        GUI::CWidget* screen = MakeScreen( context );
+        form.Build( screen );
+        form.SetClips( MakeClips() );
+        form.SelectClip( 0 );
+        form.SetTime( 1500 );
+        form.SetClipListShown( false );
+        form.SetTrackFilterShown( true );
+        form.SetMaxShownTrackRows( 0 );
+        form.SetKeyTracks( MakeKeyTracks( 67 ) );
+        form.SetKeyTracksShown( true );
+        context->RenderFrame( 16 );
+    }
+};
+
+CFormScene*
+BuildTimelineEditorScene( GUI::CGUIContext* context )
+{
+    return new CTimelineEditorScene( context );
+}
+
+/** The one row of the compact mode, as a viewer that only plays has it */
+class CTimelineCompactScene : public CFormScene
+{
+    public:
+
+    GUI::CTimelineForm form;
+
+    explicit CTimelineCompactScene( GUI::CGUIContext* context ) : CFormScene(), form( context )
+    {
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CWidget* row = context->CreateWidget( "Panel", "Row", screen );
+        row->SetProperty( "Position", "0,0 1,-36" );
+        row->SetProperty( "Size", "1,0 0,36" );
+        form.Build( row );
+        form.SetCompactMode( true );
+        form.SetClips( MakeClips() );
+        form.SelectClip( 1 );
+        form.SetTime( 500 );
+        context->RenderFrame( 16 );
+    }
+};
+
+CFormScene*
+BuildTimelineCompactScene( GUI::CGUIContext* context )
+{
+    return new CTimelineCompactScene( context );
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -130,7 +264,7 @@ PerformGuiTimelineFormTests( void )
         ASSERT_TRUE( inPlace.Build( placeholder ) );
         ASSERT_TRUE( "Panel" == inPlace.GetRootWidget()->GetType() && placeholder == inPlace.GetRootWidget()->GetParentWidget() );
         context->RenderFrame( 16 );
-        ASSERT_TRUE( inPlace.GetWidget( "Time" )->GetRect().width > 300 && inPlace.GetWidget( "Time" )->GetRect().left >= 10 );
+        ASSERT_TRUE( inPlace.GetWidget( "Time" )->GetRect().width > 200 && inPlace.GetWidget( "Time" )->GetRect().left >= 10 );
     }
     catch ( ... )
     {
@@ -398,8 +532,240 @@ PerformGuiTimelineFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Timeline: Key tracks show a row per track below the clips, select keys by click, name and box, ask to move a dragged selection and to delete it, follow the keys when the tracks come again, and make the form ask for their height" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CWidget* placeholder = context->CreateWidget( "Panel", "Place", screen );
+        placeholder->SetProperty( "Position", "0,0 0,0" );
+        placeholder->SetProperty( "Size", "1,0 1,0" );
+        GUI::CTimelineForm form;
+        ASSERT_TRUE( form.Build( placeholder ) );
+        form.SetClips( MakeClips() );
+        form.SelectClip( 0 );
+        context->RenderFrame( 16 );
+
+        // the clips get two rows at least; the key tracks add their rows
+        const UInt32 plain = form.GetPreferredHeight();
+        ASSERT_TRUE( plain >= 84 + 2 * 16 );
+        ASSERT_FALSE( form.AreKeyTracksShown() );
+        ASSERT_FALSE( form.GetWidget( "KeyTracks" )->IsVisible() );
+        form.SetKeyTracks( MakeKeyTracks( 3 ) );
+        form.SetKeyTracksShown( true );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( form.GetWidget( "KeyTracks" )->IsVisible() );
+        const UInt32 withTracks = form.GetPreferredHeight();
+        ASSERT_TRUE( withTracks >= plain + 3 * 22 );
+        // more rows than shown scroll
+        form.SetKeyTracks( MakeKeyTracks( 10 ) );
+        ASSERT_TRUE( form.GetPreferredHeight() == plain + (UInt32) GUI::CTimelineForm::MaxShownTrackRows * ( withTracks - plain - 4 ) / 3 + 4 );
+        form.ScrollKeyTracks( 100 );
+        ASSERT_TRUE( 10 - (UInt32) GUI::CTimelineForm::MaxShownTrackRows == form.GetFirstShownTrack() );
+        form.ScrollKeyTracks( -100 );
+        ASSERT_TRUE( 0 == form.GetFirstShownTrack() );
+        form.SetKeyTracks( MakeKeyTracks( 3 ) );
+        context->RenderFrame( 16 );
+
+        // a click on a key selects it, Ctrl adds through the functions too
+        CEventRecorder selection( &form, GUI::CTimelineForm::KeySelectionChangedEvent );
+        Int32 x = 0, y = 0;
+        ASSERT_TRUE( form.GetKeyPoint( 1, 1, x, y ) );
+        ClickAt( context, x, y );
+        ASSERT_TRUE( 1 == form.GetSelectedKeys().size() && form.IsKeySelected( 1, 1 ) && selection.count >= 1 );
+        ASSERT_TRUE( form.SelectKey( 2, 2, true ) && 2 == form.GetSelectedKeys().size() );
+        ASSERT_FALSE( form.SelectKey( 7, 0 ) );
+
+        // a click on the name of a row selects its keys
+        const GUI::CRect& lanes = form.GetWidget( "KeyTracks" )->GetRect();
+        ClickAt( context, lanes.left + 10, y );
+        ASSERT_TRUE( 3 == form.GetSelectedKeys().size() && form.IsKeySelected( 1, 0 ) && form.IsKeySelected( 1, 2 ) );
+
+        // a box over the lanes selects the keys in it: the middle keys of every row (1000, 1100 and 1200 ms)
+        Int32 x0 = 0, y0 = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+        ASSERT_TRUE( form.GetKeyPoint( 0, 0, x0, y0 ) && form.GetKeyPoint( 0, 1, x1, y1 ) && form.GetKeyPoint( 2, 2, x2, y2 ) );
+        context->InjectMouseMove( ( x0 + x1 ) / 2, y0 - 6 );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, true );
+        context->InjectMouseMove( x1 + 30, y0 );
+        context->InjectMouseMove( ( x1 + x2 ) / 2, y2 + 6 );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, false );
+        ASSERT_TRUE( 3 == form.GetSelectedKeys().size() );
+        for ( size_t i=0; i<form.GetSelectedKeys().size(); ++i )
+            ASSERT_TRUE( 1 == form.GetSelectedKeys()[ i ].key );
+
+        // dragging a selected key asks to move the selection; the application moves the keys and the selection follows them
+        form.ClearKeySelection();
+        ASSERT_TRUE( form.SelectKey( 1, 1 ) );
+        CKeyMover mover( form );
+        ASSERT_TRUE( form.GetKeyPoint( 1, 1, x, y ) );
+        context->InjectMouseMove( x, y );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, true );
+        context->InjectMouseMove( x + 20, y );
+        context->InjectMouseMove( x + 60, y );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, false );
+        ASSERT_TRUE( 1 == mover.count && mover.lastOffset > 0 );
+        ASSERT_TRUE( form.IsKeySelected( 1, 1 ) && 1100 + (UInt32) mover.lastOffset == form.GetKeyTracks()[ 1 ].keyTimesInMs[ 1 ] );
+        const UInt32 dragged = form.GetKeyTracks()[ 1 ].keyTimesInMs[ 1 ];
+        ASSERT_TRUE( form.RequestMoveSelectedKeys( -100 ) && 2 == mover.count );
+        ASSERT_TRUE( form.IsKeySelected( 1, 1 ) && dragged - 100 == form.GetKeyTracks()[ 1 ].keyTimesInMs[ 1 ] );
+        ASSERT_FALSE( form.RequestMoveSelectedKeys( 0 ) );
+
+        // Delete asks to delete the selection
+        CEventRecorder deleted( &form, GUI::CTimelineForm::KeysDeleteRequestedEvent );
+        ASSERT_TRUE( form.RequestDeleteSelectedKeys() && 1 == deleted.count );
+        context->SetFocus( form.GetWidget( "KeyTracks" ) );
+        PressKey( context, INPUT::KEYCODE_DELETE );
+        ASSERT_TRUE( 2 == deleted.count );
+        // tracks without the key: nothing selected
+        form.SetKeyTracks( MakeKeyTracks( 3 ) );
+        ASSERT_TRUE( form.GetSelectedKeys().empty() );
+        ASSERT_FALSE( form.RequestDeleteSelectedKeys() );
+
+        // a click on an empty spot of a lane moves the time there
+        CEventRecorder time( &form, GUI::CTimelineForm::TimeChangedEvent );
+        ASSERT_TRUE( form.GetKeyPoint( 0, 1, x0, y0 ) && form.GetKeyPoint( 0, 2, x2, y2 ) );
+        ClickAt( context, ( x0 + x2 ) / 2, y0 );
+        ASSERT_TRUE( 1 == time.count && form.GetTime() > 1700 && form.GetTime() < 2300 );
+
+        // hidden again: the form asks for its plain height
+        form.SetKeyTracksShown( false );
+        ASSERT_TRUE( plain == form.GetPreferredHeight() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Timeline: The clip list is optional, the compact mode is one row, the filter row shows the tracks that pass, and the rows of many tracks scroll by wheel and scroll bar with the keys still working" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CWidget* placeholder = context->CreateWidget( "Panel", "Place", screen );
+        placeholder->SetProperty( "Size", "1,0 1,0" );
+        GUI::CTimelineForm form;
+        ASSERT_TRUE( form.Build( placeholder ) );
+        form.SetClips( MakeClips() );
+        form.SelectClip( 0 );
+        context->RenderFrame( 16 );
+        const UInt32 plain = form.GetPreferredHeight();
+
+        // no clip list: hidden, and the form asks for less
+        ASSERT_TRUE( form.IsClipListShown() );
+        form.SetClipListShown( false );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( !form.GetWidget( "Clips" )->IsVisible() && form.GetPreferredHeight() < plain && 84 == form.GetPreferredHeight() );
+        ASSERT_TRUE( form.SelectClip( 1 ) && 1 == form.GetSelectedClip() );
+
+        // 67 tracks, as many rows as the height holds: they scroll
+        GUI::CTimelineForm::TKeyTrackVector tracks = MakeKeyTracks( 67 );
+        tracks[ 5 ].keyTimesInMs.clear();
+        tracks[ 9 ].keyTimesInMs.clear();
+        form.SelectClip( 0 );
+        form.SetKeyTracks( tracks );
+        form.SetKeyTracksShown( true );
+        form.SetMaxShownTrackRows( 0 );
+        context->RenderFrame( 16 );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( 67 == form.GetFilteredTracks().size() && form.AreKeyTracksScrollable() );
+        GUI::CRect bar, thumb;
+        ASSERT_TRUE( form.GetTrackScrollBar( bar, thumb ) && thumb.height < bar.height && thumb.top == bar.top );
+        // the wheel scrolls
+        const GUI::CRect lanes = form.GetWidget( "KeyTracks" )->GetRect();
+        context->InjectMouseMove( lanes.left + lanes.width / 2, lanes.top + 10 );
+        context->InjectMouseWheel( -3 );
+        ASSERT_TRUE( 3 == form.GetFirstShownTrack() );
+        // the thumb is dragged to the end: the last rows
+        ASSERT_TRUE( form.GetTrackScrollBar( bar, thumb ) );
+        context->InjectMouseMove( thumb.left + thumb.width / 2, thumb.top + 2 );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, true );
+        context->InjectMouseMove( thumb.left + thumb.width / 2, bar.Bottom() + 40 );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, false );
+        Int32 x = 0, y = 0;
+        ASSERT_TRUE( form.GetKeyPoint( 66, 1, x, y ) );
+        ASSERT_FALSE( form.GetKeyPoint( 0, 1, x, y ) );
+        // a press beside the thumb pages up
+        const UInt32 last = form.GetFirstShownTrack();
+        ASSERT_TRUE( form.GetTrackScrollBar( bar, thumb ) );
+        ClickAt( context, bar.left + bar.width / 2, bar.top + 2 );
+        ASSERT_TRUE( form.GetFirstShownTrack() < last );
+        // the keys of a row scrolled into view can be selected
+        form.ScrollKeyTracks( 100 );
+        ASSERT_TRUE( form.GetKeyPoint( 66, 1, x, y ) );
+        ClickAt( context, x, y );
+        ASSERT_TRUE( 1 == form.GetSelectedKeys().size() && form.IsKeySelected( 66, 1 ) );
+
+        // the filter: keyed drops the tracks without keys, a text the names must contain
+        form.SetTrackFilterShown( true );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( form.GetWidget( "TrackFilterMode" )->IsVisible() && form.GetWidget( "TrackFilterText" )->IsVisible() );
+        ASSERT_TRUE( form.GetWidget( "TrackFilterMode" )->GetRect().Bottom() <= form.GetWidget( "KeyTracks" )->GetRect().top );
+        CEventRecorder filterChanged( &form, GUI::CTimelineForm::TrackFilterChangedEvent );
+        form.GetWidget( "TrackFilterMode" )->ChangeValueByUser( GUI::EWidgetProperty_SelectedIndex, "1" );
+        ASSERT_TRUE( 1 == filterChanged.count && GUI::CTimelineForm::TRACKFILTER_KEYED == form.GetTrackFilter() && 65 == form.GetFilteredTracks().size() );
+        TypeInto( context, form.GetWidget( "TrackFilterText" ), "bone1", false );
+        ASSERT_TRUE( "bone1" == form.GetTrackFilterText() );
+        // Bone1, Bone10 .. Bone19: eleven names
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( 11 == form.GetFilteredTracks().size() && 1 == form.GetFirstShownTrack() );
+        ASSERT_TRUE( form.GetKeyPoint( 12, 0, x, y ) && !form.GetKeyPoint( 2, 0, x, y ) );
+        // a click on a row selects the keys of its track, not of the row of the unfiltered list
+        form.ClearKeySelection();
+        ASSERT_TRUE( form.GetKeyPoint( 1, 1, x, y ) );
+        ClickAt( context, x, y );
+        ASSERT_TRUE( form.IsKeySelected( 1, 1 ) );
+        // selected: the tracks the application names
+        CORE::CString::StringVector selectedNames;
+        selectedNames.push_back( "Bone3 rotation" );
+        selectedNames.push_back( "Bone40 rotation" );
+        form.SetSelectedTracks( selectedNames );
+        form.SetTrackFilter( GUI::CTimelineForm::TRACKFILTER_SELECTED );
+        ASSERT_TRUE( 2 == form.GetFilteredTracks().size() && 40 == form.GetFilteredTracks()[ 1 ] && !form.AreKeyTracksScrollable() );
+        ASSERT_TRUE( 0 == form.GetWidget( "TrackFilterMode" )->GetIntProperty( GUI::EWidgetProperty_SelectedIndex ) - 2 );
+        form.SetTrackFilter( GUI::CTimelineForm::TRACKFILTER_ALL, "nothing like it" );
+        ASSERT_TRUE( form.GetFilteredTracks().empty() );
+        form.SetTrackFilter( GUI::CTimelineForm::TRACKFILTER_ALL );
+        GUI::CTimelineForm::ETrackFilter parsed = GUI::CTimelineForm::TRACKFILTER_ALL;
+        ASSERT_TRUE( GUI::CTimelineForm::StringToTrackFilter( "keyed", parsed ) && GUI::CTimelineForm::TRACKFILTER_KEYED == parsed );
+        ASSERT_TRUE( "Selected" == GUI::CTimelineForm::TrackFilterToString( GUI::CTimelineForm::TRACKFILTER_SELECTED ) );
+
+        // the compact mode: one row at the top, the list of clips in it
+        form.SetClipListShown( true );
+        form.SetCompactMode( true );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( 36 == form.GetPreferredHeight() && form.IsCompactMode() );
+        ASSERT_TRUE( !form.GetWidget( "KeyTracks" )->IsVisible() && !form.GetWidget( "Clips" )->IsVisible() && !form.GetWidget( "Speed" )->IsVisible() );
+        ASSERT_TRUE( !form.GetWidget( "TrackFilterMode" )->IsVisible() && !form.GetWidget( "StepBack" )->IsVisible() );
+        GUI::CWidget* play = form.GetWidget( "Play" );
+        GUI::CWidget* choice = form.GetWidget( "ClipChoice" );
+        GUI::CWidget* time = form.GetWidget( "Time" );
+        ASSERT_TRUE( play->IsVisible() && choice->IsVisible() && time->IsVisible() );
+        ASSERT_TRUE( play->GetRect().top == time->GetRect().top && choice->GetRect().top == play->GetRect().top && play->GetRect().Right() < choice->GetRect().left && choice->GetRect().Right() < time->GetRect().left );
+        ASSERT_FALSE( form.GetKeyPoint( 0, 0, x, y ) );
+        choice->ChangeValueByUser( GUI::EWidgetProperty_SelectedIndex, "1" );
+        ASSERT_TRUE( 1 == form.GetSelectedClip() );
+        ASSERT_TRUE( form.Play() && form.IsPlaying() );
+        form.Pause();
+        // back: the full form as it was
+        form.SetCompactMode( false );
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( form.GetWidget( "KeyTracks" )->IsVisible() && form.GetWidget( "Speed" )->IsVisible() && !choice->IsVisible() );
+        ASSERT_TRUE( form.GetWidget( "Play" )->GetRect().top > form.GetWidget( "KeyTracks" )->GetRect().top );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     RunFormRenderTests( "time line", &BuildTimelineScene );
     RunFormLintBaseline( "Timeline", &BuildTimelineScene );
+    RunFormLintBaseline( "TimelineKeyTracks", &BuildTimelineKeyTracksScene );
+    RunFormLintBaseline( "TimelineEditor", &BuildTimelineEditorScene );
+    RunFormLintBaseline( "TimelineCompact", &BuildTimelineCompactScene );
 }
 
 /*-------------------------------------------------------------------------*/

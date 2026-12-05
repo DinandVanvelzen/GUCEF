@@ -262,6 +262,16 @@ CLayoutManager::GetPreset( const CString& name, CLayoutState& state ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CLayoutManager::IsPresetBuiltIn( const CString& name ) const
+{GUCEF_TRACE;
+
+    TPresetMap::const_iterator i = m_presets.find( name );
+    return i != m_presets.end() && i->second.builtIn;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CLayoutManager::TStringVector
 CLayoutManager::GetPresetNames( void ) const
 {GUCEF_TRACE;

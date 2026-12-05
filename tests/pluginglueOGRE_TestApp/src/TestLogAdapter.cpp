@@ -159,7 +159,7 @@ static void
 TestLevelMapping( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Log adapter: the Ogre message levels map to the GUCEF logs and levels of the design" )
+    GUCEF_TESTFW_TESTCASE( "Log adapter: the Ogre message levels map to the expected GUCEF logs and levels" )
         try
         {
             using PLUGINGLUE::OGRECOMMON::COgreLogLevelMapper;

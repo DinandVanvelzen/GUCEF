@@ -22,6 +22,9 @@ LOCAL_MODULE_FILENAME := libpluginglueOGRE
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/pluginglueOGRE_COgreDebugDrawLayer.cpp \
+  src/pluginglueOGRE_COgreDebugDrawRenderer.cpp \
+  src/pluginglueOGRE_COgreDebugDrawSection.cpp \
   src/pluginglueOGRE_COgreFutureBridge.cpp \
   src/pluginglueOGRE_COgreGlobal.cpp \
   src/pluginglueOGRE_COgreLogAdapter.cpp \
@@ -49,6 +52,9 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../pluginglueOGRECOMMON \
@@ -61,6 +67,8 @@ LOCAL_SHARED_LIBRARIES := \
   Ogre \
   OgreRTShaderSystem \
   gucefCORE \
+  gucefGEOMETRY \
+  gucefMATH \
   gucefMT \
   gucefVFS
 

@@ -61,6 +61,12 @@ namespace GUI {
  *  Reset all on every action; they too are refused when the chord is taken by another action that has been rebound.
  *  Apply binds the chords in the map of the application and notifies SettingsAppliedEvent, for the application to keep them.
  *
+ *  Groups: an application with scopes of keys (the modes of a window, each with its own map) declares a group per scope with
+ *  AddGroup() and its actions with AddGroupAction(). The actions of AddAction() are the global group, bound in the map of
+ *  SetShortcutMap(). A chord is unique within a group and against the global group; two groups other than the global one may
+ *  bind the same chord to different actions without a conflict. While there are groups the list shows a line with the title of
+ *  each group above its actions (the global ones first, under "Global"); Apply binds every group in its own map.
+ *
  *  Widgets (by name): Actions (the list, a line per action: its text and its chord), Change, Reset, ResetAll, Status.
  */
 class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
@@ -80,6 +86,27 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
 
     /** Declares an action of the application, before the page is built; false for an id that is empty or declared already */
     bool AddAction( const CString& actionId, const CString& title, INPUT::KeyCode defaultKey, UInt32 defaultModifiers );
+
+    /** Declares a group of actions with the map they are bound in (not owned); false for an id that is empty or declared already */
+    bool AddGroup( const CString& groupId, const CString& title, CKeyboardShortcutMap* shortcuts );
+
+    /** The groups declared with AddGroup() (the global group not counted) */
+    UInt32 GetGroupCount( void ) const;
+
+    /** Declares an action of a group; false for a group that is not declared, or an id that is empty or in the group already */
+    bool AddGroupAction( const CString& groupId, const CString& actionId, const CString& title, INPUT::KeyCode defaultKey, UInt32 defaultModifiers );
+
+    /** As GetPendingChord(), SelectAction(), Rebind() and ResetAction(), for an action of a group (an empty group id: the global group) */
+    bool GetPendingGroupChord( const CString& groupId, const CString& actionId, INPUT::KeyCode& key, UInt32& modifiers ) const;
+
+    bool SelectGroupAction( const CString& groupId, const CString& actionId );
+
+    bool RebindGroupAction( const CString& groupId, const CString& actionId, INPUT::KeyCode key, UInt32 modifiers );
+
+    bool ResetGroupAction( const CString& groupId, const CString& actionId );
+
+    /** The lines of the list as it shows them, the titles of the groups included */
+    CString::StringVector GetListLines( void ) const;
 
     UInt32 GetActionCount( void ) const;
 
@@ -130,6 +157,7 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
 
     struct SAction
     {
+        CString groupId;            /**< empty: the global group */
         CString actionId;
         CString title;
         INPUT::KeyCode defaultKey;
@@ -140,6 +168,15 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
     typedef struct SAction TAction;
     typedef GUCEF::vector< TAction > TActionVector;
 
+    struct SGroup
+    {
+        CString groupId;
+        CString title;
+        CKeyboardShortcutMap* shortcuts;
+    };
+    typedef struct SGroup TGroup;
+    typedef GUCEF::vector< TGroup > TGroupVector;
+
     void OnChangeActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnResetActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnResetAllActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -147,7 +184,14 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
 
     TAction* FindAction( const CString& actionId );
     const TAction* FindAction( const CString& actionId ) const;
+    TAction* FindGroupAction( const CString& groupId, const CString& actionId );
+    const TAction* FindGroupAction( const CString& groupId, const CString& actionId ) const;
+    const TGroup* FindGroup( const CString& groupId ) const;
+    CKeyboardShortcutMap* GetMapOfGroup( const CString& groupId ) const;
     CString FindOwner( const CString& exceptActionId, INPUT::KeyCode key, UInt32 modifiers ) const;
+    CString FindOwner( const TAction& except, INPUT::KeyCode key, UInt32 modifiers ) const;
+    Int32 GetSelectedActionIndex( void );
+    void BuildLines( CString::StringVector& lines, GUCEF::vector< Int32 >& lineActions ) const;
     CString GetSelectedActionId( void );
     CString MakeLine( const TAction& action ) const;
     void ShowActions( void );
@@ -162,6 +206,9 @@ class GUCEF_GUI_PUBLIC_CPP CInputSettingsForm : public CSettingsPageForm
     TActionVector m_actions;
     CString m_rebindingActionId;
     CString m_status;
+    TGroupVector m_groups;
+    CString m_rebindingGroupId;
+    GUCEF::vector< Int32 > m_lineActions;   /**< per line of the list: the index of its action, -1 for the title of a group */
 };
 
 /*-------------------------------------------------------------------------//

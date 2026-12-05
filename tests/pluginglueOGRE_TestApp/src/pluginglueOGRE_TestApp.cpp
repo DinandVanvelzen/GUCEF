@@ -60,6 +60,7 @@
 #include "TestWorkQueue.h"
 #include "TestFutureBridge.h"
 #include "TestWorkQueueBenchmark.h"
+#include "TestDebugDrawRenderer.h"
 
 using namespace GUCEF;
 
@@ -110,6 +111,9 @@ GUCEF_OSMAIN_BEGIN
         PerformFutureBridgeTests();
         PerformWorkQueueBenchmarkTests();
         PerformPluginUnloadingTests();
+
+        // these make the Ogre systems again, with a render system
+        PerformDebugDrawRendererTests();
 
         RemoveTestWorkDir();
 

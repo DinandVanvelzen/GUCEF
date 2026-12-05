@@ -60,6 +60,7 @@ namespace GUI {
 //-------------------------------------------------------------------------*/
 
 class CDrawSurface;
+class CPopupMenu;
 
 /**
  *  A view the application draws or renders: a DrawSurface that fills the form with a tool bar of toggles above it. The
@@ -72,6 +73,10 @@ class CDrawSurface;
  *  application's. What the surface shows is the application's as well: it draws on GetSurface(), or a driver shows a render
  *  texture in it (the form itself knows nothing of a renderer). SurfaceResizedEvent (TSurfaceSizeEventData) is notified when
  *  the size of the surface changes, after the frame that laid it out, and once when it is first known.
+ *
+ *  The tool bar wraps its toggles into rows by default. With SetToolbarOverflow( true ) it keeps one row: the toggles that do not
+ *  fit, from the first that does not, go into an overflow menu behind a button at the right end of the row (as the tabs of a tab
+ *  control do), where a check box is an entry with its state and a list is an entry per choice with the one picked marked.
  *
  *  The form builds its layout in code, as a window (Build()) or in the place of a widget of another form (Build( placeholder )).
  */
@@ -183,6 +188,27 @@ class GUCEF_GUI_PUBLIC_CPP CViewportForm : public CFormEx
     /** The widget of a toggle (a check box or a combo box), NULL for an id that is none */
     CWidget* GetToggleWidget( const CString& id );
 
+    /** One row of toggles with an overflow menu for those that do not fit (true), or rows that wrap (false, the default) */
+    void SetToolbarOverflow( bool overflow );
+
+    bool IsToolbarOverflow( void ) const;
+
+    /** The ids of the toggles in the overflow menu now, in their order; empty when all fit */
+    CString::StringVector GetOverflowToggles( void ) const;
+
+    bool IsToggleInOverflow( const CString& id ) const;
+
+    /** Opens the overflow menu below its button (what the button does); false when no toggle is in it */
+    bool OpenToolbarOverflowMenu( void );
+
+    bool IsToolbarOverflowMenuOpen( void ) const;
+
+    /** The entries of the overflow menu as it shows them ("-" for a line between toggles) */
+    CString::StringVector GetToolbarOverflowItems( void ) const;
+
+    /** Does what a click on an entry of the overflow menu does: toggles the check box or picks the choice; false for a line or no entry */
+    bool ChooseToolbarOverflowItem( UInt32 index );
+
     virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     protected:
@@ -204,6 +230,8 @@ class GUCEF_GUI_PUBLIC_CPP CViewportForm : public CFormEx
     void OnToggleUnchecked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnToggleValueChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnFrameRendered( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnOverflowActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnOverflowMenuItemActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     void BuildLayout( CORE::CDataNode& layout, bool asWindow, const CString& title );
     void BuildToggleWidgets( void );
@@ -228,6 +256,11 @@ class GUCEF_GUI_PUBLIC_CPP CViewportForm : public CFormEx
     GUCEF::vector< Int32 > m_labelWidths;     /**< the room a toggle keeps for its label, 0 for a check box */
     GUCEF::vector< Int32 > m_widgetWidths;    /**< the width of the check box or combo box of a toggle */
     Int32 m_toolbarWidth;                     /**< the width the tool bar was laid out for, -1 for not yet */
+    bool m_toolbarOverflow;                   /**< one row with an overflow menu instead of rows that wrap */
+    Int32 m_firstOverflowToggle;              /**< the first toggle in the overflow menu, -1 for none */
+    CPopupMenu* m_overflowMenu;               /**< made in the context when first opened */
+    GUCEF::vector< Int32 > m_overflowItemToggles;   /**< per entry of the overflow menu: its toggle, -1 for a line */
+    GUCEF::vector< Int32 > m_overflowItemChoices;   /**< per entry of the overflow menu: its choice, -1 for a check box */
 };
 
 /*-------------------------------------------------------------------------//

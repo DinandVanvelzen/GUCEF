@@ -88,6 +88,8 @@
 #endif /* GUCEF_GUI_CROUTEDEVENTDATA_H ? */
 
 #ifndef GUCEF_GUI_CASSETSEARCHFORM_H
+#include <algorithm>
+
 #include "gucefGUI_CAssetSearchForm.h"
 #define GUCEF_GUI_CASSETSEARCHFORM_H
 #endif /* GUCEF_GUI_CASSETSEARCHFORM_H ? */
@@ -184,6 +186,7 @@ CAssetSearchForm::CAssetSearchForm( void )
     , m_pageSize( DefaultPageSize )
     , m_thumbnailSize( DefaultThumbnailSize )
     , m_filterGeneration( 0 )
+    , m_filterLineHeight( 0 )
     , m_typedWaitMs( 0 )
     , m_tilesPerRow( 1 )
     , m_lastViewportWidth( 0 )
@@ -235,6 +238,7 @@ CAssetSearchForm::CAssetSearchForm( CIGUIContext* context )
     , m_pageSize( DefaultPageSize )
     , m_thumbnailSize( DefaultThumbnailSize )
     , m_filterGeneration( 0 )
+    , m_filterLineHeight( 0 )
     , m_typedWaitMs( 0 )
     , m_tilesPerRow( 1 )
     , m_lastViewportWidth( 0 )
@@ -724,6 +728,11 @@ CAssetSearchForm::BuildFilterPanel( void )
         return;
     ++m_filterGeneration;
     const CString tag = "_" + CORE::UInt32ToString( m_filterGeneration ) + "_";
+    // the rows follow the line height of the font, so a larger font (a text scale, another face) is not cut
+    m_filterLineHeight = context->GetLineHeight( panel->GetPropertyRef( EWidgetProperty_Font ) );
+    const Int32 groupTitleHeight = std::max( GroupTitleHeight, m_filterLineHeight + 4 );
+    const Int32 choiceHeight = std::max( ChoiceHeight, m_filterLineHeight + 12 );
+    const Int32 rangeHeight = std::max( RangeHeight, m_filterLineHeight + 12 );
     Int32 y = Margin;
     const CSearchFilterDescription::TGroupVector& groups = m_description.GetGroups();
     for ( UInt32 g=0; g<(UInt32)groups.size(); ++g )
@@ -734,13 +743,13 @@ CAssetSearchForm::BuildFilterPanel( void )
             continue;
         m_filterWidgets.push_back( title );
         title->SetProperty( EWidgetProperty_Position, "0," + Int( Margin ) + " 0," + Int( y ) );
-        title->SetProperty( EWidgetProperty_Size, "1,-" + Int( 2 * Margin ) + " 0," + Int( GroupTitleHeight ) );
+        title->SetProperty( EWidgetProperty_Size, "1,-" + Int( 2 * Margin ) + " 0," + Int( groupTitleHeight ) );
         title->SetProperty( EWidgetProperty_Text, group.unit.IsNULLOrEmpty() || CSearchFilterDescription::FILTERKIND_RANGE != group.kind ? group.title : group.title + " (" + group.unit + ")" );
         title->SetColourProperty( EWidgetProperty_TextColour, CColour( 150, 170, 210, 255 ) );
         title->SetBoolProperty( EWidgetProperty_InputTransparent, true );
         if ( !group.tooltip.IsNULLOrEmpty() )
             title->SetProperty( EWidgetProperty_Tooltip, group.tooltip );
-        y += GroupTitleHeight;
+        y += groupTitleHeight;
         if ( CSearchFilterDescription::FILTERKIND_CHOICES == group.kind )
         {
             for ( UInt32 c=0; c<(UInt32)group.choices.size(); ++c )
@@ -750,7 +759,7 @@ CAssetSearchForm::BuildFilterPanel( void )
                     continue;
                 m_filterWidgets.push_back( box );
                 box->SetProperty( EWidgetProperty_Position, "0," + Int( Margin + 8 ) + " 0," + Int( y ) );
-                box->SetProperty( EWidgetProperty_Size, "1,-" + Int( 2 * Margin + 8 ) + " 0," + Int( ChoiceHeight - 2 ) );
+                box->SetProperty( EWidgetProperty_Size, "1,-" + Int( 2 * Margin + 8 ) + " 0," + Int( choiceHeight - 4 ) );
                 box->SetProperty( EWidgetProperty_Text, group.choices[ c ].label.IsNULLOrEmpty() ? group.choices[ c ].value : group.choices[ c ].label );
                 SChoiceWidget entry;
                 entry.widget = box;
@@ -761,7 +770,7 @@ CAssetSearchForm::BuildFilterPanel( void )
                 SubscribeTo( box, CCheckbox::BoxCheckedEvent, checkedCallback );
                 TEventCallback uncheckedCallback( this, &CAssetSearchForm::OnChoiceUnchecked );
                 SubscribeTo( box, CCheckbox::BoxUncheckedEvent, uncheckedCallback );
-                y += ChoiceHeight;
+                y += choiceHeight;
             }
         }
         else
@@ -775,10 +784,10 @@ CAssetSearchForm::BuildFilterPanel( void )
                 m_filterWidgets.push_back( range.minimum );
                 m_filterWidgets.push_back( range.maximum );
                 range.minimum->SetProperty( EWidgetProperty_Position, "0," + Int( Margin + 8 ) + " 0," + Int( y ) );
-                range.minimum->SetProperty( EWidgetProperty_Size, "0.5,-" + Int( Margin + 12 ) + " 0," + Int( RangeHeight - 2 ) );
+                range.minimum->SetProperty( EWidgetProperty_Size, "0.5,-" + Int( Margin + 12 ) + " 0," + Int( rangeHeight - 2 ) );
                 range.minimum->SetProperty( EWidgetProperty_Tooltip, "From" );
                 range.maximum->SetProperty( EWidgetProperty_Position, "0.5,4 0," + Int( y ) );
-                range.maximum->SetProperty( EWidgetProperty_Size, "0.5,-" + Int( Margin + 8 ) + " 0," + Int( RangeHeight - 2 ) );
+                range.maximum->SetProperty( EWidgetProperty_Size, "0.5,-" + Int( Margin + 8 ) + " 0," + Int( rangeHeight - 2 ) );
                 range.maximum->SetProperty( EWidgetProperty_Tooltip, "To" );
                 m_rangeWidgets.push_back( range );
                 TEventCallback changedMin( this, &CAssetSearchForm::OnRangeTextChanged );
@@ -788,7 +797,7 @@ CAssetSearchForm::BuildFilterPanel( void )
                 SubscribeTo( range.minimum, CEditbox::TextEnteredEvent, enteredMin );
                 SubscribeTo( range.maximum, CEditbox::TextEnteredEvent, enteredMin );
             }
-            y += RangeHeight;
+            y += rangeHeight;
         }
         y += 4;
     }
@@ -2016,6 +2025,15 @@ CAssetSearchForm::Update( UInt32 deltaInMs )
             if ( m_tilesDirty || viewport.width != m_lastViewportWidth || viewport.height != m_lastViewportHeight )
                 LayoutTiles();
         }
+    }
+    // the filter rows are laid out again when the font changed its line height
+    CGUIContext* context = GetGUIContext();
+    CWidget* filters = GetWidget( "Filters" );
+    if ( GUCEF_NULL != context && GUCEF_NULL != filters && m_filterLineHeight > 0 &&
+         context->GetLineHeight( filters->GetPropertyRef( EWidgetProperty_Font ) ) != m_filterLineHeight )
+    {
+        BuildFilterPanel();
+        ShowQueryInWidgets();
     }
 }
 

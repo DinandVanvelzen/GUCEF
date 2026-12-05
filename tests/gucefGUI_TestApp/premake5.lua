@@ -290,6 +290,7 @@ configuration( { "ANDROID32" } )
       "src/TestGuiCarousel.cpp",
       "src/TestGuiChart.cpp",
       "src/TestGuiChartMarkers.cpp",
+      "src/TestGuiColourFieldForm.cpp",
       "src/TestGuiContentBrowserForm.cpp",
       "src/TestGuiCore.cpp",
       "src/TestGuiFileDialogs.cpp",
@@ -310,6 +311,7 @@ configuration( { "ANDROID32" } )
       "src/TestGuiInstallSettings.cpp",
       "src/TestGuiLayout.cpp",
       "src/TestGuiLayoutLint.cpp",
+      "src/TestGuiLightRigForm.cpp",
       "src/TestGuiLocalizedStrings.cpp",
       "src/TestGuiMedia.cpp",
       "src/TestGuiNavigationUx.cpp",
@@ -327,11 +329,13 @@ configuration( { "ANDROID32" } )
       "src/TestGuiTimelineForm.cpp",
       "src/TestGuiTooltipAndHelp.cpp",
       "src/TestGuiTransferQueueForm.cpp",
+      "src/TestGuiTransformGizmoController.cpp",
       "src/TestGuiUserActionLog.cpp",
       "src/TestGuiViewportForm.cpp",
       "src/TestGuiWebView.cpp",
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
+      "src/TestGuiWorkspaces.cpp",
       "src/gucefGUI_TestApp.cpp"
     } )
 
@@ -366,6 +370,7 @@ configuration( { "ANDROID64" } )
       "src/TestGuiCarousel.cpp",
       "src/TestGuiChart.cpp",
       "src/TestGuiChartMarkers.cpp",
+      "src/TestGuiColourFieldForm.cpp",
       "src/TestGuiContentBrowserForm.cpp",
       "src/TestGuiCore.cpp",
       "src/TestGuiFileDialogs.cpp",
@@ -386,6 +391,7 @@ configuration( { "ANDROID64" } )
       "src/TestGuiInstallSettings.cpp",
       "src/TestGuiLayout.cpp",
       "src/TestGuiLayoutLint.cpp",
+      "src/TestGuiLightRigForm.cpp",
       "src/TestGuiLocalizedStrings.cpp",
       "src/TestGuiMedia.cpp",
       "src/TestGuiNavigationUx.cpp",
@@ -403,11 +409,13 @@ configuration( { "ANDROID64" } )
       "src/TestGuiTimelineForm.cpp",
       "src/TestGuiTooltipAndHelp.cpp",
       "src/TestGuiTransferQueueForm.cpp",
+      "src/TestGuiTransformGizmoController.cpp",
       "src/TestGuiUserActionLog.cpp",
       "src/TestGuiViewportForm.cpp",
       "src/TestGuiWebView.cpp",
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
+      "src/TestGuiWorkspaces.cpp",
       "src/gucefGUI_TestApp.cpp"
     } )
 
@@ -462,6 +470,7 @@ configuration( { "EMSCRIPTEN32" } )
       "src/TestGuiCarousel.cpp",
       "src/TestGuiChart.cpp",
       "src/TestGuiChartMarkers.cpp",
+      "src/TestGuiColourFieldForm.cpp",
       "src/TestGuiContentBrowserForm.cpp",
       "src/TestGuiCore.cpp",
       "src/TestGuiFileDialogs.cpp",
@@ -482,6 +491,7 @@ configuration( { "EMSCRIPTEN32" } )
       "src/TestGuiInstallSettings.cpp",
       "src/TestGuiLayout.cpp",
       "src/TestGuiLayoutLint.cpp",
+      "src/TestGuiLightRigForm.cpp",
       "src/TestGuiLocalizedStrings.cpp",
       "src/TestGuiMedia.cpp",
       "src/TestGuiNavigationUx.cpp",
@@ -499,11 +509,13 @@ configuration( { "EMSCRIPTEN32" } )
       "src/TestGuiTimelineForm.cpp",
       "src/TestGuiTooltipAndHelp.cpp",
       "src/TestGuiTransferQueueForm.cpp",
+      "src/TestGuiTransformGizmoController.cpp",
       "src/TestGuiUserActionLog.cpp",
       "src/TestGuiViewportForm.cpp",
       "src/TestGuiWebView.cpp",
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
+      "src/TestGuiWorkspaces.cpp",
       "src/gucefGUI_TestApp.cpp"
     } )
 
@@ -538,6 +550,7 @@ configuration( { "EMSCRIPTEN64" } )
       "src/TestGuiCarousel.cpp",
       "src/TestGuiChart.cpp",
       "src/TestGuiChartMarkers.cpp",
+      "src/TestGuiColourFieldForm.cpp",
       "src/TestGuiContentBrowserForm.cpp",
       "src/TestGuiCore.cpp",
       "src/TestGuiFileDialogs.cpp",
@@ -558,6 +571,7 @@ configuration( { "EMSCRIPTEN64" } )
       "src/TestGuiInstallSettings.cpp",
       "src/TestGuiLayout.cpp",
       "src/TestGuiLayoutLint.cpp",
+      "src/TestGuiLightRigForm.cpp",
       "src/TestGuiLocalizedStrings.cpp",
       "src/TestGuiMedia.cpp",
       "src/TestGuiNavigationUx.cpp",
@@ -575,11 +589,13 @@ configuration( { "EMSCRIPTEN64" } )
       "src/TestGuiTimelineForm.cpp",
       "src/TestGuiTooltipAndHelp.cpp",
       "src/TestGuiTransferQueueForm.cpp",
+      "src/TestGuiTransformGizmoController.cpp",
       "src/TestGuiUserActionLog.cpp",
       "src/TestGuiViewportForm.cpp",
       "src/TestGuiWebView.cpp",
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
+      "src/TestGuiWorkspaces.cpp",
       "src/gucefGUI_TestApp.cpp"
     } )
 
@@ -674,6 +690,7 @@ configuration( { "LINUX32" } )
       "src/TestGuiCarousel.cpp",
       "src/TestGuiChart.cpp",
       "src/TestGuiChartMarkers.cpp",
+      "src/TestGuiColourFieldForm.cpp",
       "src/TestGuiContentBrowserForm.cpp",
       "src/TestGuiCore.cpp",
       "src/TestGuiFileDialogs.cpp",
@@ -694,6 +711,7 @@ configuration( { "LINUX32" } )
       "src/TestGuiInstallSettings.cpp",
       "src/TestGuiLayout.cpp",
       "src/TestGuiLayoutLint.cpp",
+      "src/TestGuiLightRigForm.cpp",
       "src/TestGuiLocalizedStrings.cpp",
       "src/TestGuiMedia.cpp",
       "src/TestGuiNavigationUx.cpp",
@@ -711,11 +729,13 @@ configuration( { "LINUX32" } )
       "src/TestGuiTimelineForm.cpp",
       "src/TestGuiTooltipAndHelp.cpp",
       "src/TestGuiTransferQueueForm.cpp",
+      "src/TestGuiTransformGizmoController.cpp",
       "src/TestGuiUserActionLog.cpp",
       "src/TestGuiViewportForm.cpp",
       "src/TestGuiWebView.cpp",
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
+      "src/TestGuiWorkspaces.cpp",
       "src/gucefGUI_TestApp.cpp"
     } )
 
@@ -750,6 +770,7 @@ configuration( { "LINUX64" } )
       "src/TestGuiCarousel.cpp",
       "src/TestGuiChart.cpp",
       "src/TestGuiChartMarkers.cpp",
+      "src/TestGuiColourFieldForm.cpp",
       "src/TestGuiContentBrowserForm.cpp",
       "src/TestGuiCore.cpp",
       "src/TestGuiFileDialogs.cpp",
@@ -770,6 +791,7 @@ configuration( { "LINUX64" } )
       "src/TestGuiInstallSettings.cpp",
       "src/TestGuiLayout.cpp",
       "src/TestGuiLayoutLint.cpp",
+      "src/TestGuiLightRigForm.cpp",
       "src/TestGuiLocalizedStrings.cpp",
       "src/TestGuiMedia.cpp",
       "src/TestGuiNavigationUx.cpp",
@@ -787,11 +809,13 @@ configuration( { "LINUX64" } )
       "src/TestGuiTimelineForm.cpp",
       "src/TestGuiTooltipAndHelp.cpp",
       "src/TestGuiTransferQueueForm.cpp",
+      "src/TestGuiTransformGizmoController.cpp",
       "src/TestGuiUserActionLog.cpp",
       "src/TestGuiViewportForm.cpp",
       "src/TestGuiWebView.cpp",
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
+      "src/TestGuiWorkspaces.cpp",
       "src/gucefGUI_TestApp.cpp"
     } )
 
@@ -926,6 +950,7 @@ configuration( { "WIN32" } )
       "src/TestGuiCarousel.cpp",
       "src/TestGuiChart.cpp",
       "src/TestGuiChartMarkers.cpp",
+      "src/TestGuiColourFieldForm.cpp",
       "src/TestGuiContentBrowserForm.cpp",
       "src/TestGuiCore.cpp",
       "src/TestGuiFileDialogs.cpp",
@@ -946,6 +971,7 @@ configuration( { "WIN32" } )
       "src/TestGuiInstallSettings.cpp",
       "src/TestGuiLayout.cpp",
       "src/TestGuiLayoutLint.cpp",
+      "src/TestGuiLightRigForm.cpp",
       "src/TestGuiLocalizedStrings.cpp",
       "src/TestGuiMedia.cpp",
       "src/TestGuiNavigationUx.cpp",
@@ -963,11 +989,13 @@ configuration( { "WIN32" } )
       "src/TestGuiTimelineForm.cpp",
       "src/TestGuiTooltipAndHelp.cpp",
       "src/TestGuiTransferQueueForm.cpp",
+      "src/TestGuiTransformGizmoController.cpp",
       "src/TestGuiUserActionLog.cpp",
       "src/TestGuiViewportForm.cpp",
       "src/TestGuiWebView.cpp",
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
+      "src/TestGuiWorkspaces.cpp",
       "src/gucefGUI_TestApp.cpp"
     } )
 
@@ -1002,6 +1030,7 @@ configuration( { "WIN64" } )
       "src/TestGuiCarousel.cpp",
       "src/TestGuiChart.cpp",
       "src/TestGuiChartMarkers.cpp",
+      "src/TestGuiColourFieldForm.cpp",
       "src/TestGuiContentBrowserForm.cpp",
       "src/TestGuiCore.cpp",
       "src/TestGuiFileDialogs.cpp",
@@ -1022,6 +1051,7 @@ configuration( { "WIN64" } )
       "src/TestGuiInstallSettings.cpp",
       "src/TestGuiLayout.cpp",
       "src/TestGuiLayoutLint.cpp",
+      "src/TestGuiLightRigForm.cpp",
       "src/TestGuiLocalizedStrings.cpp",
       "src/TestGuiMedia.cpp",
       "src/TestGuiNavigationUx.cpp",
@@ -1039,11 +1069,13 @@ configuration( { "WIN64" } )
       "src/TestGuiTimelineForm.cpp",
       "src/TestGuiTooltipAndHelp.cpp",
       "src/TestGuiTransferQueueForm.cpp",
+      "src/TestGuiTransformGizmoController.cpp",
       "src/TestGuiUserActionLog.cpp",
       "src/TestGuiViewportForm.cpp",
       "src/TestGuiWebView.cpp",
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
+      "src/TestGuiWorkspaces.cpp",
       "src/gucefGUI_TestApp.cpp"
     } )
 
@@ -1059,7 +1091,7 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/RmlUi/Include", "../../dependencies/RmlUi/Include/RmlUi", "../../dependencies/RmlUi/Include/RmlUi/Config", "../../dependencies/RmlUi/Include/RmlUi/Core", "../../dependencies/RmlUi/Include/RmlUi/Core/Containers", "../../dependencies/RmlUi/Include/RmlUi/Core/Containers/itlib", "../../dependencies/RmlUi/Include/RmlUi/Core/Elements", "../../dependencies/RmlUi/Include/RmlUi/Debugger", "../../dependencies/RmlUi/Include/RmlUi/Lottie", "../../dependencies/RmlUi/Include/RmlUi/Lua", "../../dependencies/RmlUi/Include/RmlUi/SVG", "../../dependencies/RmlUi/Source/Core", "../../dependencies/RmlUi/Source/Core/Elements", "../../dependencies/RmlUi/Source/Core/FontEngineDefault", "../../dependencies/RmlUi/Source/Core/Layout", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/GUI/guidriverNull/include", "../../plugins/GUI/guidriverRmlUI/include", "../../plugins/GUI/guidriverRmlUIOpenGL/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/RmlUi/Include", "../../dependencies/RmlUi/Include/RmlUi", "../../dependencies/RmlUi/Include/RmlUi/Config", "../../dependencies/RmlUi/Include/RmlUi/Core", "../../dependencies/RmlUi/Include/RmlUi/Core/Containers", "../../dependencies/RmlUi/Include/RmlUi/Core/Containers/itlib", "../../dependencies/RmlUi/Include/RmlUi/Core/Elements", "../../dependencies/RmlUi/Include/RmlUi/Debugger", "../../dependencies/RmlUi/Include/RmlUi/Lottie", "../../dependencies/RmlUi/Include/RmlUi/Lua", "../../dependencies/RmlUi/Include/RmlUi/SVG", "../../dependencies/RmlUi/Source/Core", "../../dependencies/RmlUi/Source/Core/Elements", "../../dependencies/RmlUi/Source/Core/FontEngineDefault", "../../dependencies/RmlUi/Source/Core/Layout", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/GUI/guidriverNull/include", "../../plugins/GUI/guidriverRmlUI/include", "../../plugins/GUI/guidriverRmlUIOpenGL/include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android", "include" } )

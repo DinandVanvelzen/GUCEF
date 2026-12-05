@@ -76,7 +76,7 @@ MakeRows( UInt32 count, UInt32 columns )
     return rows;
 }
 
-/** The look of a grid that does not use any of the optional features: one hash per scene, to be equal to what the grid drew before they existed */
+/** The look of a grid that does not use any of the optional features: one hash per scene, the reference look */
 UInt64
 GoldenScene( UInt32 scene )
 {

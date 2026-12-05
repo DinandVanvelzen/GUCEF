@@ -166,13 +166,16 @@ TextCommands( GUI::CGUIContext* context, GUI::CWidget* widget )
 
 /**
  *  The findings (warnings and errors, summed over the combinations of the matrix) each form is still allowed, per rule.
- *  Recorded by the first run of the lint (G0) and lowered as the layout steps fix the forms; a form that is not listed is
+ *  Lowered as the forms are fixed; a form that is not listed is
  *  allowed none. Never raise a number: fix the form, or suppress an intended case with LintIgnore and its reason.
  */
 const char* const FormLintBudget =
-    "# scope rule count: the warnings and errors of the forms after G1 (Noto Sans 16 px, 15 combinations)\n"
-    "Timeline L01 7\n"
+    "# scope rule count: the warnings and errors of the forms (Noto Sans 16 px, 15 combinations)\n"
+    "Timeline L01 6\n"
     "Timeline L04 2\n"
+    "# the same form with key tracks: the debts of its transport row at text scale 2 (fixed 30 px buttons), less than the plain form\n"
+    "TimelineKeyTracks L01 3\n"
+    "TimelineKeyTracks L04 2\n"
     "ReportView L01 8\n"
     "ReportView L04 4\n"
     "ReportView L10 4\n"
@@ -202,6 +205,23 @@ const char* const FormLintBudget =
     "FileOpenDialog L04 23\n"
     "FileOpenDialog L05 1\n"
     "FileOpenDialog L08 2\n"
+    "# the workspace blocks: none at the plain sizes (1024 to 3440 wide); these are the fixed row heights at line spacing 1.5 and text\n"
+    "# scale 2, the activity indicator squeezed to nothing at 640 x 480, and the contrast of the tab badge pill of the tab painter\n"
+    "TimelineEditor L01 3\n"
+    "TimelineEditor L04 4\n"
+    "TimelineEditor L10 2\n"
+    "TimelineCompact L02 4\n"
+    "TimelineCompact L03 4\n"
+    "TimelineCompact L04 5\n"
+    "ViewportOverflow L02 20\n"
+    "ViewportOverflow L04 12\n"
+    "WorkspaceChrome L02 6\n"
+    "WorkspaceChrome L03 6\n"
+    "WorkspaceChrome L04 24\n"
+    "WorkspaceChrome L06 6\n"
+    "WorkspaceChrome L08 4\n"
+    "WorkspaceChrome L13 10\n"
+    "WorkspaceChrome L15 13\n"
     ;
 
 /** Whether the lint runs of the forms use the user interface font (Noto Sans by the FreeType plugin); else the 9 x 22 font */
@@ -232,7 +252,7 @@ class CFormLintSweep : public GUI::CLayoutLintSweep
     }
 };
 
-/** Appends a text to the file GUCEF_TEST_LAYOUT_LINT_REPORT names, when it is set: the baseline for the design document */
+/** Appends a text to the file GUCEF_TEST_LAYOUT_LINT_REPORT names, when it is set: the baseline counts */
 void
 AppendToLintReport( const TString& text )
 {
@@ -320,6 +340,15 @@ BuildFileDialogScene( GUI::CGUIContext* context )
 //      THE FORMS                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+bool
+RegisterFormUiFont( GUI::CGUIContext* context, Float32 scale )
+{GUCEF_TRACE;
+
+    return RegisterFormLintFont( context, scale );
+}
+
+/*-------------------------------------------------------------------------*/
 
 void
 RunFormLintBaseline( const char* scope, GUITEST::TFormSceneBuilder builder )

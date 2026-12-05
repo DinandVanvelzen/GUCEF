@@ -121,14 +121,3 @@ class GUCEF_guidriverRmlUI_PUBLIC_CPP CRmlUIVFSInterface : public Rml::FileInter
           
 #endif /* GUCEF_guidriverRmlUI_CRmlUIVFSINTERFACE_H ? */
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 18-08-2007 :
-        - Dinand: Initial implementation
-
----------------------------------------------------------------------------*/
-

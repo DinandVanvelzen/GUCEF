@@ -117,14 +117,3 @@ class GUCEF_INPUT_PLUGIN_PRIVATE_CPP CEventListner : public CORE::CObserver
 #endif /* GUCEF_LINUX_BUILD ? */
 
 #endif /* GUCEF_INPUT_XWINMSG_CEVENTLISTNER_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 22-04-2003 :
-        - Initial implementation
-
----------------------------------------------------------------------------*/

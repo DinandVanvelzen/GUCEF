@@ -490,6 +490,9 @@ GUCEF::GUI::TGuiContextPtr CreateLayoutLintContext( void );
  */
 void RunFormLintBaseline( const char* scope, GUCEF::GUITEST::TFormSceneBuilder builder );
 
+/** Registers the user interface font of the form baselines as "Test" (Noto Sans 16 px times the scale, else the 9 x 22 font) (TestGuiLayoutLint.cpp) */
+bool RegisterFormUiFont( GUCEF::GUI::CGUIContext* context, GUCEF::Float32 scale );
+
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_GUI_TESTASSETFORMSUPPORT_H ? */

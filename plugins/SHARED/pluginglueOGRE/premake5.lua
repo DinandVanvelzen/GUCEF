@@ -39,10 +39,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "Ogre", "OgreRTShaderSystem", "gucefCORE", "gucefMT", "gucefVFS" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "Ogre", "OgreRTShaderSystem", "gucefCORE", "gucefMT", "gucefVFS" } )
+links( { "Ogre", "OgreRTShaderSystem", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -61,6 +61,9 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/pluginglueOGRE.h",
+  "include/pluginglueOGRE_COgreDebugDrawLayer.h",
+  "include/pluginglueOGRE_COgreDebugDrawRenderer.h",
+  "include/pluginglueOGRE_COgreDebugDrawSection.h",
   "include/pluginglueOGRE_COgreFutureBridge.h",
   "include/pluginglueOGRE_COgreGlobal.h",
   "include/pluginglueOGRE_COgreLogAdapter.h",
@@ -84,6 +87,9 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/pluginglueOGRE_COgreDebugDrawLayer.cpp",
+  "src/pluginglueOGRE_COgreDebugDrawRenderer.cpp",
+  "src/pluginglueOGRE_COgreDebugDrawSection.cpp",
   "src/pluginglueOGRE_COgreFutureBridge.cpp",
   "src/pluginglueOGRE_COgreGlobal.cpp",
   "src/pluginglueOGRE_COgreLogAdapter.cpp",
@@ -102,7 +108,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../pluginglueOGRECOMMON", "../pluginglueOGRECOMMON/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/Ogre/Components/RTShaderSystem/include", "../../../dependencies/Ogre/Components/RTShaderSystem/src", "../../../dependencies/Ogre/OgreMain/include", "../../../dependencies/Ogre/OgreMain/include/Threading", "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/zip", "../../../dependencies/Ogre/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../pluginglueOGRECOMMON", "../pluginglueOGRECOMMON/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../dependencies/Ogre/OgreMain/src/Android", "../../../platform/gucefCORE/include/android" } )
@@ -123,7 +129,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../../dependencies/Ogre/OgreMain/src", "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

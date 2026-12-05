@@ -17,6 +17,8 @@
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefAUDIO" />
@@ -27,6 +29,8 @@
             <Dependency Name="gucefMT" Scope="public" />
             <Dependency Name="gucefCORE" Scope="public" />
             <Dependency Name="gucefVFS" Scope="public" />
+            <Dependency Name="gucefMATH" Scope="public" />
+            <Dependency Name="gucefGEOMETRY" Scope="public" />
             <Dependency Name="gucefIMAGE" Scope="public" />
             <Dependency Name="gucefINPUT" Scope="public" />
             <Dependency Name="gucefAUDIO" Scope="public" />

@@ -68,6 +68,7 @@
 #define GUCEF_PLUGINGLUE_OGRE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_H ? */
 
+#include "TestSupport.h"
 #include "TestWorkQueueBenchmark.h"
 
 /*-------------------------------------------------------------------------//
@@ -147,6 +148,16 @@ void operator delete( void* p, const std::nothrow_t& ) GUCEF_NOEXCEPT { ::free( 
 void operator delete[]( void* p, const std::nothrow_t& ) GUCEF_NOEXCEPT { ::free( p ); }
 
 #endif
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetProcessAllocationCount( UInt64& count )
+{GUCEF_TRACE;
+
+    count = g_allocations.Load();
+    return 1 == GUCEF_OGRE_BENCH_COUNTS_ALLOCATIONS;
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

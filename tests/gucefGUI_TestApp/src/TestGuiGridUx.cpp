@@ -617,7 +617,7 @@ PerformGuiGridUxTests( void )
         grid->SetRows( rows );
         GUI::CDrawSurface::TCommandVector commands = PaintedCommands( context, grid );
 
-        // 80 pixels in a room of 50: from the left of the room (it used to start 28 pixels left of the cell)
+        // 80 pixels in a room of 50: from the left of the room
         ASSERT_TRUE( GUCEF_NULL != FindTextAt( commands, "ABCDEFGHIJ", 20 ) && 2 == FindTextAt( commands, "ABCDEFGHIJ", 20 )->x0 );
         ASSERT_TRUE( GUCEF_NULL != FindTextAt( commands, "XY", 20 ) && 60 + 60 - 8 - 16 == FindTextAt( commands, "XY", 20 )->x0 );
 

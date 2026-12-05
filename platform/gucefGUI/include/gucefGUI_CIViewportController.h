@@ -56,6 +56,9 @@ namespace GUI {
  *  function does nothing by default, so a controller overrides what it uses.
  *
  *  The controller is not owned by the form and has to be there for as long as the form has it (SetController( NULL ) lets go).
+ *
+ *  Several controllers share a viewport through a CViewportControllerChain: a controller that calls ConsumeEvent() while it
+ *  handles an event keeps it from the controllers behind it.
  */
 class GUCEF_GUI_PUBLIC_CPP CIViewportController
 {
@@ -83,10 +86,25 @@ class GUCEF_GUI_PUBLIC_CPP CIViewportController
     /** The surface has this size now, in pixels; also told once when the size is first known */
     virtual void OnSurfaceResized( UInt32 width, UInt32 height );
 
+    /** Whether the event passed in since ClearEventConsumed() was taken (see ConsumeEvent()) */
+    bool IsEventConsumed( void ) const;
+
+    /** Forgets that an event was taken; a CViewportControllerChain does this before it passes an event on */
+    void ClearEventConsumed( void );
+
+    protected:
+
+    /** Called from OnPointerMove(), OnPointerButton(), OnWheel() or OnKey(): the event is used up, controllers behind this one in a chain do not get it */
+    void ConsumeEvent( void );
+
     private:
 
     CIViewportController( const CIViewportController& src );
     CIViewportController& operator=( const CIViewportController& src );
+
+    private:
+
+    bool m_eventConsumed;
 };
 
 /*-------------------------------------------------------------------------//

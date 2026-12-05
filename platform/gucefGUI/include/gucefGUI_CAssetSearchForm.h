@@ -387,6 +387,7 @@ class GUCEF_GUI_PUBLIC_CPP CAssetSearchForm : public CFormEx
     UInt32 m_pageSize;
     UInt32 m_thumbnailSize;
     UInt32 m_filterGeneration;
+    Int32 m_filterLineHeight;           /**< the line height of the font the filter rows were laid out for */
     UInt32 m_typedWaitMs;
     UInt32 m_tilesPerRow;
     Int32 m_lastViewportWidth;

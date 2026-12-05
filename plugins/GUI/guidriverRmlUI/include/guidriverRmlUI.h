@@ -102,14 +102,3 @@ GUCEF_guidriverRmlUI_PUBLIC_C const char* GUCEF_guidriverRmlUI_ModuleCompileTime
 
 #endif /* GUCEF_guidriverRmlUI_H ? */
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 21-04-2007 :
-       - Made the initial version of the library header.
-
----------------------------------------------------------------------------*/
-

@@ -57,6 +57,10 @@ WriteTestFile( const GUCEF::CORE::CString& path, const GUCEF::CORE::CString& con
 GUCEF::CORE::CString
 ReadTestFile( const GUCEF::CORE::CString& path );
 
+/** The allocations of the whole process through operator new so far; false in a build that does not count them */
+bool
+GetProcessAllocationCount( GUCEF::UInt64& count );
+
 /** Removes the work directory with everything in it */
 void
 RemoveTestWorkDir( void );

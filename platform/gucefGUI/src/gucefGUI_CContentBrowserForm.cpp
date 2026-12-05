@@ -576,6 +576,7 @@ CContentBrowserForm::CContentBrowserForm( void )
     , m_toolbarMode( -1 )
     , m_toolbarRowHeight( 0 )
     , m_alternateRoot( -1 )
+    , m_folderShare( 0.0f )
     , m_normalRoot( 0 )
     , m_normalDirectory()
     , m_normalLabel( "Files" )
@@ -641,6 +642,7 @@ CContentBrowserForm::CContentBrowserForm( CIGUIContext* context )
     , m_toolbarMode( -1 )
     , m_toolbarRowHeight( 0 )
     , m_alternateRoot( -1 )
+    , m_folderShare( 0.0f )
     , m_normalRoot( 0 )
     , m_normalDirectory()
     , m_normalLabel( "Files" )
@@ -714,12 +716,12 @@ CContentBrowserForm::BuildLayout( CORE::CDataNode& layout, bool asWindow, const 
 
     // the folders at the left, the items of the open folder at the right: a list, or tiles
     CFormLayout::AddWidgetNode( *content, "Treeview", "Folders", "0,0 0,72", "0.25,0 1,-72" );
-    CORE::CDataNode* items = CFormLayout::AddWidgetNode( *content, "GridView", "Items", "0.25,6 0,72", "0.75,-6 1,-72" );
+    CORE::CDataNode* items = CFormLayout::AddWidgetNode( *content, "GridView", "Items", "0.25,6 0,72", "0.75,-7 1,-72" );
     CFormLayout::SetWidgetNodeProperty( *items, EWidgetProperty_Columns, "Name\nType\nSize\nModified" );
     CFormLayout::SetWidgetNodeProperty( *items, EWidgetProperty_MultiSelect, "true" );
     CFormLayout::SetWidgetNodeProperty( *items, EWidgetProperty_FitColumns, "true" );
     CFormLayout::SetWidgetNodeProperty( *items, EWidgetProperty_TextOverflow, "Ellipsis" );
-    CORE::CDataNode* tiles = CFormLayout::AddWidgetNode( *content, "ScrollPanel", "Thumbs", "0.25,6 0,72", "0.75,-6 1,-72" );
+    CORE::CDataNode* tiles = CFormLayout::AddWidgetNode( *content, "ScrollPanel", "Thumbs", "0.25,6 0,72", "0.75,-7 1,-72" );
     CFormLayout::SetWidgetNodeProperty( *tiles, EWidgetProperty_Visible, "false" );
     CFormLayout::SetWidgetNodeProperty( *tiles, EWidgetProperty_Focusable, "true" );
     CFormLayout::SetWidgetNodeProperty( *tiles, EWidgetProperty_BackgroundColour, "30,32,38,255" );
@@ -2079,13 +2081,18 @@ CContentBrowserForm::UpdateToolbarLayout( void )
     const CString top = CORE::Int32ToString( bodyTop[ mode ] + ( rowHeight - 28 ) * ( mode + 1 ) + ( m_alternateRoot >= 0 && mode >= 1 ? pitch : 0 ) );
     // the names of the groups of the alternate view and their counts need more room than folder names do
     const bool alternateShown = IsAlternateViewActive();
-    const char* const split = alternateShown ? "0.54" : "0.25";
-    const char* const rest = alternateShown ? "0.46" : "0.75";
+    CString split = alternateShown ? "0.54" : "0.25";
+    CString rest = alternateShown ? "0.46" : "0.75";
+    if ( !alternateShown && m_folderShare > 0.0f )
+    {
+        split = CORE::FloatToString( m_folderShare );
+        rest = CORE::FloatToString( 1.0f - m_folderShare );
+    }
     CWidget* folders = GetWidget( "Folders" );
     if ( GUCEF_NULL != folders )
     {
         folders->SetProperty( EWidgetProperty_Position, "0,0 0," + top );
-        folders->SetProperty( EWidgetProperty_Size, CString( split ) + ",0 1,-" + top );
+        folders->SetProperty( EWidgetProperty_Size, split + ",0 1,-" + top );
     }
     const char* const bodyNames[ 2 ] = { "Items", "Thumbs" };
     for ( UInt32 i=0; i<2; ++i )
@@ -2093,10 +2100,40 @@ CContentBrowserForm::UpdateToolbarLayout( void )
         CWidget* widget = GetWidget( bodyNames[ i ] );
         if ( GUCEF_NULL != widget )
         {
-            widget->SetProperty( EWidgetProperty_Position, CString( split ) + ",6 0," + top );
-            widget->SetProperty( EWidgetProperty_Size, CString( rest ) + ",-6 1,-" + top );
+            widget->SetProperty( EWidgetProperty_Position, split + ",6 0," + top );
+            // one pixel less than the room: the two parts of the width are rounded each, which can give one pixel too many
+            widget->SetProperty( EWidgetProperty_Size, rest + ",-7 1,-" + top );
         }
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::SetFolderShare( Float32 share )
+{GUCEF_TRACE;
+
+    if ( share > 0.0f && share < 0.1f )
+        share = 0.1f;
+    if ( share > 0.9f )
+        share = 0.9f;
+    if ( share < 0.0f )
+        share = 0.0f;
+    if ( share == m_folderShare )
+        return;
+    m_folderShare = share;
+    // the body is laid out again with the next update
+    m_toolbarMode = -1;
+    UpdateToolbarLayout();
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CContentBrowserForm::GetFolderShare( void ) const
+{GUCEF_TRACE;
+
+    return m_folderShare;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2535,11 +2572,16 @@ CContentBrowserForm::LoadTreeChildren( Int32 node )
     }
     else
     std::sort( names.begin(), names.end() );
+    // a folder the chain of the open folder made already is kept; only a child of this node can have the path of one of its folders,
+    // so those are looked up once instead of searching the whole tree for every folder (a folder can hold many thousands)
+    GUCEF::set< CString > existing;
+    for ( UInt32 i=0; i<(UInt32)m_tree.size(); ++i )
+        if ( m_tree[ i ].parent == node )
+            existing.insert( m_tree[ i ].treePath );
     for ( UInt32 i=0; i<(UInt32)names.size(); ++i )
     {
-        // a folder the chain of the open folder made already is kept
         const CString treePath = m_tree[ node ].treePath + "/" + TreeLabel( names[ i ] );
-        if ( FindTreeNode( treePath ) < 0 )
+        if ( existing.find( treePath ) == existing.end() )
             AddTreeNode( node, names[ i ], location.root, paths[ names[ i ] ] );
     }
 }
@@ -2628,22 +2670,51 @@ CContentBrowserForm::ShowTree( void )
     if ( GUCEF_NULL == tree )
         return;
 
-    // every node in the order of the tree: a node, then what is below it
-    CString items;
-    struct SLocal
+    // every node in the order of the tree: a node, then what is below it. A tree that reveals a folder deep in a large file system holds
+    // tens of thousands of nodes: the children are listed once and the text is made in one buffer, which keeps this linear
+    const UInt32 count = (UInt32) m_tree.size();
+    GUCEF::vector< Int32 > firstChild( count + 1, -1 );     // the last entry is the list of the roots
+    GUCEF::vector< Int32 > nextSibling( count, -1 );
+    GUCEF::vector< Int32 > lastChild( count + 1, -1 );
+    size_t bytes = 0;
+    for ( UInt32 i=0; i<count; ++i )
     {
-        static void Add( const TTreeNodeVector& nodes, Int32 parent, CString& out )
+        const STreeNode& node = m_tree[ i ];
+        if ( node.removed )
+            continue;
+        if ( node.parent < -1 || node.parent >= (Int32) count )
+            continue;
+        const UInt32 list = node.parent >= 0 ? (UInt32) node.parent : count;
+        if ( lastChild[ list ] < 0 )
+            firstChild[ list ] = (Int32) i;
+        else
+            nextSibling[ lastChild[ list ] ] = (Int32) i;
+        lastChild[ list ] = (Int32) i;
+        bytes += node.treePath.ByteSize();
+    }
+    GUCEF::vector< char > text;
+    text.reserve( bytes + 1 );
+    GUCEF::vector< Int32 > stack;
+    stack.push_back( firstChild[ count ] );
+    while ( !stack.empty() )
+    {
+        const Int32 node = stack.back();
+        if ( node < 0 )
         {
-            for ( UInt32 i=0; i<(UInt32)nodes.size(); ++i )
-            {
-                if ( nodes[ i ].parent != parent || nodes[ i ].removed )
-                    continue;
-                out += ( out.IsNULLOrEmpty() ? "" : "\n" ) + nodes[ i ].treePath;
-                Add( nodes, (Int32) i, out );
-            }
+            stack.pop_back();
+            continue;
         }
-    };
-    SLocal::Add( m_tree, -1, items );
+        // the next sibling comes after this node and what is below it
+        stack.back() = nextSibling[ node ];
+        const CString& path = m_tree[ node ].treePath;
+        if ( !text.empty() )
+            text.push_back( '\n' );
+        if ( path.ByteSize() > 1 )
+            text.insert( text.end(), path.C_String(), path.C_String() + path.ByteSize() - 1 );
+        stack.push_back( firstChild[ node ] );
+    }
+    text.push_back( '\0' );
+    const CString items( &text[ 0 ], (UInt32) text.size(), true );
     m_updatingWidgets = true;
     tree->SetProperty( EWidgetProperty_Items, items );
     m_updatingWidgets = false;

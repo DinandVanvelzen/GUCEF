@@ -547,12 +547,17 @@ CString
 CTabControl::GetTooltipAt( Int32 localX, Int32 localY ) const
 {GUCEF_TRACE;
 
-    if ( "Ellipsis" == GetPropertyRef( EWidgetProperty_TextOverflow ) )
+    // a tab of its own tooltip (TabTooltips), after the whole title when the title is cut
+    const Int32 tab = GetTabAt( localX, localY );
+    const TStringVector tooltips = GetStringListProperty( "TabTooltips" );
+    const CString own = tab >= 0 && (UInt32) tab < (UInt32) tooltips.size() ? tooltips[ (UInt32) tab ] : CString::Empty;
+    if ( "Ellipsis" == GetPropertyRef( EWidgetProperty_TextOverflow ) && tab >= 0 && IsTabTitleCut( (UInt32) tab ) )
     {
-        const Int32 tab = GetTabAt( localX, localY );
-        if ( tab >= 0 && IsTabTitleCut( (UInt32) tab ) )
-            return GetStringListProperty( EWidgetProperty_Tabs )[ (UInt32) tab ];
+        const CString title = GetStringListProperty( EWidgetProperty_Tabs )[ (UInt32) tab ];
+        return own.IsNULLOrEmpty() ? title : title + "\n" + own;
     }
+    if ( !own.IsNULLOrEmpty() )
+        return own;
     return CWidget::GetTooltipAt( localX, localY );
 }
 

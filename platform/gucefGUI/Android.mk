@@ -44,6 +44,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CChartSeries.cpp \
   src/gucefGUI_CChartView.cpp \
   src/gucefGUI_CCheckbox.cpp \
+  src/gucefGUI_CColourFieldForm.cpp \
   src/gucefGUI_CCombobox.cpp \
   src/gucefGUI_CContentBrowserForm.cpp \
   src/gucefGUI_CContextMenuItem.cpp \
@@ -132,6 +133,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CLayoutLintSweep.cpp \
   src/gucefGUI_CLayoutManager.cpp \
   src/gucefGUI_CLayoutState.cpp \
+  src/gucefGUI_CLightRigForm.cpp \
   src/gucefGUI_CListbox.cpp \
   src/gucefGUI_CLocalGridPreferenceStore.cpp \
   src/gucefGUI_CLocalizedStrings.cpp \
@@ -171,6 +173,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CSoftwareRenderer.cpp \
   src/gucefGUI_CSpinner.cpp \
   src/gucefGUI_CSplitter.cpp \
+  src/gucefGUI_CStatusStripForm.cpp \
   src/gucefGUI_CTabAreaNavigator.cpp \
   src/gucefGUI_CTabContentPane.cpp \
   src/gucefGUI_CTabControl.cpp \
@@ -191,6 +194,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CTooltipPainter.cpp \
   src/gucefGUI_CTooltipService.cpp \
   src/gucefGUI_CTransferQueueForm.cpp \
+  src/gucefGUI_CTransformGizmoController.cpp \
   src/gucefGUI_CTreeview.cpp \
   src/gucefGUI_CUDim.cpp \
   src/gucefGUI_CUVector.cpp \
@@ -199,6 +203,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CVideoSettings.cpp \
   src/gucefGUI_CVideoSettingsForm.cpp \
   src/gucefGUI_CVideoView.cpp \
+  src/gucefGUI_CViewportControllerChain.cpp \
   src/gucefGUI_CViewportForm.cpp \
   src/gucefGUI_CWebPageView.cpp \
   src/gucefGUI_CWebViewForm.cpp \
@@ -215,11 +220,15 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CWindowContext.cpp \
   src/gucefGUI_CWindowManager.cpp \
   src/gucefGUI_CWindowManagerBackend.cpp \
+  src/gucefGUI_CWorkspace.cpp \
+  src/gucefGUI_CWorkspaceManager.cpp \
+  src/gucefGUI_CWorkspaceSwitcherForm.cpp \
   src/gucefGUI_EAutoUpdateMode.cpp \
   src/gucefGUI_ELayoutLintRule.cpp \
   src/gucefGUI_ELayoutLintSeverity.cpp \
   src/gucefGUI_ETextOverflow.cpp \
   src/gucefGUI_EWidgetProperty.cpp \
+  src/gucefGUI_SViewportCamera.cpp \
   src/gucefGUI_StandardThemes.cpp \
   src/gucefGUI_StandardWidgetTypes.cpp \
   src/gucefGUI_Types.cpp \
@@ -234,6 +243,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefCOMCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
+  $(MY_MODULE_PATH)/../gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../gucefIMAGE/include \
   $(MY_MODULE_PATH)/../gucefINPUT/include \
   $(MY_MODULE_PATH)/../gucefMATH/include \
@@ -250,8 +260,10 @@ LOCAL_CFLAGS := -DGUCEF_GUI_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefGUI -DMODU
 LOCAL_SHARED_LIBRARIES := \
   gucefAUDIO \
   gucefCORE \
+  gucefGEOMETRY \
   gucefIMAGE \
   gucefINPUT \
+  gucefMATH \
   gucefMT \
   gucefVFS \
   gucefVIDEO \

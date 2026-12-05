@@ -81,14 +81,3 @@ class GUCEF_guidriverRmlUI_PUBLIC_CPP CRmlUISystemInterface : public Rml::System
 
 #endif /* GUCEF_guidriverRmlUI_CRmlUISYSTEMINTERFACE_H ? */
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 04-05-2005 :
-        - Dinand: Initial version.
-
----------------------------------------------------------------------------*/
-
