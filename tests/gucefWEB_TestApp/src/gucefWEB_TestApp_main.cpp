@@ -152,6 +152,16 @@
 #define GUCEF_WEB_TESTAPP_TESTMCPSTREAMABLEHTTP_H
 #endif /* GUCEF_WEB_TESTAPP_TESTMCPSTREAMABLEHTTP_H ? */
 
+#ifndef GUCEF_WEB_TESTAPP_TESTMCPBEARERSET_H
+#include "TestMcpBearerSet.h"
+#define GUCEF_WEB_TESTAPP_TESTMCPBEARERSET_H
+#endif /* GUCEF_WEB_TESTAPP_TESTMCPBEARERSET_H ? */
+
+#ifndef GUCEF_WEB_TESTAPP_TESTMCPCLIENTHTTP_H
+#include "TestMcpClientHttp.h"
+#define GUCEF_WEB_TESTAPP_TESTMCPCLIENTHTTP_H
+#endif /* GUCEF_WEB_TESTAPP_TESTMCPCLIENTHTTP_H ? */
+
 #ifndef GUCEF_WEB_TESTIRCWEBSOCKET_H
 #include "TestIrcWebSocket.h"
 #define GUCEF_WEB_TESTIRCWEBSOCKET_H
@@ -285,6 +295,8 @@ GUCEF_OSMAIN_BEGIN
         PerformHttpServerBodyTests();
         PerformHttpResponseSizeTests();
         PerformMcpStreamableHttpTests();
+        PerformMcpBearerSetTests();
+        PerformMcpClientHttpTests();
         PerformHttpHeaderParsingTests();
         PerformIrcWebSocketTests();
         PerformServiceHealthHttpEndpointsTests();

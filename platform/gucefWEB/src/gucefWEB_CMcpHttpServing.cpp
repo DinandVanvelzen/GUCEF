@@ -58,6 +58,11 @@
 #define GUCEF_WEB_CIMCPHTTPAUTHENTICATOR_H
 #endif /* GUCEF_WEB_CIMCPHTTPAUTHENTICATOR_H ? */
 
+#ifndef GUCEF_WEB_CMCPBEARERSETAUTHENTICATOR_H
+#include "gucefWEB_CMcpBearerSetAuthenticator.h"
+#define GUCEF_WEB_CMCPBEARERSETAUTHENTICATOR_H
+#endif /* GUCEF_WEB_CMCPBEARERSETAUTHENTICATOR_H ? */
+
 #ifndef GUCEF_WEB_CMCPHTTPSERVING_H
 #include "gucefWEB_CMcpHttpServing.h"
 #define GUCEF_WEB_CMCPHTTPSERVING_H
@@ -85,6 +90,7 @@ CMcpHttpListener::CMcpHttpListener( void )
     , tlsCertificateChainFile()
     , tlsPrivateKeyFile()
     , allowedHosts()
+    , tokenSetDir()
 {GUCEF_TRACE;
 
 }
@@ -132,10 +138,27 @@ CMcpHttpServing::CreateTransport( const CMcpHttpListener& listener, CORE::CStrin
         problem = "the streamable HTTP transport or its bearer authenticator is not available";
         return COM::CIMcpTransportPtr();
     }
+    const char* tokenLabel = listener.tls ? "remote" : "local";
     CORE::CDataNode authenticatorConfig( GUCEF_DATATYPE_OBJECT );
     authenticatorConfig.SetAttribute( "bearerTokenFile", CORE::CVariant( listener.tokenFile ) );
-    authenticatorConfig.SetAttribute( "tokenLabel", CORE::CVariant( listener.tls ? "remote" : "local" ) );
+    authenticatorConfig.SetAttribute( "tokenLabel", CORE::CVariant( tokenLabel ) );
     authenticator->LoadConfig( authenticatorConfig );
+
+    if ( !listener.tokenSetDir.IsNULLOrEmpty() )
+    {
+        // the static authenticator makes the token file on a first start and refuses one that others can read
+        if ( !authenticator->Prepare( problem ) )
+            return COM::CIMcpTransportPtr();
+        authenticator = CWebGlobal::Instance()->GetMcpHttpAuthenticatorFactory().Create( CIMcpHttpAuthenticator::BearerSetAuthenticatorName );
+        if ( authenticator.IsNULL() )
+        {
+            problem = "the bearer token set authenticator is not available";
+            return COM::CIMcpTransportPtr();
+        }
+        CMcpBearerSetAuthenticator* tokenSet = static_cast< CMcpBearerSetAuthenticator* >( authenticator.GetPointerAlways() );
+        tokenSet->AddEntry( tokenLabel, listener.tokenFile, CORE::CString::StringVector() );
+        tokenSet->SetTokenSetDir( listener.tokenSetDir );
+    }
 
     CMcpStreamableHttpTransport* http = static_cast< CMcpStreamableHttpTransport* >( transport.GetPointerAlways() );
     http->SetSettings( settings );

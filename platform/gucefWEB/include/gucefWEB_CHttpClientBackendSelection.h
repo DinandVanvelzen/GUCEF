@@ -65,7 +65,8 @@ class GUCEF_WEB_PUBLIC_CPP CHttpClientBackendSelection
      *  What carries https: the native backend does when a TLS provider is available (on Linux the OpenSSL of the system, loaded when
      *  first asked for), and a plugin backend such as curl does when it is loaded; on Windows "winhttp" is part of the build and uses the
      *  certificate store of the system. All of them verify the certificate of the server against the trust store of the system, or
-     *  SSL_CERT_FILE, or CHttpClientRequestOptions::caBundlePath. Loading a plugin is a choice, so it comes first.
+     *  SSL_CERT_FILE, or CHttpClientRequestOptions::caBundlePath, except "winhttp", which fails a request that has a caBundlePath.
+     *  Loading a plugin is a choice, so it comes first.
      *  See IsSchemeSupported().
      */
     static TStringVector GetDefaultPreferredBackends( void );

@@ -63,8 +63,8 @@ namespace WEB {
 
 /**
  *  The settings of CMcpStreamableHttpTransport, an entry of the Transports list of the MCP server settings with
- *  type "streamable-http". The keys of the authenticator (bearerTokenFile, tokenLabel, scopes for "static-bearer") are
- *  read from the same entry by the authenticator.
+ *  type "streamable-http". The keys of the authenticator (bearerTokenFile, tokenLabel, scopes for "static-bearer"; tokens, tokenSetDir for
+ *  "bearer-set") are read from the same entry by the authenticator.
  */
 class GUCEF_WEB_PUBLIC_CPP CMcpHttpTransportSettings : public CORE::CIConfigurable
 {

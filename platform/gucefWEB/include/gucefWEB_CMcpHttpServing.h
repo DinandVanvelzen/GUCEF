@@ -71,6 +71,7 @@ class GUCEF_WEB_PUBLIC_CPP CMcpHttpListener
     CORE::CString tlsCertificateChainFile;      /**< with 'tls' */
     CORE::CString tlsPrivateKeyFile;            /**< with 'tls' */
     std::vector< CORE::CString > allowedHosts;  /**< with 'tls': the names clients use for this machine besides localhost */
+    CORE::CString tokenSetDir;                  /**< when set: also the caller tokens of this directory, see CMcpBearerSetAuthenticator */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -85,7 +86,9 @@ class GUCEF_WEB_PUBLIC_CPP CMcpHttpServing
 
     /**
      *  The streamable HTTP transport of a listener with the bearer token authenticator over its token file. The
-     *  principal's token is labelled "local" without TLS and "remote" with it
+     *  principal's token is labelled "local" without TLS and "remote" with it. With a token set directory the
+     *  authenticator is a bearer token set of that token and the caller tokens of the directory, each its own principal;
+     *  the token file is made as the static bearer authenticator makes it when it does not exist
      *  @return a null pointer with the reason in 'problem' when it cannot be set up
      */
     static COM::CIMcpTransportPtr CreateTransport( const CMcpHttpListener& listener, CORE::CString& problem );

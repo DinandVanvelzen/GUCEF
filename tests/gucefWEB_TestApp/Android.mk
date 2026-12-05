@@ -40,6 +40,8 @@ LOCAL_SRC_FILES := \
   src/TestHttpServerBody.cpp \
   src/TestIrcWebSocket.cpp \
   src/TestJsonRpcWebSocket.cpp \
+  src/TestMcpBearerSet.cpp \
+  src/TestMcpClientHttp.cpp \
   src/TestMcpStreamableHttp.cpp \
   src/TestReactFlightPayload.cpp \
   src/TestRealBrowser.cpp \

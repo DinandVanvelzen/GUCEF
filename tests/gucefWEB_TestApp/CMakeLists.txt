@@ -32,6 +32,8 @@ set( HEADER_FILES
   include/TestHttpServerBody.h
   include/TestIrcWebSocket.h
   include/TestJsonRpcWebSocket.h
+  include/TestMcpBearerSet.h
+  include/TestMcpClientHttp.h
   include/TestMcpStreamableHttp.h
   include/TestReactFlightPayload.h
   include/TestRealBrowser.h
@@ -68,6 +70,8 @@ set( SOURCE_FILES
   src/TestHttpServerBody.cpp
   src/TestIrcWebSocket.cpp
   src/TestJsonRpcWebSocket.cpp
+  src/TestMcpBearerSet.cpp
+  src/TestMcpClientHttp.cpp
   src/TestMcpStreamableHttp.cpp
   src/TestReactFlightPayload.cpp
   src/TestRealBrowser.cpp

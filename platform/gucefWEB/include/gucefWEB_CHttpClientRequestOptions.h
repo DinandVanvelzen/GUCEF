@@ -126,8 +126,10 @@ class GUCEF_WEB_PUBLIC_CPP CHttpClientRequestOptions : public CORE::CICloneable
      *  File with the certificates of the authorities that are trusted to vouch for the certificate of a https server (PEM).
      *  Empty: the backend uses the trust store it finds itself, which for the curl backend and the native backend is the environment
      *  variable SSL_CERT_FILE when set and otherwise the bundle of the operating system (/etc/ssl/certs/ca-certificates.crt,
-     *  /etc/pki/tls/certs/ca-bundle.crt or /etc/ssl/cert.pem). WinHTTP uses the certificate store of Windows and ignores this.
-     *  When given, only these authorities are trusted: the trust store of the system is not used then.
+     *  /etc/pki/tls/certs/ca-bundle.crt or /etc/ssl/cert.pem). WinHTTP uses the certificate store of Windows.
+     *  When given, only these authorities are trusted: the trust store of the system is not used then. WinHTTP cannot do that:
+     *  a request with a path here fails with HTTPERRORCLASS_TLS and the description "pinned CA not supported by winhttp"
+     *  instead of being verified against the certificate store of Windows.
      *  A path that cannot be read makes https requests fail: the verification is never skipped because of it.
      */
     CString caBundlePath;

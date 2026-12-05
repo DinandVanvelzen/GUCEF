@@ -141,10 +141,20 @@
 #define GUCEF_WEB_CMCPSTREAMABLEHTTPTRANSPORT_H
 #endif /* GUCEF_WEB_CMCPSTREAMABLEHTTPTRANSPORT_H ? */
 
+#ifndef GUCEF_WEB_CMCPSTREAMABLEHTTPCLIENTTRANSPORT_H
+#include "gucefWEB_CMcpStreamableHttpClientTransport.h"
+#define GUCEF_WEB_CMCPSTREAMABLEHTTPCLIENTTRANSPORT_H
+#endif /* GUCEF_WEB_CMCPSTREAMABLEHTTPCLIENTTRANSPORT_H ? */
+
 #ifndef GUCEF_WEB_CMCPSTATICBEARERAUTHENTICATOR_H
 #include "gucefWEB_CMcpStaticBearerAuthenticator.h"
 #define GUCEF_WEB_CMCPSTATICBEARERAUTHENTICATOR_H
 #endif /* GUCEF_WEB_CMCPSTATICBEARERAUTHENTICATOR_H ? */
+
+#ifndef GUCEF_WEB_CMCPBEARERSETAUTHENTICATOR_H
+#include "gucefWEB_CMcpBearerSetAuthenticator.h"
+#define GUCEF_WEB_CMCPBEARERSETAUTHENTICATOR_H
+#endif /* GUCEF_WEB_CMCPBEARERSETAUTHENTICATOR_H ? */
 
 #ifndef GUCEF_WEB_CWEBVIEWGLOBAL_H
 #include "gucefWEB_CWebViewGlobal.h"
@@ -187,7 +197,9 @@ THttpUriResourceAccessorFactory g_httpUriResourceAccessorFactory;
 
 TIrcWebSocketTransportFactory g_ircWebSocketTransportFactory;
 TMcpStreamableHttpTransportFactory g_mcpStreamableHttpTransportFactory;
+TMcpStreamableHttpClientTransportFactory g_mcpStreamableHttpClientTransportFactory;
 TMcpStaticBearerAuthenticatorFactory g_mcpStaticBearerAuthenticatorFactory;
+TMcpBearerSetAuthenticatorFactory g_mcpBearerSetAuthenticatorFactory;
 TMcpNoHttpAuthenticatorFactory g_mcpNoHttpAuthenticatorFactory;
 
 /*-------------------------------------------------------------------------//
@@ -246,8 +258,10 @@ CWebGlobal::Initialize( void )
     // MCP over Streamable HTTP: the COM MCP server finds this transport by name, and the transport its authenticator
     m_mcpHttpAuthenticatorFactory = GUCEF_NEW TMcpHttpAuthenticatorFactory();
     m_mcpHttpAuthenticatorFactory->RegisterConcreteFactory( CIMcpHttpAuthenticator::StaticBearerAuthenticatorName, &g_mcpStaticBearerAuthenticatorFactory );
+    m_mcpHttpAuthenticatorFactory->RegisterConcreteFactory( CIMcpHttpAuthenticator::BearerSetAuthenticatorName, &g_mcpBearerSetAuthenticatorFactory );
     m_mcpHttpAuthenticatorFactory->RegisterConcreteFactory( CIMcpHttpAuthenticator::NoAuthenticatorName, &g_mcpNoHttpAuthenticatorFactory );
     COM::CComGlobal::Instance()->GetMcpTransportFactory().RegisterConcreteFactory( COM::CIMcpTransport::StreamableHttpTransportName, &g_mcpStreamableHttpTransportFactory );
+    COM::CComGlobal::Instance()->GetMcpClientTransportFactory().RegisterConcreteFactory( COM::CIMcpClientTransport::StreamableHttpTransportName, &g_mcpStreamableHttpClientTransportFactory );
 
     // the web views, whose engines come from plugins
     m_webViewGlobal = GUCEF_NEW CWebViewGlobal();
@@ -272,6 +286,7 @@ CWebGlobal::~CWebGlobal()
 
     COM::CComGlobal::Instance()->GetIrcTransportFactory().UnregisterConcreteFactory( COM::CIIrcTransport::WebSocketTransportName );
     COM::CComGlobal::Instance()->GetMcpTransportFactory().UnregisterConcreteFactory( COM::CIMcpTransport::StreamableHttpTransportName );
+    COM::CComGlobal::Instance()->GetMcpClientTransportFactory().UnregisterConcreteFactory( COM::CIMcpClientTransport::StreamableHttpTransportName );
     m_mcpHttpAuthenticatorFactory->UnregisterAllConcreteFactories();
     GUCEF_DELETE m_mcpHttpAuthenticatorFactory;
     m_mcpHttpAuthenticatorFactory = GUCEF_NULL;

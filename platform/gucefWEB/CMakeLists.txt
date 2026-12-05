@@ -69,10 +69,12 @@ set( HEADER_FILES
   include/gucefWEB_CIrcWebSocketTransport.h
   include/gucefWEB_CJsonRpcClient.h
   include/gucefWEB_CJsonRpcServer.h
+  include/gucefWEB_CMcpBearerSetAuthenticator.h
   include/gucefWEB_CMcpHttpExchangeChannel.h
   include/gucefWEB_CMcpHttpServing.h
   include/gucefWEB_CMcpHttpTransportSettings.h
   include/gucefWEB_CMcpStaticBearerAuthenticator.h
+  include/gucefWEB_CMcpStreamableHttpClientTransport.h
   include/gucefWEB_CMcpStreamableHttpTransport.h
   include/gucefWEB_CModule.h
   include/gucefWEB_CNativeHttpClientBackend.h
@@ -232,10 +234,12 @@ set( SOURCE_FILES
   src/gucefWEB_CIrcWebSocketTransport.cpp
   src/gucefWEB_CJsonRpcClient.cpp
   src/gucefWEB_CJsonRpcServer.cpp
+  src/gucefWEB_CMcpBearerSetAuthenticator.cpp
   src/gucefWEB_CMcpHttpExchangeChannel.cpp
   src/gucefWEB_CMcpHttpServing.cpp
   src/gucefWEB_CMcpHttpTransportSettings.cpp
   src/gucefWEB_CMcpStaticBearerAuthenticator.cpp
+  src/gucefWEB_CMcpStreamableHttpClientTransport.cpp
   src/gucefWEB_CMcpStreamableHttpTransport.cpp
   src/gucefWEB_CModule.cpp
   src/gucefWEB_CNativeHttpClientBackend.cpp

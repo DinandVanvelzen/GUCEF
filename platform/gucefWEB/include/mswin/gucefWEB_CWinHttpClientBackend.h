@@ -56,7 +56,8 @@ class CWinHttpSession;
 /**
  *  HTTP client backend which uses WinHTTP, the HTTP stack of Microsoft Windows. As an operating system facility it
  *  is available to platform modules, unlike libraries such as curl. It supports http and https, the latter using
- *  the TLS stack and the certificate store of Windows, without any plugin needing to be loaded.
+ *  the TLS stack and the certificate store of Windows, without any plugin needing to be loaded. It cannot trust only the
+ *  authorities of a CHttpClientRequestOptions::caBundlePath: a request with one fails with HTTPERRORCLASS_TLS.
  *
  *  WinHTTP runs the requests on its own threads. They only note down what happens, which is then handled on the
  *  pulses of the pulse generator the request runs on, so everything the observer sees happens on that thread.

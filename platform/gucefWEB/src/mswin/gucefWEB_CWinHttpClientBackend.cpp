@@ -278,6 +278,14 @@ class CWinHttpRequest : public CHttpClientBackendRequestBase ,
         m_pulseGenerator = pulseGenerator;
         m_startTicks = MT::PrecisionTickCount();
 
+        // WinHTTP only uses the certificate store of Windows: a pinned CA is refused, never replaced by that store
+        if ( !m_options.caBundlePath.IsNULLOrEmpty() )
+        {
+            m_transferInfo.errorClass = HTTPERRORCLASS_TLS;
+            Finish( false, "pinned CA not supported by winhttp", (Int32) ERROR_NOT_SUPPORTED );
+            return false;
+        }
+
         if ( GUCEF_NULL == m_session->GetHandle() )
         {
             Finish( false, "No WinHTTP session available" );

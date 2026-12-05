@@ -31,6 +31,11 @@
 #define GUCEF_CORE_CTFACTORY_H
 #endif /* GUCEF_CORE_CTFACTORY_H ? */
 
+#ifndef GUCEF_MT_CMUTEX_H
+#include "gucefMT_CMutex.h"
+#define GUCEF_MT_CMUTEX_H
+#endif /* GUCEF_MT_CMUTEX_H ? */
+
 #ifndef GUCEF_WEB_CIMCPHTTPAUTHENTICATOR_H
 #include "gucefWEB_CIMcpHttpAuthenticator.h"
 #define GUCEF_WEB_CIMCPHTTPAUTHENTICATOR_H
@@ -63,6 +68,12 @@ namespace WEB {
  *
  *  The principal of an accepted request is subject "bearer:<tokenLabel>", authenticated, with the configured scopes.
  *  Configuration: bearerTokenFile, tokenLabel (default "default"), scopes (a list).
+ *
+ *  Rotation: SetToken() and Prepare() may be called on another thread than the one that calls Authenticate(). The
+ *  token that SetToken() gives is taken into use by the next successful Prepare(), which builds the new state and
+ *  swaps it in at once: a request is checked against the old token or the new one, never against a state in between,
+ *  and the old token keeps working until the swap. A Prepare() that fails leaves no token in use: every request is
+ *  refused until a Prepare() succeeds.
  */
 class GUCEF_WEB_PUBLIC_CPP CMcpStaticBearerAuthenticator : public CIMcpHttpAuthenticator
 {
@@ -72,9 +83,10 @@ class GUCEF_WEB_PUBLIC_CPP CMcpStaticBearerAuthenticator : public CIMcpHttpAuthe
 
     virtual ~CMcpStaticBearerAuthenticator() GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The token to use from the next successful Prepare() on */
     void SetToken( const CORE::CString& token );
 
-    /** The token in use after Prepare(), for the application that hands it to its client */
+    /** The token of SetToken() or of the file, after Prepare() the one in use, for the application that hands it to its client */
     CORE::CString GetToken( void ) const;
 
     void SetTokenFile( const CORE::CString& tokenFile );
@@ -99,13 +111,13 @@ class GUCEF_WEB_PUBLIC_CPP CMcpStaticBearerAuthenticator : public CIMcpHttpAuthe
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Whether the query of a request URI carries an access token, which it must not */
-    static bool HasTokenInQuery( const CORE::CString& queryText );
-
     private:
 
     bool IsTokenValid( const CORE::CString& given ) const;
 
+    bool PrepareFailed( void );
+
+    MT::CMutex m_lock;                  /**< guards all members below */
     CORE::CString m_token;
     CORE::CString m_tokenFile;
     CORE::CString m_tokenLabel;

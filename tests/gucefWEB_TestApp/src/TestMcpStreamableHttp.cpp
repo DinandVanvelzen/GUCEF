@@ -93,6 +93,26 @@
 #define GUCEF_COM_TESTAPP_TESTMCPSUPPORT_H
 #endif /* GUCEF_COM_TESTAPP_TESTMCPSUPPORT_H ? */
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
+#ifndef GUCEF_CORE_CTASKCONSUMER_H
+#include "gucefCORE_CTaskConsumer.h"
+#define GUCEF_CORE_CTASKCONSUMER_H
+#endif /* GUCEF_CORE_CTASKCONSUMER_H ? */
+
+#ifndef GUCEF_CORE_CTHREADPOOL_H
+#include "gucefCORE_CThreadPool.h"
+#define GUCEF_CORE_CTHREADPOOL_H
+#endif /* GUCEF_CORE_CTHREADPOOL_H ? */
+
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
 #include "TestMcpStreamableHttp.h"
 
 #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
@@ -389,6 +409,62 @@ McpExchangeOn( UInt16 port, const CORE::CString& request, SMcpHttpReply& reply, 
 
 /*-------------------------------------------------------------------------*/
 
+static const char* RotationTokenA = "RotationTokenAlpha0123456789abcdefghijk";
+static const char* RotationTokenB = "RotationTokenBravo0123456789abcdefghijk";
+
+/** Rotates the token of a static bearer authenticator between A and B, as a service does on its own thread */
+class CBearerRotationTask : public CORE::CTaskConsumer
+{
+    public:
+
+    explicit CBearerRotationTask( WEB::CMcpStaticBearerAuthenticator& authenticator )
+        : CORE::CTaskConsumer(), stop( false ), rotations( 0 ), failures( 0 ), m_authenticator( authenticator ) {}
+
+    virtual CORE::CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return "TestMcpStreamableHttp::CBearerRotationTask"; }
+
+    virtual bool OnTaskCycle( CORE::CTaskPtr ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        UInt32 n = 0;
+        while ( !stop.Load( MT::MEMORDER_ACQUIRE ) )
+        {
+            m_authenticator.SetToken( 0 == ( n++ % 2 ) ? RotationTokenB : RotationTokenA );
+            MT::ThreadDelay( 0 );       // a request between SetToken() and Prepare() still finds the old token
+            CORE::CString problem;
+            if ( !m_authenticator.Prepare( problem ) )
+                failures.FetchAdd( 1 );
+            rotations.FetchAdd( 1 );
+            MT::ThreadDelay( 1 );
+        }
+        return true;
+    }
+
+    virtual void OnTaskEnded( CORE::CTaskPtr, bool ) GUCEF_VIRTUAL_OVERRIDE {}
+
+    MT::CTAtomic< bool > stop;
+    MT::CTAtomic< UInt32 > rotations;
+    MT::CTAtomic< UInt32 > failures;
+
+    private:
+
+    WEB::CMcpStaticBearerAuthenticator& m_authenticator;
+};
+
+typedef CORE::CTSharedPtr< CBearerRotationTask, MT::CMutex > TBearerRotationTaskPtr;
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+PresentBearer( WEB::CMcpStaticBearerAuthenticator& authenticator, const char* token )
+{
+    WEB::CHttpRequestData request;
+    request.otherHeaders[ "authorization" ] = "Bearer " + CORE::CString( token );
+    COM::CMcpPrincipal principal( COM::CIMcpTransport::StreamableHttpTransportName, "anonymous", false );
+    WEB::CHttpResponseData challenge;
+    return authenticator.Authenticate( request, principal, challenge ) && principal.isAuthenticated && "bearer:rotating" == principal.subject;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static Int32
 ReplyErrorCode( const SMcpHttpReply& reply )
 {
@@ -530,6 +606,67 @@ PerformMcpHttpRegistrationTests( void )
             ASSERT_TRUE( fromTool.Prepare( problem ) );
             ASSERT_TRUE( "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde" == fromTool.GetToken() );
             CORE::DeleteFile( tokenFile );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The static bearer authenticator takes a new token at Prepare() without a moment in which neither token works" )
+        try
+        {
+            WEB::CMcpStaticBearerAuthenticator authenticator;
+            authenticator.SetTokenLabel( "rotating" );
+            authenticator.SetToken( RotationTokenA );
+            CORE::CString problem;
+            ASSERT_TRUE( authenticator.Prepare( problem ) );
+            ASSERT_TRUE( PresentBearer( authenticator, RotationTokenA ) && !PresentBearer( authenticator, RotationTokenB ) );
+
+            // SetToken() alone changes nothing yet; Prepare() swaps the new token in
+            authenticator.SetToken( RotationTokenB );
+            ASSERT_TRUE( PresentBearer( authenticator, RotationTokenA ) && !PresentBearer( authenticator, RotationTokenB ) );
+            ASSERT_TRUE( authenticator.Prepare( problem ) );
+            ASSERT_TRUE( !PresentBearer( authenticator, RotationTokenA ) && PresentBearer( authenticator, RotationTokenB ) );
+            ASSERT_TRUE( RotationTokenB == authenticator.GetToken() );
+
+            // a Prepare() that fails leaves no token in use
+            authenticator.SetToken( "not a token" );
+            ASSERT_FALSE( authenticator.Prepare( problem ) );
+            ASSERT_TRUE( !PresentBearer( authenticator, RotationTokenA ) && !PresentBearer( authenticator, RotationTokenB ) );
+            authenticator.SetToken( RotationTokenA );
+            ASSERT_TRUE( authenticator.Prepare( problem ) );
+            ASSERT_TRUE( PresentBearer( authenticator, RotationTokenA ) );
+
+            // rotations on a task of the task manager while this thread authenticates: as long as no rotation ended
+            // between two presentations of A and B, exactly one of them is accepted
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( "TestMcpBearerRotation" );
+            TBearerRotationTaskPtr task( GUCEF_NEW CBearerRotationTask( authenticator ) );
+            ASSERT_FALSE( pool->StartTaskWithConsumer( task ).HasNoFuture() );
+            UInt32 checked = 0;
+            UInt32 neither = 0;
+            UInt32 both = 0;
+            const UInt64 startTicks = MT::PrecisionTickCount();
+            while ( ( checked < 20000 || task->rotations.Load() < 200 ) && MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - startTicks ) < 10000.0 )
+            {
+                const UInt32 before = task->rotations.Load( MT::MEMORDER_ACQUIRE );
+                const bool a = PresentBearer( authenticator, RotationTokenA );
+                const bool b = PresentBearer( authenticator, RotationTokenB );
+                const UInt32 after = task->rotations.Load( MT::MEMORDER_ACQUIRE );
+                if ( before != after )
+                    continue;
+                ++checked;
+                if ( !a && !b )
+                    ++neither;
+                if ( a && b )
+                    ++both;
+            }
+            task->stop.Store( true, MT::MEMORDER_RELEASE );
+            ASSERT_TRUE( task->WaitForTaskToFinish( 10000 ) );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "McpStreamableHttp test: " << checked << " checked pairs, " << task->rotations.Load() << " rotations" );
+            ASSERT_TRUE( checked > 0 && task->rotations.Load() > 0 );
+            ASSERT_TRUE( 0 == neither && 0 == both );
+            ASSERT_TRUE( 0 == task->failures.Load() );
         }
         catch ( ... )
         {

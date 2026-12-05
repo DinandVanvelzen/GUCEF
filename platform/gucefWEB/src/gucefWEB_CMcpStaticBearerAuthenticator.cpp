@@ -60,6 +60,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_MT_CSCOPEMUTEX_H
+#include "gucefMT_CScopeMutex.h"
+#define GUCEF_MT_CSCOPEMUTEX_H
+#endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_COM_CIMCPTRANSPORT_H
 #include "gucefCOM_CIMcpTransport.h"
 #define GUCEF_COM_CIMCPTRANSPORT_H
@@ -78,42 +83,13 @@ namespace WEB {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      UTILITIES                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-/** token68 of RFC 9110 11.2: the syntax of a bearer token (RFC 6750 2.1) */
-static bool
-IsToken68( const char* text, UInt32 size )
-{GUCEF_TRACE;
-
-    if ( 0 == size )
-        return false;
-    UInt32 i = 0;
-    for ( ; i<size; ++i )
-    {
-        const char c = text[ i ];
-        if ( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) ||
-             '-' == c || '.' == c || '_' == c || '~' == c || '+' == c || '/' == c )
-            continue;
-        break;
-    }
-    if ( 0 == i )
-        return false;
-    for ( ; i<size; ++i )
-        if ( '=' != text[ i ] )
-            return false;
-    return true;
-}
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
 CMcpStaticBearerAuthenticator::CMcpStaticBearerAuthenticator( void )
     : CIMcpHttpAuthenticator()
+    , m_lock()
     , m_token()
     , m_tokenFile()
     , m_tokenLabel( "default" )
@@ -134,12 +110,12 @@ CMcpStaticBearerAuthenticator::~CMcpStaticBearerAuthenticator()
 
 /*-------------------------------------------------------------------------*/
 
-void CMcpStaticBearerAuthenticator::SetToken( const CORE::CString& token ) {GUCEF_TRACE; m_token = token; m_prepared = false; }
-CORE::CString CMcpStaticBearerAuthenticator::GetToken( void ) const {GUCEF_TRACE; return m_token; }
-void CMcpStaticBearerAuthenticator::SetTokenFile( const CORE::CString& tokenFile ) {GUCEF_TRACE; m_tokenFile = tokenFile; }
+void CMcpStaticBearerAuthenticator::SetToken( const CORE::CString& token ) {GUCEF_TRACE; MT::CScopeMutex lock( m_lock ); m_token = token; }
+CORE::CString CMcpStaticBearerAuthenticator::GetToken( void ) const {GUCEF_TRACE; MT::CScopeMutex lock( m_lock ); return m_token; }
+void CMcpStaticBearerAuthenticator::SetTokenFile( const CORE::CString& tokenFile ) {GUCEF_TRACE; MT::CScopeMutex lock( m_lock ); m_tokenFile = tokenFile; }
 const CORE::CString& CMcpStaticBearerAuthenticator::GetTokenFile( void ) const {GUCEF_TRACE; return m_tokenFile; }
-void CMcpStaticBearerAuthenticator::SetTokenLabel( const CORE::CString& label ) {GUCEF_TRACE; m_tokenLabel = label; }
-void CMcpStaticBearerAuthenticator::SetScopes( const CORE::CString::StringVector& scopes ) {GUCEF_TRACE; m_scopes = scopes; }
+void CMcpStaticBearerAuthenticator::SetTokenLabel( const CORE::CString& label ) {GUCEF_TRACE; MT::CScopeMutex lock( m_lock ); m_tokenLabel = label; }
+void CMcpStaticBearerAuthenticator::SetScopes( const CORE::CString::StringVector& scopes ) {GUCEF_TRACE; MT::CScopeMutex lock( m_lock ); m_scopes = scopes; }
 
 /*-------------------------------------------------------------------------*/
 
@@ -166,31 +142,31 @@ bool
 CMcpStaticBearerAuthenticator::Prepare( CORE::CString& problem )
 {GUCEF_TRACE;
 
-    m_prepared = false;
-    if ( m_token.IsNULLOrEmpty() && !m_tokenFile.IsNULLOrEmpty() )
+    // the new state is built aside and swapped in at the end: a request meanwhile is checked against the old one
+    CORE::CString token;
+    CORE::CString tokenFile;
+    {
+        MT::CScopeMutex lock( m_lock );
+        token = m_token;
+        tokenFile = m_tokenFile;
+    }
+    const CORE::CString given = token;
+    if ( token.IsNULLOrEmpty() && !tokenFile.IsNULLOrEmpty() )
     {
         // read only when nobody else can have put it there or read it; never through a symbolic link
         CORE::CDynamicBuffer content;
         CORE::CString fileProblem;
         bool missing = false;
-        if ( CORE::ReadOwnerOnlyFile( m_tokenFile, content, fileProblem, &missing ) )
+        if ( CORE::ReadOwnerOnlyFile( tokenFile, content, fileProblem, &missing ) )
         {
             // the token without the white space around it, line endings included: files often end with one
-            const char* text = static_cast< const char* >( content.GetConstBufferPtr() );
-            UInt32 begin = 0;
-            UInt32 end = content.GetDataSize();
-            while ( begin < end && ( ' ' == text[ begin ] || '\t' == text[ begin ] || '\r' == text[ begin ] || '\n' == text[ begin ] ) )
-                ++begin;
-            while ( end > begin && ( ' ' == text[ end-1 ] || '\t' == text[ end-1 ] || '\r' == text[ end-1 ] || '\n' == text[ end-1 ] ) )
-                --end;
-            if ( end > begin )
-                m_token = CORE::CString( text + begin, end - begin );
+            token = GetTokenOfFileContent( content );
         }
         else
         if ( !missing )
         {
             problem = "the bearer token file is refused: " + fileProblem;
-            return false;
+            return PrepareFailed();
         }
         else
         {
@@ -199,32 +175,53 @@ CMcpStaticBearerAuthenticator::Prepare( CORE::CString& problem )
             if ( !CORE::CRandom::GetRandomBytes( random, sizeof( random ) ) )
             {
                 problem = "no random bytes are available for a token";
-                return false;
+                return PrepareFailed();
             }
             CORE::CString generated;
             CORE::Base64UrlEncode( random, sizeof( random ), generated, false );
             ::memset( random, 0, sizeof( random ) );
-            if ( !CORE::CreateOwnerOnlyFile( m_tokenFile, generated.C_String(), ( generated.ByteSize() > 0 ? generated.ByteSize() - 1 : 0 ), fileProblem ) )
+            if ( !CORE::CreateOwnerOnlyFile( tokenFile, generated.C_String(), ( generated.ByteSize() > 0 ? generated.ByteSize() - 1 : 0 ), fileProblem ) )
             {
                 problem = "the bearer token file cannot be made: " + fileProblem;
-                return false;
+                return PrepareFailed();
             }
-            m_token = generated;
+            token = generated;
         }
     }
-    if ( m_token.IsNULLOrEmpty() )
+    if ( token.IsNULLOrEmpty() )
     {
         problem = "a bearer token is required and there is neither a token nor a token file";
-        return false;
+        return PrepareFailed();
     }
-    if ( !IsToken68( m_token.C_String(), ( m_token.ByteSize() > 0 ? m_token.ByteSize() - 1 : 0 ) ) )
+    if ( !IsBearerToken68( token.C_String(), ( token.ByteSize() > 0 ? token.ByteSize() - 1 : 0 ) ) )
     {
         problem = "the bearer token holds characters a bearer token cannot have";
-        return false;
+        return PrepareFailed();
     }
-    CORE::CSha256::Hash( m_token.C_String(), ( m_token.ByteSize() > 0 ? m_token.ByteSize() - 1 : 0 ), m_tokenDigest );
-    m_prepared = true;
+    UInt8 digest[ 32 ];
+    CORE::CSha256::Hash( token.C_String(), ( token.ByteSize() > 0 ? token.ByteSize() - 1 : 0 ), digest );
+    {
+        MT::CScopeMutex lock( m_lock );
+        if ( m_token == given )         // a SetToken() meanwhile stays for the next Prepare()
+            m_token = token;
+        ::memcpy( m_tokenDigest, digest, sizeof( m_tokenDigest ) );
+        m_prepared = true;
+    }
+    ::memset( digest, 0, sizeof( digest ) );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMcpStaticBearerAuthenticator::PrepareFailed( void )
+{GUCEF_TRACE;
+
+    // no token in use: every request is refused until a Prepare() succeeds
+    MT::CScopeMutex lock( m_lock );
+    m_prepared = false;
+    ::memset( m_tokenDigest, 0, sizeof( m_tokenDigest ) );
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -236,27 +233,15 @@ CMcpStaticBearerAuthenticator::IsTokenValid( const CORE::CString& given ) const
     // both sides are hashed first, so that the comparison takes the same time whatever the length of the given token
     UInt8 givenDigest[ 32 ];
     CORE::CSha256::Hash( given.C_String(), ( given.ByteSize() > 0 ? given.ByteSize() - 1 : 0 ), givenDigest );
-    const bool equal = CORE::CSha256::ConstantTimeEquals( givenDigest, m_tokenDigest, sizeof( givenDigest ) );
-    ::memset( givenDigest, 0, sizeof( givenDigest ) );
-    return equal && m_prepared && !given.IsNULLOrEmpty();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CMcpStaticBearerAuthenticator::HasTokenInQuery( const CORE::CString& queryText )
-{GUCEF_TRACE;
-
-    if ( queryText.IsNULLOrEmpty() )
-        return false;
-    CORE::CString::StringVector parameters = queryText.ParseElements( '&', false );
-    for ( size_t i=0; i<parameters.size(); ++i )
+    bool equal = false;
+    bool prepared = false;
     {
-        CORE::CString name = parameters[ i ].SubstrToChar( '=', true );
-        if ( name.Equals( "access_token", false ) || name.Equals( "token", false ) || name.Equals( "bearer", false ) )
-            return true;
+        MT::CScopeMutex lock( m_lock );
+        equal = CORE::CSha256::ConstantTimeEquals( givenDigest, m_tokenDigest, sizeof( givenDigest ) );
+        prepared = m_prepared;
     }
-    return false;
+    ::memset( givenDigest, 0, sizeof( givenDigest ) );
+    return equal && prepared && !given.IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -267,43 +252,17 @@ CMcpStaticBearerAuthenticator::Authenticate( const CHttpRequestData& request ,
                                              CHttpResponseData& challenge    )
 {GUCEF_TRACE;
 
-    if ( HasTokenInQuery( request.requestUriParams ) )
-    {
-        challenge.statusCode = 400;
-        challenge.otherHeaders[ "WWW-Authenticate" ] = "Bearer error=\"invalid_request\", error_description=\"the token must not be in the query\"";
+    CORE::CString given;
+    if ( !GetBearerToken( request, given, challenge ) )
         return false;
-    }
-
-    CHttpRequestData::TStringMap::const_iterator header = request.otherHeaders.find( "authorization" );
-    if ( header == request.otherHeaders.end() )
-    {
-        // no credentials at all: the challenge has no error code (RFC 6750 3.1)
-        challenge.statusCode = 401;
-        challenge.otherHeaders[ "WWW-Authenticate" ] = "Bearer";
-        return false;
-    }
-
-    // "Bearer" SP token68, the scheme without regard to case. Two Authorization fields were joined with a comma,
-    // which no token68 holds, so they are refused
-    const CORE::CString& value = (*header).second;
-    const char* text = value.C_String();
-    const UInt32 size = ( value.ByteSize() > 0 ? value.ByteSize() - 1 : 0 );
-    bool accepted = false;
-    if ( size > 7 && ' ' == text[ 6 ] && value.SubstrToIndex( 6, true ).Equals( "bearer", false ) )
-    {
-        UInt32 start = 7;
-        while ( start < size && ' ' == text[ start ] )
-            ++start;
-        if ( IsToken68( text + start, size - start ) )
-            accepted = IsTokenValid( CORE::CString( text + start, size - start ) );
-    }
-    if ( !accepted )
+    if ( !IsTokenValid( given ) )
     {
         challenge.statusCode = 401;
         challenge.otherHeaders[ "WWW-Authenticate" ] = "Bearer error=\"invalid_token\"";
         return false;
     }
 
+    MT::CScopeMutex lock( m_lock );
     principal.subject = "bearer:" + m_tokenLabel;
     principal.isAuthenticated = true;
     principal.scopes = m_scopes;
@@ -316,6 +275,7 @@ bool
 CMcpStaticBearerAuthenticator::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
+    MT::CScopeMutex lock( m_lock );
     cfg.SetAttribute( "authenticator", CORE::CVariant( StaticBearerAuthenticatorName ) );
     cfg.SetAttribute( "bearerTokenFile", CORE::CVariant( m_tokenFile ) );
     cfg.SetAttribute( "tokenLabel", CORE::CVariant( m_tokenLabel ) );
@@ -336,6 +296,7 @@ bool
 CMcpStaticBearerAuthenticator::LoadConfig( const CORE::CDataNode& cfg )
 {GUCEF_TRACE;
 
+    MT::CScopeMutex lock( m_lock );
     m_tokenFile = cfg.GetAttributeValueOrChildValueByName( "bearerTokenFile" ).AsString( m_tokenFile, true );
     m_tokenLabel = cfg.GetAttributeValueOrChildValueByName( "tokenLabel" ).AsString( m_tokenLabel, true );
     CORE::CString::StringVector scopes;
