@@ -32,6 +32,16 @@
 #define GUCEF_GUI_CFONTRASTERIZERREGISTRY_H
 #endif /* GUCEF_GUI_CFONTRASTERIZERREGISTRY_H ? */
 
+#ifndef GUCEF_VECTORGFX_CGFXGLOBAL_H
+#include "gucefVECTORGFX_CGfxGlobal.h"
+#define GUCEF_VECTORGFX_CGFXGLOBAL_H
+#endif /* GUCEF_VECTORGFX_CGFXGLOBAL_H ? */
+
+#ifndef GUCEF_FONTPLUGINFREETYPE_CFREETYPEGLYPHOUTLINEEXTRACTOR_H
+#include "fontpluginFREETYPE_CFreeTypeGlyphOutlineExtractor.h"
+#define GUCEF_FONTPLUGINFREETYPE_CFREETYPEGLYPHOUTLINEEXTRACTOR_H
+#endif /* GUCEF_FONTPLUGINFREETYPE_CFREETYPEGLYPHOUTLINEEXTRACTOR_H ? */
+
 #ifndef GUCEF_FONTPLUGINFREETYPE_CFREETYPEFONTRASTERIZER_H
 #include "fontpluginFREETYPE_CFreeTypeFontRasterizer.h"
 #define GUCEF_FONTPLUGINFREETYPE_CFREETYPEFONTRASTERIZER_H
@@ -55,6 +65,7 @@ namespace FONTPLUGINFREETYPE {
 //-------------------------------------------------------------------------*/
 
 static CFreeTypeFontRasterizer* g_rasterizer = GUCEF_NULL;
+static CFreeTypeGlyphOutlineExtractor* g_extractor = GUCEF_NULL;
 
 /*-------------------------------------------------------------------------*/
 
@@ -69,6 +80,14 @@ FONTPLUGINFREETYPE_ENTRY( GUCEFPlugin_Load )( CORE::UInt32 argc, const char** ar
         g_rasterizer = GUCEF_NULL;
         return 0;
     }
+
+    // the same fonts also give the outlines of their glyphs
+    g_extractor = GUCEF_NEW CFreeTypeGlyphOutlineExtractor();
+    if ( !VECTORGFX::CGfxGlobal::Instance()->GetGlyphOutlineRegistry().RegisterExtractor( g_extractor ) )
+    {
+        GUCEF_DELETE g_extractor;
+        g_extractor = GUCEF_NULL;
+    }
     return 1;
 }
 
@@ -78,6 +97,10 @@ void GUCEF_PLUGIN_CALLSPEC_PREFIX
 FONTPLUGINFREETYPE_ENTRY( GUCEFPlugin_Unload )( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != g_extractor )
+        VECTORGFX::CGfxGlobal::Instance()->GetGlyphOutlineRegistry().UnregisterExtractor( g_extractor->GetName() );
+    GUCEF_DELETE g_extractor;
+    g_extractor = GUCEF_NULL;
     if ( GUCEF_NULL != g_rasterizer )
         GUI::CGuiGlobal::Instance()->GetFontRasterizerRegistry().Unregister( g_rasterizer->GetName() );
     GUCEF_DELETE g_rasterizer;

@@ -17,6 +17,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="freetype" />
         </Dependencies>
         <Linker>
@@ -24,6 +25,7 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="freetype" />
         </Linker>
         <Preprocessor>
