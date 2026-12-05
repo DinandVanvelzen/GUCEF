@@ -135,6 +135,14 @@ PerformPixelMapConversionTests( void )
                 ASSERT_TRUE( 0 == out[ 4 ] && 0 == out[ 5 ] && 0 == out[ 6 ] && 0 == out[ 7 ] );
             }
 
+            // converting to the format the map already has leaves it unchanged
+            IMAGE::CPixelMap same( GUCEF_NULL, 2, 1, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+            UInt8* sameData = static_cast< UInt8* >( same.GetDataPtr() );
+            for ( int i=0; i<8; ++i )
+                sameData[ i ] = (UInt8) ( i + 10 );
+            ASSERT_TRUE( same.ConvertFormatTo( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+            ASSERT_TRUE( 2 == same.GetWidthInPixels() && 1 == same.GetHeightInPixels() && 10 == static_cast< const UInt8* >( same.GetDataPtr() )[ 0 ] && 17 == static_cast< const UInt8* >( same.GetDataPtr() )[ 7 ] );
+
             // 8 bit to 16 bit and back is exact
             IMAGE::CPixelMap bytes( GUCEF_NULL, 3, 1, IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE, GUCEF::DATATYPE_UINT8 );
             static_cast< UInt8* >( bytes.GetDataPtr() )[ 0 ] = 0;

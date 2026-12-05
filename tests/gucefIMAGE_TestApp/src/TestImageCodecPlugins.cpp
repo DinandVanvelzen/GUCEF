@@ -37,6 +37,16 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
+#ifndef GUCEF_CORE_CPLUGINMETADATA_H
+#include "gucefCORE_CPluginMetaData.h"
+#define GUCEF_CORE_CPLUGINMETADATA_H
+#endif /* GUCEF_CORE_CPLUGINMETADATA_H ? */
+
 #ifndef GUCEF_IMAGE_H
 #include "gucefIMAGE.h"
 #define GUCEF_IMAGE_H
@@ -654,12 +664,107 @@ TestFreeImageWritesPaletteFloatAndAnimation( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** Keeps count of the error messages logged while it exists */
+class CErrorLogCounter : public CORE::CILogger
+{
+    public:
+
+    CErrorLogCounter( void ) : CORE::CILogger(), count( 0 )
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
+        CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( this );
+    }
+
+    virtual ~CErrorLogCounter()
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( this );
+    }
+
+    UInt32 GetCount( void )
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
+        return count;
+    }
+
+    virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CString& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( CORE::LOG_ERROR == logMsgType )
+            ++count;
+    }
+
+    virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CVariantStream& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, CORE::CString(), threadId, timestamp );
+    }
+
+    virtual void LogWithoutFormatting( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CString& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage, threadId, timestamp );
+    }
+
+    virtual void LogWithoutFormatting( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CVariantStream& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, CORE::CString(), threadId, timestamp );
+    }
+
+    virtual void FlushLog( void ) GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual void SetMinimalLogLevel( const Int32 logLevel ) GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual Int32 GetMinimalLogLevel( void ) const GUCEF_VIRTUAL_OVERRIDE { return CORE::LOGLEVEL_EVERYTHING; }
+
+    UInt32 count;
+};
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestOtherModuleIsNoImageCodecPlugin( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Test: A codec plugin of another kind offered to the image codec plugin is refused without an error and without being used" )
+        try
+        {
+            #ifdef GUCEF_DEBUG_MODE
+            const CORE::CString moduleName = "codecspluginZLIB_d";
+            #else
+            const CORE::CString moduleName = "codecspluginZLIB";
+            #endif
+            const CORE::CString modulePath = CORE::RelativePath( "$MODULEDIR$" );
+            void* module = CORE::LoadModuleDynamicly( CORE::CombinePath( modulePath, moduleName ) );
+            if ( GUCEF_NULL == module )
+                module = CORE::LoadModuleDynamicly( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( modulePath, ".." ), "lib" ), moduleName ) );
+            GUCEF_TESTFW_ASSERT_TRUE( GUCEF_NULL != module );
+            if ( GUCEF_NULL != module )
+            {
+                {
+                    CORE::TPluginMetaDataStoragePtr metaData( GUCEF_NEW CORE::CPluginMetaData() );
+                    metaData->SetModuleFilename( moduleName );
+                    CErrorLogCounter errors;
+                    IMAGE::CImageCodecPlugin plugin;
+                    GUCEF_TESTFW_ASSERT_TRUE( !plugin.Link( module, metaData ) );
+                    GUCEF_TESTFW_ASSERT_TRUE( 0 == errors.GetCount() );
+                    GUCEF_TESTFW_ASSERT_TRUE( GUCEF_NULL == plugin.GetModulePointer() );
+                }
+                CORE::UnloadModuleDynamicly( module );
+            }
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformImageCodecPluginTests( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_SUITE_SCOPE( "Image codec plugins" );
 
+    TestOtherModuleIsNoImageCodecPlugin();
     TestUnlinkedImageCodecPlugin();
     TestImageCodecPluginsOnTheCodecInterface();
     TestImageLoadWithMetaDataAndSavePng();

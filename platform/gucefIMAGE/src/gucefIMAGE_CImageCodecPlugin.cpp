@@ -141,13 +141,7 @@ CImageCodecPlugin::Link( void* modulePtr                        ,
     // Unloading->Loading must be done explicitly
     if ( IsLoaded() ) return false;
 
-    // First try and load the basic codec interface
-    if ( !CORE::CStdCodecPlugin::Link( modulePtr, pluginMetaData ) ) return false;
-
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "ImageCodecPlugin: Linking API using module pointer: " + CORE::PointerToString( modulePtr ) );
-
-    // We have now successfully loaded the module itself
-    // We will now try to lookup the function pointers
+    // The image exports first: a module without them, a codec plugin of another kind for example, is left untouched
     m_icFuncPointers[ ICPLUGINFUNCPTR_ENCODEIMAGE ] = CORE::GetFunctionAddress( modulePtr                    ,
                                                                                 "IMGCODECPLUGIN_EncodeImage" ,
                                                                                 5*sizeof(void*)              ).funcPtr;
@@ -167,9 +161,22 @@ CImageCodecPlugin::Link( void* modulePtr                        ,
          ( GUCEF_NULL != m_icFuncPointers[ ICPLUGINFUNCPTR_DECODEIMAGEMETADATA ] ) &&
          ( GUCEF_NULL != m_icFuncPointers[ ICPLUGINFUNCPTR_FREEIMAGESTORAGE ] )     )
     {
-            // We have loaded & linked our plugin module
+        // Then the basic codec interface
+        if ( CORE::CStdCodecPlugin::Link( modulePtr, pluginMetaData ) )
+        {
             GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "ImageCodecPlugin: Successfully linked module : " + CORE::PointerToString( modulePtr ) );
             return true;
+        }
+    }
+    else
+    if ( ( GUCEF_NULL == m_icFuncPointers[ ICPLUGINFUNCPTR_ENCODEIMAGE ] )         &&
+         ( GUCEF_NULL == m_icFuncPointers[ ICPLUGINFUNCPTR_DECODEIMAGE ] )         &&
+         ( GUCEF_NULL == m_icFuncPointers[ ICPLUGINFUNCPTR_DECODEIMAGEMETADATA ] ) &&
+         ( GUCEF_NULL == m_icFuncPointers[ ICPLUGINFUNCPTR_FREEIMAGESTORAGE ] )     )
+    {
+        // Not an error here: a module without a given type is offered to every plugin manager, and the plugin
+        // control reports a module that none, or not the one of its given type, takes
+        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "ImageCodecPlugin: Module " << CORE::PointerToString( modulePtr ) << " is not an image codec plugin, it has none of its exports" );
     }
     else
     {

@@ -99,6 +99,12 @@ CImageCodecPluginManager::RegisterPlugin( void* modulePtr                       
         plugin->GetCodecList( codecList );
 
         CORE::CStdCodecPlugin::CCodecList::iterator i = codecList.find( CImageCodecPlugin::ImageCodecFamilyName );
+        if ( codecList.end() == i )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ImageCodecPluginManager: Module " << CORE::PointerToString( modulePtr ) << " has the image plugin exports but no image codec" );
+            plugin->Unlink();
+            return CORE::TPluginPtr();
+        }
         CORE::CStdCodecPlugin::CCodecFamilyList imageCodecList = (*i).second;
 
         CORE::CStdCodecPlugin::CCodecFamilyList::iterator n = imageCodecList.begin();

@@ -2000,6 +2000,10 @@ CPixelMap::ConvertFormatTo( const TPixelStorageFormat pixelStorageFormat  ,
     TPixelMapPtr resultImage; 
     if ( ConvertFormatTo( pixelStorageFormat, pixelComponentDataType, resultImage ) )
     {
+        // a null result means the map already has the requested format
+        if ( resultImage.IsNULL() )
+            return true;
+
         Clear();
         
         // for efficiency we just steal the data
