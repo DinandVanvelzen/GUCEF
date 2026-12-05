@@ -55,7 +55,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The states of the launcher for --shot and for the tests (PatcherLauncher design section 12): the shell with made up products
+ *  The states of the launcher for --shot and for the tests: the shell with made up products
  *  whose statuses are given, made up art and news, so that every state of the window can be captured without a repository, a
  *  catalogue or a network. The states are those of CLauncherCommandLine::GetShotStates(): loading, product-list,
  *  update-available, downloading, applying, ready, running, failed, offline, store-managed, news-present, news-absent.

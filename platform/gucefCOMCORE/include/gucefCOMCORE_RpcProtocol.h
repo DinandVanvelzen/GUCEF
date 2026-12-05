@@ -56,13 +56,13 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /*
- *  Constants and plain data of the RPC wire protocol (gucefCOMCORE RPC design 6). Protocol 1.0.
+ *  Constants and plain data of the RPC wire protocol. Protocol 1.0.
  */
 
 #define GUCEF_RPC_PROTOCOL_MAJOR                1
 #define GUCEF_RPC_PROTOCOL_MINOR                0
 
-/* frame types (6.3) */
+/* frame types */
 #define GUCEF_RPC_FRAME_HELLO                   0x01
 #define GUCEF_RPC_FRAME_HELLO_ACK               0x02
 #define GUCEF_RPC_FRAME_ACK                     0x03
@@ -87,20 +87,20 @@ namespace COMCORE {
 #define GUCEF_RPC_FRAME_ERROR                   0x2A
 #define GUCEF_RPC_FRAME_GOODBYE                 0x2B
 
-/* frame flags (6.2) */
+/* frame flags */
 #define GUCEF_RPC_FRAMEFLAG_ACK                 0x01
 #define GUCEF_RPC_FRAMEFLAG_RESPONDER           0x02
 #define GUCEF_RPC_FRAMEFLAG_MORE                0x04
 #define GUCEF_RPC_FRAMEFLAG_NO_MESSAGE          0x08
 #define GUCEF_RPC_FRAMEFLAG_RESERVED_MASK       0xF0
 
-/* REQUEST call flags (6.5.1) */
+/* REQUEST call flags */
 #define GUCEF_RPC_CALLFLAG_RESUME_FROM          0x01
 
-/* ACCEPTED flags (6.3) */
+/* ACCEPTED flags */
 #define GUCEF_RPC_ACCEPTFLAG_DURABLE            0x01
 
-/* HELLO modes and HELLO_ACK results (6.4) */
+/* HELLO modes and HELLO_ACK results */
 #define GUCEF_RPC_HELLO_NEW                     0
 #define GUCEF_RPC_HELLO_RESUME                  1
 #define GUCEF_RPC_HELLOACK_NEW                  0
@@ -114,15 +114,15 @@ namespace COMCORE {
 #define GUCEF_RPC_NONCE_SIZE                    16
 #define GUCEF_RPC_PROOF_SIZE                    32
 
-/* the bind index of gucef.rpc, bound implicitly in every session (6.4.3) */
+/* the bind index of gucef.rpc, bound implicitly in every session */
 #define GUCEF_RPC_BINDINDEX_RPC                 0
 
-/* first interned metadata key index (6.9) */
+/* first interned metadata key index */
 #define GUCEF_RPC_METADATA_FIRST_INTERNED       64
 
 /*-------------------------------------------------------------------------*/
 
-/** The limits a side announces in HELLO / HELLO_ACK (6.4.1); 0 = no maximum where that is allowed */
+/** The limits a side announces in HELLO / HELLO_ACK; 0 = no maximum where that is allowed */
 struct GUCEF_COMCORE_EXPORT_CPP SRpcLimits
 {
     UInt32 maxFrameSize;
@@ -159,7 +159,7 @@ struct GUCEF_COMCORE_EXPORT_CPP SRpcContractWant
 };
 typedef GUCEF::vector< SRpcContractWant > TRpcContractWantVector;
 
-/** A parsed frame header (6.2) */
+/** A parsed frame header */
 struct GUCEF_COMCORE_EXPORT_CPP SRpcFrameHeader
 {
     UInt8 type;
@@ -175,7 +175,7 @@ struct GUCEF_COMCORE_EXPORT_CPP SRpcFrameHeader
     bool HasFlag( UInt8 flag ) const { return 0 != ( flags & flag ); }
 };
 
-/** True for the control frame types (6.3), which are never sequenced */
+/** True for the control frame types, which are never sequenced */
 GUCEF_COMCORE_EXPORT_CPP bool RpcFrameTypeIsControl( UInt8 frameType );
 
 /** "REQUEST", "ACK", ... for logs */

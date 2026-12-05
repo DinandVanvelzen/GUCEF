@@ -79,7 +79,7 @@ class CRemoteSessionCache;
 class CRemoteServiceHost;
 
 /**
- *  One client session of a remote service host (gucefASSETSTORE_RemoteNetworking_Design.md 4): its id and resume secret,
+ *  One client session of a remote service host: its id and resume secret,
  *  its device, the RPC session it is bound to (the control channel) and the RPC sessions attached to it (bulk
  *  channels), and its event ring with the open Session/Events call that receives it.
  *  Owned by CRemoteSessionCache, reached through CRemoteSessionPtr. Its state is changed by the cache and the host only,

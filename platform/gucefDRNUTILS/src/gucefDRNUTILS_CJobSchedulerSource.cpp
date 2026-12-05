@@ -122,7 +122,7 @@ CJobSchedulerSource::GetJobDetail( const CORE::CString& jobId, UInt32 recentRuns
     for ( UInt32 i=0; i<runs.size() && detail.recentRuns.size() < recentRuns; ++i )
         if ( runs[ i ].jobId == jobId )
             detail.recentRuns.push_back( runs[ i ] );
-    // the status of the job's work source, read outside every lock of the scheduler (change request B-3)
+    // the status of the job's work source, read outside every lock of the scheduler
     if ( includeSourceStatus )
         m_scheduler->GetWorkSourceStatus( jobId, detail.sourceStatus, false );
     return true;

@@ -62,7 +62,7 @@ class CDRNNode;
  *
  *  Such a node works on a pulse generator of its own, which the node pulses under the node lock when the pulse
  *  generator of the application pulses it (CDRNNode::RunThreadCycle()): the node's channels, listeners, connectors and
- *  transports are pulsed under the node lock, as on a node thread of its own (gucefDRN design 9, lock order). What
+ *  transports are pulsed under the node lock, as on a node thread of its own (lock order). What
  *  they ask of their pulse generator this driver passes on to the pulse generator of the application: periodic pulses
  *  as a periodic pulse request of the driver, immediate pulses as an immediate pulse request through the driver of the
  *  application's pulse generator. The driver never pulses on the calling thread: a request may come from any thread

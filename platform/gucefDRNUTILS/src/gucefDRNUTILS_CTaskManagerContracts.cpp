@@ -57,7 +57,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Reserved numbers and names of an enum or a type: what the frozen 1.0 contract keeps for the deferred items, through
+ *  Reserved numbers and names of an enum or a type: what the 1.0 contract keeps for later additions, through
  *  the reserved entries of CRpcContractBuilder (comma separated lists)
  */
 static void

@@ -61,7 +61,7 @@ typedef CORE::CTSharedPtr< CRpcProtocolTask, MT::CMutex > CRpcProtocolTaskPtr;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A dedicated protocol thread obtained through the gucefCORE task manager (gucefCOMCORE RPC design 10.9): a
+ *  A dedicated protocol thread obtained through the gucefCORE task manager: a
  *  singular, persistent task set up with CThreadPool::SetupSingularTask() and started with StartTaskWithConsumer()
  *  on a named pool. Transports that need a thread of their own run on its delegator's pulse generator. No raw threads.
  */

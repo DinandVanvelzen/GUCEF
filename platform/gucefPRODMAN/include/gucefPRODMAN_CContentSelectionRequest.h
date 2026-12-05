@@ -52,7 +52,7 @@ namespace PRODMAN {
 /**
  *  What the content feed is asked for when it selects the news (CIContentFeed::GetNews() and CContentSelector): the time, the store the application runs under, the language and its fallback, the product the
  *  player is looking at and the data saving mode. The store is the one the install is managed by ("direct" when none): the store filter of the pack is applied with it, so a build under a store never gets the news
- *  and links of other stores (gucefPRODMAN design section 6.4).
+ *  and links of other stores.
  */
 class GUCEF_PRODMAN_PUBLIC_CPP CContentSelectionRequest : public CORE::CIDataNodeSerializable
 {

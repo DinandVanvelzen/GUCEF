@@ -69,7 +69,7 @@ namespace COMCORE {
 
 namespace {
 
-/** Field numbers of the gucef.rpc meta-types (design 3.8) */
+/** Field numbers of the gucef.rpc meta-types */
 enum
 {
     CS_NAME = 1, CS_MAJOR = 2, CS_MINOR = 3, CS_ENUMS = 4, CS_TYPES = 5, CS_SERVICES = 6,

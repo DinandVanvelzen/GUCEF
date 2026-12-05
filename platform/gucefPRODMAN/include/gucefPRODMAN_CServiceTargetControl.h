@@ -60,7 +60,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Stops and starts what runs from one target (GUPPatchingService design section 5), by the kind of the target:
+ *  Stops and starts what runs from one target, by the kind of the target:
  *
  *  - SERVICE: Stop() of the service control with the graceful timeout. When that fails and forceAfterTimeout is set,
  *    the main process of the service (GetMainProcessId()) is ended by force (CORE::TerminateProcessById()) and the

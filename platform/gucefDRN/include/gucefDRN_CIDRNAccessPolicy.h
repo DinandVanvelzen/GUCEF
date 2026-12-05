@@ -104,7 +104,7 @@ class GUCEF_DRN_EXPORT_CPP CIDRNAccessPolicy
      *  'retryLater' is set the member is not refused: it is told that the resource is busy (the BUSY status, with 'refusal' as
      *  the words) and the client asks again. A policy uses it for a condition that mends by itself, such as data it has not
      *  got yet and is getting; a refusal that does not mend stays a refusal. The default sets 'retryLater' to false and asks
-     *  CheckReadResourceAs(), so a policy that does not override this behaves as before.
+     *  CheckReadResourceAs(), so for a policy that does not override this CheckReadResourceAs() decides.
      */
     virtual bool DecideReadResourceAs( UInt32 peerId, const CDRNAuthResult& auth, const CORE::CString& providerName, const CORE::CString& resourceName,
                                        bool sharedByProvider, CORE::CString& refusal, bool& retryLater );

@@ -56,7 +56,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Module-private: one Scheduler/Watch call (design 6.5): its cursor, its pending changes (a map by kind and key,
+ *  Module-private: one Scheduler/Watch call: its cursor, its pending changes (a map by kind and key,
  *  latest wins, bounded by the rows of the model), the messages built and not yet written (credit), and its message
  *  rate. Used on the host's notification thread only, so it has no lock.
  */

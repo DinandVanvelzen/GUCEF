@@ -55,7 +55,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Which repositories a player's machine updates a product from (gucefPRODMAN design section 8): the sources of an update
+ *  Which repositories a player's machine updates a product from: the sources of an update
  *  target, as the VFS path prefixes of release views, for the product on the channel. The public default is
  *  CStaticRepositorySelector, the list of the catalogue (or the list the application's settings give); a plugin of the owner
  *  of the cloud infrastructure may choose by player, region and channel (a cloud-assigned hub, a nearer mirror) and registers

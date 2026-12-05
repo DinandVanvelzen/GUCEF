@@ -76,7 +76,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The client side of device pairing (gucefASSETSTORE_RemoteNetworking_Design.md 3.4): with the one-time code a person
+ *  The client side of device pairing: with the one-time code a person
  *  typed, a DRN link without a pinned key to the pairing listener, authenticated by the shared secret derived from the
  *  code; Pairing/Begin, whose static key must be the one of the link's handshake and whose server proof (derived from
  *  the code) must verify before the key is trusted; a new Ed25519 device key and Pairing/Complete with its proof; the

@@ -65,7 +65,7 @@ class CRpcLoopbackTransport;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Listens on "loopback://<name>" in a process-wide table (gucefCOMCORE RPC design 12.1). A Connect() to the name
+ *  Listens on "loopback://<name>" in a process-wide table. A Connect() to the name
  *  makes a connected pair; the accepted side runs on the listener's pulse generator and is announced with
  *  TransportAcceptedEvent on that thread, before it delivers any frame.
  *

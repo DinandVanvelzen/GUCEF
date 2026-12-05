@@ -81,7 +81,7 @@ namespace AUDIO {
  *
  *  Threading: Prepare() allocates and belongs to the owner thread. Everything else allocates nothing, takes no lock
  *  and takes a bounded time (at most one pass over the slots), so the render thread can do it. Not thread safe: one
- *  thread at a time (the design has the render thread drain an inbound queue into this buffer).
+ *  thread at a time (CVoicePlayoutSource drains an inbound queue into it on the render thread).
  */
 class GUCEF_AUDIO_PUBLIC_CPP CVoiceJitterBuffer
 {

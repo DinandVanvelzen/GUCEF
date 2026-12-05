@@ -244,7 +244,7 @@ PerformRpcPerfTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "rpc_perf: the session layer allocates nothing per frame once warm (design 15)" )
+    GUCEF_TESTFW_TESTCASE( "rpc_perf: the session layer allocates nothing per frame once warm" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !RPCTEST::IsAllocationCountingAvailable(), RPCTEST::GetAllocationCountingUnavailableReason() );

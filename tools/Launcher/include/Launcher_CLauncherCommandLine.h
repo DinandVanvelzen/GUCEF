@@ -45,7 +45,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The command line of the Launcher (PatcherLauncher design section 4):
+ *  The command line of the Launcher:
  *
  *    Launcher [options]
  *      --config <file>                  the settings file (default: Launcher.json of the user, made from the defaults on the first start)

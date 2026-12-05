@@ -582,7 +582,7 @@ CFIXServerPubSubClientTopic::ProcessReceiveBuffer( void )
         if ( tag8ValEnd >= bufEnd )
             break;
 
-        // [S5] Validate BeginString
+        // Validate BeginString
         CORE::UInt32 beginStringLen = (CORE::UInt32)( tag8ValEnd - tag8ValStart );
         bool validBeginString =
             ( beginStringLen >= 4 &&
@@ -595,7 +595,7 @@ CFIXServerPubSubClientTopic::ProcessReceiveBuffer( void )
         if ( !validBeginString )
         {
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL,
-                "CFIXServerPubSubClientTopic::ProcessReceiveBuffer: [S5] BeginString invalid - discarding" );
+                "CFIXServerPubSubClientTopic::ProcessReceiveBuffer: BeginString invalid - discarding" );
             processedOffset = (CORE::UInt32)( tag8ValEnd - bufPtr ) + 1;
             continue;
         }
@@ -639,11 +639,11 @@ CFIXServerPubSubClientTopic::ProcessReceiveBuffer( void )
         CORE::UInt32 bodyLen = (CORE::UInt32) CFIXClientMessage::ParseUInt64Inline(
             bodyLenStart, (CORE::UInt32)( bodyLenEnd - bodyLenStart ) );
 
-        // [S1] Max message size cap
+        // Max message size cap
         if ( bodyLen > cfg.maxMsgSizeBytes )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT,
-                "CFIXServerPubSubClientTopic::ProcessReceiveBuffer: [S1] BodyLength " +
+                "CFIXServerPubSubClientTopic::ProcessReceiveBuffer: BodyLength " +
                 CORE::ToString( bodyLen ) + " exceeds maxMsgSizeBytes " +
                 CORE::ToString( cfg.maxMsgSizeBytes ) + " - closing connection" );
             if ( GUCEF_NULL != m_activeConnection )
@@ -659,7 +659,7 @@ CFIXServerPubSubClientTopic::ProcessReceiveBuffer( void )
 
         const char* bodyStart = bodyLenEnd + 1;
 
-        // [S2] 64-bit overflow-safe bounds check
+        // 64-bit overflow-safe bounds check
         CORE::UInt64 safeEnd = (CORE::UInt64)( bodyStart - bufPtr ) +
                                (CORE::UInt64)bodyLen +
                                (CORE::UInt64)7;
@@ -709,7 +709,7 @@ CFIXServerPubSubClientTopic::ProcessReceiveBuffer( void )
         const char* msgEnd = checksumValEnd + 1;
         CORE::UInt32 msgLen = (CORE::UInt32)( msgEnd - msgStart );
 
-        // [S7] Checksum validation
+        // Checksum validation
         if ( !cfg.disableChecksumValidation )
         {
             CORE::UInt32 byteSum = 0;
@@ -722,7 +722,7 @@ CFIXServerPubSubClientTopic::ProcessReceiveBuffer( void )
             if ( calcChecksum != claimedChecksum )
             {
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL,
-                    "CFIXServerPubSubClientTopic::ProcessReceiveBuffer: [S7] Checksum mismatch claimed=" +
+                    "CFIXServerPubSubClientTopic::ProcessReceiveBuffer: Checksum mismatch claimed=" +
                     CORE::ToString( claimedChecksum ) + " calc=" + CORE::ToString( calcChecksum ) );
                 ++m_consecutiveChecksumFailures;
                 if ( m_consecutiveChecksumFailures >= cfg.maxConsecutiveChecksumFailures )
@@ -766,7 +766,7 @@ CFIXServerPubSubClientTopic::ProcessReceiveBuffer( void )
         processedOffset += msgLen;
     }
 
-    // [S8] Safety clamp
+    // Safety clamp
     if ( processedOffset > bufLen )
         processedOffset = bufLen;
 

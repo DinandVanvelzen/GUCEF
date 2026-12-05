@@ -55,7 +55,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Optional reporting of the outcome of update jobs (gucefPRODMAN design section 8): where the product layer
+ *  Optional reporting of the outcome of update jobs: where the product layer
  *  reports every job that ended. The public default is CNullUpdateTelemetrySink, which reports nothing: nothing
  *  leaves the machine unless a plugin of the owner of the cloud infrastructure registers a sink and the application
  *  selects it. The report (CUpdateOutcomeReport) holds no identity of the player or of the machine.

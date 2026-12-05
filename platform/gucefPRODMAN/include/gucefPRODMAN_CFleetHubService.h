@@ -151,7 +151,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetHubService : public COMCORE::CRpcServiceImp
     COMCORE::TRpcHandlerResult OnReportStatus( COMCORE::CRpcServerCall& call );
     COMCORE::TRpcHandlerResult OnGetPendingOrders( COMCORE::CRpcServerCall& call );
 
-    /** The access check of 8.6: false when the call was answered with the refusal */
+    /** The access check: false when the call was answered with the refusal */
     bool Admit( COMCORE::CRpcServerCall& call, const CORE::CString& requestMachineId );
     void RecordNotApproved( const CORE::CString& machineId );
     void Count( UInt64& counter );

@@ -106,7 +106,7 @@ namespace AUTH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Signs in to a store that only has a login on its web site, through a browser (section 12.1 of the design), and
+ *  Signs in to a store that only has a login on its web site, through a browser, and
  *  keeps the web session: the cookies of the store's domains.
  *
  *  A sign in starts a browser (CIWebSignInBrowser; by default CChromeSignInBrowser: Chrome, Chromium, Edge or Brave with

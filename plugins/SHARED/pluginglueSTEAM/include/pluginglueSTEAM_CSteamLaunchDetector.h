@@ -67,7 +67,7 @@ namespace STEAM {
  *                      behaviour of the client; NOT verified in the Steamworks documentation
  *      SteamGameId     environment variable with the game id as digits, the same as the app id for a game of the store and wider than
  *                      32 bits for a shortcut or a mod. Observed behaviour of the client; NOT verified in the Steamworks documentation
- *  The owner verifies the two variables against the Steamworks partner documentation.
+ *  The two variables are to be verified against the Steamworks partner documentation.
  *
  *  Everything is read through the host view; values that are not digits only are ignored. Nothing here is an identity or
  *  a proof, the environment of a process is set by whoever started it.

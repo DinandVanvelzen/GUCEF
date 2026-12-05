@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The update coordinator (gucefPRODMAN design section 7): the shared brain of the launcher and GUPPatchingService.
+ *  The update coordinator: the shared brain of the launcher and GUPPatchingService.
  *  It owns the targets of a machine (CUpdateTarget) and decides which job of which target runs when.
  *
  *  - The set of targets is validated as a whole: ids unique, every dependency known, no cycle (the error names it).

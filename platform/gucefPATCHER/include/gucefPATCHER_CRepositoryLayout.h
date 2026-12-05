@@ -50,7 +50,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Where the files of a release repository are (design section 5.1). Every path is relative to the root of the
+ *  Where the files of a release repository are. Every path is relative to the root of the
  *  repository and uses '/' as separator, whatever the platform: they are names in a repository and in the VFS, not
  *  paths of the file system of this machine. The publisher, the release view of the VFS plugin and the update engine
  *  all use this class so that they agree.

@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  The noise suppressor effect (section 4.11 of the intercom design): parameters, registry and configuration, the
+ *  The noise suppressor effect: parameters, registry and configuration, the
  *  latency it reports against the delay it has, the improvement of the signal to noise ratio of speech in white and pink
  *  noise, the distortion of clean speech, the steadiness of the gains on noise alone (no musical noise), transients and
  *  the tracking of a change of the noise, block size invariance, channels, silence, denormals and not-a-number input,

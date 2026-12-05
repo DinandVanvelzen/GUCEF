@@ -409,11 +409,11 @@ PumpFor( UInt32 durationInMs )
 namespace {
 
 /**
- *  The findings (warnings and errors, summed over the matrix) each form is still allowed per rule, recorded by the first run of
- *  the layout lint; lowered as the forms are fixed, never raised. A scope that is not listed is allowed none
+ *  The findings (warnings and errors, summed over the matrix) each form is still allowed per rule by the layout lint;
+ *  lowered as the forms are fixed, never raised. A scope that is not listed is allowed none
  */
 const char* const FormLintBudget =
-    "# scope rule count: the warnings and errors of the forms after G1 (Noto Sans 18 px, 15 combinations)\n"
+    "# scope rule count: the warnings and errors of the forms (Noto Sans 18 px, 15 combinations)\n"
     "KeyringUnlock L01 3\n"
     "KeyringUnlock L04 4\n"
     "OAuthCodeEntry L01 9\n"

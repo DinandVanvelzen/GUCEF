@@ -121,7 +121,7 @@ PerformTaskManagerFormTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsGui.TaskManagerForm" );
 
-    GUCEF_TESTFW_TESTCASE( "UI-T1: the form binds to the pools, threads, tasks and scheduled jobs and follows RowsChanged" )
+    GUCEF_TESTFW_TESTCASE( "the form binds to the pools, threads, tasks and scheduled jobs and follows RowsChanged" )
     try
     {
         STaskManagerFixture fixture;
@@ -258,7 +258,7 @@ PerformTaskManagerFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UI-T2: the buttons follow the capabilities of the host, the pools it lets us control and the selection" )
+    GUCEF_TESTFW_TESTCASE( "the buttons follow the capabilities of the host, the pools it lets us control and the selection" )
     try
     {
         STaskManagerFixture fixture;
@@ -298,7 +298,7 @@ PerformTaskManagerFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UI-T2 and UI-T3: resize, cancel and stop ask first, send one command with the reason, and show a refusal" )
+    GUCEF_TESTFW_TESTCASE( "resize, cancel and stop ask first, send one command with the reason, and show a refusal" )
     try
     {
         STaskManagerFixture fixture;

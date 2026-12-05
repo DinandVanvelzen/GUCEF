@@ -50,7 +50,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A signed release document (design section 5.4): the document bytes as published, the key id of the signing key and
+ *  A signed release document: the document bytes as published, the key id of the signing key and
  *  the Ed25519 signature. The signature covers the bytes as given, never a re-serialisation, so the data store codec
  *  of the document does not matter to verification. The signed bytes are
  *

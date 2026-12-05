@@ -50,7 +50,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The client side of the rotation of keys (design section 5.4): extends a set of trusted keys with what a repository
+ *  The client side of the rotation of keys: extends a set of trusted keys with what a repository
  *  says about them. For every key of the set, and for every key that the statements add, the resolver asks the source
  *  for the statement by which that key introduces a successor (keys/<keyId>.rotate.json) and for the statement that
  *  revokes it (keys/<keyId>.revoke.json), and applies each one with CTrustedKeySet::ApplyStatement(), which verifies

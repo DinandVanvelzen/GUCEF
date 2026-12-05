@@ -111,7 +111,7 @@ class PUBSUBPLUGIN_FIX_PLUGIN_PRIVATE_CPP CFIXClientMessage
 
     /**
      *  Parse a decimal integer inline from raw bytes.
-     *  Returns 0 if len==0, len>20, or any non-digit character is found. [S4]
+     *  Returns 0 if len==0, len>20, or any non-digit character is found.
      */
     static CORE::UInt64 ParseUInt64Inline( const char* s, CORE::UInt32 len );
 

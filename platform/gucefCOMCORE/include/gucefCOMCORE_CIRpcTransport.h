@@ -91,7 +91,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Moves whole RPC frames between two parties (gucefCOMCORE RPC design 10.2). Implementations: "loopback"
+ *  Moves whole RPC frames between two parties. Implementations: "loopback"
  *  (gucefCOMCORE), "tcp" (gucefCOM), "drn" (gucefDRN); more register into CComCoreGlobal::GetRpcTransportFactory().
  *
  *  Threading contract, which every implementation keeps:
@@ -167,7 +167,7 @@ class GUCEF_COMCORE_EXPORT_CPP CIRpcTransport : public CORE::CObservingNotifier 
 
     /**
      *  The endpoint refused a frame of this transport for its protection class: a frame that must be CONFIDENTIAL
-     *  arrived as PUBLIC (design 14.3). The endpoint ends the session with ABORT PERMISSION_DENIED; this tells the
+     *  arrived as PUBLIC. The endpoint ends the session with ABORT PERMISSION_DENIED; this tells the
      *  transport, for its own anomaly reporting. Called on the protocol thread, outside the endpoint lock, once per
      *  refusal. Default: nothing.
      */

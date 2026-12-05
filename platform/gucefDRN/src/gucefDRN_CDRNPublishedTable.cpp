@@ -1125,7 +1125,7 @@ CDRNPublishedTable::UpdateGridSubscriptions( void )
     // The grid knows of this table only while somebody listens to it. The change is made under the notification lock of
     // the grid, then the subscription lock: the grid raises its events under its notification lock and their handlers
     // take the subscription lock (OnChangedIndices()), so the order is the same, and a change made from within such a
-    // handler takes the grid's lock again (gucefDRN design 9, lock order)
+    // handler takes the grid's lock again (lock order)
     CDRNDataGrid* grid = AcquireGrid();
     CORE::CNotifierScopeLock gridLock( grid );
     bool subscribe = false;

@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The identity of a contract on the wire: SHA-256 of its canonical schema encoding (gucefCOMCORE RPC design 3.8).
+ *  The identity of a contract on the wire: SHA-256 of its canonical schema encoding.
  *  The text form is lowercase hex. A hash of all zero bytes means "none".
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcContractHash

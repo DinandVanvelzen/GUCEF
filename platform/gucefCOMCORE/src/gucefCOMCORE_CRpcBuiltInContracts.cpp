@@ -89,7 +89,7 @@ CRpcBuiltInContracts::GetRpcContractSource( CORE::CDataNode& source )
     CRpcContractBuilder b( RpcContractName, 1, 0 );
     b.SetDoc( "GUCEF RPC built-in contract: reflection and the meta-types of the canonical contract schema" );
 
-    // meta-types of the canonical schema encoding (design 3.8)
+    // meta-types of the canonical schema encoding
     b.AddType( "ContractSchema" );
     b.AddField( "ContractSchema", 1, "name", "string" );
     b.AddField( "ContractSchema", 2, "major", "uint32" );
@@ -152,7 +152,7 @@ CRpcBuiltInContracts::GetRpcContractSource( CORE::CDataNode& source )
     b.AddField( "DocEntry", 1, "path", "string" );
     b.AddField( "DocEntry", 2, "text", "string" );
 
-    // reflection (design 11)
+    // reflection
     b.AddType( "ListContractsRequest" );
     b.AddType( "ContractInfo" );
     b.AddField( "ContractInfo", 1, "name", "string" );

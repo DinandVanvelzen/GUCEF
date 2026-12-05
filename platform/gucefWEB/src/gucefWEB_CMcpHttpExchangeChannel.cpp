@@ -166,7 +166,7 @@ ForMessage( const CORE::CString& text )
 
 /**
  *  The value of an integer header parameter: a decimal integer, an optional '-' and digits, as the transport page asks.
- *  A fraction of zeros (42.0) is taken as the integer it is, as decided earlier; hexadecimal, exponents, a '+',
+ *  A fraction of zeros (42.0) is taken as the integer it is; hexadecimal, exponents, a '+',
  *  infinity and whitespace are no decimal integer. At most 20 digits, without overflow
  */
 static bool

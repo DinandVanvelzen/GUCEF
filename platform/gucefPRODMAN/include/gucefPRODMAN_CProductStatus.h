@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Everything a GUI shows of one product at one moment (gucefPRODMAN design section 3.3): the state, the progress, the
+ *  Everything a GUI shows of one product at one moment: the state, the progress, the
  *  rate and the time left, the last error, the entitlement, and which actions are available. It is a snapshot, a plain
  *  value that is safe to keep and to hand over to another thread; CProductManager::GetStatus() makes one.
  *

@@ -113,10 +113,10 @@ struct TRawCallStack
 //-------------------------------------------------------------------------*/
 
 /**
- * Unified allocation record replacing the old MemoryNode + SubMemoryNode pair.
+ * Unified allocation record of an allocation and its sub allocations.
  *
- * Key design decisions:
- *  - sourceFile is a malloc'd char* (no 64-byte cap like the old char[64])
+ * Key properties:
+ *  - sourceFile is a malloc'd char* (no length cap)
  *  - Placement-new children hang off the parent as a singly-linked list,
  *    eliminating the second hash table (m_hashTableForSubs)
  *  - Allocate()/Release() use raw ::malloc/::free ONLY — never operator new/delete

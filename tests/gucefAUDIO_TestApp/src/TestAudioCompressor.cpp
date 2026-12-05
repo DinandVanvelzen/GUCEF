@@ -69,7 +69,7 @@ using namespace AudioEffectTest;
 
 namespace {
 
-/** Gain reduction in dB (positive) of the gain computer of the design for a level x, threshold T, ratio R and knee W: written independently of the effect */
+/** Gain reduction in dB (positive) of the gain computer for a level x, threshold T, ratio R and knee W: written independently of the effect */
 Float64
 ReferenceReduction( Float64 x, Float64 T, Float64 R, Float64 W )
 {
@@ -441,7 +441,7 @@ static void
 PerformParameterTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioCompressor: The parameters have the ranges and defaults of the design" )
+    GUCEF_TESTFW_TESTCASE( "AudioCompressor: The parameters have their ranges and defaults" )
     try
     {
         AUDIO::CCompressorEffect compressor;

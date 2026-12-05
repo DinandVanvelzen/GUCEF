@@ -298,7 +298,7 @@ PerformIncludeDirInstructionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    // Regression: parsing a PLATFORMS section in the processing instructions looped forever
+    // parsing a PLATFORMS section in the processing instructions terminates
     GUCEF_TESTFW_TESTCASE( "PLATFORMS: platforms defined in processing instructions are parsed" )
     try
     {

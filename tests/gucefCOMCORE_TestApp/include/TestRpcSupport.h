@@ -60,7 +60,7 @@
 
 /*
  *  Test support for the RPC tests of gucefCOMCORE_TestApp, header only so gucefCOM_TestApp (tcp and MCP transports)
- *  includes it as well: the sample contract of the RPC design (gucef.sample.notes) in its versions, JSON parsing
+ *  includes it as well: the sample contract (gucef.sample.notes) in its versions, JSON parsing
  *  through the json dstore codec, pumping helpers.
  */
 

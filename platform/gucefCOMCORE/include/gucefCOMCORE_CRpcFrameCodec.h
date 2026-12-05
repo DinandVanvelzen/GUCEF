@@ -71,7 +71,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Per direction and session: the metadata keys interned so far (gucefCOMCORE RPC design 6.9). Both sides assign the
+ *  Per direction and session: the metadata keys interned so far. Both sides assign the
  *  same indices because frames are processed in seq order on both sides.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcMetadataInternTable
@@ -105,7 +105,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcMetadataInternTable
 
 /*-------------------------------------------------------------------------*/
 
-/** HELLO (6.4.1) */
+/** HELLO */
 struct GUCEF_COMCORE_EXPORT_CPP SRpcHello
 {
     UInt8 protocolMajor;
@@ -127,7 +127,7 @@ struct GUCEF_COMCORE_EXPORT_CPP SRpcHello
     SRpcHello( void );
 };
 
-/** HELLO_ACK (6.4.2) */
+/** HELLO_ACK */
 struct GUCEF_COMCORE_EXPORT_CPP SRpcHelloAck
 {
     UInt8 protocolMajor;
@@ -156,8 +156,8 @@ struct GUCEF_COMCORE_EXPORT_CPP SRpcHelloAck
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The frame layer of the RPC protocol (gucefCOMCORE RPC design 6): headers, status blocks, request ids, limits,
- *  metadata with key interning, HELLO and HELLO_ACK, and the resume proof (8.2). Stateless: static members only.
+ *  The frame layer of the RPC protocol: headers, status blocks, request ids, limits,
+ *  metadata with key interning, HELLO and HELLO_ACK, and the resume proof. Stateless: static members only.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcFrameCodec
 {
@@ -182,7 +182,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcFrameCodec
     static void WriteHash( CORE::CBinaryWireWriter& writer, const CRpcContractHash& hash );
     static bool ReadHash( CORE::CBinaryWireReader& reader, CRpcContractHash& hash );
 
-    /** Metadata (6.9) with the interning table of the sending direction */
+    /** Metadata with the interning table of the sending direction */
     static bool WriteMetadata( CORE::CBinaryWireWriter& writer, const CRpcMetadata& metadata, CRpcMetadataInternTable& table );
     static bool ReadMetadata( CORE::CBinaryWireReader& reader, CRpcMetadata& metadata, CRpcMetadataInternTable& table, CORE::CString& error );
 
@@ -194,7 +194,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcFrameCodec
     /**
      *  proof = HMAC-SHA256( resumeToken, label || sessionId || u64be resumeCount || nonce || u64be lastReceivedSeq
      *                       || u64be oldestRetainedSeq || u64be nextSeq )
-     *  with label "GUCEF RPC resume 1" for the initiator and "GUCEF RPC resumed 1" for the acceptor (8.2)
+     *  with label "GUCEF RPC resume 1" for the initiator and "GUCEF RPC resumed 1" for the acceptor
      */
     static void ComputeResumeProof( const UInt8* resumeToken, const char* label, const UInt8* sessionId, UInt64 resumeCount,
                                     const UInt8* nonce, UInt64 lastReceivedSeq, UInt64 oldestRetainedSeq, UInt64 nextSeq,

@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The product catalogue (gucefPRODMAN design section 3.1): the signed document, of the kind "catalogue" of
+ *  The product catalogue: the signed document, of the kind "catalogue" of
  *  gucefPATCHER, that lists the products a publisher offers. It lives at the root of a release repository
  *  (PATCHER::CRepositoryLayout::GetCataloguePath(), "catalogue.json" with "catalogue.json.sig") and is verified with
  *  the trusted keys like the pointers and manifests of the releases.

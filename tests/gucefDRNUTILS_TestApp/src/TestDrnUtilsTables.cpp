@@ -289,7 +289,7 @@ PerformDrnUtilsTablesTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsTables" );
 
-    GUCEF_TESTFW_TESTCASE( "RU-T11 the jobs, lanes and runs grids arrive typed on a replica; hidden jobs and private item keys are never published; the replica equals the local snapshot table (CSV)" )
+    GUCEF_TESTFW_TESTCASE( "the jobs, lanes and runs grids arrive typed on a replica; hidden jobs and private item keys are never published; the replica equals the local snapshot table (CSV)" )
     try
     {
         CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
@@ -357,11 +357,11 @@ PerformDrnUtilsTablesTests( void )
             ASSERT_TRUE( 4 == CountRows( Table( local.GetJobs() ) ) && 3 == CountRows( Table( local.GetRuns() ) ) );
             ASSERT_TRUE( 0 > localRuns.HasSubstr( "PRIVATE-ITEM-KEY" ) && 0 <= localRuns.HasSubstr( "[redacted]" ) );
 
-            // the replica equals the local snapshot table (B-5: a grid named with '/' is scanned through the replica)
+            // the replica equals the local snapshot table (a grid named with '/' is scanned through the replica)
             CORE::CDataTableScanPtr scan;
             CORE::TDataTableStatus scanStatus = Table( tables.GetJobs() ).Scan( CORE::CDataTableQuery(), scan );
             if ( CORE::DATATABLE_STATUS_OK != scanStatus )
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RU-T11: the replica of svc/jobs cannot be scanned: " << Table( tables.GetJobs() ).GetLastErrorMessage() );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "the replica of svc/jobs cannot be scanned: " << Table( tables.GetJobs() ).GetLastErrorMessage() );
             ASSERT_TRUE( CORE::DATATABLE_STATUS_OK == scanStatus );
             ASSERT_TRUE( "svc/jobs" == Table( tables.GetJobs() ).GetName() );
             CORE::CString jobsCsv, runsCsv, lanesCsv, localLanes;
@@ -466,7 +466,7 @@ PerformDrnUtilsTablesTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T11 task tables: pools, threads, tasks and scheduled jobs are published while a viewer watches and emptied after the viewing grace" )
+    GUCEF_TESTFW_TESTCASE( "task tables: pools, threads, tasks and scheduled jobs are published while a viewer watches and emptied after the viewing grace" )
     try
     {
         CDrnUtilsRpcWorld rpc;
@@ -526,7 +526,7 @@ PerformDrnUtilsTablesTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T13 grid access rules: patterns and roles decide subscriptions, writes are always refused; a member without the view role cannot subscribe to the grids" )
+    GUCEF_TESTFW_TESTCASE( "grid access rules: patterns and roles decide subscriptions, writes are always refused; a member without the view role cannot subscribe to the grids" )
     try
     {
         DRNUTILS::CDrnUtilsRoleMap roles;

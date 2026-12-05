@@ -81,7 +81,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The outcomes of mutations by command id (gucefASSETSTORE_RemoteNetworking_Design.md 4.4): a (subject, commandId) is
+ *  The outcomes of mutations by command id: a (subject, commandId) is
  *  carried out at most once; a repeat with the same request is answered with the outcome kept (replayed), a repeat with
  *  another request is refused (INVALID_ARGUMENT COMMAND_ID_REUSED). A request is known by a keyed hash: HMAC-SHA256
  *  with a random key of this cache, made at construction and never written anywhere, of the request's encoding without

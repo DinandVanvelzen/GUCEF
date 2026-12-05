@@ -46,7 +46,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The reconnect delays of a client (gucefASSETSTORE_RemoteNetworking_Design.md 5.2): the first attempt after a lost link
+ *  The reconnect delays of a client: the first attempt after a lost link
  *  after random( 0, firstMaxMs ); then full-jitter exponential backoff, random( 0, min( capMs, baseMs * 2^(n-1) ) ); a
  *  hint of the service (retry after, expected back) is a lower bound: hint + random( 0, max( hint / 2, minSpreadMs ) ).
  *  The exponent resets once the connection stayed up for stableResetMs (OnConnected() and OnStillConnected()), not at the

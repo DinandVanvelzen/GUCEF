@@ -60,7 +60,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The publisher of releases (design section 5): turns a directory tree of the VFS into a signed release in a
+ *  The publisher of releases: turns a directory tree of the VFS into a signed release in a
  *  repository of the VFS. It writes the content addressed blobs that the repository lacks (deduplicated across files,
  *  releases and products; identity or zlib per the policy of the settings), optional leaf hash files, the manifest
  *  with its signature and last the pointer of the channel with its signature. A publish that fails or is cancelled

@@ -56,7 +56,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The values and proofs of device pairing (gucefASSETSTORE_RemoteNetworking_Design.md 3.4). All keys are 32 bytes:
+ *  The values and proofs of device pairing. All keys are 32 bytes:
  *  x25519 for the service's static key, Ed25519 (seed and public key) for device keys.
  *  - The pairing code: 80 random bits as 16 Crockford base32 characters, shown in groups of four ("K7QM-3XRD-9HTV-W2PA");
  *    entry ignores case, separators and spaces, and reads I and L as 1 and O as 0.

@@ -57,7 +57,7 @@ class CRpcEnumDescriptor;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A field of a message type (gucefCOMCORE RPC design 3.2, 3.4). For a map the type is the value type and
+ *  A field of a message type. For a map the type is the value type and
  *  GetMapKeyType() the key type. Immutable once its contract is built.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcFieldDescriptor

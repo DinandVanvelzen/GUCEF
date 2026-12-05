@@ -160,7 +160,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CTaskManagerHost : public CORE::CTSGNotifier
 
     /**
      *  What the open Watch streams were sent: samples written, and samples that were replaced by a later one while the
-     *  viewer had no credit (the latest sample wins, design 5.3). On the thread of the event pulse generator
+     *  viewer had no credit (the latest sample wins). On the thread of the event pulse generator
      */
     void GetWatchStatistics( UInt32& openStreams, UInt64& samplesWritten, UInt64& samplesReplaced ) const;
 

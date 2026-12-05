@@ -55,7 +55,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One repository of an update service (GUPPatchingService design section 3, "Repositories"): a release view that is
+ *  One repository of an update service: a release view that is
  *  mounted in the VFS and that targets read their releases from.
  *
  *  The type is the VFS archive type of the mount. For the type "patcher" (vfspluginPATCHER) the mount settings are

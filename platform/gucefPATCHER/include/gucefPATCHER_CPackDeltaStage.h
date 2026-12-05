@@ -70,8 +70,8 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The step of the engine that brings packs to the version of a release by deltas (notes of the delta packs, section
- *  12.5). It runs between the plan and the transfer of a job. For every pack of the release whose file the plan fetches
+ *  The step of the engine that brings packs to the version of a release by deltas.
+ *  It runs between the plan and the transfer of a job. For every pack of the release whose file the plan fetches
  *  it asks the strategy of the kind for the version of the installed pack, lets CPackDeltaPlanner decide, and when the
  *  decision is a chain: fetches the delta files through a CTransferStage of their own (so they are verified against the
  *  digests of the signed manifest, from the sources in order of preference, with retry and failover), has the strategy

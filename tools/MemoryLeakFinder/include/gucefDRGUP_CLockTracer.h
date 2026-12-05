@@ -105,7 +105,7 @@ class GUCEF_HIDDEN CLockTracer
     void GetAggregateStats( SLockAggregateStats& stats );
 
     /* ------------------------------------------------------------------ */
-    /* Lock range protection (Gap 5B)                                      */
+    /* Lock range protection                                               */
     /*                                                                     */
     /* Associate a lock with the memory range it is intended to protect.   */
     /* At deallocation time, if the allocation overlaps a declared range   */

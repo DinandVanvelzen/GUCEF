@@ -174,11 +174,11 @@ typedef CORE::CTSharedPtr< CRpcEndpoint, MT::CMutex > CRpcEndpointPtr;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  One RPC session with one peer (gucefCOMCORE RPC design 6 - 10): handshake, contract binding, calls in both
+ *  One RPC session with one peer: handshake, contract binding, calls in both
  *  directions, streams, ACCEPTED / RESULT, status queries and cancellation, deadlines, fragmentation, flow control and
  *  resume. Symmetric: either side exports services and either side calls.
  *
- *  Threading (10.9): the session runs on the pulse generator of its transport (the protocol thread); frames are
+ *  Threading: the session runs on the pulse generator of its transport (the protocol thread); frames are
  *  received, decoded, dispatched and sent there, and timers run there. Events are raised through this CTSGNotifier to
  *  the notification pulse generator given at construction (directly when that is the protocol thread). Calls may be
  *  made from any thread: one recursive endpoint mutex guards the session state. Lock order: a lock the transport holds
@@ -192,11 +192,11 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcEndpoint : public CORE::CTSGNotifier ,
     static const CORE::CEvent SessionEstablishedEvent;
     static const CORE::CEvent SessionSuspendedEvent;    /**< CRpcStatus: why the transport went */
     static const CORE::CEvent SessionResumedEvent;
-    static const CORE::CEvent SessionGapEvent;          /**< CRpcSessionGapEventData: the ranges of 8.4, a new session follows */
+    static const CORE::CEvent SessionGapEvent;          /**< CRpcSessionGapEventData: the ranges that were lost, a new session follows */
     static const CORE::CEvent SessionClosedEvent;       /**< CRpcStatus */
     static const CORE::CEvent ContractBoundEvent;       /**< CRpcBindingEventData */
     static const CORE::CEvent AcceptedEvent;            /**< CRpcAcceptedEventData: call id, request id, DURABLE, eta */
-    static const CORE::CEvent GapDetectedEvent;         /**< CRpcGapEventData: telemetry, 7.4 */
+    static const CORE::CEvent GapDetectedEvent;         /**< CRpcGapEventData: telemetry */
 
     static void RegisterEvents( void );
 
@@ -222,7 +222,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcEndpoint : public CORE::CTSGNotifier ,
     /** Starts the session over a transport: the initiator sends HELLO, the acceptor waits for it */
     bool Start( const CIRpcTransportPtr& transport, bool initiator );
 
-    /** Resume over a new transport (8.5); for the acceptor: the transport on which the resume HELLO will arrive */
+    /** Resume over a new transport; for the acceptor: the transport on which the resume HELLO will arrive */
     bool Rebind( const CIRpcTransportPtr& transport );
 
     void Close( bool graceful = true );
@@ -235,7 +235,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcEndpoint : public CORE::CTSGNotifier ,
     bool IsContractBound( const CORE::CString& name, UInt32 major ) const;
 
     /**
-     *  Blocking (10.9). True when an answer (which may be an error status) came back. On the protocol thread it pumps
+     *  Blocking. True when an answer (which may be an error status) came back. On the protocol thread it pumps
      *  the protocol pulse generator; from another known thread it waits on the future; refused when the protocol
      *  thread is unknown or for a nested blocking call inside a handler.
      */
@@ -255,7 +255,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcEndpoint : public CORE::CTSGNotifier ,
     CIRpcStreamPtr OpenStream( const CRpcMethodRef& ref, const CRpcMessage* firstRequest,
                                const CRpcCallOptions& options = CRpcCallOptions() );
 
-    /** Accepted work by request id (6.7); the futures' result data is a CRpcRequestStatus */
+    /** Accepted work by request id; the futures' result data is a CRpcRequestStatus */
     CORE::CFutureResult CancelRequestAsync( const CRpcRequestId& id );
     bool CancelRequest( const CRpcRequestId& id, CRpcStatus& status );
     CORE::CFutureResult QueryStatusAsync( const CRpcRequestId& id, bool resendResultWhenDone );
@@ -273,7 +273,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcEndpoint : public CORE::CTSGNotifier ,
     /** The session identity (16 bytes); false before HELLO_ACK */
     bool GetSessionId( UInt8* sessionId ) const;
 
-    /** Counters (16.3): frames, bytes, retransmissions, duplicates, gaps, resumes, refused resumes, calls by status */
+    /** Counters: frames, bytes, retransmissions, duplicates, gaps, resumes, refused resumes, calls by status */
     void GetTelemetry( CORE::CDataNode& telemetry ) const;
 
     /** Session numbers, for diagnostics and tests */
@@ -448,7 +448,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcEndpoint : public CORE::CTSGNotifier ,
     void RaiseEvent( const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     /*
-     *  The endpoint lock (10.9). Events of the endpoint, its streams and its server calls are never raised while it is
+     *  The endpoint lock. Events of the endpoint, its streams and its server calls are never raised while it is
      *  held: they wait in a list and go out, in order, when the outermost hold of the lock ends (by one thread at a
      *  time). The threads that deliver them take the endpoint lock in their handlers.
      */

@@ -921,7 +921,7 @@ static void
 TestAcceptorAnnouncesCreditsAfterResume( void )
 {
     // the acceptor's STREAM_CREDIT frames go into the dying link: unless it announces its limits again after the
-    // resume (8.3), the caller's client stream stays at its old limit for good
+    // resume, the caller's client stream stays at its old limit for good
     CRpcEndpointFixture f;
     COMCORE::CRpcContractPtr notes = LoadSampleNotesContract( 1, 2 );
     REQUIRE_TRUE( f.Connect( notes, notes ) );
@@ -971,7 +971,7 @@ TestAcceptorAnnouncesCreditsAfterResume( void )
 static void
 TestControlFramesArrivingPublicAreRefused( void )
 {
-    // on a transport with protection classes per frame only call payload frames may arrive PUBLIC (14.3): a control
+    // on a transport with protection classes per frame only call payload frames may arrive PUBLIC: a control
     // frame that does is a downgrade, refused before its ack is applied, and the transport hears of it
     const UInt8 types[] = { GUCEF_RPC_FRAME_PING, GUCEF_RPC_FRAME_STREAM_CREDIT, GUCEF_RPC_FRAME_ACK };
     COMCORE::CRpcContractPtr notes = LoadSampleNotesContract( 1, 2 );
@@ -1377,7 +1377,7 @@ static void
 TestDurableIdsOfUnauthenticatedPrincipals( void )
 {
     // an unauthenticated principal ("tcp:<address>:<port>") names a connection: a later connection that gets the same
-    // address and port is another party and must not see the DURABLE ids of the first (10.7)
+    // address and port is another party and must not see the DURABLE ids of the first
     COMCORE::CRpcContractPtr notes = LoadSampleNotesContract( 1, 2 );
     COMCORE::CRpcDurableRequestTablePtr table = COMCORE::CRpcDurableRequestTable::Create( 60000, 16 );
     COMCORE::CRpcPrincipal principal;

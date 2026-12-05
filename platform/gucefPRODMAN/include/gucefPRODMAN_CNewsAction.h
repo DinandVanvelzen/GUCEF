@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What a news item does when it is chosen (gucefPRODMAN design section 6.3): one of a fixed set, so a news item can never run anything. SELECT_PRODUCT shows a product, INSTALL_PRODUCT starts its install,
+ *  What a news item does when it is chosen: one of a fixed set, so a news item can never run anything. SELECT_PRODUCT shows a product, INSTALL_PRODUCT starts its install,
  *  OPEN_URL opens a web page in the system browser, OPEN_STORE_PAGE opens the page of a product in a store (the store it belongs to is named, so the store filter can judge it), OPEN_RELEASE_NOTES opens the
  *  release notes of a product. The target is a product id for the first two and a web link for the others (a product id also for the release notes of a product).
  *

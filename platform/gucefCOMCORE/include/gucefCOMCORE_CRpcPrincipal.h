@@ -56,7 +56,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Who the peer of a session is (gucefCOMCORE RPC design 10.7). Set by the transport, never taken from a frame,
+ *  Who the peer of a session is. Set by the transport, never taken from a frame,
  *  and pinned to the session at HELLO.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcPrincipal
@@ -78,7 +78,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcPrincipal
     bool HasRole( const CORE::CString& role ) const;
 
     /**
-     *  True when a session established with this principal may be resumed by the other (8.2). An authenticated
+     *  True when a session established with this principal may be resumed by the other. An authenticated
      *  principal: the same subject, the same public key attribute where one is present, and no step down to an
      *  unauthenticated one. An unauthenticated principal names no identity (its subject is an address that changes
      *  with every connection): the resume proof, the possession of the resume token, is what identifies the peer

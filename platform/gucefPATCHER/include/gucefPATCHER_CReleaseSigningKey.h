@@ -51,7 +51,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The Ed25519 key of a publisher (design section 5.4) and its files. The key is the 32 byte RFC 8032 seed that
+ *  The Ed25519 key of a publisher and its files. The key is the 32 byte RFC 8032 seed that
  *  CSignedDocument::Sign() takes; the public key and its key id follow from it. The crypto is DRN::CDRNCrypto over
  *  the "ed25519" SignatureCodec (codecspluginMONOCYPHER).
  *

@@ -66,7 +66,7 @@ namespace AUDIO {
  *
  *  The configuration is the section "Attenuation": attributes model, minDistance, maxDistance, rolloff and a child "Curve"
  *  with one child "Point" per point (attributes distance, in 0 .. 1 over the span from minDistance to maxDistance, and
- *  gainDb). The model names are none, inverse, linear, exponential and curve, which are the clamped models of the design
+ *  gainDb). The model names are none, inverse, linear, exponential and curve, which are the clamped models
  *  (the distance is limited to minDistance .. maxDistance), and inverseUnclamped, linearUnclamped and exponentialUnclamped for
  *  the models that are not limited. The names of gucefMATH (inverseClamped, linearClamped, exponent, exponentClamped, ...) are read as well.
  */

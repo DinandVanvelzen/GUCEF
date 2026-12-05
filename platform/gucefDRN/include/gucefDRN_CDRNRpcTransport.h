@@ -65,7 +65,7 @@ class CDRNNode;
 class CDRNRpcSessionComponent;
 
 /**
- *  The RPC transport "drn" (gucefDRN_RpcTransport_Design.md): an RPC channel between two members of a DRN session,
+ *  The RPC transport "drn": an RPC channel between two members of a DRN session,
  *  carried as DRN_MSGCLASS_RPC messages on lane 0 of their direct link.
  *
  *  Connect( "drn://<session name>/<peer id>" ) with the session registered in CDRNGlobal::GetSessionRegistry() (also
@@ -74,7 +74,7 @@ class CDRNRpcSessionComponent;
  *  link of protocol 2.1 or later; without one Connect() fails at once (GetConnectStatus(): UNAVAILABLE). Transports of
  *  channels a member opens come from CDRNRpcTransportListener.
  *
- *  Threading (gucefCOMCORE_Rpc_Design.md 10.9): the protocol thread is the node's (CDRNNode::GetPulseGenerator()),
+ *  Threading: the protocol thread is the node's (CDRNNode::GetPulseGenerator()),
  *  SetPulseGenerator() returns false. Frames are received and every event is raised on it, synchronously, while the
  *  node lock is held (the transport is pulsed by the node's own pulse generator, CDRNNode::GetWorkPulseGenerator()):
  *  node lock, then the notifier's lock (Lock()), then the endpoint's lock, then this transport's leaf lock. Observers may subscribe from any thread. SendFrame() on the node

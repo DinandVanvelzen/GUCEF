@@ -105,7 +105,7 @@ typedef GUCEF::vector< Float64 > TSignal;
 const UInt32 Rate = 48000;
 
 /**
- *  Tolerances of the measured decay time: those of the design (10.2.3) down to a high frequency ratio of 0.35. Below that the
+ *  Tolerances of the measured decay time: the plain ones down to a high frequency ratio of 0.35. Below that the
  *  one pole absorption filter is too gentle to hold the decay time at 500 Hz while the decay time at 4 kHz is a quarter of it,
  *  and the allowed deviations are a little wider
  */

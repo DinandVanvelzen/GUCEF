@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One news item of the content pack (gucefPRODMAN design section 5): an id, a title and a text per language, an
+ *  One news item of the content pack: an id, a title and a text per language, an
  *  image and a thumbnail (paths below the art mount), a priority, the window of time it is shown in (startUtc
  *  inclusive, endUtc exclusive, 0 for open ended), the products it is about and the stores it is shown under (empty:
  *  every product, every store), and the action chosen from the fixed set of CNewsAction.

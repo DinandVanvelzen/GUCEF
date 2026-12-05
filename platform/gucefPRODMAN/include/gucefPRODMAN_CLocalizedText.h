@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A text in several languages with a fallback (gucefPRODMAN design section 5, "per-language text with fallback"):
+ *  A text in several languages with a fallback:
  *  the text per language tag ("en", "de", "pt-BR") and a default text for a language that has none.
  *
  *  Resolve() picks, in this order: the wanted language exactly, its primary subtag ("pt" for "pt-BR"), the fallback

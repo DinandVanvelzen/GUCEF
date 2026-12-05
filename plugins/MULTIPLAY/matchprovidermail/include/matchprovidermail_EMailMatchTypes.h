@@ -64,7 +64,7 @@ enum EMailMatchKind
     MAILKIND_RESEND   = 8 ,     /**< a request to send the turn of a revision again */
     MAILKIND_PROPOSAL = 9 ,     /**< a signed proposal of a decision */
     MAILKIND_VOTE     = 10 ,    /**< a signed vote on a proposal */
-    MAILKIND_INTRO_REQUEST = 11 ,   /**< the creator of a game asks an address to introduce itself: the signed request (design 18) */
+    MAILKIND_INTRO_REQUEST = 11 ,   /**< the creator of a game asks an address to introduce itself: the signed request */
     MAILKIND_INTRO_REPLY   = 12 ,   /**< the answer: a signed introduction or an unsigned decline */
     MAILKIND_CANCEL   = 13 ,    /**< the creator (or a boss) closes a match that has not started: a signed decision, the proposal of the kind CANCEL */
     MAILKIND_INCOMPATIBLE = 14 ,/**< a participant says, signed, that it watches instead of playing, and why (the first turn cannot be played here, or by choice): a signed proposal of the kind MOVE_TO_SPECTATOR */

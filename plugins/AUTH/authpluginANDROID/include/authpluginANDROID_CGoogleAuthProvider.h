@@ -77,7 +77,7 @@ namespace ANDROIDAUTH {
  *  OIDC engine of gucefAUTH (CAuthGlobal::GetFlowEngine()) with the built in "google" descriptor. Without an engine
  *  Verify() reports that it cannot.
  *
- *  UNVERIFIED AGAINST THE REAL SERVICES: the Java side could not be compiled here and nothing was tried against Google.
+ *  UNVERIFIED AGAINST THE REAL SERVICES: the Java side is not compiled and nothing is verified against Google.
  *  The tests run on a fake table of functions and a fake token endpoint.
  */
 class GUCEF_AUTHPLUGIN_ANDROID_EXPORT_CPP CGoogleAuthProvider : public CAndroidAuthProviderBase

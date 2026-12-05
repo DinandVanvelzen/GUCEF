@@ -255,43 +255,4 @@ class GUCEF_COM_PUBLIC_CPP CMySQLClient : public CORE::CObservingNotifier
 
 #endif /* CMYSQLCLIENT_H ? */
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 24-07-2005 :
-        - Made some fixes that allow the client to work with the new socket classes.
-        - Got rid of the all the char* strings, replaced with string objects
-- 11-06-2004 :
-        - Modified the constructor and Connect_To() member functions and code
-          in such a way that the client socket is now part of the client instead
-          of something external that is given to the MySQL client.
-        - Added support for interface classes. Now certain socket events and
-          MySQL client specific events will be available trough the interface.
-        - Made the client threadsafe. Particularly usefull in combination with
-          threaded sockets giving each socket MySQL access but with exclusive
-          access during the query.
-- 17-04-2004 :
-        - Fixed several strncpy() bugs that caused the use of strings without
-          an \0.
-        - Got rid of unnessesary if statements in Connect_To() and Login().
-        - Added a NULL parameter check in Connect_To().
-        - All kinds of console output will now be removed in a non-debug build.
-        - changed CDBQuery parameter into a refrence.
-        - Added Query_And_Wait().
-- 14-10-2003 :
-        - Started integrating this class into the DVNETCOM codebase.
-          This class was contributed to the codebase by Logan, many thanx to him
-          for this usefull MySQL client.
-        - changed layout to conform with my standard.
-        - Constructor now inits client state to diconnected used to be garbage
-          value.
-        - Added the const keyword in several places.
-        - Added comments to the member functions and other code.
-        - Made an enum type TMySQLCCState instead of just an enum to indicate
-          connection status.
-        - Socket active state now gets checked in Disconnect()
-
----------------------------------------------------------------------------*/
+/* Original version contributed by Logan */

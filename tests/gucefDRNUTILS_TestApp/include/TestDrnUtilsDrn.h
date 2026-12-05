@@ -19,10 +19,10 @@
 #ifndef GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSDRN_H
 #define GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSDRN_H
 
-/** RU-T10 (two members in one process over drn) and RU-T12 (two processes) of gucefDRNUTILS_Design.md 15.3 */
+/** Two members in one process over drn, and two processes */
 void PerformDrnUtilsDrnTests( const char* exePath );
 
-/** The child process of RU-T12: hosts a scheduler over drn until SIGTERM; returns the exit code */
+/** The child process of the two process test: hosts a scheduler over drn until SIGTERM; returns the exit code */
 int RunDrnUtilsChildHost( const char* portText );
 
 /*-------------------------------------------------------------------------*/

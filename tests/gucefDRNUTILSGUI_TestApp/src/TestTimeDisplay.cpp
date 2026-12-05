@@ -186,7 +186,7 @@ PerformTimeDisplayTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsGui.TimeDisplay" );
 
-    GUCEF_TESTFW_TESTCASE( "The settings: local zone with a suffix by default (Q18), saved and loaded" )
+    GUCEF_TESTFW_TESTCASE( "The settings: local zone with a suffix by default, saved and loaded" )
     try
     {
         DRNUTILSGUI::CTimeDisplaySettings settings;
@@ -213,7 +213,7 @@ PerformTimeDisplayTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UI-T4: the formatter in UTC and in a named zone across the daylight saving changes of 2026" )
+    GUCEF_TESTFW_TESTCASE( "the formatter in UTC and in a named zone across the daylight saving changes of 2026" )
     try
     {
         ASSERT_TRUE( LoadTestPlugin( "dstorepluginJSONPARSER", "dstore" ) || true );
@@ -262,7 +262,7 @@ PerformTimeDisplayTests( void )
 
     #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
 
-    GUCEF_TESTFW_TESTCASE( "UI-T4: the local zone of the process (TZ set by the test) gives the same texts as the named zone" )
+    GUCEF_TESTFW_TESTCASE( "the local zone of the process (TZ set by the test) gives the same texts as the named zone" )
     try
     {
         CTimeZoneScope zone( "EST5EDT,M3.2.0/2,M11.1.0/2" );
@@ -286,7 +286,7 @@ PerformTimeDisplayTests( void )
 
     #endif /* TZ follows the variable ? */
 
-    GUCEF_TESTFW_TESTCASE( "UI-T4: a local time typed by the operator becomes UTC; a time that does not exist or occurs twice is refused" )
+    GUCEF_TESTFW_TESTCASE( "a local time typed by the operator becomes UTC; a time that does not exist or occurs twice is refused" )
     try
     {
         CORE::CTimeZoneRules rules;
@@ -333,7 +333,7 @@ PerformTimeDisplayTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UI-T4: the same UTC table in UTC, a named zone and the local zone: only the texts change, not the values, the order or the filters" )
+    GUCEF_TESTFW_TESTCASE( "the same UTC table in UTC, a named zone and the local zone: only the texts change, not the values, the order or the filters" )
     try
     {
         CORE::CTimeZoneRules rules;

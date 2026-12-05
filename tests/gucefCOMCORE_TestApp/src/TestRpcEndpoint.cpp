@@ -1153,7 +1153,7 @@ static void
 TestProtectionDowngradeRefused( void )
 {
     // a transport that honours protection classes per frame delivers a request of a CONFIDENTIAL method as PUBLIC:
-    // the session ends with ABORT PERMISSION_DENIED and the transport hears of it (14.3)
+    // the session ends with ABORT PERMISSION_DENIED and the transport hears of it
     CRpcEndpointFixture f;
     COMCORE::CRpcContractPtr notes = LoadSampleNotesContract( 1, 2 );
     REQUIRE_TRUE( f.Connect( notes, notes ) );

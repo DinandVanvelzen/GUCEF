@@ -2613,7 +2613,7 @@ CProjectInfo::GetModuleDependencies( const CModuleInfoEntryPtr& moduleInfoEntry 
     // In order for this functionality to work we need the dependency chains determined ahead of time
     if ( !AreDependencyChainsInitialized() )
     {
-        // We are no longer supporting doing this without dependency chains, it just takes too long
+        // Doing this without dependency chains is not supported, it takes too long
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ProjectInfo:GetModuleDependencies: Determine the dependency chains before using this functionality" );
         return false;
     }

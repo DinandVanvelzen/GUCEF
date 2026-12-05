@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One hero image of a product in the content pack (gucefPRODMAN design section 5): the path below the art mount, the aspect ratio the image was made for, the focal point that stays visible whatever the
+ *  One hero image of a product in the content pack: the path below the art mount, the aspect ratio the image was made for, the focal point that stays visible whatever the
  *  window shape (the panel shows the image covering its area and keeps the focal point inside), and the safe area where the logo and text may be placed. Positions are in permille (0 to 1000) of the width and
  *  the height of the image, so no floating point text is read from a document; a safe area of width and height 0 means the image has none.
  *

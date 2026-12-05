@@ -65,7 +65,7 @@ class CRpcContractRegistry;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Settings of an RPC endpoint (gucefCOMCORE RPC design 10.3; limits 14.4; reliability 7; resume 8). Saved and loaded
+ *  Settings of an RPC endpoint, limits, reliability and resume included. Saved and loaded
  *  as configuration; contractRegistry and threadPool are given by code, not configuration. Every limit accepts 0 for
  *  "no maximum" where a maximum is not a safety requirement.
  */

@@ -60,7 +60,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The hero panel of the launcher shell (PatcherLauncher design sections 3.1, 6.1 and 6.2): the artwork of the selected product
+ *  The hero panel of the launcher shell: the artwork of the selected product
  *  with its logo, name and description, the accent bar in the accent colour of the product, a badge when a store manages the
  *  product and a line of notice (loading, offline). The art comes from the content feed (PRODMAN::CIContentFeed), never
  *  from the binary: the hero image whose aspect ratio is nearest to the panel is chosen again whenever the panel changes shape

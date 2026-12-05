@@ -54,7 +54,7 @@ namespace WEB {
 //-------------------------------------------------------------------------*/
 
 /**
- *  How to sign in on the web site of a store, as data (section 12.1 of the design): a JSON file in the data folder of
+ *  How to sign in on the web site of a store, as data: a JSON file in the data folder of
  *  the store's plugin, so a changed login page needs no new build. CWebSessionSignIn carries it out in a browser.
  *
  *  A script holds selectors, addresses, texts and a fixed vocabulary of steps (CWebLoginScriptStep), never code and

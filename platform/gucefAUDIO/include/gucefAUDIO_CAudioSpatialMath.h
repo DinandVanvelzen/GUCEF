@@ -57,8 +57,7 @@ namespace AUDIO {
 
 /**
  *  The geometry of a spatial voice as pure functions of plain values: where the sound is heard from, the cone, the
- *  occlusion mapping and the Doppler ratio. These are the steps 2 to 4 and 7 of the pipeline of a spatial voice (design
- *  5.5): the vector work is done with the gucefMATH vector types and the scalar formulas are those of gucefMATH
+ *  occlusion mapping and the Doppler ratio. The vector work is done with the gucefMATH vector types and the scalar formulas are those of gucefMATH
  *  (cone interpolation, Doppler ratio, gain conversion, interpolation), so nothing is calculated twice. The distance gain
  *  is CAudioAttenuation, the speaker gains are CAudioPanner.
  *
@@ -87,7 +86,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioSpatialMath
     };
 
     /**
-     *  Locates a source for a listener in 3D mode (design 5.5, steps 2 and 3): with p the vector from the listener to the
+     *  Locates a source for a listener in 3D mode: with p the vector from the listener to the
      *  source (the position of the source itself when 'sourceRelativeToListener' is set), the listener frame is
      *  r = normalise( forward x up ), u = r x forward, f = normalise( forward ); x = p.r, y = p.u, z = p.f; the azimuth is atan2( x, z ), the
      *  elevation atan2( y, sqrt( x x + z z ) ). A forward that is zero or parallel to up falls back to the default
@@ -99,7 +98,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioSpatialMath
                         const TPoint3& sourcePosition, bool sourceRelativeToListener, SFix& fix ) GUCEF_AUDIO_REALTIME_CONTEXT;
 
     /**
-     *  The 2D mode of the screen space games (design 5.7): the distance is measured in the XY plane, the pan is
+     *  The 2D mode of the screen space games: the distance is measured in the XY plane, the pan is
      *  clamp( ( xS - xL ) / panWidth, -1, 1 ) (a pan width that is not positive counts as 1) and the azimuth is the pan times a quarter turn. The
      *  orientation of the listener is not used
      */
@@ -116,7 +115,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioSpatialMath
     };
 
     /**
-     *  The cone of an emitter (design 5.6.2): 'emitterDirection' is the axis of the cone (a zero vector is an omnidirectional
+     *  The cone of an emitter: 'emitterDirection' is the axis of the cone (a zero vector is an omnidirectional
      *  emitter: gain 1, no cutoff), 'emitterToListener' the vector from the emitter to the listener (a listener at the position
      *  of the emitter hears gain 1). The angles are the full opening angles in degrees, an inner angle of 360 is no cone. 'outerGain' is
      *  linear, 'outerCutoffInHz' 0 or less is off
@@ -125,7 +124,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioSpatialMath
                               Float32 outerAngleInDegrees, Float32 outerGain, Float32 outerCutoffInHz, SConeResult& result ) GUCEF_AUDIO_REALTIME_CONTEXT;
 
     /**
-     *  The amount of occlusion of the direct path, max( occlusion, obstruction ), each 0 .. 1 (design 5.6.5). The sends of a voice
+     *  The amount of occlusion of the direct path, max( occlusion, obstruction ), each 0 .. 1. The sends of a voice
      *  only use the occlusion
      */
     static Float32 GetDirectOcclusionAmount( Float32 occlusion, Float32 obstruction ) GUCEF_AUDIO_REALTIME_CONTEXT;
@@ -137,7 +136,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioSpatialMath
     static Float32 GetOcclusionCutoff( Float32 amount, Float32 occlusionCutoffInHz ) GUCEF_AUDIO_REALTIME_CONTEXT;
 
     /**
-     *  The Doppler pitch ratio of OpenAL 1.1 (design 5.6.6) from positions and velocities in world units: the speeds along the axis
+     *  The Doppler pitch ratio of OpenAL 1.1 from positions and velocities in world units: the speeds along the axis
      *  from the source to the listener are derived here, the formula is MATH::DopplerRatio(). 1 when the listener and the source are at the same place, when the
      *  factor is 0 or the speed of sound not positive. For a listener relative emitter pass the origin and a zero velocity for the listener
      */

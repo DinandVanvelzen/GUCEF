@@ -57,9 +57,9 @@ namespace AUDIO {
 
 /*
  *  Adapters that drive the listener and the emitters from the placement of a node of a transform tree, without gucefAUDIO
- *  depending on the module that owns the tree (section 7.3.6 and 7.11 of the gucefMATH / gucefGEOMETRY design). The
+ *  depending on the module that owns the tree. The
  *  game captures a plain snapshot of the node on the thread that owns the tree (gucefGEOMETRY CTGeoSpace::CaptureSnapshot with
- *  CCoordinateSystem::GucefDefault(), whose axes are the ones of the audio design 5.1: +Y up, -Z forward) and hands
+ *  CCoordinateSystem::GucefDefault(), whose axes are the ones of gucefAUDIO: +Y up, -Z forward) and hands
  *  that one value to these functions on the same thread; the listener or the emitter publishes it to the audio thread
  *  through its own latest-only exchange, so the audio thread neither locks nor allocates. A snapshot SET is not for
  *  this route: it owns a vector and allocates on the first copies through an exchange, which is why the listener and

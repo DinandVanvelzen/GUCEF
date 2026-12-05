@@ -260,7 +260,7 @@ CEosGlue::AcquirePlatform( const SEosPlatformShim* shim, const CEosPlatformSetti
 
     // The lock of the glue is a leaf: platforms are made, shut down and deleted without it, since a platform subscribes
     // its timer to the pulse generator of the application and lets go of it again, while the channels of a DRN node
-    // ask for their platform under the node lock, which a pulse of that pulse generator takes (gucefDRN design 9.1).
+    // ask for their platform under the node lock, which a pulse of that pulse generator takes.
     // One thread at a time makes or lets go of the platform of a table: it stays registered while that happens, marked,
     // and whoever acquires it meanwhile waits outside the lock until it is ready or gone. Two creates of the SDK
     // platform never overlap, and nobody is handed a platform that the SDK is still making or already releasing.

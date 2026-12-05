@@ -539,8 +539,8 @@ PerformRatioChangeTests( void )
     GUCEF_TESTFW_TESTCASE( "SincResampler: a change from a strong downsampling to a small ratio, when the next taps lie wholly in the history, reads only inside the buffers" )
     try
     {
-        // Regression: after a ratio of 32 the position can lie up to 512 frames before the next chunk; with a ratio of 0.5 the
-        // window of 32 taps is then entirely in the history (it once read far past the buffer).
+        // after a ratio of 32 the position can lie up to 512 frames before the next chunk; with a ratio of 0.5 the
+        // window of 32 taps is then entirely in the history: no read past the buffer.
         const Float64 firsts[] = { 32.0, 20.0, 3.0 };
         const Float64 seconds[] = { 0.5, 0.25, 1.0 };
         for ( UInt32 i=0; i<3; ++i )

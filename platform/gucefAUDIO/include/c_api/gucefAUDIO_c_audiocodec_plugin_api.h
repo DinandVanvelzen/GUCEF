@@ -163,7 +163,7 @@ typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TAUDIOCODECPLUGFPTR_Decode_Meta_D
 typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TAUDIOCODECPLUGFPTR_Encode )             ( void** plugdata, void** codecdata, const TAudioFormatInfo* format, const void* frames, UInt64 frameCount, TIOAccess* output, const TVariantMapApi* options ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
 /*
- *  Optional additions. A plugin that leaves them out keeps working as before.
+ *  Optional functions. A plugin may leave them out.
  *
  *  Threading_Model tells how the plugin may be called. It is asked once, after Init, and the answer holds until
  *  Shutdown. GUCEF_AUDIOCODEC_THREADING_PLUGIN_LOCK (also what a plugin without this function gets): one call at

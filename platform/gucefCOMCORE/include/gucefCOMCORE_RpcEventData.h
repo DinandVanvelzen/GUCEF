@@ -66,7 +66,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /*
- *  Event data of the RPC endpoint, streams and server calls (gucefCOMCORE RPC design 10.3, 10.4). Small value
+ *  Event data of the RPC endpoint, streams and server calls. Small value
  *  classes, kept together.
  */
 
@@ -107,7 +107,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcBindingEventData : public CORE::CICloneable
 
 /*-------------------------------------------------------------------------*/
 
-/** CRpcEndpoint::SessionGapEvent: the resume could not cover what was lost (8.4); a new session follows */
+/** CRpcEndpoint::SessionGapEvent: the resume could not cover what was lost; a new session follows */
 class GUCEF_COMCORE_EXPORT_CPP CRpcSessionGapEventData : public CORE::CICloneable
 {
     public:
@@ -124,7 +124,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcSessionGapEventData : public CORE::CICloneabl
 
 /*-------------------------------------------------------------------------*/
 
-/** CRpcEndpoint::GapDetectedEvent (telemetry, 7.4): frames from..to were missing on arrival */
+/** CRpcEndpoint::GapDetectedEvent (telemetry): frames from..to were missing on arrival */
 class GUCEF_COMCORE_EXPORT_CPP CRpcGapEventData : public CORE::CICloneable
 {
     public:

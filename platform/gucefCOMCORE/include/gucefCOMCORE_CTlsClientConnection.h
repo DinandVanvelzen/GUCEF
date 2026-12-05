@@ -95,9 +95,8 @@ class GUCEF_COMCORE_EXPORT_CPP CTlsClientConnection : public CTCPConnection
     /**
      *  What is read from the socket in one pulse at most, and in one recv call: the SetMaxRead() of the socket. The socket reads
      *  1 KiB blocks and drains everything that is there unless told otherwise, which for TLS (records of up to 16 KiB) is a large number
-     *  of recv calls. Measured with a download of 16 MiB over loopback (median of 5, the OpenSSL provider): 1 KiB: 99 ms wall and
-     *  28 ms CPU, 4 KiB: 164 ms and 160 ms, 16 KiB: 248 ms and 71 ms, 64 KiB: 29 ms and 23 ms. A value is also the limit per pulse, so
-     *  one of the size of a TLS record is slower than the default, and 64 KiB is the best of these. Plain connections keep the default.
+     *  of recv calls. A value is also the limit per pulse, so one of the size of a TLS record gives a lower throughput than a
+     *  larger one. Plain connections keep the default of the socket.
      */
     static const UInt32 TlsReadBlockSize = 64 * 1024;
 

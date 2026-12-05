@@ -65,7 +65,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of CProductUpdater (design section 11): what is updated where from which sources, how the work is
+ *  The settings of CProductUpdater: what is updated where from which sources, how the work is
  *  spread over the pools, the limits of the transfer, how the update is applied and how long the health gate waits.
  *  The configuration names are those of the members; the sources are a list of values "sources", the retry policy
  *  the attributes retryMaxAttempts, retryBackoffInitialMs, retryBackoffMaxMs and retryJitterPercent, the deselected
@@ -111,7 +111,7 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdaterSettings : public CORE::CIConfigur
     CORE::CString::StringSet excludedComponents;    /**< further components, by their names in the manifests, that are no part of this install in the same way (the components a store reports as its own) */
     bool caseInsensitiveTarget;                     /**< the install is on a case insensitive file system; default false */
     CORE::CString::StringSet deselectedOptionalComponents;  /**< optional components that are not installed */
-    CPackDeltaSettings packDelta;                   /**< whether and how packs are updated by deltas (notes of the delta packs, section 12.9); the child "packDelta" of the configuration */
+    CPackDeltaSettings packDelta;                   /**< whether and how packs are updated by deltas; the child "packDelta" of the configuration */
 
     CORE::CString documentCodec;                    /**< of the release documents of the sources and of the state: "json" */
     UInt32 progressIntervalMs;                      /**< the shortest time between two UpdateProgress events; default 250 */

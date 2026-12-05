@@ -86,7 +86,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoiceCodecConfig : public CORE::CIConfigurable
     UInt32 GetSampleRate( void ) const;
     void SetSampleRate( UInt32 sampleRate );
 
-    /** Channels: 1 is the only value supported in this design (default 1) */
+    /** Channels: 1 is the only value supported (default 1) */
     UInt32 GetChannels( void ) const;
     void SetChannels( UInt32 channels );
 

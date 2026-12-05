@@ -189,7 +189,7 @@ CSchedulerTablePublisher::Publish( const CORE::CJobSchedulerSnapshot& model, UIn
     if ( !IsStarted() )
         return false;
 
-    // every row is built before an update opens: inside it only encoding and writing happen (publisher design 5.1)
+    // every row is built before an update opens: inside it only encoding and writing happen
     DRN::CDRNTablePublisher::TKeyedRows jobRows;
     const CORE::TJobStatusVector& jobs = model.GetJobs();
     for ( UInt32 i=0; i<jobs.size(); ++i )

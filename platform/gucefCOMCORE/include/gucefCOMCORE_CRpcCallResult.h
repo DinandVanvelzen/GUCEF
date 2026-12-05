@@ -61,8 +61,8 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The outcome of an asynchronous call: the result data of the future CRpcEndpoint::CallAsync() returns
- *  (gucefCOMCORE RPC design 10.3, 10.9). Every outcome, local errors included, completes the future with one.
+ *  The outcome of an asynchronous call: the result data of the future CRpcEndpoint::CallAsync() returns.
+ *  Every outcome, local errors included, completes the future with one.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcCallResult : public CORE::CICloneable
 {

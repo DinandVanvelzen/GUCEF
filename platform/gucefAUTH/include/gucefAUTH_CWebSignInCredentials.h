@@ -50,7 +50,7 @@ namespace AUTH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The saved credentials of a store for its automatic sign in (section 12.2 of the design): named slots ("username",
+ *  The saved credentials of a store for its automatic sign in: named slots ("username",
  *  "password", ...) as declared by the login script, each value a secret (AUTH::CSecretString) that is never logged
  *  and is wiped when it is let go.
  *

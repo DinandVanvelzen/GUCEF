@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Tests the lock order of the node (gucefDRN design 9): nodes on a pulse generator of the application that a thread
+ *  Tests the lock order of the node: nodes on a pulse generator of the application that a thread
  *  of its own pulses, called from other threads while their links carry traffic, without and with a thread of their
  *  own. Every thread has to keep going: one that makes no progress for seconds is a deadlock, which the test reports
  *  instead of hanging (a lock wait ends with an exception after the lock timeout of gucefMT).

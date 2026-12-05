@@ -122,7 +122,7 @@ PerformSchedulerFormTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsGui.SchedulerForm" );
 
-    GUCEF_TESTFW_TESTCASE( "UI-T1: the form binds to the tables, shows the columns and their titles, and follows RowsChanged" )
+    GUCEF_TESTFW_TESTCASE( "the form binds to the tables, shows the columns and their titles, and follows RowsChanged" )
     try
     {
         SSchedulerFixture fixture;
@@ -208,7 +208,7 @@ PerformSchedulerFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UI-T1: the hints of the table win: a hidden column is not shown, a title of the table replaces the title of the form" )
+    GUCEF_TESTFW_TESTCASE( "the hints of the table win: a hidden column is not shown, a title of the table replaces the title of the form" )
     try
     {
         SSchedulerFixture fixture;
@@ -242,7 +242,7 @@ PerformSchedulerFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UI-T2: the buttons follow the allowed actions of the host and the state of the selected row" )
+    GUCEF_TESTFW_TESTCASE( "the buttons follow the allowed actions of the host and the state of the selected row" )
     try
     {
         SSchedulerFixture fixture;
@@ -302,7 +302,7 @@ PerformSchedulerFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UI-T2 and UI-T3: a control action asks first, then sends one command with the reason; a refusal is shown" )
+    GUCEF_TESTFW_TESTCASE( "a control action asks first, then sends one command with the reason; a refusal is shown" )
     try
     {
         SSchedulerFixture fixture;
@@ -386,7 +386,7 @@ PerformSchedulerFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "C-2: the details panel asks the client for the detail of the selected job (Scheduler/GetJob) and shows it; answers to other requests are ignored, a refusal is shown" )
+    GUCEF_TESTFW_TESTCASE( "the details panel asks the client for the detail of the selected job (Scheduler/GetJob) and shows it; answers to other requests are ignored, a refusal is shown" )
     try
     {
         SSchedulerFixture fixture;

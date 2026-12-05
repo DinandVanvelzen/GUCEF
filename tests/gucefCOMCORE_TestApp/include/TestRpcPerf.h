@@ -27,7 +27,7 @@
 
 /**
  *  Suite rpc_perf: unary round trip latency (median, p99) and pipelined throughput over loopback, the protocol on the
- *  test thread and on tasks of its own. The figures go to the log; the targets of design 15 are for release builds
+ *  test thread and on tasks of its own. The figures go to the log; the performance targets are for release builds
  */
 void PerformRpcPerfTests( void );
 

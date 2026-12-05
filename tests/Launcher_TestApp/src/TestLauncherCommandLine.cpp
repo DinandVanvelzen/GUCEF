@@ -145,7 +145,7 @@ PerformLauncherCommandLineTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "CommandLine: the twelve shot states are the states of the design" )
+    GUCEF_TESTFW_TESTCASE( "CommandLine: the twelve shot states" )
     try
     {
         const CORE::CString::StringVector& states = LAUNCHER::CLauncherCommandLine::GetShotStates();

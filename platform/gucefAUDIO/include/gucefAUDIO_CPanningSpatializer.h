@@ -51,7 +51,7 @@ namespace AUDIO {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The built-in spatializer, type name "panning" (design 5.6): amplitude panning with CAudioPanner, the stereo law for a
+ *  The built-in spatializer, type name "panning": amplitude panning with CAudioPanner, the stereo law for a
  *  stereo mix and pairwise panning on the horizontal ring for surround, widening toward all speakers near the listener,
  *  the front and back cue of stereo output, and the optional feed of the low frequency channel. The elevation is not
  *  rendered (top speakers are on the ring at their azimuth).

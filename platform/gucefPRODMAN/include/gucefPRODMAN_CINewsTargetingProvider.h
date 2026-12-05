@@ -60,7 +60,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Per-player targeting of the news (gucefPRODMAN design sections 5 and 8, open question 5: the interface is public, the targeting
+ *  Per-player targeting of the news (the interface is public, the targeting
  *  implementation is private). The content feed hands the news it selected for the request to the provider in use, which may drop
  *  items and put the rest in another order (what suits this player first). It may not add anything: the feed keeps only the items it
  *  handed over, so a targeting plugin can never introduce content or links the signed pack does not carry, and the store filter

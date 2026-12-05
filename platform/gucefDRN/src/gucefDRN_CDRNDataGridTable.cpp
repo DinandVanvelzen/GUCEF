@@ -1153,7 +1153,7 @@ CDRNDataGridTable::EnsureWriteTimer( void )
     // Made once, by the first write that is enqueued, without a lock of the table, and enabled from then on: its pulses
     // take the pending lock (OnWriteTimer()), and the timer takes its notification lock when it is enabled, disabled or
     // subscribed to, so none of that happens under the pending lock, nor from within the events of the grid or of the
-    // timer (gucefDRN design 9, lock order). A pulse without an overdue write finds nothing to do.
+    // timer (lock order). A pulse without an overdue write finds nothing to do.
     if ( 0 == m_settings.writeTimeoutMs )
         return;
     {
@@ -1391,7 +1391,7 @@ CDRNDataGridTable::UpdateGridSubscriptions( void )
 
     // The subscriptions at the grid change under the notification lock of the grid, then the subscription lock: the grid
     // raises its events under its notification lock and their handlers take the locks of the table (OnProposeResult(),
-    // which may come here again), so the order is the same everywhere (gucefDRN design 9, lock order)
+    // which may come here again), so the order is the same everywhere (lock order)
     CDRNSession* session = GUCEF_NULL;
     CDRNDataGrid* grid = AcquireGrid( session );
     CORE::CNotifierScopeLock gridLock( grid );

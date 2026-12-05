@@ -104,8 +104,8 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CTaskManagerHostSettings : public CORE::CIConfig
     const CORE::CString& GetSamplerPoolName( void ) const;
 
     /**
-     *  The floor of every sample interval (this setting and the intervals Watch requests ask for), default 1000 ms
-     *  (design 5.3). Lower only for tests and special deployments; at least 1
+     *  The floor of every sample interval (this setting and the intervals Watch requests ask for), default 1000 ms.
+     *  Lower only for tests and special deployments; at least 1
      */
     void SetMinSampleIntervalMs( UInt32 minSampleIntervalMs );
     UInt32 GetMinSampleIntervalMs( void ) const;

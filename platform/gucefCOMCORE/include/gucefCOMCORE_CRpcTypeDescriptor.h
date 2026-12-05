@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A message type of a contract (gucefCOMCORE RPC design 3.4): fields sorted by number, a number to slot table
+ *  A message type of a contract: fields sorted by number, a number to slot table
  *  (dense when the numbers allow it, so a lookup by number is O(1)), reserved numbers and names.
  *  Immutable once its contract is built.
  */

@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Builds a contract in code (gucefCOMCORE RPC design 3.4, 3.6), for built-in contracts that should not need the
+ *  Builds a contract in code, for built-in contracts that should not need the
  *  JSON codec. It assembles the JSON authoring form (CDataNode) and builds it with CRpcContract::LoadFromDataNode(),
  *  so a built contract passes the same validation as an authored one.
  *

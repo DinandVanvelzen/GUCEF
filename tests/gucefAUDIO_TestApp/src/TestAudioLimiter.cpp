@@ -605,7 +605,7 @@ PerformLatencyAndReleaseTests( void )
             ASSERT_TRUE( bestLag == latency );
         }
 
-        // the other modes add no delay, and the default is the 1.5 ms of the design: 72 frames at 48 kHz
+        // the other modes add no delay, and the default is 1.5 ms: 72 frames at 48 kHz
         AUDIO::CLimiterEffect defaults;
         ASSERT_TRUE( AUDIO::AUDIOLIMITERMODE_LOOKAHEAD == defaults.GetMode() );
         ASSERT_TRUE( PrepareLimiter( defaults, 48000, 2, 256 ) );
@@ -669,7 +669,7 @@ static void
 PerformParameterTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioLimiter: The parameters have the ranges and defaults of the design, the mode can be set by option and by call" )
+    GUCEF_TESTFW_TESTCASE( "AudioLimiter: The parameters have their ranges and defaults, the mode can be set by option and by call" )
     try
     {
         AUDIO::CLimiterEffect limiter;

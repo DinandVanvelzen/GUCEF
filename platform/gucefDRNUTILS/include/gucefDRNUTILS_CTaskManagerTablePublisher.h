@@ -51,8 +51,8 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Module-private: the pools, threads, tasks and scheduledjobs grids of a task manager host in a DRN session
- *  (design 7.2, 7.3), written from samples (so only while the host is in viewing mode) and emptied when viewing ends.
+ *  Module-private: the pools, threads, tasks and scheduledjobs grids of a task manager host in a DRN session,
+ *  written from samples (so only while the host is in viewing mode) and emptied when viewing ends.
  *  Rows that did not change are not sent. Called on the host's notification thread with no lock of the host held.
  */
 class CTaskManagerTablePublisher

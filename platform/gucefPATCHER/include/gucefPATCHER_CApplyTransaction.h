@@ -51,7 +51,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The apply transaction (design section 6.5): it changes an install on disk from what it is to the target of a plan,
+ *  The apply transaction: it changes an install on disk from what it is to the target of a plan,
  *  as a journaled set of renames, so that a failure or a crash at any moment ends in the install as it was or the
  *  install as the target, never a mixture. All file access goes through the VFS; the install root is a path of a
  *  writeable mount whose archive renames atomically (a file system mount), and everything the engine keeps for
@@ -94,7 +94,7 @@ namespace PATCHER {
  *  false right after the n-th change on disk (a journal write, a rename, a directory or attribute change), without
  *  any cleanup. A new object then Recover()s.
  *
- *  One object handles one apply at a time and is not thread-safe; the apply is sequential by design (section 7).
+ *  One object handles one apply at a time and is not thread-safe; the apply is sequential by design.
  */
 class GUCEF_PATCHER_EXPORT_CPP CApplyTransaction
 {

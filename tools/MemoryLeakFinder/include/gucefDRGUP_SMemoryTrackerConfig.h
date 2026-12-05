@@ -128,13 +128,13 @@ struct SMemoryTrackerConfig
     bool        enableRawCallstackCapture; /* capture OS-level callstacks (RtlCaptureStackBackTrace/backtrace); default=true */
     UInt32      maxRawCallstackDepth;      /* max frames for OS-level capture; default=32; Win limit=62 */
 
-    /* --- Type mismatch enforcement (Gap 7) --- */
+    /* --- Type mismatch enforcement --- */
     EMismatchResponse deallocMismatchResponse; /* action on alloc/dealloc type mismatch; default=MISMATCH_LOG */
 
-    /* --- Heap profiling (Gap 6) --- */
+    /* --- Heap profiling --- */
     bool        enableCallsiteProfiling;   /* aggregate per-callsite stats (slight lock overhead); default=false */
 
-    /* --- Guard pages (Gap 2) --- */
+    /* --- Guard pages --- */
     bool        useGuardPages;             /* place a PROT_NONE page after each allocation; default=false */
 };
 

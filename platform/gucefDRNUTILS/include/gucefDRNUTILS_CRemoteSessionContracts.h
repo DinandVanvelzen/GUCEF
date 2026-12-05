@@ -56,7 +56,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The contract gucef.drnutils.session 1.0 of the remote service kit (gucefASSETSTORE_RemoteNetworking_Design.md 4.2), built in
+ *  The contract gucef.drnutils.session 1.0 of the remote service kit, built in
  *  code with COMCORE::CRpcContractBuilder. The authoring source is platform/gucefDRNUTILS/rpc/gucef.drnutils.session.json;
  *  a test checks that the canonical hash of the built contract equals that of the JSON file. The Event type has the field
  *  numbers of CRemoteSessionEventRing (1 eventSeq, 2 kind, 3 atUtcMs)

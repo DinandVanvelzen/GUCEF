@@ -331,7 +331,7 @@ class GUCEF_WEB_PUBLIC_CPP CHTTPServer : public CORE::CObservingNotifier
      *  for one connection: its events start once the server socket made it active, after the ClientConnectedEvent, and
      *  it is handed to a later client only after its close was reported to the server socket, which the connection does
      *  after its last event (DisconnectedEvent) and once its lock was given up (CTCPServerConnection::CloseImp(),
-     *  UnlockAndCompleteClose(); GUCEF_SanitizerRuns.md 3.2, entry of this function)
+     *  UnlockAndCompleteClose())
      */
     void SubscribeToNewConnection( COMCORE::CTCPServerConnection* connection );
 

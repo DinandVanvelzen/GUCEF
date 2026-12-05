@@ -91,14 +91,3 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CIProjectInfoGatherer
 
 #endif /* GUCEF_PROJECTGEN_CIPROJECTINFOGATHERER_H ? */
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 27-11-2004 :
-        - Dinand: Initial implementation
-
----------------------------------------------------------------------------*/
-

@@ -77,7 +77,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../gucefAUDIO/include", "../gucefAUDIO/include/c_api", "../gucefAUTH/include", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefDRN/include", "../gucefDRNUTILS/include", "../gucefGUI/include", "../gucefIMAGE/include", "../gucefINPUT/include", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "../gucefVFS/include", "../gucefVIDEO/include", "../gucefVIDEO/include/c_api", "../gucefWEB/include", "include" } )
+includedirs( { "../../common/include", "../gucefAUDIO/include", "../gucefAUDIO/include/c_api", "../gucefAUTH/include", "../gucefCOM/include", "../gucefCOMCORE/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefDRN/include", "../gucefDRNUTILS/include", "../gucefGEOMETRY/include", "../gucefGUI/include", "../gucefIMAGE/include", "../gucefINPUT/include", "../gucefMATH/include", "../gucefMATH/src", "../gucefMT/include", "../gucefVFS/include", "../gucefVIDEO/include", "../gucefVIDEO/include/c_api", "../gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../gucefCOMCORE/include/android", "../gucefCORE/include/android" } )
@@ -92,7 +92,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../gucefCOMCORE/include/linux", "../gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../gucefCOMCORE/include/osx", "../gucefCORE/include/osx" } )
+includedirs( { "../gucefCOMCORE/include/osx", "../gucefCOMCORE/src", "../gucefCOMCORE/src/osx", "../gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../gucefCOMCORE/include/mswin", "../gucefCORE/include/mswin", "../gucefMT/include/mswin", "../gucefWEB/include/mswin" } )

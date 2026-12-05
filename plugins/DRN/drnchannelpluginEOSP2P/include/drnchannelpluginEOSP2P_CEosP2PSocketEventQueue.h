@@ -60,7 +60,7 @@ namespace EOSP2P {
  *  The events of an EOS P2P socket on their way from the tick of the platform to the pulse generator a channel or a
  *  listener runs on. The platform is ticked by the pulse generator of the application, outside the lock of a DRN node;
  *  the channel and the listener belong to the node and take the events in a pulse of the node's pulse generator, which
- *  the node pulses under its lock (gucefDRN design 9.1).
+ *  the node pulses under its lock.
  *
  *  Any thread adds, one thread takes. The lock of the queue is a leaf: nothing is called while it is held. A packet is
  *  copied into an entry that is kept for reuse, so once the queue holds as many entries as one tick brings, nothing is

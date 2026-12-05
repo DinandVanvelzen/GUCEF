@@ -50,7 +50,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  How CProductUpdater stops and starts what it updates (GUPPatchingService design section 5): the updater stops the
+ *  How CProductUpdater stops and starts what it updates: the updater stops the
  *  target right before the apply transaction changes the install and starts it right after, and on a rollback by the
  *  health gate it stops it again, rolls back and starts the previous release. A service, a process or a launcher
  *  implements it; the default implementation does nothing and succeeds, for a target that is not running while it

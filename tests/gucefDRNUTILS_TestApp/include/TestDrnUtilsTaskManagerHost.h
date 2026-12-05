@@ -19,7 +19,7 @@
 #ifndef GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSTASKMANAGERHOST_H
 #define GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSTASKMANAGERHOST_H
 
-/** RU-T9 of gucefDRNUTILS_Design.md 15.3 (without pause and park) over loopback with a fake task manager source */
+/** The task manager host (without pause and park) over loopback with a fake task manager source */
 void PerformDrnUtilsTaskManagerHostTests( void );
 
 /*-------------------------------------------------------------------------*/

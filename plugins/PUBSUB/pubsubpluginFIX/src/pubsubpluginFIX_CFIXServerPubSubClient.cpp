@@ -607,7 +607,7 @@ CFIXServerPubSubClient::TryScanLogon( const CORE::CDynamicBuffer& buffer     ,
     CORE::UInt32 bodyLen = (CORE::UInt32) CFIXClientMessage::ParseUInt64Inline(
         bodyLenStart, (CORE::UInt32)( bodyLenEnd - bodyLenStart ) );
 
-    // [S1] reject oversized
+    // reject oversized
     if ( bodyLen > m_fixConfig.maxMsgSizeBytes )
         return false;
 
@@ -841,7 +841,7 @@ CFIXServerPubSubClient::OnPendingConnectionData( CORE::CNotifier* notifier    ,
     SPendingConnectionState& pending = pit->second;
     CORE::UInt32 existingSize = pending.buffer.GetDataSize();
 
-    // [S1] guard: reject excessively large pre-Logon buffers
+    // guard: reject excessively large pre-Logon buffers
     if ( existingSize + incoming.GetDataSize() > m_fixConfig.maxMsgSizeBytes )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL,

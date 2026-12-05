@@ -365,7 +365,7 @@ PerformDrnUtilsRemoteOfferTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsRemoteOffer" );
 
-    GUCEF_TESTFW_TESTCASE( "RO-T0 the optional contracts of the connection settings are saved and loaded with the other lists" )
+    GUCEF_TESTFW_TESTCASE( "the optional contracts of the connection settings are saved and loaded with the other lists" )
     try
     {
         DRNUTILS::CRemoteServiceConnectionSettings settings;
@@ -384,7 +384,7 @@ PerformDrnUtilsRemoteOfferTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RO-T1 a service the client offers: in the HELLO of its control channel, bound and called by the host over the session the client opened; the caller is the pinned host; the device calls the host's service by its role" )
+    GUCEF_TESTFW_TESTCASE( "a service the client offers: in the HELLO of its control channel, bound and called by the host over the session the client opened; the caller is the pinned host; the device calls the host's service by its role" )
     try
     {
         CRemoteWorld world( "o1" );
@@ -409,7 +409,7 @@ PerformDrnUtilsRemoteOfferTests( void )
         // the host finds the device's session and calls it back
         COMCORE::CRpcCallResult result = HostPings( *world.host, node.deviceId, "caf\xC3\xA9" );
         if ( !result.status.IsOk() )
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RO-T1: " << result.status.ToString() );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "offered service: " << result.status.ToString() );
         REQUIRE_TRUE( result.status.IsOk() );
         ASSERT_TRUE( result.response.GetString( 1 ) == "pong:caf\xC3\xA9" );
         ASSERT_TRUE( 1 == result.response.GetUInt32( 2 ) && 1 == offered.calls );
@@ -448,7 +448,7 @@ PerformDrnUtilsRemoteOfferTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RO-T2 the offer is kept over a cut link (case A, the same RPC session) and made again by every new RPC session (a restart of the host, case D); RpcHostStartedEvent and RpcHostStoppingEvent follow the RPC host" )
+    GUCEF_TESTFW_TESTCASE( "the offer is kept over a cut link (case A, the same RPC session) and made again by every new RPC session (a restart of the host, case D); RpcHostStartedEvent and RpcHostStoppingEvent follow the RPC host" )
     try
     {
         CRemoteWorld world( "o2" );
@@ -482,12 +482,12 @@ PerformDrnUtilsRemoteOfferTests( void )
         ASSERT_TRUE( world.WaitFor( client, DRNUTILS::REMOTECONNECTION_CONNECTED, 20000 ) );
         COMCORE::CRpcCallResult result = HostPings( *world.host, node.deviceId, "after a restart" );
         if ( !result.status.IsOk() )
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RO-T2: " << result.status.ToString() );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "offer over a cut link: " << result.status.ToString() );
         ASSERT_TRUE( result.status.IsOk() );
         ASSERT_TRUE( 3 == offered.calls );
         COMCORE::CRpcStatus status;
         ASSERT_TRUE( DeviceSaysHello( client, status ) == node.deviceId );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RO-T2: the endpoint of the client " << ( before.GetPointerAlways() == client.GetEndpoint( 0 ).GetPointerAlways() ? "is" : "is not" ) << " the one of before the restart" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "the endpoint of the client " << ( before.GetPointerAlways() == client.GetEndpoint( 0 ).GetPointerAlways() ? "is" : "is not" ) << " the one of before the restart" );
         client.Close( true );
         PumpFor( 50 );
     }
@@ -501,7 +501,7 @@ PerformDrnUtilsRemoteOfferTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RO-T3 an unregistered service is not offered by the next RPC session and refused on the current one; the destructor unregisters; an access policy of the offered services refuses the host's calls" )
+    GUCEF_TESTFW_TESTCASE( "an unregistered service is not offered by the next RPC session and refused on the current one; the destructor unregisters; an access policy of the offered services refuses the host's calls" )
     try
     {
         CRemoteWorld world( "o3" );

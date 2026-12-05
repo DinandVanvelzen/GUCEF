@@ -66,7 +66,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The caller's side of a streaming call (gucefCOMCORE RPC design 10.4). Events are raised on the endpoint's
+ *  The caller's side of a streaming call. Events are raised on the endpoint's
  *  notification pulse generator thread.
  */
 class GUCEF_COMCORE_EXPORT_CPP CIRpcStream : public CORE::CTSGNotifier
@@ -87,7 +87,7 @@ class GUCEF_COMCORE_EXPORT_CPP CIRpcStream : public CORE::CTSGNotifier
     virtual void Cancel( const CRpcStatus& status ) = 0;
 
     /**
-     *  Blocking form (design 10.9): the next message, or false when the call ended (status) or the time ran out
+     *  Blocking form: the next message, or false when the call ended (status) or the time ran out
      *  (status DEADLINE_EXCEEDED). On the protocol thread it pumps that thread's pulse generator.
      */
     virtual bool ReadNext( CRpcMessage& message, CRpcStatus& status, UInt32 timeoutMs ) = 0;

@@ -46,7 +46,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A method resolved once against a bound contract (gucefCOMCORE RPC design 10.3): CRpcEndpoint::ResolveMethod()
+ *  A method resolved once against a bound contract: CRpcEndpoint::ResolveMethod()
  *  fills it and every call reuses it, so a call does no name lookup. Valid for the session that resolved it; after
  *  RESUME_GAP / SESSION_UNKNOWN the endpoint rebinds and a ref resolves again by the same path.
  */

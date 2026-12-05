@@ -124,9 +124,9 @@ class GUCEF_MULTIPLAYPLUGIN_MAIL_EXPORT_CPP CEMailMatchProvider : public MULTIPL
     static const CORE::CEvent DecisionMessageEvent;             /**< TNoticeEventData: a proposal (code PROPOSAL) or a vote (code VOTE) arrived */
     static const CORE::CEvent MailProblemEvent;                 /**< TNoticeEventData: a mail could not be read or sent; no matchId when it is not about a match */
     static const CORE::CEvent LobbyChangedEvent;                /**< TNoticeEventData: the table of a match that has not started changed. code: CANCELLED (the creator or a boss closed it; userId is who), PLAYER_SPECTATING (userId watches by choice), PLAYER_INCOMPATIBLE (userId cannot play the game here; description is the reason), PLAYERS_REPLACED (a force start: the computer replaces the participants who did not answer), PLAYER_KICKED (userId is gone) */
-    static const CORE::CEvent IntroductionEvent;                /**< TNoticeEventData: something about an introduction (design 18). code: INTRO_REQUEST (a request arrived), INTRO_INTRODUCED, INTRO_DECLINED, INTRO_KEY_CHANGED, INTRO_EXPIRED (a player of a draft), INTRO_JOINED (the player joined a game they were introduced to), INTRO_REFUSED (a mail that did not pass; the description is the result code) */
+    static const CORE::CEvent IntroductionEvent;                /**< TNoticeEventData: something about an introduction. code: INTRO_REQUEST (a request arrived), INTRO_INTRODUCED, INTRO_DECLINED, INTRO_KEY_CHANGED, INTRO_EXPIRED (a player of a draft), INTRO_JOINED (the player joined a game they were introduced to), INTRO_REFUSED (a mail that did not pass; the description is the result code) */
 
-    static const CORE::CEvent RosterChangedEvent;               /**< TNoticeEventData: the table of a game that has no record yet changed (design 22). code: ROSTER (a roster of the host was taken; description is its revision), ROSTER_EQUIVOCATION (the host signed two rosters for one revision), ROSTER_KEY_CHANGED (a roster gives somebody another key: it waits for ConfirmDraftKeyChange()), ROSTER_REFUSED (a roster that did not pass; the description is the result code), RECORD_DEVIATES (the record of the game is not the table of the last roster) */
+    static const CORE::CEvent RosterChangedEvent;               /**< TNoticeEventData: the table of a game that has no record yet changed. code: ROSTER (a roster of the host was taken; description is its revision), ROSTER_EQUIVOCATION (the host signed two rosters for one revision), ROSTER_KEY_CHANGED (a roster gives somebody another key: it waits for ConfirmDraftKeyChange()), ROSTER_REFUSED (a roster that did not pass; the description is the result code), RECORD_DEVIATES (the record of the game is not the table of the last roster) */
     static const CORE::CEvent VoteReceivedEvent;                /**< TNoticeEventData: a proposal (DRAFT_PROPOSAL) or a vote (DRAFT_VOTE) of the draft stage was taken, the player's own included; userId is who made it, proposalId what it is about */
     static const CORE::CEvent DraftDecisionAppliedEvent;        /**< TNoticeEventData: the host carried out a decision of the draft stage. code: KICK, FORCE_START or MOVE_TO_SPECTATOR; userId the participant it is about, proposalId the decision */
     typedef CEMailMatchNotice        TNoticeEventData;
@@ -270,7 +270,7 @@ class GUCEF_MULTIPLAYPLUGIN_MAIL_EXPORT_CPP CEMailMatchProvider : public MULTIPL
     const CEMailInbox& GetInbox( void ) const;
     const CEMailOutbox& GetOutbox( void ) const;
 
-    /* ---- introduction by address (design 18) ---- */
+    /* ---- introduction by address ---- */
 
     /**
      *  Starts a game without the keys of the invitees: a draft with the id of the match to come, shown to the match book as a forming match
@@ -324,7 +324,7 @@ class GUCEF_MULTIPLAYPLUGIN_MAIL_EXPORT_CPP CEMailMatchProvider : public MULTIPL
 
     CEMailAddressBook& GetAddressBook( void );
     const CEMailAddressBook& GetAddressBook( void ) const;
-    /* ---- the table and the decisions of a game that has no record yet (design 22) ---- */
+    /* ---- the table and the decisions of a game that has no record yet ---- */
     /** The board of the draft stage of a game: the rosters of the host, the proposals and the votes. A copy. False when the game has none here */
     bool GetDraftBoard( const CORE::CString& matchId, MULTIPLAY::CMatchDraftBoard& board ) const;
     /** The roster of the host that is in force here (a player), or the one the host published last */

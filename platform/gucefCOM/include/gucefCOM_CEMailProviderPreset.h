@@ -73,7 +73,7 @@ namespace COM {
  *  needs, the steps in plain words and a web page that explains them (shown as text: nothing here opens a browser).
  *
  *  Presets are data: CEMailProviderPresets holds the table, compiled in defaults that a configuration overrides or extends. The server
- *  names and ports of the defaults are the public documentation of the providers; they were not tried against the real services.
+ *  names and ports of the defaults are the public documentation of the providers; they are not verified against the real services.
  */
 class GUCEF_COM_PUBLIC_CPP CEMailProviderPreset
 {

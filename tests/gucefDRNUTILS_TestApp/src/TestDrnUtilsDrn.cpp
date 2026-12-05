@@ -332,7 +332,7 @@ EndOldRuns( CFakeSchedulerSource& source, GUCEF::map< UInt64, UInt64 >& startedA
 
 /*-------------------------------------------------------------------------*/
 
-/** A task of one short cycle for the real scheduler of the child (RU-T12) */
+/** A task of one short cycle for the real scheduler of the child process */
 class CDrnUtilsChildTask : public CORE::CTaskConsumer
 {
     public:
@@ -369,7 +369,7 @@ NodeLockFreeWithin( DRN::CDRNNode& node, UInt32 timeoutMs )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Lock order of design 9.1 (drn transport design T14): the test thread holds the notification lock of the global
+ *  Lock order of the node lock and the notification lock: the test thread holds the notification lock of the global
  *  pulse generator, as a pulse does, while the server's node thread delivers Control frames and the end of a watch
  *  stream. The node threads may not wait for that lock under their node lock: both node locks are free within 2 s
  */
@@ -440,7 +440,7 @@ RunNotificationLockOrderCase( CDrnUtilsGroup& group, CDrnServer& server, CDrnCli
 
 /*-------------------------------------------------------------------------*/
 
-/** RU-T2 .. RU-T8 essentials over a drn link */
+/** The essentials of the scheduler host over a drn link */
 void
 RunOverDrn( CDrnClient& client, CFakeSchedulerSource* localSource, bool protectedLink )
 {
@@ -590,7 +590,7 @@ PerformDrnUtilsDrnTests( const char* exePath )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsDrn" );
 
-    GUCEF_TESTFW_TESTCASE( "RU-T10 two members in one process over drn (nodes pumped, nodes on threads of their own): info, lists, watch, RUN_NOW with waitForRun over an encrypted link; the lock order of 9.1 under the notification lock" )
+    GUCEF_TESTFW_TESTCASE( "two members in one process over drn (nodes pumped, nodes on threads of their own): info, lists, watch, RUN_NOW with waitForRun over an encrypted link; the lock order under the notification lock" )
     try
     {
         CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
@@ -616,7 +616,7 @@ PerformDrnUtilsDrnTests( const char* exePath )
             CDrnClient client;
             REQUIRE_TRUE( client.Connect( group[ 1 ], group[ 0 ].GetLocalPeerId() ) );
             bool protectedLink = server.lastPrincipal.attributes.GetValueAlways( "drn.protected" ).AsBool( false );
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RU-T10: node threads " << threaded << ", link protected " << protectedLink << ", principal " << server.lastPrincipal.subject );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "node threads " << threaded << ", link protected " << protectedLink << ", principal " << server.lastPrincipal.subject );
             ASSERT_TRUE( "drn" == server.lastPrincipal.transport );
             // the default security policy encrypts every link (the crypto codecs are loaded)
             ASSERT_TRUE( protectedLink );
@@ -661,7 +661,7 @@ PerformDrnUtilsDrnTests( const char* exePath )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T4 over drn: a member link without packet protection is refused by the drn transport; allowed by its settings, the views work and every control and submission is refused (not a secure transport)" )
+    GUCEF_TESTFW_TESTCASE( "over drn: a member link without packet protection is refused by the drn transport; allowed by its settings, the views work and every control and submission is refused (not a secure transport)" )
     try
     {
         CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
@@ -739,7 +739,7 @@ PerformDrnUtilsDrnTests( const char* exePath )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T12 two processes: a child hosts a real CJobScheduler over drn; the parent views, runs now (success and a refused job told apart), watches; the link is killed, the changes made while away arrive after the reconnect without RESET; the child exits 0 on SIGTERM with its state saved in its state file" )
+    GUCEF_TESTFW_TESTCASE( "two processes: a child hosts a real CJobScheduler over drn; the parent views, runs now (success and a refused job told apart), watches; the link is killed, the changes made while away arrive after the reconnect without RESET; the child exits 0 on SIGTERM with its state saved in its state file" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( GUCEF_NULL == exePath || '\0' == *exePath, "the path of the test application is not known" );
@@ -830,7 +830,7 @@ PerformDrnUtilsDrnTests( const char* exePath )
 
                 // run-now of j1 succeeds; j2 does not allow it remotely: PERMISSION_DENIED, told apart from success
                 COMCORE::CRpcCallResult run = client.Control( "child-run-" + CORE::ToString( round ), CORE::JOBCONTROLACTION_RUN_NOW, "j1", true );
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RU-T12 round " << round << ": run-now of j1 " << run.status.ToString() );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "round " << round << ": run-now of j1 " << run.status.ToString() );
                 ASSERT_TRUE( run.status.IsOk() && run.wasAccepted && GUCEF_NULL != run.response.GetMessage( 5 ) );
                 if ( run.status.IsOk() && GUCEF_NULL != run.response.GetMessage( 5 ) && CORE::JOBRUNSTATE_SUCCEEDED == run.response.GetMessage( 5 )->GetEnum( 5 ) )
                     ++succeededRunNows;

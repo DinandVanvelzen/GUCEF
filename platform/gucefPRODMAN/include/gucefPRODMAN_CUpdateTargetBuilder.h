@@ -62,7 +62,7 @@ namespace PRODMAN {
 /**
  *  Makes the update target (CUpdateTargetSettings) of a product from what the catalogue, the registry and the store
  *  detection say: the glue between the product layer and the update coordinator, and the place where the rules of
- *  store-managed mode (gucefPRODMAN design section 4) are put into effect.
+ *  store-managed mode are put into effect.
  *
  *  The application's defaults (the engine settings, the thread pools, the apply mode, the limits, the timeouts) come as
  *  a template; the builder sets what belongs to the product:

@@ -2342,34 +2342,3 @@ glErrorHandler( TOGLErrorCallback callback );
 /*--------------------------------------------------------------------------*/
 
 #endif /* GLDRIVER_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 18-09-2004 :
-        - Started adding debug versions all OpenGL functions. Combined with
-          new macros this allows me to see which gl function sets the error
-          state plus trace to where the call originated. An optional user
-          callback is provided to do some extra error handling if desired.
-          Maybe throw an exception in C++, always make sure you have 0 gl errors
-          in your app code or you may get unexpected results.
-- 29-08-2004 :
-        - Added support for OpenGL 1.5
-- 28-08-2004 :
-        - Finished adding support for OpenGL versions. Support is now at
-          version 1.4, extension loading will be added later.
-- 25-08-2004 :
-        - Started adding support for loading extensions and OpenGL functionality
-          newer then version 1.1 The OpenGL header include will be removed and
-          this header will completely replace it. 
-- 05-07-2004 :
-        - Created this set of function pointers and loader so that dynamic
-          linking to an OpenGL implementation becomes possible and that we can
-          do so with ease. Besides the standard system GL driver Mesa3D can
-          be an interesting alternative, its software renderer could be usefull
-          for tracking down bugs.
-
------------------------------------------------------------------------------*/

@@ -61,7 +61,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The reliability layer of an RPC session (gucefCOMCORE RPC design 7, 8.3): per direction UInt64 sequence numbers,
+ *  The reliability layer of an RPC session: per direction UInt64 sequence numbers,
  *  piggy-backed and standalone acknowledgements, the retention buffer of unacknowledged frames, receive ordering with
  *  duplicate drop and gap detection, the session window, and on unreliable transports SACK, retransmission timers
  *  (RFC 6298) and fast retransmit.
@@ -177,7 +177,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcSession
     const SCounters& GetCounters( void ) const;
 
     /**
-     *  Resume (8.3): frames the peer received (seq <= peerLastReceivedSeq) are released, the others are sent again
+     *  Resume: frames the peer received (seq <= peerLastReceivedSeq) are released, the others are sent again
      *  unchanged, in order, then numbering continues. False when the peer claims frames this side never sent.
      */
     bool PrepareResume( UInt64 peerLastReceivedSeq, UInt64 nowMs );

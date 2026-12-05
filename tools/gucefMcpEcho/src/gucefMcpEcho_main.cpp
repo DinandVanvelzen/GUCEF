@@ -366,7 +366,7 @@ GUCEF_OSMAIN_BEGIN
             server.SetSettings( settings );
         }
 
-        // a request is taken in on a pulse of the main loop: the shorter the cycle, the lower the latency (section 7)
+        // a request is taken in on a pulse of the main loop: the shorter the cycle, the lower the latency
         CORE::CCoreGlobal::Instance()->GetApplication().SetForcedMinimalCycleDeltaInMilliSecs( options.cycleMs );
 
         // the policy: read-only tools are allowed and the rest is hidden until it is named

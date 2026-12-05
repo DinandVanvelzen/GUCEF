@@ -64,8 +64,7 @@ namespace WEB {
 /**
  *  Drives one page (tab) of a browser over a session of a client that is connected to the browser itself: navigate,
  *  click, type into a field, choose an option, read an attribute, wait for an element, list the controls. Generic: no
- *  site, no flow logic, no deny-list of control texts (the flow runner has those). See the site discovery design
- *  section 12.1.
+ *  site, no flow logic, no deny-list of control texts (the flow runner has those).
  *
  *  Selectors are CSS selectors of the main frame's document, or "aria/<accessible name>" for the first control whose
  *  accessible name, as the browser computes it, is exactly that name. Elements are found and clicked through the DOM,

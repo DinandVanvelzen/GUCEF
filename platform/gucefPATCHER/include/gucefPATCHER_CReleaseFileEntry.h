@@ -50,7 +50,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One file of a release (design section 5.2): where it goes, what it is (size, SHA-256, the root of its
+ *  One file of a release: where it goes, what it is (size, SHA-256, the root of its
  *  DRN::CDRNResourceHashTree) and where its bytes come from (the blob, its encoding and stored size), plus the
  *  executable bit and optional attributes. Inert data: nothing in it is executed or interpreted beyond these fields.
  *

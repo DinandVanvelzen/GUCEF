@@ -140,7 +140,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The facade of the product layer (gucefPRODMAN design sections 3 and 7): the catalogue of the products, the registry
+ *  The facade of the product layer: the catalogue of the products, the registry
  *  of what is installed where, the update coordinator, the store integrations, the entitlements and the launching of
  *  the products behind one model for a GUI or a service. A launcher (tools/Launcher with the widgets of gucefPRODMANGUI)
  *  and an update service compose this class and hold no update logic of their own.

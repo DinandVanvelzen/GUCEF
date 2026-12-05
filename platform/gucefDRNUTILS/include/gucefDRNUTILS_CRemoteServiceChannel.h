@@ -93,7 +93,7 @@ namespace DRNUTILS {
 class CRemoteServiceConnection;
 
 /**
- *  One link of a client to its remote service (gucefASSETSTORE_RemoteNetworking_Design.md 3.3): a DRN node of its own
+ *  One link of a client to its remote service: a DRN node of its own
  *  on a thread of its own that joins the service's session with the pinned static key and the device token, a drn RPC
  *  transport over the member link and an RPC endpoint. When the link is lost the endpoint's RPC session is suspended and
  *  the next StartJoin() puts it on a new member link (CRpcEndpoint::Rebind(): case A); an RPC session that ended (the

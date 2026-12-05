@@ -50,8 +50,8 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The decision whether a pack is brought to the version of a release by a chain of deltas or by fetching the base
- *  (notes of the delta packs, section 12.4): a pure function in the shape of CReleasePlanner. The same inputs give the
+ *  The decision whether a pack is brought to the version of a release by a chain of deltas or by fetching the base:
+ *  a pure function in the shape of CReleasePlanner. The same inputs give the
  *  same decision: no I/O, no clock, no threads, and the order of the links in the manifest does not matter.
  *
  *  The base is the full pack of the release, which every manifest that has a pack lists as a file. The chain is the

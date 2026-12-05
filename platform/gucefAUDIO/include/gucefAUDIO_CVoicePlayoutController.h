@@ -137,7 +137,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoicePlayoutController
 
         SSettings( void );
 
-        /** Sets the margins, the window, the decay interval, the jitter factor and the quantile of a profile (section 4.8 of the design), leaves the rest */
+        /** Sets the margins, the window, the decay interval, the jitter factor and the quantile of a profile, leaves the rest */
         void SetProfile( TVoicePlayoutProfile profile );
     };
 

@@ -56,7 +56,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What the publisher does for packs (notes of the delta packs, section 12.7): for each file of the source with one of
+ *  What the publisher does for packs: for each file of the source with one of
  *  the extensions, a delta from the pack of the previous release of the channel to the new pack, and the links of the
  *  previous release that lead to that pack, up to the window. The strategy of the kind (a CContentUpdateRegistry that
  *  the publisher is given) makes the deltas.

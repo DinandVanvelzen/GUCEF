@@ -85,7 +85,7 @@ AuthAccountSourceFromString( const CORE::CString& text, TAuthAccountSource& sour
 /**
  *  What is known about an identity provider, as data: where its endpoints are, which claims hold the account, how the
  *  subject of the account reference is made, how far its ids reach and what a registered app has to supply. The
- *  engine that speaks OAuth 2.0 / OIDC (the next phase of the module) works from these records; adding a provider
+ *  engine that speaks OAuth 2.0 / OIDC works from these records; adding a provider
  *  that follows the standards is adding a record, in code or in the configuration.
  *
  *  Endpoint values and the issuer may hold placeholders in braces, {tenant}, {region}, {poolId}, {poolDomain},

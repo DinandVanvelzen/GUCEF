@@ -95,7 +95,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What the launcher needs of the product layer, without a window (PatcherLauncher design sections 4, 6, 7 and 9): the
+ *  What the launcher needs of the product layer, without a window: the
  *  mounts of the VFS (the registry and the data of the launcher, the installs, the content roots of store-managed installs,
  *  the art, the repositories), the registry of the installs, the update coordinator, the product manager, the content feed, the
  *  action sink, the update of the launcher itself and the store mode. The application and the tests compose it; it holds no
@@ -106,7 +106,7 @@ namespace LAUNCHER {
  *  the content on pools; Pump() is called on every pulse of the owner (the manager, the content feed and the repository
  *  mounts are pumped, never blocked on).
  *
- *  Store mode (section 9): the registered store integrations are asked, with the install directory of the launcher, whether a
+ *  Store mode: the registered store integrations are asked, with the install directory of the launcher, whether a
  *  store owns this install (CStoreIntegrationRegistry::DetectOwner()); the setting Stores.active names the store the program
  *  runs under when it is not detected (a build for a store). In store mode the launcher never updates itself (the self update
  *  says so and does not exist), the news and links of other stores are not shown, and what the store owns is never written

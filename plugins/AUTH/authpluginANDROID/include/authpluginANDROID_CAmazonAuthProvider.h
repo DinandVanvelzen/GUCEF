@@ -72,7 +72,7 @@ namespace ANDROIDAUTH {
  *  client id of the settings (a token that was issued to another app is refused), that the token has not run out and that
  *  there is a user id. The access token travels in the query of the request, over https only, and is not logged.
  *
- *  UNVERIFIED AGAINST THE REAL SERVICES: the Java side could not be compiled here and nothing was tried against Amazon.
+ *  UNVERIFIED AGAINST THE REAL SERVICES: the Java side is not compiled and nothing is verified against Amazon.
  *  The names of the members of the answer of the token info endpoint, in particular that "exp" is the time left in
  *  seconds, are to be confirmed against the documentation of Login with Amazon. The tests run on a fake table of
  *  functions and a fake token info endpoint.

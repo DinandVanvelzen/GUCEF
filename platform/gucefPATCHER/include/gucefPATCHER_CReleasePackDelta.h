@@ -45,7 +45,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One link of the delta chain of a pack (notes of the delta packs, section 12.1): a file that, applied to the version
+ *  One link of the delta chain of a pack: a file that, applied to the version
  *  "from" of the pack, gives the version "to". The file is described as any file of a release (size, SHA-256, hash tree
  *  root, blob, encoding, stored size), so it is verified, fetched and stored like one; its path is a name in the release
  *  view below ViewDirectory, derived from the blob, and never a path of the install.

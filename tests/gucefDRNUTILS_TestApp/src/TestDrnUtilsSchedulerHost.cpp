@@ -316,7 +316,7 @@ PerformDrnUtilsSchedulerHostTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsSchedulerHost" );
 
-    GUCEF_TESTFW_TESTCASE( "RU-T1 contracts: the built contracts equal the JSON sources (canonical hash), are compatible with themselves and are registered" )
+    GUCEF_TESTFW_TESTCASE( "contracts: the built contracts equal the JSON sources (canonical hash), are compatible with themselves and are registered" )
     try
     {
         COMCORE::CRpcContractPtr scheduler = DRNUTILS::CSchedulerContracts::GetContract();
@@ -342,7 +342,7 @@ PerformDrnUtilsSchedulerHostTests( void )
             COMCORE::CRpcContractPtr authored = COMCORE::CRpcContract::LoadFromDataNode( tree, error );
             REQUIRE_TRUE( !authored.IsNULL() );
             if ( !( authored->GetHash() == built[ i ]->GetHash() ) )
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RU-T1: " << files[ i ] << " hash " << authored->GetHash().ToHexString() << " built " << built[ i ]->GetHash().ToHexString() );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "contracts: " << files[ i ] << " hash " << authored->GetHash().ToHexString() << " built " << built[ i ]->GetHash().ToHexString() );
             ASSERT_TRUE( authored->GetHash() == built[ i ]->GetHash() );
         }
     }
@@ -356,7 +356,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T4 nothing is exposed by default: default settings expose nothing, allow nothing, and a host with them registers no service and publishes no table" )
+    GUCEF_TESTFW_TESTCASE( "nothing is exposed by default: default settings expose nothing, allow nothing, and a host with them registers no service and publishes no table" )
     try
     {
         DRNUTILS::CSchedulerHostSettings defaults;
@@ -404,7 +404,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T2 every read method over loopback: info, lists with paging, details, revisions; hidden jobs never listed, sensitive notes redacted" )
+    GUCEF_TESTFW_TESTCASE( "every read method over loopback: info, lists with paging, details, revisions; hidden jobs never listed, sensitive notes redacted" )
     try
     {
         CSchedulerWorld w;
@@ -513,7 +513,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T4 per-method roles: without scheduler.view every read method is PERMISSION_DENIED; actions shown are filtered per viewer" )
+    GUCEF_TESTFW_TESTCASE( "per-method roles: without scheduler.view every read method is PERMISSION_DENIED; actions shown are filtered per viewer" )
     try
     {
         CSchedulerWorld w;
@@ -561,7 +561,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T4 a viewer cannot control; control needs a secure transport; per-action role refinement; VIEW exposure refuses control" )
+    GUCEF_TESTFW_TESTCASE( "a viewer cannot control; control needs a secure transport; per-action role refinement; VIEW exposure refuses control" )
     try
     {
         CSchedulerWorld w;
@@ -644,7 +644,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T5 idempotency: a replayed commandId returns the stored outcome and is not applied twice; per subject; metadata key; bounds and expiry" )
+    GUCEF_TESTFW_TESTCASE( "idempotency: a replayed commandId returns the stored outcome and is not applied twice; per subject; metadata key; bounds and expiry" )
     try
     {
         CSchedulerWorld w;
@@ -709,7 +709,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T6 audit: one record per applied, refused and replayed command, the arguments as SHA-256 digest only; a sink that calls the host does not deadlock" )
+    GUCEF_TESTFW_TESTCASE( "audit: one record per applied, refused and replayed command, the arguments as SHA-256 digest only; a sink that calls the host does not deadlock" )
     try
     {
         CSchedulerWorld w;
@@ -779,7 +779,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T7 rate limit per subject: beyond the maximum per minute RESOURCE_EXHAUSTED (audited), other subjects are not affected" )
+    GUCEF_TESTFW_TESTCASE( "rate limit per subject: beyond the maximum per minute RESOURCE_EXHAUSTED (audited), other subjects are not affected" )
     try
     {
         CSchedulerWorld w;
@@ -807,7 +807,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T8 RUN_NOW with waitForRun: ACCEPTED with the run id, then RESULT with the final run; a cancel of that run ends the call" )
+    GUCEF_TESTFW_TESTCASE( "RUN_NOW with waitForRun: ACCEPTED with the run id, then RESULT with the final run; a cancel of that run ends the call" )
     try
     {
         CSchedulerWorld w;
@@ -1018,7 +1018,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T3 Watch: RESET, snapshot and SNAPSHOT_END, then live changes in revision order; removals; resume from the host revision on a new session; host restart gives RESET" )
+    GUCEF_TESTFW_TESTCASE( "Watch: RESET, snapshot and SNAPSHOT_END, then live changes in revision order; removals; resume from the host revision on a new session; host restart gives RESET" )
     try
     {
         CSchedulerWorld w;
@@ -1109,7 +1109,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T3 a viewer without credit for 10 000 changes holds at most the rows pending, and the scheduler is not slowed; stream limits per session" )
+    GUCEF_TESTFW_TESTCASE( "a viewer without credit for 10 000 changes holds at most the rows pending, and the scheduler is not slowed; stream limits per session" )
     try
     {
         CSchedulerWorld w;
@@ -1142,7 +1142,7 @@ PerformDrnUtilsSchedulerHostTests( void )
         stream->GrantCredit( 100000 );
         while ( stream->ReadNext( message, status, 300 ) )
             ++received;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RU-T3 credit: 10000 changes took " << elapsedMs << " ms, the viewer received " << received << " messages" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "credit: 10000 changes took " << elapsedMs << " ms, the viewer received " << received << " messages" );
         ASSERT_TRUE( received <= 1 + 20 + 2 + 1 + 20 + 1 );
         ASSERT_TRUE( elapsedMs < 10000.0 );
 
@@ -1165,7 +1165,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T3 journal overflow and pending overflow give RESET and a snapshot (bounded memory for any viewer)" )
+    GUCEF_TESTFW_TESTCASE( "journal overflow and pending overflow give RESET and a snapshot (bounded memory for any viewer)" )
     try
     {
         CSchedulerWorld w;
@@ -1456,7 +1456,7 @@ PerformDrnUtilsSchedulerHostTests( void )
         ASSERT_TRUE( client.GetLastInfo().hostName.IsNULLOrEmpty() && client.GetLastInfo().allowedActions.empty() );
         client.SetEndpoint( w.rpc.client );
         ASSERT_TRUE( client.IsConnected() );
-        // C-3: valid right after SetEndpoint (nothing asked yet: the empty info)
+        // valid right after SetEndpoint (nothing asked yet: the empty info)
         ASSERT_TRUE( client.GetLastInfo().hostName.IsNULLOrEmpty() && 0 == client.GetLastInfo().revision );
         CORE::CString a = DRNUTILS::CSchedulerClient::NewCommandId();
         CORE::CString b = DRNUTILS::CSchedulerClient::NewCommandId();
@@ -1466,7 +1466,7 @@ PerformDrnUtilsSchedulerHostTests( void )
         REQUIRE_TRUE( PumpUntil( info, 3000 ) );
         ASSERT_TRUE( "node1" == client.GetLastInfo().hostName && !client.GetLastInfo().allowedActions.empty() );
         ASSERT_TRUE( 1 == client.GetLastInfo().submittableTaskTypes.size() );
-        // C-3: InfoReceivedEvent carries the whole host info
+        // InfoReceivedEvent carries the whole host info
         const DRNUTILS::SSchedulerHostInfo& got = client.GetLastInfo();
         ASSERT_TRUE( recorder.lastInfo.hostName == got.hostName && recorder.lastInfo.hostInstanceId == got.hostInstanceId && 0 != got.hostInstanceId );
         ASSERT_TRUE( recorder.lastInfo.revision == got.revision && recorder.lastInfo.state == got.state && !got.state.IsNULLOrEmpty() );
@@ -1509,7 +1509,7 @@ PerformDrnUtilsSchedulerHostTests( void )
         ASSERT_TRUE( DRNUTILS::DRNUTILS_STATUS_OK == recorder.outcomes[ 2 ].status );
         ASSERT_TRUE( 60000 == w.source.submitted.back().definition.GetTrigger().GetPeriodMs() );
 
-        // C-3: the id Control() returns is the one CommandCompletedEvent carries
+        // the id Control() returns is the one CommandCompletedEvent carries
         CORE::SJobControlCommand disable;
         disable.action = CORE::JOBCONTROLACTION_DISABLE;
         disable.targetKind = CORE::JOBCONTROLTARGET_JOB;
@@ -1521,7 +1521,7 @@ PerformDrnUtilsSchedulerHostTests( void )
         REQUIRE_TRUE( PumpUntil( disabled, 3000 ) );
         ASSERT_TRUE( disableId == recorder.outcomes[ 3 ].commandId && DRNUTILS::DRNUTILS_STATUS_OK == recorder.outcomes[ 3 ].status );
 
-        // C-2: the detail of a job (GetJob), matched by its request id; a refusal arrives as well
+        // the detail of a job (GetJob), matched by its request id; a refusal arrives as well
         CORE::CString detailId = client.RequestJobDetail( "j1", 5, true );
         ASSERT_FALSE( detailId.IsNULLOrEmpty() );
         CORE::CString missingId = client.RequestJobDetail( "nope", 5, false );

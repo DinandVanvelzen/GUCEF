@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  The echo stage (section 4.13 of the intercom design): the render tap ring, the decimator of the reference, the delay
+ *  The echo stage: the render tap ring, the decimator of the reference, the delay
  *  estimator, the settings, and the acoustic echo canceller in simulation: echo return loss enhancement for echo paths of
  *  5 to 150 ms and -6 to -30 dB and reverberant rooms, convergence time, double talk, a change of the echo path, clock
  *  drift of 100 and 300 ppm, background noise, a long run, the residual echo suppressor, bypass and the idle gate at no

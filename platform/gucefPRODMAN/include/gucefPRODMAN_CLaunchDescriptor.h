@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  How a product is started (gucefPRODMAN design section 6): the launch plan of a target. The executable and the working
+ *  How a product is started: the launch plan of a target. The executable and the working
  *  directory are paths relative to the content root of the install, the directory the active release is in (for the
  *  side by side layout the 'current' directory of the install root), so a plan names the same file for every release. The
  *  arguments are handed to the product as they are, one each; the environment holds the variables that are set (or

@@ -341,7 +341,7 @@ CDRNReachabilityManager::Start( const CDRNReachabilitySettings& settings )
     Stop();
 
     // The port mappers are made before the node lock is taken: a factory runs code of others, and a mapper subscribes
-    // its socket to the pulse generator of the application, whose pulses take the node lock (gucefDRN design 9.1)
+    // its socket to the pulse generator of the application, whose pulses take the node lock
     TMapperVector mappers;
     for ( UInt32 m=0; m<settings.portMappers.size(); ++m )
     {
@@ -431,7 +431,7 @@ CDRNReachabilityManager::Stop( void )
 {GUCEF_TRACE;
 
     // the port mappers go once the node lock is given up: a mapper unsubscribes its socket from the pulse generator of
-    // the application, whose pulses take the node lock (gucefDRN design 9.1)
+    // the application, whose pulses take the node lock
     TMapperVector mappers;
     MT::CScopeMutex lock( m_node->GetLock() );
     m_observer.UnsubscribeAllFromObserver();

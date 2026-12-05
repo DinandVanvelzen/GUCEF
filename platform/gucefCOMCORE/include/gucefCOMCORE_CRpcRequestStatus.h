@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The answer to QueryStatus() / CancelRequest() for accepted work (gucefCOMCORE RPC design 6.7): the STATUS of the
+ *  The answer to QueryStatus() / CancelRequest() for accepted work: the STATUS of the
  *  provider and, when RESULT was asked again and the work is done, the result. Result data of their futures.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcRequestStatus : public CORE::CICloneable

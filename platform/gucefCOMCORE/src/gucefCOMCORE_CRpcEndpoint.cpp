@@ -260,7 +260,7 @@ struct CRpcEndpoint::SAssembly
 
 struct CRpcEndpoint::SFragmenter
 {
-    /** A later frame of the same call: it may not overtake the fragments (6.10) */
+    /** A later frame of the same call: it may not overtake the fragments */
     struct SFollower
     {
         UInt8 type;
@@ -729,7 +729,7 @@ CRpcEndpoint::~CRpcEndpoint()
 
     // The calls and streams of the notification thread may have mail of their own waiting (the CancelledEvent raised
     // before): their references go through the release courier, which outlives this endpoint, never here, where a
-    // handler of such an event would be left with the last reference inside that event (B-7)
+    // handler of such an event would be left with the last reference inside that event
     GUCEF::vector< CIRpcStreamPtr > courierStreams;
     GUCEF::vector< CRpcServerCallPtr > courierCalls;
     for ( UInt32 i=0; i<retired.size(); ++i )
@@ -969,7 +969,7 @@ CRpcEndpoint::ReleaseDeferredReferences( TDeferredEventVector& batch )
     // linked to its pulse generator, and the destruction of a linked object waits for a pulse of that pulse generator
     // under way (its lock). Off that thread the thread that runs this may hold a lock the notification thread waits
     // for in that pulse: the node lock of a drn transport, held by the node thread while it delivers frames, which the
-    // application's pulse handlers take when they call into the node (gucefDRN design 9.1, RPC design 10.9). So a
+    // application's pulse handlers take when they call into the node. So a
     // reference that others still share goes here; a last one is mailed to the notification thread and goes there
     // On the notification thread itself a last reference goes here only when the object has no mail of its own
     // waiting or in delivery: a thread safe notifier may not go inside the delivery of its own mail
@@ -1008,7 +1008,7 @@ CRpcEndpoint::QueueRelease( GUCEF::vector< CIRpcStreamPtr >& streams, GUCEF::vec
 
     // Kept here, not in the mail: the mail is the endpoint's own, behind the events it raises for these objects, and
     // when the endpoint goes before it is delivered the references go to the release courier, which outlives the
-    // endpoint (finding B-7: purged with the mail, they left a handler of a call's CancelledEvent with the last
+    // endpoint (purged with the mail, they would leave a handler of a call's CancelledEvent with the last
     // reference inside that event)
     bool mail = false;
     {
@@ -1411,7 +1411,7 @@ bool
 CRpcEndpoint::RefusesInsecureTransport( const CIRpcTransportPtr& transport ) const
 {GUCEF_TRACE;
 
-    // 14.1: every transport the session runs over, the first and every one it resumes over
+    // every transport the session runs over, the first and every one it resumes over
     if ( !m_settings.requireSecureTransport || transport->GetProperties().isSecure )
         return false;
     GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RpcEndpoint: refused a " << transport->GetTransportType() << " transport: the settings require a secure transport" );
@@ -1463,7 +1463,7 @@ CRpcEndpoint::Connect( const CORE::CUri& remote )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RpcEndpoint: no RPC transport of type \"" << remote.GetScheme() << "\"" );
         return false;
     }
-    // a transport made here has no thread yet: the protocol runs on a dedicated task of the task manager (10.9).
+    // a transport made here has no thread yet: the protocol runs on a dedicated task of the task manager.
     // A transport whose thread is given by its own environment refuses the task's pulse generator (drn: the node's
     // thread, which it learns in Connect()); it brings its own, checked once it connected
     if ( transport->GetPulseGenerator().IsNULL() )
@@ -1477,7 +1477,7 @@ CRpcEndpoint::Connect( const CORE::CUri& remote )
         if ( task.IsNULL() )
         {
             // started without the endpoint lock: the start may make the task's thread pool, which subscribes to a pulse
-            // generator, and nothing subscribes under the endpoint lock (10.9)
+            // generator, and nothing subscribes under the endpoint lock
             CRpcProtocolTaskPtr started = CRpcProtocolTask::Start( "gucef.rpc.protocol" );
             CRpcProtocolTaskPtr unused;
             {
@@ -1645,7 +1645,7 @@ CRpcEndpoint::OnTransportFrame( CORE::CNotifier* notifier, const CORE::CEvent& e
     m_lastReceiveMs = NowMs();
     m_counters[ "framesReceived" ] += 1;
 
-    // 14.3: only the payload frames of a call may arrive PUBLIC (their method's class is checked when they are
+    // only the payload frames of a call may arrive PUBLIC (their method's class is checked when they are
     // handled); any other frame that does is a downgrade, refused before the session layer applies its ack
     if ( RPC_PROTECTION_PUBLIC == frame->GetProtection() && frame->GetSize() > 0 )
     {
@@ -1682,7 +1682,7 @@ CRpcEndpoint::OnProtocolPulse( CORE::CNotifier* notifier, const CORE::CEvent& ev
         // reference is handed to that thread, which lets go of it once the call has no mail of its own left
         // (QueueRelease(), after the endpoint lock)
         // A call of the notification thread goes behind the endpoint's own mail as well (QueueRelease()), also when that
-        // is this thread: its CancelledEvent may still be on the way (B-7). A call of the protocol thread that still has
+        // is this thread: its CancelledEvent may still be on the way. A call of the protocol thread that still has
         // mail of its own waits for the next protocol pulse, never going here, where a handler of that mail would be left
         // with the last reference
         for ( UInt32 i=0; i<retired.size(); )
@@ -1890,7 +1890,7 @@ CRpcEndpoint::GetDurableOwner( void ) const
 
     // an authenticated subject is the same party in every session; an unauthenticated one ("tcp:<address>:<port>")
     // names a connection, and another connection may get the same address and port later: its DURABLE ids belong to
-    // the session lineage of this endpoint instead (10.7)
+    // the session lineage of this endpoint instead
     if ( m_principal.isAuthenticated || m_lineageOwner.IsNULLOrEmpty() )
         return m_principal.subject;
     return m_lineageOwner;
@@ -1902,7 +1902,7 @@ bool
 CRpcEndpoint::MayQueryDurable( const CORE::CString& ownerSubject, const CRpcRequestId& id ) const
 {GUCEF_TRACE;
 
-    // the owner may; another subject only when the access policy says so (10.7)
+    // the owner may; another subject only when the access policy says so
     if ( ownerSubject == GetDurableOwner() )
         return true;
     return !m_accessPolicy.IsNULL() && m_principal.isAuthenticated && m_accessPolicy->MayQueryRequest( m_principal, ownerSubject, id );
@@ -1922,7 +1922,7 @@ CRpcEndpoint::SendHello( void )
     FillLimits( hello.limits );
     if ( m_hasIdentity )
     {
-        // resume (8.2): the token never travels, an HMAC proves it
+        // resume: the token never travels, an HMAC proves it
         hello.mode = GUCEF_RPC_HELLO_RESUME;
         memcpy( hello.sessionId, m_sessionId, GUCEF_RPC_SESSIONID_SIZE );
         hello.resumeCount = ++m_resumeCount;
@@ -1981,7 +1981,7 @@ CRpcEndpoint::StartAccepted( const CIRpcTransportPtr& transportRef, const UInt8*
         return RPC_SESSIONSTATE_ESTABLISHED == m_state;
     }
 
-    // a resume of a session this side no longer knows: a new session in the same round trip (8.4)
+    // a resume of a session this side no longer knows: a new session in the same round trip
     CORE::CBinaryWireReader reader( helloFrame + header.bodyOffset, size - header.bodyOffset );
     SRpcHello hello;
     if ( !CRpcFrameCodec::ReadHello( reader, hello ) )
@@ -2155,7 +2155,7 @@ CRpcEndpoint::AcceptResume( const CIRpcTransportPtr& transportRef, const UInt8* 
     ack.nodeName = m_settings.nodeName;
     ack.result = GUCEF_RPC_HELLOACK_REFUSED;
 
-    // every check of 8.2; a refusal keeps the suspended session
+    // every check of a resume; a refusal keeps the suspended session
     UInt8 expected[ GUCEF_RPC_PROOF_SIZE ];
     if ( !parsed )
         ack.refusal.Set( RPC_STATUS_INTERNAL, "malformed resume HELLO" );
@@ -2231,7 +2231,7 @@ CRpcEndpoint::AcceptResume( const CIRpcTransportPtr& transportRef, const UInt8* 
         return true;
     }
 
-    // what was lost cannot be repaired: a new session in the same round trip (8.4)
+    // what was lost cannot be repaired: a new session in the same round trip
     CRpcSessionGapEventData gap;
     if ( !canServeInitiator )
     {
@@ -2470,7 +2470,7 @@ CRpcEndpoint::BindWant( UInt32 wantIndex )
             offer = &candidate;
     }
 
-    // the contract this side encodes with (6.4.3)
+    // the contract this side encodes with
     CRpcContractRegistry& registry = GetRegistry();
     CRpcContractPtr contract;
     if ( m_settings.preferPeerContracts && GUCEF_NULL != offer )
@@ -2485,7 +2485,7 @@ CRpcEndpoint::BindWant( UInt32 wantIndex )
     }
 
     // both sides know every offer of the peer that it may bind (HELLO carries all, HELLO_ACK those wanted): what is
-    // not offered is not provided, refused here without a BIND on the wire (3.8)
+    // not offered is not provided, refused here without a BIND on the wire
     if ( GUCEF_NULL == offer )
     {
         FailBinding( *binding, CRpcStatus( RPC_STATUS_NOT_FOUND, "the peer does not offer " + want.name + " " + CORE::ToString( want.major ) ) );
@@ -2726,7 +2726,7 @@ CRpcEndpoint::HandleBind( const UInt8* body, UInt32 size )
         status.Set( RPC_STATUS_PERMISSION_DENIED, "binding " + name + " is not allowed" );
 
     // every index the peer assigned takes an entry, a refused one too (its REQUESTs are answered with its reason):
-    // a peer beyond the maxBindings it was told is a protocol violation (14.4)
+    // a peer beyond the maxBindings it was told is a protocol violation
     TInBindingMap::iterator existing = m_inBindings.find( bindIndex );
     if ( existing == m_inBindings.end() && 0 != m_settings.limits.maxBindings && GetPeerBindingCount() >= m_settings.limits.maxBindings )
     {
@@ -2906,7 +2906,7 @@ TRpcProtectionClass
 CRpcEndpoint::ProtectionForFrame( UInt8 type, const CRpcMethodDescriptor* method, bool responder ) const
 {GUCEF_TRACE;
 
-    // 14.3: call payload frames take the class of their method, everything else is CONFIDENTIAL
+    // call payload frames take the class of their method, everything else is CONFIDENTIAL
     if ( GUCEF_NULL == method )
         return RPC_PROTECTION_CONFIDENTIAL;
     switch ( type )
@@ -2959,11 +2959,11 @@ CRpcEndpoint::HandleFrame( const UInt8* frame, UInt32 size, const SRpcFrameHeade
     const UInt8* body = frame + header.bodyOffset;
     UInt32 bodySize = size - header.bodyOffset;
 
-    // traces carry type, seq and size only, never payloads (14.5)
+    // traces carry type, seq and size only, never payloads
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "RpcEndpoint(" << m_settings.nodeName << "): " << RpcFrameTypeToString( header.type ) <<
                      " seq " << header.seq << " flags " << (UInt32) header.flags << " size " << size );
 
-    // before the handshake only HELLO and HELLO_ACK are taken (6.4.2)
+    // before the handshake only HELLO and HELLO_ACK are taken
     if ( RPC_SESSIONSTATE_CONNECTING == m_state && GUCEF_RPC_FRAME_HELLO != header.type && GUCEF_RPC_FRAME_HELLO_ACK != header.type &&
          !m_hasIdentity )
     {
@@ -3075,7 +3075,7 @@ void
 CRpcEndpoint::AnnounceAfterResume( void )
 {GUCEF_TRACE;
 
-    // 8.3: credits are absolute and unsequenced, and a STREAM_CREDIT that went into the dying link or was not sent
+    // credits are absolute and unsequenced, and a STREAM_CREDIT that went into the dying link or was not sent
     // while suspended is lost; both sides announce their limits and their receive window again once the transport is up
     AnnounceCredits();
     m_session.SendAck( NowMs() );
@@ -3149,7 +3149,7 @@ CRpcEndpoint::SendSessionFrame( UInt8 type, UInt8 flags, const CORE::CDynamicBuf
         return m_session.QueueFrame( type, flags, m_scratch.GetConstBufferPtr(), m_scratch.GetDataSize(), protection, NowMs(), seq, refusal );
     }
 
-    // fragmentation (6.10): the first frame carries the fields, the total payload size and the first chunk
+    // fragmentation: the first frame carries the fields, the total payload size and the first chunk
     if ( 0 != m_peerLimits.maxMessageSize && payloadSize > m_peerLimits.maxMessageSize )
     {
         refusal.Set( RPC_STATUS_RESOURCE_EXHAUSTED, "the message is larger than the peer's maximum of " + CORE::ToString( m_peerLimits.maxMessageSize ) + " bytes" );
@@ -3205,7 +3205,7 @@ CRpcEndpoint::PumpFragments( void )
     UInt32 chunkRoom = maxFrame - g_frameHeaderReserve - 20;
 
     // round robin between messages, a few frames ahead of the acknowledgements, so other frames are not held up
-    // behind a large message (6.10): the next chunks follow as the peer acknowledges (Tick())
+    // behind a large message: the next chunks follow as the peer acknowledges (Tick())
     UInt32 budget = 4 * maxFrame < 65536 ? 65536 : 4 * maxFrame;
     while ( !m_fragmenters.empty() && m_session.GetQueuedBytes() + m_session.GetInFlightBytes() < budget )
     {
@@ -3290,7 +3290,7 @@ CRpcEndpoint::StartAssembly( const SRpcFrameHeader& header, const UInt8* frame, 
     }
 
     // the announced sizes of the open messages together stay within the receive window, or within one message of the
-    // maximum size where that is larger (6.10); 0 for both means no maximum
+    // maximum size where that is larger; 0 for both means no maximum
     UInt64 assemblyLimit = m_settings.limits.receiveWindowBytes;
     if ( 0 == m_settings.limits.maxMessageSize )
         assemblyLimit = 0;
@@ -3415,7 +3415,7 @@ CRpcEndpoint::IssueCall( SClientCall& call, const CRpcMessage* request, CRpcStat
         writer.WriteVarUInt64( call.options.resumeFromIndex );
 
     // keys the metadata defines are interned by the peer only when it receives this REQUEST: a REQUEST that is not
-    // queued takes them back out, else the next call would use an index the peer never learned (6.9)
+    // queued takes them back out, else the next call would use an index the peer never learned
     const UInt32 internedBefore = m_outKeys.GetCount();
     if ( !CRpcFrameCodec::WriteMetadata( writer, call.options.metadata, m_outKeys ) )
     {
@@ -3494,7 +3494,7 @@ CRpcEndpoint::CallAsync( const CRpcMethodRef& ref, const CRpcMessage& request, c
         return source.GetFuture();
     }
 
-    // fail fast for what the provider cannot do (6.5.4)
+    // fail fast for what the provider cannot do
     SOutBinding* binding = GUCEF_NULL;
     TOutBindingMap::iterator b = m_outBindings.find( ref.bindIndex );
     if ( ref.bindGeneration == m_bindGeneration && b != m_outBindings.end() )
@@ -3607,7 +3607,7 @@ CRpcEndpoint::WaitForFuture( const CORE::CFutureResult& future, const char* what
     TThreadId self = MT::GetCurrentThreadID();
     if ( driver == self )
     {
-        // the work runs on this thread: pump its pulse generator until the answer (10.9)
+        // the work runs on this thread: pump its pulse generator until the answer
         if ( nested )
         {
             status.Set( RPC_STATUS_FAILED_PRECONDITION, CORE::CString( what ) + " refused: a nested blocking call on the protocol thread" );
@@ -3898,7 +3898,7 @@ CRpcEndpoint::HandleResult( const SRpcFrameHeader& header, const UInt8* body, UI
     if ( GUCEF_NULL == call )
     {
         // a result whose call is gone (an earlier session): kept only for a STATUS_QUERY of this id that asked for it
-        // again, which this RESULT precedes (6.7); anything else is dropped, so a peer cannot fill the table
+        // again, which this RESULT precedes; anything else is dropped, so a peer cannot fill the table
         m_counters[ "orphanResults" ] += 1;
         if ( id.IsSet() && HasPendingResendQuery( id ) )
         {
@@ -4237,7 +4237,7 @@ void
 CRpcEndpoint::AnswerFrameError( UInt64 replyToSeq, UInt64 callRef, TRpcStatusCode code, const CORE::CString& message )
 {GUCEF_TRACE;
 
-    // an error before execution (6.5.4): RESPONSE to the call
+    // an error before execution: RESPONSE to the call
     CORE::CDynamicBuffer fields;
     CORE::CBinaryWireWriter writer( fields );
     writer.WriteVarUInt64( callRef );
@@ -4319,7 +4319,7 @@ CRpcEndpoint::ProcessRequest( const SRequestInfo& info, const UInt8* payload, UI
     if ( !CheckProtection( method, false, arrivedWith ) )
         return;
 
-    // every call passes the policy before its payload is decoded (14.2)
+    // every call passes the policy before its payload is decoded
     if ( !m_accessPolicy.IsNULL() )
     {
         CORE::CString reason;
@@ -4422,7 +4422,7 @@ CRpcEndpoint::DispatchServerCall( const CRpcServerCallPtr& callRef, TRpcExecutio
         return;
     }
 
-    // the protocol thread, as part of the frame, once it released the endpoint lock (10.6, 10.9)
+    // the protocol thread, as part of the frame, once it released the endpoint lock
     m_pendingHandlers.push_back( SPendingHandler( call, MT::GetCurrentThreadID() ) );
 }
 
@@ -4435,7 +4435,7 @@ CRpcEndpoint::RunDispatch( const CRpcServerCallPtr& callRef, TRpcExecutionMode m
     CRpcServerCallPtr call( callRef );
     if ( RPC_EXECUTION_NOTIFICATION_THREAD == mode )
     {
-        // mailed to the notification pulse generator: the handler runs there (10.6)
+        // mailed to the notification pulse generator: the handler runs there
         CRpcCallTaskData data( call );
         NotifyObserversFromThread( DispatchToNotificationThreadEvent, &data );
         return;
@@ -4767,7 +4767,7 @@ CRpcEndpoint::HandleCancel( const SRpcFrameHeader& header, const UInt8* body, UI
     if ( 1 != refKind )
         return;
 
-    // by request id: a STATUS answers, also when the CANCEL comes from a later session (6.7)
+    // by request id: a STATUS answers, also when the CANCEL comes from a later session
     CRpcDurableRequestTable::SEntry entry;
     if ( m_durable->Get( id, entry ) )
     {
@@ -4814,7 +4814,7 @@ CRpcEndpoint::HandleStatusQuery( const SRpcFrameHeader& header, const UInt8* bod
     bool known = m_durable->Get( id, entry );
     if ( known )
     {
-        // DURABLE ids are bound to their subject: another subject learns nothing (10.7)
+        // DURABLE ids are bound to their subject: another subject learns nothing
         bool mayQuery = MayQueryDurable( entry.ownerSubject, id );
         if ( !mayQuery )
             known = false;
@@ -5133,7 +5133,7 @@ CRpcEndpoint::Close( bool graceful )
         EndSession( CRpcStatus( RPC_STATUS_CANCELLED, "closed" ), true );
         return;
     }
-    // GOODBYE follows when the open calls completed or closeTimeoutMs passed (6.12)
+    // GOODBYE follows when the open calls completed or closeTimeoutMs passed
     m_state = RPC_SESSIONSTATE_CLOSING;
     m_closeGraceful = true;
     m_closeRequestedMs = NowMs();
@@ -5185,7 +5185,7 @@ CRpcEndpoint::EndSession( const CRpcStatus& status, bool sendAbort )
     CancelAllServerCalls( callStatus );
     DetachTransport( true );
 
-    // the resume token is kept in memory only and wiped when the session ends (14.5)
+    // the resume token is kept in memory only and wiped when the session ends
     memset( m_resumeToken, 0, sizeof( m_resumeToken ) );
     m_hasIdentity = false;
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "RpcEndpoint: session closed: " << status.ToString() );
@@ -5207,7 +5207,7 @@ CRpcEndpoint::StartNewSessionAfterGap( const CRpcSessionGapEventData& gap, TRpcS
     if ( RPC_STATUS_UNAVAILABLE == callStatus )
         status.details.SetAttribute( "sessionExpired", true );
 
-    // idempotent calls are issued again on the new session (8.6); every other call of the old session ends
+    // idempotent calls are issued again on the new session; every other call of the old session ends
     GUCEF::vector< SClientCall* > retry;
     TClientCallMap calls;
     calls.swap( m_clientCalls );
@@ -5285,7 +5285,7 @@ void
 CRpcEndpoint::Reconnect( const CORE::CUri& remote )
 {GUCEF_TRACE;
 
-    // made, set up and subscribed to without the endpoint lock (10.9: nothing is called out under it, and the endpoint
+    // made, set up and subscribed to without the endpoint lock (nothing is called out under it, and the endpoint
     // does not subscribe while it holds it); nobody else knows the transport yet
     CIRpcTransportPtr transport = CComCoreGlobal::Instance()->GetRpcTransportFactory().Create( remote.GetScheme() );
     if ( transport.IsNULL() )
@@ -5396,7 +5396,7 @@ CRpcEndpoint::Tick( UInt64 nowMs )
                 ++w;
         }
 
-        // running calls past their deadline are cancelled (6.8)
+        // running calls past their deadline are cancelled
         TServerCallMap::iterator s = m_serverCalls.begin();
         for ( ; s != m_serverCalls.end(); ++s )
         {

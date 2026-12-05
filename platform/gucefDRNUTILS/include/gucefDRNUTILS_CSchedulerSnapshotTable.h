@@ -67,7 +67,7 @@ namespace DRNUTILS {
 
 /**
  *  Module-private: a read-only CORE::CIDataTable over the jobs, lanes or runs of a CISchedulerSource, for a GUI in the
- *  same process without DRN (design 7.5). The rows are those of the published grids (same columns, hidden jobs left
+ *  same process without DRN. The rows are those of the published grids (same columns, hidden jobs left
  *  out, sensitive texts redacted, private item keys never shown). Zero cost while unobserved: the table follows the
  *  source only once an observer subscribed (then RowsChangedEvent carries the keys that changed); a scan reads a fresh
  *  copy when the source moved on. The source must outlive the table. Used on the thread of the given pulse generator.

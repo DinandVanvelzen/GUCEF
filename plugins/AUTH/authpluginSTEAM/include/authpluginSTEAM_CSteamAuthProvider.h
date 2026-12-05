@@ -117,7 +117,7 @@ namespace STEAM {
  *  The client login is not available when the Steam runtime library cannot be loaded or the Steam client is not running;
  *  the provider is available nevertheless when the browser login is.
  *
- *  UNVERIFIED AGAINST REAL STEAM. The Steamworks SDK and a Steam client are not available where this was written. The
+ *  UNVERIFIED AGAINST REAL STEAM: not run with the Steamworks SDK or a Steam client. The
  *  behaviour against Steam is covered by tests with a fake Steam only; see CSteamRuntime for what is to be confirmed.
  */
 class GUCEF_AUTHPLUGIN_STEAM_EXPORT_CPP CSteamAuthProvider : public AUTH::CDescriptorAuthProvider

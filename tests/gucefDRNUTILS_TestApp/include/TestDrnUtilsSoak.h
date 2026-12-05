@@ -20,7 +20,7 @@
 #define GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSSOAK_H
 
 /**
- *  RU-T14 soak (opt-in duration GUCEF_TEST_SOAK_MINUTES, a short default run otherwise): viewer churn and command load
+ *  Soak test (opt-in duration GUCEF_TEST_SOAK_MINUTES, a short default run otherwise): viewer churn and command load
  *  with bounded memory, threads and file descriptors; and the adapters over the real CJobScheduler and task manager
  */
 void PerformDrnUtilsSoakTests( void );

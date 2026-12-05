@@ -58,7 +58,7 @@ namespace AUDIO {
 class CAudioSpatializerFactory;
 
 /**
- *  What a spatializer needs to know about a spatial voice for one block (design 5.5 and 5.9): where the sound is heard
+ *  What a spatializer needs to know about a spatial voice for one block: where the sound is heard
  *  from and how loud it is. Made by the voice on the audio thread once per block from the listener, emitter and world
  *  snapshots. A plain value.
  *
@@ -83,7 +83,7 @@ struct GUCEF_AUDIO_PUBLIC_CPP SSpatialFrame
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Renders the mono working signal of a spatial voice to the speakers of the mix (design 5.9). One per spatial voice: it
+ *  Renders the mono working signal of a spatial voice to the speakers of the mix. One per spatial voice: it
  *  may keep state from block to block (gains to interpolate from, filter or convolution state). CPanningSpatializer is the
  *  built-in implementation; others (HRTF for headphones) are registered in CAudioSpatializerRegistry and chosen per engine
  *  with CAudioSpatialParams::SetSpatializerName().

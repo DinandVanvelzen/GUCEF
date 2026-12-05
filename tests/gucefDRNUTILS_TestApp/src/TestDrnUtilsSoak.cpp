@@ -267,7 +267,7 @@ PerformDrnUtilsSoakTests( void )
                 DRNUTILS::SSchedulerJobDetail detail;
                 ASSERT_TRUE( source.GetJobDetail( "real-job", 5, false, detail ) && 1 == detail.recentRuns.size() );
 
-                // B-3: GetJob with includeSourceStatus answers the status of the job's work source
+                // GetJob with includeSourceStatus answers the status of the job's work source
                 COMCORE::CRpcMessage getJob = rpc.NewRequest( "gucef.drnutils.scheduler.Scheduler/GetJob" );
                 getJob.SetString( 1, "planner-job" );
                 getJob.SetBool( 3, true );
@@ -344,7 +344,7 @@ PerformDrnUtilsSoakTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T14 soak: viewer churn, watch streams, viewing mode and command load keep memory, threads and file descriptors bounded (GUCEF_TEST_SOAK_MINUTES for a long run)" )
+    GUCEF_TESTFW_TESTCASE( "soak: viewer churn, watch streams, viewing mode and command load keep memory, threads and file descriptors bounded (GUCEF_TEST_SOAK_MINUTES for a long run)" )
     try
     {
         UInt32 minutes = 0;
@@ -445,15 +445,15 @@ PerformDrnUtilsSoakTests( void )
         }
         PumpFor( 300 );
         SProcessFigures end = ReadFigures();
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RU-T14 soak: " << round << " rounds, " << commands << " commands, audit " << sink.n << "; RSS KiB " << baseline.rssKiB << " / " << afterWarmUp.rssKiB << " / " << end.rssKiB
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "soak: " << round << " rounds, " << commands << " commands, audit " << sink.n << "; RSS KiB " << baseline.rssKiB << " / " << afterWarmUp.rssKiB << " / " << end.rssKiB
                    << ", threads " << baseline.threads << " / " << end.threads << ", fds " << baseline.fds << " / " << end.fds );
         REQUIRE_TRUE( round >= 12 );
         ASSERT_TRUE( commands == sink.n );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RU-T14 soak parts " << parts << ": RSS growth after warm-up " << ( (Int64) end.rssKiB - (Int64) afterWarmUp.rssKiB ) << " KiB over " << ( round - 10 ) << " rounds" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "soak parts " << parts << ": RSS growth after warm-up " << ( (Int64) end.rssKiB - (Int64) afterWarmUp.rssKiB ) << " KiB over " << ( round - 10 ) << " rounds" );
         // after the warm-up rounds the figures stay put: no growth with the rounds (bounded caches, journal, streams)
         #if defined( __SANITIZE_ADDRESS__ )
         // AddressSanitizer keeps freed memory in quarantine: the resident size says nothing about leaks there (LeakSanitizer does)
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RU-T14 soak: the resident size is not checked under AddressSanitizer" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "soak: the resident size is not checked under AddressSanitizer" );
         #else
         ASSERT_TRUE( end.rssKiB <= afterWarmUp.rssKiB + 4096 );
         #endif

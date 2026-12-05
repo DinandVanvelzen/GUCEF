@@ -215,14 +215,14 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioEngine : public CORE::CTSGNotifier ,
     bool ReadSpatialWorldState( SSpatialWorldState& state ) GUCEF_AUDIO_REALTIME_CONTEXT;
 
     /**
-     *  The listener of the engine: where the spatial voices are heard from (design 5.3). Set its pose and velocity from any
+     *  The listener of the engine: where the spatial voices are heard from. Set its pose and velocity from any
      *  thread at any time; the audio thread takes its newest snapshot at the start of every render. It lives as long as the engine
      */
     CAudioListener& GetListener( void );
     const CAudioListener& GetListener( void ) const;
 
     /**
-     *  Inline, for convenience: a new emitter in its default state (design 5.4), to give to voices with
+     *  Inline, for convenience: a new emitter in its default state, to give to voices with
      *  CAudioVoice::SetEmitter() before they start. Emitters may also be made directly; they need no engine
      */
     TAudioEmitterPtr CreateEmitter( void );

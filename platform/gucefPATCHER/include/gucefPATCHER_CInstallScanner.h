@@ -60,7 +60,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Scans an install (design section 6.2) into the scan results that CReleasePlanner::Plan() takes: the files below the
+ *  Scans an install into the scan results that CReleasePlanner::Plan() takes: the files below the
  *  content root, recursively, without the engine's own directory .patch at the top, with their size, modification
  *  time and SHA-256. Everything goes through the VFS.
  *

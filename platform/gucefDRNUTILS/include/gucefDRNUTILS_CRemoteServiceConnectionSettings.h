@@ -61,8 +61,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  How a paired client connects to its remote service (CRemoteServiceConnection), with the values of
- *  gucefASSETSTORE_RemoteNetworking_Design.md 5 and 6 as defaults
+ *  How a paired client connects to its remote service (CRemoteServiceConnection)
  */
 class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceConnectionSettings : public CORE::CIConfigurable
 {

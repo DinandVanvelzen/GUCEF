@@ -51,7 +51,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Module-private: starts and stops the sampler task on its own pool (design 5.3). The host runs it only while it is in
+ *  Module-private: starts and stops the sampler task on its own pool. The host runs it only while it is in
  *  viewing mode. Start(), Update() and Stop() are called on the host's notification thread; Stop() waits for the
  *  sampler task, which never waits for that thread.
  */

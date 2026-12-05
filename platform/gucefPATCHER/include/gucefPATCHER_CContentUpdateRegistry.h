@@ -59,7 +59,7 @@ class CGupPackContentUpdateSettings;
 typedef CORE::CTSharedPtr< IContentUpdateStrategy, MT::CMutex > TContentUpdateStrategyPtr;
 
 /**
- *  The content update strategies by kind (notes of the delta packs, section 12.2): a registry of objects by name, on a
+ *  The content update strategies by kind: a registry of objects by name, on a
  *  list that keeps the order of registration, in the shape of the registries of the product manager. Shared pointers
  *  keep a strategy that is unregistered while a job uses it alive for that job. It is owned by the application and
  *  handed to the updater and the publisher; it is no process global.

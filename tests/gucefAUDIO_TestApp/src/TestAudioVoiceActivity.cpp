@@ -431,7 +431,7 @@ static void
 PerformVoiceActivitySettingsTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceActivity: The settings have the defaults of the design, limit what is set and keep the release margin below the onset margin" )
+    GUCEF_TESTFW_TESTCASE( "AudioVoiceActivity: The settings have their defaults, limit what is set and keep the release margin below the onset margin" )
     try
     {
         AUDIO::CVoiceActivitySettings settings;

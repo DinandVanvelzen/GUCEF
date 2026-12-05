@@ -61,7 +61,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Module-private: the task of the sampler (design 5.3) on its own pool: takes a sample every interval (threads and
+ *  Module-private: the task of the sampler on its own pool: takes a sample every interval (threads and
  *  tasks every task interval, only when asked), keeps the latest and raises SampleReadyEvent (mailed to the host's
  *  notification thread, never waited for). Sleeps on a semaphore between samples, so a stop request wakes it at once.
  *  Its lock is a leaf; it holds no lock while it calls the source.

@@ -58,8 +58,8 @@ namespace COMCORE {
 /**
  *  The release couriers of gucefCOMCORE, one per pulse generator (CComCoreGlobal::GetRpcReleaseCourierRegistry()).
  *  An endpoint gets the courier of its notification pulse generator when it is made, on the thread that makes it, so
- *  that the courier is linked to that pulse generator there and never later on another thread (gucefCOMCORE RPC design
- *  10.9). A courier that no endpoint uses any more and that holds nothing goes when another courier is asked for, or
+ *  that the courier is linked to that pulse generator there and never later on another thread.
+ *  A courier that no endpoint uses any more and that holds nothing goes when another courier is asked for, or
  *  with the registry.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcReleaseCourierRegistry

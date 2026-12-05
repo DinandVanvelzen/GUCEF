@@ -101,7 +101,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcClientStream : public CIRpcStream
 
     /**
      *  From the endpoint, under its lock: the stream's state changes at once, the events follow once the endpoint lock
-     *  is released (RaiseStreamEvent()), as events are never raised under it (design 10.9)
+     *  is released (RaiseStreamEvent()), as events are never raised under it
      */
     void RecordMessage( const CRpcMessage& message );
     bool RecordEnd( const CRpcStatus& status, const CRpcMessage* response );   /**< false when the stream had ended already */

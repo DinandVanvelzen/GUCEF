@@ -529,7 +529,7 @@ void
 PerformConfigTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceReceiver: The configuration has the defaults of the design, the profiles set their margins, values are limited and survive a save and load" )
+    GUCEF_TESTFW_TESTCASE( "AudioVoiceReceiver: The configuration has its defaults, the profiles set their margins, values are limited and survive a save and load" )
     try
     {
         AUDIO::CVoiceReceiverConfig config;

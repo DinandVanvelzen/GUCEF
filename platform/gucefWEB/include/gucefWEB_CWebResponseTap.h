@@ -82,8 +82,8 @@ namespace WEB {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Hands the bodies of responses the page itself requested to a caller, in memory, for the endpoints the caller names
- *  (gap G5 of the investment design, site discovery design section 12.4). It never sends a request to the site: it
+ *  Hands the bodies of responses the page itself requested to a caller, in memory, for the endpoints the caller names.
+ *  It never sends a request to the site: it
  *  reads, with Network.getResponseBody, the answer the browser already received.
  *
  *  A tap (AddTap()) names a method, a host glob pattern and a glob pattern on the path template (CUrlPathTemplate: no

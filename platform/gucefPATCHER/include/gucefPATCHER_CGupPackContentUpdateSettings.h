@@ -55,7 +55,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What the guppack strategy trusts and signs with (notes of the delta packs, sections 5 and 12.10): the public keys of
+ *  What the guppack strategy trusts and signs with: the public keys of
  *  the pack key (a different key pair than the release key: it protects what the game mounts, the release key protects
  *  the delivery), the channel and the profile that the packs are accepted under, and on the publishing side the file with
  *  the private key that signs the deltas. The configuration is the child "contentUpdate" of the settings of the application.

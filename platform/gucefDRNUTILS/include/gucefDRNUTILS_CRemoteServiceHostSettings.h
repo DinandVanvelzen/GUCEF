@@ -73,7 +73,7 @@ namespace DRNUTILS {
 /**
  *  Settings of a remote service host (CRemoteServiceHost), section "RemoteServiceHost": the listeners, the DRN timing and
  *  pre-authentication limits, tokens, the client session cache, the RPC limits of control and bulk sessions, pairing and
- *  drain (gucefASSETSTORE_RemoteNetworking_Design.md 4 to 7). LoadConfig() refuses a key it does not know (logged), so a
+ *  drain. LoadConfig() refuses a key it does not know (logged), so a
  *  mistyped setting never goes unnoticed; lists are children with values ("sessionEndpoints": [ ... ]) or a comma
  *  separated text. Every limit accepts 0 for "no maximum" where a maximum is not a safety requirement.
  */

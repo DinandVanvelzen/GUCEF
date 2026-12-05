@@ -321,7 +321,7 @@ PerformEqualizerResponseTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioEqualizer: The default equalizer has eight bands as designed and passes audio bit for bit; a disabled band does nothing" )
+    GUCEF_TESTFW_TESTCASE( "AudioEqualizer: The default equalizer has eight bands and passes audio bit for bit; a disabled band does nothing" )
     try
     {
         AUDIO::CEqualizerEffect equalizer;
@@ -469,7 +469,7 @@ PerformFilterResponseTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioFilter: The 24 dB per octave slope is -3 dB at the corner frequency, 24 dB per octave in the stop band, and the two Butterworth sections of the design" )
+    GUCEF_TESTFW_TESTCASE( "AudioFilter: The 24 dB per octave slope is -3 dB at the corner frequency, 24 dB per octave in the stop band, and the two Butterworth sections" )
     try
     {
         const Float64 butterworthQ1 = 0.5411961001461970, butterworthQ2 = 1.3065629648763766;

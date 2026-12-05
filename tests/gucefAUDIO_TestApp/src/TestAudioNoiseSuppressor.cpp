@@ -514,7 +514,7 @@ PerformQualityTests( void )
                            segIn << " -> " << segOut << " dB (improved by " << segOut - segIn << " dB), whole signal " << globalIn << " -> " << globalOut << " dB (improved by " << globalOut - globalIn <<
                            " dB), active speech level " << distortion << " dB; segmental SNR of the output against the clean speech " << before << " -> " << after <<
                            " dB (" << after - before << " dB, speech distortion counted as noise); noise in the pauses " << noiseIn << " -> " << noiseOut << " dB (lowered by " << noiseIn - noiseOut << " dB); speech along itself " << speechGain << " dB" );
-                // white noise: the design's 6 dB; pink noise lies under the speech's own spectrum, less can be taken out
+                // white noise: 6 dB; pink noise lies under the speech's own spectrum, less can be taken out
                 ASSERT_TRUE( segOut - segIn >= ( kinds[ k ] ? 3.0 : 6.0 ) );
                 ASSERT_TRUE( globalOut - globalIn >= ( kinds[ k ] ? 6.0 : 9.0 ) );
                 ASSERT_TRUE( distortion >= -2.0 );

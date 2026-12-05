@@ -812,7 +812,7 @@ CFIXClientPubSubClient::ProcessReceiveBuffer( void )
         if ( tag8ValEnd >= bufEnd )
             break;  // incomplete — wait for more data
 
-        // [S5] Validate BeginString starts with "FIX." or "FIXT."
+        // Validate BeginString starts with "FIX." or "FIXT."
         CORE::UInt32 beginStringLen = (CORE::UInt32)( tag8ValEnd - tag8ValStart );
         bool validBeginString =
             ( beginStringLen >= 4 &&
@@ -825,7 +825,7 @@ CFIXClientPubSubClient::ProcessReceiveBuffer( void )
         if ( !validBeginString )
         {
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL,
-                "CFIXClientPubSubClient::ProcessReceiveBuffer: [S5] BeginString is not FIX/FIXT - discarding framing junk" );
+                "CFIXClientPubSubClient::ProcessReceiveBuffer: BeginString is not FIX/FIXT - discarding framing junk" );
             // Advance past this "8=" occurrence and continue resyncing
             processedOffset = (CORE::UInt32)( tag8ValEnd - bufPtr ) + 1;
             continue;
@@ -870,11 +870,11 @@ CFIXClientPubSubClient::ProcessReceiveBuffer( void )
         CORE::UInt32 bodyLen = (CORE::UInt32) CFIXClientMessage::ParseUInt64Inline( bodyLenStart,
                                                                   (CORE::UInt32)( bodyLenEnd - bodyLenStart ) );
 
-        // [S1] Max message size cap — reject giant BodyLength before jumping
+        // Max message size cap — reject giant BodyLength before jumping
         if ( bodyLen > m_fixConfig.maxMsgSizeBytes )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT,
-                "CFIXClientPubSubClient::ProcessReceiveBuffer: [S1] BodyLength " +
+                "CFIXClientPubSubClient::ProcessReceiveBuffer: BodyLength " +
                 CORE::ToString( bodyLen ) + " exceeds maxMsgSizeBytes " +
                 CORE::ToString( m_fixConfig.maxMsgSizeBytes ) + " - disconnecting" );
             Disconnect();
@@ -884,7 +884,7 @@ CFIXClientPubSubClient::ProcessReceiveBuffer( void )
         // bodyStart = first byte after "9=xxx\x01"
         const char* bodyStart = bodyLenEnd + 1;
 
-        // [S2] 64-bit overflow-safe bounds check: bodyStart + bodyLen + 7 ("10=XXX\x01") <= bufLen
+        // 64-bit overflow-safe bounds check: bodyStart + bodyLen + 7 ("10=XXX\x01") <= bufLen
         CORE::UInt64 safeEnd = (CORE::UInt64)( bodyStart - bufPtr ) +
                                (CORE::UInt64)bodyLen +
                                (CORE::UInt64)7;  // "10=XXX\x01" minimum 7 bytes
@@ -894,7 +894,7 @@ CFIXClientPubSubClient::ProcessReceiveBuffer( void )
         // O(1) jump to where "10=" should be
         const char* tag10Pos = bodyStart + bodyLen;
 
-        // [S9] Verify the jump landed on "10=" (bounded fallback scan if not)
+        // Verify the jump landed on "10=" (bounded fallback scan if not)
         bool tag10Valid = ( (CORE::UInt32)( bufEnd - tag10Pos ) >= 3 &&
                             tag10Pos[ 0 ] == '1' && tag10Pos[ 1 ] == '0' && tag10Pos[ 2 ] == '=' &&
                             ( tag10Pos == bufPtr || *( tag10Pos - 1 ) == CFIXClientMessage::SOH ) );
@@ -903,7 +903,7 @@ CFIXClientPubSubClient::ProcessReceiveBuffer( void )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL,
                 "CFIXClientPubSubClient::ProcessReceiveBuffer: BodyLength jump missed tag 10 - fallback linear scan" );
             tag10Pos = GUCEF_NULL;
-            // [S9] Bounded fallback scan: do not scan past bufLen-6
+            // Bounded fallback scan: do not scan past bufLen-6
             const char* scanPtr = bodyStart;
             const char* scanEnd = bufEnd;
             if ( scanEnd > bufEnd - 6 )
@@ -938,7 +938,7 @@ CFIXClientPubSubClient::ProcessReceiveBuffer( void )
         const char* msgEnd = checksumValEnd + 1;  // one past final SOH
         CORE::UInt32 msgLen = (CORE::UInt32)( msgEnd - msgStart );
 
-        // [S7] Checksum validation (enabled by default)
+        // Checksum validation (enabled by default)
         if ( !m_fixConfig.disableChecksumValidation )
         {
             CORE::UInt32 byteSum = 0;
@@ -952,7 +952,7 @@ CFIXClientPubSubClient::ProcessReceiveBuffer( void )
             if ( calcChecksum != claimedChecksum )
             {
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL,
-                    "CFIXClientPubSubClient::ProcessReceiveBuffer: [S7] Checksum mismatch claimed=" +
+                    "CFIXClientPubSubClient::ProcessReceiveBuffer: Checksum mismatch claimed=" +
                     CORE::ToString( claimedChecksum ) + " calc=" + CORE::ToString( calcChecksum ) +
                     " - dropping message" );
                 ++m_consecutiveChecksumFailures;
@@ -993,7 +993,7 @@ CFIXClientPubSubClient::ProcessReceiveBuffer( void )
         processedOffset += msgLen;
     }
 
-    // [S8] Safety clamp: processedOffset cannot exceed bufLen
+    // Safety clamp: processedOffset cannot exceed bufLen
     if ( processedOffset > bufLen )
         processedOffset = bufLen;
 

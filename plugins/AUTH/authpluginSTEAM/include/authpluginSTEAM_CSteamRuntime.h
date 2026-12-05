@@ -66,9 +66,9 @@ typedef void* ( *TSteamSymbolResolver )( void* resolverContext, const char* symb
  *  published flat API, so building the plugin needs neither the SDK nor its headers and nothing of the SDK is
  *  copied here.
  *
- *  UNVERIFIED AGAINST THE REAL SDK. This machine has no Steamworks SDK and no Steam client, so the names, the
- *  prototypes and the layout of the callback structures below are written from the SDK documentation and have only
- *  been exercised against a fake runtime in the tests. Marked "to confirm" are the points that have to be checked
+ *  UNVERIFIED AGAINST THE REAL SDK: the names, the
+ *  prototypes and the layout of the callback structures below are written from the SDK documentation and are only
+ *  exercised against a fake runtime in the tests. Marked "to confirm" are the points that have to be checked
  *  against the steam_api_flat.h and steam_api.json of the SDK version that is shipped:
  *    - the version suffixes of the interface accessors (SteamAPI_SteamUser_v0NN, SteamAPI_SteamFriends_v0NN): the
  *      newest known suffixes are tried first, older ones after it

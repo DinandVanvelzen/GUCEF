@@ -75,7 +75,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The update of the launcher itself (PatcherLauncher design section 7): the launcher is a product of its own with
+ *  The update of the launcher itself: the launcher is a product of its own with
  *  ownership launcher, updated by the engine that updates every product, with the one thing that a program cannot do:
  *  replace the files it runs from. So the launcher stages the new release while it runs (check, then prepare), and applies
  *  it by handing over to a helper: this program in the mode --apply-self-update (CSelfUpdateHelper copies the tree it runs from

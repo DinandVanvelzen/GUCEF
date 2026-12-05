@@ -80,7 +80,7 @@ class CRpcMessageCodec;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A schema-bound message (gucefCOMCORE RPC design 5.4): one slot per declared field, indexed by the dense slot
+ *  A schema-bound message: one slot per declared field, indexed by the dense slot
  *  index of the field, so access by number is O(1); access by name is one lookup in the type.
  *
  *  Values are kept as CVariant in the form of the field type: integers of their declared width, strings as UTF-8,
@@ -178,12 +178,12 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcMessage
     const CRpcMessage* GetMapMessage( UInt32 number, const CORE::CVariant& key ) const;
     bool GetMapKeys( UInt32 number, TVariantVector& keys ) const;   /**< in encoding order */
 
-    /** Appends the encoding at offset of target (5.2). False when a value cannot be encoded */
+    /** Appends the encoding at offset of target. False when a value cannot be encoded */
     bool Encode( CORE::CDynamicBuffer& target, UInt32 offset, UInt32* bytesWritten = GUCEF_NULL ) const;
     bool Encode( CORE::CDynamicBuffer& target ) const;
 
     /**
-     *  Decodes (5.3) into this bound message, replacing its values. With linkBinary, bytes fields link to the given
+     *  Decodes into this bound message, replacing its values. With linkBinary, bytes fields link to the given
      *  memory (zero copy) and stay valid while it lives: Detach() makes them independent
      */
     bool Decode( const void* data, UInt32 size, CRpcStatus& status, bool linkBinary = false );

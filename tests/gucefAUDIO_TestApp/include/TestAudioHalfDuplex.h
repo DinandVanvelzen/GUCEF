@@ -26,9 +26,9 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Tests the half-duplex controller of the capture path (section 4.13 of the design): its settings, the state machine
+ *  Tests the half-duplex controller of the capture path: its settings, the state machine
  *  against scripted near and far signals, timing, chatter, click-free attenuation, the coupling estimate, the echo
- *  scenario of section 6.2 between two units, the engine integration and the capture thread under RealtimeSanitizer.
+ *  scenario between two units, the engine integration and the capture thread under RealtimeSanitizer.
  */
 void
 PerformAudioHalfDuplexTests( void );

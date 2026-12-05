@@ -460,7 +460,7 @@ CDRNTablePublisher::PublishFrom( CORE::CIDataTable& table, const CORE::CDataTabl
     // The node lock is held while the table is scanned inside an update (BeginUpdate()) and on a thread that works on
     // the node (a handler of a pulse of the node's pulse generator, CDRNNode::IsWorkingOnThisThread()), and the scan
     // subscribes to the pulse generator of the table, whose pulses may take the node lock: there that is only done on the
-    // thread that pulses it, where no pulse of it can wait for this thread (gucefDRN design 9.1). Elsewhere the rows are
+    // thread that pulses it, where no pulse of it can wait for this thread. Elsewhere the rows are
     // read before the update. An update that another thread has open is not this thread's: the update of its own waits
     // for that one
     const bool inUpdate = IsInUpdateOnThisThread();

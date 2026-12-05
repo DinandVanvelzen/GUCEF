@@ -60,7 +60,7 @@ enum EServiceAdminStatus
 {
     SERVICEADMIN_OK = 0 ,                   /**< done; the result node holds the answer */
     SERVICEADMIN_INVALID_ARGUMENT ,         /**< an argument is missing or wrong; the message says which */
-    SERVICEADMIN_NOT_IMPLEMENTED ,          /**< a command of the service's design that it does not have yet */
+    SERVICEADMIN_NOT_IMPLEMENTED ,          /**< a command the service does not implement */
     SERVICEADMIN_FAILED                     /**< understood and did not succeed; the message says why */
 };
 typedef enum EServiceAdminStatus TServiceAdminStatus;

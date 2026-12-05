@@ -1007,7 +1007,7 @@ PerformRpcTcpTests( void )
     RUN_RPC_CASE( "MCP tools/list over gucef.mcp.Session/Exchange through the relay", TestMcpOverRpc() );
     RUN_RPC_CASE( "MCP over RPC: the channel of a client that does not read is bounded and ends", TestMcpChannelOfAClientThatDoesNotRead() );
     RUN_RPC_CASE( "a transport on a task of its own is subscribed to from another thread while frames flow", TestSubscribeWhileFramesFlow() );
-    RUN_RPC_CASE( "the send path of a tcp transport allocates nothing per frame once warm (design 15)", TestTcpSendPathAllocatesNothing() );
+    RUN_RPC_CASE( "the send path of a tcp transport allocates nothing per frame once warm", TestTcpSendPathAllocatesNothing() );
     TestConformanceOverTcp( false );
     TestConformanceOverTcp( true );
     {

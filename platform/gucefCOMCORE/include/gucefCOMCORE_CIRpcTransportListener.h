@@ -46,7 +46,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Accepts transports for incoming sessions (gucefCOMCORE RPC design 10.2). TransportAcceptedEvent is raised on the
+ *  Accepts transports for incoming sessions. TransportAcceptedEvent is raised on the
  *  listener's pulse generator thread with a CRpcTransportAcceptedEventData; the accepted transport is connected.
  */
 class GUCEF_COMCORE_EXPORT_CPP CIRpcTransportListener : public CORE::CObservingNotifier ,

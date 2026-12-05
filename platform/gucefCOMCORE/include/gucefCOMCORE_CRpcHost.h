@@ -71,9 +71,9 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The accepting side of many RPC sessions (gucefCOMCORE RPC design 10.5): owns listeners and a service set shared by
+ *  The accepting side of many RPC sessions: owns listeners and a service set shared by
  *  all its endpoints, creates an endpoint per new session, keeps suspended endpoints for their grace period and hands
- *  a resume HELLO on a new transport to the session it names (8.2). A resume of a session it no longer knows gets a
+ *  a resume HELLO on a new transport to the session it names. A resume of a session it no longer knows gets a
  *  new session (SESSION_UNKNOWN). DURABLE results of sessions that ended go to CompleteDurableResult().
  *
  *  Threading: accepted transports are watched on their own protocol thread until their HELLO; events of the host are
@@ -109,7 +109,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcHost : public CORE::CTSGNotifier
     void SetAccessPolicy( const CIRpcAccessPolicyPtr& policy );
     CRpcDurableRequestTablePtr GetDurableRequestTable( void ) const;
 
-    /** The outcome of DURABLE work whose session ended (6.5.3), so a later STATUS_QUERY gets it */
+    /** The outcome of DURABLE work whose session ended, so a later STATUS_QUERY gets it */
     bool CompleteDurableResult( const CRpcRequestId& id, const CRpcStatus& status, const CRpcMessage* response );
 
     void GetEndpoints( GUCEF::vector< CRpcEndpointPtr >& endpoints ) const;

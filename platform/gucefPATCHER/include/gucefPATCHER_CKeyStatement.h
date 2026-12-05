@@ -50,7 +50,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A statement about the keys a client trusts (design section 5.4, key rotation): a small document that a key which is
+ *  A statement about the keys a client trusts (key rotation): a small document that a key which is
  *  trusted already signs (CSignedDocument of the kind "keystatement"), published in the repository under keys/
  *  (CKeyStatementStore). Two actions exist.
  *

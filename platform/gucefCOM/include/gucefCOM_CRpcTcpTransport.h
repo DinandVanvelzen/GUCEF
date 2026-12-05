@@ -79,7 +79,7 @@ namespace COM {
 class CRpcTcpTransportListener;
 
 /**
- *  The RPC transport over TCP (gucefCOMCORE RPC design 12.2): a byte stream with a preface and length prefixed
+ *  The RPC transport over TCP: a byte stream with a preface and length prefixed
  *  frames. Both sides first send the preface, the bytes "GUCEFRPC" and the framing version 1; then every frame is a
  *  varint length followed by the frame. A peer whose preface does not match (an HTTP request, another protocol) or
  *  whose frame is larger than allowed is disconnected before anything else is read: the first frame may be up to

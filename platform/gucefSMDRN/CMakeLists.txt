@@ -76,7 +76,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCOMCORE/include/osx ../gucefCORE/include/osx )
+  include_directories( ../gucefCOMCORE/include/osx ../gucefCOMCORE/src ../gucefCOMCORE/src/osx ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

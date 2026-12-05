@@ -185,16 +185,3 @@ GUCEF_OSMAIN_BEGIN
     return 1;
 }
 GUCEF_OSMAIN_END
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 10-12-2006
-        - Dinand: Added this comment section
-- 2026
-        - Ported to the reporting test framework, with passive url server list provider tests
-
----------------------------------------------------------------------------*/

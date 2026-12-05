@@ -50,7 +50,7 @@ class CRpcMethodDescriptor;
 
 /*-------------------------------------------------------------------------*/
 
-/** The implementation of a service (gucefCOMCORE RPC design 10.6): gets the calls of every method of the service */
+/** The implementation of a service: gets the calls of every method of the service */
 class GUCEF_COMCORE_EXPORT_CPP CIRpcServiceImpl
 {
     public:

@@ -61,7 +61,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Promotes a release from one channel to another of a product (design section 5.1): the release that a channel
+ *  Promotes a release from one channel to another of a product: the release that a channel
  *  names, usually the one of a testing channel such as beta, becomes the release of another, such as stable, without
  *  building it again. Blobs are named by their content and are shared by every release, so a promotion within one
  *  repository writes no blob: it writes the manifest of the release for the target channel and then the pointer of the

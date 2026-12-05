@@ -51,7 +51,7 @@ namespace AUDIO {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The gains of the speakers of a layout for a source in a direction (design 5.6.3 and 5.6.4): the stereo law for a
+ *  The gains of the speakers of a layout for a source in a direction: the stereo law for a
  *  stereo layout, pairwise panning on the horizontal ring (vector base amplitude panning in two dimensions,
  *  V. Pulkki, JAES 45(6), 1997, computed by MATH::CTVbap2D) for the others, and the widening of the source toward all
  *  speakers near the listener. A ring of three or more directions with a gap of half a turn or more (left, centre and
@@ -123,7 +123,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioPanner
     static Float32 GetSpreadFactor( Float32 distance, Float32 spreadRadius ) GUCEF_AUDIO_REALTIME_CONTEXT;
 
     /**
-     *  The stereo law (5.6.3): pan' = pan f, gainLeft = sqrt( 2 ) cos( ( pan' + 1 ) pi / 4 ), gainRight = sqrt( 2 ) sin( ( pan' + 1 ) pi / 4 ),
+     *  The stereo law: pan' = pan f, gainLeft = sqrt( 2 ) cos( ( pan' + 1 ) pi / 4 ), gainRight = sqrt( 2 ) sin( ( pan' + 1 ) pi / 4 ),
      *  pan from -1 (left) to 1 (right). Pure, no table needed
      */
     static void GetStereoGains( Float32 pan, Float32 spreadFactor, Float32& gainLeft, Float32& gainRight ) GUCEF_AUDIO_REALTIME_CONTEXT;

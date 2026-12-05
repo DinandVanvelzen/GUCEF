@@ -55,7 +55,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Where the catalogue comes from (gucefPRODMAN design section 8, "the product service"): a provider fetches the signed
+ *  Where the catalogue comes from (the product service): a provider fetches the signed
  *  catalogue and hands it over as a CProductCatalogue that passed the verification of the trusted keys. The public default is
  *  CSignedCatalogueProvider, which reads the signed catalogue.json of a VFS path or a URI; a plugin of the owner of the cloud
  *  infrastructure may get it from a product service instead and registers itself in the CProductCatalogueProviderRegistry.

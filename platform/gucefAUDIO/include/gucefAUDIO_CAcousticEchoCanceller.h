@@ -91,8 +91,7 @@ namespace AUDIO {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Acoustic echo canceller for a unit whose microphone hears its own speaker (stage 2 of the echo handling, section 4.13
- *  of the intercom design): the echo stage of the capture path (CAudioEngine::SetEchoCanceller()), between the effect
+ *  Acoustic echo canceller for a unit whose microphone hears its own speaker (stage 2 of the echo handling): the echo stage of the capture path (CAudioEngine::SetEchoCanceller()), between the effect
  *  stages AUDIOCAPTURESTAGE_PRE_ECHO and AUDIOCAPTURESTAGE_POST_ECHO.
  *
  *  Reference (render thread, WriteReference()): what the engine plays, after the master limiter, mixed down to mono,

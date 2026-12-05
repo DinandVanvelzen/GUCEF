@@ -748,11 +748,11 @@ PerformLatencyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceLink: Wi-Fi (3 ms + Pareto, 1 % loss): end to end at most 80 ms once the margin adapted, late frames within 1 %; the margin rule before and after" )
+    GUCEF_TESTFW_TESTCASE( "AudioVoiceLink: Wi-Fi (3 ms + Pareto, 1 % loss): end to end at most 80 ms once the margin adapted, late frames within 1 %; compared with the margin rule for late percentage 0" )
     try
     {
-        // 0: PCM with the margin rule of the wireless profile; 1: Opus low delay with it; 2: PCM with the rule of step 12
-        // (late percentage 0: the margin grows by the lateness of every late frame), for comparison
+        // 0: PCM with the margin rule of the wireless profile; 1: Opus low delay with it; 2: PCM with the rule for
+        // late percentage 0 (the margin grows by the lateness of every late frame), for comparison
         for ( UInt32 c=0; c<3; ++c )
         {
             if ( 1 == c && !opus )
@@ -776,7 +776,7 @@ PerformLatencyTests( void )
             // what stood in for missing frames: concealment, and for Opus the decoder's own (DecodeFec() on a packet
             // without forward error correction data conceals and counts as recovered)
             const Float64 concealed = (Float64) ( result.stats.framesConcealed - early.framesConcealed + result.stats.framesRecovered - early.framesRecovered );
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AudioVoiceLink: Wi-Fi, " << ( 1 == c ? "opus" : "pcm" ) << ( 2 == c ? ", rule of step 12 (late 0 %)" : "" ) << ": end to end mean " << latency.mean << " ms, 95 % " << latency.p95 <<
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AudioVoiceLink: Wi-Fi, " << ( 1 == c ? "opus" : "pcm" ) << ( 2 == c ? ", margin rule for late 0 %" : "" ) << ": end to end mean " << latency.mean << " ms, 95 % " << latency.p95 <<
                        " ms, " << latency.minimum << " to " << latency.maximum << " ms (" << latency.count << " clicks, " << result.clickMisses << " missed); after 10 s: lost " << 100.0 * lost / frames << " %, late " <<
                        100.0 * late / frames << " %, concealed " << 100.0 * concealed / frames << " %; margin " << result.stats.marginInMs << " ms, " << result.wallInS << " s" );
             ASSERT_TRUE( latency.count > 200 );
@@ -788,7 +788,7 @@ PerformLatencyTests( void )
             }
             else
             {
-                ASSERT_TRUE( latency.mean > 150.0 );    // what the rule of step 12 gives: the margin at its maximum
+                ASSERT_TRUE( latency.mean > 150.0 );    // what the rule for late percentage 0 gives: the margin at its maximum
             }
         }
     }

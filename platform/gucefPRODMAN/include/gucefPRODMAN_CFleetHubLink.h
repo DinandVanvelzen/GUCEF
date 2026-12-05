@@ -115,7 +115,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The node side of the link to a fleet hub (GUPPatchingService design 8.5 and 8.6), for any product updater built on
+ *  The node side of the link to a fleet hub, for any product updater built on
  *  an update coordinator. The hub is a remote service host of gucefDRNUTILS (DRNUTILS::CRemoteServiceHost) that hosts
  *  gucef.patch.Fleet; the node pairs with it once and from then on keeps one session to it, which carries both
  *  directions: the node calls Fleet (announce, reports, the pull path) and offers gucef.patch.Node for the hub to push

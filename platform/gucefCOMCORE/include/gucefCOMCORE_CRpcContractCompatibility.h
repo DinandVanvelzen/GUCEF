@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The compatibility rules between two versions of a contract (gucefCOMCORE RPC design 3.9). Within one major
+ *  The compatibility rules between two versions of a contract. Within one major
  *  version only additions (with since = the new minor), reserved names and numbers, documentation, deadlines, credits,
  *  deprecation, widening of integers of the same signedness, single <-> optional and public -> confidential are
  *  allowed; everything else is BREAKING. Between majors every change is allowed and reported as a warning.

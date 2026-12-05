@@ -81,7 +81,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CIRemoteShareDecision
     /**
      *  Whether the device may read the bytes of the file, and when it may not, whether that is temporary: 'retryLater' set means the
      *  device is not refused but told to ask again (BUSY), which a decision uses for data it has not got yet and is getting (it still must
-     *  not wait for it here). The default sets 'retryLater' to false and asks MayRead(), so a decision that does not override this behaves as before.
+     *  not wait for it here). The default sets 'retryLater' to false and asks MayRead(), so for a decision that does not override this MayRead() decides.
      */
     virtual bool CheckRead( const CDeviceRecord& device, const CORE::CString& share, const CORE::CString& name, CORE::CString& refusal, bool& retryLater );
 

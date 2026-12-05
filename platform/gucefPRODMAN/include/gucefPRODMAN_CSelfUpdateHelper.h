@@ -69,7 +69,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP ISelfUpdateLauncher
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The self update of the update service (GUPPatchingService design section 6). The service cannot apply its own
+ *  The self update of the update service. The service cannot apply its own
  *  update: the apply stops it, and a process that stops itself does not get to switch the release and start the new
  *  one. So the apply is done by a helper, a mode of the same executable (the verb "apply-self-update"), that runs
  *  outside the service:

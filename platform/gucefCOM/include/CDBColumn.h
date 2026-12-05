@@ -84,17 +84,4 @@ class GUCEF_COM_PUBLIC_CPP CDBColumn
 
 #endif /* CDBCOLUMN_H ? */
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 14-10-2003 :
-        - Started integrating this class into the DVNETCOM codebase.
-          This class was contributed to the codebase by Logan, many thanx to him
-          for this usefull class.
-        - Placed this class in a seperate file and changed layout to conform
-          with my standard.          
-
----------------------------------------------------------------------------*/
+/* Original version contributed by Logan */

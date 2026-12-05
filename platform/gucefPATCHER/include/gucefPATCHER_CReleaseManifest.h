@@ -45,7 +45,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The release manifest (design section 5.2): the desired state of an install of one release of a product on a
+ *  The release manifest: the desired state of an install of one release of a product on a
  *  channel, as an inert, declarative document. It holds no scripts and no commands.
  *
  *  The sequence is the anti-rollback key: monotonic per product and channel, never reused, starting at 1. Times are
@@ -95,7 +95,7 @@ class GUCEF_PATCHER_EXPORT_CPP CReleaseManifest : public CORE::CIDataNodeSeriali
 
     CReleaseManifest& operator=( const CReleaseManifest& src );
 
-    /** Every rule of section 5.2 and of CReleaseDocumentRules, over the whole document */
+    /** Every rule of the manifest and of CReleaseDocumentRules, over the whole document */
     void Validate( CReleaseValidationReport& report ) const;
 
     /** Validate() with other stops than the defaults of CReleaseDocumentRules */

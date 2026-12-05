@@ -279,7 +279,7 @@ CRpcClientStream::ReadNext( CRpcMessage& message, CRpcStatus& status, UInt32 tim
             status.Set( RPC_STATUS_DEADLINE_EXCEEDED, "no stream message in time" );
             return false;
         }
-        // the blocking form runs the work on this thread where it is this thread's work (10.9)
+        // the blocking form runs the work on this thread where it is this thread's work
         if ( pumpProtocol )
             protocolPulseGenerator->ForceDirectPulse();
         if ( pumpEvents )

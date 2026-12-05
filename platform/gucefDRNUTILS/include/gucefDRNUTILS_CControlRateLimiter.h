@@ -56,7 +56,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Module-private: at most a number of commands per subject in any minute (a sliding window, design 8.3). Bounded:
+ *  Module-private: at most a number of commands per subject in any minute (a sliding window). Bounded:
  *  a subject keeps at most the maximum of time stamps, subjects without commands in the window are dropped, and at
  *  most MaxSubjects subjects are tracked (beyond, the subject with the oldest last command goes). Leaf lock.
  */

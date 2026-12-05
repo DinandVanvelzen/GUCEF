@@ -92,7 +92,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The Launcher program (PatcherLauncher design section 4), composed of the engine (CLauncherEngine: gucefPRODMAN with the
+ *  The Launcher program, composed of the engine (CLauncherEngine: gucefPRODMAN with the
  *  settings), the window (CLauncherGuiSetup, CLauncherShellForm), the news actions, the update of the launcher itself, the
  *  single instance and the captures of --shot. It starts on a CEventAggregateTrigger over the first cycle of the application and the
  *  readiness of the VFS (RegisterEventHandlers()); a test calls Start() itself. The main loop pulses the application and calls Pump().

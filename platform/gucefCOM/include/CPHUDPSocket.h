@@ -249,24 +249,3 @@ class GUCEF_COM_PUBLIC_CPP CPHUDPSocket : public CORE::CObservingNotifier
 /*-------------------------------------------------------------------------*/
 
 #endif /* CPHUDPSOCKET_H ? */
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 07-12-2006 :
-        - Dinand: converted class to use the latest revision of the CORE module notification system
-- 23-07-2005 :
-        - Dinand: Moved to GUCEF::COM
-        - Dinand: Stripped 'deliver always' functionality as a property of the packet type
-        - Dinand: Stripped manditory 'packet type' handling functionality
-        - Dinand: Renamed to CPHUDPSocket
-- 28-05-2005 :
-        - Dinand: Designed and implemented this class.
-          This class will take care of some basic packet management ontop of
-          the standard UDP functionality. It can be used to send player movements
-          ect. with ease.
-
------------------------------------------------------------------------------*/

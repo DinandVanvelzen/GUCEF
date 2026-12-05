@@ -19,7 +19,7 @@
 #ifndef GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSSCHEDULERHOST_H
 #define GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSSCHEDULERHOST_H
 
-/** RU-T1 .. RU-T8 of gucefDRNUTILS_Design.md 15.3 over loopback with a fake scheduler source */
+/** The scheduler host over loopback with a fake scheduler source */
 void PerformDrnUtilsSchedulerHostTests( void );
 
 /*-------------------------------------------------------------------------*/

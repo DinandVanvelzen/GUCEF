@@ -529,7 +529,7 @@ CRpcTcpTransport::FlushOutbound( void )
         return;
     {
         // the queued bytes change places with the buffer written last time: no copy, and once both buffers are large
-        // enough no allocation (design 15)
+        // enough no allocation
         MT::CScopeMutex lock( m_lock );
         if ( !m_connected || 0 == m_outbound.GetDataSize() )
             return;

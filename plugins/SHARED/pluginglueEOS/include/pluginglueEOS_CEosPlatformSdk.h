@@ -57,8 +57,8 @@ namespace EOS {
  *
  *  Without the flag the functions give nothing and the glue has no default platform.
  *
- *  NEVER COMPILED OR RUN WHERE THIS WAS WRITTEN: there is no SDK on that machine. The names of the SDK are written
- *  from its documentation and are marked "to confirm" where they could not be checked.
+ *  UNVERIFIED AGAINST THE REAL SDK: not compiled or run with it. The names of the SDK are written from its
+ *  documentation and are marked "to confirm" where they are not certain.
  */
 class GUCEF_PLUGINGLUE_EOS_EXPORT_CPP CEosPlatformSdk
 {

@@ -57,7 +57,7 @@ namespace COM {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Accepts RPC sessions over TCP (gucefCOMCORE RPC design 12.2): a server socket on the listener's pulse generator
+ *  Accepts RPC sessions over TCP: a server socket on the listener's pulse generator
  *  (or, without one, a dedicated task of the task manager); every accepted connection becomes a connected
  *  CRpcTcpTransport raised with TransportAcceptedEvent, on that thread. CRpcHost takes it from there (the first frame
  *  must be a HELLO).

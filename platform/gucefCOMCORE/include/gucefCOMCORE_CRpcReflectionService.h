@@ -46,7 +46,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The reflection service gucef.rpc.Reflection (gucefCOMCORE RPC design 11), bound implicitly at index 0 in every
+ *  The reflection service gucef.rpc.Reflection, bound implicitly at index 0 in every
  *  session and served by the endpoint when its settings enable it: ListContracts lists the contracts this side
  *  exports, GetContract returns the canonical schema bytes (the encoding CONTRACT uses). Every contract it reveals
  *  passes the access policy's MayBindContract().

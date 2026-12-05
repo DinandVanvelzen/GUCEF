@@ -161,7 +161,7 @@ PerformDrnUtilsTaskManagerHostTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsTaskManagerHost" );
 
-    GUCEF_TESTFW_TESTCASE( "RU-T9 pools, threads, tasks and scheduled jobs over loopback; rates from the counter deltas; capabilities and controllable pools per viewer" )
+    GUCEF_TESTFW_TESTCASE( "pools, threads, tasks and scheduled jobs over loopback; rates from the counter deltas; capabilities and controllable pools per viewer" )
     try
     {
         CTaskWorld w;
@@ -234,7 +234,7 @@ PerformDrnUtilsTaskManagerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T9 control: resize within bounds, refused outside them and on protected pools; cancel and stop of allowed task types only; roles, transport, idempotency, audit, dry run" )
+    GUCEF_TESTFW_TESTCASE( "control: resize within bounds, refused outside them and on protected pools; cancel and stop of allowed task types only; roles, transport, idempotency, audit, dry run" )
     try
     {
         CTaskWorld w;
@@ -291,7 +291,7 @@ PerformDrnUtilsTaskManagerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RU-T4 hidden jobs never leave the process: not in ListScheduledJobs nor in Watch samples, a task of a hidden job's run is listed without scheduler, job and run (B-4)" )
+    GUCEF_TESTFW_TESTCASE( "hidden jobs never leave the process: not in ListScheduledJobs nor in Watch samples, a task of a hidden job's run is listed without scheduler, job and run" )
     try
     {
         CTaskWorld w;
@@ -518,13 +518,13 @@ PerformDrnUtilsTaskManagerHostTests( void )
         };
         CRecorder recorder;
         client.Subscribe( &recorder );
-        // C-3: StopViewing() without a viewing is safe and changes nothing
+        // StopViewing() without a viewing is safe and changes nothing
         client.StopViewing();
         ASSERT_FALSE( client.IsViewing() );
         ASSERT_TRUE( 0 == recorder.viewing );
         client.SetEndpoint( w.rpc.client );
         ASSERT_TRUE( client.IsConnected() );
-        // C-3: valid right after SetEndpoint (nothing asked yet: the empty info)
+        // valid right after SetEndpoint (nothing asked yet: the empty info)
         ASSERT_TRUE( client.GetLastInfo().hostName.IsNULLOrEmpty() && client.GetLastInfo().capabilities.empty() );
         client.StopViewing();
         ASSERT_TRUE( 0 == recorder.viewing );
@@ -532,7 +532,7 @@ PerformDrnUtilsTaskManagerHostTests( void )
         CCounterAtLeast info( recorder.infos, 1 );
         REQUIRE_TRUE( PumpUntil( info, 3000 ) );
         ASSERT_TRUE( client.GetLastInfo().capabilities.find( "resizePool" ) != client.GetLastInfo().capabilities.end() );
-        // C-3: InfoReceivedEvent carries the whole host info
+        // InfoReceivedEvent carries the whole host info
         ASSERT_TRUE( "node1" == recorder.lastInfo.hostName && recorder.lastInfo.hostName == client.GetLastInfo().hostName );
         ASSERT_TRUE( recorder.lastInfo.hostInstanceId == client.GetLastInfo().hostInstanceId && 77 == recorder.lastInfo.hostInstanceId );
         ASSERT_TRUE( recorder.lastInfo.capabilities == client.GetLastInfo().capabilities && recorder.lastInfo.controllablePools == client.GetLastInfo().controllablePools );
@@ -542,7 +542,7 @@ PerformDrnUtilsTaskManagerHostTests( void )
         CCounterAtLeast command( recorder.commands, 1 );
         REQUIRE_TRUE( PumpUntil( command, 3000 ) );
         ASSERT_TRUE( DRNUTILS::DRNUTILS_STATUS_OK == recorder.last.status );
-        // C-3: the id of the command is the one CommandCompletedEvent carries
+        // the id of the command is the one CommandCompletedEvent carries
         ASSERT_TRUE( resizeId == recorder.last.commandId );
         ASSERT_TRUE( 1 == w.source.resizes.size() );
         client.CancelTask( 12, "not allowed" );

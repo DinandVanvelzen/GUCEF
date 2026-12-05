@@ -84,7 +84,7 @@ class CEosP2PChannel;
  *  As the channel, the listener runs on the pulse generator it is given, which the application's pulse generator has
  *  to drive (Listen() refuses another, such as the one of a node with a thread of its own): the events of the socket
  *  come from the tick of the platform and wait for the next pulse, in which the listener accepts channels and hands
- *  the accepted ones their packets (for a node's pulse generator under the node lock, gucefDRN design 9.1).
+ *  the accepted ones their packets (for a node's pulse generator under the node lock).
  */
 class GUCEF_DRNPLUGIN_EOSP2P_EXPORT_CPP CEosP2PChannelListener : public DRN::CIDRNChannelListener
 {

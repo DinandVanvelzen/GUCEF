@@ -147,8 +147,8 @@ PerformMailSettingsTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "matchprovidermail: settings" );
 
-    GUCEF_TESTFW_TESTCASE( "Settings: the defaults are the ones the design names and are not usable before an account is given" )
-    GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Settings: the defaults are the ones the design names and are not usable before an account is given" ), "not the case that was asked for" );
+    GUCEF_TESTFW_TESTCASE( "Settings: the defaults have their documented values and are not usable before an account is given" )
+    GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Settings: the defaults have their documented values and are not usable before an account is given" ), "not the case that was asked for" );
     try
     {
         MAIL::CEMailMatchProviderSettings s;

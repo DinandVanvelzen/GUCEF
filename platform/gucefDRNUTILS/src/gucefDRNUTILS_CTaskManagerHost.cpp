@@ -577,7 +577,7 @@ CTaskManagerHost::Control( const COMCORE::CRpcPrincipal& principal        ,
     else
     {
         bool applied = false;
-        // on the caller's thread with no lock of the host held (rule 9.1)
+        // on the caller's thread with no lock of the host held
         if ( DRNUTILS_TASKACTION_RESIZE_POOL == command.action )
             applied = m_source->ResizePool( command.poolName, command.minWorkers, command.maxThreads, error );
         else

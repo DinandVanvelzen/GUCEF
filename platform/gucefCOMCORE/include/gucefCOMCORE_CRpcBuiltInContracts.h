@@ -46,8 +46,8 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The contracts built into gucefCOMCORE (gucefCOMCORE RPC design 3.6): gucef.rpc 1.0, which holds the reflection
- *  service (11), the meta-types of the canonical schema encoding (3.8) and the documentation message. Built in code,
+ *  The contracts built into gucefCOMCORE: gucef.rpc 1.0, which holds the reflection
+ *  service, the meta-types of the canonical schema encoding and the documentation message. Built in code,
  *  so it needs no JSON codec; created on first use, thread safe.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcBuiltInContracts

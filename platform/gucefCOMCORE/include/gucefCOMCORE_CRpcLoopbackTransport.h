@@ -70,7 +70,7 @@ class CRpcLoopbackLink;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The in-process RPC transport "loopback" (gucefCOMCORE RPC design 12.1). A frame is copied into the peer's queue
+ *  The in-process RPC transport "loopback". A frame is copied into the peer's queue
  *  and delivered on the peer's pulse generator: on that thread at its next pulse, never re-entrantly inside
  *  SendFrame(). Reliable, ordered, secure (in process), latency LOCAL, profile "loopback". Principal
  *  "local:in-process", authenticated, with the roles of the settings.

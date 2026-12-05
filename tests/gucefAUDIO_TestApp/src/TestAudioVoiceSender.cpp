@@ -369,7 +369,7 @@ void
 PerformConfigTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceSender: The configuration has the defaults of the design, limits its values and survives a save and load" )
+    GUCEF_TESTFW_TESTCASE( "AudioVoiceSender: The configuration has its defaults, limits its values and survives a save and load" )
     try
     {
         AUDIO::CVoiceSenderConfig config;

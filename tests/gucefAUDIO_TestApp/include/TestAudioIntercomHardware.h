@@ -26,8 +26,8 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Opt-in hardware and listening tests of the intercom audio on a unit (ALSA, Linux), items 1 to 5 of section 6.3 of
- *  gucefAUDIO_Intercom_Design.md. They are skipped unless GUCEF_TEST_AUDIO_INTERCOM=1, and nothing opens a sound
+ *  Opt-in hardware and listening tests of the intercom audio on a unit (ALSA, Linux), the items 1 to 5 below.
+ *  They are skipped unless GUCEF_TEST_AUDIO_INTERCOM=1, and nothing opens a sound
  *  device before then. Every test case logs what it is about to do ("INTERCOM HARDWARE TEST:") before it opens a
  *  device. Results go to the log; no test fails on a time, a count or a judgement, only when it could not be set up.
  *
@@ -38,7 +38,7 @@
  *    GUCEF_TEST_AUDIO_DEVICE                     the ALSA playback device, for example "hw:CARD=Device,DEV=0"
  *                                                ("null" is the ALSA null device: no sound, the run is safe anywhere)
  *    GUCEF_TEST_AUDIO_CAPTURE_DEVICE             the ALSA capture device ("null" records silence)
- *    GUCEF_TEST_AUDIO_INTERCOM_MINUTES           item 1: minutes per combination (default 1, fractions allowed; the design asks for 10)
+ *    GUCEF_TEST_AUDIO_INTERCOM_MINUTES           item 1: minutes per combination (default 1, fractions allowed; 10 for a full measurement)
  *    GUCEF_TEST_AUDIO_INTERCOM_LOAD              item 1: number of CPU load threads (default 0; use the number of cores)
  *    GUCEF_TEST_AUDIO_INTERCOM_RT_PRIORITY       the real-time priority of the "with real-time scheduling" runs (default 70)
  *    GUCEF_TEST_AUDIO_INTERCOM_SECONDS           items 2 to 5: seconds of each measurement or listening stage (default 10)

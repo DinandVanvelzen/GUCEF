@@ -515,7 +515,7 @@ RunUnitChain( const AUDIO::CVoiceCodecConfig& codec, UInt32 receiverCount, Float
     if ( GUCEF_NULL == a || GUCEF_NULL == b )
         return false;
 
-    // the capture chain of the design: high pass before the echo stage, gate and AGC after it
+    // the capture chain: high pass before the echo stage, gate and AGC after it
     AUDIO::CAudioEngine& captureEngine = *a->engine;
     AUDIO::TAudioEffectPtr highPass = captureEngine.CreateCaptureEffect( "filter" );
     AUDIO::TAudioEffectPtr gate = captureEngine.CreateCaptureEffect( "noiseGate" );
@@ -1192,13 +1192,13 @@ PerformAudioBenchmarkTests( void )
     {
         const bool hasOpus = VoiceCodecTest::LoadVoiceCodecPlugin( "audiovoicecodecOPUS", "audiobenchunitopus", "opus" );
 
-        // Scale factors against this machine. The design (section 7) gives the Pi Zero 2 W about 3.2 times the Pi 4 for each of its rows
-        // and no factor between a workstation and a Pi 4; the factor 4 for the Pi 4 is an assumption (clock ratio about 3, lower work per clock),
+        // Scale factors against this machine. The Pi Zero 2 W is taken as about 3.2 times the Pi 4;
+        // the factor 4 between this machine and a Pi 4 is an assumption (clock ratio about 3, lower work per clock),
         // so the Pi Zero 2 W is 4 * 3.2. The projections are indications, not measurements
         const Float64 pi4Factor = 4.0;
         const Float64 piZeroFactor = 4.0 * 3.2;
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AudioBenchmark: unit chain scale factors against this machine: Pi 4 " << Round( pi4Factor ) << ", Pi Zero 2 W " << Round( piZeroFactor ) <<
-                                          " (assumed: section 7 of the design gives only the ratio of about 3.2 between the two)" );
+                                          " (assumed: Pi 4 factor 4, Pi Zero 2 W about 3.2 times the Pi 4)" );
 
         AUDIO::CVoiceCodecConfig opusLowDelay = VoiceCodecTest::MakeConfig( "opus", 48000, 10000 );
         opusLowDelay.SetProfileDefaults( AUDIO::VOICECODECPROFILE_LOWDELAY );

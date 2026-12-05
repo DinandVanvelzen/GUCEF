@@ -55,7 +55,7 @@ namespace AUDIO {
  *  and window, the sizes of the inbound queue and of the jitter buffer, the concealment limit and the stream it
  *  accepts. A value class.
  *
- *  SetPlayoutProfile() sets the profile together with its margins and window (section 4.8 of the design); the margins
+ *  SetPlayoutProfile() sets the profile together with its margins and window; the margins
  *  can be changed after it. Saved as the section "VoiceReceiver" with the attributes playoutProfile (by name),
  *  initialMarginMs, minMarginMs, maxMarginMs, windowS, latePercent, inboundQueueFrames, slotCount, concealLimit, streamId and
  *  redPayloadType and the child section "VoiceCodec" (CVoiceCodecConfig).

@@ -345,7 +345,7 @@ CDRNRpcTransport::DescribeLink( const CDRNSession& session, UInt32 peerId, const
     properties.latencyClass = COMCORE::CRpcTransportProperties::LATENCY_LAN;
     properties.profileName = TransportType;
 
-    // a datagram channel would split a larger message into link fragments: RPC fragments instead (design 6)
+    // a datagram channel would split a larger message into link fragments: RPC fragments instead
     UInt32 maxFrameSize = 0 != settings.maxFrameSize ? settings.maxFrameSize : 16 * 1024;
     CIDRNChannelPtr channel = link.GetChannel();
     if ( !channel.IsNULL() && channel->GetCapabilities().isDatagram )
@@ -429,7 +429,7 @@ CDRNRpcTransport::ConnectTo( CDRNSession& session, UInt32 peerId )
         return false;
     }
 
-    // direct links only (design 4.3): a frame forwarded by the sequencer would be decrypted there
+    // direct links only: a frame forwarded by the sequencer would be decrypted there
     CDRNPeerLinkPtr link = session.GetLinkToMember( peerId );
     if ( link.IsNULL() || !link->IsOperational() )
     {
@@ -509,7 +509,7 @@ CDRNRpcTransport::SubscribeToPulses( CDRNNode& node )
 {GUCEF_TRACE;
 
     // node lock held: the transport is one of the node's objects and works on the node's own pulse generator, which is
-    // pulsed under the node lock (gucefDRN design 9.1), so its events are raised under the node lock in both threading
+    // pulsed under the node lock, so its events are raised under the node lock in both threading
     // modes. A subscription to the application's pulse generator here would take its notification lock under the node
     // lock, against the order
     CORE::PulseGeneratorPtr workPulseGenerator = node.GetWorkPulseGenerator();
@@ -733,7 +733,7 @@ CDRNRpcTransport::OnProtectionDowngradeRefused( COMCORE::TRpcProtectionClass req
 {GUCEF_TRACE;
 
     // the RPC session refused a frame of a method whose class is stronger than the packet it came in: DRN reports it
-    // as it reports the refusals of other components (gucefDRN_ItemProtection_Design.md 6). On the protocol thread.
+    // as it reports the refusals of other components. On the protocol thread.
     CDRNNode* node = GUCEF_NULL;
     {
         MT::CScopeMutex lock( m_lock );

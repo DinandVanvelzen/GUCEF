@@ -75,7 +75,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The shares of the fleet hub a node reads releases from (the repository of the hub, design section 8.7), mounted
+ *  The shares of the fleet hub a node reads releases from (the repository of the hub), mounted
  *  in the VFS over the session of the node's link to the hub (CFleetHubLink): one DRNUTILS::CRemoteShareMount per
  *  share on the connection of the link, at CUpdateRepositorySettings::GetHubShareMountPath() of the share. Not over
  *  a connection of its own: the hub counts every session of a device, and a second one would be a second node to it.

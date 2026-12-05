@@ -101,7 +101,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A connection to a database of data tables (section 12 of the data tables design): the way to find the tables of a
+ *  A connection to a database of data tables: the way to find the tables of a
  *  database, to open them and to make them. The backend is chosen by name from configuration:
  *
  *      CIDatabaseClientPtr client = CComCoreGlobal::Instance()->GetDatabaseClientFactory().Create( settings.backendName );

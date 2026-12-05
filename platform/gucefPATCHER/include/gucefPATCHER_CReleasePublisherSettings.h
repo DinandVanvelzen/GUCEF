@@ -128,7 +128,7 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublisherSettings : public CORE::CIDataNo
     TSymlinkPolicy symlinkPolicy;                   /**< default SYMLINKS_COPY */
     UInt32 maxLinkDepth;                            /**< directory links followed one inside the other; a deeper one is skipped with a warning */
     // packs
-    CPackDeltaPublishSettings packDelta;            /**< deltas of the packs of the source against the previous release (notes of the delta packs, section 12.7); the child "packDelta" */
+    CPackDeltaPublishSettings packDelta;            /**< deltas of the packs of the source against the previous release; the child "packDelta" */
 
     // blobs
     UInt64 zlibBelowBytes;                          /**< files smaller than this are zlib encoded (unless denied); 0: none */

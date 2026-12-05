@@ -137,9 +137,9 @@ typedef enum EAudioPanLaw TAudioPanLaw;
  *   4. the output stage: volume and pan, ramped over the block, take it to the speakers of the mix
  *   5. it is added to the bus of the voice, and to the aux buses of its sends at their levels (SetSend()), after the
  *      volume and pan of step 4
- *  A voice without effects and sends costs what it did before they existed, and sounds bit for bit the same.
+ *  A voice without effects and sends does no work for them.
  *
- *  A spatial voice (one with an emitter, SetEmitter(), design 5.5) works in mono up to its output stage: the source is
+ *  A spatial voice (one with an emitter, SetEmitter()) works in mono up to its output stage: the source is
  *  mixed down to one channel in step 1, and the Doppler ratio is a third factor of the speed in step 2 (smoothed with the
  *  time constant of the world settings). Its output stage is the spatial stage: the gains of distance, cone and occlusion,
  *  one low pass for the lowest cutoff of distance, cone and occlusion (gliding, left out at 20 kHz and above), and the
@@ -247,7 +247,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioVoice
     Float32 GetSendLevel( UInt32 index ) const;
 
     /**
-     *  Makes the voice spatial: it is heard from where the emitter is, as the listener of the engine hears it (design 5).
+     *  Makes the voice spatial: it is heard from where the emitter is, as the listener of the engine hears it.
      *  Owner thread, before the voice starts (like SetBus()); null makes it an ordinary voice again. An emitter may be
      *  shared by any number of voices. The voice keeps its reference until it is destroyed, so the emitter outlives the
      *  audio thread's use of it. False when the voice was started
@@ -345,7 +345,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioVoice
 
     /**
      *  Audio thread, once per block before the source is read: takes the emitter snapshot and works out where the sound
-     *  is heard from, the gains of the direct path and of the sends, the low pass cutoff and the Doppler ratio (design 5.5)
+     *  is heard from, the gains of the direct path and of the sends, the low pass cutoff and the Doppler ratio
      */
     void UpdateSpatial( const SListenerState& listener, const SSpatialWorldState& world, UInt32 frames ) GUCEF_AUDIO_REALTIME_CONTEXT;
 
@@ -385,7 +385,7 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioVoice
      *  The output stage, audio thread: takes the working signal in m_blockBuffer to the speakers of the mix (volume and pan,
      *  ramped over the block) and adds it to the bus buffer and to the buses of the sends. With sends the gains are applied
      *  to m_blockBuffer in place, so that the bus and the sends get the same signal.
-     *  A spatial voice (steps 13 to 15 of the design) replaces this stage with its spatializer: the working signal is mono
+     *  A spatial voice replaces this stage with its spatializer: the working signal is mono
      *  then, and the spatializer writes the speaker signal into a buffer of the mix layout, which goes to the bus and the sends
      *  in the same way
      */

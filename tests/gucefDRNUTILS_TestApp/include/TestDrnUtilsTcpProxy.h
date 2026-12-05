@@ -75,8 +75,8 @@ namespace DRNUTILSTEST {
 using namespace GUCEF;
 
 /**
- *  A TCP proxy on the loopback for fault injection between a client and a service (the network design's test plan
- *  12.1): every connection to the proxy is forwarded to the target port, and the faults are switched at any time:
+ *  A TCP proxy on the loopback for fault injection between a client and a service:
+ *  every connection to the proxy is forwarded to the target port, and the faults are switched at any time:
  *      Cut()                       closes both sides of every forwarded connection (a reset: the link is gone at once)
  *      SetBlackHole( true )        keeps the sockets but forwards nothing in either direction (a silent path)
  *      SetDelayMs( ms )            holds every chunk for that long before it is forwarded

@@ -73,7 +73,7 @@ namespace AUDIO {
 /** How an emitter is placed in the world */
 enum EAudioSpatialMode
 {
-    AUDIOSPATIAL_2D = 0 ,       /**< screen space: the distance is measured in the XY plane, the pan comes from the horizontal offset (design 5.7) */
+    AUDIOSPATIAL_2D = 0 ,       /**< screen space: the distance is measured in the XY plane, the pan comes from the horizontal offset */
     AUDIOSPATIAL_3D             /**< the sound has a place in the three dimensional world of the listener */
 };
 typedef enum EAudioSpatialMode TAudioSpatialMode;
@@ -82,7 +82,7 @@ typedef enum EAudioSpatialMode TAudioSpatialMode;
 
 /**
  *  Everything the audio thread needs to know about an emitter, from one update: a plain value, copied through a
- *  MT::CTSlotDataExchange. All properties of 5.4 of the design; the angles are in degrees, gains linear, cutoffs in Hz,
+ *  MT::CTSlotDataExchange. All properties of an emitter; the angles are in degrees, gains linear, cutoffs in Hz,
  *  distances and velocities in world units.
  */
 struct GUCEF_AUDIO_PUBLIC_CPP SEmitterState
@@ -123,7 +123,7 @@ struct GUCEF_AUDIO_PUBLIC_CPP SEmitterState
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A place in the world that sounds come from (design 5.4): shared by any number of voices (an engine and a horn on one
+ *  A place in the world that sounds come from: shared by any number of voices (an engine and a horn on one
  *  vehicle). The application sets properties from any thread; every setter publishes the complete state as one snapshot
  *  through a triple buffer (MT::CTSlotDataExchange, latest only, one reader), so the audio thread, which takes the newest
  *  snapshot once per block (ReadState()), never sees a position from one update with a velocity from another. Writers are serialised by a

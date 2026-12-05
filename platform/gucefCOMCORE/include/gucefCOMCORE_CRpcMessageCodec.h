@@ -61,7 +61,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The RPC message encoding (gucefCOMCORE RPC design 5): protobuf key and wire types, GUCEF's value mapping
+ *  The RPC message encoding: protobuf key and wire types, GUCEF's value mapping
  *  (zig-zag for every signed integer, decimals, dates, timestamps), deterministic output (fields by ascending
  *  number, map entries sorted by key, packed repeated scalars). Stateless: every member is static and reentrant.
  *  Used by CRpcMessage and for the canonical contract schema.

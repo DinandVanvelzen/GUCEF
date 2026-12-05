@@ -50,7 +50,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Runs the action of a news item (PatcherLauncher design section 6.3). The actions are the fixed set of
+ *  Runs the action of a news item. The actions are the fixed set of
  *  PRODMAN::CNewsAction: select-product, install-product, open-url, open-store-page and open-release-notes. Anything
  *  else is refused with a reason and calls nothing: a news item can never run anything. Also refused: an item without
  *  an action ("no action"), an empty target, a product id that is not a plain id (letters, digits, '.', '_' and '-'), a link

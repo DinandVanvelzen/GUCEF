@@ -56,7 +56,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The default access policy (gucefCOMCORE RPC design 10.7): rules from configuration map method path patterns
+ *  The default access policy: rules from configuration map method path patterns
  *  ("invest.desk.Commands/*", "gucef.sample.notes.Notes/Get", "*") to role sets. Without rules every call is allowed;
  *  with rules a call needs a rule that matches its path and a role of the principal in it (deny by default).
  *  requireAuthenticated (default true) refuses unauthenticated principals on every transport except those listed as

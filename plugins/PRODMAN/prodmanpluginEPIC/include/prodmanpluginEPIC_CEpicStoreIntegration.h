@@ -57,7 +57,7 @@ namespace EPIC {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The store integration "epic" of gucefPRODMAN (design section 4): a mapping of the generic CIStoreIntegration onto the
+ *  The store integration "epic" of gucefPRODMAN: a mapping of the generic CIStoreIntegration onto the
  *  detection of the Epic Games launcher of pluginglueEPIC. It holds no Epic logic of its own: where the files of the launcher
  *  are, how they are read and how the launch arguments are split is the business of CEpicAppDetector and its parts; this class
  *  asks them, through a host view of the machine (the system view, or a made up one in a test), and translates the answer.
@@ -94,15 +94,14 @@ namespace EPIC {
  *  provider offers no entitlement provider and invents no ownership.
  *
  *  What is verified in the tree and what is not:
- *  - The shape of the interface, the registry and the catalogue entry (store id, application id, page URL) are in the design
- *    (gucefPRODMAN design, section 4).
+ *  - The shape of the interface, the registry and the catalogue entry (store id, application id, page URL) are those of gucefPRODMAN.
  *  - Which files, arguments and folders the detection reads (.egstore, LauncherInstalled.dat, the .item manifests, -epicapp,
  *    -epicenv, -epicusername, -AUTH_LOGIN, -AUTH_TYPE, -AUTH_PASSWORD, -EpicPortal) comes from pluginglueEPIC and is on its
- *    'unverified' list (header of CEpicLaunchArguments and CEpicLauncherLocations, gucefPRODMAN design section 4.1): -epicapp as the
+ *    'unverified' list (header of CEpicLaunchArguments and CEpicLauncherLocations): -epicapp as the
  *    marker of a launch by the launcher is UNVERIFIED, the files are observed on installs and not documented by Epic, and
  *    there is no Linux launcher.
- *  - The launch URI form "com.epicgames.launcher://apps/{app}?action=launch&silent=true" is NOT stated in the tree (the design
- *    only says "Epic's launch URI") and is UNVERIFIED: the owner verifies it in the Epic partner portal. It is the default of a
+ *  - The launch URI form "com.epicgames.launcher://apps/{app}?action=launch&silent=true" is NOT stated in the tree
+ *    and is UNVERIFIED: it has to be verified in the Epic partner portal. It is the default of a
  *    template that is configurable (SetLaunchUriTemplate(), the plugin parameter "LaunchUriTemplate"), {app} standing for the
  *    AppName, which is only used when it is made of letters, digits, '.', '_' and '-'.
  *  - The hosts of the Epic store ("store.epicgames.com", and "www.epicgames.com" below /store) that IsEpicStorePage() accepts are

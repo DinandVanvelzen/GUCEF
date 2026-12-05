@@ -63,8 +63,8 @@ namespace EOS {
  *     (EOSSDK-Win64-Shipping.lib on Windows, the library of the platform elsewhere). The generated build files have no
  *     option for it and are not edited by hand.
  *
- *  UNVERIFIED AGAINST THE REAL SDK. The SDK is not available where this was written, so the guarded code has never
- *  been compiled or run. It is written from the documentation of the EOS C interface and every call and structure in
+ *  UNVERIFIED AGAINST THE REAL SDK: the guarded code is not compiled or run with it.
+ *  It is written from the documentation of the EOS C interface and every call and structure in
  *  it, in particular the options structures and their *_API_LATEST versions, the callback info members, the names of
  *  the EOS_EResult values used, EOS_LCT_DeviceCode and EOS_Auth_DeletePersistentAuth, is to be confirmed against the
  *  headers of the SDK version in use. Everything the provider does with the results is covered by tests through a

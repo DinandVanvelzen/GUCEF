@@ -61,7 +61,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Settings of an RPC host (gucefCOMCORE RPC design 10.5): the listeners (URI plus listener configuration), the
+ *  Settings of an RPC host: the listeners (URI plus listener configuration), the
  *  settings of the endpoints it creates, and session limits.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcHostSettings : public CORE::CIConfigurable

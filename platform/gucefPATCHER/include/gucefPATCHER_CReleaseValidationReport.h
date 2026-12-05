@@ -92,7 +92,7 @@ class GUCEF_PATCHER_EXPORT_CPP CReleaseValidationReport
         ISSUE_BAD_DIGEST                    ,   /**< sha256: not 64 lower case hex digits */
         ISSUE_BAD_MERKLE_ROOT               ,
         ISSUE_BAD_BLOB                      ,
-        ISSUE_BLOB_DIGEST_MISMATCH          ,   /**< the blob id is not the sha256 of the content (section 5.1 of the design) */
+        ISSUE_BLOB_DIGEST_MISMATCH          ,   /**< the blob id is not the sha256 of the content */
         ISSUE_BAD_BTV2_ROOT                 ,
         ISSUE_UNKNOWN_ENCODING              ,   /**< an encoding other than "identity" or "zlib" */
         ISSUE_STORED_SIZE_MISMATCH          ,   /**< identity with a stored size other than the size, zlib with stored size 0 */

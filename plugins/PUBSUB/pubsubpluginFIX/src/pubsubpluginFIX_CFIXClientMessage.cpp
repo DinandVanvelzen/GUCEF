@@ -250,17 +250,17 @@ CFIXClientMessage::BuildSequenceReset( const CORE::CAsciiString& senderCompId ,
     return FinalizeMsg( fixVersion, body );
 }
 
-// [S4] Parse decimal integer inline. Returns 0 on overflow or non-digit.
+// Parse decimal integer inline. Returns 0 on overflow or non-digit.
 CORE::UInt64
 CFIXClientMessage::ParseUInt64Inline( const char* s, CORE::UInt32 len )
 {
     if ( len == 0 || len > 20 )
-        return 0;  // [S4] overflow guard: a 21-digit string overflows UInt64
+        return 0;  // overflow guard: a 21-digit string overflows UInt64
     CORE::UInt64 r = 0;
     for ( CORE::UInt32 i = 0; i < len; ++i )
     {
         if ( s[ i ] < '0' || s[ i ] > '9' )
-            return 0;  // [S4] non-digit guard
+            return 0;  // non-digit guard
         r = r * 10 + ( (CORE::UInt8)s[ i ] - '0' );
     }
     return r;
@@ -288,9 +288,9 @@ CFIXClientMessage::ScanSessionFields( const char* msgStart               ,
                                       CORE::UInt32 msgLen                ,
                                       CFIXClientSessionFields& outFields )
 {
-    // Maximum value length we accept for any session-level field we store [S3]
+    // Maximum value length we accept for any session-level field we store
     static const CORE::UInt32 MAX_SESSION_FIELD_VALUE_LEN = 256;
-    // Maximum tag number digits [S6]
+    // Maximum tag number digits
     static const CORE::UInt32 MAX_TAG_DIGITS = 6;
 
     const char  soh    = CFIXClientMessage::SOH;
@@ -299,7 +299,7 @@ CFIXClientMessage::ScanSessionFields( const char* msgStart               ,
 
     while ( pos < msgEnd )
     {
-        // [S6] Parse tag number: max MAX_TAG_DIGITS ASCII digits before '='
+        // Parse tag number: max MAX_TAG_DIGITS ASCII digits before '='
         CORE::UInt32 tag        = 0;
         CORE::UInt32 digitCount = 0;
         while ( pos < msgEnd && digitCount < MAX_TAG_DIGITS )
@@ -308,7 +308,7 @@ CFIXClientMessage::ScanSessionFields( const char* msgStart               ,
             if ( c == '=' )
                 break;
             if ( c < '0' || c > '9' )
-                return false;  // [S6] non-digit before '=' — malformed
+                return false;  // non-digit before '=' — malformed
             tag = tag * 10 + (CORE::UInt32)( (CORE::UInt8)c - '0' );
             ++pos;
             ++digitCount;
@@ -317,24 +317,24 @@ CFIXClientMessage::ScanSessionFields( const char* msgStart               ,
             break;  // end of message (normal after last field's SOH)
         if ( *pos != '=' )
         {
-            // More than MAX_TAG_DIGITS digits or non-'=' after digits — malformed [S6]
+            // More than MAX_TAG_DIGITS digits or non-'=' after digits — malformed
             if ( digitCount >= MAX_TAG_DIGITS )
                 return false;
             break;  // likely end of data
         }
         ++pos;  // skip '='
 
-        // [S3] Scan value until SOH, strictly bounded within [msgStart, msgEnd)
+        // Scan value until SOH, strictly bounded within [msgStart, msgEnd)
         const char* valueStart = pos;
         while ( pos < msgEnd && *pos != soh )
             ++pos;
         if ( pos >= msgEnd )
-            return false;  // [S3] malformed — no SOH terminating this field value
+            return false;  // malformed — no SOH terminating this field value
 
         CORE::UInt32 valueLen = (CORE::UInt32)( pos - valueStart );
         ++pos;  // skip SOH
 
-        // Store only session-relevant fields; apply [S3] cap only to fields we record
+        // Store only session-relevant fields; apply the length cap only to fields we record
         switch ( tag )
         {
             case 8:
@@ -346,7 +346,7 @@ CFIXClientMessage::ScanSessionFields( const char* msgStart               ,
                 if ( valueLen > MAX_SESSION_FIELD_VALUE_LEN ) return false;
                 outFields.seqNumStart = valueStart;
                 outFields.seqNumLen   = valueLen;
-                outFields.seqNumVal   = ParseUInt64Inline( valueStart, valueLen );  // [S4]
+                outFields.seqNumVal   = ParseUInt64Inline( valueStart, valueLen );
                 break;
             case 35:
                 if ( valueLen > MAX_SESSION_FIELD_VALUE_LEN ) return false;

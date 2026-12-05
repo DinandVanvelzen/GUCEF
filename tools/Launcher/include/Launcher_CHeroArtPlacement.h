@@ -50,7 +50,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Where the hero art of a product goes in a panel (PatcherLauncher design section 6.2): the window follows the real
+ *  Where the hero art of a product goes in a panel: the window follows the real
  *  resolution, ultrawide included, so the image covers the panel (never stretched), the focal point of the image stays
  *  visible whatever the shape of the panel, and the logo and text go in the safe area of the image, moved along with the
  *  crop. All functions are pure: sizes in pixels, positions of the content pack in permille (0 to 1000) of the image.

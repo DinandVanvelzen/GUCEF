@@ -51,12 +51,12 @@ namespace AUDIO {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of a CAcousticEchoCanceller (section 4.13 of the intercom design). Every setter limits its value to the
+ *  The settings of a CAcousticEchoCanceller. Every setter limits its value to the
  *  range given. Saved as the section "EchoCanceller" with the attributes enabled, filterLengthMs, blockFrames,
  *  adaptEveryBlocks, residualSuppression, echoSuppressionDb, residualStrength, suppressNoise, noiseSuppressionDb,
  *  delayEstimation, maxDelayMs, farThresholdDb, driftCompensation, convergedErleDb and referenceMarginMs.
  *
- *  Cost and quality (at 16 kHz, measured in section 7 of the intercom design): the cost of the adaptive filter grows
+ *  Cost and quality (at 16 kHz): the cost of the adaptive filter grows
  *  with filterLengthMs / blockFrames per second and its FFTs with 1 / blockFrames; the residual echo suppressor adds two
  *  small FFTs per 4 ms while there is echo to suppress. A shorter filter cancels less of a reverberant room's tail, a
  *  larger block is cheaper per second and needs the reference that much earlier, adaptEveryBlocks above 1 halves (or

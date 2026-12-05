@@ -90,7 +90,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One managed install (GUPPatchingService design sections 4 and 5, gucefPRODMAN design 3.3): the engine
+ *  One managed install: the engine
  *  (PATCHER::CProductUpdater) made from the settings, the control of what runs from it (CServiceTargetControl), the
  *  health probe of the settings, and the state of the install as the coordinator and the fleet report it.
  *
@@ -162,7 +162,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateTarget : public CORE::CTSGNotifier        
     typedef enum EJob TJob;
 
     /**
-     *  What the delivery of packs by deltas did (notes of the delta packs, section 12.9): in a status since the target was
+     *  What the delivery of packs by deltas did: in a status since the target was
      *  made, in a job end for that job. The policy is the child "packDelta" of the "engine" settings of the target
      */
     struct GUCEF_PRODMAN_PUBLIC_CPP SPackDeltaSummary

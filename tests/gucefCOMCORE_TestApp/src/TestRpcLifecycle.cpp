@@ -270,7 +270,7 @@ TelemetryValueOf( const COMCORE::CRpcEndpointPtr& endpoint, const char* name )
 
 /*-------------------------------------------------------------------------*/
 
-/** A HELLO frame (6.4.1) made by hand */
+/** A HELLO frame made by hand */
 void
 MakeHelloFrame( const COMCORE::SRpcHello& hello, CORE::CDynamicBuffer& frame )
 {
@@ -604,7 +604,7 @@ TestSubscriptionsWhileTheProtocolThreadRaisesEvents( void )
 {
     // an endpoint subscribes to a transport on the thread that starts it, a host to a listener on the thread that adds
     // it, while their protocol threads raise events: the transport and the listener guard their observers with a
-    // notifier lock of their own (design 10.2). Without it the thread sanitizer reports the race, and the observer
+    // notifier lock of their own. Without it the thread sanitizer reports the race, and the observer
     // administration may be changed under a delivery
     CORE::PulseGeneratorPtr none;
     COMCORE::CIRpcTransportPtr a;
@@ -917,7 +917,7 @@ TestEndedCallReleasedAfterItsOwnMail( void )
 static void
 TestEndedServerStreamReleasedAfterItsOwnMailOnOneThread( void )
 {
-    // gucefDRNUTILS finding B-7: a host keeps the calls of its server streams and lets go of a call in the call's own
+    // A host keeps the calls of its server streams and lets go of a call in the call's own
     // CancelledEvent. Everything on one pulse generator driven by this thread (transports, endpoints, events), as the
     // DRNUTILS tests do: the session ends with Close() on both sides, the endpoints go (with and without a pulse in
     // between), and the handler of the cancellation must never hold the last reference of the call (it notes it and
@@ -980,8 +980,8 @@ TestCallWaitingForItsHandlerSkipsAnUnregisteredService( void )
     // notification thread, the test thread that does not pump yet; the same for a thread pool task), finds the service
     // unregistered when its turn comes. Its owner may have destroyed the implementation after UnregisterService()
     // returned (a service host that is detached and deleted while its RPC host still runs): the handler must not run,
-    // the call is answered UNAVAILABLE. Before, the call ran the handler of the unregistered implementation (on a
-    // destroyed one: "pure virtual method called" in the asset store service host)
+    // the call is answered UNAVAILABLE. Running the handler of the
+    // unregistered implementation would call into an object that may be destroyed
     COMCORE::CRpcContractPtr notes = LoadSampleNotesContract( 1, 2 );
     REQUIRE_TRUE( !notes.IsNULL() );
     CCountingNotesService counting( 0 );
@@ -1092,7 +1092,7 @@ PerformRpcLifecycleTests( void )
     RUN_RPC_CASE( "a server call nobody observes is not linked to its event thread for its events", TestUnobservedServerCallsStayUnlinked() );
     RUN_RPC_CASE( "an endpoint destroyed on another thread while its protocol pulse lets go of a detached transport calls nothing of that transport afterwards", TestEndpointDestroyedWhileItsPulseReleasesATransport() );
     RUN_RPC_CASE( "an ended server call is let go of by the endpoint after its own mail was delivered, never so that a handler of its events holds the last reference", TestEndedCallReleasedAfterItsOwnMail() );
-    RUN_RPC_CASE( "a server stream call ended with its session on one thread is let go of after its CancelledEvent was delivered: a handler that lets go of its reference there never holds the last one (B-7)", TestEndedServerStreamReleasedAfterItsOwnMailOnOneThread() );
+    RUN_RPC_CASE( "a server stream call ended with its session on one thread is let go of after its CancelledEvent was delivered: a handler that lets go of its reference there never holds the last one", TestEndedServerStreamReleasedAfterItsOwnMailOnOneThread() );
     RUN_RPC_CASE( "a call whose handler waits for its thread does not run it when its service was unregistered meanwhile: it is answered UNAVAILABLE", TestCallWaitingForItsHandlerSkipsAnUnregisteredService() );
     RUN_RPC_CASE( "UnregisterService() returns after the handlers of the service under way on other threads finished", TestUnregisterServiceWaitsForTheHandlersUnderWay() );
 }

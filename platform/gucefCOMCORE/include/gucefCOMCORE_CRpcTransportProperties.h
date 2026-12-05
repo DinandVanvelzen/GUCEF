@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What a transport offers the RPC session (gucefCOMCORE RPC design 10.2)
+ *  What a transport offers the RPC session
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcTransportProperties
 {

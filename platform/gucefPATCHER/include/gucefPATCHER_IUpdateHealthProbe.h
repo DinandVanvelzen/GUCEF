@@ -51,7 +51,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The health condition of an applied update (design section 10): one look at whether the updated product works.
+ *  The health condition of an applied update: one look at whether the updated product works.
  *  CHealthGate asks it repeatedly and decides from the answers and the time whether the update is kept or rolled back.
  *
  *  A probe answers at once: it starts no threads and does not wait. Time is given to it (the monotonic time of the

@@ -60,7 +60,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The news area of the launcher shell (PatcherLauncher design sections 3.1 and 6.3): a carousel of cards, one per news item
+ *  The news area of the launcher shell: a carousel of cards, one per news item
  *  that the content feed selected, with the image, the title, the text and a button for the action of the item. The form
  *  composes a GUI::CCarousel and a CNewsCarouselModel, shows a line of text in place of the carousel while there is no news, and
  *  hands the action of a pressed button to a CNewsActionRunner, which allows the fixed set of actions only.

@@ -113,7 +113,7 @@ namespace DRNUTILS {
 class CRemoteServiceHost;
 
 /**
- *  The pairing window of a remote service host (gucefASSETSTORE_RemoteNetworking_Design.md 3.4): one window at a time,
+ *  The pairing window of a remote service host: one window at a time,
  *  with its one-time code (CDevicePairingCrypto: 80 bits, shown once, never logged), the device kind and roles it
  *  grants, how many pairings it allows and its expiry, and its own listener: a second DRN node with the host's static
  *  key, the DRN session "<session>.pair", the shared-secret authenticator with the secret derived from the code (its

@@ -52,12 +52,12 @@ namespace PATCHER {
 class CSignedDocument;
 
 /**
- *  The Ed25519 public keys a client accepts signatures of (design section 5.4): shipped with the installer or the
+ *  The Ed25519 public keys a client accepts signatures of: shipped with the installer or the
  *  launcher. Each key is known by its key id, the first 8 bytes of the SHA-256 of the 32 byte public key as 16 lower
  *  case hex digits, and may be limited to a period of validity (milliseconds since 1970-01-01 UTC, from inclusive,
  *  to exclusive, 0 for no limit).
  *
- *  The set also takes the key statements of the rotation of keys (CKeyStatement, design section 5.4): a statement
+ *  The set also takes the key statements of the rotation of keys (CKeyStatement): a statement
  *  signed by a key that is trusted at the time introduces another key (rotate), narrows the validity of the signer, or
  *  revokes a key. ApplyStatement() verifies the statement against the set as it is, so a chain of statements from a
  *  key that the installer shipped reaches every key that the chain names, and only those. A revoked key stays revoked:

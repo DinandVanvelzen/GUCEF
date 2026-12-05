@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Key / value metadata of a call (gucefCOMCORE RPC design 6.9). Values are strings, bytes, UInt64, Int64 or bool.
+ *  Key / value metadata of a call. Values are strings, bytes, UInt64, Int64 or bool.
  *  Keys are ASCII. On the wire well-known keys cost one varint and other keys are interned per session direction,
  *  so a key travels once.
  */

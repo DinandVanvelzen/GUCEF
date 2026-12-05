@@ -297,7 +297,7 @@ PerformLauncherShellTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "Launcher.Shell" );
 
-    GUCEF_TESTFW_TESTCASE( "Shots: every state of the design renders and the capture is a PNG of the size asked for" )
+    GUCEF_TESTFW_TESTCASE( "Shots: every shot state renders and the capture is a PNG of the size asked for" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveGui(), "the font plugin or the null driver is not there" );

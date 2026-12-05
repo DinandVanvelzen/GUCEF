@@ -173,7 +173,7 @@ bool
 CRpcServerCall::CompleteWithoutEndpoint( const CRpcStatus& status, const CRpcMessage* response )
 {GUCEF_TRACE;
 
-    // the endpoint is gone: a DURABLE result is still kept for the caller's next session (6.7), anything else has
+    // the endpoint is gone: a DURABLE result is still kept for the caller's next session, anything else has
     // nobody to go to
     CRpcDurableRequestTablePtr table;
     CRpcRequestId id;
@@ -398,8 +398,8 @@ CRpcServerCall::AttachEventThread( void )
 
     // Linking subscribes to the event thread's pulse generator, which waits for a pulse of it under way (its lock).
     // On another thread that is a wait for the event thread under whatever this thread holds: the protocol thread of a
-    // drn transport holds the node lock, which the event thread's pulse handlers take when they call into the node
-    // (gucefDRN design 9.1). There the endpoint's mail has the event thread link the call (LinkEventThreadNow())
+    // drn transport holds the node lock, which the event thread's pulse handlers take when they call into the node.
+    // There the endpoint's mail has the event thread link the call (LinkEventThreadNow())
     if ( !m_eventPulseGenerator.IsNULL() )
     {
         const TThreadId driver = m_eventPulseGenerator->GetPulseDriverThreadId();

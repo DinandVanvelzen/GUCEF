@@ -77,7 +77,7 @@ struct GUCEF_AUDIO_PUBLIC_CPP SListenerState
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The listener of the engine: where and in which direction the spatial sounds are heard from (design 5.3). The
+ *  The listener of the engine: where and in which direction the spatial sounds are heard from. The
  *  application sets the state from any thread, the audio thread takes the newest complete snapshot once per block
  *  (ReadState()) through a triple buffer (MT::CTSlotDataExchange, latest only, one reader), without waiting. Writers are
  *  serialised by a mutex that the audio thread never takes. One listener per engine; the spatial functions take the

@@ -921,7 +921,7 @@ PerformDRNRpcTransportTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefDRN.RpcTransport" );
 
-    GUCEF_TESTFW_TESTCASE( "RPC class: messages of DRN_MSGCLASS_RPC reach the session component, a message of an unknown class is counted (B3)" )
+    GUCEF_TESTFW_TESTCASE( "RPC class: messages of DRN_MSGCLASS_RPC reach the session component, a message of an unknown class is counted" )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-class" );
@@ -957,7 +957,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Shared secret: the proof is bound to the transcript of its handshake, a proof relayed into another handshake is refused (B18)" )
+    GUCEF_TESTFW_TESTCASE( "Shared secret: the proof is bound to the transcript of its handshake, a proof relayed into another handshake is refused" )
     try
     {
         DRN::CDRNAuthSettings authSettings;
@@ -1120,7 +1120,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Principal: subject, roles and device key from a signed token, protection attributes; an anonymous link gives an unauthenticated principal (T1)" )
+    GUCEF_TESTFW_TESTCASE( "Principal: subject, roles and device key from a signed token, protection attributes; an anonymous link gives an unauthenticated principal" )
     try
     {
         CTokenIssuer issuer;
@@ -1178,7 +1178,7 @@ PerformDRNRpcTransportTests( void )
         ASSERT_TRUE( anonymous.subject.HasSubstr( "drn-node:" ) == 0 );
         ASSERT_TRUE( anonymous.roles.empty() );
 
-        // a session established with the token principal cannot be resumed over the anonymous one (8.2)
+        // a session established with the token principal cannot be resumed over the anonymous one
         ASSERT_FALSE( principal.MayResumeAs( anonymous ) );
     }
     catch ( ... )
@@ -1187,7 +1187,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Access policy per method: a viewer device is refused a command method with PERMISSION_DENIED and allowed reads (T2)" )
+    GUCEF_TESTFW_TESTCASE( "Access policy per method: a viewer device is refused a command method with PERMISSION_DENIED and allowed reads" )
     try
     {
         CTokenIssuer issuer;
@@ -1228,7 +1228,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Protection: with public items a capture shows a public method's response in clear (MAC packets), no confidential payload and no request; without them nothing in clear (T3)" )
+    GUCEF_TESTFW_TESTCASE( "Protection: with public items a capture shows a public method's response in clear (MAC packets), no confidential payload and no request; without them nothing in clear" )
     try
     {
         for ( UInt32 allow=0; allow<2; ++allow )
@@ -1284,7 +1284,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Protection: a confidential method's frame that arrives in a public packet ends the RPC session (ABORT PERMISSION_DENIED) with an anomaly report (T4)" )
+    GUCEF_TESTFW_TESTCASE( "Protection: a confidential method's frame that arrives in a public packet ends the RPC session (ABORT PERMISSION_DENIED) with an anomaly report" )
     try
     {
         CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-downgrade" );
@@ -1319,7 +1319,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Sensitive data: a sensitive method's payload is never logged and a default recording holds no RPC frame (T5)" )
+    GUCEF_TESTFW_TESTCASE( "Sensitive data: a sensitive method's payload is never logged and a default recording holds no RPC frame" )
     try
     {
         CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-sensitive" );
@@ -1368,7 +1368,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Resume: the member's link dies, it rejoins with a new peer id and rebinds; both RPC seq counters continue and pending work completes once (T7)" )
+    GUCEF_TESTFW_TESTCASE( "Resume: the member's link dies, it rejoins with a new peer id and rebinds; both RPC seq counters continue and pending work completes once" )
     try
     {
         CTokenIssuer issuer;
@@ -1481,7 +1481,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Resume: refused for another device key under the same user id (T8)" )
+    GUCEF_TESTFW_TESTCASE( "Resume: refused for another device key under the same user id" )
     try
     {
         CTokenIssuer issuer;
@@ -1540,7 +1540,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Frame sizes: udp frames stay within the link's unfragmented payload and DRN fragments none of them; tcp frames are 16 KB (T9)" )
+    GUCEF_TESTFW_TESTCASE( "Frame sizes: udp frames stay within the link's unfragmented payload and DRN fragments none of them; tcp frames are 16 KB" )
     try
     {
         {
@@ -1579,7 +1579,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Old peer: a member whose node announces protocol 2.0 gives Connect() UNAVAILABLE at once (T10)" )
+    GUCEF_TESTFW_TESTCASE( "Old peer: a member whose node announces protocol 2.0 gives Connect() UNAVAILABLE at once" )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-old" );
@@ -1608,7 +1608,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Direct links only: in CLIENT_SERVER a client's transport toward another client fails Connect() (T11); an unprotected link is refused" )
+    GUCEF_TESTFW_TESTCASE( "Direct links only: in CLIENT_SERVER a client's transport toward another client fails Connect(); an unprotected link is refused" )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-direct" );
@@ -1752,7 +1752,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "MCP over drn: tools/list and a tool call through CMcpRpcRelay over gucef.mcp.Session/Exchange; the MCP audit names the device (T12)" )
+    GUCEF_TESTFW_TESTCASE( "MCP over drn: tools/list and a tool call through CMcpRpcRelay over gucef.mcp.Session/Exchange; the MCP audit names the device" )
     try
     {
         if ( !McpTestJsonAvailable() )
@@ -1830,7 +1830,7 @@ PerformDRNRpcTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    // the shared conformance suite of the RPC design over drn. Last: it opens a suite of its own, and the test
+    // the shared RPC conformance suite over drn. Last: it opens a suite of its own, and the test
     // framework does not nest suites, so cases of this suite after it would not be recorded
     {
         const char* channels[] = { "mem", "tcp", "udp", "lossy-udp", "tcp" };
@@ -1872,7 +1872,7 @@ class CEcho : public CORE::CObserver
 
 /*-------------------------------------------------------------------------*/
 
-/** T13 over nodes with threads of their own, handlers in the given execution mode */
+/** Calls over nodes with threads of their own, handlers in the given execution mode */
 void
 PerformDRNRpcTransportPerformanceTests( void )
 {GUCEF_TRACE;
@@ -1881,7 +1881,7 @@ PerformDRNRpcTransportPerformanceTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefDRN.RpcTransportPerformance" );
 
-    GUCEF_TESTFW_TESTCASE( "Latency: a unary call over drn beside a raw DRN application message round trip on the same encrypted tcp link (T6)" )
+    GUCEF_TESTFW_TESTCASE( "Latency: a unary call over drn beside a raw DRN application message round trip on the same encrypted tcp link" )
     try
     {
         CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-latency" );
@@ -2127,8 +2127,8 @@ PumpUntilCount( const MT::CTAtomic< UInt32 >& counter, UInt32 value, UInt32 time
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The lock order of the node lock and the notification pulse generator's notification lock (gucefDRN design 9.1,
- *  RPC design 10.9): the thread of the notification pulse generator holds that lock while it pulses, and the handlers
+ *  The lock order of the node lock and the notification pulse generator's notification lock:
+ *  the thread of the notification pulse generator holds that lock while it pulses, and the handlers
  *  of the application call into the node there (the remote desk looks up the grids of its pages in a timer handler).
  *  This thread takes that lock as such a pulse does while the node thread raises an RPC event that lets go of the last
  *  reference of a client stream. The node thread may not wait for that lock under the node lock: the node lock is
@@ -2346,7 +2346,7 @@ PerformDRNRpcTransportThreadingTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefDRN.RpcTransportThreads" );
 
-    GUCEF_TESTFW_TESTCASE( "Threading: nodes on threads of their own; async and blocking calls from the application thread and from other threads, a server stream; handlers on the node thread (T13)" )
+    GUCEF_TESTFW_TESTCASE( "Threading: nodes on threads of their own; async and blocking calls from the application thread and from other threads, a server stream; handlers on the node thread" )
     try
     {
         RunThreadingCase( COMCORE::RPC_EXECUTION_CALLING_THREAD, true );
@@ -2370,7 +2370,7 @@ PerformDRNRpcTransportThreadingTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
     // the protocol thread is not the notification thread: server calls and client stream messages cross between them
-    GUCEF_TESTFW_TESTCASE( "Threading: as T13 with handlers on the notification thread and a server stream (T13)" )
+    GUCEF_TESTFW_TESTCASE( "Threading: nodes on threads of their own, handlers on the notification thread and a server stream" )
     try
     {
         RunThreadingCase( COMCORE::RPC_EXECUTION_NOTIFICATION_THREAD, true );

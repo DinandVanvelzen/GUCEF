@@ -56,7 +56,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The policy of the engine for packs that can be updated by deltas (notes of the delta packs, section 12.9): whether to
+ *  The policy of the engine for packs that can be updated by deltas: whether to
  *  use deltas at all, the limits that the planner decides by (CPackDeltaPlanner), and the two moments at which the
  *  engine asks the strategy for work that is not an update. The configuration names are those of the members; a value
  *  that is not in the configuration keeps its default.

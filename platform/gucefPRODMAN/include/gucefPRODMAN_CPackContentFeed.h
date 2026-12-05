@@ -73,7 +73,7 @@ namespace PRODMAN {
  *  The content feed of the public repository: the signed pack (CContentPack) of the art mount, read through the VFS
  *  and verified with the trusted keys. It is the feed "pack" of the CContentFeedRegistry.
  *
- *  Fallback order (gucefPRODMAN design section 6.1): the last pack that was verified, then the pack bundled with the
+ *  Fallback order: the last pack that was verified, then the pack bundled with the
  *  program (verified in the same way), then a plain feed (no art, no news). A pack that is missing, does not verify,
  *  does not validate, has a lower sequence than the one in use or has expired never replaces a better one, and the one
  *  in use stays in use while the source is unreachable (a stale pack is usable). A pack in use that expires

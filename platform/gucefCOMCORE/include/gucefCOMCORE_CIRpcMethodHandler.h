@@ -49,7 +49,7 @@ class CRpcServerCall;
 
 /*-------------------------------------------------------------------------*/
 
-/** Handles the calls of one method (gucefCOMCORE RPC design 10.6) */
+/** Handles the calls of one method */
 class GUCEF_COMCORE_EXPORT_CPP CIRpcMethodHandler
 {
     public:

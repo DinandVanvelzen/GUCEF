@@ -60,7 +60,7 @@ namespace GUCEFLabLink {
 /**
  *  The hub side of the automatic enrollment of the update service of a machine (PatchEnrollment of gucef.lab 1.3): an
  *  approved machine asks over its link to the lab endpoint and is given a one-time pairing code of the patch endpoint,
- *  bound to it, so nobody enters a code per PC. The trust reasoning is section 8.6 of the design of GUPPatchingService.
+ *  bound to it, so nobody enters a code per PC.
  *
  *  - Who: only a token of an approval (not a token of the lab secret, whose machine id the machine chose itself), and
  *    only while the machine is approved in the approvals file at the moment of the answer.

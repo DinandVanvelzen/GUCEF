@@ -350,7 +350,7 @@ PerformRoundTripTests( void )
                                                   " dB at a delay of " << delay << " samples (reported lookahead " << encoder->GetLookaheadInFrames() << "), " << ( bytes * 8 * 48000 / ( packets.size() * frameSize ) ) << " bit/s" );
                 if ( AUDIO::VOICECODECPROFILE_LOWDELAY == variants[ v ].profile )
                 {
-                    // CELT keeps the waveform: SNR of the design and the delay is exactly the reported lookahead
+                    // CELT keeps the waveform: a high SNR and the delay is exactly the reported lookahead
                     ASSERT_TRUE( snr >= 15.0 );
                     ASSERT_TRUE( delay == encoder->GetLookaheadInFrames() );
                 }

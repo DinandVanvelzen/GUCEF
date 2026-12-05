@@ -56,8 +56,8 @@ class CDRNRpcTransport;
 class CDRNRpcTransportListener;
 
 /**
- *  The DRN side of the "drn" RPC transport: the session component of DRN_MSGCLASS_RPC (gucefDRN_RpcTransport_Design.md
- *  4). It keeps the RPC channels of the session per member, hands each received frame to its CDRNRpcTransport, offers
+ *  The DRN side of the "drn" RPC transport: the session component of DRN_MSGCLASS_RPC.
+ *  It keeps the RPC channels of the session per member, hands each received frame to its CDRNRpcTransport, offers
  *  a frame of a channel a member opened to the session's CDRNRpcTransportListener, and tells the transports when a
  *  member leaves, the session closes or a link goes down.
  *

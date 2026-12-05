@@ -57,7 +57,7 @@ class CRpcServiceDescriptor;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A method of a service (gucefCOMCORE RPC design 3.3, 3.4). Immutable once its contract is built.
+ *  A method of a service. Immutable once its contract is built.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcMethodDescriptor
 {

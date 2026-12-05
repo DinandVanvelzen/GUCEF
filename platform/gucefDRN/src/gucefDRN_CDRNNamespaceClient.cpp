@@ -233,7 +233,7 @@ class CDRNNamespaceClient::CState
         this->info = info;
         haveInfo = true;
 
-        // what the member announced is what is kept to from now on; unknown (0): no limit, as before
+        // what the member announced is what is kept to from now on; unknown (0): no limit
         requestGate.SetLimit( info.limitsAnnounced ? info.maxNamespaceRequests : 0 );
         listingGate.SetLimit( info.limitsAnnounced ? info.maxNamespaceListings : 0 );
         return outcome;

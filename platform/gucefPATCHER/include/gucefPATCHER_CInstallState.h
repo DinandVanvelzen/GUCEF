@@ -52,7 +52,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What is installed (design sections 5.4 and 6.2): the identity of the installed manifest, one record per file the
+ *  What is installed: the identity of the installed manifest, one record per file the
  *  product installed, and the highest sequence accepted per product and channel, the anti-rollback key.
  *
  *  The file records are the ownership of the product: a file without a record is not the product's (user data, saves,

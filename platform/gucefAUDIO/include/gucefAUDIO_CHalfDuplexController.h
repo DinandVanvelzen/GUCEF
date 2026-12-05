@@ -83,8 +83,8 @@ class CDuckerEffect;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Voice-switched half duplex for a unit whose speaker the microphone hears (section 4.13 of the intercom design,
- *  stage 1 of the echo handling): while the far end talks the microphone is attenuated, so the far talker does not
+ *  Voice-switched half duplex for a unit whose speaker the microphone hears (stage 1 of
+ *  the echo handling): while the far end talks the microphone is attenuated, so the far talker does not
  *  hear their own voice back; while the near end talks the far end is ducked on the speaker. A stage of the capture
  *  path (CAudioEngine::SetCaptureHalfDuplexController()): it runs once per capture block on the processed audio before
  *  the microphone gain, and the gain it asks for goes into the ramp of that gain (10 ms from full to off).

@@ -71,7 +71,7 @@ class CDRNSession;
 /**
  *  The "drn" database backend: the data grids of a session as the tables of a database, so that any code that works
  *  with CIDatabaseClient (browsers, exports, tools) reaches replicated state without DRN specific code. An optional
- *  way in: the grids and their classes are used as before, with or without a client.
+ *  way in: the grids and their classes are used the same way with or without a client.
  *
  *  The client is bound to a session: either by name, settings.database naming a session that the application
  *  registered with CDRNSessionRegistry (CDRNGlobal::GetSessionRegistry()), or by Attach() for code that holds the

@@ -74,17 +74,17 @@ static const UInt32 BenchmarkPairedRounds = 9;
 /**
  *  The bounds of the guard.
  *  A table scanning the whole grid without a pause competes for the lock of the node with the operations measured:
- *  that is wall time, the operations wait for the lock. They measured at most about 240 percent of the same
- *  operations without the scan in the runs the bound was set from (the reads of the publisher, which take the lock
- *  themselves, are the worst; the work of the delta stays within about 110 percent). The runs with and without the scan
+ *  that is wall time, the operations wait for the lock. They take up to about 240 percent of the time of the same
+ *  operations without the scan (the reads of the publisher, which take the lock themselves, are the worst; the work
+ *  of the delta stays within about 110 percent). The runs with and without the scan
  *  are measured in pairs right after each other, so both see the same machine; on a machine busy with other work the
  *  scanning thread is also put aside while it holds the lock, which the operations then wait out: the bound grows with
  *  how much the machine stretched the wall time of the runs without the scan beyond their CPU time.
  *  Tables that are attached and idle, and a policy that allows public items while no item is public, cost nothing:
  *  CPU time of the measuring thread (the operations, and the delta's work inside a fixed number of pulses, see
  *  BenchmarkDeltaMinPulses), against runs without measured in pairs with them, the median of the pairs
- *  (CGridBenchmark::MeasurePaired(), MeasurePairedWithLoad()); 97 to 103 percent measured, also on a machine busy with
- *  a parallel build, the bound leaves room for the noise of the caches. The wall times are logged; other processes stretch them by any amount.
+ *  (CGridBenchmark::MeasurePaired(), MeasurePairedWithLoad()); about 97 to 103 percent, also on a machine busy with
+ *  a parallel build; the bound leaves room for the noise of the caches. The wall times are logged; other processes stretch them by any amount.
  */
 static const UInt32 ScanningBoundPercent = 300;
 static const UInt32 IdleBoundPercent = 130;

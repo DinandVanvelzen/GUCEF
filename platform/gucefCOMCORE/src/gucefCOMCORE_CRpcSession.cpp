@@ -315,7 +315,7 @@ void
 CRpcSession::EnforceSuspendedBounds( void )
 {GUCEF_TRACE;
 
-    // DROP_OLDEST: the oldest unacknowledged frames go; the resume reports the gap (8.4)
+    // DROP_OLDEST: the oldest unacknowledged frames go; the resume reports the gap
     while ( RetainedCount() > 0 &&
             ( ( 0 != m_settings.retentionMaxFrames && RetainedCount() > m_settings.retentionMaxFrames ) ||
               ( 0 != m_settings.retentionMaxBytes && m_retainedBytes > m_settings.retentionMaxBytes ) ) )
@@ -521,7 +521,7 @@ CRpcSession::SendControlFrame( UInt8 type, UInt8 flags, const void* body, UInt32
     if ( !m_transportUp )
         return false;
 
-    // a buffer of the session, so a control frame allocates nothing once it is large enough (15); a transport that
+    // a buffer of the session, so a control frame allocates nothing once it is large enough; a transport that
     // delivers inside the send may bring a frame whose handling sends again: that nested send takes a buffer of its own
     CORE::CDynamicBuffer nestedFrame;
     CORE::CDynamicBuffer& frame = 0 == m_controlDepth ? m_controlScratch : nestedFrame;

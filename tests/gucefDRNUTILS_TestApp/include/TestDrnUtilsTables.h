@@ -19,7 +19,7 @@
 #ifndef GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSTABLES_H
 #define GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSTABLES_H
 
-/** RU-T11, RU-T13 and the local table binding (design 7) over an in-process DRN session on loopback tcp */
+/** The published tables, the grid access rules and the local table binding over an in-process DRN session on loopback tcp */
 void PerformDrnUtilsTablesTests( void );
 
 /*-------------------------------------------------------------------------*/

@@ -45,7 +45,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A file of a component that can also be reached by deltas (notes of the delta packs, section 12.1): the target path
+ *  A file of a component that can also be reached by deltas: the target path
  *  (a file of the same component, whose entry is the base: the full pack of this release), the kind that names the
  *  strategy that handles it, the logical version digest of the pack of this release and the links that lead to it.
  *

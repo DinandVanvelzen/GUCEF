@@ -316,7 +316,7 @@ CDRNNode::Construct( void )
 
     // The node works on a pulse generator of its own, which it pulses under the node lock (RunThreadCycle()) when the
     // application's pulse generator pulses, or its own thread cycles: the channels, listeners and connectors of the
-    // node are pulsed under the node lock only (gucefDRN design 9). What they ask of their pulse generator goes to its
+    // node are pulsed under the node lock only. What they ask of their pulse generator goes to its
     // driver: the application's pulse generator through CDRNNodePulseDriver, or the node's task while it runs.
     m_nodePulseDriver = GUCEF_NEW CDRNNodePulseDriver( m_appPulseGenerator, this );
     m_pulseGenerator = CORE::CPulseGenerator::CreateSharedObj();
@@ -733,7 +733,7 @@ CDRNNode::RunThreadCycle( void )
 {GUCEF_TRACE;
 
     // every pulse of the node's pulse generator happens here, under the node lock: the node lock is the first lock the
-    // thread that works on the node takes for it (gucefDRN design 9, lock order)
+    // thread that works on the node takes for it (lock order)
     MT::CScopeMutex lock( m_nodeLock );
     const TThreadId previousWorkingThreadId = m_workingThreadId.Load();
     GUCEF_SYSTEM_THREAD_ID_CODE( const TSystemThreadId previousWorkingSystemThreadId = m_workingSystemThreadId.Load(); )
@@ -1743,7 +1743,7 @@ CDRNNode::OnInternalNotify( CORE::CNotifier* notifier, const CORE::CEvent& event
 
     // The standard events of the notifiers the node observes come under the lock of the notifier, also when the node
     // subscribes or unsubscribes (the subscribe event), which it does under the node lock. They need nothing of the node,
-    // and taking the node lock for them would make that lock wait under the notifier's lock (gucefDRN design 9)
+    // and taking the node lock for them would make that lock wait under the notifier's lock
     if ( CORE::CNotifier::SubscribeEvent == eventid || CORE::CNotifier::UnsubscribeEvent == eventid ||
          CORE::CNotifier::ModifyEvent == eventid || CORE::CNotifier::DestructionEvent == eventid )
         return;

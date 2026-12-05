@@ -54,7 +54,7 @@ class CAudioGlobal;
 
 /**
  *  All spatializer types that can be made, by type name (without regard for case), the same in shape as
- *  CAudioEffectRegistry (design 5.9). CAudioGlobal registers the built-in panning spatializer ("panning"), spatializer
+ *  CAudioEffectRegistry. CAudioGlobal registers the built-in panning spatializer ("panning"), spatializer
  *  plugins register their factories when they load and unregister them with TryUnregisterFactory() when they unload.
  *  The engine makes the spatializer of a spatial voice with the name of CAudioSpatialParams::GetSpatializerName() when the
  *  voice is started. Reach it through CAudioGlobal. Never used on the audio thread (it takes the registry lock).

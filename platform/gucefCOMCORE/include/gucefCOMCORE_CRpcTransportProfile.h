@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The timing of a transport family (gucefCOMCORE RPC design 13). A transport reports its profile name; endpoint
+ *  The timing of a transport family. A transport reports its profile name; endpoint
  *  settings may override any value. 0 for a time means "none" (no keepalive, immediate ack).
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcTransportProfile

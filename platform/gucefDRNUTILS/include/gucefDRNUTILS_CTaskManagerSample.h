@@ -46,7 +46,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Module-private: one sample of the task manager (design 5.1, 5.3): pools with rates from the counters of two
+ *  Module-private: one sample of the task manager: pools with rates from the counters of two
  *  samples, threads, tasks (in use plus the last ended ones seen) and the scheduled jobs. Never task data.
  *  Times: UTC milliseconds; the task manager's monotonic times are translated at the sample instant.
  */

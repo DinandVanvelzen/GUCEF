@@ -373,7 +373,7 @@ PerformComponentTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioEchoCanceller: The settings have the defaults of the design, limit their values and survive a save and load" )
+    GUCEF_TESTFW_TESTCASE( "AudioEchoCanceller: The settings have their defaults, limit their values and survive a save and load" )
     try
     {
         TSettings settings;
@@ -1425,7 +1425,7 @@ MakeCallTalker( Float64 seconds, const Float64 spans[][ 2 ], UInt32 count, UInt6
 }
 
 /**
- *  The call of section 6.2 at 16 kHz: units A and B (5 ms periods), PCM over a wired link at a constant delay. A's speaker
+ *  The intercom call at 16 kHz: units A and B (5 ms periods), PCM over a wired link at a constant delay. A's speaker
  *  reaches A's microphone at -15 dB after 20 ms; A's receiver plays on the bus "call" with a ducker. B talks most of the
  *  time, A talks alone once and over B three times. A has an echo canceller and/or a half-duplex controller (hand-over
  *  on) or neither
@@ -1552,7 +1552,7 @@ void
 PerformIntercomTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioEchoCanceller: Intercom call (section 6.2, 16 kHz): with the canceller instead of half duplex B hears its own voice 40 dB down while A talks over B at full level; with both, half duplex hands over once the canceller converged" )
+    GUCEF_TESTFW_TESTCASE( "AudioEchoCanceller: Intercom call (16 kHz): with the canceller instead of half duplex B hears its own voice 40 dB down while A talks over B at full level; with both, half duplex hands over once the canceller converged" )
     try
     {
         SCallResult none, halfDuplex, canceller, both;

@@ -55,7 +55,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The state machine of one product (gucefPRODMAN design section 3.3): it combines what the installed registry
+ *  The state machine of one product: it combines what the installed registry
  *  (CInstalledProducts) knows, the state of the product's update target in the coordinator (CUpdateTarget, through
  *  CUpdateCoordinator) and the facts the product manager gives it (is the product running, may the player have it, is
  *  its parent installed, does the machine meet its requirements) into one CProductStatus: the state, the progress with

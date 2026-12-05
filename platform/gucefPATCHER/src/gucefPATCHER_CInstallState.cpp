@@ -501,7 +501,7 @@ CInstallState::Serialize( CORE::CDataNode& domRootNode                        ,
     CReleaseDocumentRules::WriteUInt64( domRootNode, "sequence", sequence );
     domRootNode.SetAttribute( "version", version );
     domRootNode.SetAttribute( "manifestSha256", manifestSha256 );
-    // only for an adopted install, so the state of an install of the engine reads as before
+    // only for an adopted install: the state of an install of the engine has no such attributes
     if ( !externalOrigin.IsNULLOrEmpty() )
     {
         domRootNode.SetAttribute( "externalOrigin", externalOrigin );
@@ -544,7 +544,7 @@ CInstallState::Serialize( CORE::CDataNode& domRootNode                        ,
         ++s;
     }
 
-    // only when there are any, so a state without bad sequences reads as before
+    // only when there are any: a state without bad sequences has no such list
     if ( !m_badSequences.empty() )
     {
         CORE::CDataNode* badList = domRootNode.AddChild( "badSequences", GUCEF_DATATYPE_ARRAY );

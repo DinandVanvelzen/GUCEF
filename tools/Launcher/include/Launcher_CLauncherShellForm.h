@@ -90,7 +90,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The window of the launcher (PatcherLauncher design section 3.1): a top bar with the name of the program, the state of the
+ *  The window of the launcher: a top bar with the name of the program, the state of the
  *  connection, the update of the launcher itself and the buttons for the account, the downloads and the settings; at the left
  *  the rail of products (CProductListForm, rail style); the hero panel (CHeroPanelForm) with the art, the logo and the text of
  *  the selected product; the news area (CNewsCarouselForm) in its lower right; and the bottom bar with the status of the

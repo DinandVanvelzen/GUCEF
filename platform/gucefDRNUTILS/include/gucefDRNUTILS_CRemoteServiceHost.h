@@ -193,7 +193,7 @@ namespace DRNUTILS {
 class CDevicePairingHost;
 
 /**
- *  The host of a remote service (gucefASSETSTORE_RemoteNetworking_Design.md 3 to 7): the DRN node of the session
+ *  The host of a remote service: the DRN node of the session
  *  listener on a thread of its own (ownThread) with the service's static key and signed device tokens, the device
  *  registry, the ban list, the DRN join policy and the per-method RPC access rules over the registry, the RPC host on
  *  the drn listener, the client session cache with an event ring per session, the pairing listener of an open pairing
@@ -258,7 +258,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
     bool Start( CORE::CString& error );
 
     /**
-     *  The service drains (design 5.5): SERVICE_STOPPING to every session with the expected time back (0: the setting),
+     *  The service drains: SERVICE_STOPPING to every session with the expected time back (0: the setting),
      *  the pairing window closed, Hello and the product's mutations refused UNAVAILABLE DRAINING with retryAfterMs (the
      *  listener stays open: stopping it would end the accepted links too); once no call or drain hold is open or the
      *  drain time is over, every RPC session is ended with GOODBYE

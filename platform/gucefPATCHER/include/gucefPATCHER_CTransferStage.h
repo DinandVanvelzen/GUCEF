@@ -81,7 +81,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The transfer stage (design section 6.4): brings a verified copy of every file a plan needs into the stage that
+ *  The transfer stage: brings a verified copy of every file a plan needs into the stage that
  *  CApplyTransaction::Begin() expects, <install root>/.patch/stage/<sequence>/<path>. In place those are the files of
  *  the FETCH and LOCAL_COPY operations; side by side the stage is the whole target tree, so the files the plan keeps,
  *  moves or gives other attributes are copied from <root>/current as well.

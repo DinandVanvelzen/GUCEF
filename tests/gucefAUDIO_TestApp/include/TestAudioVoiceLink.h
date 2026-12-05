@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Tests the intercom end to end (section 6.2 of the design): two or more units, each an engine on the null driver,
+ *  Tests the intercom end to end: two or more units, each an engine on the null driver,
  *  connected by simulated links (CTestSimulatedVoiceLink) in simulated time: latency on wired and Wi-Fi models with PCM
  *  and Opus, loss with forward error correction, redundancy and concealment, reordering and duplicates, clock drift,
  *  talkspurts of the voice activity detector, push-to-talk with chimes, stream restarts, two streams mixed on a bus,

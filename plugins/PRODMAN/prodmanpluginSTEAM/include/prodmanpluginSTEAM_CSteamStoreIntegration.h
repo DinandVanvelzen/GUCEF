@@ -57,7 +57,7 @@ namespace STEAM {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The store integration "steam" of gucefPRODMAN (design section 4): a mapping of the generic CIStoreIntegration onto the
+ *  The store integration "steam" of gucefPRODMAN: a mapping of the generic CIStoreIntegration onto the
  *  Steam detection of pluginglueSTEAM. It holds no Steam logic of its own: where the client, the libraries, the manifests and
  *  the environment of a game are looked for and read is the business of CSteamAppDetector, CSteamLocalDetector and their
  *  parts; this class asks them, through a host view of the machine (the system view, or a made up one in a test), and
@@ -88,13 +88,13 @@ namespace STEAM {
  *
  *  What is verified in the tree and what is not:
  *  - The shape of the interface, the registry and the catalogue entry (store id, application id, page URL), and the launch
- *    URI form steam://rungameid/<id>, are in the design (gucefPRODMAN design, section 4); the URI form is the owner's design
- *    text and is NOT verified against the documentation of Steam: UNVERIFIED.
+ *    URI form steam://rungameid/<id>, are those of gucefPRODMAN; the URI form is NOT
+ *    verified against the documentation of Steam: UNVERIFIED.
  *  - Everything the detection reads (appmanifest_<appid>.acf and libraryfolders.vdf, SteamAppId and SteamGameId in the
  *    environment, steam_appid.txt, the running flag, the user of loginusers.vdf) comes from pluginglueSTEAM and is on its
- *    'unverified' list (header of CSteamLaunchDetector, gucefPRODMAN design section 4.1): observed behaviour of the client, not
+ *    'unverified' list (header of CSteamLaunchDetector): observed behaviour of the client, not
  *    documented by Valve, apart from steam_appid.txt (Steamworks SDK documentation).
- *  - The host of the Steam store ("store.steampowered.com") that IsSteamStorePage() accepts is UNVERIFIED: the owner checks it
+ *  - The host of the Steam store ("store.steampowered.com") that IsSteamStorePage() accepts is UNVERIFIED: it has to be checked
  *    in the Steamworks partner portal.
  *
  *  Threading: every function is called on the owner's thread. Detect() and GetStoreInfo() read a few small files through the

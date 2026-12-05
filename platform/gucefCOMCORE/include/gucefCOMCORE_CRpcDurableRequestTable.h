@@ -71,7 +71,7 @@ typedef CORE::CTSharedPtr< CRpcDurableRequestTable, MT::CMutex > CRpcDurableRequ
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The provider's record of ACCEPTED work with a DURABLE request id (gucefCOMCORE RPC design 6.5.3, 6.7): state,
+ *  The provider's record of ACCEPTED work with a DURABLE request id: state,
  *  progress and the outcome, kept for durableResultRetentionMs, so a STATUS_QUERY or CANCEL from a later session is
  *  answered. Ids are bound to the subject that created them. A host shares one table between its endpoints.
  *  In memory only (a table persisted to disk is a later addition). Thread safe.

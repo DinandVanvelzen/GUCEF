@@ -201,7 +201,7 @@ PerformDrnUtilsRemoteServiceTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsRemoteService" );
 
-    GUCEF_TESTFW_TESTCASE( "RS-T0 the contracts of the kit: built in code, registered, equal to their JSON authoring sources" )
+    GUCEF_TESTFW_TESTCASE( "the contracts of the kit: built in code, registered, equal to their JSON authoring sources" )
     try
     {
         COMCORE::CRpcContractPtr session = DRNUTILS::CRemoteSessionContracts::GetContract();
@@ -220,10 +220,10 @@ PerformDrnUtilsRemoteServiceTests( void )
             CORE::CString error;
             COMCORE::CRpcContractPtr authored = COMCORE::CRpcContract::LoadFromDataNode( tree, error );
             if ( authored.IsNULL() )
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RS-T0: " << files[ i ] << ": " << error );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "contracts: " << files[ i ] << ": " << error );
             REQUIRE_TRUE( !authored.IsNULL() );
             if ( !( authored->GetHash() == built[ i ]->GetHash() ) )
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RS-T0: " << files[ i ] << " hash " << authored->GetHash().ToHexString() << " built " << built[ i ]->GetHash().ToHexString() );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "contracts: " << files[ i ] << " hash " << authored->GetHash().ToHexString() << " built " << built[ i ]->GetHash().ToHexString() );
             ASSERT_TRUE( authored->GetHash() == built[ i ]->GetHash() );
         }
     }
@@ -237,7 +237,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T1 pairing over loopback with the one-time code: the device is registered and active, the credentials pin the static key, Hello opens a session" )
+    GUCEF_TESTFW_TESTCASE( "pairing over loopback with the one-time code: the device is registered and active, the credentials pin the static key, Hello opens a session" )
     try
     {
         CRemoteWorld world( "t1" );
@@ -246,7 +246,7 @@ PerformDrnUtilsRemoteServiceTests( void )
         CORE::CString error;
         bool paired = world.Pair( "viewer", "viewer", credentials, error );
         if ( !paired )
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RS-T1: " << error );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "pairing: " << error );
         REQUIRE_TRUE( paired );
         ASSERT_TRUE( credentials.IsComplete() );
         ASSERT_TRUE( credentials.serverStaticKeyHex == world.host->GetStaticPublicKeyHex() );
@@ -275,7 +275,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T2 wrong pairing codes: counted, the address banned after 3, the window closed after 5" )
+    GUCEF_TESTFW_TESTCASE( "wrong pairing codes: counted, the address banned after 3, the window closed after 5" )
     try
     {
         CRemoteWorld world( "t2" );
@@ -324,7 +324,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T3 a window that grants admin waits for the owner's fingerprint confirmation (ACCEPTED, then RESULT); a declined pairing leaves no device" )
+    GUCEF_TESTFW_TESTCASE( "a window that grants admin waits for the owner's fingerprint confirmation (ACCEPTED, then RESULT); a declined pairing leaves no device" )
     try
     {
         CRemoteWorld world( "t3" );
@@ -333,7 +333,7 @@ PerformDrnUtilsRemoteServiceTests( void )
         CORE::CString error;
         bool paired = world.Pair( "viewer", "viewer,admin", credentials, error );
         if ( !paired )
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RS-T3: " << error );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "pairing with confirmation: " << error );
         REQUIRE_TRUE( paired );
         DRNUTILS::CDeviceRecord record;
         ASSERT_TRUE( world.host->GetDeviceRegistry().Find( credentials.deviceId, record ) );
@@ -360,7 +360,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T3b a pairing that expects another static key of the service is refused before Complete: no device record is left, not even a pending one; the expected key pairs" )
+    GUCEF_TESTFW_TESTCASE( "a pairing that expects another static key of the service is refused before Complete: no device record is left, not even a pending one; the expected key pairs" )
     try
     {
         CRemoteWorld world( "t3b" );
@@ -400,7 +400,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T3c address ranges: a listener refuses channels from outside them before any handshake (the pairing and the session listener), accepts those inside; an entry that is no range stops the start" )
+    GUCEF_TESTFW_TESTCASE( "address ranges: a listener refuses channels from outside them before any handshake (the pairing and the session listener), accepts those inside; an entry that is no range stops the start" )
     try
     {
         // outside the ranges: nothing pairs, nothing is registered
@@ -510,7 +510,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T4 Hello and the event stream: events arrive once and in order; a viewer is refused the device administration" )
+    GUCEF_TESTFW_TESTCASE( "Hello and the event stream: events arrive once and in order; a viewer is refused the device administration" )
     try
     {
         CRemoteWorld world( "t4" );
@@ -542,7 +542,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T5 case A: the proxy cuts the link; the client relinks, the same RPC session resumes, a pending call completes and no event is lost or repeated" )
+    GUCEF_TESTFW_TESTCASE( "case A: the proxy cuts the link; the client relinks, the same RPC session resumes, a pending call completes and no event is lost or repeated" )
     try
     {
         CRemoteWorld world( "t5" );
@@ -595,7 +595,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T6 black-holed path: the link timeout ends the link, reconnects wait, and the session comes back when the path does" )
+    GUCEF_TESTFW_TESTCASE( "black-holed path: the link timeout ends the link, reconnects wait, and the session comes back when the path does" )
     try
     {
         CRemoteWorld world( "t6" );
@@ -632,7 +632,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T7 case B and C: the RPC session is lost while the client session lives: Session/Resume replays the ring; beyond the ring RESUME_GAP and Resync" )
+    GUCEF_TESTFW_TESTCASE( "case B and C: the RPC session is lost while the client session lives: Session/Resume replays the ring; beyond the ring RESUME_GAP and Resync" )
     try
     {
         CRemoteWorld world( "t7" );
@@ -695,7 +695,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T8 command idempotency: a repeated command id answers the kept outcome (replayed), another request under it is COMMAND_ID_REUSED; case D: after a host restart a repeat is answered from the command journal" )
+    GUCEF_TESTFW_TESTCASE( "command idempotency: a repeated command id answers the kept outcome (replayed), another request under it is COMMAND_ID_REUSED; case D: after a host restart a repeat is answered from the command journal" )
     try
     {
         CRemoteWorld world( "t8" );
@@ -747,7 +747,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T9 upload staging over an attached bulk channel: blocks written over the bulk link, the link cut mid-upload, the rest sent from the received ranges, digests checked at the commit" )
+    GUCEF_TESTFW_TESTCASE( "upload staging over an attached bulk channel: blocks written over the bulk link, the link cut mid-upload, the rest sent from the received ranges, digests checked at the commit" )
     try
     {
         CRemoteWorld world( "t9" );
@@ -868,7 +868,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T10 drain: SERVICE_STOPPING with the hint, a new Hello refused DRAINING, the drain waits for a running call and ends when it is done, GOODBYE; the client waits for the hint and opens a new session at the restarted host" )
+    GUCEF_TESTFW_TESTCASE( "drain: SERVICE_STOPPING with the hint, a new Hello refused DRAINING, the drain waits for a running call and ends when it is done, GOODBYE; the client waits for the hint and opens a new session at the restarted host" )
     try
     {
         // The drain time is long on purpose: the drain must end because the running call finished, not because time ran out
@@ -964,7 +964,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T10b drain time: a call that does not finish holds the drain until its drain time, then GOODBYE ends it" )
+    GUCEF_TESTFW_TESTCASE( "drain time: a call that does not finish holds the drain until its drain time, then GOODBYE ends it" )
     try
     {
         CRemoteWorld world( "t10b" );
@@ -1015,7 +1015,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
 
-    GUCEF_TESTFW_TESTCASE( "RS-T15 drain with an event stream that cannot take the stop event yet: the drain waits until the stream wrote SERVICE_STOPPING, then ends the session" )
+    GUCEF_TESTFW_TESTCASE( "drain with an event stream that cannot take the stop event yet: the drain waits until the stream wrote SERVICE_STOPPING, then ends the session" )
     try
     {
         // the stream of this client has used up its credit when the drain begins: the stop event waits in the ring. The
@@ -1098,7 +1098,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T16 a client without an event stream is told of the drain by the refusal of its Hello: ServiceStoppingEvent once, also over repeated refusals" )
+    GUCEF_TESTFW_TESTCASE( "a client without an event stream is told of the drain by the refusal of its Hello: ServiceStoppingEvent once, also over repeated refusals" )
     try
     {
         CRemoteWorld world( "t16" );
@@ -1169,7 +1169,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T11 a revoked device is refused although its token is unexpired; the client fails without a retry storm" )
+    GUCEF_TESTFW_TESTCASE( "a revoked device is refused although its token is unexpired; the client fails without a retry storm" )
     try
     {
         CRemoteWorld world( "t11" );
@@ -1202,7 +1202,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T12 reconnect backoff: refused connections are retried with growing jittered delays within the cap, not in a tight loop" )
+    GUCEF_TESTFW_TESTCASE( "reconnect backoff: refused connections are retried with growing jittered delays within the cap, not in a tight loop" )
     try
     {
         CRemoteWorld world( "t12" );
@@ -1243,7 +1243,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T13 wake detection: a jump of the wall clock past the monotonic clock drops the link and reconnects at once" )
+    GUCEF_TESTFW_TESTCASE( "wake detection: a jump of the wall clock past the monotonic clock drops the link and reconnects at once" )
     try
     {
         CRemoteWorld world( "t13" );
@@ -1282,7 +1282,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RS-T14 soak-lite: three clients through repeated cuts; sessions, rings, staging, threads and descriptors stay within their bounds" )
+    GUCEF_TESTFW_TESTCASE( "soak-lite: three clients through repeated cuts; sessions, rings, staging, threads and descriptors stay within their bounds" )
     try
     {
         CRemoteWorld world( "t14" );
@@ -1321,7 +1321,7 @@ PerformDrnUtilsRemoteServiceTests( void )
         {
             CEventCount all( clients[ i ]->events, 5 * ( cycles + 1 ) );
             if ( !PumpUntil( all, 10000 ) )
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RS-T14: client " << i << " has " << clients[ i ]->events.sequences.size() << " events, last " << clients[ i ]->connection.GetLastEventSeq()
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "client " << i << " has " << clients[ i ]->events.sequences.size() << " events, last " << clients[ i ]->connection.GetLastEventSeq()
                                  << ", ring next " << world.host->GetRingState( clients[ i ]->connection.GetSessionId() ).nextEventSeq << ", state " << DRNUTILS::RemoteConnectionStateToString( clients[ i ]->connection.GetState() ) );
         }
         CORE::SServiceProcessResources last;

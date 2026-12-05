@@ -76,7 +76,7 @@ class CContentFeedRegistry;
 
 /**
  *  Singular singleton providing access to all global ProdMan systems (the module global): the product manager and the
- *  registries of the extension points of the product layer (gucefPRODMAN design section 8). A plugin, public or private,
+ *  registries of the extension points of the product layer. A plugin, public or private,
  *  registers its providers in these registries when it loads and unregisters them when it unloads; the product manager and
  *  the applications find them here.
  *

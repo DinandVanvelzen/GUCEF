@@ -71,7 +71,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcCallTaskData : public CORE::CICloneable
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Runs a handler in a thread pool task (gucefCOMCORE RPC design 10.6, RPC_EXECUTION_THREAD_POOL): the same OnCall()
+ *  Runs a handler in a thread pool task (RPC_EXECUTION_THREAD_POOL): the same OnCall()
  *  as the other modes. Registered with the task manager by gucefCOMCORE.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcCallTaskConsumer : public CORE::CTaskConsumer

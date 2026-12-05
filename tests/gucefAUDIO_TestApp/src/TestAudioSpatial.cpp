@@ -557,7 +557,7 @@ PerformAudioSpatialTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioSpatial: The attenuation is saved and loaded as a config section, with the names of the design" )
+    GUCEF_TESTFW_TESTCASE( "AudioSpatial: The attenuation is saved and loaded as a config section, with its model names" )
     try
     {
         AUDIO::CAudioAttenuation original( MATH::DISTANCEMODEL_CURVE, 2.5f, 80.0f, 1.25f );
@@ -592,7 +592,7 @@ PerformAudioSpatialTests( void )
             ASSERT_TRUE( AUDIO::CAudioAttenuation::StringToModel( AUDIO::CAudioAttenuation::ModelToString( models[ i ] ), parsed ) && models[ i ] == parsed );
         }
         MATH::TDistanceModel parsed = MATH::DISTANCEMODEL_NONE;
-        ASSERT_TRUE( AUDIO::CAudioAttenuation::StringToModel( "Inverse", parsed ) && MATH::DISTANCEMODEL_INVERSE_CLAMPED == parsed );       // the design's names are the clamped models
+        ASSERT_TRUE( AUDIO::CAudioAttenuation::StringToModel( "Inverse", parsed ) && MATH::DISTANCEMODEL_INVERSE_CLAMPED == parsed );       // the plain model names are the clamped models
         ASSERT_TRUE( AUDIO::CAudioAttenuation::StringToModel( "exponential", parsed ) && MATH::DISTANCEMODEL_EXPONENT_CLAMPED == parsed );
         ASSERT_TRUE( AUDIO::CAudioAttenuation::StringToModel( "exponent", parsed ) && MATH::DISTANCEMODEL_EXPONENT == parsed );             // and the names of gucefMATH are read
         ASSERT_TRUE( AUDIO::CAudioAttenuation::StringToModel( "linearclamped", parsed ) && MATH::DISTANCEMODEL_LINEAR_CLAMPED == parsed );
@@ -731,7 +731,7 @@ PerformAudioSpatialTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioSpatial: The stereo law gives the gains of the design at 0, 30, 90 and 180 degrees, and the total power is 2" )
+    GUCEF_TESTFW_TESTCASE( "AudioSpatial: The stereo law gives the expected gains at 0, 30, 90 and 180 degrees, and the total power is 2" )
     try
     {
         AUDIO::CAudioPanner panner;
@@ -843,7 +843,7 @@ PerformAudioSpatialTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioSpatial: The speaker table has the angles of the design, ring panning puts a source at a speaker fully on that speaker" )
+    GUCEF_TESTFW_TESTCASE( "AudioSpatial: The speaker table has the standard angles, ring panning puts a source at a speaker fully on that speaker" )
     try
     {
         Float32 degrees = 0.0f;
@@ -1180,7 +1180,7 @@ PerformAudioSpatialTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioSpatial: An emitter has the defaults of the design, limits its values and publishes whole snapshots" )
+    GUCEF_TESTFW_TESTCASE( "AudioSpatial: An emitter has its defaults, limits its values and publishes whole snapshots" )
     try
     {
         AUDIO::CAudioEmitter emitter;
@@ -1278,7 +1278,7 @@ PerformAudioSpatialTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioSpatial: The world settings have the defaults of the design, limit their values and make the state of the audio thread" )
+    GUCEF_TESTFW_TESTCASE( "AudioSpatial: The world settings have their defaults, limit their values and make the state of the audio thread" )
     try
     {
         AUDIO::CAudioSpatialParams params;

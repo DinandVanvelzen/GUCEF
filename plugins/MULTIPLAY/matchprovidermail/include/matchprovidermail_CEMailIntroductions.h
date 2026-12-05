@@ -112,7 +112,7 @@ namespace MAIL {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The rules of the introduction handshake (design 18): the drafts of the games the player makes, the requests that other players
+ *  The rules of the introduction handshake: the drafts of the games the player makes, the requests that other players
  *  sent, the answers, the expiry and the address book, kept in files under one directory. There is no mail and no clock here: the
  *  provider passes the mail it received and the time, and sends what these functions made.
  *

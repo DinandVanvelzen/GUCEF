@@ -79,11 +79,11 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Test decorator of an RPC transport (gucefCOMCORE RPC design 16.1): records every frame sent and received (the
+ *  Test decorator of an RPC transport: records every frame sent and received (the
  *  capturing decorator) and, when asked, damages what this side sends: drop, duplicate, reorder, delay with jitter,
  *  disconnect after N frames, and tamperProtection (frames received are reported as PUBLIC). It reports itself
  *  unreliable and unordered when it loses, duplicates or reorders. Header only: gucefCOM_TestApp uses it too.
- *  Its notifier has a lock of its own, as every transport's (gucefCOMCORE RPC design 10.2): it raises the events of
+ *  Its notifier has a lock of its own, as every transport's: it raises the events of
  *  the inner transport on that one's thread while endpoints subscribe on others.
  */
 class CRpcLossyTransport : public GUCEF::COMCORE::CIRpcTransport

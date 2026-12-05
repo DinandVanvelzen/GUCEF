@@ -70,7 +70,7 @@ namespace LAUNCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of the Launcher (PatcherLauncher design section 4): the document Launcher.json. The defaults are
+ *  The settings of the Launcher: the document Launcher.json. The defaults are
  *  copied from tools/Launcher/config/Launcher_DefaultConfig.json to the place of the user on the first start; every
  *  start reads the document of the user over the defaults and merges them by member (MergeOverDefaults()), so a default
  *  that was added after the document of the user was made applies and a member of the document of the user wins.

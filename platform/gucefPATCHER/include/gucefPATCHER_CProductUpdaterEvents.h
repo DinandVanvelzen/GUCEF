@@ -55,7 +55,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The events of CProductUpdater (design section 9) and their payloads. Every payload is a CORE::CTCloneableObj of
+ *  The events of CProductUpdater and their payloads. Every payload is a CORE::CTCloneableObj of
  *  one of the structures below; the event says which:
  *
  *  | stage    | event                                                   | payload        |

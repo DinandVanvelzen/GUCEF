@@ -57,7 +57,7 @@ namespace COM {
  *      type AdminResponse { 1 result datanode, 2 message string }
  *      service Admin (1): Run (1) unary AdminRequest -> AdminResponse, sensitive, CONFIDENTIAL
  *  Failures travel as RPC status: UNAUTHENTICATED (no or a wrong token), NOT_FOUND (an unknown command),
- *  INVALID_ARGUMENT, UNIMPLEMENTED (a command of the service's design it does not have yet), FAILED_PRECONDITION
+ *  INVALID_ARGUMENT, UNIMPLEMENTED (a command the service does not implement), FAILED_PRECONDITION
  *  (understood, did not succeed), each with the handler's message.
  */
 class GUCEF_COM_PUBLIC_CPP CServiceAdminContracts

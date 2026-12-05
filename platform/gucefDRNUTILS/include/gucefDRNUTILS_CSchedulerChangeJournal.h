@@ -52,7 +52,7 @@ namespace DRNUTILS {
 
 /**
  *  Module-private: a bounded ring of the last change records of a scheduler host { revision, kind, key } without row
- *  copies (design 6.5): a Watch with afterRevision resumes from it when the journal still covers that revision.
+ *  copies: a Watch with afterRevision resumes from it when the journal still covers that revision.
  *  Not locked: the host guards it.
  */
 class CSchedulerChangeJournal

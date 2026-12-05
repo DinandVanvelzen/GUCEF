@@ -90,7 +90,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One product of the catalogue (gucefPRODMAN design section 3.1): identity and display text, the type with the
+ *  One product of the catalogue: identity and display text, the type with the
  *  parent of an expansion, modification, plug-in or add-on, the release channels, the components with their owner,
  *  the launch plan (a CLaunchDescriptor with entries per platform), the stores that sell it, the reference to its art
  *  and news pack, what it requires of the machine, the entitlement hint and the repositories that hold it.

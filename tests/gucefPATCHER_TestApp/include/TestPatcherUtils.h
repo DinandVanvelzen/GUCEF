@@ -109,7 +109,7 @@ PATCHER::CInstallState::SFileRecord MakeRecord( const CORE::CString& path, const
 PATCHER::CReleasePlanner::TScanResultVector ScanDisk( const TDisk& disk );
 
 /**
- *  Carries out a plan on a file system model the way the design describes it (preparation from the disk as it is, then
+ *  Carries out a plan on a file system model the way the engine does (preparation from the disk as it is, then
  *  the apply step in list order) and checks every rule on the way: the order of the phases, sources that hold the
  *  content, MOVE and DELETE only of files with a record that is not protected, placements that nothing blocks.
  *  False with the first broken rule in error.

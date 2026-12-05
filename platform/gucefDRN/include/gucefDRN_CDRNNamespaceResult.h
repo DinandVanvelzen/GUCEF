@@ -57,7 +57,7 @@ namespace DRN {
 
 /**
  *  How a call of CDRNNamespaceClient ended, in the small set a file system layer maps onto its own results. The suggested
- *  mapping onto CORE::TFileSystemAccessResult (gucefVFS bridge design D9):
+ *  mapping onto CORE::TFileSystemAccessResult:
  *
  *    OK, UNCHANGED         SUCCESS
  *    NOT_FOUND, NO_SUCH_SHARE  NOT_FOUND

@@ -883,7 +883,7 @@ UdpViaTcp::LoadConfig( const CORE::CValueList& appConfig   ,
     }
 
     // Also still allow the simpler port and ip definition
-    // Initially we did not support multiple UDP destinations for the transmitter
+    // for a single UDP destination of the transmitter
     CORE::CString udpDstPort = appConfig.GetValueAlways( "UdpDestinationPort" );
     CORE::CString udpDstAddr = appConfig.GetValueAlways( "UdpDestinationAddr" );
     if ( !udpDstPort.IsNULLOrEmpty() && !udpDstAddr.IsNULLOrEmpty() )

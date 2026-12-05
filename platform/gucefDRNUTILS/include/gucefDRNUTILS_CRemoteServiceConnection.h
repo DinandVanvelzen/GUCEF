@@ -170,11 +170,11 @@ typedef CORE::CTCloneableObj< COMCORE::CRpcMessage > TRemoteMessageEventData;
 typedef CORE::CTCloneableObj< CORE::CDataNode > TRemoteServiceStoppingEventData;
 
 /**
- *  The connection of a paired client to its remote service (gucefASSETSTORE_RemoteNetworking_Design.md 4 and 5): a
+ *  The connection of a paired client to its remote service: a
  *  control channel (CRemoteServiceChannel: a DRN link with the pinned key and the device token, and an RPC session over
  *  it), optional bulk channels on links of their own attached to the client session, the client session itself
  *  (Session/Hello, or Session/Resume of the session it had), the event stream with its sequence numbers delivered once
- *  and in order (SessionEventEvent), and the reconnect cases of the design:
+ *  and in order (SessionEventEvent), and the reconnect cases:
  *      A   the link dropped and the RPC session resumes over a new link: calls, streams and events go on;
  *      B   the RPC session is new (a gap, unknown at the service) while the client session lives: Session/Resume, the
  *          event stream from the last sequence, the bulk channels attached again;

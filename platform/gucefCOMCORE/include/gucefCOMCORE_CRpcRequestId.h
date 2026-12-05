@@ -56,7 +56,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The optional id of accepted work (gucefCOMCORE RPC design 6.5.3): none, a UInt64 or a string of at most 256
+ *  The optional id of accepted work: none, a UInt64 or a string of at most 256
  *  bytes of UTF-8. A CVariant restricted to those kinds.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcRequestId : public CORE::CICloneable

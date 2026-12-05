@@ -498,7 +498,7 @@ PerformRpcCodecTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "rpc_codec: every decode refusal of design 5.3 gives INVALID_ARGUMENT" )
+    GUCEF_TESTFW_TESTCASE( "rpc_codec: every decode refusal gives INVALID_ARGUMENT" )
     try
     {
         // wire type mismatch: field 1 (bool, VARINT) as LEN

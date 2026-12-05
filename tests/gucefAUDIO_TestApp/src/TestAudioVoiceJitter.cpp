@@ -438,7 +438,7 @@ DropFromFifo( SPlayoutStep& s, UInt32 frames ) GUCEF_AUDIO_REALTIME_CONTEXT
 
 /*-------------------------------------------------------------------------*/
 
-/** One render request of the playout source as step 13 will make it: real time context in a RealtimeSanitizer build */
+/** One render request of the playout source: real time context in a RealtimeSanitizer build */
 void
 RunPlayoutStep( SPlayoutStep& s ) GUCEF_AUDIO_REALTIME_CONTEXT
 {
@@ -1801,11 +1801,11 @@ PerformPlayoutTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceJitter: Uniform jitter: no late frames after start-up, the margin decays to its floor and the playout delay settles near the design target" )
+    GUCEF_TESTFW_TESTCASE( "AudioVoiceJitter: Uniform jitter: no late frames after start-up, the margin decays to its floor and the playout delay settles near its target" )
     try
     {
         struct SCase { AUDIO::TVoicePlayoutProfile profile; Float64 base; Float64 jitter; Float64 maxDelayMs; };
-        // the latency budget (3.4): jitter buffer margin 3 to 7 ms on wired, 10 to 40 ms on Wi-Fi, beyond one block of 5 ms
+        // the latency budget: jitter buffer margin 3 to 7 ms on wired, 10 to 40 ms on Wi-Fi, beyond one block of 5 ms
         const SCase cases[] = { { AUDIO::VOICEPLAYOUTPROFILE_WIRED, 300.0, 200.0, 5.0 + 7.0 }, { AUDIO::VOICEPLAYOUTPROFILE_WIRELESS, 3000.0, 10000.0, 5.0 + 40.0 } };
         for ( UInt32 c=0; c<2; ++c )
         {
@@ -1847,9 +1847,9 @@ PerformPlayoutTests( void )
     GUCEF_TESTFW_TESTCASE( "AudioVoiceJitter: Bursty Wi-Fi delay (Pareto tail, stalls) and 1 % loss: late frames within the quantile of the profile, the delay follows the bulk of the distribution, stalls are waited for" )
     try
     {
-        // The design asked for at most 0.2 % late frames together with an end-to-end delay of at most 80 ms. With this
-        // delay model (independent Pareto delays, 1 % above 30 ms) the 99.8 % point of the network delay alone is 94 ms,
-        // so both cannot hold: the wireless profile keeps the margin beyond the 1 % quantile of the slack and accepts
+        // At most 0.2 % late frames together with an end-to-end delay of at most 80 ms is not reachable: with this
+        // delay model (independent Pareto delays, 1 % above 30 ms) the 99.8 % point of the network delay alone is 94 ms.
+        // The wireless profile keeps the margin beyond the 1 % quantile of the slack and accepts
         // about 1 % late frames (concealed) for a delay that follows the bulk of the distribution
         for ( UInt32 variant=0; variant<2; ++variant )
         {
@@ -1906,7 +1906,7 @@ PerformPlayoutTests( void )
                        " ms (99 % " << p99SendDelay << " ms), ratio " << sim.ratioMin << " to " << sim.ratioMax );
             ASSERT_TRUE( (Float64) late <= config.settings.lateQuantile * (Float64) sent );
             ASSERT_TRUE( concealed >= lost && (Float64) concealed <= 1.1 * (Float64) ( lost + late ) + 10.0 );
-            // network and playout within 60 ms on average: with the frame and the device buffer within the 80 ms of 3.4.
+            // network and playout within 60 ms on average: with the frame and the device buffer within 80 ms.
             // Stalls that empty the buffer are waited for: the margin grows with each, and decays between them
             if ( 0 == variant )
                 ASSERT_TRUE( meanSendDelay <= 60.0 );
@@ -2025,9 +2025,9 @@ PerformDriftTests( void )
     GUCEF_TESTFW_TESTCASE( "AudioVoiceJitter: Clock drift of +-0.5 %: the controller converges to a stable level without underruns, the ratio within its bound" )
     try
     {
-        // The bound of the ratio (0.6 %) leaves headroom at 0.5 %: the level returns to the margin as at 0.45 %. With the
-        // bound of the design (0.5 %) the drift took the whole bound at 0.5 %, and whatever excess or shortfall the
-        // start-up left (up to 47 ms) could only be held, not removed
+        // The bound of the ratio (0.6 %) leaves headroom at 0.5 %: the level returns to the margin as at 0.45 %. With a
+        // bound of 0.5 % the drift takes the whole bound at 0.5 %, and whatever excess or shortfall the
+        // start-up leaves (up to 47 ms) can only be held, not removed
         const Float64 drifts[] = { -5000.0, 5000.0, -4500.0, 4500.0 };
         const AUDIO::TVoicePlayoutProfile profiles[] = { AUDIO::VOICEPLAYOUTPROFILE_WIRED, AUDIO::VOICEPLAYOUTPROFILE_WIRELESS };
         for ( UInt32 p=0; p<2; ++p )

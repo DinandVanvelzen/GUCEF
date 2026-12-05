@@ -52,7 +52,7 @@ namespace PATCHER {
 class CReleaseManifest;
 
 /**
- *  The channel pointer (design section 5.1): the small, signed document at <product>/channels/<channel>.json that
+ *  The channel pointer: the small, signed document at <product>/channels/<channel>.json that
  *  names the current release of a channel, by sequence, by the name of its immutable manifest under
  *  <product>/manifests/ and by the SHA-256 of that manifest's bytes. The publisher writes it last, so a half finished
  *  publish is never pointed at.

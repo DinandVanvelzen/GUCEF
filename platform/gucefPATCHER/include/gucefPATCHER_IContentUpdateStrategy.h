@@ -46,7 +46,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  How the update engine treats one kind of content (notes of the delta packs, section 12.2) that can be updated by a
+ *  How the update engine treats one kind of content that can be updated by a
  *  delta instead of being fetched whole: a pack format is the case that this was made for. gucefPATCHER knows no format;
  *  an application that links a library for one registers an implementation of the kind in a CContentUpdateRegistry,
  *  and hands the registry to the updater (client side) and to the publisher (publisher side).

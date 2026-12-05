@@ -158,7 +158,7 @@ GUCEF_OSMAIN_BEGIN
 
     try
     {
-        // the child process of RU-T12 (the test application starts itself as a service hosting a scheduler over drn)
+        // the child process of the two process test (the test application starts itself as a service hosting a scheduler over drn)
         const char* childPort = getenv( "GUCEF_DRNUTILS_TEST_CHILD" );
         bool isChild = GUCEF_NULL != childPort && '\0' != *childPort;
 

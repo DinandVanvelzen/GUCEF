@@ -115,27 +115,3 @@ GUCEF_COM_PUBLIC_C const char* GUCEF_COM_ModuleCompileTimeStamp( void );
 
 #endif /* GUCEF_COM_H ? */
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      Info & Changes                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------//
-
-- 04-09-2005 :
-       - Added CBPTCPServerSocket
-       - Added CBPTCPClientSocket
-- 18-08-2005 :
-       - Removed CHTTPDownload
-       - Added CHTTPClient
-- 24-07-2005 :
-       - Added CDRNClient
-       - Added CDRNClientInterface
-       - Added CDRNController
-       - Added CDRNControllerInterface
-- 31-05-2005 :
-       - Initial version
-
------------------------------------------------------------------------------*/
-
-
- 

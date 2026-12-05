@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of a whole update service (GUPPatchingService design section 3), shared by the headless service and
+ *  The settings of a whole update service, shared by the headless service and
  *  the launcher: the repositories it mounts, the targets it manages, and how it runs.
  *
  *  Sections of the configuration (a JSON object in the service's settings file):
@@ -67,7 +67,7 @@ namespace PRODMAN {
  *  - "Health": httpEnabled (default false), bindAddress (default "127.0.0.1"), port (default 47820; 0 picks a free
  *    one), checkDetails ("automatic", "included" or "omitted"), checkIntervalMs and stalenessMs of the health
  *    registry.
- *  - "Hub": the link of the node to a fleet hub (design section 8, CFleetHubLink), the values of SHub.
+ *  - "Hub": the link of the node to a fleet hub (CFleetHubLink), the values of SHub.
  *  - "Logging": logFile (a file of the file system; empty for the application's default), minimalLogLevel and
  *    maxRolloverFiles.
  *  - the values pulseIntervalMs (how often the coordinator and the mounts are looked after, default 100) and
@@ -192,7 +192,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateServiceSettings : public CORE::CIDataNodeS
     SHub hub;
     SLogging logging;
     bool hasContentUpdate;
-    CORE::CDataNode contentUpdate;          /**< the section "contentUpdate", kept as it is and not read here: what the content update strategies of the application trust (notes of the delta packs, section 12.2) */
+    CORE::CDataNode contentUpdate;          /**< the section "contentUpdate", kept as it is and not read here: what the content update strategies of the application trust */
     UInt32 pulseIntervalMs;
     UInt32 shutdownApplyWaitMs;
 

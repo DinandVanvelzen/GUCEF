@@ -50,9 +50,9 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A component of a release (design section 5.2): a named set of files with one owner. A component owned by the
+ *  A component of a release: a named set of files with one owner. A component owned by the
  *  "store" is installed and changed by a store such as Steam or Epic; on a store-managed install the engine never
- *  touches it (owner decision 7). A component owned by the "launcher" is the engine's to install. An optional
+ *  touches it. A component owned by the "launcher" is the engine's to install. An optional
  *  component is installed only when it is selected.
  *
  *  The size roll-up is written with the component; a document read back keeps the stated size apart

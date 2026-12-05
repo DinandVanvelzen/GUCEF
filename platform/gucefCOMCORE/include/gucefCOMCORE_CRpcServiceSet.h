@@ -66,7 +66,7 @@ typedef CORE::CTSharedPtr< CRpcServiceSet, MT::CMutex > CRpcServiceSetPtr;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The services one side exports (gucefCOMCORE RPC design 10.1, 10.5): (contract, service) -> implementation and
+ *  The services one side exports: (contract, service) -> implementation and
  *  execution mode. A host shares one set between all its endpoints. Thread safe.
  *  The set does not own the implementations. An implementation may be destroyed once UnregisterService() returned for
  *  every service it was registered for: from then on no handler of it runs and none starts, also not for calls that

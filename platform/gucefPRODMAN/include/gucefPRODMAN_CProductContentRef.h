@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Where the art and news of a product are (gucefPRODMAN design section 5): the product that carries the content pack as a launcher-owned component (empty: the product itself), the path of the pack inside
+ *  Where the art and news of a product are: the product that carries the content pack as a launcher-owned component (empty: the product itself), the path of the pack inside
  *  it, and the VFS mount the pack is mounted at once installed (the art mount the GUI loads images from).
  *
  *  The configuration form: { "packProduct": "mygame-launcher-content", "packPath": "launcher-content.json", "artMount": "art/launcher" }

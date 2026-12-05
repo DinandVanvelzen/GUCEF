@@ -85,11 +85,10 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The update engine as one object (design section 11): it brings an install from what it is to a verified release
+ *  The update engine as one object: it brings an install from what it is to a verified release
  *  read from release views (VFS path prefixes, see CTransferStage), through the VFS only.
  *
- *  The phases, each also on its own because a service stops its target between prepare and apply
- *  (GUPPatchingService design section 5):
+ *  The phases, each also on its own because a service stops its target between prepare and apply:
  *  - Check: reads <source>/.release/manifest.json (and pointer.json when there is one) of the first source that has
  *    a sound one, and compares its sequence with the install state: up to date, newer, a sequence whose apply was
  *    rolled back here (not tried again until a higher one is published), or a source that is behind. The release
@@ -168,7 +167,7 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdater : public CORE::CTSGNotifier      
         CInstallScanner::SProgress scan;
         CTransferStage::SProgress transfer;
         CORE::CString::StringVector damagedFiles;       /**< verify and repair: the paths that differ from the release */
-        CPackDeltaStage::TPackResultVector packs;       /**< prepare, apply and update: what happened to each pack of the release that the plan fetches (notes of the delta packs, section 12.5) */
+        CPackDeltaStage::TPackResultVector packs;       /**< prepare, apply and update: what happened to each pack of the release that the plan fetches */
         UInt32 packsMaintained;                         /**< after a commit: the packs that the strategy had maintained */
         CApplyTransaction::TRecoverResult recoverResult;
 
@@ -200,7 +199,7 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdater : public CORE::CTSGNotifier      
     void SetReadHook( ITransferReadHook* readHook );
 
     /**
-     *  The content update strategies by kind (notes of the delta packs, section 12.2), not owned; GUCEF_NULL, the
+     *  The content update strategies by kind, not owned; GUCEF_NULL, the
      *  default, delivers every pack as the whole file of its entry. With a registry and CProductUpdaterSettings::packDelta
      *  enabled, a pack that the plan fetches is made from a chain of deltas where the planner finds one cheaper than the
      *  base; every failure of a delta falls back to the base. A repair never uses deltas

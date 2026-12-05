@@ -61,7 +61,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The outcome of an RPC call or exchange (gucefCOMCORE RPC design 9): a code with the numbering of gRPC, a message
+ *  The outcome of an RPC call or exchange: a code with the numbering of gRPC, a message
  *  for humans and details for programs. Also used as event data, hence cloneable.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcStatus : public CORE::CICloneable

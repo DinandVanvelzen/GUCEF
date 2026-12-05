@@ -60,7 +60,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One managed install as the update coordinator knows it (GUPPatchingService design section 4): what is installed
+ *  One managed install as the update coordinator knows it: what is installed
  *  where from which release views, what runs from it and how it is stopped and started, how the health of a new
  *  release is judged, and when and by whom an update may be applied.
  *

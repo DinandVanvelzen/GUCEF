@@ -73,7 +73,7 @@ namespace WEB {
 
 /**
  *  Lets the browser save the downloads of its pages into a run folder of the caller, checks them and hands them over
- *  under a sanitised name (gap G1 of the investment design, see the site discovery design section 12.3).
+ *  under a sanitised name.
  *
  *  Begin() makes the run folder owner-only (0700) with a sub folder "incoming" and tells the browser
  *  (Browser.setDownloadBehavior, allowAndName) to save every download there under its guid. The browser reports each

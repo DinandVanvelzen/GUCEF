@@ -71,7 +71,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Decides what a principal may do (gucefCOMCORE RPC design 10.7, 14.2): bind a contract (and see it through the
+ *  Decides what a principal may do: bind a contract (and see it through the
  *  handshake offers, CONTRACT and reflection), call a method, query or cancel accepted work of a request id.
  *  Called on the protocol thread; implementations are thread safe.
  */

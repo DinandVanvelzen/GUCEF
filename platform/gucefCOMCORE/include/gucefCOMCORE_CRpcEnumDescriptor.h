@@ -55,7 +55,7 @@ class CRpcContract;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  An enum of a contract (gucefCOMCORE RPC design 3.1, 3.4): values by name and number, reserved numbers and names.
+ *  An enum of a contract: values by name and number, reserved numbers and names.
  *  Enums are open: an unknown value is kept as a number. Immutable once its contract is built.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcEnumDescriptor

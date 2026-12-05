@@ -26,8 +26,8 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Suite rpc_lifecycle: how transports, listeners, hosts and endpoints come and go (gucefCOMCORE RPC design 10.2,
- *  10.5, 10.9): an endpoint connecting over a transport that brings its own thread, accepted transports the host lets
+ *  Suite rpc_lifecycle: how transports, listeners, hosts and endpoints come and go:
+ *  an endpoint connecting over a transport that brings its own thread, accepted transports the host lets
  *  go at the next pulse of their own thread, subscriptions made on one thread while the protocol thread raises
  *  events, test decorators passing calls on, and server calls nobody observes staying unlinked from their event
  *  thread. Teardown with thousands of calls outstanding is a case of the

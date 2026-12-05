@@ -74,7 +74,7 @@ namespace WEB {
  *  CSiteDiscoveryRedactor::SetJournalMode()). Never-record requests are written as their stub, as always. Stub lines of
  *  older recorders ("redacted") are read back and counted; what they held cannot be recovered. The file is made
  *  owner-only (0600) and every line is flushed when it is written. Request lines start with {"seq": so GetNextSequenceOf() finds the next
- *  sequence number from the end of the file; the format of the lines is described in the design of site discovery.
+ *  sequence number from the end of the file.
  *
  *  Not thread-safe.
  */

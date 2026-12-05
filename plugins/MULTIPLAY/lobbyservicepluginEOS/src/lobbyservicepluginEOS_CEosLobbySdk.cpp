@@ -95,7 +95,7 @@ CEosLobbySdk::FillShim( SEosLobbyShim& shim )
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      BUILD WITH THE SDK. NEVER COMPILED OR RUN WHERE THIS WAS WRITTEN   //
+//      BUILD WITH THE SDK. UNVERIFIED AGAINST THE REAL SDK                //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 

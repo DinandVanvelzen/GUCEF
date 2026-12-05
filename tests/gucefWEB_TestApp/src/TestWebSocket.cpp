@@ -710,7 +710,7 @@ PerformWebSocketTests( void )
             }
 
             // large messages arrive in many network reads, include sizes around the boundaries
-            // where reads and writes used to go wrong (64 KiB) and exact multiples of the read block size
+            // of 64 KiB and exact multiples of the read block size
             const UInt32 largeSizes[] = { 1024, 65535, 65536, 66000, 300000 };
             UInt32 expectedBinaries = 1;
             for ( UInt32 si=0; si<sizeof( largeSizes ) / sizeof( largeSizes[ 0 ] ); ++si )
@@ -1001,8 +1001,8 @@ PerformWebSocketTests( void )
 
     // A connection is sent on from any thread while its data is received on the thread of the server's pulse
     // generator, under the lock of the TCP connection, and the server answers from within its message event. A send
-    // used to hold the lock of the web socket connection while it took the lock of the TCP connection, the receiving
-    // side took them the other way around: the two threads deadlocked
+    // must not hold the lock of the web socket connection while it takes the lock of the TCP connection: the receiving
+    // side takes them the other way around
     GUCEF_TESTFW_TESTCASE( "Test: A connection sent on from another thread while the server answers from within its message event: no deadlock, every message whole and in order" )
         try
         {

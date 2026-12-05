@@ -179,8 +179,8 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioMixer
     void SetListener( IAudioMixerListener* listener );
 
     /**
-     *  Mixing thread: the listener and the world settings the spatial voices are placed with from the next block on
-     *  (design 5.5). Copies them: realtime safe. CAudioEngine passes the newest snapshots of its listener and world
+     *  Mixing thread: the listener and the world settings the spatial voices are placed with from the next block on.
+     *  Copies them: realtime safe. CAudioEngine passes the newest snapshots of its listener and world
      *  settings at the start of every render; a mixer on its own starts with the defaults (a listener at the origin facing
      *  -Z, the default world settings)
      */

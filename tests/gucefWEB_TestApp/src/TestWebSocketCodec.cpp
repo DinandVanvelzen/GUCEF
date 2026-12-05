@@ -126,7 +126,7 @@ PerformWebSocketCodecTests( void )
     typedef WEB::CWebSocketFrameCodec Codec;
     typedef WEB::CWebSocketMessageParser Parser;
 
-    // Regression (F4): the accept key was computed from the hex string of the SHA-1 instead of the raw digest
+    // the accept key is computed from the raw SHA-1 digest, not from its hex string
     GUCEF_TESTFW_TESTCASE( "Test: Handshake accept key matches the RFC 6455 example" )
         try
         {

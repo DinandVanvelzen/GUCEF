@@ -915,7 +915,7 @@ CSchedulerHost::Control( const COMCORE::CRpcPrincipal& principal       ,
     }
     else
     {
-        // on the caller's thread with no lock of the host held (rule 9.1)
+        // on the caller's thread with no lock of the host held
         applyStatus = m_source->Apply( applied, result );
     }
     status = (TDrnUtilsCommandStatus) applyStatus;
@@ -1402,7 +1402,7 @@ CSchedulerHost::FlushStream( CSchedulerWatchStream& stream )
                     return;
                 }
             }
-            // no lock of the host is held while writing (rule 9.1); without credit WritableEvent resumes the flush
+            // no lock of the host is held while writing; without credit WritableEvent resumes the flush
             if ( !stream.call->Write( stream.outbox[ stream.outboxPosition ] ) )
                 return;
             ++stream.outboxPosition;
@@ -1973,7 +1973,7 @@ CSchedulerHost::OnControl( COMCORE::CRpcServerCall& call )
     }
     if ( waitForRun && CORE::JOBCONTROLACTION_RUN_NOW == command.action && !command.dryRun && !replayed && 0 != result.runId )
     {
-        // ACCEPTED now with request id = run id, the RESULT when the run ended (6.4.2)
+        // ACCEPTED now with request id = run id, the RESULT when the run ended
         if ( !call.Accept( COMCORE::CRpcRequestId( result.runId ), false, 0 ) )
             return COMCORE::RPC_HANDLER_DONE;
         m_runWaits[ result.runId ].push_back( call.GetSharedPtr() );

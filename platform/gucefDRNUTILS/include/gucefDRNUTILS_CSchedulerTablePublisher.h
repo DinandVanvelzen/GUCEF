@@ -56,7 +56,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Module-private: the jobs, lanes and runs grids of a scheduler host in a DRN session (design 7.2). Publish() writes
+ *  Module-private: the jobs, lanes and runs grids of a scheduler host in a DRN session. Publish() writes
  *  the rows of a model copy; rows that did not change are not sent (the publisher's equality check), removed rows go.
  *  The runs grid holds every active run and the last publishedRuns ended ones. Item keys of work sources are never
  *  part of a row (only the public item label). Called on the host's notification thread with no lock of the host held.

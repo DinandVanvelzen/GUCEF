@@ -102,7 +102,7 @@ struct SLinkModel
         , queueLimitPackets( 0 ), seed( 0x2468ACE1 )
     {}
 
-    /** Wired Ethernet of section 6.2: 0.3 ms plus up to 0.2 ms */
+    /** Wired Ethernet: 0.3 ms plus up to 0.2 ms */
     static SLinkModel Wired( UInt32 seed = 0x2468ACE1 )
     {
         SLinkModel model;
@@ -113,7 +113,7 @@ struct SLinkModel
         return model;
     }
 
-    /** Wi-Fi of section 6.2: 3 ms plus a Pareto delay of median 2 ms with 1 % above 30 ms, 1 % random loss */
+    /** Wi-Fi: 3 ms plus a Pareto delay of median 2 ms with 1 % above 30 ms, 1 % random loss */
     static SLinkModel WiFi( UInt32 seed = 0x13579BDF )
     {
         SLinkModel model;

@@ -106,8 +106,8 @@ const bool IsRtsanBuild = false;
 
 const UInt32 Rate = 48000;
 const UInt32 Block = 240;                   /**< 5 ms capture and playback periods */
-const UInt32 EchoDelay = 960;               /**< 20 ms acoustic path (section 6.2) */
-const Float64 EchoDb = -15.0;               /**< the speaker in the microphone, section 6.2 */
+const UInt32 EchoDelay = 960;               /**< 20 ms acoustic path */
+const Float64 EchoDb = -15.0;               /**< the speaker in the microphone */
 
 typedef TestVoiceSignals::TSamples TSamples;
 
@@ -318,7 +318,7 @@ void
 PerformSettingsTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioHalfDuplex: The settings have the defaults of the design, limit their values and survive a save and load" )
+    GUCEF_TESTFW_TESTCASE( "AudioHalfDuplex: The settings have their defaults, limit their values and survive a save and load" )
     try
     {
         AUDIO::CHalfDuplexSettings settings;
@@ -785,7 +785,7 @@ Projection( const TSamples& output, const TSamples& signal, size_t lag, size_t f
 }
 
 /**
- *  The call of section 6.2: units A and B, each with a sender and a receiver (PCM, wired, constant delay, fixed margin
+ *  The intercom call: units A and B, each with a sender and a receiver (PCM, wired, constant delay, fixed margin
  *  so the playout runs at ratio 1 and the lags are exact). A's speaker reaches A's microphone at -15 dB after 20 ms; A's
  *  receiver plays on the bus "call" with a ducker (depth -20 dB). B talks in three stretches; A talks alone once and
  *  over B twice. With 'controller' the half-duplex controller of A is in A's capture path
@@ -926,7 +926,7 @@ void
 PerformEchoTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioHalfDuplex: Echo scenario of 6.2 (A's speaker in A's microphone at -15 dB, 20 ms): without the controller B hears its own voice at about -15 dB, with it below -40 dB; double talk does not lock A out beyond 150 ms" )
+    GUCEF_TESTFW_TESTCASE( "AudioHalfDuplex: Echo scenario (A's speaker in A's microphone at -15 dB, 20 ms): without the controller B hears its own voice at about -15 dB, with it below -40 dB; double talk does not lock A out beyond 150 ms" )
     try
     {
         SEchoResult off, on;

@@ -89,14 +89,14 @@ class CRpcMessage;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A named, versioned RPC contract: enums, message types and services (gucefCOMCORE RPC design 3).
+ *  A named, versioned RPC contract: enums, message types and services.
  *
- *  Authored as JSON (a CDataNode in the format of design 3.5) or built in code with CRpcContractBuilder. A contract
+ *  Authored as JSON (a CDataNode) or built in code with CRpcContractBuilder. A contract
  *  is immutable once built: descriptors are reached through the contract and stay valid while a CRpcContractPtr
- *  to it exists. Its identity on the wire is the SHA-256 of its canonical schema encoding (3.8), computed on first
+ *  to it exists. Its identity on the wire is the SHA-256 of its canonical schema encoding, computed on first
  *  use. Thread safe once built.
  *
- *  Decode limits for a schema from a peer or a file (3.8): 1 MB, 4096 types, 4096 fields per type, 1024 methods per
+ *  Decode limits for a schema from a peer or a file: 1 MB, 4096 types, 4096 fields per type, 1024 methods per
  *  service, 256 services.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcContract : public CORE::CTSharedObjCreator< CRpcContract, MT::CMutex >
@@ -165,7 +165,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcContract : public CORE::CTSharedObjCreator< C
     /** A new empty message of the type with the given name; unbound when there is no such type */
     CRpcMessage NewMessage( const CORE::CString& typeName ) const;
 
-    /** Name rules of design 3.1 */
+    /** Checks the name against the rules for contract names */
     static bool IsValidContractName( const CORE::CString& name );
     static bool IsValidTypeName( const CORE::CString& name );      /**< also service, enum and method names */
     static bool IsValidFieldName( const CORE::CString& name );

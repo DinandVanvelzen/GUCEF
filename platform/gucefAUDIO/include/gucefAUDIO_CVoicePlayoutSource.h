@@ -99,7 +99,7 @@ namespace AUDIO {
  *  The audio of a received voice stream as a live IAudioSource for an engine voice: mono Float32 at the output rate
  *  of the decoder. Made and owned by a CVoiceReceiver; usable on its own (a test, another mixer) as well.
  *
- *  Every ReadFrames() is a render request of the playout (section 4.8 of the design), in pieces of at most
+ *  Every ReadFrames() is a render request of the playout, in pieces of at most
  *  MaxRequestFrames:
  *   1. the time of the request from the clock (CVoiceClock), the clock of the arrival times
  *   2. a reset asked for since the last request is carried out; the frames that came from the network thread since

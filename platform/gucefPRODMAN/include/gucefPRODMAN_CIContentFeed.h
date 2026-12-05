@@ -70,7 +70,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The interface the GUI consumes for art and news (gucefPRODMAN design section 5): the art of the products, the hero
+ *  The interface the GUI consumes for art and news: the art of the products, the hero
  *  image that fits a panel, the news chosen for a request, and a change event. The default implementation reads the
  *  signed pack of the art mount (CPackContentFeed); a feed with per-player targeting is an implementation in a
  *  private plugin, registered in the CContentFeedRegistry.

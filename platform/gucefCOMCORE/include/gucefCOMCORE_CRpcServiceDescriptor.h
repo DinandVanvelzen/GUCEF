@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A service of a contract (gucefCOMCORE RPC design 3.3, 3.4): methods sorted by number, reserved method numbers.
+ *  A service of a contract: methods sorted by number, reserved method numbers.
  *  Immutable once its contract is built.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcServiceDescriptor

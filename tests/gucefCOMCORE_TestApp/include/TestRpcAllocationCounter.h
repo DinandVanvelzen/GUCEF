@@ -18,7 +18,7 @@
 
 /*
  *  Counts the heap allocations of the calling thread between Start and Stop, for the allocation targets of the RPC
- *  design (15). Header only, as the other test headers of the RPC tests, so that gucefCOM_TestApp uses it too: exactly
+ *  tests. Header only, as the other test headers of the RPC tests, so that gucefCOM_TestApp uses it too: exactly
  *  one source file of a test application defines GUCEF_RPCTEST_ALLOCATION_COUNTER_IMPLEMENTATION before it includes
  *  this header, which defines the counting replacements of malloc, calloc and realloc there.
  *

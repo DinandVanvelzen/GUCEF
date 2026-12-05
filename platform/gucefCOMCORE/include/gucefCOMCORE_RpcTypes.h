@@ -51,7 +51,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The field types of an RPC contract (gucefCOMCORE RPC design 3.2). The numbers are part of the canonical schema
+ *  The field types of an RPC contract. The numbers are part of the canonical schema
  *  encoding, so they never change
  */
 enum ERpcFieldType
@@ -82,7 +82,7 @@ enum ERpcFieldType
 };
 typedef enum ERpcFieldType TRpcFieldType;
 
-/** Field cardinality (3.2) */
+/** Field cardinality */
 enum ERpcCardinality
 {
     RPC_CARDINALITY_SINGLE   = 0 ,
@@ -92,7 +92,7 @@ enum ERpcCardinality
 };
 typedef enum ERpcCardinality TRpcCardinality;
 
-/** The four call kinds (3.3) */
+/** The four call kinds */
 enum ERpcMethodKind
 {
     RPC_METHODKIND_UNARY         = 0 ,
@@ -102,7 +102,7 @@ enum ERpcMethodKind
 };
 typedef enum ERpcMethodKind TRpcMethodKind;
 
-/** Protection class of the frames of a method (3.3, 14.3) */
+/** Protection class of the frames of a method */
 enum ERpcProtectionClass
 {
     RPC_PROTECTION_CONFIDENTIAL = 0 ,
@@ -134,7 +134,7 @@ enum ERpcStatusCode
 };
 typedef enum ERpcStatusCode TRpcStatusCode;
 
-/** Where a server-side handler runs (10.6) */
+/** Where a server-side handler runs */
 enum ERpcExecutionMode
 {
     RPC_EXECUTION_CALLING_THREAD      = 0 ,     /**< on the protocol thread; the handler must not block */
@@ -151,7 +151,7 @@ enum ERpcHandlerResult
 };
 typedef enum ERpcHandlerResult TRpcHandlerResult;
 
-/** Session states (7.1) */
+/** Session states */
 enum ERpcSessionState
 {
     RPC_SESSIONSTATE_IDLE        = 0 ,     /**< not started */
@@ -163,7 +163,7 @@ enum ERpcSessionState
 };
 typedef enum ERpcSessionState TRpcSessionState;
 
-/** State of accepted work, as STATUS reports it (6.3) */
+/** State of accepted work, as STATUS reports it */
 enum ERpcRequestState
 {
     RPC_REQUESTSTATE_UNKNOWN   = 0 ,
@@ -184,7 +184,7 @@ enum ERpcAccessDecision
 };
 typedef enum ERpcAccessDecision TRpcAccessDecision;
 
-/** What happens when the retention bounds are reached while a session is suspended (7.3) */
+/** What happens when the retention bounds are reached while a session is suspended */
 enum ERpcSuspendedOverflow
 {
     RPC_SUSPENDEDOVERFLOW_REFUSE_NEW  = 0 ,
@@ -192,18 +192,18 @@ enum ERpcSuspendedOverflow
 };
 typedef enum ERpcSuspendedOverflow TRpcSuspendedOverflow;
 
-/** Method flag bits (3.3); the bit values are part of the canonical schema encoding */
+/** Method flag bits; the bit values are part of the canonical schema encoding */
 #define GUCEF_RPC_METHODFLAG_IDEMPOTENT         0x01
 #define GUCEF_RPC_METHODFLAG_MAYANSWERASYNC     0x02
 #define GUCEF_RPC_METHODFLAG_RESUMABLESTREAM    0x04
 #define GUCEF_RPC_METHODFLAG_SENSITIVE          0x08
 
-/** Field flag bits (3.8) */
+/** Field flag bits */
 #define GUCEF_RPC_FIELDFLAG_REQUIRED            0x01
 #define GUCEF_RPC_FIELDFLAG_SENSITIVE           0x02
 #define GUCEF_RPC_FIELDFLAG_DEPRECATED          0x04
 
-/** Protobuf wire types (5.1) */
+/** Protobuf wire types */
 #define GUCEF_RPC_WIRETYPE_VARINT               0
 #define GUCEF_RPC_WIRETYPE_FIXED64              1
 #define GUCEF_RPC_WIRETYPE_LEN                  2
@@ -212,7 +212,7 @@ typedef enum ERpcSuspendedOverflow TRpcSuspendedOverflow;
 /** Largest field number: the protobuf tag limit, 2^29 - 1 */
 #define GUCEF_RPC_MAX_FIELD_NUMBER              536870911UL
 
-/** Nesting limit of messages (3.2) */
+/** Nesting limit of messages */
 #define GUCEF_RPC_MAX_MESSAGE_DEPTH             32
 
 /*-------------------------------------------------------------------------*/
@@ -224,7 +224,7 @@ GUCEF_COMCORE_EXPORT_CPP const char* RpcMethodKindToString( TRpcMethodKind kind 
 GUCEF_COMCORE_EXPORT_CPP bool RpcMethodKindFromString( const CORE::CString& name, TRpcMethodKind& kind );
 GUCEF_COMCORE_EXPORT_CPP const char* RpcSessionStateToString( TRpcSessionState state );
 
-/** The protobuf wire type that a field of the given type uses (5.1); a fixed-scale decimal is a VARINT */
+/** The protobuf wire type that a field of the given type uses; a fixed-scale decimal is a VARINT */
 GUCEF_COMCORE_EXPORT_CPP UInt32 RpcWireTypeOfFieldType( TRpcFieldType type, bool fixedScaleDecimal );
 
 /** True for the types that may be packed when repeated: every VARINT and FIXED kind */

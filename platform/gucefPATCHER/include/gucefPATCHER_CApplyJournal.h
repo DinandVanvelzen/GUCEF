@@ -51,7 +51,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The journal of one apply (design section 6.5): what is applied (product, channel, the target and the previous
+ *  The journal of one apply: what is applied (product, channel, the target and the previous
  *  sequence, the mode), the ordered actions with their stage and backup paths, and how far the apply got (the phase,
  *  the cursor of the action in progress, a done flag per action).
  *
@@ -85,7 +85,7 @@ class GUCEF_PATCHER_EXPORT_CPP CApplyJournal : public CORE::CIDataNodeSerializab
 
     enum TMode
     {
-        MODE_IN_PLACE = 0       ,   /**< journaled renames of single files inside the install (design section 6.5) */
+        MODE_IN_PLACE = 0       ,   /**< journaled renames of single files inside the install */
         MODE_SIDE_BY_SIDE           /**< the release is a complete tree that takes the place of the directory "current" */
     };
 

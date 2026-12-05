@@ -64,7 +64,7 @@ struct SGridColumnSpec
  *  The model a grid of the forms shows a table with: a CDataTableViewModel that follows the changes of the table, with the
  *  columns the form chose (the table's presentation hints win over the choice of the form: hint "hidden" takes a column
  *  away, "title", "width", "alignment", "decimals", "thousandsSeparator", "prefix", "suffix", "booleanDisplay" and
- *  "nullText" replace those of the column) and the time display of 11.4: a timestamp cell is shown in the display zone of
+ *  "nullText" replace those of the column) and the time display: a timestamp cell is shown in the display zone of
  *  the settings with its zone suffix. Only the text of the cell is translated: GetCellValue(), the sort order and the filters
  *  stay on the UTC value of the table, and changing the display zone changes no data.
  */

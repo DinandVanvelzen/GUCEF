@@ -358,8 +358,8 @@ CRpcHost::NewEndpoint( void )
 
     // A new endpoint is a thread safe notifier of the host's notification pulse generator, and linking to it subscribes
     // to it, which waits for a pulse of it under way. The HELLO of a new session arrives on the transport's protocol
-    // thread, which may hold a lock the notification thread waits for in that pulse (the node lock of a drn transport,
-    // gucefDRN design 9.1): there the endpoint is made without the link, which the host's next pulse makes on the
+    // thread, which may hold a lock the notification thread waits for in that pulse (the node lock of a drn transport):
+    // there the endpoint is made without the link, which the host's next pulse makes on the
     // notification thread (OnPulse()). Its events wait in its mailbox until then
     CRpcEndpointPtr endpoint;
     CORE::PulseGeneratorPtr pulseGenerator = GetPulseGenerator();

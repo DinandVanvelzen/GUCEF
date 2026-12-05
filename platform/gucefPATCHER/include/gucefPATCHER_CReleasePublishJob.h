@@ -110,7 +110,7 @@ class CReleaseRepository;
  *  (CORE::CFutureResultGroup). The job never waits for a task from a thread of the cpu pool, so a pool of one thread
  *  works.
  *
- *  Order of the writes (design section 5.1): blobs, each to a temporary name and renamed into place, then the leaf hash
+ *  Order of the writes: blobs, each to a temporary name and renamed into place, then the leaf hash
  *  files, the manifest and its signature, and last the pointer and its signature. A job that fails or is cancelled
  *  before the pointer leaves the pointer as it was and removes its temporary files.
  *
@@ -187,7 +187,7 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublishJob : public CORE::CTSharedObjCrea
     };
     typedef GUCEF::vector< SFile* > TFileVector;
 
-    /** A pack of the release: the file, its version and the links of its chain (notes of the delta packs, section 12.7) */
+    /** A pack of the release: the file, its version and the links of its chain */
     struct GUCEF_PATCHER_EXPORT_CPP SPack
     {
         UInt32 fileIndex;                       /**< the SFile of the pack */

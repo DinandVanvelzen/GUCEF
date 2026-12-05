@@ -92,7 +92,7 @@ using namespace GUCEF;
 namespace {
 
 /**
- *  Canonical schema hashes computed independently of this code (a separate encoder written from design 3.8 that
+ *  Canonical schema hashes computed independently of this code (a separate encoder of the canonical schema encoding that
  *  shares nothing with gucefCOMCORE); a change here means the canonical encoding changed
  */
 const char* g_expectedRpcHash = "92bec8da1d305eceb69eca3a4a29f7ae3e61dc8be89c943dd1d01bf6eee4b636";
@@ -132,7 +132,7 @@ const SInvalidCase g_invalidCases[] =
     { "{\"contract\":\"t.x\",\"version\":\"1.0\",\"types\":[{\"name\":\"A\"}],\"services\":[{\"name\":\"S\",\"number\":1,\"methods\":[{\"number\":1,\"name\":\"M\",\"kind\":\"sideways\",\"request\":\"A\",\"response\":\"A\"}]}]}", "services[0].methods[0].kind" }
 };
 
-/** Variants of one small contract for the compatibility table of design 3.9 */
+/** Variants of one small contract for the compatibility rules */
 COMCORE::CRpcContractPtr
 BuildCompatVariant( UInt32 major, UInt32 minor, int change )
 {
@@ -247,7 +247,7 @@ PerformRpcContractTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "rpc_contract: the design example loads from JSON with resolved references" )
+    GUCEF_TESTFW_TESTCASE( "rpc_contract: the sample contract loads from JSON with resolved references" )
     try
     {
         ASSERT_TRUE( RpcTestJsonCodecAvailable() );
@@ -448,7 +448,7 @@ PerformRpcContractTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "rpc_contract: the compatibility checker applies every rule of design 3.9" )
+    GUCEF_TESTFW_TESTCASE( "rpc_contract: the compatibility checker applies every compatibility rule" )
     try
     {
         typedef COMCORE::CRpcContractCompatibility C;

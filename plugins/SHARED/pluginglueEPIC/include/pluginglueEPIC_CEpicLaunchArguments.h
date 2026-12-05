@@ -64,7 +64,7 @@ namespace EPIC {
  *  argument but not its use here, the use is the plain one of the name. Every name is read without regard to case, the first
  *  occurrence of a name counts:
  *      -epicapp=<AppName>          the app that was started: the launcher's id of it. Its presence is what makes IsLaunchedByEpic() true  [EOS docs; the
- *                                  presence as the marker of a launch by the launcher is UNVERIFIED: owner to check in the partner portal]
+ *                                  presence as the marker of a launch by the launcher is UNVERIFIED: to be checked in the partner portal]
  *      -epicenv=<name>             the environment of the Epic backend, for example Prod                                                  [EOS docs]
  *      -epicusername=<name>        the display name of the user who started the game                                                      [EOS docs]
  *      -epicuserid=<id>            the Epic account id of that user                                                                       [EOS docs]

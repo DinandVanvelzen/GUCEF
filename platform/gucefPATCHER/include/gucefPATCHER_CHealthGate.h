@@ -51,7 +51,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Decides whether an applied update is kept (design section 10), as a state machine that the caller drives by calling
+ *  Decides whether an applied update is kept, as a state machine that the caller drives by calling
  *  Evaluate() repeatedly, from its pulse or a timer. It does not sleep and starts no threads; the time comes from the
  *  clock that is passed in, so a test runs any timeline at once.
  *

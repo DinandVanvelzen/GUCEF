@@ -62,7 +62,7 @@ namespace COM {
 //-------------------------------------------------------------------------*/
 
 /**
- *  MCP over RPC (gucefDRN RPC transport design 10): the MCP transport "rpc". Each call of gucef.mcp.Session/Exchange,
+ *  MCP over RPC: the MCP transport "rpc". Each call of gucef.mcp.Session/Exchange,
  *  a bidi stream of McpMessage { 1 string json }, is one MCP channel of kind stream: a message of the caller is one
  *  JSON-RPC message for the server (size and nesting checks apply), a message the server sends is one stream message.
  *  HALF_CLOSE or CANCEL of the call closes the channel; closing the channel ends the call with OK. Stream credits keep

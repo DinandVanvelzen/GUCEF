@@ -579,7 +579,7 @@ PerformEndToEndTests( void )
                 ASSERT_TRUE( E2E_HOST_NAME == form.GetHostInfo().hostName );
                 ASSERT_TRUE( form.GetStatusText().HasSubstr( E2E_HOST_NAME ) >= 0 && form.GetStatusText().HasSubstr( ", connected" ) >= 0 );
 
-                // the detail of the selected job comes from Scheduler/GetJob (C-2)
+                // the detail of the selected job comes from Scheduler/GetJob
                 form.SelectJob( "quotes" );
                 DRNUTILS::SSchedulerJobDetailAnswer detail;
                 bool haveDetail = false;

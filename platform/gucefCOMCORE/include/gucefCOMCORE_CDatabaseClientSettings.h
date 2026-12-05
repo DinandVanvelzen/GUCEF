@@ -66,7 +66,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  How a database client is opened (section 12 of the data tables design).
+ *  How a database client is opened.
  *
  *  Serialized: backendName, database, readOnly, threadPoolName, bufferPoolMaxBytes and the backendOptions object.
  *  Not serialized, they are given by the code that opens the client: pulseGenerator and threadPool.

@@ -66,7 +66,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The contracts a process knows (gucefCOMCORE RPC design 4): built in, loaded from files, found in the disk cache and
+ *  The contracts a process knows: built in, loaded from files, found in the disk cache and
  *  fetched from peers. Owned by CComCoreGlobal (GetRpcContractRegistry()). Thread safe: one mutex, lookups return
  *  CRpcContractPtr copies.
  *

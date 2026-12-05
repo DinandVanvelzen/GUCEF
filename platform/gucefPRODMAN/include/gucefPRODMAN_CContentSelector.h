@@ -55,7 +55,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Picks from a content pack what is to be shown (gucefPRODMAN design sections 5 and 6.4). A pure function of the pack
+ *  Picks from a content pack what is to be shown. A pure function of the pack
  *  and the request: no clock, no I/O, the same inputs give the same list in the same order.
  *
  *  An item is selected when

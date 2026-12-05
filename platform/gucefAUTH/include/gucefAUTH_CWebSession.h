@@ -62,8 +62,8 @@ namespace AUTH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The web session of a store: the cookies of the store's domains that a browser had once the owner was signed in
- *  (section 12.1 of the design). It is a secret as a whole: it is kept in a gucefAUTH credential store as one
+ *  The web session of a store: the cookies of the store's domains that a browser had once the owner was signed in.
+ *  It is a secret as a whole: it is kept in a gucefAUTH credential store as one
  *  AUTH::CSecretString (ToSecret(), provider SessionProviderName, account the store id) and goes into a gucefWEB
  *  cookie jar for the HTTP requests of the store plugin (ApplyTo()). It is never logged: what is streamed to a log
  *  (operator<<, Describe()) is the store, the number of cookies and when it was captured.

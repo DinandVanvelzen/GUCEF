@@ -57,7 +57,7 @@ namespace DRNUTILS {
 
 /**
  *  Module-private: the outcomes of remote commands by (subject, command id), so that a repeated command returns the
- *  stored outcome instead of being applied twice (design 6.6). In memory only; bounded by a time to live, a maximum
+ *  stored outcome instead of being applied twice. In memory only; bounded by a time to live, a maximum
  *  per subject and a maximum in total, oldest out first. Its lock is a leaf. Times are monotonic milliseconds given by
  *  the caller. The bookkeeping is the public command idempotency cache of gucefCORE (CORE::CTCommandIdempotencyCache);
  *  this class keeps the outcome type of the remote commands.

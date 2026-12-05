@@ -56,7 +56,7 @@ namespace EPIC {
  *
  *  Sources named below: [EOS docs] the Epic Online Services developer documentation (Epic Account Services, the exchange
  *  code login and the launch arguments of the launcher); [observed] what the launcher writes on installs, not documented by
- *  Epic. The owner verifies every [observed] and every UNVERIFIED line in the Epic partner portal.
+ *  Epic. Every [observed] and every UNVERIFIED line is to be verified in the Epic partner portal.
  *
  *  Windows
  *      %ProgramData%\Epic\UnrealEngineLauncher\LauncherInstalled.dat           [observed]

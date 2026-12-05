@@ -55,7 +55,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Which products and add-ons this player may install (gucefPRODMAN design sections 4.1 and 8): the right to a product
+ *  Which products and add-ons this player may install: the right to a product
  *  by account, owned by whoever sells it. The product layer asks per product and shows one of three states: OWNED
  *  (install and play), PURCHASABLE (the product shows a Buy action that is handed to the store integration) and
  *  LOCKED (the player has no right and cannot buy it here).

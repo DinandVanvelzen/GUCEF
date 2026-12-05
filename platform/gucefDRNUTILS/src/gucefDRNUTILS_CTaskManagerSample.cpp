@@ -147,7 +147,7 @@ CTaskManagerSample::Take( const CITaskManagerSource& source, const CTaskManagerS
                           const SOptions& options )
 {GUCEF_TRACE;
 
-    // keeps the capacity of the vectors: a sample reuses its buffers (5.3)
+    // keeps the capacity of the vectors: a sample reuses its buffers
     pools.clear();
     threads.clear();
     tasks.clear();
@@ -246,7 +246,7 @@ CTaskManagerSample::Take( const CITaskManagerSource& source, const CTaskManagerS
         hasThreads = false;
     }
 
-    // hidden jobs never leave the process (design 8.1): they are not listed, and a task of one of their runs is listed
+    // hidden jobs never leave the process: they are not listed, and a task of one of their runs is listed
     // without its scheduler, job and run
     CORE::TScheduledJobInfoVector jobs;
     if ( options.includeTasks || options.includeScheduledJobs )

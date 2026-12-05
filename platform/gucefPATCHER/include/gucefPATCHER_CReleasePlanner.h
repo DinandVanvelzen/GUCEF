@@ -50,7 +50,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The release planner (design section 6.3): a pure function from the target manifest, the install state, the scan of
+ *  The release planner: a pure function from the target manifest, the install state, the scan of
  *  the install and the ownership policy to an ordered list of operations. No I/O, no threads, no clock: the same
  *  inputs give the same plan, in any order of the scan results or of the files of the manifest.
  *
@@ -72,7 +72,7 @@ namespace PATCHER {
  *  placement phase needs it. A MOVE is planned only into a path that nothing blocks and that is not itself moved away,
  *  so the moves never depend on each other.
  *
- *  Ownership is respected: nothing of a protected component (a store-managed install, owner decision 7) is changed,
+ *  Ownership is respected: nothing of a protected component (a store-managed install) is changed,
  *  moved or deleted, and no file without a record in the install state is ever moved or deleted. Where the target
  *  needs to change what may not be changed, the plan holds a conflict instead of an operation. Notices are
  *  situations the plan handles but the caller may want to report.

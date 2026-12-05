@@ -68,7 +68,7 @@ class GUCEF_PRODMANGUI_PUBLIC_CPP CAccentColour
 {
     public:
 
-    /** The least contrast text has with its fill (design: accessibility) */
+    /** The least contrast text has with its fill, for accessibility */
     static const Float32 MinimumTextContrast;
 
     /** The least contrast a bar has with its track and a focus ring with its surface */

@@ -57,7 +57,7 @@ namespace EOS {
  *  directory of the SDK, and the SDK library is linked (one flag for the SDK: the platform and the P2P binding of
  *  pluginglueEOS use it too, see CEosPlatformSdk).
  *
- *  NEVER COMPILED OR RUN WHERE THIS WAS WRITTEN: there is no SDK on that machine. The functions, structures and enumerations
+ *  UNVERIFIED AGAINST THE REAL SDK: not compiled or run with it. The functions, structures and enumerations
  *  of EOS_Lobby_*, EOS_LobbyModification_*, EOS_LobbySearch_* and EOS_LobbyDetails_* are written from the documentation of
  *  the SDK; every name is to confirm against the headers of the SDK in use (the sources mark the ones that are least sure).
  */

@@ -17,7 +17,7 @@
  */
 
 /*
- *  The session and endpoint tests of the RPC design's Phase 1 verification items (16.2) that look at the frames on the
+ *  The RPC session and endpoint tests that look at the frames on the
  *  wire, through the capturing and fault injecting decorator (CRpcLossyTransport) around a pair of the transports
  *  under test: contract fetch and cache, no names on the wire, minor and major versions, deadlines and cancellation,
  *  resume after a forced disconnect, RESUME_GAP, gaps on a reliable transport, a lossy transport, fragmentation.

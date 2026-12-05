@@ -56,7 +56,7 @@ namespace AUDIO {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of a CHalfDuplexController (section 4.13 of the intercom design). Every setter limits its value to
+ *  The settings of a CHalfDuplexController. Every setter limits its value to
  *  the range given. Saved as the section "HalfDuplex" with the attributes enabled, farThresholdDb, micAttenuationDb,
  *  breakInMarginDb, breakInMs, hangoverMs, couplingTimeMs, initialCouplingDb, farReleaseMs, duckFarEnd, farEndBus,
  *  echoCancellerHandOver and handOverErleDb, and the child section "VoiceActivity" (the near-end voice activity detector

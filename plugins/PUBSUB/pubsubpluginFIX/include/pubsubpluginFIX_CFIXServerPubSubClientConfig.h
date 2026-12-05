@@ -106,8 +106,8 @@ class PUBSUBPLUGIN_FIX_PLUGIN_PRIVATE_CPP CFIXServerPubSubClientConfig : public 
     bool               allowPublishing;         // Allow Publish() to send FIX msgs, default false
 
     // Security / framing settings
-    CORE::UInt32       maxMsgSizeBytes;                   // max BodyLength accepted [S1], default 65536
-    bool               disableChecksumValidation;         // disable FIX checksum check [S7], default false
+    CORE::UInt32       maxMsgSizeBytes;                   // max BodyLength accepted, default 65536
+    bool               disableChecksumValidation;         // disable FIX checksum check, default false
     CORE::UInt32       maxConsecutiveChecksumFailures;    // disconnect after N consecutive bad checksums, default 3
 };
 

@@ -65,7 +65,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The registry of installed products (gucefPRODMAN design section 3.2): per product the install root, channel,
+ *  The registry of installed products: per product the install root, channel,
  *  installed sequence and version, store ownership, last check, state and last error (CInstalledProduct), and the
  *  highest catalogue sequence accepted (the anti-rollback key of the catalogue). It is the only mutable state of the
  *  launcher besides its settings.

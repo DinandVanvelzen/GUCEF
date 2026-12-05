@@ -46,7 +46,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Options of one call (gucefCOMCORE RPC design 10.3, 6.8, 8.5, 8.6)
+ *  Options of one call
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcCallOptions
 {

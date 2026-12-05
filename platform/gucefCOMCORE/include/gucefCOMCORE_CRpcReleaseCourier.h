@@ -78,7 +78,7 @@ namespace COMCORE {
  *
  *  One courier per pulse generator, kept by CRpcReleaseCourierRegistry (CComCoreGlobal) beyond the endpoints that use
  *  it: an endpoint that goes while references it handed over still wait for their objects' mail does not take them
- *  along (finding B-7 of the gucefDRNUTILS freeze). Hold() may be called from any thread: it only mails the courier.
+ *  along. Hold() may be called from any thread: it only mails the courier.
  *  A reference whose object keeps getting mail is let go of after at most MaxRounds pulses.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcReleaseCourier : public CORE::CTSGNotifier

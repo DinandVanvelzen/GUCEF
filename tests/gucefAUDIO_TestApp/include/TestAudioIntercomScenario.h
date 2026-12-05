@@ -53,7 +53,7 @@ class ITestScenarioObserver
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Units of the intercom and the simulated links between them in one simulated clock (section 6.2 of the design).
+ *  Units of the intercom and the simulated links between them in one simulated clock.
  *  Every step is one playback period (of the simulated time; a unit whose crystal drifts renders that much more or
  *  less), in this order:
  *   1. every unit records the step: its capture device renders the period from the unit's signal and echo path; the

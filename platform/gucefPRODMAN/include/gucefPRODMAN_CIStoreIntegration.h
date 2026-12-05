@@ -80,7 +80,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The seam between the product layer and a store (gucefPRODMAN design section 4): what the layer needs to know of
+ *  The seam between the product layer and a store: what the layer needs to know of
  *  the store that sold a product and may own its files, without naming any store. "direct" (CDirectStoreIntegration)
  *  is built in; a provider for a store is a plugin that implements this interface, links whatever detection code it
  *  needs and registers itself in the CStoreIntegrationRegistry when it loads. gucefPRODMAN contains no code of a store.

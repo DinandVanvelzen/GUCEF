@@ -61,7 +61,7 @@ namespace COMCORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Dispatches the calls of a service by method name to bound handlers (gucefCOMCORE RPC design 10.6); methods
+ *  Dispatches the calls of a service by method name to bound handlers; methods
  *  without a handler are answered UNIMPLEMENTED. Execution modes may be set per method.
  */
 class GUCEF_COMCORE_EXPORT_CPP CRpcServiceImpl : public CIRpcServiceImpl

@@ -20,7 +20,7 @@
 #define GUCEF_COMCORE_TESTAPP_TESTRPCCONFORMANCE_H
 
 /*
- *  The RPC conformance suite (gucefCOMCORE RPC design 16): the same tests over every transport. Header only, so that
+ *  The RPC conformance suite: the same tests over every transport. Header only, so that
  *  the test app of a module with a transport of its own (tcp in gucefCOM, drn in gucefDRN) runs it with its
  *  transports: implement CIRpcConformanceTransports and call PerformRpcConformanceTests().
  */
@@ -638,7 +638,7 @@ RpcConformanceGracefulClose( CIRpcConformanceTransports& transports )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Endpoints and transports torn down with thousands of calls outstanding (design 10.9): the futures let go before the
+ *  Endpoints and transports torn down with thousands of calls outstanding: the futures let go before the
  *  endpoints (as RpcPerfUnary() does when it gives up), kept beyond them, and the endpoints let go without Close().
  *  Every future completes. GUCEF_RPC_TEARDOWN_ROUNDS repeats the three as often as asked (sanitizer loops)
  */
@@ -773,7 +773,7 @@ struct SRpcUnaryFigures
 };
 
 /**
- *  Unary latency and throughput (design 15) over a pair of the transports: the handler runs on the protocol thread,
+ *  Unary latency and throughput over a pair of the transports: the handler runs on the protocol thread,
  *  the test thread issues the calls and waits for the futures
  */
 inline bool

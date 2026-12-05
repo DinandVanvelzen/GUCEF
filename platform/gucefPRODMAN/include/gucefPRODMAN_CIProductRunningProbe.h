@@ -50,7 +50,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Tells whether a product runs (gucefPRODMAN design sections 3.3 and 6): the state RUNNING of the model and the rule that
+ *  Tells whether a product runs: the state RUNNING of the model and the rule that
  *  an install is not patched while its executable runs. The default is CSystemProductRunningProbe, which looks at the
  *  processes of the system; a test, or a platform that knows better (a store client that knows what it started), gives
  *  another one to the product manager.

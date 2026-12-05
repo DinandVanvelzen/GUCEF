@@ -56,7 +56,7 @@ namespace PATCHER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The strategy of the kind "guppack" for the update engine (notes of the delta packs, section 12.2): it turns the
+ *  The strategy of the kind "guppack" for the update engine: it turns the
  *  generic calls of IContentUpdateStrategy into the block level updater and the delta generator of the pack
  *  library. The service, the publisher and the launcher all register this one class; the types of the pack library
  *  stay in the implementation, none of them is part of this header. Register it with

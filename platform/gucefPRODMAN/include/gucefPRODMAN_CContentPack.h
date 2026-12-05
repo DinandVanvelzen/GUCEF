@@ -65,7 +65,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The art and news pack of a launcher (gucefPRODMAN design section 5): "launcher-content.json", a signed document of
+ *  The art and news pack of a launcher: "launcher-content.json", a signed document of
  *  the kind "content" of gucefPATCHER that a launcher-owned component of a product carries. It holds, per product, the
  *  hero images per aspect ratio with focal point and safe area, the logo, the icon and the accent colour
  *  (CContentProductArt), and the news items (CNewsItem). The images are files below the art mount the pack is mounted

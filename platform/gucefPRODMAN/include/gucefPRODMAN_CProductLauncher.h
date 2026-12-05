@@ -65,7 +65,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Starts the product of a target with its launch plan (CLaunchDescriptor, gucefPRODMAN design section 6) as a child
+ *  Starts the product of a target with its launch plan (CLaunchDescriptor) as a child
  *  process (CORE::CProcess), on a thread pool of the task manager, and reports the start and, for a plan that waits for
  *  the exit, the exit as a future.
  *

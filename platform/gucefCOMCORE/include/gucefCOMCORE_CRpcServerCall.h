@@ -112,7 +112,7 @@ typedef CORE::CTSharedPtr< CRpcServerCall, MT::CMutex > CRpcServerCallPtr;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  One call as the provider sees it (gucefCOMCORE RPC design 10.6). Given to the handler; a handler that answers
+ *  One call as the provider sees it. Given to the handler; a handler that answers
  *  later keeps GetSharedPtr() and returns RPC_HANDLER_DEFERRED.
  *
  *  Every member may be called from any thread: answers are handed to the endpoint, which sends them under its lock
@@ -221,7 +221,7 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcServerCall : public CORE::CTSGNotifier ,
     void RunHandler( void );
 
     /**
-     *  Events for the handler: held until the handler ran, so that it sees every one of them (10.6). Raised outside
+     *  Events for the handler: held until the handler ran, so that it sees every one of them. Raised outside
      *  the endpoint lock and without this call's lock: the thread that delivers the call's mail takes both
      */
     void RaiseCallEvent( const CORE::CEvent& eventId, CORE::CICloneable* eventData = GUCEF_NULL );

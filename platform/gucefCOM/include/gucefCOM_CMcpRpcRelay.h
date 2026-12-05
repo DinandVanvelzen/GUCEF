@@ -52,7 +52,7 @@ namespace COM {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The client side of MCP over RPC (gucefDRN RPC transport design 10): one gucef.mcp.Session/Exchange stream over an
+ *  The client side of MCP over RPC: one gucef.mcp.Session/Exchange stream over an
  *  RPC endpoint that wants gucef.mcp 1, carrying JSON-RPC messages as they are. An application connects it to
  *  standard input and output (the stdio framing: one message per line) to offer a remote MCP server to an LLM client
  *  that starts a local process.

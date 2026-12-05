@@ -70,7 +70,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The node side of force push (GUPPatchingService design section 8) on top of an update coordinator: what the node
+ *  The node side of force push on top of an update coordinator: what the node
  *  does with the commands of the hub, whether they were pushed (CFleetNodeService) or pulled (CFleetNodeLink).
  *
  *  An order is a trigger, never a payload: it names product, channel, sequence and the digest of the manifest. The
