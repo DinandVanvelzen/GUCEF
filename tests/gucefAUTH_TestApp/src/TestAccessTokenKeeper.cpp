@@ -126,6 +126,7 @@ class CScriptedRefreshProvider : public AUTH::CIAuthProvider
     UInt32 loginCount;
     UInt32 refreshCount;
     bool refuseRefresh;
+    AUTH::CAccessTokenKeeper* askDuringRefresh;     /**< asked to renew from within Refresh(), as a caller of another thread would at that moment */
     CORE::CString lastRefreshToken;
     CORE::CString loginAccessToken;
     CORE::CString loginRefreshToken;
@@ -137,6 +138,7 @@ class CScriptedRefreshProvider : public AUTH::CIAuthProvider
         , loginCount( 0 )
         , refreshCount( 0 )
         , refuseRefresh( false )
+        , askDuringRefresh( GUCEF_NULL )
         , lastRefreshToken()
         , loginAccessToken( LoginAccessToken )
         , loginRefreshToken( LoginRefreshToken )
@@ -179,6 +181,11 @@ class CScriptedRefreshProvider : public AUTH::CIAuthProvider
     {
         ++refreshCount;
         lastRefreshToken = refreshToken.Reveal();
+        if ( GUCEF_NULL != askDuringRefresh )
+        {
+            CORE::CFutureResult asked( CORE::TASKSTATUS_UNDEFINED );
+            askDuringRefresh->RequestRefresh( asked );
+        }
         if ( refuseRefresh )
             return false;
         m_account = account;
@@ -563,6 +570,30 @@ PerformKeeperBasicTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: A renewal that is asked for while the provider is being asked to renew does not start a second one" )
+        try
+        {
+            CKeeperFixture f;
+            ASSERT_TRUE( f.LogIn() );
+            f.UseAccount();
+            f.provider->askDuringRefresh = &f.keeper;
+            f.clock.Set( T0 + LoginLifeMs );
+
+            CORE::CFutureResult future( CORE::TASKSTATUS_UNDEFINED );
+            ASSERT_TRUE( f.keeper.RequestRefresh( future ) );
+            ASSERT_TRUE( f.PumpUntilRefreshes( 1 ) );
+            ASSERT_TRUE( f.provider->Succeed( "SECRET-AT-once", T0 + 2 * LoginLifeMs, CORE::CString::Empty ) );
+            ASSERT_TRUE( PumpUntilAtLeast( f.events.refreshed, 1, 3000 ) );
+            PumpFor( 100 );
+            ASSERT_TRUE( 1 == f.provider->refreshCount );
+            ASSERT_TRUE( future.IsReady() && !future.HasNoFuture() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: Callers on several threads at once share one renewal and get the same token; RequestRefresh gives them one future; the pulse thread does not wait" )
         try
         {
@@ -616,7 +647,8 @@ PerformKeeperBasicTests( void )
             // the waiting threads have their token before the event of the renewal is pumped to the observer
             for ( UInt32 waited=0; waited<10000 && 0 == f.events.refreshed; ++waited )
                 PumpFor( 1 );
-            ASSERT_TRUE( 1 == f.provider->refreshCount && 1 == f.events.refreshed );
+            ASSERT_TRUE( 1 == f.provider->refreshCount );
+            ASSERT_TRUE( 1 == f.events.refreshed );
         }
         catch ( ... )
         {

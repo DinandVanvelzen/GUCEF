@@ -1080,6 +1080,9 @@ CAccessTokenKeeper::StartRefresh( void )
         m_sentRefreshToken = refreshToken;
         m_refreshing = true;
         m_refreshStartedAtMonotonicMs = GetMonotonicTimeInMs();
+        // What was asked for while the provider was being asked is served by this renewal
+        if ( account == m_account && providerName == m_providerName )
+            m_refreshRequested = false;
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "AccessTokenKeeper: " << providerName << ": the access token is being renewed" );
         return;
     }
@@ -1093,6 +1096,9 @@ CAccessTokenKeeper::StartRefresh( void )
     {
         MT::CScopeMutex lock( m_lock );
         ++m_failedRefreshCount;
+        // What was asked for meanwhile waits on the same future and fails with it
+        if ( account == m_account && providerName == m_providerName )
+            m_refreshRequested = false;
         releaseWaiters = m_hasWaitSource;
         waiters = m_waitSource;
         m_hasWaitSource = false;
