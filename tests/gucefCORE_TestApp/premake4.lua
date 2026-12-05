@@ -113,8 +113,6 @@ files( {
   "include/TestFileDataTable.h",
   "include/TestFileSystemAccess.h",
   "include/TestFileUtils.h",
-  "include/TestMemoryMappedFile.h",
-  "include/TestPoolsAndWorkers.h",
   "include/TestFloatText.h",
   "include/TestFraction.h",
   "include/TestFrameworkSkip.h",
@@ -137,6 +135,7 @@ files( {
   "include/TestLogging.h",
   "include/TestManualClocks.h",
   "include/TestMemoryDataTable.h",
+  "include/TestMemoryMappedFile.h",
   "include/TestNotificationCost.h",
   "include/TestNotifierDelivery.h",
   "include/TestNotifierObserver.h",
@@ -144,6 +143,7 @@ files( {
   "include/TestPbkdf2HmacSha256.h",
   "include/TestPluginLoadOrder.h",
   "include/TestPluginUnload.h",
+  "include/TestPoolsAndWorkers.h",
   "include/TestProcess.h",
   "include/TestPumpedObserverLockOrder.h",
   "include/TestPumpedObserverMail.h",
@@ -173,6 +173,7 @@ files( {
   "include/TestTaskPoolHotPath.h",
   "include/TestTaskPulseRequests.h",
   "include/TestThreadPoolCancellation.h",
+  "include/TestTicketQueue.h",
   "include/TestTimeZoneRules.h",
   "include/TestTimestamp.h",
   "include/TestTokenizer.h",
@@ -253,8 +254,6 @@ files( {
   "src/TestFileSystemAccess.cpp",
   "src/TestFileSystemAccessResultC.c",
   "src/TestFileUtils.cpp",
-  "src/TestMemoryMappedFile.cpp",
-  "src/TestPoolsAndWorkers.cpp",
   "src/TestFloatText.cpp",
   "src/TestFraction.cpp",
   "src/TestFrameworkSkip.cpp",
@@ -277,6 +276,7 @@ files( {
   "src/TestLogManagerLoggerChanges.cpp",
   "src/TestLogging.cpp",
   "src/TestMemoryDataTable.cpp",
+  "src/TestMemoryMappedFile.cpp",
   "src/TestNotificationCost.cpp",
   "src/TestNotifierDelivery.cpp",
   "src/TestNotifierObserver.cpp",
@@ -284,6 +284,7 @@ files( {
   "src/TestPbkdf2HmacSha256.cpp",
   "src/TestPluginLoadOrder.cpp",
   "src/TestPluginUnload.cpp",
+  "src/TestPoolsAndWorkers.cpp",
   "src/TestProcess.cpp",
   "src/TestPumpedObserverLockOrder.cpp",
   "src/TestPumpedObserverMail.cpp",
@@ -312,6 +313,7 @@ files( {
   "src/TestTaskPoolHotPath.cpp",
   "src/TestTaskPulseRequests.cpp",
   "src/TestThreadPoolCancellation.cpp",
+  "src/TestTicketQueue.cpp",
   "src/TestTimeZoneRules.cpp",
   "src/TestTimestamp.cpp",
   "src/TestTokenizer.cpp",
@@ -349,7 +351,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

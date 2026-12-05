@@ -380,6 +380,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CThreadPoolCounters.cpp \
   src/gucefCORE_CThreadPoollnfo.cpp \
   src/gucefCORE_CThreadlnfo.cpp \
+  src/gucefCORE_CTicketQueue.cpp \
   src/gucefCORE_CTime.cpp \
   src/gucefCORE_CTimeZoneRules.cpp \
   src/gucefCORE_CTimestamp.cpp \

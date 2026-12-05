@@ -53,6 +53,7 @@ CMcpJobBridgeSettings::CMcpJobBridgeSettings( void )
     , maxWaitMs( 60000 )
     , pollIntervalMs( 100 )
     , resultTtlMs( 604800000 )
+    , taskPollIntervalMs( 5000 )
     , requestKeyTtlMs( 86400000 )
     , maxRequestKeysPerPrincipal( 256 )
     , maxRequestKeysTotal( 4096 )
@@ -74,6 +75,7 @@ CMcpJobBridgeSettings::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "maxWaitMs", maxWaitMs );
     config.SetAttribute( "pollIntervalMs", pollIntervalMs );
     config.SetAttribute( "resultTtlMs", resultTtlMs );
+    config.SetAttribute( "taskPollIntervalMs", taskPollIntervalMs );
     config.SetAttribute( "requestKeyTtlMs", requestKeyTtlMs );
     config.SetAttribute( "maxRequestKeysPerPrincipal", maxRequestKeysPerPrincipal );
     config.SetAttribute( "maxRequestKeysTotal", maxRequestKeysTotal );
@@ -94,6 +96,7 @@ CMcpJobBridgeSettings::LoadConfig( const CORE::CDataNode& config )
     loaded.maxWaitMs = config.GetAttributeValueOrChildValueByName( "maxWaitMs" ).AsUInt32( maxWaitMs, true );
     loaded.pollIntervalMs = config.GetAttributeValueOrChildValueByName( "pollIntervalMs" ).AsUInt32( pollIntervalMs, true );
     loaded.resultTtlMs = config.GetAttributeValueOrChildValueByName( "resultTtlMs" ).AsUInt64( resultTtlMs, true );
+    loaded.taskPollIntervalMs = config.GetAttributeValueOrChildValueByName( "taskPollIntervalMs" ).AsUInt32( taskPollIntervalMs, true );
     loaded.requestKeyTtlMs = config.GetAttributeValueOrChildValueByName( "requestKeyTtlMs" ).AsUInt64( requestKeyTtlMs, true );
     loaded.maxRequestKeysPerPrincipal = config.GetAttributeValueOrChildValueByName( "maxRequestKeysPerPrincipal" ).AsUInt32( maxRequestKeysPerPrincipal, true );
     loaded.maxRequestKeysTotal = config.GetAttributeValueOrChildValueByName( "maxRequestKeysTotal" ).AsUInt32( maxRequestKeysTotal, true );

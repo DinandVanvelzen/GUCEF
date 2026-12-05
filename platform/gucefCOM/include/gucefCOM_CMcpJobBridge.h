@@ -195,6 +195,13 @@ class GUCEF_COM_PUBLIC_CPP CMcpJobBridge
     UInt32 GetJobCount( void ) const;
 
     /** The default result: the job object as structured content (and as its JSON text) */
+    /**
+     *  The members of the task of the tasks extension that stands for a job: taskId, status, statusMessage, createdAt,
+     *  lastUpdatedAt, ttlMs and pollIntervalMs. A queued or working job is "working", a completed or failed one
+     *  "completed" (its result says whether it failed), an interrupted one "failed"
+     */
+    void BuildTask( const CMcpJobInfo& job, CORE::CDataNode& task ) const;
+
     static void BuildDefaultResult( const CMcpJobInfo& job, CMcpToolResult& result );
 
     /**

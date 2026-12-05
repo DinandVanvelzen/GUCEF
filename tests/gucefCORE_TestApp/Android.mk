@@ -76,8 +76,6 @@ LOCAL_SRC_FILES := \
   src/TestFileSystemAccess.cpp \
   src/TestFileSystemAccessResultC.c \
   src/TestFileUtils.cpp \
-  src/TestMemoryMappedFile.cpp \
-  src/TestPoolsAndWorkers.cpp \
   src/TestFloatText.cpp \
   src/TestFraction.cpp \
   src/TestFrameworkSkip.cpp \
@@ -100,6 +98,7 @@ LOCAL_SRC_FILES := \
   src/TestLogManagerLoggerChanges.cpp \
   src/TestLogging.cpp \
   src/TestMemoryDataTable.cpp \
+  src/TestMemoryMappedFile.cpp \
   src/TestNotificationCost.cpp \
   src/TestNotifierDelivery.cpp \
   src/TestNotifierObserver.cpp \
@@ -107,6 +106,7 @@ LOCAL_SRC_FILES := \
   src/TestPbkdf2HmacSha256.cpp \
   src/TestPluginLoadOrder.cpp \
   src/TestPluginUnload.cpp \
+  src/TestPoolsAndWorkers.cpp \
   src/TestProcess.cpp \
   src/TestPumpedObserverLockOrder.cpp \
   src/TestPumpedObserverMail.cpp \
@@ -135,6 +135,7 @@ LOCAL_SRC_FILES := \
   src/TestTaskPoolHotPath.cpp \
   src/TestTaskPulseRequests.cpp \
   src/TestThreadPoolCancellation.cpp \
+  src/TestTicketQueue.cpp \
   src/TestTimeZoneRules.cpp \
   src/TestTimestamp.cpp \
   src/TestTokenizer.cpp \

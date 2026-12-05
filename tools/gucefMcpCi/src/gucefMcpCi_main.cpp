@@ -119,6 +119,11 @@
 #define GUCEF_COM_CMCPCONFIGURABLEACCESSPOLICY_H
 #endif /* GUCEF_COM_CMCPCONFIGURABLEACCESSPOLICY_H ? */
 
+#ifndef GUCEF_WEB_CMCPHTTPSERVING_H
+#include "gucefWEB_CMcpHttpServing.h"
+#define GUCEF_WEB_CMCPHTTPSERVING_H
+#endif /* GUCEF_WEB_CMCPHTTPSERVING_H ? */
+
 #ifndef GUCEF_WEB_CWEBGLOBAL_H
 #include "gucefWEB_CWebGlobal.h"
 #define GUCEF_WEB_CWEBGLOBAL_H
@@ -506,19 +511,6 @@ ApplyDefaults( SOptions& options )
 
 /*-------------------------------------------------------------------------*/
 
-/** ADDRESS:PORT as its parts. @return false when it is not that */
-static bool
-SplitListen( const CORE::CString& listen, CORE::CString& address, UInt16& port )
-{
-    const Int32 colon = listen.HasChar( ':', false );
-    address = colon > 0 ? listen.SubstrToIndex( (UInt32) colon, true ) : CORE::CString::Empty;
-    const UInt32 number = colon > 0 ? CORE::StringToUInt32( listen.CutChars( (UInt32) colon + 1, true ) ) : 0;
-    port = (UInt16) number;
-    return !address.IsNULLOrEmpty() && number > 0 && number <= 65535;
-}
-
-/*-------------------------------------------------------------------------*/
-
 /** Whether the options are usable together, problem says why not */
 static bool
 CheckServingOptions( const SOptions& options, CORE::CString& problem )
@@ -537,7 +529,7 @@ CheckServingOptions( const SOptions& options, CORE::CString& problem )
         }
         CORE::CString address;
         UInt16 port = 0;
-        if ( !SplitListen( options.listen.IsNULLOrEmpty() ? options.listenTls : options.listen, address, port ) )
+        if ( !WEB::CMcpHttpServing::SplitListen( options.listen.IsNULLOrEmpty() ? options.listenTls : options.listen, address, port ) )
         {
             problem = "\"" + ( options.listen.IsNULLOrEmpty() ? options.listenTls : options.listen ) + "\" is not ADDRESS:PORT";
             return false;
@@ -705,44 +697,14 @@ LoadConfiguration( const SOptions& options, SConfiguration& config, CORE::CStrin
 static COM::CIMcpTransportPtr
 MakeHttpTransport( const CORE::CString& listen, bool tls, const SOptions& options, CORE::CString& problem )
 {
-    CORE::CString address;
-    UInt16 port = 0;
-    if ( !SplitListen( listen, address, port ) )
-    {
-        problem = "\"" + listen + "\" is not ADDRESS:PORT";
-        return COM::CIMcpTransportPtr();
-    }
-
-    WEB::CMcpHttpTransportSettings settings;
-    settings.bindAddress = address;
-    settings.port = port;
-    if ( tls )
-    {
-        settings.tls.SetCertificateChainPath( options.tlsCert );
-        settings.tls.SetPrivateKeyPath( options.tlsKey );
-        settings.tls.AddAlpnProtocol( "http/1.1" );
-        settings.allowedHosts.push_back( "localhost" );
-        settings.allowedHosts.push_back( "127.0.0.1" );
-        for ( size_t i=0; i<options.allowedHosts.size(); ++i )
-            settings.allowedHosts.push_back( options.allowedHosts[ i ] );
-    }
-
-    COM::CIMcpTransportPtr transport = COM::CComGlobal::Instance()->GetMcpTransportFactory().Create( COM::CIMcpTransport::StreamableHttpTransportName );
-    WEB::CIMcpHttpAuthenticatorPtr authenticator = WEB::CWebGlobal::Instance()->GetMcpHttpAuthenticatorFactory().Create( WEB::CIMcpHttpAuthenticator::StaticBearerAuthenticatorName );
-    if ( transport.IsNULL() || authenticator.IsNULL() )
-    {
-        problem = "the streamable HTTP transport or its bearer authenticator is not available";
-        return COM::CIMcpTransportPtr();
-    }
-    CORE::CDataNode authenticatorConfig( GUCEF_DATATYPE_OBJECT );
-    authenticatorConfig.SetAttribute( "bearerTokenFile", CORE::CVariant( options.tokenFile ) );
-    authenticatorConfig.SetAttribute( "tokenLabel", CORE::CVariant( tls ? "remote" : "local" ) );
-    authenticator->LoadConfig( authenticatorConfig );
-
-    WEB::CMcpStreamableHttpTransport* http = static_cast< WEB::CMcpStreamableHttpTransport* >( transport.GetPointerAlways() );
-    http->SetSettings( settings );
-    http->SetAuthenticator( authenticator );
-    return transport;
+    WEB::CMcpHttpListener listener;
+    listener.listen = listen;
+    listener.tokenFile = options.tokenFile;
+    listener.tls = tls;
+    listener.tlsCertificateChainFile = options.tlsCert;
+    listener.tlsPrivateKeyFile = options.tlsKey;
+    listener.allowedHosts.assign( options.allowedHosts.begin(), options.allowedHosts.end() );
+    return WEB::CMcpHttpServing::CreateTransport( listener, problem );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -944,7 +906,7 @@ RunGateway( const SOptions& options, const SConfiguration& config, int argc, cha
 
     GUCEFMcpCi::CCiGateway::CSettings settings;
     const bool tls = !options.listenTls.IsNULLOrEmpty();
-    SplitListen( tls ? options.listenTls : options.listen, settings.listenAddress, settings.port );
+    WEB::CMcpHttpServing::SplitListen( tls ? options.listenTls : options.listen, settings.listenAddress, settings.port );
     if ( tls )
     {
         settings.certificateFile = options.tlsCert;

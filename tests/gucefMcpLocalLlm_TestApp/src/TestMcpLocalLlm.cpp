@@ -208,6 +208,15 @@ ChildEnvironment( void )
     // the log of the child goes to its standard error, never to a window, and its exit code is its own
     CORE::CProcess::TStringMap environment;
     environment[ "GUCEF_CONSOLE_LOGGER" ] = "stderr";
+    // the model tools only with the files the tests give: never a real catalogue or switch command
+    environment[ "LOCAL_LLM_CATALOGUE_FILE" ] = "";
+    environment[ "LOCAL_LLM_SWITCH_COMMAND" ] = "";
+    // the second agent and its settings only as the tests give them
+    environment[ "LOCAL_OPENHARNESS_SCRIPT" ] = "";
+    environment[ "OPENHARNESS_ALLOW_SHELL" ] = "";
+    environment[ "LOCAL_TRUEFORGE_SCRIPT" ] = "";
+    environment[ "TRUEFORGE_ALLOW_SHELL" ] = "";
+    environment[ "LOCAL_AGENT_DEFAULT" ] = "";
     TESTFW::KeepChildExitCodeUnderSanitizers( environment );
     return environment;
 }
@@ -326,30 +335,74 @@ CommitAll( const CORE::CString& dir )
 
 /*-------------------------------------------------------------------------*/
 
+/** The params of an initialize request, as a 2025-11-25 client writes them */
+const char* const LegacyInitializeParams = "\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},"
+                                           "\"clientInfo\":{\"name\":\"legacy-client\",\"version\":\"0.9\"}";
+
+/*-------------------------------------------------------------------------*/
+
+/** The client capabilities of a 2026-07-28 client that takes the extension for tasks */
+const char* const TasksCapabilities = "{\"extensions\":{\"io.modelcontextprotocol/tasks\":{}}}";
+
+/*-------------------------------------------------------------------------*/
+
 /** The server as a child process, talked to over its standard input and output */
 class CServer
 {
     public:
 
-    CServer( void ) : m_client(), m_nextId( 1 ), m_started( false ) {}
+    CServer( void ) : m_client(), m_nextId( 1 ), m_started( false ), m_legacy( false ) {}
 
-    /** @param environment  variables for the server on top of ChildEnvironment() */
-    bool Start( const CORE::CProcess::TStringVector& args, const CORE::CProcess::TStringMap& environment = CORE::CProcess::TStringMap() )
+    /** @param environment  variables for the server on top of ChildEnvironment()
+     *  @param legacy       talk the 2025-11-25 way, opening the session with initialize */
+    bool Start( const CORE::CProcess::TStringVector& args, const CORE::CProcess::TStringMap& environment = CORE::CProcess::TStringMap(), bool legacy = false )
     {
         const CORE::CString exe = FindServer();
         CORE::CProcess::TStringMap childEnvironment = ChildEnvironment();
         for ( CORE::CProcess::TStringMap::const_iterator i = environment.begin(); i != environment.end(); ++i )
             childEnvironment[ (*i).first ] = (*i).second;
+        m_legacy = legacy;
         m_started = !exe.IsNULLOrEmpty() && m_client.Launch( exe, args, childEnvironment );
+        if ( m_started && m_legacy )
+            m_started = Handshake();
         return m_started;
     }
 
     /** Calls a tool. @return false when no response came */
     bool Call( const CORE::CString& tool, const CORE::CString& argumentsJson, CORE::CString& text, bool& isError, UInt32 timeoutInMs = QuickTimeoutInMs )
     {
-        const CORE::CString id = CORE::UInt32ToString( m_nextId++ );
-        if ( !m_client.SendLine( McpTestRequest( id, "tools/call", "\"name\":" + Json( tool ) + ",\"arguments\":" + argumentsJson ) ) )
-            return false;
+        CORE::CString id;
+        return Send( tool, argumentsJson, id ) && Receive( id, text, isError, timeoutInMs );
+    }
+
+    /** Sends a tool call without waiting for its response */
+    bool Send( const CORE::CString& tool, const CORE::CString& argumentsJson, CORE::CString& id )
+    {
+        id = CORE::UInt32ToString( m_nextId++ );
+        const CORE::CString params = "\"name\":" + Json( tool ) + ",\"arguments\":" + argumentsJson;
+        return m_client.SendLine( m_legacy ? McpTestLegacyRequest( id, "tools/call", params )
+                                           : McpTestRequest( id, "tools/call", params ) );
+    }
+
+    /** Sends a tool call that asks for progress notifications, without waiting for its response */
+    bool SendWithProgress( const CORE::CString& tool, const CORE::CString& argumentsJson, const CORE::CString& progressToken, CORE::CString& id )
+    {
+        id = CORE::UInt32ToString( m_nextId++ );
+        const CORE::CString params = "\"name\":" + Json( tool ) + ",\"arguments\":" + argumentsJson;
+        if ( m_legacy )
+            return m_client.SendLine( McpTestLegacyRequest( id, "tools/call", "\"_meta\":{\"progressToken\":" + progressToken + "}," + params ) );
+        return m_client.SendLine( McpTestRequest( id, "tools/call", params, "{}", "\"progressToken\":" + progressToken ) );
+    }
+
+    /** Tells the server that the request with the id is no longer wanted */
+    bool Cancel( const CORE::CString& id )
+    {
+        return m_client.SendLine( McpTestNotification( "notifications/cancelled", "\"requestId\":" + id ) );
+    }
+
+    /** The response of a call Send() sent */
+    bool Receive( const CORE::CString& id, CORE::CString& text, bool& isError, UInt32 timeoutInMs = QuickTimeoutInMs )
+    {
         CORE::CDataNode response;
         GUCEF::vector< CORE::CDataNode > others;
         if ( !m_client.ReadResponse( id, response, others, timeoutInMs ) )
@@ -359,13 +412,29 @@ class CServer
         return true;
     }
 
+    /** The response of a call Send() sent, and the other messages that came meanwhile as one JSON text */
+    bool Receive( const CORE::CString& id, CORE::CString& text, bool& isError, CORE::CString& others, UInt32 timeoutInMs = QuickTimeoutInMs )
+    {
+        CORE::CDataNode response;
+        GUCEF::vector< CORE::CDataNode > otherMessages;
+        if ( !m_client.ReadResponse( id, response, otherMessages, timeoutInMs ) )
+            return false;
+        text = McpTestFirstText( response.FindChild( "result" ) );
+        isError = McpTestResultAttr( response, "isError" ) == "true" || GUCEF_NULL != response.FindChild( "error" );
+        others = CORE::CString::Empty;
+        for ( size_t i=0; i<otherMessages.size(); ++i )
+            others += McpTestToJson( otherMessages[ i ] ) + "\n";
+        return true;
+    }
+
     /** The names of the tools, comma separated, in the order of the list */
     CORE::CString ToolNames( void )
     {
         const CORE::CString id = CORE::UInt32ToString( m_nextId++ );
         CORE::CDataNode response;
         GUCEF::vector< CORE::CDataNode > others;
-        if ( !m_client.SendLine( McpTestRequest( id, "tools/list" ) ) || !m_client.ReadResponse( id, response, others, QuickTimeoutInMs ) )
+        if ( !m_client.SendLine( m_legacy ? McpTestLegacyRequest( id, "tools/list" ) : McpTestRequest( id, "tools/list" ) ) ||
+             !m_client.ReadResponse( id, response, others, QuickTimeoutInMs ) )
             return CORE::CString::Empty;
         CORE::CString names;
         const CORE::CDataNode* tools = McpTestResultChild( response, "tools" );
@@ -373,6 +442,17 @@ class CServer
             for ( CORE::CDataNode::const_iterator i = tools->ConstBegin(); i != tools->ConstEnd(); ++i )
                 names += McpTestAttr( *(*i), "name" ) + ",";
         return names;
+    }
+
+    /** Sends a 2026-07-28 request of any method with the given params and client capabilities, and waits for its answer.
+     *  @return false when no response came; response holds the whole response node  */
+    bool Request( const CORE::CString& method, const CORE::CString& params, CORE::CDataNode& response,
+                  const CORE::CString& capabilities = "{}", UInt32 timeoutInMs = QuickTimeoutInMs )
+    {
+        const CORE::CString id = CORE::UInt32ToString( m_nextId++ );
+        GUCEF::vector< CORE::CDataNode > others;
+        return m_client.SendLine( McpTestRequest( id, method, params, capabilities ) ) &&
+               m_client.ReadResponse( id, response, others, timeoutInMs );
     }
 
     bool Stop( void )
@@ -386,9 +466,22 @@ class CServer
 
     private:
 
+    /** Opens a 2025-11-25 session: initialize, waiting for its answer, then notifications/initialized */
+    bool Handshake( void )
+    {
+        const CORE::CString id = CORE::UInt32ToString( m_nextId++ );
+        CORE::CDataNode response;
+        GUCEF::vector< CORE::CDataNode > others;
+        if ( !m_client.SendLine( McpTestLegacyRequest( id, "initialize", LegacyInitializeParams ) ) ||
+             !m_client.ReadResponse( id, response, others, QuickTimeoutInMs ) )
+            return false;
+        return m_client.SendLine( McpTestNotification( "notifications/initialized" ) );
+    }
+
     CMcpSubprocessClient m_client;
     UInt32 m_nextId;
     bool m_started;
+    bool m_legacy;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -448,7 +541,9 @@ class CFakeLlamaHandlerFactory : public CORE::CTFactory< WEB::CIHttpServerReques
 
 /**
  *  A stand-in for llama.cpp llama-server on 127.0.0.1 that runs the given model: /health, /props, /slots and
- *  /v1/chat/completions, which answers "answer from <model>". Records the model each completion request names.
+ *  /v1/chat/completions, which answers "answer from <model>". A streaming request is answered as an agent needs it:
+ *  first a call of the tool write_file that makes made.txt, then, with the result of a tool in the messages, a final
+ *  text. Records the model each completion request names.
  */
 class CFakeLlamaServer : public MT::CActiveObject
 {
@@ -463,6 +558,7 @@ class CFakeLlamaServer : public MT::CActiveObject
         , m_running( false )
         , m_lock()
         , m_requestedModels()
+        , m_busy( false )
     {
     }
 
@@ -511,9 +607,17 @@ class CFakeLlamaServer : public MT::CActiveObject
         return m_requestedModels;
     }
 
+    /** Whether /slots reports the slot as processing */
+    void SetBusy( bool busy )
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_busy = busy;
+    }
+
     void Handle( const WEB::CHttpRequestData& request, WEB::CHttpResponseData& response )
     {
         std::string body;
+        const char* contentType = "application/json";
         const CORE::CString& path = request.requestUri;
         if ( path == "/health" )
             body = "{\"status\":\"ok\"}";
@@ -522,7 +626,10 @@ class CFakeLlamaServer : public MT::CActiveObject
             body = "{\"model_alias\":\"" + m_model.STL_String() + "\",\"total_slots\":1,\"default_generation_settings\":{\"n_ctx\":131072}}";
         else
         if ( path == "/slots" )
-            body = "[{\"id\":0,\"is_processing\":false}]";
+        {
+            MT::CScopeMutex lock( m_lock );
+            body = std::string( "[{\"id\":0,\"is_processing\":" ) + ( m_busy ? "true" : "false" ) + "}]";
+        }
         else
         if ( path == "/v1/chat/completions" )
         {
@@ -538,8 +645,23 @@ class CFakeLlamaServer : public MT::CActiveObject
                 MT::CScopeMutex lock( m_lock );
                 m_requestedModels += CORE::CString( model ) + ",";
             }
-            body = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"answer from " + m_model.STL_String() +
-                   "\"},\"finish_reason\":\"stop\"}]}";
+            if ( std::string::npos != content.find( "\"stream\": true" ) || std::string::npos != content.find( "\"stream\":true" ) )
+            {
+                const bool toolDone = std::string::npos != content.find( "\"role\": \"tool\"" ) || std::string::npos != content.find( "\"role\":\"tool\"" );
+                const std::string delta = toolDone
+                    ? "{\"role\":\"assistant\",\"content\":\"made.txt is written\"}"
+                    : "{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"write_file\","
+                      "\"arguments\":\"{\\\"path\\\":\\\"made.txt\\\",\\\"content\\\":\\\"made in the sandbox\\\\n\\\"}\"}}]}";
+                const std::string chunk = "data: {\"id\":\"x\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"" + m_model.STL_String() + "\",\"choices\":[{\"index\":0,";
+                body = chunk + "\"delta\":" + delta + ",\"finish_reason\":null}]}\n\n" +
+                       chunk + "\"delta\":{},\"finish_reason\":\"" + ( toolDone ? "stop" : "tool_calls" ) + "\"}]}\n\ndata: [DONE]\n\n";
+                contentType = "text/event-stream";
+            }
+            else
+            {
+                body = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"answer from " + m_model.STL_String() +
+                       "\"},\"finish_reason\":\"stop\"}]}";
+            }
         }
         else
         {
@@ -547,7 +669,7 @@ class CFakeLlamaServer : public MT::CActiveObject
             return;
         }
         response.statusCode = 200;
-        response.contentType = "application/json";
+        response.contentType = contentType;
         response.content.Clear( true );
         response.content.CopyFrom( (UInt32) body.size(), body.c_str() );
     }
@@ -579,6 +701,7 @@ class CFakeLlamaServer : public MT::CActiveObject
     bool m_running;
     MT::CMutex m_lock;
     CORE::CString m_requestedModels;
+    bool m_busy;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -655,6 +778,576 @@ Contains( const CORE::CString& text, const CORE::CString& part )
 
 /*-------------------------------------------------------------------------*/
 
+/** The stand-in for llm/model.sh: records its arguments next to itself; the profile decides what it does */
+CORE::CString
+WriteSwitchScript( const CORE::CString& dir )
+{
+    const CORE::CString path = CORE::CombinePath( dir, "model.sh" );
+    WriteFile( path, "#!/bin/bash\n"
+                     "dir=\"$(dirname \"$0\")\"\n"
+                     "echo \"$*\" >> \"$dir/calls\"\n"
+                     "case \"$2\" in\n"
+                     "    broken) for i in $(seq 1 60); do echo \"progress line $i\"; done; echo \"ERROR: llama-server did not become ready.\" >&2; exit 1 ;;\n"
+                     "    slow) for i in $(seq 1 300); do [ -e \"$dir/release\" ] && break; sleep 0.1; done; echo \"slow done\" ;;\n"
+                     "    hang) echo \"downloading\"; exec sleep 20 ;;\n"
+                     "    *) echo \"LLM server ready.\" ;;\n"
+                     "esac\n" );
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CatalogueProfile( const char* name, bool fits, const char* reason, bool downloaded )
+{
+    return CORE::CString( "{\"name\":\"" ) + name + "\",\"description\":\"the " + name + " model\",\"alias\":\"alias-" + name +
+           "\",\"engine\":\"llama.cpp\",\"fits\":" + ( fits ? "true" : "false" ) + ",\"reason\":\"" + reason +
+           "\",\"downloaded\":" + ( downloaded ? "true" : "false" ) + ",\"downloadedEvidence\":\"" + ( downloaded ? "served 2020-01-01T00:00:00Z" : "" ) +
+           "\",\"downloadGB\":112}";
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CatalogueMeasurement( const char* profile, const char* engine, const char* model, const char* promptRate, const char* generationRate )
+{
+    return CORE::CString( "{\"date\":\"2020-01-02T03:04:05Z\",\"profile\":\"" ) + profile + "\",\"engine\":\"" + engine + "\",\"model\":\"" + model +
+           "\",\"promptPerSecond\":" + promptRate + ",\"generationPerSecond\":" + generationRate +
+           ",\"promptTokens\":4012,\"generatedTokens\":256,\"build\":\"b1234\"}";
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CatalogueInstance( const char* name, const char* node, const CORE::CString& url, const char* activeProfile, const char* activeModel,
+                   const char* replicas, const char* switchBlocker, const CORE::CString& profiles, const CORE::CString& measurements )
+{
+    return CORE::CString( "{\"instance\":\"" ) + name + "\",\"node\":\"" + node + "\",\"url\":" + Json( url ) + ",\"activeProfile\":\"" + activeProfile +
+           "\",\"activeEngine\":\"llama.cpp\",\"activeModel\":\"" + activeModel + "\",\"replicas\":" + replicas + ",\"readyReplicas\":" + replicas +
+           ",\"gpus\":2,\"vramMiB\":48000,\"memoryLimitMiB\":64000,\"nodeReady\":true,\"switchBlocker\":\"" + switchBlocker +
+           "\",\"profiles\":[" + profiles + "],\"measurements\":[" + measurements + "]}";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A model catalogue with the main instance on the server at 'url' and instances that are unreachable, switched off
+ *  and not switchable
+ */
+bool
+WriteCatalogue( const CORE::CString& path, const CORE::CString& url )
+{
+    const CORE::CString profiles = CatalogueProfile( "small", true, "", true ) + "," + CatalogueProfile( "big", true, "", false ) + "," +
+                                   CatalogueProfile( "broken", true, "", true ) + "," + CatalogueProfile( "slow", true, "", true ) + "," +
+                                   CatalogueProfile( "hang", true, "", true ) + "," + CatalogueProfile( "bad;name", true, "", true ) + "," +
+                                   CatalogueProfile( "huge", false, "needs 90000 MiB VRAM, has 48000", false );
+    const CORE::CString measurements = CatalogueMeasurement( "small", "llama.cpp", "model-a", "1234.5", "56.7" ) + "," +
+                                       CatalogueMeasurement( "big", "basalt", "alias-big", "999.0", "11.0" );
+    const CORE::CString other = CatalogueProfile( "small", true, "", true );
+    return WriteFile( path, "{\"generated\":\"2020-01-03T00:00:00Z\",\"switchNodes\":[\"node-a\"],\"instances\":[" +
+                            CatalogueInstance( "llama-server", "node-a", url, "small", "model-a", "1", "", profiles, measurements ) + "," +
+                            CatalogueInstance( "llama-server-box", "box", "http://127.0.0.1:9", "", "model-b", "1", "", other, "" ) + "," +
+                            CatalogueInstance( "llama-server-off", "off", "http://127.0.0.1:9", "", "", "0", "", other, "" ) + "," +
+                            CatalogueInstance( "llama-server-stuck", "stuck", url, "", "", "1", "setup.sh would move it", other, "" ) + "]}" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Arguments of a server with a model catalogue; an empty switch command: none */
+CORE::CProcess::TStringVector
+CatalogueServerArgs( const CORE::CString& url, const CORE::CString& catalogue, const CORE::CString& switchCommand, const CORE::CString& logDir )
+{
+    CORE::CProcess::TStringVector args;
+    args.push_back( "--endpoint" );
+    args.push_back( url );
+    args.push_back( "--agent-script" );
+    args.push_back( CORE::CombinePath( logDir, "missing.sh" ) );
+    args.push_back( "--catalogue-file" );
+    args.push_back( catalogue );
+    args.push_back( "--log-dir" );
+    args.push_back( logDir );
+    if ( !switchCommand.IsNULLOrEmpty() )
+    {
+        args.push_back( "--switch-command" );
+        args.push_back( switchCommand );
+    }
+    return args;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+SwitchArgs( const char* instance, const char* profile, const char* extra = "" )
+{
+    return CORE::CString( "{\"instance\":" ) + Json( instance ) + ",\"profile\":" + Json( profile ) + extra + "}";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A stand-in for local-agent.sh: writes its name into note.txt of the directory it is given */
+CORE::CString
+WriteFakeClaudeAgent( const CORE::CString& dir )
+{
+    const CORE::CString path = CORE::CombinePath( dir, "claude-agent.sh" );
+    WriteFile( path, "#!/bin/bash\necho claude-code > \"$2/note.txt\"\necho \"claude fake done\"\n" );
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A stand-in for openharness-agent.sh. --check answers as 'check' says. A task writes the agent name, the call
+ *  timeout and the LLM server into note.txt, or with the task "hang" waits until it is stopped, which it reports.
+ */
+CORE::CString
+WriteFakeOpenHarnessAgent( const CORE::CString& dir, const char* name, const char* check )
+{
+    const CORE::CString path = CORE::CombinePath( dir, name );
+    WriteFile( path, CORE::CString( "#!/bin/bash\n"
+                     "if [ \"$1\" = \"--check\" ]; then " ) + check + "; fi\n"
+                     "if [ \"$3\" = \"hang\" ]; then\n"
+                     "    trap 'echo \"SECURITY: reported while stopping\"; kill $!; exit 143' TERM\n"
+                     "    sleep 30 > /dev/null 2>&1 &\n"
+                     "    wait\n"
+                     "fi\n"
+                     "echo \"openharness $OPENHARNESS_CALL_TIMEOUT $LOCAL_LLM_URL\" > \"$2/note.txt\"\n"
+                     "echo \"openharness fake done\"\n" );
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A stand-in for docker, for openharness-agent.sh: records the arguments of "run" next to itself and runs the file
+ *  "actions" there in the directory given with --workdir, in place of the agent in its container
+ */
+CORE::CString
+WriteFakeDocker( const CORE::CString& dir )
+{
+    const CORE::CString path = CORE::CombinePath( dir, "docker" );
+    WriteFile( path, "#!/bin/bash\n"
+                     "here=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\n"
+                     "case \"$1\" in\n"
+                     "    info) echo '[\"name=seccomp\"]' ;;\n"
+                     "    run)\n"
+                     "        printf '%s\\n' \"$@\" > \"$here/run-args\"\n"
+                     "        while [ $# -gt 0 ]; do [ \"$1\" = \"--workdir\" ] && cd \"$2\"; shift; done\n"
+                     "        . \"$here/actions\" ;;\n"
+                     "esac\n"
+                     "exit 0\n" );
+    CORE::CProcess::TStringVector args;
+    args.push_back( "755" );
+    args.push_back( path );
+    RunCommand( "chmod", args, CORE::CString::Empty );
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A stand-in for trueforge-agent.sh. --check answers as 'check' says. A task writes the agent name, the call timeout
+ *  and the LLM server into note.txt. The tasks "fail", "turns" and "unclean" end with the exit codes of the script for
+ *  a failure, the turn limit and a directory that needs a check
+ */
+CORE::CString
+WriteFakeTrueForgeAgent( const CORE::CString& dir, const char* check )
+{
+    const CORE::CString path = CORE::CombinePath( dir, "trueforge-agent.sh" );
+    WriteFile( path, CORE::CString( "#!/bin/bash\n"
+                     "if [ \"$1\" = \"--check\" ]; then " ) + check + "; fi\n"
+                     "echo \"$3\" >> \"$(dirname \"$0\")/calls\"\n"
+                     "case \"$3\" in\n"
+                     "    fail) echo 'TrueForge failed: boom'; exit 1 ;;\n"
+                     "    turns) echo 'TrueForge stopped at the turn limit'; exit 2 ;;\n"
+                     "    unclean) echo 'SECURITY: something appeared'; exit 4 ;;\n"
+                     "esac\n"
+                     "echo \"trueforge $TRUEFORGE_CALL_TIMEOUT $LOCAL_LLM_URL\" > \"$2/note.txt\"\n"
+                     "echo \"trueforge fake done\"\n" );
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A stand-in for trueforge-agent.sh whose --check says 'check'. A task runs the shell text of the file 'actions' next
+ *  to the script in the directory; --run runs its command in the directory
+ */
+CORE::CString
+WriteScriptedTrueForgeAgent( const CORE::CString& dir )
+{
+    const CORE::CString path = CORE::CombinePath( dir, "trueforge-agent.sh" );
+    WriteFile( path, "#!/bin/bash\n"
+                     "if [ \"$1\" = \"--check\" ]; then echo 'ready: image test, shell enabled, question mode'; exit 0; fi\n"
+                     "here=\"$(dirname \"$0\")\"\n"
+                     "cd \"$2\" || exit 1\n"
+                     "if [ \"$3\" = \"--run\" ]; then eval \"$4\"; exit $?; fi\n"
+                     "printf '%s\\n===END===\\n' \"$3\" >> \"$here/tasks\"\n"
+                     "echo '> edit_file x: ok'\n"
+                     ". \"$here/actions\"\n"
+                     "echo 'scripted agent done'\n" );
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A stand-in for trueforge-agent.sh that answers as the first word of its question says. --check answers as 'check'
+ *  says, a call appends its question to "calls" next to itself. "fail" ends as a run the turn limit stopped,
+ *  "nomarker" says something without a marker, "long" prints many tool lines and an answer of 5000 characters,
+ *  "slow" is busy 4 seconds before answering; otherwise the answer is short
+ */
+CORE::CString
+WriteFakeQuestionAgent( const CORE::CString& dir, const char* check )
+{
+    const CORE::CString path = CORE::CombinePath( dir, "trueforge-agent.sh" );
+    WriteFile( path, CORE::CString( "#!/bin/bash\n"
+                     "if [ \"$1\" = \"--check\" ]; then " ) + check + "; fi\n"
+                     "echo \"$4\" >> \"$(dirname \"$0\")/calls\"\n"
+                     "read -r word rest <<< \"$4\"\n"
+                     "case \"$word\" in\n"
+                     "    fail) echo '> grep x: ok'; echo 'TrueForge stopped at the turn limit before it was done (1 tool calls).'; exit 2 ;;\n"
+                     "    nomarker) echo 'text'; exit 0 ;;\n"
+                     "    long)\n"
+                     "        for i in {1..20}; do echo '> read_file f: ok'; done\n"
+                     "        echo '=== ANSWER ==='\n"
+                     "        printf 'START-OF-ANSWER'; printf 'x%.0s' {1..4972}; printf 'END-OF-ANSWER\\n'\n"
+                     "        exit 0 ;;\n"
+                     "    slow) sleep 4 ;;\n"
+                     "esac\n"
+                     "echo '> glob *: ok'\n"
+                     "echo ''\n"
+                     "echo '=== ANSWER ==='\n"
+                     "echo 'agent answer'\n" );
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A stand-in for docker, for trueforge-ui.sh. Its "run" is the container: it serves the unix socket of the UI, asks
+ *  what a container may ask on the LLM socket, then, as a browser, sends requests to the port of the script, and last
+ *  replaces the UI socket by a link to a socket outside, as a hostile container could. What happened is written to
+ *  "results" next to it; then the container ends
+ */
+CORE::CString
+WriteFakeUiDocker( const CORE::CString& dir )
+{
+    const CORE::CString path = CORE::CombinePath( dir, "docker" );
+    WriteFile( path,
+        "#!/usr/bin/env python3\n"
+        "import http.client, json, os, socket, socketserver, sys, threading, time\n"
+        "from http.server import BaseHTTPRequestHandler\n"
+        "here = os.path.dirname(os.path.abspath(__file__))\n"
+        "if sys.argv[1] == 'info':\n"
+        "    print('[\"name=seccomp\"]'); sys.exit(0)\n"
+        "if sys.argv[1] != 'run':\n"
+        "    sys.exit(0)\n"
+        "arguments = sys.argv[2:]\n"
+        "open(os.path.join(here, 'run-args'), 'w').write('\\n'.join(arguments) + '\\n')\n"
+        "volumes = {}\n"
+        "environment = {}\n"
+        "for index, value in enumerate(arguments):\n"
+        "    if value == '--volume':\n"
+        "        parts = arguments[index + 1].split(':'); volumes[parts[1]] = parts[0]\n"
+        "    if value == '--env':\n"
+        "        key, _, item = arguments[index + 1].partition('='); environment[key] = item\n"
+        "results = open(os.path.join(here, 'results'), 'w')\n"
+        "class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):\n"
+        "    daemon_threads = True\n"
+        "def serve(path, name):\n"
+        "    class Handler(BaseHTTPRequestHandler):\n"
+        "        def log_message(self, *a): pass\n"
+        "        def do_GET(self):\n"
+        "            body = (name + ' ' + self.path).encode()\n"
+        "            self.send_response(200); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)\n"
+        "    server = Server(path, Handler)\n"
+        "    threading.Thread(target=server.serve_forever, daemon=True).start()\n"
+        "ui = os.path.join(volumes['/run/ui'], 'ui.sock')\n"
+        "serve(ui, 'ui')\n"
+        "class Unix(http.client.HTTPConnection):\n"
+        "    def connect(self):\n"
+        "        self.sock = socket.socket(socket.AF_UNIX); self.sock.connect(os.path.join(volumes['/run/llm'], 'llm.sock'))\n"
+        "def llm(method, path, body=None):\n"
+        "    c = Unix('x', timeout=20); c.request(method, path, body=body); r = c.getresponse()\n"
+        "    return '%d %s' % (r.status, r.read().decode().replace(chr(10), ' '))\n"
+        "results.write('model: ' + llm('GET', '/model') + chr(10))\n"
+        "results.write('props: ' + llm('GET', '/props') + chr(10))\n"
+        "results.write('chat: ' + llm('POST', '/v1/chat/completions', json.dumps({'model': 'm', 'messages': []})) + chr(10))\n"
+        "results.write('other: ' + llm('POST', '/v1/files', '{}') + chr(10))\n"
+        "gate = os.path.join(volumes['/run/llm'], 'mcp.sock')\n"
+        "results.write('mcp socket: %s %s' % (os.path.exists(gate), environment.get('TF_MCP_SOCKET')) + chr(10))\n"
+        "def mcp(method, path, body=None):\n"
+        "    c = http.client.HTTPConnection('x', timeout=60); c.sock = socket.socket(socket.AF_UNIX); c.sock.connect(gate)\n"
+        "    c.request(method, path, body=body, headers={'Content-Type': 'application/json', 'MCP-Protocol-Version': '2025-11-25'})\n"
+        "    r = c.getresponse(); return '%d %s' % (r.status, r.read().decode().replace(chr(10), ' '))\n"
+        "def tool(name, arguments):\n"
+        "    return mcp('POST', '/llm/mcp', json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': arguments}}))\n"
+        "if os.path.exists(gate):\n"
+        "    results.write('mcp servers: ' + mcp('GET', '/servers') + chr(10))\n"
+        "    results.write('mcp status: ' + tool('local_llm_status', {}) + chr(10))\n"
+        "    results.write('mcp run: ' + tool('run_and_digest', {'command': 'make', 'working_dir': '/'}) + chr(10))\n"
+        "    results.write('mcp read: ' + tool('ask_local_llm', {'question': 'q', 'paths': ['/etc/passwd']}) + chr(10))\n"
+        "port = int(environment['TF_UI_PORT'])\n"
+        "def browser(label, headers, method='GET'):\n"
+        "    for attempt in range(50):\n"
+        "        try:\n"
+        "            c = http.client.HTTPConnection('127.0.0.1', port, timeout=10); c.request(method, '/page', headers=headers); r = c.getresponse()\n"
+        "            results.write('%s: %d %s | %s' % (label, r.status, r.read().decode().strip(), r.getheader('Content-Security-Policy')) + chr(10))\n"
+        "            return\n"
+        "        except ConnectionRefusedError:\n"
+        "            time.sleep(0.1)\n"
+        "browser('own', {})\n"
+        "browser('same origin', {'Origin': 'http://localhost:%d' % port, 'Host': 'localhost:%d' % port})\n"
+        "browser('other host', {'Host': 'attacker.example:%d' % port})\n"
+        "browser('other origin', {'Origin': 'http://attacker.example'}, 'POST')\n"
+        "outside = os.path.join(here, 'outside.sock')\n"
+        "serve(outside, 'OUTSIDE')\n"
+        "os.unlink(ui); os.symlink(outside, ui)\n"
+        "browser('link', {})\n"
+        "results.close()\n" );
+    CORE::CProcess::TStringVector args;
+    args.push_back( "755" );
+    args.push_back( path );
+    RunCommand( "chmod", args, CORE::CString::Empty );
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A script of llm/clients/, empty when the test application is not told where trueforge-agent.sh is */
+CORE::CString
+TrueForgeScript( const char* name = "trueforge-agent.sh" )
+{
+    const CORE::CString script = CORE::GetEnv( "LOCAL_TRUEFORGE_SCRIPT" );
+    if ( script.IsNULLOrEmpty() || !CORE::FileExists( script ) )
+        return CORE::CString::Empty;
+    const CORE::CString path = script.ReplaceSubstr( "trueforge-agent.sh", name );
+    return CORE::FileExists( path ) ? path : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A script of tests/gucefMcpLocalLlm_TestApp/scripts/ of the checkout TrueForgeScript() is in, empty when not there */
+CORE::CString
+McpTestScript( const char* name )
+{
+    const CORE::CString path = TrueForgeScript().ReplaceSubstr( "infra/k3s/llm/clients/trueforge-agent.sh",
+                                                                CORE::CString( "tests/gucefMcpLocalLlm_TestApp/scripts/" ) + name );
+    return !path.IsNULLOrEmpty() && CORE::FileExists( path ) ? path : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Runs python3 -I with the arguments, each quoted, its output to 'outputFile' which is logged on failure. @return its exit code */
+Int32
+RunPython( const CORE::CString::StringVector& arguments, const CORE::CString& outputFile )
+{
+    CORE::CString command = "timeout 55 python3 -I";
+    for ( size_t i=0; i<arguments.size(); ++i )
+        command += " '" + arguments[ i ] + "'";
+    CORE::CProcess::TStringVector args;
+    args.push_back( "-c" );
+    args.push_back( command + " > '" + outputFile + "' 2>&1" );
+    const Int32 exitCode = RunCommand( "bash", args, CORE::CString::Empty );
+    if ( 0 != exitCode )
+    {
+        CORE::CString output;
+        ReadFile( outputFile, output );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "python3 " + command + " failed: " + output );
+    }
+    return exitCode;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The server over HTTP on a free port of 127.0.0.1 with every tool: a pool, agents, a command and a catalogue */
+bool
+StartHttpServerWithAllTools( CORE::CProcess& process, const CORE::CString& dir, const CORE::CString& llmUrl, CORE::CString& url, CORE::CString& tokenFile )
+{
+    const UInt16 port = TESTFW::CTlsTestServer::FindFreePort();
+    url = "http://127.0.0.1:" + CORE::UInt16ToString( port ) + "/mcp";
+    tokenFile = CORE::CombinePath( dir, "mcp-token" );
+    const CORE::CString catalogue = CORE::CombinePath( dir, "model-catalogue.json" );
+    const CORE::CString agent = WriteFakeTrueForgeAgent( dir, "echo 'ready: image test, shell disabled'; exit 0" );
+    if ( !WriteFile( catalogue, "{\"instances\":[]}\n" ) )
+        return false;
+    CORE::CProcess::TStringVector args;
+    args.push_back( "--listen" ); args.push_back( "127.0.0.1:" + CORE::UInt16ToString( port ) );
+    args.push_back( "--token-file" ); args.push_back( tokenFile );
+    args.push_back( "--endpoint" ); args.push_back( llmUrl );
+    args.push_back( "--agent-script" ); args.push_back( CORE::CombinePath( dir, "missing.sh" ) );
+    args.push_back( "--trueforge-script" ); args.push_back( agent );
+    args.push_back( "--allow-command" ); args.push_back( "make *" );
+    args.push_back( "--catalogue-file" ); args.push_back( catalogue );
+    process.SetIsolateFromParent( true );
+    if ( !process.Launch( FindServer(), args, CORE::CString::Empty, ChildEnvironment() ) )
+        return false;
+    for ( int i=0; i<500; ++i )
+    {
+        if ( TESTFW::CTlsTestServer::CanConnect( port ) && CORE::FileExists( tokenFile ) )
+            return true;
+        MT::ThreadDelay( 20 );
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Runs a script with bash and waits for it; its output goes to 'outputFile'. @return its exit code */
+Int32
+RunScript( const CORE::CString& script, const CORE::CString& arguments, const CORE::CString& environment, const CORE::CString& outputFile )
+{
+    CORE::CProcess::TStringVector args;
+    args.push_back( "-c" );
+    args.push_back( environment + " timeout 50 bash '" + script + "' " + arguments + " > '" + outputFile + "' 2>&1" );
+    return RunCommand( "bash", args, CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** openharness-agent.sh, empty when the test application is not told where it is */
+CORE::CString
+OpenHarnessScript( void )
+{
+    const CORE::CString script = CORE::GetEnv( "LOCAL_OPENHARNESS_SCRIPT" );
+    return !script.IsNULLOrEmpty() && CORE::FileExists( script ) ? script : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+PythonAvailable( void )
+{
+    CORE::CProcess::TStringVector args;
+    args.push_back( "--version" );
+    return 0 == RunCommand( "python3", args, CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Server arguments: one LLM server and the agents; an empty claude script: one that does not exist */
+CORE::CProcess::TStringVector
+AgentServerArgs( const CORE::CString& dir, const CORE::CString& url, const CORE::CString& claudeScript, const CORE::CString& openHarnessScript )
+{
+    CORE::CProcess::TStringVector args;
+    args.push_back( "--endpoint" );
+    args.push_back( url );
+    args.push_back( "--agent-script" );
+    args.push_back( claudeScript.IsNULLOrEmpty() ? CORE::CombinePath( dir, "missing.sh" ) : claudeScript );
+    if ( !openHarnessScript.IsNULLOrEmpty() )
+    {
+        args.push_back( "--openharness-script" );
+        args.push_back( openHarnessScript );
+    }
+    return args;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A repository in dir/repo with note.txt committed */
+CORE::CString
+MakeNoteRepo( const CORE::CString& dir )
+{
+    const CORE::CString repo = CORE::CombinePath( dir, "repo" );
+    CORE::CString::StringVector names, contents;
+    names.push_back( "note.txt" );
+    contents.push_back( "nobody\n" );
+    return MakeRepo( repo, names, contents ) && CommitAll( repo ) ? repo : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+DelegateArgs( const CORE::CString& repo, const char* task, const char* agent = GUCEF_NULL )
+{
+    CORE::CString json = "{\"repo_dir\":" + Json( repo ) + ",\"task\":" + Json( task );
+    if ( GUCEF_NULL != agent )
+        json += ",\"agent\":" + Json( agent );
+    return json + "}";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What the actions file of a scripted agent does with a task: a slowjob is busy 60 s, any other task changes a file */
+const char* const ScriptedAgentActions = "case \"$3\" in\n"
+                                         "    *slowjob*) sleep 60; echo x >> \"$here/finished\" ;;\n"
+                                         "    *) sleep 2; echo changed >> note.txt ;;\n"
+                                         "esac\n";
+
+/*-------------------------------------------------------------------------*/
+
+/** Server arguments with a scripted agent and a log dir, so that its tasks are kept over a restart */
+CORE::CProcess::TStringVector
+TaskServerArgs( const CORE::CString& dir, const CORE::CString& url, const char* agentSessions = "1" )
+{
+    CORE::CProcess::TStringVector args = AgentServerArgs( dir, url, CORE::CString::Empty, CORE::CString::Empty );
+    args.push_back( "--trueforge-script" );
+    args.push_back( WriteScriptedTrueForgeAgent( dir ) );
+    args.push_back( "--log-dir" );
+    args.push_back( CORE::CombinePath( dir, "logs" ) );
+    args.push_back( "--agent-sessions" );
+    args.push_back( agentSessions );
+    return args;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Calls a tool as a client that takes the extension for tasks, and waits for the response of the call */
+bool
+CallAsTask( CServer& server, const CORE::CString& tool, const CORE::CString& argumentsJson, CORE::CDataNode& response )
+{
+    return server.Request( "tools/call", "\"name\":" + Json( tool ) + ",\"arguments\":" + argumentsJson,
+                           response, TasksCapabilities );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What tasks/get says about the task; @return false when no response came */
+bool
+GetTask( CServer& server, const CORE::CString& taskId, CORE::CDataNode& task )
+{
+    return server.Request( "tasks/get", "\"taskId\":" + Json( taskId ), task, TasksCapabilities );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Waits until tasks/get says the task is in the state or names it while it works; up to 30 s.
+ *  A state the task ends in is completed, cancelled or failed; text it reports while it works is what it waits for
+ */
+bool
+WaitForTaskState( CServer& server, const CORE::CString& taskId, const char* state, CORE::CDataNode& task )
+{
+    for ( int i=0; i<120; ++i )      // up to 30 s
+    {
+        if ( !GetTask( server, taskId, task ) )
+            return false;
+        if ( state == McpTestResultAttr( task, "status" ) || Contains( McpTestResultAttr( task, "statusMessage" ), state ) )
+            return true;
+        MT::PrecisionDelay( 250 );
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the file came to hold the text, within 30 s of the call */
+bool
+WaitForFileText( const CORE::CString& path, const CORE::CString& wanted )
+{
+    CORE::CString log;
+    for ( int i=0; i<600; ++i )      // up to 30 s
+    {
+        ReadFile( path, log );
+        if ( Contains( log, wanted ) )
+            return true;
+        MT::PrecisionDelay( 50 );
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Whether the LLM server answers; the tests that need it are skipped otherwise */
 bool
 LlmAvailable( CServer& server )
@@ -690,6 +1383,16 @@ GitAvailable( void )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/**
+ *  Manual checks with a real model, which no test here has (a server with --trueforge-script, base_dir the repository):
+ *
+ *    - "Which classes derive from CILogger?" without "agentic": CMultiLogger, CUserActionLogger, CStdLogger,
+ *      CIConsoleLogger, CAndroidSystemLogger, CLoggingTask and AssetWorkbenchLib CReportLogger are all named with
+ *      file:line, the result is under 3000 characters and comes within 90 s
+ *    - the same with "agentic": false and paths "platform/\*\*\/include/\*.h": the result states that files were not shown
+ *    - "Map the tools of this file, their parameters and slot handling" on gucefMcpLocalLlm_Tools.cpp, with and without
+ *      "agentic": false: compare time, correctness and result size. The direct answer is several times faster
+ */
 void
 PerformMcpLocalLlmTests( void )
 {GUCEF_TRACE;
@@ -1141,7 +1844,7 @@ PerformMcpLocalLlmTests( void )
             // named: only that server, the name is matched without case; each request names the model of its server
             ASSERT_TRUE( server.Call( "ask_local_llm", ask + ",\"model\":\"model-b\"}", text, isError ) );
             ASSERT_FALSE( isError );
-            ASSERT_TRUE( Contains( text, "answer from Model-B" ) && Contains( text, "(local LLM Model-B, " ) );
+            ASSERT_TRUE( Contains( text, "answer from Model-B" ) && Contains( text, "(direct, 1 file, " ) );
             ASSERT_TRUE( serverB.GetRequestedModels() == "Model-B," );
             ASSERT_TRUE( server.Call( "ask_local_llm", ask + ",\"model\":\"MODEL-A\"}", text, isError ) );
             ASSERT_TRUE( !isError && Contains( text, "answer from model-a" ) );
@@ -1369,6 +2072,1532 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: list_local_models and local_llm_status report the model catalogue and its measured rates; without a switch command nothing is switched" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer, "tools/gucefMcpLocalLlm is not next to the test application" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_Catalogue" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            const CORE::CString catalogue = CORE::CombinePath( dir, "model-catalogue.json" );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+
+            CServer server;
+            ASSERT_TRUE( server.Start( CatalogueServerArgs( llm.GetUrl(), catalogue, CORE::CString::Empty, dir ) ) );
+            ASSERT_TRUE( server.ToolNames() == "ask_local_llm,list_local_models,local_llm_status,switch_local_model," );
+
+            // no catalogue yet: said so, and status works without it
+            CORE::CString text;
+            bool isError = false;
+            ASSERT_TRUE( server.Call( "list_local_models", "{}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "is not available" ) );
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_FALSE( isError || Contains( text, "Measured token rates" ) );
+
+            ASSERT_TRUE( WriteCatalogue( catalogue, llm.GetUrl() ) );
+            ASSERT_TRUE( server.Call( "list_local_models", "{}", text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "This MCP server cannot switch models. The MCP service of these nodes can: node-a" ) );
+            ASSERT_TRUE( Contains( text, "instance llama-server on node node-a: 2 GPU(s), 48000 MiB VRAM" ) );
+            ASSERT_TRUE( Contains( text, "loaded per catalogue: profile small, model model-a, engine llama.cpp, 1 of 1 replicas ready" ) );
+            ASSERT_TRUE( Contains( text, "now (" + llm.GetUrl() + "): model model-a, 0 of 1 slots busy" ) );
+            ASSERT_TRUE( Contains( text, "small [loaded]: the small model" ) );
+            ASSERT_TRUE( Contains( text, "read 1234.5 tok/s, generate 56.7 tok/s (llama.cpp, 4012 prompt and 256 generated tokens, measured 2020-01-02T03:04:05Z, build b1234)" ) );
+            // a measurement with another engine is shown as that, and does not stand in
+            ASSERT_TRUE( Contains( text, "read 999.0 tok/s, generate 11.0 tok/s (basalt" ) );
+            ASSERT_TRUE( Contains( text, "not measured with llama.cpp on this instance" ) );
+            ASSERT_TRUE( Contains( text, "not known to be downloaded (112 GB, needs allow_download)" ) );
+            ASSERT_TRUE( Contains( text, "profiles that do not fit:\n    huge: needs 90000 MiB VRAM, has 48000" ) );
+            ASSERT_TRUE( Contains( text, "instance llama-server-off on node off" ) && Contains( text, "(switched off)" ) );
+            ASSERT_TRUE( Contains( text, "cannot be switched: setup.sh would move it" ) );
+            // the other instances have no measurements of their own
+            ASSERT_TRUE( Contains( text, "without a profile:\n    not measured with llama.cpp on this instance" ) );
+
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "Measured token rates:\n  " + llm.GetUrl() + " (llama-server on node-a): read 1234.5 tok/s, generate 56.7 tok/s" ) );
+
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "small" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "This MCP server cannot switch models" ) && Contains( text, "node-a" ) );
+            ASSERT_TRUE( server.Stop() );
+
+            // a switch command without a catalogue is refused at start
+            CORE::CProcess::TStringVector args;
+            args.push_back( "--switch-command" );
+            args.push_back( CORE::CombinePath( dir, "model.sh" ) );
+            CServer refused;
+            ASSERT_TRUE( refused.Start( args, CORE::CProcess::TStringMap() ) );
+            ASSERT_FALSE( refused.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: switch_local_model passes only catalogue names to the switch command and refuses unfit, undownloaded, busy and unknown cases" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_Switch" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            const CORE::CString catalogue = CORE::CombinePath( dir, "model-catalogue.json" );
+            const CORE::CString script = WriteSwitchScript( dir );
+            const CORE::CString calls = CORE::CombinePath( dir, "calls" );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            ASSERT_TRUE( WriteCatalogue( catalogue, llm.GetUrl() ) );
+
+            CServer server;
+            ASSERT_TRUE( server.Start( CatalogueServerArgs( llm.GetUrl(), catalogue, script, dir ) ) );
+            CORE::CString text;
+            bool isError = false;
+
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server-nope", "small" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "There is no instance 'llama-server-nope'. Instances: llama-server, llama-server-box" ) );
+            const char* unknown[] = { "nope", "small; touch pwned", "--help", "$(id)", "auto", "" };
+            for ( int i=0; i<6; ++i )
+            {
+                ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", unknown[ i ] ), text, isError ) );
+                ASSERT_TRUE( isError && Contains( text, "There is no model profile" ) );
+            }
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "huge", ",\"force\":true,\"allow_download\":true" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "Profile huge does not fit llama-server: needs 90000 MiB VRAM" ) );
+            // not even a name the catalogue lists, when it is not safe as an argument
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "bad;name" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "cannot be passed on" ) );
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "big" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "not known to be downloaded" ) && Contains( text, "allow_download=true" ) );
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server-stuck", "small", ",\"force\":true" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "cannot be switched: setup.sh would move it" ) );
+
+            llm.SetBusy( true );
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "small" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "it is busy: 1 of 1 request slots are processing" ) && Contains( text, "force=true" ) );
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server-box", "small" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "whether it is busy cannot be told: it is not reachable" ) );
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server-off", "small" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "it is switched off" ) );
+            ASSERT_FALSE( CORE::FileExists( calls ) );          // nothing ran so far
+
+            // forced, and the instance and node go along for an instance that is not the main one
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "small", ",\"force\":true" ), text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "The switch command finished: llama-server on node-a to profile small (exit 0" ) );
+            ASSERT_TRUE( Contains( text, "The server answers now, model model-a." ) && Contains( text, "LLM server ready." ) );
+            llm.SetBusy( false );
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server-box", "small", ",\"force\":true" ), text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "The server does not answer at this moment" ) );
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "big", ",\"allow_download\":true" ), text, isError ) );
+            ASSERT_FALSE( isError );
+            CORE::CString content;
+            ASSERT_TRUE( ReadFile( calls, content ) );
+            ASSERT_TRUE( content == "use small\nuse small --instance box --node box\nuse big\n" );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( dir, "pwned" ) ) );
+
+            // the catalogue is older than the switch: its rates are not those of the server
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "does not have its present model yet" ) && !Contains( text, "1234.5" ) );
+            ASSERT_TRUE( server.Call( "list_local_models", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "This MCP server can switch models" ) && Contains( text, "switched by this server after the catalogue was written" ) );
+
+            // a failure shows the end of the output of the script
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "broken" ), text, isError ) );
+            ASSERT_TRUE( isError );
+            ASSERT_TRUE( Contains( text, "Switching llama-server on node-a to profile broken failed (exit 1" ) );
+            ASSERT_TRUE( Contains( text, "ERROR: llama-server did not become ready." ) && Contains( text, "progress line 60" ) );
+            ASSERT_FALSE( Contains( text, "progress line 5\n" ) );
+            ASSERT_TRUE( Contains( text, "To go back, switch to profile small" ) );
+
+            // one switch at a time
+            ASSERT_TRUE( CORE::DeleteFile( calls ) );
+            CORE::CString slowId;
+            ASSERT_TRUE( server.Send( "switch_local_model", SwitchArgs( "llama-server", "slow" ), slowId ) );
+            for ( int i=0; i<200 && !CORE::FileExists( calls ); ++i )
+                MT::ThreadDelay( 50 );
+            ASSERT_TRUE( CORE::FileExists( calls ) );
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "small" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "A model switch is running already (llama-server to slow)" ) );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "release" ), "go\n" ) );
+            ASSERT_TRUE( server.Receive( slowId, text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "slow done" ) );
+            ASSERT_TRUE( server.Call( "switch_local_model", SwitchArgs( "llama-server", "small" ), text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( server.Stop() );
+
+            // a switch that takes too long is stopped
+            CServer impatient;
+            CORE::CProcess::TStringVector args = CatalogueServerArgs( llm.GetUrl(), catalogue, script, dir );
+            args.push_back( "--switch-timeout" );
+            args.push_back( "1" );
+            ASSERT_TRUE( impatient.Start( args ) );
+            ASSERT_TRUE( impatient.Call( "switch_local_model", SwitchArgs( "llama-server", "hang" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "was stopped after the timeout of 1s" ) && Contains( text, "downloading" ) );
+            ASSERT_TRUE( impatient.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The agent of a delegated task: claude-code by default, openharness by name; local_llm_status reports both" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_Agents" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString claude = WriteFakeClaudeAgent( dir );
+            const CORE::CString openHarness = WriteFakeOpenHarnessAgent( dir, "openharness-agent.sh", "echo 'ready: image test, shell enabled'; exit 0" );
+
+            CServer server;
+            CORE::CProcess::TStringVector args = AgentServerArgs( dir, llm.GetUrl(), claude, openHarness );
+            args.push_back( "--timeout" );
+            args.push_back( "77" );
+            ASSERT_TRUE( server.Start( args ) );
+            CORE::CString text;
+            bool isError = true;
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "Agents for delegation: claude-code (default; reads and edits files), openharness (ready: image test, shell enabled)" ) );
+
+            CORE::CString content;
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "agent=claude-code" ) && Contains( text, "server: " + llm.GetUrl() ) && Contains( text, "claude fake done" ) && Contains( text, "+claude-code" ) );
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "note.txt" ) );
+
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note", "openharness" ), text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "agent=openharness" ) && Contains( text, "server: " + llm.GetUrl() ) && Contains( text, "openharness fake done" ) );
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( repo, "note.txt" ), content ) && content == "openharness 77 " + llm.GetUrl() + "\n" );
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "note.txt" ) );
+
+            ASSERT_TRUE( server.Call( "delegate_batch", "{\"repo_dir\":" + Json( repo ) + ",\"tasks\":[\"one\",\"two\"],\"agent\":\"openharness\"}", text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "2 of 2 tasks succeeded" ) && Contains( text, "agent openharness." ) && Contains( text, "openharness fake done" ) );
+            ASSERT_FALSE( Contains( text, "claude fake done" ) );
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "note.txt" ) );
+
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note", "other" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "There is no agent 'other'. Agents: claude-code, openharness, trueforge." ) );
+            ASSERT_TRUE( server.Call( "delegate_batch", "{\"repo_dir\":" + Json( repo ) + ",\"tasks\":[\"one\"],\"agent\":\"other\"}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "There is no agent 'other'" ) );
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( repo, "note.txt" ), content ) && content == "nobody\n" );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: openharness is refused when not installed, is the default when it is the only agent, and a failed check is reported" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_OneAgent" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CORE::CString text;
+            bool isError = false;
+
+            CServer claudeOnly;
+            ASSERT_TRUE( claudeOnly.Start( AgentServerArgs( dir, llm.GetUrl(), WriteFakeClaudeAgent( dir ), CORE::CString::Empty ) ) );
+            ASSERT_TRUE( claudeOnly.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note", "openharness" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "The agent openharness is not installed on this MCP server" ) && Contains( text, "Use agent=claude-code" ) );
+            ASSERT_TRUE( claudeOnly.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "openharness (not installed)" ) );
+            ASSERT_TRUE( claudeOnly.Stop() );
+
+            const CORE::CString broken = WriteFakeOpenHarnessAgent( dir, "broken-agent.sh", "echo 'ERROR: the image x is not there'; exit 1" );
+            CServer openHarnessOnly;
+            ASSERT_TRUE( openHarnessOnly.Start( AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, broken ) ) );
+            ASSERT_TRUE( Contains( openHarnessOnly.ToolNames(), "delegate_batch,delegate_to_local_llm," ) );
+            ASSERT_TRUE( openHarnessOnly.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "claude-code (not installed), openharness (not usable: ERROR: the image x is not there)" ) );
+            ASSERT_TRUE( openHarnessOnly.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "agent=openharness" ) );
+            ASSERT_TRUE( openHarnessOnly.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note", "claude-code" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "The agent claude-code is not installed" ) );
+            ASSERT_TRUE( openHarnessOnly.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: What an agent reports while it is stopped at the timeout is part of the result" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentTimeout" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CServer server;
+            CORE::CProcess::TStringVector args = AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, WriteFakeOpenHarnessAgent( dir, "openharness-agent.sh", "exit 0" ) );
+            args.push_back( "--timeout" );
+            args.push_back( "2" );
+            ASSERT_TRUE( server.Start( args ) );
+            CORE::CString text;
+            bool isError = false;
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "hang" ), text, isError ) );
+            ASSERT_TRUE( isError );
+            ASSERT_TRUE( Contains( text, "ended by: time limit" ) && Contains( text, "SECURITY: reported while stopping" ) );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: openharness-agent.sh isolates the container, protects what the machine would run and renames what appears (fake docker)" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            GUCEF_TESTFW_SKIP_IF( OpenHarnessScript().IsNULLOrEmpty(), "set LOCAL_OPENHARNESS_SCRIPT to llm/clients/openharness-agent.sh" );
+            GUCEF_TESTFW_SKIP_IF( !PythonAvailable(), "python3 is not available" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_Sandbox" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            CORE::CreateDirs( CORE::CombinePath( repo, ".vscode" ) );
+            CORE::CreateDirs( CORE::CombinePath( repo, "hooks" ) );
+            ASSERT_TRUE( 0 == Git( repo, "config", "core.hooksPath", "hooks" ) );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString actions = CORE::CombinePath( dir, "actions" );
+
+            CORE::CProcess::TStringMap environment;
+            environment[ "OPENHARNESS_DOCKER" ] = WriteFakeDocker( dir );
+            environment[ "LOCAL_LLM_API_KEY" ] = "key-that-stays-outside";
+            environment[ "HOME" ] = CORE::CombinePath( dir, "home" );
+            CORE::CreateDirs( CORE::CombinePath( dir, "home" ) );
+            CServer server;
+            ASSERT_TRUE( server.Start( AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, OpenHarnessScript() ), environment ) );
+            CORE::CString text;
+            bool isError = true;
+
+            // a task that only edits; the directories OpenHarness makes in every directory are removed again
+            ASSERT_TRUE( WriteFile( actions, "mkdir -p .openharness/plugins .openharness/autopilot\necho sandboxed > note.txt\n" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "+sandboxed" ) );
+            ASSERT_FALSE( Contains( text, "SECURITY" ) );
+            ASSERT_FALSE( CORE::DirExists( CORE::CombinePath( repo, ".openharness" ) ) );
+
+            CORE::CString runArgs;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "run-args" ), runArgs ) );
+            ASSERT_TRUE( Contains( runArgs, "--network\nnone\n" ) && Contains( runArgs, "--cap-drop\nALL\n" ) && Contains( runArgs, "no-new-privileges\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "--read-only\n" ) && Contains( runArgs, "--memory\n" ) && Contains( runArgs, "--pids-limit\n" ) && Contains( runArgs, "--user\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "/repo:rw\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "/.git:ro\n" ) && Contains( runArgs, "/.vscode:ro\n" ) && Contains( runArgs, "/hooks:ro\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "OH_ALLOW_SHELL=false\n" ) );
+            ASSERT_FALSE( Contains( runArgs, "key-that-stays-outside" ) );
+            ASSERT_FALSE( Contains( runArgs, "docker.sock" ) );
+            ASSERT_FALSE( Contains( runArgs, CORE::CombinePath( dir, "home" ) + ":" ) );
+
+            // repositories and settings that appear during a task are renamed, and the task fails
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "note.txt" ) );
+            ASSERT_TRUE( WriteFile( actions, "mkdir -p nested/.git bare/objects bare/refs .claude\necho '[core]' > nested/.git/config\necho ref > bare/HEAD\n" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "plant things" ), text, isError ) );
+            ASSERT_TRUE( isError );
+            ASSERT_TRUE( Contains( text, "ended by: security check" ) && Contains( text, "SECURITY: nested/.git appeared during the task and was renamed to .git.quarantined-" ) );
+            ASSERT_TRUE( Contains( text, "SECURITY: bare/HEAD appeared" ) && Contains( text, "SECURITY: .claude appeared" ) );
+            ASSERT_FALSE( CORE::DirExists( CORE::CombinePath( repo, "nested/.git" ) ) );
+            ASSERT_FALSE( CORE::DirExists( CORE::CombinePath( repo, ".claude" ) ) );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( repo, "bare/HEAD" ) ) );
+
+            // a git directory is never the directory of a task
+            ASSERT_TRUE( WriteFile( actions, "echo never > note.txt\n" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( CORE::CombinePath( repo, ".git" ), "write the note" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "is inside a git directory" ) );
+
+            // a directory that holds the home directory of the user is not handed to the agent
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( dir, "write the note" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "holds a home directory" ) );
+            CORE::CString note;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( repo, "note.txt" ), note ) && note == "nobody\n" );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: openharness edits a file from inside its container (needs docker and the image OPENHARNESS_TEST_IMAGE)" )
+        try
+        {
+            const CORE::CString image = CORE::GetEnv( "OPENHARNESS_TEST_IMAGE" );
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            GUCEF_TESTFW_SKIP_IF( image.IsNULLOrEmpty() || OpenHarnessScript().IsNULLOrEmpty(), "set OPENHARNESS_TEST_IMAGE and LOCAL_OPENHARNESS_SCRIPT" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_Container" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CORE::CProcess::TStringMap environment;
+            environment[ "OPENHARNESS_IMAGE" ] = image;
+            CServer server;
+            ASSERT_TRUE( server.Start( AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, OpenHarnessScript() ), environment ) );
+            CORE::CString text;
+            bool isError = true;
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "openharness (ready: image " + image + ", shell disabled; default)" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "make made.txt" ), text, isError, 180000 ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "AGENT SAYS (1 tool calls, 0 failed)" ) && Contains( text, "made.txt is written" ) && Contains( text, "made.txt +1 -0" ) );
+            CORE::CString content;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( repo, "made.txt" ), content ) && content == "made in the sandbox\n" );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( repo, "made.txt" ), "the user can change it\n" ) );
+            ASSERT_FALSE( CORE::DirExists( CORE::CombinePath( repo, ".openharness" ) ) );
+            ASSERT_TRUE( llm.GetRequestedModels() == "model-a,model-a," );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: trueforge is the default agent when installed; the others stay selectable; its exit codes decide the result" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TrueForge" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString claude = WriteFakeOpenHarnessAgent( dir, "claude.sh", "exit 0" );
+            const CORE::CString trueForge = WriteFakeTrueForgeAgent( dir, "echo 'ready: image test, shell disabled'; exit 0" );
+            CORE::CProcess::TStringVector args = AgentServerArgs( dir, llm.GetUrl(), claude, CORE::CString::Empty );
+            args.push_back( "--trueforge-script" );
+            args.push_back( trueForge );
+            args.push_back( "--timeout" );
+            args.push_back( "77" );
+            CServer server;
+            ASSERT_TRUE( server.Start( args ) );
+            CORE::CString text;
+            bool isError = true;
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "Agents for delegation: claude-code (reads and edits files), openharness (not installed), trueforge (ready: image test, shell disabled; default)" ) );
+
+            CORE::CString content;
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "agent=trueforge" ) && Contains( text, "server: " + llm.GetUrl() ) && Contains( text, "trueforge fake done" ) );
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( repo, "note.txt" ), content ) && content == "trueforge 77 " + llm.GetUrl() + "\n" );
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "note.txt" ) );
+
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note", "claude-code" ), text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "agent=claude-code" ) && Contains( text, "server: " + llm.GetUrl() ) );
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( repo, "note.txt" ), content ) && content.HasSubstr( "openharness" ) >= 0 );
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "note.txt" ) );
+
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "fail" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "exit 1" ) && Contains( text, "TrueForge failed: boom" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "turns" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "ended by: turn limit" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "unclean" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "ended by: security check" ) && Contains( text, "SECURITY: something appeared" ) );
+            ASSERT_TRUE( server.Call( "delegate_batch", "{\"repo_dir\":" + Json( repo ) + ",\"tasks\":[\"one\",\"fail\"]}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "1 of 2 tasks succeeded" ) && Contains( text, "agent trueforge." ) );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A delegated change is reported against the state before it, with verify, scope flags and bounded attempts (both protocol versions)" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_ChangeReport" );
+            const CORE::CString dir = scratch.GetPath();
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CORE::CProcess::TStringMap environment;
+            environment[ "TRUEFORGE_ALLOW_SHELL" ] = "true";     // so that verify may run its checks in the sandbox
+
+            for ( int pass = 0; pass < 2; ++pass )
+            {
+                const bool legacy = ( 1 == pass );                // once a 2025-11-25 client, once a 2026-07-28 one
+                const CORE::CString passDir = CORE::CombinePath( dir, legacy ? "legacy" : "current" );
+                CORE::CreateDirs( passDir );
+                const CORE::CString repo = CORE::CombinePath( passDir, "repo" );
+                CORE::CreateDirs( CORE::CombinePath( repo, "test" ) );
+                CORE::CString::StringVector names, contents;
+                names.push_back( "note.txt" );
+                contents.push_back( "nobody\n" );
+                names.push_back( "test/TestX.cpp" );
+                contents.push_back( "ASSERT_TRUE( x );\nint y;\n" );
+                ASSERT_TRUE( MakeRepo( repo, names, contents ) );
+                ASSERT_TRUE( CommitAll( repo ) );
+                ASSERT_TRUE( WriteFile( CORE::CombinePath( repo, "note.txt" ), "nobody\nleft uncommitted\n" ) );
+                ASSERT_TRUE( WriteFile( CORE::CombinePath( repo, "mine.txt" ), "mine\n" ) );
+
+                CORE::CProcess::TStringVector args = AgentServerArgs( passDir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+                args.push_back( "--trueforge-script" );
+                args.push_back( WriteScriptedTrueForgeAgent( passDir ) );
+                const CORE::CString actions = CORE::CombinePath( passDir, "actions" );
+                const CORE::CString tasks = CORE::CombinePath( passDir, "tasks" );
+                CServer server;
+                ASSERT_TRUE( server.Start( args, environment, legacy ) );
+                CORE::CString text;
+                bool isError = true;
+
+                // what was changed before the call stays out of the report of the change
+                ASSERT_TRUE( WriteFile( actions, "echo new > new.txt\n" ) );
+                ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "add a file" ), text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "done  agent=trueforge" ) && Contains( text, "attempts=1" ) && Contains( text, "ended by: success" ) );
+                ASSERT_TRUE( Contains( text, "CHANGES: 1 file, +1 -0" ) && Contains( text, "new.txt" ) && Contains( text, "FLAGS: none" ) );
+                ASSERT_TRUE( Contains( text, "scripted agent done" ) && Contains( text, "VERIFY: none asked" ) );
+                ASSERT_FALSE( Contains( text, "mine.txt" ) || Contains( text, "note.txt" ) );
+
+                // a file the scope does not allow, and an assertion that left a test
+                ASSERT_TRUE( WriteFile( actions, "echo changed > note.txt\nprintf 'int y;\\n' > test/TestX.cpp\n" ) );
+                ASSERT_TRUE( server.Call( "delegate_to_local_llm", "{\"repo_dir\":" + Json( repo ) + ",\"task\":" + Json( "tidy up" ) +
+                                                                    ",\"scope\":[\"test/**\"]}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "outside scope: note.txt\n" ) );        // test/TestX.cpp is inside
+                ASSERT_TRUE( Contains( text, "assertions or try/catch lines removed or changed in test code: test/TestX.cpp (1 line)" ) );
+                ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "." ) );
+
+                // a check that never becomes green: the task runs again until the attempt limit
+                ASSERT_TRUE( WriteFile( actions, "echo x >> grow.txt\n" ) );
+                ASSERT_TRUE( CORE::DeleteFile( tasks ) );
+                ASSERT_TRUE( server.Call( "delegate_to_local_llm", "{\"repo_dir\":" + Json( repo ) + ",\"task\":" + Json( "grow a file" ) +
+                                                                    ",\"verify\":[\"cat grow.txt; echo broken $(wc -l < grow.txt) tries; exit 1\"],\"max_attempts\":2}", text, isError ) );
+                ASSERT_TRUE( isError && Contains( text, "failed  agent=trueforge" ) && Contains( text, "attempts=2" ) && Contains( text, "ended by: attempt limit" ) );
+                ASSERT_TRUE( Contains( text, "VERIFY: " ) && Contains( text, "broken 2 tries" ) );
+                CORE::CString taskLog;
+                ASSERT_TRUE( ReadFile( tasks, taskLog ) );
+                const std::string asked = taskLog.STL_String();
+                const size_t firstTask = asked.find( "===END===" );
+                const size_t secondTask = ( std::string::npos == firstTask ) ? std::string::npos : asked.find( "===END===", firstTask + 9 );
+                ASSERT_TRUE( std::string::npos != firstTask && std::string::npos != secondTask );
+                ASSERT_TRUE( std::string::npos == asked.find( "===END===", secondTask + 9 ) );
+                const std::string retry = asked.substr( firstTask + 9, secondTask - firstTask );
+                ASSERT_TRUE( std::string::npos != retry.find( "this check fails" ) && std::string::npos != retry.find( "broken 1 tries" ) );
+
+                // a check that fails the same way twice ends the task before the attempt limit
+                ASSERT_TRUE( CORE::DeleteFile( CORE::CombinePath( repo, "grow.txt" ) ) );
+                ASSERT_TRUE( server.Call( "delegate_to_local_llm", "{\"repo_dir\":" + Json( repo ) + ",\"task\":" + Json( "grow it again" ) +
+                                                                    ",\"verify\":[\"echo same; exit 1\"],\"max_attempts\":5}", text, isError ) );
+                ASSERT_TRUE( isError && Contains( text, "attempts=2" ) && Contains( text, "ended by: repeated failure" ) );
+
+                // the second attempt makes the check pass
+                ASSERT_TRUE( WriteFile( actions, "if [ -f first ]; then echo ok > fixed; else echo 1 > first; fi\n" ) );
+                ASSERT_TRUE( server.Call( "delegate_to_local_llm", "{\"repo_dir\":" + Json( repo ) + ",\"task\":" + Json( "make it pass" ) +
+                                                                    ",\"verify\":[\"test -f fixed\"]}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "done  agent=trueforge" ) && Contains( text, "attempts=2" ) );
+                ASSERT_TRUE( Contains( text, "VERIFY: test -f fixed -> ok" ) );
+                ASSERT_TRUE( server.Stop() );
+            }
+
+            const CORE::CString onceDir = CORE::CombinePath( dir, "once" );
+            CORE::CreateDirs( onceDir );
+            const CORE::CString onceRepo = MakeNoteRepo( onceDir );
+            ASSERT_FALSE( onceRepo.IsNULLOrEmpty() );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( onceDir, "actions" ), "echo noted > note.txt\n" ) );
+            CORE::CProcess::TStringVector args = AgentServerArgs( onceDir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+            args.push_back( "--trueforge-script" );
+            args.push_back( WriteScriptedTrueForgeAgent( onceDir ) );
+            CORE::CString text;
+            bool isError = false;
+
+            // a server without the shell setting cannot run the checks of verify
+            CServer withoutShell;
+            ASSERT_TRUE( withoutShell.Start( args ) );
+            ASSERT_TRUE( withoutShell.Call( "delegate_to_local_llm", "{\"repo_dir\":" + Json( onceRepo ) + ",\"task\":" + Json( "write the note" ) +
+                                                                      ",\"verify\":[\"test -f note.txt\"]}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "verify needs an agent sandbox with a shell" ) );
+            ASSERT_TRUE( withoutShell.Stop() );
+
+            // the conventions of the server stand before every task the agent is given
+            const CORE::CString conventions = CORE::CombinePath( onceDir, "conventions.txt" );
+            ASSERT_TRUE( WriteFile( conventions, "RULE-ONE\n" ) );
+            args.push_back( "--conventions" );
+            args.push_back( conventions );
+            CServer briefed;
+            ASSERT_TRUE( briefed.Start( args, environment ) );
+            ASSERT_TRUE( briefed.Call( "delegate_to_local_llm", DelegateArgs( onceRepo, "write the note" ), text, isError ) );
+            ASSERT_TRUE( !isError );
+            CORE::CString askedTasks;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( onceDir, "tasks" ), askedTasks ) );
+            ASSERT_TRUE( askedTasks.StartsWith( "Conventions that apply to every task:" ) );
+            ASSERT_TRUE( Contains( askedTasks, "RULE-ONE" ) && Contains( askedTasks, "The task:" ) );
+            ASSERT_TRUE( briefed.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Tasks: without the extension a delegated task blocks and returns its result (both protocol versions)" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TasksPlain" );
+            const CORE::CString dir = scratch.GetPath();
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+
+            for ( int pass = 0; pass < 2; ++pass )
+            {
+                const bool legacy = ( 1 == pass );        // once a 2025-11-25 client, once a 2026-07-28 one
+                const CORE::CString passDir = CORE::CombinePath( dir, legacy ? "legacy" : "current" );
+                CORE::CreateDirs( passDir );
+                const CORE::CString repo = MakeNoteRepo( passDir );
+                ASSERT_FALSE( repo.IsNULLOrEmpty() );
+                ASSERT_TRUE( WriteFile( CORE::CombinePath( passDir, "actions" ), ScriptedAgentActions ) );
+                CServer server;
+                ASSERT_TRUE( server.Start( TaskServerArgs( passDir, llm.GetUrl() ), CORE::CProcess::TStringMap(), legacy ) );
+                CORE::CString text;
+                bool isError = true;
+
+                // a client that does not take the extension for tasks waits for the run and gets its result
+                ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), text, isError ) );
+                ASSERT_TRUE( !isError && text.StartsWith( "done" ) && Contains( text, "CHANGES: 1 file" ) );
+
+                if ( !legacy )
+                {
+                    // the same 2026-07-28 client without the extension: still no task, so no task id either
+                    CORE::CDataNode response;
+                    ASSERT_TRUE( server.Request( "tools/call", "\"name\":\"delegate_to_local_llm\",\"arguments\":" +
+                                                 DelegateArgs( repo, "write the note again" ), response ) );
+                    ASSERT_TRUE( McpTestResultAttr( response, "resultType" ) == "complete" );
+                    ASSERT_TRUE( McpTestResultAttr( response, "isError" ) != "true" );
+                    ASSERT_TRUE( Contains( McpTestFirstText( response.FindChild( "result" ) ), "done  agent=trueforge" ) );
+                    ASSERT_FALSE( Contains( McpTestToJson( response ), "taskId" ) );
+                }
+                ASSERT_TRUE( server.Stop() );
+            }
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Tasks: a client with the extension gets a task at once and fetches its result" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TaskResult" );
+            const CORE::CString dir = scratch.GetPath();
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "actions" ), ScriptedAgentActions ) );
+            CServer server;
+            ASSERT_TRUE( server.Start( TaskServerArgs( dir, llm.GetUrl() ) ) );
+
+            // the call of a client that takes the extension comes back as a task while the agent is at work
+            CORE::CDataNode response;
+            ASSERT_TRUE( CallAsTask( server, "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), response ) );
+            ASSERT_TRUE( "task" == McpTestResultAttr( response, "resultType" ) );
+            ASSERT_TRUE( "working" == McpTestResultAttr( response, "status" ) );
+            const CORE::CString taskId = McpTestResultAttr( response, "taskId" );
+            ASSERT_FALSE( taskId.IsNULLOrEmpty() );
+
+            // the first ask says the same: the run has its 2 seconds of work still ahead
+            CORE::CDataNode task;
+            ASSERT_TRUE( GetTask( server, taskId, task ) );
+            ASSERT_TRUE( "working" == McpTestResultAttr( task, "status" ) );
+
+            // once the run is through, tasks/get hands out its result
+            ASSERT_TRUE( WaitForTaskState( server, taskId, "completed", task ) );
+            const CORE::CString text = McpTestFirstText( McpTestResultChild( task, "result" ) );
+            ASSERT_TRUE( text.StartsWith( "done" ) && Contains( text, "CHANGES: 1 file" ) );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Tasks: tasks/cancel stops the agent and frees its slot" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TaskCancel" );
+            const CORE::CString dir = scratch.GetPath();
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "actions" ), ScriptedAgentActions ) );
+            CServer server;
+            ASSERT_TRUE( server.Start( TaskServerArgs( dir, llm.GetUrl() ) ) );
+
+            // a run that would go on for a minute: cancelling its task stops the agent with it
+            CORE::CDataNode response;
+            ASSERT_TRUE( CallAsTask( server, "delegate_to_local_llm", DelegateArgs( repo, "slowjob that goes on" ), response ) );
+            const CORE::CString taskId = McpTestResultAttr( response, "taskId" );
+            ASSERT_FALSE( taskId.IsNULLOrEmpty() );
+            ASSERT_TRUE( WaitForFileText( CORE::CombinePath( dir, "tasks" ), "slowjob" ) );
+            CORE::CDataNode answer;
+            ASSERT_TRUE( server.Request( "tasks/cancel", "\"taskId\":" + Json( taskId ), answer, TasksCapabilities ) );
+            CORE::CDataNode task;
+            ASSERT_TRUE( WaitForTaskState( server, taskId, "cancelled", task ) );
+            MT::PrecisionDelay( 1000 );         // the agent that was stopped cannot say what follows its sleep
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( dir, "finished" ) ) );
+
+            // what the cancelled run held of the LLM server is free for a run that waits for its end
+            CORE::CString text;
+            bool isError = true;
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), text, isError ) );
+            ASSERT_TRUE( !isError && text.StartsWith( "done" ) );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Tasks: the outcome of a task can be fetched after a server restart" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TaskRestart" );
+            const CORE::CString dir = scratch.GetPath();
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "actions" ), ScriptedAgentActions ) );
+            const CORE::CProcess::TStringVector args = TaskServerArgs( dir, llm.GetUrl() );
+            CORE::CString doneTaskId, runningTaskId, doneText;
+            {
+                CServer server;
+                ASSERT_TRUE( server.Start( args ) );
+                CORE::CDataNode response, task;
+                ASSERT_TRUE( CallAsTask( server, "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), response ) );
+                doneTaskId = McpTestResultAttr( response, "taskId" );
+                ASSERT_TRUE( WaitForTaskState( server, doneTaskId, "completed", task ) );
+                doneText = McpTestFirstText( McpTestResultChild( task, "result" ) );
+                ASSERT_FALSE( doneText.IsNULLOrEmpty() );
+
+                // a second run is still busy when the server is told to stop
+                ASSERT_TRUE( CallAsTask( server, "delegate_to_local_llm", DelegateArgs( repo, "slowjob that goes on" ), response ) );
+                runningTaskId = McpTestResultAttr( response, "taskId" );
+                ASSERT_TRUE( WaitForFileText( CORE::CombinePath( dir, "tasks" ), "slowjob" ) );
+                ASSERT_TRUE( server.Stop() );
+            }
+
+            // its successor knows both tasks: the one that ended, and the one its process left behind
+            CServer again;
+            ASSERT_TRUE( again.Start( args ) );
+            CORE::CDataNode task;
+            ASSERT_TRUE( GetTask( again, doneTaskId, task ) );
+            ASSERT_TRUE( "completed" == McpTestResultAttr( task, "status" ) );
+            ASSERT_TRUE( McpTestFirstText( McpTestResultChild( task, "result" ) ) == doneText );
+            ASSERT_TRUE( GetTask( again, runningTaskId, task ) );
+            ASSERT_TRUE( "failed" == McpTestResultAttr( task, "status" ) );
+            ASSERT_TRUE( Contains( McpTestResultAttr( task, "statusMessage" ), "restarted" ) );
+            ASSERT_TRUE( again.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Tasks: agent runs beyond the session limit queue in order, local_llm_status shows the queue" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TaskQueue" );
+            const CORE::CString dir = scratch.GetPath();
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "actions" ), ScriptedAgentActions ) );
+            CServer server;
+            ASSERT_TRUE( server.Start( TaskServerArgs( dir, llm.GetUrl(), "2" ) ) );
+            const CORE::CString started = CORE::CombinePath( dir, "tasks" );
+
+            // two runs share the one request slot of the LLM server, the third and fourth wait in the order they came
+            CORE::CString ids[ 4 ];
+            const char* const jobs[ 4 ] = { "slowjob one", "slowjob two", "slowjob three", "slowjob four" };
+            const char* const waits[ 4 ] = { "", "", "position 1 of 1", "position 2 of 2" };
+            CORE::CDataNode response, task;
+            for ( int i=0; i<4; ++i )
+            {
+                ASSERT_TRUE( CallAsTask( server, "delegate_to_local_llm", DelegateArgs( repo, jobs[ i ] ), response ) );
+                ids[ i ] = McpTestResultAttr( response, "taskId" );
+                ASSERT_FALSE( ids[ i ].IsNULLOrEmpty() );
+                if ( i < 2 )
+                {
+                    ASSERT_TRUE( WaitForFileText( started, jobs[ i ] ) );
+                }
+                else
+                {
+                    ASSERT_TRUE( WaitForTaskState( server, ids[ i ], waits[ i ], task ) );
+                }
+            }
+            CORE::CString text;
+            bool isError = true;
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "at most 2 at once" ) );
+            ASSERT_TRUE( Contains( text, "2 running, limit 2, request slots 1" ) );
+            ASSERT_TRUE( Contains( text, "Queue: 2 waiting" ) );
+
+            // a free session goes to the run that waits longest
+            CORE::CDataNode answer;
+            ASSERT_TRUE( server.Request( "tasks/cancel", "\"taskId\":" + Json( ids[ 0 ] ), answer, TasksCapabilities ) );
+            ASSERT_TRUE( WaitForFileText( started, jobs[ 2 ] ) );
+            ASSERT_TRUE( WaitForTaskState( server, ids[ 3 ], "position 1 of 1", task ) );
+            CORE::CString log;
+            ASSERT_TRUE( ReadFile( started, log ) );
+            ASSERT_FALSE( Contains( log, jobs[ 3 ] ) );
+
+            // leaving the queue empties it
+            ASSERT_TRUE( server.Request( "tasks/cancel", "\"taskId\":" + Json( ids[ 3 ] ), answer, TasksCapabilities ) );
+            ASSERT_TRUE( WaitForTaskState( server, ids[ 3 ], "cancelled", task ) );
+            for ( int i=1; i<3; ++i )
+            {
+                ASSERT_TRUE( server.Request( "tasks/cancel", "\"taskId\":" + Json( ids[ i ] ), answer, TasksCapabilities ) );
+                ASSERT_TRUE( WaitForTaskState( server, ids[ i ], "cancelled", task ) );
+            }
+            bool drained = false;
+            for ( int i=0; i<60 && !drained; ++i )      // up to 15 s
+            {
+                ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+                drained = Contains( text, "0 running, limit 2" ) && Contains( text, "Queue: empty" );
+                if ( !drained )
+                    MT::PrecisionDelay( 250 );
+            }
+            ASSERT_TRUE( drained );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Tasks: a task waiting for the slot says so, a direct question never becomes a task" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TaskSlot" );
+            const CORE::CString dir = scratch.GetPath();
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "facts.txt" ), "first line\nsecond line\n" ) );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "actions" ), ScriptedAgentActions ) );
+            CServer server;
+            ASSERT_TRUE( server.Start( TaskServerArgs( dir, llm.GetUrl() ) ) );
+
+            // the agent run of a task has to wait for the slot the first run holds, and says what it waits for
+            CORE::CDataNode response;
+            ASSERT_TRUE( CallAsTask( server, "delegate_to_local_llm", DelegateArgs( repo, "slowjob that goes on" ), response ) );
+            const CORE::CString slowId = McpTestResultAttr( response, "taskId" );
+            ASSERT_TRUE( WaitForFileText( CORE::CombinePath( dir, "tasks" ), "slowjob" ) );
+            ASSERT_TRUE( CallAsTask( server, "ask_local_llm", "{\"question\":\"q\",\"base_dir\":" + Json( dir ) + "}", response ) );
+            ASSERT_TRUE( "task" == McpTestResultAttr( response, "resultType" ) );
+            const CORE::CString askId = McpTestResultAttr( response, "taskId" );
+            CORE::CDataNode task;
+            ASSERT_TRUE( WaitForTaskState( server, askId, "waiting for the slot", task ) );
+
+            // what goes straight to an LLM server is answered by the call itself, extension or no extension
+            CORE::CDataNode direct;
+            const CORE::CString directAsk = "{\"question\":\"q\",\"paths\":[" + Json( CORE::CombinePath( dir, "facts.txt" ) ) +
+                                            "],\"agentic\":false}";
+            ASSERT_TRUE( server.Request( "tools/call", "\"name\":\"ask_local_llm\",\"arguments\":" + directAsk,
+                                         direct, TasksCapabilities ) );
+            ASSERT_TRUE( McpTestResultAttr( direct, "resultType" ) == "complete" );
+            ASSERT_TRUE( Contains( McpTestFirstText( direct.FindChild( "result" ) ), "answer from model-a" ) );
+
+            CORE::CDataNode answer;
+            ASSERT_TRUE( server.Request( "tasks/cancel", "\"taskId\":" + Json( askId ), answer, TasksCapabilities ) );
+            ASSERT_TRUE( server.Request( "tasks/cancel", "\"taskId\":" + Json( slowId ), answer, TasksCapabilities ) );
+            ASSERT_TRUE( WaitForTaskState( server, slowId, "cancelled", task ) );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The configured default agent is used when installed, else trueforge; a missing trueforge names its setting" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_DefaultAgent" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString claude = WriteFakeOpenHarnessAgent( dir, "claude.sh", "exit 0" );
+            const CORE::CString trueForge = WriteFakeTrueForgeAgent( dir, "echo 'ERROR: the image x is not there'; exit 1" );
+            CORE::CString text;
+            bool isError = false;
+
+            CORE::CProcess::TStringVector args = AgentServerArgs( dir, llm.GetUrl(), claude, CORE::CString::Empty );
+            args.push_back( "--default-agent" );
+            args.push_back( "claude-code" );
+            CORE::CProcess::TStringMap environment;
+            environment[ "LOCAL_TRUEFORGE_SCRIPT" ] = trueForge;
+            CServer configured;
+            ASSERT_TRUE( configured.Start( args, environment ) );
+            ASSERT_TRUE( configured.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "claude-code (default; reads and edits files)" ) && Contains( text, "trueforge (not usable: ERROR: the image x is not there)" ) );
+            ASSERT_TRUE( configured.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "agent=claude-code" ) );
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "note.txt" ) );
+            ASSERT_TRUE( configured.Stop() );
+
+            // a default that is not installed
+            args = AgentServerArgs( dir, llm.GetUrl(), claude, CORE::CString::Empty );
+            environment[ "LOCAL_AGENT_DEFAULT" ] = "openharness";
+            CServer fallback;
+            ASSERT_TRUE( fallback.Start( args, environment ) );
+            ASSERT_TRUE( fallback.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "agent=trueforge" ) );
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "note.txt" ) );
+            ASSERT_TRUE( fallback.Stop() );
+
+            CServer without;
+            ASSERT_TRUE( without.Start( AgentServerArgs( dir, llm.GetUrl(), claude, CORE::CString::Empty ) ) );
+            ASSERT_TRUE( without.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note", "trueforge" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "The agent trueforge is not installed on this MCP server" ) &&
+                         Contains( text, "MCP_TRUEFORGE=true" ) && Contains( text, "Use agent=claude-code" ) );
+            ASSERT_TRUE( without.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: trueforge-agent.sh isolates the container, keeps the key out, protects the repository and passes on the exit code (fake docker)" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            GUCEF_TESTFW_SKIP_IF( TrueForgeScript().IsNULLOrEmpty(), "set LOCAL_TRUEFORGE_SCRIPT to llm/clients/trueforge-agent.sh" );
+            GUCEF_TESTFW_SKIP_IF( !PythonAvailable(), "python3 is not available" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TrueForgeSandbox" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString actions = CORE::CombinePath( dir, "actions" );
+
+            CORE::CProcess::TStringMap environment;
+            environment[ "TRUEFORGE_DOCKER" ] = WriteFakeDocker( dir );
+            environment[ "LOCAL_LLM_API_KEY" ] = "key-that-stays-outside";
+            environment[ "HOME" ] = CORE::CombinePath( dir, "home" );
+            CORE::CreateDirs( CORE::CombinePath( dir, "home" ) );
+            CServer server;
+            CORE::CProcess::TStringVector args = AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+            args.push_back( "--trueforge-script" );
+            args.push_back( TrueForgeScript() );
+            ASSERT_TRUE( server.Start( args, environment ) );
+            CORE::CString text;
+            bool isError = true;
+
+            ASSERT_TRUE( WriteFile( actions, "echo sandboxed > note.txt\n" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "write the note" ), text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "agent=trueforge" ) && Contains( text, "+sandboxed" ) );
+            CORE::CString runArgs;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "run-args" ), runArgs ) );
+            ASSERT_TRUE( Contains( runArgs, "--network\nnone\n" ) && Contains( runArgs, "--cap-drop\nALL\n" ) && Contains( runArgs, "no-new-privileges\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "--read-only\n" ) && Contains( runArgs, "--user\n" ) && Contains( runArgs, "/repo:rw\n" ) && Contains( runArgs, "/.git:ro\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "TF_ALLOW_SHELL=false\n" ) && Contains( runArgs, "TF_MODEL=model-a\n" ) && Contains( runArgs, "TF_CONTEXT=131072\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "gucef-trueforge-agent:local\n" ) );
+            ASSERT_FALSE( Contains( runArgs, "key-that-stays-outside" ) );
+            ASSERT_FALSE( Contains( runArgs, "docker.sock" ) );
+
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "note.txt" ) );
+            ASSERT_TRUE( WriteFile( actions, "exit 2\n" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "too long" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "ended by: turn limit" ) );
+            ASSERT_TRUE( WriteFile( actions, "mkdir -p nested/.git\necho '[core]' > nested/.git/config\n" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "plant things" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "ended by: security check" ) && Contains( text, "SECURITY: nested/.git appeared during the task and was renamed" ) );
+            ASSERT_FALSE( CORE::DirExists( CORE::CombinePath( repo, "nested/.git" ) ) );
+
+            // a question runs in the same container but with the repository read-only, and with the settings of a question
+            ASSERT_TRUE( WriteFile( actions, "true\n" ) );
+            ASSERT_TRUE( server.Call( "ask_local_llm", "{\"question\":\"what\",\"base_dir\":" + Json( repo ) + "}", text, isError ) );
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "run-args" ), runArgs ) );
+            ASSERT_TRUE( Contains( runArgs, "/repo:ro\n" ) && Contains( runArgs, "TF_MODE=question\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "TF_ALLOW_SHELL=false\n" ) && Contains( runArgs, "TF_MAX_TURNS=30\n" ) );
+            ASSERT_FALSE( Contains( runArgs, "/repo:rw\n" ) );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: ask_local_llm: agentic decides between the agent and a direct answer" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_Agentic" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "facts.txt" ), "first line\nsecond line\n" ) );
+            const CORE::CString readyDir = CORE::CombinePath( dir, "ready" );
+            const CORE::CString goneDir = CORE::CombinePath( dir, "gone" );
+            CORE::CreateDirs( readyDir );
+            CORE::CreateDirs( goneDir );
+            const CORE::CString readyAgent = WriteFakeQuestionAgent( readyDir, "echo 'ready: image test, shell disabled, question mode'; exit 0" );
+            const CORE::CString goneAgent = WriteFakeQuestionAgent( goneDir, "echo 'ERROR: the image x is not there'; exit 1" );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+
+            const CORE::CString ask = "{\"question\":\"q\",\"paths\":[\"facts.txt\"],\"base_dir\":" + Json( dir );
+            const CORE::CString askWithoutBaseDir = "{\"question\":\"q\",\"paths\":[" + Json( CORE::CombinePath( dir, "facts.txt" ) ) + "]";
+            const CORE::CString directFooter = "(direct, 1 file, 2 lines, ";
+
+            for ( int pass = 0; pass < 2; ++pass )
+            {
+                const bool legacy = ( 1 == pass );        // once a 2025-11-25 client, once a 2026-07-28 one
+
+                // the agent is ready: left out and true let it answer, false goes straight to an LLM server
+                CORE::CProcess::TStringVector args = AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+                args.push_back( "--trueforge-script" );
+                args.push_back( readyAgent );
+                CServer server;
+                ASSERT_TRUE( server.Start( args, CORE::CProcess::TStringMap(), legacy ) );
+                CORE::CString text;
+                bool isError = true;
+                ASSERT_TRUE( server.Call( "ask_local_llm", ask + "}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "agent answer" ) && Contains( text, "(agent trueforge, read-only, " ) );
+                ASSERT_FALSE( Contains( text, "(direct," ) );
+                ASSERT_TRUE( server.Call( "ask_local_llm", ask + ",\"agentic\":true}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "agent answer" ) && Contains( text, "(agent trueforge, read-only, " ) );
+                ASSERT_TRUE( server.Call( "ask_local_llm", ask + ",\"agentic\":false}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "answer from model-a" ) && Contains( text, directFooter ) );
+                ASSERT_FALSE( Contains( text, "(agent trueforge" ) );
+
+                // no base_dir to run an agent in: left out goes direct and says why, true is refused
+                ASSERT_TRUE( server.Call( "ask_local_llm", askWithoutBaseDir + "}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, directFooter ) && Contains( text, ": no base_dir for an agent" ) );
+                ASSERT_TRUE( server.Call( "ask_local_llm", askWithoutBaseDir + ",\"agentic\":true}", text, isError ) );
+                ASSERT_TRUE( isError && Contains( text, "needs base_dir" ) );
+                ASSERT_TRUE( server.Stop() );
+
+                // the agent is not ready: left out goes direct and says why, true is refused, false says nothing
+                args = AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+                args.push_back( "--trueforge-script" );
+                args.push_back( goneAgent );
+                CServer withoutAgent;
+                ASSERT_TRUE( withoutAgent.Start( args, CORE::CProcess::TStringMap(), legacy ) );
+                ASSERT_TRUE( withoutAgent.Call( "ask_local_llm", ask + "}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "answer from model-a" ) && Contains( text, directFooter ) &&
+                             Contains( text, ": no agent is ready (" ) );
+                ASSERT_TRUE( withoutAgent.Call( "ask_local_llm", ask + ",\"agentic\":true}", text, isError ) );
+                ASSERT_TRUE( isError && Contains( text, "agentic: true, but no agent is ready" ) );
+                ASSERT_TRUE( withoutAgent.Call( "ask_local_llm", ask + ",\"agentic\":false}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, directFooter ) );
+                ASSERT_FALSE( Contains( text, "no agent is ready" ) );
+                ASSERT_TRUE( withoutAgent.Stop() );
+
+                // a server whose default for agentic is false: left out goes direct and says nothing about an agent
+                args = AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+                args.push_back( "--trueforge-script" );
+                args.push_back( readyAgent );
+                args.push_back( "--agentic-default" );
+                args.push_back( "false" );
+                CServer directByDefault;
+                ASSERT_TRUE( directByDefault.Start( args, CORE::CProcess::TStringMap(), legacy ) );
+                ASSERT_TRUE( directByDefault.Call( "ask_local_llm", ask + "}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "answer from model-a" ) && Contains( text, directFooter ) );
+                ASSERT_FALSE( Contains( text, "no agent is ready" ) || Contains( text, "no base_dir" ) );
+                ASSERT_TRUE( directByDefault.Call( "ask_local_llm", ask + ",\"agentic\":true}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "agent answer" ) && Contains( text, "(agent trueforge, read-only, " ) );
+                ASSERT_TRUE( directByDefault.Stop() );
+            }
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: ask_local_llm: the whole answer of the agent comes back without its progress lines; a failed run is an error" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentAnswer" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "facts.txt" ), "first line\nsecond line\n" ) );
+            const CORE::CString readyAgent = WriteFakeQuestionAgent( dir, "echo 'ready: image test, shell disabled, question mode'; exit 0" );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+
+            for ( int pass = 0; pass < 2; ++pass )
+            {
+                const bool legacy = ( 1 == pass );        // once a 2025-11-25 client, once a 2026-07-28 one
+                CORE::CProcess::TStringVector args = AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+                args.push_back( "--trueforge-script" );
+                args.push_back( readyAgent );
+                CServer server;
+                ASSERT_TRUE( server.Start( args, CORE::CProcess::TStringMap(), legacy ) );
+                CORE::CString text;
+                bool isError = true;
+
+                // a long answer behind many tool lines: all of the answer comes back, none of the progress lines
+                ASSERT_TRUE( server.Call( "ask_local_llm", "{\"question\":\"long\",\"paths\":[\"facts.txt\"],\"base_dir\":" + Json( dir ) + "}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "START-OF-ANSWER" ) && Contains( text, "END-OF-ANSWER" ) );
+                ASSERT_TRUE( Contains( text, "(agent trueforge, read-only, 20 tool calls, " ) );
+                ASSERT_FALSE( Contains( text, "> read_file" ) );
+
+                // a run the turn limit stopped: an error that says so
+                ASSERT_TRUE( server.Call( "ask_local_llm", "{\"question\":\"fail\",\"paths\":[\"facts.txt\"],\"base_dir\":" + Json( dir ) + "}", text, isError ) );
+                ASSERT_TRUE( isError && Contains( text, "The agent gave no answer (exit 2)" ) );
+
+                // a run that ends without a marker: an error that says so too
+                ASSERT_TRUE( server.Call( "ask_local_llm", "{\"question\":\"nomarker\",\"paths\":[\"facts.txt\"],\"base_dir\":" + Json( dir ) + "}", text, isError ) );
+                ASSERT_TRUE( isError && Contains( text, "marked no answer" ) );
+                ASSERT_TRUE( server.Stop() );
+            }
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: ask_local_llm: agent runs wait for the one request slot, report it and can be cancelled while they wait" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentSlot" );
+            const CORE::CString dir = scratch.GetPath();
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+
+            for ( int pass = 0; pass < 2; ++pass )
+            {
+                const bool legacy = ( 1 == pass );        // once a 2025-11-25 client, once a 2026-07-28 one
+                const CORE::CString runDir = CORE::CombinePath( dir, legacy ? "legacy" : "modern" );
+                CORE::CreateDirs( runDir );
+                const CORE::CString readyAgent = WriteFakeQuestionAgent( runDir, "echo 'ready: image test, shell disabled, question mode'; exit 0" );
+                CORE::CProcess::TStringVector args = AgentServerArgs( runDir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+                args.push_back( "--trueforge-script" );
+                args.push_back( readyAgent );
+                args.push_back( "--agent-sessions" );
+                args.push_back( "1" );
+                CServer server;
+                ASSERT_TRUE( server.Start( args, CORE::CProcess::TStringMap(), legacy ) );
+                const CORE::CString calls = CORE::CombinePath( runDir, "calls" );
+                CORE::CString text;
+                bool isError = true;
+
+                // an agent run holds the only request slot of the LLM server for as long as it takes
+                CORE::CString slowId;
+                ASSERT_TRUE( server.Send( "ask_local_llm", "{\"question\":\"slow one\",\"base_dir\":" + Json( runDir ) + "}", slowId ) );
+                bool running = false;
+                CORE::CString log;
+                for ( int i=0; i<400 && !running; ++i )      // up to 20 s
+                {
+                    ReadFile( calls, log );
+                    running = Contains( log, "slow one" );
+                    if ( !running )
+                        MT::PrecisionDelay( 50 );
+                }
+                ASSERT_TRUE( running );
+
+                // the next run waits for that slot and says so while it waits
+                CORE::CString secondId;
+                ASSERT_TRUE( server.SendWithProgress( "ask_local_llm", "{\"question\":\"second\",\"base_dir\":" + Json( runDir ) + "}", "1", secondId ) );
+                CORE::CString slowText;
+                CORE::CString slowOthers;
+                bool slowIsError = true;
+                CORE::CString secondText;
+                CORE::CString secondOthers;
+                bool secondIsError = true;
+                ASSERT_TRUE( server.Receive( slowId, slowText, slowIsError, slowOthers, QuickTimeoutInMs ) );
+                ASSERT_TRUE( server.Receive( secondId, secondText, secondIsError, secondOthers, QuickTimeoutInMs ) );
+                ASSERT_TRUE( Contains( secondText, "after waiting" ) );
+                ASSERT_TRUE( Contains( slowOthers + secondOthers, "waiting for the slot" ) );
+
+                // a run that waits can be cancelled before it reaches the agent at all
+                CORE::CString slowTwoId;
+                ASSERT_TRUE( server.Send( "ask_local_llm", "{\"question\":\"slow two\",\"base_dir\":" + Json( runDir ) + "}", slowTwoId ) );
+                running = false;
+                for ( int i=0; i<400 && !running; ++i )      // up to 20 s
+                {
+                    ReadFile( calls, log );
+                    running = Contains( log, "slow two" );
+                    if ( !running )
+                        MT::PrecisionDelay( 50 );
+                }
+                ASSERT_TRUE( running );
+                CORE::CString cancelledId;
+                ASSERT_TRUE( server.Send( "ask_local_llm", "{\"question\":\"cancelled\",\"base_dir\":" + Json( runDir ) + "}", cancelledId ) );
+                MT::PrecisionDelay( 500 );
+                ASSERT_TRUE( server.Cancel( cancelledId ) );
+                ASSERT_TRUE( server.Receive( slowTwoId, text, isError, QuickTimeoutInMs ) );
+                ASSERT_TRUE( server.Call( "ask_local_llm", "{\"question\":\"last\",\"base_dir\":" + Json( runDir ) + "}", text, isError ) );
+                ASSERT_TRUE( !isError );
+                ASSERT_TRUE( ReadFile( calls, log ) );
+                ASSERT_FALSE( Contains( log, "cancelled" ) );
+                ASSERT_TRUE( server.Stop() );
+            }
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: trueforge-ui.sh: no login means loopback only; the UI is served with Host and Origin checks from a container without network (fake docker)" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasBash, "needs bash" );
+            GUCEF_TESTFW_SKIP_IF( TrueForgeScript( "trueforge-ui.sh" ).IsNULLOrEmpty(), "set LOCAL_TRUEFORGE_SCRIPT to llm/clients/trueforge-agent.sh" );
+            GUCEF_TESTFW_SKIP_IF( !PythonAvailable(), "python3 is not available" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TrueForgeUi" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const CORE::CString ui = TrueForgeScript( "trueforge-ui.sh" );
+            const CORE::CString output = CORE::CombinePath( dir, "output" );
+            const CORE::CString port = CORE::UInt16ToString( TESTFW::FindFreeTcpPort( 38797 ) );
+            const CORE::CString environment = "TRUEFORGE_DOCKER='" + WriteFakeUiDocker( dir ) + "' TRUEFORGE_UI_DATA_DIR='" +
+                                              CORE::CombinePath( dir, "state" ) + "' TRUEFORGE_UI_PORT=" + port + " LOCAL_LLM_URL='" + llm.GetUrl() +
+                                              "' LOCAL_LLM_API_KEY=key-that-stays-outside TRUEFORGE_UI_BIND= TRUEFORGE_UI_NETWORK= TRUEFORGE_UI_ALLOW_SHELL= "
+                                              "TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN= TRUEFORGE_UI_ALLOWED_HOSTS= TRUEFORGE_UI_MCP_LLM_URL= TRUEFORGE_UI_MCP_CI_URL= "
+                                              "TRUEFORGE_UI_MCP_CI_ENV= TRUEFORGE_UI_MCP_ENABLE= TRUEFORGE_UI_MCP_DIRS=";
+            CORE::CString text;
+
+            ASSERT_TRUE( 0 == RunScript( ui, "--check", environment, output ) );
+            ASSERT_TRUE( ReadFile( output, text ) && Contains( text, "127.0.0.1 port " + port + ", network none, shell disabled" ) );
+            ASSERT_TRUE( 1 == RunScript( ui, "--check", environment + " TRUEFORGE_UI_BIND=0.0.0.0", output ) );
+            ASSERT_TRUE( ReadFile( output, text ) && Contains( text, "TrueForge has no login" ) );
+            ASSERT_TRUE( 0 == RunScript( ui, "--check", environment + " TRUEFORGE_UI_BIND=0.0.0.0 TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN=true", output ) );
+            ASSERT_TRUE( 1 == RunScript( ui, "--check", environment + " TRUEFORGE_UI_ALLOW_SHELL=true TRUEFORGE_UI_NETWORK=bridge", output ) );
+            ASSERT_TRUE( ReadFile( output, text ) && Contains( text, "only without network" ) );
+            ASSERT_TRUE( 1 == RunScript( ui, "--check", environment + " TRUEFORGE_UI_NETWORK=host", output ) );
+
+            RunScript( ui, "", environment, output );
+            CORE::CString results;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "results" ), results ) );
+            ASSERT_TRUE( ReadFile( output, text ) && Contains( text, "It has NO LOGIN" ) );
+            ASSERT_TRUE( Contains( results, "model: 200 {\"model\": \"model-a\", \"context\": 131072}" ) );
+            ASSERT_TRUE( Contains( results, "props: 403" ) && Contains( results, "chat: 200 {\"choices\"" ) && Contains( results, "other: 403" ) );
+            ASSERT_TRUE( Contains( results, "own: 200 ui /page | default-src 'self'" ) && Contains( results, "same origin: 200 ui /page" ) );
+            ASSERT_TRUE( Contains( results, "other host: 403" ) && Contains( results, "other origin: 403" ) );
+            ASSERT_TRUE( Contains( results, "link: 502" ) );
+            ASSERT_FALSE( Contains( results, "OUTSIDE" ) );
+
+            CORE::CString runArgs;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "run-args" ), runArgs ) );
+            ASSERT_TRUE( Contains( runArgs, "--network\nnone\n" ) && Contains( runArgs, "--cap-drop\nALL\n" ) && Contains( runArgs, "--read-only\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "/state/data:/data:rw\n" ) && Contains( runArgs, "/state/workspace:/workspace:rw\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "TF_ALLOW_SHELL=false\n" ) );
+            ASSERT_FALSE( Contains( runArgs, "--publish" ) );
+            ASSERT_FALSE( Contains( runArgs, "key-that-stays-outside" ) );
+            ASSERT_FALSE( Contains( runArgs, "docker.sock" ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: the MCP gate of TrueForge: tools offered, approval marks, paths, tokens, delegated tasks (fake MCP servers)" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasBash, "needs bash" );
+            GUCEF_TESTFW_SKIP_IF( McpTestScript( "test_mcpgate.py" ).IsNULLOrEmpty(), "set LOCAL_TRUEFORGE_SCRIPT to llm/clients/trueforge-agent.sh of a checkout" );
+            GUCEF_TESTFW_SKIP_IF( !PythonAvailable(), "python3 is not available" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_McpGate" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            CORE::CString::StringVector arguments;
+            arguments.push_back( McpTestScript( "test_mcpgate.py" ) );
+            arguments.push_back( TrueForgeScript().ReplaceSubstr( "trueforge-agent.sh", "sandbox/mcpgate.py" ) );
+            ASSERT_TRUE( 0 == RunPython( arguments, CORE::CombinePath( dir, "output" ) ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: the MCP gate knows every tool of this server; trueforge-ui.sh offers the read-only ones to its container (fake docker)" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            GUCEF_TESTFW_SKIP_IF( McpTestScript( "test_mcpgate.py" ).IsNULLOrEmpty() || TrueForgeScript( "trueforge-ui.sh" ).IsNULLOrEmpty(),
+                                  "set LOCAL_TRUEFORGE_SCRIPT to llm/clients/trueforge-agent.sh of a checkout" );
+            GUCEF_TESTFW_SKIP_IF( !PythonAvailable(), "python3 is not available" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_McpUi" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = CORE::CombinePath( dir, "repo" );
+            CORE::CreateDirs( repo );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CORE::CProcess process;
+            CORE::CString url;
+            CORE::CString tokenFile;
+            ASSERT_TRUE( StartHttpServerWithAllTools( process, dir, llm.GetUrl(), url, tokenFile ) );
+
+            CORE::CString::StringVector arguments;
+            arguments.push_back( McpTestScript( "test_mcpgate.py" ) );
+            arguments.push_back( TrueForgeScript().ReplaceSubstr( "trueforge-agent.sh", "sandbox/mcpgate.py" ) );
+            arguments.push_back( "--real" );
+            arguments.push_back( "llm" );
+            arguments.push_back( url );
+            arguments.push_back( tokenFile );
+            ASSERT_TRUE( 0 == RunPython( arguments, CORE::CombinePath( dir, "gate-output" ) ) );
+
+            const CORE::CString ui = TrueForgeScript( "trueforge-ui.sh" );
+            const CORE::CString output = CORE::CombinePath( dir, "output" );
+            const CORE::CString port = CORE::UInt16ToString( TESTFW::FindFreeTcpPort( 38807 ) );
+            const CORE::CString environment = "TRUEFORGE_DOCKER='" + WriteFakeUiDocker( dir ) + "' TRUEFORGE_UI_DATA_DIR='" +
+                                              CORE::CombinePath( dir, "state" ) + "' TRUEFORGE_UI_PORT=" + port + " LOCAL_LLM_URL='" + llm.GetUrl() +
+                                              "' TRUEFORGE_UI_BIND= TRUEFORGE_UI_NETWORK= TRUEFORGE_UI_ALLOW_SHELL= TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN= "
+                                              "TRUEFORGE_UI_ALLOWED_HOSTS= TRUEFORGE_UI_MCP_CI_URL= TRUEFORGE_UI_MCP_CI_ENV= TRUEFORGE_UI_MCP_ENABLE= "
+                                              "TRUEFORGE_UI_MCP_LLM_URL='" + url + "' TRUEFORGE_UI_MCP_LLM_TOKEN_FILES='" + tokenFile +
+                                              "' TRUEFORGE_UI_MCP_DIRS='" + repo + "'";
+            CORE::CString text;
+
+            // what changes something is off unless named; an unknown name and a directory with the token are refused
+            ASSERT_TRUE( 0 == RunScript( ui, "--check", environment, output ) );
+            ASSERT_TRUE( ReadFile( output, text ) && Contains( text, "llm: read-only ask_local_llm list_local_models local_llm_status; with approval none" ) );
+            ASSERT_TRUE( 0 == RunScript( ui, "--check", environment + " TRUEFORGE_UI_MCP_ENABLE=switch_local_model", output ) );
+            ASSERT_TRUE( ReadFile( output, text ) && Contains( text, "with approval switch_local_model" ) && Contains( text, "the UI has no login" ) );
+            ASSERT_TRUE( 0 == RunScript( ui, "--check", environment + " TRUEFORGE_UI_MCP_ENABLE=run_and_digest TRUEFORGE_UI_ALLOW_SHELL=true", output ) );
+            ASSERT_TRUE( ReadFile( output, text ) && Contains( text, "with approval none" ) && Contains( text, "run_and_digest is not offered" ) );
+            ASSERT_TRUE( 1 == RunScript( ui, "--check", environment + " TRUEFORGE_UI_MCP_ENABLE=everything", output ) );
+            ASSERT_TRUE( ReadFile( output, text ) && Contains( text, "unknown MCP tool(s) to enable: everything" ) );
+            ASSERT_TRUE( 1 == RunScript( ui, "--check", environment + " TRUEFORGE_UI_MCP_DIRS='" + dir + "'", output ) );
+            ASSERT_TRUE( ReadFile( output, text ) && Contains( text, "holds a token file" ) );
+
+            RunScript( ui, "", environment, output );
+            CORE::CString results;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "results" ), results ) );
+            ASSERT_TRUE( Contains( results, "mcp socket: True /run/llm/mcp.sock" ) );
+            ASSERT_TRUE( Contains( results, "mcp servers: 200 {\"servers\": [{\"name\": \"llm\", \"tools\": [" ) && Contains( results, "\"approval\": []" ) );
+            ASSERT_TRUE( Contains( results, "mcp status: 200 " ) && Contains( results, "model-a" ) );
+            ASSERT_TRUE( Contains( results, "is not offered to TrueForge" ) && Contains( results, "not below an allowed directory" ) );
+
+            CORE::CString token;
+            ASSERT_TRUE( ReadFile( tokenFile, token ) );
+            token = token.Trim( true ).Trim( false );
+            CORE::CString runArgs;
+            ASSERT_TRUE( token.Length() >= 32 && ReadFile( CORE::CombinePath( dir, "run-args" ), runArgs ) );
+            ASSERT_FALSE( Contains( runArgs, token ) || Contains( results, token ) || Contains( runArgs, "mcp-token" ) );
+            ASSERT_TRUE( Contains( runArgs, "--network\nnone\n" ) );
+            ASSERT_TRUE( process.Terminate( true, 15000 ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: TrueForge in its container uses the MCP servers of the host, approval gates what changes something (needs docker and TRUEFORGE_TEST_IMAGE)" )
+        try
+        {
+            const CORE::CString image = CORE::GetEnv( "TRUEFORGE_TEST_IMAGE" );
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !PythonAvailable(), "needs tools/gucefMcpLocalLlm, bash and python3" );
+            GUCEF_TESTFW_SKIP_IF( image.IsNULLOrEmpty() || McpTestScript( "e2e_trueforge_mcp.py" ).IsNULLOrEmpty(), "set TRUEFORGE_TEST_IMAGE and LOCAL_TRUEFORGE_SCRIPT" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_McpContainer" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            const CORE::CString output = CORE::CombinePath( dir, "output" );
+            CORE::CProcess::TStringVector args;
+            args.push_back( "-c" );
+            args.push_back( "timeout 600 python3 -I '" + McpTestScript( "e2e_trueforge_mcp.py" ) + "' '" +
+                            TrueForgeScript().ReplaceSubstr( "/trueforge-agent.sh", "" ) + "' '" + image + "' '" + FindServer() + "' > '" + output + "' 2>&1" );
+            CORE::CProcess process;
+            Int32 exitCode = -1;
+            ASSERT_TRUE( process.Launch( "bash", args, CORE::CString::Empty, ChildEnvironment() ) );
+            ASSERT_TRUE( process.WaitForExit( 630000, exitCode ) );
+            CORE::CString text;
+            ReadFile( output, text );
+            if ( 0 != exitCode )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, text );
+            ASSERT_TRUE( 0 == exitCode && Contains( text, "PASSED" ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: trueforge edits a file from inside its container (needs docker and the image TRUEFORGE_TEST_IMAGE)" )
+        try
+        {
+            const CORE::CString image = CORE::GetEnv( "TRUEFORGE_TEST_IMAGE" );
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            GUCEF_TESTFW_SKIP_IF( image.IsNULLOrEmpty() || TrueForgeScript().IsNULLOrEmpty(), "set TRUEFORGE_TEST_IMAGE and LOCAL_TRUEFORGE_SCRIPT" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_TrueForgeContainer" );
+            const CORE::CString dir = scratch.GetPath();
+            const CORE::CString repo = MakeNoteRepo( dir );
+            ASSERT_FALSE( repo.IsNULLOrEmpty() );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CORE::CProcess::TStringMap environment;
+            environment[ "TRUEFORGE_IMAGE" ] = image;
+            CORE::CProcess::TStringVector args = AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+            args.push_back( "--trueforge-script" );
+            args.push_back( TrueForgeScript() );
+            CServer server;
+            ASSERT_TRUE( server.Start( args, environment ) );
+            CORE::CString text;
+            bool isError = true;
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "trueforge (ready: image " + image + ", shell disabled, question mode; default)" ) );
+            ASSERT_TRUE( server.Call( "delegate_to_local_llm", DelegateArgs( repo, "make made.txt" ), text, isError, 180000 ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "AGENT SAYS (1 tool calls, 0 failed)" ) && Contains( text, "made.txt is written" ) && Contains( text, "made.txt +1 -0" ) );
+            CORE::CString content;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( repo, "made.txt" ), content ) && content == "made in the sandbox\n" );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( repo, "made.txt" ), "the user can change it\n" ) );
+            ASSERT_TRUE( llm.GetRequestedModels() == "model-a,model-a," );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: local_llm_status and ask_local_llm: answers from the files with citations (needs an LLM server)" )
         try
         {
@@ -1402,13 +3631,13 @@ PerformMcpLocalLlmTests( void )
             ASSERT_FALSE( isError );
             ASSERT_TRUE( Contains( text, "7431" ) );
             ASSERT_TRUE( Contains( text, "facts.txt:3" ) );
-            ASSERT_TRUE( Contains( text, "2 file(s), 5 lines" ) );
+            ASSERT_TRUE( Contains( text, "(direct, 2 files, 5 lines, " ) );
             ASSERT_TRUE( Contains( text, "Not read:\n  missing.txt: cannot be read" ) );
 
             // a line range: only line 1 to 2 is read, which does not hold the port
             ASSERT_TRUE( server.Call( "ask_local_llm", "{\"question\":\"Which port does the frobnicator listen on? Answer UNKNOWN if the files do not say.\",\"paths\":[\"facts.txt:1-2\"],\"base_dir\":" + Json( dir ) + "}", text, isError, LlmTimeoutInMs ) );
             ASSERT_FALSE( isError );
-            ASSERT_TRUE( Contains( text, "1 file(s), 2 lines" ) );
+            ASSERT_TRUE( Contains( text, "(direct, 1 file, 2 lines, " ) );
             ASSERT_FALSE( Contains( text, "7431" ) );
 
             // wildcards: ** across directories, * within one; hidden directories are not searched
@@ -1421,7 +3650,7 @@ PerformMcpLocalLlmTests( void )
             ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "src/.hidden/secret.cpp" ), "int Hidden( void );\n" ) );
             ASSERT_TRUE( server.Call( "ask_local_llm", "{\"question\":\"List the names of the functions defined in these files.\",\"paths\":[\"src/**/*.cpp\",\"src/*.h\"],\"base_dir\":" + Json( dir ) + "}", text, isError, LlmTimeoutInMs ) );
             ASSERT_FALSE( isError );
-            ASSERT_TRUE( Contains( text, "2 file(s), 4 lines" ) );
+            ASSERT_TRUE( Contains( text, "(direct, 2 files, 4 lines, " ) );
             ASSERT_TRUE( Contains( text, "OpenSocket" ) && Contains( text, "StartTimer" ) );
             ASSERT_FALSE( Contains( text, "Hidden" ) );
             ASSERT_TRUE( Contains( text, "src/*.h: matches no files" ) );
@@ -1487,8 +3716,8 @@ PerformMcpLocalLlmTests( void )
             bool isError = true;
             ASSERT_TRUE( server.Call( "delegate_to_local_llm", "{\"repo_dir\":" + Json( dir ) + ",\"task\":\"In greet.txt replace the word world with the word GUCEF. Change nothing else.\"}", text, isError, LlmTimeoutInMs ) );
             ASSERT_FALSE( isError );
-            ASSERT_TRUE( Contains( text, "Agent (" ) && Contains( text, "exit 0" ) );
-            ASSERT_TRUE( Contains( text, "git diff:" ) && Contains( text, "+hello GUCEF" ) );   // a small diff is part of the result
+            ASSERT_TRUE( Contains( text, "agent=claude-code" ) && Contains( text, "ended by: success" ) );
+            ASSERT_TRUE( Contains( text, "diff:" ) && Contains( text, "+hello GUCEF" ) );   // a small diff is part of the result
             ASSERT_FALSE( Contains( text, "claude.ai connectors" ) );                           // local setup noise is filtered
             CORE::CString content;
             ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "greet.txt" ), content ) && content == "hello GUCEF\n" );

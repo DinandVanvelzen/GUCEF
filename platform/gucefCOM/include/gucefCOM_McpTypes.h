@@ -173,9 +173,23 @@ class GUCEF_COM_PUBLIC_CPP CMcpResultType
 
     static const CORE::CString Complete;            /**< "complete" */
     static const CORE::CString InputRequired;       /**< "input_required" */
+    static const CORE::CString Task;                /**< "task", the tasks extension */
 
     private:
     CMcpResultType( void );
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Identifiers of protocol extensions, the keys of the extensions member of capabilities */
+class GUCEF_COM_PUBLIC_CPP CMcpExtensions
+{
+    public:
+
+    static const CORE::CString Tasks;               /**< "io.modelcontextprotocol/tasks" */
+
+    private:
+    CMcpExtensions( void );
 };
 
 /*-------------------------------------------------------------------------*/
@@ -231,6 +245,9 @@ class GUCEF_COM_PUBLIC_CPP CMcpMethods
     static const CORE::CString PromptsList;                     /**< "prompts/list" */
     static const CORE::CString PromptsGet;                      /**< "prompts/get" */
     static const CORE::CString SubscriptionsListen;             /**< "subscriptions/listen" */
+    static const CORE::CString TasksGet;                        /**< "tasks/get", the tasks extension */
+    static const CORE::CString TasksUpdate;                     /**< "tasks/update", the tasks extension */
+    static const CORE::CString TasksCancel;                     /**< "tasks/cancel", the tasks extension */
 
     static const CORE::CString NotificationInitialized;         /**< "notifications/initialized", legacy */
     static const CORE::CString NotificationCancelled;           /**< "notifications/cancelled" */

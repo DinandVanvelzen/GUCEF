@@ -456,6 +456,54 @@ ErrorCodeOf( const CORE::CDataNode& response )
     return Attr( GUCEF_NULL != content ? content->FindChild( "error" ) : GUCEF_NULL, "code" );
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** The client capabilities that declare the tasks extension of the server */
+const CORE::CString TasksCapabilities = "{\"extensions\":{\"io.modelcontextprotocol/tasks\":{}}}";
+
+CORE::CString
+StatusOf( const CORE::CDataNode& response )
+{
+    return Attr( TESTFW::CTestMcpRig::GetResult( response ), "status" );
+}
+
+CORE::CString
+TaskIdOf( const CORE::CDataNode& response )
+{
+    return Attr( TESTFW::CTestMcpRig::GetResult( response ), "taskId" );
+}
+
+/** tasks/get of a task, as a client that declared the extension sends it */
+bool
+GetTask( TESTFW::CTestMcpRig& rig                     ,
+         const CORE::CString& idText                  ,
+         const CORE::CString& taskId                  ,
+         CORE::CDataNode& response                    ,
+         UInt32 timeoutMs = 5000                      )
+{
+    if ( !rig.Send( TESTFW::CTestMcpRig::MakeRequest( idText, "tasks/get", "\"taskId\":\"" + taskId + "\"", TasksCapabilities ) ) )
+        return false;
+    return rig.WaitForResponse( idText, response, timeoutMs );
+}
+
+/** Asks tasks/get until the task is in the status; a new request id every time, the rig pumped in between */
+bool
+WaitForTaskStatus( TESTFW::CTestMcpRig& rig               ,
+                   const CORE::CString& taskId            ,
+                   const CORE::CString& status            ,
+                   CORE::CDataNode& response              ,
+                   UInt32 timeoutMs = 20000               )
+{
+    const UInt64 start = MT::PrecisionTickCount();
+    for ( UInt32 attempt=0; MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start ) < timeoutMs; ++attempt )
+    {
+        const CORE::CString idText = CORE::ToString( 900 + attempt );
+        if ( GetTask( rig, idText, taskId, response ) && status == StatusOf( response ) )
+            return true;
+    }
+    return false;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -788,6 +836,191 @@ PerformMcpJobBridgeTests( void )
             ASSERT_TRUE( fixture.rig.CallTool( "2", "test_job_status", "{\"jobId\":\"" + jobId + "\",\"waitMs\":0}", expired, 5000 ) );
             ASSERT_TRUE( TESTFW::CTestMcpRig::IsToolError( expired ) && "job-expired" == ErrorCodeOf( expired ) );
             fixture.bridge->SetClocks( GUCEF_NULL, GUCEF_NULL );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "McpTasks: server/discover offers the tasks extension only with a task bridge" )
+    try
+    {
+        CMjFixture fixture( "mcptasks-discover" );
+        ASSERT_TRUE( fixture.ok );
+        if ( fixture.ok )
+        {
+            CORE::CDataNode response;
+            ASSERT_TRUE( fixture.rig.Send( TESTFW::CTestMcpRig::MakeRequest( "1", "server/discover", CORE::CString::Empty, TasksCapabilities ) ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "1", response ) );
+            const CORE::CDataNode* result = TESTFW::CTestMcpRig::GetResult( response );
+            const CORE::CDataNode* capabilities = GUCEF_NULL != result ? result->FindChild( "capabilities" ) : GUCEF_NULL;
+            ASSERT_TRUE( GUCEF_NULL != capabilities && GUCEF_NULL != capabilities->FindChild( "tools" ) );
+            ASSERT_TRUE( GUCEF_NULL == capabilities->FindChild( "extensions" ) );
+
+            // the extension appears once a task bridge is set on the server
+            fixture.rig.GetServer().SetTaskBridge( fixture.bridge );
+            ASSERT_TRUE( fixture.rig.Send( TESTFW::CTestMcpRig::MakeRequest( "2", "server/discover", CORE::CString::Empty, TasksCapabilities ) ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "2", response ) );
+            result = TESTFW::CTestMcpRig::GetResult( response );
+            capabilities = GUCEF_NULL != result ? result->FindChild( "capabilities" ) : GUCEF_NULL;
+            const CORE::CDataNode* extensions = GUCEF_NULL != capabilities ? capabilities->FindChild( "extensions" ) : GUCEF_NULL;
+            ASSERT_TRUE( GUCEF_NULL != extensions && GUCEF_NULL != extensions->FindChild( "io.modelcontextprotocol/tasks" ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "McpTasks: a client with the extension gets a task at once and follows it with tasks/get" )
+    try
+    {
+        g_mjReleased.Store( 0 );
+        CMjFixture fixture( "mcptasks-follow" );
+        ASSERT_TRUE( fixture.ok );
+        if ( fixture.ok )
+        {
+            fixture.rig.GetServer().SetTaskBridge( fixture.bridge );
+            // a task names the poll interval and the time to live of the bridge it came from
+            COM::CMcpJobBridgeSettings settings = fixture.bridge->GetSettings();
+            settings.taskPollIntervalMs = 3600000;
+            ASSERT_TRUE( fixture.bridge->SetSettings( settings ) );
+
+            // the job is held at its first step: the call of a client that declared the extension ends as its task
+            CORE::CDataNode response;
+            ASSERT_TRUE( fixture.rig.Send( TESTFW::CTestMcpRig::MakeRequest( "1", "tools/call", "\"name\":\"test_start_job\",\"arguments\":{\"steps\":3,\"gated\":true,\"waitMs\":20000}", TasksCapabilities ) ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "1", response, 20000 ) );
+            const CORE::CDataNode* result = TESTFW::CTestMcpRig::GetResult( response );
+            ASSERT_TRUE( GUCEF_NULL != result && "task" == Attr( result, "resultType" ) && "working" == Attr( result, "status" ) );
+            const CORE::CString taskId = TaskIdOf( response );
+            ASSERT_TRUE( 22 == taskId.Length() );
+            ASSERT_TRUE( GUCEF_NULL != result && result->GetAttributeValueOrChildValueByName( "ttlMs" ).AsUInt64( 0, true ) >= 3600000 &&
+                         result->GetAttributeValueOrChildValueByName( "pollIntervalMs" ).AsUInt64( 0, true ) >= 3600000 );
+
+            // the task is where the job is
+            ASSERT_TRUE( GetTask( fixture.rig, "2", taskId, response ) );
+            ASSERT_TRUE( "working" == StatusOf( response ) && taskId == Attr( TESTFW::CTestMcpRig::GetResult( response ), "taskId" ) );
+
+            // the job may go on: the task follows it to its end, where the result of the call appears
+            g_mjReleased.Store( 100000 );
+            CORE::CDataNode finished;
+            ASSERT_TRUE( WaitForTaskStatus( fixture.rig, taskId, "completed", finished ) );
+            const CORE::CDataNode* task = TESTFW::CTestMcpRig::GetResult( finished );
+            const CORE::CDataNode* taskResult = GUCEF_NULL != task ? task->FindChild( "result" ) : GUCEF_NULL;
+            ASSERT_TRUE( GUCEF_NULL != taskResult && GUCEF_NULL != taskResult->FindChild( "content" ) );
+
+            // what a client sends with tasks/update is acknowledged
+            CORE::CDataNode updated;
+            ASSERT_TRUE( fixture.rig.Send( TESTFW::CTestMcpRig::MakeRequest( "3", "tasks/update", "\"taskId\":\"" + taskId + "\"", TasksCapabilities ) ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "3", updated ) );
+            ASSERT_TRUE( 0 == TESTFW::CTestMcpRig::GetErrorCode( updated ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "McpTasks: tasks/cancel stops the job" )
+    try
+    {
+        g_mjReleased.Store( 0 );
+        CMjFixture fixture( "mcptasks-cancel" );
+        ASSERT_TRUE( fixture.ok );
+        if ( fixture.ok )
+        {
+            fixture.rig.GetServer().SetTaskBridge( fixture.bridge );
+
+            CORE::CDataNode response;
+            ASSERT_TRUE( fixture.rig.Send( TESTFW::CTestMcpRig::MakeRequest( "1", "tools/call", "\"name\":\"test_start_job\",\"arguments\":{\"steps\":3,\"gated\":true,\"waitMs\":20000}", TasksCapabilities ) ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "1", response, 20000 ) );
+            const CORE::CString taskId = TaskIdOf( response );
+            ASSERT_TRUE( "task" == Attr( TESTFW::CTestMcpRig::GetResult( response ), "resultType" ) && 22 == taskId.Length() );
+
+            CORE::CDataNode cancel;
+            ASSERT_TRUE( fixture.rig.Send( TESTFW::CTestMcpRig::MakeRequest( "2", "tasks/cancel", "\"taskId\":\"" + taskId + "\"", TasksCapabilities ) ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "2", cancel ) );
+            ASSERT_TRUE( 0 == TESTFW::CTestMcpRig::GetErrorCode( cancel ) );
+
+            // the run stops cooperatively: the task ends cancelled
+            CORE::CDataNode cancelled;
+            ASSERT_TRUE( WaitForTaskStatus( fixture.rig, taskId, "cancelled", cancelled ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "McpTasks: without the extension the call waits and tasks methods are refused" )
+    try
+    {
+        g_mjReleased.Store( 100000 );
+        CMjFixture fixture( "mcptasks-nocapabilities" );
+        ASSERT_TRUE( fixture.ok );
+        if ( fixture.ok )
+        {
+            fixture.rig.GetServer().SetTaskBridge( fixture.bridge );
+
+            // no extension in the capabilities: the call waits for its job, as a job tool always did
+            CORE::CDataNode response;
+            ASSERT_TRUE( fixture.rig.CallTool( "1", "test_start_job", "{\"steps\":3,\"gated\":true,\"waitMs\":20000}", response, 20000 ) );
+            ASSERT_TRUE( "task" != Attr( TESTFW::CTestMcpRig::GetResult( response ), "resultType" ) );
+            ASSERT_TRUE( "completed" == StateOf( response ) );
+            const CORE::CString jobId = JobIdOf( response );
+
+            // the tasks methods belong to the extension: without it they are refused
+            CORE::CDataNode refused;
+            ASSERT_TRUE( fixture.rig.Send( TESTFW::CTestMcpRig::MakeRequest( "2", "tasks/get", "\"taskId\":\"" + jobId + "\"" ) ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "2", refused ) );
+            ASSERT_TRUE( -32021 == TESTFW::CTestMcpRig::GetErrorCode( refused ) );
+
+            // with the extension a handle that is not one is a parameter error
+            CORE::CDataNode unknown;
+            ASSERT_TRUE( GetTask( fixture.rig, "3", "nosuchtask", unknown ) );
+            ASSERT_TRUE( -32602 == TESTFW::CTestMcpRig::GetErrorCode( unknown ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "McpTasks: a 2025-11-25 session never gets a task" )
+    try
+    {
+        g_mjReleased.Store( 100000 );
+        CMjFixture fixture( "mcptasks-legacy" );
+        ASSERT_TRUE( fixture.ok );
+        if ( fixture.ok )
+        {
+            fixture.rig.GetServer().SetTaskBridge( fixture.bridge );
+
+            // a legacy client that names the extension in its capabilities still speaks 2025-11-25
+            CORE::CDataNode response;
+            ASSERT_TRUE( fixture.rig.Send( "{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":" +
+                                           TasksCapabilities + ",\"clientInfo\":{\"name\":\"legacy-tasks\",\"version\":\"0.9\"}}}" ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "1", response ) );
+            ASSERT_TRUE( "2025-11-25" == Attr( TESTFW::CTestMcpRig::GetResult( response ), "protocolVersion" ) );
+            ASSERT_TRUE( fixture.rig.Send( "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}" ) );
+
+            // the call waits for its job: a legacy result has no resultType at all
+            ASSERT_TRUE( fixture.rig.Send( "{\"jsonrpc\":\"2.0\",\"id\":\"2\",\"method\":\"tools/call\",\"params\":{\"name\":\"test_start_job\",\"arguments\":{\"steps\":3,\"gated\":true,\"waitMs\":20000}}}" ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "2", response, 20000 ) );
+            ASSERT_TRUE( "<none>" == Attr( TESTFW::CTestMcpRig::GetResult( response ), "resultType" ) );
+            ASSERT_TRUE( "completed" == StateOf( response ) );
+
+            // the tasks methods are no methods of 2025-11-25
+            CORE::CDataNode refused;
+            ASSERT_TRUE( fixture.rig.Send( "{\"jsonrpc\":\"2.0\",\"id\":\"3\",\"method\":\"tasks/get\",\"params\":{\"taskId\":\"nosuchtask\"}}" ) );
+            ASSERT_TRUE( fixture.rig.WaitForResponse( "3", refused ) );
+            ASSERT_TRUE( -32601 == TESTFW::CTestMcpRig::GetErrorCode( refused ) );
         }
     }
     catch ( ... )

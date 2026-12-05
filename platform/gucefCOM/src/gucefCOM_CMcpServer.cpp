@@ -88,6 +88,11 @@
 #define GUCEF_COM_CMCPCONFIGURABLEACCESSPOLICY_H
 #endif /* GUCEF_COM_CMCPCONFIGURABLEACCESSPOLICY_H ? */
 
+#ifndef GUCEF_COM_CMCPJOBBRIDGE_H
+#include "gucefCOM_CMcpJobBridge.h"
+#define GUCEF_COM_CMCPJOBBRIDGE_H
+#endif /* GUCEF_COM_CMCPJOBBRIDGE_H ? */
+
 #ifndef GUCEF_CORE_CREDACTOR_H
 #include "gucefCORE_CRedactor.h"
 #define GUCEF_CORE_CREDACTOR_H
@@ -420,6 +425,8 @@ CMcpServer::CMcpServer( CORE::PulseGeneratorPtr pulseGenerator ,
     , m_policy()
     , m_defaultPolicy( GUCEF_NEW CMcpConfigurableAccessPolicy() )
     , m_toolRegistry( m_pulseGenerator )
+    , m_taskBridge( GUCEF_NULL )
+    , m_taskResults()
     , m_resourceRegistry( m_pulseGenerator )
     , m_promptRegistry( m_pulseGenerator )
     , m_sealer()
@@ -1530,6 +1537,10 @@ CMcpServer::DispatchModern( SDispatch& dispatch, const SJsonRpcRequest& request,
     if ( method == CMcpMethods::SubscriptionsListen && ( m_settings.enableTools || m_settings.enableResources || m_settings.enablePrompts ) )
         HandleListen( dispatch, params );
     else
+    if ( GUCEF_NULL != m_taskBridge && m_settings.enableTools &&
+         ( method == CMcpMethods::TasksGet || method == CMcpMethods::TasksUpdate || method == CMcpMethods::TasksCancel ) )
+        HandleTask( dispatch, params );
+    else
         SendError( dispatch, MCP_ERROR_METHOD_NOT_FOUND, "Method not found: " + method );
 }
 
@@ -1598,6 +1609,8 @@ CMcpServer::HandleDiscover( SDispatch& dispatch )
     }
     if ( m_settings.enablePrompts )
         capabilities->AddChild( "prompts", GUCEF_DATATYPE_OBJECT )->SetAttribute( "listChanged", true );
+    if ( GUCEF_NULL != m_taskBridge && m_settings.enableTools )
+        capabilities->AddChild( "extensions", GUCEF_DATATYPE_OBJECT )->AddChild( CMcpExtensions::Tasks, GUCEF_DATATYPE_OBJECT );
 
     {
         MT::CScopeMutex lock( m_configLock );
@@ -1605,6 +1618,87 @@ CMcpServer::HandleDiscover( SDispatch& dispatch )
             result.SetAttribute( "instructions", CORE::CVariant( m_settings.instructions ) );
     }
     AddCacheHints( dispatch, result, m_settings.discoverTtlMs, MCP_CACHESCOPE_PUBLIC );
+    AddResultMeta( dispatch, result );
+    SendResult( dispatch, result, MCP_OUTCOME_COMPLETE );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMcpServer::SetTaskBridge( CMcpJobBridge* bridge, const CIMcpJobResultBuilderPtr& results )
+{GUCEF_TRACE;
+
+    m_taskBridge = bridge;
+    m_taskResults = results;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMcpServer::HandleTask( SDispatch& dispatch, const CORE::CDataNode* params )
+{GUCEF_TRACE;
+
+    if ( !CMcpRequestMeta::HasCapability( dispatch.meta.GetClientCapabilities(), "extensions" ) ||
+         GUCEF_NULL == dispatch.meta.GetClientCapabilities().FindChild( "extensions" )->FindChild( CMcpExtensions::Tasks ) )
+    {
+        SendError( dispatch, MCP_ERROR_MISSING_REQUIRED_CLIENT_CAPABILITY, "Missing required client capability: the extension " + CMcpExtensions::Tasks );
+        return;
+    }
+
+    CORE::CString taskId;
+    bool hasTaskId = false;
+    if ( GUCEF_NULL == params || !GetOptionalStringMember( *params, "taskId", taskId, hasTaskId ) || !hasTaskId || taskId.IsNULLOrEmpty() )
+    {
+        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Invalid params: taskId must be a string" );
+        return;
+    }
+
+    // the bridge gives a job only to the principal that started it
+    CMcpJobInfo job;
+    if ( CMcpJobBridge::JOB_FOUND != m_taskBridge->GetJob( dispatch.principal, taskId, job ) )
+    {
+        SendError( dispatch, MCP_ERROR_INVALID_PARAMS, "Invalid params: unknown task" );
+        return;
+    }
+
+    CORE::CDataNode result( GUCEF_DATATYPE_OBJECT );
+    if ( dispatch.method == CMcpMethods::TasksCancel )
+    {
+        CORE::CString error;
+        if ( !job.IsFinal() && CMcpJobBridge::JOB_FOUND != m_taskBridge->CancelJob( dispatch.principal, taskId, job, error ) )
+        {
+            SendError( dispatch, MCP_ERROR_INTERNAL, "Internal error: the task could not be cancelled" );
+            return;
+        }
+    }
+    else
+    if ( dispatch.method == CMcpMethods::TasksGet )
+    {
+        m_taskBridge->BuildTask( job, result );
+        if ( job.state == CMcpJobInfo::StateCompleted || job.state == CMcpJobInfo::StateFailed )
+        {
+            CMcpToolResult toolResult;
+            if ( m_taskResults.IsNULL() )
+                CMcpJobBridge::BuildDefaultResult( job, toolResult );
+            else
+                m_taskResults->BuildJobResult( job, toolResult );
+            CORE::CDataNode* node = result.AddChild( "result", GUCEF_DATATYPE_OBJECT );
+            if ( !toolResult.ToDataNode( *node ) )
+            {
+                SendError( dispatch, MCP_ERROR_INTERNAL, "Internal error" );
+                return;
+            }
+        }
+        else
+        if ( job.state == CMcpJobInfo::StateInterrupted )
+        {
+            CORE::CDataNode* error = result.AddChild( "error", GUCEF_DATATYPE_OBJECT );
+            error->SetAttribute( "code", (Int32) MCP_ERROR_INTERNAL );
+            error->SetAttribute( "message", CORE::CString( "The task was interrupted: " ) + job.run.outcomeMessage );
+        }
+    }
+    // tasks/update: no task asks for input, so what a client sends is acknowledged and dropped
+
     AddResultMeta( dispatch, result );
     SendResult( dispatch, result, MCP_OUTCOME_COMPLETE );
 }
@@ -1811,6 +1905,8 @@ CMcpServer::PrepareCall( SDispatch& dispatch, const CORE::CDataNode* params, con
     dispatch.context = CMcpRequestContext::Create( dispatch.method, dispatch.target, dispatch.id, dispatch.era,
                                                    dispatch.principal, dispatch.meta, dispatch.channelId );
     call.context = dispatch.context;
+    dispatch.context->SetTaskResultAllowed( GUCEF_NULL != m_taskBridge && dispatch.method == CMcpMethods::ToolsCall &&
+                                            dispatch.context->HasClientExtension( CMcpExtensions::Tasks ) );
     CMcpRequestStateSealer::DigestArguments( arguments, dispatch.argumentsDigest );
 
     // 10. the state of a multi round-trip retry; legacy requests know neither field
@@ -2272,7 +2368,12 @@ CMcpServer::BuildToolResultNode( SDispatch& dispatch, const CMcpToolResult& resu
 
     // 13. structured output: validated before it is sent, never sent unchecked
     const CMcpToolEntry& tool = *dispatch.tool;
-    if ( !result.isError && m_settings.validateStructuredOutput && tool.descriptor.validateOutput && tool.hasOutputSchema )
+    if ( result.isTask && !dispatch.context->IsTaskResultAllowed() )
+    {
+        error = "the tool \"" + dispatch.target + "\" answered with a task to a client that takes none";
+        return false;
+    }
+    if ( !result.isTask && !result.isError && m_settings.validateStructuredOutput && tool.descriptor.validateOutput && tool.hasOutputSchema )
     {
         if ( !result.hasStructuredContent )
         {

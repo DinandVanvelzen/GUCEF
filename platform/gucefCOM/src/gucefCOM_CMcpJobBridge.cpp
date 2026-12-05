@@ -707,6 +707,36 @@ CMcpJobBridge::ListJobs( const CMcpPrincipal& principal, TMcpJobInfoVector& jobs
 /*-------------------------------------------------------------------------*/
 
 void
+CMcpJobBridge::BuildTask( const CMcpJobInfo& job, CORE::CDataNode& task ) const
+{GUCEF_TRACE;
+
+    const CMcpJobBridgeSettings settings = GetSettings();
+    const char* status = "working";
+    if ( job.state == CMcpJobInfo::StateCompleted || job.state == CMcpJobInfo::StateFailed )
+        status = "completed";
+    else
+    if ( job.state == CMcpJobInfo::StateCancelled )
+        status = "cancelled";
+    else
+    if ( job.state == CMcpJobInfo::StateInterrupted )
+        status = "failed";
+
+    task = CORE::CDataNode( GUCEF_DATATYPE_OBJECT );
+    task.SetAttribute( "taskId", job.jobId );
+    task.SetAttribute( "status", CORE::CString( status ) );
+    const CORE::CString note = job.hasRun ? ( job.IsFinal() ? job.run.outcomeMessage : job.run.note ) : CORE::CString::Empty;
+    if ( !note.IsNULLOrEmpty() )
+        task.SetAttribute( "statusMessage", note );
+    const Int64 updated = job.hasRun && job.run.endedUtcMs > 0 ? job.run.endedUtcMs : NowUtcMs();
+    task.SetAttribute( "createdAt", CMcpJobInfo::UtcMsToText( job.createdUtcMs ) );
+    task.SetAttribute( "lastUpdatedAt", CMcpJobInfo::UtcMsToText( updated ) );
+    task.SetAttribute( "ttlMs", settings.resultTtlMs );
+    task.SetAttribute( "pollIntervalMs", settings.taskPollIntervalMs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CMcpJobBridge::BuildDefaultResult( const CMcpJobInfo& job, CMcpToolResult& result )
 {GUCEF_TRACE;
 
@@ -807,6 +837,15 @@ CMcpJobBridge::Wait( CMcpRequestContext& context                  ,
     if ( JOB_EXPIRED == lookup )
     {
         BuildErrorResult( "job-expired", "The job " + jobId + " ended longer ago than its results are kept", false, result );
+        return MCP_EXECUTE_COMPLETE;
+    }
+
+    if ( context.IsTaskResultAllowed() && !job.IsFinal() )
+    {
+        // the client asks for the task from here on
+        result.Clear();
+        BuildTask( job, result.task );
+        result.isTask = true;
         return MCP_EXECUTE_COMPLETE;
     }
 

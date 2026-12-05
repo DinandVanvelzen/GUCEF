@@ -376,16 +376,16 @@ set( HEADER_FILES
   include/gucefCORE_CTFraction.h
   include/gucefCORE_CTFractionIntegerOps.h
   include/gucefCORE_CTFreeList.h
-  include/gucefCORE_CTJobWorkerPool.h
-  include/gucefCORE_CTPooledRef.h
-  include/gucefCORE_CTRefCountedPool.h
   include/gucefCORE_CTGlobalONRegistry.h
   include/gucefCORE_CTIOAccessToStlStream.h
   include/gucefCORE_CTIOAccessToStlStreambuff.h
+  include/gucefCORE_CTJobWorkerPool.h
   include/gucefCORE_CTLinkedCloneable.h
   include/gucefCORE_CTMailboxForSharedCloneables.h
   include/gucefCORE_CTMultiRegistry.h
   include/gucefCORE_CTNotifyingAbstractFactoryRegistry.h
+  include/gucefCORE_CTPooledRef.h
+  include/gucefCORE_CTRefCountedPool.h
   include/gucefCORE_CTScopedValue.h
   include/gucefCORE_CTWeakPtr.h
   include/gucefCORE_CTableCodecPlugin.h
@@ -402,6 +402,7 @@ set( HEADER_FILES
   include/gucefCORE_CThreadPoolCounters.h
   include/gucefCORE_CThreadPoollnfo.h
   include/gucefCORE_CThreadlnfo.h
+  include/gucefCORE_CTicketQueue.h
   include/gucefCORE_CTime.h
   include/gucefCORE_CTimeZoneRules.h
   include/gucefCORE_CTimestamp.h
@@ -854,6 +855,7 @@ set( SOURCE_FILES
   src/gucefCORE_CThreadPoolCounters.cpp
   src/gucefCORE_CThreadPoollnfo.cpp
   src/gucefCORE_CThreadlnfo.cpp
+  src/gucefCORE_CTicketQueue.cpp
   src/gucefCORE_CTime.cpp
   src/gucefCORE_CTimeZoneRules.cpp
   src/gucefCORE_CTimestamp.cpp

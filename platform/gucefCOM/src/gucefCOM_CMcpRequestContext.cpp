@@ -102,6 +102,7 @@ CMcpRequestContext::CMcpRequestContext( const CORE::CString& method         ,
     , m_era( era )
     , m_principal( principal )
     , m_meta( meta )
+    , m_taskResultAllowed( false )
     , m_channelId( channelId )
     , m_startTimeInMs( CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() )
     , m_hasInputResponses( false )
@@ -236,6 +237,40 @@ CMcpRequestContext::HasClientCapability( const CORE::CString& capabilityPath ) c
 {GUCEF_TRACE;
 
     return m_meta.HasCapability( capabilityPath );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMcpRequestContext::HasClientExtension( const CORE::CString& extensionId ) const
+{GUCEF_TRACE;
+
+    if ( MCP_ERA_MODERN != GetEra() )
+        return false;
+    // the identifier holds a /, so it is no capability path
+    const CORE::CDataNode* extensions = m_meta.GetClientCapabilities().FindChild( "extensions" );
+    if ( GUCEF_NULL == extensions )
+        return false;
+    const CORE::CDataNode* extension = extensions->FindChild( extensionId );
+    return GUCEF_NULL != extension && GUCEF_DATATYPE_OBJECT == extension->GetNodeType();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMcpRequestContext::IsTaskResultAllowed( void ) const
+{GUCEF_TRACE;
+
+    return m_taskResultAllowed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMcpRequestContext::SetTaskResultAllowed( bool allowed )
+{GUCEF_TRACE;
+
+    m_taskResultAllowed = allowed;
 }
 
 /*-------------------------------------------------------------------------*/

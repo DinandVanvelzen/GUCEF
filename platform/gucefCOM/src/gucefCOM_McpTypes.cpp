@@ -45,6 +45,9 @@ const CORE::CString CMcpProtocolVersions::Version_2025_11_25 = "2025-11-25";
 
 const CORE::CString CMcpResultType::Complete = "complete";
 const CORE::CString CMcpResultType::InputRequired = "input_required";
+const CORE::CString CMcpResultType::Task = "task";
+
+const CORE::CString CMcpExtensions::Tasks = "io.modelcontextprotocol/tasks";
 
 const CORE::CString CMcpMetaKeys::ProtocolVersion = "io.modelcontextprotocol/protocolVersion";
 const CORE::CString CMcpMetaKeys::ClientCapabilities = "io.modelcontextprotocol/clientCapabilities";
@@ -72,6 +75,9 @@ const CORE::CString CMcpMethods::ResourcesUnsubscribe = "resources/unsubscribe";
 const CORE::CString CMcpMethods::PromptsList = "prompts/list";
 const CORE::CString CMcpMethods::PromptsGet = "prompts/get";
 const CORE::CString CMcpMethods::SubscriptionsListen = "subscriptions/listen";
+const CORE::CString CMcpMethods::TasksGet = "tasks/get";
+const CORE::CString CMcpMethods::TasksUpdate = "tasks/update";
+const CORE::CString CMcpMethods::TasksCancel = "tasks/cancel";
 const CORE::CString CMcpMethods::NotificationInitialized = "notifications/initialized";
 const CORE::CString CMcpMethods::NotificationCancelled = "notifications/cancelled";
 const CORE::CString CMcpMethods::NotificationProgress = "notifications/progress";

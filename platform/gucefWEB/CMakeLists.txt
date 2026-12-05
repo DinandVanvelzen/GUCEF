@@ -69,6 +69,7 @@ set( HEADER_FILES
   include/gucefWEB_CJsonRpcClient.h
   include/gucefWEB_CJsonRpcServer.h
   include/gucefWEB_CMcpHttpExchangeChannel.h
+  include/gucefWEB_CMcpHttpServing.h
   include/gucefWEB_CMcpHttpTransportSettings.h
   include/gucefWEB_CMcpStaticBearerAuthenticator.h
   include/gucefWEB_CMcpStreamableHttpTransport.h
@@ -229,6 +230,7 @@ set( SOURCE_FILES
   src/gucefWEB_CJsonRpcClient.cpp
   src/gucefWEB_CJsonRpcServer.cpp
   src/gucefWEB_CMcpHttpExchangeChannel.cpp
+  src/gucefWEB_CMcpHttpServing.cpp
   src/gucefWEB_CMcpHttpTransportSettings.cpp
   src/gucefWEB_CMcpStaticBearerAuthenticator.cpp
   src/gucefWEB_CMcpStreamableHttpTransport.cpp
@@ -395,7 +397,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCOMCORE/include/osx ../gucefCORE/include/osx )
+  include_directories( ../gucefCOMCORE/include/osx ../gucefCOMCORE/src ../gucefCOMCORE/src/osx ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

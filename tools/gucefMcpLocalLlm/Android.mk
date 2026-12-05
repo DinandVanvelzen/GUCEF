@@ -22,6 +22,7 @@ LOCAL_MODULE := gucefMcpLocalLlm
 
 LOCAL_SRC_FILES := \
   src/gucefMcpLocalLlm_BuildLogDigest.cpp \
+  src/gucefMcpLocalLlm_ChangeReport.cpp \
   src/gucefMcpLocalLlm_LlmClient.cpp \
   src/gucefMcpLocalLlm_ProcessRun.cpp \
   src/gucefMcpLocalLlm_Tools.cpp \

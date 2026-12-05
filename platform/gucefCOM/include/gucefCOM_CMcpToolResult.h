@@ -67,6 +67,8 @@ class GUCEF_COM_PUBLIC_CPP CMcpToolResult : public CORE::CICloneable
     bool hasStructuredContent;
     bool isError;
     CORE::CDataNode meta;                   /**< the _meta of the result, an object node; merged with the keys of the server */
+    CORE::CDataNode task;                   /**< the members of the task that answers the call, see isTask */
+    bool isTask;                            /**< the call is answered with a task: only where the request context allows it */
 
     CMcpToolResult( void );
 

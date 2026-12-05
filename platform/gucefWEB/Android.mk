@@ -77,6 +77,7 @@ LOCAL_SRC_FILES := \
   src/gucefWEB_CJsonRpcClient.cpp \
   src/gucefWEB_CJsonRpcServer.cpp \
   src/gucefWEB_CMcpHttpExchangeChannel.cpp \
+  src/gucefWEB_CMcpHttpServing.cpp \
   src/gucefWEB_CMcpHttpTransportSettings.cpp \
   src/gucefWEB_CMcpStaticBearerAuthenticator.cpp \
   src/gucefWEB_CMcpStreamableHttpTransport.cpp \

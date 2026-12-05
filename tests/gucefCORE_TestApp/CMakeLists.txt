@@ -71,8 +71,6 @@ set( HEADER_FILES
   include/TestFileDataTable.h
   include/TestFileSystemAccess.h
   include/TestFileUtils.h
-  include/TestMemoryMappedFile.h
-  include/TestPoolsAndWorkers.h
   include/TestFloatText.h
   include/TestFraction.h
   include/TestFrameworkSkip.h
@@ -95,6 +93,7 @@ set( HEADER_FILES
   include/TestLogging.h
   include/TestManualClocks.h
   include/TestMemoryDataTable.h
+  include/TestMemoryMappedFile.h
   include/TestNotificationCost.h
   include/TestNotifierDelivery.h
   include/TestNotifierObserver.h
@@ -102,6 +101,7 @@ set( HEADER_FILES
   include/TestPbkdf2HmacSha256.h
   include/TestPluginLoadOrder.h
   include/TestPluginUnload.h
+  include/TestPoolsAndWorkers.h
   include/TestProcess.h
   include/TestPumpedObserverLockOrder.h
   include/TestPumpedObserverMail.h
@@ -131,6 +131,7 @@ set( HEADER_FILES
   include/TestTaskPoolHotPath.h
   include/TestTaskPulseRequests.h
   include/TestThreadPoolCancellation.h
+  include/TestTicketQueue.h
   include/TestTimeZoneRules.h
   include/TestTimestamp.h
   include/TestTokenizer.h
@@ -207,8 +208,6 @@ set( SOURCE_FILES
   src/TestFileSystemAccess.cpp
   src/TestFileSystemAccessResultC.c
   src/TestFileUtils.cpp
-  src/TestMemoryMappedFile.cpp
-  src/TestPoolsAndWorkers.cpp
   src/TestFloatText.cpp
   src/TestFraction.cpp
   src/TestFrameworkSkip.cpp
@@ -231,6 +230,7 @@ set( SOURCE_FILES
   src/TestLogManagerLoggerChanges.cpp
   src/TestLogging.cpp
   src/TestMemoryDataTable.cpp
+  src/TestMemoryMappedFile.cpp
   src/TestNotificationCost.cpp
   src/TestNotifierDelivery.cpp
   src/TestNotifierObserver.cpp
@@ -238,6 +238,7 @@ set( SOURCE_FILES
   src/TestPbkdf2HmacSha256.cpp
   src/TestPluginLoadOrder.cpp
   src/TestPluginUnload.cpp
+  src/TestPoolsAndWorkers.cpp
   src/TestProcess.cpp
   src/TestPumpedObserverLockOrder.cpp
   src/TestPumpedObserverMail.cpp
@@ -266,6 +267,7 @@ set( SOURCE_FILES
   src/TestTaskPoolHotPath.cpp
   src/TestTaskPulseRequests.cpp
   src/TestThreadPoolCancellation.cpp
+  src/TestTicketQueue.cpp
   src/TestTimeZoneRules.cpp
   src/TestTimestamp.cpp
   src/TestTokenizer.cpp
@@ -332,7 +334,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

@@ -66,6 +66,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpJobBridgeSettings
     UInt32 maxWaitMs;                   /**< 60000: a longer wait is cut to this */
     UInt32 pollIntervalMs;              /**< 100: how often a waiting call looks at its run */
     UInt64 resultTtlMs;                 /**< 604800000 (168 h): handles of finished jobs stay valid this long */
+    UInt32 taskPollIntervalMs;          /**< 5000: how often a client is asked to look at a task of the tasks extension */
     UInt64 requestKeyTtlMs;             /**< 86400000 (24 h): request keys are remembered this long */
     UInt32 maxRequestKeysPerPrincipal;  /**< 256 */
     UInt32 maxRequestKeysTotal;         /**< 4096 */
