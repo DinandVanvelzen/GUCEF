@@ -1056,7 +1056,7 @@ class CAdminHandler : public COM::CIServiceAdminHandler
             return HandleSettingsCommand( command, arguments, result, message );
         message = "the command \"" + command + "\" is not known (status, pair-open, pair-close, pairings, pair-confirm, devices, sessions, revoke, keyring-status, keyring-setup, keyring-unlock, keyring-lock, drain, "
                   "sync-plan, sync-start, sync-status, sync-cancel, sync-retry, sync-pause, sync-resume, sync-marks, sync-ignore, sync-pin, sync-unmark, sync-profile, "
-                  "reprocess, reprocess-plan, reprocess-status, reprocess-cancel, redownload, regen-intermediate, regen-target, reprocess-rollback, "
+                  "reprocess, reprocess-plan, reprocess-status, reprocess-cancel, redownload, regen-intermediate, regen-target, reprocess-rollback, migrate-cooked-layout, "
                   "settings-describe, settings-set, settings-reset)";
         return COM::SERVICEADMIN_INVALID_ARGUMENT;
     }
@@ -1065,7 +1065,7 @@ class CAdminHandler : public COM::CIServiceAdminHandler
     static bool IsReprocessCommand( const CORE::CString& command )
     {
         return "reprocess" == command || "reprocess-plan" == command || "reprocess-status" == command || "reprocess-cancel" == command || "redownload" == command ||
-               "regen-intermediate" == command || "regen-target" == command || "reprocess-rollback" == command;
+               "regen-intermediate" == command || "regen-target" == command || "reprocess-rollback" == command || "migrate-cooked-layout" == command;
     }
 
     /** Whether the command is one of the run-time settings */
@@ -1141,6 +1141,12 @@ class CAdminHandler : public COM::CIServiceAdminHandler
      *  --failed true, --statuses a,b, --kinds a,b, --targets ogre, --steps redownload,intermediate,target (reprocess),
      *  --no-cook true, --then-convert false, --no-repair true, --allow-large true, --accept-errors true. The caller is "admin" (the
      *  owner on the machine of the service): the limits of machine callers do not apply, the caps of the stores do.
+     *
+     *  migrate-cooked-layout moves the cooked files of packs from the earlier layout (a folder per profile and pack id, names with the
+     *  pack id: CPrimaryAssetStore::FindEarlierCookedLayout()) to the present one: without packs it lists the packs that have the earlier
+     *  layout and starts nothing; with --pack P / --packs A,B (or --all true for every listed pack) it starts a regeneration of the target
+     *  ogre per pack that has it (regen-target: the pack is cooked again into a staging folder, which replaces the cooked folder only when
+     *  the cook is complete; the earlier files become the previous generation, for a rollback). --dry-run true lists what would start.
      */
     COM::TServiceAdminStatus HandleReprocessCommand( const CORE::CString& command, const TArgumentMap& arguments, CORE::CDataNode& result, CORE::CString& message )
     {GUCEF_TRACE;
@@ -1200,7 +1206,57 @@ class CAdminHandler : public COM::CIServiceAdminHandler
             return COM::SERVICEADMIN_OK;
         }
 
+        CORE::CString::StringVector packs = SplitArgument( arguments, "packs" );
+        const CORE::CString pack = Argument( arguments, "pack", "" );
+        if ( !pack.IsNULLOrEmpty() )
+            packs.push_back( pack );
+        const bool migrate = "migrate-cooked-layout" == command;
+        if ( migrate )
+        {
+            ASSETSTORE::CPrimaryAssetStore* store = GUCEF_NULL != m_local ? m_local->GetPrimaryStore() : GUCEF_NULL;
+            if ( GUCEF_NULL == store )
+            {
+                message = "the service has no primary store";
+                return COM::SERVICEADMIN_FAILED;
+            }
+            CORE::CString::StringVector earlier;
+            if ( ASSETSTORE::ASSETSTORE_STATUS_OK != store->GetPacksWithEarlierCookedLayout( earlier ) )
+            {
+                message = "the packs of the store cannot be read";
+                return COM::SERVICEADMIN_FAILED;
+            }
+            result.SetValuesOfChildByName( "packsWithEarlierLayout", earlier );
+            if ( CORE::StringToBool( Argument( arguments, "all", "false" ), false ) )
+                packs = earlier;
+            if ( packs.empty() )
+            {
+                result.SetAttribute( "message", CORE::ToString( (UInt32) earlier.size() ) + " pack(s) have cooked files in the earlier layout; give --pack, --packs or --all true to migrate them" );
+                return COM::SERVICEADMIN_OK;
+            }
+            // only the packs that have the earlier layout: a pack that was migrated already is not cooked again
+            const CORE::CString::StringSet withEarlier( earlier.begin(), earlier.end() );
+            CORE::CString::StringVector chosen;
+            CORE::CDataNode* skipped = result.AddChild( "skipped", GUCEF_DATATYPE_ARRAY );
+            for ( size_t p=0; p<packs.size(); ++p )
+            {
+                if ( withEarlier.end() != withEarlier.find( packs[ p ] ) )
+                    chosen.push_back( packs[ p ] );
+                else
+                    skipped->AddValueAsChild( packs[ p ] );
+            }
+            packs = chosen;
+            if ( packs.empty() )
+            {
+                result.SetAttribute( "message", "none of the packs has cooked files in the earlier layout" );
+                result.SetAttribute( "jobIds", CORE::CString::Empty );
+                return COM::SERVICEADMIN_OK;
+            }
+        }
+
         CORE::CString operation = Op::PackReprocess;
+        if ( migrate )
+            operation = Op::PackRegenerateTarget;
+        else
         if ( "redownload" == command )
             operation = Op::PackRedownloadOriginal;
         else
@@ -1215,10 +1271,6 @@ class CAdminHandler : public COM::CIServiceAdminHandler
             else
                 operation = assets ? Op::AssetRegenerateTarget : Op::PackRegenerateTarget;
         }
-        CORE::CString::StringVector packs = SplitArgument( arguments, "packs" );
-        const CORE::CString pack = Argument( arguments, "pack", "" );
-        if ( !pack.IsNULLOrEmpty() )
-            packs.push_back( pack );
         if ( packs.empty() )
         {
             message = command + " needs --pack <packId> or --packs A,B";
@@ -1237,6 +1289,14 @@ class CAdminHandler : public COM::CIServiceAdminHandler
             spec.storeAssetIds = SplitArgument( arguments, "store-asset-ids" );
             spec.steps = SplitArgument( arguments, "steps" );
             spec.targets = SplitArgument( arguments, "targets" );
+            if ( migrate )
+            {
+                // the whole pack, its cooked target only
+                spec.assets.clear();
+                spec.storeAssetIds.clear();
+                spec.targets.clear();
+                spec.targets.push_back( "ogre" );
+            }
             const CORE::CString::StringVector statuses = SplitArgument( arguments, "statuses" );
             spec.onlyStatuses.insert( statuses.begin(), statuses.end() );
             if ( CORE::StringToBool( Argument( arguments, "failed", "false" ), false ) )
@@ -1860,9 +1920,9 @@ PrintUsage( void )
                                              "become ready, drain, exit), --admin <command> [--name value ...] (status, pair-open [--kind K --roles "
                                              "R --seconds S --count N], pair-close, pairings, pair-confirm --device D --fingerprint F, devices, "
                                              "sessions, revoke --device D, keyring-status, keyring-setup, keyring-unlock, keyring-lock [--code-file FILE] (the code comes from the standard input or "
-                                             "the file, never from the command line), drain; the reprocessing of packs: reprocess|redownload|regen-intermediate|regen-target|reprocess-rollback|reprocess-plan <pack> [<pack> ...] "
+                                             "the file, never from the command line), drain; the reprocessing of packs: reprocess|redownload|regen-intermediate|regen-target|reprocess-rollback|reprocess-plan|migrate-cooked-layout <pack> [<pack> ...] "
                                              "[--assets a,b --failed true --statuses a,b --kinds a,b --targets ogre --steps redownload,intermediate,target --no-cook true --then-convert false "
-                                             "--allow-large true --accept-errors true --dry-run true --follow true], reprocess-status|reprocess-cancel <job> [<job> ...]; "
+                                             "--allow-large true --accept-errors true --dry-run true --follow true] (migrate-cooked-layout without packs lists the packs with cooked files in the earlier layout, --all true migrates them all), reprocess-status|reprocess-cancel <job> [<job> ...]; "
                                              "the library sync: sync plan|start|status|cancel|retry|pause|resume <store> "
                                              "(sync plan waits for the plan unless --no-wait; start also --max-items N, --item-ids A,B, --retry-failed true, --replan true (list afresh, not the stored plan), --allow-large true (with --item-ids: past the size guard of the store); plan and start "
                                              "--refresh-details true (ask the details of the items again, not the cache); status --items N lines; cancel, retry and status also --job J), "

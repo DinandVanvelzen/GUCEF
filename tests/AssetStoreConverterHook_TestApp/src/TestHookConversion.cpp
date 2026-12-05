@@ -847,7 +847,8 @@ PerformHookUnitTests( void )
             ASSERT_TRUE( "pkDirect" == manifest.id && "disk" == manifest.store && "auto" == manifest.importer && "gltf" == manifest.exporter );
             ASSERT_TRUE( "hooktest/pack/original" == manifest.GetSourcePath() );
             ASSERT_TRUE( "hooktest/pack/converted/desktop/intermediate" == manifest.GetIntermediatePath() );
-            ASSERT_TRUE( "hooktest/pack/converted" == manifest.GetOutputPath() );
+            // the folder of the conversion is the folder of the profile: the cooked files of the one profile go into it
+            ASSERT_TRUE( "hooktest/pack/converted/desktop" == manifest.GetOutputPath() );
             ASSERT_TRUE( manifest.GetLicenceRecordPath() == "hooktest/pack/converted/desktop/licence/" + CLicenceRecordBuilder::GetRecordId( request.pack ) + ".licence.json" );
             ASSERT_TRUE( manifest.cookTargets.empty() && 1 == manifest.cookProfiles.size() && "desktop" == manifest.cookProfiles[ 0 ].name );
 
@@ -857,8 +858,8 @@ PerformHookUnitTests( void )
             hook.SetSettings( settings );
             ASSERT_TRUE( hook.BuildManifest( request, manifest, problem ) );
             ASSERT_TRUE( 1 == manifest.cookTargets.size() && "ogre" == manifest.cookTargets[ 0 ] && "web" == manifest.cookProfiles[ 0 ].name );
-            // the folder is not named after the profile: the output is the folder itself
-            ASSERT_TRUE( "hooktest/pack/converted/desktop" == manifest.GetOutputPath() );
+            // the folder is not named after the profile: the output is the folder of the profile below it
+            ASSERT_TRUE( "hooktest/pack/converted/desktop/web" == manifest.GetOutputPath() );
             request.convertedVfsFolder.Clear();
             ASSERT_FALSE( hook.BuildManifest( request, manifest, problem ) );
         }

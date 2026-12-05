@@ -35,6 +35,11 @@
 #define GUCEF_ASSETCOOKER_OGRE_MACROS_H
 #endif /* GUCEF_ASSETCOOKER_OGRE_MACROS_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALNAMEREGISTRY_H
+#include "assetcookerOGRE_CMaterialNameRegistry.h"
+#define GUCEF_ASSETCOOKER_OGRE_CMATERIALNAMEREGISTRY_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALNAMEREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -52,25 +57,38 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The stable names of the cooked files and resources of one asset. Every name is a path relative to the folder of
- *  the cook profile and is also the Ogre resource name, so a game adds the profile folder as one recursive resource
- *  location and finds everything by these names:
+ *  The stable names of the cooked files and resources of one asset. Every file name is a path relative to the root of
+ *  the resource group that loads the cooked files (for a store: its cooked area) and is also the Ogre resource name, so
+ *  a game adds that root as one recursive resource location and finds everything by these names:
  *
- *    <pack id>/<asset path without extension>/<mesh>.mesh, <skin>.skeleton, <stem>.material, <stem>.scene,
- *    <prefab>.scene, <stem>.collision.json, and the material names <pack id>/<asset path without extension>/<material>.
+ *    <resource path>/<asset path without extension>/<mesh>.mesh, <skin>.skeleton, <stem>.material, <stem>.scene,
+ *    <prefab>.scene, <stem>.collision.json
  *
- *  Packs never collide (the pack id leads), assets of a pack never collide (the pipeline gives every asset an
- *  intermediate of its own stem), and within an asset every name is made unique (letter case ignored, as file
- *  systems may) by appending _2, _3, ... in the order the names are asked for, which follows the order of the
- *  intermediate and is therefore stable. Characters that scripts, XML or file systems do not take become '_'.
+ *  where the resource path is the folder of the cooked files of the pack below that root (for a store "<site>/<pack>",
+ *  so the cooked files are at the same path below the cooked area as their originals below the original area). Packs
+ *  never collide (their folders differ), assets of a pack never collide (the pipeline gives every asset an intermediate
+ *  of its own stem), and within an asset every file name is made unique (letter case ignored, as file systems may) by
+ *  appending _2, _3, ... in the order the names are asked for, which follows the order of the intermediate and is
+ *  therefore stable. Characters that scripts, XML or file systems do not take become '_'.
+ *
+ *  The names of the script objects (materials, particle templates) are identifiers made from the path of the place they
+ *  are defined below the pack and their name (MakeScriptName(): "Species/Sirchan.zip/Worm" and "skin" give
+ *  "species_sirchan_worm_skin"); the registry of the pack (CMaterialNameRegistry) gives a name that another source holds
+ *  already a suffix. Names of two packs can meet: the store reports that when it registers the pack index.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP COutputNames
 {
     public:
 
-    COutputNames( const CORE::CString& packId, const CORE::CString& assetPath );
+    /**
+     *  'resourcePath': the folder of the cooked files of the pack below the root of the resource group that loads them (the
+     *  files name each other by paths relative to that root); 'variantFolder': the folder of the target and profile below the
+     *  folder of the pack when a run cooks several, part of the script names; 'registry': the script names of the pack, which
+     *  makes the script names unique in the pack (without one they are unique in the asset)
+     */
+    COutputNames( const CORE::CString& resourcePath, const CORE::CString& variantFolder, const CORE::CString& assetPath, CMaterialNameRegistry* registry );
 
-    /** <pack id>/<asset path without extension> */
+    /** <resource path>/<asset path without extension>: the folder of the files of the asset, relative to the root of the resource group */
     const CORE::CString& GetAssetFolder( void ) const;
 
     /** The file name of the asset without folder and extension */
@@ -79,8 +97,28 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP COutputNames
     /** <asset folder>/<name>.<extension>, unique among the files of the asset */
     CORE::CString MakeFileName( const CORE::CString& name, const CORE::CString& extension, const CORE::CString& fallback );
 
-    /** <asset folder>/<name>, unique among the materials of the asset */
-    CORE::CString MakeMaterialName( const CORE::CString& name, const CORE::CString& fallback );
+    /**
+     *  The name of a script object (a material, a particle system template) of the asset: MakeScriptName() of the place it is
+     *  defined ("<variant folder>/<asset path without extension>") and its name ('fallback' when it has none); 'key' tells the
+     *  objects of the asset apart ("material:3"), so two objects with one name get two script names
+     */
+    CORE::CString MakeMaterialName( const CORE::CString& name, const CORE::CString& fallback, const CORE::CString& key );
+
+    /**
+     *  The script name of an object 'name' defined at 'path': the parts of the path without their extension ("Sirchan.zip" gives
+     *  "sirchan") and the name, each made an identifier (MakeIdentifier()), joined by '_'. Species/Sirchan.zip/Worm/skin gives
+     *  "species_sirchan_worm_skin"
+     */
+    static CORE::CString MakeScriptName( const CORE::CString& path, const CORE::CString& name );
+
+    /** The path below the output folder of a resource name, which starts with the resource path ("site/Pack/a/b.mesh" with "site/Pack" gives "a/b.mesh"); a name that does not start with it is that path itself */
+    static CORE::CString ToOutputPath( const CORE::CString& name, const CORE::CString& resourcePath );
+
+    /** The resource name of a path below the output folder: the resource path and the path */
+    static CORE::CString ToResourceName( const CORE::CString& outputPath, const CORE::CString& resourcePath );
+
+    /** Lower case; every run of characters other than ASCII letters and digits becomes one '_', none at the start or the end */
+    static CORE::CString MakeIdentifier( const CORE::CString& text );
 
     /** A name made safe for scripts, XML and file systems; 'fallback' when nothing is left */
     static CORE::CString Sanitize( const CORE::CString& name, const CORE::CString& fallback );
@@ -95,6 +133,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP COutputNames
 
     CORE::CString m_folder;
     CORE::CString m_stem;
+    CORE::CString m_scriptPath;
+    CORE::CString m_sourcePath;
+    CMaterialNameRegistry* m_registry;
     CORE::CString::StringSet m_files;
     CORE::CString::StringSet m_materials;
 };

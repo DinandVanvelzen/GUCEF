@@ -59,12 +59,13 @@ using namespace GUCEF::ASSETCONVERTER;
 namespace {
 
 const Ogre::String MaterialGroup = "CookerMaterials";
-const CORE::CString Prefix = "pack/Materials/Board/";
+/** The script names of the materials: the path where they are defined (the asset Materials/Board.*) and their name, as identifiers */
+const CORE::CString Prefix = "materials_board_";
 
 Ogre::Pass*
 GetPass( const CORE::CString& material )
 {
-    Ogre::MaterialPtr found = Ogre::MaterialManager::getSingleton().getByName( ( Prefix + material ).STL_String(), MaterialGroup );
+    Ogre::MaterialPtr found = Ogre::MaterialManager::getSingleton().getByName( ( Prefix + material.Lowercase() ).STL_String(), MaterialGroup );
     if ( !found || 0 == found->getNumTechniques() || 0 == found->getTechnique( 0 )->getNumPasses() )
         return GUCEF_NULL;
     return found->getTechnique( 0 )->getPass( 0 );
@@ -74,7 +75,7 @@ GetPass( const CORE::CString& material )
 Ogre::RTShader::SubRenderState*
 GetSubRenderState( const CORE::CString& material, const Ogre::String& type )
 {
-    Ogre::MaterialPtr found = Ogre::MaterialManager::getSingleton().getByName( ( Prefix + material ).STL_String(), MaterialGroup );
+    Ogre::MaterialPtr found = Ogre::MaterialManager::getSingleton().getByName( ( Prefix + material.Lowercase() ).STL_String(), MaterialGroup );
     if ( !found )
         return GUCEF_NULL;
     Ogre::RTShader::RenderState* state = Ogre::RTShader::ShaderGenerator::getSingleton().getRenderState( Ogre::MSN_SHADERGEN, *found, 0 );
@@ -160,7 +161,7 @@ PerformCookerMaterialsTests( void )
         ASSERT_TRUE( mesh && 10 == mesh->getNumSubMeshes() );
         if ( mesh && 10 == mesh->getNumSubMeshes() )
             for ( unsigned short s=0; s<10; ++s )
-                ASSERT_TRUE( ( Prefix + names[ s ] ).STL_String() == mesh->getSubMesh( s )->getMaterialName() );
+                ASSERT_TRUE( ( Prefix + CORE::CString( names[ s ] ).Lowercase() ).STL_String() == mesh->getSubMesh( s )->getMaterialName() );
     }
     catch ( ... )
     {

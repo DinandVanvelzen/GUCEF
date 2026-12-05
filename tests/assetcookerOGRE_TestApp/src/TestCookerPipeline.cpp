@@ -208,23 +208,23 @@ PerformCookerPipelineTests( void )
         ASSERT_TRUE( pipeline.RunPack( manifest, options, report ) );
         ASSERT_TRUE( 1 == versioned->GetCalls() );
         ASSERT_TRUE( 1 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) + report.GetAssetCount( ASSETSTATUS_APPROXIMATED ) );
-        const CORE::CString profile = "work/pipe/out/desktop";
-        ASSERT_TRUE( VfsFileExists( profile + "/heroes/Hero/BodyMesh.mesh" ) && VfsFileExists( profile + "/heroes/Hero/Rig.skeleton" ) );
-        ASSERT_TRUE( VfsFileExists( profile + "/heroes/Hero/Hero.material" ) && VfsFileExists( profile + "/heroes/Hero/Hero.scene" ) );
+        const CORE::CString profile = "work/pipe/out";
+        ASSERT_TRUE( VfsFileExists( profile + "/Hero/BodyMesh.mesh" ) && VfsFileExists( profile + "/Hero/Rig.skeleton" ) );
+        ASSERT_TRUE( VfsFileExists( profile + "/Hero/Hero.material" ) && VfsFileExists( profile + "/Hero/Hero.scene" ) );
 
         // references.json: the mesh references its material script and skeleton, the script its texture
         CORE::CDataNode references;
         ASSERT_TRUE( CCanonicalJson::Load( profile + "/references.json", references ) );
-        const CORE::CDataNode* mesh = FindFileEntry( references, "heroes/Hero/BodyMesh.mesh" );
+        const CORE::CDataNode* mesh = FindFileEntry( references, "Hero/BodyMesh.mesh" );
         ASSERT_TRUE( GUCEF_NULL != mesh );
         if ( GUCEF_NULL != mesh )
         {
             ASSERT_TRUE( "Hero.gltf" == mesh->GetAttributeValueOrChildValueByName( "asset" ).AsString() );
             CORE::CString::StringVector targets;
             mesh->GetValuesOfChildByName( "references", targets );
-            ASSERT_TRUE( Contains( targets, "heroes/Hero/Hero.material" ) && Contains( targets, "heroes/Hero/Rig.skeleton" ) );
+            ASSERT_TRUE( Contains( targets, "Hero/Hero.material" ) && Contains( targets, "Hero/Rig.skeleton" ) );
         }
-        const CORE::CDataNode* script = FindFileEntry( references, "heroes/Hero/Hero.material" );
+        const CORE::CDataNode* script = FindFileEntry( references, "Hero/Hero.material" );
         ASSERT_TRUE( GUCEF_NULL != script );
         if ( GUCEF_NULL != script )
         {
@@ -232,9 +232,9 @@ PerformCookerPipelineTests( void )
             script->GetValuesOfChildByName( "references", targets );
             ASSERT_TRUE( 2 == targets.size() );
             for ( size_t t=0; t<targets.size(); ++t )
-                ASSERT_TRUE( targets[ t ].StartsWith( "heroes/textures/" ) );
+                ASSERT_TRUE( targets[ t ].StartsWith( "textures/" ) );
         }
-        const CORE::CDataNode* scene = FindFileEntry( references, "heroes/Hero/Hero.scene" );
+        const CORE::CDataNode* scene = FindFileEntry( references, "Hero/Hero.scene" );
         ASSERT_TRUE( GUCEF_NULL != scene );
 
         // the normalized relations of the asset (converter design 5.8.5), from its sidecar: its texture files in the pack, translated per asset
@@ -255,10 +255,10 @@ PerformCookerPipelineTests( void )
         // sizes.json: the size of every file and the size of the asset
         CORE::CDataNode sizes;
         ASSERT_TRUE( CCanonicalJson::Load( profile + "/sizes.json", sizes ) );
-        const CORE::CDataNode* meshSize = FindFileEntry( sizes, "heroes/Hero/BodyMesh.mesh" );
+        const CORE::CDataNode* meshSize = FindFileEntry( sizes, "Hero/BodyMesh.mesh" );
         ASSERT_TRUE( GUCEF_NULL != meshSize );
         if ( GUCEF_NULL != meshSize )
-            ASSERT_TRUE( CORE::FileSize( WorkDiskPath( "pipe/out/desktop/heroes/Hero/BodyMesh.mesh" ) ) == meshSize->GetAttributeValueOrChildValueByName( "size" ).AsUInt64() );
+            ASSERT_TRUE( CORE::FileSize( WorkDiskPath( "pipe/out/Hero/BodyMesh.mesh" ) ) == meshSize->GetAttributeValueOrChildValueByName( "size" ).AsUInt64() );
         const CORE::CDataNode* assets = sizes.FindChild( "assets" );
         ASSERT_TRUE( GUCEF_NULL != assets && 1 == assets->GetNrOfDirectChildNodes() );
         if ( GUCEF_NULL != assets && 1 == assets->GetNrOfDirectChildNodes() )
@@ -273,9 +273,9 @@ PerformCookerPipelineTests( void )
         ASSERT_TRUE( pipeline.RunPack( manifest, options, second ) );
         ASSERT_TRUE( 1 == second.GetAssetCount( ASSETSTATUS_CACHED ) );
         ASSERT_TRUE( 1 == versioned->GetCalls() );
-        ASSERT_TRUE( ReportHasFile( second, profile + "/heroes/Hero/BodyMesh.mesh" ) );
+        ASSERT_TRUE( ReportHasFile( second, profile + "/Hero/BodyMesh.mesh" ) );
         CORE::CDataNode referencesAgain;
-        ASSERT_TRUE( CCanonicalJson::Load( profile + "/references.json", referencesAgain ) && GUCEF_NULL != FindFileEntry( referencesAgain, "heroes/Hero/BodyMesh.mesh" ) );
+        ASSERT_TRUE( CCanonicalJson::Load( profile + "/references.json", referencesAgain ) && GUCEF_NULL != FindFileEntry( referencesAgain, "Hero/BodyMesh.mesh" ) );
         // a cached asset keeps its relations in the graph: the same file as the run that cooked it
         ASSERT_TRUE( referencesText == ReadVfsText( profile + "/references.json" ) );
 
@@ -315,12 +315,12 @@ PerformCookerPipelineTests( void )
         }
         ASSERT_FALSE( report.HasFailures() );
         ASSERT_TRUE( CORE::FileExists( WorkDiskPath( "cli/out/intermediate/Hero.gltf" ) ) );
-        ASSERT_TRUE( CORE::FileExists( WorkDiskPath( "cli/out/desktop/Hero/Hero/BodyMesh.mesh" ) ) );
-        ASSERT_TRUE( CORE::FileExists( WorkDiskPath( "cli/out/desktop/references.json" ) ) && CORE::FileExists( WorkDiskPath( "cli/out/desktop/sizes.json" ) ) );
+        ASSERT_TRUE( CORE::FileExists( WorkDiskPath( "cli/out/Hero/BodyMesh.mesh" ) ) );
+        ASSERT_TRUE( CORE::FileExists( WorkDiskPath( "cli/out/references.json" ) ) && CORE::FileExists( WorkDiskPath( "cli/out/sizes.json" ) ) );
 
         const Ogre::String group = "CookerCli";
-        ASSERT_TRUE( UseOgreGroup( group, "work/cli/out/desktop" ) );
-        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "Hero/Hero/BodyMesh.mesh", group );
+        ASSERT_TRUE( UseOgreGroup( group, "work/cli/out" ) );
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "Hero/BodyMesh.mesh", group );
         ASSERT_TRUE( mesh && 2 == mesh->getNumSubMeshes() && mesh->hasSkeleton() );
         if ( mesh && mesh->hasSkeleton() )
         {
@@ -361,7 +361,7 @@ PerformCookerPipelineTests( void )
             app.Unmount();
         }
         ASSERT_FALSE( report.HasFailures() );
-        ASSERT_TRUE( CORE::FileExists( WorkDiskPath( "cliarea/out/desktop/Hero/Hero/BodyMesh.mesh" ) ) );
+        ASSERT_TRUE( CORE::FileExists( WorkDiskPath( "cliarea/out/Hero/BodyMesh.mesh" ) ) );
     }
     catch ( ... )
     {

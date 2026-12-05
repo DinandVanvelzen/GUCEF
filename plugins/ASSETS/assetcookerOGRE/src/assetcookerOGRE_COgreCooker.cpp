@@ -101,7 +101,7 @@ namespace OGRE {
 
 const CORE::CString COgreCooker::TargetName = "ogre";
 const CORE::CString COgreCooker::CookedAreaName = "gucef-ogre3d";
-const UInt32 COgreCooker::Version = 5;     /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants); 5: the handedness (w) of generated tangents for +Y normal maps, keys on the arc of wide joint turns and along cubic splines */
+const UInt32 COgreCooker::Version = 6;     /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants); 5: the handedness (w) of generated tangents for +Y normal maps, keys on the arc of wide joint turns and along cubic splines; 6: files named by their path below the root of the resource group (no pack id), script names made from the path of their definition */
 
 static const char* const IntermediateImporter = "gltf";
 
@@ -319,8 +319,17 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
         return false;
     }
 
+    // the files name each other by their paths below the root of the resource group that loads them, which start with the
+    // resource path; the output folder is where that path ends (or a staging folder that is put there later)
+    const CORE::CString outFolder = ASSETCONVERTER::CVfsPaths::Normalize( outDir );
     VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( outDir );
-    CTextureCooker textures( outDir, settings.packId, intermediateDir, settings.sourceRoot, settings.profile );
+    CTextureCooker textures( outFolder, settings.resourcePath, intermediateDir, settings.sourceRoot, settings.profile );
+
+    // the script names of the pack: those of earlier cooks stay taken
+    const CORE::CString registryPath = ASSETCONVERTER::CVfsPaths::Join( outFolder, CMaterialNameRegistry::FileName );
+    CMaterialNameRegistry materialNames;
+    if ( !materialNames.Load( registryPath ) )
+        report.AddWarning( TargetName, registryPath, "the script names of earlier cooks cannot be read: names of this cook are only unique among its own assets" );
     UInt32 cooked = 0;
     for ( size_t a=0; a<settings.assets.size(); ++a )
     {
@@ -360,9 +369,14 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
         if ( !asset.sidecarFile.IsNULLOrEmpty() && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( asset.sidecarFile ) )
             ASSETCONVERTER::CCanonicalJson::Load( asset.sidecarFile, sidecar );
 
-        CAssetCook cook( settings, asset, outDir, textures, report );
+        CAssetCook cook( settings, asset, outFolder, textures, &materialNames, report );
         if ( cook.Cook( scene, sidecar ) )
             ++cooked;
+    }
+    if ( !materialNames.Save( registryPath ) )
+    {
+        report.SelectAsset( CORE::CString::Empty );
+        report.AddError( TargetName, registryPath, "the script names of the pack cannot be written" );
     }
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "assetcookerOGRE: Profile " << settings.profile.name << " of pack " << settings.packId << ": " << cooked << " of " <<
                (UInt32) settings.assets.size() << " assets cooked, " << textures.GetWrittenCount() << " textures written" );

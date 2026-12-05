@@ -422,7 +422,7 @@ PerformAssetConverterRunModeTests( void )
             CAssetCacheEntry entry;
             nonePending = nonePending && LoadCacheEntry( "resume", assets[ i ], entry ) && !entry.cookPending;
         }
-        ASSERT_TRUE( nonePending && VfsFileExists( "work/resume/out/desktop/resume/extra4.mesh" ) );
+        ASSERT_TRUE( nonePending && VfsFileExists( "work/resume/out/resume/extra4.mesh" ) );
 
         // and then everything comes from the cache
         cooker.cookedAssets.clear();
@@ -654,7 +654,7 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( RunMatchesPlan( plan, pipeline ) );
         CAssetCacheEntry crateAfter;
         ASSERT_TRUE( LoadCacheEntry( "filtered", "props/crate.stub", crateAfter ) && crateAfter.key == crateBefore.key );
-        const CORE::CString references = ReadVfsText( "work/filtered/out/desktop/references.json" );
+        const CORE::CString references = ReadVfsText( "work/filtered/out/references.json" );
         ASSERT_TRUE( references.HasSubstr( "crate" ) >= 0 && references.HasSubstr( "rock" ) >= 0 );
         CConversionReport written;
         ASSERT_TRUE( written.LoadJson( "work/filtered/intermediate/report.json" ) && 1 == written.GetAssetFilter().size() );
@@ -730,7 +730,7 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( Run( manifest, pipeline, report ) );
         ASSERT_TRUE( 2 == cooker.cookedAssets.size() );
         CORE::DeleteDir( WorkDiskPath( "cookonly/out" ), true );
-        ASSERT_FALSE( VfsFileExists( "work/cookonly/out/desktop/cookonly/rock.mesh" ) );
+        ASSERT_FALSE( VfsFileExists( "work/cookonly/out/cookonly/rock.mesh" ) );
 
         cooker.cookedAssets.clear();
         const UInt32 importsBefore = GetStubImporter().importCount;
@@ -739,7 +739,7 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( Run( manifest, pipeline, report, options ) );
         ASSERT_TRUE( importsBefore == GetStubImporter().importCount && 2 == cooker.cookedAssets.size() );
         ASSERT_TRUE( PIPELINEMODE_COOK_ONLY == report.GetMode() && 2 == report.GetAssetCount( ASSETSTATUS_CACHED ) );
-        ASSERT_TRUE( VfsFileExists( "work/cookonly/out/desktop/cookonly/rock.mesh" ) && VfsFileExists( "work/cookonly/out/desktop/references.json" ) );
+        ASSERT_TRUE( VfsFileExists( "work/cookonly/out/cookonly/rock.mesh" ) && VfsFileExists( "work/cookonly/out/references.json" ) );
 
         // the cache entries know the cooked files again: a full run keeps everything
         cooker.cookedAssets.clear();

@@ -29,6 +29,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRE_CCollisionWriter.cpp \
   src/assetcookerOGRE_CDotSceneWriter.cpp \
   src/assetcookerOGRE_CLodCooker.cpp \
+  src/assetcookerOGRE_CMaterialNameRegistry.cpp \
   src/assetcookerOGRE_CMaterialScriptWriter.cpp \
   src/assetcookerOGRE_CMeshCooker.cpp \
   src/assetcookerOGRE_CNodeAnimationSampler.cpp \

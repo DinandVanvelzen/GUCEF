@@ -283,13 +283,16 @@ IsCookedAndCurrent( const CString& original, const CString& intermediate, const 
         if ( !entry.files[ f ].IsCooked() )
             continue;
         const CString recorded = ASSETCONVERTER::CVfsPaths::Normalize( entry.files[ f ].path );
-        const Int32 at = recorded.HasSubstr( "/desktop/", true );
+        // recorded where it was cooked (the cooked folder, or a staging folder that was put there): the path below the cooked area
+        const Int32 at = ( "/" + recorded ).HasSubstr( "/gucef-ogre3d/", false );
         if ( at < 0 )
         {
-            problem = "a cooked file outside of the folder of the profile: " + recorded;
+            problem = "a cooked file outside of a cooked area: " + recorded;
             return false;
         }
-        const CString there = cooked + recorded.CutChars( (UInt32) at, true );
+        CString there = ASSETCONVERTER::CVfsPaths::Normalize( recorded );
+        if ( !there.StartsWith( ASSETCONVERTER::CVfsPaths::Normalize( cooked ) + "/" ) )
+            there = cooked + "/" + ( "/" + recorded ).CutChars( (UInt32) at + 14, true );
         if ( !vfs.FileExists( there ) )
         {
             problem = "a cooked file is not there: " + there;
@@ -530,7 +533,7 @@ PerformHookArchiveMemberTests( void )
                     GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "ArchiveMembers: " << problem );
                 ASSERT_TRUE( deep );
                 ASSERT_TRUE( IsCookedAndCurrent( original, intermediate, cooked, Walker, problem ) );
-                const CString references = ReadVfsText( cooked + "/desktop/references.json" );
+                const CString references = ReadVfsText( cooked + "/references.json" );
                 ASSERT_TRUE( references.HasSubstr( "walker" ) >= 0 && references.HasSubstr( "deep" ) >= 0 );
                 ASSERT_TRUE( 0 == LeaseCount( original + "/" + ArchiveFile ) && 0 == LeaseCount( original + "/" + NestedFile ) );
             }
@@ -643,7 +646,7 @@ PerformHookArchiveMemberTests( void )
                 if ( ASSETSTORE_STATUS_OK != whole )
                     GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "ArchiveMembers: " << outcome.message );
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == whole && 3 == outcome.record.convertedCount + outcome.record.approximatedCount );
-                ASSERT_TRUE( vfs.DeleteFile( "membertest/direct/cooked/desktop/references.json", true ) );
+                ASSERT_TRUE( vfs.DeleteFile( "membertest/direct/cooked/references.json", true ) );
                 request.cookOnly = true;
                 request.assetGlobs.push_back( Walker );
                 request.reportVfsPath = "membertest/direct/cooked/cook-report.json";
@@ -651,7 +654,7 @@ PerformHookArchiveMemberTests( void )
                 if ( ASSETSTORE_STATUS_OK != cook )
                     GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "ArchiveMembers: " << outcome.message );
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == cook );
-                const CString references = ReadVfsText( "membertest/direct/cooked/desktop/references.json" );
+                const CString references = ReadVfsText( "membertest/direct/cooked/references.json" );
                 ASSERT_TRUE( references.HasSubstr( Walker ) >= 0 && references.HasSubstr( Deep ) >= 0 && references.HasSubstr( Loose ) >= 0 );
                 ASSERT_TRUE( 0 == LeaseCount( original + "/" + ArchiveFile ) );
             }
@@ -672,14 +675,14 @@ PerformHookArchiveMemberTests( void )
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunStoreJob( service, Regenerate( CAssetPipelineOperations::AssetRegenerateIntermediate, packId, one[ a ] ), job, result ) );
                     ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
                 }
-                CString references = ReadVfsText( cooked + "/desktop/references.json" );
+                CString references = ReadVfsText( cooked + "/references.json" );
                 ASSERT_TRUE( references.HasSubstr( Walker ) >= 0 && references.HasSubstr( Loose ) >= 0 && references.HasSubstr( "staging" ) < 0 );
-                ASSERT_TRUE( ReadVfsText( cooked + "/desktop/sizes.json" ).HasSubstr( "\"inclusiveSize\": 0," ) < 0 );
+                ASSERT_TRUE( ReadVfsText( cooked + "/sizes.json" ).HasSubstr( "\"inclusiveSize\": 0," ) < 0 );
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunStoreJob( service, Regenerate( CAssetPipelineOperations::AssetRegenerateTarget, packId, Walker ), job, result ) );
                 if ( ASSETJOB_STATE_DONE != job.state )
                     GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "ArchiveMembers: " << job.message );
                 ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
-                references = ReadVfsText( cooked + "/desktop/references.json" );
+                references = ReadVfsText( cooked + "/references.json" );
                 ASSERT_TRUE( references.HasSubstr( Walker ) >= 0 && references.HasSubstr( Deep ) >= 0 && references.HasSubstr( Loose ) >= 0 && references.HasSubstr( "staging" ) < 0 );
                 CString problem;
                 const bool current = IsCookedAndCurrent( original, intermediate, cooked, Walker, problem );
@@ -977,7 +980,7 @@ PerformHookRegenerationCacheTests( void )
                 CAssetPackRecord pack;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
                 const CString cooked = CPackStorageLayout( pack.rootPath ).GetCookedFolder( "regencachetest/main", CString::Empty );
-                const CString mesh = cooked + "/desktop/" + packId + "/SM_Tri_01.mesh";
+                const CString mesh = cooked + "/" + packId + "/SM_Tri_01.mesh";
                 ASSERT_TRUE( vfs.FileExists( mesh ) && vfs.DeleteFile( mesh, true ) );
                 CString first;
                 CString second;

@@ -100,6 +100,11 @@ namespace OGRECOMMON {
  *  An Ogre archive over a directory of the VFS. The name of the archive is the VFS path of its root, for example
  *  "/assets", which is what a resource group location names.
  *
+ *  A name of the form "<root>|<scope>" (MakeScopedName()) gives an archive whose names are relative to the root but
+ *  whose listing holds only the files below the folder 'scope' of the root ("/store/gucef-ogre3d|site/My Pack" lists
+ *  "site/My Pack/a/b.mesh"): a resource group sees the files of one folder by the paths that are relative to a root
+ *  above it, without the listing of everything else below that root.
+ *
  *  Every query is relative to that root: open(), exists() and getModifiedTime() all prefix it. The archive is read
  *  only. Opening a file for writing gives the file for reading, as the archive cannot write; create() and remove()
  *  are not supported.
@@ -129,7 +134,8 @@ class COgreVfsArchive : public Ogre::Archive ,
         : Ogre::Archive( name, archType )
         , CORE::CObserver()
         , m_vfs( vfs )
-        , m_root( NormalizeRoot( name ) )
+        , m_root( NormalizeRoot( RootOfName( name ) ) )
+        , m_scope( COgreArchiveListing::Normalize( ScopeOfName( name ) ) )
         , m_lock()
         , m_listing()
         , m_listingBuilt( false )
@@ -276,6 +282,44 @@ class COgreVfsArchive : public Ogre::Archive ,
         return m_buildCount;
     }
 
+    /** The separator of the root and the scope in the name of a scoped archive */
+    static char GetScopeSeparator( void )
+    {
+        return '|';
+    }
+
+    /** The name of an archive rooted at 'root' that lists only the files below its folder 'scope'; the root alone for an empty scope */
+    static Ogre::String MakeScopedName( const Ogre::String& root, const Ogre::String& scope )
+    {GUCEF_TRACE;
+
+        const Ogre::String cleanScope = COgreArchiveListing::Normalize( scope );
+        if ( cleanScope.empty() )
+            return root;
+        return root + GetScopeSeparator() + cleanScope;
+    }
+
+    /** The root part of the name of an archive: all of it for a name without a scope */
+    static Ogre::String RootOfName( const Ogre::String& name )
+    {GUCEF_TRACE;
+
+        const size_t at = name.find( GetScopeSeparator() );
+        return Ogre::String::npos == at ? name : name.substr( 0, at );
+    }
+
+    /** The scope part of the name of an archive: empty for a name without a scope */
+    static Ogre::String ScopeOfName( const Ogre::String& name )
+    {GUCEF_TRACE;
+
+        const size_t at = name.find( GetScopeSeparator() );
+        return Ogre::String::npos == at ? Ogre::String() : name.substr( at + 1 );
+    }
+
+    /** The folder below the root that the listing is limited to, relative to the root; empty when the archive lists all of the root */
+    const Ogre::String& GetScope( void ) const
+    {
+        return m_scope;
+    }
+
     /** The VFS path of the root of the archive, without trailing '/'. Empty for the root of the VFS */
     const Ogre::String& GetRootPath( void ) const
     {
@@ -387,11 +431,14 @@ class COgreVfsArchive : public Ogre::Archive ,
         m_listing.Clear();
         m_sizesLoaded = false;
 
-        // the directories one level at a time, their names come back relative to the directory that was listed
-        CollectDirectories( Ogre::String(), 0 );
+        // the directories one level at a time, their names come back relative to the directory that was listed; a scope and
+        // the folders above it are directories of the listing, what is beside them is not listed
+        if ( !m_scope.empty() )
+            m_listing.AddDirectory( m_scope );
+        CollectDirectories( m_scope, 0 );
 
         // with a separator at the end the content of the root is asked for: a root that is an archive file of the VFS lists what is in it
-        const CORE::CString root = CORE::CString( ( m_root + "/" ).c_str() );
+        const CORE::CString root = CORE::CString( ( m_root + "/" + ( m_scope.empty() ? Ogre::String() : m_scope + "/" ) ).c_str() );
         VFS::CVFS::TStringVector files;
         m_vfs.GetFileList( files, root, true, true, CORE::CString::Empty, GUCEF_UINT32MAX );
         VFS::CVFS::TStringVector::const_iterator i = files.begin();
@@ -476,6 +523,7 @@ class COgreVfsArchive : public Ogre::Archive ,
 
     VFS::CVFS& m_vfs;
     Ogre::String m_root;
+    Ogre::String m_scope;
     mutable MT::CMutex m_lock;
     mutable COgreArchiveListing m_listing;
     mutable bool m_listingBuilt;

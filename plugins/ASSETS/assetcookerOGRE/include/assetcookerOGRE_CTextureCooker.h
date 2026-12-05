@@ -69,10 +69,12 @@ namespace OGRE {
 /**
  *  Writes the textures of one cook profile, each once per Cook() call, however many assets use it.
  *
- *  Names (relative to the profile folder, also the Ogre texture names):
- *    - a file of the intermediate (baked textures, extracted images): <pack id>/<its path in the intermediate>;
- *    - a file of the source of the pack: <pack id>/<its path in the pack>;
- *    - another file: <pack id>/textures/<its file name>.
+ *  Names (relative to the root of the resource group that loads the files; also the Ogre texture names; the files are
+ *  written below 'profileDir', the output folder, which is the resource path below that root):
+ *    - a file of the intermediate (baked textures, extracted images): <resource path>/<its path in the intermediate>;
+ *    - a file of the source of the pack: <resource path>/<its path in the pack>;
+ *    - another file: <resource path>/textures/<its file name>.
+ *  The resource path is the folder of the cooked files of the pack below that root (CCookSettings::resourcePath).
  *  PNG and JPEG files are copied as they are. A file in another format, and a file larger than the largest texture
  *  size of the profile, is written as PNG (resampled to fit, in linear light for colour), with ".png" in place of its
  *  extension. Formats other than PNG are made by the compressor plugins once they exist; until then a profile that
@@ -80,7 +82,7 @@ namespace OGRE {
  *
  *  Derived textures, which the material mapping makes (a metal-roughness texture with the occlusion packed into red
  *  and the factors folded in, an emissive texture with its factor folded in), are baked with CTextureBaker into
- *  <pack id>/textures/derived/, named after their first source and the hash of the sources and the operations, so the
+ *  <resource path>/textures/derived/ (the folder textures/derived of the output folder), named after their first source and the hash of the sources and the operations, so the
  *  same derivation is written once, within a run and across runs.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTextureCooker
@@ -88,7 +90,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTextureCooker
     public:
 
     CTextureCooker( const CORE::CString& profileDir      ,
-                    const CORE::CString& packId          ,
+                    const CORE::CString& resourcePath    ,
                     const CORE::CString& intermediateDir ,
                     const CORE::CString& sourceRoot      ,
                     const ASSETCONVERTER::CCookProfile& profile );
@@ -103,6 +105,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTextureCooker
 
     /** The VFS path of a resource name */
     CORE::CString ToVfsPath( const CORE::CString& name ) const;
+
+    /** The resource name of a VFS path below the output folder; false for a path outside it */
+    bool ToResourceName( const CORE::CString& vfsPath, CORE::CString& name ) const;
 
     /** The number of files written in this Cook() call */
     UInt32 GetWrittenCount( void ) const;
@@ -121,7 +126,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTextureCooker
     typedef GUCEF::map< CORE::CString, CORE::CString > TStringMap;
 
     CORE::CString m_profileDir;
-    CORE::CString m_packId;
+    CORE::CString m_resourcePath;
     CORE::CString m_intermediateDir;
     CORE::CString m_sourceRoot;
     ASSETCONVERTER::CCookProfile m_profile;

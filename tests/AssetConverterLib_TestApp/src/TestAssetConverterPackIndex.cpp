@@ -1129,10 +1129,10 @@ PerformAssetConverterPackIndexTests( void )
         ASSERT_TRUE( TextOfManifest( "work/pidx_rel_copy" ) == manifestText );
 
         // the cooked output lists the relations per asset; the cooked target of the instance is named
-        const CORE::CString references = ReadVfsText( "work/pidx_rel/out/desktop/references.json" );
+        const CORE::CString references = ReadVfsText( "work/pidx_rel/out/references.json" );
         ASSERT_TRUE( references.HasSubstr( "\"assets\"" ) > 0 && references.HasSubstr( "guid:engine-mesh" ) > 0 );
         CReferenceGraph graph;
-        ASSERT_TRUE( graph.Load( "work/pidx_rel/out/desktop/references.json" ) );
+        ASSERT_TRUE( graph.Load( "work/pidx_rel/out/references.json" ) );
         CReferenceGraph::TAssetRelationMap::const_iterator lampRelations = graph.GetAssetRelations().find( "props/lamp.stub" );
         ASSERT_TRUE( lampRelations != graph.GetAssetRelations().end() );
         bool instanceFiles = false;

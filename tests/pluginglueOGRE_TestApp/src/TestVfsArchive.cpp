@@ -385,6 +385,49 @@ TestListAndFind( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestScopedArchive( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "VFS archive: a scoped name \"<root>|<scope>\" lists only the files below the scope, by their names relative to the root, and Ogre finds them by those names" )
+        try
+        {
+            CVfsFixture fixture;
+            ASSERT_TRUE( fixture.IsOk() );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            const Ogre::String name = COgreVfsArchive::MakeScopedName( "/assets", "sub" );
+            ASSERT_TRUE( "/assets|sub" == name && "/assets" == COgreVfsArchive::MakeScopedName( "/assets", "" ) );
+            ASSERT_TRUE( "/assets" == COgreVfsArchive::RootOfName( name ) && "sub" == COgreVfsArchive::ScopeOfName( name ) && COgreVfsArchive::ScopeOfName( "/assets" ).empty() );
+            COgreVfsArchive archive( name, "GucefVFS", vfs );
+            archive.load();
+            ASSERT_TRUE( "/assets" == archive.GetRootPath() && "sub" == archive.GetScope() );
+            ASSERT_TRUE( MakeSet( "sub/b.txt", "sub/deep/c.dat" ) == ToSet( archive.list( true, false ) ) );
+            ASSERT_TRUE( MakeSet( "sub", "sub/deep" ) == ToSet( archive.list( true, true ) ) );
+            ASSERT_TRUE( archive.exists( "sub/b.txt" ) && !archive.exists( "a.txt" ) && !archive.exists( "b.txt" ) );
+            Ogre::DataStreamPtr stream = archive.open( "sub/deep/c.dat" );
+            ASSERT_TRUE( stream && "ccc" == stream->getAsString() );
+
+            // through a resource group: the location named with the scope, the files by their path relative to the root
+            Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+            const Ogre::String group = "VfsArchiveScoped";
+            if ( groups.resourceGroupExists( group ) )
+                groups.destroyResourceGroup( group );
+            groups.createResourceGroup( group, false );
+            groups.addResourceLocation( name, "GucefVFS", group, true );
+            ASSERT_TRUE( groups.resourceExists( group, "sub/deep/c.dat" ) && !groups.resourceExists( group, "a.txt" ) && !groups.resourceExists( group, "c.dat" ) );
+            Ogre::DataStreamPtr resource = groups.openResource( "sub/b.txt", group );
+            ASSERT_TRUE( resource && "bravo-bravo" == resource->getAsString() );
+            groups.destroyResourceGroup( group );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestListingIsCachedAndInvalidated( void )
 {GUCEF_TRACE;
 
@@ -598,6 +641,7 @@ PerformVfsArchiveTests( void )
     TestOpen();
     TestExistsAndModifiedTime();
     TestListAndFind();
+    TestScopedArchive();
     TestListingIsCachedAndInvalidated();
     TestThroughOgreResourceGroups();
     TestZipThroughVfs();

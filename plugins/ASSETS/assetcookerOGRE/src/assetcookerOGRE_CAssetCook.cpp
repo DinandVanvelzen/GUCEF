@@ -87,13 +87,14 @@ CAssetCook::CAssetCook( const ASSETCONVERTER::CCookSettings& settings       ,
                         const ASSETCONVERTER::CCookSettings::SAsset& asset  ,
                         const CORE::CString& profileDir                     ,
                         CTextureCooker& textures                            ,
+                        CMaterialNameRegistry* materialNames                ,
                         ASSETCONVERTER::CConversionReport& report           )
     : m_settings( settings )
     , m_asset( asset )
     , m_profileDir( ASSETCONVERTER::CVfsPaths::Normalize( profileDir ) )
     , m_textures( textures )
     , m_report( report )
-    , m_names( settings.packId, asset.assetPath )
+    , m_names( settings.resourcePath, settings.variantFolder, asset.assetPath, materialNames )
     , m_scene( GUCEF_NULL )
     , m_materialNames()
     , m_defaultMaterialName()
@@ -122,7 +123,7 @@ CORE::CString
 CAssetCook::ToVfsPath( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
-    return ASSETCONVERTER::CVfsPaths::Join( m_profileDir, name );
+    return ASSETCONVERTER::CVfsPaths::Join( m_profileDir, COutputNames::ToOutputPath( name, m_settings.resourcePath ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -330,9 +331,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
             needsDefault = needsDefault || scene.meshes[ m ].subMeshes[ s ].materialIndex < 0 || (size_t) scene.meshes[ m ].subMeshes[ s ].materialIndex >= scene.materials.size();
     for ( size_t m=0; m<scene.materials.size(); ++m )
-        m_materialNames.push_back( m_names.MakeMaterialName( scene.materials[ m ].name, "material" + CORE::UInt32ToString( (UInt32) m ) ) );
+        m_materialNames.push_back( m_names.MakeMaterialName( scene.materials[ m ].name, "material" + CORE::UInt32ToString( (UInt32) m ), "material:" + CORE::UInt32ToString( (UInt32) m ) ) );
     if ( needsDefault )
-        m_defaultMaterialName = m_names.MakeMaterialName( "Default", "Default" );
+        m_defaultMaterialName = m_names.MakeMaterialName( "Default", "Default", "default" );
 
     // the outfits that are worn: the intermediate says which, the pack setting "hiddenFaceSets" (a list of names, or "none") chooses
     // others. The triangles of the body that a set hides keep their place in the mesh with a material variant per material and sets
@@ -375,8 +376,8 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     for ( size_t p=0; p<particleSystems.size(); ++p )
     {
         const CORE::CString name = particleSystems[ p ].name.IsNULLOrEmpty() ? "particles" + CORE::UInt32ToString( (UInt32) p ) : particleSystems[ p ].name;
-        particleTemplates.push_back( m_names.MakeMaterialName( name + ".particles", "particles" + CORE::UInt32ToString( (UInt32) p ) ) );
-        particleMaterials.push_back( m_names.MakeMaterialName( name + ".particles/material", "particles" + CORE::UInt32ToString( (UInt32) p ) + "/material" ) );
+        particleTemplates.push_back( m_names.MakeMaterialName( name + ".particles", "particles" + CORE::UInt32ToString( (UInt32) p ), "particles:" + CORE::UInt32ToString( (UInt32) p ) ) );
+        particleMaterials.push_back( m_names.MakeMaterialName( name + ".particles/material", "particles" + CORE::UInt32ToString( (UInt32) p ) + "/material", "particlematerial:" + CORE::UInt32ToString( (UInt32) p ) ) );
     }
 
     if ( !scene.materials.empty() || needsDefault || !particleSystems.empty() )
@@ -417,7 +418,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         for ( size_t r=0; r<script.GetReferences().size(); ++r )
         {
             CORE::CString relative;
-            if ( ASSETCONVERTER::CVfsPaths::MakeRelative( m_profileDir, script.GetReferences()[ r ], relative ) )
+            if ( m_textures.ToResourceName( script.GetReferences()[ r ], relative ) )
             {
                 textureNames.push_back( relative );
                 AddFile( relative, CORE::CString::StringVector() );

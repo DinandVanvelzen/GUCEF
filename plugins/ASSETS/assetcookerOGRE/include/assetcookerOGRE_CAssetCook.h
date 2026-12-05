@@ -67,7 +67,10 @@ class CSkeletonCooker;
 
 /**
  *  Cooks one asset of the intermediate, read back into the model, into the files of one cook profile (names as
- *  COutputNames gives them), and reports every file with the files it references:
+ *  COutputNames gives them), and reports every file with the files it references. The files name each other by paths
+ *  relative to the root of the resource group that loads them (they start with the resource path of the settings);
+ *  they are written below 'profileDir', the output folder, by those paths without the resource path. The script names of the
+ *  materials come from 'materialNames', the registry of the pack, when there is one:
  *
  *    - one material script with every material of the asset (and a default material for submeshes without one);
  *    - a skeleton per skin, with the clips that animate its joints;
@@ -94,6 +97,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CAssetCook
                 const ASSETCONVERTER::CCookSettings::SAsset& asset  ,
                 const CORE::CString& profileDir                     ,
                 CTextureCooker& textures                            ,
+                CMaterialNameRegistry* materialNames                ,
                 ASSETCONVERTER::CConversionReport& report           );
 
     ~CAssetCook();

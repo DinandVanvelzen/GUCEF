@@ -192,7 +192,7 @@ PerformAssetConverterCliTests( void )
         ASSERT_TRUE( 2 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) );
         ASSERT_TRUE( CORE::FileExists( reportFile ) && CORE::FileExists( WorkDiskPath( "cli/reports/run.txt" ) ) );
         ASSERT_TRUE( CORE::FileExists( WorkDiskPath( "cli/intermediate/props/rock.gltf" ) ) && CORE::FileExists( WorkDiskPath( "cli/intermediate/props/rock.conversion.json" ) ) );
-        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( outFolder, "desktop/cli/rock.mesh" ) ) && CORE::FileExists( CORE::CombinePath( outFolder, "desktop/references.json" ) ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( outFolder, "cli/rock.mesh" ) ) && CORE::FileExists( CORE::CombinePath( outFolder, "references.json" ) ) );
         ASSERT_FALSE( VFS::CVfsGlobal::Instance()->GetVfs().IsMountedArchive( "out" ) );
 
         // again: from the cache
@@ -234,7 +234,7 @@ PerformAssetConverterCliTests( void )
         ASSERT_TRUE( CAssetConverterApp::ExitSuccess == RunCommandLine( commandLine, &report ) );
         ASSERT_TRUE( "crate" == report.GetPackId() && "rec" == report.GetLicenceRecordId() && 1 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) );
         ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( outFolder, "intermediate/crate.gltf" ) ) );
-        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( outFolder, "desktop/crate/crate.mesh" ) ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( outFolder, "crate/crate.mesh" ) ) );
         ASSERT_FALSE( VFS::CVfsGlobal::Instance()->GetVfs().IsMountedArchive( "single" ) );
 
         // an intermediate folder of its own

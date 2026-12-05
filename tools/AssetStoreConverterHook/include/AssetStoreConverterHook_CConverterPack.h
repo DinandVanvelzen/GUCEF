@@ -118,7 +118,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CConverterPack
     /** The VFS path of the report of the last run */
     CORE::CString GetReportPath( void ) const;
 
-    /** The VFS folder of the cooked files of a profile: the output folder, below the cook target when the manifest has more than one */
+    /** The VFS folder of the cooked files of a profile, the one with its reference graph: the output folder itself (one target and one profile), else the folder of the profile below it, below the cook target when the manifest has more than one */
     CORE::CString FindProfileFolder( const CORE::CString& profile ) const;
 
     /** Whether the intermediate folder exists */

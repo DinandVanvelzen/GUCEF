@@ -197,6 +197,45 @@ PickMainFile( const ASSETCONVERTER::CConversionReportEntry& entry, const CConver
     return false;
 }
 
+/**
+ *  The cooked files a run that failed wrote: the files its report lists below the cooked folder, the folders that are left
+ *  empty by that, and the reference graph, size report and script names of the folder
+ */
+void
+RemoveCookedFilesOfRun( const ASSETCONVERTER::CConversionReport& report, const CORE::CString& cookedFolder )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString folder = ASSETCONVERTER::CVfsPaths::Normalize( cookedFolder );
+    CORE::CString::StringSet folders;
+    const ASSETCONVERTER::CConversionReport::TEntryVector& entries = report.GetEntries();
+    for ( size_t e=0; e<entries.size(); ++e )
+    {
+        for ( size_t f=0; f<entries[ e ].files.size(); ++f )
+        {
+            const ASSETCONVERTER::CConversionReportFile& file = entries[ e ].files[ f ];
+            CORE::CString relative;
+            if ( !file.IsCooked() || !ASSETCONVERTER::CVfsPaths::MakeRelative( folder, file.path, relative ) )
+                continue;
+            vfs.DeleteFile( file.path, true );
+            for ( CORE::CString parent = ASSETCONVERTER::CVfsPaths::FolderOf( relative ); !parent.IsNULLOrEmpty(); parent = ASSETCONVERTER::CVfsPaths::FolderOf( parent ) )
+                folders.insert( parent );
+        }
+    }
+    // the deepest folders first: a folder is only taken away when nothing is left in it
+    for ( CORE::CString::StringSet::const_reverse_iterator i=folders.rbegin(); i!=folders.rend(); ++i )
+    {
+        const CORE::CString path = ASSETCONVERTER::CVfsPaths::Join( folder, (*i) );
+        VFS::CVFS::TStringVector files, dirs;
+        vfs.GetFileList( files, path, false, false, CORE::CString::Empty, 1 );
+        vfs.GetDirList( dirs, path, false, false, CORE::CString::Empty, 1 );
+        if ( files.empty() && dirs.empty() )
+            vfs.DeleteDir( path, false );
+    }
+    vfs.DeleteFile( ASSETCONVERTER::CVfsPaths::Join( folder, "references.json" ), true );
+    vfs.DeleteFile( ASSETCONVERTER::CVfsPaths::Join( folder, "sizes.json" ), true );
+    vfs.DeleteFile( ASSETCONVERTER::CVfsPaths::Join( folder, "material-names.json" ), true );
+}
+
 /** What a run that failed leaves in the intermediate folder goes, but the licence record, the manifest and the report */
 void
 RemoveWorkOfFailedRun( const CORE::CString& folder )
@@ -392,15 +431,25 @@ CPipelineConverterHook::BuildManifest( const ASSETSTORE::CAssetConversionRequest
         // the intermediate files are the folder of the conversion, the cooked files of each profile a folder of the cooked area
         manifest.intermediate = AbsoluteVfsPath( convertedFolder );
         manifest.output = AbsoluteVfsPath( request.cookedVfsFolder );
+        manifest.outputResourcePath = ASSETCONVERTER::CVfsPaths::Normalize( request.cookedResourcePath );
+        if ( manifest.outputResourcePath.IsNULLOrEmpty() )
+        {
+            // the cooked folder of a pack of the store itself: the cooked files name each other by their path below the cooked area
+            const ASSETSTORE::CPackStorageLayout layout( request.pack.rootPath );
+            const CORE::CString cookedFolder = ASSETCONVERTER::CVfsPaths::Normalize( request.cookedVfsFolder );
+            if ( layout.IsAreaLayout() && !layout.GetPackFolder().IsNULLOrEmpty() &&
+                 cookedFolder.EndsWith( "/" + ASSETSTORE::CPackStorageLayout::CookedArea + "/" + layout.GetPackFolder() ) )
+                manifest.outputResourcePath = layout.GetPackFolder();
+        }
     }
     else
     {
         manifest.intermediate = AbsoluteVfsPath( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "intermediate" ) );
 
-        // the cooked files of the profile go into the folder of the conversion itself: <out>/<profile> is that folder
-        const CORE::CString parent = ASSETCONVERTER::CVfsPaths::FolderOf( convertedFolder );
+        // the cooked files of the profile go into the folder of the conversion itself when it is the folder of the profile
+        // ("converted/<profile>"), else into the folder of the profile below it; one profile has no folder of its own below the output
         const bool profileFolder = ASSETCONVERTER::CVfsPaths::NameOf( convertedFolder ) == settings.cookProfile.name;
-        manifest.output = AbsoluteVfsPath( profileFolder && !parent.IsNULLOrEmpty() ? parent : convertedFolder );
+        manifest.output = AbsoluteVfsPath( profileFolder ? convertedFolder : ASSETCONVERTER::CVfsPaths::Join( convertedFolder, settings.cookProfile.name ) );
     }
     manifest.manifestFolder = convertedFolder;
     if ( !settings.cookTarget.IsNULLOrEmpty() )
@@ -626,21 +675,16 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
         else
         if ( ASSETSTORE::CAssetConversionRecord::OutcomeConverted != request.pack.conversion.outcome )
         {
+            // the cooked files of the run are those its report lists (they are below the folders of the assets and the texture folders
+            // of the pack), with the documents of the profile folder beside them
+            const CORE::CString profileFolder = request.cookedVfsFolder.IsNULLOrEmpty() ? convertedFolder : ASSETCONVERTER::CVfsPaths::Normalize( request.cookedVfsFolder );
+            RemoveCookedFilesOfRun( report, profileFolder );
             if ( request.cookedVfsFolder.IsNULLOrEmpty() )
-            {
                 vfs.DeleteDir( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "intermediate" ), true );
-                vfs.DeleteDir( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, request.pack.packId ), true );
-                vfs.DeleteFile( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "references.json" ), true );
-                vfs.DeleteFile( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "sizes.json" ), true );
-            }
             else
             {
                 // the intermediate folder holds the licence record, the manifest and the report as well: they stay
                 RemoveWorkOfFailedRun( convertedFolder );
-                const CORE::CString profileFolder = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Normalize( request.cookedVfsFolder ), settings.cookProfile.name );
-                vfs.DeleteDir( ASSETCONVERTER::CVfsPaths::Join( profileFolder, request.pack.packId ), true );
-                vfs.DeleteFile( ASSETCONVERTER::CVfsPaths::Join( profileFolder, "references.json" ), true );
-                vfs.DeleteFile( ASSETCONVERTER::CVfsPaths::Join( profileFolder, "sizes.json" ), true );
             }
         }
         if ( !request.keepPartialResult )

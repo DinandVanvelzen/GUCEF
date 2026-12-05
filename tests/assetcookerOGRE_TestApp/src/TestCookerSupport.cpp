@@ -352,8 +352,11 @@ CookIntermediate( const CORE::CString& caseFolder, CCookSettings& settings, CCon
     settings.target = "ogre";
     if ( settings.packId.IsNULLOrEmpty() )
         settings.packId = "pack";
+    // the files of the pack go into its folder "pack" below the profile folder, which is the root of the resource group of the tests
+    if ( settings.resourcePath.IsNULLOrEmpty() )
+        settings.resourcePath = "pack";
     settings.sourceRoot = "work/" + caseFolder + "/src";
-    return cooker->Cook( "work/" + caseFolder + "/inter", GetProfileDir( caseFolder, settings.profile.name ), settings, report );
+    return cooker->Cook( "work/" + caseFolder + "/inter", CVfsPaths::Join( GetProfileDir( caseFolder, settings.profile.name ), settings.resourcePath ), settings, report );
 }
 
 /*-------------------------------------------------------------------------*/

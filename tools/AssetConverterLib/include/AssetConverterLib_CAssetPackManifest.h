@@ -79,7 +79,8 @@ namespace ASSETCONVERTER {
  *  - "postProcessors": { "<source format>": [ entries ], "*": [ entries ] }; "validators": [ entries ] (without the
  *    member the built-in MissingTextures, TextureSize and BoneLimit run with their defaults);
  *  - "exporter" (default "gltf"), "intermediate" (default "intermediate"), "output" (default "out"),
- *    "cookTargets" [ names ], "cookProfiles" [ profiles ] (default one "desktop" profile).
+ *    "cookTargets" [ names ], "cookProfiles" [ profiles ] (default one "desktop" profile), "outputResourcePath" (the path of
+ *    the output folder below the root of the resource group that loads the cooked files; default empty: the output folder).
  *
  *  Paths in a manifest are VFS paths; a path that does not start with '/' is relative to the folder of the manifest.
  */
@@ -113,6 +114,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPackManifest
     CORE::CString exporter;
     CORE::CString intermediate;
     CORE::CString output;
+    CORE::CString outputResourcePath;   /**< the path of the output folder below the root of the resource group that loads the cooked files ("site/My Pack" for a pack of a store whose cooked area is that root); empty: the output folder is the root */
     CORE::CString::StringVector cookTargets;
     TProfileVector cookProfiles;
 

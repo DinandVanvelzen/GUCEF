@@ -257,7 +257,7 @@ PerformCookerParticlesTests( void )
             ASSERT_TRUE( "Ellipsoid" == emitter->getType() && Near( (float) emitter->getEmissionRate(), 20.0f ) );
             ASSERT_TRUE( Near( (float) emitter->getMinTimeToLive(), 0.5f ) && Near( (float) emitter->getMaxTimeToLive(), 1.0f ) && Near( (float) emitter->getParticleVelocity(), 1.0f ) );
             ASSERT_TRUE( HasAffector( system, "ColourInterpolator" ) && HasAffector( system, "Scaler" ) && HasAffector( system, "TextureAnimator" ) && HasAffector( system, "LinearForce" ) );
-            ASSERT_TRUE( "billboard" == system->getRendererName() && system->getMaterialName().find( "Flames" ) != Ogre::String::npos );
+            ASSERT_TRUE( "billboard" == system->getRendererName() && system->getMaterialName().find( "flames" ) != Ogre::String::npos );
             // the stages of the colour: the ends and the middle key of the gradient (red at half alpha), the rest at the end
             for ( unsigned short a=0; a<system->getNumAffectors(); ++a )
             {

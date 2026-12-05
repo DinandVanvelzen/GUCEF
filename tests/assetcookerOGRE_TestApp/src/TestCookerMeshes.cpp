@@ -490,8 +490,8 @@ PerformCookerMeshesTests( void )
             {
                 const Ogre::SubMesh* skin = mesh->getSubMesh( 0 );
                 const Ogre::SubMesh* armour = mesh->getSubMesh( 1 );
-                ASSERT_TRUE( "pack/Characters/Hero/Skin" == skin->getMaterialName() );
-                ASSERT_TRUE( "pack/Characters/Hero/Armour" == armour->getMaterialName() );
+                ASSERT_TRUE( "characters_hero_skin" == skin->getMaterialName() );
+                ASSERT_TRUE( "characters_hero_armour" == armour->getMaterialName() );
                 ASSERT_TRUE( !skin->useSharedVertices && 8 == skin->vertexData->vertexCount && 12 == skin->indexData->indexCount );
                 ASSERT_TRUE( 3 == armour->vertexData->vertexCount && 3 == armour->indexData->indexCount );
                 ASSERT_TRUE( Ogre::HardwareIndexBuffer::IT_16BIT == skin->indexData->indexBuffer->getType() );

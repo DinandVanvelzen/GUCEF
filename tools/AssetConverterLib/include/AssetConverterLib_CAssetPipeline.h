@@ -89,8 +89,11 @@ namespace ASSETCONVERTER {
  *     import, normalisation, the post-processor stack, the baking of the textures, the validators, the export and
  *     the sidecar.
  *  4. The cookers of the run cook the converted assets whose validation has no errors (or all with force), once per
- *     cook profile, into <output>/<profile> (<output>/<target>/<profile> with more than one target), and the
- *     reference graph and size report of each profile are written there (references.json, sizes.json).
+ *     cook profile, into <output> itself for one target and one profile, else into <output>/<profile> (with more than
+ *     one profile) below <output>/<target> (with more than one target), GetCookVariantFolder(); the reference graph and
+ *     size report of each profile are written there (references.json, sizes.json). The cooked files name each other by
+ *     paths relative to the root of the resource group that loads them: the output folder is "outputResourcePath" of
+ *     the manifest below that root.
  *  5. The cache entries, the activity log (<intermediate>/activity.json) and the report are written. The cache entry of
  *     an asset is first written as soon as its export finished (marked cook pending when cookers run), so a run that
  *     is cancelled or interrupted leaves what it finished for the next run, which then converts only the rest.
@@ -147,6 +150,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPipeline
     /** The job of a finished task of ConvertAssetAsync(); it lives as long as the future */
     static bool TryGetResult( const CORE::CFutureResult& future, CAssetConversionJob*& job );
 
+    /**
+     *  The folder of the cooked files of a target and a profile below the output folder of a pack: empty for one target and one
+     *  profile, "<profile>" with several profiles, "<target>" with several targets, "<target>/<profile>" with both
+     */
+    static CORE::CString GetCookVariantFolder( const CORE::CString& target, const CORE::CString& profile, UInt32 targetCount, UInt32 profileCount );
+
     /** The current version of a plugin of a cache key ("importer:fbx", "cooker:ogre", "converter:AssetConverterLib", ...) */
     static bool GetCurrentPluginVersion( const CORE::CString& pluginKey, UInt32& version );
 
@@ -162,6 +171,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPipeline
      *  @return ACTIVITYREASON_UNCHANGED when the entry stands, else the first part that differs, 'detail' names the plugin or dependency
      */
     static TActivityReason CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CString& sourceVfsPath, const CORE::CString& expectedSettingsHash, CORE::CString& detail, bool& sourceVerified );
+
+    /**
+     *  As above; with 'judgePluginVersions' false the versions of the plugins are left as the entry has them: an entry that a converter of
+     *  another process wrote (the converter of a remote store) is judged by that converter, whose plugins this process does not have
+     */
+    static TActivityReason CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CString& sourceVfsPath, const CORE::CString& expectedSettingsHash, CORE::CString& detail, bool& sourceVerified, bool judgePluginVersions );
 
     /**
      *  The cache comparison of an asset without importing it: the effective settings (with their layers), the parts of

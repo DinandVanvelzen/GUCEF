@@ -75,16 +75,16 @@ static const char* const SourceName = "ogre";
 //-------------------------------------------------------------------------*/
 
 CTextureCooker::CTextureCooker( const CORE::CString& profileDir      ,
-                                const CORE::CString& packId          ,
+                                const CORE::CString& resourcePath    ,
                                 const CORE::CString& intermediateDir ,
                                 const CORE::CString& sourceRoot      ,
                                 const ASSETCONVERTER::CCookProfile& profile )
     : m_profileDir( ASSETCONVERTER::CVfsPaths::Normalize( profileDir ) )
-    , m_packId( COutputNames::Sanitize( packId, "pack" ) )
+    , m_resourcePath( ASSETCONVERTER::CVfsPaths::Normalize( resourcePath ) )
     , m_intermediateDir( ASSETCONVERTER::CVfsPaths::Normalize( intermediateDir ) )
     , m_sourceRoot( ASSETCONVERTER::CVfsPaths::Normalize( sourceRoot ) )
     , m_profile( profile )
-    , m_baker( ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( profileDir, COutputNames::Sanitize( packId, "pack" ) ), "textures/derived" ) )
+    , m_baker( ASSETCONVERTER::CVfsPaths::Join( profileDir, "textures/derived" ) )
     , m_cooked()
     , m_owners()
     , m_written( 0 )
@@ -105,7 +105,20 @@ CORE::CString
 CTextureCooker::ToVfsPath( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
-    return ASSETCONVERTER::CVfsPaths::Join( m_profileDir, name );
+    return ASSETCONVERTER::CVfsPaths::Join( m_profileDir, COutputNames::ToOutputPath( name, m_resourcePath ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::ToResourceName( const CORE::CString& vfsPath, CORE::CString& name ) const
+{GUCEF_TRACE;
+
+    CORE::CString relative;
+    if ( !ASSETCONVERTER::CVfsPaths::MakeRelative( m_profileDir, vfsPath, relative ) )
+        return false;
+    name = COutputNames::ToResourceName( relative, m_resourcePath );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -125,10 +138,10 @@ CTextureCooker::GetOutputName( const CORE::CString& sourcePath ) const
 
     CORE::CString relative;
     if ( !m_intermediateDir.IsNULLOrEmpty() && ASSETCONVERTER::CVfsPaths::MakeRelative( m_intermediateDir, sourcePath, relative ) )
-        return ASSETCONVERTER::CVfsPaths::Join( m_packId, COutputNames::SanitizePath( relative ) );
+        return ASSETCONVERTER::CVfsPaths::Join( m_resourcePath, COutputNames::SanitizePath( relative ) );
     if ( !m_sourceRoot.IsNULLOrEmpty() && ASSETCONVERTER::CVfsPaths::MakeRelative( m_sourceRoot, sourcePath, relative ) )
-        return ASSETCONVERTER::CVfsPaths::Join( m_packId, COutputNames::SanitizePath( relative ) );
-    return ASSETCONVERTER::CVfsPaths::Join( m_packId, "textures/" + COutputNames::Sanitize( ASSETCONVERTER::CVfsPaths::NameOf( sourcePath ), "texture" ) );
+        return ASSETCONVERTER::CVfsPaths::Join( m_resourcePath, COutputNames::SanitizePath( relative ) );
+    return ASSETCONVERTER::CVfsPaths::Join( m_resourcePath, "textures/" + COutputNames::Sanitize( ASSETCONVERTER::CVfsPaths::NameOf( sourcePath ), "texture" ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -257,7 +270,7 @@ CTextureCooker::CookDerived( const ASSETCONVERTER::CAssetTexture& derived, CORE:
     }
     const CORE::CString path = ASSETCONVERTER::CVfsPaths::Normalize( baked.bakedPath );
     CORE::CString relative;
-    if ( !ASSETCONVERTER::CVfsPaths::MakeRelative( m_profileDir, path, relative ) )
+    if ( !ToResourceName( path, relative ) )
         return false;
     TStringMap::const_iterator done = m_cooked.find( path );
     if ( done == m_cooked.end() )

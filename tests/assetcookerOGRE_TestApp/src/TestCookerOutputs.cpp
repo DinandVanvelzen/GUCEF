@@ -34,6 +34,7 @@
 
 #include "TestCookerSupport.h"
 #include "TestCookerScenes.h"
+#include "AssetConverterLib_CContentHash.h"
 #include "TestCookerOutputs.h"
 
 /*-------------------------------------------------------------------------//
@@ -202,7 +203,7 @@ PerformCookerOutputsTests( void )
             // the override of the instance: the entity of the door takes Wood in place of Paint (the materials are not
             // made here: without a render system an entity cannot compile them)
             const CORE::CString text = ReadVfsText( GetProfileDir( "house" ) + "/" + HouseFolder + "Doorway.scene" );
-            ASSERT_TRUE( text.HasSubstr( "<entity name=\"Door\" meshFile=\"pack/Models/House/DoorMesh.mesh\" material=\"pack/Models/House/Wood\" />" ) >= 0 );
+            ASSERT_TRUE( text.HasSubstr( "<entity name=\"Door\" meshFile=\"pack/Models/House/DoorMesh.mesh\" material=\"models_house_wood\" />" ) >= 0 );
             const Ogre::Any instance = sceneManager->getSceneNode( "Door" )->getUserObjectBindings().getUserAny( "prefabInstance" );
             ASSERT_TRUE( instance.has_value() && "Prefabs/Door.prefab" == Ogre::any_cast< Ogre::String >( instance ) );
             Ogre::Root::getSingleton().destroySceneManager( sceneManager );
@@ -304,7 +305,7 @@ PerformCookerOutputsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Names: the files of an asset have stable names below <pack id>/<asset path>, are reported with their references and are the same bytes for the same input" )
+    GUCEF_TESTFW_TESTCASE( "Names: the files of an asset have stable names below <resource path>/<asset path>, are reported with their references and are the same bytes for the same input" )
     try
     {
         ASSERT_TRUE( cooked );
@@ -317,6 +318,7 @@ PerformCookerOutputsTests( void )
         expected.push_back( "pack/Models/House/House.material" );
         expected.push_back( "pack/Models/House/House.scene" );
         expected.push_back( "pack/Models/House/HouseMesh.mesh" );
+        expected.push_back( "pack/material-names.json" );
         expected.push_back( "pack/tex/wood.png" );
         expected.push_back( "pack/textures/paint.png" );
         ASSERT_TRUE( expected == files );
@@ -324,7 +326,8 @@ PerformCookerOutputsTests( void )
         // every file is reported, with what it references
         const CORE::CString profile = GetProfileDir( "house" ) + "/";
         for ( size_t f=0; f<expected.size(); ++f )
-            ASSERT_TRUE( ReportHasFile( report, profile + expected[ f ] ) );
+            if ( !expected[ f ].EndsWith( "material-names.json" ) )
+                ASSERT_TRUE( ReportHasFile( report, profile + expected[ f ] ) );
         const CConversionReportEntry* entry = report.FindEntry( "Models/House.fbx" );
         ASSERT_TRUE( GUCEF_NULL != entry );
         if ( GUCEF_NULL != entry )
@@ -347,6 +350,55 @@ PerformCookerOutputsTests( void )
         ASSERT_TRUE( CookHouse( "house2", CCookProfile(), again ) );
         for ( size_t f=0; f<expected.size(); ++f )
             ASSERT_TRUE( SameBytes( profile + expected[ f ], GetProfileDir( "house2" ) + "/" + expected[ f ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Script names: the path of the definition as identifiers; two sources with one name get a stable suffix that later cooks keep; Ogre parses both" )
+    try
+    {
+        // two assets whose paths give one script name: a/b_c and a_b/c
+        const CORE::CString folder = "scriptnames";
+        MakeWorkFolder( folder );
+        const CORE::CString root = "work/" + folder;
+        ASSERT_TRUE( WriteTestPng( root + "/src/tex/wood.png", 8, 8, 120, 80, 40, 255 ) && WriteTestPng( root + "/inter/textures/paint.png", 4, 2, 10, 20, 200, 255 ) );
+        CAssetScene scene;
+        BuildHouseScene( scene, root + "/src/tex/wood.png", root + "/inter/textures/paint.png" );
+        size_t wood = scene.materials.size();
+        for ( size_t m=0; m<scene.materials.size(); ++m )
+            if ( "Wood" == scene.materials[ m ].name )
+                wood = m;
+        ASSERT_TRUE( wood < scene.materials.size() );
+        CCookSettings settings;
+        CCookSettings::SAsset first, second;
+        ASSERT_TRUE( MakeIntermediate( scene, folder, "a/b_c.fbx", first ) && MakeIntermediate( scene, folder, "a_b/c.fbx", second ) );
+        settings.assets.push_back( first );
+        settings.assets.push_back( second );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( folder, settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        const CORE::CString suffix = "_" + CContentHash::HashText( "a_b/c.fbx#material:" + CORE::UInt32ToString( (UInt32) wood ) ).SubstrToIndex( 6, true ).Lowercase();
+        const CORE::CString firstScript = ReadVfsText( GetProfileDir( folder ) + "/pack/a/b_c/b_c.material" );
+        const CORE::CString secondScript = ReadVfsText( GetProfileDir( folder ) + "/pack/a_b/c/c.material" );
+        ASSERT_TRUE( firstScript.HasSubstr( "material \"a_b_c_wood\"" ) >= 0 );
+        ASSERT_TRUE( secondScript.HasSubstr( "material \"a_b_c_wood" + suffix + "\"" ) >= 0 && secondScript.HasSubstr( "material \"a_b_c_wood\"" ) < 0 );
+        ASSERT_TRUE( VfsFileExists( GetProfileDir( folder ) + "/pack/material-names.json" ) );
+
+        // the second asset cooked on its own later keeps its name: the registry of the pack holds the first
+        CCookSettings again;
+        again.assets.push_back( second );
+        CConversionReport againReport;
+        ASSERT_TRUE( CookIntermediate( folder, again, againReport ) );
+        ASSERT_TRUE( ReadVfsText( GetProfileDir( folder ) + "/pack/a_b/c/c.material" ) == secondScript );
+
+        // Ogre parses both scripts in one group (no name is defined twice) and the meshes name the materials with the suffix
+        const Ogre::String group = "CookerScriptNames";
+        ASSERT_TRUE( UseOgreGroup( group, GetProfileDir( folder ) ) );
+        ASSERT_TRUE( Ogre::MaterialManager::getSingleton().getByName( "a_b_c_wood", group ) && Ogre::MaterialManager::getSingleton().getByName( ( "a_b_c_wood" + suffix ).STL_String(), group ) );
+        DropOgreGroup( group );
     }
     catch ( ... )
     {
@@ -433,7 +485,7 @@ PerformCookerOutputsTests( void )
         ASSERT_FALSE( cookReport.HasFailures() );
         ASSERT_TRUE( ReportHas( cookReport, REPORTITEM_INFO, "worn (their faces of the body are not drawn): Coat" ) );
 
-        const CORE::CString base = "pack/Models/Dressed/Skin";
+        const CORE::CString base = "models_dressed_skin";
         const CORE::CString variant = base + "/hiddenBy=Coat";
         const CORE::CString script = ReadVfsText( GetProfileDir( folder ) + "/pack/Models/Dressed/Dressed.material" );
         ASSERT_TRUE( script.HasSubstr( "material \"" + variant + "\"\n{\n    technique\n    {\n    }\n}" ) >= 0 );

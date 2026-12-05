@@ -89,6 +89,7 @@ CAssetPackManifest::CAssetPackManifest( void )
     , exporter( "gltf" )
     , intermediate( "intermediate" )
     , output( "out" )
+    , outputResourcePath()
     , cookTargets()
     , cookProfiles()
     , manifestFolder()
@@ -156,6 +157,8 @@ CAssetPackManifest::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "exporter", exporter );
     node.SetAttribute( "intermediate", intermediate );
     node.SetAttribute( "output", output );
+    if ( !outputResourcePath.IsNULLOrEmpty() )
+        node.SetAttribute( "outputResourcePath", outputResourcePath );
     node.SetValuesOfChildByName( "cookTargets", cookTargets );
     CORE::CDataNode* profiles = node.AddChild( "cookProfiles", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<cookProfiles.size(); ++i )
@@ -223,6 +226,7 @@ CAssetPackManifest::Deserialize( const CORE::CDataNode& node )
     manifest.exporter = node.GetAttributeValueOrChildValueByName( "exporter" ).AsString( "gltf" );
     manifest.intermediate = node.GetAttributeValueOrChildValueByName( "intermediate" ).AsString( "intermediate" );
     manifest.output = node.GetAttributeValueOrChildValueByName( "output" ).AsString( "out" );
+    manifest.outputResourcePath = node.GetAttributeValueOrChildValueByName( "outputResourcePath" ).AsString( CORE::CString::Empty, true );
     node.GetStringListByName( "cookTargets", manifest.cookTargets );
     const CORE::CDataNode* profiles = node.FindChild( "cookProfiles" );
     if ( GUCEF_NULL != profiles )

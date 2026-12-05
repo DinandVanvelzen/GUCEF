@@ -86,10 +86,12 @@ namespace ASSETSTORECONVERTER {
  *     is one. The work folder is request.convertedVfsFolder: in the layout with three areas the intermediate folder of the
  *     pack, holding "licence/" (the record, which is also what the report names), the engine-neutral files, the cache and
  *     the sidecars, "report.json" and "report.txt" and "pack.assetpack.json" (the manifest, so the run can be repeated by
- *     hand), and the cooked files in "<profile>/" of request.cookedVfsFolder (the cooked area of the pack, with
- *     "references.json" and "sizes.json" per profile). Without request.cookedVfsFolder (a pack of the earlier layout) it is
- *     "converted/<profile>" of the pack: "licence/", "intermediate/", the cooked files in "<pack id>/", the report, the
- *     manifest, "references.json" and "sizes.json".
+ *     hand), and the cooked files in request.cookedVfsFolder (the cooked area of the pack: the files at the path of their
+ *     asset in the pack, with "references.json", "sizes.json" and "material-names.json"; they name each other by their path
+ *     below the cooked area of the location, request.cookedResourcePath or the pack folder of the pack). Without
+ *     request.cookedVfsFolder (a pack of the layout with one folder per pack) it is "converted/<profile>" of the pack:
+ *     "licence/", "intermediate/", the cooked files at the path of their asset, the report, the manifest, "references.json"
+ *     and "sizes.json".
  *  3. Runs the pipeline (CAssetPipeline::RunPack(), which blocks on its tasks, per asset one task of the pool of the
  *     settings) with the observer of the request: progress per asset, and a cancel request stops the run (CANCELLED).
  *  4. Maps the report: a report with errors is FAILED, what the run wrote is taken away unless the pack was converted

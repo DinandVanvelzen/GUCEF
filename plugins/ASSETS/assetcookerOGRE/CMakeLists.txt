@@ -19,6 +19,7 @@ set( HEADER_FILES
   include/assetcookerOGRE_CCollisionWriter.h
   include/assetcookerOGRE_CDotSceneWriter.h
   include/assetcookerOGRE_CLodCooker.h
+  include/assetcookerOGRE_CMaterialNameRegistry.h
   include/assetcookerOGRE_CMaterialScriptWriter.h
   include/assetcookerOGRE_CMeshCooker.h
   include/assetcookerOGRE_CNodeAnimationSampler.h
@@ -41,6 +42,7 @@ set( SOURCE_FILES
   src/assetcookerOGRE_CCollisionWriter.cpp
   src/assetcookerOGRE_CDotSceneWriter.cpp
   src/assetcookerOGRE_CLodCooker.cpp
+  src/assetcookerOGRE_CMaterialNameRegistry.cpp
   src/assetcookerOGRE_CMaterialScriptWriter.cpp
   src/assetcookerOGRE_CMeshCooker.cpp
   src/assetcookerOGRE_CNodeAnimationSampler.cpp

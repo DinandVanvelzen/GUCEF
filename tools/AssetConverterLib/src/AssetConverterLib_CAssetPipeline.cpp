@@ -733,9 +733,10 @@ CheckRigMappingDocuments( const CAssetCacheEntry& stored, CAssetCacheEntry& now 
 /**
  *  The recorded paths of a cache entry as they are now, for outputs that were made in other folders than the ones they are
  *  in (a run into a staging folder that was put in place afterwards). The folder the intermediate files were made in is the
- *  one of the sidecar the entry lists; the cooked files of a profile are below "<profile folder>/<pack id>", where the
- *  profile folder is below one of the cook target 'target' when a run has several (empty else). With an empty 'profileDir'
- *  the intermediate files alone are moved. True when a path changed.
+ *  one of the sidecar the entry lists. The cooked files of a profile of the earlier layout are below "<profile folder>/<pack id>",
+ *  where the profile folder is below one of the cook target 'target' when a run has several (empty else); those of the present
+ *  layout are below the folder of the asset ("<asset path without extension>/") or beside it in the folder they were cooked in,
+ *  which is the folder of the profile. With an empty 'profileDir' the intermediate files alone are moved. True when a path changed.
  */
 bool
 RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, const CORE::CString& profile, const CORE::CString& profileDir,
@@ -746,6 +747,30 @@ RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, co
     if ( !madeIn.IsNULLOrEmpty() && vfs.FileExists( CConversionSidecar::GetPath( madeIn, entry.assetPath ) ) )
         madeIn.Clear();
     const CORE::CString marker = "/" + ( target.IsNULLOrEmpty() ? CORE::CString::Empty : target + "/" ) + profile + "/" + packId + "/";
+    CORE::CString::StringVector packMarkers;
+    packMarkers.push_back( marker );
+    if ( !target.IsNULLOrEmpty() )
+        packMarkers.push_back( "/" + target + "/" + packId + "/" );
+    packMarkers.push_back( "/" + profile + "/" + packId + "/" );
+    packMarkers.push_back( "/" + packId + "/" );
+    // the folder the cooked files of the present layout were made in: what comes before the folder of the asset
+    CORE::CString cookedIn;
+    const CORE::CString assetMarker = "/" + CVfsPaths::WithoutExtension( CVfsPaths::Normalize( entry.assetPath ) ) + "/";
+    for ( size_t f=0; f<entry.files.size() && cookedIn.IsNULLOrEmpty() && !profileDir.IsNULLOrEmpty(); ++f )
+    {
+        if ( !entry.files[ f ].IsCooked() || entry.files[ f ].profile != profile )
+            continue;
+        const CORE::CString path = "/" + CVfsPaths::Normalize( entry.files[ f ].path );
+        const Int32 at = path.HasSubstr( assetMarker, true );
+        if ( at <= 0 || path.HasSubstr( marker, true ) >= 0 )
+            continue;
+        // with several targets the folder of the target is part of the folder the files were made in
+        const CORE::CString madeIn = CVfsPaths::Normalize( path.SubstrFromRange( 0, (UInt32) at ) );
+        if ( target.IsNULLOrEmpty() || ( "/" + madeIn + "/" ).HasSubstr( "/" + target + "/", true ) >= 0 )
+            cookedIn = madeIn;
+    }
+    if ( cookedIn == CVfsPaths::Normalize( profileDir ) )
+        cookedIn.Clear();
     bool changed = false;
     for ( size_t f=0; f<entry.files.size(); ++f )
     {
@@ -760,10 +785,26 @@ RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, co
             if ( !profileDir.IsNULLOrEmpty() && file.profile == profile )
             {
                 const CORE::CString path = CVfsPaths::Normalize( paths[ p ] );
-                const Int32 at = path.HasSubstr( marker, true );
-                if ( at >= 0 )
+                // the folders of a cooker that names its files with the pack id below the folder of the profile: the earlier layout
+                // with its profile folder, then without one (the folder of the target or the output folder itself); a path is only
+                // moved to a file that is there
+                bool moved = false;
+                for ( size_t m=0; m<packMarkers.size() && !moved; ++m )
                 {
-                    const CORE::CString there = CVfsPaths::Join( profileDir, path.CutChars( (UInt32) at + marker.Length() - packId.Length() - 1, true ) );
+                    const Int32 at = path.HasSubstr( packMarkers[ m ], true );
+                    if ( at < 0 )
+                        continue;
+                    const CORE::CString there = CVfsPaths::Join( profileDir, path.CutChars( (UInt32) at + packMarkers[ m ].Length() - packId.Length() - 1, true ) );
+                    if ( there != path && vfs.FileExists( there ) )
+                    {
+                        paths[ p ] = there;
+                        moved = true;
+                    }
+                }
+                if ( !moved && !cookedIn.IsNULLOrEmpty() )
+                {
+                    CORE::CString there = path;
+                    MovePath( there, cookedIn, CVfsPaths::Normalize( profileDir ) );
                     if ( there != path && vfs.FileExists( there ) )
                         paths[ p ] = there;
                 }
@@ -847,18 +888,21 @@ RelocateStoredEntry( const CAssetConversionJob& job, CAssetCacheEntry& stored )
     for ( size_t f=0; f<stored.files.size(); ++f )
         if ( stored.files[ f ].IsCooked() )
             profiles.insert( stored.files[ f ].profile );
+    const UInt32 profileCount = manifest.cookProfiles.empty() ? 1 : (UInt32) manifest.cookProfiles.size();
     for ( CORE::CString::StringSet::const_iterator p=profiles.begin(); p!=profiles.end(); ++p )
     {
         if ( job.cookerVersions.size() <= 1 )
         {
-            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( outputDir, (*p) ), manifest.id, CORE::CString::Empty ) || changed;
+            const CORE::CString variant = CAssetPipeline::GetCookVariantFolder( CORE::CString::Empty, (*p), 1, profileCount );
+            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( outputDir, variant ), manifest.id, CORE::CString::Empty ) || changed;
             continue;
         }
         for ( CAssetCacheEntry::TPluginVersionMap::const_iterator c=job.cookerVersions.begin(); c!=job.cookerVersions.end(); ++c )
         {
             // "cooker:<target>"
             const CORE::CString target = (*c).first.CutChars( (UInt32) (*c).first.HasChar( ':', true ) + 1, true );
-            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( CVfsPaths::Join( outputDir, target ), (*p) ), manifest.id, target ) || changed;
+            const CORE::CString variant = CAssetPipeline::GetCookVariantFolder( target, (*p), (UInt32) job.cookerVersions.size(), profileCount );
+            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( outputDir, variant ), manifest.id, target ) || changed;
         }
     }
     return changed;
@@ -922,12 +966,15 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
     {
         for ( size_t p=0; p<setup.profiles.size(); ++p )
         {
-            const CORE::CString targetDir = setup.cookers.size() > 1 ? CVfsPaths::Join( outputDir, setup.cookers[ c ]->GetTargetName() ) : outputDir;
-            const CORE::CString profileDir = CVfsPaths::Join( targetDir, setup.profiles[ p ].name );
+            const CORE::CString variantFolder = CAssetPipeline::GetCookVariantFolder( setup.cookers[ c ]->GetTargetName(), setup.profiles[ p ].name,
+                                                                                      (UInt32) setup.cookers.size(), (UInt32) setup.profiles.size() );
+            const CORE::CString profileDir = CVfsPaths::Join( outputDir, variantFolder );
             CCookSettings cookSettings;
             cookSettings.target = setup.cookers[ c ]->GetTargetName();
             cookSettings.profile = setup.profiles[ p ];
             cookSettings.packId = manifest.id;
+            cookSettings.resourcePath = CVfsPaths::Join( manifest.outputResourcePath, variantFolder );
+            cookSettings.variantFolder = variantFolder;
             cookSettings.sourceRoot = context.GetSourceRoot();
             cookSettings.lodPolicy = manifest.GetLodPolicy();
             const CORE::CDataNode* lod = manifest.rules.FindChild( "lod" );
@@ -1111,6 +1158,15 @@ CAssetPipeline::GetLastRun( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CAssetPipeline::GetCookVariantFolder( const CORE::CString& target, const CORE::CString& profile, UInt32 targetCount, UInt32 profileCount )
+{GUCEF_TRACE;
+
+    return CVfsPaths::Join( targetCount > 1 ? target : CORE::CString::Empty, profileCount > 1 ? profile : CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAssetPipeline::GetCurrentPluginVersion( const CORE::CString& pluginKey, UInt32& version )
 {GUCEF_TRACE;
@@ -1180,6 +1236,15 @@ TActivityReason
 CAssetPipeline::CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CString& sourceVfsPath, const CORE::CString& expectedSettingsHash, CORE::CString& detail, bool& sourceVerified )
 {GUCEF_TRACE;
 
+    return CheckStoredEntry( stored, sourceVfsPath, expectedSettingsHash, detail, sourceVerified, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TActivityReason
+CAssetPipeline::CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CString& sourceVfsPath, const CORE::CString& expectedSettingsHash, CORE::CString& detail, bool& sourceVerified, bool judgePluginVersions )
+{GUCEF_TRACE;
+
     detail.Clear();
     CAssetCacheEntry now = stored;
 
@@ -1195,7 +1260,7 @@ CAssetPipeline::CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CS
 
     // the plugins that are there now; the others cannot be judged
     CAssetCacheEntry::TPluginVersionMap::const_iterator p = stored.plugins.begin();
-    while ( p != stored.plugins.end() )
+    while ( judgePluginVersions && p != stored.plugins.end() )
     {
         UInt32 version = 0;
         if ( GetCurrentPluginVersion( (*p).first, version ) )

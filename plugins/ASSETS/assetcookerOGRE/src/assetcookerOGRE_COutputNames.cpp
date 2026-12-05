@@ -50,16 +50,21 @@ namespace OGRE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-COutputNames::COutputNames( const CORE::CString& packId, const CORE::CString& assetPath )
+COutputNames::COutputNames( const CORE::CString& resourcePath, const CORE::CString& variantFolder, const CORE::CString& assetPath, CMaterialNameRegistry* registry )
     : m_folder()
     , m_stem()
+    , m_scriptPath()
+    , m_sourcePath()
+    , m_registry( registry )
     , m_files()
     , m_materials()
 {GUCEF_TRACE;
 
-    const CORE::CString pack = Sanitize( packId, "pack" );
-    const CORE::CString asset = SanitizePath( ASSETCONVERTER::CVfsPaths::WithoutExtension( assetPath ) );
-    m_folder = ASSETCONVERTER::CVfsPaths::Join( pack, asset.IsNULLOrEmpty() ? CORE::CString( "asset" ) : asset );
+    const CORE::CString withoutExtension = ASSETCONVERTER::CVfsPaths::WithoutExtension( ASSETCONVERTER::CVfsPaths::Normalize( assetPath ) );
+    const CORE::CString asset = SanitizePath( withoutExtension );
+    m_folder = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Normalize( resourcePath ), asset.IsNULLOrEmpty() ? CORE::CString( "asset" ) : asset );
+    m_scriptPath = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Normalize( variantFolder ), withoutExtension.IsNULLOrEmpty() ? CORE::CString( "asset" ) : withoutExtension );
+    m_sourcePath = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Normalize( variantFolder ), ASSETCONVERTER::CVfsPaths::Normalize( assetPath ) );
     m_stem = Sanitize( ASSETCONVERTER::CVfsPaths::StemOf( assetPath ), "asset" );
 }
 
@@ -132,10 +137,86 @@ COutputNames::MakeFileName( const CORE::CString& name, const CORE::CString& exte
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-COutputNames::MakeMaterialName( const CORE::CString& name, const CORE::CString& fallback )
+COutputNames::ToOutputPath( const CORE::CString& name, const CORE::CString& resourcePath )
 {GUCEF_TRACE;
 
-    return ASSETCONVERTER::CVfsPaths::Join( m_folder, MakeUnique( Sanitize( name, fallback ), CORE::CString::Empty, m_materials ) );
+    const CORE::CString path = ASSETCONVERTER::CVfsPaths::Normalize( name );
+    const CORE::CString prefix = ASSETCONVERTER::CVfsPaths::Normalize( resourcePath );
+    CORE::CString relative;
+    if ( !prefix.IsNULLOrEmpty() && ASSETCONVERTER::CVfsPaths::MakeRelative( prefix, path, relative ) )
+        return relative;
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+COutputNames::ToResourceName( const CORE::CString& outputPath, const CORE::CString& resourcePath )
+{GUCEF_TRACE;
+
+    return ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Normalize( resourcePath ), ASSETCONVERTER::CVfsPaths::Normalize( outputPath ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+COutputNames::MakeIdentifier( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    CORE::CString result;
+    bool separator = false;
+    const char* c = text.C_String();
+    for ( ; GUCEF_NULL != c && '\0' != *c; ++c )
+    {
+        const char ch = *c;
+        const bool letter = ( ch >= 'a' && ch <= 'z' ) || ( ch >= '0' && ch <= '9' );
+        const bool upper = ch >= 'A' && ch <= 'Z';
+        if ( letter || upper )
+        {
+            if ( separator && !result.IsNULLOrEmpty() )
+                result += '_';
+            separator = false;
+            result += upper ? (char) ( ch - 'A' + 'a' ) : ch;
+        }
+        else
+            separator = true;
+    }
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+COutputNames::MakeScriptName( const CORE::CString& path, const CORE::CString& name )
+{GUCEF_TRACE;
+
+    const CORE::CString::StringVector parts = ASSETCONVERTER::CVfsPaths::Normalize( path ).ParseElements( '/', false );
+    CORE::CString result;
+    for ( size_t i=0; i<parts.size(); ++i )
+    {
+        // the extension of a part goes ("Sirchan.zip", "model.glb"); a part that is only an extension (".hidden") stays
+        const CORE::CString stem = ASSETCONVERTER::CVfsPaths::WithoutExtension( parts[ i ] );
+        const CORE::CString identifier = MakeIdentifier( stem.IsNULLOrEmpty() ? parts[ i ] : stem );
+        if ( identifier.IsNULLOrEmpty() )
+            continue;
+        result += result.IsNULLOrEmpty() ? identifier : "_" + identifier;
+    }
+    const CORE::CString identifier = MakeIdentifier( name );
+    if ( !identifier.IsNULLOrEmpty() )
+        result += result.IsNULLOrEmpty() ? identifier : "_" + identifier;
+    return result.IsNULLOrEmpty() ? CORE::CString( "material" ) : result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+COutputNames::MakeMaterialName( const CORE::CString& name, const CORE::CString& fallback, const CORE::CString& key )
+{GUCEF_TRACE;
+
+    const CORE::CString scriptName = MakeScriptName( m_scriptPath, MakeIdentifier( name ).IsNULLOrEmpty() ? fallback : name );
+    if ( GUCEF_NULL != m_registry )
+        return m_registry->Claim( scriptName, m_sourcePath + "#" + key );
+    return MakeUnique( scriptName, CORE::CString::Empty, m_materials );
 }
 
 /*-------------------------------------------------------------------------//

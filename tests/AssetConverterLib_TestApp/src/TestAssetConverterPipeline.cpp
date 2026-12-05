@@ -181,7 +181,7 @@ PerformAssetConverterPipelineTests( void )
         ASSERT_TRUE( VfsFileExists( inter + "/props/rock.gltf" ) && VfsFileExists( inter + "/props/rock.conversion.json" ) );
         ASSERT_TRUE( VfsFileExists( inter + "/.cache/props/rock.stub.cache.json" ) && VfsFileExists( inter + "/.cache/props/crate.stub.cache.json" ) );
         ASSERT_TRUE( VfsFileExists( inter + "/report.json" ) && VfsFileExists( inter + "/report.txt" ) && VfsFileExists( inter + "/activity.json" ) );
-        const CORE::CString out = "work/cachehit/out/desktop";
+        const CORE::CString out = "work/cachehit/out";
         ASSERT_TRUE( VfsFileExists( out + "/cachehit/rock.mesh" ) && VfsFileExists( out + "/cachehit/textures/shared.tex" ) );
         ASSERT_TRUE( VfsFileExists( out + "/references.json" ) && VfsFileExists( out + "/sizes.json" ) );
 
@@ -301,11 +301,11 @@ PerformAssetConverterPipelineTests( void )
         ASSERT_TRUE( HasActivity( pipeline, "props/crate.stub", ACTIVITYACTION_CACHED, ACTIVITYREASON_UNCHANGED ) );
 
         // a cooked file that is gone
-        ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( "work/invalidate/out/desktop/invalidate/crate.mesh", false ) );
+        ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( "work/invalidate/out/invalidate/crate.mesh", false ) );
         ASSERT_TRUE( RunPack( manifest, pipeline, report ) );
         entry = FindActivity( pipeline, "props/crate.stub" );
-        ASSERT_TRUE( GUCEF_NULL != entry && ACTIVITYREASON_OUTPUT_MISSING == entry->reason && "work/invalidate/out/desktop/invalidate/crate.mesh" == entry->detail );
-        ASSERT_TRUE( VfsFileExists( "work/invalidate/out/desktop/invalidate/crate.mesh" ) );
+        ASSERT_TRUE( GUCEF_NULL != entry && ACTIVITYREASON_OUTPUT_MISSING == entry->reason && "work/invalidate/out/invalidate/crate.mesh" == entry->detail );
+        ASSERT_TRUE( VfsFileExists( "work/invalidate/out/invalidate/crate.mesh" ) );
 
         // a forced import
         CAssetPipelineOptions options;
@@ -406,7 +406,7 @@ PerformAssetConverterPipelineTests( void )
         CAssetPipelineOptions options;
         options.force = true;
         ASSERT_FALSE( RunPack( manifest, pipeline, report, options ) );
-        ASSERT_TRUE( 2 == cooker.cookedAssets.size() && VfsFileExists( "work/validation/out/desktop/validation/rock.mesh" ) );
+        ASSERT_TRUE( 2 == cooker.cookedAssets.size() && VfsFileExists( "work/validation/out/validation/rock.mesh" ) );
         entry = report.FindEntry( "props/rock.stub" );
         ASSERT_TRUE( GUCEF_NULL != entry && !entry->cookBlocked );
 
@@ -485,7 +485,7 @@ PerformAssetConverterPipelineTests( void )
         CAssetPipelineOptions options;
         options.reimport = true;
         const char* const files[] = { "intermediate/props/rock.gltf", "intermediate/props/rock.conversion.json", "intermediate/props/crate.conversion.json",
-                                      "intermediate/.cache/props/rock.stub.cache.json", "intermediate/report.json", "out/desktop/references.json", "out/desktop/sizes.json" };
+                                      "intermediate/.cache/props/rock.stub.cache.json", "intermediate/report.json", "out/references.json", "out/sizes.json" };
         const UInt32 count = sizeof( files ) / sizeof( files[ 0 ] );
         CORE::CString::StringVector first;
         ASSERT_TRUE( RunPack( manifest, pipeline, report, options ) );
@@ -542,7 +542,7 @@ PerformAssetConverterPipelineTests( void )
             CConversionReport report;
             ASSERT_TRUE( RunPack( "work/archive/pack.assetpack.json", pipeline, report ) );
             ASSERT_TRUE( 1 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) && GUCEF_NULL != report.FindEntry( "models/rock.stub" ) );
-            ASSERT_TRUE( VfsFileExists( "work/archive/intermediate/models/rock.gltf" ) && VfsFileExists( "work/archive/out/desktop/archive/rock.mesh" ) );
+            ASSERT_TRUE( VfsFileExists( "work/archive/intermediate/models/rock.gltf" ) && VfsFileExists( "work/archive/out/archive/rock.mesh" ) );
             ASSERT_FALSE( vfs.IsMountedArchive( "assetpacks/archive" ) );
             ASSERT_FALSE( VfsFileExists( "assetpacks/archive/models/rock.stub" ) );
         }
@@ -570,7 +570,7 @@ PerformAssetConverterPipelineTests( void )
         ASSERT_TRUE( GUCEF_NULL != skipped && 0 == skipped->GetItemCount( REPORTITEM_ERROR ) && 1 == skipped->GetItemCount( REPORTITEM_SKIPPED ) );
         const CConversionReportEntry* failed = report.FindEntry( "props/unmarked.stub" );
         ASSERT_TRUE( GUCEF_NULL != failed && 1 == failed->GetItemCount( REPORTITEM_ERROR ) );
-        ASSERT_FALSE( VfsFileExists( "work/skipping/out/desktop/skipping/blueprint.mesh" ) );
+        ASSERT_FALSE( VfsFileExists( "work/skipping/out/skipping/blueprint.mesh" ) );
         // without a current asset the mark changes nothing
         CConversionReport loose;
         loose.SetCurrentAssetSkipped();
@@ -593,7 +593,7 @@ PerformAssetConverterPipelineTests( void )
         ASSERT_FALSE( RunPack( manifest, pipeline, report ) );
         ASSERT_TRUE( 2 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) && 2 == report.GetAssetCount( ASSETSTATUS_FAILED ) );
         ASSERT_TRUE( HasActivity( pipeline, "props/broken.stub", ACTIVITYACTION_FAILED, ACTIVITYREASON_NEW ) );
-        ASSERT_TRUE( VfsFileExists( "work/partial/out/desktop/partial/rock.mesh" ) && !VfsFileExists( "work/partial/out/desktop/partial/broken.mesh" ) );
+        ASSERT_TRUE( VfsFileExists( "work/partial/out/partial/rock.mesh" ) && !VfsFileExists( "work/partial/out/partial/broken.mesh" ) );
 
         // the asynchronous form on its own
         CAssetPackManifest packManifest;

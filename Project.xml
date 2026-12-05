@@ -33090,6 +33090,7 @@
 					<File Name="assetcookerOGRE_COgreCookEnvironment.h" />
 					<File Name="assetcookerOGRE_COgreCooker.h" />
 					<File Name="assetcookerOGRE_COutputNames.h" />
+					<File Name="assetcookerOGRE_CMaterialNameRegistry.h" />
 					<File Name="assetcookerOGRE_CParticleScriptWriter.h" />
 					<File Name="assetcookerOGRE_CSceneMath.h" />
 					<File Name="assetcookerOGRE_CSkeletonCooker.h" />
@@ -33113,6 +33114,7 @@
 					<File Name="assetcookerOGRE_COgreCookEnvironment.cpp" />
 					<File Name="assetcookerOGRE_COgreCooker.cpp" />
 					<File Name="assetcookerOGRE_COutputNames.cpp" />
+					<File Name="assetcookerOGRE_CMaterialNameRegistry.cpp" />
 					<File Name="assetcookerOGRE_CParticleScriptWriter.cpp" />
 					<File Name="assetcookerOGRE_CSceneMath.cpp" />
 					<File Name="assetcookerOGRE_CSkeletonCooker.cpp" />
@@ -50181,6 +50183,7 @@
 					<File Name="gucefASSETSTORE_CModule.h" />
 					<File Name="gucefASSETSTORE_CPackStorageLayout.h" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStore.h" />
+					<File Name="gucefASSETSTORE_CCookedScriptNameIndex.h" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreOperationData.h" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreOperationTaskConsumer.h" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreSettings.h" />
@@ -50426,6 +50429,7 @@
 					<File Name="gucefASSETSTORE_CModule.cpp" />
 					<File Name="gucefASSETSTORE_CPackStorageLayout.cpp" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStore.cpp" />
+					<File Name="gucefASSETSTORE_CCookedScriptNameIndex.cpp" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreOperationData.cpp" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreOperationTaskConsumer.cpp" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreSettings.cpp" />
