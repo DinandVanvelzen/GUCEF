@@ -22,7 +22,9 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
 #include <fstream>
+#include <stdio.h>
 
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
@@ -1373,6 +1375,170 @@ GitAvailable( void )
     CORE::CProcess::TStringVector args;
     args.push_back( "--version" );
     return 0 == RunCommand( "git", args, CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A stand-in for trueforge-agent.sh with --profile: it prints what the script prints (tool call lines, the final
+ *  answer, the MCP CALLS line, PROFILE UNAVAILABLE) and exits with its exit codes, as the first word of the task says.
+ *  Each run appends to "calls" next to it: the profile, TRUEFORGE_TIME_LIMIT, TRUEFORGE_CALL_TIMEOUT,
+ *  LOCAL_LLM_PROFILES_DIR, the scratch directory, the number of entries it held at the start, the task file and its
+ *  mode. The task comes as --task-file <path>, never as an argument
+ */
+CORE::CString
+WriteProfileTrueForgeAgent( const CORE::CString& dir )
+{
+    const CORE::CString path = CORE::CombinePath( dir, "trueforge-agent.sh" );
+    WriteFile( path, "#!/bin/bash\n"
+                     "if [ \"$1\" = \"--check\" ]; then echo 'ready: image test, shell disabled'; exit 0; fi\n"
+                     "here=\"$(dirname \"$0\")\"\n"
+                     "work=\"$2\"\n"
+                     "[ \"$3\" = \"--profile\" ] || { echo 'not a profile task'; exit 1; }\n"
+                     "[ \"$5\" = \"--task-file\" ] && [ $# -eq 6 ] || { echo 'no task file'; exit 1; }\n"
+                     "echo \"$4|$TRUEFORGE_TIME_LIMIT|$TRUEFORGE_CALL_TIMEOUT|$LOCAL_LLM_PROFILES_DIR|$work|$(ls -A \"$work\" | wc -l)|$6|$(stat -c %a \"$6\")\" >> \"$here/calls\"\n"
+                     "read -r word rest < \"$6\"\n"
+                     "calls() { echo \"MCP CALLS: $1\"; }\n"
+                     "case \"$word\" in\n"
+                     "    report)\n"
+                     "        echo 'MCP server profile: get_portfolio get_quote'\n"
+                     "        echo '> get_portfolio {}: ok'\n"
+                     "        echo 'MCP profile: call get_quote, 12 bytes'\n"
+                     "        echo '> get_quote {}: ok'\n"
+                     "        printf '# Report\\nresult \\xc3\\xbc\\n' > \"$work/report.md\"\n"
+                     "        mkdir -p \"$work/sub\"; echo x > \"$work/sub/left\"\n"
+                     "        echo ''; echo 'summary of the report'\n"
+                     "        calls '{\"calls\":{\"get_portfolio\":2,\"get_quote\":1},\"refused\":0,\"limit\":false}'; exit 0 ;;\n"
+                     "    answer)\n"
+                     "        echo '> get_quote {}: ok'\n"
+                     "        echo ''; echo 'first line of the answer'; echo ''; echo 'second line'\n"
+                     "        calls '{\"calls\":{\"get_quote\":1},\"refused\":0,\"limit\":false}'; exit 0 ;;\n"
+                     "    fail) echo 'TrueForge failed: boom'; calls '{\"calls\":{},\"refused\":0,\"limit\":false}'; exit 1 ;;\n"
+                     "    limit)\n"
+                     "        echo '> get_quote {}: ok'; echo 'partial' > \"$work/report.md\"\n"
+                     "        calls '{\"calls\":{\"get_quote\":3},\"refused\":1,\"limit\":true}'; exit 0 ;;\n"
+                     "    turns) echo '> get_quote {}: ok'; echo 'TrueForge stopped at the turn limit before it was done (1 tool calls).'\n"
+                     "        calls '{\"calls\":{\"get_quote\":1},\"refused\":0,\"limit\":false}'; exit 2 ;;\n"
+                     "    unavailable) echo 'PROFILE UNAVAILABLE: the MCP server of the profile offers none of its tools'; exit 3 ;;\n"
+                     "    slow) sleep \"$TRUEFORGE_TIME_LIMIT\"; echo \"Stopped at the time limit of $TRUEFORGE_TIME_LIMIT s.\"\n"
+                     "        calls '{\"calls\":{},\"refused\":0,\"limit\":false}'; exit 124 ;;\n"
+                     "    hang)\n"
+                     "        trap 'echo stopped >> \"$here/stopped\"; kill $!; exit 143' TERM\n"
+                     "        sleep 60 > /dev/null 2>&1 &\n"
+                     "        wait ;;\n"
+                     "    big) { printf 'x%.0s' {1..63}; printf '\\xc3\\xa9tail'; } > \"$work/report.md\"; exit 0 ;;\n"
+                     "    badutf8) printf 'bad \\xff\\xfe report' > \"$work/report.md\"; echo ''; echo 'answer instead of the file'; exit 0 ;;\n"
+                     "    link) ln -s /etc/hostname \"$work/report.md\"; echo ''; echo 'answer instead of the link'; exit 0 ;;\n"
+                     "esac\n"
+                     "echo ''\n"
+                     "echo 'plain answer'\n" );
+    return path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A profile file in profiles/<name>/ with the members the server reads, and 'extra' members */
+bool
+WriteProfile( const CORE::CString& profilesDir, const char* name, const char* timeLimit, const char* reportBytes, const char* extra = "" )
+{
+    const CORE::CString dir = CORE::CombinePath( profilesDir, name );
+    CORE::CreateDirs( dir );
+    return WriteFile( CORE::CombinePath( dir, "profile.json" ),
+                      CORE::CString( "{\"format\":\"GUCEF.McpAgentProfile\",\"version\":1,\"name\":\"" ) + name + "\","
+                      "\"upstream\":{\"url\":\"https://127.0.0.1:9/mcp\",\"caFile\":\"/nonexistent/ca.crt\",\"tokenFile\":\"upstream-token\"},"
+                      "\"tools\":{\"get_quote\":{\"maxCalls\":3}},\"maxCalls\":10,\"timeLimitSeconds\":" + timeLimit +
+                      ",\"maxReportBytes\":" + reportBytes + extra + "}\n" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The profiles of the agent task tests: research (60 s, 65536 bytes), small (60 s, 64 bytes) and broken */
+CORE::CString
+WriteProfiles( const CORE::CString& dir )
+{
+    const CORE::CString profiles = CORE::CombinePath( dir, "profiles" );
+    WriteProfile( profiles, "research", "60", "65536" );
+    WriteProfile( profiles, "small", "60", "64" );
+    WriteProfile( profiles, "broken", "60", "10" );
+    return profiles;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Server arguments with the stand-in agent of profile tasks, the profiles and a log dir */
+CORE::CProcess::TStringVector
+AgentTaskServerArgs( const CORE::CString& dir, const CORE::CString& url, const CORE::CString& profiles )
+{
+    CORE::CProcess::TStringVector args = AgentServerArgs( dir, url, CORE::CString::Empty, CORE::CString::Empty );
+    args.push_back( "--trueforge-script" );
+    args.push_back( WriteProfileTrueForgeAgent( dir ) );
+    args.push_back( "--log-dir" );
+    args.push_back( CORE::CombinePath( dir, "logs" ) );
+    args.push_back( "--profiles-dir" );
+    args.push_back( profiles );
+    args.push_back( "--agent-sessions" );
+    args.push_back( "1" );
+    return args;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+AgentTaskArgs( const char* profile, const CORE::CString& task, const CORE::CString& extra = CORE::CString::Empty )
+{
+    return "{\"profile\":" + Json( profile ) + ",\"task\":" + Json( task ) + extra + "}";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Calls run_agent_task and waits for its response; 'structured' is its structuredContent, empty when it has none */
+bool
+CallAgentTask( CServer& server, const CORE::CString& argumentsJson, CORE::CString& text, bool& isError, CORE::CDataNode& structured )
+{
+    CORE::CDataNode response;
+    if ( !server.Request( "tools/call", "\"name\":\"run_agent_task\",\"arguments\":" + argumentsJson, response, "{}", 180000 ) )
+        return false;
+    text = McpTestFirstText( response.FindChild( "result" ) );
+    isError = McpTestResultAttr( response, "isError" ) == "true" || GUCEF_NULL != response.FindChild( "error" );
+    const CORE::CDataNode* content = McpTestResultChild( response, "structuredContent" );
+    structured = GUCEF_NULL != content ? *content : CORE::CDataNode();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The last line of the "calls" file of the stand-in agent, split at | */
+CORE::CString::StringVector
+LastAgentCall( const CORE::CString& dir )
+{
+    CORE::CString calls;
+    ReadFile( CORE::CombinePath( dir, "calls" ), calls );
+    CORE::CString::StringVector lines = calls.Trim( false ).ParseElements( '\n', false );
+    return lines.empty() ? CORE::CString::StringVector() : lines[ lines.size()-1 ].ParseElements( '|', true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The task directories below logs/agent-tasks */
+CORE::CString::StringVector
+AgentTaskDirs( const CORE::CString& dir )
+{
+    CORE::CString::StringVector names;
+    CORE::CFileSystemIterator iterator;
+    const CORE::CString root = CORE::CombinePath( CORE::CombinePath( dir, "logs" ), "agent-tasks" );
+    if ( iterator.FindFirst( root ) )
+    {
+        do
+        {
+            const CORE::CString name = iterator.GetResourceName();
+            if ( iterator.IsADirectory() && name != "." && name != ".." )
+                names.push_back( name );
+        }
+        while ( iterator.FindNext() );
+        iterator.FindClose();
+    }
+    std::sort( names.begin(), names.end() );
+    return names;
 }
 
 }
@@ -3101,7 +3267,8 @@ PerformMcpLocalLlmTests( void )
             ASSERT_TRUE( Contains( runArgs, "--network\nnone\n" ) && Contains( runArgs, "--cap-drop\nALL\n" ) && Contains( runArgs, "no-new-privileges\n" ) );
             ASSERT_TRUE( Contains( runArgs, "--read-only\n" ) && Contains( runArgs, "--user\n" ) && Contains( runArgs, "/repo:rw\n" ) && Contains( runArgs, "/.git:ro\n" ) );
             ASSERT_TRUE( Contains( runArgs, "TF_ALLOW_SHELL=false\n" ) && Contains( runArgs, "TF_MODEL=model-a\n" ) && Contains( runArgs, "TF_CONTEXT=131072\n" ) );
-            ASSERT_TRUE( Contains( runArgs, "gucef-trueforge-agent:local\n" ) );
+            ASSERT_TRUE( Contains( runArgs, "gucef-trueforge-agent:local\n--task-file\n/run/llm/task\n" ) );
+            ASSERT_FALSE( Contains( runArgs, "write the note" ) );      // the task is a file of the run, no argument
             ASSERT_FALSE( Contains( runArgs, "key-that-stays-outside" ) );
             ASSERT_FALSE( Contains( runArgs, "docker.sock" ) );
 
@@ -3762,6 +3929,463 @@ PerformMcpLocalLlmTests( void )
             CORE::CString content;
             ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "one.txt" ), content ) && content == "colour: green\n" );
             ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "two.txt" ), content ) && content == "colour: yellow\n" );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformMcpLocalLlmAgentTaskTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_SUITE_SCOPE( "McpLocalLlmAgentTasks" );
+
+    const bool hasServer = !FindServer().IsNULLOrEmpty() && McpTestJsonAvailable();
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    const bool hasBash = false;
+    #else
+    const bool hasBash = true;
+    #endif
+
+    GUCEF_TESTFW_TESTCASE( "Test: run_agent_task: the outcomes of the agent script, the report from report.md or the answer, the calls per tool; the scratch directory is empty at the start and removed after" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentTaskOutcomes" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            const CORE::CString profiles = WriteProfiles( dir );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CServer server;
+            ASSERT_TRUE( server.Start( AgentTaskServerArgs( dir, llm.GetUrl(), profiles ) ) );
+            ASSERT_TRUE( Contains( server.ToolNames(), "run_agent_task," ) );
+
+            // done with report.md: the file is the report, the answer is not; the calls per tool from the MCP CALLS line
+            CORE::CString text;
+            bool isError = true;
+            CORE::CDataNode structured;
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "report SECRET-TASK-TEXT" ), text, isError, structured ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( text.StartsWith( "done" ) && Contains( text, "result \xc3\xbc" ) && Contains( text, "get_portfolio 2" ) );
+            ASSERT_TRUE( "done" == McpTestAttr( structured, "outcome" ) );
+            ASSERT_TRUE( "success" == McpTestAttr( structured, "endedBy" ) );
+            ASSERT_TRUE( "trueforge" == McpTestAttr( structured, "agent" ) );
+            ASSERT_TRUE( "model-a" == McpTestAttr( structured, "model" ) );
+            ASSERT_TRUE( "file" == McpTestAttr( structured, "reportSource" ) );
+            ASSERT_TRUE( "# Report\nresult \xc3\xbc\n" == McpTestAttr( structured, "report" ) );
+            ASSERT_TRUE( "false" == McpTestAttr( structured, "reportTruncated" ) );
+            ASSERT_TRUE( "0" == McpTestAttr( structured, "refusedCalls" ) );
+            const CORE::CDataNode* toolCalls = structured.FindChild( "toolCalls" );
+            ASSERT_TRUE( GUCEF_NULL != toolCalls );
+            ASSERT_TRUE( "2" == McpTestAttr( *toolCalls, "get_portfolio" ) && "1" == McpTestAttr( *toolCalls, "get_quote" ) );
+
+            // the script got the profile, the time limit of the profile and the profiles directory; the scratch
+            // directory was empty, and is gone with what the agent left in it; the run log stays, without the task
+            CORE::CString::StringVector call = LastAgentCall( dir );
+            ASSERT_TRUE( call.size() == 8 );
+            ASSERT_TRUE( call[ 0 ] == "research" && call[ 1 ] == "60" && call[ 2 ] == "60" && call[ 3 ] == profiles && call[ 5 ] == "0" );
+            const CORE::CString work = call[ 4 ];
+            ASSERT_TRUE( work.EndsWith( "/work" ) && Contains( work, "/logs/agent-tasks/" ) );
+            ASSERT_FALSE( CORE::DirExists( work ) );
+            // the task came in a file of the owner only, outside the scratch directory, which is gone after the run
+            const CORE::CString taskFile = call[ 6 ];
+            ASSERT_TRUE( call[ 7 ] == "600" && !taskFile.IsNULLOrEmpty() && !taskFile.StartsWith( work ) );
+            ASSERT_TRUE( CORE::StripLastSubDir( taskFile ) == CORE::StripLastSubDir( work ) );
+            ASSERT_FALSE( CORE::FileExists( taskFile ) );
+            const CORE::CString runLog = CORE::CombinePath( CORE::StripLastSubDir( work ), "run.log" );
+            CORE::CString log;
+            ASSERT_TRUE( ReadFile( runLog, log ) );
+            ASSERT_TRUE( Contains( log, "profile research" ) && Contains( log, "outcome: done" ) && Contains( log, "MCP CALLS:" ) );
+            ASSERT_FALSE( Contains( log, "SECRET-TASK-TEXT" ) );
+
+            // done without report.md: the final answer, without the tool call and gate lines
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "answer" ), text, isError, structured ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( "answer" == McpTestAttr( structured, "reportSource" ) );
+            ASSERT_TRUE( "first line of the answer\n\nsecond line" == McpTestAttr( structured, "report" ) );
+
+            // failed, the turn limit, the call limit, an unavailable profile upstream, the time limit
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "fail" ), text, isError, structured ) );
+            ASSERT_TRUE( isError && "failed" == McpTestAttr( structured, "outcome" ) && Contains( McpTestAttr( structured, "endedBy" ), "exit 1" ) );
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "turns" ), text, isError, structured ) );
+            ASSERT_TRUE( isError && "turn_limit" == McpTestAttr( structured, "outcome" ) );
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "limit" ), text, isError, structured ) );
+            ASSERT_TRUE( isError && "call_limit" == McpTestAttr( structured, "outcome" ) && "1" == McpTestAttr( structured, "refusedCalls" ) );
+            ASSERT_TRUE( "file" == McpTestAttr( structured, "reportSource" ) && "partial\n" == McpTestAttr( structured, "report" ) );
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "unavailable" ), text, isError, structured ) );
+            ASSERT_TRUE( isError && "unavailable" == McpTestAttr( structured, "outcome" ) );
+            ASSERT_TRUE( "profile unavailable: the MCP server of the profile offers none of its tools" == McpTestAttr( structured, "endedBy" ) );
+            ASSERT_TRUE( "none" == McpTestAttr( structured, "reportSource" ) );
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "slow", ",\"time_limit_seconds\":1" ), text, isError, structured ) );
+            ASSERT_TRUE( isError && "time_limit" == McpTestAttr( structured, "outcome" ) );
+            call = LastAgentCall( dir );
+            ASSERT_TRUE( call.size() == 8 && call[ 1 ] == "1" && call[ 2 ] == "1" );
+
+            // a profile that is not valid ends as unavailable before the agent runs
+            const UInt32 runs = (UInt32) AgentTaskDirs( dir ).size();
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "broken", "answer" ), text, isError, structured ) );
+            ASSERT_TRUE( isError && "unavailable" == McpTestAttr( structured, "outcome" ) );
+            ASSERT_TRUE( Contains( McpTestAttr( structured, "endedBy" ), "profile unavailable: maxReportBytes is a whole number from 64" ) );
+            ASSERT_TRUE( Contains( text, "profile unavailable: " ) );
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "missing", "answer" ), text, isError, structured ) );
+            ASSERT_TRUE( isError && "unavailable" == McpTestAttr( structured, "outcome" ) && "profile unavailable: there is no profile missing" == McpTestAttr( structured, "endedBy" ) );
+            ASSERT_TRUE( runs == (UInt32) AgentTaskDirs( dir ).size() );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: run_agent_task: the report is cut at maxReportBytes before a UTF-8 sequence; a report.md that is not UTF-8 or no regular file is not used" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentTaskReport" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            const CORE::CString profiles = WriteProfiles( dir );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CServer server;
+            ASSERT_TRUE( server.Start( AgentTaskServerArgs( dir, llm.GetUrl(), profiles ) ) );
+
+            // 63 bytes and a 2-byte character over the limit of 64: the cut comes before the character
+            CORE::CString text;
+            bool isError = true;
+            CORE::CDataNode structured;
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "small", "big" ), text, isError, structured ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( "file" == McpTestAttr( structured, "reportSource" ) && "true" == McpTestAttr( structured, "reportTruncated" ) );
+            const CORE::CString report = McpTestAttr( structured, "report" );
+            ASSERT_TRUE( 64 == report.ByteSize() && report.EndsWith( "x" ) );
+            ASSERT_TRUE( Contains( text, "truncated at 64 bytes" ) );
+
+            // invalid UTF-8 and a symbolic link: the answer instead, with a note
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "badutf8" ), text, isError, structured ) );
+            ASSERT_TRUE( !isError && "answer" == McpTestAttr( structured, "reportSource" ) && "answer instead of the file" == McpTestAttr( structured, "report" ) );
+            ASSERT_TRUE( Contains( text, "report.md is not UTF-8 text" ) );
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "link" ), text, isError, structured ) );
+            ASSERT_TRUE( !isError && "answer" == McpTestAttr( structured, "reportSource" ) && "answer instead of the link" == McpTestAttr( structured, "report" ) );
+            ASSERT_TRUE( Contains( text, "report.md is no regular file" ) );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: run_agent_task: arguments are refused before a profile or a slot is used" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentTaskArgs" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            const CORE::CString profiles = WriteProfiles( dir );
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CServer server;
+            ASSERT_TRUE( server.Start( AgentTaskServerArgs( dir, llm.GetUrl(), profiles ) ) );
+
+            CORE::CString text;
+            bool isError = false;
+            CORE::CString longTask = "answer ";
+            for ( UInt32 i=0; i<32 * 1024; ++i )
+                longTask += 'x';
+            ASSERT_TRUE( server.Call( "run_agent_task", AgentTaskArgs( "research", longTask ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "task is larger than 32768 bytes" ) );
+            const char* badNames[] = { "../research", "a/b", ".hidden", "research/../small", "" };
+            for ( size_t i=0; i<sizeof( badNames ) / sizeof( badNames[ 0 ] ); ++i )
+            {
+                isError = false;
+                ASSERT_TRUE( server.Call( "run_agent_task", AgentTaskArgs( badNames[ i ], "answer" ), text, isError ) );
+                ASSERT_TRUE( isError && Contains( text, "profile is not a profile name" ) );
+            }
+            isError = false;
+            ASSERT_TRUE( server.Call( "run_agent_task", AgentTaskArgs( "research", "  " ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "task is empty" ) );
+            isError = false;
+            ASSERT_TRUE( server.Call( "run_agent_task", AgentTaskArgs( "research", "answer", ",\"time_limit_seconds\":61" ), text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "time_limit_seconds is at most 60" ) );
+            isError = false;
+            ASSERT_TRUE( server.Call( "run_agent_task", AgentTaskArgs( "research", "answer", ",\"agent\":\"claude-code\"" ), text, isError ) );
+            ASSERT_TRUE( isError );
+            CORE::CString calls;
+            ASSERT_FALSE( ReadFile( CORE::CombinePath( dir, "calls" ), calls ) );
+            ASSERT_TRUE( AgentTaskDirs( dir ).empty() );
+
+            // local_llm_status names the profiles, valid or not and why
+            isError = true;
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "Profiles for run_agent_task: broken (invalid: maxReportBytes is a whole number from 64 to 1048576), research (valid), small (valid)" ) );
+            ASSERT_TRUE( server.Stop() );
+
+            // without a profiles directory the tool is not offered
+            CORE::CProcess::TStringVector args = AgentServerArgs( dir, llm.GetUrl(), CORE::CString::Empty, CORE::CString::Empty );
+            args.push_back( "--trueforge-script" );
+            args.push_back( WriteProfileTrueForgeAgent( dir ) );
+            CServer plain;
+            ASSERT_TRUE( plain.Start( args ) );
+            ASSERT_FALSE( Contains( plain.ToolNames(), "run_agent_task" ) );
+            ASSERT_TRUE( plain.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: run_agent_task: through the MCP tasks flow with its structured result; tasks/cancel stops the agent; the newest 50 task directories are kept" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentTaskFlow" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            const CORE::CString profiles = WriteProfiles( dir );
+
+            // task directories of earlier runs, older than any new one; some with a scratch directory a stop left
+            const CORE::CString root = CORE::CombinePath( CORE::CombinePath( dir, "logs" ), "agent-tasks" );
+            for ( UInt32 i=1; i<=55; ++i )
+            {
+                char name[ 64 ];
+                sprintf( name, "20000101T000000Z-%06u", (unsigned int) i );
+                const CORE::CString taskDir = CORE::CombinePath( root, name );
+                CORE::CreateDirs( CORE::CombinePath( taskDir, "work" ) );
+                ASSERT_TRUE( WriteFile( CORE::CombinePath( taskDir, "run.log" ), "old\n" ) );
+            }
+
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CServer server;
+            ASSERT_TRUE( server.Start( AgentTaskServerArgs( dir, llm.GetUrl(), profiles ) ) );
+
+            CORE::CDataNode response;
+            ASSERT_TRUE( CallAsTask( server, "run_agent_task", AgentTaskArgs( "research", "report" ), response ) );
+            ASSERT_TRUE( "task" == McpTestResultAttr( response, "resultType" ) );
+            const CORE::CString taskId = McpTestResultAttr( response, "taskId" );
+            ASSERT_FALSE( taskId.IsNULLOrEmpty() );
+            CORE::CDataNode task;
+            ASSERT_TRUE( WaitForTaskState( server, taskId, "completed", task ) );
+            const CORE::CDataNode* result = McpTestResultChild( task, "result" );
+            ASSERT_TRUE( GUCEF_NULL != result );
+            ASSERT_TRUE( McpTestFirstText( result ).StartsWith( "done" ) );
+            const CORE::CDataNode* structured = result->FindChild( "structuredContent" );
+            ASSERT_TRUE( GUCEF_NULL != structured );
+            ASSERT_TRUE( "done" == McpTestAttr( *structured, "outcome" ) && "file" == McpTestAttr( *structured, "reportSource" ) );
+            ASSERT_TRUE( "# Report\nresult \xc3\xbc\n" == McpTestAttr( *structured, "report" ) );
+            const CORE::CDataNode* toolCalls = structured->FindChild( "toolCalls" );
+            ASSERT_TRUE( GUCEF_NULL != toolCalls && "2" == McpTestAttr( *toolCalls, "get_portfolio" ) );
+
+            // 55 old ones and the new one: the 6 oldest are gone, the scratch directories the others held too
+            CORE::CString::StringVector dirs = AgentTaskDirs( dir );
+            ASSERT_TRUE( 50 == dirs.size() );
+            ASSERT_TRUE( "20000101T000000Z-000007" == dirs[ 0 ] );
+            ASSERT_FALSE( dirs[ 49 ].StartsWith( "2000" ) );
+            for ( size_t i=0; i<dirs.size(); ++i )
+                ASSERT_FALSE( CORE::DirExists( CORE::CombinePath( CORE::CombinePath( root, dirs[ i ] ), "work" ) ) );
+
+            // a run that would go on for a minute: cancelling its task stops the agent, its scratch directory goes
+            ASSERT_TRUE( CallAsTask( server, "run_agent_task", AgentTaskArgs( "research", "hang" ), response ) );
+            const CORE::CString hangId = McpTestResultAttr( response, "taskId" );
+            ASSERT_FALSE( hangId.IsNULLOrEmpty() );
+            const CORE::CString reportWork = LastAgentCall( dir )[ 4 ];
+            CORE::CString hangWork = reportWork;
+            for ( int i=0; i<600 && hangWork == reportWork; ++i )
+            {
+                MT::PrecisionDelay( 50 );
+                const CORE::CString::StringVector call = LastAgentCall( dir );
+                if ( call.size() == 8 )
+                    hangWork = call[ 4 ];
+            }
+            ASSERT_TRUE( hangWork != reportWork && CORE::DirExists( hangWork ) );
+            CORE::CDataNode answer;
+            ASSERT_TRUE( server.Request( "tasks/cancel", "\"taskId\":" + Json( hangId ), answer, TasksCapabilities ) );
+            ASSERT_TRUE( WaitForTaskState( server, hangId, "cancelled", task ) );
+            ASSERT_TRUE( WaitForFileText( CORE::CombinePath( dir, "stopped" ), "stopped" ) );
+            bool removed = false;
+            for ( int i=0; i<600 && !removed; ++i )
+            {
+                removed = !CORE::DirExists( hangWork );
+                if ( !removed )
+                    MT::PrecisionDelay( 50 );
+            }
+            ASSERT_TRUE( removed );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: run_agent_task over HTTP: the caller token of a profile sees and calls run_agent_task for its own profile only; the lab token keeps every tool" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentTaskHttp" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            const CORE::CString profiles = WriteProfiles( dir );
+            const CORE::CString callerToken = "research-caller-token-0123456789abcdefghijklmnop";
+            CORE::CString problem;
+            ASSERT_TRUE( CORE::CreateOwnerOnlyFile( CORE::CombinePath( CORE::CombinePath( profiles, "research" ), "caller-token" ),
+                                                    callerToken.C_String(), callerToken.ByteSize() - 1, problem ) );
+
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            const UInt16 port = TESTFW::CTlsTestServer::FindFreePort();
+            const CORE::CString url = "http://127.0.0.1:" + CORE::UInt16ToString( port ) + "/mcp";
+            const CORE::CString tokenFile = CORE::CombinePath( dir, "mcp-token" );
+            CORE::CProcess::TStringVector args = AgentTaskServerArgs( dir, llm.GetUrl(), profiles );
+            args.push_back( "--listen" ); args.push_back( "127.0.0.1:" + CORE::UInt16ToString( port ) );
+            args.push_back( "--token-file" ); args.push_back( tokenFile );
+            args.push_back( "--token-set-dir" ); args.push_back( profiles );
+            CORE::CProcess process;
+            process.SetIsolateFromParent( true );
+            ASSERT_TRUE( process.Launch( FindServer(), args, CORE::CString::Empty, ChildEnvironment() ) );
+            bool listening = false;
+            for ( int i=0; i<500 && !listening; ++i )
+            {
+                listening = TESTFW::CTlsTestServer::CanConnect( port ) && CORE::FileExists( tokenFile );
+                if ( !listening )
+                    MT::ThreadDelay( 20 );
+            }
+            ASSERT_TRUE( listening );
+            CORE::CString labToken;
+            ASSERT_TRUE( ReadFile( tokenFile, labToken ) );
+            labToken = labToken.Trim( true ).Trim( false );
+
+            const CORE::CString list = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}";
+            const CORE::CString status = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"local_llm_status\",\"arguments\":{}}}";
+            const CORE::CString own = "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"run_agent_task\",\"arguments\":" +
+                                      AgentTaskArgs( "research", "answer" ) + "}}";
+            const CORE::CString other = "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"run_agent_task\",\"arguments\":" +
+                                        AgentTaskArgs( "small", "answer" ) + "}}";
+
+            // the caller token of the profile: run_agent_task only, for its own profile
+            CORE::CString text;
+            ASSERT_TRUE( 200 == McpHttpPost( url, callerToken, list, CORE::CString::Empty, text ) );
+            ASSERT_TRUE( Contains( text, "\"run_agent_task\"" ) );
+            ASSERT_FALSE( Contains( text, "\"local_llm_status\"" ) || Contains( text, "\"delegate_to_local_llm\"" ) || Contains( text, "\"ask_local_llm\"" ) );
+            McpHttpPost( url, callerToken, status, CORE::CString::Empty, text );
+            ASSERT_FALSE( Contains( text, "model-a" ) );
+            ASSERT_TRUE( Contains( text, "error" ) || Contains( text, "\"isError\":true" ) );
+            ASSERT_TRUE( 200 == McpHttpPost( url, callerToken, other, CORE::CString::Empty, text ) );
+            ASSERT_TRUE( Contains( text, "own profile only" ) && Contains( text, "\"isError\":true" ) );
+            ASSERT_TRUE( 200 == McpHttpPost( url, callerToken, own, CORE::CString::Empty, text ) );
+            ASSERT_TRUE( Contains( text, "\"outcome\":\"done\"" ) && Contains( text, "first line of the answer" ) );
+            ASSERT_TRUE( 401 == McpHttpPost( url, "not-a-token", list, CORE::CString::Empty, text ) );
+
+            // one task at a time per profile caller: a second call while one runs ends as no_slot at once
+            const CORE::CString slow = "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"run_agent_task\",\"arguments\":" +
+                                       AgentTaskArgs( "research", "slow", ",\"time_limit_seconds\":4" ) + "}}";
+            const CORE::CString before = LastAgentCall( dir )[ 4 ];
+            CORE::CProcess first;
+            CORE::CProcess::TStringVector curlArgs;
+            curlArgs.push_back( "-s" ); curlArgs.push_back( "-o" ); curlArgs.push_back( "/dev/null" );
+            curlArgs.push_back( "-H" ); curlArgs.push_back( "Authorization: Bearer " + callerToken );
+            curlArgs.push_back( "-H" ); curlArgs.push_back( "Content-Type: application/json" );
+            curlArgs.push_back( "-H" ); curlArgs.push_back( "Accept: application/json, text/event-stream" );
+            curlArgs.push_back( "-H" ); curlArgs.push_back( "MCP-Protocol-Version: 2025-11-25" );
+            curlArgs.push_back( "--data-binary" ); curlArgs.push_back( slow );
+            curlArgs.push_back( url );
+            ASSERT_TRUE( first.Launch( "curl", curlArgs, CORE::CString::Empty ) );
+            bool running = false;
+            for ( int i=0; i<200 && !running; ++i )
+            {
+                MT::PrecisionDelay( 50 );
+                const CORE::CString::StringVector call = LastAgentCall( dir );
+                running = call.size() == 8 && call[ 4 ] != before;
+            }
+            ASSERT_TRUE( running );
+            ASSERT_TRUE( 200 == McpHttpPost( url, callerToken, own, CORE::CString::Empty, text ) );
+            ASSERT_TRUE( Contains( text, "no_slot" ) && Contains( text, "one at a time" ) );
+            Int32 curlExit = -1;
+            ASSERT_TRUE( first.WaitForExit( 60000, curlExit ) && 0 == curlExit );
+            ASSERT_TRUE( 200 == McpHttpPost( url, callerToken, own, CORE::CString::Empty, text ) );
+            ASSERT_TRUE( Contains( text, "first line of the answer" ) );
+
+            // the lab token: every tool, any profile
+            ASSERT_TRUE( 200 == McpHttpPost( url, labToken, list, CORE::CString::Empty, text ) );
+            ASSERT_TRUE( Contains( text, "\"run_agent_task\"" ) && Contains( text, "\"local_llm_status\"" ) && Contains( text, "\"delegate_to_local_llm\"" ) );
+            ASSERT_TRUE( 200 == McpHttpPost( url, labToken, status, CORE::CString::Empty, text ) );
+            ASSERT_TRUE( Contains( text, "model-a" ) );
+            ASSERT_TRUE( 200 == McpHttpPost( url, labToken, other, CORE::CString::Empty, text ) );
+            ASSERT_TRUE( Contains( text, "\"outcome\":\"done\"" ) );
+
+            ASSERT_TRUE( process.Terminate( true, 15000 ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: run_agent_task: the gate next to the agent script checks the profile strictly (needs LOCAL_TRUEFORGE_SCRIPT and python3)" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
+            const CORE::CString realScript = TrueForgeScript();
+            const CORE::CString realGate = realScript.IsNULLOrEmpty() ? CORE::CString::Empty
+                                           : CORE::CombinePath( CORE::CombinePath( CORE::StripFilename( realScript ), "sandbox" ), "mcpgate.py" );
+            GUCEF_TESTFW_SKIP_IF( realGate.IsNULLOrEmpty() || !CORE::FileExists( realGate ) || !PythonAvailable(), "needs LOCAL_TRUEFORGE_SCRIPT next to sandbox/mcpgate.py and python3" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentTaskGate" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( CORE::CombinePath( dir, "sandbox" ) );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( CORE::CombinePath( CORE::CombinePath( dir, "sandbox" ), "mcpgate.py" ), realGate, false ) );
+            const CORE::CString profiles = CORE::CombinePath( dir, "profiles" );
+            ASSERT_TRUE( WriteProfile( profiles, "research", "60", "65536" ) );
+            ASSERT_TRUE( WriteProfile( profiles, "extra", "60", "65536", ",\"unexpected\":1" ) );
+
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CServer server;
+            ASSERT_TRUE( server.Start( AgentTaskServerArgs( dir, llm.GetUrl(), profiles ) ) );
+            CORE::CString text;
+            bool isError = true;
+            ASSERT_TRUE( server.Call( "local_llm_status", "{}", text, isError ) );
+            ASSERT_TRUE( Contains( text, "extra (invalid: unknown key(s) in the profile" ) && Contains( text, "research (valid)" ) );
+            CORE::CDataNode structured;
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "extra", "answer" ), text, isError, structured ) );
+            ASSERT_TRUE( isError && "unavailable" == McpTestAttr( structured, "outcome" ) );
+            ASSERT_TRUE( Contains( McpTestAttr( structured, "endedBy" ), "profile unavailable: unknown key(s) in the profile" ) );
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "answer" ), text, isError, structured ) );
+            ASSERT_TRUE( !isError && "done" == McpTestAttr( structured, "outcome" ) );
             ASSERT_TRUE( server.Stop() );
         }
         catch ( const TESTFW::STestSkipRequest& )

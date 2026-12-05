@@ -77,6 +77,8 @@ struct SToolSettings
     GUCEF::CORE::CString switchCommand; /**< llm/model.sh, run by switch_local_model; empty: this server does not switch */
     GUCEF::UInt32 switchTimeoutInSecs;  /**< switch_local_model: the script running longer is stopped */
 
+    GUCEF::CORE::CString profilesDir;   /**< run_agent_task: the directory of the MCP profiles, <name>/profile.json; empty: not offered */
+
     SToolSettings( void );
 };
 
@@ -106,13 +108,17 @@ struct SToolSettings
  *                            profiles fit it and the measured token rates; only with a catalogue file
  *    switch_local_model      changes the model profile an instance serves by running the switch command; only with
  *                            a catalogue file. Without a switch command it explains where switching can be done
+ *    run_agent_task          runs one task of TrueForge in an empty scratch directory below settings.logDir with the
+ *                            MCP tools of a profile of settings.profilesDir and returns its report; only with the
+ *                            TrueForge script, endpoints and a profiles directory. A caller whose principal is
+ *                            "bearer:profile/<name>" may name the profile <name> only and runs one task at a time
  *
  *  The tools that use a model take an optional "model": only endpoints running it are used. Without it the
  *  configured model (settings.model) is preferred, and any endpoint used when none runs it.
  *
  *  The pool must outlive the server.
  *
- *  @param jobs  runs calls of delegate_to_local_llm, delegate_batch and ask_local_llm with an agent as tasks for
+ *  @param jobs  runs calls of delegate_to_local_llm, delegate_batch, run_agent_task and ask_local_llm with an agent as tasks for
  *               clients that take them; none: every call blocks. Stop it before the tools are destroyed
  */
 bool RegisterTools( GUCEF::COM::CMcpServer& server, CLlmEndpointPool& pool, const SToolSettings& settings, GUCEF::COM::CMcpToolJobs* jobs = GUCEF_NULL );
@@ -122,6 +128,9 @@ bool HasAgent( const SToolSettings& settings );
 
 /** The agent of a delegated task that names none; empty without any agent */
 GUCEF::CORE::CString SelectDefaultAgent( const SToolSettings& settings );
+
+/** Whether run_agent_task can be offered: a profiles directory and the TrueForge script (bash) */
+bool HasAgentTasks( const SToolSettings& settings );
 
 /** Matches text against a pattern with * (any characters) and ? (one character) */
 bool WildcardMatch( const char* pattern, const char* text );

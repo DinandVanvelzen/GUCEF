@@ -78,6 +78,7 @@ GUCEF_OSMAIN_BEGIN
         GUCEF_TESTFW_SET_CALLBACK( TESTFW::TestFrameworkLogCallback, GUCEF_NULL );
 
         PerformMcpLocalLlmTests();
+        PerformMcpLocalLlmAgentTaskTests();
 
         CORE::CLogStreamScope::FlushLogs();
 

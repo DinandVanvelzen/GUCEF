@@ -24,6 +24,7 @@
 
 #include <ctype.h>
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 #include <algorithm>
 #include <fstream>
@@ -59,6 +60,26 @@
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_CORE_CDATETIME_H
+#include "gucefCORE_CDateTime.h"
+#define GUCEF_CORE_CDATETIME_H
+#endif /* GUCEF_CORE_CDATETIME_H ? */
+
+#ifndef GUCEF_CORE_CBINARYWIREREADER_H
+#include "gucefCORE_CBinaryWireReader.h"
+#define GUCEF_CORE_CBINARYWIREREADER_H
+#endif /* GUCEF_CORE_CBINARYWIREREADER_H ? */
+
+#ifndef GUCEF_COM_CJSONRPCENDPOINT_H
+#include "gucefCOM_CJsonRpcEndpoint.h"
+#define GUCEF_COM_CJSONRPCENDPOINT_H
+#endif /* GUCEF_COM_CJSONRPCENDPOINT_H ? */
+
+#ifndef GUCEF_WEB_CMCPBEARERSETAUTHENTICATOR_H
+#include "gucefWEB_CMcpBearerSetAuthenticator.h"
+#define GUCEF_WEB_CMCPBEARERSETAUTHENTICATOR_H
+#endif /* GUCEF_WEB_CMCPBEARERSETAUTHENTICATOR_H ? */
 
 #include "gucefMcpLocalLlm_ProcessRun.h"
 #include "gucefMcpLocalLlm_BuildLogDigest.h"
@@ -1455,6 +1476,10 @@ LastLines( const std::string& output, size_t count )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+static CORE::CString DescribeProfiles( const SToolSettings& settings );
+
+/*-------------------------------------------------------------------------*/
+
 class CStatusTool : public COM::CIMcpTool
 {
     public:
@@ -1498,6 +1523,7 @@ class CStatusTool : public COM::CIMcpTool
                         ( models.IsNULLOrEmpty() ? CORE::CString::Empty : "Models: " + models + ". Name one as model to use it.\n" ) +
                         DescribeServerRates( m_settings.catalogueFile, states ) +
                         DescribeAgents( m_settings ) +
+                        DescribeProfiles( m_settings ) +
                         ( HasAgent( m_settings ) ? m_pool.DescribeAgentRuns( states ) : CORE::CString::Empty ) +
                         ( anyUsable ? "Delegation is available." : "Delegation is not available: no LLM server is usable." ) );
         result.isError = !anyUsable;
@@ -3353,6 +3379,1079 @@ class CSwitchModelTool : public COM::CIMcpTool
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      AGENT TASKS WITH THE MCP TOOLS OF A PROFILE                        //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+static const UInt32 MaxAgentTaskBytes = 32 * 1024;
+static const UInt32 KeptAgentTaskDirs = 50;
+static const Int32 ProfileUnavailableExit = 3;
+static const UInt32 AgentTaskStopGraceInSecs = 120;     /**< past the time limit of a task: the container ends and the gate reports */
+static const UInt32 MaxAgentTaskTimeLimitInSecs = 24 * 3600;
+static const UInt32 DefaultProfileTimeLimitInSecs = 1800;
+static const UInt32 DefaultProfileReportBytes = 65536;
+static const UInt32 MinProfileReportBytes = 64;
+static const UInt32 MaxProfileReportBytes = 1024 * 1024;
+static const UInt64 MaxProfileFileBytes = 256 * 1024;
+static const UInt32 ProfileCheckTimeoutInMs = 20000;
+static const char* AgentTaskTool = "run_agent_task";
+static const char* ProfileFileName = "profile.json";
+static const char* ReportFileName = "report.md";
+static const char* AgentTasksDirName = "agent-tasks";
+static const char* WorkDirName = "work";
+static const char* TaskFileName = "task";
+static const char* RunLogName = "run.log";
+static const char* ProfilePrincipalPrefix = "bearer:profile/";
+static const char* PrincipalArgument = "_principal";        /**< the subject of the caller, put into the arguments by Execute() */
+static const char* McpCallsPrefix = "MCP CALLS: ";
+static const char* ProfileUnavailablePrefix = "PROFILE UNAVAILABLE: ";
+
+static const char* AgentTaskDescription =
+    "Runs one task of a sandboxed agent on a local LLM with the MCP tools of a named profile, in an empty scratch "
+    "directory, and returns its report (report.md it wrote, else its final answer), the calls it made per tool and how "
+    "it ended. The profile is server configuration: it names the MCP server, the tools and their call limits, the time "
+    "limit and the size of the report. The task text, at most 32 KiB, goes to the agent as it is. Outcomes: done, "
+    "failed, turn_limit, time_limit, call_limit, cancelled, no_slot and unavailable; unavailable and no_slot are "
+    "transient, retry later. Takes minutes.";
+
+/*-------------------------------------------------------------------------*/
+
+/** What the server reads of a profile file; the gate reads the whole file itself */
+struct SAgentProfile
+{
+    CORE::CString name;
+    CORE::CString file;
+    UInt32 timeLimitInSecs;
+    UInt32 maxReportBytes;
+    CORE::CString agent;            /**< empty: the server's choice */
+    CORE::CString model;            /**< empty: the server's choice */
+
+    SAgentProfile( void )
+        : name(), file(), timeLimitInSecs( DefaultProfileTimeLimitInSecs ), maxReportBytes( DefaultProfileReportBytes ), agent(), model()
+    {
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A whole number member of a profile; absent: the default. @return false with the reason */
+static bool
+ProfileNumber( const CORE::CDataNode& root, const char* key, UInt32 minimum, UInt32 maximum, UInt32& value, CORE::CString& reason )
+{
+    const CORE::CDataNode::TKeyValuePair* attribute = root.GetAttribute( key );
+    if ( GUCEF_NULL == attribute )
+    {
+        if ( GUCEF_NULL == root.FindChild( key ) )
+            return true;
+    }
+    else
+    {
+        const CORE::CVariant& number = (*attribute).second;
+        const Int64 given = number.AsInt64( -1 );
+        if ( number.IsInteger() && given >= (Int64) minimum && given <= (Int64) maximum )
+        {
+            value = (UInt32) given;
+            return true;
+        }
+    }
+    reason = CORE::CString( key ) + " is a whole number from " + CORE::UInt32ToString( minimum ) + " to " + CORE::UInt32ToString( maximum );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A text member of a profile; absent: empty. @return false with the reason */
+static bool
+ProfileText( const CORE::CDataNode& root, const char* key, CORE::CString& value, CORE::CString& reason )
+{
+    const CORE::CDataNode::TKeyValuePair* attribute = root.GetAttribute( key );
+    if ( GUCEF_NULL == attribute )
+    {
+        if ( GUCEF_NULL == root.FindChild( key ) )
+            return true;
+    }
+    else
+    if ( (*attribute).second.IsString() )
+    {
+        value = (*attribute).second.AsString();
+        return true;
+    }
+    reason = CORE::CString( key ) + " is not a text";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Reads the members of a profile the server uses: its name, time limit, report size, agent and model. The other
+ *  rules of the profile are checked by the gate (CheckProfileWithGate()).
+ *  @return false with the reason
+ */
+static bool
+ReadAgentProfile( const SToolSettings& settings, const CORE::CString& name, SAgentProfile& profile, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    if ( settings.profilesDir.IsNULLOrEmpty() )
+    {
+        reason = "this server has no profiles";
+        return false;
+    }
+    if ( !WEB::CMcpBearerSetAuthenticator::IsValidProfileName( name ) )
+    {
+        reason = "not a profile name";
+        return false;
+    }
+    profile.name = name;
+    profile.file = CORE::CombinePath( CORE::CombinePath( settings.profilesDir, name ), ProfileFileName );
+    if ( !CORE::FileExists( profile.file ) )
+    {
+        reason = "there is no profile " + name;
+        return false;
+    }
+    if ( CORE::FileSize( profile.file ) > MaxProfileFileBytes )
+    {
+        reason = "the profile file is larger than " + CORE::UInt64ToString( MaxProfileFileBytes ) + " bytes";
+        return false;
+    }
+    std::string content;
+    CORE::CDataNode root;
+    if ( !ReadTextFile( profile.file, content ) || content.empty() || !COM::CJsonRpcEndpoint::ParseJsonText( CORE::CString( content ), root ) ||
+         GUCEF_DATATYPE_OBJECT != root.GetNodeType() )
+    {
+        reason = "the profile file is not a JSON object";
+        return false;
+    }
+    const CORE::CDataNode::TKeyValuePair* nameMember = root.GetAttribute( "name" );
+    if ( GUCEF_NULL == nameMember || !(*nameMember).second.IsString() || (*nameMember).second.AsString() != name )
+    {
+        reason = "name is not the name of its directory";
+        return false;
+    }
+    if ( !ProfileNumber( root, "timeLimitSeconds", 1, MaxAgentTaskTimeLimitInSecs, profile.timeLimitInSecs, reason ) ||
+         !ProfileNumber( root, "maxReportBytes", MinProfileReportBytes, MaxProfileReportBytes, profile.maxReportBytes, reason ) ||
+         !ProfileText( root, "agent", profile.agent, reason ) || !ProfileText( root, "model", profile.model, reason ) )
+        return false;
+    if ( !profile.agent.IsNULLOrEmpty() && profile.agent != TrueForgeAgent )
+    {
+        reason = "agent is empty or trueforge";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The strict check of a profile file by the gate of the agent (mcpgate.py --check-profile, next to the TrueForge
+ *  script in sandbox/), so that both read a profile the same way. Without the gate next to the script the check is
+ *  left to the run, which ends as unavailable for a profile the gate refuses.
+ *  @return false with the reason
+ */
+static bool
+CheckProfileWithGate( const SToolSettings& settings, const CORE::CString& profileFile, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    if ( settings.trueForgeScript.IsNULLOrEmpty() )
+        return true;
+    const CORE::CString gate = CORE::CombinePath( CORE::CombinePath( CORE::StripFilename( settings.trueForgeScript ), "sandbox" ), "mcpgate.py" );
+    if ( !CORE::FileExists( gate ) )
+        return true;
+    CORE::CProcess::TStringVector args;
+    args.push_back( "-I" );
+    args.push_back( gate );
+    args.push_back( "--check-profile" );
+    args.push_back( profileFile );
+    CProcessRun run;
+    if ( !run.Start( "python3", args, CORE::CString::Empty, CORE::CProcess::TStringMap(), ProfileCheckTimeoutInMs ) )
+    {
+        reason = "python3 cannot be started to check the profile";
+        return false;
+    }
+    run.RunToEnd();
+    if ( !run.TimedOut() && 0 == run.GetExitCode() )
+        return true;
+    std::string text = CORE::CString( run.GetOutput() ).ReplaceSubstr( "\r", "" ).ReplaceSubstr( "\n", " " ).Trim( true ).Trim( false ).STL_String();
+    const std::string invalid = "invalid: ";
+    if ( 0 == text.compare( 0, invalid.size(), invalid ) )
+        text = text.substr( invalid.size() );
+    const std::string notValid = " is not valid: ";
+    const size_t at = text.find( notValid );
+    if ( 0 == text.compare( 0, 8, "profile " ) && std::string::npos != at )
+        text = text.substr( at + notValid.size() );
+    reason = run.TimedOut() ? CORE::CString( "the profile check timed out" ) : text.empty() ? CORE::CString( "the profile check failed" ) : CORE::CString( text );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+ResolveAgentProfile( const SToolSettings& settings, const CORE::CString& name, SAgentProfile& profile, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    return ReadAgentProfile( settings, name, profile, reason ) && CheckProfileWithGate( settings, profile.file, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The names of the sub directories of a directory that are no symbolic links, sorted */
+static CORE::CString::StringVector
+ListSubDirs( const CORE::CString& dir, bool withLinks )
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector names;
+    CORE::CFileSystemIterator iterator;
+    if ( CORE::DirExists( dir ) && iterator.FindFirst( dir ) )
+    {
+        do
+        {
+            const CORE::CString name = iterator.GetResourceName();
+            if ( iterator.IsADirectory() && ( withLinks || !iterator.IsSymlink() ) && name != "." && name != ".." )
+                names.push_back( name );
+        }
+        while ( iterator.FindNext() );
+        iterator.FindClose();
+    }
+    std::sort( names.begin(), names.end() );
+    return names;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The profiles of this server for local_llm_status: whether each is valid, and why not */
+static CORE::CString
+DescribeProfiles( const SToolSettings& settings )
+{GUCEF_TRACE;
+
+    if ( settings.profilesDir.IsNULLOrEmpty() )
+        return CORE::CString::Empty;
+    const CORE::CString::StringVector names = ListSubDirs( settings.profilesDir, true );
+    CORE::CString text;
+    for ( size_t i=0; i<names.size(); ++i )
+    {
+        if ( !WEB::CMcpBearerSetAuthenticator::IsValidProfileName( names[ i ] ) )
+            continue;
+        SAgentProfile profile;
+        CORE::CString reason;
+        text += ( text.IsNULLOrEmpty() ? "" : ", " ) + names[ i ] +
+                ( ResolveAgentProfile( settings, names[ i ], profile, reason ) ? CORE::CString( " (valid)" ) : " (invalid: " + reason + ")" );
+    }
+    return "Profiles for run_agent_task: " + ( text.IsNULLOrEmpty() ? CORE::CString( "none" ) : text ) + "\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The bytes of 'text' up to 'maxBytes', cut before a UTF-8 sequence that would not fit whole */
+static std::string
+CutUtf8( const std::string& text, size_t maxBytes )
+{
+    if ( text.size() <= maxBytes )
+        return text;
+    size_t length = maxBytes;
+    while ( length > 0 && 0x80 == ( (unsigned char) text[ length ] & 0xC0 ) )
+        --length;
+    return text.substr( 0, length );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  report.md of the scratch directory: a regular file, no link, at most 'maxBytes' of UTF-8 text.
+ *  @return whether it is used; 'note' says why one that is there is not
+ */
+static bool
+ReadReportFile( const CORE::CString& workDir, UInt32 maxBytes, std::string& report, bool& truncated, CORE::CString& note )
+{GUCEF_TRACE;
+
+    bool found = false;
+    bool regular = false;
+    CORE::CFileSystemIterator iterator;
+    if ( iterator.FindFirst( workDir ) )
+    {
+        do
+        {
+            if ( iterator.GetResourceName() == ReportFileName )
+            {
+                found = true;
+                regular = iterator.IsAFile() && !iterator.IsSymlink();
+            }
+        }
+        while ( !found && iterator.FindNext() );
+        iterator.FindClose();
+    }
+    if ( !found )
+        return false;
+    if ( !regular )
+    {
+        note = "report.md is no regular file and was not read";
+        return false;
+    }
+
+    std::ifstream file( CORE::CombinePath( workDir, ReportFileName ).C_String(), std::ios::in | std::ios::binary );
+    std::string content;
+    char buffer[ 4096 ];
+    while ( file && content.size() <= maxBytes && ( file.read( buffer, sizeof( buffer ) ) || file.gcount() > 0 ) )
+        content.append( buffer, (size_t) file.gcount() );
+    truncated = content.size() > maxBytes;
+    content = CutUtf8( content, maxBytes );
+    if ( !CORE::CBinaryWireReader::IsValidUtf8( content.data(), (UInt32) content.size() ) )
+    {
+        note = "report.md is not UTF-8 text and was not used";
+        return false;
+    }
+    report = content;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether a line starts with 'prefix' */
+static bool
+LineStartsWith( const std::string& line, const char* prefix )
+{
+    return 0 == line.compare( 0, ::strlen( prefix ), prefix );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The lines of an output, without carriage returns */
+static std::vector< std::string >
+OutputLines( const std::string& output )
+{
+    std::vector< std::string > lines;
+    size_t start = 0;
+    while ( start < output.size() )
+    {
+        size_t end = output.find( '\n', start );
+        if ( std::string::npos == end )
+            end = output.size();
+        std::string line = output.substr( start, end - start );
+        if ( !line.empty() && '\r' == line[ line.size()-1 ] )
+            line.erase( line.size()-1 );
+        lines.push_back( line );
+        start = end + 1;
+    }
+    return lines;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The final answer of the agent in the output of trueforge-agent.sh: what follows its last tool call, without the
+ *  lines of the script, the sandbox and the gate
+ */
+static std::string
+FinalAnswer( const std::string& output )
+{GUCEF_TRACE;
+
+    const std::vector< std::string > lines = OutputLines( output );
+    size_t first = 0;
+    for ( size_t i=0; i<lines.size(); ++i )
+        if ( LineStartsWith( lines[ i ], "> " ) )
+            first = i + 1;
+    static const char* notAnswer[] = { "MCP ", "SECURITY:", ProfileUnavailablePrefix, "TrueForge stopped", "TrueForge failed", "Stopped" };
+    std::string answer;
+    for ( size_t i=first; i<lines.size(); ++i )
+    {
+        bool skip = false;
+        for ( size_t n=0; n<sizeof( notAnswer ) / sizeof( notAnswer[ 0 ] ) && !skip; ++n )
+            skip = LineStartsWith( lines[ i ], notAnswer[ n ] );
+        if ( !skip )
+            answer += lines[ i ] + "\n";
+    }
+    const size_t begin = answer.find_first_not_of( " \t\n" );
+    if ( std::string::npos == begin )
+        return std::string();
+    const size_t end = answer.find_last_not_of( " \t\n" );
+    return answer.substr( begin, end - begin + 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The text after 'prefix' on the last line that starts with it; empty when none does */
+static std::string
+LastLineAfter( const std::string& output, const char* prefix )
+{
+    const std::vector< std::string > lines = OutputLines( output );
+    for ( size_t i=lines.size(); i>0; --i )
+        if ( LineStartsWith( lines[ i-1 ], prefix ) )
+            return lines[ i-1 ].substr( ::strlen( prefix ) );
+    return std::string();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What the MCP CALLS line of trueforge-agent.sh says: the calls the gate passed per tool, those it refused */
+struct SMcpCalls
+{
+    bool found;
+    CORE::CDataNode calls;          /**< an object node: tool name to the number of calls */
+    UInt64 total;
+    UInt64 refused;
+    bool limit;                     /**< a call was refused at a call limit */
+
+    SMcpCalls( void ) : found( false ), calls( GUCEF_DATATYPE_OBJECT ), total( 0 ), refused( 0 ), limit( false ) {}
+};
+
+/*-------------------------------------------------------------------------*/
+
+static SMcpCalls
+ReadMcpCalls( const std::string& output )
+{GUCEF_TRACE;
+
+    SMcpCalls result;
+    const std::string line = LastLineAfter( output, McpCallsPrefix );
+    CORE::CDataNode root;
+    if ( line.empty() || !COM::CJsonRpcEndpoint::ParseJsonText( CORE::CString( line ), root ) || GUCEF_DATATYPE_OBJECT != root.GetNodeType() )
+        return result;
+    result.found = true;
+    const CORE::CDataNode* calls = root.FindChild( "calls" );
+    if ( GUCEF_NULL != calls )
+    {
+        for ( UInt32 i=0; i<calls->GetAttCount(); ++i )
+        {
+            const CORE::CDataNode::TKeyValuePair* entry = calls->GetAttribute( i );
+            const Int64 count = (*entry).second.AsInt64( 0 );
+            if ( count < 0 )
+                continue;
+            result.calls.SetAttribute( (*entry).first, count );
+            result.total += (UInt64) count;
+        }
+    }
+    const Int64 refused = root.GetAttributeValue( "refused" ).AsInt64( 0 );
+    result.refused = refused > 0 ? (UInt64) refused : 0;
+    result.limit = root.GetAttributeValue( "limit" ).AsBool( false );
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static MT::CMutex g_agentTaskLock;
+static CORE::CString::StringSet g_activeAgentTaskDirs;     /**< the task directories of runs under way */
+static CORE::CString::StringSet g_activeProfileCallers;    /**< the profile principals with a run under way */
+static UInt32 g_agentTaskCounter = 0;
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes the directory of a run, <log-dir>/agent-tasks/<task id>, and its empty scratch directory work in it, both
+ *  for the owner only. The task ids sort in the order the runs started.
+ *  @return false with the reason
+ */
+static bool
+MakeAgentTaskDir( const CORE::CString& logDir, CORE::CString& taskId, CORE::CString& taskDir, CORE::CString& workDir, CORE::CString& error )
+{GUCEF_TRACE;
+
+    const CORE::CString root = CORE::CombinePath( logDir, AgentTasksDirName );
+    CORE::CreateDirs( root );
+    if ( !CORE::DirExists( root ) || !CORE::SetOwnerOnlyAccess( root ) )
+    {
+        error = "the directory " + root + " cannot be made";
+        return false;
+    }
+    MT::CScopeMutex lock( g_agentTaskLock );
+    CORE::CString problem;
+    for ( UInt32 attempt=0; attempt<100; ++attempt )
+    {
+        const CORE::CDateTime now = CORE::CDateTime::NowUTCDateTime();
+        char stamp[ 48 ];
+        sprintf( stamp, "%04d%02d%02dT%02d%02d%02dZ-%06u", (int) now.GetYear(), (int) now.GetMonth(), (int) now.GetDay(), (int) now.GetHours(),
+                 (int) now.GetMinutes(), (int) now.GetSeconds(), (unsigned int) ( ++g_agentTaskCounter % 1000000 ) );
+        taskId = stamp;
+        taskDir = CORE::CombinePath( root, taskId );
+        if ( CORE::DirExists( taskDir ) || CORE::FileExists( taskDir ) )
+            continue;
+        if ( !CORE::CreateOwnerOnlyDirectory( taskDir, problem ) )
+            break;
+        workDir = CORE::CombinePath( taskDir, WorkDirName );
+        if ( !CORE::CreateOwnerOnlyDirectory( workDir, problem ) )
+            break;
+        g_activeAgentTaskDirs.insert( taskDir );
+        return true;
+    }
+    error = "the scratch directory of the task cannot be made" + ( problem.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + problem );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Removes a scratch directory with what the agent left in it. @return false when something stayed */
+static bool
+RemoveWorkDir( const CORE::CString& workDir )
+{GUCEF_TRACE;
+
+    if ( !CORE::DirExists( workDir ) )
+        return true;
+    if ( CORE::DeleteDir( workDir, true ) && !CORE::DirExists( workDir ) )
+        return true;
+    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefMcpLocalLlm: The scratch directory " << workDir << " could not be removed" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Ends a run in its task directory and keeps the newest KeptAgentTaskDirs task directories. The scratch directories
+ *  of runs that are not under way, left by a stop of the server, are removed too
+ */
+static void
+FinishAgentTaskDir( const CORE::CString& logDir, const CORE::CString& taskDir )
+{GUCEF_TRACE;
+
+    CORE::CString::StringSet active;
+    {
+        MT::CScopeMutex lock( g_agentTaskLock );
+        g_activeAgentTaskDirs.erase( taskDir );
+        active = g_activeAgentTaskDirs;
+    }
+    const CORE::CString root = CORE::CombinePath( logDir, AgentTasksDirName );
+    const CORE::CString::StringVector names = ListSubDirs( root, false );
+    size_t kept = names.size();
+    for ( size_t i=0; i<names.size(); ++i )
+    {
+        const CORE::CString dir = CORE::CombinePath( root, names[ i ] );
+        if ( active.find( dir ) != active.end() )
+            continue;
+        if ( kept > KeptAgentTaskDirs )
+        {
+            RemoveWorkDir( CORE::CombinePath( dir, WorkDirName ) );
+            if ( CORE::DeleteDir( dir, true ) )
+                --kept;
+            else
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefMcpLocalLlm: The old task directory " << dir << " could not be removed" );
+        }
+        else
+            RemoveWorkDir( CORE::CombinePath( dir, WorkDirName ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The claim of a profile principal on its one run at a time, given up when it goes out of scope */
+class CProfileCallerClaim
+{
+    public:
+
+    CProfileCallerClaim( void ) : m_subject(), m_claimed( false ) {}
+    ~CProfileCallerClaim() { Release(); }
+
+    /** @return false when the principal has a run under way */
+    bool Claim( const CORE::CString& subject )
+    {
+        MT::CScopeMutex lock( g_agentTaskLock );
+        if ( g_activeProfileCallers.find( subject ) != g_activeProfileCallers.end() )
+            return false;
+        g_activeProfileCallers.insert( subject );
+        m_subject = subject;
+        m_claimed = true;
+        return true;
+    }
+
+    void Release( void )
+    {
+        if ( !m_claimed )
+            return;
+        MT::CScopeMutex lock( g_agentTaskLock );
+        g_activeProfileCallers.erase( m_subject );
+        m_claimed = false;
+    }
+
+    private:
+
+    CProfileCallerClaim( const CProfileCallerClaim& src );
+    CProfileCallerClaim& operator=( const CProfileCallerClaim& src );
+
+    CORE::CString m_subject;
+    bool m_claimed;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** The outcome of a run of run_agent_task */
+struct SAgentTaskOutcome
+{
+    CORE::CString outcome;
+    CORE::CString endedBy;
+    CORE::CString profile;
+    CORE::CString agent;
+    CORE::CString model;
+    CORE::CString server;
+    UInt64 durationMs;
+    SMcpCalls calls;
+    std::string report;
+    CORE::CString reportSource;     /**< file, answer or none */
+    bool reportTruncated;
+    UInt32 maxReportBytes;
+    CORE::CString notes;            /**< lines of the text content only */
+
+    SAgentTaskOutcome( void )
+        : outcome(), endedBy(), profile(), agent( TrueForgeAgent ), model(), server(), durationMs( 0 ), calls(), report(),
+          reportSource( "none" ), reportTruncated( false ), maxReportBytes( 0 ), notes()
+    {
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** The result of run_agent_task: text for people and models, and the structured content of its output schema */
+static void
+SetAgentTaskResult( const SAgentTaskOutcome& outcome, COM::CMcpToolResult& result )
+{GUCEF_TRACE;
+
+    CORE::CString text = outcome.outcome + "  profile=" + outcome.profile + "  agent=" + outcome.agent +
+                         ( outcome.model.IsNULLOrEmpty() ? CORE::CString::Empty : "  model=" + outcome.model ) +
+                         "  time=" + Seconds( outcome.durationMs ) + "  ended by: " + outcome.endedBy + "\n";
+    if ( !outcome.server.IsNULLOrEmpty() )
+        text += "server: " + outcome.server + "\n";
+    text += outcome.notes;
+    CORE::CString calls;
+    for ( UInt32 i=0; i<outcome.calls.calls.GetAttCount(); ++i )
+    {
+        const CORE::CDataNode::TKeyValuePair* entry = outcome.calls.calls.GetAttribute( i );
+        calls += ( calls.IsNULLOrEmpty() ? "" : ", " ) + (*entry).first + " " + (*entry).second.AsString();
+    }
+    text += "MCP CALLS: " + ( calls.IsNULLOrEmpty() ? CORE::CString( "none" ) : calls ) + "; refused: " + CORE::UInt64ToString( outcome.calls.refused ) +
+            ( outcome.calls.limit ? CORE::CString( " (a call limit was reached)" ) : CORE::CString::Empty ) + "\n";
+    if ( outcome.reportSource == "none" )
+        text += "REPORT: none\n";
+    else
+        text += "REPORT (" + ( outcome.reportSource == "file" ? CORE::CString( "report.md" ) : CORE::CString( "final answer" ) ) +
+                ( outcome.reportTruncated ? ", truncated at " + CORE::UInt32ToString( outcome.maxReportBytes ) + " bytes" : CORE::CString::Empty ) + "):\n" +
+                CORE::CString( outcome.report ) + ( outcome.reportTruncated ? "\n[truncated]\n" : "\n" );
+
+    CORE::CDataNode structured( GUCEF_DATATYPE_OBJECT );
+    structured.SetAttribute( "outcome", outcome.outcome );
+    structured.SetAttribute( "endedBy", outcome.endedBy );
+    structured.SetAttribute( "agent", outcome.agent );
+    structured.SetAttribute( "model", outcome.model );
+    structured.SetAttribute( "durationMs", outcome.durationMs );
+    CORE::CDataNode toolCalls( outcome.calls.calls );
+    toolCalls.SetName( "toolCalls" );
+    structured.AddChild( toolCalls );
+    structured.SetAttribute( "refusedCalls", outcome.calls.refused );
+    structured.SetAttribute( "report", CORE::CString( outcome.report ) );
+    structured.SetAttribute( "reportSource", outcome.reportSource );
+    structured.SetAttribute( "reportTruncated", outcome.reportTruncated );
+
+    result.AddText( text );
+    result.SetStructuredContent( structured, false );
+    result.isError = outcome.outcome != "done";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Adds to the run log of a task: what ran, its output and how it ended; never the task text */
+static void
+WriteRunLog( const CORE::CString& taskDir, const CORE::CString& header, const std::string& output, const CORE::CString& trailer )
+{GUCEF_TRACE;
+
+    std::ofstream file( CORE::CombinePath( taskDir, RunLogName ).C_String(), std::ios::out | std::ios::binary | std::ios::app );
+    if ( !file )
+        return;
+    file << header.C_String() << output;
+    if ( !output.empty() && '\n' != output[ output.size()-1 ] )
+        file << "\n";
+    file << trailer.C_String() << "\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
+class CAgentTaskTool : public COM::CIMcpTool, public GUCEF::COM::CIMcpJobTool
+{
+    public:
+
+    CAgentTaskTool( CLlmEndpointPool& pool, const SToolSettings& settings, GUCEF::COM::CMcpToolJobs* jobs )
+        : m_pool( pool )
+        , m_settings( settings )
+        , m_jobs( jobs )
+    {
+        if ( GUCEF_NULL != m_jobs )
+            m_jobs->RegisterTool( AgentTaskTool, this );
+    }
+
+    virtual ~CAgentTaskTool() GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( GUCEF_NULL != m_jobs )
+            m_jobs->UnregisterTool( AgentTaskTool );
+    }
+
+    virtual bool GetDescriptor( COM::CMcpToolDescriptor& descriptor ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        descriptor.name = AgentTaskTool;
+        descriptor.title = "Run an agent task with the MCP tools of a profile";
+        descriptor.description = AgentTaskDescription;
+        // the tools of a profile may change things
+        descriptor.effect = COM::MCP_TOOLEFFECT_DESTRUCTIVE;
+        descriptor.idempotent = false;
+        descriptor.maxDurationMs = 24 * 3600 * 1000;
+
+        CORE::CDataNode schema = MakeObjectSchema();
+        AddProperty( schema, "profile", "string", "The name of a profile of this server", true );
+        AddProperty( schema, "task", "string", "The task, at most 32 KiB; given to the agent as it is", true );
+        CORE::CDataNode* agent = AddProperty( schema, "agent", "string", "The sandboxed agent; only trueforge. Default: that of the profile, else trueforge", false );
+        agent->AddChild( "enum", GUCEF_DATATYPE_ARRAY )->AddValueAsChild( CORE::CVariant( TrueForgeAgent ) );
+        AddProperty( schema, "model", "string", "The model, as local_llm_status lists them; only servers running it are used. Default: that of the profile, else any", false );
+        CORE::CDataNode* limit = AddProperty( schema, "time_limit_seconds", "integer", "The time limit of the task, at most that of the profile. Default: that of the profile", false );
+        limit->SetAttribute( "minimum", (Int32) 1 );
+        limit->SetAttribute( "maximum", (Int32) MaxAgentTaskTimeLimitInSecs );
+        descriptor.inputSchema = schema;
+
+        CORE::CDataNode output = MakeObjectSchema();
+        CORE::CDataNode* outcome = AddProperty( output, "outcome", "string", "How the run ended; every outcome but done is an error", true );
+        CORE::CDataNode* outcomes = outcome->AddChild( "enum", GUCEF_DATATYPE_ARRAY );
+        const char* outcomeNames[] = { "done", "failed", "turn_limit", "time_limit", "call_limit", "cancelled", "no_slot", "unavailable" };
+        for ( size_t i=0; i<sizeof( outcomeNames ) / sizeof( outcomeNames[ 0 ] ); ++i )
+            outcomes->AddValueAsChild( CORE::CVariant( outcomeNames[ i ] ) );
+        AddProperty( output, "endedBy", "string", "What ended the run, one line", true );
+        AddProperty( output, "agent", "string", "The agent", true );
+        AddProperty( output, "model", "string", "The model of the LLM server, empty when none was used", true );
+        AddProperty( output, "durationMs", "integer", "The time of the call", true );
+        CORE::CDataNode* toolCalls = AddProperty( output, "toolCalls", "object", "The calls the gate passed, per tool", true );
+        toolCalls->AddChild( "additionalProperties", GUCEF_DATATYPE_OBJECT )->SetAttribute( "type", "integer" );
+        AddProperty( output, "refusedCalls", "integer", "The calls the gate refused", true );
+        AddProperty( output, "report", "string", "report.md of the agent, else its final answer", true );
+        CORE::CDataNode* source = AddProperty( output, "reportSource", "string", "Where the report comes from", true );
+        CORE::CDataNode* sources = source->AddChild( "enum", GUCEF_DATATYPE_ARRAY );
+        sources->AddValueAsChild( CORE::CVariant( "file" ) );
+        sources->AddValueAsChild( CORE::CVariant( "answer" ) );
+        sources->AddValueAsChild( CORE::CVariant( "none" ) );
+        AddProperty( output, "reportTruncated", "boolean", "The report was cut at the report size of the profile", true );
+        descriptor.outputSchema = output;
+        descriptor.hasOutputSchema = true;
+        return true;
+    }
+
+    virtual COM::EMcpExecutionMode GetExecutionMode( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        return COM::MCP_EXECUTION_THREAD_POOL;
+    }
+
+    virtual COM::EMcpExecuteResult Execute( COM::CMcpRequestContext& context       ,
+                                            const CORE::CDataNode& arguments       ,
+                                            COM::CMcpToolResult& result            ,
+                                            COM::CMcpInputRequired& inputRequired  ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        // the caller goes with the arguments to the run, also to one that runs later as a job
+        CORE::CDataNode callArguments( arguments );
+        callArguments.SetAttribute( PrincipalArgument, context.GetPrincipal().subject );
+        CORE::CString error;
+        if ( !CheckArguments( callArguments, error ) )
+        {
+            result.SetError( error );
+            return COM::MCP_EXECUTE_COMPLETE;
+        }
+        if ( GUCEF_NULL != m_jobs && m_jobs->Takes( context ) )
+            return m_jobs->Defer( context, AgentTaskTool, callArguments, result );
+        GUCEF::COM::CMcpContextRunHost host( context );
+        Run( callArguments, host, result );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
+
+    virtual void Run( const CORE::CDataNode& arguments, GUCEF::COM::CIMcpRunHost& host, COM::CMcpToolResult& result ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        CORE::CString error;
+        if ( !CheckArguments( arguments, error ) )
+        {
+            result.SetError( error );
+            return;
+        }
+        CProgressReporter progress( host );
+        SAgentTaskOutcome outcome;
+        outcome.profile = arguments.GetAttributeValue( "profile" ).AsString();
+        const CORE::CString subject = arguments.GetAttributeValue( PrincipalArgument ).AsString();
+        const CORE::CString task = arguments.GetAttributeValue( "task" ).AsString();
+
+        SAgentProfile profile;
+        CORE::CString reason;
+        if ( !ResolveAgentProfile( m_settings, outcome.profile, profile, reason ) )
+        {
+            Finish( outcome, "unavailable", "profile unavailable: " + reason, progress, result );
+            return;
+        }
+        outcome.maxReportBytes = profile.maxReportBytes;
+
+        const CORE::CString agentName = !arguments.GetAttributeValue( "agent" ).AsString().IsNULLOrEmpty() ? arguments.GetAttributeValue( "agent" ).AsString()
+                                        : !profile.agent.IsNULLOrEmpty() ? profile.agent : CORE::CString( TrueForgeAgent );
+        SAgent agent;
+        const std::vector< SAgent > agents = GetAgents( m_settings );
+        for ( size_t i=0; i<agents.size(); ++i )
+            if ( agents[ i ].name == TrueForgeAgent )
+                agent = agents[ i ];
+        if ( agentName != TrueForgeAgent || !agent.IsInstalled() )
+        {
+            result.SetError( "Tasks with a profile run with the agent trueforge only, and it is not installed here" );
+            return;
+        }
+        outcome.agent = agent.name;
+
+        UInt32 timeLimitInSecs = profile.timeLimitInSecs;
+        if ( GUCEF_NULL != arguments.GetAttribute( "time_limit_seconds" ) )
+        {
+            const Int64 asked = arguments.GetAttributeValue( "time_limit_seconds" ).AsInt64( 0 );
+            if ( asked < 1 || asked > (Int64) profile.timeLimitInSecs )
+            {
+                result.SetError( "time_limit_seconds is at most " + CORE::UInt32ToString( profile.timeLimitInSecs ) + ", the time limit of the profile " + profile.name );
+                return;
+            }
+            timeLimitInSecs = (UInt32) asked;
+        }
+
+        // a caller of a profile runs one task at a time
+        CProfileCallerClaim claim;
+        if ( subject.StartsWith( ProfilePrincipalPrefix ) && !claim.Claim( subject ) )
+        {
+            Finish( outcome, "no_slot", "a task of this caller is under way: one at a time", progress, result );
+            return;
+        }
+
+        const CORE::CString model = !arguments.GetAttributeValue( "model" ).AsString().IsNULLOrEmpty() ? arguments.GetAttributeValue( "model" ).AsString() : profile.model;
+        SEndpointState endpoint;
+        UInt64 waitedMs = 0;
+        if ( !AcquireForAgent( m_pool, model, m_settings, host, progress, AgentTaskTool, endpoint, waitedMs, reason ) )
+        {
+            const bool cancelled = host.IsCancellationRequested();
+            reason = reason.Trim( false );
+            Finish( outcome, cancelled ? "cancelled" : "no_slot", cancelled ? CORE::CString( "cancelled while waiting for the slot" ) : reason.ReplaceSubstr( "\n", "; " ),
+                    progress, result );
+            return;
+        }
+        if ( 0 != waitedMs )
+            outcome.notes += "Waited " + Seconds( waitedMs ) + " for a slot.\n";
+
+        CORE::CString taskId;
+        CORE::CString taskDir;
+        CORE::CString workDir;
+        if ( !MakeAgentTaskDir( m_settings.logDir, taskId, taskDir, workDir, reason ) )
+        {
+            m_pool.ReleaseForAgent( endpoint.url );
+            Finish( outcome, "failed", reason, progress, result );
+            return;
+        }
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefMcpLocalLlm: Agent task " << taskId << " of the profile " << profile.name << " for " <<
+                          ( subject.IsNULLOrEmpty() ? CORE::CString( "the local client" ) : subject ) << " on " << endpoint.url << " (" << endpoint.model << ")" );
+
+        // the task reaches the script as a file of the owner only, beside the scratch directory: never as an argument
+        const CORE::CString taskFile = CORE::CombinePath( taskDir, TaskFileName );
+        if ( !CORE::CreateOwnerOnlyFile( taskFile, task.C_String(), task.ByteSize() - 1, reason ) )
+        {
+            m_pool.ReleaseForAgent( endpoint.url );
+            RemoveWorkDir( workDir );
+            FinishAgentTaskDir( m_settings.logDir, taskDir );
+            Finish( outcome, "failed", "the task file cannot be written: " + reason, progress, result );
+            return;
+        }
+        CORE::CProcess::TStringVector args;
+        args.push_back( agent.script );
+        args.push_back( "-C" );
+        args.push_back( workDir );
+        args.push_back( "--profile" );
+        args.push_back( profile.name );
+        args.push_back( "--task-file" );
+        args.push_back( taskFile );
+
+        CProcessRun* run = GUCEF_NULL;
+        SMcpCalls calls;
+        CORE::CString header;
+        for ( UInt32 failover=0; ; ++failover )
+        {
+            CORE::CProcess::TStringMap env = AgentEnvironment( agent, endpoint, m_pool, m_settings );
+            env[ agent.settingsPrefix + "_CALL_TIMEOUT" ] = CORE::UInt32ToString( timeLimitInSecs );
+            env[ agent.settingsPrefix + "_TIME_LIMIT" ] = CORE::UInt32ToString( timeLimitInSecs );
+            env[ "LOCAL_LLM_PROFILES_DIR" ] = m_settings.profilesDir;
+            outcome.server = endpoint.url;
+            outcome.model = endpoint.model.IsNULLOrEmpty() ? model : endpoint.model;
+            header += "task " + taskId + ": profile " + profile.name + ", agent " + agent.name + ", server " + endpoint.url +
+                      ( outcome.model.IsNULLOrEmpty() ? CORE::CString::Empty : ", model " + outcome.model ) + ", time limit " +
+                      CORE::UInt32ToString( timeLimitInSecs ) + " s, task of " + CORE::UInt32ToString( task.ByteSize() - 1 ) + " bytes\n";
+
+            GUCEF_DELETE run;
+            run = GUCEF_NEW CProcessRun();
+            const bool started = run->Start( "bash", args, workDir, env, ( timeLimitInSecs + AgentTaskStopGraceInSecs ) * 1000 );
+            while ( started && run->Pump( PumpIntervalInMs ) )
+            {
+                if ( host.IsCancellationRequested() )
+                    run->Stop( true );
+                else
+                    progress.Report( (Float64) ( progress.GetElapsedMs() / 1000 ), -1.0, "agent task running" );
+            }
+            m_pool.ReleaseForAgent( endpoint.url );
+            if ( !started )
+                break;
+
+            calls = ReadMcpCalls( run->GetOutput() );
+            const Int32 code = run->GetExitCode();
+            if ( 0 == code || run->WasCancelled() || run->TimedOut() || ProfileUnavailableExit == code || SandboxUncleanExit == code ||
+                 SandboxTurnLimitExit == code || TimeLimitExit == code )
+                break;
+            const CORE::CString gone = GoneNote( m_pool, endpoint.url, endpoint.isEphemeral );
+            if ( gone.IsNULLOrEmpty() )
+                break;
+            outcome.notes += gone;
+
+            // the task starts again elsewhere only when no tool call went through the gate: the upstream may have acted
+            if ( failover >= MaxFailovers || 0 != calls.total )
+                break;
+            WriteRunLog( taskDir, header, run->GetOutput(), "the LLM server went away before a tool call went through the gate" );
+            header = CORE::CString::Empty;
+            const CORE::CString goneUrl = endpoint.url;
+            if ( !RemoveWorkDir( workDir ) || !CORE::CreateOwnerOnlyDirectory( workDir, reason ) )
+                break;
+            if ( !AcquireForAgent( m_pool, model, m_settings, host, progress, "run_agent_task (restarted)", endpoint, waitedMs, reason ) )
+                break;
+            if ( endpoint.url == goneUrl )
+            {
+                m_pool.ReleaseForAgent( endpoint.url );
+                break;
+            }
+            outcome.notes += "No tool call went through the gate; started again on " + endpoint.url + ".\n";
+        }
+
+        const std::string output = run->GetOutput();
+        const bool started = run->WasStarted();
+        const bool cancelled = run->WasCancelled() || host.IsCancellationRequested();
+        const bool stopped = run->TimedOut();
+        const Int32 code = run->GetExitCode();
+        GUCEF_DELETE run;
+        outcome.calls = calls;
+        if ( !CORE::DeleteFile( taskFile ) && CORE::FileExists( taskFile ) )
+            outcome.notes += "The task file could not be removed.\n";
+
+        CORE::CString ended;
+        CORE::CString endedBy;
+        if ( !started )
+        {
+            ended = "failed";
+            endedBy = "the agent script could not be started: " + agent.script;
+        }
+        else
+        if ( cancelled )
+        {
+            ended = "cancelled";
+            endedBy = "cancelled";
+        }
+        else
+        if ( stopped || TimeLimitExit == code )
+        {
+            ended = "time_limit";
+            endedBy = "time limit of " + CORE::UInt32ToString( timeLimitInSecs ) + " s" + ( stopped ? CORE::CString( ": the agent script was stopped" ) : CORE::CString::Empty );
+        }
+        else
+        if ( ProfileUnavailableExit == code )
+        {
+            const CORE::CString why = CORE::CString( LastLineAfter( output, ProfileUnavailablePrefix ) ).Trim( true ).Trim( false );
+            ended = "unavailable";
+            endedBy = "profile unavailable: " + ( why.IsNULLOrEmpty() ? CORE::CString( "the agent script says so" ) : why );
+        }
+        else
+        if ( calls.limit )
+        {
+            ended = "call_limit";
+            endedBy = "a tool call was refused at a call limit of the profile";
+        }
+        else
+        if ( SandboxTurnLimitExit == code )
+        {
+            ended = "turn_limit";
+            endedBy = "turn limit";
+        }
+        else
+        if ( 0 == code )
+        {
+            ended = "done";
+            endedBy = "success";
+        }
+        else
+        {
+            ended = "failed";
+            endedBy = SandboxUncleanExit == code ? CORE::CString( "security check: the scratch directory needs a check" ) : "error (exit " + CORE::Int32ToString( code ) + ")";
+        }
+
+        const std::vector< std::string > lines = OutputLines( output );
+        for ( size_t i=0; i<lines.size(); ++i )
+            if ( LineStartsWith( lines[ i ], "SECURITY:" ) )
+                outcome.notes += CORE::CString( lines[ i ] ) + "\n";
+
+        // report.md only when the script ended by itself: then its container is gone too
+        CORE::CString note;
+        bool truncated = false;
+        if ( started && !stopped && !cancelled && ReadReportFile( workDir, profile.maxReportBytes, outcome.report, truncated, note ) )
+        {
+            outcome.reportSource = "file";
+            outcome.reportTruncated = truncated;
+        }
+        else
+        {
+            if ( !note.IsNULLOrEmpty() )
+                outcome.notes += note + "\n";
+            const std::string answer = FinalAnswer( output );
+            if ( !answer.empty() && ProfileUnavailableExit != code )
+            {
+                const std::string cut = CutUtf8( answer, profile.maxReportBytes );
+                outcome.reportTruncated = cut.size() < answer.size();
+                outcome.report = cut;
+                outcome.reportSource = "answer";
+            }
+        }
+
+        if ( !RemoveWorkDir( workDir ) )
+            outcome.notes += "The scratch directory could not be removed.\n";
+        outcome.outcome = ended;
+        outcome.endedBy = endedBy;
+        outcome.durationMs = progress.GetElapsedMs();
+        WriteRunLog( taskDir, header, output, "outcome: " + outcome.outcome + ", ended by: " + outcome.endedBy + ", " +
+                     CORE::UInt64ToString( outcome.durationMs ) + " ms, report: " + outcome.reportSource );
+        FinishAgentTaskDir( m_settings.logDir, taskDir );
+        SetAgentTaskResult( outcome, result );
+    }
+
+    private:
+
+    /** The checks of the arguments that need no profile and no slot. @return false with the reason */
+    static bool CheckArguments( const CORE::CDataNode& arguments, CORE::CString& error )
+    {
+        const CORE::CString profile = arguments.GetAttributeValue( "profile" ).AsString();
+        const CORE::CString task = arguments.GetAttributeValue( "task" ).AsString();
+        const CORE::CString subject = arguments.GetAttributeValue( PrincipalArgument ).AsString();
+        if ( !WEB::CMcpBearerSetAuthenticator::IsValidProfileName( profile ) )
+        {
+            error = "profile is not a profile name: letters, digits, '.', '_' and '-', not starting with '.'";
+            return false;
+        }
+        if ( subject.StartsWith( ProfilePrincipalPrefix ) && subject.STL_String().substr( ::strlen( ProfilePrincipalPrefix ) ) != profile.STL_String() )
+        {
+            error = "This caller may run tasks of its own profile only";
+            return false;
+        }
+        if ( IsBlank( task ) )
+        {
+            error = "task is empty";
+            return false;
+        }
+        if ( task.ByteSize() - 1 > MaxAgentTaskBytes )
+        {
+            error = "task is larger than " + CORE::UInt32ToString( MaxAgentTaskBytes ) + " bytes";
+            return false;
+        }
+        return true;
+    }
+
+    /** Ends a call that did not run the agent */
+    static void Finish( SAgentTaskOutcome& outcome, const char* ended, const CORE::CString& endedBy, CProgressReporter& progress, COM::CMcpToolResult& result )
+    {
+        outcome.outcome = ended;
+        outcome.endedBy = endedBy;
+        outcome.durationMs = progress.GetElapsedMs();
+        SetAgentTaskResult( outcome, result );
+    }
+
+    CLlmEndpointPool& m_pool;
+    SToolSettings m_settings;
+    GUCEF::COM::CMcpToolJobs* m_jobs;
+};
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -3374,6 +4473,7 @@ SToolSettings::SToolSettings( void )
     , catalogueFile()
     , switchCommand()
     , switchTimeoutInSecs( 7800 )
+    , profilesDir()
 {
 }
 
@@ -3391,6 +4491,14 @@ CORE::CString
 SelectDefaultAgent( const SToolSettings& settings )
 {
     return HasAgent( settings ) ? DefaultAgentName( settings ) : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+HasAgentTasks( const SToolSettings& settings )
+{
+    return !settings.profilesDir.IsNULLOrEmpty() && !settings.trueForgeScript.IsNULLOrEmpty() && !settings.trueForgeScript.Lowercase().EndsWith( ".ps1" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3417,6 +4525,8 @@ RegisterTools( COM::CMcpServer& server, CLlmEndpointPool& pool, const SToolSetti
     }
     if ( !settings.allowedCommands.empty() )
         allRegistered = registry.Register( COM::CIMcpToolPtr( GUCEF_NEW CRunTool( pool, settings ) ), error ) && allRegistered;
+    if ( HasAgentTasks( settings ) && !pool.IsEmpty() )
+        allRegistered = registry.Register( COM::CIMcpToolPtr( GUCEF_NEW CAgentTaskTool( pool, settings, jobs ) ), error ) && allRegistered;
     if ( !allRegistered )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpLocalLlm: A tool could not be registered: " + error );
     return allRegistered;

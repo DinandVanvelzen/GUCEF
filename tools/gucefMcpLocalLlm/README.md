@@ -13,9 +13,10 @@ call of Claude re-reads the whole conversation, so the tools are built to do a w
 | `delegate_batch(repo_dir, tasks[], scope?, max_parallel?, model?, agent?)` | Runs several such tasks in one call, in parallel on all free LLM servers, and returns per task how it ended and its last words, then the combined change and its flags |
 | `run_and_digest(command, working_dir, timeout_seconds?)` | Runs an allowed build or test command (not through a shell) and returns the distinct errors and warnings with `file:line`, failed targets, failed tests and the test summary. Recognises GCC, Clang, MSVC, linkers, CMake, ninja, make, CTest, the GUCEF test framework and exceptions; when it recognises nothing in a failure, the local LLM explains the end of the output. The full output is kept in a log file. Only offered with `--allow-command` |
 | `ask_local_llm(question, paths?, base_dir?, agentic?, deep?, model?)` | Answers a question about the code. `agentic` left out (the `--agentic-default` applies) or true: a sandboxed agent whose check reports `question mode` (`trueforge`) searches `base_dir` read-only and answers; `paths` are optional hints where to start. `agentic: false`: the model gets the files of `paths` (`path:START-END` for a line range) directly and answers with `file:line` citations, for a few named files and faster; `deep` (think first) applies only there. The last line says how it was handled: `(agent trueforge, read-only, 13 tool calls, 33s)` or `(direct, 1 file, 2550 lines, 12s)` |
-| `local_llm_status()` | Reports every configured LLM server: reachable, model, context size, idle request slots; the models that are reachable; the agents, the default one, and whether `trueforge` and `openharness` are ready; the [agent runs and their queue](#concurrency); and with `--catalogue-file` the measured token rates of what they run |
+| `local_llm_status()` | Reports every configured LLM server: reachable, model, context size, idle request slots; the models that are reachable; the agents, the default one, and whether `trueforge` and `openharness` are ready; with `--profiles-dir` the profiles, valid or invalid with the reason; the [agent runs and their queue](#concurrency); and with `--catalogue-file` the measured token rates of what they run |
 | `list_local_models()` | Per LLM server instance of the model catalogue: node, GPUs and VRAM, model and engine loaded (per catalogue and as the server answers now), the model profiles that fit it and why others do not, whether their files are downloaded, measured token rates with their date, and whether it can be switched from this server. Only offered with `--catalogue-file` |
 | `switch_local_model(instance, profile, force?, allow_download?)` | Changes the model profile an instance serves by running `--switch-command` and waits until it is ready. Without a switch command it says which MCP service can. Only offered with `--catalogue-file` |
+| `run_agent_task(profile, task, agent?, model?, time_limit_seconds?)` | Runs one task of TrueForge in an empty scratch directory with the MCP tools of a [profile](#agent-tasks-with-a-profile) and returns its report, the calls per tool and how it ended. Only offered with `--profiles-dir` and `--trueforge-script` |
 
 ## Changes
 
@@ -73,7 +74,7 @@ the whole prompt of its run again.
 ## Tasks
 
 A 2026-07-28 client that declares the extension `io.modelcontextprotocol/tasks` gets a task as the answer of
-`delegate_to_local_llm`, `delegate_batch` and `ask_local_llm` with an agent, and goes on with other work:
+`delegate_to_local_llm`, `delegate_batch`, `run_agent_task` and `ask_local_llm` with an agent, and goes on with other work:
 
 - `tasks/get` reports `working`, with what the run does as status message (also `waiting for the slot: another agent is
   running`), then `completed` with the result of the call, `cancelled` or `failed`. The suggested poll interval is 5 s.
@@ -100,6 +101,53 @@ inside a container. All agents get the same handling: the server pool (`--min-co
 changed nothing, cancellation, the timeout (which also limits a container) and the change in the result. Exit code 4 of
 a sandboxed agent means that something appeared in the directory which had to be renamed (the `SECURITY` lines of the
 result); such a task is not started again.
+
+## Agent tasks with a profile
+
+`run_agent_task` runs one task, given to TrueForge as it is (at most 32 KiB), with the MCP tools of a profile: the tools
+of one MCP server, each with a call limit, reached only through the gate of the sandbox. A profile is server
+configuration, `<--profiles-dir>/<name>/profile.json`; a call names it and cannot add servers, tools or arguments. The
+format and its rules are those of `infra/k3s/llm/clients/sandbox/mcpgate.py`. The server reads of it: `name` (the name
+of its directory), `timeLimitSeconds` (default 1800), `maxReportBytes` (default 65536), `agent` and `model` (empty: the
+server's choice). It checks the whole profile with `mcpgate.py --check-profile` when that is in `sandbox/` next to the
+TrueForge script; a profile it refuses is unavailable. Profile names are letters, digits, `.`, `_` and `-`, not starting
+with `.`.
+
+A run:
+
+1. The profile is resolved and the caller checked; a profile that cannot be used ends the call as `unavailable` with
+   `profile unavailable: <reason>`.
+2. An empty scratch directory `<--log-dir>/agent-tasks/<task id>/work` is made for the owner only.
+3. The run waits for a slot of an LLM server as `delegate_to_local_llm` does ([concurrency](#concurrency)).
+4. `trueforge-agent.sh -C <work> --profile <name> --task-file <task id dir>/task` runs with `LOCAL_LLM_PROFILES_DIR` set
+   to `--profiles-dir` and `TRUEFORGE_TIME_LIMIT` and `TRUEFORGE_CALL_TIMEOUT` set to the time limit: `time_limit_seconds`,
+   at most and by default that of the profile. The task is in that file (owner only, 0600) and removed after the run: it
+   is never an argument or a variable of a process, which other users of the machine could read. The script is stopped
+   120 s past the time limit when it did not end by itself.
+5. The report is `report.md` of the scratch directory when the script ended by itself and the file is a regular file of
+   UTF-8 text, else the final answer of the agent; either is cut at `maxReportBytes` before a UTF-8 sequence that would
+   not fit. The `MCP CALLS:` line of the script gives the calls per tool and the refused ones.
+6. The scratch directory is removed; `run.log` (the output of the script, never the task text) stays in the task
+   directory. The newest 50 task directories are kept, and scratch directories left by a stop of the server are removed.
+
+When the LLM server goes away, the run starts again on another server only when no tool call went through the gate,
+since the MCP server of the profile may have acted.
+
+The result has a text block and structured content:
+
+| Member | |
+|---|---|
+| `outcome` | `done`, `failed`, `turn_limit`, `time_limit`, `call_limit` (a call was refused at a limit of the profile), `cancelled`, `no_slot` or `unavailable`; the last two are transient. Every outcome but `done` is an error (`isError`) |
+| `endedBy` | what ended the run, one line |
+| `agent`, `model` | the agent and the model of the LLM server |
+| `durationMs` | the time of the call |
+| `toolCalls`, `refusedCalls` | the calls the gate passed per tool, and those it refused |
+| `report`, `reportSource`, `reportTruncated` | the report, `file`, `answer` or `none`, and whether it was cut |
+
+With `--token-set-dir` an HTTP client may present the caller token of a profile, `<dir>/<name>/caller-token`, besides
+the token of `--token-file`. Its principal is `bearer:profile/<name>`: it sees and calls `run_agent_task` only, for the
+profile `<name>` only, no prompts and no resources, and runs one task at a time (a second call ends as `no_slot`). The
+token files are read again when they change. The token of `--token-file` keeps every tool.
 
 ## Models
 
@@ -193,6 +241,8 @@ claude mcp add local-llm --scope user -- <build>/bin/gucefMcpLocalLlm \
 | `--listen-tls ADDR:PORT` | | none. HTTPS for clients on other machines, with `--tls-cert` and `--tls-key` (PEM; read again when they change) |
 | `--token-file PATH` | | required with `--listen` and `--listen-tls`: the bearer token clients send, made for the owner when missing |
 | `--allowed-host NAME` | | names clients of `--listen-tls` use for the machine (Host); `localhost` and `127.0.0.1` always |
+| `--token-set-dir PATH` | `LOCAL_LLM_TOKEN_SET_DIR` | none. The caller tokens of the [profiles](#agent-tasks-with-a-profile), `<name>/caller-token` |
+| `--profiles-dir PATH` | `LOCAL_LLM_PROFILES_DIR` | none: no `run_agent_task`. The [profiles](#agent-tasks-with-a-profile), `<name>/profile.json` |
 | | `LOCAL_LLM_API_KEY` | API key for the LLM servers, when they require one |
 
 `run_and_digest` runs a command without a shell: pipes, redirection and `;` are passed to the program as arguments.

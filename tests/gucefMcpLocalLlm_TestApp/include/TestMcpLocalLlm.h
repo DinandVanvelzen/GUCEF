@@ -33,4 +33,12 @@
  */
 void PerformMcpLocalLlmTests( void );
 
+/**
+ *  Tests of run_agent_task with a stand-in trueforge-agent.sh that prints what the script prints with --profile, and a
+ *  stand-in LLM server: the outcomes, the report from report.md or the final answer, its size and UTF-8 check, the
+ *  scratch directory and the kept task directories, the arguments, the MCP tasks flow, the access of the caller token
+ *  of a profile over HTTP and, with LOCAL_TRUEFORGE_SCRIPT, the strict check of a profile by the gate next to it.
+ */
+void PerformMcpLocalLlmAgentTaskTests( void );
+
 #endif /* GUCEF_MCPLOCALLLM_TESTAPP_TESTMCPLOCALLLM_H ? */

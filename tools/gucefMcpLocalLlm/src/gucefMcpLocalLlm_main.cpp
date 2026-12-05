@@ -207,6 +207,12 @@ static const GUCEF::UInt32 DefaultAgentSessions = 2;
  *                          when it does not exist. Required with --listen and --listen-tls
  *    --allowed-host NAME   a name clients of --listen-tls use for this machine (the Host they send): its host
  *                          name, its address. Repeat for more; localhost and 127.0.0.1 always are
+ *    --token-set-dir PATH  HTTP clients may also present the caller token of a profile: <name>/caller-token in this
+ *                          directory, principal bearer:profile/<name>, which may call run_agent_task for that profile
+ *                          only, one task at a time. Read again when the files change. Environment: LOCAL_LLM_TOKEN_SET_DIR
+ *    --profiles-dir PATH   the MCP profiles of run_agent_task: <name>/profile.json. With the TrueForge script it offers
+ *                          run_agent_task; passed to the agent script as LOCAL_LLM_PROFILES_DIR. Environment:
+ *                          LOCAL_LLM_PROFILES_DIR
  *    --help
  *
  *  The API key of the servers, when they require one, is read from the environment: LOCAL_LLM_API_KEY.
@@ -237,6 +243,8 @@ struct SOptions
     CORE::CString tlsKey;
     CORE::CString tokenFile;
     CORE::CString::StringVector allowedHosts;
+    CORE::CString tokenSetDir;
+    CORE::CString profilesDir;
     CORE::CString catalogueFile;
     CORE::CString switchCommand;
     UInt32 switchTimeoutInSecs;
@@ -244,7 +252,7 @@ struct SOptions
 
     SOptions( void ) : endpoints(), ephemeralEndpoints(), agentScript(), openHarnessScript(), trueForgeScript(), defaultAgent(), agenticDefault(), agentSessions( 0 ), conventionsFile(), model(), timeoutInSecs( 0 ), minContextSize( 100000 ), maxDiffLines( 150 ), allowedCommands(),
                        commandTimeoutInSecs( 3600 ), logDir(), logFile(), endpointsFile(), listen(), listenTls(), tlsCert(), tlsKey(), tokenFile(), allowedHosts(),
-                       catalogueFile(), switchCommand(), switchTimeoutInSecs( 7800 ), help( false ) {}
+                       tokenSetDir(), profilesDir(), catalogueFile(), switchCommand(), switchTimeoutInSecs( 7800 ), help( false ) {}
 };
 
 /*-------------------------------------------------------------------------*/
@@ -268,7 +276,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
                                 arg == "--listen-tls" || arg == "--tls-cert" || arg == "--tls-key" || arg == "--token-file" || arg == "--allowed-host" ||
                                 arg == "--catalogue-file" || arg == "--switch-command" || arg == "--switch-timeout" || arg == "--openharness-script" || arg == "--trueforge-script" || arg == "--default-agent" ||
                                 arg == "--agentic-default" || arg == "--agent-sessions" ||
-                                arg == "--conventions";
+                                arg == "--conventions" || arg == "--token-set-dir" || arg == "--profiles-dir";
         if ( needsValue && value.IsNULLOrEmpty() )
         {
             if ( i+1 >= argc )
@@ -351,6 +359,12 @@ ParseOptions( int argc, char* argv[], SOptions& options )
         else
         if ( arg == "--allowed-host" )
             options.allowedHosts.push_back( value );
+        else
+        if ( arg == "--token-set-dir" )
+            options.tokenSetDir = value;
+        else
+        if ( arg == "--profiles-dir" )
+            options.profilesDir = value;
         else
         if ( arg == "--catalogue-file" )
             options.catalogueFile = value;
@@ -448,6 +462,10 @@ ApplyEnvironmentAndDefaults( SOptions& options )
     if ( 0 == options.agentSessions || options.agentSessions > ParallelJobs )
         options.agentSessions = DefaultAgentSessions;
 
+    if ( options.tokenSetDir.IsNULLOrEmpty() )
+        options.tokenSetDir = CORE::GetEnv( "LOCAL_LLM_TOKEN_SET_DIR" );
+    if ( options.profilesDir.IsNULLOrEmpty() )
+        options.profilesDir = CORE::GetEnv( "LOCAL_LLM_PROFILES_DIR" );
     if ( options.catalogueFile.IsNULLOrEmpty() )
         options.catalogueFile = CORE::GetEnv( "LOCAL_LLM_CATALOGUE_FILE" );
     if ( options.switchCommand.IsNULLOrEmpty() )
@@ -536,6 +554,7 @@ MakeHttpTransport( const CORE::CString& listen, bool tls, const SOptions& option
     listener.tlsCertificateChainFile = options.tlsCert;
     listener.tlsPrivateKeyFile = options.tlsKey;
     listener.allowedHosts.assign( options.allowedHosts.begin(), options.allowedHosts.end() );
+    listener.tokenSetDir = options.tokenSetDir;
     return WEB::CMcpHttpServing::CreateTransport( listener, problem );
 }
 
@@ -597,10 +616,10 @@ PrintUsage( void )
                                              "--endpoint URL (repeatable), --ephemeral-endpoint URL (repeatable), --agent-script PATH, --openharness-script PATH, --trueforge-script PATH, --default-agent NAME, --agentic-default true|false, --agent-sessions N, --conventions FILE, --model NAME, --timeout SECONDS, "
                                              "--min-context N, --max-diff-lines N, --allow-command PATTERN (repeatable), --command-timeout SECONDS, "
                                              "--log-dir PATH, --log-file PATH, --endpoints-file PATH, --listen ADDR:PORT, --listen-tls ADDR:PORT, --tls-cert PATH, "
-                                             "--tls-key PATH, --token-file PATH, --allowed-host NAME (repeatable), --catalogue-file PATH, --switch-command PATH, "
+                                             "--tls-key PATH, --token-file PATH, --allowed-host NAME (repeatable), --token-set-dir PATH, --profiles-dir PATH, --catalogue-file PATH, --switch-command PATH, "
                                              "--switch-timeout SECONDS. Without --listen and --listen-tls it serves stdio. "
                                              "Environment: LOCAL_LLM_URLS, LOCAL_LLM_URL, LOCAL_LLM_EPHEMERAL_URLS, LOCAL_LLM_ENDPOINTS_FILE, LOCAL_LLM_API_KEY, "
-                                             "LOCAL_LLM_MODEL, LOCAL_LLM_TIMEOUT, LOCAL_AGENT_SCRIPT, LOCAL_OPENHARNESS_SCRIPT, LOCAL_TRUEFORGE_SCRIPT, LOCAL_AGENT_DEFAULT, LOCAL_LLM_AGENTIC_DEFAULT, LOCAL_LLM_AGENT_SESSIONS, LOCAL_LLM_CONVENTIONS, LOCAL_LLM_CATALOGUE_FILE, LOCAL_LLM_SWITCH_COMMAND" );
+                                             "LOCAL_LLM_MODEL, LOCAL_LLM_TIMEOUT, LOCAL_AGENT_SCRIPT, LOCAL_OPENHARNESS_SCRIPT, LOCAL_TRUEFORGE_SCRIPT, LOCAL_AGENT_DEFAULT, LOCAL_LLM_AGENTIC_DEFAULT, LOCAL_LLM_AGENT_SESSIONS, LOCAL_LLM_CONVENTIONS, LOCAL_LLM_TOKEN_SET_DIR, LOCAL_LLM_PROFILES_DIR, LOCAL_LLM_CATALOGUE_FILE, LOCAL_LLM_SWITCH_COMMAND" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -685,6 +704,16 @@ GUCEF_OSMAIN_BEGIN
         policy->GetDefaultRules().AddAllowTool( "local_llm_status" );
         policy->GetDefaultRules().AddAllowTool( "list_local_models" );
         policy->GetDefaultRules().AddAllowTool( "switch_local_model" );
+        policy->GetDefaultRules().AddAllowTool( "run_agent_task" );
+        // the caller token of a profile: run_agent_task only, which takes that profile only; no prompts, no resources
+        COM::CMcpAccessRules* profileCallers = policy->AddPrincipalRules( "bearer:profile/*" );
+        if ( GUCEF_NULL != profileCallers )
+        {
+            profileCallers->SetAllowReadOnlyTools( false );
+            profileCallers->AddAllowTool( "run_agent_task" );
+            profileCallers->ClearAllowPrompts();
+            profileCallers->ClearAllowResources();
+        }
         server.SetAccessPolicy( COM::CIMcpAccessPolicyPtr( policy ) );
 
         GUCEFMcpLocalLlm::CLlmEndpointPool pool( options.endpoints, options.ephemeralEndpoints, CORE::GetEnv( "LOCAL_LLM_API_KEY" ), options.minContextSize );
@@ -744,6 +773,9 @@ GUCEF_OSMAIN_BEGIN
         toolSettings.allowedCommands = options.allowedCommands;
         toolSettings.commandTimeoutInSecs = options.commandTimeoutInSecs;
         toolSettings.logDir = options.logDir;
+        toolSettings.profilesDir = options.profilesDir;
+        if ( !options.profilesDir.IsNULLOrEmpty() && !GUCEFMcpLocalLlm::HasAgentTasks( toolSettings ) )
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpLocalLlm: --profiles-dir is given but TrueForge is not installed, so run_agent_task is not offered" );
         GUCEFMcpLocalLlm::RegisterTools( server, pool, toolSettings, &jobs );
 
         // The instructions are always in the context of the client, unlike the tool definitions, which a client
