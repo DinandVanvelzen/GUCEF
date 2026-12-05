@@ -338,6 +338,59 @@ PerformThreadPoolSizingTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "A worker that was asked to deactivate and still runs its task does not count against the maximum: with a maximum of 0 and then 1, a task queued while that worker runs gets a worker and runs, also after that worker ended" )
+        try
+        {
+            TSizingBlockerTaskFactory blockerFactory;
+            TSizingQuickTaskFactory quickFactory;
+            taskManager.RegisterTaskConsumerFactory( CSizingBlockerTask::TaskType, &blockerFactory );
+            taskManager.RegisterTaskConsumerFactory( CSizingQuickTask::TaskType, &quickFactory );
+            const char* poolName = "gucefCORE_TestApp.ThreadPoolSizing.DeactivatingWorker";
+            ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( poolName );
+            REQUIRE_TRUE( !pool.IsNULL() );
+            g_blockersRelease.Store( false );
+            g_blockersRunning.Store( 0 );
+            g_blockersMaxRunning.Store( 0 );
+
+            pool->SetDesiredMaxTotalNrOfThreads( 1 );
+            CFutureResult blocker = pool->QueueTask( CSizingBlockerTask::TaskType );
+            REQUIRE_TRUE( blocker.HasAFuture() );
+            for ( UInt32 waited=0; waited<g_awaitTaskMs && 0 == g_blockersRunning.Load(); waited += 2 )
+                MT::ThreadDelay( 2 );
+            REQUIRE_TRUE( 1 == g_blockersRunning.Load() );
+
+            // the worker that runs the blocker is asked to deactivate; it ends once the blocker is released
+            pool->SetDesiredMaxTotalNrOfThreads( 0 );
+            pool->SetDesiredMaxTotalNrOfThreads( 1 );
+
+            const UInt32 runsBefore = g_sizingRuns.Load();
+            CFutureResult quick = pool->QueueTask( CSizingQuickTask::TaskType );
+            REQUIRE_TRUE( quick.HasAFuture() );
+            ASSERT_TRUE( WaitForFuture( quick, g_awaitTaskMs ) );
+
+            g_blockersRelease.Store( true );
+            ASSERT_TRUE( WaitForFuture( blocker, 5000 ) );
+            ASSERT_TRUE( WaitForFuture( quick, g_awaitTaskMs ) );
+            ASSERT_TRUE( runsBefore + 1 == g_sizingRuns.Load() );
+
+            // the deactivated worker ended: the next task runs on the worker that took its place, no other is started.
+            // The ended worker stays listed, its end notification is not handled as the pulse generator is not pumped
+            MT::ThreadDelay( 100 );
+            ASSERT_TRUE( QueueQuickTaskAndWait( pool, g_awaitTaskMs ) );
+            ASSERT_TRUE( 2 >= pool->GetActiveNrOfWorkerThreads() );
+
+            ASSERT_TRUE( pool->RequestAllThreadsToStop( true, false, 5000 ) );
+            taskManager.UnregisterThreadPool( poolName );
+            taskManager.UnregisterTaskConsumerFactory( CSizingQuickTask::TaskType );
+            taskManager.UnregisterTaskConsumerFactory( CSizingBlockerTask::TaskType );
+        }
+        catch ( ... )
+        {
+            g_blockersRelease.Store( true );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
 }
 
 /*-------------------------------------------------------------------------*/

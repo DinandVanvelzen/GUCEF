@@ -156,6 +156,7 @@ LOCAL_SRC_FILES := \
   src/TestX11ClipboardPeer.cpp \
   src/TestX11EventDispatcher.cpp \
   src/TestXmlDStoreCodec.cpp \
+  src/TestZonedCronWorkSource.cpp \
   src/gucefCORE_TestApp_main.cpp
 
 LOCAL_C_INCLUDES := \

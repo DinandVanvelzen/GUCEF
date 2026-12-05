@@ -701,10 +701,20 @@ CThreadPool::EnsureUsableWorkerThread( void )
     if ( 0 != GetUsableNrOfWorkerThreads() )
         return;
 
-    // A worker is started within the maximum: with a maximum of 0 the pool has no workers by design
+    // A worker is started within the maximum: with a maximum of 0 the pool has no workers by design. A thread that was asked
+    // to deactivate does not count against it: it takes no further task and ends once its current one returns, and its end
+    // starts no worker, so counting it would leave the queued task without a worker
     if ( m_desiredMaxTotalNrOfThreads >= 0 )
     {
-        const Int32 totalNrOfThreads = (Int32) m_taskGenericDelegators.size() + (Int32) m_taskDedicatedDelegators.size();
+        Int32 totalNrOfThreads = 0;
+        TTaskDelegatorSet::const_iterator i = m_taskDedicatedDelegators.begin();
+        while ( i != m_taskDedicatedDelegators.end() )
+        {
+            const TTaskDelegatorBasicPtr& delegator = (*i);
+            if ( !delegator.IsNULL() && !delegator->HasThreadEnded() && !delegator->IsDeactivationRequested() )
+                ++totalNrOfThreads;
+            ++i;
+        }
         if ( totalNrOfThreads >= m_desiredMaxTotalNrOfThreads )
             return;
     }

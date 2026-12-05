@@ -520,6 +520,24 @@ PerformUtf8SpecificStringTests( void )
     }
     catch( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "[CUtf8String] Conversion from a CAsciiString holding UTF-8 bytes counts code points" )
+    try
+    {
+        // 'caf' + e acute (2 bytes) + ' ' + euro sign (3 bytes): 9 bytes, 6 code points
+        const char* utf8Text = "caf\xC3\xA9 \xE2\x82\xAC";
+        const CORE::CAsciiString ascii( utf8Text );
+        const CORE::CUtf8String converted( ascii );
+        ASSERT_TRUE( 6 == converted.Length() );
+        ASSERT_TRUE( 10 == converted.ByteSize() );
+        ASSERT_TRUE( 0 == memcmp( converted.C_String(), utf8Text, 10 ) );
+
+        const CORE::CUtf8String fromEmpty( ( CORE::CAsciiString() ) );
+        ASSERT_TRUE( 0 == fromEmpty.Length() );
+        ASSERT_TRUE( fromEmpty.IsNULLOrEmpty() );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

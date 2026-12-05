@@ -407,6 +407,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CVariantView.cpp \
   src/gucefCORE_CVersion.cpp \
   src/gucefCORE_CVersionRange.cpp \
+  src/gucefCORE_CZonedCronWorkSource.cpp \
   src/gucefCORE_CoreCodecTypes.cpp \
   src/gucefCORE_DataTableTypes.cpp \
   src/gucefCORE_EFileSystemAccessResult.cpp \

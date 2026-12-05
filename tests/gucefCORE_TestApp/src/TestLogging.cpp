@@ -76,6 +76,11 @@
 #define GUCEF_CORE_CLOGSTREAMSCOPE_H
 #endif /* GUCEF_CORE_CLOGSTREAMSCOPE_H ? */
 
+#ifndef GUCEF_TEST_LOG_CAPTURE_H
+#include "gucef_test_log_capture.h"
+#define GUCEF_TEST_LOG_CAPTURE_H
+#endif /* GUCEF_TEST_LOG_CAPTURE_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -139,6 +144,26 @@
 #ifdef GUCEF_LINUX_BUILD
 #include <unistd.h>
 #endif /* GUCEF_LINUX_BUILD ? */
+
+#ifndef GUCEF_CORE_CJSONLOGGINGFORMATTER_H
+#include "gucefCORE_CJsonLoggingFormatter.h"
+#define GUCEF_CORE_CJSONLOGGINGFORMATTER_H
+#endif /* GUCEF_CORE_CJSONLOGGINGFORMATTER_H ? */
+
+#ifndef GUCEF_CORE_CCHARSEPLOGGINGFORMATTER_H
+#include "gucefCORE_CCharSepLoggingFormatter.h"
+#define GUCEF_CORE_CCHARSEPLOGGINGFORMATTER_H
+#endif /* GUCEF_CORE_CCHARSEPLOGGINGFORMATTER_H ? */
+
+#ifndef GUCEF_CORE_CBASICBRACKETLOGGINGFORMATTER_H
+#include "gucefCORE_CBasicBracketLoggingFormatter.h"
+#define GUCEF_CORE_CBASICBRACKETLOGGINGFORMATTER_H
+#endif /* GUCEF_CORE_CBASICBRACKETLOGGINGFORMATTER_H ? */
+
+#ifndef GUCEF_CORE_CJSONSYNTAXVALIDATOR_H
+#include "gucefCORE_CJsonSyntaxValidator.h"
+#define GUCEF_CORE_CJSONSYNTAXVALIDATOR_H
+#endif /* GUCEF_CORE_CJSONSYNTAXVALIDATOR_H ? */
 
 #include "TestLogging.h"
 
@@ -612,6 +637,32 @@ RunLogBufferSwapRace( void )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Whether the string holds exactly the bytes of the expected text, compared per byte instead of per code point
+ */
+static bool
+HasExactBytes( const CORE::CString& actual, const char* expected )
+{
+    const size_t expectedBytes = ::strlen( expected );
+    const size_t actualBytes = actual.ByteSize() > 0 ? actual.ByteSize() - 1 : 0;
+    return actualBytes == expectedBytes && 0 == ::memcmp( actual.C_String(), expected, expectedBytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Whether the last bytes of the string are the bytes of the given text
+ */
+static bool
+EndsWithBytes( const CORE::CString& actual, const char* tail )
+{
+    const size_t tailBytes = ::strlen( tail );
+    const size_t actualBytes = actual.ByteSize() > 0 ? actual.ByteSize() - 1 : 0;
+    return actualBytes >= tailBytes && 0 == ::memcmp( actual.C_String() + actualBytes - tailBytes, tail, tailBytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformLoggingTests( void )
 {
@@ -714,6 +765,93 @@ PerformLoggingTests( void )
             ASSERT_TRUE( '\n' == data[ utf8Bytes ] );
             ASSERT_TRUE( 's' == data[ utf8Bytes + 1 ] );
             ASSERT_TRUE( '\n' == data[ utf8Bytes + 1 + 6 ] );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    // Test 4c: JSON escaping keeps the bytes of UTF-8 text and escapes what follows multi byte characters
+    GUCEF_TESTFW_TESTCASE( "Test 4c: CJsonLoggingFormatter::EscapeJson keeps UTF-8 text" )
+        try
+        {
+            // 2, 3 and 4 byte code points, each followed by something to escape
+            const char* text = "caf\xC3\xA9\"q\" \xE2\x82\xAC\\ \xF0\x9F\x98\x80\n\r\t\b\f\x01\x1F tail";
+            const char* expected = "caf\xC3\xA9\\\"q\\\" \xE2\x82\xAC\\\\ \xF0\x9F\x98\x80\\n\\r\\t\\b\\f\\u0001\\u001f tail";
+            ASSERT_TRUE( HasExactBytes( CORE::CJsonLoggingFormatter::EscapeJson( text ), expected ) );
+
+            ASSERT_TRUE( HasExactBytes( CORE::CJsonLoggingFormatter::EscapeJson( "plain \"x\"\n" ), "plain \\\"x\\\"\\n" ) );
+            ASSERT_TRUE( HasExactBytes( CORE::CJsonLoggingFormatter::EscapeJson( CORE::CString() ), "" ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    // Test 4d: a code point whose low byte equals a character which needs escaping is not that character
+    GUCEF_TESTFW_TESTCASE( "Test 4d: CJsonLoggingFormatter::EscapeJson does not escape code points by their low byte" )
+        try
+        {
+            // U+0122, U+015C, U+010A, U+201C and U+0100 end in the bytes of '"', '\', line feed, a control character and zero
+            const char* text = "\xC4\xA2\xC5\x9C\xC4\x8A\xE2\x80\x9C\xC4\x80";
+            ASSERT_TRUE( HasExactBytes( CORE::CJsonLoggingFormatter::EscapeJson( text ), text ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    // Test 4e: the line of the JSON formatter is a JSON text which holds the whole message
+    GUCEF_TESTFW_TESTCASE( "Test 4e: CJsonLoggingFormatter formats a UTF-8 message as valid JSON" )
+        try
+        {
+            const char* text = "\xE2\x82\xAC\xE2\x82\xAC \"quoted\"\n";
+            const char* expectedTail = "\"msg\":\"\xE2\x82\xAC\xE2\x82\xAC \\\"quoted\\\"\\n\"}";
+            CORE::CJsonLoggingFormatter formatter;
+            CORE::CTimestamp ts = CORE::CTimestamp::NowUTCTime();
+
+            const CORE::CString line( formatter.FormatLogMessage( CORE::LOG_STANDARD, CORE::LOGLEVEL_NORMAL, CORE::CString( text ), 1, ts ) );
+            ASSERT_TRUE( EndsWithBytes( line, expectedTail ) );
+            CORE::CString error;
+            const bool isJson = CORE::CJsonSyntaxValidator::IsValid( line.C_String(), line.ByteSize() > 0 ? line.ByteSize() - 1 : 0, 8, &error );
+            if ( !isJson )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Test 4e: " << error << " in " << line );
+            }
+            ASSERT_TRUE( isJson );
+
+            CORE::CVariantStream stream;
+            stream << text;
+            const CORE::CString streamLine( formatter.FormatLogMessage( CORE::LOG_STANDARD, CORE::LOGLEVEL_NORMAL, stream, 1, ts ) );
+            ASSERT_TRUE( EndsWithBytes( streamLine, expectedTail ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    // Test 4f: the text formatters put every byte of a UTF-8 message at the end of their line
+    GUCEF_TESTFW_TESTCASE( "Test 4f: CCharSepLoggingFormatter and CBasicBracketLoggingFormatter keep UTF-8 messages" )
+        try
+        {
+            const char* text = "caf\xC3\xA9 \xE2\x82\xAC \xF0\x9F\x98\x80 end";
+            CORE::CTimestamp ts = CORE::CTimestamp::NowUTCTime();
+            CORE::CVariantStream stream;
+            stream << text;
+
+            CORE::CCharSepLoggingFormatter charSep;
+            const char* charSepTail = "|caf\xC3\xA9 \xE2\x82\xAC \xF0\x9F\x98\x80 end";
+            ASSERT_TRUE( EndsWithBytes( charSep.FormatLogMessage( CORE::LOG_STANDARD, CORE::LOGLEVEL_NORMAL, CORE::CString( text ), 1, ts ), charSepTail ) );
+            ASSERT_TRUE( EndsWithBytes( charSep.FormatLogMessage( CORE::LOG_STANDARD, CORE::LOGLEVEL_NORMAL, stream, 1, ts ), charSepTail ) );
+
+            CORE::CBasicBracketLoggingFormatter bracket;
+            const char* bracketTail = "[MSG=caf\xC3\xA9 \xE2\x82\xAC \xF0\x9F\x98\x80 end]";
+            ASSERT_TRUE( EndsWithBytes( bracket.FormatLogMessage( CORE::LOG_STANDARD, CORE::LOGLEVEL_NORMAL, CORE::CString( text ), 1, ts ), bracketTail ) );
+            ASSERT_TRUE( EndsWithBytes( bracket.FormatLogMessage( CORE::LOG_STANDARD, CORE::LOGLEVEL_NORMAL, stream, 1, ts ), bracketTail ) );
         }
         catch( ... )
         {

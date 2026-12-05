@@ -111,9 +111,13 @@ CString
 CJsonLoggingFormatter::EscapeJson( const CString& s ) 
 {
     std::ostringstream o;
-    for ( UInt32 i=0; i<s.Length(); ++i ) 
+
+    // escaping works on the bytes: all bytes of a multi byte UTF-8 sequence are 0x80 or above and are kept as they are
+    const char* text = s.C_String();
+    const UInt32 byteCount = s.IsNULLOrEmpty() ? 0 : s.ByteSize() - 1;
+    for ( UInt32 i=0; i<byteCount; ++i ) 
     {
-        char c = s[ i ];
+        const unsigned char c = (unsigned char) text[ i ];
         switch ( c ) 
         {
             case '"': o << "\\\""; break;
@@ -125,14 +129,14 @@ CJsonLoggingFormatter::EscapeJson( const CString& s )
             case '\t': o << "\\t"; break;
             default:
             {
-                if ('\x00' <= c && c <= '\x1f') 
+                if ( c < 0x20 ) 
                 {
                     o << "\\u"
                     << std::hex << std::setw(4) << std::setfill('0') << (int) c;
                 } 
                 else 
                 {
-                    o << c;
+                    o << text[ i ];
                 }
             }
         }
@@ -150,11 +154,11 @@ CJsonLoggingFormatter::FormatLogMessage( const TLogMsgType logMsgType ,
                                          const CTimestamp& timestamp  )
 {GUCEF_TRACE;
 
-    return "{\"timestamp\"=\"" + timestamp.ToDateTime().ToIso8601DateTimeString( true, true ) + "\"" 
-           ", \"thread\"=" + ToString( threadId ) +
-           ", \"type\"=\"" + CLogManager::GetLogMsgTypeString( logMsgType ) + "\""
-           ", \"lvl\"=\"" + LogLevelToString( logLevel ) + "\""
-           ", \"msg\"=\"" + EscapeJson( logMessage ) + "\"}";
+    return "{\"timestamp\":\"" + timestamp.ToDateTime().ToIso8601DateTimeString( true, true ) + "\"" 
+           ", \"thread\":" + ToString( threadId ) +
+           ", \"type\":\"" + CLogManager::GetLogMsgTypeString( logMsgType ) + "\""
+           ", \"lvl\":\"" + LogLevelToString( logLevel ) + "\""
+           ", \"msg\":\"" + EscapeJson( logMessage ) + "\"}";
 }
 
 /*-------------------------------------------------------------------------*/

@@ -1752,6 +1752,49 @@ PerformFileUtilsTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: ResolveRealPath follows the links of the file and of the directories on the way, and gives another path once a directory link points elsewhere" )
+        GUCEF_TESTFW_SKIP_IF( !CanMakeSymbolicLinks(), "the system does not let this process make symbolic links" );
+        try
+        {
+            // the layout of a Kubernetes Secret mount: file -> ..data/file, ..data -> a directory per version
+            TESTFW::CScopedTestDir scoped_RealPath( "gucefCORE_TestApp_ResolveRealPath" );
+            const CORE::CString dir = scoped_RealPath.GetPath();
+            ASSERT_TRUE( CORE::CreateDirs( CORE::CombinePath( dir, "version1" ) ) );
+            ASSERT_TRUE( CORE::CreateDirs( CORE::CombinePath( dir, "version2" ) ) );
+            ASSERT_TRUE( CORE::WriteFileAtomically( CORE::CombinePath( CORE::CombinePath( dir, "version1" ), "ca.crt" ), "one", 3 ) );
+            ASSERT_TRUE( CORE::WriteFileAtomically( CORE::CombinePath( CORE::CombinePath( dir, "version2" ), "ca.crt" ), "two", 3 ) );
+            const CORE::CString dataLink = CORE::CombinePath( dir, "..data" );
+            const CORE::CString fileLink = CORE::CombinePath( dir, "ca.crt" );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( dataLink, "version1", true ) );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( fileLink, CORE::CombinePath( "..data", "ca.crt" ), false ) );
+
+            CORE::CString expected1, expected2, resolved;
+            ASSERT_TRUE( CORE::ResolveRealPath( CORE::CombinePath( CORE::CombinePath( dir, "version1" ), "ca.crt" ), expected1 ) );
+            ASSERT_TRUE( CORE::ResolveRealPath( CORE::CombinePath( CORE::CombinePath( dir, "version2" ), "ca.crt" ), expected2 ) );
+            ASSERT_TRUE( expected1 != expected2 );
+            ASSERT_FALSE( CORE::IsSymbolicLink( expected1 ) );
+
+            // the link of the file is unchanged by the swap, what it resolves to is not
+            ASSERT_TRUE( CORE::ResolveRealPath( fileLink, resolved ) && resolved == expected1 );
+            ASSERT_TRUE( CORE::DeleteLink( dataLink ) );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( dataLink, "version2", true ) );
+            ASSERT_TRUE( CORE::ResolveRealPath( fileLink, resolved ) && resolved == expected2 );
+
+            // "." and ".." elements are gone, a missing path gives nothing
+            ASSERT_TRUE( CORE::ResolveRealPath( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( dir, "version1" ), ".." ), CORE::CombinePath( "version2", "ca.crt" ) ), resolved ) && resolved == expected2 );
+            ASSERT_FALSE( CORE::ResolveRealPath( CORE::CombinePath( dir, "nothing-is-here" ), resolved ) );
+            ASSERT_TRUE( resolved.IsNULLOrEmpty() );
+            ASSERT_FALSE( CORE::ResolveRealPath( "", resolved ) );
+
+            ASSERT_TRUE( CORE::DeleteLink( fileLink ) );
+            ASSERT_TRUE( CORE::DeleteLink( dataLink ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: DeleteDir of a path that is a link to a directory removes the link and leaves the target alone" )
         GUCEF_TESTFW_SKIP_IF( !CanMakeSymbolicLinks(), "the system does not let this process make symbolic links" );
         try

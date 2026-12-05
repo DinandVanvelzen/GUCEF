@@ -2922,6 +2922,70 @@ ReadLink( const CString& linkPath ,
 /*-------------------------------------------------------------------------*/
 
 bool
+ResolveRealPath( const CString& path    ,
+                 CString& resolvedPath  )
+{GUCEF_TRACE;
+
+    resolvedPath.Clear();
+    if ( path.IsNULLOrEmpty() )
+        return false;
+    const CString actualPath = RelativePath( path );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    // GetFinalPathNameByHandleW() of kernel32 (Windows Vista and later), looked up at run time so the code builds whatever
+    // _WIN32_WINNT the build targets. Its flags 0: FILE_NAME_NORMALIZED and VOLUME_NAME_DOS
+    typedef DWORD ( WINAPI *TGetFinalPathNameByHandleW )( HANDLE file, LPWSTR path, DWORD pathLength, DWORD flags );
+    static TGetFinalPathNameByHandleW getFinalPathNameByHandleW =
+        (TGetFinalPathNameByHandleW) ::GetProcAddress( ::GetModuleHandleA( "kernel32.dll" ), "GetFinalPathNameByHandleW" );
+    if ( GUCEF_NULL == getFinalPathNameByHandleW )
+        return false;
+
+    std::wstring wPath = ToWString( actualPath );
+    HANDLE handle = ::CreateFileW( wPath.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, GUCEF_NULL,
+                                   OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, GUCEF_NULL );
+    if ( INVALID_HANDLE_VALUE == handle )
+        return false;
+
+    GUCEF::vector< WCHAR > buffer( MAX_PATH + 1 );
+    DWORD length = getFinalPathNameByHandleW( handle, &buffer[ 0 ], (DWORD) buffer.size(), 0 );
+    if ( length >= buffer.size() )
+    {
+        // the size it needs, including the terminating zero
+        buffer.resize( length + 1 );
+        length = getFinalPathNameByHandleW( handle, &buffer[ 0 ], (DWORD) buffer.size(), 0 );
+    }
+    ::CloseHandle( handle );
+    if ( 0 == length || length >= buffer.size() )
+        return false;
+
+    std::wstring name( &buffer[ 0 ], length );
+    if ( name.compare( 0, 8, L"\\\\?\\UNC\\" ) == 0 )
+        name = L"\\\\" + name.substr( 8 );
+    else
+    if ( name.compare( 0, 4, L"\\\\?\\" ) == 0 )
+        name.erase( 0, 4 );
+    resolvedPath = ToString( name );
+    return !resolvedPath.IsNULLOrEmpty();
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+    char resolved[ PATH_MAX ];
+    if ( GUCEF_NULL == ::realpath( actualPath.C_String(), resolved ) )
+        return false;
+    resolvedPath = resolved;
+    return true;
+
+    #else
+
+    return false;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CreateSymbolicLink( const CString& linkPath ,
                     const CString& target   ,
                     bool targetIsDirectory  )

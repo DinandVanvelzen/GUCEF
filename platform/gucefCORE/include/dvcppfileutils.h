@@ -354,6 +354,19 @@ ReadLink( const CString& linkPath ,
 /*-------------------------------------------------------------------------*/
 
 /**
+ *  The absolute path of what a path names with every symbolic link in it followed, also the links of the directories on the
+ *  way, and without "." and ".." elements: the file or directory that is opened through the path at this moment. Two paths
+ *  that name the same file give the same result; a path whose link was made to point elsewhere gives another one.
+ *  POSIX: realpath(); Windows: GetFinalPathNameByHandleW() of the opened path, without its \\?\ prefix.
+ *  @return false when the path does not exist or cannot be resolved, and then resolvedPath is empty
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+ResolveRealPath( const CString& path    ,
+                 CString& resolvedPath  );
+
+/*-------------------------------------------------------------------------*/
+
+/**
  *  Makes a symbolic link at linkPath that holds target as its target text (relative to the directory of the link when it is
  *  relative). Nothing that exists at linkPath is replaced, a link that points nowhere included: that fails. The
  *  target need not exist. POSIX: symlink(); Windows: CreateSymbolicLinkW() with the flag for a directory when

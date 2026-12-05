@@ -139,7 +139,8 @@ CUtf8String::CUtf8String( const CAsciiString& src )
     , m_linked( false )
 {GUCEF_TRACE;
 
-    Set( src.C_String(), src.ByteSize(), src.Length() );
+    // the bytes can hold UTF-8 text, so the number of code points is not the length of the ASCII string
+    Set( src.C_String(), src.ByteSize() );
 }
 
 /*-------------------------------------------------------------------------*/
