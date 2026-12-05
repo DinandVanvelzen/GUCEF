@@ -89,6 +89,9 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CGlyphOutlineRegistry
     /** The extractor stays the plugin's; false when its name is taken */
     bool RegisterExtractor( CGlyphOutlineExtractor* extractor );
 
+    /** How many extractors are registered */
+    UInt32 GetExtractorCount( void ) const;
+
     bool UnregisterExtractor( const CORE::CString& name );
 
     bool HasExtractors( void ) const;

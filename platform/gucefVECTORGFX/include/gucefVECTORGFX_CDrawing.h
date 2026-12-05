@@ -55,6 +55,16 @@
 #define GUCEF_CORE_CIDATANODESERIALIZABLE_H
 #endif /* GUCEF_CORE_CIDATANODESERIALIZABLE_H ? */
 
+#ifndef GUCEF_CORE_CTSHAREDPTR_H
+#include "CTSharedPtr.h"
+#define GUCEF_CORE_CTSHAREDPTR_H
+#endif /* GUCEF_CORE_CTSHAREDPTR_H ? */
+
+#ifndef GUCEF_MT_CNOLOCK_H
+#include "gucefMT_CNoLock.h"
+#define GUCEF_MT_CNOLOCK_H
+#endif /* GUCEF_MT_CNOLOCK_H ? */
+
 #ifndef GUCEF_VECTORGFX_CDRAWINGPARAMETERS_H
 #include "gucefVECTORGFX_CDrawingParameters.h"
 #define GUCEF_VECTORGFX_CDRAWINGPARAMETERS_H
@@ -145,6 +155,12 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawing : public CORE::CIDataNodeSerializable
      */
     void ResolveParameters( const CDrawingParameters& caller, CDrawingParameters& parameters ) const;
 
+    /**
+     *  The settings that hold for a node with the parameters: the named style (resolved for the parameters) with the settings of the node over it.
+     *  False when the node names a style that the drawing does not have.
+     */
+    bool ResolveNodeStyle( const CDrawingParameters& parameters, const CDrawingNode& node, SDrawingStyleSettings& settings ) const;
+
     /** The style of the name, or NULL */
     const CDrawingStyle* FindStyle( const CORE::CString& name ) const;
 
@@ -179,6 +195,8 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawing : public CORE::CIDataNodeSerializable
     GUCEF::vector< SDrawingParameterRule > m_rules;
     GUCEF::vector< CDrawingNode* > m_nodes;
 };
+
+typedef CORE::CTSharedPtr< CDrawing, MT::CNoLock >  TDrawingPtr;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

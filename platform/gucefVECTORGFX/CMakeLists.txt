@@ -19,6 +19,7 @@ set( HEADER_FILES
   include/gucefVECTORGFX_CDrawingCondition.h
   include/gucefVECTORGFX_CDrawingEffect.h
   include/gucefVECTORGFX_CDrawingLoader.h
+  include/gucefVECTORGFX_CDrawingMeshCache.h
   include/gucefVECTORGFX_CDrawingNode.h
   include/gucefVECTORGFX_CDrawingPaint.h
   include/gucefVECTORGFX_CDrawingParameters.h
@@ -31,6 +32,7 @@ set( HEADER_FILES
   include/gucefVECTORGFX_CGlyphOutlineFont.h
   include/gucefVECTORGFX_CGlyphOutlineRegistry.h
   include/gucefVECTORGFX_CGradient.h
+  include/gucefVECTORGFX_CMeshTessellator.h
   include/gucefVECTORGFX_CModule.h
   include/gucefVECTORGFX_CPaint.h
   include/gucefVECTORGFX_CPathFlattener.h
@@ -39,6 +41,7 @@ set( HEADER_FILES
   include/gucefVECTORGFX_CShapePath.h
   include/gucefVECTORGFX_CStrokeStyle.h
   include/gucefVECTORGFX_CSvgPathData.h
+  include/gucefVECTORGFX_CTessellatedMesh.h
   include/gucefVECTORGFX_CTextLayout.h
   include/gucefVECTORGFX_DrawingIo.h
   include/gucefVECTORGFX_ETypes.h
@@ -63,6 +66,7 @@ set( SOURCE_FILES
   src/gucefVECTORGFX_CDrawingCondition.cpp
   src/gucefVECTORGFX_CDrawingEffect.cpp
   src/gucefVECTORGFX_CDrawingLoader.cpp
+  src/gucefVECTORGFX_CDrawingMeshCache.cpp
   src/gucefVECTORGFX_CDrawingNode.cpp
   src/gucefVECTORGFX_CDrawingPaint.cpp
   src/gucefVECTORGFX_CDrawingParameters.cpp
@@ -75,6 +79,7 @@ set( SOURCE_FILES
   src/gucefVECTORGFX_CGlyphOutlineFont.cpp
   src/gucefVECTORGFX_CGlyphOutlineRegistry.cpp
   src/gucefVECTORGFX_CGradient.cpp
+  src/gucefVECTORGFX_CMeshTessellator.cpp
   src/gucefVECTORGFX_CModule.cpp
   src/gucefVECTORGFX_CPaint.cpp
   src/gucefVECTORGFX_CPathFlattener.cpp
@@ -83,6 +88,7 @@ set( SOURCE_FILES
   src/gucefVECTORGFX_CShapePath.cpp
   src/gucefVECTORGFX_CStrokeStyle.cpp
   src/gucefVECTORGFX_CSvgPathData.cpp
+  src/gucefVECTORGFX_CTessellatedMesh.cpp
   src/gucefVECTORGFX_CTextLayout.cpp
   src/gucefVECTORGFX_PathBuilders.cpp
   src/gucefVECTORGFX_SDrawingStyleSettings.cpp

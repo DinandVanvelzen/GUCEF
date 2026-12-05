@@ -29,6 +29,7 @@ LOCAL_SRC_FILES := \
   src/gucefVECTORGFX_CDrawingCondition.cpp \
   src/gucefVECTORGFX_CDrawingEffect.cpp \
   src/gucefVECTORGFX_CDrawingLoader.cpp \
+  src/gucefVECTORGFX_CDrawingMeshCache.cpp \
   src/gucefVECTORGFX_CDrawingNode.cpp \
   src/gucefVECTORGFX_CDrawingPaint.cpp \
   src/gucefVECTORGFX_CDrawingParameters.cpp \
@@ -41,6 +42,7 @@ LOCAL_SRC_FILES := \
   src/gucefVECTORGFX_CGlyphOutlineFont.cpp \
   src/gucefVECTORGFX_CGlyphOutlineRegistry.cpp \
   src/gucefVECTORGFX_CGradient.cpp \
+  src/gucefVECTORGFX_CMeshTessellator.cpp \
   src/gucefVECTORGFX_CModule.cpp \
   src/gucefVECTORGFX_CPaint.cpp \
   src/gucefVECTORGFX_CPathFlattener.cpp \
@@ -49,6 +51,7 @@ LOCAL_SRC_FILES := \
   src/gucefVECTORGFX_CShapePath.cpp \
   src/gucefVECTORGFX_CStrokeStyle.cpp \
   src/gucefVECTORGFX_CSvgPathData.cpp \
+  src/gucefVECTORGFX_CTessellatedMesh.cpp \
   src/gucefVECTORGFX_CTextLayout.cpp \
   src/gucefVECTORGFX_PathBuilders.cpp \
   src/gucefVECTORGFX_SDrawingStyleSettings.cpp \

@@ -21,6 +21,7 @@ set( HEADER_FILES
   include/TestShapePath.h
   include/TestStroker.h
   include/TestSvgPathData.h
+  include/TestTessellator.h
   include/TestText.h
 )
 
@@ -33,6 +34,7 @@ set( SOURCE_FILES
   src/TestShapePath.cpp
   src/TestStroker.cpp
   src/TestSvgPathData.cpp
+  src/TestTessellator.cpp
   src/TestText.cpp
   src/gucefVECTORGFX_TestApp.cpp
 )

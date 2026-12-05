@@ -29,6 +29,7 @@ LOCAL_SRC_FILES := \
   src/TestShapePath.cpp \
   src/TestStroker.cpp \
   src/TestSvgPathData.cpp \
+  src/TestTessellator.cpp \
   src/TestText.cpp \
   src/gucefVECTORGFX_TestApp.cpp
 

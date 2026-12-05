@@ -54,8 +54,17 @@ SplitWords( const CORE::CString& text, GUCEF::vector< CORE::CString >& words )
         while ( i < length && ( ' ' == t[ i ] || ',' == t[ i ] || '\t' == t[ i ] || '\n' == t[ i ] ) )
             ++i;
         const size_t start = i;
-        while ( i < length && ' ' != t[ i ] && ',' != t[ i ] && '\t' != t[ i ] && '\n' != t[ i ] )
+        // what is in brackets belongs to the word: a calculated value may have commas and spaces in a function call
+        UInt32 depth = 0;
+        while ( i < length && ( depth > 0 || ( ' ' != t[ i ] && ',' != t[ i ] && '\t' != t[ i ] && '\n' != t[ i ] ) ) )
+        {
+            if ( '(' == t[ i ] )
+                ++depth;
+            else
+            if ( ')' == t[ i ] && depth > 0 )
+                --depth;
             ++i;
+        }
         if ( i > start )
         {
             GUCEF::vector< char > word( t + start, t + i );
@@ -191,6 +200,19 @@ CDrawingNode::AddChild( CDrawingNode* child )
 /*-------------------------------------------------------------------------*/
 
 bool
+CDrawingNode::BuildClipPath( const CDrawingParameters& parameters, CShapePath& path ) const
+{GUCEF_TRACE;
+
+    path.Clear();
+    if ( clipData.HasSubstr( "{" ) < 0 )
+        return CSvgPathData::Parse( clipData, path );
+    CORE::CString expanded;
+    return CDrawingValue::Expand( clipData, parameters, expanded ) && CSvgPathData::Parse( expanded, path );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDrawingNode::BuildPath( const CDrawingParameters& parameters, CShapePath& path ) const
 {GUCEF_TRACE;
 
@@ -198,7 +220,13 @@ CDrawingNode::BuildPath( const CDrawingParameters& parameters, CShapePath& path 
     switch ( geometry )
     {
         case DRAWINGGEOMETRY_PATH:
-            return CSvgPathData::Parse( pathData, path );
+        {
+            if ( pathData.HasSubstr( "{" ) < 0 )
+                return CSvgPathData::Parse( pathData, path );
+            // path data that depends on parameters: every {expression} becomes its number
+            CORE::CString expanded;
+            return CDrawingValue::Expand( pathData, parameters, expanded ) && CSvgPathData::Parse( expanded, path );
+        }
         case DRAWINGGEOMETRY_RECT:
         {
             const Float64 x = rect[ 0 ].ResolveNumber( parameters, 0.0 ), y = rect[ 1 ].ResolveNumber( parameters, 0.0 );
@@ -336,8 +364,9 @@ CDrawingNode::Read( const CORE::CDataNode& node )
     {
         read.geometry = DRAWINGGEOMETRY_PATH;
         read.pathData = node.GetAttributeValue( "path" ).AsString();
+        const bool calculated = read.pathData.HasSubstr( "{" ) >= 0;
         CShapePath check;
-        if ( !CSvgPathData::Parse( read.pathData, check ) )
+        if ( !calculated && !CSvgPathData::Parse( read.pathData, check ) )
             return false;
     }
     else
@@ -375,7 +404,7 @@ CDrawingNode::Read( const CORE::CDataNode& node )
         for ( UInt32 i=0; i<4; ++i )
             read.rect[ i ] = CDrawingValue( words[ i ] );
     }
-    if ( read.clipData.Length() > 0 )
+    if ( read.clipData.Length() > 0 && read.clipData.HasSubstr( "{" ) < 0 )
     {
         CShapePath check;
         if ( !CSvgPathData::Parse( read.clipData, check ) )

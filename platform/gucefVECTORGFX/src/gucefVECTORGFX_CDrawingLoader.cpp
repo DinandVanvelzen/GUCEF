@@ -162,7 +162,7 @@ CDrawingLoader::EnsureFonts( const CORE::CString& vfsPath, const CDrawing& drawi
         TGlyphOutlineFontPtr font = registry.OpenFont( fontData );
         if ( font.IsNULL() )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VectorGfx:DrawingLoader: No loaded plugin reads the font " << fontPath << " (is fontpluginFREETYPE loaded?)" );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VectorGfx:DrawingLoader: No loaded plugin reads the font " << fontPath << " (is fontpluginFREETYPE loaded?; " << registry.GetExtractorCount() << " outline extractors are registered, the file has " << fontData.GetDataSize() << " bytes)" );
             ok = false;
             continue;
         }

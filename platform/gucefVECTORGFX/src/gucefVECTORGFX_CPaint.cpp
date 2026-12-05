@@ -295,6 +295,32 @@ CPaint::OffsetAt( Float64 px, Float64 py ) const
 
 /*-------------------------------------------------------------------------*/
 
+SRgba8
+CPaint::ColourAt( Float64 deviceX, Float64 deviceY ) const
+{GUCEF_TRACE;
+
+    if ( PAINT_SOLID == m_kind )
+        return SRgba8( m_solid[ 0 ], m_solid[ 1 ], m_solid[ 2 ], m_solid[ 3 ] );
+    if ( !m_invertible || m_table.empty() )
+        return SRgba8( 0, 0, 0, 0 );
+    Float64 px, py;
+    m_deviceToPaint.Apply( deviceX, deviceY, px, py );
+    const Float64 t = OffsetAt( px, py );
+    const UInt32 last = CGradient::TableSize() - 1;
+    const UInt16* entry = &m_table[ 0 ] + (size_t) (UInt32) ( t * (Float64) last + 0.5 ) * 4;
+    UInt32 v[ 4 ];
+    for ( UInt32 c=0; c<4; ++c )
+    {
+        v[ c ] = ( (UInt32) entry[ c ] + 128 ) / 257;
+        if ( v[ c ] > 255 ) v[ c ] = 255;
+    }
+    for ( UInt32 c=0; c<3; ++c )
+        if ( v[ c ] > v[ 3 ] ) v[ c ] = v[ 3 ];
+    return SRgba8( (UInt8) v[ 0 ], (UInt8) v[ 1 ], (UInt8) v[ 2 ], (UInt8) v[ 3 ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CPaint::FillRow( UInt8* rgba, Int32 deviceX, Int32 deviceY, UInt32 count ) const
 {GUCEF_TRACE;

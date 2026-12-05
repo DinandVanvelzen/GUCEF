@@ -53,6 +53,7 @@
 #include "TestSvgPathData.h"
 #include "TestDrawing.h"
 #include "TestText.h"
+#include "TestTessellator.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -93,6 +94,7 @@ GUCEF_OSMAIN_BEGIN
         PerformSvgPathDataTests();
         PerformDrawingTests();
         PerformTextTests();
+        PerformTessellatorTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;

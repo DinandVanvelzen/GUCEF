@@ -239,6 +239,21 @@ namespace GUCEF
 #define GUCEF_VECTORGFX_CDRAWINGLOADER_H
 #endif /* GUCEF_VECTORGFX_CDRAWINGLOADER_H ? */
 
+#ifndef GUCEF_VECTORGFX_CTESSELLATEDMESH_H
+#include "gucefVECTORGFX_CTessellatedMesh.h"
+#define GUCEF_VECTORGFX_CTESSELLATEDMESH_H
+#endif /* GUCEF_VECTORGFX_CTESSELLATEDMESH_H ? */
+
+#ifndef GUCEF_VECTORGFX_CMESHTESSELLATOR_H
+#include "gucefVECTORGFX_CMeshTessellator.h"
+#define GUCEF_VECTORGFX_CMESHTESSELLATOR_H
+#endif /* GUCEF_VECTORGFX_CMESHTESSELLATOR_H ? */
+
+#ifndef GUCEF_VECTORGFX_CDRAWINGMESHCACHE_H
+#include "gucefVECTORGFX_CDrawingMeshCache.h"
+#define GUCEF_VECTORGFX_CDRAWINGMESHCACHE_H
+#endif /* GUCEF_VECTORGFX_CDRAWINGMESHCACHE_H ? */
+
 #endif /* __cplusplus ? */
 
 /*-------------------------------------------------------------------------*/

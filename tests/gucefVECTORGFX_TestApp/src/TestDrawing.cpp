@@ -673,6 +673,95 @@ PerformDrawingTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Drawing: values and path data can be calculated from parameters, so one drawing fits any size" )
+    try
+    {
+        CDrawingParameters sizes;
+        sizes.Set( "width", "100" );
+        sizes.Set( "height", "30" );
+        sizes.Set( "ink", "#ff0000" );
+        Float64 value = 0.0;
+        ASSERT_TRUE( CDrawingValue::Evaluate( "$width-24", sizes, value ) && 76.0 == value );
+        ASSERT_TRUE( CDrawingValue::Evaluate( "$width / 2 + 3 * ( $height - 10 )", sizes, value ) && 110.0 == value );
+        ASSERT_TRUE( CDrawingValue::Evaluate( "min( $height / 2, 18 )", sizes, value ) && 15.0 == value && CDrawingValue::Evaluate( "max( $height / 2, 18 )", sizes, value ) && 18.0 == value );
+        ASSERT_TRUE( CDrawingValue::Evaluate( "-$height + 2", sizes, value ) && -28.0 == value && CDrawingValue::Evaluate( "2*3-4/2", sizes, value ) && 4.0 == value );
+        // what does not parse, a parameter that is missing or that is no number, a division by nothing
+        ASSERT_FALSE( CDrawingValue::Evaluate( "$width +", sizes, value ) );
+        ASSERT_FALSE( CDrawingValue::Evaluate( "$nothing * 2", sizes, value ) );
+        ASSERT_FALSE( CDrawingValue::Evaluate( "$ink", sizes, value ) );
+        ASSERT_FALSE( CDrawingValue::Evaluate( "1 / ( $height - 30 )", sizes, value ) );
+        ASSERT_FALSE( CDrawingValue::Evaluate( "( 1 + 2", sizes, value ) );
+
+        const CDrawingValue calculated( "=$width-24" );
+        ASSERT_TRUE( calculated.IsExpression() && !calculated.IsParameter() && 76.0 == calculated.ResolveNumber( sizes, 0.0 ) && CORE::CString( "=$width-24" ) == calculated.ToString() );
+        ASSERT_TRUE( 5.0 == calculated.ResolveNumber( CDrawingParameters(), 5.0 ) && CDrawingValue( "=$width-24" ) == calculated && !( calculated == CDrawingValue( "$width" ) ) );
+
+        CORE::CString expanded;
+        ASSERT_TRUE( CDrawingValue::Expand( "M 0 0 L {$width} 0 L {$width-10} {$height/2} Z", sizes, expanded ) && CORE::CString( "M 0 0 L 100 0 L 90 15 Z" ) == expanded );
+        ASSERT_FALSE( CDrawingValue::Expand( "M 0 0 L {$width", sizes, expanded ) );
+        ASSERT_FALSE( CDrawingValue::Expand( "M 0 0 L {$nothing} 0", sizes, expanded ) );
+
+        // a drawing of calculated shapes looks like the same drawing written out for that size, and follows other sizes
+        CDrawing calculatedDrawing, written;
+        calculatedDrawing.SetSize( 40.0, 40.0 );
+        written.SetSize( 40.0, 40.0 );
+        CDrawingNode* a = calculatedDrawing.AddNode( GUCEF_NEW CDrawingNode() );
+        a->geometry = DRAWINGGEOMETRY_PATH;
+        a->pathData = "M 8 0 L {$width} 0 L {$width} {$height-8} L {$width-8} {$height} L 0 {$height} L 0 8 Z";
+        a->style.base.fill.SetSolid( CDrawingValue( "#2080ff" ) );
+        CDrawingNode* b = calculatedDrawing.AddNode( GUCEF_NEW CDrawingNode() );
+        b->geometry = DRAWINGGEOMETRY_RECT;
+        b->rect[ 0 ] = CDrawingValue( "=$width/4" );
+        b->rect[ 1 ] = CDrawingValue( "=$height/4" );
+        b->rect[ 2 ] = CDrawingValue( "=$width/2" );
+        b->rect[ 3 ] = CDrawingValue( "=min($height/2,max(4,$height))" );
+        b->style.base.fill.SetSolid( CDrawingValue( "#ffffff" ) );
+        CDrawingNode* c = written.AddNode( GUCEF_NEW CDrawingNode() );
+        c->geometry = DRAWINGGEOMETRY_PATH;
+        c->pathData = "M 8 0 L 40 0 L 40 32 L 32 40 L 0 40 L 0 8 Z";
+        c->style.base.fill.SetSolid( CDrawingValue( "#2080ff" ) );
+        CDrawingNode* d = written.AddNode( GUCEF_NEW CDrawingNode() );
+        d->geometry = DRAWINGGEOMETRY_RECT;
+        d->rect[ 0 ] = CDrawingValue( "10" ); d->rect[ 1 ] = CDrawingValue( "10" ); d->rect[ 2 ] = CDrawingValue( "20" ); d->rect[ 3 ] = CDrawingValue( "20" );
+        d->style.base.fill.SetSolid( CDrawingValue( "#ffffff" ) );
+        CDrawingParameters forty;
+        forty.Set( "width", "40" );
+        forty.Set( "height", "40" );
+        IMAGE::TPixelMapPtr one = Draw( calculatedDrawing, forty, 40, 40 );
+        IMAGE::TPixelMapPtr two = Draw( written, CDrawingParameters(), 40, 40 );
+        UInt32 differing = 0;
+        for ( UInt32 y=0; y<40; ++y )
+            for ( UInt32 x=0; x<40; ++x )
+                for ( UInt32 k=0; k<4; ++k )
+                    if ( TestPixels::TexelAt( *one, x, y )[ k ] != TestPixels::TexelAt( *two, x, y )[ k ] )
+                        ++differing;
+        ASSERT_TRUE( 0 == differing );
+        // wider: the shape follows, the corner stays 8 units
+        CDrawingParameters wide;
+        wide.Set( "width", "40" );
+        wide.Set( "height", "40" );
+        CDrawing stretched;
+        stretched.SetSize( 80.0, 40.0 );
+        stretched.AddNode( GUCEF_NEW CDrawingNode() )->geometry = DRAWINGGEOMETRY_PATH;
+        stretched.GetNode( 0 ).pathData = "M 8 0 L {$width} 0 L {$width} {$height} L 0 {$height} L 0 8 Z";
+        stretched.GetNode( 0 ).style.base.fill.SetSolid( CDrawingValue( "#2080ff" ) );
+        wide.Set( "width", "80" );
+        IMAGE::TPixelMapPtr big = Draw( stretched, wide, 80, 40 );
+        ASSERT_TRUE( 255 == TestPixels::TexelAt( *big, 75, 20 )[ 3 ] && 0 == TestPixels::TexelAt( *big, 1, 1 )[ 3 ] && 255 == TestPixels::TexelAt( *big, 70, 38 )[ 3 ] );
+
+        // written to a file and read back the calculations are still there
+        CORE::CDataNode tree;
+        ASSERT_TRUE( calculatedDrawing.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
+        CDrawing again;
+        ASSERT_TRUE( again.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) && again == calculatedDrawing );
+        ASSERT_TRUE( again.GetNode( 0 ).pathData.HasSubstr( "{$width}" ) >= 0 && again.GetNode( 1 ).rect[ 2 ].IsExpression() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

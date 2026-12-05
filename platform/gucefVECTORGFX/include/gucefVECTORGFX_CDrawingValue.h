@@ -62,8 +62,10 @@ namespace VECTORGFX {
 
 
 /**
- *  A value in a drawing that is either written out ("12.5", "#1ec8e1") or taken from a named parameter ("$caption", "$state-colour").
- *  The same drawing then serves all states of a button and all captions.
+ *  A value in a drawing that is either written out ("12.5", "#1ec8e1"), taken from a named parameter ("$caption", "$state-colour") or
+ *  calculated from parameters ("=$width-24", "=min($height/2,18)"): a text that starts with '=' is an expression of numbers, parameters
+ *  (letters, digits and underscores), + - * /, brackets and the functions min and max. The same drawing then serves all states of a
+ *  button, all captions and all sizes.
  */
 class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingValue
 {
@@ -99,6 +101,15 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingValue
     /** The number; 'fallback' for an empty value, a missing parameter or text that is not a number */
     Float64 ResolveNumber( const CDrawingParameters& parameters, Float64 fallback ) const;
 
+    /** Whether the value is calculated ("=...") */
+    bool IsExpression( void ) const;
+
+    /** The value of an expression of numbers and parameters; false when it does not parse or names a parameter that is not a number */
+    static bool Evaluate( const CORE::CString& expression, const CDrawingParameters& parameters, Float64& result );
+
+    /** The text with every '{expression}' replaced by its value, for path data that depends on parameters; false when an expression cannot be evaluated */
+    static bool Expand( const CORE::CString& text, const CDrawingParameters& parameters, CORE::CString& expanded );
+
     /** The colour; false for an empty value, a missing parameter or text that is not a colour */
     bool ResolveColour( const CDrawingParameters& parameters, SRgba8& colour ) const;
 
@@ -111,6 +122,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingValue
     private:
 
     bool m_isParameter;
+    bool m_isExpression;
     CORE::CString m_text;
 };
 

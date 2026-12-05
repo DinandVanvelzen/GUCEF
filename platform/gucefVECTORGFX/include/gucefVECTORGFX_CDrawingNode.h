@@ -161,6 +161,9 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingNode
     /** A child at the end, owned by the node from now on */
     CDrawingNode* AddChild( CDrawingNode* child );
 
+    /** The clip of a group with the values of the parameters ({expressions} in its path data are calculated); false when it does not parse */
+    bool BuildClipPath( const CDrawingParameters& parameters, CShapePath& path ) const;
+
     /** The outline of the node with the values of the parameters; false when the geometry is not valid (path data that does not parse) */
     bool BuildPath( const CDrawingParameters& parameters, CShapePath& path ) const;
 

@@ -149,16 +149,8 @@ CDrawingRenderer::RenderNode( const CDrawingNode& node, const SAffine2D& parent,
 
     // the settings: the named style, with the ones of the node over it
     SDrawingStyleSettings settings;
-    if ( node.styleName.Length() > 0 )
-    {
-        const CDrawingStyle* named = GUCEF_NULL != m_drawing ? m_drawing->FindStyle( node.styleName ) : GUCEF_NULL;
-        if ( GUCEF_NULL == named )
-            return false;
-        named->Resolve( m_parameters, settings );
-    }
-    SDrawingStyleSettings own;
-    node.style.Resolve( m_parameters, own );
-    settings.Apply( own );
+    if ( GUCEF_NULL == m_drawing || !m_drawing->ResolveNodeStyle( m_parameters, node, settings ) )
+        return false;
     Float64 opacity = settings.opacity.ResolveNumber( m_parameters, 1.0 );
     opacity = opacity < 0.0 ? 0.0 : ( opacity > 1.0 ? 1.0 : opacity );
 
@@ -173,7 +165,7 @@ CDrawingRenderer::RenderNode( const CDrawingNode& node, const SAffine2D& parent,
     if ( node.clipData.Length() > 0 )
     {
         CShapePath clipShape;
-        if ( !CSvgPathData::Parse( node.clipData, clipShape ) )
+        if ( !node.BuildClipPath( m_parameters, clipShape ) )
             return false;
         const Float64 scale = ScaleOf( transform );
         if ( !( scale > 1e-9 ) )

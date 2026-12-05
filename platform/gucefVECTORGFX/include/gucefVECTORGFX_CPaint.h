@@ -108,6 +108,12 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPaint
     /** Makes the paint ready to give colours at device positions, for shapes drawn with the transform 'userToDevice' */
     void Prepare( const SAffine2D& userToDevice ) const;
 
+    /**
+     *  The premultiplied colour at a position of device space (not rounded to a pixel, and without dithering); after Prepare(). For the
+     *  vertices of a mesh, which the GPU then interpolates.
+     */
+    SRgba8 ColourAt( Float64 deviceX, Float64 deviceY ) const;
+
     /** The premultiplied RGBA colours of 'count' pixels of a row from the device pixel ( deviceX, deviceY ); after Prepare() */
     void FillRow( UInt8* rgba, Int32 deviceX, Int32 deviceY, UInt32 count ) const;
 

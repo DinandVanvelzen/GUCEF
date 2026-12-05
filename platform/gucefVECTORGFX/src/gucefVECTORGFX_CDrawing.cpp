@@ -236,6 +236,26 @@ CDrawing::ResolveParameters( const CDrawingParameters& caller, CDrawingParameter
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CDrawing::ResolveNodeStyle( const CDrawingParameters& parameters, const CDrawingNode& node, SDrawingStyleSettings& settings ) const
+{GUCEF_TRACE;
+
+    settings = SDrawingStyleSettings();
+    if ( node.styleName.Length() > 0 )
+    {
+        const CDrawingStyle* named = FindStyle( node.styleName );
+        if ( GUCEF_NULL == named )
+            return false;
+        named->Resolve( parameters, settings );
+    }
+    SDrawingStyleSettings own;
+    node.style.Resolve( parameters, own );
+    settings.Apply( own );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CDrawingStyle*
 CDrawing::FindStyle( const CORE::CString& name ) const
 {GUCEF_TRACE;

@@ -74,6 +74,16 @@ CGlyphOutlineRegistry::RegisterExtractor( CGlyphOutlineExtractor* extractor )
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CGlyphOutlineRegistry::GetExtractorCount( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return (UInt32) m_extractors.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CGlyphOutlineRegistry::UnregisterExtractor( const CORE::CString& name )
 {GUCEF_TRACE;
