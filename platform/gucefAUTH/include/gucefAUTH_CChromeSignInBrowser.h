@@ -29,18 +29,22 @@
 #include "gucefAUTH_macros.h"
 #define GUCEF_AUTH_MACROS_H
 #endif /* GUCEF_AUTH_MACROS_H ? */
+
 #ifndef GUCEF_CORE_CPROCESS_H
 #include "gucefCORE_CProcess.h"
 #define GUCEF_CORE_CPROCESS_H
 #endif /* GUCEF_CORE_CPROCESS_H ? */
+
 #ifndef GUCEF_CORE_CPULSEGENERATOR_H
 #include "gucefCORE_CPulseGenerator.h"
 #define GUCEF_CORE_CPULSEGENERATOR_H
 #endif /* GUCEF_CORE_CPULSEGENERATOR_H ? */
+
 #ifndef GUCEF_WEB_CCHROMEDEVTOOLSCLIENT_H
 #include "gucefWEB_CChromeDevToolsClient.h"
 #define GUCEF_WEB_CCHROMEDEVTOOLSCLIENT_H
 #endif /* GUCEF_WEB_CCHROMEDEVTOOLSCLIENT_H ? */
+
 #ifndef GUCEF_AUTH_CIWEBSIGNINBROWSER_H
 #include "gucefAUTH_CIWebSignInBrowser.h"
 #define GUCEF_AUTH_CIWEBSIGNINBROWSER_H

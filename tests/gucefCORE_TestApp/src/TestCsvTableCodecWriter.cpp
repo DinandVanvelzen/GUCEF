@@ -45,6 +45,11 @@
 
 #include "TestDataTableSupport.h"
 #include "TestCsvTableCodecSupport.h"
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "TestCsvTableCodecWriter.h"
 
 /*-------------------------------------------------------------------------//
@@ -305,7 +310,7 @@ PerformCsvTableCodecWriterTests( void )
 
         // a row of ordinary values
         Int32 leapDay = 0;
-        ASSERT_TRUE( CDataTableValues::DaysFromCivil( 2024, 2, 29, leapDay ) );
+        ASSERT_TRUE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2024, 2, 29, leapDay ) );
         builder.GetColumn( B ).AppendBool( true );
         builder.GetColumn( I8 ).AppendInt64( -128 );
         builder.GetColumn( I16 ).AppendInt64( -32768 );

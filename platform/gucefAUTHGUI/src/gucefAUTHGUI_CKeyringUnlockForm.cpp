@@ -72,6 +72,11 @@
 #define GUCEF_AUTHGUI_UTILS_H
 #endif /* GUCEF_AUTHGUI_UTILS_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefAUTHGUI_CKeyringUnlockForm.h"
 
 /*-------------------------------------------------------------------------//
@@ -655,8 +660,8 @@ CKeyringUnlockForm::RateCode( const CORE::CSecureBuffer& code, UInt32 minimumCod
     for ( UInt32 i=0; i<size; ++i )
     {
         UInt8 c = bytes[ i ];
-        if ( 0x80 == ( c & 0xC0 ) )
-            continue;           // a continuation byte of UTF-8
+        if ( CORE::CUtf8String::IsContinuationByte( (char) c ) )
+            continue;
         ++length;
         if ( c >= 'a' && c <= 'z' )
             lower = true;

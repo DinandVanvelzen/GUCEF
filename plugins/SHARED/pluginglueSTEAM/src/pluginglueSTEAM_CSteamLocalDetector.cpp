@@ -39,6 +39,11 @@
 #define GUCEF_PLUGINGLUE_STEAM_CSYSTEMSTEAMHOSTVIEW_H
 #endif /* GUCEF_PLUGINGLUE_STEAM_CSYSTEMSTEAMHOSTVIEW_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "pluginglueSTEAM_CSteamLocalDetector.h"
 
 /*-------------------------------------------------------------------------//
@@ -181,7 +186,7 @@ CSteamLocalDetector::MakeSafeName( const CORE::CString& name, UInt32 maxLength )
         const unsigned char c = (unsigned char) p[ i ];
         if ( c < 0x20 || 0x7F == c )
             continue;
-        const bool continuation = 0x80 == ( c & 0xC0 );
+        const bool continuation = CORE::CUtf8String::IsContinuationByte( (char) c );
         if ( !continuation )
         {
             if ( codePoints >= maxLength )

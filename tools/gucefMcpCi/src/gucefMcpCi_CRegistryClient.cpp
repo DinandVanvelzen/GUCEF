@@ -81,19 +81,6 @@ static const char* UserAgent = "gucefMcpCi/1.0";
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-static CORE::CString
-HexOf( const UInt8* bytes, UInt32 size )
-{
-    static const char* digits = "0123456789abcdef";
-    CORE::CString text;
-    for ( UInt32 i=0; i<size; ++i )
-    {
-        text += digits[ bytes[ i ] >> 4 ];
-        text += digits[ bytes[ i ] & 0x0F ];
-    }
-    return text;
-}
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -482,7 +469,7 @@ CRegistryClient::ResolveDigest( const CORE::CString& registryUrl  ,
         {
             UInt8 hash[ CORE::CSha256::DigestSize ];
             CORE::CSha256::Hash( body.GetConstBufferPtr(), body.GetDataSize(), hash );
-            digest = "sha256:" + HexOf( hash, CORE::CSha256::DigestSize );
+            digest = "sha256:" + CORE::ConvertBytesToLowerHexString( hash, CORE::CSha256::DigestSize );
         }
     }
     if ( !CCiImageReport::IsDigest( digest ) )

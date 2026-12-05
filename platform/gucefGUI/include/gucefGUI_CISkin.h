@@ -96,7 +96,7 @@ class GUCEF_GUI_PUBLIC_CPP CISkin
     static const char* GetStateName( UInt32 state );
 };
 
-typedef CORE::CTSharedPtr< CISkin, MT::CNoLock >  TSkinPtr;
+typedef CORE::CTSharedPtr< CISkin, MT::CNoLock >  TSkinNoLockPtr;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

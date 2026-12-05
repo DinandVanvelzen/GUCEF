@@ -32,6 +32,11 @@
 
 #ifdef __cplusplus
 
+#ifndef GUCEF_MATH_CTAFFINE2D_H
+#include "gucefMATH_CTAffine2D.h"
+#define GUCEF_MATH_CTAFFINE2D_H
+#endif /* GUCEF_MATH_CTAFFINE2D_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -55,6 +60,9 @@ typedef MATH::Int32 Int32;
 typedef MATH::Int64 Int64;
 typedef MATH::Float32 Float32;
 typedef MATH::Float64 Float64;
+
+/** The transform of a drawing, a shape or a paint in the plane */
+typedef MATH::CTAffine2D< Float64 > CAffine2D;
 
 /** The commands of a shape path */
 enum EPathCommand

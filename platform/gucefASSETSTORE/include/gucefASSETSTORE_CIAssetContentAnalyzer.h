@@ -29,14 +29,17 @@
 #include "CTSharedPtr.h"
 #define GUCEF_CORE_CTSHAREDPTR_H
 #endif /* GUCEF_CORE_CTSHAREDPTR_H ? */
+
 #ifndef GUCEF_MT_CMUTEX_H
 #include "gucefMT_CMutex.h"
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
+
 #ifndef GUCEF_ASSETSTORE_ETYPES_H
 #include "gucefASSETSTORE_ETypes.h"
 #define GUCEF_ASSETSTORE_ETYPES_H
 #endif /* GUCEF_ASSETSTORE_ETYPES_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETRECORD_H
 #include "gucefASSETSTORE_CAssetRecord.h"
 #define GUCEF_ASSETSTORE_CASSETRECORD_H

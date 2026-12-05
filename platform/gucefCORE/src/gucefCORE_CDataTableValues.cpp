@@ -80,47 +80,6 @@ FloorDivMod64( Int64 a, Int64 b, Int64& quotient, Int64& remainder )
     }
 }
 
-/** Year, month and day of a day count since 1970-01-01, days from civil by H. Hinnant, in 64 bits */
-void
-CivilFromDays64( Int64 days, Int64& year, UInt32& month, UInt32& day )
-{
-    Int64 z = days + 719468;
-    Int64 era = FloorDiv64( z, 146097 );
-    Int64 dayOfEra = z - era * 146097;                                                          // [0, 146096]
-    Int64 yearOfEra = ( dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146096 ) / 365;    // [0, 399]
-    Int64 y = yearOfEra + era * 400;
-    Int64 dayOfYear = dayOfEra - ( 365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100 );        // [0, 365]
-    Int64 mp = ( 5 * dayOfYear + 2 ) / 153;                                                     // [0, 11]
-    day = (UInt32) ( dayOfYear - ( 153 * mp + 2 ) / 5 + 1 );                                    // [1, 31]
-    month = (UInt32) ( mp < 10 ? mp + 3 : mp - 9 );                                             // [1, 12]
-    year = month <= 2 ? y + 1 : y;
-}
-
-/** The day count since 1970-01-01 of a civil date, in 64 bits */
-Int64
-DaysFromCivil64( Int64 year, UInt32 month, UInt32 day )
-{
-    Int64 y = month <= 2 ? year - 1 : year;
-    Int64 era = FloorDiv64( y, 400 );
-    Int64 yearOfEra = y - era * 400;                                                            // [0, 399]
-    Int64 dayOfYear = ( 153 * ( month > 2 ? (Int64) month - 3 : (Int64) month + 9 ) + 2 ) / 5 + (Int64) day - 1;    // [0, 365]
-    Int64 dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear;            // [0, 146096]
-    return era * 146097 + dayOfEra - 719468;
-}
-
-/** Days in the month of the year */
-UInt32
-DaysInMonth( Int64 year, UInt32 month )
-{
-    static const UInt32 days[ 12 ] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-    if ( 2 == month )
-    {
-        bool leap = ( 0 == year % 4 && 0 != year % 100 ) || 0 == year % 400;
-        return leap ? 29 : 28;
-    }
-    return days[ month - 1 ];
-}
-
 /** Writes the year: 4 digits for 0..9999, otherwise a sign and at least 4 digits */
 UInt32
 WriteYear( Int64 year, char* out )
@@ -210,10 +169,10 @@ ParseDatePart( const char* text, UInt32 length, Int64& days )
         return 0;
     pos += 6;
 
-    if ( month < 1 || month > 12 || day < 1 || day > DaysInMonth( year, month ) )
+    if ( month < 1 || month > 12 || day < 1 || day > CDate::GetDaysInMonthOfYear( year, month ) )
         return 0;
 
-    days = DaysFromCivil64( year, month, day );
+    days = CDate::CivilDateToDaysSinceUnixEpoch( year, month, day );
     return pos;
 }
 
@@ -266,7 +225,7 @@ CDataTableValues::Date( const CDate& date )
 
     if ( !date.IsValid() )
         return CVariant();
-    return Date( ToDays( date ) );
+    return Date( date.ToDaysSinceUnixEpoch() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -310,27 +269,6 @@ CDataTableValues::Decimal( const CDecimal& value )
 {GUCEF_TRACE;
 
     return CVariant( value );
-}
-
-/*-------------------------------------------------------------------------*/
-
-Int32
-CDataTableValues::ToDays( const CDate& date )
-{GUCEF_TRACE;
-
-    return date.ToDaysSinceUnixEpoch();
-}
-
-/*-------------------------------------------------------------------------*/
-
-CDate
-CDataTableValues::FromDays( Int32 days )
-{GUCEF_TRACE;
-
-    CDate date;
-    if ( !date.FromDaysSinceUnixEpoch( days ) )
-        return CDate();
-    return date;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -453,7 +391,7 @@ CDataTableValues::TicksFromDateTime( const CDateTime& dateTime, TDataTableTimeUn
 /*-------------------------------------------------------------------------*/
 
 bool
-CDataTableValues::DateTimeFromTicks( Int64 ticks, TDataTableTimeUnit unit, CDateTime& dateTime )
+CDataTableValues::DateTimeFromUnixEpochTicks( Int64 ticks, TDataTableTimeUnit unit, CDateTime& dateTime )
 {GUCEF_TRACE;
 
     Int64 milliseconds = 0;
@@ -509,34 +447,8 @@ CDataTableValues::TicksFromVariant( const CVariant& value, TDataTableTimeUnit un
 
 /*-------------------------------------------------------------------------*/
 
-void
-CDataTableValues::CivilFromDays( Int32 days, Int32& year, UInt32& month, UInt32& day )
-{GUCEF_TRACE;
-
-    Int64 y = 0;
-    CivilFromDays64( days, y, month, day );
-    year = (Int32) y;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CDataTableValues::DaysFromCivil( Int32 year, UInt32 month, UInt32 day, Int32& days )
-{GUCEF_TRACE;
-
-    if ( month < 1 || month > 12 || day < 1 || day > DaysInMonth( year, month ) )
-        return false;
-    Int64 result = DaysFromCivil64( year, month, day );
-    if ( result < GUCEF_INT32MIN || result > GUCEF_INT32MAX )
-        return false;
-    days = (Int32) result;
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
 UInt32
-CDataTableValues::FormatDate( Int32 days, char* buffer, UInt32 bufferSize )
+CDataTableValues::FormatDaysSinceUnixEpoch( Int32 days, char* buffer, UInt32 bufferSize )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == buffer || bufferSize < MaxDateTextLength + 1 )
@@ -544,7 +456,7 @@ CDataTableValues::FormatDate( Int32 days, char* buffer, UInt32 bufferSize )
 
     Int64 year = 0;
     UInt32 month = 0, day = 0;
-    CivilFromDays64( days, year, month, day );
+    CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
 
     UInt32 pos = WriteYear( year, buffer );
     buffer[ pos++ ] = '-';
@@ -575,7 +487,7 @@ CDataTableValues::ParseDate( const char* text, UInt32 length, Int32& days )
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CDataTableValues::FormatTimestamp( Int64 ticks, TDataTableTimeUnit unit, bool utcSuffix, char* buffer, UInt32 bufferSize )
+CDataTableValues::FormatUnixEpochTicks( Int64 ticks, TDataTableTimeUnit unit, bool utcSuffix, char* buffer, UInt32 bufferSize )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == buffer || bufferSize < MaxTimestampTextLength + 1 )
@@ -590,7 +502,7 @@ CDataTableValues::FormatTimestamp( Int64 ticks, TDataTableTimeUnit unit, bool ut
 
     Int64 year = 0;
     UInt32 month = 0, day = 0;
-    CivilFromDays64( days, year, month, day );
+    CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
 
     UInt32 pos = WriteYear( year, buffer );
     buffer[ pos++ ] = '-';
@@ -725,11 +637,11 @@ CDataTableValues::ParseTimestamp( const char* text, UInt32 length, TDataTableTim
 /*-------------------------------------------------------------------------*/
 
 CString
-CDataTableValues::DateToString( Int32 days )
+CDataTableValues::DaysSinceUnixEpochToString( Int32 days )
 {GUCEF_TRACE;
 
     char buffer[ MaxDateTextLength + 1 ];
-    if ( 0 == FormatDate( days, buffer, sizeof( buffer ) ) )
+    if ( 0 == FormatDaysSinceUnixEpoch( days, buffer, sizeof( buffer ) ) )
         return CString::Empty;
     return CString( buffer );
 }
@@ -737,11 +649,11 @@ CDataTableValues::DateToString( Int32 days )
 /*-------------------------------------------------------------------------*/
 
 CString
-CDataTableValues::TimestampToString( Int64 ticks, TDataTableTimeUnit unit, bool utcSuffix )
+CDataTableValues::UnixEpochTicksToTimestampString( Int64 ticks, TDataTableTimeUnit unit, bool utcSuffix )
 {GUCEF_TRACE;
 
     char buffer[ MaxTimestampTextLength + 1 ];
-    if ( 0 == FormatTimestamp( ticks, unit, utcSuffix, buffer, sizeof( buffer ) ) )
+    if ( 0 == FormatUnixEpochTicks( ticks, unit, utcSuffix, buffer, sizeof( buffer ) ) )
         return CString::Empty;
     return CString( buffer );
 }

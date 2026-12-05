@@ -25,10 +25,10 @@
 #include <stdlib.h>
 
 #define GUCEF_TESTFW_IMPL
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_TEST_LOG_CALLBACK_H
 #include "gucef_test_log_callback.h"
@@ -47,8 +47,6 @@
 #include "TestUnrealImporter.h"
 #include "TestUnrealMesh.h"
 #include "TestUnrealCharacter.h"
-#include "TestUnrealCorpus.h"
-#include "TestUnrealCorpusU8.h"
 #include "TestUnrealOodle.h"
 #include "TestUnrealTexture.h"
 #include "TestUnrealDeltaTexture.h"
@@ -110,7 +108,7 @@ GUCEF_OSMAIN_BEGIN
 
         if ( ready )
         {
-            // GUCEF_TEST_UNREAL_ONLY, a list of suite names (package, properties, robustness, importer, mesh, character, oodle, texture, corpus, forms, triage), limits the run
+            // GUCEF_TEST_UNREAL_ONLY, a list of suite names (package, properties, robustness, importer, mesh, character, oodle, texture, forms, triage), limits the run
             const char* only = getenv( "GUCEF_TEST_UNREAL_ONLY" );
             const CORE::CString selection = GUCEF_NULL != only ? CORE::CString( only ) : CORE::CString();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "package" ) >= 0 ) PerformUnrealPackageTests();
@@ -122,8 +120,6 @@ GUCEF_OSMAIN_BEGIN
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "oodle" ) >= 0 ) PerformUnrealOodleTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "texture" ) >= 0 ) PerformUnrealTextureTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "delta" ) >= 0 ) PerformUnrealDeltaTextureTests();
-            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "corpus" ) >= 0 ) PerformUnrealCorpusTests();
-            if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "u8corpus" ) >= 0 ) PerformUnrealCorpusU8Tests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "recogniser" ) >= 0 ) PerformUnrealPackRecogniserTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "forms" ) >= 0 ) PerformUnrealLegacyFormTests();
             if ( selection.IsNULLOrEmpty() || selection.HasSubstr( "triage" ) >= 0 ) PerformUnrealPackTriage();

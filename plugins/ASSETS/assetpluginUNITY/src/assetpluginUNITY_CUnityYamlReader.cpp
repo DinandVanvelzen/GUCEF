@@ -41,6 +41,11 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "assetpluginUNITY_CUnityYamlReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -90,36 +95,6 @@ MakeString( const TCharVector& chars )
     if ( chars.empty() )
         return CORE::CString::Empty;
     return CORE::CString( &chars[ 0 ], (UInt32) chars.size() );
-}
-
-/** Appends the UTF-8 encoding of a code point */
-void
-AppendUtf8( TCharVector& out, UInt32 cp )
-{
-    if ( cp < 0x80 )
-    {
-        out.push_back( (char) cp );
-    }
-    else
-    if ( cp < 0x800 )
-    {
-        out.push_back( (char) ( 0xC0 | ( cp >> 6 ) ) );
-        out.push_back( (char) ( 0x80 | ( cp & 0x3F ) ) );
-    }
-    else
-    if ( cp < 0x10000 )
-    {
-        out.push_back( (char) ( 0xE0 | ( cp >> 12 ) ) );
-        out.push_back( (char) ( 0x80 | ( ( cp >> 6 ) & 0x3F ) ) );
-        out.push_back( (char) ( 0x80 | ( cp & 0x3F ) ) );
-    }
-    else
-    {
-        out.push_back( (char) ( 0xF0 | ( cp >> 18 ) ) );
-        out.push_back( (char) ( 0x80 | ( ( cp >> 12 ) & 0x3F ) ) );
-        out.push_back( (char) ( 0x80 | ( ( cp >> 6 ) & 0x3F ) ) );
-        out.push_back( (char) ( 0x80 | ( cp & 0x3F ) ) );
-    }
 }
 
 /** The value of 'digits' hexadecimal digits, false when one is not a digit */
@@ -287,20 +262,20 @@ class CDocumentParser
                 case '/': out.push_back( '/' ); break;
                 case '"': out.push_back( '"' ); break;
                 case '\\': out.push_back( '\\' ); break;
-                case 'N': AppendUtf8( out, 0x85 ); break;
-                case '_': AppendUtf8( out, 0xA0 ); break;
-                case 'L': AppendUtf8( out, 0x2028 ); break;
-                case 'P': AppendUtf8( out, 0x2029 ); break;
+                case 'N': CORE::CUtf8String::AppendCodepointTo( 0x85, out ); break;
+                case '_': CORE::CUtf8String::AppendCodepointTo( 0xA0, out ); break;
+                case 'L': CORE::CUtf8String::AppendCodepointTo( 0x2028, out ); break;
+                case 'P': CORE::CUtf8String::AppendCodepointTo( 0x2029, out ); break;
                 case 'x':
-                    if ( i+2 < length && ReadHex( text+i+1, 2, cp ) ) { AppendUtf8( out, cp ); i += 2; }
+                    if ( i+2 < length && ReadHex( text+i+1, 2, cp ) ) { CORE::CUtf8String::AppendCodepointTo( cp, out ); i += 2; }
                     else out.push_back( e );
                     break;
                 case 'u':
-                    if ( i+4 < length && ReadHex( text+i+1, 4, cp ) ) { AppendUtf8( out, cp ); i += 4; }
+                    if ( i+4 < length && ReadHex( text+i+1, 4, cp ) ) { CORE::CUtf8String::AppendCodepointTo( cp, out ); i += 4; }
                     else out.push_back( e );
                     break;
                 case 'U':
-                    if ( i+8 < length && ReadHex( text+i+1, 8, cp ) ) { AppendUtf8( out, cp ); i += 8; }
+                    if ( i+8 < length && ReadHex( text+i+1, 8, cp ) ) { CORE::CUtf8String::AppendCodepointTo( cp, out ); i += 8; }
                     else out.push_back( e );
                     break;
                 default:

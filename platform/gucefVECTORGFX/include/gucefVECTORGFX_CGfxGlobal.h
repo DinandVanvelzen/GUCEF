@@ -30,11 +30,6 @@
 #define GUCEF_VECTORGFX_MACROS_H
 #endif /* GUCEF_VECTORGFX_MACROS_H ? */
 
-#ifndef GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H
-#include "gucefVECTORGFX_CGlyphOutlineRegistry.h"
-#define GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H
-#endif /* GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H ? */
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -50,6 +45,7 @@ namespace VECTORGFX {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CGlyphOutlineRegistry;
 class CModule;
 
 /**
@@ -79,7 +75,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CGfxGlobal
 
     private:
 
-    CGlyphOutlineRegistry m_glyphOutlineRegistry;
+    CGlyphOutlineRegistry* m_glyphOutlineRegistry;
 };
 
 /*-------------------------------------------------------------------------//

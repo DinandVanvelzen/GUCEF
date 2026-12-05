@@ -30,34 +30,42 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_COMCORE_CCOMCOREGLOBAL_H
 #include "gucefCOMCORE_CComCoreGlobal.h"
 #define GUCEF_COMCORE_CCOMCOREGLOBAL_H
 #endif /* GUCEF_COMCORE_CCOMCOREGLOBAL_H ? */
+
 #ifndef GUCEF_AUTH_CMEMORYCREDENTIALSTORE_H
 #include "gucefAUTH_CMemoryCredentialStore.h"
 #define GUCEF_AUTH_CMEMORYCREDENTIALSTORE_H
 #endif /* GUCEF_AUTH_CMEMORYCREDENTIALSTORE_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #include <math.h>
 #include "gucefASSETSTORE.h"
 #include "gucefASSETSTORE_CPrimaryAssetStore.h"
@@ -75,6 +83,7 @@
 #include "TestHookSupport.h"
 #define TESTHOOKSUPPORT_H
 #endif /* TESTHOOKSUPPORT_H ? */
+
 #include "TestHookPackIndex.h"
 
 using namespace GUCEF;

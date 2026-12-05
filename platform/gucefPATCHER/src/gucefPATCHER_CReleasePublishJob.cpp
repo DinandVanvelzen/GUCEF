@@ -90,9 +90,18 @@
 
 #ifndef GUCEF_PATCHER_CSOURCETREEWALKER_H
 #include "gucefPATCHER_CSourceTreeWalker.h"
-#include "gucefPATCHER_CReleaseBlobIO.h"
 #define GUCEF_PATCHER_CSOURCETREEWALKER_H
 #endif /* GUCEF_PATCHER_CSOURCETREEWALKER_H ? */
+
+#ifndef GUCEF_PATCHER_CRELEASEBLOBIO_H
+#include "gucefPATCHER_CReleaseBlobIO.h"
+#define GUCEF_PATCHER_CRELEASEBLOBIO_H
+#endif /* GUCEF_PATCHER_CRELEASEBLOBIO_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
 #include "gucefPATCHER_CReleasePublishJob.h"
 
@@ -728,7 +737,7 @@ CReleasePublishJob::ExtractBlob( const CReleaseRepository& repository, const CRe
         if ( !CReleaseBlobIO::CopyContent( *m_vfs, vfsBlob, targetVfsPath, entry.size, m_settings.readChunkBytes, digest, GUCEF_NULL, error ) )
             return false;
     }
-    if ( DRN::CDRNCrypto::ToHex( digest, CReleaseBlobIO::HashSize ) != entry.sha256 )
+    if ( CORE::ConvertBytesToLowerHexString( digest, CReleaseBlobIO::HashSize ) != entry.sha256 )
     {
         error = "the blob of \"" + entry.path + "\" does not have the digest of the previous manifest";
         return false;
@@ -1223,7 +1232,7 @@ CReleasePublishJob::RunUnit( SUnit* unit )
                     ok = CReleaseBlobIO::CopyContent( *m_vfs, file.vfsPath, partialPath, file.size, chunk, unit->sha256, &m_progress, error );
                     storedSize = file.size;
                 }
-                if ( ok && DRN::CDRNCrypto::ToHex( unit->sha256, CReleaseBlobIO::HashSize ) != file.sha256 )
+                if ( ok && CORE::ConvertBytesToLowerHexString( unit->sha256, CReleaseBlobIO::HashSize ) != file.sha256 )
                 {
                     ok = false;
                     error = "\"" + file.path + "\" changed while it was published: its content is not the one that was hashed";
@@ -1377,7 +1386,7 @@ CReleasePublishJob::FinishHashing( SFile& file, const CReleaseRepository& reposi
         AddError( result, "\"" + file.path + "\" was not hashed" );
         return false;
     }
-    file.sha256 = DRN::CDRNCrypto::ToHex( contentUnit->sha256, CReleaseBlobIO::HashSize );
+    file.sha256 = CORE::ConvertBytesToLowerHexString( contentUnit->sha256, CReleaseBlobIO::HashSize );
 
     // what was hashed is the file that was scanned, or the file changed in between
     CORE::CResourceMetaData metaData;

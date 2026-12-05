@@ -26,6 +26,7 @@
 #include "gucefASSETSTORE_CAssetStoreGlobal.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #include "gucefASSETSTORE_CModule.h"
 
 /*-------------------------------------------------------------------------//

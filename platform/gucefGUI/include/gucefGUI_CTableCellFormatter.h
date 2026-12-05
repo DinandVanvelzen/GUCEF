@@ -109,10 +109,10 @@ class GUCEF_GUI_PUBLIC_CPP CTableCellFormatter
     static CString FormatText( const CORE::CVariant& value, const CTableViewColumn& column );
 
     /** A day count since 1970-01-01 by a pattern; empty pattern: yyyy-MM-dd */
-    static CString FormatDate( Int32 days, const CString& pattern );
+    static CString FormatDaysSinceUnixEpoch( Int32 days, const CString& pattern );
 
     /** Ticks since the unix epoch (UTC) of a unit by a pattern; empty pattern: yyyy-MM-dd HH:mm:ss */
-    static CString FormatTimestamp( Int64 ticks, CORE::TDataTableTimeUnit unit, const CString& pattern );
+    static CString FormatUnixEpochTicks( Int64 ticks, CORE::TDataTableTimeUnit unit, const CString& pattern );
 
     /** Groups the digits before the decimal point of a number written as text in threes, with a comma: 1234567.5 gives 1,234,567.5 */
     static CString GroupDigits( const CString& number );

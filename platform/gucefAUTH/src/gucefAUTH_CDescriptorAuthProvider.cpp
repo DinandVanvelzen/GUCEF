@@ -47,6 +47,21 @@
 #define GUCEF_AUTH_COAUTH2HTTP_H
 #endif /* GUCEF_AUTH_COAUTH2HTTP_H ? */
 
+#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#include "gucefAUTH_CAuthProviderRegistry.h"
+#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+
+#ifndef GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
+#include "gucefAUTH_COpenId2ProfileRegistry.h"
+#define GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
+#endif /* GUCEF_AUTH_COPENID2PROFILEREGISTRY_H ? */
+
+#ifndef GUCEF_AUTH_IOPENID2PROVIDERPROFILE_H
+#include "gucefAUTH_IOpenId2ProviderProfile.h"
+#define GUCEF_AUTH_IOPENID2PROVIDERPROFILE_H
+#endif /* GUCEF_AUTH_IOPENID2PROVIDERPROFILE_H ? */
+
 #include "gucefAUTH_CDescriptorAuthProvider.h"
 
 /*-------------------------------------------------------------------------//

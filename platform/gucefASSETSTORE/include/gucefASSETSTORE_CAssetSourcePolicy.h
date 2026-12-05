@@ -29,6 +29,7 @@
 #include "gucefCORE_CIDataNodeSerializable.h"
 #define GUCEF_CORE_CIDATANODESERIALIZABLE_H
 #endif /* GUCEF_CORE_CIDATANODESERIALIZABLE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_ETYPES_H
 #include "gucefASSETSTORE_ETypes.h"
 #define GUCEF_ASSETSTORE_ETYPES_H

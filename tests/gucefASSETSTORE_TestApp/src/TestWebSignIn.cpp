@@ -28,42 +28,52 @@
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPOSWRAP_H
 #include "DVCPPOSWRAP.h"
 #define GUCEF_CORE_DVCPPOSWRAP_H
 #endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_CDYNAMICBUFFER_H
 #include "CDynamicBuffer.h"
 #define GUCEF_CORE_CDYNAMICBUFFER_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #ifndef GUCEF_CORE_CVARIANTSTREAM_H
 #include "gucefCORE_CVariantStream.h"
 #define GUCEF_CORE_CVARIANTSTREAM_H
 #endif /* GUCEF_CORE_CVARIANTSTREAM_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_WEB_CHTTPCLIENT_H
 #include "gucefWEB_CHTTPClient.h"
 #define GUCEF_WEB_CHTTPCLIENT_H
 #endif /* GUCEF_WEB_CHTTPCLIENT_H ? */
+
 #ifndef GUCEF_AUTH_CFILECREDENTIALSTORE_H
 #include "gucefAUTH_CFileCredentialStore.h"
 #define GUCEF_AUTH_CFILECREDENTIALSTORE_H
 #endif /* GUCEF_AUTH_CFILECREDENTIALSTORE_H ? */
+
 #ifndef GUCEF_AUTH_CMEMORYCREDENTIALSTORE_H
 #include "gucefAUTH_CMemoryCredentialStore.h"
 #define GUCEF_AUTH_CMEMORYCREDENTIALSTORE_H
 #endif /* GUCEF_AUTH_CMEMORYCREDENTIALSTORE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_H
 #include "gucefASSETSTORE.h"
 #define GUCEF_ASSETSTORE_H
 #endif /* GUCEF_ASSETSTORE_H ? */
+
 #ifndef GUCEF_TEST_LOG_CAPTURE_H
 #include "gucef_test_log_capture.h"
 #define GUCEF_TEST_LOG_CAPTURE_H

@@ -45,11 +45,6 @@
 #define GUCEF_VECTORGFX_CDRAWING_H
 #endif /* GUCEF_VECTORGFX_CDRAWING_H ? */
 
-#ifndef GUCEF_VECTORGFX_SAFFINE2D_H
-#include "gucefVECTORGFX_SAffine2D.h"
-#define GUCEF_VECTORGFX_SAFFINE2D_H
-#endif /* GUCEF_VECTORGFX_SAFFINE2D_H ? */
-
 #ifndef GUCEF_VECTORGFX_CTESSELLATEDMESH_H
 #include "gucefVECTORGFX_CTessellatedMesh.h"
 #define GUCEF_VECTORGFX_CTESSELLATEDMESH_H
@@ -128,7 +123,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CMeshTessellator
      *  override the defaults of the drawing as for CDrawingRenderer. False when a node cannot be drawn (a style that the drawing does not
      *  have, path data that does not parse); what came before it is in the mesh.
      */
-    bool Tessellate( const CDrawing& drawing, const CDrawingParameters& parameters, const SAffine2D& drawingToMesh, const STessellationOptions& options, CTessellatedMesh& mesh );
+    bool Tessellate( const CDrawing& drawing, const CDrawingParameters& parameters, const CAffine2D& drawingToMesh, const STessellationOptions& options, CTessellatedMesh& mesh );
 
     private:
 
@@ -143,9 +138,9 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CMeshTessellator
     CMeshTessellator( const CMeshTessellator& src );
     CMeshTessellator& operator=( const CMeshTessellator& src );
 
-    bool TessellateNodes( const GUCEF::vector< CDrawingNode* >& nodes, const SAffine2D& parent, const TPaths* clip, Float64 opacity );
-    bool TessellateNode( const CDrawingNode& node, const SAffine2D& parent, const TPaths* clip, Float64 opacity );
-    bool TessellateShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const SAffine2D& transform, const TPaths* clip, Float64 opacity );
+    bool TessellateNodes( const GUCEF::vector< CDrawingNode* >& nodes, const CAffine2D& parent, const TPaths* clip, Float64 opacity );
+    bool TessellateNode( const CDrawingNode& node, const CAffine2D& parent, const TPaths* clip, Float64 opacity );
+    bool TessellateShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const CAffine2D& transform, const TPaths* clip, Float64 opacity );
 
     /** The closed contours of a flattened path as rings */
     static void MakeRings( const CFlattenedPath& path, TPaths& rings );

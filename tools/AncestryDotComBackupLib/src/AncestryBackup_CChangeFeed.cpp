@@ -36,6 +36,11 @@
 #include <cstdio>
 #include <cstdlib>
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "AncestryBackup_CChangeFeed.h"
 
 /*-------------------------------------------------------------------------//
@@ -66,16 +71,6 @@ CChangeFeed::BuildUrl( const std::string& treeId, UInt32 limit, const std::strin
 /*-------------------------------------------------------------------------*/
 
 // days since 1970-01-01 of a civil date (Howard Hinnant's algorithm), so that no time zone gets involved
-static long long
-DaysFromCivil( long long y, unsigned m, unsigned d )
-{
-    y -= m <= 2;
-    const long long era = ( y >= 0 ? y : y - 399 ) / 400;
-    const unsigned yoe = (unsigned) ( y - era * 400 );
-    const unsigned doy = ( 153 * ( m + ( m > 2 ? -3 : 9 ) ) + 2 ) / 5 + d - 1;
-    const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    return era * 146097 + (long long) doe - 719468;
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -103,7 +98,7 @@ CChangeFeed::ParseTime( const std::string& text, UInt64& unixEpochInMs )
     if ( tail[ 0 ] != '\0' && tail[ 0 ] != 'Z' )
         return false;       // an offset from UTC is not something the site uses, do not guess
 
-    const long long days = DaysFromCivil( year, (unsigned) month, (unsigned) day );
+    const long long days = GUCEF::CORE::CDate::CivilDateToDaysSinceUnixEpoch( year, (unsigned) month, (unsigned) day );
     if ( days < 0 )
         return false;
     unixEpochInMs = ( (UInt64) days * 86400ULL + (UInt64) hour * 3600ULL + (UInt64) minute * 60ULL + (UInt64) second ) * 1000ULL + fractionInMs;
@@ -141,7 +136,7 @@ CChangeFeed::ParseGedcomDateTime( const std::string& date, const std::string& ti
 /*-------------------------------------------------------------------------*/
 
 std::string
-CChangeFeed::FormatTime( UInt64 unixEpochInMs )
+CChangeFeed::FormatUnixEpochMs( UInt64 unixEpochInMs )
 {GUCEF_TRACE;
 
     const time_t seconds = (time_t) ( unixEpochInMs / 1000 );

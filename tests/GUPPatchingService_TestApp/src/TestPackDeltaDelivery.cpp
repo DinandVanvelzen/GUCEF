@@ -208,7 +208,7 @@ Sha256OfFile( const CORE::CString& path )
         return CORE::CString::Empty;
     UInt8 digest[ CORE::CSha256::DigestSize ];
     CORE::CSha256::Hash( bytes.GetConstBufferPtr(), bytes.GetDataSize(), digest );
-    return DRN::CDRNCrypto::ToHex( digest, CORE::CSha256::DigestSize );
+    return CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
 }
 
 /*-------------------------------------------------------------------------*/

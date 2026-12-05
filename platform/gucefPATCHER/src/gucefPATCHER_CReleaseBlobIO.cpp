@@ -58,6 +58,11 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefPATCHER_CReleaseBlobIO.h"
 
 /*-------------------------------------------------------------------------//
@@ -766,7 +771,7 @@ CReleaseBlobIO::ComputeMerkleRoot( UInt64 size, const UInt8* leafHashes, CORE::C
     UInt8 root[ HashSize ];
     if ( !tree.Finish( hasher ) || !tree.GetRoot( root ) )
         return false;
-    merkleRootHex = DRN::CDRNCrypto::ToHex( root, HashSize );
+    merkleRootHex = CORE::ConvertBytesToLowerHexString( root, HashSize );
     return true;
 }
 

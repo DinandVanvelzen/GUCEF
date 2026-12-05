@@ -24,6 +24,11 @@
 
 #include <string.h>
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefDRNUTILS_CDevicePairingHost.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
@@ -455,7 +460,7 @@ CDevicePairingHost::GetCallKey( const COMCORE::CRpcServerCall& call ) const
     UInt8 sid[ GUCEF_RPC_SESSIONID_SIZE ];
     if ( !call.GetSessionId( sid ) )
         return CORE::CString::Empty;
-    return DRN::CDRNCrypto::ToHex( sid, sizeof( sid ) );
+    return CORE::ConvertBytesToLowerHexString( sid, sizeof( sid ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -568,7 +573,7 @@ CDevicePairingHost::OnComplete( COMCORE::CRpcServerCall& call )
     m_nonces.erase( nonce );
 
     // re-pairing with the same key keeps the device id; a revoked key never pairs again
-    const CORE::CString publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey.GetConstBufferPtr(), 32 ).Lowercase();
+    const CORE::CString publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey.GetConstBufferPtr(), 32 );
     CDeviceRecord device;
     bool isNew = !m_host.GetDeviceRegistry().FindByPublicKey( publicKeyHex, device );
     if ( !isNew && DEVICESTATUS_REVOKED == device.status )

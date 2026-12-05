@@ -29,10 +29,10 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
-#ifndef GUCEF_MT_H
+#ifndef GUCEF_MT_GUCEFMT_H
 #include "gucefMT.h"
-#define GUCEF_MT_H
-#endif /* GUCEF_MT_H ? */
+#define GUCEF_MT_GUCEFMT_H
+#endif /* GUCEF_MT_GUCEFMT_H ? */
 
 #ifndef GUCEF_VFS_H
 #include "gucefVFS.h"

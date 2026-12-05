@@ -36,6 +36,7 @@
 
 #ifndef md5_INCLUDED
 #include "md5.h"
+#define md5_INCLUDED
 #endif /* md5_INCLUDED ? */
 
 #ifndef GUCEF_VFS_CVFSDIGEST_H

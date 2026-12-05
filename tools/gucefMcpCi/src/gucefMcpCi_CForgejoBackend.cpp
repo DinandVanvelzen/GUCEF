@@ -49,10 +49,10 @@
 #define GUCEF_CORE_CCODECREGISTRY_H
 #endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
 
-#ifndef GUCEF_CORE_COREECODECTYPES_H
+#ifndef GUCEF_CORE_CORECODECTYPES_H
 #include "gucefCORE_CoreCodecTypes.h"
-#define GUCEF_CORE_COREECODECTYPES_H
-#endif /* GUCEF_CORE_COREECODECTYPES_H ? */
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
 
 #ifndef GUCEF_CORE_CICODECINSTANCE_H
 #include "gucefCORE_CICodecInstance.h"
@@ -732,7 +732,7 @@ CForgejoBackend::LoadRun( const CCiDefinition& ci, const CORE::CString& runId, C
     if ( TimeAttribute( run, "started", start ) || TimeAttribute( run, "created", start ) )
     {
         if ( !TimeAttribute( run, "stopped", stop ) || stop < start || !CCiRunStatus::IsFinal( status.state ) )
-            stop = CCiUtils::NowUnix();
+            stop = CCiUtils::NowUnixEpochSeconds();
         status.elapsedSecs = stop > start ? (UInt64) ( stop - start ) : 0;
     }
 
@@ -806,7 +806,7 @@ CForgejoBackend::LoadJobs( const CCiDefinition& ci, Int64 runNumber, CCiRunStatu
             if ( TimeAttribute( task, "run_started_at", start ) )
             {
                 if ( !CCiRunStatus::IsFinal( entry.job.state ) || !TimeAttribute( task, "updated_at", stop ) || stop < start )
-                    stop = CCiUtils::NowUnix();
+                    stop = CCiUtils::NowUnixEpochSeconds();
                 entry.job.elapsedSecs = stop > start ? (UInt64) ( stop - start ) : 0;
             }
             if ( entry.job.id.IsNULLOrEmpty() )
@@ -1154,7 +1154,7 @@ CForgejoBackend::Cleanup( const CCiDefinition& ci         ,
                           CORE::CString& error            )
 {GUCEF_TRACE;
 
-    const Int64 cutoff = CCiUtils::NowUnix() - (Int64) olderThanDays * 86400;
+    const Int64 cutoff = CCiUtils::NowUnixEpochSeconds() - (Int64) olderThanDays * 86400;
 
     // the scratch branches: their age is in their name, or else in their commit
     CORE::CString::StringVector oldBranches;
@@ -1181,7 +1181,7 @@ CForgejoBackend::Cleanup( const CCiDefinition& ci         ,
             bool known = false;
             CORE::CString::StringVector parts = name.ParseElements( '-', false );
             for ( size_t p=0; p<parts.size() && !known; ++p )
-                known = CCiUtils::ParseCompactUtcToUnix( parts[ p ], when );
+                known = CCiUtils::ParseCompactUtcToUnixEpochSeconds( parts[ p ], when );
             if ( !known )
             {
                 const CORE::CDataNode* commit = (*i)->FindChild( "commit" );

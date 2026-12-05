@@ -225,7 +225,7 @@ CAssetStoreWriteTool::Preview( const COM::CMcpPrincipal& principal, const CORE::
         return COM::MCP_EXECUTE_COMPLETE;
     }
     document.SetAttribute( "changeToken", token );
-    document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UtcMsToText( expires ) );
+    document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( expires ) );
     document.SetAttribute( "written", false );
     SetNull( document, "target" );
     document.SetAttribute( "hint", "Nothing is written yet. Show the changes to the owner; apply with apply true and this changeToken, with the same arguments." );

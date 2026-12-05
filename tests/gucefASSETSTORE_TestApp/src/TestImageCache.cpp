@@ -26,54 +26,67 @@
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #ifndef GUCEF_CORE_COBSERVER_H
 #include "CObserver.h"
 #define GUCEF_CORE_COBSERVER_H
 #endif /* GUCEF_CORE_COBSERVER_H ? */
+
 #ifndef GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H
 #include "gucefCORE_CTEventHandlerFunctor.h"
 #define GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H
 #endif /* GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H ? */
+
 #ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #include "CDynamicBufferAccess.h"
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGE_H
 #include "gucefIMAGE_CImage.h"
 #define GUCEF_IMAGE_CIMAGE_H
 #endif /* GUCEF_IMAGE_CIMAGE_H ? */
+
 #ifndef GUCEF_IMAGE_CIIMAGECODEC_H
 #include "gucefIMAGE_CIImageCodec.h"
 #define GUCEF_IMAGE_CIIMAGECODEC_H
 #endif /* GUCEF_IMAGE_CIIMAGECODEC_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGEGLOBAL_H
 #include "gucefIMAGE_CImageGlobal.h"
 #define GUCEF_IMAGE_CIMAGEGLOBAL_H
 #endif /* GUCEF_IMAGE_CIMAGEGLOBAL_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGECODECREGISTRY_H
 #include "gucefIMAGE_CImageCodecRegistry.h"
 #define GUCEF_IMAGE_CIMAGECODECREGISTRY_H
 #endif /* GUCEF_IMAGE_CIMAGECODECREGISTRY_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETDIGEST_H
 #include "gucefASSETSTORE_CAssetDigest.h"
 #define GUCEF_ASSETSTORE_CASSETDIGEST_H
 #endif /* GUCEF_ASSETSTORE_CASSETDIGEST_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREIMAGECACHE_H
 #include "gucefASSETSTORE_CAssetStoreImageCache.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREIMAGECACHE_H
@@ -83,10 +96,12 @@
 #include "TestAssetStoreSupport.h"
 #define TESTASSETSTORESUPPORT_H
 #endif /* TESTASSETSTORESUPPORT_H ? */
+
 #ifndef TESTFAKESTORESERVER_H
 #include "TestFakeStoreServer.h"
 #define TESTFAKESTORESERVER_H
 #endif /* TESTFAKESTORESERVER_H ? */
+
 #include "TestImageCache.h"
 
 using namespace GUCEF;

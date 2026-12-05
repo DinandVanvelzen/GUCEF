@@ -30,10 +30,10 @@
 #define GUCEF_MT_COBJECTSCOPELOCK_H
 #endif /* GUCEF_MT_COBJECTSCOPELOCK_H ? */
 
-#ifndef GUCEF_CORE_UCEF_ESSENTIALS_H
+#ifndef GUCEF_CORE_ESSENTIALS_H
 #include "gucef_essentials.h"
-#define GUCEF_CORE_GUCEF_ESSENTIALS_H
-#endif /* GUCEF_CORE_GUCEF_ESSENTIALS_H ? */ 
+#define GUCEF_CORE_ESSENTIALS_H
+#endif /* GUCEF_CORE_ESSENTIALS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

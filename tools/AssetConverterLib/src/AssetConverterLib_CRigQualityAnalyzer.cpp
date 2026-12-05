@@ -25,10 +25,10 @@
 #include <math.h>
 #include <algorithm>
 
-#ifndef GUCEF_CORE_GUCEF_ESSENTIALS_H
+#ifndef GUCEF_CORE_ESSENTIALS_H
 #include "gucef_essentials.h"
-#define GUCEF_CORE_GUCEF_ESSENTIALS_H
-#endif /* GUCEF_CORE_GUCEF_ESSENTIALS_H ? */
+#define GUCEF_CORE_ESSENTIALS_H
+#endif /* GUCEF_CORE_ESSENTIALS_H ? */
 
 #ifndef ASSETCONVERTERLIB_CSKINWEIGHTSOLVER_H
 #include "AssetConverterLib_CSkinWeightSolver.h"

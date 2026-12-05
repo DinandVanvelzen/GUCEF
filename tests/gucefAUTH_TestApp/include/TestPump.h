@@ -61,6 +61,11 @@
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 
+#ifndef GUCEF_COMCORE_CTLSPROVIDERREGISTRY_H
+#include "gucefCOMCORE_CTlsProviderRegistry.h"
+#define GUCEF_COMCORE_CTLSPROVIDERREGISTRY_H
+#endif /* GUCEF_COMCORE_CTLSPROVIDERREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //

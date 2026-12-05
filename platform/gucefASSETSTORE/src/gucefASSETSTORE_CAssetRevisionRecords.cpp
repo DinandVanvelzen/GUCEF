@@ -28,26 +28,37 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #ifndef GUCEF_CORE_CRANDOM_H
 #include "gucefCORE_CRandom.h"
 #define GUCEF_CORE_CRANDOM_H
 #endif /* GUCEF_CORE_CRANDOM_H ? */
+
 #ifndef GUCEF_COMCORE_CDATABASETRANSACTION_H
 #include "gucefCOMCORE_CDatabaseTransaction.h"
 #define GUCEF_COMCORE_CDATABASETRANSACTION_H
 #endif /* GUCEF_COMCORE_CDATABASETRANSACTION_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETDIGEST_H
 #include "gucefASSETSTORE_CAssetDigest.h"
 #define GUCEF_ASSETSTORE_CASSETDIGEST_H
 #endif /* GUCEF_ASSETSTORE_CASSETDIGEST_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREJSON_H
 #include "gucefASSETSTORE_CAssetStoreJson.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREJSON_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREJSON_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefASSETSTORE_CAssetRevisionRecords.h"
 
 /*-------------------------------------------------------------------------//
@@ -74,16 +85,6 @@ struct SByApplication
         return CAssetRevisionSet::IsAppliedBefore( a, b );
     }
 };
-
-CORE::CString
-HexOf( UInt64 value, UInt32 digits )
-{
-    static const char hexDigits[] = "0123456789abcdef";
-    CORE::CString text;
-    for ( Int32 d=(Int32) digits-1; d>=0; --d )
-        text += hexDigits[ ( value >> ( d * 4 ) ) & 0xF ];
-    return text;
-}
 
 CORE::CString
 DigestOf( const CORE::CString& text )
@@ -352,7 +353,7 @@ CAssetRevisionRecords::MakeHistoryRow( const CAssetRevisionSet& set, const CORE:
         assets += (*r).first + ":r" + CORE::ToString( (*r).second );
     }
     row.clear();
-    row[ "entry_id" ] = CORE::CVariant( "ih" + HexOf( (UInt64) nowMs, 11 ) + HexOf( CORE::CRandom::GetRandomUInt32(), 8 ) );
+    row[ "entry_id" ] = CORE::CVariant( "ih" + CORE::UInt64ToLowerHexString( (UInt64) nowMs, 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 ) );
     row[ "ingest_id" ] = CORE::CVariant( set.jobId );
     row[ "pack_id" ] = CORE::CVariant( set.packId );
     row[ "origin" ] = CORE::CVariant( origin );

@@ -29,6 +29,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "notifysinkpluginDESKTOP_CDesktopMatchAlertText.h"
 
 /*-------------------------------------------------------------------------//
@@ -190,30 +195,7 @@ AppendEncoded( GUCEF::vector< char >& out, UInt32 codePoint, bool escapeMarkup )
         }
     }
 
-    if ( codePoint < 0x80 )
-    {
-        out.push_back( (char) codePoint );
-    }
-    else
-    if ( codePoint < 0x800 )
-    {
-        out.push_back( (char)( 0xC0 | ( codePoint >> 6 ) ) );
-        out.push_back( (char)( 0x80 | ( codePoint & 0x3F ) ) );
-    }
-    else
-    if ( codePoint < 0x10000 )
-    {
-        out.push_back( (char)( 0xE0 | ( codePoint >> 12 ) ) );
-        out.push_back( (char)( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) ) );
-        out.push_back( (char)( 0x80 | ( codePoint & 0x3F ) ) );
-    }
-    else
-    {
-        out.push_back( (char)( 0xF0 | ( codePoint >> 18 ) ) );
-        out.push_back( (char)( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) ) );
-        out.push_back( (char)( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) ) );
-        out.push_back( (char)( 0x80 | ( codePoint & 0x3F ) ) );
-    }
+    CORE::CUtf8String::AppendCodepointTo( codePoint, out );
 }
 
 /*-------------------------------------------------------------------------//

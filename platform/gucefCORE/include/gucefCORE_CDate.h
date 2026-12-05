@@ -99,6 +99,27 @@ class GUCEF_CORE_PUBLIC_CPP CDate : public CIDate
 
     bool IsLeapYear( void ) const;
 
+    /** Whether the year of the proleptic Gregorian calendar has a 29th of February */
+    static bool IsLeapYear( Int64 year );
+
+    /** The number of days of a month (1 to 12) of a year of the proleptic Gregorian calendar, 0 for no month */
+    static UInt32 GetDaysInMonthOfYear( Int64 year, UInt32 month );
+
+    /** The number of days from the Unix epoch (1970-01-01) to a date of the proleptic Gregorian calendar (negative before it) */
+    static Int64 CivilDateToDaysSinceUnixEpoch( Int64 year, UInt32 month, UInt32 day );
+
+    /** As CivilDateToDaysSinceUnixEpoch() for dates that fit 32 bit days; false for a month or day that does not exist */
+    static bool TryCivilDateToDaysSinceUnixEpoch( Int32 year, UInt32 month, UInt32 day, Int32& daysSinceUnixEpoch );
+
+    /** The date of the proleptic Gregorian calendar that is 'daysSinceUnixEpoch' days from the Unix epoch */
+    static void DaysSinceUnixEpochToCivilDate( Int64 daysSinceUnixEpoch, Int64& year, UInt32& month, UInt32& day );
+
+    /** As above for 32 bit day numbers, whose years fit 32 bits */
+    static void DaysSinceUnixEpochToCivilDate( Int32 daysSinceUnixEpoch, Int32& year, UInt32& month, UInt32& day );
+
+    /** The day of the week of the day that is 'daysSinceUnixEpoch' days from the Unix epoch: 0 is Sunday */
+    static UInt32 GetDayOfWeekOfDaysSinceUnixEpoch( Int64 daysSinceUnixEpoch );
+
     UInt8 GetDaysInMonth( void ) const;
 
     /**

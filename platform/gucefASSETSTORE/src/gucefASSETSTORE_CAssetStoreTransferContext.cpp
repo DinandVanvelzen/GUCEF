@@ -26,10 +26,12 @@
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADMANAGER_H
 #include "gucefASSETSTORE_CAssetStoreDownloadManager.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADMANAGER_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADMANAGER_H ? */
+
 #include "gucefASSETSTORE_CAssetStoreTransferContext.h"
 
 /*-------------------------------------------------------------------------//

@@ -48,6 +48,11 @@
 #define GUCEF_PATCHER_CREPOSITORYLAYOUT_H
 #endif /* GUCEF_PATCHER_CREPOSITORYLAYOUT_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestPatcherViewUtils.h"
 
 /*-------------------------------------------------------------------------//
@@ -338,7 +343,7 @@ STestKey::Generate( void )
     UInt8 publicKey[ 32 ];
     if ( !DRN::CDRNCrypto::GenerateSignatureKeyPair( seed, publicKey ) )
         return false;
-    publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+    publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
     return true;
 }
 

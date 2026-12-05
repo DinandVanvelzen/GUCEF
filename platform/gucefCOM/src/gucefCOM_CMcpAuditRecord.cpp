@@ -115,15 +115,6 @@ CMcpAuditRecord::EraToString( EMcpProtocolEra era )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CMcpAuditRecord::DigestToHex( const UInt8* digest )
-{GUCEF_TRACE;
-
-    return CORE::Base16Encode( digest, 32 ).Lowercase();
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
 CMcpAuditRecord::MakeArgumentsPreview( const CORE::CDataNode* arguments, const CORE::CString::StringSet& secretArguments )
 {GUCEF_TRACE;
 

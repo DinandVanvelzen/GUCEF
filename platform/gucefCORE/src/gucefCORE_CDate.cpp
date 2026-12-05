@@ -343,37 +343,11 @@ CDate::IsValid( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-/**
- *  Division that rounds towards negative infinity, C++98 leaves the rounding
- *  of negative operands in integer division up to the implementation.
- */
-static Int32
-FloorDiv( Int32 numerator, Int32 denominator )
-{GUCEF_TRACE;
-
-    Int32 quotient = numerator / denominator;
-    if ( ( numerator % denominator != 0 ) && ( ( numerator < 0 ) != ( denominator < 0 ) ) )
-        --quotient;
-    return quotient;
-}
-
-/*-------------------------------------------------------------------------*/
-
 Int32
 CDate::ToDaysSinceUnixEpoch( void ) const
 {GUCEF_TRACE;
 
-    // Days from civil algorithm, March based years so the leap day is the last day of the year
-    Int32 y = (Int32) m_year;
-    Int32 m = (Int32) m_month;
-    Int32 d = (Int32) m_day;
-    if ( m <= 2 )
-        --y;
-    Int32 era = FloorDiv( y, 400 );
-    Int32 yearOfEra = y - era * 400;                                          // [0, 399]
-    Int32 dayOfYear = ( 153 * ( m > 2 ? m - 3 : m + 9 ) + 2 ) / 5 + d - 1;    // [0, 365]
-    Int32 dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear;    // [0, 146096]
-    return era * 146097 + dayOfEra - 719468;
+    return (Int32) CivilDateToDaysSinceUnixEpoch( m_year, m_month, m_day );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -382,18 +356,10 @@ bool
 CDate::FromDaysSinceUnixEpoch( Int32 daysSinceUnixEpoch )
 {GUCEF_TRACE;
 
-    // 64 bit throughout: the shifted day count and the era product overflow 32 bits at both ends of the Int32 range
-    Int64 z = (Int64) daysSinceUnixEpoch + 719468;
-    Int64 era = z >= 0 ? z / 146097 : ( z - 146096 ) / 146097;
-    Int64 dayOfEra = z - era * 146097;                                                       // [0, 146096]
-    Int64 yearOfEra = ( dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146096 ) / 365;    // [0, 399]
-    Int64 y = yearOfEra + era * 400;
-    Int64 dayOfYear = dayOfEra - ( 365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100 );      // [0, 365]
-    Int64 mp = ( 5 * dayOfYear + 2 ) / 153;                                                  // [0, 11]
-    Int64 d = dayOfYear - ( 153 * mp + 2 ) / 5 + 1;                                          // [1, 31]
-    Int64 m = mp < 10 ? mp + 3 : mp - 9;                                                     // [1, 12]
-    if ( m <= 2 )
-        ++y;
+    Int64 y = 0;
+    UInt32 m = 0;
+    UInt32 d = 0;
+    DaysSinceUnixEpochToCivilDate( (Int64) daysSinceUnixEpoch, y, m, d );
 
     if ( y < -32768 || y > 32767 )
         return false;
@@ -493,22 +459,101 @@ bool
 CDate::IsLeapYear( void ) const
 {GUCEF_TRACE;
 
-    // leap year if perfectly divisible by 400
-    if ( m_year % 400 == 0 ) 
-        return true;
+    return IsLeapYear( (Int64) m_year );
+}
 
-    // not a leap year if divisible by 100
-    // but not divisible by 400
-    if ( m_year % 100 == 0 ) 
+/*-------------------------------------------------------------------------*/
+
+bool
+CDate::IsLeapYear( Int64 year )
+{GUCEF_TRACE;
+
+    return ( 0 == year % 4 && 0 != year % 100 ) || 0 == year % 400;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDate::GetDaysInMonthOfYear( Int64 year, UInt32 month )
+{GUCEF_TRACE;
+
+    static const UInt32 daysInMonth[ 12 ] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    if ( month < 1 || month > 12 )
+        return 0;
+    if ( 2 == month && IsLeapYear( year ) )
+        return 29;
+    return daysInMonth[ month-1 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int64
+CDate::CivilDateToDaysSinceUnixEpoch( Int64 year, UInt32 month, UInt32 day )
+{GUCEF_TRACE;
+
+    // days from civil: March based years, so the leap day is the last day of the year
+    const Int64 y = month <= 2 ? year - 1 : year;
+    const Int64 era = ( y >= 0 ? y : y - 399 ) / 400;
+    const Int64 yearOfEra = y - era * 400;                                                  // [0, 399]
+    const Int64 dayOfYear = ( 153 * ( month > 2 ? (Int64) month - 3 : (Int64) month + 9 ) + 2 ) / 5 + (Int64) day - 1;   // [0, 365]
+    const Int64 dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear;   // [0, 146096]
+    return era * 146097 + dayOfEra - 719468;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDate::TryCivilDateToDaysSinceUnixEpoch( Int32 year, UInt32 month, UInt32 day, Int32& daysSinceUnixEpoch )
+{GUCEF_TRACE;
+
+    if ( day < 1 || day > GetDaysInMonthOfYear( year, month ) )
         return false;
+    const Int64 days = CivilDateToDaysSinceUnixEpoch( year, month, day );
+    if ( days > GUCEF_INT32MAX || days < GUCEF_INT32MIN )
+        return false;
+    daysSinceUnixEpoch = (Int32) days;
+    return true;
+}
 
-    // leap year if not divisible by 100
-    // but divisible by 4
-    if ( m_year % 4 == 0 ) 
-        return true;
+/*-------------------------------------------------------------------------*/
 
-    // all other years are not leap years
-    return false;
+void
+CDate::DaysSinceUnixEpochToCivilDate( Int64 daysSinceUnixEpoch, Int64& year, UInt32& month, UInt32& day )
+{GUCEF_TRACE;
+
+    const Int64 z = daysSinceUnixEpoch + 719468;
+    const Int64 era = z >= 0 ? z / 146097 : ( z - 146096 ) / 146097;
+    const Int64 dayOfEra = z - era * 146097;                                                         // [0, 146096]
+    const Int64 yearOfEra = ( dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146096 ) / 365;   // [0, 399]
+    const Int64 dayOfYear = dayOfEra - ( 365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100 );        // [0, 365]
+    const Int64 marchMonth = ( 5 * dayOfYear + 2 ) / 153;                                            // [0, 11]
+    day = (UInt32) ( dayOfYear - ( 153 * marchMonth + 2 ) / 5 + 1 );
+    month = (UInt32) ( marchMonth < 10 ? marchMonth + 3 : marchMonth - 9 );
+    year = yearOfEra + era * 400 + ( month <= 2 ? 1 : 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDate::DaysSinceUnixEpochToCivilDate( Int32 daysSinceUnixEpoch, Int32& year, UInt32& month, UInt32& day )
+{GUCEF_TRACE;
+
+    Int64 year64 = 0;
+    DaysSinceUnixEpochToCivilDate( (Int64) daysSinceUnixEpoch, year64, month, day );
+    year = (Int32) year64;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDate::GetDayOfWeekOfDaysSinceUnixEpoch( Int64 daysSinceUnixEpoch )
+{GUCEF_TRACE;
+
+    // 1970-01-01 was a Thursday
+    Int64 weekday = ( daysSinceUnixEpoch + 4 ) % 7;
+    if ( weekday < 0 )
+        weekday += 7;
+    return (UInt32) weekday;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -26,14 +26,17 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H

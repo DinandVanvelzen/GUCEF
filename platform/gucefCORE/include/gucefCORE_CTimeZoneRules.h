@@ -179,19 +179,19 @@ class GUCEF_CORE_PUBLIC_CPP CTimeZoneRules
     /* ---- UTC instant to local time ---- */
 
     /** The offset from UTC at the instant in minutes east of UTC; false for an unknown zone or a year the zone has no rule for */
-    bool GetOffsetAtInstant( const CString& zoneName, Int64 utcSeconds, Int32& offsetMinutes, bool* isDaylightSaving = GUCEF_NULL ) const;
+    bool GetOffsetAtUnixEpochSeconds( const CString& zoneName, Int64 unixEpochUtcSeconds, Int32& offsetMinutes, bool* isDaylightSaving = GUCEF_NULL ) const;
 
     /** As above for an instant given as a date and time, which is read with its own offset (UTC when it has none) */
     bool GetOffsetAtInstant( const CString& zoneName, const CDateTime& instant, Int32& offsetMinutes, bool* isDaylightSaving = GUCEF_NULL ) const;
 
     /** The local calendar day (day number) of the instant */
-    bool GetLocalDay( const CString& zoneName, Int64 utcSeconds, Int32& day ) const;
+    bool GetLocalDaysSinceUnixEpoch( const CString& zoneName, Int64 unixEpochUtcSeconds, Int32& daysSinceUnixEpoch ) const;
 
     /** The local calendar date of the instant. False as well when the year does not fit a CDate */
-    bool GetLocalDate( const CString& zoneName, Int64 utcSeconds, CDate& date ) const;
+    bool GetLocalDateAtUnixEpochSeconds( const CString& zoneName, Int64 unixEpochUtcSeconds, CDate& date ) const;
 
     /** The local date and time of the instant, as a date and time that carries the offset of the zone at the instant */
-    bool UtcToLocal( const CString& zoneName, Int64 utcSeconds, CDateTime& local ) const;
+    bool UnixEpochSecondsToLocal( const CString& zoneName, Int64 unixEpochUtcSeconds, CDateTime& local ) const;
 
     /** As above for an instant given as a date and time, which is read with its own offset (UTC when it has none). The milliseconds are kept */
     bool UtcToLocal( const CString& zoneName, const CDateTime& instant, CDateTime& local ) const;
@@ -204,11 +204,11 @@ class GUCEF_CORE_PUBLIC_CPP CTimeZoneRules
      *  of the three it was, also when the conversion is rejected by the policy: then false is returned and 'kind' says why. False as well
      *  for an unknown zone or a year the zone has no rule for around the local time (up to a day either side).
      */
-    bool LocalToUtc( const CString& zoneName               ,
-                     Int64 localSeconds                    ,
+    bool LocalUnixEpochSecondsToUtcUnixEpochSeconds( const CString& zoneName               ,
+                     Int64 localUnixEpochSeconds           ,
                      TAmbiguousTimePolicy ambiguousPolicy  ,
                      TNonexistentTimePolicy nonexistentPolicy ,
-                     Int64& utcSeconds                     ,
+                     Int64& unixEpochUtcSeconds            ,
                      TLocalTimeKind* kind = GUCEF_NULL     ) const;
 
     /** As above for a local date and time. The offset the date and time carries is ignored: it is a wall clock reading. The result is UTC, with the milliseconds of the input */
@@ -219,30 +219,19 @@ class GUCEF_CORE_PUBLIC_CPP CTimeZoneRules
                      CDateTime& utc                        ,
                      TLocalTimeKind* kind = GUCEF_NULL     ) const;
 
-    /** Which kind the local time (seconds as in LocalToUtc()) is; false for an unknown zone or a year without rule */
-    bool GetLocalTimeKind( const CString& zoneName, Int64 localSeconds, TLocalTimeKind& kind ) const;
+    /** Which kind the local time (seconds as in LocalUnixEpochSecondsToUtcUnixEpochSeconds()) is; false for an unknown zone or a year without rule */
+    bool GetLocalTimeKindOfUnixEpochSeconds( const CString& zoneName, Int64 localUnixEpochSeconds, TLocalTimeKind& kind ) const;
 
     /* ---- local days ---- */
 
     /** The first instant of the local day: local midnight, or the instant of the transition when a transition skips midnight */
-    bool GetLocalDayStart( const CString& zoneName, Int32 day, Int64& utcSeconds ) const;
+    bool GetUnixEpochSecondsOfLocalDayStart( const CString& zoneName, Int32 daysSinceUnixEpoch, Int64& unixEpochUtcSeconds ) const;
 
     /** [start, end) of the local day in UTC. The length is 24 hours, except on the days of a transition */
-    bool GetLocalDayBounds( const CString& zoneName, Int32 day, Int64& startUtcSeconds, Int64& endUtcSeconds ) const;
+    bool GetUnixEpochSecondsBoundsOfLocalDay( const CString& zoneName, Int32 daysSinceUnixEpoch, Int64& startUnixEpochUtcSeconds, Int64& endUnixEpochUtcSeconds ) const;
 
     /** The instants of the two transitions of the year; 'hasDaylightSaving' is false when the zone has none in that year. False when the zone is unknown or has no rule for the year */
-    bool GetTransitionsOfYear( const CString& zoneName, Int32 year, bool& hasDaylightSaving, Int64& daylightStartUtcSeconds, Int64& daylightEndUtcSeconds ) const;
-
-    /* ---- calendar helpers ---- */
-
-    /** The day number of a date of the proleptic Gregorian calendar */
-    static Int64 DaysFromCivil( Int64 year, Int32 month, Int32 day );
-
-    /** The date of a day number */
-    static void CivilFromDays( Int64 days, Int64& year, Int32& month, Int32& day );
-
-    /** 0 = Sunday .. 6 = Saturday */
-    static Int32 WeekdayOfDay( Int64 days );
+    bool GetTransitionsOfYearInUnixEpochSeconds( const CString& zoneName, Int32 year, bool& hasDaylightSaving, Int64& daylightStartUnixEpochUtcSeconds, Int64& daylightEndUnixEpochUtcSeconds ) const;
 
     private:
 
@@ -296,8 +285,8 @@ class GUCEF_CORE_PUBLIC_CPP CTimeZoneRules
     static bool ParseRules( const CDataNode& root, TRuleMap& rules, CString& error );
     static bool ParseZones( const CDataNode& root, const TRuleMap& rules, TZoneMap& zones, CString& error );
     static Int64 TransitionMinutes( const STransition& transition, Int32 year, Int32 standardOffsetMinutes, Int32 offsetBeforeMinutes );
-    static bool ToUtcSeconds( const CDateTime& dateTime, Int64& seconds, Int32& milliseconds );
-    static bool FromUtcSeconds( Int64 seconds, Int32 milliseconds, Int32 offsetMinutes, CDateTime& dateTime );
+    static bool ToUnixEpochUtcSeconds( const CDateTime& dateTime, Int64& unixEpochUtcSeconds, Int32& milliseconds );
+    static bool FromUnixEpochUtcSeconds( Int64 unixEpochUtcSeconds, Int32 milliseconds, Int32 offsetMinutes, CDateTime& dateTime );
     const SRulePeriod* FindRulePeriod( const SZone& zone, Int32 year, bool& hasRule ) const;
     bool OffsetAtMinute( const SZone& zone, Int64 utcMinute, Int32& offsetMinutes, bool* isDaylightSaving ) const;
     bool ResolveLocalMinute( const SZone& zone, Int64 localMinute, TAmbiguousTimePolicy ambiguousPolicy, TNonexistentTimePolicy nonexistentPolicy, Int64& utcMinute, TLocalTimeKind& kind ) const;

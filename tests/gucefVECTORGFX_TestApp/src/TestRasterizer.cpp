@@ -25,10 +25,10 @@
 #include <math.h>
 #include <string.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -253,7 +253,7 @@ PerformRasterizerTests( void )
         AddCircle( path, 30.0, 33.0, 21.3 );
         AddRegularPolygon( path, 40.0, 20.0, 12.7, 3, 0.4 );
         CFlattenedPath flat;
-        CPathFlattener::Flatten( path, SAffine2D(), CPathFlattener::FillTolerance(), flat );
+        CPathFlattener::Flatten( path, CAffine2D(), CPathFlattener::FillTolerance(), flat );
         CCoverageRasterizer rasterizer;
         CCoverageMask whole;
         rasterizer.Begin( 0, 0, 64, 64 );

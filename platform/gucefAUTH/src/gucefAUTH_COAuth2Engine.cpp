@@ -77,6 +77,11 @@
 #define GUCEF_AUTH_CAUTHGLOBAL_H
 #endif /* GUCEF_AUTH_CAUTHGLOBAL_H ? */
 
+#ifndef GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
+#include "gucefAUTH_COpenId2ProfileRegistry.h"
+#define GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
+#endif /* GUCEF_AUTH_COPENID2PROFILEREGISTRY_H ? */
+
 #include "gucefAUTH_COAuth2Engine.h"
 
 /*-------------------------------------------------------------------------//
@@ -929,7 +934,7 @@ COAuth2Engine::VerifyOpenId2( const CAuthProviderDescriptor& descriptor, const C
         return false;
     }
 
-    UInt64 nowSeconds = GetEpochTimeInMs() / 1000;
+    UInt64 nowSeconds = GetUnixEpochTimeInMs() / 1000;
     TOpenId2Status status = COpenId2::Validate( assertion, resolved.authorizationEndpoint, *profile, CORE::CString::Empty, resolved.loopbackPath,
                                                 nowSeconds, m_settings.openId2MaxAgeInSeconds, m_verifyNonces, resolved.relayBase );
     if ( OPENID2_OK != status )
@@ -1016,7 +1021,7 @@ COAuth2Engine::VerifyAccessToken( const CAuthProviderDescriptor& descriptor, con
              !CAuthJson::GetString( *data, "app_id", appId ) || !ContainsString( resolved.acceptedClientIds, appId ) ||
              !CAuthJson::GetString( *data, "user_id", userId ) || userId.IsNULLOrEmpty() )
             return false;
-        if ( CAuthJson::GetInt64( *data, "expires_at", expiresAt ) && expiresAt > 0 && (UInt64) expiresAt <= GetEpochTimeInMs() / 1000 )
+        if ( CAuthJson::GetInt64( *data, "expires_at", expiresAt ) && expiresAt > 0 && (UInt64) expiresAt <= GetUnixEpochTimeInMs() / 1000 )
             return false;
 
         // The profile of the token (the Graph "me") gives the name; it has to be of the same user

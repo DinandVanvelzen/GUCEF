@@ -28,6 +28,7 @@ set( HEADER_FILES
   include/gucefVECTORGFX_CDrawingValue.h
   include/gucefVECTORGFX_CFlattenedPath.h
   include/gucefVECTORGFX_CGfxGlobal.h
+  include/gucefVECTORGFX_CGlyphFontMetrics.h
   include/gucefVECTORGFX_CGlyphOutlineExtractor.h
   include/gucefVECTORGFX_CGlyphOutlineFont.h
   include/gucefVECTORGFX_CGlyphOutlineRegistry.h
@@ -46,12 +47,10 @@ set( HEADER_FILES
   include/gucefVECTORGFX_DrawingIo.h
   include/gucefVECTORGFX_ETypes.h
   include/gucefVECTORGFX_PathBuilders.h
-  include/gucefVECTORGFX_SAffine2D.h
   include/gucefVECTORGFX_SDrawingParameterRule.h
   include/gucefVECTORGFX_SDrawingStyleOverride.h
   include/gucefVECTORGFX_SDrawingStyleSettings.h
   include/gucefVECTORGFX_SDrawingTextSpec.h
-  include/gucefVECTORGFX_SGlyphFontMetrics.h
   include/gucefVECTORGFX_STextLayoutOptions.h
   include/gucefVECTORGFX_STextLayoutResult.h
   include/gucefVECTORGFX_config.h
@@ -137,7 +136,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCORE/src/osx )
+  include_directories( ../gucefCORE/include/osx )
 endif( OSX )
 
 if ( WIN32 )

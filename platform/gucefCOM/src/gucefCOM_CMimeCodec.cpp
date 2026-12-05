@@ -40,6 +40,16 @@
 #define GUCEF_CORE_CRANDOM_H
 #endif /* GUCEF_CORE_CRANDOM_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "gucefCOM_CMimeCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -174,66 +184,12 @@ class CChunkWriter
 
 /*-------------------------------------------------------------------------*/
 
-void
-AppendUtf8CodePoint( TCharVector& out, UInt32 cp )
-{
-    if ( cp < 0x80 )
-    {
-        out.push_back( (char) cp );
-    }
-    else
-    if ( cp < 0x800 )
-    {
-        out.push_back( (char)( 0xC0 | ( cp >> 6 ) ) );
-        out.push_back( (char)( 0x80 | ( cp & 0x3F ) ) );
-    }
-    else
-    if ( cp < 0x10000 )
-    {
-        out.push_back( (char)( 0xE0 | ( cp >> 12 ) ) );
-        out.push_back( (char)( 0x80 | ( ( cp >> 6 ) & 0x3F ) ) );
-        out.push_back( (char)( 0x80 | ( cp & 0x3F ) ) );
-    }
-    else
-    {
-        out.push_back( (char)( 0xF0 | ( cp >> 18 ) ) );
-        out.push_back( (char)( 0x80 | ( ( cp >> 12 ) & 0x3F ) ) );
-        out.push_back( (char)( 0x80 | ( ( cp >> 6 ) & 0x3F ) ) );
-        out.push_back( (char)( 0x80 | ( cp & 0x3F ) ) );
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
 /** @return the code point at p or 0xFFFFFFFF when the bytes there are not a valid UTF-8 sequence. 'consumed' is the number of bytes to skip, at least 1 */
 UInt32
 DecodeUtf8At( const UInt8* p, UInt32 remaining, UInt32& consumed )
 {
-    consumed = 1;
-    const UInt8 b0 = p[ 0 ];
-    if ( b0 < 0x80 )
-        return b0;
-
-    UInt32 needed = 0;
     UInt32 cp = 0;
-    UInt32 minimum = 0;
-    if ( b0 >= 0xC2 && b0 <= 0xDF ) { needed = 1; cp = b0 & 0x1F; minimum = 0x80; }
-    else if ( b0 >= 0xE0 && b0 <= 0xEF ) { needed = 2; cp = b0 & 0x0F; minimum = 0x800; }
-    else if ( b0 >= 0xF0 && b0 <= 0xF4 ) { needed = 3; cp = b0 & 0x07; minimum = 0x10000; }
-    else return 0xFFFFFFFF;
-
-    if ( remaining < needed + 1 )
-        return 0xFFFFFFFF;
-    for ( UInt32 i=1; i<=needed; ++i )
-    {
-        if ( 0x80 != ( p[ i ] & 0xC0 ) )
-            return 0xFFFFFFFF;
-        cp = ( cp << 6 ) | ( p[ i ] & 0x3F );
-    }
-    if ( cp < minimum || cp > 0x10FFFF || ( cp >= 0xD800 && cp <= 0xDFFF ) )
-        return 0xFFFFFFFF;
-    consumed = needed + 1;
-    return cp;
+    return CORE::CUtf8String::TryDecodeCodepoint( reinterpret_cast< const char* >( p ), remaining, cp, consumed ) ? cp : 0xFFFFFFFF;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -249,13 +205,13 @@ SanitizeUtf8Into( const char* data, UInt32 size, TCharVector& out )
         UInt32 cp = DecodeUtf8At( p + i, size - i, consumed );
         if ( 0xFFFFFFFF == cp )
         {
-            AppendUtf8CodePoint( out, 0xFFFD );
+            CORE::CUtf8String::AppendCodepointTo( 0xFFFD, out );
             ++i;
         }
         else
         {
             if ( 0 == cp )
-                AppendUtf8CodePoint( out, 0xFFFD );     // a NUL cannot live in a string
+                CORE::CUtf8String::AppendCodepointTo( 0xFFFD, out );     // a NUL cannot live in a string
             else
             if ( cp < 0x80 )
                 out.push_back( (char) cp );
@@ -335,17 +291,6 @@ IsAttributeChar( char c )
 
 const char* const MonthNames[ 12 ] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 const char* const DayNames[ 7 ] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
-
-/*-------------------------------------------------------------------------*/
-
-int
-DayOfWeek( int year, int month, int day )
-{
-    static const int t[ 12 ] = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 };
-    if ( month < 3 )
-        --year;
-    return ( year + year / 4 - year / 100 + year / 400 + t[ month - 1 ] + day ) % 7;
-}
 
 }
 
@@ -644,7 +589,7 @@ CMimeCodec::ToUtf8( const CORE::CString& charset, const char* data, UInt32 size,
                     out.push_back( (char) p[ i ] );
                 else
                 {
-                    AppendUtf8CodePoint( out, 0xFFFD );
+                    CORE::CUtf8String::AppendCodepointTo( 0xFFFD, out );
                     lossy = true;
                 }
             }
@@ -679,7 +624,7 @@ CMimeCodec::ToUtf8( const CORE::CString& charset, const char* data, UInt32 size,
                         default: break;
                     }
                 }
-                AppendUtf8CodePoint( out, cp );
+                CORE::CUtf8String::AppendCodepointTo( cp, out );
             }
             break;
         }
@@ -725,11 +670,11 @@ CMimeCodec::ToUtf8( const CORE::CString& charset, const char* data, UInt32 size,
                 }
                 if ( 0 == cp )
                     cp = 0xFFFD;
-                AppendUtf8CodePoint( out, cp );
+                CORE::CUtf8String::AppendCodepointTo( cp, out );
             }
             if ( i < size )
             {
-                AppendUtf8CodePoint( out, 0xFFFD );
+                CORE::CUtf8String::AppendCodepointTo( 0xFFFD, out );
                 lossy = true;
             }
             break;
@@ -1328,7 +1273,7 @@ CMimeCodec::FormatDate( const CORE::CDateTime& date )
     CORE::CString yearText = CORE::Int32ToString( year );
     while ( yearText.Length() < 4 )
         yearText = "0" + yearText;
-    const CORE::CString text = CORE::CString( DayNames[ DayOfWeek( year, month, day ) ] ) + ", " + GUCEF_COM_TWO_DIGITS( day ) + " " + MonthNames[ month - 1 ] + " " + yearText + " " +
+    const CORE::CString text = CORE::CString( DayNames[ CORE::CDate::GetDayOfWeekOfDaysSinceUnixEpoch( CORE::CDate::CivilDateToDaysSinceUnixEpoch( year, month, day ) ) ] ) + ", " + GUCEF_COM_TWO_DIGITS( day ) + " " + MonthNames[ month - 1 ] + " " + yearText + " " +
                                GUCEF_COM_TWO_DIGITS( (int) date.GetHours() ) + ":" + GUCEF_COM_TWO_DIGITS( (int) date.GetMinutes() ) + ":" + GUCEF_COM_TWO_DIGITS( (int) date.GetSeconds() ) +
                                " " + ( offset < 0 ? "-" : "+" ) + GUCEF_COM_TWO_DIGITS( absOffset / 60 ) + GUCEF_COM_TWO_DIGITS( absOffset % 60 );
     #undef GUCEF_COM_TWO_DIGITS

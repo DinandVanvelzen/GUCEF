@@ -42,6 +42,16 @@
 #define GUCEF_AUTHPLUGIN_STEAM_CSTEAMAUTHPROVIDER_H
 #endif /* GUCEF_AUTHPLUGIN_STEAM_CSTEAMAUTHPROVIDER_H ? */
 
+#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#include "gucefAUTH_CAuthProviderRegistry.h"
+#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+
+#ifndef GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
+#include "gucefAUTH_COpenId2ProfileRegistry.h"
+#define GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
+#endif /* GUCEF_AUTH_COPENID2PROFILEREGISTRY_H ? */
+
 #include "authpluginSTEAM.h"
 
 /*-------------------------------------------------------------------------//

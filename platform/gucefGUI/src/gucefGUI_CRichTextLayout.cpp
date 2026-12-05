@@ -29,6 +29,11 @@
 #define GUCEF_GUI_CGUICONTEXT_H
 #endif /* GUCEF_GUI_CGUICONTEXT_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefGUI_CRichTextLayout.h"
 
 /*-------------------------------------------------------------------------//
@@ -64,15 +69,8 @@ FromBytes( const char* bytes, UInt32 byteCount )
 UInt32
 CodePointBytes( unsigned char lead )
 {
-    if ( lead < 0x80 )
-        return 1;
-    if ( ( lead & 0xE0 ) == 0xC0 )
-        return 2;
-    if ( ( lead & 0xF0 ) == 0xE0 )
-        return 3;
-    if ( ( lead & 0xF8 ) == 0xF0 )
-        return 4;
-    return 1;
+    const UInt32 size = CORE::CUtf8String::CodepointByteSizeOfLeadByte( (char) lead );
+    return 0 != size ? size : 1;
 }
 
 Int32

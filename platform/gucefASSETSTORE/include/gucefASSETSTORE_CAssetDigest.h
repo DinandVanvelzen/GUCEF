@@ -29,10 +29,12 @@
 #include "gucefCORE_CSha1.h"
 #define GUCEF_CORE_CSHA1_H
 #endif /* GUCEF_CORE_CSHA1_H ? */
+
 #ifndef GUCEF_CORE_CSHA256_H
 #include "gucefCORE_CSha256.h"
 #define GUCEF_CORE_CSHA256_H
 #endif /* GUCEF_CORE_CSHA256_H ? */
+
 #ifndef GUCEF_ASSETSTORE_MACROS_H
 #include "gucefASSETSTORE_macros.h"
 #define GUCEF_ASSETSTORE_MACROS_H

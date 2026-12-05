@@ -29,18 +29,22 @@
 #include "gucefAUTH_macros.h"
 #define GUCEF_AUTH_MACROS_H
 #endif /* GUCEF_AUTH_MACROS_H ? */
+
 #ifndef GUCEF_CORE_CVARIANTSTREAM_H
 #include "gucefCORE_CVariantStream.h"
 #define GUCEF_CORE_CVARIANTSTREAM_H
 #endif /* GUCEF_CORE_CVARIANTSTREAM_H ? */
+
 #ifndef GUCEF_AUTH_ICREDENTIALSTORE_H
 #include "gucefAUTH_ICredentialStore.h"
 #define GUCEF_AUTH_ICREDENTIALSTORE_H
 #endif /* GUCEF_AUTH_ICREDENTIALSTORE_H ? */
+
 #ifndef GUCEF_WEB_CHTTPCOOKIEJAR_H
 #include "gucefWEB_CHttpCookieJar.h"
 #define GUCEF_WEB_CHTTPCOOKIEJAR_H
 #endif /* GUCEF_WEB_CHTTPCOOKIEJAR_H ? */
+
 #ifndef GUCEF_AUTH_CWEBSESSIONCOOKIE_H
 #include "gucefAUTH_CWebSessionCookie.h"
 #define GUCEF_AUTH_CWEBSESSIONCOOKIE_H

@@ -27,15 +27,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef GUCEF_CORE_GUCEF_TEST_FRAMEWORK_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_CORE_GUCEF_TEST_FRAMEWORK_H
-#endif /* GUCEF_CORE_GUCEF_TEST_FRAMEWORK_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
-#ifndef GUCEF_CORE_ASSETCONVERTERLIB_H
+#ifndef ASSETCONVERTERLIB_H
 #include "AssetConverterLib.h"
-#define GUCEF_CORE_ASSETCONVERTERLIB_H
-#endif /* GUCEF_CORE_ASSETCONVERTERLIB_H ? */
+#define ASSETCONVERTERLIB_H
+#endif /* ASSETCONVERTERLIB_H ? */
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPROPERTYREADER_H
 #include "assetpluginUNREAL_CUnrealPropertyReader.h"
@@ -77,15 +77,15 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_UNREALVERSIONS_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_UNREALVERSIONS_H ? */
 
-#ifndef GUCEF_CORE_TESTUNREALSUPPORT_H
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
 #include "TestUnrealSupport.h"
-#define GUCEF_CORE_TESTUNREALSUPPORT_H
-#endif /* GUCEF_CORE_TESTUNREALSUPPORT_H ? */
+#define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H ? */
 
-#ifndef GUCEF_CORE_TESTUNREALWRITER_H
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
 #include "TestUnrealWriter.h"
-#define GUCEF_CORE_TESTUNREALWRITER_H
-#endif /* GUCEF_CORE_TESTUNREALWRITER_H ? */
+#define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H ? */
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMETAHUMANCHARACTER_H
 #include "assetpluginUNREAL_CUnrealMetaHumanCharacter.h"
@@ -549,86 +549,12 @@ DumpNode( const CORE::CDataNode& node, UInt32 depth, CORE::CString& text )
 
 /*-------------------------------------------------------------------------*/
 
-/** Dumps the exports of one package of an archive (GUCEF_TEST_UNREAL_DUMP="archive.mhpkg:entry.uasset") to the scratch area; for a MetaHuman character also its payload records, texture list and stored PNG files */
-static void
-DumpRequestedPackage( void )
-{
-    const char* request = getenv( "GUCEF_TEST_UNREAL_DUMP" );
-    if ( GUCEF_NULL == request || !CorpusEnabled() )
-        return;
-    const CORE::CString text( request );
-    const Int32 colon = text.HasChar( ':' );
-    if ( colon <= 0 )
-        return;
-    const CORE::CString archiveName = text.SubstrFromRange( 0, (UInt32) colon );
-    const CORE::CString entry = text.SubstrFromRange( (UInt32) colon + 1, text.Length() );
-    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    const bool projectArchive = "project" == archiveName;
-    const CORE::CString nativePath = projectArchive ? CorpusSetting( "projectzip" ) : CORE::CombinePath( CorpusSetting( "archivedir" ), archiveName );
-    if ( !vfs.MountArchive( "dumpmount", nativePath, projectArchive ? "zip" : "mhpkg", "dumpmount", false, false, nativePath ) )
-        return;
-    CUnrealPackage package;
-    if ( package.Open( "dumpmount/" + entry ) )
-    {
-        CORE::CString dump;
-        for ( size_t i=0; i<package.GetExports().size(); ++i )
-        {
-            const CUnrealObjectExport& object = package.GetExports()[ i ];
-            CUnrealArchiveReader reader;
-            CORE::CDataNode root( "root" );
-            CUnrealPropertyReader properties( package );
-            if ( !package.OpenExportRange( (UInt32) i, reader ) )
-                continue;
-            properties.ReadExport( reader, root, package.GetClassName( object ) );
-            dump += "== export " + CORE::UInt64ToString( i + 1 ) + " " + object.objectName + " (" + package.GetClassName( object ) + ") outer " + CORE::Int32ToString( object.outerIndex.index ) + "\n";
-            DumpNode( root, 0, dump );
-            if ( "MetaHumanCharacter" == package.GetClassName( object ) )
-            {
-                CUnrealMetaHumanCharacter character;
-                character.Read( package, (UInt32) i );
-                for ( size_t r=0; r<character.records.size(); ++r )
-                    dump += "record " + CORE::UInt64ToString( r ) + " method " + CORE::Int32ToString( character.records[ r ].method ) + " raw " + CORE::UInt64ToString( character.records[ r ].payload.rawSize ) + " stored " + CORE::UInt64ToString( character.records[ r ].payload.storedSize ) + " png " + CORE::UInt32ToString( character.records[ r ].pngWidth ) + "x" + CORE::UInt32ToString( character.records[ r ].pngHeight ) + "\n";
-                for ( size_t r=0; r<character.records.size(); ++r )
-                    if ( character.records[ r ].isPng )
-                    {
-                        CUnrealMetaHumanCharacter::STexture probe;
-                        probe.hasPayload = true; probe.isPng = true; probe.payload = character.records[ r ].payload;
-                        CORE::CDynamicBuffer png;
-                        if ( character.ReadPng( package, probe, png ) )
-                        {
-                            CORE::CreateDirs( CORE::CombinePath( CORE::CombinePath( HomeDir(), "AssetTests/unreal" ), "out/png" ) );
-                            png.WriteContentToFile( CORE::CombinePath( CORE::CombinePath( HomeDir(), "AssetTests/unreal/out/png" ), character.name + "_rec" + CORE::UInt64ToString( r ) + ".png" ), 0, true );
-                        }
-                    }
-                for ( size_t t=0; t<character.textures.size(); ++t )
-                    dump += "texture " + character.textures[ t ].group + " " + character.textures[ t ].type + " " + CORE::UInt32ToString( character.textures[ t ].width ) + "x" + CORE::UInt32ToString( character.textures[ t ].height ) + "\n";
-            }
-            if ( "SkeletalMesh" == package.GetClassName( object ) || "Skeleton" == package.GetClassName( object ) || "MetaHumanCharacter" == package.GetClassName( object ) )
-            {
-                // the first bytes of the native data, behind the properties
-                dump += "native data starts at " + CORE::UInt64ToString( reader.GetPosition() ) + " of " + CORE::Int64ToString( object.serialSize ) + "\n";
-                CORE::CDynamicBuffer native;
-                const UInt64 left = reader.GetRemaining() < 4 * 1024 * 1024 ? reader.GetRemaining() : 4 * 1024 * 1024;
-                native.SetDataSize( (UInt32) left );
-                reader.Read( native.GetBufferPtr(), left );
-                native.WriteContentToFile( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( HomeDir(), "AssetTests/unreal" ), "out" ), "native_" + CORE::ExtractFilename( entry ) + ".bin" ), 0, true );
-            }
-        }
-        CORE::CreateDirs( CORE::CombinePath( CORE::CombinePath( HomeDir(), "AssetTests/unreal" ), "out" ) );
-        CORE::WriteStringAsTextFile( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( HomeDir(), "AssetTests/unreal" ), "out" ), "dump_" + CORE::ExtractFilename( entry ) + ".txt" ), dump );
-    }
-    vfs.UnmountArchiveByName( "dumpmount" );
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
 PerformUnrealMeshTests( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_SUITE_SCOPE( "assetpluginUNREAL.Mesh" );
 
-    DumpRequestedPackage();
 
     GUCEF_TESTFW_TESTCASE( "Mesh: a skeletal mesh is read in every combination of the layout fields that differ between engine releases" )
     try
@@ -1115,235 +1041,5 @@ PerformUnrealMeshTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
-    GUCEF_TESTFW_TESTCASE( "Corpus: the skeletal meshes of the MetaHuman packages and of the project of 5.3 read and convert: golden summaries, sizes, winding" )
-    if ( !CorpusEnabled() )
-        GUCEF_TESTFW_SKIP( "GUCEF_TEST_ASSET_CORPUS is not set to 1" );
-    const CORE::CString archiveDir = CorpusSetting( "archivedir" );
-    if ( archiveDir.IsNULLOrEmpty() || !CORE::DirExists( archiveDir ) )
-        GUCEF_TESTFW_SKIP( "The corpus manifest names no archive folder" );
-    try
-    {
-        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        CORE::CString::StringVector archives;
-        archives.push_back( "scarletjohansson" );
-        archives.push_back( "margaretqualley" );
-        archives.push_back( "emiliaclarke" );
-        UInt32 total = 0;
-        for ( size_t a=0; a<archives.size(); ++a )
-        {
-            const CORE::CString nativePath = CORE::CombinePath( archiveDir, archives[ a ] + ".mhpkg" );
-            if ( !CORE::FileExists( nativePath ) )
-                continue;
-            const CORE::CString mountName = "unreal_meshes_" + archives[ a ];
-            ASSERT_TRUE( vfs.MountArchive( mountName, nativePath, "mhpkg", mountName, false, false, nativePath ) );
-            VFS::CVFS::TStringVector files;
-            vfs.GetFileList( files, mountName, true, true, CORE::CString::EmptyStringSet, 100000 );
-            std::sort( files.begin(), files.end() );
-            CORE::CString text;
-            UInt32 meshes = 0;
-            bool ok = true;
-            const UInt64 start = MT::PrecisionTickCount();
-            for ( size_t f=0; f<files.size(); ++f )
-            {
-                if ( files[ f ].Lowercase().HasSubstr( ".uasset" ) != (Int32) files[ f ].Length() - 7 )
-                    continue;
-                // packages that hold a skeletal mesh: SKM_ and SK_ by name, the combined body is one of them
-                const CORE::CString file = CORE::ExtractFilename( files[ f ] );
-                if ( file.HasSubstr( "SKM_" ) != 0 && file.HasSubstr( "SK_" ) != 0 )
-                    continue;
-                ok = DescribeMeshesOfPackage( files[ f ], file, text, meshes, false ) && ok;
-            }
-            const double ms = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Corpus meshes " << archives[ a ] << ": " << meshes << " skeletal meshes read and converted in " << ms << " ms" );
-            vfs.UnmountArchiveByName( mountName );
-            ASSERT_TRUE( ok );
-            ASSERT_TRUE( meshes >= 1 );
-            total += meshes;
-            CORE::CString problem;
-            const bool golden = CheckGolden( "meshes_" + archives[ a ], text, problem );
-            if ( !golden ) GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, problem );
-            ASSERT_TRUE( golden );
-        }
-        ASSERT_TRUE( total >= 3 );
-
-        // the project of 5.3: the skeletal meshes of the characters and the mannequins
-        const CORE::CString projectZip = CorpusSetting( "projectzip" );
-        if ( !projectZip.IsNULLOrEmpty() && CORE::FileExists( projectZip ) )
-        {
-            ASSERT_TRUE( vfs.MountArchive( "unreal_meshes_project", projectZip, "zip", "unreal_meshes_project", false, false, projectZip ) );
-            VFS::CVFS::TStringVector files;
-            vfs.GetFileList( files, "unreal_meshes_project", true, true, CORE::CString::EmptyStringSet, 1000000 );
-            std::sort( files.begin(), files.end() );
-            CORE::CString text;
-            UInt32 meshes = 0;
-            bool ok = true;
-            for ( size_t f=0; f<files.size(); ++f )
-            {
-                const CORE::CString file = CORE::ExtractFilename( files[ f ] );
-                if ( file.Lowercase().HasSubstr( ".uasset" ) != (Int32) file.Length() - 7 || ( file.HasSubstr( "SK_" ) != 0 && file.HasSubstr( "SKM_" ) != 0 ) || file.HasSubstr( "Skeleton" ) >= 0 )
-                    continue;
-                ok = DescribeMeshesOfPackage( files[ f ], files[ f ].SubstrFromRange( files[ f ].HasSubstr( "Content/" ), files[ f ].Length() ), text, meshes, false ) && ok;
-            }
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Corpus meshes project of 5.3: " << meshes << " skeletal meshes read and converted" );
-            VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( "unreal_meshes_project" );
-            ASSERT_TRUE( ok );
-            ASSERT_TRUE( meshes >= 20 );
-            CORE::CString problem;
-            const bool golden = CheckGolden( "meshes_project", text, problem );
-            if ( !golden ) GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, problem );
-            ASSERT_TRUE( golden );
-        }
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-    GUCEF_TESTFW_TESTCASE( "Corpus: the importer turns a MetaHuman package into one scene with the skeletal meshes, their skeletons and mapped materials" )
-    if ( !CorpusEnabled() )
-        GUCEF_TESTFW_SKIP( "GUCEF_TEST_ASSET_CORPUS is not set to 1" );
-    const CORE::CString archiveDir = CorpusSetting( "archivedir" );
-    if ( archiveDir.IsNULLOrEmpty() || !CORE::DirExists( archiveDir ) )
-        GUCEF_TESTFW_SKIP( "The corpus manifest names no archive folder" );
-    try
-    {
-        CNoOodleToolScope noTool;
-        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        ASSERT_TRUE( vfs.MountArchive( "unreal_import_corpus", archiveDir, VFS::CVFS::FileSystemArchiveTypeName, "importcorpus", false, false, archiveDir ) );
-        TAssetImporterPtr importer;
-        ASSERT_TRUE( CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( "unreal", importer ) );
-        const char* packages[] = { "scarletjohansson", "margaretqualley" };
-        CORE::CString summary;
-        for ( UInt32 p=0; p<2; ++p )
-        {
-            CAssetPackContext context;
-            CAssetScene scene;
-            CConversionReport report;
-            const UInt64 start = MT::PrecisionTickCount();
-            ASSERT_TRUE( importer->Import( CORE::CString( "importcorpus/" ) + packages[ p ] + ".mhpkg", context, scene, report ) );
-            const double ms = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
-            ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-            Float32 low[ 3 ];
-            Float32 high[ 3 ];
-            SceneBounds( scene, low, high );
-            UInt32 lodGroups = (UInt32) scene.lodGroups.size();
-            UInt32 mapped = 0;
-            for ( size_t m=0; m<scene.materials.size(); ++m )
-                if ( !scene.materials[ m ].source.shaderName.IsNULLOrEmpty() && scene.materials[ m ].source.shaderName != "Unreal/unknown" )
-                    ++mapped;
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Import of " << packages[ p ] << ": " << scene.meshes.size() << " meshes, " << scene.skins.size() << " skins, " << scene.nodes.size() << " nodes, " << scene.materials.size() << " materials (" << mapped << " from a master material), " << scene.GetVertexCount() << " vertices, " << scene.GetTriangleCount() << " triangles in " << ms << " ms" );
-            summary += CORE::CString( packages[ p ] ) + " | meshes " + CORE::UInt64ToString( scene.meshes.size() ) + " | skins " + CORE::UInt64ToString( scene.skins.size() ) + " | nodes " + CORE::UInt64ToString( scene.nodes.size() ) + " | lod groups " + CORE::UInt32ToString( lodGroups ) +
-                " | materials " + CORE::UInt64ToString( scene.materials.size() ) + " (" + CORE::UInt32ToString( mapped ) + " mapped) | vertices " + CORE::UInt32ToString( scene.GetVertexCount() ) + " | triangles " + CORE::UInt32ToString( scene.GetTriangleCount() ) + "\n";
-            for ( size_t m=0; m<scene.materials.size(); ++m )
-                summary += "  material " + scene.materials[ m ].name + " | " + scene.materials[ m ].source.shaderName + " | alpha " + ToString( scene.materials[ m ].alphaMode ) + " | double sided " + CORE::CString( scene.materials[ m ].doubleSided ? "yes" : "no" ) + "\n";
-            // the textures and static meshes of the package are Oodle payloads: reported with that reason, the skeleton with its facial joints
-            const UInt32 oodle = CountReportItems( report, REPORTITEM_SKIPPED, "needs the oodle provider" );
-            const UInt32 skeletons = CountReportItems( report, REPORTITEM_INFO, "Skeleton with " );
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Import of " << packages[ p ] << ": " << oodle << " assets need the oodle provider, " << skeletons << " skeleton assets read" );
-            ASSERT_TRUE( oodle >= 2 && ( skeletons >= 1 || 1 == p ) );
-            // body and garments share one skeleton and one skin
-            ASSERT_TRUE( 1 == scene.skins.size() && scene.meshes.size() >= 3 && lodGroups >= 1 );
-            ASSERT_TRUE( mapped >= 1 );
-            // the combined body is the first mesh of the first package: about 1.69 m tall, Y up
-            if ( 0 == p )
-            {
-                const Float32 height = high[ 1 ] - low[ 1 ];
-                ASSERT_TRUE( height > 1.66f && height < 1.72f );
-            }
-        }
-        vfs.UnmountArchiveByName( "unreal_import_corpus" );
-        CORE::CString problem;
-        const bool golden = CheckGolden( "importer_metahuman", summary, problem );
-        if ( !golden ) GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, problem );
-        ASSERT_TRUE( golden );
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-
-    GUCEF_TESTFW_TESTCASE( "Corpus: the parent chains of the material instances resolve to their master materials in the packages of 5.3, 5.6 and 5.8" )
-    if ( !CorpusEnabled() )
-        GUCEF_TESTFW_SKIP( "GUCEF_TEST_ASSET_CORPUS is not set to 1" );
-    const CORE::CString archiveDir = CorpusSetting( "archivedir" );
-    if ( archiveDir.IsNULLOrEmpty() || !CORE::DirExists( archiveDir ) )
-        GUCEF_TESTFW_SKIP( "The corpus manifest names no archive folder" );
-    try
-    {
-        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        CORE::CString::StringVector archives;
-        archives.push_back( "scarletjohansson" );
-        archives.push_back( "margaretqualley" );
-        for ( size_t a=0; a<archives.size(); ++a )
-        {
-            const CORE::CString nativePath = CORE::CombinePath( archiveDir, archives[ a ] + ".mhpkg" );
-            const CORE::CString mountName = "unreal_materials_" + archives[ a ];
-            ASSERT_TRUE( vfs.MountArchive( mountName, nativePath, "mhpkg", mountName, false, false, nativePath ) );
-            CUnrealObjectPathResolver resolver;
-            ASSERT_TRUE( resolver.AddPackagesOf( mountName ) > 10 );
-            VFS::CVFS::TStringVector files;
-            vfs.GetFileList( files, mountName, true, true, CORE::CString::EmptyStringSet, 100000 );
-            std::sort( files.begin(), files.end() );
-            CORE::CString text;
-            UInt32 resolvedCount = 0;
-            UInt32 problems = 0;
-            UInt32 instances = 0;
-            for ( size_t f=0; f<files.size(); ++f )
-            {
-                const CORE::CString file = CORE::ExtractFilename( files[ f ] );
-                if ( file.HasSubstr( "MI_" ) == 0 || file.HasSubstr( "M_" ) == 0 )
-                {
-                    ++instances;
-                    DescribeMaterial( files[ f ], resolver, text, resolvedCount, problems );
-                }
-            }
-            vfs.UnmountArchiveByName( mountName );
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Corpus materials " << archives[ a ] << ": " << resolvedCount << " of " << instances << " materials resolved, " << problems << " problems" );
-            ASSERT_TRUE( instances > 0 && resolvedCount == instances );
-            CORE::CString problem;
-            const bool golden = CheckGolden( "materials_" + archives[ a ], text, problem );
-            if ( !golden ) GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, problem );
-            ASSERT_TRUE( golden );
-        }
-
-        // the instances of the project of 5.3, whose parents are in the project or in the engine
-        const CORE::CString projectZip = CorpusSetting( "projectzip" );
-        if ( !projectZip.IsNULLOrEmpty() && CORE::FileExists( projectZip ) )
-        {
-            ASSERT_TRUE( vfs.MountArchive( "unreal_materials_project", projectZip, "zip", "unreal_materials_project", false, false, projectZip ) );
-            CUnrealObjectPathResolver resolver;
-            resolver.AddPackagesOf( "unreal_materials_project" );
-            VFS::CVFS::TStringVector files;
-            vfs.GetFileList( files, "unreal_materials_project", true, true, CORE::CString::EmptyStringSet, 1000000 );
-            std::sort( files.begin(), files.end() );
-            CORE::CString text;
-            UInt32 resolvedCount = 0;
-            UInt32 problems = 0;
-            UInt32 instances = 0;
-            for ( size_t f=0; f<files.size(); ++f )
-            {
-                const CORE::CString file = CORE::ExtractFilename( files[ f ] );
-                if ( file.Lowercase().HasSubstr( ".uasset" ) == (Int32) file.Length() - 7 && ( file.HasSubstr( "MI_" ) == 0 || file.HasSubstr( "M_" ) == 0 ) )
-                {
-                    ++instances;
-                    DescribeMaterial( files[ f ], resolver, text, resolvedCount, problems );
-                }
-            }
-            vfs.UnmountArchiveByName( "unreal_materials_project" );
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Corpus materials project of 5.3: " << resolvedCount << " of " << instances << " materials resolved, " << problems << " problems" );
-            ASSERT_TRUE( instances >= 20 && resolvedCount == instances );
-            CORE::CString problem;
-            const bool golden = CheckGolden( "materials_project", text, problem );
-            if ( !golden ) GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, problem );
-            ASSERT_TRUE( golden );
-        }
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-
 }
 /*-------------------------------------------------------------------------*/

@@ -178,7 +178,7 @@ PerformCodeFlowTests( void )
             ASSERT_TRUE( "google:sub-1000" == result.accountRef.ToString() && "google" == result.providerName && "Fake Player" == result.displayName );
             ASSERT_TRUE( "https://pictures.invalid/p.png" == result.avatarUrl );
             ASSERT_TRUE( !result.accessToken.IsEmpty() && !result.idToken.IsEmpty() && !result.refreshToken.IsEmpty() );
-            ASSERT_TRUE( result.expiresAtMs > AUTH::GetEpochTimeInMs() + 3000000 && result.expiresAtMs < AUTH::GetEpochTimeInMs() + 4000000 );
+            ASSERT_TRUE( result.expiresAtMs > AUTH::GetUnixEpochTimeInMs() + 3000000 && result.expiresAtMs < AUTH::GetUnixEpochTimeInMs() + 4000000 );
             ASSERT_TRUE( AUTH::ContainsString( result.scopes, "openid" ) );
             ASSERT_TRUE( AUTH::CAuthProof::KindOidcIdToken == result.proof.kind && result.proof.data.Reveal() == result.idToken.Reveal() );
 
@@ -186,7 +186,7 @@ PerformCodeFlowTests( void )
             ASSERT_TRUE( 1 == f.recorder.Count( CAuthRecorder::KIND_ACTION ) );
             const CAuthRecorder::SRecord* action = f.recorder.Last( CAuthRecorder::KIND_ACTION );
             ASSERT_TRUE( GUCEF_NULL != action && AUTH::AUTHACTION_OPEN_URL == action->action.kind && "google" == action->action.providerName );
-            ASSERT_TRUE( 1 == f.browser.GetOpenCount() && action->action.url == f.browser.GetLastUrl() && action->action.expiresAtMs > AUTH::GetEpochTimeInMs() );
+            ASSERT_TRUE( 1 == f.browser.GetOpenCount() && action->action.url == f.browser.GetLastUrl() && action->action.expiresAtMs > AUTH::GetUnixEpochTimeInMs() );
 
             // what the authorization request asked
             CORE::CString::StringMap asked = f.fake.GetLastAuthorizeParameters();
@@ -732,7 +732,7 @@ PerformListenerFlowTests( void )
 
             // what the person is told: the address and the time it is good for, ten minutes
             const CAuthRecorder::SRecord* action = f.recorder.Last( CAuthRecorder::KIND_ACTION );
-            ASSERT_TRUE( GUCEF_NULL != action && action->action.expiresAtMs > AUTH::GetEpochTimeInMs() + 590000 && action->action.expiresAtMs <= AUTH::GetEpochTimeInMs() + 600000 );
+            ASSERT_TRUE( GUCEF_NULL != action && action->action.expiresAtMs > AUTH::GetUnixEpochTimeInMs() + 590000 && action->action.expiresAtMs <= AUTH::GetUnixEpochTimeInMs() + 600000 );
 
             // nine minutes and the login is still waiting, and then it works
             AUTH::SetMonotonicClockOffsetInMs( 540000 );
@@ -783,7 +783,7 @@ PerformListenerFlowTests( void )
                 PumpFor( 1 );
             REQUIRE_REDIRECT( f );
             action = f.recorder.Last( CAuthRecorder::KIND_ACTION );
-            ASSERT_TRUE( GUCEF_NULL != action && action->action.expiresAtMs <= AUTH::GetEpochTimeInMs() + 90000 && action->action.expiresAtMs > AUTH::GetEpochTimeInMs() + 80000 );
+            ASSERT_TRUE( GUCEF_NULL != action && action->action.expiresAtMs <= AUTH::GetUnixEpochTimeInMs() + 90000 && action->action.expiresAtMs > AUTH::GetUnixEpochTimeInMs() + 80000 );
             AUTH::SetMonotonicClockOffsetInMs( 100000 );
             for ( UInt32 waited=0; waited<5000 && !future.IsReady(); ++waited )
                 PumpFor( 1 );
@@ -1073,7 +1073,7 @@ PerformDeviceTests( void )
             const CAuthRecorder::SRecord* action = f.recorder.Last( CAuthRecorder::KIND_ACTION );
             ASSERT_TRUE( GUCEF_NULL != action && AUTH::AUTHACTION_SHOW_DEVICE_CODE == action->action.kind );
             ASSERT_TRUE( "WDJB-MJHT" == action->action.userCode && f.fake.GetBaseUrl() + "/device/activate" == action->action.url );
-            ASSERT_TRUE( f.fake.GetBaseUrl() + "/device/activate?user_code=WDJB-MJHT" == action->action.urlWithCode && action->action.expiresAtMs > AUTH::GetEpochTimeInMs() );
+            ASSERT_TRUE( f.fake.GetBaseUrl() + "/device/activate?user_code=WDJB-MJHT" == action->action.urlWithCode && action->action.expiresAtMs > AUTH::GetUnixEpochTimeInMs() );
             ASSERT_TRUE( 0 == f.browser.GetOpenCount() && 0 == f.fake.GetStats().authorize );
 
             // the requests
@@ -1233,7 +1233,7 @@ PerformRefreshTests( void )
                 PumpFor( 1 );
             AUTH::CAuthResult result;
             ASSERT_TRUE( future.IsReady() && AUTH::CAuthResult::TryGetFromFuture( future, result ) );
-            ASSERT_TRUE( account == result.accountRef && !result.accessToken.IsEmpty() && result.expiresAtMs > AUTH::GetEpochTimeInMs() );
+            ASSERT_TRUE( account == result.accountRef && !result.accessToken.IsEmpty() && result.expiresAtMs > AUTH::GetUnixEpochTimeInMs() );
             ASSERT_TRUE( !result.refreshToken.IsEmpty() && result.refreshToken.Reveal() != oldToken );
             ASSERT_TRUE( !f.fake.IsRefreshTokenValid( oldToken ) && f.fake.IsRefreshTokenValid( result.refreshToken.Reveal() ) );
             CORE::CString::StringMap sent = f.fake.GetLastTokenParameters();
@@ -1881,7 +1881,7 @@ PerformParametersAccountTests( void )
             ASSERT_TRUE( keeper.RecordInteractiveLogin() );
             AUTH::CSecretString token;
             UInt64 expiresAtMs = 0;
-            ASSERT_TRUE( AUTH::TOKEN_READY == keeper.GetAccessToken( token, expiresAtMs ) && token == login.accessToken && expiresAtMs > AUTH::GetEpochTimeInMs() );
+            ASSERT_TRUE( AUTH::TOKEN_READY == keeper.GetAccessToken( token, expiresAtMs ) && token == login.accessToken && expiresAtMs > AUTH::GetUnixEpochTimeInMs() );
 
             // the API refused the token: one renewal at the token endpoint, the rotated refresh token is kept, the old one is dead at the provider
             const CORE::CString firstRefresh = login.refreshToken.Reveal();

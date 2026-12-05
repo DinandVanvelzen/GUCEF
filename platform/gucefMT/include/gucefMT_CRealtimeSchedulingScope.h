@@ -30,10 +30,10 @@
 #define GUCEF_MT_ETYPES_H
 #endif /* GUCEF_MT_ETYPES_H ? */
 
-#ifndef GUCEF_MT_GUCEFMT_MACROS_H
+#ifndef GUCEF_MT_MACROS_H
 #include "gucefMT_macros.h"             /* often used gucef macros */
-#define GUCEF_MT_GUCEFMT_MACROS_H
-#endif /* GUCEF_MT_GUCEFMT_MACROS_H ? */
+#define GUCEF_MT_MACROS_H
+#endif /* GUCEF_MT_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

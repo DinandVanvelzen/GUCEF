@@ -53,6 +53,11 @@
 #endif /* GUCEF_MATH_CPCG32_H ? */
 
 #include "TestMathAllocationCounter.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestDeterministicTrigonometry.h"
 
 /*-------------------------------------------------------------------------//
@@ -246,16 +251,6 @@ HashBits( UInt64 hash, Float64 value )
         hash *= (UInt64) 0x100000001b3ULL;
     }
     return hash;
-}
-
-static GUCEF::CORE::CString
-HashToText( UInt64 hash )
-{
-    char text[ 24 ];
-    for ( UInt32 i = 0; i < 16; ++i )
-        text[ i ] = "0123456789abcdef"[ ( hash >> ( 60 - 4 * i ) ) & 0xF ];
-    text[ 16 ] = '\0';
-    return GUCEF::CORE::CString( text );
 }
 
 static UInt64
@@ -579,7 +574,7 @@ PerformDeterministicTrigonometryTests( void )
     {
         const UInt64 hash = ComputeSweepHash();
         if ( hash != PinnedSweepHash )
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DeterministicTrigonometry: the sweep hash is 0x" << HashToText( hash ) );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DeterministicTrigonometry: the sweep hash is 0x" << GUCEF::CORE::UInt64ToLowerHexString( hash ) );
         ASSERT_TRUE( PinnedSweepHash == hash );
     }
     catch ( ... )

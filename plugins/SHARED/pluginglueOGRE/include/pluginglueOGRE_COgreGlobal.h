@@ -30,11 +30,6 @@
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H
-#include "pluginglueOGRE_COgreWorkQueueTaskConsumer.h"
-#define GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H ? */
-
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGREFUTUREBRIDGE_H
 #include "pluginglueOGRE_COgreFutureBridge.h"
 #define GUCEF_PLUGINGLUE_OGRE_COGREFUTUREBRIDGE_H
@@ -44,6 +39,11 @@
 #include "pluginglueOGRE_macros.h"
 #define GUCEF_PLUGINGLUE_OGRE_MACROS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
+
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -109,7 +109,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreGlobal
     COgreRootSetup* m_rootSetup;
     COgrePluginManager* m_pluginManager;
     COgreFutureBridgePtr m_futureBridge;
-    TOgreWorkQueueTaskConsumerFactory m_workQueueTaskConsumerFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_workQueueTaskConsumerFactory;
 
     static COgreGlobal* g_instance;
     static MT::CMutex g_dataLock;

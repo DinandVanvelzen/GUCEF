@@ -449,7 +449,7 @@ CCommands::ImportGedcom( const CDataLayout& layout, const CORE::CString& source,
     {
         if ( sourceModifiedInMs == 0 )
             sourceModifiedInMs = CORE::GetFileModificationTime( source ).ToUnixEpochBasedTicksInMillisecs();
-        const CORE::CString snapshot = CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatTimestamp( sourceModifiedInMs ) + ".ged" );
+        const CORE::CString snapshot = CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatUnixEpochMs( sourceModifiedInMs ) + ".ged" );
         if ( !CORE::CreateDirs( layout.GetTreeDir() ) || !CORE::CreateDirs( layout.GetBaselineSnapshotsDir() ) ||
              !WriteFileInPlace( destination, content ) || !WriteFileInPlace( snapshot, content ) )
         {
@@ -566,7 +566,7 @@ CCommands::Export( const CSettings& settings )
     {
         const CORE::CString zipPath = recentZips[ 0 ];
         const UInt64 zipModified = CORE::GetFileModificationTime( zipPath ).ToUnixEpochBasedTicksInMillisecs();
-        const CORE::CString zipSnapshot = CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatTimestamp( zipModified ) + ".ged" );
+        const CORE::CString zipSnapshot = CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatUnixEpochMs( zipModified ) + ".ged" );
         if ( ( candidates.empty() || candidates[ 0 ].modifiedAtInMs < zipModified ) )
         {
             if ( CORE::FileExists( zipSnapshot ) )
@@ -592,7 +592,7 @@ CCommands::Export( const CSettings& settings )
 
     // the newest one, unless that one was taken in already
     const SExportCandidate& newest = candidates[ 0 ];
-    const CORE::CString snapshot = CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatTimestamp( newest.modifiedAtInMs ) + ".ged" );
+    const CORE::CString snapshot = CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatUnixEpochMs( newest.modifiedAtInMs ) + ".ged" );
     if ( CORE::FileExists( snapshot ) && CORE::FileSize( snapshot ) == newest.sizeInBytes )
     {
         GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "AncestryBackup: The newest export, " + newest.path + ", was taken in already as " + snapshot );
@@ -729,7 +729,7 @@ CCommands::Changes( const CSettings& settings )
     // exports and the feed do not agree to the second on when something happened, so a little of the past is looked at twice
     const UInt64 overlapInMs = 10ULL * 60ULL * 1000ULL;
     const UInt64 lookFrom = since > overlapInMs ? since - overlapInMs : 0;
-    GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "AncestryBackup: Looking for changes since " + CORE::CString( CChangeFeed::FormatTime( since ).c_str() ) + " (" + origin + ")" );
+    GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "AncestryBackup: Looking for changes since " << CChangeFeed::FormatUnixEpochMs( since ) << " (" << origin << ")" );
 
     std::string siteTreeId, treeIdOrigin;
     if ( !ResolveSiteTreeId( settings, layout, siteTreeId, treeIdOrigin ) )
@@ -772,7 +772,7 @@ CCommands::Changes( const CSettings& settings )
         // the page as it was, for later
         const CORE::CString rawDir = CORE::CombinePath( layout.GetRawDir(), "changes" );
         CORE::CreateDirs( rawDir );
-        CORE::WriteStringAsTextFile( CORE::CombinePath( rawDir, CExportFinder::FormatTimestamp( CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() ) + "-" + CORE::UInt32ToString( pages ) + ".json" ), CORE::CString( response.body.c_str() ) );
+        CORE::WriteStringAsTextFile( CORE::CombinePath( rawDir, CExportFinder::FormatUnixEpochMs( CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() ) + "-" + CORE::UInt32ToString( pages ) + ".json" ), CORE::CString( response.body.c_str() ) );
 
         for ( size_t i=0; i<page.events.size(); ++i )
         {
@@ -842,10 +842,10 @@ CCommands::Changes( const CSettings& settings )
 
     // the next run starts where this one saw the newest change
     if ( newest > 0 && reachedOlder )
-        CORE::WriteStringAsTextFile( stateFile, CORE::CString( ( "lastTime=" + CChangeFeed::FormatTime( newest ) + "\n" ).c_str() ) );
+        CORE::WriteStringAsTextFile( stateFile, CORE::CString( ( "lastTime=" + CChangeFeed::FormatUnixEpochMs( newest ) + "\n" ).c_str() ) );
     else
     if ( newest > 0 && fresh.empty() )
-        CORE::WriteStringAsTextFile( stateFile, CORE::CString( ( "lastTime=" + CChangeFeed::FormatTime( newest ) + "\n" ).c_str() ) );
+        CORE::WriteStringAsTextFile( stateFile, CORE::CString( ( "lastTime=" + CChangeFeed::FormatUnixEpochMs( newest ) + "\n" ).c_str() ) );
 
     std::string summary;
     for ( std::map< std::string, UInt32 >::const_iterator a = perAction.begin(); a != perAction.end(); ++a )
@@ -1107,7 +1107,7 @@ CCommands::Media( const CSettings& settings )
         }
 
         // the metadata next to the file: everything the site said about it, and what we did
-        CORE::WriteStringAsTextFile( path + ".json", CORE::CString( ( "{\"downloaded\":\"" + CChangeFeed::FormatTime( CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() ) +
+        CORE::WriteStringAsTextFile( path + ".json", CORE::CString( ( "{\"downloaded\":\"" + CChangeFeed::FormatUnixEpochMs( CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() ) +
                                                                   "\",\"bytes\":" + CORE::ToString( (CORE::UInt64) response.bytes ).STL_String() + ",\"contentType\":\"" + type + "\",\"item\":" +
                                                                   ( item.json.empty() ? std::string( "null" ) : item.json ) + "}" ).c_str() ) );
         ++fetched;

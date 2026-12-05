@@ -89,6 +89,11 @@
 #define GUCEF_ANIMATION_CANIMATIONJSONCODEC_H
 #endif /* GUCEF_ANIMATION_CANIMATIONJSONCODEC_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefANIMATION_CGucAnimBinaryCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -221,7 +226,7 @@ class CStringTable
             if ( !reader.ReadFixed32( byteLength ) || byteLength > reader.GetRemaining() )
                 return false;
             const UInt8* bytes = reader.GetCurrentPtr();
-            if ( !CORE::CBinaryWireReader::IsValidUtf8( bytes, byteLength ) || ( byteLength > 0 && GUCEF_NULL != memchr( bytes, 0, byteLength ) ) )
+            if ( !CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( bytes ), byteLength ) || ( byteLength > 0 && GUCEF_NULL != memchr( bytes, 0, byteLength ) ) )
                 return false;
             if ( byteLength > 0 )
                 m_strings.push_back( CORE::ToString( CORE::CUtf8String( reinterpret_cast< const char* >( bytes ), byteLength ) ) );

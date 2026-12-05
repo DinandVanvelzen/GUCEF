@@ -234,7 +234,7 @@ PerformGuiChartMarkerTests( void )
     try
     {
         GUI::CChartView chart;
-        const Int64 start = GUI::CChartAxis::MakeTime( 2024, 6, 1 );
+        const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 6, 1 );
         const UInt32 price = AddPriceLine( chart, start );
         ASSERT_TRUE( 0 == chart.AddMarker( Marker( "split", start + 10 * Day, (Int32) price, "split", "", "2:1", "Split 2 for 1" ) ) );
         ASSERT_TRUE( 1 == chart.AddMarker( Marker( "lane", start + 20 * Day, -1, "", "", "", "In the lane" ) ) );
@@ -302,7 +302,7 @@ PerformGuiChartMarkerTests( void )
     try
     {
         GUI::CChartView chart;
-        const Int64 start = GUI::CChartAxis::MakeTime( 2024, 6, 1 );
+        const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 6, 1 );
         const UInt32 price = AddPriceLine( chart, start );
         chart.AddMarker( Marker( "a", start + 10 * Day, -1, "split", "", "", "" ) );
         chart.AddMarker( Marker( "b", start + 10 * Day + Day / 4, -1, "", "", "", "" ) );     // overlaps a, its centre 5 pixels to the right at most
@@ -364,7 +364,7 @@ PerformGuiChartMarkerTests( void )
             {
                 chart->SetProperty( GUI::EWidgetProperty_Font, "Test" );
                 chart->SetColourProperty( GUI::EWidgetProperty_TooltipColour, GUI::CColour( 38, 38, 36, 255 ) );
-                const Int64 start = GUI::CChartAxis::MakeTime( 2024, 6, 1 );
+                const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 6, 1 );
                 const UInt32 price = AddPriceLine( *chart, start );
                 chart->AddMarker( Marker( "dividend:2024-06-06", start + 5 * Day, (Int32) price, "", "", "", "Dividend $0.25" ) );
                 chart->AddMarker( Marker( "split:2024-06-11", start + 10 * Day, (Int32) price, "", "", "2:1", "Split 2 for 1\nSources: a, b" ) );
@@ -438,7 +438,7 @@ PerformGuiChartMarkerTests( void )
                 chart->SetProperty( GUI::EWidgetProperty_Font, "Test" );
                 chart->SetColourProperty( GUI::EWidgetProperty_TooltipColour, GUI::CColour( 38, 38, 36, 255 ) );
                 chart->SetBoolProperty( GUI::EWidgetProperty_Focusable, true );
-                const Int64 start = GUI::CChartAxis::MakeTime( 2024, 6, 1 );
+                const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 6, 1 );
                 const UInt32 price = AddPriceLine( *chart, start );
                 // added out of the order of time: the keys follow the time
                 chart->AddMarker( Marker( "late", start + 20 * Day, (Int32) price, "", "", "", "Late" ) );
@@ -545,7 +545,7 @@ PerformGuiChartMarkerTests( void )
             {
                 chart->SetProperty( GUI::EWidgetProperty_Font, "Test" );
                 chart->SetBoolProperty( GUI::EWidgetProperty_CrosshairVisible, false );
-                const Int64 start = GUI::CChartAxis::MakeTime( 2024, 6, 1 );
+                const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 6, 1 );
                 const UInt32 price = AddPriceLine( *chart, start );
                 const GUI::CColour red( 220, 40, 40, 255 );
                 const GUI::CColour green( 40, 200, 80, 255 );
@@ -618,7 +618,7 @@ PerformGuiChartMarkerTests( void )
                 chart->SetProperty( GUI::EWidgetProperty_Font, "Test" );
                 chart->SetBoolProperty( GUI::EWidgetProperty_CrosshairVisible, false );
                 ASSERT_FALSE( chart->GetBoolProperty( GUI::EWidgetProperty_RangeSelectable ) );
-                const Int64 start = GUI::CChartAxis::MakeTime( 2024, 6, 1 );
+                const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 6, 1 );
                 AddPriceLine( *chart, start );
                 CRangeEventLog log( chart );
                 IMAGE::TPixelMapPtr before;
@@ -710,7 +710,7 @@ PerformGuiChartMarkerTests( void )
                 chart->SetProperty( GUI::EWidgetProperty_Font, "Test" );
                 chart->SetBoolProperty( GUI::EWidgetProperty_RangeSelectable, true );
                 chart->SetBoolProperty( GUI::EWidgetProperty_Focusable, true );
-                const Int64 start = GUI::CChartAxis::MakeTime( 2024, 6, 1 );
+                const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 6, 1 );
                 const UInt32 price = AddPriceLine( *chart, start );
                 chart->AddMarker( Marker( "split:2024-06-11", start + 10 * Day, (Int32) price, "", "", "", "Split" ) );
                 CMarkerEventLog markers( chart );

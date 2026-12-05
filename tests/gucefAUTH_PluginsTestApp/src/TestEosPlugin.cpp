@@ -438,7 +438,7 @@ PerformEosPluginTests( void )
             ASSERT_TRUE( action->action.userCode == "ABCD-1234" );
             ASSERT_TRUE( action->action.url == "https://epicgames.example.invalid/activate" );
             ASSERT_TRUE( action->action.urlWithCode == "https://epicgames.example.invalid/activate?userCode=ABCD-1234" );
-            ASSERT_TRUE( action->action.expiresAtMs > AUTH::GetEpochTimeInMs() + 500000 && action->action.expiresAtMs < AUTH::GetEpochTimeInMs() + 700000 );
+            ASSERT_TRUE( action->action.expiresAtMs > AUTH::GetUnixEpochTimeInMs() + 500000 && action->action.expiresAtMs < AUTH::GetUnixEpochTimeInMs() + 700000 );
             // The action came before the end of the login
             ASSERT_TRUE( recorder.PumpUntil( CProviderRecorder::KIND_SUCCEEDED, 2, 1000 ) );
             ASSERT_TRUE( recorder.records.size() >= 3 );

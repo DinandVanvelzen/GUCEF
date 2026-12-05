@@ -307,6 +307,10 @@ bool
 CWorkbenchAnimation::Build( GUI::CGUIContext& context, GUI::CWidget* viewportHost, const CORE::CString& cacheFolder )
 {GUCEF_TRACE;
 
+    // built already, or partly: Shutdown() first
+    if ( GUCEF_NULL != m_panel )
+        return false;
+
     if ( GUCEF_NULL == viewportHost )
         return false;
     m_context = &context;

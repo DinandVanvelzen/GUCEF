@@ -1114,16 +1114,16 @@ CJointEditTool::GetGizmoSurfacePoint( Int32& x, Int32& y ) const
     if ( !m_gizmo.GetEnabled() || 0 == m_surfaceWidth || 0 == m_surfaceHeight || !GetPerspectiveView( left, top, width, height ) )
         return false;
     // the pivot seen with the camera of the gizmo
-    const GUI::TViewportCamera& camera = m_gizmo.GetCamera();
+    const GUI::CViewportCamera& camera = m_gizmo.GetCamera();
     const MATH::CTPoint3D< Float32 >& pivot = m_gizmo.GetGizmo().GetPivot();
-    const Ogre::Vector3 offset( pivot.x - camera.eye.x, pivot.y - camera.eye.y, pivot.z - camera.eye.z );
-    const Ogre::Vector3 forward( camera.forward.x, camera.forward.y, camera.forward.z );
-    const Ogre::Vector3 right( camera.right.x, camera.right.y, camera.right.z );
-    const Ogre::Vector3 up( camera.up.x, camera.up.y, camera.up.z );
+    const Ogre::Vector3 offset( pivot.x - camera.GetEye().x, pivot.y - camera.GetEye().y, pivot.z - camera.GetEye().z );
+    const Ogre::Vector3 forward( camera.GetForward().x, camera.GetForward().y, camera.GetForward().z );
+    const Ogre::Vector3 right( camera.GetRight().x, camera.GetRight().y, camera.GetRight().z );
+    const Ogre::Vector3 up( camera.GetUp().x, camera.GetUp().y, camera.GetUp().z );
     const Float32 depth = offset.dotProduct( forward );
     if ( depth <= 0.0f )
         return false;
-    const Float32 halfHeight = depth * tanf( camera.verticalFov * 0.5f );
+    const Float32 halfHeight = depth * tanf( camera.GetVerticalFov() * 0.5f );
     const Float32 halfWidth = halfHeight * camera.GetAspect();
     const Float32 viewX = ( offset.dotProduct( right ) / halfWidth * 0.5f + 0.5f ) * (Float32) width;
     const Float32 viewY = ( 0.5f - offset.dotProduct( up ) / halfHeight * 0.5f ) * (Float32) height;
@@ -1142,18 +1142,18 @@ CJointEditTool::PlaceGizmo( void )
     if ( !GetPerspectiveView( left, top, width, height ) )
         return;
     // the camera of the perspective view, in pixels of that view
-    GUI::TViewportCamera camera;
+    GUI::CViewportCamera camera;
     const COrbitController::SVector3 eye = m_controller.GetEye();
     COrbitController::SVector3 forward, right, up;
     m_controller.GetBasis( forward, right, up );
-    camera.eye = MATH::CTPoint3D< Float32 >( eye.x, eye.y, eye.z );
-    camera.forward = MATH::CTVector3D< Float32 >( forward.x, forward.y, forward.z );
-    camera.right = MATH::CTVector3D< Float32 >( right.x, right.y, right.z );
-    camera.up = MATH::CTVector3D< Float32 >( up.x, up.y, up.z );
-    camera.verticalFov = m_controller.GetFieldOfView() * 3.14159265f / 180.0f;
-    camera.aspect = (Float32) width / (Float32) height;
-    camera.surfaceWidth = width;
-    camera.surfaceHeight = height;
+    camera.SetEye( MATH::CTPoint3D< Float32 >( eye.x, eye.y, eye.z ) );
+    camera.SetForward( MATH::CTVector3D< Float32 >( forward.x, forward.y, forward.z ) );
+    camera.SetRight( MATH::CTVector3D< Float32 >( right.x, right.y, right.z ) );
+    camera.SetUp( MATH::CTVector3D< Float32 >( up.x, up.y, up.z ) );
+    camera.SetVerticalFov( m_controller.GetFieldOfView() * 3.14159265f / 180.0f );
+    camera.SetAspectOverride( (Float32) width / (Float32) height );
+    camera.SetSurfaceWidth( width );
+    camera.SetSurfaceHeight( height );
     m_gizmo.SetCamera( camera );
 
     if ( m_gizmo.IsDragging() )

@@ -122,6 +122,11 @@
 #define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
+#include "gucefASSETSTORE_CAssetAdjustmentKindTable.h"
+#define GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H ? */
+
 #include "AssetStoreConverterHook_CPipelineAuthoringOperations.h"
 
 /*-------------------------------------------------------------------------//
@@ -256,7 +261,7 @@ Preview( CPipelineOperationCall& call, CPendingChangeStore& changes, const CORE:
     document.SetAttribute( "diffTruncated", truncated );
     document.SetValuesOfChildByName( "warnings", warnings );
     document.SetAttribute( "changeToken", change.token );
-    document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UtcMsToText( change.expiresUtcMs ) );
+    document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( change.expiresUtcMs ) );
     document.SetAttribute( "written", false );
     call.result.changeToken = change.token;
     return call.Succeed( "previewed; apply with the change token to write" );

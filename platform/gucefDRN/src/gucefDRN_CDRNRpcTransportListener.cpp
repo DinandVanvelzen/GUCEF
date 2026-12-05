@@ -52,6 +52,11 @@
 #define GUCEF_DRN_CDRNRPCSESSIONCOMPONENT_H
 #endif /* GUCEF_DRN_CDRNRPCSESSIONCOMPONENT_H ? */
 
+#ifndef GUCEF_DRN_CDRNSESSIONREGISTRY_H
+#include "gucefDRN_CDRNSessionRegistry.h"
+#define GUCEF_DRN_CDRNSESSIONREGISTRY_H
+#endif /* GUCEF_DRN_CDRNSESSIONREGISTRY_H ? */
+
 #include "gucefDRN_CDRNRpcTransportListener.h"
 
 /*-------------------------------------------------------------------------//

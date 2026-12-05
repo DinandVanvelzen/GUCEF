@@ -45,10 +45,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEF_VECTORGFX_SGLYPHFONTMETRICS_H
-#include "gucefVECTORGFX_SGlyphFontMetrics.h"
-#define GUCEF_VECTORGFX_SGLYPHFONTMETRICS_H
-#endif /* GUCEF_VECTORGFX_SGLYPHFONTMETRICS_H ? */
+#ifndef GUCEF_VECTORGFX_CGLYPHFONTMETRICS_H
+#include "gucefVECTORGFX_CGlyphFontMetrics.h"
+#define GUCEF_VECTORGFX_CGLYPHFONTMETRICS_H
+#endif /* GUCEF_VECTORGFX_CGLYPHFONTMETRICS_H ? */
 
 #ifndef GUCEF_CORE_CTSHAREDPTR_H
 #include "CTSharedPtr.h"
@@ -91,7 +91,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CGlyphOutlineFont
 
     virtual ~CGlyphOutlineFont();
 
-    virtual SGlyphFontMetrics GetMetrics( void ) const = 0;
+    virtual CGlyphFontMetrics GetMetrics( void ) const = 0;
 
     /** Whether the font has a glyph of its own for the code point (not the replacement glyph) */
     virtual bool HasGlyph( UInt32 codePoint ) const = 0;

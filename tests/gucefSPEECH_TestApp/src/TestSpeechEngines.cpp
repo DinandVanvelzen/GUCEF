@@ -467,9 +467,12 @@ PerformSpeechEngineTests( void )
             settings.baseUrl = "http://127.0.0.1:1/v1";
             ASSERT_TRUE( speech->CreateSynthesizer( settings, synthesizer, error ) );
             ASSERT_TRUE( !synthesizer.IsNULL() && synthesizer->GetBackendName() == "zonos" );
-            SPEECH::CSpeechSynthesizerCapabilities capabilities;
-            synthesizer->GetCapabilities( capabilities );
-            ASSERT_TRUE( capabilities.streaming && capabilities.clonedVoices );
+            if ( !synthesizer.IsNULL() )
+            {
+                SPEECH::CSpeechSynthesizerCapabilities capabilities;
+                synthesizer->GetCapabilities( capabilities );
+                ASSERT_TRUE( capabilities.streaming && capabilities.clonedVoices );
+            }
         }
         catch ( ... )
         {

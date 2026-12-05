@@ -84,8 +84,8 @@ class CAssetSubMesh;
  *  positions of its vertices, so it can be transferred again later.
  *
  *  Alignment: 'targetToSource' maps target positions into the source space. FitBounds gives the uniform scale and
- *  offset that put one box onto another, enough for variants of one model (Sirchan: the rigged variant is the
- *  remeshed one scaled by 0.895 and stood on the ground).
+ *  offset that put one box onto another, enough for variants of one model (a rigged variant
+ *  that is the remeshed one scaled and stood on the ground).
  *
  *  Threads, memory, determinism: everything runs on the calling thread (run it as a task of the task manager for large
  *  meshes). Build allocates; Transfer allocates only the result and work arrays that are kept between calls. Fixed

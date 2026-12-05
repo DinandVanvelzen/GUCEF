@@ -25,10 +25,10 @@
 
 #include <Ogre.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_TEST_LOG_CAPTURE_H
 #include "gucef_test_log_capture.h"
@@ -327,7 +327,7 @@ class CFakeAuthProvider : public AUTH::CIAuthProvider
         AUTH::CAuthActionRequired action;
         action.kind = AUTH::AUTHACTION_OPEN_URL;
         action.url = OAuthUrl;
-        action.expiresAtMs = AUTH::GetEpochTimeInMs() + 600000;
+        action.expiresAtMs = AUTH::GetUnixEpochTimeInMs() + 600000;
         RaiseActionRequired( action );
         return true;
     }
@@ -342,7 +342,7 @@ class CFakeAuthProvider : public AUTH::CIAuthProvider
         result.displayName = "Fake owner";
         result.accessToken.Set( "access-token-of-the-workbench-test" );
         result.refreshToken.Set( "refresh-token-of-the-workbench-test" );
-        result.expiresAtMs = AUTH::GetEpochTimeInMs() + 3600000;
+        result.expiresAtMs = AUTH::GetUnixEpochTimeInMs() + 3600000;
         return CompleteLogin( m_source, result );
     }
 

@@ -24,6 +24,11 @@
 
 #include <string.h>
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefDRNUTILS_CDevicePairingClient.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
@@ -31,10 +36,10 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#ifndef GUCEF_CLONEABLES_H
+#ifndef GUCEF_CORE_CLONEABLES_H
 #include "cloneables.h"
-#define GUCEF_CLONEABLES_H
-#endif /* GUCEF_CLONEABLES_H ? */
+#define GUCEF_CORE_CLONEABLES_H
+#endif /* GUCEF_CORE_CLONEABLES_H ? */
 
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
@@ -606,7 +611,7 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
                     failure = "the service could not prove that it knows the pairing code";
                 }
                 else if ( !request.expectedServerKeyHex.IsNULLOrEmpty() &&
-                          !request.expectedServerKeyHex.Equals( DRN::CDRNCrypto::ToHex( handshakeKey, 32 ), false ) )
+                          !request.expectedServerKeyHex.Equals( CORE::ConvertBytesToLowerHexString( handshakeKey, 32 ), false ) )
                 {
                     // before Complete: the service has not registered anything of this device yet
                     failureKind = PAIRINGFAILURE_SERVER_PROOF;
@@ -734,13 +739,13 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
     }
     CORE::CDynamicBuffer key;
     if ( completeResponse.GetBytes( 7, key ) && 32 == key.GetDataSize() )
-        credentials.serverStaticKeyHex = DRN::CDRNCrypto::ToHex( key.GetConstBufferPtr(), 32 ).Lowercase();
+        credentials.serverStaticKeyHex = CORE::ConvertBytesToLowerHexString( key.GetConstBufferPtr(), 32 );
     if ( completeResponse.GetBytes( 8, key ) && 32 == key.GetDataSize() )
-        credentials.issuerPublicKeyHex = DRN::CDRNCrypto::ToHex( key.GetConstBufferPtr(), 32 ).Lowercase();
+        credentials.issuerPublicKeyHex = CORE::ConvertBytesToLowerHexString( key.GetConstBufferPtr(), 32 );
     completeResponse.GetDataNode( 9, credentials.securityPolicy );
     credentials.securityPolicy.SetName( "securityPolicy" );
-    credentials.devicePublicKeyHex = DRN::CDRNCrypto::ToHex( devicePublicKey, 32 ).Lowercase();
-    credentials.deviceSeedHex.Set( DRN::CDRNCrypto::ToHex( seed, 32 ) );
+    credentials.devicePublicKeyHex = CORE::ConvertBytesToLowerHexString( devicePublicKey, 32 );
+    credentials.deviceSeedHex.Set( CORE::ConvertBytesToLowerHexString( seed, 32 ) );
     memset( seed, 0, sizeof( seed ) );
     if ( !credentials.IsComplete() )
         return Fail( PAIRINGFAILURE_REFUSED, "the answer of the service lacks a part of the credentials", error );

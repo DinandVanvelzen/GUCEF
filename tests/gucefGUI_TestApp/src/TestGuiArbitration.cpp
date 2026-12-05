@@ -28,10 +28,10 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
-#ifndef GUCEF_INPUT_H
+#ifndef GUCEFINPUT_H
 #include "gucefINPUT.h"
-#define GUCEF_INPUT_H
-#endif /* GUCEF_INPUT_H ? */
+#define GUCEFINPUT_H
+#endif /* GUCEFINPUT_H ? */
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"

@@ -42,6 +42,11 @@
 #define ASSETWORKBENCHLIB_CASSETCAPTURE_H
 #endif /* ASSETWORKBENCHLIB_CASSETCAPTURE_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "AssetWorkbenchLib_CPhotoFileNamer.h"
 
 /*-------------------------------------------------------------------------//
@@ -163,7 +168,7 @@ CPhotoFileNamer::Sanitise( const CORE::CString& text )
     for ( UInt32 i=0; i<count; ++i )
     {
         const UInt8 byte = (UInt8) bytes[ i ];
-        if ( 0x80 == ( byte & 0xC0 ) )
+        if ( CORE::CUtf8String::IsContinuationByte( (char) byte ) )
             continue;   // a continuation byte: its code point is replaced by the first byte
         const bool keep = ( byte >= 'A' && byte <= 'Z' ) || ( byte >= 'a' && byte <= 'z' ) || ( byte >= '0' && byte <= '9' ) || '-' == byte;
         if ( keep )

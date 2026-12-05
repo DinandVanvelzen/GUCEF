@@ -51,16 +51,6 @@
 #define GUCEF_VFS_CVFSBLOCKCACHE_H
 #endif /* GUCEF_VFS_CVFSBLOCKCACHE_H ? */
 
-#ifndef GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H
-#include "gucefVFS_CVfsThreadPolicyRegistry.h"
-#define GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H
-#endif /* GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H ? */
-
-#ifndef GUCEF_VFS_CVFSFETCHSCHEDULER_H
-#include "gucefVFS_CVfsFetchScheduler.h"
-#define GUCEF_VFS_CVFSFETCHSCHEDULER_H
-#endif /* GUCEF_VFS_CVFSFETCHSCHEDULER_H ? */
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -76,6 +66,8 @@ namespace VFS {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CVfsFetchScheduler;
+class CVfsThreadPolicyRegistry;
 class CVFS;
 
 /*-------------------------------------------------------------------------*/
@@ -145,7 +137,7 @@ class GUCEF_VFS_PUBLIC_CPP CVfsGlobal
     mutable MT::CMutex m_blockCacheLock;
     TBlockCacheMap m_blockCaches;                           /**< by folder: weak, so that the folder is closed when the last user lets go */
     CVfsBlockCachePtr m_defaultBlockCache;
-    CVfsThreadPolicyRegistry m_threadPolicyRegistry;
+    CVfsThreadPolicyRegistry* m_threadPolicyRegistry;
     CVfsFetchScheduler* m_fetchScheduler;
 
     static MT::CMutex g_datalock;

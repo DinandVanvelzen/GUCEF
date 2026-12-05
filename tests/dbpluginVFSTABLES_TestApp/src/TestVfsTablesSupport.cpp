@@ -65,6 +65,11 @@
 #endif /* DBPLUGIN_VFSTABLES_H ? */
 
 #include "TestDataTableScanSupport.h"
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "TestVfsTablesSupport.h"
 
 /*-------------------------------------------------------------------------//
@@ -309,7 +314,7 @@ CVariant
 Day( Int32 year, UInt32 month, UInt32 day )
 {
     Int32 days = 0;
-    CDataTableValues::DaysFromCivil( year, month, day, days );
+    CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( year, month, day, days );
     return CDataTableValues::Date( days );
 }
 

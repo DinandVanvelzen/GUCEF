@@ -351,6 +351,7 @@
 #include "gucefGUI_CGeneralSettingsForm.h"
 #define GUCEF_GUI_CGENERALSETTINGSFORM_H
 #endif /* GUCEF_GUI_CGENERALSETTINGSFORM_H ? */
+
 #ifndef GUCEF_GUI_CINPUTSETTINGSFORM_H
 #include "gucefGUI_CInputSettingsForm.h"
 #define GUCEF_GUI_CINPUTSETTINGSFORM_H
@@ -426,10 +427,10 @@
 #define GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H
 #endif /* GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H ? */
 
-#ifndef GUCEF_GUI_SVIEWPORTCAMERA_H
-#include "gucefGUI_SViewportCamera.h"
-#define GUCEF_GUI_SVIEWPORTCAMERA_H
-#endif /* GUCEF_GUI_SVIEWPORTCAMERA_H ? */
+#ifndef GUCEF_GUI_CVIEWPORTCAMERA_H
+#include "gucefGUI_CViewportCamera.h"
+#define GUCEF_GUI_CVIEWPORTCAMERA_H
+#endif /* GUCEF_GUI_CVIEWPORTCAMERA_H ? */
 
 #ifndef GUCEF_GUI_CTRANSFORMGIZMOCONTROLLER_H
 #include "gucefGUI_CTransformGizmoController.h"
@@ -670,6 +671,7 @@
 #include "gucefGUI_CTooltipService.h"
 #define GUCEF_GUI_CTOOLTIPSERVICE_H
 #endif /* GUCEF_GUI_CTOOLTIPSERVICE_H ? */
+
 #ifndef GUCEF_GUI_CITOOLTIPTEXTPROVIDER_H
 #include "gucefGUI_CITooltipTextProvider.h"
 #define GUCEF_GUI_CITOOLTIPTEXTPROVIDER_H

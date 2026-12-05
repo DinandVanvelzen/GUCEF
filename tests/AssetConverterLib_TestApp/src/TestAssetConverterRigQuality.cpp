@@ -24,10 +24,10 @@
 
 #include <math.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_DVCPPOSWRAP_H
 #include "DVCPPOSWRAP.h"
@@ -659,98 +659,6 @@ RemoveJoints( CAssetScene& scene, const CORE::CString::StringVector& names )
 
 /*-------------------------------------------------------------------------*/
 
-static void
-TestRigQualityRealModel( void )
-{GUCEF_TRACE;
-
-    GUCEF_TESTFW_TESTCASE( "RigQuality: a real rigged model of the disk (GUCEF_TEST_RIGQUALITY_MODEL), imported with the glTF importer plugin (GUCEF_TEST_RIGQUALITY_PLUGIN) and normalised, "
-                           "is analysed; its findings are logged. By the distance alone vertices of a thick body are far from every bone, by the thickness of the body fewer are; "
-                           "with GUCEF_TEST_RIGQUALITY_NOFAR set none are. With the joints of GUCEF_TEST_RIGQUALITY_UNCOVER (comma separated) taken out of the skin the uncovered part is found" )
-    const CORE::CString modelPath = CORE::GetEnv( "GUCEF_TEST_RIGQUALITY_MODEL" );
-    const CORE::CString pluginPath = CORE::GetEnv( "GUCEF_TEST_RIGQUALITY_PLUGIN" );
-    const char* const pluginGroup = "RigQualityRealModel";
-    bool pluginLoaded = false;
-    bool exporterRemoved = false;
-    CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
-    try
-    {
-        if ( modelPath.IsNULLOrEmpty() || pluginPath.IsNULLOrEmpty() )
-            GUCEF_TESTFW_SKIP( "GUCEF_TEST_RIGQUALITY_MODEL and GUCEF_TEST_RIGQUALITY_PLUGIN are not set" );
-        ASSERT_TRUE( CORE::FileExists( modelPath ) );
-        // the exporter of the tests has the name of the one of the plugin
-        plugins.UnregisterExporter( "gltf" );
-        exporterRemoved = true;
-        pluginLoaded = CORE::CCoreGlobal::Instance()->GetPluginControl().AddPluginFromDir( pluginPath, pluginGroup, true );
-        ASSERT_TRUE( pluginLoaded );
-        TAssetImporterPtr importer;
-        ASSERT_TRUE( plugins.TryGetImporter( "gltf", importer ) );
-
-        const CORE::CString folder = CORE::StripFilename( modelPath );
-        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        ASSERT_TRUE( vfs.MountArchive( "RigQualityModel", folder, VFS::CVFS::FileSystemArchiveTypeName, "rigqualitymodel", false, false, folder ) );
-        const CORE::CString vfsPath = "rigqualitymodel/" + CORE::ExtractFilename( modelPath );
-        CAssetPackContext context;
-        CAssetScene scene;
-        CConversionReport report;
-        const bool imported = importer->Import( vfsPath, context, scene, report );
-        vfs.UnmountArchiveByName( "RigQualityModel" );
-        ASSERT_TRUE( imported );
-        ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-
-        TAnalyzer analyzer;
-        TAnalyzer::SResult result;
-        ASSERT_TRUE( analyzer.Analyze( scene, TAnalyzer::SSettings(), result ) );
-        LogResult( CORE::ExtractFilename( modelPath ).C_String(), result );
-        TAnalyzer::SSettings absolute;
-        absolute.checks = TAnalyzer::CHECK_FAR_FROM_BONE;
-        absolute.farFromBoneRelative = 0.15 / result.diagonal;
-        TAnalyzer::SResult absoluteResult;
-        ASSERT_TRUE( analyzer.Analyze( scene, absolute, absoluteResult ) );
-        LogResult( "far from every bone by more than 0.15", absoluteResult );
-        const TAnalyzer::SFinding* far = result.FindFinding( TAnalyzer::CHECK_FAR_FROM_BONE );
-        const UInt32 farCount = GUCEF_NULL == far ? 0 : far->vertexCount;
-        TAnalyzer::SSettings distanceOnly;
-        distanceOnly.checks = TAnalyzer::CHECK_FAR_FROM_BONE;
-        distanceOnly.farFromBoneThickness = 0.0;
-        TAnalyzer::SResult distanceResult;
-        ASSERT_TRUE( analyzer.Analyze( scene, distanceOnly, distanceResult ) );
-        const TAnalyzer::SFinding* byDistance = distanceResult.FindFinding( TAnalyzer::CHECK_FAR_FROM_BONE );
-        const UInt32 distanceCount = GUCEF_NULL == byDistance ? 0 : byDistance->vertexCount;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestAssetConverterRigQuality: far-from-bone vertices by the distance alone " << distanceCount << ", with the thickness of the body " << farCount );
-        ASSERT_TRUE( distanceCount > 0 && farCount <= distanceCount );
-        if ( !CORE::GetEnv( "GUCEF_TEST_RIGQUALITY_NOFAR" ).IsNULLOrEmpty() )
-            ASSERT_TRUE( 0 == farCount );
-
-        const CORE::CString uncover = CORE::GetEnv( "GUCEF_TEST_RIGQUALITY_UNCOVER" );
-        if ( !uncover.IsNULLOrEmpty() )
-        {
-            ASSERT_TRUE( RemoveJoints( scene, uncover.ParseElements( ',', false ) ) );
-            ASSERT_TRUE( analyzer.Analyze( scene, TAnalyzer::SSettings(), result ) );
-            LogResult( "joints taken out", result );
-            const TAnalyzer::SFinding* uncovered = result.FindFinding( TAnalyzer::CHECK_FAR_FROM_BONE );
-            ASSERT_TRUE( GUCEF_NULL != uncovered && uncovered->vertexCount > farCount );
-        }
-    }
-    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
-    {
-        throw;
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    if ( pluginLoaded )
-        CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( pluginGroup );
-    if ( exporterRemoved )
-    {
-        plugins.UnregisterExporter( "gltf" );
-        plugins.RegisterExporter( TAssetExporterPtr( GUCEF_NEW CStubExporter() ) );
-    }
-    GUCEF_TESTFW_TESTCASE_END
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
 PerformAssetConverterRigQualityTests( void )
 {GUCEF_TRACE;
@@ -763,7 +671,6 @@ PerformAssetConverterRigQualityTests( void )
     TestRigQualityDeformation();
     TestRigQualityFarFromBoneThickness();
     TestRigQualitySurfacePoints();
-    TestRigQualityRealModel();
 }
 
 /*-------------------------------------------------------------------------*/

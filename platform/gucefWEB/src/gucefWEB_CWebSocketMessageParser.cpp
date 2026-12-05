@@ -24,6 +24,11 @@
 //-------------------------------------------------------------------------*/
 
 #ifndef GUCEF_WEB_CWEBSOCKETMESSAGEPARSER_H
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefWEB_CWebSocketMessageParser.h"
 #define GUCEF_WEB_CWEBSOCKETMESSAGEPARSER_H
 #endif /* GUCEF_WEB_CWEBSOCKETMESSAGEPARSER_H ? */
@@ -115,49 +120,6 @@ CWebSocketMessageParser::SetError( EParseResult result )
 /*-------------------------------------------------------------------------*/
 
 bool
-CWebSocketMessageParser::IsValidUtf8( const void* data, UInt32 size )
-{GUCEF_TRACE;
-
-    const UInt8* bytes = static_cast< const UInt8* >( data );
-    UInt32 i = 0;
-    while ( i < size )
-    {
-        UInt8 b = bytes[ i ];
-        UInt32 extra = 0;
-        UInt32 codePoint = 0;
-        UInt32 minValue = 0;
-        if ( b < 0x80 )
-        {
-            ++i;
-            continue;
-        }
-        else
-        if ( ( b & 0xE0 ) == 0xC0 ) { extra = 1; codePoint = b & 0x1F; minValue = 0x80; }
-        else
-        if ( ( b & 0xF0 ) == 0xE0 ) { extra = 2; codePoint = b & 0x0F; minValue = 0x800; }
-        else
-        if ( ( b & 0xF8 ) == 0xF0 ) { extra = 3; codePoint = b & 0x07; minValue = 0x10000; }
-        else
-            return false;
-
-        if ( i + extra >= size )
-            return false;
-        for ( UInt32 n=1; n<=extra; ++n )
-        {
-            if ( ( bytes[ i + n ] & 0xC0 ) != 0x80 )
-                return false;
-            codePoint = ( codePoint << 6 ) | ( bytes[ i + n ] & 0x3F );
-        }
-        if ( codePoint < minValue || codePoint > 0x10FFFF || ( codePoint >= 0xD800 && codePoint <= 0xDFFF ) )
-            return false;
-        i += extra + 1;
-    }
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
 CWebSocketMessageParser::IsValidCloseCode( UInt16 code )
 {GUCEF_TRACE;
 
@@ -208,7 +170,7 @@ CWebSocketMessageParser::ProcessFrame( CWebSocketFrameCodec::SFrame& frame, TMes
                     message.closeCode = (UInt16) ( ( (UInt8) payload[ 0 ] << 8 ) | (UInt8) payload[ 1 ] );
                     if ( !IsValidCloseCode( message.closeCode ) )
                         return SetError( PARSE_PROTOCOL_ERROR );
-                    if ( !IsValidUtf8( payload + 2, payloadSize - 2 ) )
+                    if ( !CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( payload ) + 2, payloadSize - 2 ) )
                         return SetError( PARSE_INVALID_PAYLOAD );
                     message.closeReason = CORE::CString( payload + 2, payloadSize - 2 );
                 }
@@ -247,7 +209,7 @@ CWebSocketMessageParser::ProcessFrame( CWebSocketFrameCodec::SFrame& frame, TMes
     m_inFragmentedMessage = false;
     SMessage message;
     message.type = CWebSocketFrameCodec::OPCODE_TEXT == m_fragmentedType ? MESSAGE_TEXT : MESSAGE_BINARY;
-    if ( MESSAGE_TEXT == message.type && !IsValidUtf8( m_fragments.data(), (UInt32) m_fragments.size() ) )
+    if ( MESSAGE_TEXT == message.type && !CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( m_fragments.data() ), (UInt32) m_fragments.size() ) )
         return SetError( PARSE_INVALID_PAYLOAD );
     message.payload.CopyFrom( (UInt32) m_fragments.size(), m_fragments.data() );
     m_fragments.clear();

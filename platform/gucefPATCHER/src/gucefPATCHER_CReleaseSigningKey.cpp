@@ -148,8 +148,8 @@ CReleaseSigningKey::GenerateKeyPair( CORE::CString& privateSeedHex, CORE::CStrin
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "ReleaseSigningKey: no key pair could be made: is the ed25519 signature codec (codecspluginMONOCYPHER) there?" );
         return false;
     }
-    privateSeedHex = DRN::CDRNCrypto::ToHex( seed, sizeof( seed ) );
-    publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+    privateSeedHex = CORE::ConvertBytesToLowerHexString( seed, sizeof( seed ) );
+    publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
     CORE::SecureWipe( seed, sizeof( seed ) );
     return true;
 }
@@ -166,7 +166,7 @@ CReleaseSigningKey::GetPublicKey( const CORE::CString& privateSeedHex, CORE::CSt
     bool ok = DRN::CDRNCrypto::FromHex( privateSeedHex, seed, sizeof( seed ) ) && DRN::CDRNCrypto::GetSignaturePublicKey( seed, publicKey );
     CORE::SecureWipe( seed, sizeof( seed ) );
     if ( ok )
-        publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+        publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
     return ok;
 }
 
@@ -250,7 +250,7 @@ CReleaseSigningKey::ReadPrivateKeyFile( const CORE::CString& filePath, UInt8* pr
         error = "the public key cannot be made: is the ed25519 signature codec (codecspluginMONOCYPHER) there?";
         return false;
     }
-    publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+    publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
     if ( !statedPublicKeyHex.IsNULLOrEmpty() && statedPublicKeyHex.Lowercase() != publicKeyHex )
     {
         CORE::SecureWipe( privateSeed, CSignedDocument::PrivateKeySeedSize );

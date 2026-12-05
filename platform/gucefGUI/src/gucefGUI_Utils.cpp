@@ -30,6 +30,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefGUI_Utils.h"
 
 /*-------------------------------------------------------------------------//
@@ -51,46 +56,7 @@ void
 DecodeUtf8( const CString& text, TCodePointVector& codePoints )
 {
     codePoints.clear();
-    const UInt8* bytes = reinterpret_cast< const UInt8* >( text.C_String() );
-    UInt32 size = text.ByteSize();
-    if ( size > 0 && 0 == bytes[ size-1 ] )
-        --size;     // ByteSize includes the terminator
-
-    UInt32 i = 0;
-    while ( i < size )
-    {
-        UInt8 lead = bytes[ i ];
-        UInt32 cp = 0;
-        UInt32 extra = 0;
-        if ( lead < 0x80 )            { cp = lead; extra = 0; }
-        else if ( 0xC0 == ( lead & 0xE0 ) ) { cp = lead & 0x1F; extra = 1; }
-        else if ( 0xE0 == ( lead & 0xF0 ) ) { cp = lead & 0x0F; extra = 2; }
-        else if ( 0xF0 == ( lead & 0xF8 ) ) { cp = lead & 0x07; extra = 3; }
-        else
-        {
-            codePoints.push_back( 0xFFFD );
-            ++i;
-            continue;
-        }
-
-        bool valid = i + extra < size;
-        for ( UInt32 n=1; valid && n<=extra; ++n )
-        {
-            UInt8 next = bytes[ i + n ];
-            if ( 0x80 != ( next & 0xC0 ) )
-                valid = false;
-            else
-                cp = ( cp << 6 ) | ( next & 0x3F );
-        }
-        if ( !valid )
-        {
-            codePoints.push_back( 0xFFFD );
-            ++i;
-            continue;
-        }
-        codePoints.push_back( cp );
-        i += 1 + extra;
-    }
+    CORE::CUtf8String::DecodeCodepoints( text.C_String(), text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, codePoints );
 }
 
 /*-------------------------------------------------------------------------*/

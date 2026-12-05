@@ -69,6 +69,11 @@
 #define GUCEF_MULTIPLAY_CGUCEFLOBBYPROTOCOL_H
 #endif /* GUCEF_MULTIPLAY_CGUCEFLOBBYPROTOCOL_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "lobbyservicepluginEOS_CEosLobbyCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -365,26 +370,8 @@ CEosLobbyCodec::SanitizeText( const CORE::CString& text, UInt32 maxBytes )
             ++i;
             continue;
         }
-        if ( c < 0x80 )
-            length = 1;
-        else
-        if ( ( c & 0xE0 ) == 0xC0 && c >= 0xC2 )
-            length = 2;
-        else
-        if ( ( c & 0xF0 ) == 0xE0 )
-            length = 3;
-        else
-        if ( ( c & 0xF8 ) == 0xF0 && c <= 0xF4 )
-            length = 4;
-        else
-        {
-            ++i;
-            continue;
-        }
-        bool valid = i + length <= size - 1;
-        for ( UInt32 n=1; valid && n<length; ++n )
-            valid = ( bytes[ i + n ] & 0xC0 ) == 0x80;
-        if ( !valid )
+        UInt32 codePoint = 0;
+        if ( !CORE::CUtf8String::TryDecodeCodepoint( reinterpret_cast< const char* >( bytes ) + i, size - 1 - i, codePoint, length ) )
         {
             ++i;
             continue;
@@ -440,24 +427,6 @@ CEosLobbyCodec::IsValidUserId( const CORE::CString& userId )
 
 /*-------------------------------------------------------------------------*/
 
-static CORE::CString
-HexOf( const UInt8* bytes, UInt32 size )
-{GUCEF_TRACE;
-
-    static const char digits[] = "0123456789abcdef";
-    char text[ 129 ];
-    UInt32 length = size > 64 ? 64 : size;
-    for ( UInt32 i=0; i<length; ++i )
-    {
-        text[ i*2 ] = digits[ bytes[ i ] >> 4 ];
-        text[ i*2 + 1 ] = digits[ bytes[ i ] & 0x0F ];
-    }
-    text[ length*2 ] = '\0';
-    return CORE::CString( text );
-}
-
-/*-------------------------------------------------------------------------*/
-
 CORE::CString
 CEosLobbyCodec::MakePasswordProof( const CORE::CString& salt, const CORE::CString& userId, const CORE::CString& password )
 {GUCEF_TRACE;
@@ -470,7 +439,7 @@ CEosLobbyCodec::MakePasswordProof( const CORE::CString& salt, const CORE::CStrin
     sha.Update( password.C_String(), password.ByteSize() );
     UInt8 digest[ CORE::CSha256::DigestSize ];
     sha.Final( digest );
-    return HexOf( digest, CORE::CSha256::DigestSize );
+    return CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -482,7 +451,7 @@ CEosLobbyCodec::MakeSalt( void )
     UInt8 bytes[ 16 ];
     if ( !DRN::CDRNCrypto::RandomBytes( bytes, sizeof( bytes ) ) )
         return CORE::CString::Empty;
-    return HexOf( bytes, sizeof( bytes ) );
+    return CORE::ConvertBytesToLowerHexString( bytes, sizeof( bytes ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -493,7 +462,7 @@ CEosLobbyCodec::MakeSocketName( const CORE::CString& kind, const CORE::CString& 
 
     UInt8 digest[ CORE::CSha256::DigestSize ];
     CORE::CSha256::Hash( lobbyId.C_String(), lobbyId.ByteSize(), digest );
-    return kind + HexOf( digest, 12 );
+    return kind + CORE::ConvertBytesToLowerHexString( digest, 12 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -669,7 +638,7 @@ CEosLobbyCodec::EncodeBlob( const CORE::CString& prefix, const CORE::CDataNode& 
     UInt8 digest[ CORE::CSha256::DigestSize ];
     CORE::CSha256::Hash( text.C_String(), length, digest );
     attributes.push_back( MakeInt( prefix + "_n", pieces ) );
-    attributes.push_back( MakeString( prefix + "_h", HexOf( digest, 8 ) ) );
+    attributes.push_back( MakeString( prefix + "_h", CORE::ConvertBytesToLowerHexString( digest, 8 ) ) );
     for ( UInt32 i=0; i<pieces; ++i )
     {
         UInt32 start = i * limits.maxAttributeLength;
@@ -722,7 +691,7 @@ CEosLobbyCodec::DecodeBlob( const CORE::CString& prefix, const TEosAttributeVect
     UInt32 length = text.IsNULLOrEmpty() ? 0 : text.ByteSize() - 1;
     UInt8 digest[ CORE::CSha256::DigestSize ];
     CORE::CSha256::Hash( text.C_String(), length, digest );
-    if ( HexOf( digest, 8 ).Lowercase() != hash.Lowercase() )
+    if ( CORE::ConvertBytesToLowerHexString( digest, 8 ).Lowercase() != hash.Lowercase() )
     {
         reason = "The pieces of the data of " + prefix + " do not belong together";
         return false;

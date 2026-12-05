@@ -27,6 +27,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchAgentActivityLog.h"
 
 /*-------------------------------------------------------------------------//
@@ -460,7 +465,7 @@ CWorkbenchAgentActivityLog::CleanName( const CORE::CString& name )
         const bool atEnd = i == size;
         const unsigned char c = atEnd ? 0 : (unsigned char) bytes[ i ];
         const bool control = !atEnd && ( c < 0x20 || 0x7F == c );
-        const bool firstByte = !atEnd && 0x80 != ( c & 0xC0 );
+        const bool firstByte = !atEnd && !CORE::CUtf8String::IsContinuationByte( (char) c );
         if ( !atEnd && !control && !( firstByte && characters >= MaxNameCharacters ) )
         {
             if ( firstByte )

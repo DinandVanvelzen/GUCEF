@@ -28,86 +28,107 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_CORE_CDATANODE_H
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #ifndef GUCEF_CORE_CRANDOM_H
 #include "gucefCORE_CRandom.h"
 #define GUCEF_CORE_CRANDOM_H
 #endif /* GUCEF_CORE_CRANDOM_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_COMCORE_CDATABASETRANSACTION_H
 #include "gucefCOMCORE_CDatabaseTransaction.h"
 #define GUCEF_COMCORE_CDATABASETRANSACTION_H
 #endif /* GUCEF_COMCORE_CDATABASETRANSACTION_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #include "gucefASSETSTORE_CAssetStoreGlobal.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREREGISTRY_H
 #include "gucefASSETSTORE_CAssetStoreRegistry.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREREGISTRY_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREREGISTRY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETCONTENTANALYZERREGISTRY_H
 #include "gucefASSETSTORE_CAssetContentAnalyzerRegistry.h"
 #define GUCEF_ASSETSTORE_CASSETCONTENTANALYZERREGISTRY_H
 #endif /* GUCEF_ASSETSTORE_CASSETCONTENTANALYZERREGISTRY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETANALYSISBATCH_H
 #include "gucefASSETSTORE_CAssetAnalysisBatch.h"
 #define GUCEF_ASSETSTORE_CASSETANALYSISBATCH_H
 #endif /* GUCEF_ASSETSTORE_CASSETANALYSISBATCH_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETDIGEST_H
 #include "gucefASSETSTORE_CAssetDigest.h"
 #define GUCEF_ASSETSTORE_CASSETDIGEST_H
 #endif /* GUCEF_ASSETSTORE_CASSETDIGEST_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #include "gucefASSETSTORE_CAssetNameHints.h"
 #define GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #endif /* GUCEF_ASSETSTORE_CASSETNAMEHINTS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #include "gucefASSETSTORE_CAssetStoreSafeNames.h"
 #define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREITEMNORMALIZER_H
 #include "gucefASSETSTORE_CAssetStoreItemNormalizer.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREITEMNORMALIZER_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREITEMNORMALIZER_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETDISKPACKNORMALIZER_H
 #include "gucefASSETSTORE_CAssetDiskPackNormalizer.h"
 #define GUCEF_ASSETSTORE_CASSETDISKPACKNORMALIZER_H
 #endif /* GUCEF_ASSETSTORE_CASSETDISKPACKNORMALIZER_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H
 #include "gucefASSETSTORE_CIAssetConverterHook.h"
 #define GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H
 #endif /* GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPACKCONVERSION_H
 #include "gucefASSETSTORE_CAssetPackConversion.h"
 #define GUCEF_ASSETSTORE_CASSETPACKCONVERSION_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKCONVERSION_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETITEMREVISION_H
 #include "gucefASSETSTORE_CAssetItemRevision.h"
 #define GUCEF_ASSETSTORE_CASSETITEMREVISION_H
@@ -117,6 +138,7 @@
 #include "gucefASSETSTORE_CAssetManualLicenceResolver.h"
 #define GUCEF_ASSETSTORE_CASSETMANUALLICENCERESOLVER_H
 #endif /* GUCEF_ASSETSTORE_CASSETMANUALLICENCERESOLVER_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETEARLIERDOCUMENTS_H
 #include "gucefASSETSTORE_CAssetEarlierDocuments.h"
 #define GUCEF_ASSETSTORE_CASSETEARLIERDOCUMENTS_H
@@ -126,6 +148,7 @@
 #include "gucefASSETSTORE_CPrimaryAssetStore.h"
 #define GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #endif /* GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H ? */
+
 #include "gucefASSETSTORE_CAssetIngestPipeline.h"
 
 /*-------------------------------------------------------------------------//
@@ -203,16 +226,6 @@ CORE::CString
 SourceNameOf( const CAssetIngestJob& job )
 {
     return job.request.sourceId == CPrimaryAssetStoreSettings::DiskSourceId && !job.request.item.title.IsNULLOrEmpty() ? job.request.item.title : LastPartOf( job.request.contentPath );
-}
-
-CORE::CString
-HexOf( UInt64 value, UInt32 digits )
-{
-    static const char hexDigits[] = "0123456789abcdef";
-    CORE::CString text;
-    for ( Int32 d=(Int32) digits-1; d>=0; --d )
-        text += hexDigits[ ( value >> ( d * 4 ) ) & 0xF ];
-    return text;
 }
 
 bool
@@ -352,7 +365,7 @@ CORE::CString
 CAssetIngestPipeline::MakeId( const CORE::CString& prefix )
 {GUCEF_TRACE;
 
-    return prefix + HexOf( (UInt64) NowUtcMs(), 11 ) + HexOf( CORE::CRandom::GetRandomUInt32(), 8 );
+    return prefix + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 );
 }
 
 /*-------------------------------------------------------------------------*/

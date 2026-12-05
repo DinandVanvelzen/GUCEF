@@ -88,7 +88,7 @@ CPathFlattener::CountCubicSegments( const Float64* p, Float64 tolerance )
 /*-------------------------------------------------------------------------*/
 
 void
-CPathFlattener::Flatten( const CShapePath& path, const SAffine2D& transform, Float64 tolerance, CFlattenedPath& result )
+CPathFlattener::Flatten( const CShapePath& path, const CAffine2D& transform, Float64 tolerance, CFlattenedPath& result )
 {GUCEF_TRACE;
 
     result.Clear();

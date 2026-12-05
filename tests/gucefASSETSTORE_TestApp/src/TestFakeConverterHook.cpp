@@ -26,30 +26,37 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef TESTASSETSTORESUPPORT_H
 #include "TestAssetStoreSupport.h"
 #define TESTASSETSTORESUPPORT_H
 #endif /* TESTASSETSTORESUPPORT_H ? */
+
 #ifndef TESTPACKINDEXDOCUMENT_H
 #include "TestPackIndexDocument.h"
 #define TESTPACKINDEXDOCUMENT_H
 #endif /* TESTPACKINDEXDOCUMENT_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #include "gucefASSETSTORE_CAssetNameHints.h"
 #define GUCEF_ASSETSTORE_CASSETNAMEHINTS_H

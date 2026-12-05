@@ -33,6 +33,11 @@
 
 #include "audiocodecpluginMP3_internal.h"
 
+#ifndef SHEREDOM_UTF8_H_INCLUDED
+#include "gucefCORE_utf8.h"
+#define SHEREDOM_UTF8_H_INCLUDED
+#endif /* SHEREDOM_UTF8_H_INCLUDED ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CONSTANTS                                                          //
@@ -102,27 +107,8 @@ RemoveUnsynchronisation( UInt8* data, UInt32 size )
 static UInt32
 AppendUtf8( char* out, UInt32 length, UInt32 codePoint )
 {
-    if ( codePoint < 0x80 )
-        out[ length++ ] = (char) codePoint;
-    else if ( codePoint < 0x800 )
-    {
-        out[ length++ ] = (char) ( 0xC0 | ( codePoint >> 6 ) );
-        out[ length++ ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
-    }
-    else if ( codePoint < 0x10000UL )
-    {
-        out[ length++ ] = (char) ( 0xE0 | ( codePoint >> 12 ) );
-        out[ length++ ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-        out[ length++ ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
-    }
-    else
-    {
-        out[ length++ ] = (char) ( 0xF0 | ( codePoint >> 18 ) );
-        out[ length++ ] = (char) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) );
-        out[ length++ ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-        out[ length++ ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
-    }
-    return length;
+    const char* end = (const char*) utf8catcodepoint( out + length, (utf8_int32_t) codePoint, 4 );
+    return NULL != end ? (UInt32) ( end - out ) : length;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -29,45 +29,59 @@
 #include "gucef_macros.h"
 #define GUCEF_MACROS_H
 #endif /* GUCEF_MACROS_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
 #ifndef GUCEF_TEST_LOG_CALLBACK_H
 #include "gucef_test_log_callback.h"
 #define GUCEF_TEST_LOG_CALLBACK_H
 #endif /* GUCEF_TEST_LOG_CALLBACK_H ? */
+
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_H
 #include "gucefASSETSTORE.h"
 #define GUCEF_ASSETSTORE_H
 #endif /* GUCEF_ASSETSTORE_H ? */
+
 #ifndef TESTASSETSTORESUPPORT_H
 #include "TestAssetStoreSupport.h"
 #define TESTASSETSTORESUPPORT_H
 #endif /* TESTASSETSTORESUPPORT_H ? */
+
 #include "TestPackStorageLayout.h"
 #include "TestPackIndex.h"
 #ifndef TESTSTORAGESCAN_H
 #include "TestStorageScan.h"
 #define TESTSTORAGESCAN_H
 #endif /* TESTSTORAGESCAN_H ? */
+
 #ifndef TESTREPROCESS_H
 #include "TestReprocess.h"
 #define TESTREPROCESS_H
 #endif /* TESTREPROCESS_H ? */
+
 #ifndef TESTREVISIONS_H
 #include "TestRevisions.h"
 #define TESTREVISIONS_H
 #endif /* TESTREVISIONS_H ? */
+
 #ifndef TESTREVISIONSERVICE_H
 #include "TestRevisionService.h"
-#include "TestCurationService.h"
 #define TESTREVISIONSERVICE_H
 #endif /* TESTREVISIONSERVICE_H ? */
+
+#ifndef TESTCURATIONSERVICE_H
+#include "TestCurationService.h"
+#define TESTCURATIONSERVICE_H
+#endif /* TESTCURATIONSERVICE_H ? */
+
 #include "TestNormalisation.h"
 #include "TestDownloads.h"
 #include "TestLibraryFileSystemAccess.h"

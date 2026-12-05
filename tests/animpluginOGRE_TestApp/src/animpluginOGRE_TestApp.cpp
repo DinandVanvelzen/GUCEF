@@ -49,7 +49,6 @@
 #include "TestSkeletonInstance.h"
 #include "TestOgreImport.h"
 #include "TestPoseApplier.h"
-#include "TestRealModelChain.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -124,7 +123,6 @@ GUCEF_OSMAIN_BEGIN
             {
                 PerformSkeletonInstanceSkinningTests();
                 PerformAnimatedEntityTests();
-                PerformRealModelChainTests();
             }
             TearDownRenderingOgre();
         }

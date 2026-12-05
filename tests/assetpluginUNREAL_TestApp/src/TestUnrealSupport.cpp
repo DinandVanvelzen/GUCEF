@@ -59,55 +59,6 @@ LoadTestPlugin( const char* moduleName )
 
 /*-------------------------------------------------------------------------*/
 
-CORE::CString
-HomeDir( void )
-{GUCEF_TRACE;
-
-    const char* home = getenv( "HOME" );
-    return GUCEF_NULL != home ? CORE::CString( home ) : CORE::CString( "." );
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-GoldenDir( void )
-{GUCEF_TRACE;
-
-    return CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( HomeDir(), "AssetTests" ), "unreal" ), "golden" );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The locations of the local corpus, from the manifest in the scratch area of the user: lines of key=value */
-CORE::CString
-CorpusSetting( const CORE::CString& key )
-{
-    CORE::CDynamicBuffer manifest;
-    if ( !manifest.LoadContentFromFile( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( HomeDir(), "AssetTests" ), "unreal" ), "corpus.txt" ) ) )
-        return CORE::CString();
-    const CORE::CString text( static_cast< const char* >( manifest.GetConstBufferPtr() ), manifest.GetDataSize() );
-    const CORE::CString::StringVector lines = text.ParseElements( '\n', false );
-    for ( size_t i=0; i<lines.size(); ++i )
-    {
-        const Int32 equals = lines[ i ].HasChar( '=' );
-        if ( equals > 0 && lines[ i ].SubstrFromRange( 0, (UInt32) equals ) == key )
-            return lines[ i ].SubstrFromRange( (UInt32) equals + 1, lines[ i ].Length() ).Trim( false ).Trim( true );
-    }
-    return CORE::CString();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CorpusEnabled( void )
-{GUCEF_TRACE;
-
-    const char* value = getenv( "GUCEF_TEST_ASSET_CORPUS" );
-    return GUCEF_NULL != value && 0 == strcmp( value, "1" );
-}
-
-/*-------------------------------------------------------------------------*/
-
 bool
 SetUpUnrealTests( void )
 {GUCEF_TRACE;
@@ -115,7 +66,7 @@ SetUpUnrealTests( void )
     VFS::CVfsGlobal::Instance();
     ASSETCONVERTER::CAssetConverterGlobal::Instance();
 
-    // zip archives for the archives of the corpus, then the plugin under test
+    // the zip archive plugin, then the plugin under test
     // libarchive reads the .mhpkg archives (64 bit zip); it is loaded first so that the zip plugin keeps the type "zip"
     bool loaded = LoadTestPlugin( "vfspluginLIBARCHIVE" );
     loaded = LoadTestPlugin( "vfspluginZIP" ) && loaded;
@@ -125,9 +76,10 @@ SetUpUnrealTests( void )
     if ( !loaded )
         return false;
 
-    // the work folder is in the scratch area of the user, not in /tmp: some tests write packages of tens of megabytes; the name
-    // can be set (GUCEF_TEST_UNREAL_WORK) so that several runs at the same time do not share it
-    g_workRoot = CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( HomeDir(), "AssetTests" ), "unreal" ), CORE::CString( GUCEF_NULL != getenv( "GUCEF_TEST_UNREAL_WORK" ) ? getenv( "GUCEF_TEST_UNREAL_WORK" ) : "work" ) );
+    // some tests write packages of tens of megabytes; the name can be set (GUCEF_TEST_UNREAL_WORK) so that several runs at
+    // the same time do not share the work folder
+    const char* workName = getenv( "GUCEF_TEST_UNREAL_WORK" );
+    g_workRoot = CORE::CombinePath( CORE::CombinePath( CORE::TempDir(), "gucef_unreal_test" ), CORE::CString( GUCEF_NULL != workName ? workName : "work" ) );
     if ( CORE::DirExists( g_workRoot ) )
         CORE::DeleteDir( g_workRoot, true );
     CORE::CreateDirs( g_workRoot );
@@ -198,53 +150,6 @@ DeleteWorkFile( const CORE::CString& relativePath )
 {GUCEF_TRACE;
 
     CORE::DeleteFile( WorkDiskPath( relativePath ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CheckGolden( const CORE::CString& name, const CORE::CString& text, CORE::CString& problem )
-{GUCEF_TRACE;
-
-    problem.Clear();
-    const CORE::CString path = CORE::CombinePath( GoldenDir(), name + ".txt" );
-    if ( !CORE::FileExists( path ) )
-    {
-        CORE::CreateDirs( GoldenDir() );
-        CORE::CFileAccess file( path, "wb" );
-        if ( !file.IsValid() || text.ByteSize() == 0 )
-        {
-            problem = "The golden file " + path + " cannot be created";
-            return false;
-        }
-        file.Write( text.C_String(), 1, text.ByteSize() - 1 );
-        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Golden file created: " << path );
-        return true;
-    }
-    CORE::CDynamicBuffer golden;
-    if ( !golden.LoadContentFromFile( path ) )
-    {
-        problem = "The golden file " + path + " cannot be read";
-        return false;
-    }
-    const CORE::CString expected( static_cast< const char* >( golden.GetConstBufferPtr() ), golden.GetDataSize() );
-    if ( expected == text )
-        return true;
-
-    // the first line that differs
-    const CORE::CString::StringVector a = expected.ParseElements( '\n', true );
-    const CORE::CString::StringVector b = text.ParseElements( '\n', true );
-    for ( size_t i=0; i<a.size() || i<b.size(); ++i )
-    {
-        const CORE::CString left = i < a.size() ? a[ i ] : CORE::CString( "<end>" );
-        const CORE::CString right = i < b.size() ? b[ i ] : CORE::CString( "<end>" );
-        if ( left != right )
-        {
-            problem = "Golden " + name + " line " + CORE::UInt64ToString( i + 1 ) + ": expected \"" + left + "\" found \"" + right + "\"";
-            break;
-        }
-    }
-    return false;
 }
 
 /*-------------------------------------------------------------------------*/

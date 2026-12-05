@@ -111,8 +111,6 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestUnrealCharacter.h",
-      "include/TestUnrealCorpus.h",
-      "include/TestUnrealCorpusU8.h",
       "include/TestUnrealDeltaTexture.h",
       "include/TestUnrealImporter.h",
       "include/TestUnrealLegacyForms.h",
@@ -131,8 +129,6 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestUnrealCharacter.cpp",
-      "src/TestUnrealCorpus.cpp",
-      "src/TestUnrealCorpusU8.cpp",
       "src/TestUnrealDeltaTexture.cpp",
       "src/TestUnrealImporter.cpp",
       "src/TestUnrealLegacyForms.cpp",
@@ -155,8 +151,6 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestUnrealCharacter.h",
-      "include/TestUnrealCorpus.h",
-      "include/TestUnrealCorpusU8.h",
       "include/TestUnrealDeltaTexture.h",
       "include/TestUnrealImporter.h",
       "include/TestUnrealLegacyForms.h",
@@ -175,8 +169,6 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestUnrealCharacter.cpp",
-      "src/TestUnrealCorpus.cpp",
-      "src/TestUnrealCorpusU8.cpp",
       "src/TestUnrealDeltaTexture.cpp",
       "src/TestUnrealImporter.cpp",
       "src/TestUnrealLegacyForms.cpp",
@@ -199,8 +191,6 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestUnrealCharacter.h",
-      "include/TestUnrealCorpus.h",
-      "include/TestUnrealCorpusU8.h",
       "include/TestUnrealDeltaTexture.h",
       "include/TestUnrealImporter.h",
       "include/TestUnrealLegacyForms.h",
@@ -219,8 +209,6 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestUnrealCharacter.cpp",
-      "src/TestUnrealCorpus.cpp",
-      "src/TestUnrealCorpusU8.cpp",
       "src/TestUnrealDeltaTexture.cpp",
       "src/TestUnrealImporter.cpp",
       "src/TestUnrealLegacyForms.cpp",
@@ -243,8 +231,6 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestUnrealCharacter.h",
-      "include/TestUnrealCorpus.h",
-      "include/TestUnrealCorpusU8.h",
       "include/TestUnrealDeltaTexture.h",
       "include/TestUnrealImporter.h",
       "include/TestUnrealLegacyForms.h",
@@ -263,8 +249,6 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/TestUnrealCharacter.cpp",
-      "src/TestUnrealCorpus.cpp",
-      "src/TestUnrealCorpusU8.cpp",
       "src/TestUnrealDeltaTexture.cpp",
       "src/TestUnrealImporter.cpp",
       "src/TestUnrealLegacyForms.cpp",

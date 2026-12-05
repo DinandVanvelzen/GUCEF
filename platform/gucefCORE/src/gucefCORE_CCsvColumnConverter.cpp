@@ -38,6 +38,11 @@
 #define GUCEF_CORE_CDECIMAL_H
 #endif /* GUCEF_CORE_CDECIMAL_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefCORE_CCsvColumnConverter.h"
 
 /*-------------------------------------------------------------------------//
@@ -146,7 +151,7 @@ CCsvColumnConverter::Convert( const SCsvColumnConversion& column ,
 
     if ( DATATABLE_TYPE_UTF8 == column.column.type )
     {
-        if ( !CCsvTableText::IsAscii( data, length ) && !CCsvTableText::IsValidUtf8( data, length ) )
+        if ( !CCsvTableText::IsAscii( data, length ) && !CUtf8String::IsValidUtf8( data, length ) )
         {
             error = "Column \"" + column.column.name + "\" holds text that is not valid UTF-8";
             return DATATABLE_STATUS_CORRUPT_DATA;

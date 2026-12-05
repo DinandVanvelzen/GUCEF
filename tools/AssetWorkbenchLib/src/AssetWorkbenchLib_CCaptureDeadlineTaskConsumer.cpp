@@ -31,6 +31,7 @@
 #include "gucefCORE_CTaskManager.h"
 #define GUCEF_CORE_CTASKMANAGER_H
 #endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
 #ifndef GUCEF_CORE_CTHREADPOOL_H
 #include "gucefCORE_CThreadPool.h"
 #define GUCEF_CORE_CTHREADPOOL_H
@@ -83,7 +84,8 @@ namespace {
 const UInt32 CycleMs = 50;
 
 MT::CMutex g_lock;
-TCaptureDeadlineTaskConsumerFactory* g_factory = GUCEF_NULL;
+TCaptureDeadlineTaskConsumerFactory g_factory;
+bool g_factoryRegistered = false;
 UInt64 g_deadlineTick = 0;      /**< 0: no watch is asked for */
 bool g_running = false;         /**< a task of the watch lives */
 
@@ -105,10 +107,10 @@ CCaptureDeadlineTaskConsumer::Start( UInt32 milliSecondsFromNow )
         g_deadlineTick = MT::PrecisionTickCount() + (UInt64) milliSecondsFromNow * MT::PrecisionTimerResolution() / 1000;
         if ( g_running )
             return true;
-        if ( GUCEF_NULL == g_factory )
+        if ( !g_factoryRegistered )
         {
-            g_factory = GUCEF_NEW TCaptureDeadlineTaskConsumerFactory();
-            taskManager.RegisterTaskConsumerFactory( TaskType, g_factory );
+            taskManager.RegisterTaskConsumerFactory( TaskType, &g_factory );
+            g_factoryRegistered = true;
         }
         g_running = true;
     }

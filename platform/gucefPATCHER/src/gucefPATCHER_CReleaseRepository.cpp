@@ -78,6 +78,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefPATCHER_CReleaseRepository.h"
 
 /*-------------------------------------------------------------------------//
@@ -470,7 +475,7 @@ CReleaseRepository::Sha256Hex( const CORE::CDynamicBuffer& bytes )
 
     UInt8 digest[ DRN::CDRNCrypto::HashSize ];
     DRN::CDRNCrypto::Sha256( bytes.GetConstBufferPtr(), bytes.GetDataSize(), digest );
-    return DRN::CDRNCrypto::ToHex( digest, DRN::CDRNCrypto::HashSize );
+    return CORE::ConvertBytesToLowerHexString( digest, DRN::CDRNCrypto::HashSize );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -489,7 +494,7 @@ CReleaseRepository::MakePartialPath( const CORE::CString& path )
         ::memcpy( token, &ticks, 4 );
         ::memcpy( token + 4, &count, 4 );
     }
-    return path + PartialSuffix + DRN::CDRNCrypto::ToHex( token, sizeof( token ) );
+    return path + PartialSuffix + CORE::ConvertBytesToLowerHexString( token, sizeof( token ) );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -45,6 +45,11 @@
 #define GUCEF_COM_CMCPSERVER_H
 #endif /* GUCEF_COM_CMCPSERVER_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefCOM_CMcpChannel.h"
 
 /*-------------------------------------------------------------------------//
@@ -348,37 +353,6 @@ JsonEscapeCodeUnit( const char* text, UInt32 size, UInt32 i )
 
 /*-------------------------------------------------------------------------*/
 
-/** Appends a code point as UTF-8 */
-static void
-AppendUtf8( CORE::CString& out, UInt32 codePoint )
-{GUCEF_TRACE;
-
-    if ( codePoint < 0x80 )
-        out += (char) codePoint;
-    else
-    if ( codePoint < 0x800 )
-    {
-        out += (char) ( 0xC0 | ( codePoint >> 6 ) );
-        out += (char) ( 0x80 | ( codePoint & 0x3F ) );
-    }
-    else
-    if ( codePoint < 0x10000 )
-    {
-        out += (char) ( 0xE0 | ( codePoint >> 12 ) );
-        out += (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-        out += (char) ( 0x80 | ( codePoint & 0x3F ) );
-    }
-    else
-    {
-        out += (char) ( 0xF0 | ( codePoint >> 18 ) );
-        out += (char) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) );
-        out += (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-        out += (char) ( 0x80 | ( codePoint & 0x3F ) );
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
 CMcpChannel::SJsonTextCheck::SJsonTextCheck( void )
     : problem( JSONTEXT_OK )
     , problemAtTopLevel( false )
@@ -578,7 +552,7 @@ class CJsonTextValidator
                 NoteProblem( CMcpChannel::JSONTEXT_UNPAIRED_SURROGATE, topLevel, CORE::CString::Empty );
             }
             if ( GUCEF_NULL != decoded )
-                AppendUtf8( *decoded, codePoint );
+                decoded->Append( codePoint );
         }
         return false;      // unterminated
     }

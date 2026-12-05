@@ -27,20 +27,20 @@
 
 #include "assetpluginUNREAL_UnrealVersions.h"
 
-#ifndef GUCEF_CORE_GUCEFCORE_H
+#ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
-#define GUCEF_CORE_GUCEFCORE_H
-#endif /* GUCEF_CORE_GUCEFCORE_H ? */
+#define GUCEF_CORE_H
+#endif /* GUCEF_CORE_H ? */
 
-#ifndef GUCEF_CORE_GUCEFVFS_H
+#ifndef GUCEF_VFS_H
 #include "gucefVFS.h"
-#define GUCEF_CORE_GUCEFVFS_H
-#endif /* GUCEF_CORE_GUCEFVFS_H ? */
+#define GUCEF_VFS_H
+#endif /* GUCEF_VFS_H ? */
 
-#ifndef GUCEF_CORE_ASSETCONVERTERLIB_H
+#ifndef ASSETCONVERTERLIB_H
 #include "AssetConverterLib.h"
-#define GUCEF_CORE_ASSETCONVERTERLIB_H
-#endif /* GUCEF_CORE_ASSETCONVERTERLIB_H ? */
+#define ASSETCONVERTERLIB_H
+#endif /* ASSETCONVERTERLIB_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -63,26 +63,6 @@ GUCEF::CORE::CString WorkVfsPath( const GUCEF::CORE::CString& relativePath );
 bool WriteWorkFile( const GUCEF::CORE::CString& relativePath, const GUCEF::vector< GUCEF::UInt8 >& bytes );
 
 void DeleteWorkFile( const GUCEF::CORE::CString& relativePath );
-
-/** Whether the tests that read the licensed packages of the local corpus are enabled (GUCEF_TEST_ASSET_CORPUS=1) */
-bool CorpusEnabled( void );
-
-/** The locations of the local corpus, from the manifest in the scratch area of the user: lines of key=value */
-GUCEF::CORE::CString CorpusSetting( const GUCEF::CORE::CString& key );
-
-/** The home folder of the user running the tests */
-GUCEF::CORE::CString HomeDir( void );
-
-/** The folder with the golden summaries, outside every repository */
-GUCEF::CORE::CString GoldenDir( void );
-
-/**
- *  Compares text with the golden file of the name. A golden file that does not exist yet is created from the text (the first
- *  run); a golden file that differs gives false and the first difference in problem.
- */
-bool CheckGolden( const GUCEF::CORE::CString& name, const GUCEF::CORE::CString& text, GUCEF::CORE::CString& problem );
-
-/*-------------------------------------------------------------------------*/
 
 /**
  *  For the tests whose golden numbers are those of a build without the oodle tool (the textures and meshes that need it are reported):

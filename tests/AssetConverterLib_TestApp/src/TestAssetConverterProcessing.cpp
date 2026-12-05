@@ -25,10 +25,10 @@
 #include <math.h>
 #include <algorithm>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "TestAssetConverterSupport.h"
 #include "TestAssetConverterProcessing.h"
@@ -1787,28 +1787,28 @@ PerformAssetConverterProcessingTests( void )
     try
     {
         CORE::CString::StringVector words;
-        CAssetPackListing::SplitWords( "POLYGON_Shops_Unity_2022_3_v1_6_6", words );
-        ASSERT_TRUE( 8 == words.size() && "polygon" == words[ 0 ] && "shops" == words[ 1 ] && "v1" == words[ 5 ] );
+        CAssetPackListing::SplitWords( "FAKEPACK_Stalls_Unity_2022_3_v1_6_6", words );
+        ASSERT_TRUE( 8 == words.size() && "fakepack" == words[ 0 ] && "stalls" == words[ 1 ] && "v1" == words[ 5 ] );
         words.clear();
-        CAssetPackListing::SplitWords( "PolygonShopsDemo_Lite01", words );
-        ASSERT_TRUE( 4 == words.size() && "polygon" == words[ 0 ] && "shops" == words[ 1 ] && "demo" == words[ 2 ] && "lite01" == words[ 3 ] );
+        CAssetPackListing::SplitWords( "FakepackStallsDemo_Lite01", words );
+        ASSERT_TRUE( 4 == words.size() && "fakepack" == words[ 0 ] && "stalls" == words[ 1 ] && "demo" == words[ 2 ] && "lite01" == words[ 3 ] );
 
         CAssetPackListing listing;
-        listing.SetPackName( "POLYGON_Shops_Unity_2022_3_v1_6_6" );
-        listing.AddFile( "Assets/Synty/PolygonGeneric/Scenes/Overview.unity" );
-        listing.AddFile( "Assets/Synty/PolygonShops/Scenes/Overview.unity" );
-        listing.AddFile( "Assets/Synty/PolygonShops/Scenes/Demo_Lite.unity" );
-        listing.AddFile( "Assets/Synty/PolygonShops/Scenes/Demo.unity" );
+        listing.SetPackName( "FAKEPACK_Stalls_Unity_2022_3_v1_6_6" );
+        listing.AddFile( "Assets/Acme/FakepackGeneric/Scenes/Overview.unity" );
+        listing.AddFile( "Assets/Acme/FakepackStalls/Scenes/Overview.unity" );
+        listing.AddFile( "Assets/Acme/FakepackStalls/Scenes/Demo_Lite.unity" );
+        listing.AddFile( "Assets/Acme/FakepackStalls/Scenes/Demo.unity" );
         CORE::CString::StringVector keywords, ranked;
         keywords.push_back( "demo" );
         keywords.push_back( "overview" );
         ASSERT_TRUE( 4 == listing.FindFilesRankedForPack( "*.unity", keywords, ranked, 16 ) );
-        ASSERT_TRUE( "Assets/Synty/PolygonShops/Scenes/Demo.unity" == ranked[ 0 ] && "Assets/Synty/PolygonShops/Scenes/Demo_Lite.unity" == ranked[ 1 ] &&
-                     "Assets/Synty/PolygonShops/Scenes/Overview.unity" == ranked[ 2 ] && "Assets/Synty/PolygonGeneric/Scenes/Overview.unity" == ranked[ 3 ] );
+        ASSERT_TRUE( "Assets/Acme/FakepackStalls/Scenes/Demo.unity" == ranked[ 0 ] && "Assets/Acme/FakepackStalls/Scenes/Demo_Lite.unity" == ranked[ 1 ] &&
+                     "Assets/Acme/FakepackStalls/Scenes/Overview.unity" == ranked[ 2 ] && "Assets/Acme/FakepackGeneric/Scenes/Overview.unity" == ranked[ 3 ] );
         // a name of the pack that has only words that say nothing leaves the order to the keywords
         listing.SetPackName( "Unity_Pack_v2" );
         ranked.clear();
-        ASSERT_TRUE( 2 == listing.FindFilesRankedForPack( "*.unity", keywords, ranked, 2 ) && "Assets/Synty/PolygonShops/Scenes/Demo.unity" == ranked[ 0 ] );
+        ASSERT_TRUE( 2 == listing.FindFilesRankedForPack( "*.unity", keywords, ranked, 2 ) && "Assets/Acme/FakepackStalls/Scenes/Demo.unity" == ranked[ 0 ] );
         // the name of the pack is the last part of the folder the listing was read from: set by hand it wins
         ASSERT_TRUE( "Unity_Pack_v2" == listing.GetPackName() && CORE::CString::Empty == CAssetPackListing().GetPackName() );
     }

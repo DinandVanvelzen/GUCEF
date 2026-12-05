@@ -2135,8 +2135,8 @@ PerformAssetToolsMcpFakeTests( void )
         try
         {
             MountFreshDirectory( "tools_fake_upload", "astest/tools_fake/upload" );
-            ASSERT_TRUE( WriteVfsFile( "astest/tools_fake/upload/Sirchan/Sirchan.gltf", "{ \"asset\": { \"version\": \"2.0\" } }" ) );
-            ASSERT_TRUE( WriteVfsFile( "astest/tools_fake/upload/Sirchan/textures/skin.png", "png bytes" ) );
+            ASSERT_TRUE( WriteVfsFile( "astest/tools_fake/upload/Gribble/Gribble.gltf", "{ \"asset\": { \"version\": \"2.0\" } }" ) );
+            ASSERT_TRUE( WriteVfsFile( "astest/tools_fake/upload/Gribble/textures/skin.png", "png bytes" ) );
             CToolsFakeService* fake = GUCEF_NULL;
             CAssetToolSetSettings settings = FakeSettings( "tfimport" );
             CAssetToolRoot uploads;
@@ -2214,11 +2214,11 @@ PerformAssetToolsMcpFakeTests( void )
             ASSERT_TRUE( fixture.WaitForJobState( jobId, "failed" ) );
 
             // local_upload: from an upload root only
-            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"src:Sirchan\",\"name\":\"Sirchan\"}", response ) && "path-refused" == CToolsFixture::ErrorCode( response ) );
-            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:../Sirchan\",\"name\":\"Sirchan\"}", response ) && "path-refused" == CToolsFixture::ErrorCode( response ) );
-            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Nobody\",\"name\":\"Sirchan\"}", response ) && "not-found" == CToolsFixture::ErrorCode( response ) );
+            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"src:Gribble\",\"name\":\"Gribble\"}", response ) && "path-refused" == CToolsFixture::ErrorCode( response ) );
+            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:../Gribble\",\"name\":\"Gribble\"}", response ) && "path-refused" == CToolsFixture::ErrorCode( response ) );
+            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Nobody\",\"name\":\"Gribble\"}", response ) && "not-found" == CToolsFixture::ErrorCode( response ) );
             // the arguments name no licence: a member licenceClass is refused by the schema
-            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Sirchan\",\"name\":\"Sirchan\",\"licenceClass\":\"cc0\"}", response ) && CToolsFixture::IsToolError( response ) &&
+            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Gribble\",\"name\":\"Gribble\",\"licenceClass\":\"cc0\"}", response ) && CToolsFixture::IsToolError( response ) &&
                          0 <= fixture.GetTranscript().HasSubstr( "Invalid arguments for tool local_upload" ) );
             // in process: an ingest of the folder where it is, copied, with the class of the root, as a machine caller
             CAssetIngestResult ingested;
@@ -2229,7 +2229,7 @@ PerformAssetToolsMcpFakeTests( void )
             ingest.jobId = "ingest:i7";
             ingest.packId = "pk7";
             fake->SetJobEntry( ingest );
-            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Sirchan\",\"name\":\"Sirchan\",\"waitMs\":5000}", response ) && !CToolsFixture::IsToolError( response ) );
+            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Gribble\",\"name\":\"Gribble\",\"waitMs\":5000}", response ) && !CToolsFixture::IsToolError( response ) );
             jobId = JobIdOf( response );
             ASSERT_TRUE( fixture.WaitForJobState( jobId, "completed" ) );
             ASSERT_TRUE( fixture.Call( "job_status", "{\"jobId\":\"" + jobId + "\"}", response ) && "pk7" == CToolsFixture::StructuredAttr( response, "packId" ) );
@@ -2238,7 +2238,7 @@ PerformAssetToolsMcpFakeTests( void )
             GUCEF_LOG( LOGLEVEL_NORMAL, "local_upload ingest: class " << ingestRequest.licenceClass << " machine " << ingestRequest.machineCaller << " copy " << ingestRequest.copyContent <<
                        " path " << ingestRequest.contentPath << " title " << ingestRequest.item.title << " source " << ingestRequest.sourceId );
             ASSERT_TRUE( "owned" == ingestRequest.licenceClass && ingestRequest.machineCaller && 1 == ingestRequest.copyContent &&
-                         "/astest/tools_fake/upload/Sirchan" == CAssetRootedPath::NormalizeVfsPath( ingestRequest.contentPath ) && "Sirchan" == ingestRequest.item.title && "disk" == ingestRequest.sourceId );
+                         "/astest/tools_fake/upload/Gribble" == CAssetRootedPath::NormalizeVfsPath( ingestRequest.contentPath ) && "Gribble" == ingestRequest.item.title && "disk" == ingestRequest.sourceId );
             // a remote service: the files go up with their digests, then the commit ingests them; the quota of imports is used up then
             fake->SetInProcess( false );
             CAssetServiceResult begun;
@@ -2252,7 +2252,7 @@ PerformAssetToolsMcpFakeTests( void )
             ingest.jobId = "ingest:i8";
             ingest.packId = "pk8";
             fake->SetJobEntry( ingest );
-            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Sirchan\",\"name\":\"Sirchan\",\"waitMs\":5000}", response ) && !CToolsFixture::IsToolError( response ) );
+            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Gribble\",\"name\":\"Gribble\",\"waitMs\":5000}", response ) && !CToolsFixture::IsToolError( response ) );
             jobId = JobIdOf( response );
             ASSERT_TRUE( fixture.WaitForJobState( jobId, "completed" ) );
             CAssetFileStatPage files;
@@ -2261,7 +2261,7 @@ PerformAssetToolsMcpFakeTests( void )
             ASSERT_TRUE( fake->GetLastCall( CAssetServiceOperations::CommitUpload, call ) && "up1" == call.GetText( "uploadId" ) && call.GetRecord( "ingest", ingestRequest ) &&
                          "owned" == ingestRequest.licenceClass && ingestRequest.machineCaller );
             ASSERT_TRUE( fixture.Call( "job_status", "{\"jobId\":\"" + jobId + "\"}", response ) && "pk8" == CToolsFixture::StructuredAttr( response, "packId" ) );
-            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Sirchan\",\"name\":\"Again\"}", response ) && "busy" == CToolsFixture::ErrorCode( response ) );
+            ASSERT_TRUE( fixture.Call( "local_upload", "{\"path\":\"meshy:Gribble\",\"name\":\"Again\"}", response ) && "busy" == CToolsFixture::ErrorCode( response ) );
             UnmountDirectory( "tools_fake_upload" );
         }
         catch ( ... )

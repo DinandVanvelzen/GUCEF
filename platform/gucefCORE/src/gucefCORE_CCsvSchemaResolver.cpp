@@ -33,6 +33,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefCORE_CCsvSchemaResolver.h"
 
 /*-------------------------------------------------------------------------//
@@ -365,7 +370,7 @@ CCsvSchemaResolver::Resolve( CIOAccess& source               ,
         for ( UInt32 i = 0; i < columnCount; ++i )
         {
             if ( !CCsvTableText::IsAscii( records.GetFieldData( i ), records.GetFieldLength( i ) ) &&
-                 !CCsvTableText::IsValidUtf8( records.GetFieldData( i ), records.GetFieldLength( i ) ) )
+                 !CUtf8String::IsValidUtf8( records.GetFieldData( i ), records.GetFieldLength( i ) ) )
             {
                 error = "The header holds text that is not valid UTF-8 (" + records.GetParser().DescribeLast() + ")";
                 return DATATABLE_STATUS_CORRUPT_DATA;

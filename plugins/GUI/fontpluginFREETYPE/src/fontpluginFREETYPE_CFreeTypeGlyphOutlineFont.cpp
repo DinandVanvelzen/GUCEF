@@ -139,23 +139,23 @@ CFreeTypeGlyphOutlineFont::CFreeTypeGlyphOutlineFont( const CORE::CDynamicBuffer
     m_face = face;
     m_unitsPerEm = (Float64) face->units_per_EM;
 
-    m_metrics.ascent = (Float64) face->ascender / m_unitsPerEm;
-    m_metrics.descent = -(Float64) face->descender / m_unitsPerEm;
+    m_metrics.SetAscent( (Float64) face->ascender / m_unitsPerEm );
+    m_metrics.SetDescent( -(Float64) face->descender / m_unitsPerEm );
     const Float64 height = (Float64) face->height / m_unitsPerEm;
-    m_metrics.lineGap = height > m_metrics.ascent + m_metrics.descent ? height - m_metrics.ascent - m_metrics.descent : 0.0;
+    m_metrics.SetLineGap( height > m_metrics.GetAscent() + m_metrics.GetDescent() ? height - m_metrics.GetAscent() - m_metrics.GetDescent() : 0.0 );
 
     // the capitals and the small letters: from the font when it says so, else from the shape of an H and an x
     const TT_OS2* os2 = static_cast< const TT_OS2* >( FT_Get_Sfnt_Table( face, ft_sfnt_os2 ) );
     if ( GUCEF_NULL != os2 && os2->version >= 2 && os2->sCapHeight > 0 )
-        m_metrics.capHeight = (Float64) os2->sCapHeight / m_unitsPerEm;
+        m_metrics.SetCapHeight( (Float64) os2->sCapHeight / m_unitsPerEm );
     else
     if ( 0 == FT_Load_Glyph( face, FT_Get_Char_Index( face, 'H' ), FT_LOAD_NO_SCALE | FT_LOAD_NO_BITMAP ) )
-        m_metrics.capHeight = (Float64) face->glyph->metrics.horiBearingY / m_unitsPerEm;
+        m_metrics.SetCapHeight( (Float64) face->glyph->metrics.horiBearingY / m_unitsPerEm );
     if ( GUCEF_NULL != os2 && os2->version >= 2 && os2->sxHeight > 0 )
-        m_metrics.xHeight = (Float64) os2->sxHeight / m_unitsPerEm;
+        m_metrics.SetXHeight( (Float64) os2->sxHeight / m_unitsPerEm );
     else
     if ( 0 == FT_Load_Glyph( face, FT_Get_Char_Index( face, 'x' ), FT_LOAD_NO_SCALE | FT_LOAD_NO_BITMAP ) )
-        m_metrics.xHeight = (Float64) face->glyph->metrics.horiBearingY / m_unitsPerEm;
+        m_metrics.SetXHeight( (Float64) face->glyph->metrics.horiBearingY / m_unitsPerEm );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -180,7 +180,7 @@ CFreeTypeGlyphOutlineFont::IsValid( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-VECTORGFX::SGlyphFontMetrics
+VECTORGFX::CGlyphFontMetrics
 CFreeTypeGlyphOutlineFont::GetMetrics( void ) const
 {GUCEF_TRACE;
 

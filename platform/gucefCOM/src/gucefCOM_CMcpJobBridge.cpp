@@ -755,8 +755,8 @@ CMcpJobBridge::BuildTask( const CMcpJobInfo& job, CORE::CDataNode& task ) const
     if ( !note.IsNULLOrEmpty() )
         task.SetAttribute( "statusMessage", note );
     const Int64 updated = job.hasRun && job.run.endedUtcMs > 0 ? job.run.endedUtcMs : NowUtcMs();
-    task.SetAttribute( "createdAt", CMcpJobInfo::UtcMsToText( job.createdUtcMs ) );
-    task.SetAttribute( "lastUpdatedAt", CMcpJobInfo::UtcMsToText( updated ) );
+    task.SetAttribute( "createdAt", CMcpJobInfo::UnixEpochUtcMsToText( job.createdUtcMs ) );
+    task.SetAttribute( "lastUpdatedAt", CMcpJobInfo::UnixEpochUtcMsToText( updated ) );
     task.SetAttribute( "ttlMs", settings.resultTtlMs );
     task.SetAttribute( "pollIntervalMs", settings.taskPollIntervalMs );
 }

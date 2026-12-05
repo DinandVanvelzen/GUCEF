@@ -42,6 +42,11 @@
 
 #include "TestDRNTestUtils.h"
 #include "TestDRNLossyChannel.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestDRNEncryption.h"
 
 /*-------------------------------------------------------------------------//
@@ -706,7 +711,7 @@ PerformDRNEncryptionTests( void )
         DRN::CDRNNodeSettings hostSettings = EncryptionNodeSettings();
         hostSettings.securityPolicy.requireSignedTokens = true;
         hostSettings.auth.authenticatorType = "token";
-        hostSettings.auth.SetSetting( "issuerPublicKey", DRN::CDRNCrypto::ToHex( issuerPublic, 32 ) );
+        hostSettings.auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( issuerPublic, 32 ) );
         DRN::CDRNNode host;
         REQUIRE_TRUE( host.SetSettings( hostSettings ) );
         host.SetBanList( &bans );

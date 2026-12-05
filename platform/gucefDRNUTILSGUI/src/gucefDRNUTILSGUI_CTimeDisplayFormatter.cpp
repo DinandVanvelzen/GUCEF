@@ -30,6 +30,11 @@
 #define GUCEF_CORE_CTIMEZONERULES_H
 #endif /* GUCEF_CORE_CTIMEZONERULES_H ? */
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "gucefDRNUTILSGUI_CTimeDisplayFormatter.h"
 
 /*-------------------------------------------------------------------------//
@@ -96,21 +101,10 @@ FloorDiv( Int64 a, Int64 b )
 CORE::CDateTime
 MakeUtcDateTime( Int64 utcSeconds, Int32 milliseconds )
 {
-    Int64 days = FloorDiv( utcSeconds, 86400 );
-    Int64 secondOfDay = utcSeconds - days * 86400;
-    Int64 year = 0;
-    Int32 month = 0, day = 0;
-    CORE::CTimeZoneRules::CivilFromDays( days, year, month, day );
-    return CORE::CDateTime( (Int16) year, (UInt8) month, (UInt8) day, (Int8) ( secondOfDay / 3600 ), (Int8) ( ( secondOfDay % 3600 ) / 60 ),
-                            (Int8) ( secondOfDay % 60 ), (Int16) milliseconds, 0 );
-}
-
-/** The wall clock reading of a date and time as seconds, as if it were UTC (the offset is not applied) */
-Int64
-WallSecondsOf( const CORE::CDateTime& dateTime )
-{
-    return CORE::CTimeZoneRules::DaysFromCivil( dateTime.GetYear(), dateTime.GetMonth(), dateTime.GetDay() ) * 86400 +
-           (Int64) dateTime.GetHours() * 3600 + (Int64) dateTime.GetMinutes() * 60 + dateTime.GetSeconds();
+    CORE::CDateTime dateTime;
+    dateTime.FromWallClockSecondsSinceUnixEpoch( utcSeconds );
+    dateTime.SetMilliseconds( (Int16) milliseconds );
+    return dateTime;
 }
 
 CORE::CString
@@ -154,7 +148,7 @@ CTimeDisplayFormatter::ToDisplayDateTime( Int64 utcMs, CORE::CDateTime& shown ) 
     }
 
     const CORE::CTimeZoneRules* rules = m_settings.GetTimeZoneRules();
-    if ( GUCEF_NULL != rules && rules->UtcToLocal( zone, seconds, shown ) )
+    if ( GUCEF_NULL != rules && rules->UnixEpochSecondsToLocal( zone, seconds, shown ) )
     {
         shown.SetMilliseconds( (Int16) milliseconds );
         return true;
@@ -181,41 +175,7 @@ CTimeDisplayFormatter::IsDisplayZoneKnown( void ) const
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CTimeDisplayFormatter::FormatPattern( const CORE::CDateTime& shown ) const
-{GUCEF_TRACE;
-
-    const CORE::CString& pattern = m_settings.GetDateTimeFormat();
-    CORE::CString text;
-    char buffer[ 16 ];
-    for ( UInt32 i=0; i<pattern.Length(); ++i )
-    {
-        const char c = pattern[ i ];
-        if ( '%' != c || i + 1 >= pattern.Length() )
-        {
-            text += c;
-            continue;
-        }
-        const char token = pattern[ ++i ];
-        switch ( token )
-        {
-            case 'Y': sprintf( buffer, "%04d", (int) shown.GetYear() ); text += buffer; break;
-            case 'm': sprintf( buffer, "%02d", (int) shown.GetMonth() ); text += buffer; break;
-            case 'd': sprintf( buffer, "%02d", (int) shown.GetDay() ); text += buffer; break;
-            case 'H': sprintf( buffer, "%02d", (int) shown.GetHours() ); text += buffer; break;
-            case 'M': sprintf( buffer, "%02d", (int) shown.GetMinutes() ); text += buffer; break;
-            case 'S': sprintf( buffer, "%02d", (int) shown.GetSeconds() ); text += buffer; break;
-            case 'f': sprintf( buffer, "%03d", (int) shown.GetMilliseconds() ); text += buffer; break;
-            case '%': text += '%'; break;
-            default: text += '%'; text += token; break;
-        }
-    }
-    return text;
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-CTimeDisplayFormatter::FormatUtcMs( Int64 utcMs ) const
+CTimeDisplayFormatter::FormatUnixEpochUtcMs( Int64 utcMs ) const
 {GUCEF_TRACE;
 
     if ( 0 == utcMs )
@@ -223,7 +183,7 @@ CTimeDisplayFormatter::FormatUtcMs( Int64 utcMs ) const
 
     CORE::CDateTime shown;
     ToDisplayDateTime( utcMs, shown );
-    CORE::CString text = FormatPattern( shown );
+    CORE::CString text = shown.ToPatternString( m_settings.GetDateTimeFormat() );
     if ( m_settings.GetShowZoneSuffix() )
     {
         text += ' ';
@@ -266,7 +226,7 @@ CTimeDisplayFormatter::GetZoneDescription( Int64 utcMs ) const
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CTimeDisplayFormatter::FormatUtcTooltip( Int64 utcMs ) const
+CTimeDisplayFormatter::FormatUnixEpochUtcMsTooltip( Int64 utcMs ) const
 {GUCEF_TRACE;
 
     if ( 0 == utcMs )
@@ -275,14 +235,7 @@ CTimeDisplayFormatter::FormatUtcTooltip( Int64 utcMs ) const
     const Int64 seconds = FloorDiv( utcMs, 1000 );
     const Int32 milliseconds = (Int32) ( utcMs - seconds * 1000 );
     const CORE::CDateTime utc = MakeUtcDateTime( seconds, milliseconds );
-    char buffer[ 48 ];
-    if ( 0 != milliseconds )
-        sprintf( buffer, "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ", (int) utc.GetYear(), (int) utc.GetMonth(), (int) utc.GetDay(),
-                 (int) utc.GetHours(), (int) utc.GetMinutes(), (int) utc.GetSeconds(), (int) milliseconds );
-    else
-        sprintf( buffer, "%04d-%02d-%02dT%02d:%02d:%02dZ", (int) utc.GetYear(), (int) utc.GetMonth(), (int) utc.GetDay(),
-                 (int) utc.GetHours(), (int) utc.GetMinutes(), (int) utc.GetSeconds() );
-    return buffer;
+    return utc.ToIso8601DateTimeString( true, 0 != milliseconds );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -312,7 +265,7 @@ CTimeDisplayFormatter::WallClockToUtcMs( Int64 wallSeconds, Int32 milliseconds, 
         for ( UInt32 i=0; i<2; ++i )
         {
             const Int64 candidate = wallSeconds - (Int64) offsets[ i ] * 60;
-            if ( WallSecondsOf( MakeUtcDateTime( candidate, 0 ).ToSystemLocal() ) != wallSeconds )
+            if ( MakeUtcDateTime( candidate, 0 ).ToSystemLocal().ToWallClockSecondsSinceUnixEpoch() != wallSeconds )
                 continue;
             if ( foundCount > 0 && found[ 0 ] == candidate )
                 continue;
@@ -339,7 +292,7 @@ CTimeDisplayFormatter::WallClockToUtcMs( Int64 wallSeconds, Int32 milliseconds, 
         return false;
     }
     CORE::CTimeZoneRules::TLocalTimeKind kind = CORE::CTimeZoneRules::LOCALTIME_UNIQUE;
-    if ( !rules->LocalToUtc( zone, wallSeconds, CORE::CTimeZoneRules::AMBIGUOUSTIME_REJECT, CORE::CTimeZoneRules::NONEXISTENTTIME_REJECT, utcSeconds, &kind ) )
+    if ( !rules->LocalUnixEpochSecondsToUtcUnixEpochSeconds( zone, wallSeconds, CORE::CTimeZoneRules::AMBIGUOUSTIME_REJECT, CORE::CTimeZoneRules::NONEXISTENTTIME_REJECT, utcSeconds, &kind ) )
     {
         if ( CORE::CTimeZoneRules::LOCALTIME_AMBIGUOUS == kind )
             error = "This local time occurs twice in the time zone " + zone + ": the clocks go back over it. Enter another time";
@@ -404,9 +357,7 @@ CTimeDisplayFormatter::ParseDisplayTime( const CORE::CString& text, Int64& utcMs
         return false;
     }
 
-    static const int daysInMonth[ 12 ] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-    const bool leap = ( 0 == year % 4 && 0 != year % 100 ) || 0 == year % 400;
-    if ( month < 1 || month > 12 || day < 1 || day > daysInMonth[ month - 1 ] + ( 2 == month && leap ? 1 : 0 ) ||
+    if ( month < 1 || month > 12 || day < 1 || day > (int) CORE::CDate::GetDaysInMonthOfYear( year, month ) ||
          hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || milliseconds < 0 || milliseconds > 999 ||
          year < 1 || year > 9999 )
     {
@@ -414,7 +365,7 @@ CTimeDisplayFormatter::ParseDisplayTime( const CORE::CString& text, Int64& utcMs
         return false;
     }
 
-    const Int64 wallSeconds = CORE::CTimeZoneRules::DaysFromCivil( year, month, day ) * 86400 + hour * 3600 + minute * 60 + second;
+    const Int64 wallSeconds = CORE::CDate::CivilDateToDaysSinceUnixEpoch( year, month, day ) * 86400 + hour * 3600 + minute * 60 + second;
     return WallClockToUtcMs( wallSeconds, milliseconds, utcMs, error );
 }
 

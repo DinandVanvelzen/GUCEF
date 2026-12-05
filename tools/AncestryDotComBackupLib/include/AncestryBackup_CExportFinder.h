@@ -96,7 +96,7 @@ class CExportFinder
     static void FindRecentZips( const std::vector< CORE::CString >& dirs, UInt64 nowInMs, UInt64 maxAgeInMs, std::vector< CORE::CString >& zips );
 
     /** 20261015-173045 for the given time in UTC, used to name the copies of exports */
-    static CORE::CString FormatTimestamp( UInt64 unixEpochInMs );
+    static CORE::CString FormatUnixEpochMs( UInt64 unixEpochInMs );
 };
 
 /*-------------------------------------------------------------------------//

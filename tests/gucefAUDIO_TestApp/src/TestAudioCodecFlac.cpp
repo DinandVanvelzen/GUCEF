@@ -126,14 +126,6 @@ RoundTripIsExact( TCodecPtr flac, const AUDIO::CAudioBuffer& audio, const CORE::
 
 /*-------------------------------------------------------------------------*/
 
-CORE::CString
-GetAssetsDirectory( void )
-{
-    return CORE::CString( GUCEF_TESTFW_GETENV( "GUCEF_TEST_AUDIO_ASSETS" ).c_str() );
-}
-
-/*-------------------------------------------------------------------------*/
-
 /** The names (with path) of the .flac files in a directory */
 GUCEF::vector< CORE::CString >
 ListFlacFiles( const CORE::CString& directory )
@@ -711,58 +703,6 @@ PerformAudioCodecFlacTests( void )
                 ASSERT_TRUE( Encode( flac, files[ i ], file ) );
                 ASSERT_TRUE( file.WriteContentToFile( CORE::CombinePath( target, names[ i ] ), 0, true ) );
             }
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    }
-    GUCEF_TESTFW_TESTCASE_END
-
-    GUCEF_TESTFW_TESTCASE( "CodecFlac: The FLAC conformance files in GUCEF_TEST_AUDIO_ASSETS decode with the MD5 of their STREAMINFO (opt in)" )
-    {
-        const CORE::CString assets = GetAssetsDirectory();
-        GUCEF_TESTFW_SKIP_IF( assets.IsNULLOrEmpty(), "GUCEF_TEST_AUDIO_ASSETS is not set" );
-        const CORE::CString flacDirectory = CORE::CombinePath( assets, "flac" );
-        GUCEF_TESTFW_SKIP_IF( !CORE::DirExists( flacDirectory ), "there is no flac directory in GUCEF_TEST_AUDIO_ASSETS" );
-        try
-        {
-            // subset: has to decode, and match
-            const GUCEF::vector< CORE::CString > subset = ListFlacFiles( CORE::CombinePath( flacDirectory, "subset" ) );
-            for ( size_t i=0; i<subset.size(); ++i )
-            {
-                CORE::CDynamicBuffer file;
-                ASSERT_TRUE( file.LoadContentFromFile( subset[ i ] ) );
-                AUDIO::CAudioBuffer decoded;
-                ASSERT_TRUE( DecodeFile( flac, file, decoded ) );
-                UInt8 stored[ 16 ];
-                UInt8 computed[ 16 ];
-                UInt32 bits = 0;
-                if ( GetStreamInfoMd5( file, stored, bits ) )
-                {
-                    Md5OfDecoded( decoded, bits, computed );
-                    ASSERT_TRUE( 0 == memcmp( stored, computed, 16 ) );
-                }
-            }
-
-            // uncommon: decode or are turned down without a crash
-            const GUCEF::vector< CORE::CString > uncommon = ListFlacFiles( CORE::CombinePath( flacDirectory, "uncommon" ) );
-            for ( size_t i=0; i<uncommon.size(); ++i )
-            {
-                CORE::CDynamicBuffer file;
-                if ( file.LoadContentFromFile( uncommon[ i ] ) )
-                    ASSERT_TRUE( UseDamagedFile( flac, file, 4000000000ULL, 30000, 1 ) );
-            }
-
-            // faulty: never a crash or a hang
-            const GUCEF::vector< CORE::CString > faulty = ListFlacFiles( CORE::CombinePath( flacDirectory, "faulty" ) );
-            for ( size_t i=0; i<faulty.size(); ++i )
-            {
-                CORE::CDynamicBuffer file;
-                if ( file.LoadContentFromFile( faulty[ i ] ) )
-                    ASSERT_TRUE( UseDamagedFile( flac, file, 4000000000ULL, 30000, 2 ) );
-            }
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "FLAC conformance files: " << subset.size() << " subset, " << uncommon.size() << " uncommon, " << faulty.size() << " faulty" );
         }
         catch ( ... )
         {

@@ -56,6 +56,11 @@
 #include "TestPatcherUtils.h"
 #include "TestPublisherFixture.h"
 #include "TestClientView.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestKeyStatements.h"
 
 /*-------------------------------------------------------------------------//
@@ -92,7 +97,7 @@ struct SKey
     {
         if ( !DRN::CDRNCrypto::GenerateSignatureKeyPair( seed, publicKey ) )
             return false;
-        hex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+        hex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
         id = TKeys::ComputeKeyId( publicKey );
         return true;
     }
@@ -103,7 +108,7 @@ struct SKey
         ::memcpy( seed, knownSeed, sizeof( seed ) );
         if ( !DRN::CDRNCrypto::GetSignaturePublicKey( seed, publicKey ) )
             return false;
-        hex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+        hex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
         id = TKeys::ComputeKeyId( publicKey );
         return true;
     }

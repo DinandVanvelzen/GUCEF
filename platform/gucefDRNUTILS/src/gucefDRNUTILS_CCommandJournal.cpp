@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefDRNUTILS_CCommandJournal.h"
 
 #include <string.h>
@@ -327,7 +332,7 @@ CCommandJournal::UseKeyOfStore( AUTH::ICredentialStore& store, const CORE::CStri
         problem = "no randomness for a new journal key";
         return false;
     }
-    AUTH::CSecretString fresh( DRN::CDRNCrypto::ToHex( key, sizeof( key ) ).Lowercase() );
+    AUTH::CSecretString fresh( CORE::ConvertBytesToLowerHexString( key, sizeof( key ) ) );
     AUTH::CSecretString check;
     if ( !store.Store( provider, KeySlot, fresh ) || !store.Load( provider, KeySlot, check ) || check.Reveal() != fresh.Reveal() )
     {
@@ -376,7 +381,7 @@ CCommandJournal::HashRequest( const COMCORE::CRpcMessage& request, UInt32 comman
         CORE::CHmacSha256::Mac( m_key, sizeof( m_key ), encoded.GetConstBufferPtr(), encoded.GetDataSize(), digest );
     }
     encoded.Clear( false );
-    return DRN::CDRNCrypto::ToHex( digest, sizeof( digest ) ).Lowercase();
+    return CORE::ConvertBytesToLowerHexString( digest, sizeof( digest ) );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -27,9 +27,7 @@
 
 /**
  *  Scenes of many nested prefab instances: a synthetic package with a scene of thousands of instances converts with
- *  every file read once and the meshes shared, nothing the intermediate cannot express is dropped silently, and, when
- *  the environment variable GUCEF_TEST_ASSET_CORPUS is 1, the scenes of the package that GUCEF_TEST_UNITY_SCENES_PACKAGE
- *  names convert to the counts of the golden files in the folder GUCEF_TEST_UNITY_SCENES_GOLDEN (made when absent)
+ *  every file read once and the meshes shared, nothing the intermediate cannot express is dropped silently
  */
 void PerformUnitySceneTests( void );
 

@@ -102,6 +102,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
+#include "gucefASSETSTORE_CAssetAdjustmentKindTable.h"
+#define GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H ? */
+
 #include "AssetWorkbenchLib_CPackAssetConverter.h"
 #include "AssetWorkbenchLib_CPackPreviewPostProcessor.h"
 

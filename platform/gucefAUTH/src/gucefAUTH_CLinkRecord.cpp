@@ -244,7 +244,7 @@ CLinkRecord::Sign( ILinkSigner& signer )
     if ( !signer.Sign( signedBytes.GetConstBufferPtr(), signedBytes.GetDataSize(), signatureBytes ) ||
          CAuthCrypto::SignatureSize != signatureBytes.GetDataSize() )
         return false;
-    candidate.signature = CAuthCrypto::ToHex( signatureBytes.GetConstBufferPtr(), signatureBytes.GetDataSize() );
+    candidate.signature = CORE::ConvertBytesToLowerHexString( signatureBytes.GetConstBufferPtr(), signatureBytes.GetDataSize() );
     *this = candidate;
     return true;
 }

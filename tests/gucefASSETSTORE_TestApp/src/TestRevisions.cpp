@@ -36,62 +36,77 @@
 #include "gucefASSETSTORE_CAssetStoreGlobal.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETCONTENTANALYZERREGISTRY_H
 #include "gucefASSETSTORE_CAssetContentAnalyzerRegistry.h"
 #define GUCEF_ASSETSTORE_CASSETCONTENTANALYZERREGISTRY_H
 #endif /* GUCEF_ASSETSTORE_CASSETCONTENTANALYZERREGISTRY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #include "gucefASSETSTORE_CPrimaryAssetStore.h"
 #define GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #endif /* GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREJSON_H
 #include "gucefASSETSTORE_CAssetStoreJson.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREJSON_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREJSON_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
 #include "gucefASSETSTORE_CAssetRevisionRecords.h"
 #define GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
 #endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETREVISIONWRITER_H
 #include "gucefASSETSTORE_CAssetRevisionWriter.h"
 #define GUCEF_ASSETSTORE_CASSETREVISIONWRITER_H
 #endif /* GUCEF_ASSETSTORE_CASSETREVISIONWRITER_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H
 #include "gucefASSETSTORE_CAssetRevisionRecovery.h"
 #define GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H
 #endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETREVISIONMATERIALIZER_H
 #include "gucefASSETSTORE_CAssetRevisionMaterializer.h"
 #define GUCEF_ASSETSTORE_CASSETREVISIONMATERIALIZER_H
 #endif /* GUCEF_ASSETSTORE_CASSETREVISIONMATERIALIZER_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETTARGETOVERLAY_H
 #include "gucefASSETSTORE_CAssetTargetOverlay.h"
 #define GUCEF_ASSETSTORE_CASSETTARGETOVERLAY_H
 #endif /* GUCEF_ASSETSTORE_CASSETTARGETOVERLAY_H ? */
+
 #ifndef DBPLUGIN_POSTGRESQL_CPOSTGRESQLCLIENT_H
 #include "dbpluginPOSTGRESQL_CPostgreSqlClient.h"
 #define DBPLUGIN_POSTGRESQL_CPOSTGRESQLCLIENT_H
 #endif /* DBPLUGIN_POSTGRESQL_CPOSTGRESQLCLIENT_H ? */
+
 #ifndef DBPLUGIN_POSTGRESQL_CPOSTGRESQLCONNECTION_H
 #include "dbpluginPOSTGRESQL_CPostgreSqlConnection.h"
 #define DBPLUGIN_POSTGRESQL_CPOSTGRESQLCONNECTION_H
 #endif /* DBPLUGIN_POSTGRESQL_CPOSTGRESQLCONNECTION_H ? */
+
 #ifndef DBPLUGIN_POSTGRESQL_CPOSTGRESQLSQL_H
 #include "dbpluginPOSTGRESQL_CPostgreSqlSql.h"
 #define DBPLUGIN_POSTGRESQL_CPOSTGRESQLSQL_H
 #endif /* DBPLUGIN_POSTGRESQL_CPOSTGRESQLSQL_H ? */
+
 #ifndef DBPLUGIN_POSTGRESQL_CPOSTGRESQLSETTINGS_H
 #include "dbpluginPOSTGRESQL_CPostgreSqlSettings.h"
 #define DBPLUGIN_POSTGRESQL_CPOSTGRESQLSETTINGS_H
 #endif /* DBPLUGIN_POSTGRESQL_CPOSTGRESQLSETTINGS_H ? */
+
 #ifndef TESTASSETSTORESUPPORT_H
 #include "TestAssetStoreSupport.h"
 #define TESTASSETSTORESUPPORT_H
 #endif /* TESTASSETSTORESUPPORT_H ? */
+
 #ifndef TESTMODELANALYZER_H
 #include "TestModelAnalyzer.h"
 #define TESTMODELANALYZER_H
 #endif /* TESTMODELANALYZER_H ? */
+
 #include "TestRevisions.h"
 
 using namespace GUCEF;
@@ -975,7 +990,7 @@ PerformRevisionUnitTests( void )
             ASSERT_TRUE( CAssetAdjustmentKind::MatchesGlob( "a.material", "*.material" ) && CAssetAdjustmentKind::MatchesGlob( "ab", "a?" ) && !CAssetAdjustmentKind::MatchesGlob( "a.mesh", "*.material" ) );
 
             // the authored inputs: every authored kind, not what a conversion writes
-            ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "Species/Sirchan.zip/worm/model.rigedit.json" ) );
+            ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "Species/Gribble.zip/worm/model.rigedit.json" ) );
             ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "Species/model.rigmap.json" ) && CPackStorageLayout::IsAuthoredInput( "model.import.json" ) );
             ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "a/model.authored-clips/slither.gucanim" ) && CPackStorageLayout::IsAuthoredInput( "a/model.authored-clips/slither.clip.json" ) );
             ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "a/model.replace/albedo.png" ) && CPackStorageLayout::IsAuthoredInput( "a/model.material-params.json" ) );

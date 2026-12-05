@@ -62,6 +62,11 @@
 #define GUCEF_WEB_CWEBVIEWGLOBAL_H
 #endif /* GUCEF_WEB_CWEBVIEWGLOBAL_H ? */
 
+#ifndef GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H
+#include "gucefWEB_CWebViewGlobalSettings.h"
+#define GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H
+#endif /* GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H ? */
+
 #include "gucefWEB_CWebViewEngineBase.h"
 
 /*-------------------------------------------------------------------------//

@@ -20,8 +20,7 @@
 
 /**
  *  Tests vfspluginUNITYPACKAGE: Unity packages written with the libarchive writer are mounted via the VFS
- *  as a file, as an entry of a zip archive and, when the environment variable GUCEF_TEST_UNITYPACKAGE
- *  holds the path of a package file, as that real package, which is then only listed and read, never copied.
+ *  as a file and as an entry of a zip archive.
  */
 void
 PerformUnityPackageTests( void );

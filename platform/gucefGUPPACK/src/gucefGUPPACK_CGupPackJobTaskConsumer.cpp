@@ -67,7 +67,8 @@ const CORE::CString CGupPackJobTaskConsumer::TaskType = "gucefGUPPACK::Job";
 
 typedef CORE::CTFactory< CORE::CTaskConsumer, CGupPackJobTaskConsumer, MT::CMutex > TGupPackJobTaskConsumerFactory;
 
-static TGupPackJobTaskConsumerFactory* g_factory = GUCEF_NULL;
+static TGupPackJobTaskConsumerFactory g_factory;
+static bool g_factoryRegistered = false;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -79,10 +80,10 @@ void
 CGupPackJobTaskConsumer::RegisterFactory( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != g_factory )
+    if ( g_factoryRegistered )
         return;
-    g_factory = GUCEF_NEW TGupPackJobTaskConsumerFactory();
-    CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( TaskType, g_factory );
+    CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( TaskType, &g_factory );
+    g_factoryRegistered = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -91,11 +92,10 @@ void
 CGupPackJobTaskConsumer::UnregisterFactory( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == g_factory )
+    if ( !g_factoryRegistered )
         return;
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( TaskType );
-    GUCEF_DELETE g_factory;
-    g_factory = GUCEF_NULL;
+    g_factoryRegistered = false;
 }
 
 /*-------------------------------------------------------------------------*/

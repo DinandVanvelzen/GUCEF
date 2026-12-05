@@ -487,7 +487,7 @@ CDirectCiService::SweepIfDue( const CCiDefinition& ci, ICiBackend& backend )
 
     if ( 0 == ci.retentionDays )
         return;
-    const Int64 now = CCiUtils::NowUnix();
+    const Int64 now = CCiUtils::NowUnixEpochSeconds();
     {
         MT::CScopeMutex lock( m_lock );
         TSweepMap::iterator last = m_lastSweeps.find( ci.id );

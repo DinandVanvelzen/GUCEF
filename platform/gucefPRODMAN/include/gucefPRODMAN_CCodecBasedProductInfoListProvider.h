@@ -26,10 +26,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_CORE_CURLDATARETRIEVER_H
+#ifndef GUCEF_CORE_CASYNCURIRESOURCERETRIEVER_H
 #include "gucefCORE_CAsyncUriResourceRetriever.h"
-#define GUCEF_CORE_CURLDATARETRIEVER_H
-#endif /* GUCEF_CORE_CURLDATARETRIEVER_H ? */
+#define GUCEF_CORE_CASYNCURIRESOURCERETRIEVER_H
+#endif /* GUCEF_CORE_CASYNCURIRESOURCERETRIEVER_H ? */
 
 #include "gucefPRODMAN_CProductInfoListProvider.h"
 

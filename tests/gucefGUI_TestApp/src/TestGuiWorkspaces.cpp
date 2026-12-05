@@ -24,9 +24,9 @@
 
 #include <stdlib.h>
 
-#ifndef GUCEF_TEST_FRAMEWORK_H
 #include <math.h>
 
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
@@ -295,7 +295,7 @@ class CChromeScene : public CFormScene
         service.SetThresholdInMs( 0 );
         strip.SetActivityService( &service );
         service.Attach( context );
-        const UInt32 operation = service.Begin( "Converting Sirchan pack", 0, true, true );
+        const UInt32 operation = service.Begin( "Converting Gribble pack", 0, true, true );
         service.SetProgress( operation, 0.42f );
         context->RenderFrame( 16 );
         context->RenderFrame( 16 );
@@ -377,9 +377,9 @@ PerformGuiWorkspaceTests( void )
         ASSERT_TRUE( rig.catalog.GetRoot()->IsVisible() && 1 == changing.count && 1 == changed.count );
         ASSERT_TRUE( "catalog" == changed.Last< CORE::TCloneableString >()->GetData() );
 
-        ASSERT_TRUE( rig.manager.SwitchTo( "animator", "/packs/sirchan.glb" ) );
+        ASSERT_TRUE( rig.manager.SwitchTo( "animator", "/packs/gribble.glb" ) );
         ASSERT_TRUE( 1 == rig.catalog.leaves && !rig.catalog.GetRoot()->IsVisible() && rig.animator.GetRoot()->IsVisible() );
-        ASSERT_TRUE( "catalog" == rig.animator.lastPrevious && "/packs/sirchan.glb" == rig.animator.lastArgument );
+        ASSERT_TRUE( "catalog" == rig.animator.lastPrevious && "/packs/gribble.glb" == rig.animator.lastArgument );
         ASSERT_FALSE( rig.import.IsBuilt() );
 
         // back and forth: built once

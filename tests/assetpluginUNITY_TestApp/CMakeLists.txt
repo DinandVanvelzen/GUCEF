@@ -20,7 +20,6 @@ if (LINUX32)
     include/TestUnityFbxWriter.h
     include/TestUnityHumanoid.h
     include/TestUnityImport.h
-    include/TestUnityPackIndexCorpus.h
     include/TestUnityParticles.h
     include/TestUnityScenes.h
     include/TestUnitySupport.h
@@ -36,7 +35,6 @@ if (LINUX32)
     src/TestUnityFbxWriter.cpp
     src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
-    src/TestUnityPackIndexCorpus.cpp
     src/TestUnityParticles.cpp
     src/TestUnityScenes.cpp
     src/TestUnitySupport.cpp
@@ -54,7 +52,6 @@ elseif (LINUX64)
     include/TestUnityFbxWriter.h
     include/TestUnityHumanoid.h
     include/TestUnityImport.h
-    include/TestUnityPackIndexCorpus.h
     include/TestUnityParticles.h
     include/TestUnityScenes.h
     include/TestUnitySupport.h
@@ -70,7 +67,6 @@ elseif (LINUX64)
     src/TestUnityFbxWriter.cpp
     src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
-    src/TestUnityPackIndexCorpus.cpp
     src/TestUnityParticles.cpp
     src/TestUnityScenes.cpp
     src/TestUnitySupport.cpp
@@ -88,7 +84,6 @@ elseif (WIN32)
     include/TestUnityFbxWriter.h
     include/TestUnityHumanoid.h
     include/TestUnityImport.h
-    include/TestUnityPackIndexCorpus.h
     include/TestUnityParticles.h
     include/TestUnityScenes.h
     include/TestUnitySupport.h
@@ -104,7 +99,6 @@ elseif (WIN32)
     src/TestUnityFbxWriter.cpp
     src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
-    src/TestUnityPackIndexCorpus.cpp
     src/TestUnityParticles.cpp
     src/TestUnityScenes.cpp
     src/TestUnitySupport.cpp
@@ -122,7 +116,6 @@ elseif (WIN64)
     include/TestUnityFbxWriter.h
     include/TestUnityHumanoid.h
     include/TestUnityImport.h
-    include/TestUnityPackIndexCorpus.h
     include/TestUnityParticles.h
     include/TestUnityScenes.h
     include/TestUnitySupport.h
@@ -138,7 +131,6 @@ elseif (WIN64)
     src/TestUnityFbxWriter.cpp
     src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
-    src/TestUnityPackIndexCorpus.cpp
     src/TestUnityParticles.cpp
     src/TestUnityScenes.cpp
     src/TestUnitySupport.cpp

@@ -30,15 +30,25 @@
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
 
-#ifndef GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H
-#include "gucefWEB_CWebViewGlobalSettings.h"
-#define GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H
-#endif /* GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H ? */
+#ifndef GUCEF_STL_H
+#include "gucef_stl.h"
+#define GUCEF_STL_H
+#endif /* GUCEF_STL_H ? */
 
-#ifndef GUCEF_WEB_CWEBVIEWENGINESELECTION_H
-#include "gucefWEB_CWebViewEngineSelection.h"
-#define GUCEF_WEB_CWEBVIEWENGINESELECTION_H
-#endif /* GUCEF_WEB_CWEBVIEWENGINESELECTION_H ? */
+#ifndef GUCEF_TYPES_H
+#include "gucef_types.h"
+#define GUCEF_TYPES_H
+#endif /* GUCEF_TYPES_H ? */
+
+#ifndef GUCEF_WEB_MACROS_H
+#include "gucefWEB_macros.h"
+#define GUCEF_WEB_MACROS_H
+#endif /* GUCEF_WEB_MACROS_H ? */
+
+#ifndef GUCEF_WEB_ETYPES_H
+#include "gucefWEB_ETypes.h"
+#define GUCEF_WEB_ETYPES_H
+#endif /* GUCEF_WEB_ETYPES_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -55,6 +65,8 @@ namespace WEB {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CWebViewEngineSelection;
+class CWebViewGlobalSettings;
 class CWebGlobal;
 class CWebViewEngineRegistry;
 
@@ -120,7 +132,7 @@ class GUCEF_WEB_PUBLIC_CPP CWebViewGlobal
 
     mutable MT::CMutex m_lock;
     CWebViewEngineRegistry* m_registry;
-    CWebViewGlobalSettings m_settings;
+    CWebViewGlobalSettings* m_settings;
     CString m_applicationName;
     TThreadIdSet m_mustNotWait;
 };

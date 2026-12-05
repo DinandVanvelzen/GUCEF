@@ -28,58 +28,72 @@
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPOSWRAP_H
 #include "DVCPPOSWRAP.h"
 #define GUCEF_CORE_DVCPPOSWRAP_H
 #endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_CDYNAMICBUFFER_H
 #include "CDynamicBuffer.h"
 #define GUCEF_CORE_CDYNAMICBUFFER_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #ifndef GUCEF_CORE_CVARIANTSTREAM_H
 #include "gucefCORE_CVariantStream.h"
 #define GUCEF_CORE_CVARIANTSTREAM_H
 #endif /* GUCEF_CORE_CVARIANTSTREAM_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_WEB_CHTTPCLIENT_H
 #include "gucefWEB_CHTTPClient.h"
 #define GUCEF_WEB_CHTTPCLIENT_H
 #endif /* GUCEF_WEB_CHTTPCLIENT_H ? */
+
 #ifndef GUCEF_AUTH_CFILECREDENTIALSTORE_H
 #include "gucefAUTH_CFileCredentialStore.h"
 #define GUCEF_AUTH_CFILECREDENTIALSTORE_H
 #endif /* GUCEF_AUTH_CFILECREDENTIALSTORE_H ? */
+
 #ifndef GUCEF_AUTH_CMEMORYCREDENTIALSTORE_H
 #include "gucefAUTH_CMemoryCredentialStore.h"
 #define GUCEF_AUTH_CMEMORYCREDENTIALSTORE_H
 #endif /* GUCEF_AUTH_CMEMORYCREDENTIALSTORE_H ? */
+
 #ifndef GUCEF_AUTH_H
 #include "gucefAUTH.h"
 #define GUCEF_AUTH_H
 #endif /* GUCEF_AUTH_H ? */
+
 #ifndef GUCEF_WEB_CWEBLOGINSCRIPT_H
 #include "gucefWEB_CWebLoginScript.h"
 #define GUCEF_WEB_CWEBLOGINSCRIPT_H
 #endif /* GUCEF_WEB_CWEBLOGINSCRIPT_H ? */
+
 #ifndef GUCEF_WEB_CWEBSIGNINEVENTDATA_H
 #include "gucefWEB_CWebSignInEventData.h"
 #define GUCEF_WEB_CWEBSIGNINEVENTDATA_H
 #endif /* GUCEF_WEB_CWEBSIGNINEVENTDATA_H ? */
+
 #ifndef GUCEF_WEB_CWEBSIGNINRESULT_H
 #include "gucefWEB_CWebSignInResult.h"
 #define GUCEF_WEB_CWEBSIGNINRESULT_H
 #endif /* GUCEF_WEB_CWEBSIGNINRESULT_H ? */
+
 #ifndef GUCEF_WEB_CCHROMEBROWSERLOCATOR_H
 #include "gucefWEB_CChromeBrowserLocator.h"
 #define GUCEF_WEB_CCHROMEBROWSERLOCATOR_H
 #endif /* GUCEF_WEB_CCHROMEBROWSERLOCATOR_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #ifndef GUCEF_CORE_CBINARYWIREREADER_H
 #include "gucefCORE_CBinaryWireReader.h"
@@ -94,6 +108,7 @@
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
 #ifndef GUCEF_TEST_LOG_CAPTURE_H
 #include "gucef_test_log_capture.h"
 #define GUCEF_TEST_LOG_CAPTURE_H
@@ -107,6 +122,11 @@
 #include "TestPump.h"
 #include "TestFakeLoginSite.h"
 #include "TestFakeSignInBrowser.h"
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "TestWebSessionSignIn.h"
 
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
@@ -520,7 +540,7 @@ PerformSessionTests( AUTH::ICredentialStore& store, const CORE::CString& storeFo
             UInt32 textSize = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "WebSignIn: json text of 22 numbers with a fraction: " << textSize << " bytes, " << (UInt32) strlen( text.C_String() ) << " up to the first null" );
             ASSERT_TRUE( textSize > 0 && textSize == (UInt32) strlen( text.C_String() ) && '}' == text.C_String()[ textSize - 1 ] );
-            ASSERT_TRUE( CORE::CBinaryWireReader::IsValidUtf8( text.C_String(), textSize ) );
+            ASSERT_TRUE( CORE::CUtf8String::IsValidUtf8( text.C_String(), textSize ) );
 
             // a session as Chrome gives it: persistent cookies with an expiry of seconds and microseconds, session cookies
             AUTH::CWebSession session;
@@ -548,7 +568,7 @@ PerformSessionTests( AUTH::ICredentialStore& store, const CORE::CString& storeFo
             // lengths only: never a value
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "WebSignIn: the secret of a session of 22 cookies: " << jsonSize << " bytes, " << (UInt32) strlen( json.C_String() ) << " up to the first null" );
             ASSERT_TRUE( jsonSize > 0 && jsonSize == (UInt32) strlen( json.C_String() ) && '}' == json.C_String()[ jsonSize - 1 ] );
-            ASSERT_TRUE( CORE::CBinaryWireReader::IsValidUtf8( json.C_String(), jsonSize ) );
+            ASSERT_TRUE( CORE::CUtf8String::IsValidUtf8( json.C_String(), jsonSize ) );
             AUTH::CWebSession again;
             ASSERT_TRUE( again.FromSecret( secret ) && 22 == again.GetCookieCount() && again.userAgent == session.userAgent );
             bool same = true;

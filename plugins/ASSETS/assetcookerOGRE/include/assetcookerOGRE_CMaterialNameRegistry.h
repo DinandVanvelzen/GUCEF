@@ -54,7 +54,7 @@ namespace OGRE {
 /**
  *  The names of the script objects (materials and particle system templates) of the cooked output of a pack, with the
  *  source each stands for. Script names are made from the path of the place they are defined in (COutputNames), which can
- *  give two places one name ("a/b_c" and "a_b/c", the folder "Sirchan" and the archive "Sirchan.zip"): a name that another
+ *  give two places one name ("a/b_c" and "a_b/c", the folder "Gribble" and the archive "Gribble.zip"): a name that another
  *  source holds already gets a short suffix made from the hash of its own source ("_" and the first six hexadecimal digits
  *  of the SHA-256 of the source), and a counter after that when that is taken as well. The same sources in the same order
  *  give the same names in every run.

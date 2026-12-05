@@ -26,14 +26,17 @@
 #include "gucefCORE_CTask.h"
 #define GUCEF_CORE_CTASK_H
 #endif /* GUCEF_CORE_CTASK_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREPROVIDEROPERATIONTASKCONSUMER_H
 #include "gucefASSETSTORE_CAssetStoreProviderOperationTaskConsumer.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREPROVIDEROPERATIONTASKCONSUMER_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREPROVIDEROPERATIONTASKCONSUMER_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #include "gucefASSETSTORE_CPrimaryAssetStore.h"
 #define GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #endif /* GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H ? */
+
 #include "gucefASSETSTORE_CPrimaryAssetStoreOperationTaskConsumer.h"
 
 /*-------------------------------------------------------------------------//

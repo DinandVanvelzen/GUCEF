@@ -26,6 +26,7 @@
 #include "gucefASSETSTORE_CAssetRootedPath.h"
 #define GUCEF_ASSETSTORE_CASSETROOTEDPATH_H
 #endif /* GUCEF_ASSETSTORE_CASSETROOTEDPATH_H ? */
+
 #include "gucefASSETSTORE_CAssetClipRecords.h"
 
 /*-------------------------------------------------------------------------//

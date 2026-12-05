@@ -143,7 +143,7 @@ CTransformGizmoController::CTransformGizmoController( void )
 
     RegisterEvents();
     m_gizmo.SetSnapSteps( m_translationStep, m_angleStep );
-    m_gizmo.SetCamera( m_camera.eye, m_camera.forward, m_camera.verticalFov );
+    m_gizmo.SetCamera( m_camera.GetEye(), m_camera.GetForward(), m_camera.GetVerticalFov() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -156,24 +156,24 @@ CTransformGizmoController::~CTransformGizmoController()
 /*-------------------------------------------------------------------------*/
 
 void
-CTransformGizmoController::SetCamera( const TViewportCamera& camera )
+CTransformGizmoController::SetCamera( const CViewportCamera& camera )
 {GUCEF_TRACE;
 
-    const UInt32 width = m_camera.surfaceWidth;
-    const UInt32 height = m_camera.surfaceHeight;
+    const UInt32 width = m_camera.GetSurfaceWidth();
+    const UInt32 height = m_camera.GetSurfaceHeight();
     m_camera = camera;
-    if ( 0 == m_camera.surfaceWidth || 0 == m_camera.surfaceHeight )
+    if ( 0 == m_camera.GetSurfaceWidth() || 0 == m_camera.GetSurfaceHeight() )
     {
-        m_camera.surfaceWidth = width;
-        m_camera.surfaceHeight = height;
+        m_camera.SetSurfaceWidth( width );
+        m_camera.SetSurfaceHeight( height );
     }
-    m_gizmo.SetCamera( m_camera.eye, m_camera.forward, m_camera.verticalFov );
+    m_gizmo.SetCamera( m_camera.GetEye(), m_camera.GetForward(), m_camera.GetVerticalFov() );
     m_changed = true;
 }
 
 /*-------------------------------------------------------------------------*/
 
-const TViewportCamera&
+const CViewportCamera&
 CTransformGizmoController::GetCamera( void ) const
 {GUCEF_TRACE;
 
@@ -726,8 +726,8 @@ void
 CTransformGizmoController::OnSurfaceResized( UInt32 width, UInt32 height )
 {GUCEF_TRACE;
 
-    m_camera.surfaceWidth = width;
-    m_camera.surfaceHeight = height;
+    m_camera.SetSurfaceWidth( width );
+    m_camera.SetSurfaceHeight( height );
 }
 
 /*-------------------------------------------------------------------------*/

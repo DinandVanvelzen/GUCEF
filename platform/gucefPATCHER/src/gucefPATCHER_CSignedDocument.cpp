@@ -333,7 +333,7 @@ CSignedDocument::Sign( TDocumentKind kind, const UInt8* privateKeySeed )
         return false;
     }
     m_keyId = CTrustedKeySet::ComputeKeyId( publicKey );
-    m_signatureHex = DRN::CDRNCrypto::ToHex( signature, SignatureSize );
+    m_signatureHex = CORE::ConvertBytesToLowerHexString( signature, SignatureSize );
     return true;
 }
 

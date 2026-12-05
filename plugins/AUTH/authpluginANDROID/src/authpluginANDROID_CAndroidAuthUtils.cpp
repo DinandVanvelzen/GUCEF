@@ -67,6 +67,21 @@
 #define GUCEF_AUTH_STRINGUTILS_H
 #endif /* GUCEF_AUTH_STRINGUTILS_H ? */
 
+#ifndef GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H
+#include "gucefAUTH_CAuthProviderDescriptor.h"
+#define GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H ? */
+
+#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#include "gucefAUTH_CAuthProviderRegistry.h"
+#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+
+#ifndef GUCEF_AUTH_IAUTHFLOWENGINE_H
+#include "gucefAUTH_IAuthFlowEngine.h"
+#define GUCEF_AUTH_IAUTHFLOWENGINE_H
+#endif /* GUCEF_AUTH_IAUTHFLOWENGINE_H ? */
+
 #include "authpluginANDROID_CAndroidAuthUtils.h"
 
 /*-------------------------------------------------------------------------//

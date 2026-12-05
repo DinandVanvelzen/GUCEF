@@ -74,6 +74,11 @@
 #define GUCEF_AUTH_STRINGUTILS_H
 #endif /* GUCEF_AUTH_STRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefAUTH_CAuthCrypto.h"
 
 /*-------------------------------------------------------------------------//
@@ -151,38 +156,7 @@ CAuthCrypto::Sha256Hex( const void* data, UInt32 size )
 
     UInt8 digest[ DigestSize ];
     CORE::CSha256::Hash( data, size, digest );
-    return ToHex( digest, DigestSize );
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-CAuthCrypto::ToHex( const void* data, UInt32 size )
-{GUCEF_TRACE;
-
-    static const char hexDigits[] = "0123456789abcdef";
-    CORE::CString result;
-    const UInt8* bytes = static_cast< const UInt8* >( data );
-    if ( GUCEF_NULL == bytes || 0 == size )
-        return result;
-    // in blocks, a string appends faster than it grows by single characters
-    char block[ 129 ];
-    UInt32 done = 0;
-    while ( done < size )
-    {
-        UInt32 count = size - done > 64 ? 64 : size - done;
-        for ( UInt32 i=0; i<count; ++i )
-        {
-            block[ i*2 ] = hexDigits[ bytes[ done + i ] >> 4 ];
-            block[ i*2 + 1 ] = hexDigits[ bytes[ done + i ] & 0x0F ];
-        }
-        block[ count * 2 ] = 0;
-        result.Append( block, count * 2 );
-        done += count;
-    }
-    // the hex of a key is a copy of the key: the block on the stack does not keep it
-    Wipe( block, sizeof( block ) );
-    return result;
+    return CORE::ConvertBytesToLowerHexString( digest, DigestSize );
 }
 
 /*-------------------------------------------------------------------------*/

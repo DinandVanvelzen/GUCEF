@@ -78,7 +78,7 @@ CDrawingMeshCache::~CDrawingMeshCache()
 /*-------------------------------------------------------------------------*/
 
 void
-CDrawingMeshCache::MakeKey( const CORE::CString& drawingName, UInt32 revision, const CDrawingParameters& parameters, const SAffine2D& placement, const STessellationOptions& options )
+CDrawingMeshCache::MakeKey( const CORE::CString& drawingName, UInt32 revision, const CDrawingParameters& parameters, const CAffine2D& placement, const STessellationOptions& options )
 {GUCEF_TRACE;
 
     // the unit separator keeps names and values from running into each other
@@ -110,15 +110,15 @@ CDrawingMeshCache::MakeKey( const CORE::CString& drawingName, UInt32 revision, c
 
 /*-------------------------------------------------------------------------*/
 
-TTessellatedMeshPtr
+TTessellatedMeshNoLockPtr
 CDrawingMeshCache::Find( const CORE::CString& drawingName, UInt32 revision, const CDrawingParameters& parameters,
-                         const SAffine2D& placement, const STessellationOptions& options )
+                         const CAffine2D& placement, const STessellationOptions& options )
 {GUCEF_TRACE;
 
     MakeKey( drawingName, revision, parameters, placement, options );
     TEntryMap::iterator i = m_entries.find( m_key );
     if ( i == m_entries.end() )
-        return TTessellatedMeshPtr();
+        return TTessellatedMeshNoLockPtr();
 
     (*i).second.lastUse = ++m_clock;
     return (*i).second.mesh;
@@ -126,7 +126,7 @@ CDrawingMeshCache::Find( const CORE::CString& drawingName, UInt32 revision, cons
 
 /*-------------------------------------------------------------------------*/
 
-TTessellatedMeshPtr
+TTessellatedMeshNoLockPtr
 CDrawingMeshCache::Get( const CORE::CString& drawingName, UInt32 revision, const CDrawing& drawing, const CDrawingParameters& parameters,
                         Float64 targetWidth, Float64 targetHeight, TDrawingFit fit, const STessellationOptions& options )
 {GUCEF_TRACE;
@@ -136,9 +136,9 @@ CDrawingMeshCache::Get( const CORE::CString& drawingName, UInt32 revision, const
 
 /*-------------------------------------------------------------------------*/
 
-TTessellatedMeshPtr
+TTessellatedMeshNoLockPtr
 CDrawingMeshCache::GetPlaced( const CORE::CString& drawingName, UInt32 revision, const CDrawing& drawing, const CDrawingParameters& parameters,
-                              const SAffine2D& placement, const STessellationOptions& options )
+                              const CAffine2D& placement, const STessellationOptions& options )
 {GUCEF_TRACE;
 
     MakeKey( drawingName, revision, parameters, placement, options );
@@ -151,9 +151,9 @@ CDrawingMeshCache::GetPlaced( const CORE::CString& drawingName, UInt32 revision,
     }
 
     ++m_misses;
-    TTessellatedMeshPtr mesh( GUCEF_NEW CTessellatedMesh() );
+    TTessellatedMeshNoLockPtr mesh( GUCEF_NEW CTessellatedMesh() );
     if ( !m_tessellator.Tessellate( drawing, parameters, placement, options, *mesh ) )
-        return TTessellatedMeshPtr();
+        return TTessellatedMeshNoLockPtr();
 
     SEntry& entry = m_entries[ m_key ];
     entry.drawingName = drawingName;

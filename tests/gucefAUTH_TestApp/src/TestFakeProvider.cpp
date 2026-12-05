@@ -239,7 +239,7 @@ CFakeAuthProvider::MakeResult( void ) const
     result.idToken.Set( SecretIdToken );
     if ( giveRefreshToken )
         result.refreshToken.Set( SecretRefreshTokenPrefix + CORE::UInt32ToString( sequence ) );
-    result.expiresAtMs = AUTH::GetEpochTimeInMs() + 3600000;
+    result.expiresAtMs = AUTH::GetUnixEpochTimeInMs() + 3600000;
     result.scopes.push_back( "openid" );
     result.proof = AUTH::CAuthProof( AUTH::CAuthProof::KindOidcIdToken, SecretProof + "." + name + "." + subject );
     return result;

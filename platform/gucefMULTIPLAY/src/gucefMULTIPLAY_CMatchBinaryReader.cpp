@@ -22,6 +22,13 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefMULTIPLAY_CMatchBinaryReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -43,40 +50,8 @@ static bool
 IsValidUtf8( const UInt8* p, UInt32 size )
 {GUCEF_TRACE;
 
-    UInt32 i = 0;
-    while ( i < size )
-    {
-        UInt8 c = p[ i ];
-        if ( 0 == c )
-            return false;
-        if ( c < 0x80 )
-        {
-            ++i;
-            continue;
-        }
-        UInt32 extra = 0;
-        UInt32 minimum = 0;
-        UInt32 point = 0;
-        if ( c >= 0xC2 && c <= 0xDF ) { extra = 1; minimum = 0x80; point = c & 0x1F; }
-        else
-        if ( c >= 0xE0 && c <= 0xEF ) { extra = 2; minimum = 0x800; point = c & 0x0F; }
-        else
-        if ( c >= 0xF0 && c <= 0xF4 ) { extra = 3; minimum = 0x10000; point = c & 0x07; }
-        else
-            return false;
-        if ( i + extra >= size )
-            return false;
-        for ( UInt32 j=1; j<=extra; ++j )
-        {
-            if ( ( p[ i + j ] & 0xC0 ) != 0x80 )
-                return false;
-            point = ( point << 6 ) | ( p[ i + j ] & 0x3F );
-        }
-        if ( point < minimum || point > 0x10FFFF || ( point >= 0xD800 && point <= 0xDFFF ) )
-            return false;
-        i += extra + 1;
-    }
-    return true;
+    // a null character cannot be part of a string
+    return 0 == size || ( GUCEF_NULL == memchr( p, 0, size ) && CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( p ), size ) );
 }
 
 /*-------------------------------------------------------------------------//

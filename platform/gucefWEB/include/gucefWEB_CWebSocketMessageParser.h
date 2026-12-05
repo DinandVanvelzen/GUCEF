@@ -120,10 +120,6 @@ class GUCEF_WEB_PUBLIC_CPP CWebSocketMessageParser
 
     UInt32 GetMaxMessageSize( void ) const;
 
-    /**
-     *  Strict UTF-8 validation: rejects overlong forms, surrogates and code points beyond U+10FFFF
-     */
-    static bool IsValidUtf8( const void* data, UInt32 size );
 
     /**
      *  Is the given code allowed in a close frame

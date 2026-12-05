@@ -26,10 +26,12 @@
 #include "gucefCORE_CTask.h"
 #define GUCEF_CORE_CTASK_H
 #endif /* GUCEF_CORE_CTASK_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETANALYSISBATCH_H
 #include "gucefASSETSTORE_CAssetAnalysisBatch.h"
 #define GUCEF_ASSETSTORE_CASSETANALYSISBATCH_H
 #endif /* GUCEF_ASSETSTORE_CASSETANALYSISBATCH_H ? */
+
 #include "gucefASSETSTORE_CAssetAnalysisTaskConsumer.h"
 
 /*-------------------------------------------------------------------------//

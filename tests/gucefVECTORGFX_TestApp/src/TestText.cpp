@@ -27,10 +27,10 @@
 #include <string.h>
 #include <fstream>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -46,6 +46,11 @@
 #include "gucefVFS_CVFS.h"
 
 #include "TestPixelHelpers.h"
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "TestText.h"
 
 /*-------------------------------------------------------------------------//
@@ -80,13 +85,13 @@ class CBoxFont : public CGlyphOutlineFont
 
     CBoxFont( void ) : CGlyphOutlineFont(), m_requested() {}
 
-    virtual SGlyphFontMetrics GetMetrics( void ) const GUCEF_VIRTUAL_OVERRIDE
+    virtual CGlyphFontMetrics GetMetrics( void ) const GUCEF_VIRTUAL_OVERRIDE
     {
-        SGlyphFontMetrics metrics;
-        metrics.ascent = 0.8;
-        metrics.descent = 0.2;
-        metrics.lineGap = 0.1;
-        metrics.capHeight = 0.7;
+        CGlyphFontMetrics metrics;
+        metrics.SetAscent( 0.8 );
+        metrics.SetDescent( 0.2 );
+        metrics.SetLineGap( 0.1 );
+        metrics.SetCapHeight( 0.7 );
         return metrics;
     }
 
@@ -150,16 +155,16 @@ PerformTextTests( void )
     {
         GUCEF::vector< UInt32 > cp;
         const char text[] = "A\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80z";
-        CTextLayout::DecodeUtf8( text, (UInt32) strlen( text ), cp );
+        CORE::CUtf8String::DecodeCodepoints( text, (UInt32) strlen( text ), cp );
         ASSERT_TRUE( 5 == cp.size() && 'A' == cp[ 0 ] && 0xE9 == cp[ 1 ] && 0x20AC == cp[ 2 ] && 0x1F600 == cp[ 3 ] && 'z' == cp[ 4 ] );
         cp.clear();
         const char broken[] = "a\xC3z\xFF\xE2\x82" "b\xC0\x80";
-        CTextLayout::DecodeUtf8( broken, (UInt32) strlen( broken ), cp );
+        CORE::CUtf8String::DecodeCodepoints( broken, (UInt32) strlen( broken ), cp );
         // a, then the cut-off two byte sequence (FFFD) and z, FF (FFFD), the cut-off three byte sequence ( FFFD, FFFD ) and b, the overlong NUL ( FFFD, FFFD )
         ASSERT_TRUE( 'a' == cp[ 0 ] && 0xFFFD == cp[ 1 ] && 'z' == cp[ 2 ] && 0xFFFD == cp[ 3 ] );
         ASSERT_TRUE( 0xFFFD == cp[ cp.size() - 1 ] && 0xFFFD == cp[ cp.size() - 2 ] && 'b' == cp[ cp.size() - 3 ] );
         cp.clear();
-        CTextLayout::DecodeUtf8( GUCEF_NULL, 0, cp );
+        CORE::CUtf8String::DecodeCodepoints( GUCEF_NULL, 0, cp );
         ASSERT_TRUE( cp.empty() );
     }
     catch ( ... )

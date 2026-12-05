@@ -37,15 +37,15 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef GUCEF_CORE_CVFSGLOBAL_H
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
-#define GUCEF_CORE_CVFSGLOBAL_H
-#endif /* GUCEF_CORE_CVFSGLOBAL_H ? */
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
 
-#ifndef GUCEF_CORE_CVFS_H
+#ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
-#define GUCEF_CORE_CVFS_H
-#endif /* GUCEF_CORE_CVFS_H ? */
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
 
 #ifndef GUCEF_GUI_CDIRECTORYSAVEDIALOGFORM_H
 #include "gucefGUI_CDirectorySaveDialogForm.h"
@@ -184,6 +184,10 @@ CWorkbenchWeightPaint::~CWorkbenchWeightPaint()
 bool
 CWorkbenchWeightPaint::Build( GUI::CGUIContext& context, GUI::CWidget* viewportHost, const CORE::CString& cacheFolder )
 {GUCEF_TRACE;
+
+    // built already, or partly: Shutdown() first
+    if ( GUCEF_NULL != m_settingsForm )
+        return false;
 
     m_context = &context;
     m_cacheFolder = cacheFolder;

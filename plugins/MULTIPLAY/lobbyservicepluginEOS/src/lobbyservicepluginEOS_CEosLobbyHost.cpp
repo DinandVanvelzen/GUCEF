@@ -1029,7 +1029,7 @@ CEosLobby::HostPrepareLaunch( CORE::CString& reason )
         if ( DRN::CDRNCrypto::IsSignatureAvailable() && DRN::CDRNCrypto::GenerateSignatureKeyPair( m_launchKey, publicKey ) )
         {
             m_haveLaunchKey = true;
-            m_launchPublicKey = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+            m_launchPublicKey = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
         }
         else
         if ( !settings.allowUnsignedLaunch )

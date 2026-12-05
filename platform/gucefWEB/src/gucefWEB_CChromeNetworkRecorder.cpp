@@ -62,6 +62,11 @@
 #define GUCEF_WEB_CSITEENDPOINTCATALOG_H
 #endif /* GUCEF_WEB_CSITEENDPOINTCATALOG_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefWEB_CChromeNetworkRecorder.h"
 
 /*-------------------------------------------------------------------------//
@@ -176,12 +181,7 @@ CleanLabel( const CORE::CString& label )
 {
     const char* t = label.IsNULLOrEmpty() ? "" : label.C_String();
     UInt32 len = label.IsNULLOrEmpty() ? 0 : label.ByteSize() - 1;
-    if ( len > MaxLabelBytes )
-    {
-        len = MaxLabelBytes;
-        while ( len > 0 && ( ( (unsigned char) t[ len ] ) & 0xC0 ) == 0x80 )
-            --len;
-    }
+    len = CORE::CUtf8String::TruncatedByteSize( t, len, MaxLabelBytes );
     GUCEF::vector< char > buffer( t, t + len );
     for ( UInt32 i=0; i<len; ++i )
         if ( ( (unsigned char) buffer[ i ] ) < 0x20 || buffer[ i ] == 0x7F )

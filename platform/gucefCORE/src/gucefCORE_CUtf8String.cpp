@@ -678,6 +678,148 @@ CUtf8String::NextCodepointPtr( const char* currentCpPos ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CUtf8String::IsContinuationByte( const char byte )
+{GUCEF_TRACE;
+
+    return 0x80 == ( ( (UInt8) byte ) & 0xC0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUtf8String::CodepointByteSizeOfLeadByte( const char leadByte )
+{GUCEF_TRACE;
+
+    const UInt8 b = (UInt8) leadByte;
+    if ( b < 0x80 )
+        return 1;
+    if ( 0xC0 == ( b & 0xE0 ) )
+        return 2;
+    if ( 0xE0 == ( b & 0xF0 ) )
+        return 3;
+    if ( 0xF0 == ( b & 0xF8 ) )
+        return 4;
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUtf8String::TryDecodeCodepoint( const char* str, const UInt32 byteSize, UInt32& codePoint, UInt32& codepointByteSize )
+{GUCEF_TRACE;
+
+    codePoint = 0xFFFD;
+    codepointByteSize = 0;
+    if ( GUCEF_NULL == str || 0 == byteSize )
+        return false;
+
+    codepointByteSize = 1;
+    const UInt32 size = CodepointByteSizeOfLeadByte( str[ 0 ] );
+    if ( 0 == size || size > byteSize )
+        return false;
+
+    static const UInt8 leadMask[ 5 ] = { 0, 0x7F, 0x1F, 0x0F, 0x07 };
+    static const UInt32 minimum[ 5 ] = { 0, 0, 0x80, 0x800, 0x10000 };
+    UInt32 value = (UInt8) str[ 0 ] & leadMask[ size ];
+    for ( UInt32 i=1; i<size; ++i )
+    {
+        if ( !IsContinuationByte( str[ i ] ) )
+            return false;
+        value = ( value << 6 ) | ( (UInt8) str[ i ] & 0x3F );
+    }
+    if ( value < minimum[ size ] || value > 0x10FFFF || ( value >= 0xD800 && value <= 0xDFFF ) )
+        return false;
+
+    codePoint = value;
+    codepointByteSize = size;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUtf8String::EncodeCodepoint( const UInt32 codePoint, char* buffer, const UInt32 bufferSize )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == buffer || codePoint > 0x10FFFF || ( codePoint >= 0xD800 && codePoint <= 0xDFFF ) )
+        return 0;
+
+    const UInt32 size = (UInt32) utf8codepointsize( (utf8_int32_t) codePoint );
+    if ( size > bufferSize || GUCEF_NULL == utf8catcodepoint( buffer, (utf8_int32_t) codePoint, size ) )
+        return 0;
+    return size;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUtf8String::AppendCodepointTo( const UInt32 codePoint, GUCEF::vector< char >& bytes )
+{GUCEF_TRACE;
+
+    char buffer[ 4 ];
+    UInt32 size = EncodeCodepoint( codePoint, buffer, sizeof( buffer ) );
+    const bool isCodepoint = 0 != size;
+    if ( !isCodepoint )
+        size = EncodeCodepoint( 0xFFFD, buffer, sizeof( buffer ) );
+    bytes.insert( bytes.end(), buffer, buffer + size );
+    return isCodepoint;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUtf8String::TruncatedByteSize( const char* str, const UInt32 byteSize, const UInt32 maxByteSize )
+{GUCEF_TRACE;
+
+    if ( byteSize <= maxByteSize )
+        return byteSize;
+
+    UInt32 size = maxByteSize;
+    while ( size > 0 && IsContinuationByte( str[ size ] ) )
+        --size;
+    return size;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUtf8String::DecodeCodepoints( const char* str, const UInt32 byteSize, GUCEF::vector< UInt32 >& codePoints )
+{GUCEF_TRACE;
+
+    UInt32 offset = 0;
+    while ( offset < byteSize )
+    {
+        UInt32 codePoint = 0;
+        UInt32 size = 0;
+        TryDecodeCodepoint( str + offset, byteSize - offset, codePoint, size );
+        if ( 0 == size )
+            return;
+        codePoints.push_back( codePoint );
+        offset += size;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUtf8String::IsValidUtf8( const char* str, const UInt32 byteSize )
+{GUCEF_TRACE;
+
+    UInt32 offset = 0;
+    while ( offset < byteSize )
+    {
+        UInt32 codePoint = 0;
+        UInt32 size = 0;
+        if ( !TryDecodeCodepoint( str + offset, byteSize - offset, codePoint, size ) )
+            return false;
+        offset += size;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUtf8String::operator<( const CUtf8String& other ) const
 {GUCEF_TRACE;
 

@@ -37,6 +37,16 @@
 #define GUCEF_ANIMATION_CANIMATIONCODECREGISTRY_H
 #endif /* GUCEF_ANIMATION_CANIMATIONCODECREGISTRY_H ? */
 
+#ifndef GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONCODEC_H
+#include "animpluginOGRE_COgreSkeletonCodec.h"
+#define GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONCODEC_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONCODEC_H ? */
+
+#ifndef GUCEF_CORE_CTFACTORY_H
+#include "CTFactory.h"
+#define GUCEF_CORE_CTFACTORY_H
+#endif /* GUCEF_CORE_CTFACTORY_H ? */
+
 #include "animpluginOGRE_CPluginGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -83,10 +93,11 @@ CPluginGlobal::Deinstance( void )
 /*-------------------------------------------------------------------------*/
 
 CPluginGlobal::CPluginGlobal( void )
-    : m_skeletonCodecFactory()
+    : m_skeletonCodecFactory( GUCEF_NULL )
     , m_loaded( false )
 {GUCEF_TRACE;
 
+    m_skeletonCodecFactory = GUCEF_NEW CORE::CTFactory< ANIMATION::CIAnimationCodec, COgreSkeletonCodec, MT::CMutex >();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -95,6 +106,8 @@ CPluginGlobal::~CPluginGlobal()
 {GUCEF_TRACE;
 
     Unload();
+    GUCEF_DELETE m_skeletonCodecFactory;
+    m_skeletonCodecFactory = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -111,7 +124,7 @@ CPluginGlobal::Load( void )
 
     CORE::CString::StringSet extensions;
     extensions.insert( CORE::CString( COgreSkeletonCodec::FileExtension ) );
-    if ( !animation->GetCodecRegistry().RegisterCodec( CORE::CString( COgreSkeletonCodec::TypeName ), m_skeletonCodecFactory, extensions ) )
+    if ( !animation->GetCodecRegistry().RegisterCodec( CORE::CString( COgreSkeletonCodec::TypeName ), *m_skeletonCodecFactory, extensions ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "animpluginOGRE: the codec \"" << COgreSkeletonCodec::TypeName << "\" cannot be registered" );
         return false;

@@ -33,6 +33,11 @@
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefCORE_CX11Clipboard.h"
 
 #ifdef GUCEF_LINUX_BUILD
@@ -248,15 +253,7 @@ Latin1ToUtf8( const unsigned char* text, UInt32 byteCount, CDynamicBuffer& utf8 
     for ( UInt32 i=0; i<byteCount; ++i )
     {
         unsigned char c = text[ i ];
-        if ( c < 0x80 )
-        {
-            out[ outCount++ ] = c;
-        }
-        else
-        {
-            out[ outCount++ ] = (unsigned char) ( 0xC0 | ( c >> 6 ) );
-            out[ outCount++ ] = (unsigned char) ( 0x80 | ( c & 0x3F ) );
-        }
+        outCount += CUtf8String::EncodeCodepoint( c, reinterpret_cast< char* >( out ) + outCount, 2 );
     }
     utf8.SetDataSize( outCount );
     return true;

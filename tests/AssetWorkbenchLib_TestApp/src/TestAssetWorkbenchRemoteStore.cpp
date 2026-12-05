@@ -29,10 +29,10 @@
 #include <Ogre.h>
 #include <OgreMeshSerializer.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
@@ -46,10 +46,13 @@
 
 #ifndef GUCEF_AUTH_CAUTHGLOBAL_H
 #include "gucefAUTH_CAuthGlobal.h"
-
-#include "gucefCORE_CSha256.h"
 #define GUCEF_AUTH_CAUTHGLOBAL_H
 #endif /* GUCEF_AUTH_CAUTHGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CSHA256_H
+#include "gucefCORE_CSha256.h"
+#define GUCEF_CORE_CSHA256_H
+#endif /* GUCEF_CORE_CSHA256_H ? */
 
 #ifndef GUCEF_DRNUTILS_CDEVICEPAIRINGCLIENT_H
 #include "gucefDRNUTILS_CDevicePairingClient.h"
@@ -71,12 +74,15 @@
 #define GUCEF_VFS_CVFSTHREADPOLICYSCOPE_H
 #endif /* GUCEF_VFS_CVFSTHREADPOLICYSCOPE_H ? */
 
-#ifndef GUCEF_ASSETSTORE_CREMOTEASSETFILESYSTEM_H
+#ifndef GUCEF_ASSETSTORE_CREMOTEASSETSHARES_H
 #include "gucefASSETSTORE_CRemoteAssetShares.h"
+#define GUCEF_ASSETSTORE_CREMOTEASSETSHARES_H
+#endif /* GUCEF_ASSETSTORE_CREMOTEASSETSHARES_H ? */
 
+#ifndef GUCEF_VFS_CVFSREMOTESTATISTICS_H
 #include "gucefVFS_CVfsRemoteStatistics.h"
-#define GUCEF_ASSETSTORE_CREMOTEASSETFILESYSTEM_H
-#endif /* GUCEF_ASSETSTORE_CREMOTEASSETFILESYSTEM_H ? */
+#define GUCEF_VFS_CVFSREMOTESTATISTICS_H
+#endif /* GUCEF_VFS_CVFSREMOTESTATISTICS_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #include "gucefASSETSTORE_CPackStorageLayout.h"
@@ -97,6 +103,16 @@
 #include "gucefGUI_CLayoutLint.h"
 #define GUCEF_GUI_CLAYOUTLINT_H
 #endif /* GUCEF_GUI_CLAYOUTLINT_H ? */
+
+#ifndef GUCEF_DRNUTILS_CREMOTESERVICECONNECTION_H
+#include "gucefDRNUTILS_CRemoteServiceConnection.h"
+#define GUCEF_DRNUTILS_CREMOTESERVICECONNECTION_H
+#endif /* GUCEF_DRNUTILS_CREMOTESERVICECONNECTION_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CREMOTEASSETSTORESERVICE_H
+#include "gucefASSETSTORE_CRemoteAssetStoreService.h"
+#define GUCEF_ASSETSTORE_CREMOTEASSETSTORESERVICE_H
+#endif /* GUCEF_ASSETSTORE_CREMOTEASSETSTORESERVICE_H ? */
 
 #include "gucefASSETSTORE_CAssetPipelineRequest.h"
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"

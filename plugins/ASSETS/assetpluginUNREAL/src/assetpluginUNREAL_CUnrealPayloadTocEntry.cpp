@@ -26,6 +26,11 @@
 //-------------------------------------------------------------------------*/
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPAYLOADTOCENTRY_H
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "assetpluginUNREAL_CUnrealPayloadTocEntry.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPAYLOADTOCENTRY_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPAYLOADTOCENTRY_H ? */
@@ -72,10 +77,7 @@ CORE::CString
 CUnrealPayloadTocEntry::IdentifierToString( void ) const
 {GUCEF_TRACE;
 
-    char text[ 41 ];
-    for ( UInt32 i=0; i<20; ++i )
-        sprintf( text + i*2, "%02x", (unsigned int) identifier[ i ] );
-    return CORE::CString( text );
+    return CORE::ConvertBytesToLowerHexString( identifier, 20 );
 }
 
 /*-------------------------------------------------------------------------//

@@ -28,10 +28,10 @@
 
 #include <Ogre.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_VFS_H
 #include "gucefVFS.h"
@@ -533,126 +533,6 @@ TestClipLibrary( void )
 /*-------------------------------------------------------------------------*/
 
 static void
-TestSirchan( void )
-{GUCEF_TRACE;
-
-    GUCEF_TESTFW_TESTCASE( "Animation (real data, GUCEF_TEST_SIRCHAN_GLB): the rigged Sirchan maps as a humanoid with a serpent tail; the serpent graph slithers the tail with a humanoid placeholder clip on the upper body; the mapping is saved for the converter" )
-    try
-    {
-        const char* glb = getenv( "GUCEF_TEST_SIRCHAN_GLB" );
-        if ( GUCEF_NULL == glb || '\0' == *glb || !CORE::FileExists( glb ) )
-            GUCEF_TESTFW_SKIP( "GUCEF_TEST_SIRCHAN_GLB does not name the rigged Sirchan glTF" );
-        if ( GetMainTestWindow().IsNULL() )
-            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
-        const CORE::CString file = glb;
-        CAnimationFixture fixture( "anim_sirchan", CORE::StripFilename( file ) );
-        ASSERT_TRUE( fixture.ready );
-        CWorkbenchShell& shell = *fixture.shell;
-        ASSERT_TRUE( shell.OpenAsset( AnimPath( CORE::ExtractFilename( file ) ) ) );
-        ASSERT_TRUE( fixture.WaitWhileBusy() );
-        fixture.Frames( 2 );
-        CModelAnimator& animator = shell.GetModelView().GetAnimator();
-        ASSERT_TRUE( animator.IsAttached() && !animator.GetMapping().IsNULL() );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestAnimation: Sirchan mapping " << animator.DescribeMapping() );
-        CORE::CString::StringVector tail;
-        ASSERT_TRUE( animator.GetMapping()->GetBonesOfRole( "serpent", "Body", tail ) && tail.size() >= 6 );
-        ASSERT_TRUE( GUCEF_NULL != animator.GetMapping()->FindBinding( "humanoid" ) );
-
-        CWorkbenchAnimation* animation = shell.GetAnimation();
-        CORE::CString problem;
-        ASSERT_TRUE( animation->Play( "Graph: serpent-humanoid", problem ) );
-        ASSERT_TRUE( animator.HasLayerClip() && animator.SetLayerClip( "wave", problem ) );
-        Ogre::Entity* entity = shell.GetModelView().GetEntity();
-        GUCEF::vector< Ogre::Quaternion > early, later;
-        fixture.ShowTime( 500 );
-        ReadBoneRotations( entity, early );
-        fixture.ShowTime( 1400 );
-        ReadBoneRotations( entity, later );
-        Ogre::SkeletonInstance* skeleton = entity->getSkeleton();
-        const unsigned short tailBone = skeleton->getBone( tail[ tail.size() / 2 ].STL_String() )->getHandle();
-        GUCEF::vector< Ogre::Quaternion > a( 1, early[ tailBone ] ), b( 1, later[ tailBone ] );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestAnimation: the tail bone " << tail[ tail.size() / 2 ] << " turns by " << LargestTurn( a, b ) << " degrees from 0.5 s to 1.4 s" );
-        ASSERT_TRUE( LargestTurn( a, b ) > 2.0f );
-        CORE::CString::StringVector arm;
-        ASSERT_TRUE( animator.GetMapping()->GetBonesOfRole( "humanoid", "RightUpperArm", arm ) && !arm.empty() );
-        const unsigned short armBone = skeleton->getBone( arm[ 0 ].STL_String() )->getHandle();
-        GUCEF::vector< Ogre::Quaternion > c( 1, later[ armBone ] ), d( 1, skeleton->getBone( armBone )->getInitialOrientation() );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestAnimation: the right upper arm " << arm[ 0 ] << " is turned by " << LargestTurn( c, d ) << " degrees from its bind pose by the wave" );
-        ASSERT_TRUE( LargestTurn( c, d ) > 20.0f );
-        DumpPicture( fixture.Frames( 1 ), "anim_sirchan_" + CORE::CString( GetTestRenderer() ) );
-
-        // the mapping file for the converter, named after the hash of the converter's skeleton
-        CORE::CString vfsPath, location;
-        ASSERT_TRUE( animation->GetMappingDocument( vfsPath, location ) );
-        ASSERT_TRUE( animation->SaveMapping( problem ) );
-        ASSERT_TRUE( fixture.WaitWhileBusy() );
-        // the skeleton of the converter needs its glTF importer, a plugin this test application may not load
-        GUCEF::vector< ASSETCONVERTER::TAssetImporterPtr > importers;
-        ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().GetImporters( importers );
-        bool gltf = false;
-        for ( size_t i=0; i<importers.size(); ++i )
-            gltf = gltf || "gltf" == importers[ i ]->GetName();
-        if ( gltf )
-        {
-            ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) );
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestAnimation: the mapping was saved to " << location );
-        }
-        else
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestAnimation: no glTF importer of the converter is loaded: the save of the mapping is checked in the workbench" );
-
-        // authored on the model: a two-key arm raise with a tail curl, saved as a role space clip per profile, played back from the library
-        animation->Play( "none", problem );
-        ASSERT_TRUE( animation->NewClip( "arm_raise_tail_curl", 1.0f, problem ) );
-        ASSERT_TRUE( animation->KeyPose( true, CORE::CString::StringVector(), problem ) );
-        fixture.ShowTime( 1000 );
-        entity = shell.GetModelView().GetEntity();
-        skeleton = entity->getSkeleton();
-        CORE::CString::StringVector raised;
-        skeleton->getBone( arm[ 0 ].STL_String() )->rotate( Ogre::Vector3::UNIT_X, Ogre::Degree( -70.0f ) );
-        raised.push_back( arm[ 0 ] );
-        for ( size_t t=tail.size() / 3; t<tail.size(); ++t )
-        {
-            skeleton->getBone( tail[ t ].STL_String() )->rotate( Ogre::Vector3::UNIT_X, Ogre::Degree( 18.0f ) );
-            raised.push_back( tail[ t ] );
-        }
-        ASSERT_TRUE( animation->KeyPose( false, raised, problem ) );
-        ASSERT_TRUE( animation->Mirror( false, problem ) && animation->UndoClip() );
-        CORE::CString::StringVector tags( 1, "emote/raise" );
-        ASSERT_TRUE( animation->SetClipSettings( "arm_raise_tail_curl", 1.0f, false, tags, problem ) );
-        CORE::CString::StringVector written;
-        ASSERT_TRUE( animation->SaveClip( written, problem ) );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestAnimation: the authored clip was saved as " << written.size() << " files: " << ( written.empty() ? CORE::CString::Empty : written[ 0 ] ) );
-        ASSERT_TRUE( 2 == written.size() );
-        ANIMATION::TAnimationClipLibraryEntryPtr humanoidEntry;
-        size_t humanoidFile = written[ 0 ].HasSubstr( "/humanoid/" ) >= 0 ? 0 : 1;
-        ASSERT_TRUE( animation->GetLibrary().TryGetClip( written[ humanoidFile ], humanoidEntry ) && humanoidEntry->IsRoleSpace() && "humanoid" == humanoidEntry->info.profileId );
-        animation->CloseClip();
-        ASSERT_TRUE( animation->PreviewLibraryClip( written[ humanoidFile ], problem ) );
-        fixture.ShowTime( 0 );
-        GUCEF::vector< Ogre::Quaternion > start, end;
-        ReadBoneRotations( entity, start );
-        fixture.ShowTime( 1000 );
-        ReadBoneRotations( entity, end );
-        const unsigned short tipBone = skeleton->getBone( tail.back().STL_String() )->getHandle();
-        GUCEF::vector< Ogre::Quaternion > e( 1, start[ armBone ] ), f( 1, end[ armBone ] ), g( 1, start[ tipBone ] ), h( 1, end[ tipBone ] );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestAnimation: played from the library, the arm turns by " << LargestTurn( e, f ) << " degrees and the tail tip by " << LargestTurn( g, h ) );
-        ASSERT_TRUE( LargestTurn( e, f ) > 30.0f && LargestTurn( g, h ) > 5.0f );
-        DumpPicture( fixture.Frames( 1 ), "anim_sirchan_authored_" + CORE::CString( GetTestRenderer() ) );
-    }
-    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
-    {
-        throw;
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-}
-
-/*-------------------------------------------------------------------------*/
-
-static void
 TestClipAuthoring( void )
 {GUCEF_TRACE;
 
@@ -833,7 +713,6 @@ PerformAssetWorkbenchAnimationTests( void )
     TestClipLibrary();
     TestClipAuthoring();
     TestAnimationFormsLint();
-    TestSirchan();
 }
 
 /*-------------------------------------------------------------------------*/

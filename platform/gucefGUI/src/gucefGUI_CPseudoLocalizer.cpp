@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefGUI_CPseudoLocalizer.h"
 
 /*-------------------------------------------------------------------------//
@@ -65,12 +70,6 @@ AccentOf( char c )
 
 /** The padding character, U+00B7 (middle dot), in UTF-8 */
 const char* const Padding = "\xC2\xB7";
-
-bool
-IsContinuationByte( unsigned char c )
-{
-    return 0x80 == ( c & 0xC0 );
-}
 
 }
 
@@ -117,7 +116,7 @@ CPseudoLocalizer::Transform( const CString& text ) const
     for ( UInt32 i=0; i<length; ++i )
     {
         const unsigned char c = (unsigned char) bytes[ i ];
-        if ( !IsContinuationByte( c ) )
+        if ( !CORE::CUtf8String::IsContinuationByte( (char) c ) )
             ++codePoints;
         if ( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || c >= 0xC0 )
             hasLetters = true;

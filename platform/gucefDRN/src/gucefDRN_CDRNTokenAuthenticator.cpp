@@ -388,7 +388,7 @@ CDRNTokenAuthenticator::SaveConfig( CORE::CDataNode& cfg ) const
     if ( !m_key.IsNULLOrEmpty() )
         totalSuccess = cfg.SetAttribute( "key", m_key ) && totalSuccess;
     if ( m_haveIssuerKey )
-        totalSuccess = cfg.SetAttribute( "issuerPublicKey", CDRNCrypto::ToHex( m_issuerPublicKey, sizeof( m_issuerPublicKey ) ) ) && totalSuccess;
+        totalSuccess = cfg.SetAttribute( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( m_issuerPublicKey, sizeof( m_issuerPublicKey ) ) ) && totalSuccess;
     if ( !m_token.IsNULLOrEmpty() )
         totalSuccess = cfg.SetAttribute( "token", m_token ) && totalSuccess;
     if ( !m_expectedSession.IsNULLOrEmpty() )

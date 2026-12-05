@@ -24,6 +24,11 @@
 
 #include <string.h>
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "tablecodecpluginXLSX_CXlsxDates.h"
 
 /*-------------------------------------------------------------------------//
@@ -48,7 +53,7 @@ const Int64 CXlsxDates::MicrosPerDay = 86400000000LL;
 /*-------------------------------------------------------------------------*/
 
 bool
-CXlsxDates::SerialToDays( Int64 serial, bool date1904, Int32& days )
+CXlsxDates::SerialToDaysSinceUnixEpoch( Int64 serial, bool date1904, Int32& days )
 {GUCEF_TRACE;
 
     if ( date1904 )
@@ -78,55 +83,6 @@ CXlsxDates::FractionToMicros( const char* digits, UInt32 digitCount )
     for ( UInt32 i = 0; i < 15; ++i )
         numerator = numerator * 10 + ( i < digitCount ? (UInt64) ( digits[ i ] - '0' ) : 0 );
     return (Int64) ( ( numerator * 864ULL + 5000000ULL ) / 10000000ULL );
-}
-
-/*-------------------------------------------------------------------------*/
-
-static bool
-IsLeapYear( Int32 year )
-{
-    return ( 0 == year % 4 && 0 != year % 100 ) || 0 == year % 400;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CXlsxDates::CivilToDays( Int32 year, UInt32 month, UInt32 day, Int32& days )
-{GUCEF_TRACE;
-
-    static const UInt32 daysInMonth[ 12 ] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-    if ( month < 1 || month > 12 || day < 1 )
-        return false;
-    UInt32 monthDays = daysInMonth[ month - 1 ];
-    if ( 2 == month && IsLeapYear( year ) )
-        monthDays = 29;
-    if ( day > monthDays )
-        return false;
-
-    const Int32 y = year - ( month <= 2 ? 1 : 0 );
-    const Int32 era = ( y >= 0 ? y : y - 399 ) / 400;
-    const Int32 yoe = y - era * 400;
-    const Int32 doy = (Int32) ( ( 153 * ( month > 2 ? month - 3 : month + 9 ) + 2 ) / 5 + day - 1 );
-    const Int32 doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    days = era * 146097 + doe - 719468;
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CXlsxDates::DaysToCivil( Int32 days, Int32& year, UInt32& month, UInt32& day )
-{GUCEF_TRACE;
-
-    const Int32 z = days + 719468;
-    const Int32 era = ( z >= 0 ? z : z - 146096 ) / 146097;
-    const Int32 doe = z - era * 146097;
-    const Int32 yoe = ( doe - doe / 1460 + doe / 36524 - doe / 146096 ) / 365;
-    const Int32 doy = doe - ( 365 * yoe + yoe / 4 - yoe / 100 );
-    const Int32 mp = ( 5 * doy + 2 ) / 153;
-    day = (UInt32) ( doy - ( 153 * mp + 2 ) / 5 + 1 );
-    month = (UInt32) ( mp < 10 ? mp + 3 : mp - 9 );
-    year = yoe + era * 400 + ( month <= 2 ? 1 : 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -163,7 +119,7 @@ CXlsxDates::ParseIso( const char* text, UInt32 length, Int32& days, Int64& micro
          !ReadDigits( text, length, pos, 2, month ) || pos >= length || '-' != text[ pos++ ] ||
          !ReadDigits( text, length, pos, 2, day ) )
         return false;
-    if ( !CivilToDays( (Int32) year, month, day, days ) || days > MaxDays )
+    if ( !CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( (Int32) year, month, day, days ) || days > MaxDays )
         return false;
     if ( pos == length )
         return true;
@@ -224,7 +180,7 @@ CXlsxDates::ToIsoText( Int32 days, Int64 microsOfDay )
 
     Int32 year = 0;
     UInt32 month = 0, day = 0;
-    DaysToCivil( days, year, month, day );
+    CORE::CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
 
     CORE::CString text;
     char yearText[ 8 ];

@@ -30,10 +30,10 @@
 #define GUCEF_VECTORGFX_MACROS_H
 #endif /* GUCEF_VECTORGFX_MACROS_H ? */
 
-#ifndef GUCEF_VECTORGFX_SAFFINE2D_H
-#include "gucefVECTORGFX_SAffine2D.h"
-#define GUCEF_VECTORGFX_SAFFINE2D_H
-#endif /* GUCEF_VECTORGFX_SAFFINE2D_H ? */
+#ifndef GUCEF_VECTORGFX_ETYPES_H
+#include "gucefVECTORGFX_ETypes.h"
+#define GUCEF_VECTORGFX_ETYPES_H
+#endif /* GUCEF_VECTORGFX_ETYPES_H ? */
 
 #ifndef GUCEF_STL_H
 #include "gucef_stl.h"
@@ -102,7 +102,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CShapePath
     void Append( const CShapePath& other );
 
     /** Transforms every point */
-    void Transform( const SAffine2D& transform );
+    void Transform( const CAffine2D& transform );
 
     UInt32 GetCommandCount( void ) const;
 

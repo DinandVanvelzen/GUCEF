@@ -180,7 +180,7 @@ class CFakeAndroid
         if ( !rawIdToken.IsNULLOrEmpty() )
             return rawIdToken;
         GUCEF::CORE::CString json = "{\"iss\":\"" + iss + "\",\"aud\":\"" + aud + "\",\"sub\":\"" + sub + "\"";
-        json += ",\"exp\":" + GUCEF::CORE::UInt64ToString( (GUCEF::UInt64) ( (GUCEF::Int64) GUCEF::AUTH::GetEpochTimeInMs() / 1000 + expiresInSeconds ) );
+        json += ",\"exp\":" + GUCEF::CORE::UInt64ToString( (GUCEF::UInt64) ( (GUCEF::Int64) GUCEF::AUTH::GetUnixEpochTimeInMs() / 1000 + expiresInSeconds ) );
         json += ",\"name\":\"" + name + "\",\"picture\":\"" + picture + "\"";
         if ( NONCE_ECHO == nonceBehaviour && !nonce.IsNULLOrEmpty() )
             json += ",\"nonce\":\"" + nonce + "\"";

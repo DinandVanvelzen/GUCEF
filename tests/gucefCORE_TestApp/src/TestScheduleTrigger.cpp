@@ -23,13 +23,13 @@
 
 #ifndef GUCEF_CORE_CSCHEDULETRIGGER_H
 #include "gucefCORE_CScheduleTrigger.h"
+#define GUCEF_CORE_CSCHEDULETRIGGER_H
+#endif /* GUCEF_CORE_CSCHEDULETRIGGER_H ? */
 
 #ifndef GUCEF_CORE_CPULSEGENERATOR_H
 #include "gucefCORE_CPulseGenerator.h"
 #define GUCEF_CORE_CPULSEGENERATOR_H
 #endif /* GUCEF_CORE_CPULSEGENERATOR_H ? */
-#define GUCEF_CORE_CSCHEDULETRIGGER_H
-#endif /* GUCEF_CORE_CSCHEDULETRIGGER_H ? */
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"

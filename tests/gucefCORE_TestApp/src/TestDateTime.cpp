@@ -25,6 +25,8 @@
 
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
+#define GUCEF_CORE_CDATETIME_H
+#endif /* GUCEF_CORE_CDATETIME_H ? */
 
 #ifndef GUCEF_CORE_DVCPPOSWRAP_H
 #include "DVCPPOSWRAP.h"
@@ -45,8 +47,6 @@
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
-#define GUCEF_CORE_CDATETIME_H
-#endif /* GUCEF_CORE_CDATETIME_H ? */
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -670,6 +670,61 @@ class CTimeConversionThread : public MT::CActiveObject
 
 /*-------------------------------------------------------------------------*/
 
+static void
+PerformUnixEpochCalendarTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Test: civil dates, days and wall clock seconds since the Unix epoch" )
+        try
+        {
+            ASSERT_TRUE( 0 == CORE::CDate::CivilDateToDaysSinceUnixEpoch( 1970, 1, 1 ) );
+            ASSERT_TRUE( -1 == CORE::CDate::CivilDateToDaysSinceUnixEpoch( 1969, 12, 31 ) );
+            ASSERT_TRUE( 11017 == CORE::CDate::CivilDateToDaysSinceUnixEpoch( 2000, 3, 1 ) );
+            Int64 year = 0;
+            UInt32 month = 0;
+            UInt32 day = 0;
+            CORE::CDate::DaysSinceUnixEpochToCivilDate( 11016, year, month, day );
+            ASSERT_TRUE( 2000 == year && 2 == month && 29 == day );
+            CORE::CDate::DaysSinceUnixEpochToCivilDate( -1, year, month, day );
+            ASSERT_TRUE( 1969 == year && 12 == month && 31 == day );
+
+            ASSERT_TRUE( 4 == CORE::CDate::GetDayOfWeekOfDaysSinceUnixEpoch( 0 ) );      // Thursday
+            ASSERT_TRUE( 3 == CORE::CDate::GetDayOfWeekOfDaysSinceUnixEpoch( -1 ) );     // Wednesday
+            ASSERT_TRUE( CORE::CDate::IsLeapYear( (Int64) 2000 ) && !CORE::CDate::IsLeapYear( (Int64) 1900 ) && CORE::CDate::IsLeapYear( (Int64) 2024 ) );
+            ASSERT_TRUE( 29 == CORE::CDate::GetDaysInMonthOfYear( 2024, 2 ) && 28 == CORE::CDate::GetDaysInMonthOfYear( 2023, 2 ) && 0 == CORE::CDate::GetDaysInMonthOfYear( 2023, 13 ) );
+
+            Int32 days = 7;
+            ASSERT_TRUE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2021, 6, 15, days ) && 18793 == days );
+            ASSERT_FALSE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2021, 2, 29, days ) );
+            ASSERT_FALSE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2021, 0, 1, days ) );
+            ASSERT_TRUE( 18793 == days );
+
+            CORE::CDateTime dateTime;
+            dateTime.FromWallClockSecondsSinceUnixEpoch( 1700000000 );
+            ASSERT_TRUE( 2023 == dateTime.GetYear() && 11 == dateTime.GetMonth() && 14 == dateTime.GetDay() );
+            ASSERT_TRUE( 22 == dateTime.GetHours() && 13 == dateTime.GetMinutes() && 20 == dateTime.GetSeconds() );
+            ASSERT_TRUE( 1700000000 == dateTime.ToWallClockSecondsSinceUnixEpoch() );
+            dateTime.FromWallClockSecondsSinceUnixEpoch( -1 );
+            ASSERT_TRUE( 1969 == dateTime.GetYear() && 23 == dateTime.GetHours() && 59 == dateTime.GetSeconds() );
+            ASSERT_TRUE( -1 == dateTime.ToWallClockSecondsSinceUnixEpoch() );
+
+            dateTime.Set( 2024, 3, 7, 5, 6, 9, 42, 0 );
+            ASSERT_TRUE( CORE::CString( "2024-03-07 05:06:09.042" ) == dateTime.ToPatternString( "%Y-%m-%d %H:%M:%S.%f" ) );
+            ASSERT_TRUE( CORE::CString( "20240307T050609Z" ) == dateTime.ToPatternString( "%Y%m%dT%H%M%SZ" ) );
+            ASSERT_TRUE( CORE::CString( "100% %q %" ) == dateTime.ToPatternString( "100%% %q %" ) );
+            ASSERT_TRUE( dateTime.ToPatternString( CORE::CString() ).IsNULLOrEmpty() );
+            ASSERT_TRUE( CORE::CString( "+00:00" ) == dateTime.ToPatternString( "%z" ) );
+            dateTime.SetTimeZoneUTCOffsetInMins( -330 );
+            ASSERT_TRUE( CORE::CString( "05:06-05:30" ) == dateTime.ToPatternString( "%H:%M%z" ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformDateTimeTests( void )
 {
@@ -679,6 +734,7 @@ PerformDateTimeTests( void )
 
     PerformDateTimeStringParsingTests();
     PerformDateCalendarTests();
+    PerformUnixEpochCalendarTests();
 
     GUCEF_TESTFW_TESTCASE( "Test: GetBrokenDownTime gives the calendar fields of a time in UTC" )
         try

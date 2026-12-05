@@ -95,7 +95,7 @@ class CTestEpochClock : public AUTH::IEpochClock
 
     explicit CTestEpochClock( UInt64 start ) : AUTH::IEpochClock(), m_lock(), m_now( start ) {}
 
-    virtual UInt64 GetEpochTimeInMs( void ) const GUCEF_VIRTUAL_OVERRIDE
+    virtual UInt64 GetUnixEpochTimeInMs( void ) const GUCEF_VIRTUAL_OVERRIDE
     {
         MT::CScopeMutex lock( m_lock );
         return m_now;
@@ -613,6 +613,9 @@ PerformKeeperBasicTests( void )
                 GUCEF_DELETE workers[ i ];
             }
             ASSERT_TRUE( first.IsReady() && !first.HasNoFuture() );
+            // the waiting threads have their token before the event of the renewal is pumped to the observer
+            for ( UInt32 waited=0; waited<10000 && 0 == f.events.refreshed; ++waited )
+                PumpFor( 1 );
             ASSERT_TRUE( 1 == f.provider->refreshCount && 1 == f.events.refreshed );
         }
         catch ( ... )
@@ -896,7 +899,7 @@ PerformKeeperLifetimeTests( void )
             f.UseAccount();
             ASSERT_TRUE( 2 * HourMs == f.keeper.GetRefreshTokenLifetimeMs() );
             ASSERT_TRUE( f.keeper.RecordInteractiveLogin() );
-            ASSERT_TRUE( f.clock.GetEpochTimeInMs() + 2 * HourMs == f.keeper.GetRefreshTokenExpiresAtMs() );
+            ASSERT_TRUE( f.clock.GetUnixEpochTimeInMs() + 2 * HourMs == f.keeper.GetRefreshTokenExpiresAtMs() );
             // within the warning time from the start: due soon at once
             ASSERT_TRUE( PumpUntilAtLeast( f.events.dueSoon, 1, 3000 ) && 2 * HourMs == f.events.lastDueSoon.remainingMs );
             // the setting wins over the descriptor

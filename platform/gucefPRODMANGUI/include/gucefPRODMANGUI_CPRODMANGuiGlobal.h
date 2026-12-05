@@ -30,11 +30,6 @@
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
 
-#ifndef GUCEF_PRODMANGUI_CPRODUCTTEXTS_H
-#include "gucefPRODMANGUI_CProductTexts.h"
-#define GUCEF_PRODMANGUI_CPRODUCTTEXTS_H
-#endif /* GUCEF_PRODMANGUI_CPRODUCTTEXTS_H ? */
-
 #ifndef GUCEF_PRODMANGUI_MACROS_H
 #include "gucefPRODMANGUI_macros.h"
 #define GUCEF_PRODMANGUI_MACROS_H
@@ -54,6 +49,8 @@ namespace PRODMANGUI {
 //      CLASSES                                                            //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+class CProductTexts;
 
 /**
  *  The global systems of gucefPRODMANGUI: the modules it builds on (gucefCORE, gucefGUI, gucefPRODMAN) are set up first,
@@ -88,7 +85,7 @@ class GUCEF_PRODMANGUI_PUBLIC_CPP CPRODMANGuiGlobal
 
     private:
 
-    CProductTexts m_texts;
+    CProductTexts* m_texts;
 
     static MT::CMutex g_dataLock;
     static CPRODMANGuiGlobal* g_instance;

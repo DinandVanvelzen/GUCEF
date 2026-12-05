@@ -77,6 +77,11 @@
 #define GUCEF_DRN_CDRNRPCSESSIONCOMPONENT_H
 #endif /* GUCEF_DRN_CDRNRPCSESSIONCOMPONENT_H ? */
 
+#ifndef GUCEF_DRN_CDRNSESSIONREGISTRY_H
+#include "gucefDRN_CDRNSessionRegistry.h"
+#define GUCEF_DRN_CDRNSESSIONREGISTRY_H
+#endif /* GUCEF_DRN_CDRNSESSIONREGISTRY_H ? */
+
 #include "gucefDRN_CDRNRpcTransport.h"
 
 /*-------------------------------------------------------------------------//
@@ -319,10 +324,10 @@ CDRNRpcTransport::DescribeLink( const CDRNSession& session, UInt32 peerId, const
     principal.attributes.Set( "drn.peerId", CORE::CVariant( peerId ) );
     principal.attributes.Set( "drn.nodeId", CORE::CVariant( link.GetRemoteNodeId() ) );
     if ( acceptedLink && auth.publicKey.GetDataSize() > 0 )
-        principal.attributes.Set( "drn.publicKey", CORE::CVariant( CDRNCrypto::ToHex( auth.publicKey.GetConstBufferPtr(), auth.publicKey.GetDataSize() ) ) );
+        principal.attributes.Set( "drn.publicKey", CORE::CVariant( CORE::ConvertBytesToLowerHexString( auth.publicKey.GetConstBufferPtr(), auth.publicKey.GetDataSize() ) ) );
     else
     if ( !acceptedLink && GUCEF_NULL != peerStaticKey )
-        principal.attributes.Set( "drn.publicKey", CORE::CVariant( CDRNCrypto::ToHex( peerStaticKey, DRN_HANDSHAKE_KEY_SIZE ) ) );
+        principal.attributes.Set( "drn.publicKey", CORE::CVariant( CORE::ConvertBytesToLowerHexString( peerStaticKey, DRN_HANDSHAKE_KEY_SIZE ) ) );
     if ( !auth.accounts.empty() )
     {
         CORE::CString accounts;

@@ -70,6 +70,11 @@
 #define TABLECODECPLUGIN_PARQUET_BYTEORDER_H
 #endif /* TABLECODECPLUGIN_PARQUET_BYTEORDER_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "tablecodecpluginPARQUET_CParquetTableReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -1325,7 +1330,7 @@ CParquetTableReader::DecodeVariable( SColumnState& column, const UInt8* data, UI
                 length = LoadLE32( data + position );
                 position += 4;
             }
-            if ( checkUtf8 && !CParquetSchemaMapping::IsValidUtf8( data + position, length ) )
+            if ( checkUtf8 && !CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( data + position ), length ) )
                 return FailColumn( column, CORE::DATATABLE_STATUS_CORRUPT_DATA, "a text value is not valid UTF-8" );
             if ( length > 0 )
                 memcpy( bytes + written, data + position, length );

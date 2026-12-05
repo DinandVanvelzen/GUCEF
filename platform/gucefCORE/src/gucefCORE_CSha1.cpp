@@ -247,15 +247,7 @@ CString
 CSha1::DigestToHex( const UInt8* digest )
 {GUCEF_TRACE;
 
-    static const char digits[] = "0123456789abcdef";
-    char text[ HexDigestLength + 1 ];
-    for ( UInt32 i=0; i<DigestSize; ++i )
-    {
-        text[ i*2 ] = digits[ digest[ i ] >> 4 ];
-        text[ i*2+1 ] = digits[ digest[ i ] & 0x0F ];
-    }
-    text[ HexDigestLength ] = '\0';
-    return CString( text );
+    return ConvertBytesToLowerHexString( digest, DigestSize );
 }
 
 /*-------------------------------------------------------------------------*/

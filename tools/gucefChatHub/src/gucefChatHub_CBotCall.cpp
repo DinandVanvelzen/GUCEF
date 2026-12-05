@@ -136,6 +136,11 @@ CBotCall::Initialize( const SPEECH::CSpokenConversationSettings& settings   ,
     conversationSettings.inputRate = m_decoder->GetOutputRate();
     conversationSettings.outputRate = SendRate;
     m_speaks = !synthesizer.IsNULL();
+    if ( GUCEF_NULL != m_conversation )
+    {
+        error = "the call is initialized already";
+        return false;
+    }
     m_conversation = GUCEF_NEW SPEECH::CSpokenConversation( conversationSettings, recognizer, synthesizer, responder, conversationListener );
     if ( !m_conversation->Start( error ) )
     {
@@ -224,7 +229,7 @@ CBotCall::OnMediaStarted( WEB::CWebRtcEndpoint& endpoint, UInt32 sessionId )
 
     m_sessionId.Store( sessionId );
     const UInt32 ssrc = endpoint.GetSendSsrc( sessionId );
-    if ( !m_speaks || 0 == ssrc )
+    if ( !m_speaks || 0 == ssrc || GUCEF_NULL != m_sender )
         return;
 
     AUDIO::CVoiceSenderConfig config;

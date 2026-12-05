@@ -196,7 +196,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawing : public CORE::CIDataNodeSerializable
     GUCEF::vector< CDrawingNode* > m_nodes;
 };
 
-typedef CORE::CTSharedPtr< CDrawing, MT::CNoLock >  TDrawingPtr;
+typedef CORE::CTSharedPtr< CDrawing, MT::CNoLock >  TDrawingNoLockPtr;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

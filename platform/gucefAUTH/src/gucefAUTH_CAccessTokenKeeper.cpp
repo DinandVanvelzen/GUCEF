@@ -48,6 +48,16 @@
 #define GUCEF_AUTH_CAUTHGLOBAL_H
 #endif /* GUCEF_AUTH_CAUTHGLOBAL_H ? */
 
+#ifndef GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H
+#include "gucefAUTH_CAuthProviderDescriptor.h"
+#define GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H ? */
+
+#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#include "gucefAUTH_CAuthProviderRegistry.h"
+#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -382,7 +392,7 @@ UInt64
 CAccessTokenKeeper::Now( void ) const
 {GUCEF_TRACE;
 
-    return m_clock->GetEpochTimeInMs();
+    return m_clock->GetUnixEpochTimeInMs();
 }
 
 /*-------------------------------------------------------------------------*/

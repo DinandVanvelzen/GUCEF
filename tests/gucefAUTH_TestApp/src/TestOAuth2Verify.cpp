@@ -166,7 +166,7 @@ PerformIdTokenVerifyTests( void )
             AUTH::CAuthProof proof = IdTokenProof( f, good );
             ASSERT_TRUE( VerifyProof( f, "google", proof, result ) );
             ASSERT_TRUE( "google:sub-1000" == result.accountRef.ToString() && "google" == result.providerName && "Fake Player" == result.displayName );
-            ASSERT_TRUE( result.expiresAtMs > AUTH::GetEpochTimeInMs() + 3000000 && AUTH::CAuthProof::KindOidcIdToken == result.proof.kind && result.proof.data.Reveal() == proof.data.Reveal() );
+            ASSERT_TRUE( result.expiresAtMs > AUTH::GetUnixEpochTimeInMs() + 3000000 && AUTH::CAuthProof::KindOidcIdToken == result.proof.kind && result.proof.data.Reveal() == proof.data.Reveal() );
             ASSERT_TRUE( result.accessToken.IsEmpty() && result.refreshToken.IsEmpty() );
             ASSERT_TRUE( 1 == f.fake.GetStats().jwks );
 
@@ -609,7 +609,7 @@ PerformMultipleAudienceTests( void )
         {
             COAuth2Fixture f;
             ASSERT_TRUE( f.ready );
-            const Int64 later = (Int64) ( AUTH::GetEpochTimeInMs() / 1000 ) + 3600;
+            const Int64 later = (Int64) ( AUTH::GetUnixEpochTimeInMs() / 1000 ) + 3600;
             AUTH::CAuthResult result;
 
             // Facebook: the app secret belongs to the app id of the server (clientId); tokens of its other apps are accepted too
@@ -891,8 +891,8 @@ PerformAccessTokenVerifyTests( void )
             facebook.tokenVerifyEndpoint = f.fake.GetBaseUrl() + "/debug_token";
             facebook.userInfoEndpoint = f.fake.GetBaseUrl() + "/me";
             ASSERT_TRUE( f.ConfigureOne( "facebook", facebook ) );
-            const Int64 later = (Int64) ( AUTH::GetEpochTimeInMs() / 1000 ) + 3600;
-            const Int64 earlier = (Int64) ( AUTH::GetEpochTimeInMs() / 1000 ) - 3600;
+            const Int64 later = (Int64) ( AUTH::GetUnixEpochTimeInMs() / 1000 ) + 3600;
+            const Int64 earlier = (Int64) ( AUTH::GetUnixEpochTimeInMs() / 1000 ) - 3600;
             f.fake.RegisterVerifyToken( "fb-good", "fake-client-id", "fb-user-1", true, later );
             f.fake.RegisterVerifyToken( "fb-forever", "fake-client-id", "fb-user-2", true, 0 );
             f.fake.RegisterVerifyToken( "fb-invalid", "fake-client-id", "fb-user-3", false, later );

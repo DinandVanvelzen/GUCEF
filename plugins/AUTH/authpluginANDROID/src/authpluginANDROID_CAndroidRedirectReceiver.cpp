@@ -27,6 +27,11 @@
 #define GUCEF_AUTH_CAUTHGLOBAL_H
 #endif /* GUCEF_AUTH_CAUTHGLOBAL_H ? */
 
+#ifndef GUCEF_AUTH_IAUTHFLOWENGINE_H
+#include "gucefAUTH_IAuthFlowEngine.h"
+#define GUCEF_AUTH_IAUTHFLOWENGINE_H
+#endif /* GUCEF_AUTH_IAUTHFLOWENGINE_H ? */
+
 #include "authpluginANDROID_CAndroidRedirectReceiver.h"
 
 /*-------------------------------------------------------------------------//

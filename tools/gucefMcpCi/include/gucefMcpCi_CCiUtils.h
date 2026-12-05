@@ -108,13 +108,13 @@ class CCiUtils
     static bool ParseIsoToUnix( const GUCEF::CORE::CString& text, GUCEF::Int64& unixSeconds );
 
     /** The present moment as Unix seconds */
-    static GUCEF::Int64 NowUnix( void );
+    static GUCEF::Int64 NowUnixEpochSeconds( void );
 
     /** The present UTC moment as YYYYMMDDTHHMMSSZ, the form used in names */
     static GUCEF::CORE::CString FormatCompactUtcNow( void );
 
     /** YYYYMMDDTHHMMSSZ as Unix seconds, the inverse of FormatCompactUtcNow() */
-    static bool ParseCompactUtcToUnix( const GUCEF::CORE::CString& text, GUCEF::Int64& unixSeconds );
+    static bool ParseCompactUtcToUnixEpochSeconds( const GUCEF::CORE::CString& text, GUCEF::Int64& unixSeconds );
 
     /** A duration for a person: 45s, 5m12s, 2h03m */
     static GUCEF::CORE::CString FormatDuration( GUCEF::UInt64 seconds );

@@ -28,42 +28,52 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #ifndef GUCEF_CORE_CDATATABLEBATCH_H
 #include "gucefCORE_CDataTableBatch.h"
 #define GUCEF_CORE_CDATATABLEBATCH_H
 #endif /* GUCEF_CORE_CDATATABLEBATCH_H ? */
+
 #ifndef GUCEF_CORE_CDATATABLEBATCHBUILDER_H
 #include "gucefCORE_CDataTableBatchBuilder.h"
 #define GUCEF_CORE_CDATATABLEBATCHBUILDER_H
 #endif /* GUCEF_CORE_CDATATABLEBATCHBUILDER_H ? */
+
 #ifndef GUCEF_CORE_CDATATABLESCAN_H
 #include "gucefCORE_CDataTableScan.h"
 #define GUCEF_CORE_CDATATABLESCAN_H
 #endif /* GUCEF_CORE_CDATATABLESCAN_H ? */
+
 #ifndef GUCEF_CORE_CDATATABLEROWCURSOR_H
 #include "gucefCORE_CDataTableRowCursor.h"
 #define GUCEF_CORE_CDATATABLEROWCURSOR_H
 #endif /* GUCEF_CORE_CDATATABLEROWCURSOR_H ? */
+
 #ifndef GUCEF_CORE_CDATATABLEWRITERESULT_H
 #include "gucefCORE_CDataTableWriteResult.h"
 #define GUCEF_CORE_CDATATABLEWRITERESULT_H
 #endif /* GUCEF_CORE_CDATATABLEWRITERESULT_H ? */
+
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETVOCABULARY_H
 #include "gucefASSETSTORE_CAssetVocabulary.h"
 #define GUCEF_ASSETSTORE_CASSETVOCABULARY_H
 #endif /* GUCEF_ASSETSTORE_CASSETVOCABULARY_H ? */
+
 #include "gucefASSETSTORE_CAssetCatalogue.h"
 
 /*-------------------------------------------------------------------------//

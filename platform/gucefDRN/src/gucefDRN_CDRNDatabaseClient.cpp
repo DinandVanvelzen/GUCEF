@@ -73,6 +73,11 @@
 #define GUCEF_DRN_CDRNPUBLISHEDTABLE_H
 #endif /* GUCEF_DRN_CDRNPUBLISHEDTABLE_H ? */
 
+#ifndef GUCEF_DRN_CDRNSESSIONREGISTRY_H
+#include "gucefDRN_CDRNSessionRegistry.h"
+#define GUCEF_DRN_CDRNSESSIONREGISTRY_H
+#endif /* GUCEF_DRN_CDRNSESSIONREGISTRY_H ? */
+
 #include "gucefDRN_CDRNDatabaseClient.h"
 
 /*-------------------------------------------------------------------------//

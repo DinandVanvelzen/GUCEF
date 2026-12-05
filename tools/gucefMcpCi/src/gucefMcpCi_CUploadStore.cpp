@@ -76,19 +76,6 @@ using namespace GUCEF;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-static CORE::CString
-ToHex( const UInt8* bytes, UInt32 count )
-{
-    static const char* digits = "0123456789abcdef";
-    CORE::CString text;
-    for ( UInt32 i=0; i<count; ++i )
-    {
-        text += digits[ bytes[ i ] >> 4 ];
-        text += digits[ bytes[ i ] & 0x0F ];
-    }
-    return text;
-}
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -278,7 +265,7 @@ CUploadStore::Create( const CORE::CString& ciId        ,
     }
 
     CUpload* upload = GUCEF_NEW CUpload();
-    upload->id = ToHex( random, sizeof( random ) );
+    upload->id = CORE::ConvertBytesToLowerHexString( random, sizeof( random ) );
     upload->ciId = ciId;
     upload->machineId = machineId;
     upload->size = size;
@@ -447,7 +434,7 @@ CUploadStore::BeginCommit( const CORE::CString& uploadId     ,
     UInt8 digest[ CORE::CSha256::DigestSize ];
     CORE::CSha256 hasher = upload->hasher;
     hasher.Final( digest );
-    if ( ToHex( digest, sizeof( digest ) ) != upload->sha256Hex )
+    if ( CORE::ConvertBytesToLowerHexString( digest, sizeof( digest ) ) != upload->sha256Hex )
     {
         // useless now: removed, the client starts again
         problem = "the snapshot that arrived does not have the SHA-256 it was announced with; it was dropped, send it again";

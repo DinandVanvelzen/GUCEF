@@ -27,6 +27,7 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #include "gucefASSETSTORE_CAssetPackGroup.h"
 
 /*-------------------------------------------------------------------------//

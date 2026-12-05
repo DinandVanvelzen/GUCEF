@@ -45,10 +45,10 @@
 #define GUCEF_GUI_CIVIEWPORTCONTROLLER_H
 #endif /* GUCEF_GUI_CIVIEWPORTCONTROLLER_H ? */
 
-#ifndef GUCEF_GUI_SVIEWPORTCAMERA_H
-#include "gucefGUI_SViewportCamera.h"
-#define GUCEF_GUI_SVIEWPORTCAMERA_H
-#endif /* GUCEF_GUI_SVIEWPORTCAMERA_H ? */
+#ifndef GUCEF_GUI_CVIEWPORTCAMERA_H
+#include "gucefGUI_CViewportCamera.h"
+#define GUCEF_GUI_CVIEWPORTCAMERA_H
+#endif /* GUCEF_GUI_CVIEWPORTCAMERA_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -132,9 +132,9 @@ class GUCEF_GUI_PUBLIC_CPP CTransformGizmoController : public CIViewportControll
      */
 
     /** The camera the pointer is seen with; a camera without a surface size keeps the size that is known */
-    void SetCamera( const TViewportCamera& camera );
+    void SetCamera( const CViewportCamera& camera );
 
-    const TViewportCamera& GetCamera( void ) const;
+    const CViewportCamera& GetCamera( void ) const;
 
     /** Pivot and orientation of what is edited; false (unchanged) during a drag */
     bool SetTargetTransform( const MATH::CTPoint3D< Float32 >& pivot, const MATH::CTQuaternion< Float32 >& orientation );
@@ -232,7 +232,7 @@ class GUCEF_GUI_PUBLIC_CPP CTransformGizmoController : public CIViewportControll
     private:
 
     TGizmo m_gizmo;
-    TViewportCamera m_camera;
+    CViewportCamera m_camera;
     TGizmo::SDelta m_toldDelta;     /**< the delta of the drag as the observers know it */
     Float32 m_translationStep;
     Float32 m_angleStep;

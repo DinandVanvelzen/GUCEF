@@ -127,8 +127,6 @@ class GUCEF_CORE_PUBLIC_CPP CBinaryWireReader
     /** Marks the reader as failed, for callers that find the content invalid. Returns false */
     bool Fail( void );
 
-    /** True when the bytes are well-formed UTF-8 (no overlongs, no surrogates, at most U+10FFFF) */
-    static bool IsValidUtf8( const void* data, UInt32 size );
 
     static Int32 ZigZagDecode32( UInt32 value ) { return (Int32) ( value >> 1 ) ^ -(Int32) ( value & 1 ); }
     static Int64 ZigZagDecode64( UInt64 value ) { return (Int64) ( value >> 1 ) ^ -(Int64) ( value & 1 ); }

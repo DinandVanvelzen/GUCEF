@@ -430,7 +430,7 @@ CWorkbenchPublishTool::RunPublish( COM::CMcpRequestContext& context      ,
         CORE::CDataNode document( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         DescribePublication( preview, document );
         document.SetAttribute( "changeToken", token );
-        document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UtcMsToText( expires ) );
+        document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( expires ) );
         document.SetAttribute( "written", false );
         SetNull( document, "target" );
         document.SetAttribute( "confirmation", m_context.GetExposure().unattendedPublish ? "change-token" : "form" );
@@ -718,7 +718,7 @@ CWorkbenchPublishTool::RunRebase( COM::CMcpRequestContext& context      ,
         }
         document.SetAttribute( "written", false );
         document.SetAttribute( "changeToken", token );
-        document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UtcMsToText( expires ) );
+        document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( expires ) );
         SetNull( document, "target" );
         document.SetAttribute( "confirmation", m_context.GetExposure().unattendedPublish ? "change-token" : "form" );
         document.SetAttribute( "hint", "Nothing is changed yet. The files of 'kept' stay as they are here; those of 'replaces' were also changed in the revisions "

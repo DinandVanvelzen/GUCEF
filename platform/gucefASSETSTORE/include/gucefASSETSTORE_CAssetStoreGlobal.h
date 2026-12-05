@@ -29,74 +29,35 @@
 #include "gucefMT_CMutex.h"
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
-#ifndef GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
-#include "gucefASSETSTORE_CAssetAdjustmentKindTable.h"
-#define GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
-#endif /* GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H ? */
-#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
-#include "gucefASSETSTORE_CAssetTargetTable.h"
-#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
-#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CIASSETSTOREPROVIDER_H
 #include "gucefASSETSTORE_CIAssetStoreProvider.h"
 #define GUCEF_ASSETSTORE_CIASSETSTOREPROVIDER_H
 #endif /* GUCEF_ASSETSTORE_CIASSETSTOREPROVIDER_H ? */
-#ifndef GUCEF_ASSETSTORE_CASSETSTOREPROVIDEROPERATIONTASKCONSUMER_H
-#include "gucefASSETSTORE_CAssetStoreProviderOperationTaskConsumer.h"
-#define GUCEF_ASSETSTORE_CASSETSTOREPROVIDEROPERATIONTASKCONSUMER_H
-#endif /* GUCEF_ASSETSTORE_CASSETSTOREPROVIDEROPERATIONTASKCONSUMER_H ? */
-#ifndef GUCEF_ASSETSTORE_CPRIMARYASSETSTOREOPERATIONTASKCONSUMER_H
-#include "gucefASSETSTORE_CPrimaryAssetStoreOperationTaskConsumer.h"
-#define GUCEF_ASSETSTORE_CPRIMARYASSETSTOREOPERATIONTASKCONSUMER_H
-#endif /* GUCEF_ASSETSTORE_CPRIMARYASSETSTOREOPERATIONTASKCONSUMER_H ? */
 
-#ifndef GUCEF_ASSETSTORE_CASSETANALYSISTASKCONSUMER_H
-#include "gucefASSETSTORE_CAssetAnalysisTaskConsumer.h"
-#define GUCEF_ASSETSTORE_CASSETANALYSISTASKCONSUMER_H
-#endif /* GUCEF_ASSETSTORE_CASSETANALYSISTASKCONSUMER_H ? */
-
-#ifndef GUCEF_AUTH_ICREDENTIALSTORE_H
-#include "gucefAUTH_ICredentialStore.h"
-#define GUCEF_AUTH_ICREDENTIALSTORE_H
-#endif /* GUCEF_AUTH_ICREDENTIALSTORE_H ? */
-
-#ifndef GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADTASKCONSUMER_H
-#include "gucefASSETSTORE_CAssetStoreDownloadTaskConsumer.h"
-#define GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADTASKCONSUMER_H
-#endif /* GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADTASKCONSUMER_H ? */
 #ifndef GUCEF_ASSETSTORE_CIASSETSTORESERVICE_H
 #include "gucefASSETSTORE_CIAssetStoreService.h"
 #define GUCEF_ASSETSTORE_CIASSETSTORESERVICE_H
 #endif /* GUCEF_ASSETSTORE_CIASSETSTORESERVICE_H ? */
-#ifndef GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICE_H
-#include "gucefASSETSTORE_CLocalAssetStoreService.h"
-#define GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICE_H
-#endif /* GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICE_H ? */
 
-#ifndef GUCEF_ASSETSTORE_CREMOTEASSETSTORESERVICE_H
-#include "gucefASSETSTORE_CRemoteAssetStoreService.h"
-#define GUCEF_ASSETSTORE_CREMOTEASSETSTORESERVICE_H
-#endif /* GUCEF_ASSETSTORE_CREMOTEASSETSTORESERVICE_H ? */
-#ifndef GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICEOPERATIONTASKCONSUMER_H
-#include "gucefASSETSTORE_CLocalAssetStoreServiceOperationTaskConsumer.h"
-#include "gucefASSETSTORE_CRemoteFileTransferTaskConsumer.h"
-#include "gucefASSETSTORE_CAssetLibrarySyncScheduleTaskConsumer.h"
-#include "gucefASSETSTORE_CAssetLibrarySyncScheduleTaskData.h"
-#define GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICEOPERATIONTASKCONSUMER_H
-#endif /* GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICEOPERATIONTASKCONSUMER_H ? */
-#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKCONSUMER_H
-#include "gucefASSETSTORE_CAssetStorageScanScheduleTaskConsumer.h"
-#define GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKCONSUMER_H
-#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKCONSUMER_H ? */
-#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKDATA_H
-#include "gucefASSETSTORE_CAssetStorageScanScheduleTaskData.h"
-#define GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKDATA_H
-#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKDATA_H ? */
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
+#ifndef GUCEF_ASSETSTORE_MACROS_H
+#include "gucefASSETSTORE_macros.h"
+#define GUCEF_ASSETSTORE_MACROS_H
+#endif /* GUCEF_ASSETSTORE_MACROS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+namespace GUCEF { namespace CORE { class CDataNode; } }
+namespace GUCEF { namespace AUTH { class ICredentialStore; } }
 
 namespace GUCEF {
 namespace ASSETSTORE {
@@ -107,6 +68,8 @@ namespace ASSETSTORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CAssetTargetTable;
+class CAssetAdjustmentKindTable;
 class CModule;
 class CAssetStoreRegistry;
 class CAssetContentAnalyzerRegistry;
@@ -190,24 +153,24 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreGlobal
     CAssetStoreProviderFactory* m_providerFactory;
     CAssetStoreRegistry* m_registry;
     CAssetContentAnalyzerRegistry* m_analyzerRegistry;
-    TAssetStoreProviderOperationTaskConsumerFactory m_providerOperationFactory;
-    TAssetStoreDownloadTaskConsumerFactory m_downloadTaskFactory;
-    TPrimaryAssetStoreOperationTaskConsumerFactory m_primaryStoreOperationFactory;
-    TAssetAnalysisTaskConsumerFactory m_analysisTaskFactory;
-    TLocalAssetStoreServiceOperationTaskConsumerFactory m_serviceOperationFactory;
-    TRemoteFileTransferTaskConsumerFactory m_remoteFileTransferFactory;
-    TAssetLibrarySyncScheduleTaskConsumerFactory m_syncScheduleTaskFactory;
-    TAssetLibrarySyncScheduleTaskDataFactory m_syncScheduleTaskDataFactory;
-    TAssetStorageScanScheduleTaskConsumerFactory m_scanScheduleTaskFactory;
-    TAssetStorageScanScheduleTaskDataFactory m_scanScheduleTaskDataFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_providerOperationFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_downloadTaskFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_primaryStoreOperationFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_analysisTaskFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_serviceOperationFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_remoteFileTransferFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_syncScheduleTaskFactory;
+    CORE::CTaskManager::TTaskDataFactory* m_syncScheduleTaskDataFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_scanScheduleTaskFactory;
+    CORE::CTaskManager::TTaskDataFactory* m_scanScheduleTaskDataFactory;
     CAssetStoreServiceFactory* m_serviceFactory;
-    TLocalAssetStoreServiceFactory m_localServiceFactory;
-    TRemoteAssetStoreServiceFactory m_remoteServiceFactory;
+    CAssetStoreServiceFactory::TFactory* m_localServiceFactory;
+    CAssetStoreServiceFactory::TFactory* m_remoteServiceFactory;
     AUTH::ICredentialStore* m_webSessionStore;
     AUTH::ICredentialStore* m_webCredentialStore;
     mutable MT::CMutex m_webStoreLock;
-    CAssetAdjustmentKindTable m_adjustmentKinds;
-    CAssetTargetTable m_targets;
+    CAssetAdjustmentKindTable* m_adjustmentKinds;
+    CAssetTargetTable* m_targets;
 
     static MT::CMutex g_dataLock;
     static CAssetStoreGlobal* g_instance;

@@ -42,6 +42,11 @@
 #define GUCEF_MULTIPLAY_CMATCHID_H
 #endif /* GUCEF_MULTIPLAY_CMATCHID_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefMULTIPLAY_CMatchPreview.h"
 
 /*-------------------------------------------------------------------------//
@@ -295,7 +300,7 @@ CMatchPreview::FromBinary( const void* data, UInt32 size )
     if ( !reader.ReadRaw( raw, CPlayerIdentity::SignatureSize ) || !reader.IsAtEndAndOk() )
         return false;
     parsed.status = (TMatchStatus) statusValue;
-    parsed.signature = DRN::CDRNCrypto::ToHex( raw, CPlayerIdentity::SignatureSize );
+    parsed.signature = CORE::ConvertBytesToLowerHexString( raw, CPlayerIdentity::SignatureSize );
     if ( !parsed.IsWithinLimits() || parsed.currentUserIds.size() != idCount )
         return false;
     *this = parsed;

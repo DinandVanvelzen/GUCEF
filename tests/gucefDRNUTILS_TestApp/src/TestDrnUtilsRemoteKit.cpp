@@ -174,6 +174,11 @@
 #define DRNUTILSTEST_HAS_STAT
 #endif
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestDrnUtilsRemoteKit.h"
 
 /*-------------------------------------------------------------------------//
@@ -224,7 +229,7 @@ HexKey( UInt8 fill )
 
     UInt8 key[ 32 ];
     memset( key, fill, sizeof( key ) );
-    return DRN::CDRNCrypto::ToHex( key, sizeof( key ) ).Lowercase();
+    return CORE::ConvertBytesToLowerHexString( key, sizeof( key ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -351,7 +356,7 @@ Sha256Hex( const void* data, UInt32 size )
 
     UInt8 digest[ CORE::CSha256::DigestSize ];
     CORE::CSha256::Hash( data, size, digest );
-    return DRN::CDRNCrypto::ToHex( digest, sizeof( digest ) ).Lowercase();
+    return CORE::ConvertBytesToLowerHexString( digest, sizeof( digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -766,7 +771,7 @@ PerformCryptoAndCredentialTests( void )
             ASSERT_TRUE( DRNUTILS::CDevicePairingCrypto::DeriveKeys( "K7QM3XRD9HTVW2PA", "gucef.other", secretC, proofKeyC ) );
             ASSERT_TRUE( 64 == secretA.Length() && secretA == secretB && secretA != secretC );
             ASSERT_TRUE( 0 == memcmp( proofKeyA, proofKeyB, 32 ) && 0 != memcmp( proofKeyA, proofKeyC, 32 ) );
-            ASSERT_TRUE( secretA != DRN::CDRNCrypto::ToHex( proofKeyA, 32 ).Lowercase() );
+            ASSERT_TRUE( secretA != CORE::ConvertBytesToLowerHexString( proofKeyA, 32 ) );
             ASSERT_FALSE( DRNUTILS::CDevicePairingCrypto::DeriveKeys( "SHORT", "gucef.assetstore", secretA, proofKeyA ) );
 
             UInt8 staticKey[ 32 ];
@@ -796,7 +801,7 @@ PerformCryptoAndCredentialTests( void )
             CORE::CString fingerprint = DRNUTILS::CDevicePairingCrypto::Fingerprint( staticKey );
             ASSERT_TRUE( 24 == fingerprint.Length() );             // 20 characters in 5 groups of 4
             ASSERT_TRUE( '-' == fingerprint.C_String()[ 4 ] && '-' == fingerprint.C_String()[ 19 ] );
-            ASSERT_TRUE( fingerprint == DRNUTILS::CDevicePairingCrypto::FingerprintOfHex( DRN::CDRNCrypto::ToHex( staticKey, 32 ) ) );
+            ASSERT_TRUE( fingerprint == DRNUTILS::CDevicePairingCrypto::FingerprintOfHex( CORE::ConvertBytesToLowerHexString( staticKey, 32 ) ) );
             ASSERT_TRUE( fingerprint != DRNUTILS::CDevicePairingCrypto::Fingerprint( otherStatic ) );
             ASSERT_TRUE( DRNUTILS::CDevicePairingCrypto::FingerprintOfHex( "xyz" ).IsNULLOrEmpty() );
 

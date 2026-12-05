@@ -22,7 +22,7 @@
 /**
  *  The room of the window per named situation: the share of the 3D view and the layout lint
  *  at 1280 x 720, 1600 x 900, 1920 x 1080 and 3440 x 1440, with pictures of the situations (GUCEF_TEST_DUMP_DIR). The model is the
- *  test model, or the glTF that GUCEF_TEST_LAYOUT_MODEL names; GUCEF_TEST_LAYOUT_BASELINE_REPORT collects the numbers in a file
+ *  test model; GUCEF_TEST_LAYOUT_BASELINE_REPORT collects the numbers in a file
  */
 void PerformAssetWorkbenchLayoutTests( void );
 

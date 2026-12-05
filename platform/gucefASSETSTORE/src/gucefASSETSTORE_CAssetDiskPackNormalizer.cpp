@@ -26,10 +26,12 @@
 #include "gucefASSETSTORE_CAssetVocabulary.h"
 #define GUCEF_ASSETSTORE_CASSETVOCABULARY_H
 #endif /* GUCEF_ASSETSTORE_CASSETVOCABULARY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #include "gucefASSETSTORE_CAssetNameHints.h"
 #define GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #endif /* GUCEF_ASSETSTORE_CASSETNAMEHINTS_H ? */
+
 #include "gucefASSETSTORE_CAssetDiskPackNormalizer.h"
 
 /*-------------------------------------------------------------------------//

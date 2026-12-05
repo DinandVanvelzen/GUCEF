@@ -269,6 +269,7 @@ CPhotoboothCapture::Begin( CPhotoboothShot& shot )
     result.renderTileSize = renderTile;
 
     // the scene stays as it is for all tiles and passes; it is given back when the last tile has been read
+    GUCEF_DELETE m_scope;       // the scene of a capture that was not ended is given back first
     m_scope = GUCEF_NEW CStageCaptureScope( m_stage );
     target->CopyMainCamera( settings.projection );
     target->SetVisibilityMask( CWorkbenchStage::GetCaptureMask( settings.includeOverlays ) );

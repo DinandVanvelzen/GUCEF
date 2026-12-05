@@ -36,6 +36,11 @@
 #include "gucef_test_framework.h"
 #include "TestJobSchedulerSupport.h"
 #include "TestJsonDataNodeFidelity.h"
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "TestZonedCronWorkSource.h"
 
 /*-------------------------------------------------------------------------//
@@ -63,7 +68,7 @@ const char* NewYork = "America/New_York";
 Int64
 Utc( Int32 year, Int32 month, Int32 day, Int32 hour = 0, Int32 minute = 0, Int32 second = 0 )
 {
-    return CORE::CTimeZoneRules::DaysFromCivil( year, month, day ) * 86400 + (Int64) hour * 3600 + (Int64) minute * 60 + second;
+    return CORE::CDate::CivilDateToDaysSinceUnixEpoch( year, month, day ) * 86400 + (Int64) hour * 3600 + (Int64) minute * 60 + second;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -176,11 +181,11 @@ TInstantVector
 ExpectedNewYork( Int64 startSeconds, Int64 endSeconds, Int32 hour, Int32 minute, bool weekdaysOnly )
 {
     TInstantVector expected;
-    const Int64 dstStartDay = CORE::CTimeZoneRules::DaysFromCivil( 2026, 3, 8 );
-    const Int64 dstEndDay = CORE::CTimeZoneRules::DaysFromCivil( 2026, 11, 1 );
+    const Int64 dstStartDay = CORE::CDate::CivilDateToDaysSinceUnixEpoch( 2026, 3, 8 );
+    const Int64 dstEndDay = CORE::CDate::CivilDateToDaysSinceUnixEpoch( 2026, 11, 1 );
     for ( Int64 day = startSeconds / 86400 - 1; day <= endSeconds / 86400 + 1; ++day )
     {
-        const Int32 weekday = CORE::CTimeZoneRules::WeekdayOfDay( day );
+        const Int32 weekday = CORE::CDate::GetDayOfWeekOfDaysSinceUnixEpoch( day );
         if ( weekdaysOnly && ( weekday < 1 || weekday > 5 ) )
             continue;
         const Int64 offsetHours = day >= dstStartDay && day < dstEndDay ? 4 : 5;     // the times of the tests are after 02:00
@@ -716,10 +721,10 @@ UtcCronReference( const CORE::CString& cron, Int64 startSeconds, Int64 endSecond
     CORE::CDateTime from;
     const Int64 before = startSeconds - 60;
     Int64 year = 0;
-    Int32 month = 0;
-    Int32 day = 0;
+    UInt32 month = 0;
+    UInt32 day = 0;
     const Int64 days = before / 86400;
-    CORE::CTimeZoneRules::CivilFromDays( days, year, month, day );
+    CORE::CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
     const Int64 secondOfDay = before - days * 86400;
     from.Set( (Int16) year, (UInt8) month, (UInt8) day, (Int8) ( secondOfDay / 3600 ), (Int8) ( ( secondOfDay % 3600 ) / 60 ), 0, 0, 0 );
     while ( true )

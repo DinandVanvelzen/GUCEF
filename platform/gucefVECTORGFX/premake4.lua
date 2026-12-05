@@ -58,6 +58,7 @@ files( {
   "include/gucefVECTORGFX_CDrawingValue.h",
   "include/gucefVECTORGFX_CFlattenedPath.h",
   "include/gucefVECTORGFX_CGfxGlobal.h",
+  "include/gucefVECTORGFX_CGlyphFontMetrics.h",
   "include/gucefVECTORGFX_CGlyphOutlineExtractor.h",
   "include/gucefVECTORGFX_CGlyphOutlineFont.h",
   "include/gucefVECTORGFX_CGlyphOutlineRegistry.h",
@@ -76,12 +77,10 @@ files( {
   "include/gucefVECTORGFX_DrawingIo.h",
   "include/gucefVECTORGFX_ETypes.h",
   "include/gucefVECTORGFX_PathBuilders.h",
-  "include/gucefVECTORGFX_SAffine2D.h",
   "include/gucefVECTORGFX_SDrawingParameterRule.h",
   "include/gucefVECTORGFX_SDrawingStyleOverride.h",
   "include/gucefVECTORGFX_SDrawingStyleSettings.h",
   "include/gucefVECTORGFX_SDrawingTextSpec.h",
-  "include/gucefVECTORGFX_SGlyphFontMetrics.h",
   "include/gucefVECTORGFX_STextLayoutOptions.h",
   "include/gucefVECTORGFX_STextLayoutResult.h",
   "include/gucefVECTORGFX_config.h",
@@ -146,7 +145,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../gucefCORE/src/osx" } )
+includedirs( { "../gucefCORE/include/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../gucefCORE/include/mswin", "../gucefMT/include/mswin" } )

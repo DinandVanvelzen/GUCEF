@@ -38,6 +38,11 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -96,7 +101,7 @@ class CFakeSteam
     {
         GUCEF::UInt8 bytes[ 8 ];
         GUCEF::UInt32 size = TicketBytes( handle, bytes );
-        return GUCEF::AUTH::CAuthCrypto::ToHex( bytes, size );
+        return GUCEF::CORE::ConvertBytesToLowerHexString( bytes, size );
     }
 
     bool WasCancelled( GUCEF::UInt32 handle ) const

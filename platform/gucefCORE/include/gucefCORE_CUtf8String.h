@@ -282,6 +282,54 @@ class GUCEF_CORE_PUBLIC_CPP CUtf8String
      */ 
     const char* NextCodepointPtr( const char* currentCpPos, UInt32& currentUtf32Cp ) const;
 
+    /** UTF8 class specific: true for the second and later bytes of the sequence of a code point */
+    static bool IsContinuationByte( const char byte );
+
+    /**
+     *  UTF8 class specific:
+     *  The number of bytes (1 to 4) of the sequence that starts with 'leadByte', 0 for a byte that cannot start one
+     */
+    static UInt32 CodepointByteSizeOfLeadByte( const char leadByte );
+
+    /**
+     *  UTF8 class specific:
+     *  Strict decoding of the code point at 'str', of which 'byteSize' bytes may be read.
+     *
+     *  @return false for no bytes, a cut off or malformed sequence, an overlong form, a surrogate or a value above U+10FFFF:
+     *          'codePoint' is then U+FFFD and 'codepointByteSize' is 1 (0 when there are no bytes)
+     */
+    static bool TryDecodeCodepoint( const char* str, const UInt32 byteSize, UInt32& codePoint, UInt32& codepointByteSize );
+
+    /**
+     *  UTF8 class specific:
+     *  Writes the sequence of 'codePoint' to 'buffer' without a null terminator.
+     *
+     *  @return the number of bytes written, 0 for a surrogate, a value above U+10FFFF or a buffer that is too small
+     */
+    static UInt32 EncodeCodepoint( const UInt32 codePoint, char* buffer, const UInt32 bufferSize );
+
+    /**
+     *  UTF8 class specific:
+     *  Appends the sequence of 'codePoint' to a byte vector. A value that is no code point appends U+FFFD: false
+     */
+    static bool AppendCodepointTo( const UInt32 codePoint, GUCEF::vector< char >& bytes );
+
+    /**
+     *  UTF8 class specific:
+     *  The number of leading bytes of 'str' that fit in 'maxByteSize' bytes without cutting the sequence of a code point
+     */
+    static UInt32 TruncatedByteSize( const char* str, const UInt32 byteSize, const UInt32 maxByteSize );
+
+    /**
+     *  UTF8 class specific:
+     *  Appends every code point of the 'byteSize' bytes at 'str' to 'codePoints'. Each byte that is no part of a valid
+     *  sequence gives U+FFFD
+     */
+    static void DecodeCodepoints( const char* str, const UInt32 byteSize, GUCEF::vector< UInt32 >& codePoints );
+
+    /** UTF8 class specific: true when the 'byteSize' bytes at 'str' are all valid sequences */
+    static bool IsValidUtf8( const char* str, const UInt32 byteSize );
+
     /**
      *  If you wish to manipulate characters in a char buffer
      *  while still having containment as a string object this function

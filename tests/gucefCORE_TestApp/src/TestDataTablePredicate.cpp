@@ -26,9 +26,13 @@
 
 #ifndef GUCEF_CORE_CDATATABLEFILTER_H
 #include "gucefCORE_CDataTableFilter.h"
-#include "gucefCORE_CDataTableMerge.h"
 #define GUCEF_CORE_CDATATABLEFILTER_H
 #endif /* GUCEF_CORE_CDATATABLEFILTER_H ? */
+
+#ifndef GUCEF_CORE_CDATATABLEMERGE_H
+#include "gucefCORE_CDataTableMerge.h"
+#define GUCEF_CORE_CDATATABLEMERGE_H
+#endif /* GUCEF_CORE_CDATATABLEMERGE_H ? */
 
 #ifndef GUCEF_CORE_CDATATABLEPARTITIONSPEC_H
 #include "gucefCORE_CDataTablePartitionSpec.h"
@@ -51,6 +55,11 @@
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "TestDataTableScanSupport.h"
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "TestDataTablePredicate.h"
 
 /*-------------------------------------------------------------------------//
@@ -875,10 +884,10 @@ PerformDataTablePredicateTests( void )
             ASSERT_TRUE( spec.ParseSegment( 3, "2021-02.dtt", keys ) );
 
             Int32 jan2020 = 0, dec2020 = 0, feb2021 = 0, mar2021 = 0;
-            CDataTableValues::DaysFromCivil( 2020, 1, 1, jan2020 );
-            CDataTableValues::DaysFromCivil( 2020, 12, 31, dec2020 );
-            CDataTableValues::DaysFromCivil( 2021, 2, 1, feb2021 );
-            CDataTableValues::DaysFromCivil( 2021, 3, 1, mar2021 );
+            CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2020, 1, 1, jan2020 );
+            CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2020, 12, 31, dec2020 );
+            CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2021, 2, 1, feb2021 );
+            CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2021, 3, 1, mar2021 );
 
             struct SCase { CDataTablePredicate predicate; bool mayMatch; };
             const Int64 usPerDay = 86400000000LL;

@@ -36,6 +36,11 @@
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "assetpluginGODOT_CGodotTextReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -245,12 +250,7 @@ CGodotTextReader::ParseString( CORE::CString& text )
                         ++m_pos;
                     }
                     char utf8[ 4 ];
-                    UInt32 length = 0;
-                    if ( codePoint < 0x80 ) { utf8[ 0 ] = (char) codePoint; length = 1; }
-                    else if ( codePoint < 0x800 ) { utf8[ 0 ] = (char) ( 0xC0 | ( codePoint >> 6 ) ); utf8[ 1 ] = (char) ( 0x80 | ( codePoint & 0x3F ) ); length = 2; }
-                    else if ( codePoint < 0x10000 ) { utf8[ 0 ] = (char) ( 0xE0 | ( codePoint >> 12 ) ); utf8[ 1 ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) ); utf8[ 2 ] = (char) ( 0x80 | ( codePoint & 0x3F ) ); length = 3; }
-                    else { utf8[ 0 ] = (char) ( 0xF0 | ( codePoint >> 18 ) ); utf8[ 1 ] = (char) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) ); utf8[ 2 ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) ); utf8[ 3 ] = (char) ( 0x80 | ( codePoint & 0x3F ) ); length = 4; }
-                    result.Append( utf8, length );
+                    result.Append( utf8, CORE::CUtf8String::EncodeCodepoint( codePoint, utf8, sizeof( utf8 ) ) );
                     break;
                 }
                 default:

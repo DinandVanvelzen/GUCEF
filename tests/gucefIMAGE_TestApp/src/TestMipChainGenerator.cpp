@@ -25,20 +25,20 @@
 #include <string.h>
 #include <math.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
-#ifndef GUCEF_IMAGE_H
+#ifndef GUCEFIMAGE_H
 #include "gucefIMAGE.h"
-#define GUCEF_IMAGE_H
-#endif /* GUCEF_IMAGE_H ? */
+#define GUCEFIMAGE_H
+#endif /* GUCEFIMAGE_H ? */
 
 #include "TestMipChainGenerator.h"
 

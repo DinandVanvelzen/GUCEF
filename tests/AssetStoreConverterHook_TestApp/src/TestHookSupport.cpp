@@ -28,58 +28,72 @@
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
+
 #ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #include "CDynamicBufferAccess.h"
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #ifndef GUCEF_CORE_CPLUGINCONTROL_H
 #include "CPluginControl.h"
 #define GUCEF_CORE_CPLUGINCONTROL_H
 #endif /* GUCEF_CORE_CPLUGINCONTROL_H ? */
+
 #ifndef GUCEF_CORE_CPULSEGENERATOR_H
 #include "gucefCORE_CPulseGenerator.h"
 #define GUCEF_CORE_CPULSEGENERATOR_H
 #endif /* GUCEF_CORE_CPULSEGENERATOR_H ? */
+
 #ifndef GUCEF_COMCORE_CCOMCOREGLOBAL_H
 #include "gucefCOMCORE_CComCoreGlobal.h"
 #define GUCEF_COMCORE_CCOMCOREGLOBAL_H
 #endif /* GUCEF_COMCORE_CCOMCOREGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGEGLOBAL_H
 #include "gucefIMAGE_CImageGlobal.h"
 #define GUCEF_IMAGE_CIMAGEGLOBAL_H
 #endif /* GUCEF_IMAGE_CIMAGEGLOBAL_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGE_H
 #include "gucefIMAGE_CImage.h"
 #define GUCEF_IMAGE_CIMAGE_H
 #endif /* GUCEF_IMAGE_CIMAGE_H ? */
+
 #ifndef GUCEF_IMAGE_CPIXELMAP_H
 #include "gucefIMAGE_CPixelMap.h"
 #define GUCEF_IMAGE_CPIXELMAP_H
 #endif /* GUCEF_IMAGE_CPIXELMAP_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
 #endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
+
 #ifndef DBPLUGIN_POSTGRESQL_H
 #include "dbpluginPOSTGRESQL.h"
 #define DBPLUGIN_POSTGRESQL_H

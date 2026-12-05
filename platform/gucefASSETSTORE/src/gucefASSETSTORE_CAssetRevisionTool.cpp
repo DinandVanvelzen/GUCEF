@@ -458,7 +458,7 @@ CAssetRevisionTool::RunWrite( COM::CMcpRequestContext& context      ,
         document.SetNodeType( GUCEF_DATATYPE_OBJECT );
         document.DelAttribute( "previewDigest" );
         document.SetAttribute( "changeToken", token );
-        document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UtcMsToText( expires ) );
+        document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( expires ) );
         document.SetAttribute( "written", false );
         SetNull( document, "target" );
         const bool unattended = m_context.GetExposure().unattendedPublish;
@@ -656,7 +656,7 @@ CAssetRevisionTool::RunHistory( const CORE::CDataNode& arguments, COM::CMcpToolR
             }
             const Int64 created = (*r)->GetAttributeValueOrChildValueByName( "createdMs" ).AsInt64( 0, true );
             if ( created > 0 )
-                item->SetAttribute( "createdUtc", COM::CMcpJobInfo::UtcMsToText( created ) );
+                item->SetAttribute( "createdUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( created ) );
             const CORE::CString notes = (*r)->GetAttributeValueOrChildValueByName( "notes" ).AsString( CORE::CString::Empty, true );
             if ( notes.IsNULLOrEmpty() )
                 SetNull( *item, "notes" );

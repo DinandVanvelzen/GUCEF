@@ -40,10 +40,10 @@
 #define GUCEF_DRN_CIDRNAUTHENTICATOR_H
 #endif /* GUCEF_DRN_CIDRNAUTHENTICATOR_H ? */
 
-#ifndef GUCEF_DRN_CDRNSESSIONREGISTRY_H
-#include "gucefDRN_CDRNSessionRegistry.h"
-#define GUCEF_DRN_CDRNSESSIONREGISTRY_H
-#endif /* GUCEF_DRN_CDRNSESSIONREGISTRY_H ? */
+#ifndef GUCEF_DRN_MACROS_H
+#include "gucefDRN_macros.h"
+#define GUCEF_DRN_MACROS_H
+#endif /* GUCEF_DRN_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -59,6 +59,8 @@ namespace DRN {
 //      CLASSES                                                            //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+class CDRNSessionRegistry;
 
 /**
  *  Global facilities of DRN: the factories of channels, channel listeners and authenticators, keyed by type name,

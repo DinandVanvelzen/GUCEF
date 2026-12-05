@@ -86,6 +86,11 @@
 
 #include "TestRpcSupport.h"
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestRpcCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -184,8 +189,8 @@ BytesAre( const CORE::CDynamicBuffer& buffer, const UInt8* expected, UInt32 size
 {
     bool same = buffer.GetDataSize() == size && 0 == memcmp( buffer.GetConstBufferPtr(), expected, size );
     if ( !same )
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RpcCodec: got " << RpcTestHex( buffer.GetConstBufferPtr(), buffer.GetDataSize() ) <<
-                         " expected " << RpcTestHex( expected, size ) );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RpcCodec: got " << GUCEF::CORE::ConvertBytesToLowerHexString( buffer.GetConstBufferPtr(), buffer.GetDataSize() ) <<
+                         " expected " << GUCEF::CORE::ConvertBytesToLowerHexString( expected, size ) );
     return same;
 }
 
@@ -196,7 +201,7 @@ DecodeFails( const COMCORE::CRpcContractPtr& contract, const char* type, const U
     COMCORE::CRpcStatus status;
     bool ok = message.Decode( bytes, size, status );
     if ( ok )
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RpcCodec: expected a refusal for " << RpcTestHex( bytes, size ) );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RpcCodec: expected a refusal for " << GUCEF::CORE::ConvertBytesToLowerHexString( bytes, size ) );
     return !ok && COMCORE::RPC_STATUS_INVALID_ARGUMENT == status.code;
 }
 

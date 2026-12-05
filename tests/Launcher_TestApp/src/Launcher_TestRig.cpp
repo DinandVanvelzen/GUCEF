@@ -97,6 +97,11 @@
 #define GUCEF_PRODMAN_CLAUNCHDESCRIPTOR_H
 #endif /* GUCEF_PRODMAN_CLAUNCHDESCRIPTOR_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "Launcher_TestRig.h"
 #ifndef GUCEF_DRN_CDRNCRYPTO_H
 #include "gucefDRN_CDRNCrypto.h"
@@ -467,7 +472,7 @@ CTestKey::CTestKey( UInt8 fill )
     UInt8 publicKey[ PATCHER::CTrustedKeySet::PublicKeySize ];
     memset( publicKey, 0, sizeof( publicKey ) );
     if ( DRN::CDRNCrypto::GetSignaturePublicKey( m_seed, publicKey ) )
-        m_publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+        m_publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
 }
 
 /*-------------------------------------------------------------------------*/

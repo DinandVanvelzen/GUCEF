@@ -201,7 +201,7 @@ CheckBlob( const CReleaseRepository& repository                   ,
             return;
         }
         report.bytesHashed += contentSize;
-        if ( contentSize != entry.size || DRN::CDRNCrypto::ToHex( sha256, CReleaseBlobIO::HashSize ) != entry.sha256 )
+        if ( contentSize != entry.size || CORE::ConvertBytesToLowerHexString( sha256, CReleaseBlobIO::HashSize ) != entry.sha256 )
         {
             AddIssue( report, CRepositoryVerifier::ISSUE_BLOB_CONTENT_MISMATCH, blobPath, "the content is not the one of the manifest (size or SHA-256)" );
             return;

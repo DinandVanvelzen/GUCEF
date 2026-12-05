@@ -24,9 +24,13 @@
 
 #ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #include "gucefASSETSTORE_CPackStorageLayout.h"
-#include "gucefASSETSTORE_CCookedScriptNameIndex.h"
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CCOOKEDSCRIPTNAMEINDEX_H
+#include "gucefASSETSTORE_CCookedScriptNameIndex.h"
+#define GUCEF_ASSETSTORE_CCOOKEDSCRIPTNAMEINDEX_H
+#endif /* GUCEF_ASSETSTORE_CCOOKEDSCRIPTNAMEINDEX_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #include "gucefASSETSTORE_CAssetStoreSafeNames.h"
@@ -128,10 +132,10 @@ PerformPackStorageLayoutTests( void )
         {
             static const SNameCase cases[] =
             {
-                { "POLYGON_Shops_Unity_2022_3_v1_6_6.unitypackage", "POLYGON_Shops_Unity_2022_3_v1_6_6.unitypackage" },
+                { "FAKEPACK_Stalls_Unity_2022_3_v1_6_6.unitypackage", "FAKEPACK_Stalls_Unity_2022_3_v1_6_6.unitypackage" },
                 { "MyFooBar.zip", "MyFooBar.zip" },
                 { "MyFooBar.ZIP", "MyFooBar.ZIP" },
-                { "scarletjohansson.mhpkg", "scarletjohansson.mhpkg" },
+                { "janedoe.mhpkg", "janedoe.mhpkg" },
                 { "archive.tar.gz", "archive.tar.gz" },
                 { "Medieval Weapons", "Medieval Weapons" },
                 { "dir/sub/MyFooBar.zip", "MyFooBar.zip" },
@@ -337,7 +341,7 @@ PerformPackStorageLayoutTests( void )
             ASSERT_TRUE( !CPackStorageLayout::SplitAreaPath( "fab.com/My Pack/original", area, packFolder, rest ) );
 
             // the authored inputs of the intermediate area: rig edit documents, not their temporary files nor what a conversion makes
-            ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "Species/Sirchan.zip/worm/Meshy_AI_Character_output.rigedit.json" ) );
+            ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "Species/Gribble.zip/worm/Meshy_AI_Character_output.rigedit.json" ) );
             ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "a.rigedit.json" ) && !CPackStorageLayout::IsAuthoredInput( ".rigedit.json" ) );
             ASSERT_TRUE( !CPackStorageLayout::IsAuthoredInput( "a/.a.rigedit.json.tmp-1234abcd" ) && !CPackStorageLayout::IsAuthoredInput( "a/b.conversion.json" ) && !CPackStorageLayout::IsAuthoredInput( "a/b.gltf" ) );
         }
@@ -426,9 +430,9 @@ PerformPackStorageLayoutTests( void )
         {
             ASSETSTORETEST::MountFreshDirectory( "scriptnames", "astest/scriptnames" );
             ASSERT_TRUE( ASSETSTORETEST::WriteVfsFile( "astest/scriptnames/a/material-names.json",
-                "{ \"names\": [ { \"name\": \"species_sirchan_worm_skin\", \"source\": \"Species/Sirchan.zip/Worm.glb#material:0\" }, { \"name\": \"props_box_wood\", \"source\": \"Props/Box.glb#material:0\" } ] }" ) );
+                "{ \"names\": [ { \"name\": \"species_gribble_worm_skin\", \"source\": \"Species/Gribble.zip/Worm.glb#material:0\" }, { \"name\": \"props_box_wood\", \"source\": \"Props/Box.glb#material:0\" } ] }" ) );
             ASSERT_TRUE( ASSETSTORETEST::WriteVfsFile( "astest/scriptnames/b/material-names.json",
-                "{ \"names\": [ { \"name\": \"species_sirchan_worm_skin\", \"source\": \"Species/Sirchan/Worm.glb#material:0\" } ] }" ) );
+                "{ \"names\": [ { \"name\": \"species_gribble_worm_skin\", \"source\": \"Species/Gribble/Worm.glb#material:0\" } ] }" ) );
             CString::StringVector a, b, none;
             ASSERT_TRUE( CCookedScriptNameIndex::ReadNames( "astest/scriptnames/a/" + CCookedScriptNameIndex::FileName, a ) && 2 == a.size() );
             ASSERT_TRUE( CCookedScriptNameIndex::ReadNames( "astest/scriptnames/b/material-names.json", b ) && 1 == b.size() );
@@ -439,15 +443,15 @@ PerformPackStorageLayoutTests( void )
             index.Register( "pkA", a, conflicts );
             ASSERT_TRUE( conflicts.empty() && 2 == index.GetNameCount() && "pkA" == index.FindPack( "props_box_wood" ) );
             index.Register( "pkB", b, conflicts );
-            ASSERT_TRUE( 1 == conflicts.size() && "species_sirchan_worm_skin" == conflicts[ 0 ].name && "pkA" == conflicts[ 0 ].otherPackId );
-            ASSERT_TRUE( "pkA" == index.FindPack( "species_sirchan_worm_skin" ) );
+            ASSERT_TRUE( 1 == conflicts.size() && "species_gribble_worm_skin" == conflicts[ 0 ].name && "pkA" == conflicts[ 0 ].otherPackId );
+            ASSERT_TRUE( "pkA" == index.FindPack( "species_gribble_worm_skin" ) );
             // registered again: its own names are no conflict
             index.Register( "pkA", a, conflicts );
             ASSERT_TRUE( conflicts.empty() );
             // removed: the name is free for the other pack
             index.Unregister( "pkA" );
             index.Register( "pkB", b, conflicts );
-            ASSERT_TRUE( conflicts.empty() && "pkB" == index.FindPack( "species_sirchan_worm_skin" ) && index.FindPack( "props_box_wood" ).IsNULLOrEmpty() );
+            ASSERT_TRUE( conflicts.empty() && "pkB" == index.FindPack( "species_gribble_worm_skin" ) && index.FindPack( "props_box_wood" ).IsNULLOrEmpty() );
         }
         catch ( ... )
         {

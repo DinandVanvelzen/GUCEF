@@ -22,10 +22,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
@@ -171,13 +171,6 @@ FirstMessage( const CConversionReport& report, TReportItemKind kind, const CORE:
     return CORE::CString::Empty;
 }
 
-/** The value of an environment variable, empty when it is not set */
-CORE::CString
-EnvironmentValue( const char* name )
-{
-    return CORE::ResolveVars( "$ENVVAR:" + CORE::CString( name ) + "$" );
-}
-
 UInt32
 CountNodesWithExtra( const CAssetScene& scene, const char* name )
 {
@@ -188,7 +181,7 @@ CountNodesWithExtra( const CAssetScene& scene, const char* name )
     return count;
 }
 
-/** The counts of a scene as one line each, for the golden files of the corpus test */
+/** The counts of a scene as one line each */
 CORE::CString
 Describe( const CAssetScene& scene )
 {
@@ -211,64 +204,6 @@ Describe( const CAssetScene& scene )
 //      TESTS                                                              //
 //                                                                         //
 //-------------------------------------------------------------------------*/
-
-/** The scenes of a package named by the environment against golden counts that are kept outside the repositories */
-static void
-TestCorpusScenes( void )
-{GUCEF_TRACE;
-
-    const CORE::CString enabled = EnvironmentValue( "GUCEF_TEST_ASSET_CORPUS" );
-    const CORE::CString package = EnvironmentValue( "GUCEF_TEST_UNITY_SCENES_PACKAGE" );
-    const CORE::CString goldenFolder = EnvironmentValue( "GUCEF_TEST_UNITY_SCENES_GOLDEN" );
-    if ( enabled != "1" || package.IsNULLOrEmpty() || goldenFolder.IsNULLOrEmpty() )
-    {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Unity scenes: the corpus test is off (GUCEF_TEST_ASSET_CORPUS, GUCEF_TEST_UNITY_SCENES_PACKAGE and GUCEF_TEST_UNITY_SCENES_GOLDEN)" );
-        return;
-    }
-
-    GUCEF_TESTFW_TESTCASE( "Corpus: every scene of the package named by the environment converts to the golden counts, nothing unresolved without a report item" )
-    try
-    {
-        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        ASSERT_TRUE( vfs.AddRoot( CORE::StripFilename( package ), "UnityScenesCorpusDir", false, false, "scenescorpus" ) );
-        CAssetPackContext context;
-        ASSERT_TRUE( OpenPack( context, "/scenescorpus/" + CORE::ExtractFilename( package ), "corpus-scenes" ) );
-        CUnityImporter importer;
-        ASSERT_TRUE( importer.IndexPack( context ) );
-        CORE::CreateDirs( goldenFolder );
-
-        UInt32 scenes = 0;
-        const CORE::CString::StringVector& files = context.GetFiles();
-        for ( size_t f=0; f<files.size(); ++f )
-        {
-            if ( "unity" != CVfsPaths::ExtensionOf( files[ f ] ) )
-                continue;
-            ++scenes;
-            CAssetScene scene;
-            CConversionReport report;
-            ASSERT_TRUE( ImportScene( context, importer, files[ f ], scene, report ) );
-            const CORE::CString counts = Describe( scene );
-            const CORE::CString goldenPath = CORE::CombinePath( goldenFolder, files[ f ].ReplaceChar( '/', '_' ) + ".txt" );
-            if ( !CORE::FileExists( goldenPath ) )
-            {
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Unity scenes: the golden file " << goldenPath << " is made" );
-                ASSERT_TRUE( CORE::WriteStringAsTextFile( goldenPath, counts ) );
-                continue;
-            }
-            CORE::CString golden;
-            ASSERT_TRUE( CORE::LoadTextFileAsString( goldenPath, golden ) );
-            ASSERT_TRUE( golden == counts );
-            // every instance is counted: those the scene could not expand are in the report
-            ASSERT_TRUE( FirstMessage( report, REPORTITEM_INFO, "prefab instance(s) met" ).Length() > 0 );
-        }
-        ASSERT_TRUE( scenes > 0 );
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -663,7 +598,6 @@ PerformUnitySceneTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    TestCorpusScenes();
 }
 
 /*-------------------------------------------------------------------------*/

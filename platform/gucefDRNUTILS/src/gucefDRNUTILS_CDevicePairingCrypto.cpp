@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefDRNUTILS_CDevicePairingCrypto.h"
 
 #include <string.h>
@@ -222,7 +227,7 @@ CDevicePairingCrypto::DeriveKeys( const CORE::CString& normalisedCode, const COR
         memset( authKey, 0, sizeof( authKey ) );
         return false;
     }
-    authSecretHex = DRN::CDRNCrypto::ToHex( authKey, KeySize ).Lowercase();
+    authSecretHex = CORE::ConvertBytesToLowerHexString( authKey, KeySize );
     memset( authKey, 0, sizeof( authKey ) );
     return true;
 }

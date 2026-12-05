@@ -26,6 +26,7 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
@@ -35,22 +36,27 @@
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #ifndef GUCEF_CORE_CTASKMANAGER_H
 #include "gucefCORE_CTaskManager.h"
 #define GUCEF_CORE_CTASKMANAGER_H
 #endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
 #ifndef GUCEF_CORE_CTASK_H
 #include "gucefCORE_CTask.h"
 #define GUCEF_CORE_CTASK_H
 #endif /* GUCEF_CORE_CTASK_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETANALYSISTASKCONSUMER_H
 #include "gucefASSETSTORE_CAssetAnalysisTaskConsumer.h"
 #define GUCEF_ASSETSTORE_CASSETANALYSISTASKCONSUMER_H
 #endif /* GUCEF_ASSETSTORE_CASSETANALYSISTASKCONSUMER_H ? */
+
 #include "gucefASSETSTORE_CAssetAnalysisBatch.h"
 
 /*-------------------------------------------------------------------------//

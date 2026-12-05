@@ -85,8 +85,6 @@ class CGrampsText
     /** Characters which are fine in an id of Gramps: anything else becomes '_' */
     static std::string MakeId( const std::string& text );
 
-    /** Days since 1970-01-01 of a date in the proleptic Gregorian calendar */
-    static Int64 DaysSinceEpoch( Int32 year, UInt32 month, UInt32 day );
 };
 
 /*-------------------------------------------------------------------------//

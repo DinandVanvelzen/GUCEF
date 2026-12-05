@@ -103,10 +103,10 @@ const GUI::CColour Blue( 32, 96, 192, 255 );
  *  A plate in the units of logical pixels with its size from the parameters: a rounded rectangle, blue in the normal state, green while
  *  hovered, red while pressed, and a square mark in the middle of the width when checked
  */
-VECTORGFX::TDrawingPtr
+VECTORGFX::TDrawingNoLockPtr
 MakePlate( void )
 {
-    VECTORGFX::TDrawingPtr drawing( GUCEF_NEW VECTORGFX::CDrawing() );
+    VECTORGFX::TDrawingNoLockPtr drawing( GUCEF_NEW VECTORGFX::CDrawing() );
     drawing->SetSize( 40.0, 40.0 );
     const char* states[] = { "normal", "hover", "pressed" };
     const char* colours[] = { "#2060c0", "#00ff00", "#ff0000" };
@@ -166,7 +166,7 @@ RunSkinTests( const char* driverName, GUI::TGuiContextPtr ( *createContext )( vo
         GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
         ASSERT_TRUE( GUCEF_NULL != context );
         ASSERT_TRUE( context->RegisterVectorDrawing( "plate", MakePlate() ) && context->HasVectorDrawing( "plate" ) );
-        ASSERT_TRUE( context->RegisterSkin( "blue", GUI::TSkinPtr( GUCEF_NEW GUI::CVectorSkin( "plate" ) ) ) );
+        ASSERT_TRUE( context->RegisterSkin( "blue", GUI::TSkinNoLockPtr( GUCEF_NEW GUI::CVectorSkin( "plate" ) ) ) );
         const GUI::CISkin* skin = context->FindSkin( "blue" );
         ASSERT_TRUE( GUCEF_NULL != skin && skin->GetKind() == "vector" && GUCEF_NULL == context->FindSkin( "nothing" ) );
 
@@ -190,7 +190,7 @@ RunSkinTests( const char* driverName, GUI::TGuiContextPtr ( *createContext )( vo
         skinned->SetProperty( "Skin", "unknown" );
         ASSERT_TRUE( Capture( context, pixels ) );
         ASSERT_TRUE( Near( PixelAt( pixels, 70, 60 ), GUI::CColour( 90, 90, 90, 255 ) ) );
-        ASSERT_TRUE( context->RegisterSkin( "lost", GUI::TSkinPtr( GUCEF_NEW GUI::CVectorSkin( "missing" ) ) ) );
+        ASSERT_TRUE( context->RegisterSkin( "lost", GUI::TSkinNoLockPtr( GUCEF_NEW GUI::CVectorSkin( "missing" ) ) ) );
         skinned->SetProperty( "Skin", "lost" );
         ASSERT_TRUE( Capture( context, pixels ) );
         ASSERT_TRUE( Near( PixelAt( pixels, 70, 60 ), GUI::CColour( 90, 90, 90, 255 ) ) );
@@ -212,7 +212,7 @@ RunSkinTests( const char* driverName, GUI::TGuiContextPtr ( *createContext )( vo
         GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
         ASSERT_TRUE( GUCEF_NULL != context );
         ASSERT_TRUE( context->RegisterVectorDrawing( "plate", MakePlate() ) );
-        ASSERT_TRUE( context->RegisterSkin( "blue", GUI::TSkinPtr( GUCEF_NEW GUI::CVectorSkin( "plate" ) ) ) );
+        ASSERT_TRUE( context->RegisterSkin( "blue", GUI::TSkinNoLockPtr( GUCEF_NEW GUI::CVectorSkin( "plate" ) ) ) );
         for ( UInt32 scale=2; scale<=3; ++scale )
         {
             context->SetRenderScale( scale );
@@ -316,23 +316,23 @@ RunSkinTests( const char* driverName, GUI::TGuiContextPtr ( *createContext )( vo
         GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
         ASSERT_TRUE( GUCEF_NULL != context );
         ASSERT_TRUE( context->RegisterVectorDrawing( "plate", MakePlate() ) );
-        VECTORGFX::TTessellatedMeshPtr first = context->GetVectorMesh( "plate", "state=normal;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
-        VECTORGFX::TTessellatedMeshPtr second = context->GetVectorMesh( "plate", "state=normal;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
+        VECTORGFX::TTessellatedMeshNoLockPtr first = context->GetVectorMesh( "plate", "state=normal;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
+        VECTORGFX::TTessellatedMeshNoLockPtr second = context->GetVectorMesh( "plate", "state=normal;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
         ASSERT_TRUE( !first.IsNULL() && first->GetTriangleCount() > 0 && first.GetPointerAlways() == second.GetPointerAlways() );
-        VECTORGFX::TTessellatedMeshPtr other = context->GetVectorMesh( "plate", "state=hover;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
-        VECTORGFX::TTessellatedMeshPtr bigger = context->GetVectorMesh( "plate", "state=normal;width=200;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 200, 60 );
+        VECTORGFX::TTessellatedMeshNoLockPtr other = context->GetVectorMesh( "plate", "state=hover;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
+        VECTORGFX::TTessellatedMeshNoLockPtr bigger = context->GetVectorMesh( "plate", "state=normal;width=200;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 200, 60 );
         ASSERT_TRUE( !other.IsNULL() && other.GetPointerAlways() != first.GetPointerAlways() && !bigger.IsNULL() && bigger.GetPointerAlways() != first.GetPointerAlways() );
         float x0, y0, x1, y1;
         ASSERT_TRUE( first->GetBounds( x0, y0, x1, y1 ) && x0 > -1.0f && x1 < 101.0f && x1 > 99.0f && y1 > 59.0f && y1 < 61.0f );
         // the render scale makes the mesh at the real size
         context->SetRenderScale( 2 );
-        VECTORGFX::TTessellatedMeshPtr scaled = context->GetVectorMesh( "plate", "state=normal;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
+        VECTORGFX::TTessellatedMeshNoLockPtr scaled = context->GetVectorMesh( "plate", "state=normal;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
         ASSERT_TRUE( !scaled.IsNULL() && scaled.GetPointerAlways() != first.GetPointerAlways() && scaled->GetBounds( x0, y0, x1, y1 ) && x1 > 199.0f && x1 < 201.0f );
         context->SetRenderScale( 1 );
         // a drawing that is registered again is another drawing
         const UInt32 revision = context->GetVectorRevision();
         ASSERT_TRUE( context->RegisterVectorDrawing( "plate", MakePlate() ) && context->GetVectorRevision() > revision );
-        VECTORGFX::TTessellatedMeshPtr renewed = context->GetVectorMesh( "plate", "state=normal;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
+        VECTORGFX::TTessellatedMeshNoLockPtr renewed = context->GetVectorMesh( "plate", "state=normal;width=100;height=60", GUI::CDrawSurface::VECTORFIT_UNITS, 100, 60 );
         ASSERT_TRUE( !renewed.IsNULL() && renewed.GetPointerAlways() != first.GetPointerAlways() );
         ASSERT_TRUE( context->GetVectorMesh( "nothing", "", GUI::CDrawSurface::VECTORFIT_UNITS, 10, 10 ).IsNULL() && context->GetVectorMesh( "plate", "", GUI::CDrawSurface::VECTORFIT_UNITS, 0, 10 ).IsNULL() );
         ASSERT_TRUE( context->UnregisterVectorDrawing( "plate" ) && !context->HasVectorDrawing( "plate" ) && first->GetTriangleCount() > 0 );
@@ -350,7 +350,7 @@ RunSkinTests( const char* driverName, GUI::TGuiContextPtr ( *createContext )( vo
         GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
         ASSERT_TRUE( GUCEF_NULL != context );
         ASSERT_TRUE( context->RegisterVectorDrawing( "plate", MakePlate() ) );
-        ASSERT_TRUE( context->RegisterSkin( "blue", GUI::TSkinPtr( GUCEF_NEW GUI::CVectorSkin( "plate" ) ) ) );
+        ASSERT_TRUE( context->RegisterSkin( "blue", GUI::TSkinNoLockPtr( GUCEF_NEW GUI::CVectorSkin( "plate" ) ) ) );
         GUI::CWidget* screen = Screen( context );
         GUI::CWidget* frame = context->CreateWidget( "Panel", "Frame", screen );
         frame->SetProperty( "Position", "0,50 0,50" );
@@ -380,7 +380,7 @@ RunSkinTests( const char* driverName, GUI::TGuiContextPtr ( *createContext )( vo
         GUI::CGUIContext* context = ( contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext() );
         ASSERT_TRUE( GUCEF_NULL != context );
         ASSERT_TRUE( context->RegisterVectorDrawing( "plate", MakePlate() ) );
-        ASSERT_TRUE( context->RegisterSkin( "blue", GUI::TSkinPtr( GUCEF_NEW GUI::CVectorSkin( "plate" ) ) ) );
+        ASSERT_TRUE( context->RegisterSkin( "blue", GUI::TSkinNoLockPtr( GUCEF_NEW GUI::CVectorSkin( "plate" ) ) ) );
         GUI::CWidget* screen = Screen( context );
 
         GUI::CWidget* button = context->CreateWidget( "Button", "Go", screen );

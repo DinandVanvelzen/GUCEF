@@ -16,8 +16,6 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestUnrealCharacter.h
-    include/TestUnrealCorpus.h
-    include/TestUnrealCorpusU8.h
     include/TestUnrealDeltaTexture.h
     include/TestUnrealImporter.h
     include/TestUnrealLegacyForms.h
@@ -38,8 +36,6 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestUnrealCharacter.cpp
-    src/TestUnrealCorpus.cpp
-    src/TestUnrealCorpusU8.cpp
     src/TestUnrealDeltaTexture.cpp
     src/TestUnrealImporter.cpp
     src/TestUnrealLegacyForms.cpp
@@ -62,8 +58,6 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestUnrealCharacter.h
-    include/TestUnrealCorpus.h
-    include/TestUnrealCorpusU8.h
     include/TestUnrealDeltaTexture.h
     include/TestUnrealImporter.h
     include/TestUnrealLegacyForms.h
@@ -84,8 +78,6 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestUnrealCharacter.cpp
-    src/TestUnrealCorpus.cpp
-    src/TestUnrealCorpusU8.cpp
     src/TestUnrealDeltaTexture.cpp
     src/TestUnrealImporter.cpp
     src/TestUnrealLegacyForms.cpp
@@ -108,8 +100,6 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestUnrealCharacter.h
-    include/TestUnrealCorpus.h
-    include/TestUnrealCorpusU8.h
     include/TestUnrealDeltaTexture.h
     include/TestUnrealImporter.h
     include/TestUnrealLegacyForms.h
@@ -130,8 +120,6 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestUnrealCharacter.cpp
-    src/TestUnrealCorpus.cpp
-    src/TestUnrealCorpusU8.cpp
     src/TestUnrealDeltaTexture.cpp
     src/TestUnrealImporter.cpp
     src/TestUnrealLegacyForms.cpp
@@ -154,8 +142,6 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestUnrealCharacter.h
-    include/TestUnrealCorpus.h
-    include/TestUnrealCorpusU8.h
     include/TestUnrealDeltaTexture.h
     include/TestUnrealImporter.h
     include/TestUnrealLegacyForms.h
@@ -176,8 +162,6 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/TestUnrealCharacter.cpp
-    src/TestUnrealCorpus.cpp
-    src/TestUnrealCorpusU8.cpp
     src/TestUnrealDeltaTexture.cpp
     src/TestUnrealImporter.cpp
     src/TestUnrealLegacyForms.cpp

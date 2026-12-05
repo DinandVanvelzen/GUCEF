@@ -24,10 +24,10 @@
 
 #include <math.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
@@ -197,35 +197,35 @@ TestUnityPackRecogniser( void )
     {
         CUnityImporter importer;
         CAssetPackListing bundle;
-        bundle.SetPackName( "POLYGON_Shops_Unity_2022_3_v1_6_6" );
+        bundle.SetPackName( "FAKEPACK_Stalls_Unity_2022_3_v1_6_6" );
         const char* const files[] = {
-            "Assets/Synty/PolygonGeneric/Scenes/Overview.unity",
-            "Assets/Synty/PolygonGeneric/Scenes/Demo.unity",
-            "Assets/Synty/PolygonShops/Scenes/Overview.unity",
-            "Assets/Synty/PolygonShops/Scenes/Demo_Lite.unity",
-            "Assets/Synty/PolygonShops/Scenes/Demo.unity",
-            "Assets/Synty/PolygonShops/Scenes/Sample.unity",
-            "Assets/Synty/PolygonShops/Scenes/Showcase.unity",
-            "Assets/Synty/PolygonShops/Scenes/Level.unity",
-            "Assets/Synty/PolygonGeneric/Models/Rock.fbx.meta",
+            "Assets/Acme/FakepackGeneric/Scenes/Overview.unity",
+            "Assets/Acme/FakepackGeneric/Scenes/Demo.unity",
+            "Assets/Acme/FakepackStalls/Scenes/Overview.unity",
+            "Assets/Acme/FakepackStalls/Scenes/Demo_Lite.unity",
+            "Assets/Acme/FakepackStalls/Scenes/Demo.unity",
+            "Assets/Acme/FakepackStalls/Scenes/Sample.unity",
+            "Assets/Acme/FakepackStalls/Scenes/Showcase.unity",
+            "Assets/Acme/FakepackStalls/Scenes/Level.unity",
+            "Assets/Acme/FakepackGeneric/Models/Rock.fbx.meta",
             GUCEF_NULL };
         for ( const char* const* f = files; GUCEF_NULL != *f; ++f )
             bundle.AddFile( *f );
         CAssetPackProfile profile;
         ASSERT_TRUE( importer.RecognisePack( bundle, profile ) );
         ASSERT_TRUE( 8 == profile.showcaseCandidates.size() );
-        ASSERT_TRUE( "Assets/Synty/PolygonShops/Scenes/Demo.unity" == profile.showcaseCandidates[ 0 ] );
-        ASSERT_TRUE( "Assets/Synty/PolygonShops/Scenes/Demo_Lite.unity" == profile.showcaseCandidates[ 1 ] );
-        ASSERT_TRUE( "Assets/Synty/PolygonShops/Scenes/Sample.unity" == profile.showcaseCandidates[ 2 ] );
-        ASSERT_TRUE( "Assets/Synty/PolygonShops/Scenes/Showcase.unity" == profile.showcaseCandidates[ 3 ] );
-        ASSERT_TRUE( "Assets/Synty/PolygonShops/Scenes/Overview.unity" == profile.showcaseCandidates[ 4 ] );
-        ASSERT_TRUE( "Assets/Synty/PolygonShops/Scenes/Level.unity" == profile.showcaseCandidates[ 5 ] );
+        ASSERT_TRUE( "Assets/Acme/FakepackStalls/Scenes/Demo.unity" == profile.showcaseCandidates[ 0 ] );
+        ASSERT_TRUE( "Assets/Acme/FakepackStalls/Scenes/Demo_Lite.unity" == profile.showcaseCandidates[ 1 ] );
+        ASSERT_TRUE( "Assets/Acme/FakepackStalls/Scenes/Sample.unity" == profile.showcaseCandidates[ 2 ] );
+        ASSERT_TRUE( "Assets/Acme/FakepackStalls/Scenes/Showcase.unity" == profile.showcaseCandidates[ 3 ] );
+        ASSERT_TRUE( "Assets/Acme/FakepackStalls/Scenes/Overview.unity" == profile.showcaseCandidates[ 4 ] );
+        ASSERT_TRUE( "Assets/Acme/FakepackStalls/Scenes/Level.unity" == profile.showcaseCandidates[ 5 ] );
         // the scenes of the pack that was bundled come last
-        ASSERT_TRUE( "Assets/Synty/PolygonGeneric/Scenes/Demo.unity" == profile.showcaseCandidates[ 6 ] && "Assets/Synty/PolygonGeneric/Scenes/Overview.unity" == profile.showcaseCandidates[ 7 ] );
+        ASSERT_TRUE( "Assets/Acme/FakepackGeneric/Scenes/Demo.unity" == profile.showcaseCandidates[ 6 ] && "Assets/Acme/FakepackGeneric/Scenes/Overview.unity" == profile.showcaseCandidates[ 7 ] );
 
         // the same listing gives the same order, in whatever order the files were added
         CAssetPackListing reversed;
-        reversed.SetPackName( "POLYGON_Shops_Unity_2022_3_v1_6_6" );
+        reversed.SetPackName( "FAKEPACK_Stalls_Unity_2022_3_v1_6_6" );
         const size_t count = sizeof( files ) / sizeof( files[ 0 ] ) - 1;
         for ( size_t i=count; i>0; --i )
             reversed.AddFile( files[ i - 1 ] );

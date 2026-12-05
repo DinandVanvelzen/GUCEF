@@ -35,10 +35,10 @@
 #include <unistd.h>
 #endif
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_TEST_MCP_RIG_H
 #include "gucef_test_mcp_rig.h"
@@ -2005,170 +2005,6 @@ TestMcpAnimTools( void )
 
 /*-------------------------------------------------------------------------*/
 
-static void
-TestMcpAnimSirchan( void )
-{GUCEF_TRACE;
-
-    GUCEF_TESTFW_TESTCASE( "Workbench MCP (real data, GUCEF_TEST_SIRCHAN_GLB): the rigged Sirchan is mapped by the auto mapper with a serpent tail; clip_generate slithers the "
-                           "tail chain with the default amplitude fitted to it; clip_check passes; view_capture pictures the clip at three times (GUCEF_TEST_DUMP_DIR keeps them): "
-                           "the tail tip swings 0.10 to 0.20 of the chain length, more than the middle of the tail; view_capture shows the vertices far from every bone" )
-    try
-    {
-        const char* glb = getenv( "GUCEF_TEST_SIRCHAN_GLB" );
-        if ( GUCEF_NULL == glb || '\0' == *glb || !CORE::FileExists( glb ) )
-            GUCEF_TESTFW_SKIP( "GUCEF_TEST_SIRCHAN_GLB does not name the rigged Sirchan glTF" );
-        if ( GetMainTestWindow().IsNULL() )
-            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
-        const CORE::CString file = glb;
-        CMcpFixture fixture( "mcp_sirchan", true, true, true, CORE::StripFilename( file ) );
-        ASSERT_TRUE( fixture.ready );
-        ASSERT_TRUE( fixture.NoRateLimit() );
-        fixture.modelFile = CORE::ExtractFilename( file );
-        fixture.AnswerAsset( "owned", false );
-        CORE::CDataNode response;
-        ASSERT_TRUE( fixture.Call( "asset_open", "{\"storeAssetId\":\"a1\",\"stage\":\"source\",\"mode\":\"animator\",\"waitMs\":60000}", response, 120000 ) && !TRig::IsToolError( response ) );
-        ASSERT_TRUE( "true" == Attr( response, "hasSkeleton" ) );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: Sirchan has " << Attr( response, "skeletonNodeCount" ) << " skeleton nodes" );
-
-        ASSERT_TRUE( fixture.Call( "rig_mapping_get", "{\"detail\":\"full\"}", response ) && !TRig::IsToolError( response ) && "true" == Attr( response, "mapped" ) );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: Sirchan mapping " << Attr( response, "description" ) << ", fit " << Attr( response, "fit" ) );
-        const CORE::CDataNode* body = FindItem( response, "entries", "role", "serpent.Body" );
-        ASSERT_TRUE( GUCEF_NULL != body && "auto" == body->GetAttributeValueOrChildValueByName( "source" ).AsString() );
-        CORE::CString::StringVector tail;
-        body->GetValuesOfChildByName( "bones", tail );
-        ASSERT_TRUE( tail.size() >= 6 );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: the tail is " << tail.size() << " bones from " << tail.front() << " to " << tail.back() << ", confidence " <<
-                   body->GetAttributeValueOrChildValueByName( "confidence" ).AsString() );
-
-        ASSERT_TRUE( fixture.Call( "clip_generate", "{\"generator\":\"serpentSlither\",\"name\":\"sirchan slither\",\"seconds\":2.5,\"parameters\":{\"frequency\":0.8}}", response, 60000 ) );
-        ASSERT_TRUE( !TRig::IsToolError( response ) );
-        const CORE::CString seconds = Member( response, "clip/seconds" );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: the slither is " << seconds << " s, " << Attr( response, "cycles" ) << " cycles, " << Member( response, "clip/tracks" ) <<
-                   " tracks, fitted amplitude " << Member( response, "parameters/amplitude" ) );
-        ASSERT_TRUE( CORE::StringToFloat( Member( response, "parameters/amplitude" ) ) > 0.0f );
-        ASSERT_TRUE( fixture.Call( "clip_check", "{\"clip\":\"authored\"}", response ) && !TRig::IsToolError( response ) );
-        const CORE::CDataNode* findings = Structured( response )->FindChild( "findings" );
-        for ( CORE::CDataNode::const_iterator i = findings->ConstBegin(); i != findings->ConstEnd(); ++i )
-        {
-            CORE::CString::StringVector joints;
-            (*i)->GetValuesOfChildByName( "joints", joints );
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: clip_check " << (*i)->GetAttributeValueOrChildValueByName( "code" ).AsString() << " " <<
-                       (*i)->GetAttributeValueOrChildValueByName( "value" ).AsString() << " " << (*i)->GetAttributeValueOrChildValueByName( "unit" ).AsString() <<
-                       " at " << ( joints.empty() ? CORE::CString( "-" ) : joints[ 0 ] ) );
-        }
-        CORE::CString::StringVector skipped;
-        Structured( response )->GetValuesOfChildByName( "skipped", skipped );
-        for ( size_t i=0; i<skipped.size(); ++i )
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: clip_check skipped " << skipped[ i ] );
-        ASSERT_TRUE( "0" == Attr( response, "errors" ) && "0" == Attr( response, "warnings" ) );
-
-        // three times of the first cycle, from above and from the side
-        const Float32 cycle = CORE::StringToFloat( seconds ) / 2.0f;
-        CORE::CString message;
-        GUCEF::vector< CWorkbenchAutomation::TPoint > tips;
-        GUCEF::vector< CWorkbenchAutomation::TPoint > middles;
-        // the chain length from the rest places of the tail joints
-        Float32 chainLength = 0.0f;
-        CWorkbenchAutomation::TPoint previous;
-        for ( size_t j=0; j<tail.size(); ++j )
-        {
-            CWorkbenchAutomation::TPoint posed, rest;
-            ASSERT_TRUE( CWorkbenchAutomationResult::STATUS_OK == fixture.automation->GetJointPosition( tail[ j ], posed, rest, message ) );
-            if ( j > 0 )
-                chainLength += sqrtf( ( rest.x - previous.x ) * ( rest.x - previous.x ) + ( rest.y - previous.y ) * ( rest.y - previous.y ) + ( rest.z - previous.z ) * ( rest.z - previous.z ) );
-            previous = rest;
-        }
-        ASSERT_TRUE( chainLength > 0.0f );
-        for ( UInt32 t=0; t<3; ++t )
-        {
-            const CORE::CString time = CORE::FloatToString( cycle * (Float32) t / 3.0f );
-            ASSERT_TRUE( fixture.Call( "view_capture", "{\"views\":[\"top\",\"side\"],\"size\":384,\"overlays\":[\"skeleton\"],\"pose\":{\"clip\":\"authored\",\"time\":" + time + "}}", response, 60000 ) );
-            ASSERT_TRUE( !TRig::IsToolError( response ) && 1 == CountImages( response ) );
-            DumpResponseImage( response, "mcp_sirchan_slither_" + CORE::UInt32ToString( t ) );
-            CWorkbenchAutomation::TPoint posed, rest;
-            ASSERT_TRUE( CWorkbenchAutomationResult::STATUS_OK == fixture.automation->ShowClip( "authored", cycle * (Float32) t / 3.0f, message ) );
-            ASSERT_TRUE( CWorkbenchAutomationResult::STATUS_OK == fixture.automation->GetJointPosition( tail.back(), posed, rest, message ) );
-            tips.push_back( posed );
-            ASSERT_TRUE( CWorkbenchAutomationResult::STATUS_OK == fixture.automation->GetJointPosition( tail[ tail.size() / 2 ], posed, rest, message ) );
-            middles.push_back( posed );
-        }
-        // three times a third of a cycle apart: a swing of a from the rest place moves the joint up to a * sqrt( 3 ) between them
-        Float32 moved = 0.0f, middleMoved = 0.0f;
-        for ( size_t t=0; t<tips.size(); ++t )
-        {
-            for ( size_t u=t+1; u<tips.size(); ++u )
-            {
-                const Float32 dx = tips[ u ].x - tips[ t ].x, dy = tips[ u ].y - tips[ t ].y, dz = tips[ u ].z - tips[ t ].z;
-                const Float32 distance = sqrtf( dx * dx + dy * dy + dz * dz );
-                moved = distance > moved ? distance : moved;
-                const Float32 mx = middles[ u ].x - middles[ t ].x, my = middles[ u ].y - middles[ t ].y, mz = middles[ u ].z - middles[ t ].z;
-                const Float32 middleDistance = sqrtf( mx * mx + my * my + mz * mz );
-                middleMoved = middleDistance > middleMoved ? middleDistance : middleMoved;
-            }
-        }
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: the tail is " << chainLength << " long; its tip " << tail.back() << " moves up to " << moved << " units between the pictures (" <<
-                   moved / chainLength << " of the chain length), the middle " << tail[ tail.size() / 2 ] << " " << middleMoved );
-        ASSERT_TRUE( moved > 0.10f * chainLength * 1.5f && moved < 0.20f * chainLength * 1.75f );
-        ASSERT_TRUE( middleMoved < moved );
-        ASSERT_TRUE( fixture.Call( "clip_save", "{\"clip\":\"authored\",\"tags\":[\"locomotion/slither\"]}", response ) && !TRig::IsToolError( response ) );
-
-        // the vertices far from every bone, from rig_check and as an overlay; the regions of the finding by id. The rig is read by the glTF
-        // importer of the converter: without that plugin in the program there is no rig edit, and the headless workbench is where this runs
-        ASSERT_TRUE( fixture.Call( "rig_check", "{\"checks\":[\"far-from-bone\"],\"detail\":\"full\"}", response, 120000 ) );
-        bool readable = true;
-        if ( TRig::IsToolError( response ) && "failed" == ErrorCode( response ) && 0 <= Member( response, "error/message" ).HasSubstr( "No importer of the converter reads" ) )
-        {
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: no importer of the converter reads the glTF in this program: the far-from-bone overlay is not pictured here" );
-            ASSERT_TRUE( fixture.Call( "view_capture", "{\"overlays\":[\"farFromBone\"]}", response ) && "not-possible" == ErrorCode( response ) );
-            readable = false;
-        }
-        if ( readable )
-        {
-            ASSERT_TRUE( !TRig::IsToolError( response ) );
-            const CORE::CDataNode* far = FindFinding( response, "far-from-bone" );
-            CORE::CString regionList;
-            UInt32 farCount = 0;
-            if ( GUCEF_NULL != far )
-            {
-                farCount = far->GetAttributeValueOrChildValueByName( "vertexCount" ).AsUInt32( 0 );
-                const CORE::CDataNode* regions = far->FindChild( "regions" );
-                for ( CORE::CDataNode::const_iterator i = regions->ConstBegin(); i != regions->ConstEnd(); ++i )
-                {
-                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: far-from-bone region " << (*i)->GetAttributeValueOrChildValueByName( "regionId" ).AsString() << ": " <<
-                               (*i)->GetAttributeValueOrChildValueByName( "vertexCount" ).AsString() << " vertices, " << (*i)->GetAttributeValueOrChildValueByName( "relative" ).AsString() <<
-                               ", nearest " << (*i)->GetAttributeValueOrChildValueByName( "nearestBone" ).AsString() );
-                    regionList += ( regionList.IsNULLOrEmpty() ? "\"" : ",\"" ) + (*i)->GetAttributeValueOrChildValueByName( "regionId" ).AsString() + "\"";
-                }
-            }
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: rig_check finds " << farCount << " vertices far from every bone" );
-            ASSERT_TRUE( fixture.Call( "view_capture", "{\"views\":[\"top\",\"side\"],\"size\":384,\"overlays\":[\"farFromBone\",\"skeleton\"]}", response, 120000 ) );
-            ASSERT_TRUE( !TRig::IsToolError( response ) && 1 == CountImages( response ) );
-            DumpResponseImage( response, "mcp_sirchan_farfrombone" );
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchMcp: the farFromBone overlay highlights " << Attr( response, "highlightedVertices" ) << " vertices" );
-            ASSERT_TRUE( CORE::StringToUInt32( Attr( response, "farFromBoneVertices" ) ) <= farCount );
-            ASSERT_TRUE( ( 0 == farCount ) == ( 0 == CORE::StringToUInt32( Attr( response, "highlightedVertices" ) ) ) );
-            if ( !regionList.IsNULLOrEmpty() )
-            {
-                ASSERT_TRUE( fixture.Call( "view_capture", "{\"views\":[\"top\",\"side\"],\"size\":384,\"regionIds\":[" + regionList + "]}", response, 120000 ) );
-                ASSERT_TRUE( !TRig::IsToolError( response ) && 1 == CountImages( response ) );
-                DumpResponseImage( response, "mcp_sirchan_regions" );
-            }
-            ASSERT_TRUE( 0 == fixture.shell->GetModelView().GetWeightDisplay().GetHighlightedCount() && !fixture.shell->GetModelView().GetWeightDisplay().AreHighlightsShown() );
-        }
-    }
-    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
-    {
-        throw;
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-}
-
-/*-------------------------------------------------------------------------*/
-
 namespace {
 
 /**
@@ -3268,7 +3104,6 @@ PerformAssetWorkbenchMcpAnimTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbenchLib.McpAnim" );
 
     TestMcpAnimTools();
-    TestMcpAnimSirchan();
 }
 
 /*-------------------------------------------------------------------------*/

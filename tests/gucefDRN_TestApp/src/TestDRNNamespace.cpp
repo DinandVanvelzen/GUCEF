@@ -45,10 +45,18 @@
 
 #ifndef GUCEF_CORE_CNATIVEFILESYSTEMACCESS_H
 #include "gucefCORE_CNativeFileSystemAccess.h"
-#include "gucefCORE_CTaskManager.h"
-#include "gucefCORE_CIPulseGeneratorDriver.h"
 #define GUCEF_CORE_CNATIVEFILESYSTEMACCESS_H
 #endif /* GUCEF_CORE_CNATIVEFILESYSTEMACCESS_H ? */
+
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
+#ifndef GUCEF_CORE_CIPULSEGENERATORDRIVER_H
+#include "gucefCORE_CIPulseGeneratorDriver.h"
+#define GUCEF_CORE_CIPULSEGENERATORDRIVER_H
+#endif /* GUCEF_CORE_CIPULSEGENERATORDRIVER_H ? */
 
 #ifndef GUCEF_MT_CACTIVEOBJECT_H
 #include "gucefMT_CActiveObject.h"

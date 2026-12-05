@@ -26,10 +26,10 @@
 #include <stdlib.h>
 #include <algorithm>
 
-#ifndef GUCEF_MT_H
+#ifndef GUCEF_MT_GUCEFMT_H
 #include "gucefMT.h"
-#define GUCEF_MT_H
-#endif /* GUCEF_MT_H ? */
+#define GUCEF_MT_GUCEFMT_H
+#endif /* GUCEF_MT_GUCEFMT_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -46,10 +46,10 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef GUCEF_CORE_MD5_H
+#ifndef md5_INCLUDED
 #include "md5.h"
-#define GUCEF_CORE_MD5_H
-#endif /* GUCEF_CORE_MD5_H ? */
+#define md5_INCLUDED
+#endif /* md5_INCLUDED ? */
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"

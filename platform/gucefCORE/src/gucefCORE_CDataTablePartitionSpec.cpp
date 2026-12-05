@@ -43,6 +43,11 @@
 #define GUCEF_CORE_CDATATABLEPRUNER_H
 #endif /* GUCEF_CORE_CDATATABLEPRUNER_H ? */
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "gucefCORE_CDataTablePartitionSpec.h"
 
 /*-------------------------------------------------------------------------//
@@ -746,7 +751,7 @@ CDataTablePartitionSpec::FormatFieldValue( const SField& field, const CVariant& 
     {
         if ( isDate )
         {
-            text = CDataTableValues::DateToString( value.AsInt32() );
+            text = CDataTableValues::DaysSinceUnixEpochToString( value.AsInt32() );
             return true;
         }
         if ( value.IsString() )
@@ -777,7 +782,7 @@ CDataTablePartitionSpec::FormatFieldValue( const SField& field, const CVariant& 
     Int32 days = 0;
     if ( !DaysOfDateOrTimestamp( value, days ) )
         return false;
-    CString dateText = CDataTableValues::DateToString( days );
+    CString dateText = CDataTableValues::DaysSinceUnixEpochToString( days );
     switch ( field.transform )
     {
         case DATATABLE_PARTITION_TRANSFORM_YEAR:    { text = dateText.SubstrFromRange( 0, dateText.Length() - 6 ); return true; }
@@ -1008,22 +1013,22 @@ CDataTablePartitionSpec::MayMatch( const CValueList& keyValues, const CDataTable
             Int32 year = 0;
             UInt32 month = 0;
             UInt32 day = 0;
-            CDataTableValues::CivilFromDays( days, year, month, day );
+            CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
             Int32 first = days;
             Int32 last = days;
             bool known = true;
             if ( DATATABLE_PARTITION_TRANSFORM_YEAR == field.transform )
             {
                 Int32 next = 0;
-                known = CDataTableValues::DaysFromCivil( year, 1, 1, first ) && CDataTableValues::DaysFromCivil( year + 1, 1, 1, next );
+                known = CDate::TryCivilDateToDaysSinceUnixEpoch( year, 1, 1, first ) && CDate::TryCivilDateToDaysSinceUnixEpoch( year + 1, 1, 1, next );
                 last = next - 1;
             }
             else
             if ( DATATABLE_PARTITION_TRANSFORM_MONTH == field.transform )
             {
                 Int32 next = 0;
-                known = CDataTableValues::DaysFromCivil( year, month, 1, first ) &&
-                        CDataTableValues::DaysFromCivil( 12 == month ? year + 1 : year, 12 == month ? 1 : month + 1, 1, next );
+                known = CDate::TryCivilDateToDaysSinceUnixEpoch( year, month, 1, first ) &&
+                        CDate::TryCivilDateToDaysSinceUnixEpoch( 12 == month ? year + 1 : year, 12 == month ? 1 : month + 1, 1, next );
                 last = next - 1;
             }
             if ( !known )

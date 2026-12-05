@@ -20,7 +20,6 @@ if (LINUX32)
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
-    include/TestRealModelChain.h
     include/TestSkeletonInstance.h
   )
 
@@ -33,7 +32,6 @@ if (LINUX32)
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
-    src/TestRealModelChain.cpp
     src/TestSkeletonInstance.cpp
     src/animpluginOGRE_TestApp.cpp
   )
@@ -48,7 +46,6 @@ elseif (LINUX64)
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
-    include/TestRealModelChain.h
     include/TestSkeletonInstance.h
   )
 
@@ -61,7 +58,6 @@ elseif (LINUX64)
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
-    src/TestRealModelChain.cpp
     src/TestSkeletonInstance.cpp
     src/animpluginOGRE_TestApp.cpp
   )
@@ -76,7 +72,6 @@ elseif (WIN32)
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
-    include/TestRealModelChain.h
     include/TestSkeletonInstance.h
   )
 
@@ -89,7 +84,6 @@ elseif (WIN32)
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
-    src/TestRealModelChain.cpp
     src/TestSkeletonInstance.cpp
     src/animpluginOGRE_TestApp.cpp
   )
@@ -104,7 +98,6 @@ elseif (WIN64)
     include/TestOgreImport.h
     include/TestPluginLoad.h
     include/TestPoseApplier.h
-    include/TestRealModelChain.h
     include/TestSkeletonInstance.h
   )
 
@@ -117,7 +110,6 @@ elseif (WIN64)
     src/TestOgreImport.cpp
     src/TestPluginLoad.cpp
     src/TestPoseApplier.cpp
-    src/TestRealModelChain.cpp
     src/TestSkeletonInstance.cpp
     src/animpluginOGRE_TestApp.cpp
   )

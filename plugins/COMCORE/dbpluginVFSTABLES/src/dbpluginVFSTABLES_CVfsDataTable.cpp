@@ -90,6 +90,11 @@
 #define DBPLUGIN_VFSTABLES_CVFSTABLESDATABASECLIENT_H
 #endif /* DBPLUGIN_VFSTABLES_CVFSTABLESDATABASECLIENT_H ? */
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "dbpluginVFSTABLES_CVfsDataTable.h"
 
 /*-------------------------------------------------------------------------//
@@ -165,7 +170,7 @@ PeriodOfDay( Int32 days, CORE::TDataTablePartitionTransform transform )
     Int32 year = 0;
     UInt32 month = 0;
     UInt32 day = 0;
-    CORE::CDataTableValues::CivilFromDays( days, year, month, day );
+    CORE::CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
     if ( CORE::DATATABLE_PARTITION_TRANSFORM_YEAR == transform )
         return year;
     return (Int64) year * 12 + ( month - 1 );

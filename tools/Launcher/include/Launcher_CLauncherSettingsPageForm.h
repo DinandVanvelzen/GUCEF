@@ -29,10 +29,10 @@
 #define GUCEF_GUI_CSETTINGSPAGEFORM_H
 #endif /* GUCEF_GUI_CSETTINGSPAGEFORM_H ? */
 
-#ifndef LAUNCHER_CLAUNCHERSETTINGS_H
+#ifndef LAUNCHER_LAUNCHERSETTINGS_H
 #include "Launcher_CLauncherSettings.h"
-#define LAUNCHER_CLAUNCHERSETTINGS_H
-#endif /* LAUNCHER_CLAUNCHERSETTINGS_H ? */
+#define LAUNCHER_LAUNCHERSETTINGS_H
+#endif /* LAUNCHER_LAUNCHERSETTINGS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

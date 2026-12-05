@@ -141,8 +141,6 @@ class GUCEF_DRN_EXPORT_CPP CDRNCrypto
 
     static void Sha256( const void* data, UInt32 size, UInt8* digest );
 
-    /** Lowercase hex */
-    static CORE::CString ToHex( const void* data, UInt32 size );
 
     /** Hex of exactly expectedSize bytes, either case */
     static bool FromHex( const CORE::CString& hex, UInt8* output, UInt32 expectedSize );

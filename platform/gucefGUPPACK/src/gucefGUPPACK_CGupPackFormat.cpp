@@ -24,6 +24,11 @@
 #include <string.h>
 
 #ifndef GUCEF_GUPPACK_CGUPPACKFORMAT_H
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefGUPPACK_CGupPackFormat.h"
 #define GUCEF_GUPPACK_CGUPPACKFORMAT_H
 #endif /* GUCEF_GUPPACK_CGUPPACKFORMAT_H ? */
@@ -282,39 +287,6 @@ IsReservedSegmentName( const char* segment, UInt32 length )
 
 /*-------------------------------------------------------------------------*/
 
-static bool
-IsWellFormedUtf8( const UInt8* s, UInt32 length )
-{GUCEF_TRACE;
-
-    UInt32 i = 0;
-    while ( i < length )
-    {
-        const UInt8 c = s[ i ];
-        UInt32 extra = 0;
-        UInt32 minValue = 0;
-        UInt32 value = 0;
-        if ( c < 0x80 ) { ++i; continue; }
-        else if ( ( c & 0xE0 ) == 0xC0 ) { extra = 1; minValue = 0x80; value = c & 0x1F; }
-        else if ( ( c & 0xF0 ) == 0xE0 ) { extra = 2; minValue = 0x800; value = c & 0x0F; }
-        else if ( ( c & 0xF8 ) == 0xF0 ) { extra = 3; minValue = 0x10000; value = c & 0x07; }
-        else return false;
-        if ( i + extra >= length )
-            return false;
-        for ( UInt32 k = 1; k <= extra; ++k )
-        {
-            if ( ( s[ i + k ] & 0xC0 ) != 0x80 )
-                return false;
-            value = ( value << 6 ) | ( s[ i + k ] & 0x3F );
-        }
-        if ( value < minValue || value > 0x10FFFF || ( value >= 0xD800 && value <= 0xDFFF ) )
-            return false;
-        i += extra + 1;
-    }
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
 int
 CGupPackFormat::NextTlv( const UInt8* data, UInt32 size, UInt32& pos, UInt16& type, UInt16& flags, const UInt8*& value, UInt32& length )
 {GUCEF_TRACE;
@@ -345,7 +317,7 @@ CGupPackFormat::IsCanonicalPath( const CORE::CString& path )
         return false;
 
     const char* s = path.C_String();
-    if ( !IsWellFormedUtf8( reinterpret_cast< const UInt8* >( s ), length ) )
+    if ( !CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( s ), length ) )
         return false;
 
     UInt32 segmentStart = 0;

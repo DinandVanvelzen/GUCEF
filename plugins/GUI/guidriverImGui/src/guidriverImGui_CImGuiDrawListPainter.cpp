@@ -316,7 +316,7 @@ CImGuiDrawListPainter::PaintVector( const GUI::CDrawSurface::TCommand& command, 
     const UInt32 alphaScale = ScaledAlpha( command.colour.a, opacity );
     if ( target.IsEmpty() || 0 == alphaScale )
         return;
-    VECTORGFX::TTessellatedMeshPtr mesh = m_context.GetVectorMesh( command.image, command.text, (GUI::CDrawSurface::EVectorFit) command.x0, command.rect.width, command.rect.height );
+    VECTORGFX::TTessellatedMeshNoLockPtr mesh = m_context.GetVectorMesh( command.image, command.text, (GUI::CDrawSurface::EVectorFit) command.x0, command.rect.width, command.rect.height );
     if ( mesh.IsNULL() || 0 == mesh->GetTriangleCount() )
         return;
     const VECTORGFX::CTessellatedMesh::TVertexVector& vertices = mesh->GetVertices();

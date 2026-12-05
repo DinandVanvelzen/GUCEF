@@ -23,10 +23,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_CORE_CTVARIANTMAPADAPTER_CPP2C_H
+#ifndef GUCEF_CORE_CTVARIANTVECTORAPI_H
 #include "gucefCORE_CTVariantMapAdapter_Cpp2C.h"
-#define GUCEF_CORE_CTVARIANTMAPADAPTER_CPP2C_H
-#endif /* GUCEF_CORE_CTVARIANTMAPADAPTER_CPP2C_H ? */
+#define GUCEF_CORE_CTVARIANTVECTORAPI_H
+#endif /* GUCEF_CORE_CTVARIANTVECTORAPI_H ? */
 
 #ifndef GUCEF_CORE_CVARIANT_H
 #include "gucefCORE_CVariant.h"

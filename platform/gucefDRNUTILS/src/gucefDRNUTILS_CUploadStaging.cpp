@@ -839,7 +839,7 @@ CUploadStaging::Commit( const CORE::CString& subject, const CORE::CString& uploa
         file.Close();
         UInt8 digest[ CORE::CSha256::DigestSize ];
         sha.Final( digest );
-        if ( !ok || DRN::CDRNCrypto::ToHex( digest, sizeof( digest ) ).Lowercase() != info.files[ f ].sha256Hex )
+        if ( !ok || CORE::ConvertBytesToLowerHexString( digest, sizeof( digest ) ) != info.files[ f ].sha256Hex )
             mismatched.push_back( f );
     }
 

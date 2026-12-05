@@ -44,6 +44,11 @@
 #define TABLECODECPLUGIN_PARQUET_BYTEORDER_H
 #endif /* TABLECODECPLUGIN_PARQUET_BYTEORDER_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "tablecodecpluginPARQUET_CParquetSchemaMapping.h"
 
 /*-------------------------------------------------------------------------//
@@ -540,40 +545,6 @@ CParquetSchemaMapping::DecodeBigEndianDecimal( const UInt8* bytes, UInt32 length
     for ( UInt32 i=start; i<length; ++i )
         raw = ( raw << 8 ) | bytes[ i ];
     value = (Int64) raw;
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CParquetSchemaMapping::IsValidUtf8( const UInt8* s, UInt32 length )
-{GUCEF_TRACE;
-
-    UInt32 i = 0;
-    while ( i < length )
-    {
-        const UInt8 c = s[ i ];
-        if ( c < 0x80 ) { ++i; continue; }
-        UInt32 extra = 0;
-        UInt32 codePoint = 0;
-        UInt32 minimum = 0;
-        if ( c >= 0xC2 && c <= 0xDF ) { extra = 1; codePoint = c & 0x1F; minimum = 0x80; }
-        else if ( c >= 0xE0 && c <= 0xEF ) { extra = 2; codePoint = c & 0x0F; minimum = 0x800; }
-        else if ( c >= 0xF0 && c <= 0xF4 ) { extra = 3; codePoint = c & 0x07; minimum = 0x10000; }
-        else return false;
-        if ( length - i - 1 < extra )
-            return false;
-        for ( UInt32 k=1; k<=extra; ++k )
-        {
-            const UInt8 next = s[ i + k ];
-            if ( 0x80 != ( next & 0xC0 ) )
-                return false;
-            codePoint = ( codePoint << 6 ) | ( next & 0x3F );
-        }
-        if ( codePoint < minimum || codePoint > 0x10FFFF || ( codePoint >= 0xD800 && codePoint <= 0xDFFF ) )
-            return false;
-        i += extra + 1;
-    }
     return true;
 }
 

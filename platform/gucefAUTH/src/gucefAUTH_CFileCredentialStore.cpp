@@ -1263,7 +1263,7 @@ CFileCredentialStore::Change( TChangeKind kind                     ,
             added.providerName = providerName;
             added.accountKey = accountKey;
             added.secret = *secret;
-            added.storedAtMs = GetEpochTimeInMs();
+            added.storedAtMs = GetUnixEpochTimeInMs();
             slots.push_back( added );
             changed = true;
             break;

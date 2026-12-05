@@ -26,70 +26,87 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #ifndef GUCEF_CORE_CTASKMANAGER_H
 #include "gucefCORE_CTaskManager.h"
 #define GUCEF_CORE_CTASKMANAGER_H
 #endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
 #ifndef GUCEF_CORE_CTASKCONSUMER_H
 #include "gucefCORE_CTaskConsumer.h"
 #define GUCEF_CORE_CTASKCONSUMER_H
 #endif /* GUCEF_CORE_CTASKCONSUMER_H ? */
+
 #ifndef GUCEF_CORE_CTASK_H
 #include "gucefCORE_CTask.h"
 #define GUCEF_CORE_CTASK_H
 #endif /* GUCEF_CORE_CTASK_H ? */
+
 #ifndef GUCEF_CORE_CTFACTORY_H
 #include "CTFactory.h"
 #define GUCEF_CORE_CTFACTORY_H
 #endif /* GUCEF_CORE_CTFACTORY_H ? */
+
 #ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #include "CDynamicBufferAccess.h"
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_WEB_CHTTPCLIENT_H
 #include "gucefWEB_CHTTPClient.h"
 #define GUCEF_WEB_CHTTPCLIENT_H
 #endif /* GUCEF_WEB_CHTTPCLIENT_H ? */
+
 #ifndef GUCEF_WEB_CHTTPCLIENTREQUESTOPTIONS_H
 #include "gucefWEB_CHttpClientRequestOptions.h"
 #define GUCEF_WEB_CHTTPCLIENTREQUESTOPTIONS_H
 #endif /* GUCEF_WEB_CHTTPCLIENTREQUESTOPTIONS_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGE_H
 #include "gucefIMAGE_CImage.h"
 #define GUCEF_IMAGE_CIMAGE_H
 #endif /* GUCEF_IMAGE_CIMAGE_H ? */
+
 #ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
 #include "gucefIMAGE_CPixelMapResampler.h"
 #define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
 #endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETDIGEST_H
 #include "gucefASSETSTORE_CAssetDigest.h"
 #define GUCEF_ASSETSTORE_CASSETDIGEST_H
 #endif /* GUCEF_ASSETSTORE_CASSETDIGEST_H ? */
+
 #include "gucefASSETSTORE_CAssetStoreImageCache.h"
 
 /*-------------------------------------------------------------------------//
@@ -236,7 +253,7 @@ namespace {
 /** The task type is registered while at least one cache exists */
 MT::CMutex g_taskRegistrationLock;
 UInt32 g_taskRegistrationCount = 0;
-TAssetStoreImageCacheTaskConsumerFactory* g_taskFactory = GUCEF_NULL;
+TAssetStoreImageCacheTaskConsumerFactory g_taskFactory;
 
 void
 AcquireTaskType( void )
@@ -245,8 +262,7 @@ AcquireTaskType( void )
     MT::CScopeMutex lock( g_taskRegistrationLock );
     if ( 0 == g_taskRegistrationCount )
     {
-        g_taskFactory = GUCEF_NEW TAssetStoreImageCacheTaskConsumerFactory();
-        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAssetStoreImageCacheTaskConsumer::TaskType, g_taskFactory );
+        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAssetStoreImageCacheTaskConsumer::TaskType, &g_taskFactory );
     }
     ++g_taskRegistrationCount;
 }
@@ -256,13 +272,11 @@ ReleaseTaskType( void )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( g_taskRegistrationLock );
-    if ( g_taskRegistrationCount > 0 )
-        --g_taskRegistrationCount;
-    if ( 0 == g_taskRegistrationCount && GUCEF_NULL != g_taskFactory )
+    if ( 0 == g_taskRegistrationCount )
+        return;
+    if ( 0 == --g_taskRegistrationCount )
     {
         CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CAssetStoreImageCacheTaskConsumer::TaskType );
-        GUCEF_DELETE g_taskFactory;
-        g_taskFactory = GUCEF_NULL;
     }
 }
 

@@ -24,10 +24,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef CTSHAREDPTR_H
+#ifndef GUCEF_CORE_CTSHAREDPTR_H
 #include "CTSharedPtr.h"
-#define CTSHAREDPTR_H
-#endif /* CTSHAREDPTR_H ? */
+#define GUCEF_CORE_CTSHAREDPTR_H
+#endif /* GUCEF_CORE_CTSHAREDPTR_H ? */
 
 #ifndef GUCEF_PRODMAN_CTPROVIDERREGISTRY_H
 #include "gucefPRODMAN_CTProviderRegistry.h"

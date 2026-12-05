@@ -62,6 +62,21 @@
 #define GUCEF_AUTHPLUGIN_ANDROID_CANDROIDAUTHUTILS_H
 #endif /* GUCEF_AUTHPLUGIN_ANDROID_CANDROIDAUTHUTILS_H ? */
 
+#ifndef GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H
+#include "gucefAUTH_CAuthProviderDescriptor.h"
+#define GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H ? */
+
+#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#include "gucefAUTH_CAuthProviderRegistry.h"
+#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+
+#ifndef GUCEF_AUTH_IAUTHFLOWENGINE_H
+#include "gucefAUTH_IAuthFlowEngine.h"
+#define GUCEF_AUTH_IAUTHFLOWENGINE_H
+#endif /* GUCEF_AUTH_IAUTHFLOWENGINE_H ? */
+
 #include "authpluginANDROID_CGoogleAuthProvider.h"
 
 /*-------------------------------------------------------------------------//
@@ -268,7 +283,7 @@ CGoogleAuthProvider::HandleResult( SPending& pending, const SAndroidAuthResult& 
         FailLogin( pending.source, AUTH::AUTHFAIL_INVALID_RESPONSE, "The Google id token is not the one that was asked for (nonce)" );
         return;
     }
-    if ( GUCEF_NULL != expiry && !expiry->second.IsNULL() && expiry->second.AsUInt64() * 1000 <= AUTH::GetEpochTimeInMs() )
+    if ( GUCEF_NULL != expiry && !expiry->second.IsNULL() && expiry->second.AsUInt64() * 1000 <= AUTH::GetUnixEpochTimeInMs() )
     {
         FailLogin( pending.source, AUTH::AUTHFAIL_INVALID_RESPONSE, "The Google id token has expired" );
         return;

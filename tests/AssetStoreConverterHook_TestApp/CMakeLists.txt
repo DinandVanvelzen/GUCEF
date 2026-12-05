@@ -20,7 +20,6 @@ if (LINUX32)
     include/TestHookMembers.h
     include/TestHookPackIndex.h
     include/TestHookRevisions.h
-    include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
@@ -38,7 +37,6 @@ if (LINUX32)
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
     src/TestHookRevisions.cpp
-    src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
@@ -56,7 +54,6 @@ elseif (LINUX64)
     include/TestHookMembers.h
     include/TestHookPackIndex.h
     include/TestHookRevisions.h
-    include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
@@ -74,7 +71,6 @@ elseif (LINUX64)
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
     src/TestHookRevisions.cpp
-    src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
@@ -92,7 +88,6 @@ elseif (WIN32)
     include/TestHookMembers.h
     include/TestHookPackIndex.h
     include/TestHookRevisions.h
-    include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
@@ -110,7 +105,6 @@ elseif (WIN32)
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
     src/TestHookRevisions.cpp
-    src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
@@ -128,7 +122,6 @@ elseif (WIN64)
     include/TestHookMembers.h
     include/TestHookPackIndex.h
     include/TestHookRevisions.h
-    include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
@@ -146,7 +139,6 @@ elseif (WIN64)
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
     src/TestHookRevisions.cpp
-    src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp

@@ -27,11 +27,4 @@
  */
 void PerformHookClipHarvestTests( void );
 
-/**
- *  The harvest of real animated originals: GUCEF_TEST_HARVEST_ORIGINALS names a folder of this computer whose sub folders are
- *  packs. They are read (never changed), ingested into a scratch store below the working directory, converted and harvested;
- *  the templates are written to harvest_realdata_report.txt in the working directory for review. Skipped without the variable
- */
-void PerformHookClipHarvestRealDataTests( void );
-
 #endif /* TESTHOOKCLIPHARVEST_H ? */

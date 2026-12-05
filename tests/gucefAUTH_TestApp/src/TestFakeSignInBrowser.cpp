@@ -26,10 +26,12 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_CORE_CURLENCODER_H
 #include "gucefCORE_CUrlEncoder.h"
 #define GUCEF_CORE_CURLENCODER_H
 #endif /* GUCEF_CORE_CURLENCODER_H ? */
+
 #ifndef GUCEF_WEB_CHTTPCLIENT_H
 #include "gucefWEB_CHTTPClient.h"
 #define GUCEF_WEB_CHTTPCLIENT_H

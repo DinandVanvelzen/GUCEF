@@ -29,62 +29,77 @@
 #include "gucefAUTH_macros.h"
 #define GUCEF_AUTH_MACROS_H
 #endif /* GUCEF_AUTH_MACROS_H ? */
+
 #ifndef GUCEF_MT_CMUTEX_H
 #include "gucefMT_CMutex.h"
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
+
 #ifndef GUCEF_MT_CTATOMIC_H
 #include "gucefMT_CTAtomic.h"
 #define GUCEF_MT_CTATOMIC_H
 #endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_CORE_CTSGNOTIFIER_H
 #include "CTSGNotifier.h"
 #define GUCEF_CORE_CTSGNOTIFIER_H
 #endif /* GUCEF_CORE_CTSGNOTIFIER_H ? */
+
 #ifndef GUCEF_CORE_CFUTURERESULT_H
 #include "gucefCORE_CFutureResult.h"
 #define GUCEF_CORE_CFUTURERESULT_H
 #endif /* GUCEF_CORE_CFUTURERESULT_H ? */
+
 #ifndef GUCEF_AUTH_ICREDENTIALSTORE_H
 #include "gucefAUTH_ICredentialStore.h"
 #define GUCEF_AUTH_ICREDENTIALSTORE_H
 #endif /* GUCEF_AUTH_ICREDENTIALSTORE_H ? */
+
 #ifndef GUCEF_WEB_CHTTPCOOKIEJAR_H
 #include "gucefWEB_CHttpCookieJar.h"
 #define GUCEF_WEB_CHTTPCOOKIEJAR_H
 #endif /* GUCEF_WEB_CHTTPCOOKIEJAR_H ? */
+
 #ifndef GUCEF_WEB_CHTTPRESPONSEDATA_H
 #include "gucefWEB_CHttpResponseData.h"
 #define GUCEF_WEB_CHTTPRESPONSEDATA_H
 #endif /* GUCEF_WEB_CHTTPRESPONSEDATA_H ? */
+
 #ifndef GUCEF_WEB_ETYPES_H
 #include "gucefWEB_ETypes.h"
 #define GUCEF_WEB_ETYPES_H
 #endif /* GUCEF_WEB_ETYPES_H ? */
+
 #ifndef GUCEF_AUTH_CWEBSESSIONSIGNINSETTINGS_H
 #include "gucefAUTH_CWebSessionSignInSettings.h"
 #define GUCEF_AUTH_CWEBSESSIONSIGNINSETTINGS_H
 #endif /* GUCEF_AUTH_CWEBSESSIONSIGNINSETTINGS_H ? */
+
 #ifndef GUCEF_AUTH_CWEBSIGNINCREDENTIALS_H
 #include "gucefAUTH_CWebSignInCredentials.h"
 #define GUCEF_AUTH_CWEBSIGNINCREDENTIALS_H
 #endif /* GUCEF_AUTH_CWEBSIGNINCREDENTIALS_H ? */
+
 #ifndef GUCEF_AUTH_CWEBSESSION_H
 #include "gucefAUTH_CWebSession.h"
 #define GUCEF_AUTH_CWEBSESSION_H
 #endif /* GUCEF_AUTH_CWEBSESSION_H ? */
+
 #ifndef GUCEF_WEB_CWEBSESSIONENDEDCHECK_H
 #include "gucefWEB_CWebSessionEndedCheck.h"
 #define GUCEF_WEB_CWEBSESSIONENDEDCHECK_H
 #endif /* GUCEF_WEB_CWEBSESSIONENDEDCHECK_H ? */
+
 #ifndef GUCEF_AUTH_CIWEBSIGNINBROWSER_H
 #include "gucefAUTH_CIWebSignInBrowser.h"
 #define GUCEF_AUTH_CIWEBSIGNINBROWSER_H
 #endif /* GUCEF_AUTH_CIWEBSIGNINBROWSER_H ? */
+
 #ifndef GUCEF_WEB_CWEBSIGNINEVENTDATA_H
 #include "gucefWEB_CWebSignInEventData.h"
 #define GUCEF_WEB_CWEBSIGNINEVENTDATA_H
 #endif /* GUCEF_WEB_CWEBSIGNINEVENTDATA_H ? */
+
 #ifndef GUCEF_WEB_CWEBSIGNINRESULT_H
 #include "gucefWEB_CWebSignInResult.h"
 #define GUCEF_WEB_CWEBSIGNINRESULT_H

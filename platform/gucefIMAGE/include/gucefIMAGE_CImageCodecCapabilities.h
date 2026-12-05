@@ -29,10 +29,10 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef GUCEFIMAGE_MACROS_H
+#ifndef GUCEF_IMAGE_MACROS_H
 #include "gucefIMAGE_macros.h"       /* module macro's */
-#define GUCEFIMAGE_MACROS_H
-#endif /* GUCEFIMAGE_MACROS_H ? */
+#define GUCEF_IMAGE_MACROS_H
+#endif /* GUCEF_IMAGE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

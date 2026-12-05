@@ -37,14 +37,30 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
 #include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #include "AssetWorkbenchLib_CAssetTypeResolver.h"
-#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
+#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H ? */
 
 #include "AssetWorkbenchLib_CAssetOpener.h"
 

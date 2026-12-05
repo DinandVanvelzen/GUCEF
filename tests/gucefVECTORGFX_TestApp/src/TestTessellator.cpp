@@ -26,10 +26,10 @@
 #include <math.h>
 #include <string.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -204,7 +204,7 @@ PerformTessellatorTests( void )
         AddRectangle( drawing, "6", "8", "20", "12" )->style.base.fill.SetSolid( CDrawingValue( "#ff8000" ) );
         CTessellatedMesh mesh;
         CMeshTessellator tessellator;
-        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D(), STessellationOptions(), mesh ) );
+        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D(), STessellationOptions(), mesh ) );
         // the corners of the shape, made smaller by half the band, and four outer ones with nothing in them
         ASSERT_TRUE( 8 == mesh.GetVertexCount() && ( 2 + 8 ) == mesh.GetTriangleCount() );
         Float32 x0, y0, x1, y1;
@@ -232,7 +232,7 @@ PerformTessellatorTests( void )
         STessellationOptions hard;
         hard.fringe = 0.0;
         CTessellatedMesh plain;
-        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D(), hard, plain ) && 4 == plain.GetVertexCount() && 2 == plain.GetTriangleCount() );
+        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D(), hard, plain ) && 4 == plain.GetVertexCount() && 2 == plain.GetTriangleCount() );
         ASSERT_TRUE( plain.GetBounds( x0, y0, x1, y1 ) && 6.0f == x0 && 8.0f == y0 && 26.0f == x1 && 20.0f == y1 );
     }
     catch ( ... )
@@ -264,7 +264,7 @@ PerformTessellatorTests( void )
         // the hole of the ring is empty and the circle is solid
         CTessellatedMesh mesh;
         CMeshTessellator tessellator;
-        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D::Scaling( 2.0, 2.0 ), STessellationOptions(), mesh ) );
+        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D::Scaling( 2.0, 2.0 ), STessellationOptions(), mesh ) );
         CSampledMesh sampled( 80, 80 );
         sampled.Draw( mesh );
         ASSERT_TRUE( sampled.Pixel( 56, 60, 3 ) < 1.0 && sampled.Pixel( 44, 60, 3 ) > 254.0 && sampled.Pixel( 20, 20, 3 ) > 254.0 );
@@ -289,7 +289,7 @@ PerformTessellatorTests( void )
         line->style.base.join = JOIN_ROUND;
         CTessellatedMesh mesh;
         CMeshTessellator tessellator;
-        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D::Scaling( 2.0, 2.0 ), STessellationOptions(), mesh ) );
+        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D::Scaling( 2.0, 2.0 ), STessellationOptions(), mesh ) );
         CSampledMesh sampled( 80, 80 );
         sampled.Draw( mesh );
         // inside the stroke the alpha is the one of the colour (128), at the corner where parts overlap too
@@ -331,7 +331,7 @@ PerformTessellatorTests( void )
         CMeshTessellator tessellator;
         CDrawingParameters down;
         down.Set( "state", "pushed" );
-        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D(), STessellationOptions(), normal ) && tessellator.Tessellate( drawing, down, SAffine2D(), STessellationOptions(), pushed ) );
+        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D(), STessellationOptions(), normal ) && tessellator.Tessellate( drawing, down, CAffine2D(), STessellationOptions(), pushed ) );
         ASSERT_TRUE( pushed.GetTriangleCount() > normal.GetTriangleCount() );
         // the clip: nothing of the white square right of x = 20
         CSampledMesh sampled( 40, 40 );
@@ -343,7 +343,7 @@ PerformTessellatorTests( void )
         AddRectangle( broken, "1", "1", "4", "4" )->style.base.fill.SetSolid( CDrawingValue( "#ffffff" ) );
         broken.AddNode( GUCEF_NEW CDrawingNode() )->styleName = "missing";
         CTessellatedMesh partial;
-        ASSERT_FALSE( tessellator.Tessellate( broken, CDrawingParameters(), SAffine2D(), STessellationOptions(), partial ) );
+        ASSERT_FALSE( tessellator.Tessellate( broken, CDrawingParameters(), CAffine2D(), STessellationOptions(), partial ) );
         ASSERT_TRUE( partial.GetTriangleCount() > 0 );
     }
     catch ( ... )
@@ -368,20 +368,20 @@ PerformTessellatorTests( void )
         outer->style.base.strokeWidth = CDrawingValue( "1.6" );
         CMeshTessellator tessellator;
         CTessellatedMesh mesh;
-        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D::Scaling( 3.0, 3.0 ), STessellationOptions(), mesh ) );
+        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D::Scaling( 3.0, 3.0 ), STessellationOptions(), mesh ) );
         const UInt32 triangles = mesh.GetTriangleCount();
         ASSERT_TRUE( triangles > 20 && triangles < 2000 );
         ASSERT_TRUE( mesh.GetByteSize() < 64 * 1024 );
         // the same drawing again gives the same mesh
         CTessellatedMesh again;
-        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D::Scaling( 3.0, 3.0 ), STessellationOptions(), again ) && again.GetTriangleCount() == triangles && again.GetVertexCount() == mesh.GetVertexCount() );
+        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D::Scaling( 3.0, 3.0 ), STessellationOptions(), again ) && again.GetTriangleCount() == triangles && again.GetVertexCount() == mesh.GetVertexCount() );
         for ( UInt32 i=0; i<mesh.GetVertexCount(); ++i )
             ASSERT_TRUE( again.GetVertices()[ i ].x == mesh.GetVertices()[ i ].x && again.GetVertices()[ i ].a == mesh.GetVertices()[ i ].a );
         const UInt64 start = MT::PrecisionTickCount();
         for ( UInt32 i=0; i<200; ++i )
         {
             CTessellatedMesh scratch;
-            tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D::Scaling( 3.0, 3.0 ), STessellationOptions(), scratch );
+            tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D::Scaling( 3.0, 3.0 ), STessellationOptions(), scratch );
         }
         const double milliseconds = (double) ( MT::PrecisionTickCount() - start ) * 1000.0 / (double) MT::PrecisionTimerResolution() / 200.0;
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "VectorGfx: a button plate of 64 x 40 at 3 x as a mesh takes " << milliseconds << " ms, " << triangles << " triangles" );
@@ -413,7 +413,7 @@ PerformTessellatorTests( void )
         CTessellatedMesh coarse;
         STessellationOptions off;
         off.colourTolerance = 0.0;
-        ASSERT_TRUE( tessellator.Tessellate( three, CDrawingParameters(), SAffine2D::Scaling( 2.0, 2.0 ), off, coarse ) && coarse.GetTriangleCount() < triangles );
+        ASSERT_TRUE( tessellator.Tessellate( three, CDrawingParameters(), CAffine2D::Scaling( 2.0, 2.0 ), off, coarse ) && coarse.GetTriangleCount() < triangles );
 
         // a radial gradient from a bright centre to nothing at the rim
         CDrawing radial;
@@ -482,7 +482,7 @@ PerformTessellatorTests( void )
         box->style.base.effects[ 0 ].colour = CDrawingValue( "#ff0000" );
         CTessellatedMesh hard;
         CMeshTessellator tessellator;
-        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D(), STessellationOptions(), hard ) );
+        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D(), STessellationOptions(), hard ) );
         CSampledMesh sampled( 64, 64 );
         sampled.Draw( hard );
         ASSERT_TRUE( sampled.Pixel( 45, 32, 3 ) > 254.0 && sampled.Pixel( 45, 32, 0 ) > 254.0 && sampled.Pixel( 45, 32, 1 ) < 1.0 && sampled.Pixel( 54, 32, 3 ) < 1.0 );
@@ -511,7 +511,7 @@ PerformTessellatorTests( void )
         ring->style.base.effects.push_back( effect );
         CTessellatedMesh mesh;
         CMeshTessellator tessellator;
-        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), SAffine2D(), STessellationOptions(), mesh ) );
+        ASSERT_TRUE( tessellator.Tessellate( drawing, CDrawingParameters(), CAffine2D(), STessellationOptions(), mesh ) );
         float x0, y0, x1, y1;
         ASSERT_TRUE( mesh.GetBounds( x0, y0, x1, y1 ) && x0 > -30.0f && x1 < 94.0f && y0 > -30.0f && y1 < 94.0f );
         // every triangle winds the same way and the glow never reaches full strength outside the shape
@@ -546,17 +546,17 @@ PerformTessellatorTests( void )
         CDrawingParameters normal, hover;
         normal.Set( "state", "normal" );
         hover.Set( "state", "hover" );
-        TTessellatedMeshPtr a = cache.Get( "plate", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
+        TTessellatedMeshNoLockPtr a = cache.Get( "plate", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
         ASSERT_TRUE( a && a->GetTriangleCount() > 0 && 1 == cache.GetMissCount() && 0 == cache.GetHitCount() );
-        TTessellatedMeshPtr again = cache.Get( "plate", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
+        TTessellatedMeshNoLockPtr again = cache.Get( "plate", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
         ASSERT_TRUE( again.GetPointerAlways() == a.GetPointerAlways() && 1 == cache.GetHitCount() && 1 == cache.GetEntryCount() );
-        ASSERT_TRUE( cache.Find( "plate", 1, normal, SAffine2D::Scaling( 2.0, 2.0 ) ).GetPointerAlways() == a.GetPointerAlways() );
-        ASSERT_TRUE( !cache.Find( "plate", 2, normal, SAffine2D::Scaling( 2.0, 2.0 ) ) );
+        ASSERT_TRUE( cache.Find( "plate", 1, normal, CAffine2D::Scaling( 2.0, 2.0 ) ).GetPointerAlways() == a.GetPointerAlways() );
+        ASSERT_TRUE( !cache.Find( "plate", 2, normal, CAffine2D::Scaling( 2.0, 2.0 ) ) );
         // another size, state, revision and name are other entries
-        TTessellatedMeshPtr size = cache.Get( "plate", 1, drawing, normal, 80.0, 40.0, DRAWINGFIT_STRETCH );
-        TTessellatedMeshPtr state = cache.Get( "plate", 1, drawing, hover, 40.0, 20.0, DRAWINGFIT_STRETCH );
-        TTessellatedMeshPtr revision = cache.Get( "plate", 2, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
-        TTessellatedMeshPtr name = cache.Get( "other", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
+        TTessellatedMeshNoLockPtr size = cache.Get( "plate", 1, drawing, normal, 80.0, 40.0, DRAWINGFIT_STRETCH );
+        TTessellatedMeshNoLockPtr state = cache.Get( "plate", 1, drawing, hover, 40.0, 20.0, DRAWINGFIT_STRETCH );
+        TTessellatedMeshNoLockPtr revision = cache.Get( "plate", 2, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
+        TTessellatedMeshNoLockPtr name = cache.Get( "other", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
         ASSERT_TRUE( 5 == cache.GetEntryCount() && 5 == cache.GetMissCount() );
         float x0, y0, x1, y1, sx0, sy0, sx1, sy1;
         ASSERT_TRUE( a->GetBounds( x0, y0, x1, y1 ) && size->GetBounds( sx0, sy0, sx1, sy1 ) && fabs( ( sx1 - sx0 ) - 2.0f * ( x1 - x0 ) ) < 2.5f );
@@ -570,12 +570,12 @@ PerformTessellatorTests( void )
         ASSERT_TRUE( 1 == cache.GetEntryCount() && cache.GetByteSize() == name->GetByteSize() );
         // the budget: room for about two meshes, the least recently used goes
         CDrawingMeshCache small( a->GetByteSize() * 2 + a->GetByteSize() / 2 );
-        TTessellatedMeshPtr first = small.Get( "one", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
+        TTessellatedMeshNoLockPtr first = small.Get( "one", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
         small.Get( "two", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
         small.Get( "one", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );                  // 'one' is now newer than 'two'
         small.Get( "three", 1, drawing, normal, 40.0, 20.0, DRAWINGFIT_STRETCH );
         ASSERT_TRUE( 2 == small.GetEntryCount() && small.GetByteSize() <= small.GetMaxBytes() );
-        ASSERT_TRUE( small.Find( "one", 1, normal, SAffine2D::Scaling( 2.0, 2.0 ) ) && !small.Find( "two", 1, normal, SAffine2D::Scaling( 2.0, 2.0 ) ) && small.Find( "three", 1, normal, SAffine2D::Scaling( 2.0, 2.0 ) ) );
+        ASSERT_TRUE( small.Find( "one", 1, normal, CAffine2D::Scaling( 2.0, 2.0 ) ) && !small.Find( "two", 1, normal, CAffine2D::Scaling( 2.0, 2.0 ) ) && small.Find( "three", 1, normal, CAffine2D::Scaling( 2.0, 2.0 ) ) );
         // a mesh that was handed out stays valid after it was dropped
         small.Clear();
         ASSERT_TRUE( 0 == small.GetEntryCount() && 0 == small.GetByteSize() && first->GetTriangleCount() > 0 );

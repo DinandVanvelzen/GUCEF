@@ -201,7 +201,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchJobsForm : public GUI::CFormEx
     CORE::CString GetDetailsText( void ) const;
 
     static CORE::CString FormatDuration( UInt64 milliseconds );
-    static CORE::CString FormatTime( Int64 unixMilliseconds );
+    static CORE::CString FormatUnixEpochMilliseconds( Int64 unixMilliseconds );
     static CORE::CString GetColumnTitle( EColumn column );
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;

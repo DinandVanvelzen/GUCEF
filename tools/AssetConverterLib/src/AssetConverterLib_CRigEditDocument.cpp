@@ -143,20 +143,6 @@ ReadVersion( const CORE::CDataNode& tree )
     return version.AsInt32( -1 );
 }
 
-CORE::CString
-DigestToHex( const UInt8* digest, UInt32 size )
-{
-    static const char digits[] = "0123456789abcdef";
-    char text[ 2 * CORE::CSha256::DigestSize + 1 ];
-    for ( UInt32 i=0; i<size; ++i )
-    {
-        text[ i*2 ] = digits[ ( digest[ i ] >> 4 ) & 0x0F ];
-        text[ i*2+1 ] = digits[ digest[ i ] & 0x0F ];
-    }
-    text[ size*2 ] = '\0';
-    return CORE::CString( text );
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -545,7 +531,7 @@ CRigEditDocument::ComputePositionHash( const CAssetSubMesh& subMesh )
         sha.Update( piece, used );
     UInt8 digest[ CORE::CSha256::DigestSize ];
     sha.Final( digest );
-    return DigestToHex( digest, CORE::CSha256::DigestSize );
+    return CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
 }
 
 /*-------------------------------------------------------------------------*/

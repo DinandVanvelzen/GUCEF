@@ -100,6 +100,11 @@
 #include <cstring>
 #include <cstdlib>
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "TestToolLogic.h"
 
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
@@ -926,7 +931,7 @@ PerformGedcomTests( void )
             ASSERT_TRUE( CCommands::Baseline( settings ) == EXIT_CODE_OK );
             ASSERT_TRUE( CORE::FileExists( layout.GetBaselineGedcomPath() ) );
             ASSERT_TRUE( CORE::FileSize( layout.GetBaselineGedcomPath() ) == strlen( SampleGedcom ) );
-            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatTimestamp( CORE::GetFileModificationTime( gedcom ).ToUnixEpochBasedTicksInMillisecs() ) + ".ged" ) ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatUnixEpochMs( CORE::GetFileModificationTime( gedcom ).ToUnixEpochBasedTicksInMillisecs() ) + ".ged" ) ) );
             CORE::CString summaryText;
             ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( layout.GetStateDir(), "baseline-summary.txt" ), summaryText ) );
             ASSERT_TRUE( Contains( summaryText, "individuals: 2" ) );
@@ -969,9 +974,9 @@ PerformExportFinderTests( void )
             const std::vector< CORE::CString > defaults = CExportFinder::GetDefaultDirs();
             for ( size_t i=0; i<defaults.size(); ++i )
                 ASSERT_TRUE( CORE::DirExists( defaults[ i ] ) );
-            ASSERT_TRUE( CExportFinder::FormatTimestamp( 0 ) == "19700101-000000" );
-            ASSERT_TRUE( CExportFinder::FormatTimestamp( 1792106595000ULL ) == "20261015-232315" );
-            ASSERT_TRUE( CExportFinder::FormatTimestamp( 1792106595999ULL ) == "20261015-232315" );
+            ASSERT_TRUE( CExportFinder::FormatUnixEpochMs( 0 ) == "19700101-000000" );
+            ASSERT_TRUE( CExportFinder::FormatUnixEpochMs( 1792106595000ULL ) == "20261015-232315" );
+            ASSERT_TRUE( CExportFinder::FormatUnixEpochMs( 1792106595999ULL ) == "20261015-232315" );
         }
         catch ( ... )
         {
@@ -1042,11 +1047,11 @@ PerformExportFinderTests( void )
             settings.exportDirs.push_back( dir.C_String() );
             const CDataLayout layout = settings.GetLayout();
             CORE::DeleteFile( layout.GetBaselineGedcomPath() );
-            CORE::DeleteFile( CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatTimestamp( CORE::GetFileModificationTime( CORE::CombinePath( dir, "new2.GED" ) ).ToUnixEpochBasedTicksInMillisecs() ) + ".ged" ) );
+            CORE::DeleteFile( CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatUnixEpochMs( CORE::GetFileModificationTime( CORE::CombinePath( dir, "new2.GED" ) ).ToUnixEpochBasedTicksInMillisecs() ) + ".ged" ) );
 
             ASSERT_TRUE( CCommands::Export( settings ) == EXIT_CODE_OK );
             ASSERT_TRUE( CORE::FileExists( layout.GetBaselineGedcomPath() ) );
-            const CORE::CString snapshot = CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatTimestamp( CORE::GetFileModificationTime( CORE::CombinePath( dir, "new2.GED" ) ).ToUnixEpochBasedTicksInMillisecs() ) + ".ged" );
+            const CORE::CString snapshot = CORE::CombinePath( layout.GetBaselineSnapshotsDir(), "export-" + CExportFinder::FormatUnixEpochMs( CORE::GetFileModificationTime( CORE::CombinePath( dir, "new2.GED" ) ).ToUnixEpochBasedTicksInMillisecs() ) + ".ged" );
             ASSERT_TRUE( CORE::FileExists( snapshot ) );
             ASSERT_TRUE( CORE::FileSize( snapshot ) == strlen( SampleGedcom ) );
 
@@ -1467,7 +1472,7 @@ PerformPacingAndFeedTests( void )
             UInt64 t = 0;
             ASSERT_TRUE( CChangeFeed::ParseTime( "2026-10-16T21:27:48Z", t ) );
             ASSERT_TRUE( t == 1792186068000ULL );
-            ASSERT_TRUE( CChangeFeed::FormatTime( t ) == "2026-10-16T21:27:48Z" );
+            ASSERT_TRUE( CChangeFeed::FormatUnixEpochMs( t ) == "2026-10-16T21:27:48Z" );
             ASSERT_TRUE( CChangeFeed::ParseTime( "2026-10-16T21:27:48.466Z", t ) && t == 1792186068466ULL );
             ASSERT_TRUE( CChangeFeed::ParseTime( "2026-10-16T21:27:48.4Z", t ) && t == 1792186068400ULL );
             ASSERT_TRUE( CChangeFeed::ParseTime( "1970-01-01T00:00:00Z", t ) && t == 0 );
@@ -1478,8 +1483,8 @@ PerformPacingAndFeedTests( void )
             ASSERT_FALSE( CChangeFeed::ParseTime( "2026-10-16T21:27:48+02:00", t ) );    // an offset is not guessed at
 
             ASSERT_TRUE( CChangeFeed::ParseGedcomDateTime( "16 Oct 2026", "23:14:06", t ) );
-            ASSERT_TRUE( CChangeFeed::FormatTime( t ) == "2026-10-16T23:14:06Z" );
-            ASSERT_TRUE( CChangeFeed::ParseGedcomDateTime( "1 JAN 2020", "", t ) && CChangeFeed::FormatTime( t ) == "2020-01-01T00:00:00Z" );
+            ASSERT_TRUE( CChangeFeed::FormatUnixEpochMs( t ) == "2026-10-16T23:14:06Z" );
+            ASSERT_TRUE( CChangeFeed::ParseGedcomDateTime( "1 JAN 2020", "", t ) && CChangeFeed::FormatUnixEpochMs( t ) == "2020-01-01T00:00:00Z" );
             ASSERT_FALSE( CChangeFeed::ParseGedcomDateTime( "sometime", "", t ) );
             ASSERT_FALSE( CChangeFeed::ParseGedcomDateTime( "16 Xyz 2026", "", t ) );
         }
@@ -2103,9 +2108,9 @@ PerformGrampsTests( void )
             ASSERT_TRUE( CGrampsText::HashHex( "x" ) == CGrampsText::HashHex( "x" ) );
             ASSERT_TRUE( CGrampsText::HashHex( "x" ) != CGrampsText::HashHex( "y" ) );
             ASSERT_TRUE( CGrampsText::MakeId( "S_4/3 0" ) == "S_4_3_0" );
-            ASSERT_TRUE( CGrampsText::DaysSinceEpoch( 1970, 1, 1 ) == 0 );
-            ASSERT_TRUE( CGrampsText::DaysSinceEpoch( 2000, 3, 1 ) == 11017 );
-            ASSERT_TRUE( CGrampsText::DaysSinceEpoch( 1969, 12, 31 ) == -1 );
+            ASSERT_TRUE( GUCEF::CORE::CDate::CivilDateToDaysSinceUnixEpoch( 1970, 1, 1 ) == 0 );
+            ASSERT_TRUE( GUCEF::CORE::CDate::CivilDateToDaysSinceUnixEpoch( 2000, 3, 1 ) == 11017 );
+            ASSERT_TRUE( GUCEF::CORE::CDate::CivilDateToDaysSinceUnixEpoch( 1969, 12, 31 ) == -1 );
         }
         catch ( ... )
         {

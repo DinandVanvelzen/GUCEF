@@ -23,11 +23,23 @@
 
 #ifndef GUCEF_PATCHER_CREPOSITORYLAYOUT_H
 #include "gucefPATCHER_CRepositoryLayout.h"
-#include "gucefPATCHER_CKeyStatement.h"
-#include "gucefPATCHER_CTrustedKeySet.h"
-#include "gucefDRN_CDRNCrypto.h"
 #define GUCEF_PATCHER_CREPOSITORYLAYOUT_H
 #endif /* GUCEF_PATCHER_CREPOSITORYLAYOUT_H ? */
+
+#ifndef GUCEF_PATCHER_CKEYSTATEMENT_H
+#include "gucefPATCHER_CKeyStatement.h"
+#define GUCEF_PATCHER_CKEYSTATEMENT_H
+#endif /* GUCEF_PATCHER_CKEYSTATEMENT_H ? */
+
+#ifndef GUCEF_PATCHER_CTRUSTEDKEYSET_H
+#include "gucefPATCHER_CTrustedKeySet.h"
+#define GUCEF_PATCHER_CTRUSTEDKEYSET_H
+#endif /* GUCEF_PATCHER_CTRUSTEDKEYSET_H ? */
+
+#ifndef GUCEF_DRN_CDRNCRYPTO_H
+#include "gucefDRN_CDRNCrypto.h"
+#define GUCEF_DRN_CDRNCRYPTO_H
+#endif /* GUCEF_DRN_CDRNCRYPTO_H ? */
 
 #ifndef GUCEF_VFSPLUGIN_PATCHER_CPATCHERVIEWGLOBAL_H
 #include "vfspluginPATCHER_CPatcherViewGlobal.h"

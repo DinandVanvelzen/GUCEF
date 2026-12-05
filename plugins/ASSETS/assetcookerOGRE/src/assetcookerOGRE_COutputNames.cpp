@@ -194,7 +194,7 @@ COutputNames::MakeScriptName( const CORE::CString& path, const CORE::CString& na
     CORE::CString result;
     for ( size_t i=0; i<parts.size(); ++i )
     {
-        // the extension of a part goes ("Sirchan.zip", "model.glb"); a part that is only an extension (".hidden") stays
+        // the extension of a part goes ("Gribble.zip", "model.glb"); a part that is only an extension (".hidden") stays
         const CORE::CString stem = ASSETCONVERTER::CVfsPaths::WithoutExtension( parts[ i ] );
         const CORE::CString identifier = MakeIdentifier( stem.IsNULLOrEmpty() ? parts[ i ] : stem );
         if ( identifier.IsNULLOrEmpty() )

@@ -41,6 +41,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_CDATETIME_H
+#include "gucefCORE_CDateTime.h"
+#define GUCEF_CORE_CDATETIME_H
+#endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #include "gucefCOMCORE_CRpcMessageCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -317,16 +322,9 @@ CORE::CVariant
 CRpcMessageCodec::DateTimeToVariant( const CORE::CDateTime& value )
 {GUCEF_TRACE;
 
-    Int32 offset = value.GetTimeZoneUTCOffsetInMins();
-    UInt32 absOffset = (UInt32) ( offset < 0 ? -offset : offset );
-    char text[ 64 ];
-    int length = snprintf( text, sizeof( text ), "%04d-%02u-%02uT%02u:%02u:%02u.%03u%c%02u:%02u",
-                           (int) value.GetYear(), (unsigned) value.GetMonth(), (unsigned) value.GetDay(),
-                           (unsigned) value.GetHours(), (unsigned) value.GetMinutes(), (unsigned) value.GetSeconds(),
-                           (unsigned) value.GetMilliseconds(), offset < 0 ? '-' : '+', absOffset / 60, absOffset % 60 );
+    const CORE::CString text = value.ToPatternString( "%Y-%m-%dT%H:%M:%S.%f%z" );
     CORE::CVariant result;
-    if ( length > 0 && length < (int) sizeof( text ) )
-        result.Set( text, (UInt32) length + 1, GUCEF_DATATYPE_DATETIME_ISO8601_UTF8_STRING );
+    result.Set( text.C_String(), text.ByteSize(), GUCEF_DATATYPE_DATETIME_ISO8601_UTF8_STRING );
     return result;
 }
 
@@ -415,7 +413,7 @@ CRpcMessageCodec::ZeroValue( const CRpcFieldDescriptor& field, TRpcFieldType typ
         case RPC_FIELDTYPE_DATETIME:
         {
             CORE::CDateTime epoch;
-            CORE::CDataTableValues::DateTimeFromTicks( 0, CORE::DATATABLE_TIMEUNIT_MILLISECONDS, epoch );
+            CORE::CDataTableValues::DateTimeFromUnixEpochTicks( 0, CORE::DATATABLE_TIMEUNIT_MILLISECONDS, epoch );
             return DateTimeToVariant( epoch );
         }
         case RPC_FIELDTYPE_VARIANT: return CORE::CVariant();

@@ -25,10 +25,10 @@
 #include <math.h>
 #include <string.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"

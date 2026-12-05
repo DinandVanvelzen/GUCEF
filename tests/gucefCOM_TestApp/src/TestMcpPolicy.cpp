@@ -62,6 +62,11 @@
 #endif /* GUCEF_TEST_UNIQUE_H ? */
 
 #include "TestMcpSupport.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestMcpPolicy.h"
 
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
@@ -237,7 +242,7 @@ Sha256Hex( const CORE::CString& text )
 {
     UInt8 digest[ 32 ];
     CORE::CSha256::Hash( text.C_String(), text.Length(), digest );
-    return COM::CMcpAuditRecord::DigestToHex( digest );
+    return CORE::ConvertBytesToLowerHexString( digest, 32 );
 }
 
 }

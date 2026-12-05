@@ -356,7 +356,7 @@ CDrawingNode::Read( const CORE::CDataNode& node )
         if ( !DrawingReadNumbers( node, "transform", m ) || 6 != m.size() )
             return false;
         read.hasTransform = true;
-        read.transform = SAffine2D( m[ 0 ], m[ 1 ], m[ 2 ], m[ 3 ], m[ 4 ], m[ 5 ] );
+        read.transform = CAffine2D( m[ 0 ], m[ 1 ], m[ 2 ], m[ 3 ], m[ 4 ], m[ 5 ] );
     }
 
     GUCEF::vector< CORE::CString > words;

@@ -26,38 +26,47 @@
 #include "CIOAccess.h"
 #define GUCEF_CORE_CIOACCESS_H
 #endif /* GUCEF_CORE_CIOACCESS_H ? */
+
 #ifndef GUCEF_CORE_CDYNAMICBUFFER_H
 #include "CDynamicBuffer.h"
 #define GUCEF_CORE_CDYNAMICBUFFER_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #include "CDynamicBufferAccess.h"
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGE_H
 #include "gucefIMAGE_CImage.h"
 #define GUCEF_IMAGE_CIMAGE_H
 #endif /* GUCEF_IMAGE_CIMAGE_H ? */
+
 #ifndef GUCEF_IMAGE_CPIXELMAP_H
 #include "gucefIMAGE_CPixelMap.h"
 #define GUCEF_IMAGE_CPIXELMAP_H
 #endif /* GUCEF_IMAGE_CPIXELMAP_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETIMAGEHEADERPROBE_H
 #include "gucefASSETSTORE_CAssetImageHeaderProbe.h"
 #define GUCEF_ASSETSTORE_CASSETIMAGEHEADERPROBE_H
 #endif /* GUCEF_ASSETSTORE_CASSETIMAGEHEADERPROBE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #include "gucefASSETSTORE_CAssetNameHints.h"
 #define GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #endif /* GUCEF_ASSETSTORE_CASSETNAMEHINTS_H ? */
+
 #include "gucefASSETSTORE_CAssetTextureAnalyzer.h"
 
 /*-------------------------------------------------------------------------//

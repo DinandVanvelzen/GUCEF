@@ -72,8 +72,8 @@ namespace OGRE {
  *  therefore stable. Characters that scripts, XML or file systems do not take become '_'.
  *
  *  The names of the script objects (materials, particle templates) are identifiers made from the path of the place they
- *  are defined below the pack and their name (MakeScriptName(): "Species/Sirchan.zip/Worm" and "skin" give
- *  "species_sirchan_worm_skin"); the registry of the pack (CMaterialNameRegistry) gives a name that another source holds
+ *  are defined below the pack and their name (MakeScriptName(): "Species/Gribble.zip/Worm" and "skin" give
+ *  "species_gribble_worm_skin"); the registry of the pack (CMaterialNameRegistry) gives a name that another source holds
  *  already a suffix. Names of two packs can meet: the store reports that when it registers the pack index.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP COutputNames
@@ -105,9 +105,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP COutputNames
     CORE::CString MakeMaterialName( const CORE::CString& name, const CORE::CString& fallback, const CORE::CString& key );
 
     /**
-     *  The script name of an object 'name' defined at 'path': the parts of the path without their extension ("Sirchan.zip" gives
-     *  "sirchan") and the name, each made an identifier (MakeIdentifier()), joined by '_'. Species/Sirchan.zip/Worm/skin gives
-     *  "species_sirchan_worm_skin"
+     *  The script name of an object 'name' defined at 'path': the parts of the path without their extension ("Gribble.zip" gives
+     *  "gribble") and the name, each made an identifier (MakeIdentifier()), joined by '_'. Species/Gribble.zip/Worm/skin gives
+     *  "species_gribble_worm_skin"
      */
     static CORE::CString MakeScriptName( const CORE::CString& path, const CORE::CString& name );
 

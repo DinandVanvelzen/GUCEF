@@ -47,7 +47,7 @@ namespace VECTORGFX {
 namespace {
 
 Float64
-ScaleOf( const SAffine2D& t )
+ScaleOf( const CAffine2D& t )
 {
     return sqrt( fabs( t.a * t.d - t.b * t.c ) );
 }
@@ -153,7 +153,7 @@ CMeshTessellator::~CMeshTessellator()
 /*-------------------------------------------------------------------------*/
 
 bool
-CMeshTessellator::Tessellate( const CDrawing& drawing, const CDrawingParameters& parameters, const SAffine2D& drawingToMesh, const STessellationOptions& options, CTessellatedMesh& mesh )
+CMeshTessellator::Tessellate( const CDrawing& drawing, const CDrawingParameters& parameters, const CAffine2D& drawingToMesh, const STessellationOptions& options, CTessellatedMesh& mesh )
 {GUCEF_TRACE;
 
     m_drawing = &drawing;
@@ -175,7 +175,7 @@ CMeshTessellator::Tessellate( const CDrawing& drawing, const CDrawingParameters&
 /*-------------------------------------------------------------------------*/
 
 bool
-CMeshTessellator::TessellateNodes( const GUCEF::vector< CDrawingNode* >& nodes, const SAffine2D& parent, const TPaths* clip, Float64 opacity )
+CMeshTessellator::TessellateNodes( const GUCEF::vector< CDrawingNode* >& nodes, const CAffine2D& parent, const TPaths* clip, Float64 opacity )
 {GUCEF_TRACE;
 
     bool ok = true;
@@ -187,12 +187,12 @@ CMeshTessellator::TessellateNodes( const GUCEF::vector< CDrawingNode* >& nodes, 
 /*-------------------------------------------------------------------------*/
 
 bool
-CMeshTessellator::TessellateNode( const CDrawingNode& node, const SAffine2D& parent, const TPaths* clip, Float64 opacity )
+CMeshTessellator::TessellateNode( const CDrawingNode& node, const CAffine2D& parent, const TPaths* clip, Float64 opacity )
 {GUCEF_TRACE;
 
     if ( !node.when.Evaluate( m_parameters ) )
         return true;
-    const SAffine2D transform = node.hasTransform ? parent.Multiply( node.transform ) : parent;
+    const CAffine2D transform = node.hasTransform ? parent.Multiply( node.transform ) : parent;
     SDrawingStyleSettings settings;
     if ( !m_drawing->ResolveNodeStyle( m_parameters, node, settings ) )
         return false;
@@ -236,7 +236,7 @@ CMeshTessellator::TessellateNode( const CDrawingNode& node, const SAffine2D& par
 /*-------------------------------------------------------------------------*/
 
 bool
-CMeshTessellator::TessellateShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const SAffine2D& transform, const TPaths* clip, Float64 opacity )
+CMeshTessellator::TessellateShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const CAffine2D& transform, const TPaths* clip, Float64 opacity )
 {GUCEF_TRACE;
 
     if ( !( opacity > 0.0 ) )
@@ -252,7 +252,7 @@ CMeshTessellator::TessellateShape( const CDrawingNode& node, const SDrawingStyle
         return true;
 
     // in the units of the drawing, then to the mesh
-    CPathFlattener::Flatten( path, SAffine2D(), m_options.flattenTolerance / scale, m_user );
+    CPathFlattener::Flatten( path, CAffine2D(), m_options.flattenTolerance / scale, m_user );
     const GEOMETRY::TPolygonFillRule rule = FILLRULE_EVEN_ODD == style.fillRule ? GEOMETRY::POLYGONFILL_EVEN_ODD : GEOMETRY::POLYGONFILL_NON_ZERO;
 
     CPaint fillPaint, strokePaint;
@@ -727,7 +727,7 @@ CMeshTessellator::EmitEffect( const TPolygons& polygons, const SShadowEffect& ef
     {
         // a hard shadow: the shape itself, in the colour (what the gain does to full coverage stops at full)
         CPaint hard( SRgba8( effect.colour.r, effect.colour.g, effect.colour.b, (UInt8) ( (Float64) effect.colour.a * ( gain > 1.0 ? 1.0 : gain ) + 0.5 ) ) );
-        hard.Prepare( SAffine2D() );
+        hard.Prepare( CAffine2D() );
         Emit( m_effectPolygons, hard, opacity );
         return;
     }

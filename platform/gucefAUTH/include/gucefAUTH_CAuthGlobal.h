@@ -35,30 +35,15 @@
 #define GUCEF_AUTH_CIAUTHPROVIDER_H
 #endif /* GUCEF_AUTH_CIAUTHPROVIDER_H ? */
 
-#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
-#include "gucefAUTH_CAuthProviderRegistry.h"
-#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
-#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
 
-#ifndef GUCEF_AUTH_IAUTHFLOWENGINE_H
-#include "gucefAUTH_IAuthFlowEngine.h"
-#define GUCEF_AUTH_IAUTHFLOWENGINE_H
-#endif /* GUCEF_AUTH_IAUTHFLOWENGINE_H ? */
-
-#ifndef GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
-#include "gucefAUTH_COpenId2ProfileRegistry.h"
-#define GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
-#endif /* GUCEF_AUTH_COPENID2PROFILEREGISTRY_H ? */
-
-#ifndef GUCEF_AUTH_CKEYRINGOPERATIONTASKCONSUMER_H
-#include "gucefAUTH_CKeyringOperationTaskConsumer.h"
-#define GUCEF_AUTH_CKEYRINGOPERATIONTASKCONSUMER_H
-#endif /* GUCEF_AUTH_CKEYRINGOPERATIONTASKCONSUMER_H ? */
-
-#ifndef GUCEF_AUTH_CWEBSESSIONSIGNINTASKCONSUMER_H
-#include "gucefAUTH_CWebSessionSignInTaskConsumer.h"
-#define GUCEF_AUTH_CWEBSESSIONSIGNINTASKCONSUMER_H
-#endif /* GUCEF_AUTH_CWEBSESSIONSIGNINTASKCONSUMER_H ? */
+#ifndef GUCEF_AUTH_MACROS_H
+#include "gucefAUTH_macros.h"
+#define GUCEF_AUTH_MACROS_H
+#endif /* GUCEF_AUTH_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -75,6 +60,9 @@ namespace AUTH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class COpenId2ProfileRegistry;
+class IAuthFlowEngine;
+class CAuthProviderRegistry;
 class CAuthManager;
 class CDescriptorAuthProviderFactory;
 class COAuth2Engine;
@@ -177,8 +165,8 @@ class GUCEF_AUTH_EXPORT_CPP CAuthGlobal
     typedef GUCEF::vector< CDescriptorAuthProviderFactory* > TDescriptorFactoryVector;
 
     CAuthProviderFactory* m_providerFactory;
-    TKeyringOperationTaskConsumerFactory* m_keyringOperationFactory;   /**< the task of the asynchronous operations of CKeyringSession */
-    TWebSessionSignInTaskConsumerFactory* m_webSignInTaskFactory;      /**< the task of CWebSessionSignIn::SignInAsync() */
+    CORE::CTaskManager::TTaskConsumerFactory* m_keyringOperationFactory;   /**< the task of the asynchronous operations of CKeyringSession */
+    CORE::CTaskManager::TTaskConsumerFactory* m_webSignInTaskFactory;      /**< the task of CWebSessionSignIn::SignInAsync() */
     CAuthProviderRegistry* m_descriptorRegistry;
     COpenId2ProfileRegistry* m_openId2Profiles;
     CAuthManager* m_manager;

@@ -25,10 +25,10 @@
 #include <math.h>
 #include <string.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -113,7 +113,7 @@ PerformFlatteningTests( void )
                 path.CubicTo( q[ 2 ], q[ 3 ], q[ 4 ], q[ 5 ], q[ 6 ], q[ 7 ] );
             else
                 path.QuadTo( q[ 2 ], q[ 3 ], q[ 4 ], q[ 5 ] );
-            CPathFlattener::Flatten( path, SAffine2D(), tolerance, flat );
+            CPathFlattener::Flatten( path, CAffine2D(), tolerance, flat );
             ASSERT_TRUE( 1 == flat.GetContourCount() && flat.GetContourPointCount( 0 ) >= 2 );
             double worst = 0.0;
             for ( int i=0; i<=2000; ++i )
@@ -172,29 +172,29 @@ PerformFlatteningTests( void )
         path.LineTo( 12.0, 10.0 );
         path.MoveTo( 20.0, 20.0 );     // a single point: dropped
         CFlattenedPath flat;
-        CPathFlattener::Flatten( path, SAffine2D(), 0.1, flat );
+        CPathFlattener::Flatten( path, CAffine2D(), 0.1, flat );
         ASSERT_TRUE( 2 == flat.GetContourCount() );
         ASSERT_TRUE( flat.IsContourClosed( 0 ) && !flat.IsContourClosed( 1 ) );
         ASSERT_TRUE( 4 == flat.GetContourPointCount( 0 ) && 2 == flat.GetContourPointCount( 1 ) && 0 == flat.GetContourStart( 0 ) && 4 == flat.GetContourStart( 1 ) );
         Float64 x0, y0, x1, y1;
         ASSERT_TRUE( flat.GetBounds( x0, y0, x1, y1 ) && 0.0 == x0 && 0.0 == y0 && 12.0 == x1 && 10.0 == y1 );
         // the transform is applied before flattening: a scale of 10 gives a rectangle of 40 x 20
-        CPathFlattener::Flatten( path, SAffine2D::Scaling( 10.0, 10.0 ), 0.1, flat );
+        CPathFlattener::Flatten( path, CAffine2D::Scaling( 10.0, 10.0 ), 0.1, flat );
         ASSERT_TRUE( flat.GetBounds( x0, y0, x1, y1 ) && 120.0 == x1 && 100.0 == y1 );
         // an empty path, and a tolerance that is not positive falls back to the default
         CShapePath empty;
-        CPathFlattener::Flatten( empty, SAffine2D(), 0.1, flat );
+        CPathFlattener::Flatten( empty, CAffine2D(), 0.1, flat );
         ASSERT_TRUE( 0 == flat.GetContourCount() && !flat.GetBounds( x0, y0, x1, y1 ) );
         CShapePath circle;
         AddCircle( circle, 0.0, 0.0, 50.0 );
         CFlattenedPath a, b;
-        CPathFlattener::Flatten( circle, SAffine2D(), 0.0, a );
-        CPathFlattener::Flatten( circle, SAffine2D(), CPathFlattener::FillTolerance(), b );
+        CPathFlattener::Flatten( circle, CAffine2D(), 0.0, a );
+        CPathFlattener::Flatten( circle, CAffine2D(), CPathFlattener::FillTolerance(), b );
         ASSERT_TRUE( a.GetPointCount() == b.GetPointCount() && a.GetPointCount() > 16 );
         // a circle of radius 100 at the fill tolerance: every point within the cubic approximation and the tolerance of the circle
         CShapePath big;
         AddCircle( big, 0.0, 0.0, 100.0 );
-        CPathFlattener::Flatten( big, SAffine2D(), CPathFlattener::FillTolerance(), flat );
+        CPathFlattener::Flatten( big, CAffine2D(), CPathFlattener::FillTolerance(), flat );
         for ( UInt32 i=0; i<flat.GetPointCount(); ++i )
         {
             const double x = flat.GetPoints()[ i * 2 ], y = flat.GetPoints()[ i * 2 + 1 ];

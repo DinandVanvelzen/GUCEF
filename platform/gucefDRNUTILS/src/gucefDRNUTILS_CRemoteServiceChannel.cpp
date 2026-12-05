@@ -29,10 +29,10 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#ifndef GUCEF_CLONEABLES_H
+#ifndef GUCEF_CORE_CLONEABLES_H
 #include "cloneables.h"
-#define GUCEF_CLONEABLES_H
-#endif /* GUCEF_CLONEABLES_H ? */
+#define GUCEF_CORE_CLONEABLES_H
+#endif /* GUCEF_CORE_CLONEABLES_H ? */
 
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"

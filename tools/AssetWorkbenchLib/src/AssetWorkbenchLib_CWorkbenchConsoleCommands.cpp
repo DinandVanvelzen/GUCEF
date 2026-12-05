@@ -1065,7 +1065,7 @@ CWorkbenchConsoleCommands::PrintHistory( const CORE::CString& assetId )
         CORE::CString notes = (*r)->GetAttributeValueOrChildValueByName( "notes" ).AsString( CORE::CString::Empty, true ).ReplaceChar( '\n', ' ' );
         Say( "  r" + (*r)->GetAttributeValueOrChildValueByName( "revision" ).AsString( CORE::CString::Empty, true ) + " " +
              (*r)->GetAttributeValueOrChildValueByName( "state" ).AsString( CORE::CString::Empty, true ) + " by " + CAssetHistoryForm::DescribeAuthor( *(*r) ) + " at " +
-             CWorkbenchJobsForm::FormatTime( (*r)->GetAttributeValueOrChildValueByName( "createdMs" ).AsInt64( 0, true ) ) + ", " +
+             CWorkbenchJobsForm::FormatUnixEpochMilliseconds( (*r)->GetAttributeValueOrChildValueByName( "createdMs" ).AsInt64( 0, true ) ) + ", " +
              CORE::UInt32ToString( (UInt32) entries.size() ) + " files: " + notes );
     }
     Say( "  r0 the plain conversion of the original" );

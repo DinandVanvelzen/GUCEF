@@ -66,6 +66,7 @@
 #include "gucefGAMEGUI_Utils.h"
 #define GUCEF_GAMEGUI_UTILS_H
 #endif /* GUCEF_GAMEGUI_UTILS_H ? */
+
 #include "gucefGAMEGUI_CMatchTableForm.h"
 
 /*-------------------------------------------------------------------------//

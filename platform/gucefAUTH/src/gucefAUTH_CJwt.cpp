@@ -441,7 +441,7 @@ CJwt::ValidateClaims( const CJwtValidationOptions& options, CORE::CString* tenan
 
     UInt64 now = options.nowEpochSeconds;
     if ( 0 == now )
-        now = GetEpochTimeInMs() / 1000;
+        now = GetUnixEpochTimeInMs() / 1000;
     UInt32 skew = options.clockSkewInSeconds > CJwtValidationOptions::MaxClockSkewInSeconds ? CJwtValidationOptions::MaxClockSkewInSeconds : options.clockSkewInSeconds;
 
     // Times: exp is required, nbf and iat when present

@@ -29,6 +29,7 @@
 #include "gucefMT_CMutex.h"
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CIASSETCONTENTANALYZER_H
 #include "gucefASSETSTORE_CIAssetContentAnalyzer.h"
 #define GUCEF_ASSETSTORE_CIASSETCONTENTANALYZER_H

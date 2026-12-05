@@ -29,23 +29,55 @@
 #define GUCEF_VFS_H
 #endif /* GUCEF_VFS_H ? */
 
-#ifndef GUCEF_INPUT_H
+#ifndef GUCEFINPUT_H
 #include "gucefINPUT.h"
+#define GUCEFINPUT_H
+#endif /* GUCEFINPUT_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTGLOBAL_H
 #include "gucefINPUT_CInputGlobal.h"
+#define GUCEF_INPUT_CINPUTGLOBAL_H
+#endif /* GUCEF_INPUT_CINPUTGLOBAL_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTCONTROLLER_H
 #include "CInputController.h"
+#define GUCEF_INPUT_CINPUTCONTROLLER_H
+#endif /* GUCEF_INPUT_CINPUTCONTROLLER_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTCONTEXT_H
 #include "CInputContext.h"
-#define GUCEF_INPUT_H
-#endif /* GUCEF_INPUT_H ? */
+#define GUCEF_INPUT_CINPUTCONTEXT_H
+#endif /* GUCEF_INPUT_CINPUTCONTEXT_H ? */
 
 #ifndef GUCEF_GUI_H
 #include "gucefGUI.h"
-#include "gucefGUI_CGUIInputAdapter.h"
-#include "gucefGUI_CGeneralSettingsForm.h"
-#include "gucefGUI_StandardThemes.h"
-#include "gucefGUI_CTextbox.h"
-#include "gucefGUI_CDeveloperConsoleForm.h"
 #define GUCEF_GUI_H
 #endif /* GUCEF_GUI_H ? */
+
+#ifndef GUCEF_GUI_CGUIINPUTADAPTER_H
+#include "gucefGUI_CGUIInputAdapter.h"
+#define GUCEF_GUI_CGUIINPUTADAPTER_H
+#endif /* GUCEF_GUI_CGUIINPUTADAPTER_H ? */
+
+#ifndef GUCEF_GUI_CGENERALSETTINGSFORM_H
+#include "gucefGUI_CGeneralSettingsForm.h"
+#define GUCEF_GUI_CGENERALSETTINGSFORM_H
+#endif /* GUCEF_GUI_CGENERALSETTINGSFORM_H ? */
+
+#ifndef GUCEF_GUI_STANDARDTHEMES_H
+#include "gucefGUI_StandardThemes.h"
+#define GUCEF_GUI_STANDARDTHEMES_H
+#endif /* GUCEF_GUI_STANDARDTHEMES_H ? */
+
+#ifndef GUCEF_GUI_CTEXTBOX_H
+#include "gucefGUI_CTextbox.h"
+#define GUCEF_GUI_CTEXTBOX_H
+#endif /* GUCEF_GUI_CTEXTBOX_H ? */
+
+#ifndef GUCEF_GUI_CDEVELOPERCONSOLEFORM_H
+#include "gucefGUI_CDeveloperConsoleForm.h"
+#define GUCEF_GUI_CDEVELOPERCONSOLEFORM_H
+#endif /* GUCEF_GUI_CDEVELOPERCONSOLEFORM_H ? */
 
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"

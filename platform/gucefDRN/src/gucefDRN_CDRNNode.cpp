@@ -480,7 +480,7 @@ CDRNNode::EnsureStaticKey( void )
         {
             UInt8 publicKey[ DRN_HANDSHAKE_KEY_SIZE ];
             haveKey = CDRNCrypto::GenerateKeyAgreementKeyPair( m_staticPrivateKey, publicKey ) &&
-                      CORE::WriteStringAsTextFile( m_settings.staticKeyFile, CDRNCrypto::ToHex( m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE ) + "\n" );
+                      CORE::WriteStringAsTextFile( m_settings.staticKeyFile, CORE::ConvertBytesToLowerHexString( m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE ) + "\n" );
             if ( haveKey )
             {
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Made a new static key in " << m_settings.staticKeyFile );
@@ -530,7 +530,7 @@ CDRNNode::GetPublicKeyString( void ) const
     UInt8 publicKey[ DRN_HANDSHAKE_KEY_SIZE ];
     if ( !GetPublicKey( publicKey ) )
         return CORE::CString::Empty;
-    return CDRNCrypto::ToHex( publicKey, DRN_HANDSHAKE_KEY_SIZE );
+    return CORE::ConvertBytesToLowerHexString( publicKey, DRN_HANDSHAKE_KEY_SIZE );
 }
 
 /*-------------------------------------------------------------------------*/

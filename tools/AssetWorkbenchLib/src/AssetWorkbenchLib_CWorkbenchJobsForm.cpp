@@ -461,7 +461,7 @@ CWorkbenchJobsForm::FormatDuration( UInt64 milliseconds )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CWorkbenchJobsForm::FormatTime( Int64 unixMilliseconds )
+CWorkbenchJobsForm::FormatUnixEpochMilliseconds( Int64 unixMilliseconds )
 {GUCEF_TRACE;
 
     if ( unixMilliseconds <= 0 )
@@ -495,8 +495,8 @@ CWorkbenchJobsForm::MakeRow( const ASSETSTORE::CAssetJobEntry& job, GUCEF::vecto
     if ( ASSETSTORE::ASSETJOB_STATE_DONE == job.state )
         progress = 1.0f;
     cells.push_back( progress < 0.0f ? CORE::CString( "-" ) : CORE::UInt32ToString( (UInt32) ( progress * 100.0f + 0.5f ) ) + " %" );
-    cells.push_back( FormatTime( job.createdAtMs ) );
-    cells.push_back( job.IsEnded() ? FormatTime( job.updatedAtMs ) : CORE::CString::Empty );
+    cells.push_back( FormatUnixEpochMilliseconds( job.createdAtMs ) );
+    cells.push_back( job.IsEnded() ? FormatUnixEpochMilliseconds( job.updatedAtMs ) : CORE::CString::Empty );
     const Int64 end = job.updatedAtMs > job.createdAtMs ? job.updatedAtMs : job.createdAtMs;
     cells.push_back( job.createdAtMs > 0 ? FormatDuration( (UInt64) ( end - job.createdAtMs ) ) : CORE::CString::Empty );
     CORE::CString result = job.resultText;

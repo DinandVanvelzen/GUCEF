@@ -174,7 +174,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
 
     /**
      *  The part of loading a mesh that does not need the thread of the renderer, for a thread of a pool: reads the file and, for a
-     *  source model, imports it with the Assimp codec of Ogre (the codec has a prepare mode, see the DV edit of the plugin); the mesh is
+     *  source model, imports it with the Assimp codec of Ogre (the codec has a prepare mode); the mesh is
      *  prepared in the resource system of Ogre when it is not there yet. The control may be NULL. False when it failed or was cancelled
      */
     static bool PrepareMesh( const CORE::CString& groupName, const CORE::CString& meshName, SPreparedMesh& prepared, const CAssetLoadControl* control );

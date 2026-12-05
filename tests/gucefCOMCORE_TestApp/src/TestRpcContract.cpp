@@ -72,6 +72,11 @@
 
 #include "TestRpcSupport.h"
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestRpcContract.h"
 
 /*-------------------------------------------------------------------------//
@@ -235,7 +240,7 @@ PerformRpcContractTests( void )
             const CORE::CDynamicBuffer& schema = rpc->GetSchema();
             ASSERT_TRUE( schema.GetDataSize() > 5 && 0 == memcmp( schema.GetConstBufferPtr(), "GUCR\x01", 5 ) );
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RpcContract: gucef.rpc 1.0 hash " << rpc->GetHash().ToHexString() << " schema " <<
-                       RpcTestHex( schema.GetConstBufferPtr(), schema.GetDataSize() ) );
+                       GUCEF::CORE::ConvertBytesToLowerHexString( schema.GetConstBufferPtr(), schema.GetDataSize() ) );
             ASSERT_TRUE( rpc->GetHash().ToHexString() == g_expectedRpcHash );
             // the same object every time
             ASSERT_TRUE( COMCORE::CRpcBuiltInContracts::GetRpcContract().GetPointerAlways() == rpc.GetPointerAlways() );

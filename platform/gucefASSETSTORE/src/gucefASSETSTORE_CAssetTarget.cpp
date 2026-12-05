@@ -26,10 +26,12 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #include "gucefASSETSTORE_CAssetStoreSafeNames.h"
 #define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #include "gucefASSETSTORE_CAssetTarget.h"
 
 /*-------------------------------------------------------------------------//

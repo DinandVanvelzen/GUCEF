@@ -134,6 +134,7 @@
 #ifndef GUCEF_VFS_CVFSASYNCCALLTASKCONSUMER_H
 #include "gucefVFS_CVfsAsyncCallTaskConsumer.h"
 #define GUCEF_VFS_CVFSASYNCCALLTASKCONSUMER_H
+#endif /* GUCEF_VFS_CVFSASYNCCALLTASKCONSUMER_H ? */
 
 #ifndef GUCEF_VFS_CVFSSUBARCHIVEIOACCESS_H
 #include "gucefVFS_CVfsSubArchiveIOAccess.h"
@@ -144,7 +145,6 @@
 #include "gucefVFS_CRemoteArchiveEvents.h"
 #define GUCEF_VFS_CREMOTEARCHIVEEVENTS_H
 #endif /* GUCEF_VFS_CREMOTEARCHIVEEVENTS_H ? */
-#endif /* GUCEF_VFS_CVFSASYNCCALLTASKCONSUMER_H ? */
 
 #include "gucefVFS_CVFS.h"           /* definition of the file implemented here */
 
@@ -154,6 +154,21 @@
   #define GUCEF_NEW_ON_H
   #endif /* GUCEF_NEW_ON_H ? */
 #endif /* ACTIVATE_MEMORY_MANAGER ? */
+
+#ifndef GUCEF_VFS_CVFSFETCHSCHEDULER_H
+#include "gucefVFS_CVfsFetchScheduler.h"
+#define GUCEF_VFS_CVFSFETCHSCHEDULER_H
+#endif /* GUCEF_VFS_CVFSFETCHSCHEDULER_H ? */
+
+#ifndef GUCEF_VFS_CVFSTHREADPOLICY_H
+#include "gucefVFS_CVfsThreadPolicy.h"
+#define GUCEF_VFS_CVFSTHREADPOLICY_H
+#endif /* GUCEF_VFS_CVFSTHREADPOLICY_H ? */
+
+#ifndef GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H
+#include "gucefVFS_CVfsThreadPolicyRegistry.h"
+#define GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H
+#endif /* GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

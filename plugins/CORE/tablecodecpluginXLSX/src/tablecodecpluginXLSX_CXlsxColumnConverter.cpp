@@ -219,7 +219,7 @@ CXlsxColumnConverter::ConvertText( const CORE::CDataTableColumnDef& column, cons
             {
                 SXlsxNumberParts parts;
                 Int32 days = 0;
-                if ( SplitNumber( cell.text, cell.length, parts ) && !parts.negative && parts.whole < 10000000 && CXlsxDates::SerialToDays( (Int64) parts.whole, m_date1904, days ) )
+                if ( SplitNumber( cell.text, cell.length, parts ) && !parts.negative && parts.whole < 10000000 && CXlsxDates::SerialToDaysSinceUnixEpoch( (Int64) parts.whole, m_date1904, days ) )
                 {
                     Int64 micros = parts.fractionIsZero ? 0 : CXlsxDates::FractionToMicros( parts.fraction, parts.fractionCount );
                     if ( micros >= CXlsxDates::MicrosPerDay )
@@ -256,7 +256,7 @@ CXlsxColumnConverter::ConvertDate( const CORE::CDataTableColumnDef& column, cons
             reason = "the text " + ShowText( cell.text, cell.length ) + " is no number";
             return false;
         }
-        if ( parts.negative || parts.whole > 10000000 || !CXlsxDates::SerialToDays( (Int64) parts.whole, m_date1904, days ) )
+        if ( parts.negative || parts.whole > 10000000 || !CXlsxDates::SerialToDaysSinceUnixEpoch( (Int64) parts.whole, m_date1904, days ) )
         {
             reason = "the number " + ShowText( cell.text, cell.length ) + " is no date in the " + ( m_date1904 ? "1904" : "1900" ) + " date system";
             return false;

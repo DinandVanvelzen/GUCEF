@@ -221,7 +221,7 @@ AllBlobsHoldTheirContent( const CPublisherFixture& fixture, const CReleaseManife
             CORE::CString error;
             CORE::CString root;
             if ( !CReleaseBlobIO::HashBlob( vfs, fixture.GetRepository().GetVfsPath( blobPath ), entry.encoding, 1024 * 1024, sha, contentSize, &leaves, GUCEF_NULL, error ) ||
-                 contentSize != entry.size || DRN::CDRNCrypto::ToHex( sha, 32 ) != entry.sha256 ||
+                 contentSize != entry.size || CORE::ConvertBytesToLowerHexString( sha, 32 ) != entry.sha256 ||
                  !CReleaseBlobIO::ComputeMerkleRoot( contentSize, static_cast< const UInt8* >( leaves.GetConstBufferPtr() ), root ) || root != entry.merkleRoot )
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "the blob of " << entry.path << " does not hold its content: " << error );
@@ -800,7 +800,7 @@ PerformReleasePublisherTests( void )
         UInt8 seed[ 32 ];
         CORE::CString readPublicKey;
         ASSERT_TRUE( CReleaseSigningKey::ReadPrivateKeyFile( keyFile, seed, readPublicKey, error ) );
-        ASSERT_TRUE( readPublicKey == publicKeyHex && DRN::CDRNCrypto::ToHex( seed, 32 ) == seedHex );
+        ASSERT_TRUE( readPublicKey == publicKeyHex && CORE::ConvertBytesToLowerHexString( seed, 32 ) == seedHex );
 
         #ifdef PATCHER_TEST_POSIX
         // a key file others may read is refused

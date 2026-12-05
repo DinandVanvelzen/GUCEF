@@ -352,7 +352,7 @@ PerformAuthIdentityTests( void )
 
             CORE::CDynamicBuffer signature;
             ASSERT_TRUE( signer.Sign( "link", 4, signature ) && 64 == signature.GetDataSize() );
-            CORE::CString signatureHex = AUTH::CAuthCrypto::ToHex( signature.GetConstBufferPtr(), signature.GetDataSize() );
+            CORE::CString signatureHex = CORE::ConvertBytesToLowerHexString( signature.GetConstBufferPtr(), signature.GetDataSize() );
             ASSERT_TRUE( AUTH::CAuthCrypto::VerifySignature( signer.GetPublicKeyHex(), "link", 4, signatureHex ) );
             ASSERT_FALSE( AUTH::CAuthCrypto::VerifySignature( signer.GetPublicKeyHex(), "lonk", 4, signatureHex ) );
 

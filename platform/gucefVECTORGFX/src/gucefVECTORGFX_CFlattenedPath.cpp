@@ -185,7 +185,7 @@ CFlattenedPath::GetBounds( Float64& minX, Float64& minY, Float64& maxX, Float64&
 }
 
 void
-CFlattenedPath::AssignTransformed( const CFlattenedPath& src, const SAffine2D& transform )
+CFlattenedPath::AssignTransformed( const CFlattenedPath& src, const CAffine2D& transform )
 {GUCEF_TRACE;
 
     if ( this == &src )

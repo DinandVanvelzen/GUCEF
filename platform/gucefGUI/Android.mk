@@ -207,6 +207,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CVideoSettings.cpp \
   src/gucefGUI_CVideoSettingsForm.cpp \
   src/gucefGUI_CVideoView.cpp \
+  src/gucefGUI_CViewportCamera.cpp \
   src/gucefGUI_CViewportControllerChain.cpp \
   src/gucefGUI_CViewportForm.cpp \
   src/gucefGUI_CWebPageView.cpp \
@@ -232,7 +233,6 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_ELayoutLintSeverity.cpp \
   src/gucefGUI_ETextOverflow.cpp \
   src/gucefGUI_EWidgetProperty.cpp \
-  src/gucefGUI_SViewportCamera.cpp \
   src/gucefGUI_StandardThemes.cpp \
   src/gucefGUI_StandardWidgetTypes.cpp \
   src/gucefGUI_Types.cpp \

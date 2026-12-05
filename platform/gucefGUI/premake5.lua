@@ -228,6 +228,7 @@ files( {
   "include/gucefGUI_CVideoSettings.h",
   "include/gucefGUI_CVideoSettingsForm.h",
   "include/gucefGUI_CVideoView.h",
+  "include/gucefGUI_CViewportCamera.h",
   "include/gucefGUI_CViewportControllerChain.h",
   "include/gucefGUI_CViewportForm.h",
   "include/gucefGUI_CWebPageView.h",
@@ -254,7 +255,6 @@ files( {
   "include/gucefGUI_ETextOverflow.h",
   "include/gucefGUI_ETypes.h",
   "include/gucefGUI_EWidgetProperty.h",
-  "include/gucefGUI_SViewportCamera.h",
   "include/gucefGUI_StandardThemes.h",
   "include/gucefGUI_StandardWidgetTypes.h",
   "include/gucefGUI_Types.h",
@@ -453,6 +453,7 @@ files( {
   "src/gucefGUI_CVideoSettings.cpp",
   "src/gucefGUI_CVideoSettingsForm.cpp",
   "src/gucefGUI_CVideoView.cpp",
+  "src/gucefGUI_CViewportCamera.cpp",
   "src/gucefGUI_CViewportControllerChain.cpp",
   "src/gucefGUI_CViewportForm.cpp",
   "src/gucefGUI_CWebPageView.cpp",
@@ -478,7 +479,6 @@ files( {
   "src/gucefGUI_ELayoutLintSeverity.cpp",
   "src/gucefGUI_ETextOverflow.cpp",
   "src/gucefGUI_EWidgetProperty.cpp",
-  "src/gucefGUI_SViewportCamera.cpp",
   "src/gucefGUI_StandardThemes.cpp",
   "src/gucefGUI_StandardWidgetTypes.cpp",
   "src/gucefGUI_Types.cpp",
@@ -502,7 +502,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../gucefCORE/src/osx" } )
+includedirs( { "../gucefCORE/include/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../gucefCOMCORE/include/mswin", "../gucefCORE/include/mswin", "../gucefMT/include/mswin", "../gucefWEB/include/mswin" } )

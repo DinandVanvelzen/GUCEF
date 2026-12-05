@@ -43,6 +43,11 @@
 #define GUCEF_GUI_CTABLECELLFORMATTER_H
 #endif /* GUCEF_GUI_CTABLECELLFORMATTER_H ? */
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "gucefGUI_CTableCellParser.h"
 
 /*-------------------------------------------------------------------------//
@@ -369,7 +374,7 @@ ParseDateValue( const CString& text, const CTableViewColumn& column, CORE::CVari
     const CString pattern = column.dateFormat.IsNULLOrEmpty() ? CString( "yyyy-MM-dd" ) : column.dateFormat;
     if ( ParsePattern( trimmed, pattern, parts ) )
     {
-        if ( !CORE::CDataTableValues::DaysFromCivil( (Int32) parts.year, parts.month, parts.day, days ) )
+        if ( !CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( (Int32) parts.year, parts.month, parts.day, days ) )
         {
             error = "Not a date";
             return false;
@@ -398,7 +403,7 @@ ParseTimestampValue( const CString& text, const CTableViewColumn& column, const 
     if ( ParsePattern( trimmed, pattern, parts ) )
     {
         Int32 days = 0;
-        if ( !CORE::CDataTableValues::DaysFromCivil( (Int32) parts.year, parts.month, parts.day, days ) || parts.hour > 23 || parts.minute > 59 || parts.second > 59 )
+        if ( !CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( (Int32) parts.year, parts.month, parts.day, days ) || parts.hour > 23 || parts.minute > 59 || parts.second > 59 )
         {
             error = "Not a date and time";
             return false;

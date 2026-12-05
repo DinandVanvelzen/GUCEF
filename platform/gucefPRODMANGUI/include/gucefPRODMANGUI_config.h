@@ -25,10 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_GUCEF_CONFIG_H
+#ifndef GUCEF_CONFIG_H
 #include "gucef_config.h"
-#define GUCEF_GUCEF_CONFIG_H
-#endif /* GUCEF_GUCEF_CONFIG_H ? */
+#define GUCEF_CONFIG_H
+#endif /* GUCEF_CONFIG_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

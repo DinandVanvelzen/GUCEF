@@ -35,6 +35,16 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHTOOLRUNTIME_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHTOOLRUNTIME_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSESSIONJOBTASKCONSUMERFACTORY_H
+#include "AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumerFactory.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSESSIONJOBTASKCONSUMERFACTORY_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSESSIONJOBTASKCONSUMERFACTORY_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSESSIONJOBTASKDATAFACTORY_H
+#include "AssetWorkbenchLib_CWorkbenchSessionJobTaskDataFactory.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSESSIONJOBTASKDATAFACTORY_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSESSIONJOBTASKDATAFACTORY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -52,8 +62,6 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 class CWorkbenchAutomationInbox;
-class CWorkbenchSessionJobTaskConsumerFactory;
-class CWorkbenchSessionJobTaskDataFactory;
 
 /**
  *  The tools of the session of the workbench (CWorkbenchToolCatalogue: the families CWorkbenchSessionTool and CWorkbenchRigTool)
@@ -136,8 +144,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchToolSet
     CORE::CString::StringVector m_registered;
     GUCEF::vector< COM::CIMcpPromptPtr > m_prompts;
     CORE::CString m_jobTaskTypeName;
-    CWorkbenchSessionJobTaskConsumerFactory* m_jobConsumerFactory;
-    CWorkbenchSessionJobTaskDataFactory* m_jobDataFactory;
+    CWorkbenchSessionJobTaskConsumerFactory m_jobConsumerFactory;
+    CWorkbenchSessionJobTaskDataFactory m_jobDataFactory;
+    bool m_jobFactoriesRegistered;
     CORE::JobSchedulerPtr m_jobScheduler;
 };
 

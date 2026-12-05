@@ -22,10 +22,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
@@ -100,14 +100,14 @@ PerformUnrealPackRecogniserTests( void )
         TAssetImporterPtr importer;
         ASSERT_TRUE( CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( "unreal", importer ) );
         CAssetPackListing package;
-        package.AddFile( "Manifest.json", "{ \"name\": \"scarlett\", \"engineVersion\": \"5.8\" }" );
+        package.AddFile( "Manifest.json", "{ \"name\": \"janedoe\", \"engineVersion\": \"5.8\" }" );
         package.AddFile( "FileList.json", "[]" );
-        package.AddFile( "scarlett.uasset" );
+        package.AddFile( "janedoe.uasset" );
         package.AddFile( "Meshes/Body.uasset" );
         CAssetPackProfile profile;
         ASSERT_TRUE( importer->RecognisePack( package, profile ) );
         ASSERT_TRUE( "metahuman-package" == profile.packType && "MetaHuman package" == profile.packTypeName && "5.8" == profile.engineVersion && 95 == profile.confidence );
-        ASSERT_TRUE( 1 == profile.showcaseCandidates.size() && "scarlett.uasset" == profile.showcaseCandidates[ 0 ] );
+        ASSERT_TRUE( 1 == profile.showcaseCandidates.size() && "janedoe.uasset" == profile.showcaseCandidates[ 0 ] );
     }
     catch ( ... )
     {

@@ -41,10 +41,10 @@
 #define GUCEF_CORE_CTASKCONSUMER_H
 #endif /* GUCEF_CORE_CTASKCONSUMER_H ? */
 
-#ifndef GUCEF_PATCHER_ETYPES_H
+#ifndef GUCEF_PACTHER_ETYPES_H
 #include "gucefPATCHER_ETypes.h"
-#define GUCEF_PATCHER_ETYPES_H
-#endif /* GUCEF_PATCHER_ETYPES_H ? */
+#define GUCEF_PACTHER_ETYPES_H
+#endif /* GUCEF_PACTHER_ETYPES_H ? */
 
 #ifndef GUCEF_PATCHER_CONFIG_H
 #include "gucefPATCHER_config.h"

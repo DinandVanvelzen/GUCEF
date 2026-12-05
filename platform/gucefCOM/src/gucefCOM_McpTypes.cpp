@@ -30,6 +30,16 @@
 #define GUCEF_COM_CCOMGLOBAL_H
 #endif /* GUCEF_COM_CCOMGLOBAL_H ? */
 
+#ifndef GUCEF_COM_CIMCPPROTOCOLREVISION_H
+#include "gucefCOM_CIMcpProtocolRevision.h"
+#define GUCEF_COM_CIMCPPROTOCOLREVISION_H
+#endif /* GUCEF_COM_CIMCPPROTOCOLREVISION_H ? */
+
+#ifndef GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
+#include "gucefCOM_CMcpProtocolRevisionRegistry.h"
+#define GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
+#endif /* GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

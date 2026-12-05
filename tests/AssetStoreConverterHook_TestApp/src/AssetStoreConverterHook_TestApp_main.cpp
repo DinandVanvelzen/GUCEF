@@ -27,22 +27,27 @@
 #include "gucef_macros.h"
 #define GUCEF_MACROS_H
 #endif /* GUCEF_MACROS_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
 #ifndef GUCEF_TEST_LOG_CALLBACK_H
 #include "gucef_test_log_callback.h"
 #define GUCEF_TEST_LOG_CALLBACK_H
 #endif /* GUCEF_TEST_LOG_CALLBACK_H ? */
+
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_H
 #include "gucefASSETSTORE.h"
 #define GUCEF_ASSETSTORE_H
 #endif /* GUCEF_ASSETSTORE_H ? */
+
 #ifndef TESTHOOKMEMBERS_H
 #include "TestHookMembers.h"
 #define TESTHOOKMEMBERS_H
@@ -52,14 +57,12 @@
 #include "TestHookRevisions.h"
 #define TESTHOOKREVISIONS_H
 #endif /* TESTHOOKREVISIONS_H ? */
-#ifndef TESTHOOKRIGEDITREALDATA_H
-#include "TestHookRigEditRealData.h"
-#define TESTHOOKRIGEDITREALDATA_H
-#endif /* TESTHOOKRIGEDITREALDATA_H ? */
+
 #ifndef TESTHOOKSUPPORT_H
 #include "TestHookSupport.h"
 #define TESTHOOKSUPPORT_H
 #endif /* TESTHOOKSUPPORT_H ? */
+
 #include "TestHookConversion.h"
 #include "TestHookPackIndex.h"
 #include "TestHookClipHarvest.h"
@@ -123,11 +126,9 @@ GUCEF_OSMAIN_BEGIN
             PerformHookPackIndexVfsTablesTests();
             PerformHookPackIndexPostgreSqlTests();
             PerformHookClipHarvestTests();
-            PerformHookClipHarvestRealDataTests();
             PerformHookArchiveMemberTests();
             PerformHookRegenerationCacheTests();
             PerformHookRevisionTests();
-            PerformHookRigEditRealDataTests();
         }
 
         CORE::CLogStreamScope::FlushLogs();

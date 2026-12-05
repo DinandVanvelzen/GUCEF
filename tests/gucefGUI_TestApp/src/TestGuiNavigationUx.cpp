@@ -576,7 +576,7 @@ PerformGuiNavigationUxTests( void )
         // data: the axes are back
         const Int64 day = 86400000;
         const UInt32 series = chart->AddSeries( "Value", GUI::CChartSeries::SERIESTYPE_LINE );
-        Int64 x[ 2 ] = { GUI::CChartAxis::MakeTime( 2026, 11, 17 ), GUI::CChartAxis::MakeTime( 2026, 11, 18 ) };
+        Int64 x[ 2 ] = { GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2026, 11, 17 ), GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2026, 11, 18 ) };
         Float64 values[ 2 ] = { 1.0, 2.0 };
         ASSERT_TRUE( chart->SetSeriesData( series, x, values, 2 ) );
         chart->Rebuild( 400, 200 );

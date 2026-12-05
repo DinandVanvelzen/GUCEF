@@ -107,6 +107,11 @@
 #define GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSFAKETASKMANAGERSOURCE_H
 #endif /* GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSFAKETASKMANAGERSOURCE_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestDrnUtilsSchedulerHost.h"
 
 using namespace GUCEF;
@@ -256,7 +261,7 @@ Sha256HexOf( const CORE::CString& text )
 {
     UInt8 digest[ 32 ];
     CORE::CSha256::Hash( text.C_String(), text.ByteSize() - 1, digest );
-    return RpcTestHex( digest, 32 );
+    return GUCEF::CORE::ConvertBytesToLowerHexString( digest, 32 );
 }
 
 /*-------------------------------------------------------------------------*/

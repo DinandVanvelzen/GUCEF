@@ -28,10 +28,10 @@
 #include "OgreParticleAffector.h"
 #include "OgreCodec.h"
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "TestCookerSupport.h"
 #include "TestCookerParticles.h"

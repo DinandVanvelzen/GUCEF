@@ -24,6 +24,11 @@
 
 #include <math.h>
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefVECTORGFX_CTextLayout.h"
 
 /*-------------------------------------------------------------------------//
@@ -98,46 +103,6 @@ WidthOf( const CGlyphOutlineFont& font, const GUCEF::vector< UInt32 >& cp, UInt3
 
 }
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      IMPLEMENTATION                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-void
-CTextLayout::DecodeUtf8( const char* text, UInt32 byteLength, GUCEF::vector< UInt32 >& codePoints )
-{GUCEF_TRACE;
-
-    UInt32 i = 0;
-    while ( i < byteLength )
-    {
-        const UInt8 b = (UInt8) text[ i ];
-        UInt32 extra = 0, value = 0, minimum = 0;
-        if ( b < 0x80 )                 { value = b; extra = 0; minimum = 0; }
-        else if ( ( b & 0xE0 ) == 0xC0 ) { value = b & 0x1F; extra = 1; minimum = 0x80; }
-        else if ( ( b & 0xF0 ) == 0xE0 ) { value = b & 0x0F; extra = 2; minimum = 0x800; }
-        else if ( ( b & 0xF8 ) == 0xF0 ) { value = b & 0x07; extra = 3; minimum = 0x10000; }
-        else { codePoints.push_back( 0xFFFD ); ++i; continue; }
-        bool valid = 0 == extra || i + extra < byteLength;
-        for ( UInt32 k=1; valid && k<=extra; ++k )
-        {
-            const UInt8 c = (UInt8) text[ i + k ];
-            if ( ( c & 0xC0 ) != 0x80 )
-                valid = false;
-            else
-                value = ( value << 6 ) | ( c & 0x3F );
-        }
-        if ( !valid || value < minimum || value > 0x10FFFF || ( value >= 0xD800 && value <= 0xDFFF ) )
-        {
-            codePoints.push_back( 0xFFFD );
-            ++i;
-            continue;
-        }
-        codePoints.push_back( value );
-        i += extra + 1;
-    }
-}
-
 /*-------------------------------------------------------------------------*/
 
 bool
@@ -147,13 +112,13 @@ CTextLayout::Layout( const CGlyphOutlineFont& font, const CORE::CString& text, c
     result = STextLayoutResult();
     if ( !( options.size > 0.0 ) )
         return false;
-    const SGlyphFontMetrics metrics = font.GetMetrics();
+    const CGlyphFontMetrics metrics = font.GetMetrics();
     result.lineAdvance = metrics.GetLineHeight() * options.lineHeight * options.size;
-    result.firstBaseline = metrics.ascent * options.size;
-    result.capHeight = metrics.capHeight * options.size;
+    result.firstBaseline = metrics.GetAscent() * options.size;
+    result.capHeight = metrics.GetCapHeight() * options.size;
 
     GUCEF::vector< UInt32 > cp;
-    DecodeUtf8( text.C_String(), text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, cp );
+    CORE::CUtf8String::DecodeCodepoints( text.C_String(), text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, cp );
 
     TGlyphCache cache;
     const Float64 boxEms = options.boxWidth > 0.0 ? options.boxWidth / options.size : 0.0;
@@ -255,7 +220,7 @@ CTextLayout::Layout( const CGlyphOutlineFont& font, const CORE::CString& text, c
             if ( glyph->visible )
             {
                 CShapePath placed( glyph->outline );
-                placed.Transform( SAffine2D::Translation( pen * options.size, baseline ).Multiply( SAffine2D::Scaling( options.size, options.size ) ) );
+                placed.Transform( CAffine2D::Translation( pen * options.size, baseline ).Multiply( CAffine2D::Scaling( options.size, options.size ) ) );
                 result.outline.Append( placed );
             }
             pen += glyph->advance + space;
@@ -276,7 +241,7 @@ CTextLayout::MeasureWidth( const CGlyphOutlineFont& font, const CORE::CString& t
 {GUCEF_TRACE;
 
     GUCEF::vector< UInt32 > cp;
-    DecodeUtf8( text.C_String(), text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, cp );
+    CORE::CUtf8String::DecodeCodepoints( text.C_String(), text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, cp );
     TGlyphCache cache;
     return WidthOf( font, cp, 0, (UInt32) cp.size(), letterSpacing, kerning, cache ) * size;
 }

@@ -99,6 +99,16 @@
 #define GUCEF_VFS_CVFSASYNCCALLTASKCONSUMER_H
 #endif /* GUCEF_VFS_CVFSASYNCCALLTASKCONSUMER_H ? */
 
+#ifndef GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H
+#include "gucefVFS_CVfsThreadPolicyRegistry.h"
+#define GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H
+#endif /* GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H ? */
+
+#ifndef GUCEF_VFS_CVFSFETCHSCHEDULER_H
+#include "gucefVFS_CVfsFetchScheduler.h"
+#define GUCEF_VFS_CVFSFETCHSCHEDULER_H
+#endif /* GUCEF_VFS_CVFSFETCHSCHEDULER_H ? */
+
 #include "gucefVFS_CVfsGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -301,9 +311,11 @@ CVfsGlobal::Initialize( void )
 
 CVfsGlobal::CVfsGlobal( void )
     : m_vfs( GUCEF_NULL )
-    , m_threadPolicyRegistry()
+    , m_threadPolicyRegistry( GUCEF_NULL )
     , m_fetchScheduler( GUCEF_NULL )
 {GUCEF_TRACE;
+
+    m_threadPolicyRegistry = GUCEF_NEW CVfsThreadPolicyRegistry();
 
 }
 
@@ -345,6 +357,9 @@ CVfsGlobal::~CVfsGlobal()
     GUCEF_DELETE m_fetchScheduler;
     m_fetchScheduler = GUCEF_NULL;
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CVfsFetchTaskConsumer::TaskType );
+
+    GUCEF_DELETE m_threadPolicyRegistry;
+    m_threadPolicyRegistry = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -362,7 +377,7 @@ CVfsThreadPolicyRegistry&
 CVfsGlobal::GetThreadPolicyRegistry( void )
 {GUCEF_TRACE;
 
-    return m_threadPolicyRegistry;
+    return *m_threadPolicyRegistry;
 }
 
 /*-------------------------------------------------------------------------*/

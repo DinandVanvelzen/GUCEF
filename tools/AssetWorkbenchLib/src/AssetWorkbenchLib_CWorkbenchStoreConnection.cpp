@@ -109,7 +109,7 @@ const char* const ThreadPoolName = "AssetWorkbenchStoreConnection";
 
 /** The task consumer factory is registered while any connection exists */
 UInt32 g_factoryUsers = 0;
-TStoreConnectionTaskConsumerFactory* g_factory = GUCEF_NULL;
+TStoreConnectionTaskConsumerFactory g_factory;
 
 void
 AcquireFactory( void )
@@ -117,8 +117,7 @@ AcquireFactory( void )
 
     if ( 0 == g_factoryUsers++ )
     {
-        g_factory = GUCEF_NEW TStoreConnectionTaskConsumerFactory();
-        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CStoreConnectionTaskConsumer::TaskType, g_factory );
+        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CStoreConnectionTaskConsumer::TaskType, &g_factory );
     }
 }
 
@@ -129,8 +128,6 @@ ReleaseFactory( void )
     if ( 0 == --g_factoryUsers )
     {
         CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CStoreConnectionTaskConsumer::TaskType );
-        GUCEF_DELETE g_factory;
-        g_factory = GUCEF_NULL;
     }
 }
 

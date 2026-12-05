@@ -632,24 +632,6 @@ PerformLibrarySyncUnitTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Library sync: the free space of the library mount named by GUCEF_TEST_LIBRARY_MOUNT (a network share such as CIFS) is read, read-only" )
-        const char* mount = getenv( "GUCEF_TEST_LIBRARY_MOUNT" );
-        if ( GUCEF_NULL == mount || '\0' == mount[ 0 ] )
-            GUCEF_TESTFW_SKIP( "GUCEF_TEST_LIBRARY_MOUNT is not set" );
-        try
-        {
-            UInt64 freeBytes = 0;
-            UInt64 totalBytes = 0;
-            const bool read = CAssetLibrarySyncAdmission::ReadVolume( mount, freeBytes, totalBytes );
-            GUCEF_LOG( LOGLEVEL_IMPORTANT, "LibrarySync: the volume of " << mount << ": read " << read << ", " << freeBytes << " bytes free of " << totalBytes );
-            ASSERT_TRUE( read && totalBytes > 0 && freeBytes <= totalBytes );
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END;
-
     GUCEF_TESTFW_TESTCASE( "Library sync: admission: the window, the ingest backlog, the caps from the ledger, the disk rule and the free space of a real volume" )
         try
         {

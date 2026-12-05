@@ -31,6 +31,7 @@
 #include "gucefMULTIPLAY_CMatchBinaryWriter.h"
 #define GUCEF_MULTIPLAY_CMATCHBINARYWRITER_H
 #endif /* GUCEF_MULTIPLAY_CMATCHBINARYWRITER_H ? */
+
 #ifndef GUCEF_MULTIPLAY_CMATCHBINARYREADER_H
 #include "gucefMULTIPLAY_CMatchBinaryReader.h"
 #define GUCEF_MULTIPLAY_CMATCHBINARYREADER_H
@@ -40,6 +41,11 @@
 #include "gucefMULTIPLAY_CMatchId.h"
 #define GUCEF_MULTIPLAY_CMATCHID_H
 #endif /* GUCEF_MULTIPLAY_CMATCHID_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
 #include "gucefMULTIPLAY_CMatchSigning.h"
 
@@ -105,7 +111,7 @@ CMatchSigning::Sign( const CPlayerIdentity& identity   ,
     UInt8 signature[ CPlayerIdentity::SignatureSize ];
     if ( !identity.Sign( message.GetConstBufferPtr(), message.GetDataSize(), signature ) )
         return false;
-    signatureHex = DRN::CDRNCrypto::ToHex( signature, CPlayerIdentity::SignatureSize );
+    signatureHex = CORE::ConvertBytesToLowerHexString( signature, CPlayerIdentity::SignatureSize );
     return true;
 }
 
@@ -143,7 +149,7 @@ CMatchSigning::Sha256Hex( const void* data, UInt32 dataSize )
 
     UInt8 digest[ DRN::CDRNCrypto::HashSize ];
     DRN::CDRNCrypto::Sha256( data, dataSize, digest );
-    return DRN::CDRNCrypto::ToHex( digest, DRN::CDRNCrypto::HashSize );
+    return CORE::ConvertBytesToLowerHexString( digest, DRN::CDRNCrypto::HashSize );
 }
 
 /*-------------------------------------------------------------------------*/

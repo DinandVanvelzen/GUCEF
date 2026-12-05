@@ -113,6 +113,11 @@
 #define GUCEF_PATCHER_CRELEASEREPOSITORY_H
 #endif /* GUCEF_PATCHER_CRELEASEREPOSITORY_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefPATCHER_CTransferStage.h"
 
 /*-------------------------------------------------------------------------//
@@ -995,7 +1000,7 @@ CTransferStage::CopyAndVerify( SItem& item, const CORE::CString& fromVfsPath, In
     {
         UInt8 digest[ CORE::CSha256::DigestSize ];
         sha256.Final( digest );
-        const CORE::CString hex = DRN::CDRNCrypto::ToHex( digest, CORE::CSha256::DigestSize );
+        const CORE::CString hex = CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
         if ( hex != item.sha256 )
         {
             error = "the SHA-256 of \"" + fromVfsPath + "\" is " + hex + " instead of " + item.sha256;
@@ -1062,7 +1067,7 @@ CTransferStage::IsStagedAndVerified( SItem& item )
             {
                 UInt8 digest[ CORE::CSha256::DigestSize ];
                 sha256.Final( digest );
-                if ( DRN::CDRNCrypto::ToHex( digest, CORE::CSha256::DigestSize ) == item.sha256 )
+                if ( CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize ) == item.sha256 )
                     return true;
             }
         }

@@ -265,7 +265,7 @@ class COgreVfsArchive : public Ogre::Archive ,
         if ( !ResolvePath( filename, path ) )
             return 0;
 
-        return ToTimeT( m_vfs.GetFileModificationTime( path ) );
+        return ToUnixEpochTimeT( m_vfs.GetFileModificationTime( path ) );
     }
 
     /** The listing is built again at the next query */
@@ -341,7 +341,7 @@ class COgreVfsArchive : public Ogre::Archive ,
         return true;
     }
 
-    static time_t ToTimeT( const CORE::CDateTime& dt )
+    static time_t ToUnixEpochTimeT( const CORE::CDateTime& dt )
     {GUCEF_TRACE;
 
         // a date time that was never set has no year

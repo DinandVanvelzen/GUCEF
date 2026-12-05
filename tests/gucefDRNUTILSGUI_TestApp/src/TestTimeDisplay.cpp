@@ -222,37 +222,37 @@ PerformTimeDisplayTests( void )
 
         DRNUTILSGUI::CTimeDisplayFormatter utc( MakeSettings( "utc", &rules ) );
         ASSERT_TRUE( utc.IsDisplayZoneKnown() );
-        ASSERT_TRUE( "2026-03-08 06:59:59 UTC" == utc.FormatUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
+        ASSERT_TRUE( "2026-03-08 06:59:59 UTC" == utc.FormatUnixEpochUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
         ASSERT_TRUE( "UTC" == utc.GetZoneSuffix( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) && "UTC" == utc.GetZoneDescription( 0 ) );
-        ASSERT_TRUE( utc.FormatUtcMs( 0 ).IsNULLOrEmpty() );
-        ASSERT_TRUE( "2026-03-08T06:59:59.250Z" == utc.FormatUtcTooltip( UtcMs( 2026, 3, 8, 6, 59, 59 ) + 250 ) );
-        ASSERT_TRUE( "1969-12-31T23:59:59Z" == utc.FormatUtcTooltip( -1000 ) );
+        ASSERT_TRUE( utc.FormatUnixEpochUtcMs( 0 ).IsNULLOrEmpty() );
+        ASSERT_TRUE( "2026-03-08T06:59:59.250Z" == utc.FormatUnixEpochUtcMsTooltip( UtcMs( 2026, 3, 8, 6, 59, 59 ) + 250 ) );
+        ASSERT_TRUE( "1969-12-31T23:59:59Z" == utc.FormatUnixEpochUtcMsTooltip( -1000 ) );
 
         DRNUTILSGUI::CTimeDisplaySettings plain = MakeSettings( "utc", &rules );
         plain.SetShowZoneSuffix( false );
         plain.SetDateTimeFormat( "%d/%m/%Y %H:%M:%S.%f" );
-        ASSERT_TRUE( "08/03/2026 06:59:59.250" == DRNUTILSGUI::CTimeDisplayFormatter( plain ).FormatUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) + 250 ) );
+        ASSERT_TRUE( "08/03/2026 06:59:59.250" == DRNUTILSGUI::CTimeDisplayFormatter( plain ).FormatUnixEpochUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) + 250 ) );
 
         DRNUTILSGUI::CTimeDisplayFormatter newYork( MakeSettings( "America/New_York", &rules ) );
         ASSERT_TRUE( newYork.IsDisplayZoneKnown() );
-        ASSERT_TRUE( "2026-03-08 01:59:59 UTC-05:00" == newYork.FormatUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
-        ASSERT_TRUE( "2026-03-08 03:00:00 UTC-04:00" == newYork.FormatUtcMs( UtcMs( 2026, 3, 8, 7, 0, 0 ) ) );
-        ASSERT_TRUE( "2026-11-01 01:59:59 UTC-04:00" == newYork.FormatUtcMs( UtcMs( 2026, 11, 1, 5, 59, 59 ) ) );
-        ASSERT_TRUE( "2026-11-01 01:00:00 UTC-05:00" == newYork.FormatUtcMs( UtcMs( 2026, 11, 1, 6, 0, 0 ) ) );
+        ASSERT_TRUE( "2026-03-08 01:59:59 UTC-05:00" == newYork.FormatUnixEpochUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
+        ASSERT_TRUE( "2026-03-08 03:00:00 UTC-04:00" == newYork.FormatUnixEpochUtcMs( UtcMs( 2026, 3, 8, 7, 0, 0 ) ) );
+        ASSERT_TRUE( "2026-11-01 01:59:59 UTC-04:00" == newYork.FormatUnixEpochUtcMs( UtcMs( 2026, 11, 1, 5, 59, 59 ) ) );
+        ASSERT_TRUE( "2026-11-01 01:00:00 UTC-05:00" == newYork.FormatUnixEpochUtcMs( UtcMs( 2026, 11, 1, 6, 0, 0 ) ) );
         ASSERT_TRUE( "UTC-04:00" == newYork.GetZoneSuffix( UtcMs( 2026, 7, 1, 12, 0, 0 ) ) );
         ASSERT_TRUE( "America/New_York (UTC-05:00)" == newYork.GetZoneDescription( UtcMs( 2026, 1, 1, 12, 0, 0 ) ) );
 
         DRNUTILSGUI::CTimeDisplayFormatter amsterdam( MakeSettings( "Europe/Amsterdam", &rules ) );
-        ASSERT_TRUE( "2026-03-29 01:59:59 UTC+01:00" == amsterdam.FormatUtcMs( UtcMs( 2026, 3, 29, 0, 59, 59 ) ) );
-        ASSERT_TRUE( "2026-03-29 03:00:00 UTC+02:00" == amsterdam.FormatUtcMs( UtcMs( 2026, 3, 29, 1, 0, 0 ) ) );
+        ASSERT_TRUE( "2026-03-29 01:59:59 UTC+01:00" == amsterdam.FormatUnixEpochUtcMs( UtcMs( 2026, 3, 29, 0, 59, 59 ) ) );
+        ASSERT_TRUE( "2026-03-29 03:00:00 UTC+02:00" == amsterdam.FormatUnixEpochUtcMs( UtcMs( 2026, 3, 29, 1, 0, 0 ) ) );
 
         // a zone nobody has the rules for is shown as UTC and says so
         DRNUTILSGUI::CTimeDisplayFormatter unknown( MakeSettings( "Mars/Olympus", &rules ) );
         ASSERT_TRUE( !unknown.IsDisplayZoneKnown() );
-        ASSERT_TRUE( "2026-03-08 06:59:59 UTC" == unknown.FormatUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
+        ASSERT_TRUE( "2026-03-08 06:59:59 UTC" == unknown.FormatUnixEpochUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
         ASSERT_TRUE( unknown.GetZoneDescription( 0 ).HasSubstr( "unknown zone" ) >= 0 );
         DRNUTILSGUI::CTimeDisplayFormatter noRules( MakeSettings( "America/New_York", GUCEF_NULL ) );
-        ASSERT_TRUE( !noRules.IsDisplayZoneKnown() && "2026-03-08 06:59:59 UTC" == noRules.FormatUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
+        ASSERT_TRUE( !noRules.IsDisplayZoneKnown() && "2026-03-08 06:59:59 UTC" == noRules.FormatUnixEpochUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
     }
     catch ( ... )
     {
@@ -268,15 +268,15 @@ PerformTimeDisplayTests( void )
         CTimeZoneScope zone( "EST5EDT,M3.2.0/2,M11.1.0/2" );
         DRNUTILSGUI::CTimeDisplayFormatter local( MakeSettings( "local", GUCEF_NULL ) );
         ASSERT_TRUE( local.IsDisplayZoneKnown() );
-        ASSERT_TRUE( "2026-03-08 01:59:59 UTC-05:00" == local.FormatUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
-        ASSERT_TRUE( "2026-03-08 03:00:00 UTC-04:00" == local.FormatUtcMs( UtcMs( 2026, 3, 8, 7, 0, 0 ) ) );
-        ASSERT_TRUE( "2026-11-01 01:59:59 UTC-04:00" == local.FormatUtcMs( UtcMs( 2026, 11, 1, 5, 59, 59 ) ) );
-        ASSERT_TRUE( "2026-11-01 01:00:00 UTC-05:00" == local.FormatUtcMs( UtcMs( 2026, 11, 1, 6, 0, 0 ) ) );
+        ASSERT_TRUE( "2026-03-08 01:59:59 UTC-05:00" == local.FormatUnixEpochUtcMs( UtcMs( 2026, 3, 8, 6, 59, 59 ) ) );
+        ASSERT_TRUE( "2026-03-08 03:00:00 UTC-04:00" == local.FormatUnixEpochUtcMs( UtcMs( 2026, 3, 8, 7, 0, 0 ) ) );
+        ASSERT_TRUE( "2026-11-01 01:59:59 UTC-04:00" == local.FormatUnixEpochUtcMs( UtcMs( 2026, 11, 1, 5, 59, 59 ) ) );
+        ASSERT_TRUE( "2026-11-01 01:00:00 UTC-05:00" == local.FormatUnixEpochUtcMs( UtcMs( 2026, 11, 1, 6, 0, 0 ) ) );
         ASSERT_TRUE( "local (UTC-04:00)" == local.GetZoneDescription( UtcMs( 2026, 7, 1, 12, 0, 0 ) ) );
 
         // the zone changes while the process runs: the formatter follows
         setenv( "TZ", "CET-1CEST,M3.5.0/2,M10.5.0/3", 1 );
-        ASSERT_TRUE( "2026-07-01 14:00:00 UTC+02:00" == local.FormatUtcMs( UtcMs( 2026, 7, 1, 12, 0, 0 ) ) );
+        ASSERT_TRUE( "2026-07-01 14:00:00 UTC+02:00" == local.FormatUnixEpochUtcMs( UtcMs( 2026, 7, 1, 12, 0, 0 ) ) );
     }
     catch ( ... )
     {

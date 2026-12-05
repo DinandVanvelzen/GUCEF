@@ -140,8 +140,9 @@ CWorkbenchToolSet::CWorkbenchToolSet( CWorkbenchAutomationInbox& inbox          
     , m_registered()
     , m_prompts()
     , m_jobTaskTypeName( CWorkbenchSessionJobTaskData::TaskTypePrefix + toolSettings.name )
-    , m_jobConsumerFactory( GUCEF_NULL )
-    , m_jobDataFactory( GUCEF_NULL )
+    , m_jobConsumerFactory( m_runtime, m_jobTaskTypeName )
+    , m_jobDataFactory( m_jobTaskTypeName )
+    , m_jobFactoriesRegistered( false )
     , m_jobScheduler()
 {GUCEF_TRACE;
 
@@ -175,10 +176,9 @@ CWorkbenchToolSet::AttachJobs( ASSETSTORE::CAssetToolSet& assetTools, CORE::CStr
         return false;
     }
     CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
-    m_jobConsumerFactory = GUCEF_NEW CWorkbenchSessionJobTaskConsumerFactory( m_runtime, m_jobTaskTypeName );
-    m_jobDataFactory = GUCEF_NEW CWorkbenchSessionJobTaskDataFactory( m_jobTaskTypeName );
-    taskManager.RegisterTaskConsumerFactory( m_jobTaskTypeName, m_jobConsumerFactory );
-    taskManager.RegisterTaskDataFactory( m_jobTaskTypeName, m_jobDataFactory );
+    taskManager.RegisterTaskConsumerFactory( m_jobTaskTypeName, &m_jobConsumerFactory );
+    taskManager.RegisterTaskDataFactory( m_jobTaskTypeName, &m_jobDataFactory );
+    m_jobFactoriesRegistered = true;
     if ( !scheduler->RegisterSubmittableTaskType( m_jobTaskTypeName ) )
     {
         error = "the job scheduler refused the task type " + m_jobTaskTypeName;
@@ -210,15 +210,12 @@ CWorkbenchToolSet::DetachJobs( void )
         m_jobScheduler->UnregisterSubmittableTaskType( m_jobTaskTypeName );
         m_jobScheduler.Unlink();
     }
-    if ( GUCEF_NULL != m_jobConsumerFactory || GUCEF_NULL != m_jobDataFactory )
+    if ( m_jobFactoriesRegistered )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         taskManager.UnregisterTaskConsumerFactory( m_jobTaskTypeName );
         taskManager.UnregisterTaskDataFactory( m_jobTaskTypeName );
-        GUCEF_DELETE m_jobConsumerFactory;
-        m_jobConsumerFactory = GUCEF_NULL;
-        GUCEF_DELETE m_jobDataFactory;
-        m_jobDataFactory = GUCEF_NULL;
+        m_jobFactoriesRegistered = false;
     }
 }
 
@@ -228,7 +225,7 @@ bool
 CWorkbenchToolSet::HasJobs( void ) const
 {GUCEF_TRACE;
 
-    return GUCEF_NULL != m_jobConsumerFactory;
+    return m_jobFactoriesRegistered;
 }
 
 /*-------------------------------------------------------------------------*/

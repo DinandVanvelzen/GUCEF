@@ -706,7 +706,7 @@ CLocalIdentityLinkStore::Merge( const CORE::CString& fromProfileKeyId ,
 
     TLinkRecordVector previous = m_links;
     UInt32 moved = 0;
-    UInt64 now = GetEpochTimeInMs();
+    UInt64 now = GetUnixEpochTimeInMs();
     for ( size_t i=0; i<m_links.size(); ++i )
     {
         if ( m_links[ i ].profileKeyId != fromProfileKeyId )

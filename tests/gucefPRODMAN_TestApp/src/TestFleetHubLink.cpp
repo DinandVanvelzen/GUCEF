@@ -79,15 +79,15 @@
 #define GUCEF_DRNUTILS_CDEVICEPAIRINGCRYPTO_H
 #endif /* GUCEF_DRNUTILS_CDEVICEPAIRINGCRYPTO_H ? */
 
-#ifndef GUCEF__TEST_FRAMEWORK_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF__TEST_FRAMEWORK_H
-#endif /* GUCEF__TEST_FRAMEWORK_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
-#ifndef GUCEF__TEST_UNIQUE_H
+#ifndef GUCEF_TEST_UNIQUE_H
 #include "gucef_test_unique.h"
-#define GUCEF__TEST_UNIQUE_H
-#endif /* GUCEF__TEST_UNIQUE_H ? */
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
 
 #ifndef GUCEF_PRODMAN_CFLEETHUBLINK_H
 #include "gucefPRODMAN_CFleetHubLink.h"
@@ -155,6 +155,11 @@
 #include "DVCPPOSWRAP.h"
 #define GUCEF_CORE_DVCPPOSWRAP_H
 #endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
 #include "TestFleetHubLink.h"
 
@@ -298,7 +303,7 @@ class CHubWorld
             const CORE::CString seedText = CORE::CString( HubStaticKeyHex ) + CORE::ToString( (UInt64) NowUtcMs() ) + CORE::ToString( (UInt64) (size_t) this ) + name;      // the time, and the address of the object: another per run
             UInt8 digest[ 32 ];
             DRN::CDRNCrypto::Sha256( seedText.C_String(), seedText.ByteSize() > 0 ? seedText.ByteSize() - 1 : 0, digest );
-            settings.staticPrivateKeyHex = DRN::CDRNCrypto::ToHex( digest, 32 ).Lowercase();
+            settings.staticPrivateKeyHex = CORE::ConvertBytesToLowerHexString( digest, 32 );
         }
         host = GUCEF_NEW DRNUTILS::CRemoteServiceHost( pulse, settings );
         host->SetStateDirectory( stateDir.GetPath() );
@@ -1218,7 +1223,7 @@ PerformHubShareTests( void )
         UInt8 sha[ 32 ];
         DRN::CDRNCrypto::Sha256( text.C_String(), text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, sha );
         CORE::CString blobPath;
-        ASSERT_TRUE( PATCHER::CRepositoryLayout::GetBlobPath( DRN::CDRNCrypto::ToHex( sha, 32 ).Lowercase(), "identity", blobPath ) );
+        ASSERT_TRUE( PATCHER::CRepositoryLayout::GetBlobPath( CORE::ConvertBytesToLowerHexString( sha, 32 ), "identity", blobPath ) );
         ASSERT_TRUE( WriteTextFile( CORE::CombinePath( repository.GetPath(), blobPath ), text ) );
 
         CReleaseShareDecision decision;     // before the hub: the share of the host refers to it until the host goes

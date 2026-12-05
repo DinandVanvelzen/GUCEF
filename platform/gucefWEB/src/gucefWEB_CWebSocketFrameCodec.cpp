@@ -26,6 +26,11 @@
 #include <string.h>
 
 #ifndef GUCEF_WEB_CWEBSOCKETFRAMECODEC_H
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefWEB_CWebSocketFrameCodec.h"
 #define GUCEF_WEB_CWEBSOCKETFRAMECODEC_H
 #endif /* GUCEF_WEB_CWEBSOCKETFRAMECODEC_H ? */
@@ -149,9 +154,7 @@ CWebSocketFrameCodec::EncodeCloseFrame( UInt16 closeCode             ,
     if ( reasonSize > 123 )
     {
         // never cut a multi byte UTF-8 sequence in half as the reason has to be valid UTF-8
-        reasonSize = 123;
-        while ( reasonSize > 0 && ( (UInt8) reasonBytes[ reasonSize ] & 0xC0 ) == 0x80 )
-            --reasonSize;
+        reasonSize = CORE::CUtf8String::TruncatedByteSize( reasonBytes, reasonSize, 123 );
     }
 
     UInt8 payload[ 125 ];

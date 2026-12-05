@@ -25,11 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef ASSETCONVERTERLIB_CASSETCONVERSIONTASKCONSUMER_H
-#include "AssetConverterLib_CAssetConversionTaskConsumer.h"
-#define ASSETCONVERTERLIB_CASSETCONVERSIONTASKCONSUMER_H
-#endif /* ASSETCONVERTERLIB_CASSETCONVERSIONTASKCONSUMER_H ? */
-
 #ifndef ASSETCONVERTERLIB_CENVELOPEVISIBILITYSKINWEIGHTMETHOD_H
 #include "AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.h"
 #define ASSETCONVERTERLIB_CENVELOPEVISIBILITYSKINWEIGHTMETHOD_H
@@ -40,6 +35,16 @@
 #define ASSETCONVERTERLIB_CGEODESICSKINWEIGHTMETHOD_H
 #endif /* ASSETCONVERTERLIB_CGEODESICSKINWEIGHTMETHOD_H ? */
 
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
+
+#ifndef ASSETCONVERTERLIB_MACROS_H
+#include "AssetConverterLib_macros.h"
+#define ASSETCONVERTERLIB_MACROS_H
+#endif /* ASSETCONVERTERLIB_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -104,7 +109,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterGlobal
     private:
 
     CAssetPluginRegistry* m_pluginRegistry;
-    TAssetConversionTaskConsumerFactory* m_taskFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_taskFactory;
     TSkinWeightMethodFactory* m_skinWeightMethodFactory;
     TEnvelopeVisibilitySkinWeightMethodFactory* m_envelopeVisibilityFactory;
     TGeodesicSkinWeightMethodFactory* m_geodesicFactory;

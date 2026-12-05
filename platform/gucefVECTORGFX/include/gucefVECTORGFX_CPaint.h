@@ -30,10 +30,10 @@
 #define GUCEF_VECTORGFX_CGRADIENT_H
 #endif /* GUCEF_VECTORGFX_CGRADIENT_H ? */
 
-#ifndef GUCEF_VECTORGFX_SAFFINE2D_H
-#include "gucefVECTORGFX_SAffine2D.h"
-#define GUCEF_VECTORGFX_SAFFINE2D_H
-#endif /* GUCEF_VECTORGFX_SAFFINE2D_H ? */
+#ifndef GUCEF_VECTORGFX_ETYPES_H
+#include "gucefVECTORGFX_ETypes.h"
+#define GUCEF_VECTORGFX_ETYPES_H
+#endif /* GUCEF_VECTORGFX_ETYPES_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -96,7 +96,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPaint
     TSpreadMode GetSpread( void ) const;
 
     /** Where the paint space lies in the space of the user (the identity by default) */
-    void SetPaintTransform( const SAffine2D& paintToUser );
+    void SetPaintTransform( const CAffine2D& paintToUser );
 
     /** The opacity of the whole paint, 0 .. 1 */
     void SetOpacity( Float32 opacity );
@@ -106,7 +106,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPaint
     bool IsDithering( void ) const;
 
     /** Makes the paint ready to give colours at device positions, for shapes drawn with the transform 'userToDevice' */
-    void Prepare( const SAffine2D& userToDevice ) const;
+    void Prepare( const CAffine2D& userToDevice ) const;
 
     /**
      *  The premultiplied colour at a position of device space (not rounded to a pixel, and without dithering); after Prepare(). For the
@@ -128,7 +128,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPaint
     SRgba8 m_colour;
     CGradient m_gradient;
     TSpreadMode m_spread;
-    SAffine2D m_paintToUser;
+    CAffine2D m_paintToUser;
     Float32 m_opacity;
     bool m_dithering;
     Float64 m_x0, m_y0, m_x1, m_y1;             /**< linear: the line from ( m_x0, m_y0 ) to ( m_x1, m_y1 ); radial: the centre is ( m_x0, m_y0 ) */
@@ -136,7 +136,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPaint
     Float64 m_focalX, m_focalY;
 
     // what Prepare() makes
-    mutable SAffine2D m_deviceToPaint;
+    mutable CAffine2D m_deviceToPaint;
     mutable bool m_invertible;
     mutable GUCEF::vector< UInt16 > m_table;
     mutable bool m_tableValid;

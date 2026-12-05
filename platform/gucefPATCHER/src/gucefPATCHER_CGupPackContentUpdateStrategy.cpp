@@ -41,10 +41,10 @@
 #define GUCEF_CORE_SECUREMEMORY_H
 #endif /* GUCEF_CORE_SECUREMEMORY_H ? */
 
-#ifndef GUCEF_CORE_GUCEFLOGGING_H
+#ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
-#define GUCEF_CORE_GUCEFLOGGING_H
-#endif /* GUCEF_CORE_GUCEFLOGGING_H ? */
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
 
 #ifndef GUCEF_GUPPACK_CGUPPACKLOADER_H
 #include "gucefGUPPACK_CGupPackLoader.h"
@@ -173,7 +173,7 @@ static CORE::CString
 VersionToText( const GUPPACK::CGupPackVersionId& id )
 {GUCEF_TRACE;
 
-    return DRN::CDRNCrypto::ToHex( id.GetDigest(), 32 );
+    return CORE::ConvertBytesToLowerHexString( id.GetDigest(), 32 );
 }
 
 /*-------------------------------------------------------------------------*/

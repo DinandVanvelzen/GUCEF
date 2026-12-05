@@ -235,7 +235,7 @@ CEMailOAuthCredentialProvider::GetCredential( const COM::CEMailCredentialRequest
     if ( GUCEF_NULL == m_manager || m_providerName.IsNULLOrEmpty() || !m_account.IsValid() )
         return CRED_FAILED;
 
-    const UInt64 nowMs = GetEpochTimeInMs();
+    const UInt64 nowMs = GetUnixEpochTimeInMs();
     if ( request.previousAttemptFailed )
     {
         // the server refused the token it was given: a token that was renewed since is the answer, else it is renewed now, whatever the old one says about its own life
@@ -291,7 +291,7 @@ CEMailOAuthCredentialProvider::StartRefresh( void )
     if ( GUCEF_NULL == provider || GUCEF_NULL == m_store || !m_store->Load( m_providerName, m_account.ToString(), refreshToken ) || refreshToken.IsEmpty() )
     {
         m_refreshFailed = true;
-        m_failedAtMs = GetEpochTimeInMs();
+        m_failedAtMs = GetUnixEpochTimeInMs();
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MailOAuthCredentialProvider: There is no login to renew the access token of the mailbox with" );
         return false;
     }
@@ -300,7 +300,7 @@ CEMailOAuthCredentialProvider::StartRefresh( void )
     if ( !provider->Refresh( m_account, refreshToken, m_refreshFuture ) )
     {
         m_refreshFailed = true;
-        m_failedAtMs = GetEpochTimeInMs();
+        m_failedAtMs = GetUnixEpochTimeInMs();
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MailOAuthCredentialProvider: The provider cannot renew the access token of the mailbox" );
         return false;
     }
@@ -332,7 +332,7 @@ CEMailOAuthCredentialProvider::FinishRefresh( void )
     else
     {
         m_refreshFailed = true;
-        m_failedAtMs = GetEpochTimeInMs();
+        m_failedAtMs = GetUnixEpochTimeInMs();
         m_accessToken.Clear();
         m_expiresAtMs = 0;
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MailOAuthCredentialProvider: The access token of the mailbox could not be renewed" );

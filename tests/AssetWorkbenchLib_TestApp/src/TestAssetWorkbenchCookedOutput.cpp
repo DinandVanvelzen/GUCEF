@@ -16,10 +16,10 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_VFS_H
 #include "gucefVFS.h"
@@ -991,20 +991,20 @@ TestResourceLocation( void )
         CCookedOutputResolver::SCookedOutput output;
         output.cookedFolder = area + "/" + pack;
         output.profile = "desktop";
-        output.assetPath = "Species/Sirchan.zip/Worm/model.glb";
+        output.assetPath = "Species/Gribble.zip/Worm/model.glb";
 
         // the present layout, one profile: the files at the path of their asset below the folder of the pack
-        output.mainFile = output.cookedFolder + "/Species/Sirchan.zip/Worm/model/model.scene";
+        output.mainFile = output.cookedFolder + "/Species/Gribble.zip/Worm/model/model.scene";
         CCookedOutputResolver::FindStoreResourceLocation( area, pack, output );
         ASSERT_TRUE( area == output.resourceRoot && pack == output.resourceScope );
 
         // several profiles: the folder of the profile is part of the scope
-        output.mainFile = output.cookedFolder + "/desktop/Species/Sirchan.zip/Worm/model/model.scene";
+        output.mainFile = output.cookedFolder + "/desktop/Species/Gribble.zip/Worm/model/model.scene";
         CCookedOutputResolver::FindStoreResourceLocation( area, pack, output );
         ASSERT_TRUE( area == output.resourceRoot && pack + "/desktop" == output.resourceScope );
 
         // the earlier layout: "<profile>/<pack id>/<asset>", named relative to the folder of the profile
-        output.mainFile = output.cookedFolder + "/desktop/pk1a249abb07915929cf1/Species/Sirchan.zip/Worm/model/model.scene";
+        output.mainFile = output.cookedFolder + "/desktop/pk0000000000000000001/Species/Gribble.zip/Worm/model/model.scene";
         CCookedOutputResolver::FindStoreResourceLocation( area, pack, output );
         ASSERT_TRUE( output.cookedFolder + "/desktop" == output.resourceRoot && output.resourceScope.IsNULLOrEmpty() );
     }

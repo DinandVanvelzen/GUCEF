@@ -47,6 +47,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_SECUREMEMORY_H
+#include "gucefCORE_SecureMemory.h"
+#define GUCEF_CORE_SECUREMEMORY_H
+#endif /* GUCEF_CORE_SECUREMEMORY_H ? */
+
 #include "dvcppstringutils.h"   /* function prototypes of the functions implemented here */
 
 #ifndef GUCEF_CORE_CDYNAMICBUFFER_H
@@ -225,6 +230,7 @@ DivisionRemainder( Int32 dividend   ,
 /*-------------------------------------------------------------------------*/
 
 static const char* g_hexDigits = "0123456789ABCDEF";
+static const char* g_lowerHexDigits = "0123456789abcdef";
 
 /*-------------------------------------------------------------------------*/
 
@@ -343,6 +349,60 @@ Base16Encode( const void* byteBuffer, UInt32 bufferSize )
 {GUCEF_TRACE;
 
     return ConvertBytesToHexString( byteBuffer, bufferSize, false, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+ConvertBytesToLowerHexString( const void* byteBuffer, UInt32 bufferSize )
+{GUCEF_TRACE;
+
+    CString result;
+    const UInt8* bytes = static_cast< const UInt8* >( byteBuffer );
+    if ( GUCEF_NULL == bytes )
+        return result;
+
+    // in blocks, a string appends faster than it grows by single characters
+    char block[ 129 ];
+    UInt32 done = 0;
+    while ( done < bufferSize )
+    {
+        const UInt32 count = bufferSize - done > 64 ? 64 : bufferSize - done;
+        for ( UInt32 i=0; i<count; ++i )
+        {
+            block[ i*2 ] = g_lowerHexDigits[ bytes[ done + i ] >> 4 ];
+            block[ i*2 + 1 ] = g_lowerHexDigits[ bytes[ done + i ] & 0x0F ];
+        }
+        block[ count * 2 ] = 0;
+        result.Append( block, count * 2 );
+        done += count;
+    }
+
+    // the bytes can be a key: the block on the stack does not keep them
+    SecureWipe( block, sizeof( block ) );
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+UInt64ToLowerHexString( UInt64 value, UInt32 digits )
+{GUCEF_TRACE;
+
+    if ( digits > 16 )
+        digits = 16;
+    else
+    if ( 0 == digits )
+        digits = 1;
+
+    char text[ 17 ];
+    for ( UInt32 i=digits; i>0; --i )
+    {
+        text[ i-1 ] = g_lowerHexDigits[ static_cast< UInt32 >( value & 15 ) ];
+        value >>= 4;
+    }
+    text[ digits ] = 0;
+    return CString( text );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -128,6 +128,11 @@
 #define GUCEF_PATCHER_CKEYSTATEMENTRESOLVER_H
 #endif /* GUCEF_PATCHER_CKEYSTATEMENTRESOLVER_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefPATCHER_CReleasePromoter.h"
 
 /*-------------------------------------------------------------------------//
@@ -217,7 +222,7 @@ CheckBlobContent( SBlobWork& work, const CORE::CString& path, CORE::CDynamicBuff
     if ( !CReleaseBlobIO::HashBlob( *work.vfs, path, work.encoding, work.chunkBytes, sha256, contentSize, &leaves, GUCEF_NULL, error ) )
         return false;
     work.bytesHashed += contentSize;
-    if ( contentSize != work.size || DRN::CDRNCrypto::ToHex( sha256, CReleaseBlobIO::HashSize ) != work.sha256 )
+    if ( contentSize != work.size || CORE::ConvertBytesToLowerHexString( sha256, CReleaseBlobIO::HashSize ) != work.sha256 )
     {
         error = "the content is not the one of the manifest (size or SHA-256)";
         return false;

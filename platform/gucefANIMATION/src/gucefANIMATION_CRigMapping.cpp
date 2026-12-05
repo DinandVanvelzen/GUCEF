@@ -54,6 +54,11 @@
 #define GUCEF_ANIMATION_CRIGPROFILEREGISTRY_H
 #endif /* GUCEF_ANIMATION_CRIGPROFILEREGISTRY_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefANIMATION_CRigMapping.h"
 
 /*-------------------------------------------------------------------------//
@@ -79,21 +84,6 @@ const UInt32 CRigMapping::FormatVersion;
 //      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
-
-static CORE::CString
-HashToText( UInt64 hash )
-{GUCEF_TRACE;
-
-    static const char digits[] = "0123456789abcdef";
-    char text[ 17 ];
-    for ( Int32 i=15; i>=0; --i )
-    {
-        text[ i ] = digits[ static_cast< UInt32 >( hash & 15 ) ];
-        hash >>= 4;
-    }
-    text[ 16 ] = '\0';
-    return CORE::CString( text );
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -527,7 +517,7 @@ CRigMapping::Serialize( CORE::CDataNode& domRootNode                            
     if ( !domRootNode.SetAttribute( "format", CORE::CString( FormatName ) ) ||
          !domRootNode.SetAttribute( "version", FormatVersion )               ||
          !domRootNode.SetAttribute( "skeleton", skeletonPath )               ||
-         !domRootNode.SetAttribute( "skeletonHash", HashToText( skeletonHash ) ) )
+         !domRootNode.SetAttribute( "skeletonHash", CORE::UInt64ToLowerHexString( skeletonHash ) ) )
         return false;
 
     CORE::CDataNode* bindingsNode = domRootNode.AddChild( "bindings", GUCEF_DATATYPE_ARRAY );

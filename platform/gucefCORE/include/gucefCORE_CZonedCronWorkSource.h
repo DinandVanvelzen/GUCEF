@@ -160,8 +160,8 @@ class GUCEF_CORE_PUBLIC_CPP CZonedCronWorkSource : public CIJobWorkSource
     // under m_lock
     CString ScheduleKey( void ) const;
     void SetUnavailable( const CString& reason );
-    bool UtcToLocalSeconds( Int64 utcSeconds, Int64& localSeconds, CString& reason ) const;
-    bool LocalToUtcSeconds( Int64 localSeconds, Int64& utcSeconds, CString& reason ) const;
+    bool UnixEpochUtcSecondsToLocalUnixEpochSeconds( Int64 utcSeconds, Int64& localSeconds, CString& reason ) const;
+    bool LocalUnixEpochSecondsToUtcUnixEpochSeconds( Int64 localSeconds, Int64& utcSeconds, CString& reason ) const;
     bool FindNext( Int64 afterUtcSeconds, Int64& nextUtcSeconds, bool& found, CString& reason ) const;
     bool FindLatest( Int64 nowUtcSeconds, Int64 afterUtcSeconds, UInt32 maxCount, TInstantVector& latestFirst, CString& reason ) const;
     void Invalidate( void );

@@ -89,11 +89,7 @@ class GUCEF_CORE_PUBLIC_CPP CDataTableValues
     /** A variant holding the decimal under GUCEF_DATATYPE_INT64_UINT8_DECIMAL */
     static CVariant Decimal( const CDecimal& value );
 
-    /** Days since 1970-01-01 of the date, which must be valid */
-    static Int32 ToDays( const CDate& date );
 
-    /** The date of the day count, an invalid (default) date when the year does not fit CDate */
-    static CDate FromDays( Int32 days );
 
     /** The native byte order variant type id for timestamps of the unit: the ms, micros or nanos id */
     static UInt8 TimestampTypeId( TDataTableTimeUnit unit );
@@ -127,7 +123,7 @@ class GUCEF_CORE_PUBLIC_CPP CDataTableValues
     static bool TicksFromDateTime( const CDateTime& dateTime, TDataTableTimeUnit unit, Int64& ticks );
 
     /** The UTC date time of the ticks, truncated to milliseconds (floor). False when the year does not fit CDate */
-    static bool DateTimeFromTicks( Int64 ticks, TDataTableTimeUnit unit, CDateTime& dateTime );
+    static bool DateTimeFromUnixEpochTicks( Int64 ticks, TDataTableTimeUnit unit, CDateTime& dateTime );
 
     /**
      *  Ticks of the unit for a variant holding a timestamp of any unit (seconds included) or a date (midnight UTC).
@@ -135,17 +131,13 @@ class GUCEF_CORE_PUBLIC_CPP CDataTableValues
      */
     static bool TicksFromVariant( const CVariant& value, TDataTableTimeUnit unit, Int64& ticks );
 
-    /** Splits a day count into year, month (1..12) and day (1..31), for any Int32 day count */
-    static void CivilFromDays( Int32 days, Int32& year, UInt32& month, UInt32& day );
 
-    /** The day count of the given year, month (1..12) and day (1..31); false for a month or day out of range */
-    static bool DaysFromCivil( Int32 year, UInt32 month, UInt32 day, Int32& days );
 
     /**
      *  Writes the date as yyyy-mm-dd and a terminating zero. Returns the length without the terminator,
      *  0 when the buffer is smaller than MaxDateTextLength + 1.
      */
-    static UInt32 FormatDate( Int32 days, char* buffer, UInt32 bufferSize );
+    static UInt32 FormatDaysSinceUnixEpoch( Int32 days, char* buffer, UInt32 bufferSize );
 
     /** Parses yyyy-mm-dd (the year may carry a sign and more than 4 digits). Strict: the whole text must match */
     static bool ParseDate( const char* text, UInt32 length, Int32& days );
@@ -155,7 +147,7 @@ class GUCEF_CORE_PUBLIC_CPP CDataTableValues
      *  is set, and a terminating zero. Returns the length without the terminator, 0 when the buffer is smaller than
      *  MaxTimestampTextLength + 1.
      */
-    static UInt32 FormatTimestamp( Int64 ticks, TDataTableTimeUnit unit, bool utcSuffix, char* buffer, UInt32 bufferSize );
+    static UInt32 FormatUnixEpochTicks( Int64 ticks, TDataTableTimeUnit unit, bool utcSuffix, char* buffer, UInt32 bufferSize );
 
     /**
      *  Parses an ISO 8601 date time: yyyy-mm-dd, then 'T' or a space, hh:mm, optionally :ss and a fraction of up to
@@ -166,10 +158,10 @@ class GUCEF_CORE_PUBLIC_CPP CDataTableValues
     static bool ParseTimestamp( const char* text, UInt32 length, TDataTableTimeUnit unit, Int64& ticks );
 
     /** FormatDate into a string */
-    static CString DateToString( Int32 days );
+    static CString DaysSinceUnixEpochToString( Int32 days );
 
     /** FormatTimestamp into a string */
-    static CString TimestampToString( Int64 ticks, TDataTableTimeUnit unit, bool utcSuffix = true );
+    static CString UnixEpochTicksToTimestampString( Int64 ticks, TDataTableTimeUnit unit, bool utcSuffix = true );
 
     private:
 

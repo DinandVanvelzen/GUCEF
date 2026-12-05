@@ -37,6 +37,11 @@
 #define GUCEF_WEB_CWEBVIEWENGINEREGISTRY_H
 #endif /* GUCEF_WEB_CWEBVIEWENGINEREGISTRY_H ? */
 
+#ifndef GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H
+#include "gucefWEB_CWebViewGlobalSettings.h"
+#define GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H
+#endif /* GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H ? */
+
 #include "webviewpluginNULL_CNullWebViewEngine.h"
 #include "webviewpluginNULL.h"
 

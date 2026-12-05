@@ -64,6 +64,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "TestBinaryWire.h"
 
 /*-------------------------------------------------------------------------//
@@ -336,7 +341,7 @@ PerformBinaryWireTests( void )
         ASSERT_TRUE( ReadFails( strayContinuation, sizeof( strayContinuation ), 2 ) );
 
         const UInt8 fourByte[] = { 0xF0, 0x9F, 0x98, 0x80 };
-        ASSERT_TRUE( CBinaryWireReader::IsValidUtf8( fourByte, 4 ) );
+        ASSERT_TRUE( CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( fourByte ), 4 ) );
     }
     catch ( ... )
     {

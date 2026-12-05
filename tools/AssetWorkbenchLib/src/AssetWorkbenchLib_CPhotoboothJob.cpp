@@ -26,6 +26,7 @@
 #include "gucefCORE_CTask.h"
 #define GUCEF_CORE_CTASK_H
 #endif /* GUCEF_CORE_CTASK_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -93,7 +94,7 @@ namespace {
 
 /** The task consumer factory is registered while any photobooth job exists */
 UInt32 g_factoryUsers = 0;
-TPhotoboothTaskConsumerFactory* g_factory = GUCEF_NULL;
+TPhotoboothTaskConsumerFactory g_factory;
 
 void
 AcquireFactory( void )
@@ -101,8 +102,7 @@ AcquireFactory( void )
 
     if ( 0 == g_factoryUsers++ )
     {
-        g_factory = GUCEF_NEW TPhotoboothTaskConsumerFactory();
-        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CPhotoboothTaskConsumer::TaskType, g_factory );
+        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CPhotoboothTaskConsumer::TaskType, &g_factory );
     }
 }
 
@@ -113,8 +113,6 @@ ReleaseFactory( void )
     if ( 0 == --g_factoryUsers )
     {
         CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CPhotoboothTaskConsumer::TaskType );
-        GUCEF_DELETE g_factory;
-        g_factory = GUCEF_NULL;
     }
 }
 

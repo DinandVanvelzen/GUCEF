@@ -164,6 +164,11 @@
 #define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
 #endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "AssetConverterLib_CClipHarvester.h"
 
 /*-------------------------------------------------------------------------//
@@ -205,20 +210,6 @@ CORE::CString
 TextOf( const CORE::CDataNode& node, const char* name )
 {
     return node.GetAttributeValueOrChildValueByName( name ).AsString( CORE::CString::Empty, true );
-}
-
-CORE::CString
-HexOf( UInt64 value )
-{
-    static const char digits[] = "0123456789abcdef";
-    char text[ 17 ];
-    for ( Int32 i=15; i>=0; --i )
-    {
-        text[ i ] = digits[ value & 0xF ];
-        value >>= 4;
-    }
-    text[ 16 ] = '\0';
-    return CORE::CString( text );
 }
 
 UInt64
@@ -373,7 +364,7 @@ ReadPack( const CClipHarvester::SPack& pack, CORE::CDataNode& entry, CIPackIndex
         entryClip->SetAttribute( "duration", described.duration );
         entryClip->SetAttribute( "loop", described.loop );
         entryClip->SetAttribute( "rootMotion", described.rootMotion );
-        entryClip->SetAttribute( "hash", HexOf( described.contentHash ) );
+        entryClip->SetAttribute( "hash", CORE::UInt64ToLowerHexString( described.contentHash ) );
         if ( !resource.tags.empty() )
             entryClip->SetValuesOfChildByName( "tags", resource.tags );
     }
@@ -672,7 +663,7 @@ CORE::CString
 CClipHarvester::MakeCandidateId( UInt64 contentHash )
 {GUCEF_TRACE;
 
-    return HexOf( contentHash );
+    return CORE::UInt64ToLowerHexString( contentHash );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -828,7 +819,7 @@ CClipHarvester::Harvest( const TPackVector& packs                 ,
     for ( UInt32 t=0; t<catalogue.GetTemplateCount(); ++t )
     {
         const ANIMATION::CRigTemplateCatalogue::STemplate& entry = catalogue.GetTemplate( t );
-        templateIds.push_back( "t" + HexOf( HashText( catalogue.GetMember( entry.members[ 0 ] ).signature.GetTopology() ) ) );
+        templateIds.push_back( "t" + CORE::UInt64ToLowerHexString( HashText( catalogue.GetMember( entry.members[ 0 ] ).signature.GetTopology() ) ) );
     }
     CORE::CDataNode* templates = document.AddChild( "templates", GUCEF_DATATYPE_ARRAY );
     for ( UInt32 t=0; t<catalogue.GetTemplateCount(); ++t )

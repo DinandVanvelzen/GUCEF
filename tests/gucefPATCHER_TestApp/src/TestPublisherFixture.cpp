@@ -69,6 +69,11 @@
 #endif /* GUCEF_PATCHER_CREPOSITORYLAYOUT_H ? */
 
 #include "TestPatcherUtils.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestPublisherFixture.h"
 
 /*-------------------------------------------------------------------------//
@@ -119,7 +124,7 @@ CPublisherFixture::CPublisherFixture( const char* name )
     const bool keyMade = DRN::CDRNCrypto::GenerateSignatureKeyPair( m_seed, publicKey );
     if ( keyMade )
     {
-        m_publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+        m_publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
         m_keys.AddKey( m_publicKeyHex );
     }
     m_ready = mounted && keyMade;
@@ -443,7 +448,7 @@ MerkleRootOfFile( const CORE::CString& path )
     UInt8 root[ 32 ];
     if ( !tree.Finish( hasher ) || !tree.GetRoot( root ) )
         return CORE::CString::Empty;
-    return DRN::CDRNCrypto::ToHex( root, 32 );
+    return CORE::ConvertBytesToLowerHexString( root, 32 );
 }
 
 /*-------------------------------------------------------------------------*/

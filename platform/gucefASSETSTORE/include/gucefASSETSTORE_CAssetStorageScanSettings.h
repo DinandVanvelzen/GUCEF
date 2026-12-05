@@ -29,14 +29,17 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_CORE_CIDATANODESERIALIZABLE_H
 #include "gucefCORE_CIDataNodeSerializable.h"
 #define GUCEF_CORE_CIDATANODESERIALIZABLE_H
 #endif /* GUCEF_CORE_CIDATANODESERIALIZABLE_H ? */
+
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETLICENCE_H
 #include "gucefASSETSTORE_CAssetLicence.h"
 #define GUCEF_ASSETSTORE_CASSETLICENCE_H

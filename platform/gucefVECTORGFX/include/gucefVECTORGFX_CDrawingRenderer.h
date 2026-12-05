@@ -103,10 +103,10 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingRenderer
     ~CDrawingRenderer();
 
     /** The transform that places a drawing of the size in a target of the size */
-    static SAffine2D FitTransform( Float64 drawingWidth, Float64 drawingHeight, Float64 targetWidth, Float64 targetHeight, TDrawingFit fit );
+    static CAffine2D FitTransform( Float64 drawingWidth, Float64 drawingHeight, Float64 targetWidth, Float64 targetHeight, TDrawingFit fit );
 
     /** Draws with 'drawingToTarget' placing the drawing's units in the pixels of the target. False for a target of another format or a drawing that is not valid. */
-    bool Render( const CDrawing& drawing, const CDrawingParameters& parameters, IMAGE::CPixelMap& target, const SAffine2D& drawingToTarget,
+    bool Render( const CDrawing& drawing, const CDrawingParameters& parameters, IMAGE::CPixelMap& target, const CAffine2D& drawingToTarget,
                  IMAGE::TBlendPolicy policy = IMAGE::BLENDPOLICY_SRGB_NAIVE );
 
     /** Draws the drawing fitted into the whole target */
@@ -118,9 +118,9 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingRenderer
     CDrawingRenderer( const CDrawingRenderer& src );
     CDrawingRenderer& operator=( const CDrawingRenderer& src );
 
-    bool RenderNodes( const GUCEF::vector< CDrawingNode* >& nodes, const SAffine2D& parent, const CCoverageMask* clip );
-    bool RenderNode( const CDrawingNode& node, const SAffine2D& parent, const CCoverageMask* clip );
-    bool RenderShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const SAffine2D& transform, Float32 opacity, const CCoverageMask* clip );
+    bool RenderNodes( const GUCEF::vector< CDrawingNode* >& nodes, const CAffine2D& parent, const CCoverageMask* clip );
+    bool RenderNode( const CDrawingNode& node, const CAffine2D& parent, const CCoverageMask* clip );
+    bool RenderShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const CAffine2D& transform, Float32 opacity, const CCoverageMask* clip );
 
     private:
 

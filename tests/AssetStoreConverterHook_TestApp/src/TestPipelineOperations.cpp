@@ -34,10 +34,10 @@
 #include <unistd.h>
 #endif
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
@@ -74,10 +74,10 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
-#ifndef GUCEFASSETSTORE_H
+#ifndef GUCEF_ASSETSTORE_H
 #include "gucefASSETSTORE.h"
-#define GUCEFASSETSTORE_H
-#endif /* GUCEFASSETSTORE_H ? */
+#define GUCEF_ASSETSTORE_H
+#endif /* GUCEF_ASSETSTORE_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETTOOLURIS_H
 #include "gucefASSETSTORE_CAssetToolUris.h"

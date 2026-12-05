@@ -112,8 +112,6 @@ class CCsvTableText
         SDateFormat( void );
     };
 
-    /** True when the bytes are well formed UTF-8: no overlong forms, no surrogates, nothing above U+10FFFF */
-    static bool IsValidUtf8( const char* bytes, UInt32 byteLength );
 
     /** True when every byte is below 0x80 */
     static bool IsAscii( const char* bytes, UInt32 byteLength );

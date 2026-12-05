@@ -891,7 +891,7 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
     // what was registered: "name url token-hash" lines of the state directory
     UInt8 digest[ 32 ];
     DRN::CDRNCrypto::Sha256( answers.mcpToken.C_String(), ( answers.mcpToken.ByteSize() > 0 ? answers.mcpToken.ByteSize() - 1 : 0 ), digest );
-    const CORE::CString tokenHash = DRN::CDRNCrypto::ToHex( digest, 8 );
+    const CORE::CString tokenHash = CORE::ConvertBytesToLowerHexString( digest, 8 );
     const CORE::CString recordFile = m_store.GetPath( "claude-registrations" );
     TStringMap registered;
     CORE::CDynamicBuffer record;

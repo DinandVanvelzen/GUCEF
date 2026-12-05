@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefDRNUTILS_CCommandOutcomeCache.h"
 
 #include <string.h>
@@ -164,7 +169,7 @@ CCommandOutcomeCache::HashBytes( const void* data, UInt32 size ) const
         CORE::CHmacSha256::Mac( m_key, sizeof( m_key ), data, size, digest );
     else
         CORE::CSha256::Hash( data, size, digest );
-    return DRN::CDRNCrypto::ToHex( digest, sizeof( digest ) ).Lowercase();
+    return CORE::ConvertBytesToLowerHexString( digest, sizeof( digest ) );
 }
 
 /*-------------------------------------------------------------------------*/

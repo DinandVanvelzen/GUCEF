@@ -25,21 +25,28 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_CORE_CTFACTORY_H
-#include "CTFactory.h"
-#define GUCEF_CORE_CTFACTORY_H
-#endif /* GUCEF_CORE_CTFACTORY_H ? */
+#ifndef GUCEF_MT_CMUTEX_H
+#include "gucefMT_CMutex.h"
+#define GUCEF_MT_CMUTEX_H
+#endif /* GUCEF_MT_CMUTEX_H ? */
 
-#ifndef GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONCODEC_H
-#include "animpluginOGRE_COgreSkeletonCodec.h"
-#define GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONCODEC_H
-#endif /* GUCEF_ANIMPLUGIN_OGRE_COGRESKELETONCODEC_H ? */
+#ifndef GUCEF_CORE_CTFACTORYBASE_H
+#include "CTFactoryBase.h"
+#define GUCEF_CORE_CTFACTORYBASE_H
+#endif /* GUCEF_CORE_CTFACTORYBASE_H ? */
+
+#ifndef GUCEF_ANIMPLUGIN_OGRE_MACROS_H
+#include "animpluginOGRE_macros.h"
+#define GUCEF_ANIMPLUGIN_OGRE_MACROS_H
+#endif /* GUCEF_ANIMPLUGIN_OGRE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+namespace GUCEF { namespace ANIMATION { class CIAnimationCodec; } }
 
 namespace GUCEF {
 namespace ANIMPLUGINOGRE {
@@ -84,7 +91,7 @@ class GUCEF_ANIMPLUGIN_OGRE_EXPORT_CPP CPluginGlobal
 
     private:
 
-    CORE::CTFactory< ANIMATION::CIAnimationCodec, COgreSkeletonCodec, MT::CMutex > m_skeletonCodecFactory;
+    CORE::CTFactoryBase< ANIMATION::CIAnimationCodec, MT::CMutex >* m_skeletonCodecFactory;
     bool m_loaded;
 
     static CPluginGlobal* g_instance;

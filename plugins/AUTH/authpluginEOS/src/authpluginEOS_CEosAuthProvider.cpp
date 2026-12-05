@@ -59,6 +59,21 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H
+#include "gucefAUTH_CAuthProviderDescriptor.h"
+#define GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERDESCRIPTOR_H ? */
+
+#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#include "gucefAUTH_CAuthProviderRegistry.h"
+#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+
+#ifndef GUCEF_AUTH_IAUTHFLOWENGINE_H
+#include "gucefAUTH_IAuthFlowEngine.h"
+#define GUCEF_AUTH_IAUTHFLOWENGINE_H
+#endif /* GUCEF_AUTH_IAUTHFLOWENGINE_H ? */
+
 #include "authpluginEOS_CEosAuthProvider.h"
 
 /*-------------------------------------------------------------------------//
@@ -505,7 +520,7 @@ CEosAuthProvider::HandleEvent( const SEosEvent& event )
         action.urlWithCode = event.verificationUriComplete;
         action.userCode = event.userCode;
         if ( event.expiresInSeconds > 0 )
-            action.expiresAtMs = AUTH::GetEpochTimeInMs() + (UInt64) event.expiresInSeconds * 1000;
+            action.expiresAtMs = AUTH::GetUnixEpochTimeInMs() + (UInt64) event.expiresInSeconds * 1000;
         RaiseActionRequired( action );
         return;
     }

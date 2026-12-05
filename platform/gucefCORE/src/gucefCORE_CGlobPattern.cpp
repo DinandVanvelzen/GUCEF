@@ -23,6 +23,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefCORE_CGlobPattern.h"
 
 /*-------------------------------------------------------------------------//
@@ -49,33 +54,12 @@ const size_t MaxAlternatives = 1024;
 UInt32
 NextCodePoint( const char*& p, const char* end )
 {
-    const unsigned char lead = (unsigned char) *p;
-    UInt32 length = 1;
-    UInt32 cp = lead;
-    if ( lead >= 0xF0 )      { length = 4; cp = lead & 0x07; }
-    else if ( lead >= 0xE0 ) { length = 3; cp = lead & 0x0F; }
-    else if ( lead >= 0xC0 ) { length = 2; cp = lead & 0x1F; }
-    if ( length > 1 && p + length <= end )
-    {
-        bool valid = true;
-        for ( UInt32 i=1; i<length; ++i )
-        {
-            const unsigned char next = (unsigned char) p[ i ];
-            if ( 0x80 != ( next & 0xC0 ) )
-            {
-                valid = false;
-                break;
-            }
-            cp = ( cp << 6 ) | ( next & 0x3F );
-        }
-        if ( valid )
-        {
-            p += length;
-            return cp;
-        }
-    }
-    ++p;
-    return lead;
+    UInt32 codePoint = 0;
+    UInt32 size = 0;
+    if ( !CUtf8String::TryDecodeCodepoint( p, (UInt32) ( end - p ), codePoint, size ) )
+        return (unsigned char) *p++;    // a byte that is no UTF-8 stands for itself
+    p += size;
+    return codePoint;
 }
 
 /*-------------------------------------------------------------------------*/

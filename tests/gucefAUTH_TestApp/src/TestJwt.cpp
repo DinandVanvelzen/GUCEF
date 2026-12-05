@@ -777,7 +777,7 @@ PerformClaimTests( void )
             // the clock when no moment is given
             options = Options();
             options.nowEpochSeconds = 0;
-            UInt64 realNow = AUTH::GetEpochTimeInMs() / 1000;
+            UInt64 realNow = AUTH::GetUnixEpochTimeInMs() / 1000;
             ASSERT_TRUE( AUTH::JWT_OK == Validate( Claims( iss, aud, CORE::UInt64ToString( realNow + 600 ) ), options ) );
             ASSERT_TRUE( AUTH::JWT_EXPIRED == Validate( Claims( iss, aud, CORE::UInt64ToString( realNow - 600 ) ), options ) );
         }

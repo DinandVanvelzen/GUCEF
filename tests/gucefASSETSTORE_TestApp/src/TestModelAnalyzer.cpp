@@ -26,18 +26,22 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #include "gucefASSETSTORE_CAssetNameHints.h"
 #define GUCEF_ASSETSTORE_CASSETNAMEHINTS_H
 #endif /* GUCEF_ASSETSTORE_CASSETNAMEHINTS_H ? */
+
 #ifndef TESTASSETSTORESUPPORT_H
 #include "TestAssetStoreSupport.h"
 #define TESTASSETSTORESUPPORT_H
 #endif /* TESTASSETSTORESUPPORT_H ? */
+
 #include "TestModelAnalyzer.h"
 
 using namespace GUCEF;

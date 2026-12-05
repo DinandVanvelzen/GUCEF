@@ -24,10 +24,10 @@
 
 #include <stdlib.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
@@ -106,7 +106,7 @@ const Float32 g_targetCatalogViewer = 0.55f * 0.9f;
 const Float32 g_targetPhotobooth = 0.65f * 0.9f;
 const Float32 g_targetRigging = 0.54f * 0.9f;
 
-/** The workbench in the window of the tests with a model: the test model (a skeleton of three bones and the clip Wave), or the glTF of GUCEF_TEST_LAYOUT_MODEL */
+/** The workbench in the window of the tests with the test model (a skeleton of three bones and the clip Wave) */
 class CLayoutFixture
 {
     public:
@@ -119,7 +119,6 @@ class CLayoutFixture
     CWorkbenchShell* shell;
     CORE::CString dir;
     CORE::CString modelName;
-    bool realModel;
     bool ready;
 
     explicit CLayoutFixture( const CORE::CString& name )
@@ -131,26 +130,14 @@ class CLayoutFixture
         , shell( GUCEF_NULL )
         , dir()
         , modelName( "model.gltf" )
-        , realModel( false )
         , ready( false )
     {
         if ( GetMainTestWindow().IsNULL() )
             return;
         window = AsOgreWindow( GetMainTestWindow() );
-        const char* model = ::getenv( "GUCEF_TEST_LAYOUT_MODEL" );
-        if ( GUCEF_NULL != model && '\0' != *model && CORE::FileExists( model ) )
-        {
-            const CORE::CString file = CORE::CString( model ).ReplaceChar( '\\', '/' );
-            dir = CORE::StripFilename( file );
-            modelName = CORE::ExtractFilename( file );
-            realModel = true;
-        }
-        else
-        {
-            dir = MakeCleanTestDir( name );
-            if ( !WriteTestFile( dir + "/model.gltf", BuildTestGltf() ) )
-                return;
-        }
+        dir = MakeCleanTestDir( name );
+        if ( !WriteTestFile( dir + "/model.gltf", BuildTestGltf() ) )
+            return;
         if ( !mounter.Mount( LayoutMount(), dir ) )
             return;
         contextPtr = CreateWorkbenchContext();
@@ -225,8 +212,7 @@ class CLayoutFixture
         IMAGE::TPixelMapPtr pixels = Frames( 3 );
         measured = CWorkbenchLayoutProbe::Measure( *shell, *context, situation, nativeResult ) && measured;
         CWorkbenchLayoutProbe::Record( CORE::CString( GetTestRenderer() ) + " (window)", nativeResult );
-        DumpPicture( pixels, "layout_" + situation + "_" + CORE::Int32ToString( nativeResult.width ) + "x" + CORE::Int32ToString( nativeResult.height ) +
-                             ( realModel ? "_real" : CORE::CString::Empty ) );
+        DumpPicture( pixels, "layout_" + situation + "_" + CORE::Int32ToString( nativeResult.width ) + "x" + CORE::Int32ToString( nativeResult.height ) );
         return measured;
     }
 };

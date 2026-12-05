@@ -90,6 +90,11 @@
 #include "TestPump.h"
 #include "TestFiles.h"
 #include "TestSigner.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestLinkStore.h"
 
 /*-------------------------------------------------------------------------//
@@ -761,7 +766,7 @@ PerformLinkStoreTests( void )
             ASSERT_TRUE( claimed.GetSignedBytes( bytes ) );
             CORE::CDynamicBuffer signature;
             ASSERT_TRUE( impostor.Sign( bytes.GetConstBufferPtr(), bytes.GetDataSize(), signature ) );
-            claimed.signature = AUTH::CAuthCrypto::ToHex( signature.GetConstBufferPtr(), signature.GetDataSize() );
+            claimed.signature = CORE::ConvertBytesToLowerHexString( signature.GetConstBufferPtr(), signature.GetDataSize() );
             ASSERT_TRUE( claimed.VerifySignature() );
             ASSERT_TRUE( AUTH::LINKRESULT_INVALID_RECORD == store.Link( claimed ) );
 

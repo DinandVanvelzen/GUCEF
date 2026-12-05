@@ -380,7 +380,7 @@ CSoftwareRenderer::Execute( CGUIContext& context          ,
             case CDrawSurface::COMMAND_VECTOR:
             {
                 // the mesh of the drawing at the real pixel size of the rectangle, in pixels of the frame from its top left
-                VECTORGFX::TTessellatedMeshPtr mesh = context.GetVectorMesh( command.image, command.text, (CDrawSurface::EVectorFit) command.x0, command.rect.width, command.rect.height );
+                VECTORGFX::TTessellatedMeshNoLockPtr mesh = context.GetVectorMesh( command.image, command.text, (CDrawSurface::EVectorFit) command.x0, command.rect.width, command.rect.height );
                 if ( !mesh.IsNULL() )
                     FillMesh( target, *mesh, rect.left * k, rect.top * k, current, command.colour, opacity );
                 break;

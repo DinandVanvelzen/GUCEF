@@ -77,6 +77,8 @@
 
 #ifndef GUCEF_COM_CMCPOPERATIONTASK_H
 #include "gucefCOM_CMcpOperationTask.h"
+#define GUCEF_COM_CMCPOPERATIONTASK_H
+#endif /* GUCEF_COM_CMCPOPERATIONTASK_H ? */
 
 #ifndef GUCEF_COM_CCOMGLOBAL_H
 #include "gucefCOM_CComGlobal.h"
@@ -97,8 +99,6 @@
 #include "gucefCORE_CRedactor.h"
 #define GUCEF_CORE_CREDACTOR_H
 #endif /* GUCEF_CORE_CREDACTOR_H ? */
-#define GUCEF_COM_CMCPOPERATIONTASK_H
-#endif /* GUCEF_COM_CMCPOPERATIONTASK_H ? */
 
 #include "gucefCOM_CMcpServer.h"
 
@@ -1365,7 +1365,7 @@ CMcpServer::CaptureAuditArguments( SDispatch& dispatch, const CORE::CDataNode* a
     CMcpRequestStateSealer::DigestArguments( arguments, digest );
     static const CORE::CString::StringSet noSecrets;
     dispatch.auditHasArguments = true;
-    dispatch.auditArgumentsDigest = CMcpAuditRecord::DigestToHex( digest );
+    dispatch.auditArgumentsDigest = CORE::ConvertBytesToLowerHexString( digest, 32 );
     dispatch.auditArgumentsPreview = CMcpAuditRecord::MakeArgumentsPreview( arguments, GUCEF_NULL != tool ? tool->descriptor.secretArguments : noSecrets );
 }
 

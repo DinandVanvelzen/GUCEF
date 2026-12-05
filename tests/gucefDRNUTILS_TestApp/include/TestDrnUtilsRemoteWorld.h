@@ -25,10 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_GUCEFCORE_H
+#ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
-#define GUCEF_GUCEFCORE_H
-#endif /* GUCEF_GUCEFCORE_H ? */
+#define GUCEF_CORE_H
+#endif /* GUCEF_CORE_H ? */
 
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
@@ -65,25 +65,25 @@
 #define GUCEF_COMCORE_CRPCCALLRESULT_H
 #endif /* GUCEF_COMCORE_CRPCCALLRESULT_H ? */
 
-#ifndef GUCEF_GUCEFDRNUTILS_H
+#ifndef GUCEF_DRNUTILS_H
 #include "gucefDRNUTILS.h"
-#define GUCEF_GUCEFDRNUTILS_H
-#endif /* GUCEF_GUCEFDRNUTILS_H ? */
+#define GUCEF_DRNUTILS_H
+#endif /* GUCEF_DRNUTILS_H ? */
 
-#ifndef GUCEF__TEST_UNIQUE_H
+#ifndef GUCEF_TEST_UNIQUE_H
 #include "gucef_test_unique.h"
-#define GUCEF__TEST_UNIQUE_H
-#endif /* GUCEF__TEST_UNIQUE_H ? */
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
 
-#ifndef GUCEF_TESTDRNUTILSRPCWORLD_H
+#ifndef GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSRPCWORLD_H
 #include "TestDrnUtilsRpcWorld.h"
-#define GUCEF_TESTDRNUTILSRPCWORLD_H
-#endif /* GUCEF_TESTDRNUTILSRPCWORLD_H ? */
+#define GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSRPCWORLD_H
+#endif /* GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSRPCWORLD_H ? */
 
-#ifndef GUCEF_TESTDRNUTILSDRNGROUP_H
+#ifndef GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSDRNGROUP_H
 #include "TestDrnUtilsDrnGroup.h"
-#define GUCEF_TESTDRNUTILSDRNGROUP_H
-#endif /* GUCEF_TESTDRNUTILSDRNGROUP_H ? */
+#define GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSDRNGROUP_H
+#endif /* GUCEF_DRNUTILS_TESTAPP_TESTDRNUTILSDRNGROUP_H ? */
 
 #ifndef GUCEF_TESTDRNUTILSTCPPROXY_H
 #include "TestDrnUtilsTcpProxy.h"

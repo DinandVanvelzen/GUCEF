@@ -100,24 +100,6 @@ namespace {
 
 const UInt32 TokenSize = 32;
 
-/** Lower case hexadecimal of bytes */
-CORE::CString
-AdminToHex( const UInt8* data, UInt32 size )
-{GUCEF_TRACE;
-
-    static const char digits[] = "0123456789abcdef";
-    CORE::CString text;
-    char pair[ 3 ];
-    pair[ 2 ] = '\0';
-    for ( UInt32 i=0; i<size; ++i )
-    {
-        pair[ 0 ] = digits[ ( data[ i ] >> 4 ) & 0x0F ];
-        pair[ 1 ] = digits[ data[ i ] & 0x0F ];
-        text += pair;
-    }
-    return text;
-}
-
 }
 
 /*-------------------------------------------------------------------------*/
@@ -223,7 +205,7 @@ CServiceAdminEndpoint::Open( const CORE::CString& stateDirectory, UInt16 port, C
         error = "no randomness for the admin token";
         return false;
     }
-    const CORE::CString tokenHex = AdminToHex( token, TokenSize );
+    const CORE::CString tokenHex = CORE::ConvertBytesToLowerHexString( token, TokenSize );
     memset( token, 0, TokenSize );
 
     const CORE::CString tokenPath = CORE::CombinePath( stateDirectory, TokenFileName );

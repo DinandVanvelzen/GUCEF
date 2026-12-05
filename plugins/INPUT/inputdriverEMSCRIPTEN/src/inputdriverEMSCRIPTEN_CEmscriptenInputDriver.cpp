@@ -50,6 +50,11 @@
 #define GUCEF_INPUT_CMOUSE_H
 #endif /* GUCEF_INPUT_CMOUSE_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "inputdriverEMSCRIPTEN_CEmscriptenInputDriver.h"
 
 /*-------------------------------------------------------------------------//
@@ -133,19 +138,6 @@ const SDomKey g_domKeys[] =
     { "AudioVolumeUp", INPUT::KEYCODE_VOLUMEUP }, { "MediaPlayPause", INPUT::KEYCODE_PLAYPAUSE }, { "MediaStop", INPUT::KEYCODE_MEDIASTOP },
     { "MediaTrackNext", INPUT::KEYCODE_NEXTTRACK }, { "MediaTrackPrevious", INPUT::KEYCODE_PREVTRACK }
 };
-
-/*-------------------------------------------------------------------------*/
-
-/** The number of bytes of the UTF-8 sequence that starts with the given byte, 0 for a byte that cannot start one */
-size_t
-Utf8SequenceLength( const unsigned char lead )
-{
-    if ( lead < 0x80 ) return 1;
-    if ( ( lead & 0xE0 ) == 0xC0 ) return 2;
-    if ( ( lead & 0xF0 ) == 0xE0 ) return 3;
-    if ( ( lead & 0xF8 ) == 0xF0 ) return 4;
-    return 0;
-}
 
 }
 
@@ -295,7 +287,7 @@ OnKeyEvent( int eventType, const EmscriptenKeyboardEvent* keyEvent, void* userDa
     if ( pressed && !shortcut )
     {
         const size_t length = ::strlen( keyEvent->key );
-        if ( length > 0 && length == Utf8SequenceLength( (unsigned char) keyEvent->key[ 0 ] ) &&
+        if ( length > 0 && length == (size_t) CORE::CUtf8String::CodepointByteSizeOfLeadByte( keyEvent->key[ 0 ] ) &&
              !( 1 == length && ( (unsigned char) keyEvent->key[ 0 ] < 32 || 127 == (unsigned char) keyEvent->key[ 0 ] ) ) )
         {
             context.Text( CORE::CString( keyEvent->key ) );

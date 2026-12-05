@@ -44,10 +44,10 @@
 #define GUCEF_MATH_TRANSFORMS_H
 #endif /* GUCEF_MATH_TRANSFORMS_H ? */
 
-#ifndef GUCEF_MATH_CRREALFFT_H
+#ifndef GUCEF_MATH_CREALFFT_H
 #include "gucefMATH_CRealFft.h"
-#define GUCEF_MATH_CRREALFFT_H
-#endif /* GUCEF_MATH_CRREALFFT_H ? */
+#define GUCEF_MATH_CREALFFT_H
+#endif /* GUCEF_MATH_CREALFFT_H ? */
 
 #ifndef GUCEF_MATH_CTVBAP2D_H
 #include "gucefMATH_CTVbap2D.h"

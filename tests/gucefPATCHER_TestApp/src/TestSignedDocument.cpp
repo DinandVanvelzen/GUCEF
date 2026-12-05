@@ -33,10 +33,10 @@
 #define GUCEF_CORE_CCODECREGISTRY_H
 #endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
 
-#ifndef GUCEF_CORE_COREDCODECTYPES_H
+#ifndef GUCEF_CORE_CORECODECTYPES_H
 #include "gucefCORE_CoreCodecTypes.h"
-#define GUCEF_CORE_COREDCODECTYPES_H
-#endif /* GUCEF_CORE_COREDCODECTYPES_H ? */
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
 
 #ifndef GUCEF_DRN_CDRNCRYPTO_H
 #include "gucefDRN_CDRNCrypto.h"
@@ -49,6 +49,11 @@
 #endif /* GUCEF_PATCHER_CSIGNEDDOCUMENT_H ? */
 
 #include "TestPatcherUtils.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestSignedDocument.h"
 
 /*-------------------------------------------------------------------------//
@@ -87,7 +92,7 @@ struct STestKey
             seed[ i ] = (UInt8) ( fill + i * 7 );
         memset( publicKey, 0, sizeof( publicKey ) );
         if ( DRN::CDRNCrypto::GetSignaturePublicKey( seed, publicKey ) )
-            publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+            publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
     }
 };
 
@@ -213,9 +218,9 @@ TestSignAndVerify( void )
         UInt8 signature[ 64 ];
         ASSERT_TRUE( DRN::CDRNCrypto::FromHex( Rfc8032Seed, seed, 32 ) );
         ASSERT_TRUE( DRN::CDRNCrypto::GetSignaturePublicKey( seed, publicKey ) );
-        ASSERT_TRUE( Rfc8032PublicKey == DRN::CDRNCrypto::ToHex( publicKey, 32 ) );
+        ASSERT_TRUE( Rfc8032PublicKey == CORE::ConvertBytesToLowerHexString( publicKey, 32 ) );
         ASSERT_TRUE( DRN::CDRNCrypto::Sign( seed, "", 0, signature ) );
-        ASSERT_TRUE( Rfc8032EmptyMessageSignature == DRN::CDRNCrypto::ToHex( signature, 64 ) );
+        ASSERT_TRUE( Rfc8032EmptyMessageSignature == CORE::ConvertBytesToLowerHexString( signature, 64 ) );
 
         // signing a document with the vector key gives the key id of the vector
         TDoc document;
@@ -332,7 +337,7 @@ TestSignAndVerify( void )
         // the signature of Ed25519 over the bare document does not verify: the domain prefix is part of what is signed
         UInt8 bare[ 64 ];
         ASSERT_TRUE( DRN::CDRNCrypto::Sign( key.seed, bytes.GetConstBufferPtr(), size, bare ) );
-        forged.SetSignature( original.GetKeyId(), DRN::CDRNCrypto::ToHex( bare, 64 ) );
+        forged.SetSignature( original.GetKeyId(), CORE::ConvertBytesToLowerHexString( bare, 64 ) );
         ASSERT_TRUE( TDoc::VERIFY_BAD_SIGNATURE == forged.Verify( TDoc::DOCUMENTKIND_MANIFEST, keys, 1 ) );
     }
     catch ( ... )

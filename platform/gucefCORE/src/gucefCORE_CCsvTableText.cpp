@@ -32,6 +32,16 @@
 #define GUCEF_CORE_CDATATABLEVALUES_H
 #endif /* GUCEF_CORE_CDATATABLEVALUES_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "gucefCORE_CCsvTableText.h"
 
 /*-------------------------------------------------------------------------//
@@ -197,57 +207,6 @@ CCsvTableText::IsAscii( const char* bytes, UInt32 byteLength )
     for ( UInt32 i = 0; i < byteLength; ++i )
         if ( 0 != ( (unsigned char) bytes[ i ] & 0x80 ) )
             return false;
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CCsvTableText::IsValidUtf8( const char* bytes, UInt32 byteLength )
-{
-    const unsigned char* s = reinterpret_cast< const unsigned char* >( bytes );
-    UInt32 i = 0;
-    while ( i < byteLength )
-    {
-        const unsigned char c = s[ i ];
-        if ( c < 0x80 )
-        {
-            ++i;
-        }
-        else
-        if ( c >= 0xC2 && c <= 0xDF )
-        {
-            if ( i + 1 >= byteLength || ( s[ i + 1 ] & 0xC0 ) != 0x80 )
-                return false;
-            i += 2;
-        }
-        else
-        if ( c >= 0xE0 && c <= 0xEF )
-        {
-            if ( i + 2 >= byteLength || ( s[ i + 1 ] & 0xC0 ) != 0x80 || ( s[ i + 2 ] & 0xC0 ) != 0x80 )
-                return false;
-            if ( 0xE0 == c && s[ i + 1 ] < 0xA0 )          // overlong
-                return false;
-            if ( 0xED == c && s[ i + 1 ] > 0x9F )          // surrogates
-                return false;
-            i += 3;
-        }
-        else
-        if ( c >= 0xF0 && c <= 0xF4 )
-        {
-            if ( i + 3 >= byteLength || ( s[ i + 1 ] & 0xC0 ) != 0x80 || ( s[ i + 2 ] & 0xC0 ) != 0x80 || ( s[ i + 3 ] & 0xC0 ) != 0x80 )
-                return false;
-            if ( 0xF0 == c && s[ i + 1 ] < 0x90 )          // overlong
-                return false;
-            if ( 0xF4 == c && s[ i + 1 ] > 0x8F )          // above U+10FFFF
-                return false;
-            i += 4;
-        }
-        else
-        {
-            return false;
-        }
-    }
     return true;
 }
 
@@ -735,7 +694,7 @@ CCsvTableText::ParseDate( const SDateFormat& format, const char* text, UInt32 le
     }
     if ( pos != length )
         return false;
-    return CDataTableValues::DaysFromCivil( year, month, day, days );
+    return CDate::TryCivilDateToDaysSinceUnixEpoch( year, month, day, days );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -123,7 +123,7 @@ class CFakeSsoProvider : public GUCEF::AUTH::CIAuthProvider
     {
         GUCEF::CORE::CFutureResultSource source;
         future = source.GetFuture();
-        GUCEF::UInt64 expiresAtMs = GUCEF::AUTH::GetEpochTimeInMs() + lifetimeMs;
+        GUCEF::UInt64 expiresAtMs = GUCEF::AUTH::GetUnixEpochTimeInMs() + lifetimeMs;
         GUCEF::AUTH::CAuthResult result;
         result.accountRef = GUCEF::AUTH::CAccountRef( accountNamespace, subject );
         result.displayName = displayName;
@@ -140,7 +140,7 @@ class CFakeSsoProvider : public GUCEF::AUTH::CIAuthProvider
         GUCEF::CORE::CString::StringVector parts = proof.data.Reveal().ParseElements( ';', true );
         if ( parts.size() < 4 || "fake-proof" != parts[ 0 ] || accountNamespace != parts[ 1 ] )
             return false;
-        if ( GUCEF::CORE::StringToUInt64( parts[ 3 ], 0 ) <= GUCEF::AUTH::GetEpochTimeInMs() )
+        if ( GUCEF::CORE::StringToUInt64( parts[ 3 ], 0 ) <= GUCEF::AUTH::GetUnixEpochTimeInMs() )
             return false;
         result = GUCEF::AUTH::CAuthResult();
         result.providerName = name;

@@ -147,8 +147,6 @@ class TABLECODECPLUGIN_PARQUET_PUBLIC_CPP CParquetSchemaMapping
     /** Decodes a big endian two's complement integer of 1 or more bytes into an Int64; false when it does not fit */
     static bool DecodeBigEndianDecimal( const UInt8* bytes, UInt32 length, Int64& value );
 
-    /** Strict UTF-8: no overlong forms, no surrogates, nothing above U+10FFFF, no truncated sequences */
-    static bool IsValidUtf8( const UInt8* bytes, UInt32 length );
 
     /** INT96 (8 bytes nanoseconds of the day, 4 bytes Julian day, little endian) to nanoseconds since the epoch */
     static bool DecodeInt96Timestamp( const UInt8* bytes, Int64& nanoseconds );

@@ -55,10 +55,10 @@
 #define GUCEF_ASSETSTORE_CASSETSTORESERVICEHOST_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTORESERVICEHOST_H ? */
 
-#ifndef GUCEF__TEST_UNIQUE_H
+#ifndef GUCEF_TEST_UNIQUE_H
 #include "gucef_test_unique.h"
-#define GUCEF__TEST_UNIQUE_H
-#endif /* GUCEF__TEST_UNIQUE_H ? */
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
 
 #include "AssetWorkbenchLib.h"
 

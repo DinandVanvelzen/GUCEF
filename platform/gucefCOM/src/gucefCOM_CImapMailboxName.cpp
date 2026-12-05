@@ -29,6 +29,11 @@
 #define GUCEF_COM_CMIMECODEC_H
 #endif /* GUCEF_COM_CMIMECODEC_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefCOM_CImapMailboxName.h"
 
 /*-------------------------------------------------------------------------//
@@ -228,10 +233,7 @@ CImapMailboxName::Decode( const CORE::CString& wireName, CORE::CString& utf8Name
             if ( unit >= 0xDC00 && unit <= 0xDFFF )
                 return false;
 
-            if ( unit < 0x80 ) out.push_back( (char) unit );
-            else if ( unit < 0x800 ) { out.push_back( (char)( 0xC0 | ( unit >> 6 ) ) ); out.push_back( (char)( 0x80 | ( unit & 0x3F ) ) ); }
-            else if ( unit < 0x10000 ) { out.push_back( (char)( 0xE0 | ( unit >> 12 ) ) ); out.push_back( (char)( 0x80 | ( ( unit >> 6 ) & 0x3F ) ) ); out.push_back( (char)( 0x80 | ( unit & 0x3F ) ) ); }
-            else { out.push_back( (char)( 0xF0 | ( unit >> 18 ) ) ); out.push_back( (char)( 0x80 | ( ( unit >> 12 ) & 0x3F ) ) ); out.push_back( (char)( 0x80 | ( ( unit >> 6 ) & 0x3F ) ) ); out.push_back( (char)( 0x80 | ( unit & 0x3F ) ) ); }
+            CORE::CUtf8String::AppendCodepointTo( unit, out );
         }
     }
     if ( !out.empty() )

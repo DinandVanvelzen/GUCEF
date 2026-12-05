@@ -70,7 +70,7 @@ class CAssetScene;
  *  - Edit on proxy: the source is the low-poly proxy with its own document applied (CRigEditApplier), the target the
  *    high-poly variant; the result replaces the proxy document for the high-poly asset.
  *  - The base of the document is the target scene (SetBase with 'targetSourceSha256').
- *  Runs on the calling thread; on the 700k-vertex Sirchan variants it takes seconds, so run it as a task of the task
+ *  Runs on the calling thread; on meshes of several hundred thousand vertices it takes seconds, so run it as a task of the task
  *  manager from the workbench (the cancellation check and progress report go to CSkinWeightTransfer).
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CRigEditTransfer

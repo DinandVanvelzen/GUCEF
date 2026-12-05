@@ -51,11 +51,6 @@
 #define GUCEF_COM_CIMCPCLIENTTRANSPORT_H
 #endif /* GUCEF_COM_CIMCPCLIENTTRANSPORT_H ? */
 
-#ifndef GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
-#include "gucefCOM_CMcpProtocolRevisionRegistry.h"
-#define GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
-#endif /* GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H ? */
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -71,6 +66,7 @@ namespace COM {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CMcpProtocolRevisionRegistry;
 class CGlobalHttpCodecLinks;
 
 /*-------------------------------------------------------------------------*/

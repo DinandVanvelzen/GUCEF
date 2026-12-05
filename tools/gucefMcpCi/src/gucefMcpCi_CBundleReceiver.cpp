@@ -179,7 +179,7 @@ CBundleReceiver::PruneOldBranches( const CORE::CString& repoDir, UInt32 retentio
 {GUCEF_TRACE;
 
     const UInt32 days = retentionDays > 0 ? retentionDays : DefaultLocalRetentionDays;
-    const Int64 oldest = CCiUtils::NowUnix() - (Int64) days * 86400;
+    const Int64 oldest = CCiUtils::NowUnixEpochSeconds() - (Int64) days * 86400;
     CORE::CString output;
     CORE::CString prefix = CORE::CString( "refs/heads/" ) + CSnapshotBuilder::BranchPrefix;
     if ( !CCiUtils::RunGit( repoDir, Args( "for-each-ref", "--format=%(refname)", prefix.C_String() ), CORE::CProcess::TStringMap(), GitTimeoutInMs, output ) )
@@ -194,7 +194,7 @@ CBundleReceiver::PruneOldBranches( const CORE::CString& repoDir, UInt32 retentio
         if ( parts.size() < 3 )
             continue;
         Int64 time = 0;
-        if ( !CCiUtils::ParseCompactUtcToUnix( parts[ parts.size()-2 ], time ) || time >= oldest )
+        if ( !CCiUtils::ParseCompactUtcToUnixEpochSeconds( parts[ parts.size()-2 ], time ) || time >= oldest )
             continue;
         if ( CCiUtils::RunGit( repoDir, Args( "update-ref", "-d", ref.C_String() ), CORE::CProcess::TStringMap(), GitTimeoutInMs, output ) )
             ++removed;

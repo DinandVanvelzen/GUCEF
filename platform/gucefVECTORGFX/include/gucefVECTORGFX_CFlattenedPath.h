@@ -30,10 +30,10 @@
 #define GUCEF_VECTORGFX_MACROS_H
 #endif /* GUCEF_VECTORGFX_MACROS_H ? */
 
-#ifndef GUCEF_VECTORGFX_SAFFINE2D_H
-#include "gucefVECTORGFX_SAffine2D.h"
-#define GUCEF_VECTORGFX_SAFFINE2D_H
-#endif /* GUCEF_VECTORGFX_SAFFINE2D_H ? */
+#ifndef GUCEF_VECTORGFX_ETYPES_H
+#include "gucefVECTORGFX_ETypes.h"
+#define GUCEF_VECTORGFX_ETYPES_H
+#endif /* GUCEF_VECTORGFX_ETYPES_H ? */
 
 #ifndef GUCEF_STL_H
 #include "gucef_stl.h"
@@ -97,7 +97,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CFlattenedPath
     bool GetBounds( Float64& minX, Float64& minY, Float64& maxX, Float64& maxY ) const;
 
     /** Becomes a copy of 'src' with every point moved by the transform */
-    void AssignTransformed( const CFlattenedPath& src, const SAffine2D& transform );
+    void AssignTransformed( const CFlattenedPath& src, const CAffine2D& transform );
 
     private:
 

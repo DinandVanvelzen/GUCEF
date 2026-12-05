@@ -367,6 +367,18 @@ Base16Encode( const void* byteBuffer, UInt32 bufferSize );
 
 /*-------------------------------------------------------------------------*/
 
+/** The bytes as lower case hexadecimal digits, two per byte, nothing between them. No copy of the bytes is left on the stack */
+GUCEF_CORE_PUBLIC_CPP CString
+ConvertBytesToLowerHexString( const void* byteBuffer, UInt32 bufferSize );
+
+/*-------------------------------------------------------------------------*/
+
+/** The 'digits' (1 to 16) least significant hexadecimal digits of 'value' in lower case, leading zeros included */
+GUCEF_CORE_PUBLIC_CPP CString
+UInt64ToLowerHexString( UInt64 value, UInt32 digits = 16 );
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  Decodes a base16 encoded string into binary data
  */

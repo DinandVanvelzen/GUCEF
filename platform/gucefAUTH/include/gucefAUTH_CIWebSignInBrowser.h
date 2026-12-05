@@ -29,22 +29,27 @@
 #include "gucefAUTH_macros.h"
 #define GUCEF_AUTH_MACROS_H
 #endif /* GUCEF_AUTH_MACROS_H ? */
+
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
+
 #ifndef GUCEF_AUTH_CSECRETSTRING_H
 #include "gucefAUTH_CSecretString.h"
 #define GUCEF_AUTH_CSECRETSTRING_H
 #endif /* GUCEF_AUTH_CSECRETSTRING_H ? */
+
 #ifndef GUCEF_WEB_ETYPES_H
 #include "gucefWEB_ETypes.h"
 #define GUCEF_WEB_ETYPES_H
 #endif /* GUCEF_WEB_ETYPES_H ? */
+
 #ifndef GUCEF_AUTH_CWEBSESSIONCOOKIE_H
 #include "gucefAUTH_CWebSessionCookie.h"
 #define GUCEF_AUTH_CWEBSESSIONCOOKIE_H
 #endif /* GUCEF_AUTH_CWEBSESSIONCOOKIE_H ? */
+
 #ifndef GUCEF_WEB_CWEBSIGNINBROWSERSETTINGS_H
 #include "gucefWEB_CWebSignInBrowserSettings.h"
 #define GUCEF_WEB_CWEBSIGNINBROWSERSETTINGS_H

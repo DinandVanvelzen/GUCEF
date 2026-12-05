@@ -93,6 +93,11 @@
 #define GUCEF_COM_CMCPCLIENTTASKCONSUMER_H
 #endif /* GUCEF_COM_CMCPCLIENTTASKCONSUMER_H ? */
 
+#ifndef GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
+#include "gucefCOM_CMcpProtocolRevisionRegistry.h"
+#define GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H
+#endif /* GUCEF_COM_CMCPPROTOCOLREVISIONREGISTRY_H ? */
+
 #include "gucefCOM_CMcpClient.h"
 
 /*-------------------------------------------------------------------------//

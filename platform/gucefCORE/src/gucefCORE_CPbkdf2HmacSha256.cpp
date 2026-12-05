@@ -29,10 +29,10 @@
 #define GUCEF_CORE_CSHA256_H
 #endif /* GUCEF_CORE_CSHA256_H ? */
 
-#ifndef GUCEF_CORE_GUCEF_ESSENTIALS_H
+#ifndef GUCEF_CORE_ESSENTIALS_H
 #include "gucef_essentials.h"
-#define GUCEF_CORE_GUCEF_ESSENTIALS_H
-#endif /* GUCEF_CORE_GUCEF_ESSENTIALS_H ? */
+#define GUCEF_CORE_ESSENTIALS_H
+#endif /* GUCEF_CORE_ESSENTIALS_H ? */
 
 #include "gucefCORE_CPbkdf2HmacSha256.h"
 

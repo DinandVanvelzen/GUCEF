@@ -52,6 +52,11 @@
 #define GUCEF_COMCORE_CRPCCONTRACT_H
 #endif /* GUCEF_COMCORE_CRPCCONTRACT_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -389,23 +394,6 @@ RpcTestPumpUntil( const bool& flag, GUCEF::UInt32 timeoutMs )
         GUCEF::MT::PrecisionDelay( 1 );
     }
     return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-inline GUCEF::CORE::CString
-RpcTestHex( const void* data, GUCEF::UInt32 size )
-{GUCEF_TRACE;
-
-    static const char digits[] = "0123456789abcdef";
-    GUCEF::CORE::CString text;
-    const GUCEF::UInt8* bytes = static_cast< const GUCEF::UInt8* >( data );
-    for ( GUCEF::UInt32 i=0; i<size; ++i )
-    {
-        char pair[ 3 ] = { digits[ bytes[ i ] >> 4 ], digits[ bytes[ i ] & 0x0F ], '\0' };
-        text += pair;
-    }
-    return text;
 }
 
 /*-------------------------------------------------------------------------*/

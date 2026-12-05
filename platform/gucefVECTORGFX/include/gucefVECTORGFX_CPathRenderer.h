@@ -94,7 +94,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPathRenderer
      *  'clip', when given, weights it by its coverage (the clip is in device space). Returns false for a target of another
      *  format; an empty or invisible shape is not an error.
      */
-    bool FillPath( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CShapePath& path, const SAffine2D& userToDevice,
+    bool FillPath( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CShapePath& path, const CAffine2D& userToDevice,
                    TFillRule rule, const CPaint& paint, Float32 opacity = 1.0f, const CCoverageMask* clip = GUCEF_NULL,
                    IMAGE::TBlendPolicy policy = IMAGE::BLENDPOLICY_SRGB_NAIVE );
 
@@ -102,7 +102,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPathRenderer
      *  As FillPath() for contours that are flattened already, in the space of the target (pixel ( 0, 0 ) of the target is 0, 0).
      *  'userToDevice' is only for the paint: it is the transform that places the paint in device space.
      */
-    bool FillFlattened( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CFlattenedPath& path, const SAffine2D& userToDevice,
+    bool FillFlattened( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CFlattenedPath& path, const CAffine2D& userToDevice,
                         TFillRule rule, const CPaint& paint, Float32 opacity = 1.0f, const CCoverageMask* clip = GUCEF_NULL,
                         IMAGE::TBlendPolicy policy = IMAGE::BLENDPOLICY_SRGB_NAIVE );
 

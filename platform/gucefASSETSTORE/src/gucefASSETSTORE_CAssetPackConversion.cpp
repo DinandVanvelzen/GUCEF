@@ -26,42 +26,52 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #ifndef GUCEF_CORE_CRANDOM_H
 #include "gucefCORE_CRandom.h"
 #define GUCEF_CORE_CRANDOM_H
 #endif /* GUCEF_CORE_CRANDOM_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_COMCORE_CDATABASETRANSACTION_H
 #include "gucefCOMCORE_CDatabaseTransaction.h"
 #define GUCEF_COMCORE_CDATABASETRANSACTION_H
 #endif /* GUCEF_COMCORE_CDATABASETRANSACTION_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETCATALOGUE_H
 #include "gucefASSETSTORE_CAssetCatalogue.h"
 #define GUCEF_ASSETSTORE_CASSETCATALOGUE_H
 #endif /* GUCEF_ASSETSTORE_CASSETCATALOGUE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H
 #include "gucefASSETSTORE_CIAssetConverterHook.h"
 #define GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H
 #endif /* GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #include "gucefASSETSTORE_CPrimaryAssetStore.h"
 #define GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
@@ -124,16 +134,6 @@ JoinVfs( const CORE::CString& a, const CORE::CString& b )
     if ( right.IsNULLOrEmpty() )
         return left;
     return left + "/" + right;
-}
-
-CORE::CString
-HexOf( UInt64 value, UInt32 digits )
-{
-    static const char hexDigits[] = "0123456789abcdef";
-    CORE::CString text;
-    for ( Int32 d=(Int32) digits-1; d>=0; --d )
-        text += hexDigits[ ( value >> ( d * 4 ) ) & 0xF ];
-    return text;
 }
 
 /** The observer of a conversion of a pack in the store: the cancel request of the job's future, the progress as events of the store */
@@ -358,7 +358,7 @@ CORE::CString
 CAssetPackConversion::MakeJobId( void )
 {GUCEF_TRACE;
 
-    return "cv" + HexOf( (UInt64) NowUtcMs(), 11 ) + HexOf( CORE::CRandom::GetRandomUInt32(), 8 );
+    return "cv" + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -520,7 +520,7 @@ CAssetPackConversion::Persist( const CAssetPackRecord& pack, const TAssetRecordV
         CAssetCatalogue::TRow& row = historyRows[ 0 ];
         const CORE::CString outcomeName = ASSETSTORE_STATUS_OK == outcome.status ? CORE::CString( "converted" ) :
                                             ( ASSETSTORE_STATUS_REFUSED == outcome.status ? CORE::CString( "conversionRefused" ) : CORE::CString( "conversionFailed" ) );
-        row[ "entry_id" ] = CORE::CVariant( "ih" + HexOf( (UInt64) NowUtcMs(), 11 ) + HexOf( CORE::CRandom::GetRandomUInt32(), 8 ) );
+        row[ "entry_id" ] = CORE::CVariant( "ih" + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 ) );
         row[ "ingest_id" ] = CORE::CVariant( outcome.jobId );
         row[ "pack_id" ] = CORE::CVariant( pack.packId );
         row[ "source_id" ] = CORE::CVariant( pack.sourceId );

@@ -35,6 +35,11 @@
 #define GUCEF_AUTH_CAUTHCRYPTO_H
 #endif /* GUCEF_AUTH_CAUTHCRYPTO_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefAUTH_CSealedFileReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -469,7 +474,7 @@ CSealedFileReader::GetPlaintextDigestHex( void ) const
 
     if ( !IsComplete() )
         return CORE::CString::Empty;
-    return CAuthCrypto::ToHex( m_plaintextDigest, sizeof( m_plaintextDigest ) );
+    return CORE::ConvertBytesToLowerHexString( m_plaintextDigest, sizeof( m_plaintextDigest ) );
 }
 
 /*-------------------------------------------------------------------------*/

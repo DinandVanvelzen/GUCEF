@@ -982,7 +982,7 @@ CGUIContext::GetImageLogicalSize( const CString& reference, Int32& width, Int32&
 /*-------------------------------------------------------------------------*/
 
 bool
-CGUIContext::RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingPtr& drawing )
+CGUIContext::RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingNoLockPtr& drawing )
 {GUCEF_TRACE;
 
     if ( name.IsNULLOrEmpty() || drawing.IsNULL() )
@@ -1002,7 +1002,7 @@ bool
 CGUIContext::LoadVectorDrawing( const CString& name, const CString& vfsPath )
 {GUCEF_TRACE;
 
-    VECTORGFX::TDrawingPtr drawing( GUCEF_NEW VECTORGFX::CDrawing() );
+    VECTORGFX::TDrawingNoLockPtr drawing( GUCEF_NEW VECTORGFX::CDrawing() );
     if ( !VECTORGFX::CDrawingLoader::Load( vfsPath, *drawing ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: the vector drawing " << vfsPath << " could not be read" );
@@ -1038,13 +1038,13 @@ CGUIContext::HasVectorDrawing( const CString& name ) const
 
 /*-------------------------------------------------------------------------*/
 
-VECTORGFX::TDrawingPtr
+VECTORGFX::TDrawingNoLockPtr
 CGUIContext::GetVectorDrawing( const CString& name ) const
 {GUCEF_TRACE;
 
     TVectorMap::const_iterator i = m_vectorDrawings.find( name );
     if ( i == m_vectorDrawings.end() )
-        return VECTORGFX::TDrawingPtr();
+        return VECTORGFX::TDrawingNoLockPtr();
     return (*i).second.drawing;
 }
 
@@ -1059,13 +1059,13 @@ CGUIContext::GetVectorRevision( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-VECTORGFX::TTessellatedMeshPtr
+VECTORGFX::TTessellatedMeshNoLockPtr
 CGUIContext::GetVectorMesh( const CString& drawing, const CString& parameters, CDrawSurface::EVectorFit fit, Int32 width, Int32 height )
 {GUCEF_TRACE;
 
     TVectorMap::const_iterator found = m_vectorDrawings.find( drawing );
     if ( found == m_vectorDrawings.end() || width <= 0 || height <= 0 )
-        return VECTORGFX::TTessellatedMeshPtr();
+        return VECTORGFX::TTessellatedMeshNoLockPtr();
     const VECTORGFX::CDrawing& source = *(*found).second.drawing;
 
     // the parameters: 'name=value' pairs joined with ';'
@@ -1083,7 +1083,7 @@ CGUIContext::GetVectorMesh( const CString& drawing, const CString& parameters, C
     }
 
     const Float64 scale = (Float64) m_renderScale;
-    VECTORGFX::SAffine2D placement = VECTORGFX::SAffine2D::Scaling( scale, scale );
+    VECTORGFX::CAffine2D placement = VECTORGFX::CAffine2D::Scaling( scale, scale );
     if ( CDrawSurface::VECTORFIT_STRETCH == fit )
         placement = VECTORGFX::CDrawingRenderer::FitTransform( source.GetWidth(), source.GetHeight(), (Float64) width * scale, (Float64) height * scale, VECTORGFX::DRAWINGFIT_STRETCH );
     else
@@ -1095,7 +1095,7 @@ CGUIContext::GetVectorMesh( const CString& drawing, const CString& parameters, C
 /*-------------------------------------------------------------------------*/
 
 bool
-CGUIContext::RegisterSkin( const CString& name, const TSkinPtr& skin )
+CGUIContext::RegisterSkin( const CString& name, const TSkinNoLockPtr& skin )
 {GUCEF_TRACE;
 
     if ( name.IsNULLOrEmpty() || skin.IsNULL() )
@@ -1183,7 +1183,7 @@ CGUIContext::CompileThemeSkin( const CORE::CDataNode& skinNode )
             parameters += '=';
             parameters += (*p)->GetAttributeValue( "value" ).AsString();
         }
-        m_themeSkins[ name ] = TSkinPtr( GUCEF_NEW CVectorSkin( drawing, fit, parameters ) );
+        m_themeSkins[ name ] = TSkinNoLockPtr( GUCEF_NEW CVectorSkin( drawing, fit, parameters ) );
         return;
     }
     if ( kind == "image" )
@@ -1198,7 +1198,7 @@ CGUIContext::CompileThemeSkin( const CORE::CDataNode& skinNode )
         CRect insets;
         if ( CRect::FromString( skinNode.GetAttributeValue( "insets" ).AsString(), insets ) )
             skin->SetInsets( insets );
-        m_themeSkins[ name ] = TSkinPtr( skin );
+        m_themeSkins[ name ] = TSkinNoLockPtr( skin );
         return;
     }
     GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: the skin " << name << " of the theme has the unknown kind \"" << kind << "\"" );

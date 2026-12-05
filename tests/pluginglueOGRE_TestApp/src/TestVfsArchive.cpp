@@ -28,10 +28,10 @@
 #include "OgreResourceGroupManager.h"
 #include "OgreException.h"
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -272,7 +272,7 @@ TestExistsAndModifiedTime( void )
 
             const time_t now = time( GUCEF_NULL );
             const time_t modified = assets.getModifiedTime( "sub/b.txt" );
-            const time_t expected = COgreVfsArchive::ToTimeT( CORE::GetFileModificationTime( fixture.GetAssetsDir() + "/sub/b.txt" ) );
+            const time_t expected = COgreVfsArchive::ToUnixEpochTimeT( CORE::GetFileModificationTime( fixture.GetAssetsDir() + "/sub/b.txt" ) );
             ASSERT_TRUE( 0 != modified );
             ASSERT_TRUE( expected == modified );
             // the file was written by this test

@@ -29,10 +29,12 @@
 #include "gucef_macros.h"
 #define GUCEF_MACROS_H
 #endif /* GUCEF_MACROS_H ? */
+
 #ifndef GUCEF_CORE_MACROS_H
 #include "gucefCORE_macros.h"
 #define GUCEF_CORE_MACROS_H
 #endif /* GUCEF_CORE_MACROS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CONFIG_H
 #include "gucefASSETSTORE_config.h"
 #define GUCEF_ASSETSTORE_CONFIG_H

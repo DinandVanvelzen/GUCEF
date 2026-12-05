@@ -26,6 +26,7 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #include "gucefASSETSTORE_CAssetContentAnalyzerRegistry.h"
 
 /*-------------------------------------------------------------------------//

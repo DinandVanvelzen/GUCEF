@@ -51,6 +51,11 @@
 #include "AncestryBackup_CGrampsText.h"
 #include "AncestryBackup_CGrampsDate.h"
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "AncestryBackup_CGrampsExporter.h"
 
 #include <map>
@@ -221,9 +226,7 @@ NumberedId( char prefix, UInt32 number )
 static std::string
 Num( UInt64 value )
 {
-    char buffer[ 32 ];
-    ::snprintf( buffer, sizeof( buffer ), "%llu", (unsigned long long) value );
-    return std::string( buffer );
+    return std::string( GUCEF::CORE::UInt64ToString( value ).C_String() );
 }
 
 /** An XML safe version of what the export has, with the HTML escapes of Ancestry taken out */
@@ -494,7 +497,7 @@ CExporter::ReadHeader( void )
                 unsigned h = 0, mi = 0, s = 0;
                 if ( ::sscanf( time.c_str(), "%u:%u:%u", &h, &mi, &s ) >= 2 )
                     seconds = h * 3600 + mi * 60 + s;
-                const Int64 epoch = CGrampsText::DaysSinceEpoch( y, m, d ) * 86400 + seconds;
+                const Int64 epoch = GUCEF::CORE::CDate::CivilDateToDaysSinceUnixEpoch( y, m, d ) * 86400 + seconds;
                 m_change = Num( (UInt64) ( epoch > 0 ? epoch : 0 ) );
                 char buffer[ 32 ];
                 ::snprintf( buffer, sizeof( buffer ), "%04d-%02u-%02u", (int) y, (unsigned) m, (unsigned) d );

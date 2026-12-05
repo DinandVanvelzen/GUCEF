@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_GUI_SVIEWPORTCAMERA_H
-#define GUCEF_GUI_SVIEWPORTCAMERA_H
+#ifndef GUCEF_GUI_CVIEWPORTCAMERA_H
+#define GUCEF_GUI_CVIEWPORTCAMERA_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -66,23 +66,48 @@ namespace GUI {
  *  controller works on (an application that shows its content with a rotation or an offset gives the camera as seen from
  *  the content).
  *
- *  forward, right and up are the unit vectors of the view and are at right angles to each other. The default camera looks
+ *  Forward, right and up are the unit vectors of the view and are at right angles to each other. The default camera looks
  *  from (0, 0, 10) down the negative z axis with y up and a vertical field of view of 45 degrees; it has no surface size.
  */
-struct GUCEF_GUI_PUBLIC_CPP SViewportCamera
+class GUCEF_GUI_PUBLIC_CPP CViewportCamera
 {
-    MATH::CTPoint3D< Float32 > eye;
-    MATH::CTVector3D< Float32 > forward;
-    MATH::CTVector3D< Float32 > right;
-    MATH::CTVector3D< Float32 > up;
-    Float32 verticalFov;        /**< in radians */
-    Float32 aspect;             /**< width over height of the picture; 0: that of the surface */
-    UInt32 surfaceWidth;        /**< in pixels */
-    UInt32 surfaceHeight;       /**< in pixels */
+    public:
 
-    SViewportCamera( void );
+    CViewportCamera( void );
 
-    /** 'aspect', or surfaceWidth / surfaceHeight when it is 0; 1 without either */
+    /** Where the camera is */
+    const MATH::CTPoint3D< Float32 >& GetEye( void ) const { return m_eye; }
+    void SetEye( const MATH::CTPoint3D< Float32 >& eye ) { m_eye = eye; }
+
+    /** The unit vector of the view direction */
+    const MATH::CTVector3D< Float32 >& GetForward( void ) const { return m_forward; }
+    void SetForward( const MATH::CTVector3D< Float32 >& forward ) { m_forward = forward; }
+
+    /** The unit vector to the right in the picture */
+    const MATH::CTVector3D< Float32 >& GetRight( void ) const { return m_right; }
+    void SetRight( const MATH::CTVector3D< Float32 >& right ) { m_right = right; }
+
+    /** The unit vector up in the picture */
+    const MATH::CTVector3D< Float32 >& GetUp( void ) const { return m_up; }
+    void SetUp( const MATH::CTVector3D< Float32 >& up ) { m_up = up; }
+
+    /** The vertical field of view in radians */
+    Float32 GetVerticalFov( void ) const { return m_verticalFov; }
+    void SetVerticalFov( Float32 verticalFov ) { m_verticalFov = verticalFov; }
+
+    /** Width over height of the picture; 0: that of the surface */
+    Float32 GetAspectOverride( void ) const { return m_aspect; }
+    void SetAspectOverride( Float32 aspect ) { m_aspect = aspect; }
+
+    /** In pixels */
+    UInt32 GetSurfaceWidth( void ) const { return m_surfaceWidth; }
+    void SetSurfaceWidth( UInt32 surfaceWidth ) { m_surfaceWidth = surfaceWidth; }
+
+    /** In pixels */
+    UInt32 GetSurfaceHeight( void ) const { return m_surfaceHeight; }
+    void SetSurfaceHeight( UInt32 surfaceHeight ) { m_surfaceHeight = surfaceHeight; }
+
+    /** The aspect that was set, or surface width over surface height when none was; 1 without either */
     Float32 GetAspect( void ) const;
 
     /**
@@ -91,9 +116,19 @@ struct GUCEF_GUI_PUBLIC_CPP SViewportCamera
      *  (the ray stays) for a camera without a surface size or with a direction that is no direction
      */
     bool GetPickRay( Float32 x, Float32 y, GEOMETRY::CTRay3D< Float32 >& ray ) const;
+
+    private:
+
+    MATH::CTPoint3D< Float32 > m_eye;
+    MATH::CTVector3D< Float32 > m_forward;
+    MATH::CTVector3D< Float32 > m_right;
+    MATH::CTVector3D< Float32 > m_up;
+    Float32 m_verticalFov;
+    Float32 m_aspect;
+    UInt32 m_surfaceWidth;
+    UInt32 m_surfaceHeight;
 };
 
-typedef struct SViewportCamera TViewportCamera;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -106,4 +141,4 @@ typedef struct SViewportCamera TViewportCamera;
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_GUI_SVIEWPORTCAMERA_H ? */
+#endif /* GUCEF_GUI_CVIEWPORTCAMERA_H ? */

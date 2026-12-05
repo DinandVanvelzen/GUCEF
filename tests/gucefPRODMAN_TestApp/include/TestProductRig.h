@@ -24,10 +24,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_CORE_CSYSTEMMONOTONICCLOCK_H
+#ifndef GUCEF_CORE_CIMONOTONICCLOCK_H
 #include "gucefCORE_CIMonotonicClock.h"
-#define GUCEF_CORE_CSYSTEMMONOTONICCLOCK_H
-#endif /* GUCEF_CORE_CSYSTEMMONOTONICCLOCK_H ? */
+#define GUCEF_CORE_CIMONOTONICCLOCK_H
+#endif /* GUCEF_CORE_CIMONOTONICCLOCK_H ? */
 
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"

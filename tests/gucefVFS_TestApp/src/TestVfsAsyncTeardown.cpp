@@ -26,10 +26,10 @@
 #include <string.h>
 #include <stdexcept>
 
-#ifndef GUCEF_MT_H
+#ifndef GUCEF_MT_GUCEFMT_H
 #include "gucefMT.h"
-#define GUCEF_MT_H
-#endif /* GUCEF_MT_H ? */
+#define GUCEF_MT_GUCEFMT_H
+#endif /* GUCEF_MT_GUCEFMT_H ? */
 
 #ifdef GUCEF_MSWIN_BUILD
   #include <process.h>

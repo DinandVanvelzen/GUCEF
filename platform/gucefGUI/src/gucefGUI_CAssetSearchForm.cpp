@@ -87,9 +87,9 @@
 #define GUCEF_GUI_CROUTEDEVENTDATA_H
 #endif /* GUCEF_GUI_CROUTEDEVENTDATA_H ? */
 
-#ifndef GUCEF_GUI_CASSETSEARCHFORM_H
 #include <algorithm>
 
+#ifndef GUCEF_GUI_CASSETSEARCHFORM_H
 #include "gucefGUI_CAssetSearchForm.h"
 #define GUCEF_GUI_CASSETSEARCHFORM_H
 #endif /* GUCEF_GUI_CASSETSEARCHFORM_H ? */

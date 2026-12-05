@@ -85,8 +85,6 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CTextLayout
 {
     public:
 
-    /** The code points of UTF-8 text; bytes that are not valid UTF-8 give U+FFFD */
-    static void DecodeUtf8( const char* text, UInt32 byteLength, GUCEF::vector< UInt32 >& codePoints );
 
     static bool Layout( const CGlyphOutlineFont& font, const CORE::CString& text, const STextLayoutOptions& options, STextLayoutResult& result );
 

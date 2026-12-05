@@ -120,7 +120,7 @@ CDRNResourceTreeStore::GetTreeFilePath( const CORE::CString& directory, const CO
     UInt8 digest[ CDRNResourceHasher::DigestSize ];
     CDRNResourceHasher hasher;
     hasher.Hash( key.C_String(), key.ByteSize() > 0 ? key.ByteSize() - 1 : 0, digest );
-    return CORE::CombinePath( directory, CDRNCrypto::ToHex( digest, 16 ) + TreeFileExtension );
+    return CORE::CombinePath( directory, CORE::ConvertBytesToLowerHexString( digest, 16 ) + TreeFileExtension );
 }
 
 /*-------------------------------------------------------------------------*/

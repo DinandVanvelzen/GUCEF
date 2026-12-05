@@ -65,6 +65,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "TestWebSocketCodec.h"
 
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
@@ -522,20 +527,20 @@ PerformWebSocketCodecTests( void )
     GUCEF_TESTFW_TESTCASE( "Test: Strict UTF-8 validation" )
         try
         {
-            ASSERT_TRUE( Parser::IsValidUtf8( "", 0 ) );
-            ASSERT_TRUE( Parser::IsValidUtf8( "plain ascii", 11 ) );
-            ASSERT_TRUE( Parser::IsValidUtf8( "\xC3\xBB", 2 ) );                // u with circumflex
-            ASSERT_TRUE( Parser::IsValidUtf8( "\xE2\x82\xAC", 3 ) );            // euro sign
-            ASSERT_TRUE( Parser::IsValidUtf8( "\xF0\x9F\x98\x80", 4 ) );        // emoji
-            ASSERT_FALSE( Parser::IsValidUtf8( "\xC3", 1 ) );                   // truncated
-            ASSERT_FALSE( Parser::IsValidUtf8( "\xE2\x82", 2 ) );               // truncated
-            ASSERT_FALSE( Parser::IsValidUtf8( "\x80", 1 ) );                   // stray continuation byte
-            ASSERT_FALSE( Parser::IsValidUtf8( "\xC0\x80", 2 ) );               // overlong
-            ASSERT_FALSE( Parser::IsValidUtf8( "\xE0\x80\x80", 3 ) );           // overlong
-            ASSERT_FALSE( Parser::IsValidUtf8( "\xED\xA0\x80", 3 ) );           // surrogate
-            ASSERT_FALSE( Parser::IsValidUtf8( "\xF4\x90\x80\x80", 4 ) );       // beyond U+10FFFF
-            ASSERT_FALSE( Parser::IsValidUtf8( "\xFF", 1 ) );
-            ASSERT_FALSE( Parser::IsValidUtf8( "ok\xC3", 3 ) );                 // truncated at the end of the data
+            ASSERT_TRUE( CORE::CUtf8String::IsValidUtf8( "", 0 ) );
+            ASSERT_TRUE( CORE::CUtf8String::IsValidUtf8( "plain ascii", 11 ) );
+            ASSERT_TRUE( CORE::CUtf8String::IsValidUtf8( "\xC3\xBB", 2 ) );                // u with circumflex
+            ASSERT_TRUE( CORE::CUtf8String::IsValidUtf8( "\xE2\x82\xAC", 3 ) );            // euro sign
+            ASSERT_TRUE( CORE::CUtf8String::IsValidUtf8( "\xF0\x9F\x98\x80", 4 ) );        // emoji
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( "\xC3", 1 ) );                   // truncated
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( "\xE2\x82", 2 ) );               // truncated
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( "\x80", 1 ) );                   // stray continuation byte
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( "\xC0\x80", 2 ) );               // overlong
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( "\xE0\x80\x80", 3 ) );           // overlong
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( "\xED\xA0\x80", 3 ) );           // surrogate
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( "\xF4\x90\x80\x80", 4 ) );       // beyond U+10FFFF
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( "\xFF", 1 ) );
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( "ok\xC3", 3 ) );                 // truncated at the end of the data
         }
         catch( ... )
         {

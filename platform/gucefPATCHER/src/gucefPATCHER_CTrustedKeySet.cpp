@@ -43,6 +43,11 @@
 #define GUCEF_PATCHER_CRELEASEREPOSITORY_H
 #endif /* GUCEF_PATCHER_CRELEASEREPOSITORY_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefPATCHER_CTrustedKeySet.h"
 
 /*-------------------------------------------------------------------------//
@@ -120,7 +125,7 @@ CTrustedKeySet::ComputeKeyId( const UInt8* publicKey )
         return CORE::CString::Empty;
     UInt8 digest[ DRN::CDRNCrypto::HashSize ];
     DRN::CDRNCrypto::Sha256( publicKey, PublicKeySize, digest );
-    return DRN::CDRNCrypto::ToHex( digest, KeyIdSize );
+    return CORE::ConvertBytesToLowerHexString( digest, KeyIdSize );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -151,7 +156,7 @@ CTrustedKeySet::AddKey( const CORE::CString& publicKeyHex ,
     STrustedKey key;
     if ( !DRN::CDRNCrypto::FromHex( publicKeyHex, key.publicKey, PublicKeySize ) )
         return false;
-    key.publicKeyHex = DRN::CDRNCrypto::ToHex( key.publicKey, PublicKeySize );
+    key.publicKeyHex = CORE::ConvertBytesToLowerHexString( key.publicKey, PublicKeySize );
     key.keyId = ComputeKeyId( key.publicKey );
     key.validFromUtc = validFromUtc;
     key.validToUtc = validToUtc;

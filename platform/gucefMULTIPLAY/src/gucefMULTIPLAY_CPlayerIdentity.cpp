@@ -37,6 +37,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefMULTIPLAY_CPlayerIdentity.h"
 
 /*-------------------------------------------------------------------------//
@@ -244,8 +249,8 @@ CPlayerIdentity::GenerateKeyPair( void )
     UInt8 key[ KeySize ];
     if ( !DRN::CDRNCrypto::GenerateSignatureKeyPair( seed, key ) )
         return false;
-    privateKey = DRN::CDRNCrypto::ToHex( seed, KeySize );
-    publicKey = DRN::CDRNCrypto::ToHex( key, KeySize );
+    privateKey = CORE::ConvertBytesToLowerHexString( seed, KeySize );
+    publicKey = CORE::ConvertBytesToLowerHexString( key, KeySize );
     userId = MakeUserId( key );
     memset( seed, 0, sizeof( seed ) );
     return true;
@@ -264,8 +269,8 @@ CPlayerIdentity::SetPrivateKey( const CORE::CString& privateKeyHex )
         memset( seed, 0, sizeof( seed ) );
         return false;
     }
-    privateKey = DRN::CDRNCrypto::ToHex( seed, KeySize );
-    publicKey = DRN::CDRNCrypto::ToHex( key, KeySize );
+    privateKey = CORE::ConvertBytesToLowerHexString( seed, KeySize );
+    publicKey = CORE::ConvertBytesToLowerHexString( key, KeySize );
     userId = MakeUserId( key );
     memset( seed, 0, sizeof( seed ) );
     return true;

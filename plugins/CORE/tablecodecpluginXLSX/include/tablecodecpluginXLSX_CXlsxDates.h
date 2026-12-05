@@ -85,7 +85,7 @@ class TABLECODECPLUGIN_XLSX_PUBLIC_CPP CXlsxDates
      *  from 61 is one day further than the calendar says it is. The 1904 system counts 0 as 1904-01-01.
      *  False for a serial that is no date (below the first day, 1900 serial 60, above 9999-12-31).
      */
-    static bool SerialToDays( Int64 serial, bool date1904, Int32& days );
+    static bool SerialToDaysSinceUnixEpoch( Int64 serial, bool date1904, Int32& days );
 
     /**
      *  The microseconds of the fraction of a day given as the digits behind the decimal point of the number text
@@ -93,11 +93,7 @@ class TABLECODECPLUGIN_XLSX_PUBLIC_CPP CXlsxDates
      */
     static Int64 FractionToMicros( const char* digits, UInt32 digitCount );
 
-    /** Days since 1970-01-01 of a proleptic Gregorian date; false for a month or day that does not exist */
-    static bool CivilToDays( Int32 year, UInt32 month, UInt32 day, Int32& days );
 
-    /** The year, month and day of days since 1970-01-01 */
-    static void DaysToCivil( Int32 days, Int32& year, UInt32& month, UInt32& day );
 
     /**
      *  ISO 8601 text of the value cell type d: yyyy-mm-dd, or yyyy-mm-ddThh:mm[:ss[.f..]][Z]. The result is the days and

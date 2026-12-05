@@ -28,6 +28,11 @@
 #endif /* GUCEF_CORE_MACROS_H ? */
 
 #ifndef GUCEF_SPEECH_CSPEAKABLETEXT_H
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefSPEECH_CSpeakableText.h"
 #define GUCEF_SPEECH_CSPEAKABLETEXT_H
 #endif /* GUCEF_SPEECH_CSPEAKABLETEXT_H ? */
@@ -47,17 +52,6 @@ namespace SPEECH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-static UInt32
-Utf8SequenceLength( unsigned char lead )
-{GUCEF_TRACE;
-
-    if ( lead < 0x80 ) return 1;
-    if ( ( lead & 0xE0 ) == 0xC0 ) return 2;
-    if ( ( lead & 0xF0 ) == 0xE0 ) return 3;
-    if ( ( lead & 0xF8 ) == 0xF0 ) return 4;
-    return 1;
-}
-
 /*-------------------------------------------------------------------------*/
 
 /** Decodes the code point at 'offset'; a byte that does not lead a complete sequence is returned on its own */
@@ -73,28 +67,11 @@ DecodeCodePoint( const std::string& text ,
     if ( offset >= text.size() )
         return;
 
-    const unsigned char lead = (unsigned char) text[ offset ];
-    const UInt32 length = Utf8SequenceLength( lead );
-    if ( 1 == length || offset + length > text.size() )
-    {
-        codePoint = lead;
-        return;
-    }
-
-    UInt32 value = lead & (UInt32) ( 0xFF >> ( length + 1 ) );
-    for ( UInt32 i = 1; i < length; ++i )
-    {
-        const unsigned char next = (unsigned char) text[ offset + i ];
-        if ( ( next & 0xC0 ) != 0x80 )
-        {
-            codePoint = lead;
-            return;
-        }
-        value = ( value << 6 ) | (UInt32) ( next & 0x3F );
-    }
-
-    codePoint = value;
-    byteLength = length;
+    UInt32 size = 0;
+    if ( CORE::CUtf8String::TryDecodeCodepoint( text.c_str() + offset, (UInt32) ( text.size() - offset ), codePoint, size ) )
+        byteLength = size;
+    else
+        codePoint = (unsigned char) text[ offset ];
 }
 
 /*-------------------------------------------------------------------------*/

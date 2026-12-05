@@ -74,6 +74,11 @@
 #define GUCEF_PRODMANGUI_CUPDATEBANNERFORM_H
 #endif /* GUCEF_PRODMANGUI_CUPDATEBANNERFORM_H ? */
 
+#ifndef GUCEF_PRODMANGUI_CPRODUCTTEXTS_H
+#include "gucefPRODMANGUI_CProductTexts.h"
+#define GUCEF_PRODMANGUI_CPRODUCTTEXTS_H
+#endif /* GUCEF_PRODMANGUI_CPRODUCTTEXTS_H ? */
+
 #include "gucefPRODMANGUI_CPRODMANGuiGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -101,8 +106,10 @@ CPRODMANGuiGlobal* CPRODMANGuiGlobal::g_instance = GUCEF_NULL;
 //-------------------------------------------------------------------------*/
 
 CPRODMANGuiGlobal::CPRODMANGuiGlobal( void )
-    : m_texts()
+    : m_texts( GUCEF_NULL )
 {GUCEF_TRACE;
+
+    m_texts = GUCEF_NEW CProductTexts();
 
 }
 
@@ -134,6 +141,9 @@ CPRODMANGuiGlobal::~CPRODMANGuiGlobal()
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefPRODMANGUI Global systems shutting down" );
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnlistModuleForLinkBack( "gucefPRODMANGUI" );
+
+    GUCEF_DELETE m_texts;
+    m_texts = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -142,7 +152,7 @@ CProductTexts&
 CPRODMANGuiGlobal::GetTexts( void )
 {GUCEF_TRACE;
 
-    return m_texts;
+    return *m_texts;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -151,7 +161,7 @@ const CProductTexts&
 CPRODMANGuiGlobal::GetTexts( void ) const
 {GUCEF_TRACE;
 
-    return m_texts;
+    return *m_texts;
 }
 
 /*-------------------------------------------------------------------------*/

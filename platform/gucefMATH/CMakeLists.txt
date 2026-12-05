@@ -31,6 +31,7 @@ set( HEADER_FILES
   include/gucefMATH_CQuaternionPacking.h
   include/gucefMATH_CRealFft.h
   include/gucefMATH_CSplitMix64.h
+  include/gucefMATH_CTAffine2D.h
   include/gucefMATH_CTAliasTable.h
   include/gucefMATH_CTArcLengthTable.h
   include/gucefMATH_CTAxisAngle.h

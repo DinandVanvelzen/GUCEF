@@ -61,12 +61,6 @@ namespace ASSETCONVERTER {
 
 namespace {
 
-CORE::CString
-DigestToHex( const UInt8* digest )
-{
-    return CORE::ConvertBytesToHexString( digest, CORE::CSha256::DigestSize, false, false ).Lowercase();
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -97,7 +91,7 @@ CContentHash::HashFile( const CORE::CString& vfsPath )
     }
     UInt8 digest[ CORE::CSha256::DigestSize ];
     sha.Final( digest );
-    return DigestToHex( digest );
+    return CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -108,7 +102,7 @@ CContentHash::HashBuffer( const void* data, UInt32 size )
 
     UInt8 digest[ CORE::CSha256::DigestSize ];
     CORE::CSha256::Hash( data, size, digest );
-    return DigestToHex( digest );
+    return CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -267,7 +267,7 @@ RandomHex( UInt32 bytes )
     UInt8 buffer[ 64 ];
     if ( bytes > sizeof( buffer ) || !DRN::CDRNCrypto::RandomBytes( buffer, bytes ) )
         return CORE::CString::Empty;
-    return DRN::CDRNCrypto::ToHex( buffer, bytes );
+    return CORE::ConvertBytesToLowerHexString( buffer, bytes );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -305,7 +305,7 @@ Sha256Hex( const CORE::CString& text )
 
     UInt8 digest[ 32 ];
     DRN::CDRNCrypto::Sha256( text.C_String(), text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, digest );
-    return DRN::CDRNCrypto::ToHex( digest, sizeof( digest ) ).Lowercase();
+    return CORE::ConvertBytesToLowerHexString( digest, sizeof( digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -320,7 +320,7 @@ Derive( const CORE::CString& labSecret, const char* label, const CORE::CString& 
     const char* salt = "gucef-lab";
     if ( !DRN::CDRNCrypto::Hkdf( salt, (UInt32) strlen( salt ), labSecret.C_String(), ( labSecret.ByteSize() > 0 ? labSecret.ByteSize() - 1 : 0 ), info.C_String(), ( info.ByteSize() > 0 ? info.ByteSize() - 1 : 0 ), okm, sizeof( okm ) ) )
         return CORE::CString::Empty;
-    return DRN::CDRNCrypto::ToHex( okm, sizeof( okm ) );
+    return CORE::ConvertBytesToLowerHexString( okm, sizeof( okm ) );
 }
 
 /*-------------------------------------------------------------------------*/

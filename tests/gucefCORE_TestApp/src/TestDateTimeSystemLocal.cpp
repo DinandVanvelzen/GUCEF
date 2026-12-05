@@ -41,6 +41,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "TestDateTimeSystemLocal.h"
 
 using namespace GUCEF;
@@ -67,7 +72,7 @@ namespace {
 Int64
 InstantOf( const CORE::CDateTime& dateTime )
 {
-    return CORE::CTimeZoneRules::DaysFromCivil( dateTime.GetYear(), dateTime.GetMonth(), dateTime.GetDay() ) * 86400 +
+    return CORE::CDate::CivilDateToDaysSinceUnixEpoch( dateTime.GetYear(), dateTime.GetMonth(), dateTime.GetDay() ) * 86400 +
            (Int64) dateTime.GetHours() * 3600 + (Int64) dateTime.GetMinutes() * 60 + dateTime.GetSeconds() -
            (Int64) dateTime.GetTimeZoneUTCOffsetInMins() * 60;
 }
@@ -151,8 +156,8 @@ PerformDateTimeSystemLocalTests( void )
                 --days;
             }
             Int64 year = 0;
-            Int32 month = 0, day = 0;
-            CORE::CTimeZoneRules::CivilFromDays( days, year, month, day );
+            UInt32 month = 0, day = 0;
+            CORE::CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
             CORE::CDateTime utc( (Int16) year, (UInt8) month, (UInt8) day, (Int8) ( secondOfDay / 3600 ), (Int8) ( ( secondOfDay % 3600 ) / 60 ), (Int8) ( secondOfDay % 60 ), 321, 0 );
             CORE::CDateTime local = utc.ToSystemLocal();
             ASSERT_TRUE( InstantOf( local ) == instants[ i ] );

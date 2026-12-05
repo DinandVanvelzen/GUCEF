@@ -99,20 +99,20 @@
 #define GUCEF_PRODMAN_CUPDATESERVICESETTINGS_H
 #endif /* GUCEF_PRODMAN_CUPDATESERVICESETTINGS_H ? */
 
-#ifndef GUCEF__TEST_FRAMEWORK_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF__TEST_FRAMEWORK_H
-#endif /* GUCEF__TEST_FRAMEWORK_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
-#ifndef GUCEF__TEST_CHILD_PROCESS_H
+#ifndef GUCEF_TEST_CHILD_PROCESS_H
 #include "gucef_test_child_process.h"
-#define GUCEF__TEST_CHILD_PROCESS_H
-#endif /* GUCEF__TEST_CHILD_PROCESS_H ? */
+#define GUCEF_TEST_CHILD_PROCESS_H
+#endif /* GUCEF_TEST_CHILD_PROCESS_H ? */
 
-#ifndef GUCEF__TEST_UNIQUE_H
+#ifndef GUCEF_TEST_UNIQUE_H
 #include "gucef_test_unique.h"
-#define GUCEF__TEST_UNIQUE_H
-#endif /* GUCEF__TEST_UNIQUE_H ? */
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
 
 #include "TestGupFixture.h"
 #include "TestServiceHub.h"

@@ -1074,11 +1074,11 @@ PerformHookRevisionTests( void )
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->Search( query, page ) && 1 == page.hits.size() );
                 CAssetRecordPage records;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetAssets( packId, CString::Empty, 1, records ) );
-                const CString metadata = "{\"storePackId\":\"" + packId + "\",\"expectedRevision\":" + CORE::ToString( records.revision ) + ",\"title\":\"Sirchan Snake\"";
+                const CString metadata = "{\"storePackId\":\"" + packId + "\",\"expectedRevision\":" + CORE::ToString( records.revision ) + ",\"title\":\"Gribble Snake\"";
                 ASSERT_TRUE( rig.CallTool( "4", "pack_metadata_set", metadata + "}", response, 30000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
                 token = TokenOf( response );
                 ASSERT_TRUE( rig.CallTool( "5", "pack_metadata_set", metadata + ",\"apply\":true,\"changeToken\":\"" + token + "\"}", response, 30000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetPack( packId, pack ) && "Sirchan Snake" == pack.title );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetPack( packId, pack ) && "Gribble Snake" == pack.title );
 
                 // pack_remove with its files: the folders of the store go, the upload root stays
                 const CString original = CPackStorageLayout( pack.rootPath ).GetOriginalFolder( local->GetPrimaryStore()->GetLocationRoot( pack.locationId ) );

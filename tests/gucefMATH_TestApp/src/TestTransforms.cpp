@@ -67,6 +67,11 @@
 #endif /* GUCEF_MATH_DIRECTIONS_H ? */
 
 #include "TestMathReference.h"
+#ifndef GUCEF_MATH_CTAFFINE2D_H
+#include "gucefMATH_CTAffine2D.h"
+#define GUCEF_MATH_CTAFFINE2D_H
+#endif /* GUCEF_MATH_CTAFFINE2D_H ? */
+
 #include "TestTransforms.h"
 
 /*-------------------------------------------------------------------------//
@@ -456,6 +461,41 @@ PerformTransformsTests( void )
         TFloat32Transform3D b( TFloat32Vector3D( -1, 0, 4 ), TFloat32Quaternion::FromAxisAngle( TFloat32DirectionVector3D::UnitX(), TFloat32Radian( 0.2f ) ), TFloat32Vector3D( 1, 1, 1 ) );
         TFloat32Transform2D c( TFloat32Vector2D( 3, 4 ), TFloat32Radian( 0.7f ), TFloat32Vector2D( 2, 2 ) );
         ASSERT_TRUE( CTNumericTraits< Float32 >::IsFinite( RealtimeTransformWork( a, b, c ) ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Transforms: the 2D affine transform composes, applies and inverts" )
+    try
+    {
+        typedef CTAffine2D< Float64 > TAffine;
+        Float64 x = 0.0;
+        Float64 y = 0.0;
+        TAffine().Apply( 3.0, 4.0, x, y );
+        ASSERT_TRUE( TAffine().IsIdentity() && 3.0 == x && 4.0 == y );
+
+        // the right hand side is applied first: scale, then translate
+        const TAffine combined = TAffine::Translation( 10.0, 20.0 ).Multiply( TAffine::Scaling( 2.0, 3.0 ) );
+        combined.Apply( 1.0, 1.0, x, y );
+        ASSERT_TRUE( 12.0 == x && 23.0 == y );
+        combined.ApplyVector( 1.0, 1.0, x, y );
+        ASSERT_TRUE( 2.0 == x && 3.0 == y );
+        ASSERT_TRUE( 6.0 == combined.GetDeterminant() );
+
+        TAffine inverse;
+        ASSERT_TRUE( combined.Invert( inverse ) );
+        inverse.Apply( 12.0, 23.0, x, y );
+        ASSERT_TRUE( 1.0 - 1e-12 < x && x < 1.0 + 1e-12 && 1.0 - 1e-12 < y && y < 1.0 + 1e-12 );
+
+        // a quarter turn takes the x axis onto the y axis
+        TAffine::Rotation( 1.5707963267948966 ).Apply( 1.0, 0.0, x, y );
+        ASSERT_TRUE( -1e-12 < x && x < 1e-12 && 1.0 - 1e-12 < y && y < 1.0 + 1e-12 );
+
+        ASSERT_FALSE( TAffine::Scaling( 0.0, 1.0 ).Invert( inverse ) );
+        ASSERT_TRUE( inverse.IsIdentity() );
     }
     catch( ... )
     {

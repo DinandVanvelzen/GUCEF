@@ -80,10 +80,10 @@ IEpochClock::~IEpochClock()
 /*-------------------------------------------------------------------------*/
 
 UInt64
-CSystemEpochClock::GetEpochTimeInMs( void ) const
+CSystemEpochClock::GetUnixEpochTimeInMs( void ) const
 {GUCEF_TRACE;
 
-    return AUTH::GetEpochTimeInMs();
+    return AUTH::GetUnixEpochTimeInMs();
 }
 
 /*-------------------------------------------------------------------------*/

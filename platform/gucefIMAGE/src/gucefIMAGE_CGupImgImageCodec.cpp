@@ -34,10 +34,10 @@
 #define GUCEF_CORE_CCODECREGISTRY_H
 #endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
 
-#ifndef GUCEF_CORE_COREcodectypes_H
+#ifndef GUCEF_CORE_CORECODECTYPES_H
 #include "gucefCORE_CoreCodecTypes.h"
-#define GUCEF_CORE_COREcodectypes_H
-#endif /* GUCEF_CORE_COREcodectypes_H ? */
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
 
 #ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #include "CDynamicBufferAccess.h"

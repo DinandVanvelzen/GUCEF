@@ -28,7 +28,7 @@
 /**
  *  Tests the MP3 codec plugin on streams made in the test (frames written by hand, as there is no MP3 encoder):
  *  decoding, length and trimming from the Xing/Info frame, seeking, looping, ID3 tags, content probe, damaged
- *  files and streams decoding at the same time. With GUCEF_TEST_AUDIO_ASSETS set also the MP3 files found there.
+ *  files and streams decoding at the same time.
  */
 void
 PerformAudioCodecMp3Tests( void );

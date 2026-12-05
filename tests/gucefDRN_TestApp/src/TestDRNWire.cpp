@@ -40,6 +40,11 @@
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "TestDRNAllocationCounter.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestDRNWire.h"
 
 /*-------------------------------------------------------------------------//
@@ -53,19 +58,6 @@ using namespace GUCEF;
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
 #define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
-
-static CORE::CString
-ToHex( const UInt8* data, UInt32 size )
-{
-    static const char digits[] = "0123456789abcdef";
-    CORE::CString hex;
-    for ( UInt32 i=0; i<size; ++i )
-    {
-        char pair[ 3 ] = { digits[ data[ i ] >> 4 ], digits[ data[ i ] & 0xF ], 0 };
-        hex += pair;
-    }
-    return hex;
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -340,12 +332,12 @@ PerformDRNWireTests( void )
     {
         UInt8 digest[ 32 ];
         CORE::CSha256::Hash( "", 0, digest );
-        ASSERT_TRUE( ToHex( digest, 32 ) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" );
+        ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( digest, 32 ) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" );
         CORE::CSha256::Hash( "abc", 3, digest );
-        ASSERT_TRUE( ToHex( digest, 32 ) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" );
+        ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( digest, 32 ) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" );
         const char* twoBlocks = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
         CORE::CSha256::Hash( twoBlocks, (UInt32) strlen( twoBlocks ), digest );
-        ASSERT_TRUE( ToHex( digest, 32 ) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1" );
+        ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( digest, 32 ) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1" );
 
         // a million times 'a', fed in uneven pieces
         CORE::CSha256 sha;
@@ -359,29 +351,29 @@ PerformDRNWireTests( void )
             remaining -= n;
         }
         sha.Final( digest );
-        ASSERT_TRUE( ToHex( digest, 32 ) == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0" );
+        ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( digest, 32 ) == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0" );
 
         // RFC 4231 test case 1
         UInt8 key1[ 20 ];
         memset( key1, 0x0b, sizeof( key1 ) );
         CORE::CHmacSha256::Mac( key1, 20, "Hi There", 8, digest );
-        ASSERT_TRUE( ToHex( digest, 32 ) == "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7" );
+        ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( digest, 32 ) == "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7" );
         // test case 2
         CORE::CHmacSha256::Mac( "Jefe", 4, "what do ya want for nothing?", 28, digest );
-        ASSERT_TRUE( ToHex( digest, 32 ) == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843" );
+        ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( digest, 32 ) == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843" );
         // test case 3
         UInt8 key3[ 20 ];
         UInt8 data3[ 50 ];
         memset( key3, 0xaa, sizeof( key3 ) );
         memset( data3, 0xdd, sizeof( data3 ) );
         CORE::CHmacSha256::Mac( key3, 20, data3, 50, digest );
-        ASSERT_TRUE( ToHex( digest, 32 ) == "773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe" );
+        ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( digest, 32 ) == "773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe" );
         // test case 6: a key longer than the block size
         UInt8 key6[ 131 ];
         memset( key6, 0xaa, sizeof( key6 ) );
         const char* data6 = "Test Using Larger Than Block-Size Key - Hash Key First";
         CORE::CHmacSha256::Mac( key6, 131, data6, (UInt32) strlen( data6 ), digest );
-        ASSERT_TRUE( ToHex( digest, 32 ) == "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54" );
+        ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( digest, 32 ) == "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54" );
 
         UInt8 a[ 4 ] = { 1, 2, 3, 4 };
         UInt8 b[ 4 ] = { 1, 2, 3, 5 };

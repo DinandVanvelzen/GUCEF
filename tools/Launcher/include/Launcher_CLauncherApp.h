@@ -44,15 +44,15 @@
 #define GUCEF_GUI_CSETTINGSFORM_H
 #endif /* GUCEF_GUI_CSETTINGSFORM_H ? */
 
-#ifndef LAUNCHER_CLAUNCHERCOMMANDLINE_H
+#ifndef LAUNCHER_LAUNCHERCOMMANDLINE_H
 #include "Launcher_CLauncherCommandLine.h"
-#define LAUNCHER_CLAUNCHERCOMMANDLINE_H
-#endif /* LAUNCHER_CLAUNCHERCOMMANDLINE_H ? */
+#define LAUNCHER_LAUNCHERCOMMANDLINE_H
+#endif /* LAUNCHER_LAUNCHERCOMMANDLINE_H ? */
 
-#ifndef LAUNCHER_CLAUNCHERSETTINGS_H
+#ifndef LAUNCHER_LAUNCHERSETTINGS_H
 #include "Launcher_CLauncherSettings.h"
-#define LAUNCHER_CLAUNCHERSETTINGS_H
-#endif /* LAUNCHER_CLAUNCHERSETTINGS_H ? */
+#define LAUNCHER_LAUNCHERSETTINGS_H
+#endif /* LAUNCHER_LAUNCHERSETTINGS_H ? */
 
 #ifndef LAUNCHER_CLAUNCHERENGINE_H
 #include "Launcher_CLauncherEngine.h"
@@ -69,10 +69,10 @@
 #define LAUNCHER_CLAUNCHERSHELLFORM_H
 #endif /* LAUNCHER_CLAUNCHERSHELLFORM_H ? */
 
-#ifndef LAUNCHER_CNEWSACTIONRUNNER_H
+#ifndef LAUNCHER_NEWSACTIONRUNNER_H
 #include "Launcher_CNewsActionRunner.h"
-#define LAUNCHER_CNEWSACTIONRUNNER_H
-#endif /* LAUNCHER_CNEWSACTIONRUNNER_H ? */
+#define LAUNCHER_NEWSACTIONRUNNER_H
+#endif /* LAUNCHER_NEWSACTIONRUNNER_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

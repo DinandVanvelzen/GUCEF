@@ -656,7 +656,7 @@ CAssetCatalogueWriteTool::Compute( COM::CMcpRequestContext& context      ,
             return COM::MCP_EXECUTE_COMPLETE;
         }
         document.SetAttribute( "changeToken", token );
-        document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UtcMsToText( expires ) );
+        document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( expires ) );
         document.SetAttribute( "written", false );
         if ( GUCEF_NULL == document.GetAttribute( "target" ) )
             SetNull( document, "target" );

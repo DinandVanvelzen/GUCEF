@@ -93,7 +93,6 @@ class GUCEF_AUTH_EXPORT_CPP CAuthCrypto
     /** SHA-256 as 64 lower case hex digits */
     static CORE::CString Sha256Hex( const void* data, UInt32 size );
 
-    static CORE::CString ToHex( const void* data, UInt32 size );
 
     /** Decodes hex of upper or lower case digits, an even number of them; false for anything else */
     static bool FromHex( const CORE::CString& hex, CORE::CDynamicBuffer& output );

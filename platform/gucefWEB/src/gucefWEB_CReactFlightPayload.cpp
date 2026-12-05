@@ -29,6 +29,11 @@
 #define GUCEF_WEB_CWEBJSON_H
 #endif /* GUCEF_WEB_CWEBJSON_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefWEB_CReactFlightPayload.h"
 
 /*-------------------------------------------------------------------------//
@@ -100,40 +105,6 @@ ReadHex( const char* data, UInt32 size, UInt32 pos, UInt32 count, UInt32& value 
         value = ( value << 4 ) | HexValue( data[ pos + i ] );
     }
     return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-AppendUtf8( GUCEF::vector< char >& out, UInt32 codePoint )
-{GUCEF_TRACE;
-
-    if ( codePoint > 0x10FFFF || ( codePoint >= 0xD800 && codePoint <= 0xDFFF ) )
-        codePoint = 0xFFFD;         // a lone surrogate or out of range: the replacement character
-    if ( codePoint < 0x80 )
-    {
-        out.push_back( (char) codePoint );
-    }
-    else
-    if ( codePoint < 0x800 )
-    {
-        out.push_back( (char) ( 0xC0 | ( codePoint >> 6 ) ) );
-        out.push_back( (char) ( 0x80 | ( codePoint & 0x3F ) ) );
-    }
-    else
-    if ( codePoint < 0x10000 )
-    {
-        out.push_back( (char) ( 0xE0 | ( codePoint >> 12 ) ) );
-        out.push_back( (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) ) );
-        out.push_back( (char) ( 0x80 | ( codePoint & 0x3F ) ) );
-    }
-    else
-    {
-        out.push_back( (char) ( 0xF0 | ( codePoint >> 18 ) ) );
-        out.push_back( (char) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) ) );
-        out.push_back( (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) ) );
-        out.push_back( (char) ( 0x80 | ( codePoint & 0x3F ) ) );
-    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -281,7 +252,7 @@ CReactFlightPayload::DecodeStringLiteral( const CORE::CString& text, UInt32 star
                     return false;
                 pos += 2;
                 if ( 0 != cp )
-                    AppendUtf8( out, cp );
+                    CORE::CUtf8String::AppendCodepointTo( cp, out );
                 break;
             }
             case 'u':
@@ -314,7 +285,7 @@ CReactFlightPayload::DecodeStringLiteral( const CORE::CString& text, UInt32 star
                     }
                 }
                 if ( 0 != cp )
-                    AppendUtf8( out, cp );
+                    CORE::CUtf8String::AppendCodepointTo( cp, out );
                 break;
             }
             default:

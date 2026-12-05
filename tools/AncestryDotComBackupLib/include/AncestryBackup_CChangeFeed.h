@@ -98,7 +98,7 @@ class CChangeFeed
     static bool ParseGedcomDateTime( const std::string& date, const std::string& time, UInt64& unixEpochInMs );
 
     /** The reverse, in the form the site uses */
-    static std::string FormatTime( UInt64 unixEpochInMs );
+    static std::string FormatUnixEpochMs( UInt64 unixEpochInMs );
 
     /** The people the changes are about, each once, in order of first appearance */
     static std::vector< std::string > GetChangedPeople( const std::vector< SChangeEvent >& events );

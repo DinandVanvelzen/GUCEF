@@ -496,6 +496,10 @@ bool
 CAnimatorWorkspace::Build( GUI::CGUIContext& context, GUI::CWidget& root )
 {GUCEF_TRACE;
 
+    // built already, or partly
+    if ( GUCEF_NULL != m_templatesForm )
+        return false;
+
     m_context = &context;
     root.SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicAnimator );
 

@@ -29,6 +29,12 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefASSETSTORE_CAssetKeywordNormalizer.h"
 
 /*-------------------------------------------------------------------------//
@@ -92,28 +98,13 @@ FoldLatin( UInt32 codePoint )
 /** Decodes one UTF-8 sequence at 'index', moving it past the sequence; a broken byte is taken as it is */
 UInt32
 DecodeUtf8( const unsigned char* text, UInt32 length, UInt32& index )
-{
-    const unsigned char c = text[ index ];
-    UInt32 needed = 0;
-    UInt32 codePoint = c;
-    if ( c >= 0xF0 && c < 0xF8 )        { needed = 3; codePoint = c & 0x07; }
-    else if ( c >= 0xE0 )               { needed = 2; codePoint = c & 0x0F; }
-    else if ( c >= 0xC0 )               { needed = 1; codePoint = c & 0x1F; }
-    if ( c >= 0x80 && 0 == needed )
-    {
-        ++index;
-        return c;
-    }
-    for ( UInt32 n=1; n<=needed; ++n )
-    {
-        if ( index + n >= length || ( text[ index+n ] & 0xC0 ) != 0x80 )
-        {
-            ++index;
-            return c;
-        }
-        codePoint = ( codePoint << 6 ) | ( text[ index+n ] & 0x3F );
-    }
-    index += needed + 1;
+{GUCEF_TRACE;
+
+    UInt32 codePoint = 0;
+    UInt32 size = 0;
+    if ( !CORE::CUtf8String::TryDecodeCodepoint( reinterpret_cast< const char* >( text ) + index, length - index, codePoint, size ) )
+        return text[ index++ ];     // a byte that is no UTF-8 stands for itself
+    index += size;
     return codePoint;
 }
 
@@ -144,40 +135,6 @@ ClassOf( UInt32 codePoint )
     if ( 0xD7 == codePoint || 0xF7 == codePoint || ( codePoint >= 0x80 && codePoint < 0xC0 ) || ( codePoint >= 0x2000 && codePoint <= 0x206F ) )
         return CHAR_SEPARATOR;    // symbols and punctuation
     return CHAR_OTHER_LETTER;
-}
-
-void
-AppendUtf8( CORE::CString& text, UInt32 codePoint )
-{
-    char bytes[ 4 ];
-    UInt32 count = 0;
-    if ( codePoint < 0x80 )
-    {
-        bytes[ 0 ] = (char) codePoint;
-        count = 1;
-    }
-    else if ( codePoint < 0x800 )
-    {
-        bytes[ 0 ] = (char) ( 0xC0 | ( codePoint >> 6 ) );
-        bytes[ 1 ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
-        count = 2;
-    }
-    else if ( codePoint < 0x10000 )
-    {
-        bytes[ 0 ] = (char) ( 0xE0 | ( codePoint >> 12 ) );
-        bytes[ 1 ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-        bytes[ 2 ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
-        count = 3;
-    }
-    else
-    {
-        bytes[ 0 ] = (char) ( 0xF0 | ( codePoint >> 18 ) );
-        bytes[ 1 ] = (char) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) );
-        bytes[ 2 ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-        bytes[ 3 ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
-        count = 4;
-    }
-    text.Append( bytes, count );
 }
 
 bool
@@ -279,7 +236,7 @@ CAssetKeywordNormalizer::Fold( const CORE::CString& text )
         if ( GUCEF_NULL != latin )
             folded += latin;
         else
-            AppendUtf8( folded, codePoint );
+            folded.Append( (UInt32) ( codePoint ) );
     }
     return folded;
 }
@@ -333,7 +290,7 @@ CAssetKeywordNormalizer::SplitWords( const CORE::CString& text, CORE::CString::S
                 word.Clear();
             }
         }
-        AppendUtf8( word, codePoints[ i ] );
+        word.Append( (UInt32) ( codePoints[ i ] ) );
     }
     if ( !word.IsNULLOrEmpty() )
         words.push_back( word );

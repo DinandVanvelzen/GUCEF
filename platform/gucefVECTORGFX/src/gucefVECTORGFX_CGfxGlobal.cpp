@@ -52,6 +52,11 @@
 #define GUCEF_IMAGE_CIMAGEGLOBAL_H
 #endif /* GUCEF_IMAGE_CIMAGEGLOBAL_H ? */
 
+#ifndef GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H
+#include "gucefVECTORGFX_CGlyphOutlineRegistry.h"
+#define GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H
+#endif /* GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H ? */
+
 #include "gucefVECTORGFX_CGfxGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -109,8 +114,10 @@ CGfxGlobal::Deinstance( void )
 /*-------------------------------------------------------------------------*/
 
 CGfxGlobal::CGfxGlobal( void )
-    : m_glyphOutlineRegistry()
+    : m_glyphOutlineRegistry( GUCEF_NULL )
 {GUCEF_TRACE;
+
+    m_glyphOutlineRegistry = GUCEF_NEW CGlyphOutlineRegistry();
 
 }
 
@@ -119,6 +126,8 @@ CGfxGlobal::CGfxGlobal( void )
 CGfxGlobal::~CGfxGlobal()
 {GUCEF_TRACE;
 
+    GUCEF_DELETE m_glyphOutlineRegistry;
+    m_glyphOutlineRegistry = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -127,7 +136,7 @@ CGlyphOutlineRegistry&
 CGfxGlobal::GetGlyphOutlineRegistry( void )
 {GUCEF_TRACE;
 
-    return m_glyphOutlineRegistry;
+    return *m_glyphOutlineRegistry;
 }
 
 /*-------------------------------------------------------------------------//

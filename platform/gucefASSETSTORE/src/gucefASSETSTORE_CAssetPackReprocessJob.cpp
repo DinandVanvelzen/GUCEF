@@ -28,98 +28,122 @@
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #ifndef GUCEF_CORE_CRANDOM_H
 #include "gucefCORE_CRandom.h"
 #define GUCEF_CORE_CRANDOM_H
 #endif /* GUCEF_CORE_CRANDOM_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICE_H
 #include "gucefASSETSTORE_CLocalAssetStoreService.h"
 #define GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICE_H
 #endif /* GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #include "gucefASSETSTORE_CPrimaryAssetStore.h"
 #define GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #endif /* GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPACKREGENERATION_H
 #include "gucefASSETSTORE_CAssetPackRegeneration.h"
 #define GUCEF_ASSETSTORE_CASSETPACKREGENERATION_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKREGENERATION_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPACKGENERATIONS_H
 #include "gucefASSETSTORE_CAssetPackGenerations.h"
 #define GUCEF_ASSETSTORE_CASSETPACKGENERATIONS_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKGENERATIONS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETCONVERSIONREPORTSUMMARY_H
 #include "gucefASSETSTORE_CAssetConversionReportSummary.h"
 #define GUCEF_ASSETSTORE_CASSETCONVERSIONREPORTSUMMARY_H
 #endif /* GUCEF_ASSETSTORE_CASSETCONVERSIONREPORTSUMMARY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETLIBRARYSYNCADMISSION_H
 #include "gucefASSETSTORE_CAssetLibrarySyncAdmission.h"
 #define GUCEF_ASSETSTORE_CASSETLIBRARYSYNCADMISSION_H
 #endif /* GUCEF_ASSETSTORE_CASSETLIBRARYSYNCADMISSION_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H
 #include "gucefASSETSTORE_CAssetLibrarySyncSpec.h"
 #define GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H
 #endif /* GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 #define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #endif /* GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETITEMREVISION_H
 #include "gucefASSETSTORE_CAssetItemRevision.h"
 #define GUCEF_ASSETSTORE_CASSETITEMREVISION_H
 #endif /* GUCEF_ASSETSTORE_CASSETITEMREVISION_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETINGESTREQUEST_H
 #include "gucefASSETSTORE_CAssetIngestRequest.h"
 #define GUCEF_ASSETSTORE_CASSETINGESTREQUEST_H
 #endif /* GUCEF_ASSETSTORE_CASSETINGESTREQUEST_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETINGESTRESULT_H
 #include "gucefASSETSTORE_CAssetIngestResult.h"
 #define GUCEF_ASSETSTORE_CASSETINGESTRESULT_H
 #endif /* GUCEF_ASSETSTORE_CASSETINGESTRESULT_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADMANAGER_H
 #include "gucefASSETSTORE_CAssetStoreDownloadManager.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADMANAGER_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADMANAGER_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPACKSOURCERECORD_H
 #include "gucefASSETSTORE_CAssetPackSourceRecord.h"
 #define GUCEF_ASSETSTORE_CASSETPACKSOURCERECORD_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKSOURCERECORD_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSYNCMARKSTORE_H
 #include "gucefASSETSTORE_CAssetSyncMarkStore.h"
 #define GUCEF_ASSETSTORE_CASSETSYNCMARKSTORE_H
 #endif /* GUCEF_ASSETSTORE_CASSETSYNCMARKSTORE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPACKINDEXOPTIONS_H
 #include "gucefASSETSTORE_CAssetPackIndexOptions.h"
 #define GUCEF_ASSETSTORE_CASSETPACKINDEXOPTIONS_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKINDEXOPTIONS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPACKINDEXOUTCOME_H
 #include "gucefASSETSTORE_CAssetPackIndexOutcome.h"
 #define GUCEF_ASSETSTORE_CASSETPACKINDEXOUTCOME_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKINDEXOUTCOME_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
@@ -134,10 +158,12 @@
 #include "gucefASSETSTORE_CAssetRevisionStore.h"
 #define GUCEF_ASSETSTORE_CASSETREVISIONSTORE_H
 #endif /* GUCEF_ASSETSTORE_CASSETREVISIONSTORE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H
 #include "gucefASSETSTORE_CAssetRevisionRecovery.h"
 #define GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H
 #endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECOVERY_H ? */
+
 #include "gucefASSETSTORE_CAssetPackReprocessJob.h"
 #ifndef GUCEF_ASSETSTORE_CASSETLOCKRETRY_H
 #include "gucefASSETSTORE_CAssetLockRetry.h"
@@ -166,17 +192,6 @@ NowUtcMs( void )
 {GUCEF_TRACE;
 
     return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
-CORE::CString
-HexOf( UInt64 value, UInt32 digits )
-{GUCEF_TRACE;
-
-    static const char hexDigits[] = "0123456789abcdef";
-    CORE::CString text;
-    for ( Int32 d=(Int32) digits-1; d>=0; --d )
-        text += hexDigits[ ( value >> ( d * 4 ) ) & 0xF ];
-    return text;
 }
 
 bool
@@ -327,7 +342,7 @@ CAssetPackReprocessJob::WriteHistory( const CORE::CString& packId, const CORE::C
     store->GetPack( packId, pack );
     CAssetCatalogue::TRowVector rows( 1 );
     CAssetCatalogue::TRow& row = rows[ 0 ];
-    row[ "entry_id" ] = CORE::CVariant( "ih" + HexOf( (UInt64) NowUtcMs(), 11 ) + HexOf( CORE::CRandom::GetRandomUInt32(), 8 ) );
+    row[ "entry_id" ] = CORE::CVariant( "ih" + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 ) );
     row[ "ingest_id" ] = CORE::CVariant( m_jobId );
     row[ "pack_id" ] = CORE::CVariant( packId );
     row[ "source_id" ] = CORE::CVariant( pack.sourceId );
@@ -707,7 +722,7 @@ CAssetPackReprocessJob::Redownload( const CAssetPackRecord& pack, CORE::CDataNod
         // the download, to a staging folder of the location of the pack
         VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
         destination = CPackStorageLayout::Join( CPackStorageLayout::Join( store->GetLocationRoot( pack.locationId ), CPackStorageLayout::StagingArea ),
-                                                "redownload-" + pack.packId + "-" + HexOf( (UInt64) NowUtcMs(), 11 ) );
+                                                "redownload-" + pack.packId + "-" + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) );
         if ( !vfs.CreateDir( destination ) )
         {
             status = ASSETSTORE_STATUS_IO_ERROR;

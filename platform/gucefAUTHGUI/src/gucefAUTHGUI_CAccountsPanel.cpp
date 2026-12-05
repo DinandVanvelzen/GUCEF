@@ -874,7 +874,7 @@ CAccountsPanel::OnManagerActionRequired( CORE::CNotifier* notifier    ,
         progress.action = *action;
         progress.progress = AUTH::AUTHACTION_SHOW_DEVICE_CODE == action->kind ? LOGINPROGRESS_SHOWING_DEVICE_CODE : LOGINPROGRESS_WAITING_FOR_BROWSER;
         // the time the login waits for the person, said once when the browser is asked for (the label is not made again each minute)
-        const UInt64 nowMs = AUTH::GetEpochTimeInMs();
+        const UInt64 nowMs = AUTH::GetUnixEpochTimeInMs();
         progress.minutesToWait = action->expiresAtMs > nowMs ? (UInt32) ( ( action->expiresAtMs - nowMs + 59999 ) / 60000 ) : 0;
         progress.message.Clear();
     }

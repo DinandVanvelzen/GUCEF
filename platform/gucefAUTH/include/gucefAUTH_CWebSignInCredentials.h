@@ -29,6 +29,7 @@
 #include "gucefAUTH_ICredentialStore.h"
 #define GUCEF_AUTH_ICREDENTIALSTORE_H
 #endif /* GUCEF_AUTH_ICREDENTIALSTORE_H ? */
+
 #ifndef GUCEF_AUTH_MACROS_H
 #include "gucefAUTH_macros.h"
 #define GUCEF_AUTH_MACROS_H

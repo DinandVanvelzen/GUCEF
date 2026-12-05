@@ -32,10 +32,10 @@
 #define GUCEF_CORE_CCODECREGISTRY_H
 #endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
 
-#ifndef GUCEF_CORE_COREECODECTYPES_H
+#ifndef GUCEF_CORE_CORECODECTYPES_H
 #include "gucefCORE_CoreCodecTypes.h"
-#define GUCEF_CORE_COREECODECTYPES_H
-#endif /* GUCEF_CORE_COREECODECTYPES_H ? */
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
 
 #ifndef GUCEF_CORE_CICODECINSTANCE_H
 #include "gucefCORE_CICodecInstance.h"
@@ -56,6 +56,7 @@
 #include "gucefMULTIPLAY_CMatchBinaryWriter.h"
 #define GUCEF_MULTIPLAY_CMATCHBINARYWRITER_H
 #endif /* GUCEF_MULTIPLAY_CMATCHBINARYWRITER_H ? */
+
 #ifndef GUCEF_MULTIPLAY_CMATCHBINARYREADER_H
 #include "gucefMULTIPLAY_CMatchBinaryReader.h"
 #define GUCEF_MULTIPLAY_CMATCHBINARYREADER_H
@@ -65,6 +66,11 @@
 #include "gucefMULTIPLAY_CMatchSigning.h"
 #define GUCEF_MULTIPLAY_CMATCHSIGNING_H
 #endif /* GUCEF_MULTIPLAY_CMATCHSIGNING_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
 #include "gucefMULTIPLAY_CMatchContainer.h"
 
@@ -376,10 +382,10 @@ CMatchContainer::Decode( const void* data, UInt32 size )
         return MATCHCONTAINER_BAD_PAYLOAD;
 
     newPackage.payload.Swap( raw );
-    newPackage.sha256 = DRN::CDRNCrypto::ToHex( payloadSha, 32 );
+    newPackage.sha256 = CORE::ConvertBytesToLowerHexString( payloadSha, 32 );
     newPackage.revision = revision;
     newPackage.baseRevision = baseRevision;
-    newPackage.baseSha256 = hasBase ? DRN::CDRNCrypto::ToHex( baseSha, 32 ) : CORE::CString::Empty;
+    newPackage.baseSha256 = hasBase ? CORE::ConvertBytesToLowerHexString( baseSha, 32 ) : CORE::CString::Empty;
 
     if ( newPreview.revision != revision || newPreview.packageSha256 != newPackage.sha256 || newPreview.baseSha256 != newPackage.baseSha256 ||
          0 == revision || baseRevision != revision - 1 )

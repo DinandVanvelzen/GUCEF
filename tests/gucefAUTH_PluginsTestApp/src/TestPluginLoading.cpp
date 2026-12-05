@@ -28,10 +28,10 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
-#ifndef GUCEF_CORE_CCONFIGSTORE_H
+#ifndef GUCEF_CORE_CONFIGSTORE_H
 #include "CConfigStore.h"
-#define GUCEF_CORE_CCONFIGSTORE_H
-#endif /* GUCEF_CORE_CCONFIGSTORE_H ? */
+#define GUCEF_CORE_CONFIGSTORE_H
+#endif /* GUCEF_CORE_CONFIGSTORE_H ? */
 
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"

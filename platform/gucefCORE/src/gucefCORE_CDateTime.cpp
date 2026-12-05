@@ -731,6 +731,82 @@ CDateTime::Set( Int16 year                 ,
 
 /*-------------------------------------------------------------------------*/
 
+Int64
+CDateTime::ToWallClockSecondsSinceUnixEpoch( void ) const
+{GUCEF_TRACE;
+
+    return CDate::CivilDateToDaysSinceUnixEpoch( GetYear(), GetMonth(), GetDay() ) * 86400 +
+           (Int64) GetHours() * 3600 + (Int64) GetMinutes() * 60 + (Int64) GetSeconds();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDateTime::FromWallClockSecondsSinceUnixEpoch( Int64 secondsSinceUnixEpoch )
+{GUCEF_TRACE;
+
+    Int64 days = secondsSinceUnixEpoch / 86400;
+    Int64 secondOfDay = secondsSinceUnixEpoch % 86400;
+    if ( secondOfDay < 0 )
+    {
+        secondOfDay += 86400;
+        --days;
+    }
+    Int64 year = 0;
+    UInt32 month = 0;
+    UInt32 day = 0;
+    CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
+    Set( (Int16) year, (UInt8) month, (UInt8) day, (Int8) ( secondOfDay / 3600 ), (Int8) ( ( secondOfDay % 3600 ) / 60 ), (Int8) ( secondOfDay % 60 ), 0, 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CDateTime::ToPatternString( const CString& pattern ) const
+{GUCEF_TRACE;
+
+    CString text;
+    const char* chars = pattern.C_String();
+    const UInt32 size = pattern.ByteSize() > 0 ? pattern.ByteSize() - 1 : 0;
+    UInt32 copied = 0;
+    for ( UInt32 i=0; i+1<size; ++i )
+    {
+        if ( '%' != chars[ i ] )
+            continue;
+        const char token = chars[ i+1 ];
+        char field[ 16 ];
+        switch ( token )
+        {
+            case 'Y': sprintf_s( field, sizeof( field ), "%04d", (int) GetYear() ); break;
+            case 'm': sprintf_s( field, sizeof( field ), "%02u", (unsigned int) GetMonth() ); break;
+            case 'd': sprintf_s( field, sizeof( field ), "%02u", (unsigned int) GetDay() ); break;
+            case 'H': sprintf_s( field, sizeof( field ), "%02u", (unsigned int) GetHours() ); break;
+            case 'M': sprintf_s( field, sizeof( field ), "%02u", (unsigned int) GetMinutes() ); break;
+            case 'S': sprintf_s( field, sizeof( field ), "%02u", (unsigned int) GetSeconds() ); break;
+            case 'f': sprintf_s( field, sizeof( field ), "%03u", (unsigned int) GetMilliseconds() ); break;
+            case 'z':
+            {
+                const Int32 offset = GetTimeZoneUTCOffsetInMins();
+                const UInt32 absOffset = (UInt32) ( offset < 0 ? -offset : offset );
+                sprintf_s( field, sizeof( field ), "%c%02u:%02u", offset < 0 ? '-' : '+', absOffset / 60, absOffset % 60 );
+                break;
+            }
+            case '%': field[ 0 ] = '%'; field[ 1 ] = '\0'; break;
+            default: continue;
+        }
+        if ( i > copied )
+            text.Append( chars + copied, i - copied );
+        text += field;
+        ++i;
+        copied = i + 1;
+    }
+    if ( size > copied )
+        text.Append( chars + copied, size - copied );
+    return text;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt64
 CDateTime::ToUnixEpochBasedTicksInMillisecs( void ) const
 {GUCEF_TRACE;

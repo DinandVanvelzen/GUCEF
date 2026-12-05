@@ -26,6 +26,7 @@
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #ifndef GUCEF_AUTH_CWEBSESSIONCOOKIE_H
 #include "gucefAUTH_CWebSessionCookie.h"
 #define GUCEF_AUTH_CWEBSESSIONCOOKIE_H

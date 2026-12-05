@@ -548,7 +548,7 @@ CRmlUIQuadBuilder::Execute( const GUI::CDrawSurface::TCommandVector& commands, c
             case GUI::CDrawSurface::COMMAND_VECTOR:
             {
                 // the mesh of the drawing at the real size of the rectangle, in pixels of the frame from its top left
-                VECTORGFX::TTessellatedMeshPtr mesh = m_context.GetVectorMesh( command.image, command.text, (GUI::CDrawSurface::EVectorFit) command.x0, command.rect.width, command.rect.height );
+                VECTORGFX::TTessellatedMeshNoLockPtr mesh = m_context.GetVectorMesh( command.image, command.text, (GUI::CDrawSurface::EVectorFit) command.x0, command.rect.width, command.rect.height );
                 if ( !mesh.IsNULL() )
                     Vector( *mesh, rect.left * m_scale, rect.top * m_scale, current, command.colour, opacity );
                 break;

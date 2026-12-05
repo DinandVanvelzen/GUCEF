@@ -29,10 +29,10 @@
 #define GUCEF_COMCORE_CRPCPRINCIPAL_H
 #endif /* GUCEF_COMCORE_CRPCPRINCIPAL_H ? */
 
-#ifndef GUCEF_PRODMAN_MACROS_H
+#ifndef GUCEF_PRODUCTMAN_MACROS_H
 #include "gucefPRODMAN_macros.h"
-#define GUCEF_PRODMAN_MACROS_H
-#endif /* GUCEF_PRODMAN_MACROS_H ? */
+#define GUCEF_PRODUCTMAN_MACROS_H
+#endif /* GUCEF_PRODUCTMAN_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

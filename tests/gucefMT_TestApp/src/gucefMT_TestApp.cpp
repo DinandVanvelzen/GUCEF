@@ -81,9 +81,13 @@
 
 #ifndef GUCEF_MT_TESTAPP_TESTSPSCQUEUE_H
 #include "TestSpscQueue.h"
-#include "TestBoundedQueue.h"
 #define GUCEF_MT_TESTAPP_TESTSPSCQUEUE_H
 #endif /* GUCEF_MT_TESTAPP_TESTSPSCQUEUE_H ? */
+
+#ifndef GUCEF_MT_TESTAPP_TESTBOUNDEDQUEUE_H
+#include "TestBoundedQueue.h"
+#define GUCEF_MT_TESTAPP_TESTBOUNDEDQUEUE_H
+#endif /* GUCEF_MT_TESTAPP_TESTBOUNDEDQUEUE_H ? */
 
 #ifndef GUCEF_MT_TESTAPP_TESTTHREADDATA_H
 #include "TestThreadData.h"

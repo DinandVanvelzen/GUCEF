@@ -24,10 +24,10 @@
 
 #include <string.h>
 
-#ifndef GUCEF_MT_H
+#ifndef GUCEF_MT_GUCEFMT_H
 #include "gucefMT.h"
-#define GUCEF_MT_H
-#endif /* GUCEF_MT_H ? */
+#define GUCEF_MT_GUCEFMT_H
+#endif /* GUCEF_MT_GUCEFMT_H ? */
 
 #ifndef GUCEF_DRN_CDRNSESSIONREGISTRY_H
 #include "gucefDRN_CDRNSessionRegistry.h"

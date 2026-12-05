@@ -85,6 +85,11 @@
 #include "gucefMcpLocalLlm_BuildLogDigest.h"
 #include "gucefMcpLocalLlm_ChangeReport.h"
 #include "gucefCOM_CMcpToolJobs.h"
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefMcpLocalLlm_Tools.h"
 
 /*-------------------------------------------------------------------------//
@@ -3646,10 +3651,7 @@ CutUtf8( const std::string& text, size_t maxBytes )
 {
     if ( text.size() <= maxBytes )
         return text;
-    size_t length = maxBytes;
-    while ( length > 0 && 0x80 == ( (unsigned char) text[ length ] & 0xC0 ) )
-        --length;
-    return text.substr( 0, length );
+    return text.substr( 0, CORE::CUtf8String::TruncatedByteSize( text.c_str(), (UInt32) text.size(), (UInt32) maxBytes ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3693,7 +3695,7 @@ ReadReportFile( const CORE::CString& workDir, UInt32 maxBytes, std::string& repo
         content.append( buffer, (size_t) file.gcount() );
     truncated = content.size() > maxBytes;
     content = CutUtf8( content, maxBytes );
-    if ( !CORE::CBinaryWireReader::IsValidUtf8( content.data(), (UInt32) content.size() ) )
+    if ( !CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( content.data() ), (UInt32) content.size() ) )
     {
         note = "report.md is not UTF-8 text and was not used";
         return false;
@@ -3853,10 +3855,9 @@ MakeAgentTaskDir( const CORE::CString& logDir, CORE::CString& taskId, CORE::CStr
     for ( UInt32 attempt=0; attempt<100; ++attempt )
     {
         const CORE::CDateTime now = CORE::CDateTime::NowUTCDateTime();
-        char stamp[ 48 ];
-        sprintf( stamp, "%04d%02d%02dT%02d%02d%02dZ-%06u", (int) now.GetYear(), (int) now.GetMonth(), (int) now.GetDay(), (int) now.GetHours(),
-                 (int) now.GetMinutes(), (int) now.GetSeconds(), (unsigned int) ( ++g_agentTaskCounter % 1000000 ) );
-        taskId = stamp;
+        char counter[ 16 ];
+        sprintf( counter, "-%06u", (unsigned int) ( ++g_agentTaskCounter % 1000000 ) );
+        taskId = now.ToPatternString( "%Y%m%dT%H%M%SZ" ) + counter;
         taskDir = CORE::CombinePath( root, taskId );
         if ( CORE::DirExists( taskDir ) || CORE::FileExists( taskDir ) )
             continue;

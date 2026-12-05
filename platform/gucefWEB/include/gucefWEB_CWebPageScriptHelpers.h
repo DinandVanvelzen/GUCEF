@@ -29,6 +29,7 @@
 #include "gucefCORE_CString.h"
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
+
 #ifndef GUCEF_WEB_MACROS_H
 #include "gucefWEB_macros.h"
 #define GUCEF_WEB_MACROS_H

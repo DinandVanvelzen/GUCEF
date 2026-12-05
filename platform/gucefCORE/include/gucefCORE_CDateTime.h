@@ -160,6 +160,22 @@ class GUCEF_CORE_PUBLIC_CPP CDateTime : public CDate ,
     virtual bool FromIso8601TimeString( const CString& source ) GUCEF_VIRTUAL_OVERRIDE;
 
     UInt64 ToUnixEpochBasedTicksInMillisecs( void ) const;
+
+    /**
+     *  The calendar fields counted as seconds since 1970-01-01T00:00:00 of the same wall clock: the time zone offset is not
+     *  applied and the milliseconds are left out. Negative before that moment
+     */
+    Int64 ToWallClockSecondsSinceUnixEpoch( void ) const;
+
+    /** Sets the calendar fields from seconds counted on a wall clock since the Unix epoch; offset and milliseconds become 0 */
+    void FromWallClockSecondsSinceUnixEpoch( Int64 secondsSinceUnixEpoch );
+
+    /**
+     *  The calendar fields as shown by 'pattern': %Y year (4 digits), %m month, %d day, %H hour, %M minute, %S second
+     *  (2 digits each), %f milliseconds (3 digits), %z the time zone offset as +hh:mm, %% a percent sign. Anything else is
+     *  copied as it is. The time zone offset is not applied to the fields
+     */
+    CString ToPatternString( const CString& pattern ) const;
     void FromUnixEpochBasedTicksInMillisecs( UInt64 unixDtInMsTicks );
 
     void FromTmStruct( const struct tm* tmStruct, bool isUtc );

@@ -215,7 +215,7 @@ utf8codepoint(const void *utf8_restrict str,
 // Calculates the size of the next utf8 codepoint in str.
 utf8_nonnull utf8_weak size_t utf8codepointcalcsize(const void *str);
 
-// DV edit: same as utf8codepointcalcsize() but never looks at more than bufferSize bytes. When the buffer ends before
+// Same as utf8codepointcalcsize() but never looks at more than bufferSize bytes. When the buffer ends before
 // the sequence the lead byte announces, the size announced is returned: it then is larger than what is left of the buffer.
 utf8_nonnull utf8_weak size_t utf8codepointcalcsize_s(const void *str, size_t bufferSize);
 
@@ -485,7 +485,7 @@ void *utf8dup_ex(const void *src, void *(*alloc_func_ptr)(void *, size_t),
 
 void *utf8fry(const void *str);
 
-// DV edit: number of bytes of the code point that starts at s. The lead byte gives the size, but a sequence never runs
+// Number of bytes of the code point that starts at s. The lead byte gives the size, but a sequence never runs
 // over a null byte and never beyond limit bytes (limit is only used to know how much may be read, pass (size_t)-1 if there is none).
 // Content that is cut off, as happens when it is received in pieces, would otherwise have the lead byte swallow the null
 // terminator and every function walking the string would carry on beyond the end of the buffer.
@@ -510,7 +510,7 @@ static size_t utf8seqlen(const unsigned char *s, size_t limit) {
   return size;
 }
 
-// DV edit: decodes the code point at s and returns the number of bytes it takes.
+// Decodes the code point at s and returns the number of bytes it takes.
 // A cut off sequence (continuation bytes missing) does not hold a code point, it decodes as U+FFFD.
 static size_t utf8decode(const char *s, utf8_uint32_t *out_codepoint, size_t limit) {
   char b[4];
@@ -1381,7 +1381,7 @@ void utf8lwr(void *utf8_restrict str) {
     const utf8_int32_t lwr_cp = utf8lwrcodepoint(cp);
     const size_t size = utf8codepointsize(lwr_cp);
 
-    // DV edit: the case converted code point replaces the original in place, which cannot be done when it takes more
+    // The case converted code point replaces the original in place, which cannot be done when it takes more
     // room than the original had. That is the case for a cut off sequence, whose decoded value is not a real code point.
     if (lwr_cp != cp && size <= (size_t)((char *)pn - (char *)p)) {
       utf8catcodepoint(p, lwr_cp, size);
@@ -1403,7 +1403,7 @@ void utf8upr(void *utf8_restrict str) {
     const utf8_int32_t lwr_cp = utf8uprcodepoint(cp);
     const size_t size = utf8codepointsize(lwr_cp);
 
-    // DV edit: the case converted code point replaces the original in place, which cannot be done when it takes more
+    // The case converted code point replaces the original in place, which cannot be done when it takes more
     // room than the original had. That is the case for a cut off sequence, whose decoded value is not a real code point.
     if (lwr_cp != cp && size <= (size_t)((char *)pn - (char *)p)) {
       utf8catcodepoint(p, lwr_cp, size);

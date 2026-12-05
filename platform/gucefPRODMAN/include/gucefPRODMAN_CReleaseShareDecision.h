@@ -34,10 +34,10 @@
 #define GUCEF_DRNUTILS_CIREMOTESHAREDECISION_H
 #endif /* GUCEF_DRNUTILS_CIREMOTESHAREDECISION_H ? */
 
-#ifndef GUCEF_PRODMAN_MACROS_H
+#ifndef GUCEF_PRODUCTMAN_MACROS_H
 #include "gucefPRODMAN_macros.h"
-#define GUCEF_PRODMAN_MACROS_H
-#endif /* GUCEF_PRODMAN_MACROS_H ? */
+#define GUCEF_PRODUCTMAN_MACROS_H
+#endif /* GUCEF_PRODUCTMAN_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

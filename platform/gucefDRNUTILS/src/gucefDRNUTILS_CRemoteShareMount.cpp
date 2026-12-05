@@ -62,6 +62,11 @@
 #define GUCEF_DRNUTILS_CDRNUTILSGLOBAL_H
 #endif /* GUCEF_DRNUTILS_CDRNUTILSGLOBAL_H ? */
 
+#ifndef GUCEF_DRNUTILS_CREMOTESHARESESSIONHOLDS_H
+#include "gucefDRNUTILS_CRemoteShareSessionHolds.h"
+#define GUCEF_DRNUTILS_CREMOTESHARESESSIONHOLDS_H
+#endif /* GUCEF_DRNUTILS_CREMOTESHARESESSIONHOLDS_H ? */
+
 #include "gucefDRNUTILS_CRemoteShareMount.h"
 
 /*-------------------------------------------------------------------------//

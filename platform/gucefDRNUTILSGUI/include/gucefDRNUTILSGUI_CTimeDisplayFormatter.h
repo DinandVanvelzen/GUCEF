@@ -67,7 +67,7 @@ class GUCEF_DRNUTILSGUI_PUBLIC_CPP CTimeDisplayFormatter
      *  milliseconds, %% ); the zone suffix is left out when the settings say so. Empty for 0 (no time). A named zone that the
      *  rules do not know is shown as UTC, with the suffix saying so
      */
-    CORE::CString FormatUtcMs( Int64 utcMs ) const;
+    CORE::CString FormatUnixEpochUtcMs( Int64 utcMs ) const;
 
     /**
      *  The zone suffix at the instant: "UTC", or "UTC+01:00" with the offset the zone has at that instant (daylight saving
@@ -83,14 +83,13 @@ class GUCEF_DRNUTILSGUI_PUBLIC_CPP CTimeDisplayFormatter
     CORE::CString GetZoneDescription( Int64 utcMs ) const;
 
     /** The UTC text of the instant, for tooltips: "2026-11-15T13:05:00Z" */
-    CORE::CString FormatUtcTooltip( Int64 utcMs ) const;
+    CORE::CString FormatUnixEpochUtcMsTooltip( Int64 utcMs ) const;
 
     /** A time the operator typed in the display zone, to UTC; refuses nonexistent and ambiguous local times with a message */
     bool ParseDisplayTime( const CORE::CString& text, Int64& utcMs, CORE::CString& error ) const;
 
     private:
 
-    CORE::CString FormatPattern( const CORE::CDateTime& shown ) const;
 
     /** The instant as a date and time in the display zone, with the offset of the zone at the instant; false when the zone is not known (shown is then UTC) */
     bool ToDisplayDateTime( Int64 utcMs, CORE::CDateTime& shown ) const;

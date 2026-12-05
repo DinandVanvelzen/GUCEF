@@ -85,9 +85,13 @@
 
 #ifndef GUCEF_MULTIPLAY_CGAMEBROWSER_H
 #include "gucefMULTIPLAY_CGameBrowser.h"
-#include "gucefCORE_CFutureResultSource.h"
 #define GUCEF_MULTIPLAY_CGAMEBROWSER_H
 #endif /* GUCEF_MULTIPLAY_CGAMEBROWSER_H ? */
+
+#ifndef GUCEF_CORE_CFUTURERESULTSOURCE_H
+#include "gucefCORE_CFutureResultSource.h"
+#define GUCEF_CORE_CFUTURERESULTSOURCE_H
+#endif /* GUCEF_CORE_CFUTURERESULTSOURCE_H ? */
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"

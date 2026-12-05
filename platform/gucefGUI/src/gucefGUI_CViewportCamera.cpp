@@ -1,5 +1,5 @@
 /*
- *  gucefVECTORGFX: GUCEF module providing vector graphics: shapes, paints, rasterizing and drawings
+ *  gucefGUI: GUCEF module providing a uniform interface towards GUI backends
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,24 +16,18 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_VECTORGFX_SGLYPHFONTMETRICS_H
-#define GUCEF_VECTORGFX_SGLYPHFONTMETRICS_H
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      INCLUDES                                                           //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_VECTORGFX_MACROS_H
-#include "gucefVECTORGFX_macros.h"
-#define GUCEF_VECTORGFX_MACROS_H
-#endif /* GUCEF_VECTORGFX_MACROS_H ? */
+#include <math.h>
 
-#ifndef GUCEF_VECTORGFX_ETYPES_H
-#include "gucefVECTORGFX_ETypes.h"
-#define GUCEF_VECTORGFX_ETYPES_H
-#endif /* GUCEF_VECTORGFX_ETYPES_H ? */
+#ifndef GUCEF_GUI_CVIEWPORTCAMERA_H
+#include "gucefGUI_CViewportCamera.h"
+#define GUCEF_GUI_CVIEWPORTCAMERA_H
+#endif /* GUCEF_GUI_CVIEWPORTCAMERA_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -42,29 +36,61 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace VECTORGFX {
+namespace GUI {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      CLASSES                                                            //
+//      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+CViewportCamera::CViewportCamera( void )
+    : m_eye( 0.0f, 0.0f, 10.0f )
+    , m_forward( 0.0f, 0.0f, -1.0f )
+    , m_right( 1.0f, 0.0f, 0.0f )
+    , m_up( 0.0f, 1.0f, 0.0f )
+    , m_verticalFov( 0.78539816339f )
+    , m_aspect( 0.0f )
+    , m_surfaceWidth( 0 )
+    , m_surfaceHeight( 0 )
+{GUCEF_TRACE;
 
-/** The vertical measures of a font, in ems (one em is the size the font is set at) */
-struct GUCEF_VECTORGFX_PUBLIC_CPP SGlyphFontMetrics
-{
-    Float64 ascent;         /**< above the baseline */
-    Float64 descent;        /**< below the baseline, a positive number */
-    Float64 lineGap;        /**< extra room between two lines */
-    Float64 capHeight;      /**< height of the capital letters */
-    Float64 xHeight;        /**< height of the small letters without ascenders */
+}
 
-    SGlyphFontMetrics( void ) : ascent( 0.8 ), descent( 0.2 ), lineGap( 0.0 ), capHeight( 0.7 ), xHeight( 0.5 ) {}
+/*-------------------------------------------------------------------------*/
 
-    /** The distance from baseline to baseline of two lines of text, in ems */
-    Float64 GetLineHeight( void ) const { return ascent + descent + lineGap; }
-};
+Float32
+CViewportCamera::GetAspect( void ) const
+{GUCEF_TRACE;
+
+    if ( m_aspect > 0.0f )
+        return m_aspect;
+    if ( 0 == m_surfaceWidth || 0 == m_surfaceHeight )
+        return 1.0f;
+    return (Float32) m_surfaceWidth / (Float32) m_surfaceHeight;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CViewportCamera::GetPickRay( Float32 x, Float32 y, GEOMETRY::CTRay3D< Float32 >& ray ) const
+{GUCEF_TRACE;
+
+    if ( 0 == m_surfaceWidth || 0 == m_surfaceHeight )
+        return false;
+    const Float32 tanHalf = tanf( 0.5f * m_verticalFov );
+    // the point on the picture plane at distance 1 from the m_eye, from -1 to 1 across and m_up
+    const Float32 across = ( 2.0f * x / (Float32) m_surfaceWidth - 1.0f ) * tanHalf * GetAspect();
+    const Float32 above = ( 1.0f - 2.0f * y / (Float32) m_surfaceHeight ) * tanHalf;
+    const MATH::CTVector3D< Float32 > direction( m_forward.x + across * m_right.x + above * m_up.x,
+                                                 m_forward.y + across * m_right.y + above * m_up.y,
+                                                 m_forward.z + across * m_right.z + above * m_up.z );
+    MATH::CTDirectionVector3D< Float32 > unit;
+    if ( !MATH::CTDirectionVector3D< Float32 >::TryCreate( direction, unit ) )
+        return false;
+    ray = GEOMETRY::CTRay3D< Float32 >( m_eye, unit );
+    return true;
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -72,9 +98,7 @@ struct GUCEF_VECTORGFX_PUBLIC_CPP SGlyphFontMetrics
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}  /* namespace VECTORGFX */
-}  /* namespace GUCEF */
+}; /* namespace GUI */
+}; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
-
-#endif /* GUCEF_VECTORGFX_SGLYPHFONTMETRICS_H ? */

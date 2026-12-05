@@ -27,8 +27,7 @@
 
 /**
  *  Tests the FLAC codec plugin: round trips through its own encoder (exact), seeking, looping, channel order,
- *  tags, content probe, damaged files and streams decoding at the same time. With GUCEF_TEST_AUDIO_ASSETS set
- *  also the FLAC conformance files found there.
+ *  tags, content probe, damaged files and streams decoding at the same time.
  */
 void
 PerformAudioCodecFlacTests( void );

@@ -85,6 +85,11 @@
 #include "TestDRNTestUtils.h"
 #include "TestDRNGroup.h"
 #include "TestDRNLossyChannel.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestDRNRpcTransport.h"
 
 /*-------------------------------------------------------------------------//
@@ -658,7 +663,7 @@ class CTokenIssuer
     void ConfigureHost( DRN::CDRNNodeSettings& settings ) const
     {
         settings.auth.authenticatorType = "token";
-        settings.auth.SetSetting( "issuerPublicKey", DRN::CDRNCrypto::ToHex( issuerPublic, 32 ) );
+        settings.auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( issuerPublic, 32 ) );
     }
 
     DRN::CDRNAuthSettings Credentials( const char* userId, const char* role, const UInt8* devicePublicKey ) const
@@ -1140,7 +1145,7 @@ PerformDRNRpcTransportTests( void )
         ASSERT_TRUE( "drn:alice" == principal.subject );
         ASSERT_TRUE( principal.isAuthenticated );
         ASSERT_TRUE( 2 == principal.roles.size() && principal.HasRole( "viewer" ) && principal.HasRole( "editor" ) );
-        ASSERT_TRUE( principal.attributes.GetValueAlways( "drn.publicKey" ).AsString() == DRN::CDRNCrypto::ToHex( devicePublic, 32 ) );
+        ASSERT_TRUE( principal.attributes.GetValueAlways( "drn.publicKey" ).AsString() == CORE::ConvertBytesToLowerHexString( devicePublic, 32 ) );
         ASSERT_TRUE( principal.attributes.GetValueAlways( "drn.session" ).AsString() == "rpc-token" );
         ASSERT_TRUE( principal.attributes.GetValueAlways( "drn.peerId" ).AsUInt32() == w.group[ member ].GetLocalPeerId() );
         ASSERT_TRUE( principal.attributes.GetValueAlways( "drn.protected" ).AsBool() );

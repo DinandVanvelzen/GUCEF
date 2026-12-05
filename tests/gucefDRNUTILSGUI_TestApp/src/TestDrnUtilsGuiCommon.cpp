@@ -51,6 +51,11 @@
 
 using namespace GUCEF;
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                   //
@@ -194,7 +199,7 @@ Int64
 UtcMs( Int32 year, Int32 month, Int32 day, Int32 hour, Int32 minute, Int32 second )
 {GUCEF_TRACE;
 
-    return ( CORE::CTimeZoneRules::DaysFromCivil( year, month, day ) * 86400 + hour * 3600 + minute * 60 + second ) * 1000;
+    return ( CORE::CDate::CivilDateToDaysSinceUnixEpoch( year, month, day ) * 86400 + hour * 3600 + minute * 60 + second ) * 1000;
 }
 
 /*-------------------------------------------------------------------------*/

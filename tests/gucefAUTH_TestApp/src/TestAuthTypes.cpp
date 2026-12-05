@@ -51,6 +51,11 @@
 #include "TestLogCapture.h"
 #include "TestFiles.h"
 #include "TestSigner.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestAuthTypes.h"
 
 /*-------------------------------------------------------------------------//
@@ -276,7 +281,7 @@ PerformAuthTypesTests( void )
             ASSERT_TRUE( "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" == AUTH::CAuthCrypto::Sha256Hex( "", 0 ) );
 
             const UInt8 bytes[] = { 0x00, 0x01, 0xAB, 0xFF };
-            ASSERT_TRUE( "0001abff" == AUTH::CAuthCrypto::ToHex( bytes, 4 ) );
+            ASSERT_TRUE( "0001abff" == CORE::ConvertBytesToLowerHexString( bytes, 4 ) );
             CORE::CDynamicBuffer decoded;
             ASSERT_TRUE( AUTH::CAuthCrypto::FromHex( "0001ABff", decoded ) && 4 == decoded.GetDataSize() && 0 == memcmp( decoded.GetConstBufferPtr(), bytes, 4 ) );
             ASSERT_FALSE( AUTH::CAuthCrypto::FromHex( "abc", decoded ) );
@@ -354,7 +359,7 @@ PerformAuthTypesTests( void )
             const char message[] = "link this account";
             CORE::CDynamicBuffer signature;
             ASSERT_TRUE( signer.Sign( message, (UInt32) sizeof( message ) - 1, signature ) && 64 == signature.GetDataSize() );
-            CORE::CString signatureHex = AUTH::CAuthCrypto::ToHex( signature.GetConstBufferPtr(), 64 );
+            CORE::CString signatureHex = CORE::ConvertBytesToLowerHexString( signature.GetConstBufferPtr(), 64 );
 
             ASSERT_TRUE( AUTH::CAuthCrypto::VerifySignature( signer.GetPublicKeyHex(), message, (UInt32) sizeof( message ) - 1, signatureHex ) );
             ASSERT_FALSE( AUTH::CAuthCrypto::VerifySignature( signer.GetPublicKeyHex(), message, (UInt32) sizeof( message ) - 2, signatureHex ) );

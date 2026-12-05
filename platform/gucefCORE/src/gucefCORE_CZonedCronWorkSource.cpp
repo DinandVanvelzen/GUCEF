@@ -42,6 +42,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "gucefCORE_CZonedCronWorkSource.h"
 
 /*-------------------------------------------------------------------------//
@@ -89,32 +94,6 @@ FloorDiv( Int64 value, Int64 divisor )
 
 /*-------------------------------------------------------------------------*/
 
-/** The wall clock reading of 'localSeconds' (seconds since 1970-01-01T00:00:00 of the local calendar), without an offset */
-static void
-LocalSecondsToDateTime( Int64 localSeconds, CDateTime& dateTime )
-{GUCEF_TRACE;
-
-    const Int64 days = FloorDiv( localSeconds, 86400 );
-    const Int64 secondOfDay = localSeconds - days * 86400;
-    Int64 year = 0;
-    Int32 month = 0;
-    Int32 day = 0;
-    CTimeZoneRules::CivilFromDays( days, year, month, day );
-    dateTime.Set( (Int16) year, (UInt8) month, (UInt8) day, (Int8) ( secondOfDay / 3600 ), (Int8) ( ( secondOfDay % 3600 ) / 60 ), (Int8) ( secondOfDay % 60 ), 0, 0 );
-}
-
-/*-------------------------------------------------------------------------*/
-
-static Int64
-DateTimeToLocalSeconds( const CDateTime& dateTime )
-{GUCEF_TRACE;
-
-    return CTimeZoneRules::DaysFromCivil( dateTime.GetYear(), dateTime.GetMonth(), dateTime.GetDay() ) * 86400 +
-           (Int64) dateTime.GetHours() * 3600 + (Int64) dateTime.GetMinutes() * 60 + (Int64) dateTime.GetSeconds();
-}
-
-/*-------------------------------------------------------------------------*/
-
 /** Why the rules cannot answer for the zone at the time: the rules refuse a time that has a year they do not cover within a day of it */
 static CString
 RulesRefusal( const CTimeZoneRules& rules, const CString& zoneName, Int64 seconds )
@@ -127,9 +106,9 @@ RulesRefusal( const CTimeZoneRules& rules, const CString& zoneName, Int64 second
     Int64 year = 0;
     for ( UInt32 i=0; i<3; ++i )
     {
-        Int32 month = 0;
-        Int32 day = 0;
-        CTimeZoneRules::CivilFromDays( FloorDiv( seconds + offsets[ i ], 86400 ), year, month, day );
+        UInt32 month = 0;
+        UInt32 day = 0;
+        CDate::DaysSinceUnixEpochToCivilDate( FloorDiv( seconds + offsets[ i ], 86400 ), year, month, day );
         if ( !rules.IsYearKnown( zoneName, (Int32) year ) )
             break;
     }
@@ -420,7 +399,7 @@ CZonedCronWorkSource::Wake( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CZonedCronWorkSource::UtcToLocalSeconds( Int64 utcSeconds, Int64& localSeconds, CString& reason ) const
+CZonedCronWorkSource::UnixEpochUtcSecondsToLocalUnixEpochSeconds( Int64 utcSeconds, Int64& localSeconds, CString& reason ) const
 {GUCEF_TRACE;
 
     if ( m_zoneName.IsNULLOrEmpty() )
@@ -429,7 +408,7 @@ CZonedCronWorkSource::UtcToLocalSeconds( Int64 utcSeconds, Int64& localSeconds, 
         return true;
     }
     Int32 offsetMinutes = 0;
-    if ( !m_rules.GetOffsetAtInstant( m_zoneName, utcSeconds, offsetMinutes ) )
+    if ( !m_rules.GetOffsetAtUnixEpochSeconds( m_zoneName, utcSeconds, offsetMinutes ) )
     {
         reason = RulesRefusal( m_rules, m_zoneName, utcSeconds );
         return false;
@@ -441,7 +420,7 @@ CZonedCronWorkSource::UtcToLocalSeconds( Int64 utcSeconds, Int64& localSeconds, 
 /*-------------------------------------------------------------------------*/
 
 bool
-CZonedCronWorkSource::LocalToUtcSeconds( Int64 localSeconds, Int64& utcSeconds, CString& reason ) const
+CZonedCronWorkSource::LocalUnixEpochSecondsToUtcUnixEpochSeconds( Int64 localSeconds, Int64& utcSeconds, CString& reason ) const
 {GUCEF_TRACE;
 
     if ( m_zoneName.IsNULLOrEmpty() )
@@ -453,7 +432,7 @@ CZonedCronWorkSource::LocalToUtcSeconds( Int64 localSeconds, Int64& utcSeconds, 
     // a local time that occurs twice is read as its first occurrence
     CTimeZoneRules::TLocalTimeKind kind = CTimeZoneRules::LOCALTIME_UNIQUE;
     Int64 forwardSeconds = 0;
-    if ( !m_rules.LocalToUtc( m_zoneName, localSeconds, CTimeZoneRules::AMBIGUOUSTIME_EARLIER, CTimeZoneRules::NONEXISTENTTIME_SHIFT_FORWARD, forwardSeconds, &kind ) )
+    if ( !m_rules.LocalUnixEpochSecondsToUtcUnixEpochSeconds( m_zoneName, localSeconds, CTimeZoneRules::AMBIGUOUSTIME_EARLIER, CTimeZoneRules::NONEXISTENTTIME_SHIFT_FORWARD, forwardSeconds, &kind ) )
     {
         reason = RulesRefusal( m_rules, m_zoneName, localSeconds );
         return false;
@@ -468,8 +447,8 @@ CZonedCronWorkSource::LocalToUtcSeconds( Int64 localSeconds, Int64& utcSeconds, 
     // with the offset from before the transition lies at or after it, read with the offset from after the transition it lies before it
     Int64 backwardSeconds = 0;
     Int32 offsetAfter = 0;
-    if ( !m_rules.LocalToUtc( m_zoneName, localSeconds, CTimeZoneRules::AMBIGUOUSTIME_EARLIER, CTimeZoneRules::NONEXISTENTTIME_SHIFT_BACKWARD, backwardSeconds, GUCEF_NULL ) ||
-         !m_rules.GetOffsetAtInstant( m_zoneName, forwardSeconds, offsetAfter ) )
+    if ( !m_rules.LocalUnixEpochSecondsToUtcUnixEpochSeconds( m_zoneName, localSeconds, CTimeZoneRules::AMBIGUOUSTIME_EARLIER, CTimeZoneRules::NONEXISTENTTIME_SHIFT_BACKWARD, backwardSeconds, GUCEF_NULL ) ||
+         !m_rules.GetOffsetAtUnixEpochSeconds( m_zoneName, forwardSeconds, offsetAfter ) )
     {
         reason = RulesRefusal( m_rules, m_zoneName, localSeconds );
         return false;
@@ -480,7 +459,7 @@ CZonedCronWorkSource::LocalToUtcSeconds( Int64 localSeconds, Int64& utcSeconds, 
     {
         const Int64 middle = low + ( high - low ) / 2;
         Int32 middleOffset = 0;
-        if ( !m_rules.GetOffsetAtInstant( m_zoneName, middle, middleOffset ) )
+        if ( !m_rules.GetOffsetAtUnixEpochSeconds( m_zoneName, middle, middleOffset ) )
         {
             reason = RulesRefusal( m_rules, m_zoneName, middle );
             return false;
@@ -504,13 +483,13 @@ CZonedCronWorkSource::FindNext( Int64 afterUtcSeconds, Int64& nextUtcSeconds, bo
     nextUtcSeconds = 0;
 
     Int64 localAfter = 0;
-    if ( !UtcToLocalSeconds( afterUtcSeconds, localAfter, reason ) )
+    if ( !UnixEpochUtcSecondsToLocalUnixEpochSeconds( afterUtcSeconds, localAfter, reason ) )
         return false;
 
     // the local minutes of the schedule come in order, and their instants never go back: the first one that lies after
     // 'afterUtcSeconds' is the next. One that lies at or before it (the repeated hour when the clocks went back) is passed
     CDateTime from;
-    LocalSecondsToDateTime( localAfter, from );
+    from.FromWallClockSecondsSinceUnixEpoch( localAfter );
     for ( UInt32 step=0; step<MaxCandidateSteps; ++step )
     {
         CDateTime candidate;
@@ -518,7 +497,7 @@ CZonedCronWorkSource::FindNext( Int64 afterUtcSeconds, Int64& nextUtcSeconds, bo
             return true;
 
         Int64 candidateUtc = 0;
-        if ( !LocalToUtcSeconds( DateTimeToLocalSeconds( candidate ), candidateUtc, reason ) )
+        if ( !LocalUnixEpochSecondsToUtcUnixEpochSeconds( candidate.ToWallClockSecondsSinceUnixEpoch(), candidateUtc, reason ) )
             return false;
         if ( candidateUtc > afterUtcSeconds )
         {
@@ -540,7 +519,7 @@ CZonedCronWorkSource::FindLatest( Int64 nowUtcSeconds, Int64 afterUtcSeconds, UI
     latestFirst.clear();
 
     Int64 localNow = 0;
-    if ( !UtcToLocalSeconds( nowUtcSeconds, localNow, reason ) )
+    if ( !UnixEpochUtcSecondsToLocalUnixEpochSeconds( nowUtcSeconds, localNow, reason ) )
         return false;
 
     // while the clocks have gone back and the repeated period runs, the local times later than now that lie in it
@@ -549,7 +528,7 @@ CZonedCronWorkSource::FindLatest( Int64 nowUtcSeconds, Int64 afterUtcSeconds, UI
     if ( !m_zoneName.IsNULLOrEmpty() )
     {
         CTimeZoneRules::TLocalTimeKind kind = CTimeZoneRules::LOCALTIME_UNIQUE;
-        if ( !m_rules.GetLocalTimeKind( m_zoneName, localNow, kind ) )
+        if ( !m_rules.GetLocalTimeKindOfUnixEpochSeconds( m_zoneName, localNow, kind ) )
         {
             reason = RulesRefusal( m_rules, m_zoneName, localNow );
             return false;
@@ -559,7 +538,7 @@ CZonedCronWorkSource::FindLatest( Int64 nowUtcSeconds, Int64 afterUtcSeconds, UI
     }
 
     CDateTime from;
-    LocalSecondsToDateTime( upperLocal + 60, from );
+    from.FromWallClockSecondsSinceUnixEpoch( upperLocal + 60 );
     for ( UInt32 step=0; step<MaxCandidateSteps && latestFirst.size() < (size_t) maxCount; ++step )
     {
         CDateTime candidate;
@@ -569,7 +548,7 @@ CZonedCronWorkSource::FindLatest( Int64 nowUtcSeconds, Int64 afterUtcSeconds, UI
 
         Int64 candidateUtc = 0;
         CString candidateReason;
-        if ( !LocalToUtcSeconds( DateTimeToLocalSeconds( candidate ), candidateUtc, candidateReason ) )
+        if ( !LocalUnixEpochSecondsToUtcUnixEpochSeconds( candidate.ToWallClockSecondsSinceUnixEpoch(), candidateUtc, candidateReason ) )
         {
             // an occurrence in the past that the rules cannot place: what was found stands, else it is the answer
             if ( latestFirst.empty() )

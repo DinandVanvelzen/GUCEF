@@ -29,18 +29,22 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_AUTH_CSECRETSTRING_H
 #include "gucefAUTH_CSecretString.h"
 #define GUCEF_AUTH_CSECRETSTRING_H
 #endif /* GUCEF_AUTH_CSECRETSTRING_H ? */
+
 #ifndef GUCEF_WEB_CHTTPCOOKIEJAR_H
 #include "gucefWEB_CHttpCookieJar.h"
 #define GUCEF_WEB_CHTTPCOOKIEJAR_H
 #endif /* GUCEF_WEB_CHTTPCOOKIEJAR_H ? */
+
 #ifndef GUCEF_WEB_CCHROMEDEVTOOLSCLIENT_H
 #include "gucefWEB_CChromeDevToolsClient.h"
 #define GUCEF_WEB_CCHROMEDEVTOOLSCLIENT_H
 #endif /* GUCEF_WEB_CCHROMEDEVTOOLSCLIENT_H ? */
+
 #ifndef GUCEF_AUTH_MACROS_H
 #include "gucefAUTH_macros.h"
 #define GUCEF_AUTH_MACROS_H

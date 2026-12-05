@@ -177,10 +177,18 @@
 
 #ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H
 #include "AssetWorkbenchLib_CPhotoboothMode.h"
-#include "AssetWorkbenchLib_CRigEditOperations.h"
-#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
 #define ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H
 #endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CRIGEDITOPERATIONS_H
+#include "AssetWorkbenchLib_CRigEditOperations.h"
+#define ASSETWORKBENCHLIB_CRIGEDITOPERATIONS_H
+#endif /* ASSETWORKBENCHLIB_CRIGEDITOPERATIONS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
+#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHANIMATION_H
 #include "AssetWorkbenchLib_CWorkbenchAnimation.h"

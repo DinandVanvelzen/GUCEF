@@ -24,6 +24,11 @@
 
 #include <string.h>
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefDRNUTILS_CRemoteServiceHost.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
@@ -230,7 +235,7 @@ RandomHexId( UInt32 bytes )
     UInt8 buffer[ 32 ];
     if ( bytes > sizeof( buffer ) || !CDevicePairingCrypto::RandomBytes( buffer, bytes ) )
         return CORE::CString::Empty;
-    return DRN::CDRNCrypto::ToHex( buffer, bytes ).Lowercase();
+    return CORE::ConvertBytesToLowerHexString( buffer, bytes );
 }
 
 }
@@ -394,7 +399,7 @@ UInt16 CRemoteServiceHost::GetSessionPort( void ) const { return m_sessionPort; 
 const CORE::CString& CRemoteServiceHost::GetHostInstanceId( void ) const { return m_hostInstanceId; }
 const CORE::CString& CRemoteServiceHost::GetServiceId( void ) const { return m_serviceId; }
 const UInt8* CRemoteServiceHost::GetStaticPublicKey( void ) const { return m_staticPublic; }
-CORE::CString CRemoteServiceHost::GetStaticPublicKeyHex( void ) const { return DRN::CDRNCrypto::ToHex( m_staticPublic, 32 ).Lowercase(); }
+CORE::CString CRemoteServiceHost::GetStaticPublicKeyHex( void ) const { return CORE::ConvertBytesToLowerHexString( m_staticPublic, 32 ); }
 const UInt8* CRemoteServiceHost::GetIssuerPublicKey( void ) const { return m_issuerPublic; }
 DRN::CDRNNode* CRemoteServiceHost::GetNode( void ) const { return m_node; }
 DRN::CDRNSession* CRemoteServiceHost::GetDrnSession( void ) const { return m_drnSession; }
@@ -542,7 +547,7 @@ CRemoteServiceHost::LoadKeys( CORE::CString& error )
             }
             if ( GUCEF_NULL != m_credentials )
             {
-                AUTH::CSecretString made( DRN::CDRNCrypto::ToHex( staticPrivate, 32 ) );
+                AUTH::CSecretString made( CORE::ConvertBytesToLowerHexString( staticPrivate, 32 ) );
                 if ( !m_credentials->Store( provider, StaticKeySlot, made ) )
                 {
                     memset( staticPrivate, 0, sizeof( staticPrivate ) );
@@ -559,7 +564,7 @@ CRemoteServiceHost::LoadKeys( CORE::CString& error )
         error = "the public part of the static key cannot be computed";
         return false;
     }
-    m_staticPrivateHex.Set( DRN::CDRNCrypto::ToHex( staticPrivate, 32 ) );
+    m_staticPrivateHex.Set( CORE::ConvertBytesToLowerHexString( staticPrivate, 32 ) );
     memset( staticPrivate, 0, sizeof( staticPrivate ) );
 
     // the token issuer's Ed25519 seed
@@ -583,7 +588,7 @@ CRemoteServiceHost::LoadKeys( CORE::CString& error )
             }
             if ( GUCEF_NULL != m_credentials )
             {
-                AUTH::CSecretString made( DRN::CDRNCrypto::ToHex( m_issuerSeed, 32 ) );
+                AUTH::CSecretString made( CORE::ConvertBytesToLowerHexString( m_issuerSeed, 32 ) );
                 if ( !m_credentials->Store( provider, IssuerSeedSlot, made ) )
                 {
                     error = "the credential store did not keep the token issuer key";
@@ -693,7 +698,7 @@ CRemoteServiceHost::Start( CORE::CString& error )
     nodeSettings.echoIntervalMs = m_settings.echoIntervalMs;
     nodeSettings.handshakeTimeoutMs = m_settings.handshakeTimeoutMs;
     nodeSettings.auth.authenticatorType = DRN::CDRNTokenAuthenticator::MethodName;
-    nodeSettings.auth.SetSetting( "issuerPublicKey", DRN::CDRNCrypto::ToHex( m_issuerPublic, 32 ).Lowercase() );
+    nodeSettings.auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( m_issuerPublic, 32 ) );
     nodeSettings.auth.SetSetting( "expectedSession", m_settings.drnSessionName );
     nodeSettings.securityPolicy = MakeSessionSecurityPolicy();
     nodeSettings.staticPrivateKey = m_staticPrivateHex.Reveal();

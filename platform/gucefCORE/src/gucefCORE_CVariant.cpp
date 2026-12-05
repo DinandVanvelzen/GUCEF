@@ -39,6 +39,11 @@
 #define SHEREDOM_UTF8_H_INCLUDED
 #endif /* SHEREDOM_UTF8_H_INCLUDED ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefCORE_CVariant.h"
 
 #ifndef GUCEF_CORE_CUTF16STRING_H
@@ -572,34 +577,7 @@ class CComparisonByteReader
     void EncodeUtf8( UInt32 codePoint )
     {
         m_pendingOffset = 0;
-        if ( codePoint < 0x80 )
-        {
-            m_pending[ 0 ] = (UInt8) codePoint;
-            m_pendingCount = 1;
-        }
-        else
-        if ( codePoint < 0x800 )
-        {
-            m_pending[ 0 ] = (UInt8) ( 0xC0 | ( codePoint >> 6 ) );
-            m_pending[ 1 ] = (UInt8) ( 0x80 | ( codePoint & 0x3F ) );
-            m_pendingCount = 2;
-        }
-        else
-        if ( codePoint < 0x10000 )
-        {
-            m_pending[ 0 ] = (UInt8) ( 0xE0 | ( codePoint >> 12 ) );
-            m_pending[ 1 ] = (UInt8) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-            m_pending[ 2 ] = (UInt8) ( 0x80 | ( codePoint & 0x3F ) );
-            m_pendingCount = 3;
-        }
-        else
-        {
-            m_pending[ 0 ] = (UInt8) ( 0xF0 | ( codePoint >> 18 ) );
-            m_pending[ 1 ] = (UInt8) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) );
-            m_pending[ 2 ] = (UInt8) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-            m_pending[ 3 ] = (UInt8) ( 0x80 | ( codePoint & 0x3F ) );
-            m_pendingCount = 4;
-        }
+        m_pendingCount = CUtf8String::EncodeCodepoint( codePoint, reinterpret_cast< char* >( m_pending ), sizeof( m_pending ) );
     }
 
     const SComparisonContent& m_content;
@@ -4402,11 +4380,11 @@ CVariant::AsString( const CString& defaultIfNeeded, bool resolveVarsIfApplicable
 
             case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
             case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
-                { return CDataTableValues::TimestampToString( MicrosFromVariantPayload( m_variantData ), DATATABLE_TIMEUNIT_MICROSECONDS, true ); }
+                { return CDataTableValues::UnixEpochTicksToTimestampString( MicrosFromVariantPayload( m_variantData ), DATATABLE_TIMEUNIT_MICROSECONDS, true ); }
 
             case GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
             case GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
-                { return CDataTableValues::DateToString( DaysFromVariantPayload( m_variantData ) ); }
+                { return CDataTableValues::DaysSinceUnixEpochToString( DaysFromVariantPayload( m_variantData ) ); }
 
             case GUCEF_DATATYPE_INT8:
                 { return ToString( AsInt8() ); }
@@ -4520,11 +4498,11 @@ CVariant::AsString( const CString& defaultIfNeeded, bool resolveVarsIfApplicable
 
             case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
             case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
-                { return CDataTableValues::TimestampToString( MicrosFromVariantPayload( m_variantData ), DATATABLE_TIMEUNIT_MICROSECONDS, true ); }
+                { return CDataTableValues::UnixEpochTicksToTimestampString( MicrosFromVariantPayload( m_variantData ), DATATABLE_TIMEUNIT_MICROSECONDS, true ); }
 
             case GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
             case GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
-                { return CDataTableValues::DateToString( DaysFromVariantPayload( m_variantData ) ); }
+                { return CDataTableValues::DaysSinceUnixEpochToString( DaysFromVariantPayload( m_variantData ) ); }
 
             case GUCEF_DATATYPE_INT8:                  { return ToString( AsInt8( StringToInt8( defaultIfNeeded, 0 ) ) ); }
             case GUCEF_DATATYPE_INT16:                 { return ToString( AsInt16( StringToInt16( defaultIfNeeded, 0 ) ) ); }
@@ -4670,7 +4648,7 @@ CVariant::AsDateTime( const CDateTime& defaultIfNeeded, bool resolveVarsIfApplic
         case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
         {
             CDateTime dt;
-            if ( CDataTableValues::DateTimeFromTicks( MicrosFromVariantPayload( m_variantData ), DATATABLE_TIMEUNIT_MICROSECONDS, dt ) )
+            if ( CDataTableValues::DateTimeFromUnixEpochTicks( MicrosFromVariantPayload( m_variantData ), DATATABLE_TIMEUNIT_MICROSECONDS, dt ) )
                 return dt;
             return defaultIfNeeded;
         }
@@ -4678,7 +4656,7 @@ CVariant::AsDateTime( const CDateTime& defaultIfNeeded, bool resolveVarsIfApplic
         case GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
         {
             CDateTime dt;
-            if ( CDataTableValues::DateTimeFromTicks( (Int64) DaysFromVariantPayload( m_variantData ) * CDataTableValues::TicksPerDay( DATATABLE_TIMEUNIT_MILLISECONDS ), DATATABLE_TIMEUNIT_MILLISECONDS, dt ) )
+            if ( CDataTableValues::DateTimeFromUnixEpochTicks( (Int64) DaysFromVariantPayload( m_variantData ) * CDataTableValues::TicksPerDay( DATATABLE_TIMEUNIT_MILLISECONDS ), DATATABLE_TIMEUNIT_MILLISECONDS, dt ) )
                 return dt;
             return defaultIfNeeded;
         }

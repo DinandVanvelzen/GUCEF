@@ -362,7 +362,7 @@ COAuth2Flow::AnnounceUrl( const CORE::CString& url )
     CAuthActionRequired action;
     action.kind = AUTHACTION_OPEN_URL;
     action.url = url;
-    action.expiresAtMs = GetEpochTimeInMs() + ( m_deadlineMs > now ? m_deadlineMs - now : 0 );
+    action.expiresAtMs = GetUnixEpochTimeInMs() + ( m_deadlineMs > now ? m_deadlineMs - now : 0 );
     m_sink->OnActionRequired( action );
 
     // The event is raised either way: an application that opens the url itself, or shows it, has it
@@ -815,7 +815,7 @@ COAuth2Flow::OnCallback( const CORE::CString::StringMap& parameters )
             Fail( AUTHFAIL_NOT_AVAILABLE, "There is no OpenID 2.0 profile for the provider" );
             return;
         }
-        UInt64 nowSeconds = GetEpochTimeInMs() / 1000;
+        UInt64 nowSeconds = GetUnixEpochTimeInMs() / 1000;
         TOpenId2Status status = COpenId2::Validate( m_assertion, m_resolved.authorizationEndpoint, *profile, m_returnTo, m_resolved.loopbackPath,
                                                     nowSeconds, m_engine.GetSettings().openId2MaxAgeInSeconds, m_engine.GetLoginNonceCache(), m_resolved.relayBase );
         if ( OPENID2_OK != status )
@@ -985,7 +985,7 @@ COAuth2Flow::OnDeviceRequestDone( bool ok, CAuthHttpResponse& response )
     if ( CAuthUrl::IsAcceptableEndpoint( answer.verificationUriComplete, insecure ) )
         action.urlWithCode = answer.verificationUriComplete;
     action.userCode = answer.userCode;
-    action.expiresAtMs = GetEpochTimeInMs() + lifetimeSeconds * settings.deviceIntervalUnitInMs;
+    action.expiresAtMs = GetUnixEpochTimeInMs() + lifetimeSeconds * settings.deviceIntervalUnitInMs;
     if ( GUCEF_NULL != m_sink )
         m_sink->OnActionRequired( action );
     m_stage = STAGE_DEVICE_WAIT;
@@ -1389,7 +1389,7 @@ COAuth2Flow::Complete( void )
         else
             result.refreshToken = m_refreshToken;
         if ( m_tokens.hasExpiresIn )
-            result.expiresAtMs = GetEpochTimeInMs() + m_tokens.expiresInSeconds * 1000;
+            result.expiresAtMs = GetUnixEpochTimeInMs() + m_tokens.expiresInSeconds * 1000;
         if ( !m_tokens.scope.IsNULLOrEmpty() )
             result.scopes = m_tokens.scope.ParseElements( ' ', false );
         else

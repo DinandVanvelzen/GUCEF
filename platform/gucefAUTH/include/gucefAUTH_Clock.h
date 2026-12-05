@@ -78,7 +78,7 @@ GetMonotonicTimeInMs( void )
 
 /** The wall clock as milliseconds since 1970-01-01 UTC, for expiry times and time stamps */
 inline UInt64
-GetEpochTimeInMs( void )
+GetUnixEpochTimeInMs( void )
 {GUCEF_TRACE;
 
     return CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
@@ -98,17 +98,17 @@ class GUCEF_AUTH_EXPORT_CPP IEpochClock
 
     virtual ~IEpochClock();
 
-    virtual UInt64 GetEpochTimeInMs( void ) const = 0;
+    virtual UInt64 GetUnixEpochTimeInMs( void ) const = 0;
 };
 
 /*-------------------------------------------------------------------------*/
 
-/** The wall clock of the system, GetEpochTimeInMs() */
+/** The wall clock of the system, GetUnixEpochTimeInMs() */
 class GUCEF_AUTH_EXPORT_CPP CSystemEpochClock : public IEpochClock
 {
     public:
 
-    virtual UInt64 GetEpochTimeInMs( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual UInt64 GetUnixEpochTimeInMs( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The process wide instance, the default clock */
     static const CSystemEpochClock& Instance( void );

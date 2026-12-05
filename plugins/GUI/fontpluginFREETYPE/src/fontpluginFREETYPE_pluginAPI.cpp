@@ -47,6 +47,11 @@
 #define GUCEF_FONTPLUGINFREETYPE_CFREETYPEFONTRASTERIZER_H
 #endif /* GUCEF_FONTPLUGINFREETYPE_CFREETYPEFONTRASTERIZER_H ? */
 
+#ifndef GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H
+#include "gucefVECTORGFX_CGlyphOutlineRegistry.h"
+#define GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H
+#endif /* GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H ? */
+
 #include "fontpluginFREETYPE_pluginAPI.h"
 
 /*-------------------------------------------------------------------------//

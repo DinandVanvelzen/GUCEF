@@ -142,13 +142,11 @@ class CUpnpGateway
         // UPnP IGD v1 has no 'any port': start at the wanted or internal port and move up on conflicts
         UInt16 candidate = 0 != wantedExternalPort ? wantedExternalPort : internalPort;
         UInt32 attempts = 0 != wantedExternalPort ? 1 : MaxExternalPortAttempts;
-        char internalPortStr[ 16 ];
-        sprintf( internalPortStr, "%u", (unsigned int) internalPort );
+        const CORE::CString internalPortStr = CORE::UInt16ToString( internalPort );
         for ( UInt32 i=0; i<attempts; ++i )
         {
-            char externalPortStr[ 16 ];
-            sprintf( externalPortStr, "%u", (unsigned int) candidate );
-            int result = UPNP_AddPortMapping( m_urls.controlURL, m_data.servicetype, externalPortStr, internalPortStr,
+            const CORE::CString externalPortStr = CORE::UInt16ToString( candidate );
+            int result = UPNP_AddPortMapping( m_urls.controlURL, m_data.servicetype, externalPortStr.C_String(), internalPortStr.C_String(),
                                               m_lanAddress, description.C_String(), protocol, GUCEF_NULL );
             if ( 0 == result )
             {
@@ -177,9 +175,8 @@ class CUpnpGateway
         if ( !EnsureDiscovered( discoveryTimeoutInMs, multicastIf, error ) )
             return false;
 
-        char externalPortStr[ 16 ];
-        sprintf( externalPortStr, "%u", (unsigned int) externalPort );
-        int result = UPNP_DeletePortMapping( m_urls.controlURL, m_data.servicetype, externalPortStr, protocol, GUCEF_NULL );
+        const CORE::CString externalPortStr = CORE::UInt16ToString( externalPort );
+        int result = UPNP_DeletePortMapping( m_urls.controlURL, m_data.servicetype, externalPortStr.C_String(), protocol, GUCEF_NULL );
         if ( 0 != result )
         {
             error = "The gateway did not remove the mapping: " + CORE::Int32ToString( result ) + " " + strupnperror( result );

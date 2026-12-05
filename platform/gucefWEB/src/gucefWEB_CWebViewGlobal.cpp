@@ -67,6 +67,16 @@
 #define GUCEF_WEB_CIWEBVIEWPRESENTER_H
 #endif /* GUCEF_WEB_CIWEBVIEWPRESENTER_H ? */
 
+#ifndef GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H
+#include "gucefWEB_CWebViewGlobalSettings.h"
+#define GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H
+#endif /* GUCEF_WEB_CWEBVIEWGLOBALSETTINGS_H ? */
+
+#ifndef GUCEF_WEB_CWEBVIEWENGINESELECTION_H
+#include "gucefWEB_CWebViewEngineSelection.h"
+#define GUCEF_WEB_CWEBVIEWENGINESELECTION_H
+#endif /* GUCEF_WEB_CWEBVIEWENGINESELECTION_H ? */
+
 #include "gucefWEB_CWebViewGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -97,10 +107,12 @@ CWebViewGlobal::Instance( void )
 CWebViewGlobal::CWebViewGlobal( void )
     : m_lock()
     , m_registry( GUCEF_NULL )
-    , m_settings()
+    , m_settings( GUCEF_NULL )
     , m_applicationName()
     , m_mustNotWait()
 {GUCEF_TRACE;
+
+    m_settings = GUCEF_NEW CWebViewGlobalSettings();
 
 }
 
@@ -113,6 +125,8 @@ CWebViewGlobal::~CWebViewGlobal()
     Shutdown();
     GUCEF_DELETE m_registry;
     m_registry = GUCEF_NULL;
+    GUCEF_DELETE m_settings;
+    m_settings = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -146,7 +160,7 @@ CWebViewGlobal::GetSettings( void ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    return m_settings;
+    return *m_settings;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -156,7 +170,7 @@ CWebViewGlobal::SetSettings( const CWebViewGlobalSettings& settings )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    m_settings = settings;
+    *m_settings = settings;
 }
 
 /*-------------------------------------------------------------------------*/

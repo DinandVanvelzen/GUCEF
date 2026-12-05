@@ -111,6 +111,11 @@
 #define GUCEF_DRN_CDRNCRYPTO_H
 #endif /* GUCEF_DRN_CDRNCRYPTO_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestUpdateTargetFixture.h"
 
 /*-------------------------------------------------------------------------//
@@ -204,7 +209,7 @@ CTestKey::CTestKey( UInt8 fill )
     memset( publicKey, 0, sizeof( publicKey ) );
     if ( DRN::CDRNCrypto::GetSignaturePublicKey( m_seed, publicKey ) )
     {
-        m_publicKeyHex = DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) );
+        m_publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) );
         m_keyId = PATCHER::CTrustedKeySet::ComputeKeyId( publicKey );
     }
 }

@@ -20,9 +20,7 @@
 #define ASSETCONVERTERLIB_TESTAPP_TESTRIGQUALITY_H
 
 /**
- *  The tests of the checks of rigs and skin weights (CRigQualityAnalyzer) on synthetic scenes. With
- *  GUCEF_TEST_RIGQUALITY_MODEL (a rigged glTF or GLB file of the disk) and GUCEF_TEST_RIGQUALITY_PLUGIN (the glTF importer
- *  plugin module) a case also checks that model and logs what it finds
+ *  The tests of the checks of rigs and skin weights (CRigQualityAnalyzer) on synthetic scenes
  */
 void PerformAssetConverterRigQualityTests( void );
 

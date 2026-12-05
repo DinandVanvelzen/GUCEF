@@ -30,11 +30,6 @@
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
 
-#ifndef GUCEF_DRNUTILS_CREMOTESHARESESSIONHOLDS_H
-#include "gucefDRNUTILS_CRemoteShareSessionHolds.h"
-#define GUCEF_DRNUTILS_CREMOTESHARESESSIONHOLDS_H
-#endif /* GUCEF_DRNUTILS_CREMOTESHARESESSIONHOLDS_H ? */
-
 #ifndef GUCEF_DRNUTILS_MACROS_H
 #include "gucefDRNUTILS_macros.h"
 #define GUCEF_DRNUTILS_MACROS_H
@@ -54,6 +49,8 @@ namespace DRNUTILS {
 //      CLASSES                                                            //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+class CRemoteShareSessionHolds;
 
 /**
  *  The global systems of gucefDRNUTILS: the modules it builds on (gucefCORE, gucefCOMCORE, gucefDRN) are set up first,
@@ -87,7 +84,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CDrnUtilsGlobal
 
     private:
 
-    CRemoteShareSessionHolds m_shareSessionHolds;
+    CRemoteShareSessionHolds* m_shareSessionHolds;
 
     static MT::CMutex g_dataLock;
     static CDrnUtilsGlobal* g_instance;

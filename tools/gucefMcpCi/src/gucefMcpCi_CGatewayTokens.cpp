@@ -228,7 +228,7 @@ CGatewayTokens::SetTokensFile( const CORE::CString& path, CORE::CString& problem
     MT::CScopeMutex lock( m_lock );
     m_tokensFile = path;
     m_entries.clear();
-    m_checkedAtInMs = (UInt64) CCiUtils::NowUnix() * 1000;
+    m_checkedAtInMs = (UInt64) CCiUtils::NowUnixEpochSeconds() * 1000;
     return path.IsNULLOrEmpty() || Load( problem );
 }
 
@@ -244,7 +244,7 @@ CGatewayTokens::Load( CORE::CString& problem )
     CORE::CString readProblem;
     m_fileTimeInMs = timeInMs;
     m_fileSize = size;
-    m_readAtInMs = (UInt64) CCiUtils::NowUnix() * 1000;
+    m_readAtInMs = (UInt64) CCiUtils::NowUnixEpochSeconds() * 1000;
     if ( !CORE::ReadOwnerOnlyFile( m_tokensFile, content, readProblem ) )
     {
         // fail closed: nobody of the file is accepted while it cannot be read
@@ -350,7 +350,7 @@ CGatewayTokens::GetMachineCount( void )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    ReloadIfChanged( (UInt64) CCiUtils::NowUnix() * 1000 );
+    ReloadIfChanged( (UInt64) CCiUtils::NowUnixEpochSeconds() * 1000 );
     return (UInt32) m_entries.size();
 }
 
@@ -390,7 +390,7 @@ CGatewayTokens::Authenticate( const CORE::CString& authorizationHeader, CCiCalle
     CORE::CSha256::Hash( text + start, size - start, given );
 
     MT::CScopeMutex lock( m_lock );
-    ReloadIfChanged( (UInt64) CCiUtils::NowUnix() * 1000 );
+    ReloadIfChanged( (UInt64) CCiUtils::NowUnixEpochSeconds() * 1000 );
 
     // every digest is compared, whatever matches first
     bool accepted = false;

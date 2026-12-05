@@ -1789,7 +1789,7 @@ CGucefLobbyServer::Start( void )
         nodeSettings.serviceName = CGucefLobbyProtocol::ServiceName;
     // The node's static key follows from the server's secret, unless the node settings name one of their own
     if ( nodeSettings.staticPrivateKey.IsNULLOrEmpty() && nodeSettings.staticKeyFile.IsNULLOrEmpty() )
-        nodeSettings.staticPrivateKey = DRN::CDRNCrypto::ToHex( m_nodePrivateKey, sizeof( m_nodePrivateKey ) );
+        nodeSettings.staticPrivateKey = CORE::ConvertBytesToLowerHexString( m_nodePrivateKey, sizeof( m_nodePrivateKey ) );
     CGucefLobbyAuthenticator::MakeServerSettings( GetPublicKey(), m_settings.password, m_settings.requireIdentityProof, nodeSettings.auth );
     nodeSettings.relayEnabled = false;      // the relay for the game sessions is a node of its own, see StartRelay()
     if ( !m_node.SetSettings( nodeSettings ) )
@@ -2072,7 +2072,7 @@ CGucefLobbyServer::LoadKeys( void )
         if ( !keyFile.IsNULLOrEmpty() )
         {
             CORE::CreateDirs( CORE::StripFilename( keyFile ) );
-            if ( !CORE::WriteStringAsTextFile( keyFile, DRN::CDRNCrypto::ToHex( secret, sizeof( secret ) ) + "\n" ) )
+            if ( !CORE::WriteStringAsTextFile( keyFile, CORE::ConvertBytesToLowerHexString( secret, sizeof( secret ) ) + "\n" ) )
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GucefLobbyServer: The key cannot be written to " << keyFile );
                 memset( secret, 0, sizeof( secret ) );
@@ -2102,7 +2102,7 @@ CORE::CString
 CGucefLobbyServer::GetPublicKey( void ) const
 {GUCEF_TRACE;
 
-    return m_haveKeys ? DRN::CDRNCrypto::ToHex( m_publicKey, sizeof( m_publicKey ) ) : CORE::CString::Empty;
+    return m_haveKeys ? CORE::ConvertBytesToLowerHexString( m_publicKey, sizeof( m_publicKey ) ) : CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2114,7 +2114,7 @@ CGucefLobbyServer::GetNodePublicKey( void ) const
     // The node takes the key of its own settings when they name one, that is the key it has then
     if ( !m_haveKeys || !m_settings.node.staticPrivateKey.IsNULLOrEmpty() || !m_settings.node.staticKeyFile.IsNULLOrEmpty() )
         return CORE::CString::Empty;
-    return DRN::CDRNCrypto::ToHex( m_nodePublicKey, sizeof( m_nodePublicKey ) );
+    return CORE::ConvertBytesToLowerHexString( m_nodePublicKey, sizeof( m_nodePublicKey ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2596,7 +2596,7 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
         if ( CPlayerIdentity::KeySize == auth.publicKey.GetDataSize() )
         {
             // The user is who its key proved: a user id of another key is a forgery
-            publicKey = DRN::CDRNCrypto::ToHex( auth.publicKey.GetConstBufferPtr(), auth.publicKey.GetDataSize() );
+            publicKey = CORE::ConvertBytesToLowerHexString( auth.publicKey.GetConstBufferPtr(), auth.publicKey.GetDataSize() );
             if ( !userId.IsNULLOrEmpty() && userId != auth.userId )
             {
                 Reply( peerId, requestId, false, "The user id is not the one of your identity key" );

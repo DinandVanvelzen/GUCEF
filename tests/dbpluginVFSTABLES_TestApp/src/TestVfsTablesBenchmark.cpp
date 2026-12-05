@@ -76,6 +76,11 @@
 #endif /* GUCEF_VFS_CVFS_H ? */
 
 #include "TestVfsTablesSupport.h"
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "TestVfsTablesBenchmark.h"
 
 /*-------------------------------------------------------------------------//
@@ -267,8 +272,8 @@ PerformVfsTablesBenchmarkTests( void )
                 CDataTableBatchBuilder builder( bars->GetSchema(), CCoreGlobal::Instance()->GetDataTableBufferPool() );
                 Int32 first = 0;
                 Int32 last = 0;
-                CDataTableValues::DaysFromCivil( year, 1, 1, first );
-                CDataTableValues::DaysFromCivil( year + 1, 1, 1, last );
+                CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( year, 1, 1, first );
+                CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( year + 1, 1, 1, last );
                 for ( UInt32 s=0; s<symbolCount; ++s )
                 {
                     const CString symbol = "S" + ToString( s );
@@ -459,7 +464,7 @@ PerformVfsTablesBenchmarkTests( void )
 
             // the weekdays from 2006-01-02 on, a year of days per write
             Int32 day = 0;
-            CDataTableValues::DaysFromCivil( 2006, 1, 2, day );
+            CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2006, 1, 2, day );
             UInt32 daysWritten = 0;
             UInt64 rowsWritten = 0;
             const Int64 microsPerDay = 86400LL * 1000000LL;

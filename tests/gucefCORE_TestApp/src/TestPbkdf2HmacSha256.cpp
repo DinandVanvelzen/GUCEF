@@ -44,6 +44,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestPbkdf2HmacSha256.h"
 
 /*-------------------------------------------------------------------------//
@@ -66,20 +71,6 @@ using namespace GUCEF::CORE;
 //-------------------------------------------------------------------------*/
 
 namespace {
-
-/** Lower case hexadecimal text of the bytes */
-CString
-Pbkdf2TestHex( const UInt8* bytes, UInt32 size )
-{
-    static const char digits[] = "0123456789abcdef";
-    CString text;
-    for ( UInt32 i=0; i<size; ++i )
-    {
-        char pair[ 3 ] = { digits[ bytes[ i ] >> 4 ], digits[ bytes[ i ] & 0x0F ], '\0' };
-        text += pair;
-    }
-    return text;
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -104,7 +95,7 @@ Pbkdf2TestDerives( const void* password, UInt32 passwordSize, const void* salt, 
             return false;
         }
     }
-    const CString actual = Pbkdf2TestHex( output, outputSize );
+    const CString actual = CORE::ConvertBytesToLowerHexString( output, outputSize );
     if ( actual == expectedHex )
         return true;
     GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "Pbkdf2 test: expected " << expectedHex << " but got " << actual );

@@ -681,7 +681,7 @@ PerformAutoMapperTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AutoMapper: A Sirchan-shaped rig with generic names is a partial humanoid with a serpent tail" )
+    GUCEF_TESTFW_TESTCASE( "AutoMapper: A Gribble-shaped rig with generic names is a partial humanoid with a serpent tail" )
     try
     {
         const CRigProfileRegistry registry;

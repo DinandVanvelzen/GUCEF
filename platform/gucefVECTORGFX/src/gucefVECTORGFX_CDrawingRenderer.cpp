@@ -45,7 +45,7 @@ namespace VECTORGFX {
 namespace {
 
 Float64
-ScaleOf( const SAffine2D& t )
+ScaleOf( const CAffine2D& t )
 {
     return sqrt( fabs( t.a * t.d - t.b * t.c ) );
 }
@@ -82,23 +82,23 @@ CDrawingRenderer::~CDrawingRenderer()
 
 /*-------------------------------------------------------------------------*/
 
-SAffine2D
+CAffine2D
 CDrawingRenderer::FitTransform( Float64 drawingWidth, Float64 drawingHeight, Float64 targetWidth, Float64 targetHeight, TDrawingFit fit )
 {GUCEF_TRACE;
 
     if ( !( drawingWidth > 0.0 ) || !( drawingHeight > 0.0 ) )
-        return SAffine2D();
+        return CAffine2D();
     const Float64 sx = targetWidth / drawingWidth, sy = targetHeight / drawingHeight;
     if ( DRAWINGFIT_STRETCH == fit )
-        return SAffine2D::Scaling( sx, sy );
+        return CAffine2D::Scaling( sx, sy );
     const Float64 s = sx < sy ? sx : sy;
-    return SAffine2D::Translation( ( targetWidth - drawingWidth * s ) / 2.0, ( targetHeight - drawingHeight * s ) / 2.0 ).Multiply( SAffine2D::Scaling( s, s ) );
+    return CAffine2D::Translation( ( targetWidth - drawingWidth * s ) / 2.0, ( targetHeight - drawingHeight * s ) / 2.0 ).Multiply( CAffine2D::Scaling( s, s ) );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CDrawingRenderer::Render( const CDrawing& drawing, const CDrawingParameters& parameters, IMAGE::CPixelMap& target, const SAffine2D& drawingToTarget, IMAGE::TBlendPolicy policy )
+CDrawingRenderer::Render( const CDrawing& drawing, const CDrawingParameters& parameters, IMAGE::CPixelMap& target, const CAffine2D& drawingToTarget, IMAGE::TBlendPolicy policy )
 {GUCEF_TRACE;
 
     if ( GUCEF::DATATYPE_UINT8 != target.GetPixelComponentDataType() || ( IMAGE::PSF_RGBA != target.GetPixelStorageFormat() && IMAGE::PSF_BGRA != target.GetPixelStorageFormat() ) )
@@ -128,7 +128,7 @@ CDrawingRenderer::RenderFit( const CDrawing& drawing, const CDrawingParameters& 
 /*-------------------------------------------------------------------------*/
 
 bool
-CDrawingRenderer::RenderNodes( const GUCEF::vector< CDrawingNode* >& nodes, const SAffine2D& parent, const CCoverageMask* clip )
+CDrawingRenderer::RenderNodes( const GUCEF::vector< CDrawingNode* >& nodes, const CAffine2D& parent, const CCoverageMask* clip )
 {GUCEF_TRACE;
 
     bool ok = true;
@@ -140,12 +140,12 @@ CDrawingRenderer::RenderNodes( const GUCEF::vector< CDrawingNode* >& nodes, cons
 /*-------------------------------------------------------------------------*/
 
 bool
-CDrawingRenderer::RenderNode( const CDrawingNode& node, const SAffine2D& parent, const CCoverageMask* clip )
+CDrawingRenderer::RenderNode( const CDrawingNode& node, const CAffine2D& parent, const CCoverageMask* clip )
 {GUCEF_TRACE;
 
     if ( !node.when.Evaluate( m_parameters ) )
         return true;
-    const SAffine2D transform = node.hasTransform ? parent.Multiply( node.transform ) : parent;
+    const CAffine2D transform = node.hasTransform ? parent.Multiply( node.transform ) : parent;
 
     // the settings: the named style, with the ones of the node over it
     SDrawingStyleSettings settings;
@@ -198,7 +198,7 @@ CDrawingRenderer::RenderNode( const CDrawingNode& node, const SAffine2D& parent,
 /*-------------------------------------------------------------------------*/
 
 bool
-CDrawingRenderer::RenderShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const SAffine2D& transform, Float32 opacity, const CCoverageMask* clip )
+CDrawingRenderer::RenderShape( const CDrawingNode& node, const SDrawingStyleSettings& style, const CAffine2D& transform, Float32 opacity, const CCoverageMask* clip )
 {GUCEF_TRACE;
 
     if ( !( opacity > 0.0f ) )
@@ -214,7 +214,7 @@ CDrawingRenderer::RenderShape( const CDrawingNode& node, const SDrawingStyleSett
         return true;
 
     // in the units of the drawing, then to the target
-    CPathFlattener::Flatten( path, SAffine2D(), CPathFlattener::FillTolerance() / scale, m_user );
+    CPathFlattener::Flatten( path, CAffine2D(), CPathFlattener::FillTolerance() / scale, m_user );
     m_device.AssignTransformed( m_user, transform );
     const TFillRule rule = FILLRULE_EVEN_ODD == style.fillRule ? FILLRULE_EVEN_ODD : FILLRULE_NON_ZERO;
 

@@ -25,10 +25,10 @@
 #include <math.h>
 #include <string.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -164,7 +164,7 @@ PerformShapePathTests( void )
         quarter.ArcTo( 10.0, 10.0, 0.0, false, true, 0.0, 10.0 );
         ASSERT_TRUE( 2 == quarter.GetCommandCount() && PATHCOMMAND_CUBIC_TO == quarter.GetCommand( 1 ) );
         CFlattenedPath flat;
-        CPathFlattener::Flatten( quarter, SAffine2D(), 0.01, flat );
+        CPathFlattener::Flatten( quarter, CAffine2D(), 0.01, flat );
         for ( UInt32 i=0; i<flat.GetPointCount(); ++i )
         {
             const double x = flat.GetPoints()[ i * 2 ], y = flat.GetPoints()[ i * 2 + 1 ];
@@ -177,7 +177,7 @@ PerformShapePathTests( void )
         CShapePath other;
         other.MoveTo( 10.0, 0.0 );
         other.ArcTo( 10.0, 10.0, 0.0, false, false, 0.0, 10.0 );
-        CPathFlattener::Flatten( other, SAffine2D(), 0.01, flat );
+        CPathFlattener::Flatten( other, CAffine2D(), 0.01, flat );
         for ( UInt32 i=0; i<flat.GetPointCount(); ++i )
         {
             const double x = flat.GetPoints()[ i * 2 ] - 10.0, y = flat.GetPoints()[ i * 2 + 1 ] - 10.0;
@@ -267,25 +267,25 @@ PerformShapePathTests( void )
     GUCEF_TESTFW_TESTCASE( "ShapePath: transforms, Append and the affine transform" )
     try
     {
-        SAffine2D t = SAffine2D::Translation( 10.0, 20.0 ).Multiply( SAffine2D::Scaling( 2.0, 3.0 ) );
+        CAffine2D t = CAffine2D::Translation( 10.0, 20.0 ).Multiply( CAffine2D::Scaling( 2.0, 3.0 ) );
         Float64 x, y;
         t.Apply( 1.0, 1.0, x, y );
         ASSERT_TRUE( Near( x, 12.0, 1e-12 ) && Near( y, 23.0, 1e-12 ) );       // scaled first, then moved
         t.ApplyVector( 1.0, 1.0, x, y );
         ASSERT_TRUE( Near( x, 2.0, 1e-12 ) && Near( y, 3.0, 1e-12 ) );
-        SAffine2D inverse;
+        CAffine2D inverse;
         ASSERT_TRUE( t.Invert( inverse ) );
-        const SAffine2D identity = t.Multiply( inverse );
+        const CAffine2D identity = t.Multiply( inverse );
         ASSERT_TRUE( Near( identity.a, 1.0, 1e-12 ) && Near( identity.d, 1.0, 1e-12 ) && Near( identity.e, 0.0, 1e-12 ) && Near( identity.f, 0.0, 1e-12 ) && Near( identity.b, 0.0, 1e-12 ) );
-        ASSERT_FALSE( SAffine2D::Scaling( 0.0, 1.0 ).Invert( inverse ) && !inverse.IsIdentity() );
-        ASSERT_TRUE( SAffine2D().IsIdentity() && !t.IsIdentity() );
+        ASSERT_FALSE( CAffine2D::Scaling( 0.0, 1.0 ).Invert( inverse ) && !inverse.IsIdentity() );
+        ASSERT_TRUE( CAffine2D().IsIdentity() && !t.IsIdentity() );
         // a quarter turn takes the x axis to the y axis (y down: clockwise)
-        SAffine2D::Rotation( 1.5707963267948966 ).Apply( 1.0, 0.0, x, y );
+        CAffine2D::Rotation( 1.5707963267948966 ).Apply( 1.0, 0.0, x, y );
         ASSERT_TRUE( Near( x, 0.0, 1e-12 ) && Near( y, 1.0, 1e-12 ) );
 
         CShapePath path;
         AddRectangle( path, 0.0, 0.0, 2.0, 2.0 );
-        path.Transform( SAffine2D::Translation( 5.0, 6.0 ) );
+        path.Transform( CAffine2D::Translation( 5.0, 6.0 ) );
         Float64 x0, y0, x1, y1;
         ASSERT_TRUE( path.GetBounds( x0, y0, x1, y1 ) && 5.0 == x0 && 6.0 == y0 && 7.0 == x1 && 8.0 == y1 );
         CShapePath other;

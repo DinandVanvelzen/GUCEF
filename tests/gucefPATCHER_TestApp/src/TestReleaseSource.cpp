@@ -72,6 +72,11 @@
 #endif /* GUCEF_PATCHER_CPRODUCTUPDATER_H ? */
 
 #include "TestPatcherUtils.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestReleaseSource.h"
 
 /*-------------------------------------------------------------------------//
@@ -166,7 +171,7 @@ WritePatternFile( const CORE::CString& diskPath, UInt64 size, UInt32 seed, CORE:
     file.Close();
     UInt8 digest[ CORE::CSha256::DigestSize ];
     sha256.Final( digest );
-    sha256Hex = DRN::CDRNCrypto::ToHex( digest, CORE::CSha256::DigestSize );
+    sha256Hex = CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
     return true;
 }
 

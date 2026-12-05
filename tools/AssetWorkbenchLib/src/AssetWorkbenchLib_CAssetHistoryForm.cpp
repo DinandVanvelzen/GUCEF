@@ -612,7 +612,7 @@ CAssetHistoryForm::GetDetailsText( void ) const
     const Int64 revertsTo = revision->GetAttributeValueOrChildValueByName( "revertsTo" ).AsInt64( -1, true );
     if ( revertsTo >= 0 )
         text += ", made revision " + CORE::Int64ToString( revertsTo ) + " current again";
-    text += "\nBy " + DescribeAuthor( *revision ) + " at " + CWorkbenchJobsForm::FormatTime( revision->GetAttributeValueOrChildValueByName( "createdMs" ).AsInt64( 0, true ) ) + " UTC";
+    text += "\nBy " + DescribeAuthor( *revision ) + " at " + CWorkbenchJobsForm::FormatUnixEpochMilliseconds( revision->GetAttributeValueOrChildValueByName( "createdMs" ).AsInt64( 0, true ) ) + " UTC";
     text += "\nChange set " + Text( *revision, "setId" ) + "\n\nNotes:\n" + Text( *revision, "notes" ) + "\n\nFiles:";
     CORE::CString::StringVector entries;
     revision->GetValuesOfChildByName( "entries", entries );

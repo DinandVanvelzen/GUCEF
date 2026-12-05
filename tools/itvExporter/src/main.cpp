@@ -293,21 +293,6 @@ ReadLE16( const TByteVector& data, size_t offset )
 
 /*-------------------------------------------------------------------------*/
 
-CORE::CString
-ToHex( const CORE::UInt8* data, size_t size )
-{
-    static const char digits[] = "0123456789abcdef";
-    CORE::CString hex;
-    for ( size_t i=0; i<size; ++i )
-    {
-        hex += digits[ data[ i ] >> 4 ];
-        hex += digits[ data[ i ] & 0xF ];
-    }
-    return hex;
-}
-
-/*-------------------------------------------------------------------------*/
-
 /**
  *  The text in ITV is 8 bit text (assumed to be ASCII/Latin-1), bytes above 127 are
  *  emitted as their Latin-1 code point so no information is lost.
@@ -469,10 +454,8 @@ DecodeDefinitionFields( const CORE::CString& resourceType ,
 {
     CORE::CString json = "{\n      \"flag\": ";
     char buffer[ 64 ];
-    sprintf( buffer, "%u", (unsigned int) payload[ 0 ] );
-    json += buffer;
-    sprintf( buffer, ",\n      \"format\": %u", (unsigned int) payload[ 1 ] );
-    json += buffer;
+    json += CORE::UInt32ToString( payload[ 0 ] );
+    json += ",\n      \"format\": " + CORE::UInt32ToString( payload[ 1 ] );
     AppendJsonU32( json, "pictureId", ReadLE32( payload, 2 ) );
     AppendJsonU32( json, "researchCost", ReadLE32( payload, 6 ) );
     AppendJsonU32( json, "level", ReadLE32( payload, 10 ) );
@@ -606,7 +589,7 @@ ExtractDefinitionResource( VFS::CVFSHandle& resource             ,
     CORE::CString resourceId = resourceFilename.SubstrToChar( '.', true );
     CORE::CString entry = "  {\n";
     entry += "    \"id\": " + resourceId + ",\n";
-    entry += "    \"header\": \"" + ToHex( &payload[ 0 ], prefixSize ) + "\",\n";
+    entry += "    \"header\": \"" + CORE::ConvertBytesToLowerHexString( &payload[ 0 ], (CORE::UInt32) ( prefixSize ) ) + "\",\n";
     entry += "    \"name\": \"" + JsonEscape( name, nameChars ) + "\",\n";
     entry += "    \"description\": \"" + JsonEscape( desc, descChars ) + "\",\n";
 
@@ -633,7 +616,7 @@ ExtractDefinitionResource( VFS::CVFSHandle& resource             ,
         }
         entry += "],\n";
     }
-    entry += "    \"dataHex\": \"" + ToHex( tailSize > 0 ? &payload[ pos ] : GUCEF_NULL, tailSize ) + "\"\n";
+    entry += "    \"dataHex\": \"" + CORE::ConvertBytesToLowerHexString( tailSize > 0 ? &payload[ pos ] : GUCEF_NULL, (CORE::UInt32) ( tailSize ) ) + "\"\n";
     entry += "  }";
 
     if ( !jsonEntries.IsNULLOrEmpty() )

@@ -22,6 +22,16 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "AncestryBackup_CGrampsText.h"
 
 #include <cstdlib>
@@ -46,28 +56,8 @@ namespace ANCESTRYBACKUP {
 static void
 AppendUtf8( std::string& out, UInt32 cp )
 {
-    if ( cp < 0x80 )
-        out += (char) cp;
-    else
-    if ( cp < 0x800 )
-    {
-        out += (char) ( 0xC0 | ( cp >> 6 ) );
-        out += (char) ( 0x80 | ( cp & 0x3F ) );
-    }
-    else
-    if ( cp < 0x10000 )
-    {
-        out += (char) ( 0xE0 | ( cp >> 12 ) );
-        out += (char) ( 0x80 | ( ( cp >> 6 ) & 0x3F ) );
-        out += (char) ( 0x80 | ( cp & 0x3F ) );
-    }
-    else
-    {
-        out += (char) ( 0xF0 | ( cp >> 18 ) );
-        out += (char) ( 0x80 | ( ( cp >> 12 ) & 0x3F ) );
-        out += (char) ( 0x80 | ( ( cp >> 6 ) & 0x3F ) );
-        out += (char) ( 0x80 | ( cp & 0x3F ) );
-    }
+    char bytes[ 4 ];
+    out.append( bytes, GUCEF::CORE::CUtf8String::EncodeCodepoint( cp, bytes, sizeof( bytes ) ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -114,29 +104,10 @@ CGrampsText::XmlEscape( const std::string& text, bool inAttribute )
             continue;
         }
 
-        // a multi byte sequence which has to be valid, shortest form, and a character XML allows
+        // a multi byte sequence which has to be valid and a character XML allows
         UInt32 len = 0;
         UInt32 cp = 0;
-        if ( c >= 0xC2 && c <= 0xDF ) { len = 2; cp = c & 0x1F; }
-        else
-        if ( c >= 0xE0 && c <= 0xEF ) { len = 3; cp = c & 0x0F; }
-        else
-        if ( c >= 0xF0 && c <= 0xF4 ) { len = 4; cp = c & 0x07; }
-
-        bool valid = len > 0 && i + len <= size;
-        for ( UInt32 k=1; valid && k<len; ++k )
-        {
-            const unsigned char cc = (unsigned char) text[ i + k ];
-            if ( ( cc & 0xC0 ) != 0x80 )
-                valid = false;
-            else
-                cp = ( cp << 6 ) | ( cc & 0x3F );
-        }
-        if ( valid )
-        {
-            if ( ( len == 3 && cp < 0x800 ) || ( len == 4 && cp < 0x10000 ) || cp > 0x10FFFF || ( cp >= 0xD800 && cp <= 0xDFFF ) )
-                valid = false;
-        }
+        const bool valid = GUCEF::CORE::CUtf8String::TryDecodeCodepoint( text.c_str() + i, (UInt32) ( size - i ), cp, len );
         if ( valid && IsXmlCharacter( cp ) )
         {
             out.append( text, i, len );
@@ -334,9 +305,7 @@ CGrampsText::HashHex( const std::string& text )
     }
     a = Mix( a ^ ( (UInt64) text.size() ) );
     b = Mix( b + a );
-    char buffer[ 40 ];
-    ::snprintf( buffer, sizeof( buffer ), "%016llx%016llx", (unsigned long long) a, (unsigned long long) b );
-    return std::string( buffer );
+    return std::string( GUCEF::CORE::UInt64ToLowerHexString( a ).C_String() ) + GUCEF::CORE::UInt64ToLowerHexString( b ).C_String();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -353,21 +322,6 @@ CGrampsText::MakeId( const std::string& text )
             out[ i ] = '_';
     }
     return out;
-}
-
-/*-------------------------------------------------------------------------*/
-
-Int64
-CGrampsText::DaysSinceEpoch( Int32 year, UInt32 month, UInt32 day )
-{GUCEF_TRACE;
-
-    // days from civil, Howard Hinnant's algorithm
-    year -= month <= 2 ? 1 : 0;
-    const Int64 era = ( year >= 0 ? year : year - 399 ) / 400;
-    const Int64 yoe = year - era * 400;
-    const Int64 doy = ( 153 * ( month + ( month > 2 ? -3 : 9 ) ) + 2 ) / 5 + day - 1;
-    const Int64 doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    return era * 146097 + doe - 719468;
 }
 
 /*-------------------------------------------------------------------------//

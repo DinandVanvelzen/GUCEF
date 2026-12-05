@@ -47,10 +47,10 @@
 #define GUCEF_CORE_CPLUGINMETADATA_H
 #endif /* GUCEF_CORE_CPLUGINMETADATA_H ? */
 
-#ifndef GUCEF_IMAGE_H
+#ifndef GUCEFIMAGE_H
 #include "gucefIMAGE.h"
-#define GUCEF_IMAGE_H
-#endif /* GUCEF_IMAGE_H ? */
+#define GUCEFIMAGE_H
+#endif /* GUCEFIMAGE_H ? */
 
 #ifndef GUCEF_IMAGE_CIMAGECODECPLUGIN_H
 #include "gucefIMAGE_CImageCodecPlugin.h"

@@ -313,13 +313,13 @@ CCsvTableWriter::WriteBatch( const CDataTableBatch& batch )
                 case DATATABLE_TYPE_DECIMAL: length = CCsvTableText::FormatDecimal( column.GetInt64Data()[ row ], column.GetDecimalScale(), number ); AppendField( number, length, false ); break;
                 case DATATABLE_TYPE_DATE:
                 {
-                    length = CDataTableValues::FormatDate( column.GetInt32Data()[ row ], text, sizeof( text ) );
+                    length = CDataTableValues::FormatDaysSinceUnixEpoch( column.GetInt32Data()[ row ], text, sizeof( text ) );
                     AppendField( text, length, false );
                     break;
                 }
                 case DATATABLE_TYPE_TIMESTAMP:
                 {
-                    length = CDataTableValues::FormatTimestamp( column.GetInt64Data()[ row ], column.GetTimeUnit(), column.IsUtcAdjusted(), text, sizeof( text ) );
+                    length = CDataTableValues::FormatUnixEpochTicks( column.GetInt64Data()[ row ], column.GetTimeUnit(), column.IsUtcAdjusted(), text, sizeof( text ) );
                     AppendField( text, length, false );
                     break;
                 }

@@ -568,7 +568,7 @@ CFakeOidcProvider::IssuerFor( const CORE::CString& tenant ) const
 CORE::CString
 CFakeOidcProvider::MintLocked( const CFakeTokenSpec& spec, const CORE::CString& nonce, const CORE::CString& accessToken ) const
 {
-    UInt64 now = AUTH::GetEpochTimeInMs() / 1000;
+    UInt64 now = AUTH::GetUnixEpochTimeInMs() / 1000;
     CORE::CString tenant = spec.tenantId;
     CORE::CString issuer = spec.issuer.IsNULLOrEmpty() ? IssuerFor( tenant.IsNULLOrEmpty() ? CORE::CString( "tenant-0001" ) : tenant ) : spec.issuer;
 
@@ -1236,7 +1236,7 @@ CORE::CString::StringMap
 CFakeOidcProvider::MakeAssertionLocked( const CORE::CString& returnTo )
 {
     // The time in the nonce, the way a provider writes it
-    Int64 seconds = (Int64) ( AUTH::GetEpochTimeInMs() / 1000 ) - m_behavior.openIdNonceAgeInSeconds;
+    Int64 seconds = (Int64) ( AUTH::GetUnixEpochTimeInMs() / 1000 ) - m_behavior.openIdNonceAgeInSeconds;
     CORE::CString nonce = FormatNonceTime( seconds ) + MakeRandom();
 
     CORE::CString base = GetBaseUrl();

@@ -581,7 +581,7 @@ CAssetToolContext::TakeQuota( TQuotaMap& quotas, const CORE::CString& subject, U
     times = kept;
     if ( times.size() >= maximum )
     {
-        nextAllowed = times.empty() ? CORE::CString::Empty : COM::CMcpJobInfo::UtcMsToText( times[ 0 ] + windowMs );
+        nextAllowed = times.empty() ? CORE::CString::Empty : COM::CMcpJobInfo::UnixEpochUtcMsToText( times[ 0 ] + windowMs );
         return false;
     }
     if ( take )

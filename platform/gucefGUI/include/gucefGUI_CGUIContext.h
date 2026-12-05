@@ -274,7 +274,7 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
      *  context makes of it at the real pixel size (GetVectorMesh()), never from pictures. Registering a name again replaces the drawing and
      *  makes every mesh of the old one invalid. The context keeps the drawing alive
      */
-    bool RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingPtr& drawing );
+    bool RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingNoLockPtr& drawing );
 
     /** Reads a .gupvgfx drawing from a VFS path and registers it */
     bool LoadVectorDrawing( const CString& name, const CString& vfsPath );
@@ -284,20 +284,20 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     bool HasVectorDrawing( const CString& name ) const;
 
     /** The registered drawing; an empty pointer when there is none */
-    VECTORGFX::TDrawingPtr GetVectorDrawing( const CString& name ) const;
+    VECTORGFX::TDrawingNoLockPtr GetVectorDrawing( const CString& name ) const;
 
     /**
      *  The mesh of a drawing for a rectangle of 'width' x 'height' logical pixels, at the render scale of the context: vertices are in pixels of
      *  the frame from the top left of the rectangle, in straight RGBA. 'parameters' are 'name=value' pairs joined with ';'. Meshes are kept and
      *  handed out again for the same drawing, size, scale and parameters. An empty pointer for a drawing that is not registered or cannot be drawn
      */
-    VECTORGFX::TTessellatedMeshPtr GetVectorMesh( const CString& drawing, const CString& parameters, CDrawSurface::EVectorFit fit, Int32 width, Int32 height );
+    VECTORGFX::TTessellatedMeshNoLockPtr GetVectorMesh( const CString& drawing, const CString& parameters, CDrawSurface::EVectorFit fit, Int32 width, Int32 height );
 
     /** Goes up every time a registered vector drawing is replaced or removed */
     UInt32 GetVectorRevision( void ) const;
 
     /** Registers a skin under a name (see CISkin); a name that exists is replaced. The skin is shared */
-    bool RegisterSkin( const CString& name, const TSkinPtr& skin );
+    bool RegisterSkin( const CString& name, const TSkinNoLockPtr& skin );
 
     bool UnregisterSkin( const CString& name );
 
@@ -721,13 +721,13 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
 
     struct SVectorEntry
     {
-        VECTORGFX::TDrawingPtr drawing;
+        VECTORGFX::TDrawingNoLockPtr drawing;
         UInt32 revision;
 
         SVectorEntry( void ) : drawing(), revision( 0 ) {}
     };
     typedef GUCEF::map< CString, SVectorEntry > TVectorMap;
-    typedef GUCEF::map< CString, TSkinPtr > TSkinMap;
+    typedef GUCEF::map< CString, TSkinNoLockPtr > TSkinMap;
     typedef GUCEF::map< CString, TBitmapFontPtr > TFontMap;
     typedef GUCEF::map< CString, CWidgetHandler* > THandlerCache;
 

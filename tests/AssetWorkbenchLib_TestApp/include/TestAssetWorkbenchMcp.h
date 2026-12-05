@@ -22,7 +22,6 @@
 /** The MCP tools of the session of the workbench, their catalogue and access policy, the inbox marshalling and the MCP host */
 void PerformAssetWorkbenchMcpTests( void );
 
-/** The animation tools of the session: rig mapping, clip search, preview, retarget, generate, edit, check and save; the real Sirchan with GUCEF_TEST_SIRCHAN_GLB */
 void PerformAssetWorkbenchMcpAnimTests( void );
 
 /** The MCP prompts of the workbench: offered per profile, checked against the tool list, walked on the real tools */

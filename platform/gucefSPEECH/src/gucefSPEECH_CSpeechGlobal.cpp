@@ -96,14 +96,17 @@ CSpeechGlobal::Deinstance( void )
 /*-------------------------------------------------------------------------*/
 
 CSpeechGlobal::CSpeechGlobal( void )
-    : m_recognizerFactory()
-    , m_synthesizerFactory()
+    : m_recognizerFactory( GUCEF_NULL )
+    , m_synthesizerFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
     // The module we depend on
     CORE::CCoreGlobal::Instance();
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefSPEECH Global systems initializing" );
+
+    m_recognizerFactory = GUCEF_NEW CSpeechRecognizerBackendFactory();
+    m_synthesizerFactory = GUCEF_NEW CSpeechSynthesizerBackendFactory();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -112,6 +115,11 @@ CSpeechGlobal::~CSpeechGlobal()
 {GUCEF_TRACE;
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefSPEECH Global systems shutting down" );
+
+    GUCEF_DELETE m_synthesizerFactory;
+    m_synthesizerFactory = GUCEF_NULL;
+    GUCEF_DELETE m_recognizerFactory;
+    m_recognizerFactory = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -120,7 +128,7 @@ CSpeechRecognizerBackendFactory&
 CSpeechGlobal::GetRecognizerBackendFactory( void )
 {GUCEF_TRACE;
 
-    return m_recognizerFactory;
+    return *m_recognizerFactory;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -129,7 +137,7 @@ CSpeechSynthesizerBackendFactory&
 CSpeechGlobal::GetSynthesizerBackendFactory( void )
 {GUCEF_TRACE;
 
-    return m_synthesizerFactory;
+    return *m_synthesizerFactory;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -149,14 +157,14 @@ CSpeechGlobal::CreateRecognizer( const CSpeechEngineSettings& settings ,
         return false;
     }
 
-    if ( !m_recognizerFactory.IsConstructible( settings.backend ) )
+    if ( !m_recognizerFactory->IsConstructible( settings.backend ) )
     {
         error = "no speech recognizer backend named \"" + settings.backend + "\" is registered, its plugin may not be loaded";
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CSpeechGlobal: " + error );
         return false;
     }
 
-    backend = m_recognizerFactory.Create( settings.backend );
+    backend = m_recognizerFactory->Create( settings.backend );
     if ( backend.IsNULL() )
     {
         error = "the speech recognizer backend \"" + settings.backend + "\" did not construct";
@@ -195,14 +203,14 @@ CSpeechGlobal::CreateSynthesizer( const CSpeechEngineSettings& settings     ,
         return false;
     }
 
-    if ( !m_synthesizerFactory.IsConstructible( settings.backend ) )
+    if ( !m_synthesizerFactory->IsConstructible( settings.backend ) )
     {
         error = "no speech synthesizer backend named \"" + settings.backend + "\" is registered, its plugin may not be loaded";
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CSpeechGlobal: " + error );
         return false;
     }
 
-    backend = m_synthesizerFactory.Create( settings.backend );
+    backend = m_synthesizerFactory->Create( settings.backend );
     if ( backend.IsNULL() )
     {
         error = "the speech synthesizer backend \"" + settings.backend + "\" did not construct";

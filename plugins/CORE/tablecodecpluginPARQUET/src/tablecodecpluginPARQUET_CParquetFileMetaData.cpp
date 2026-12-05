@@ -80,6 +80,11 @@
 #define TABLECODECPLUGIN_PARQUET_BYTEORDER_H
 #endif /* TABLECODECPLUGIN_PARQUET_BYTEORDER_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "tablecodecpluginPARQUET_CParquetFileMetaData.h"
 
 /*-------------------------------------------------------------------------//
@@ -503,7 +508,7 @@ CParquetFileMetaData::ApplyTableSchema( CORE::CDataTableSchema& schema, CParquet
     for ( size_t i=0; i<m_metaData.keyValueMetaData.size(); ++i )
     {
         const SParquetKeyValue& kv = m_metaData.keyValueMetaData[ i ];
-        if ( kv.key.Equals( TableSchemaKey ) && !CParquetSchemaMapping::IsValidUtf8( kv.value.data, kv.value.size ) )
+        if ( kv.key.Equals( TableSchemaKey ) && !CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( kv.value.data ), kv.value.size ) )
         {
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "tablecodecpluginPARQUET: the " << TableSchemaKey << " metadata of a file is not UTF-8, it is ignored" );
             return;

@@ -70,6 +70,16 @@
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
 
+#ifndef GUCEF_VFS_CVFSTHREADPOLICY_H
+#include "gucefVFS_CVfsThreadPolicy.h"
+#define GUCEF_VFS_CVFSTHREADPOLICY_H
+#endif /* GUCEF_VFS_CVFSTHREADPOLICY_H ? */
+
+#ifndef GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H
+#include "gucefVFS_CVfsThreadPolicyRegistry.h"
+#define GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H
+#endif /* GUCEF_VFS_CVFSTHREADPOLICYREGISTRY_H ? */
+
 #include "gucefVFS_CVfsSubArchiveHost.h"
 
 /*-------------------------------------------------------------------------//

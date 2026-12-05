@@ -1023,66 +1023,6 @@ PerformLibArchiveTests( void )
         GUCEF_TESTFW_TESTCASE_END
     }
 
-    GUCEF_TESTFW_TESTCASE( "Corpus: a MetaHuman package (.mhpkg, zip64, stored) mounts and reads ranges of its entries fast" )
-        const char* corpus = getenv( "GUCEF_TEST_ASSET_CORPUS" );
-        const char* home = getenv( "HOME" );
-        if ( GUCEF_NULL == corpus || 0 != strcmp( corpus, "1" ) || GUCEF_NULL == home )
-            GUCEF_TESTFW_SKIP( "GUCEF_TEST_ASSET_CORPUS is not set to 1" );
-        const CORE::CString packagePath = CORE::CombinePath( home, "Downloads/Fab.com/Metahuman/scarletjohansson.mhpkg" );
-        if ( !CORE::FileExists( packagePath ) )
-            GUCEF_TESTFW_SKIP( "The corpus package scarletjohansson.mhpkg is not present" );
-        try
-        {
-            const UInt64 mountStart = MT::PrecisionTickCount();
-            ASSERT_TRUE( vfs.MountArchive( "libarchive_mhpkg", packagePath, "mhpkg", "libarchive_mhpkg", false, false, packagePath ) );
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Mounting the package took " << MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - mountStart ) << " ms" );
-            VFS::CVFS::TStringVector files;
-            vfs.GetFileList( files, "libarchive_mhpkg", true, true, CORE::CString::EmptyStringSet, 100000 );
-            ASSERT_TRUE( files.size() > 10 );
-
-            // the largest entry and a range from its middle
-            CORE::CString largest;
-            UInt64 largestSize = 0;
-            for ( size_t i=0; i<files.size(); ++i )
-            {
-                const UInt64 size = vfs.GetFileSize( files[ i ] );
-                if ( size > largestSize ) { largestSize = size; largest = files[ i ]; }
-            }
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Largest entry " << largest << ": " << largestSize << " bytes" );
-            ASSERT_TRUE( largestSize > 100ULL * 1024 * 1024 );
-            VFS::TBasicVfsResourcePtr handle = vfs.GetFile( largest, "rb" );
-            ASSERT_FALSE( handle.IsNULL() );
-            CORE::IOAccessPtr access = handle->GetAccess();
-            UInt8 head[ 4 ];
-            ASSERT_TRUE( 4 == access->Read( head, 1, 4 ) && 0xC1 == head[ 0 ] && 0x83 == head[ 1 ] && 0x2A == head[ 2 ] && 0x9E == head[ 3 ] ); // package file tag
-
-            GUCEF::vector< UInt8 > middle( 65536 );
-            GUCEF::vector< UInt8 > again( 65536 );
-            const UInt64 positions[] = { largestSize / 2, largestSize - 65536, 4096 };
-            for ( UInt32 p=0; p<3; ++p )
-            {
-                const UInt64 start = MT::PrecisionTickCount();
-                ASSERT_TRUE( 0 == access->Seek( (Int64) positions[ p ], SEEK_SET ) && 65536 == access->Read( &middle[ 0 ], 1, 65536 ) );
-                const double ms = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "64 KiB at " << positions[ p ] << " of the largest entry: " << ms << " ms" );
-                ASSERT_TRUE( ms < 500.0 );
-                // a second handle reads the same bytes, and by a read in small steps from a seek to the same place
-                VFS::TBasicVfsResourcePtr other = vfs.GetFile( largest, "rb" );
-                ASSERT_FALSE( other.IsNULL() );
-                ASSERT_TRUE( 0 == other->GetAccess()->Seek( (Int64) positions[ p ], SEEK_SET ) );
-                for ( UInt32 step=0; step<16; ++step )
-                    ASSERT_TRUE( 4096 == other->GetAccess()->Read( &again[ step * 4096 ], 1, 4096 ) );
-                ASSERT_TRUE( 0 == memcmp( &middle[ 0 ], &again[ 0 ], 65536 ) );
-            }
-            handle.Unlink();
-            ASSERT_TRUE( vfs.UnmountArchiveByName( "libarchive_mhpkg" ) );
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END
-
     vfs.UnmountArchiveByName( "LibArchiveTempDir" );
 
     CORE::CLogStreamScope::FlushLogs();

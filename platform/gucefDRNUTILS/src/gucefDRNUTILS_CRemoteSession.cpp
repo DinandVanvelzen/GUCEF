@@ -24,6 +24,11 @@
 
 #include <string.h>
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefDRNUTILS_CRemoteSession.h"
 
 #ifndef GUCEF_CORE_CSHA256_H
@@ -144,7 +149,7 @@ CORE::CString
 CRemoteSession::ToKey( const UInt8* rpcSessionId )
 {GUCEF_TRACE;
 
-    return DRN::CDRNCrypto::ToHex( rpcSessionId, RpcSessionIdSize );
+    return CORE::ConvertBytesToLowerHexString( rpcSessionId, RpcSessionIdSize );
 }
 
 /*-------------------------------------------------------------------------//

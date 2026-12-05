@@ -29,6 +29,7 @@
 #include "gucefWEB_CHttpResponseData.h"
 #define GUCEF_WEB_CHTTPRESPONSEDATA_H
 #endif /* GUCEF_WEB_CHTTPRESPONSEDATA_H ? */
+
 #ifndef GUCEF_WEB_MACROS_H
 #include "gucefWEB_macros.h"
 #define GUCEF_WEB_MACROS_H

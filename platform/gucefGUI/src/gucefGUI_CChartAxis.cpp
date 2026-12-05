@@ -32,6 +32,11 @@
 #define GUCEF_CORE_CDATE_H
 #endif /* GUCEF_CORE_CDATE_H ? */
 
+#ifndef GUCEF_CORE_CDATETIME_H
+#include "gucefCORE_CDateTime.h"
+#define GUCEF_CORE_CDATETIME_H
+#endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #include "gucefGUI_CChartAxis.h"
 
 /*-------------------------------------------------------------------------//
@@ -685,7 +690,7 @@ CChartAxis::ComputeTime( Float64 low, Float64 high, UInt32 maxTicks )
             Int64 stepMs = unitMs * (Int64) m_timeStep * ( TIMEUNIT_WEEK == m_timeUnit ? 7 : 1 );
             for ( Int64 t=CeilToStep( lowMs, origin, stepMs ); t<=highMs && m_tickCount<1000; t+=stepMs )
             {
-                FormatTimeTickInto( label, sizeof( label ), t );
+                FormatUnixEpochMillisecondsTickInto( label, sizeof( label ), t );
                 SetTick( m_tickCount++, (Float64) t, label );
             }
             break;
@@ -694,7 +699,7 @@ CChartAxis::ComputeTime( Float64 low, Float64 high, UInt32 maxTicks )
         case TIMEUNIT_YEAR:
         {
             Int32 year, month, day, hour, minute, second, millisecond;
-            SplitTime( lowMs, year, month, day, hour, minute, second, millisecond );
+            SplitUnixEpochMilliseconds( lowMs, year, month, day, hour, minute, second, millisecond );
             const bool atMonthStart = 1 == day && 0 == hour && 0 == minute && 0 == second && 0 == millisecond;
             if ( TIMEUNIT_MONTH == m_timeUnit )
             {
@@ -706,10 +711,10 @@ CChartAxis::ComputeTime( Float64 low, Float64 high, UInt32 maxTicks )
                     ++index;
                 for ( ; m_tickCount<1000; index+=m_timeStep )
                 {
-                    Int64 t = MakeTime( (Int32) ( index / 12 ), (Int32) ( index % 12 ) + 1, 1 );
+                    Int64 t = UnixEpochMillisecondsOfDate( (Int32) ( index / 12 ), (Int32) ( index % 12 ) + 1, 1 );
                     if ( t > highMs )
                         break;
-                    FormatTimeTickInto( label, sizeof( label ), t );
+                    FormatUnixEpochMillisecondsTickInto( label, sizeof( label ), t );
                     SetTick( m_tickCount++, (Float64) t, label );
                 }
             }
@@ -722,10 +727,10 @@ CChartAxis::ComputeTime( Float64 low, Float64 high, UInt32 maxTicks )
                     ++y;
                 for ( ; m_tickCount<1000 && y<=32767; y+=m_timeStep )
                 {
-                    Int64 t = MakeTime( (Int32) y, 1, 1 );
+                    Int64 t = UnixEpochMillisecondsOfDate( (Int32) y, 1, 1 );
                     if ( t > highMs )
                         break;
-                    FormatTimeTickInto( label, sizeof( label ), t );
+                    FormatUnixEpochMillisecondsTickInto( label, sizeof( label ), t );
                     SetTick( m_tickCount++, (Float64) t, label );
                 }
             }
@@ -832,7 +837,7 @@ CChartAxis::FormatTickLabel( Float64 value ) const
 
     char buffer[ 192 ];
     if ( AXISKIND_TIME == m_kind )
-        FormatTimeTickInto( buffer, sizeof( buffer ), (Int64) value );
+        FormatUnixEpochMillisecondsTickInto( buffer, sizeof( buffer ), (Int64) value );
     else
         FormatValueInto( buffer, sizeof( buffer ), value, m_labelDecimals );
     return CString( buffer );
@@ -841,11 +846,11 @@ CChartAxis::FormatTickLabel( Float64 value ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CChartAxis::FormatTimeTickInto( char* buffer, UInt32 bufferSize, Int64 millisecondsSinceEpoch ) const
+CChartAxis::FormatUnixEpochMillisecondsTickInto( char* buffer, UInt32 bufferSize, Int64 millisecondsSinceUnixEpoch ) const
 {GUCEF_TRACE;
 
     Int32 year, month, day, hour, minute, second, millisecond;
-    SplitTime( millisecondsSinceEpoch, year, month, day, hour, minute, second, millisecond );
+    SplitUnixEpochMilliseconds( millisecondsSinceUnixEpoch, year, month, day, hour, minute, second, millisecond );
     const char* monthName = MonthNames[ ( month - 1 ) % 12 ];
     switch ( m_timeUnit )
     {
@@ -876,31 +881,27 @@ CChartAxis::FormatTimeTickInto( char* buffer, UInt32 bufferSize, Int64 milliseco
 /*-------------------------------------------------------------------------*/
 
 CString
-CChartAxis::FormatTime( Int64 millisecondsSinceEpoch )
+CChartAxis::FormatUnixEpochMilliseconds( Int64 millisecondsSinceUnixEpoch )
 {GUCEF_TRACE;
 
-    Int32 year, month, day, hour, minute, second, millisecond;
-    SplitTime( millisecondsSinceEpoch, year, month, day, hour, minute, second, millisecond );
-    char buffer[ 64 ];
-    if ( 0 != second )
-        snprintf( buffer, sizeof( buffer ), "%04d-%02d-%02d %02d:%02d:%02d", (int) year, (int) month, (int) day, (int) hour, (int) minute, (int) second );
-    else
-    if ( 0 != hour || 0 != minute )
-        snprintf( buffer, sizeof( buffer ), "%04d-%02d-%02d %02d:%02d", (int) year, (int) month, (int) day, (int) hour, (int) minute );
-    else
-        snprintf( buffer, sizeof( buffer ), "%04d-%02d-%02d", (int) year, (int) month, (int) day );
-    return CString( buffer );
+    CORE::CDateTime dateTime;
+    dateTime.FromWallClockSecondsSinceUnixEpoch( FloorDiv( millisecondsSinceUnixEpoch, MsPerSecond ) );
+    if ( 0 != dateTime.GetSeconds() )
+        return dateTime.ToPatternString( "%Y-%m-%d %H:%M:%S" );
+    if ( 0 != dateTime.GetHours() || 0 != dateTime.GetMinutes() )
+        return dateTime.ToPatternString( "%Y-%m-%d %H:%M" );
+    return dateTime.ToPatternString( "%Y-%m-%d" );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CChartAxis::SplitTime( Int64 millisecondsSinceEpoch, Int32& year, Int32& month, Int32& day,
+CChartAxis::SplitUnixEpochMilliseconds( Int64 millisecondsSinceUnixEpoch, Int32& year, Int32& month, Int32& day,
                        Int32& hour, Int32& minute, Int32& second, Int32& millisecond )
 {GUCEF_TRACE;
 
-    Int64 days = FloorDiv( millisecondsSinceEpoch, MsPerDay );
-    Int64 rest = millisecondsSinceEpoch - days * MsPerDay;
+    Int64 days = FloorDiv( millisecondsSinceUnixEpoch, MsPerDay );
+    Int64 rest = millisecondsSinceUnixEpoch - days * MsPerDay;
     CORE::CDate date;
     if ( !date.FromDaysSinceUnixEpoch( (Int32) days ) )
         date.FromDaysSinceUnixEpoch( 0 );
@@ -916,7 +917,7 @@ CChartAxis::SplitTime( Int64 millisecondsSinceEpoch, Int32& year, Int32& month, 
 /*-------------------------------------------------------------------------*/
 
 Int64
-CChartAxis::MakeTime( Int32 year, Int32 month, Int32 day )
+CChartAxis::UnixEpochMillisecondsOfDate( Int32 year, Int32 month, Int32 day )
 {GUCEF_TRACE;
 
     CORE::CDate date( (UInt16) year, (UInt8) month, (UInt8) day );

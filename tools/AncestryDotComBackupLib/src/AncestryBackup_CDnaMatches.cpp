@@ -297,11 +297,10 @@ CDnaMatches::CsvHeader( void )
 static std::string
 Number( double value )
 {
-    char text[ 32 ];
     if ( value == (double) (long long) value )
-        snprintf( text, sizeof( text ), "%lld", (long long) value );
-    else
-        snprintf( text, sizeof( text ), "%.2f", value );
+        return GUCEF::CORE::Int64ToString( (GUCEF::CORE::Int64) value ).C_String();
+    char text[ 32 ];
+    snprintf( text, sizeof( text ), "%.2f", value );
     return text;
 }
 

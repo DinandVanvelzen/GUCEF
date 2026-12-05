@@ -80,11 +80,6 @@
 #define GUCEF_VECTORGFX_CSHAPEPATH_H
 #endif /* GUCEF_VECTORGFX_CSHAPEPATH_H ? */
 
-#ifndef GUCEF_VECTORGFX_SAFFINE2D_H
-#include "gucefVECTORGFX_SAffine2D.h"
-#define GUCEF_VECTORGFX_SAFFINE2D_H
-#endif /* GUCEF_VECTORGFX_SAFFINE2D_H ? */
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -147,7 +142,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingNode
     CDrawingStyle style;
     CDrawingCondition when;
     bool hasTransform;
-    SAffine2D transform;
+    CAffine2D transform;
     TDrawingGeometry geometry;
     CORE::CString pathData;
     CDrawingValue rect[ 6 ];                            /**< x, y, width, height, radius x, radius y; an ellipse uses the first four */

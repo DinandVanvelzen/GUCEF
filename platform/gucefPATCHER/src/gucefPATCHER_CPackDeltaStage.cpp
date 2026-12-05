@@ -61,6 +61,11 @@
 #define GUCEF_PATCHER_CRELEASEREPOSITORY_H
 #endif /* GUCEF_PATCHER_CRELEASEREPOSITORY_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefPATCHER_CPackDeltaStage.h"
 
 /*-------------------------------------------------------------------------//
@@ -736,7 +741,7 @@ CPackDeltaStage::ApplyChain( VFS::CVFS& vfs                             ,
         vfs.DeleteDir( workDir, true );
         return false;
     }
-    if ( DRN::CDRNCrypto::ToHex( digest, CORE::CSha256::DigestSize ) != base.sha256 )
+    if ( CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize ) != base.sha256 )
     {
         result.detail = "the pack that the chain made does not have the SHA-256 of the release";
         ExcludeChain( decision );

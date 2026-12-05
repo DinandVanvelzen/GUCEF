@@ -48,6 +48,11 @@
 #define GUCEF_DRN_CDRNCRYPTO_H
 #endif /* GUCEF_DRN_CDRNCRYPTO_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestPatcherUtils.h"
 
 /*-------------------------------------------------------------------------//
@@ -111,7 +116,7 @@ Sha256Hex( const void* data, UInt32 size )
 
     UInt8 digest[ DRN::CDRNCrypto::HashSize ];
     DRN::CDRNCrypto::Sha256( data, size, digest );
-    return DRN::CDRNCrypto::ToHex( digest, DRN::CDRNCrypto::HashSize );
+    return CORE::ConvertBytesToLowerHexString( digest, DRN::CDRNCrypto::HashSize );
 }
 
 /*-------------------------------------------------------------------------*/

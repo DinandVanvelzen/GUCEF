@@ -55,21 +55,6 @@
 #define GUCEF_COMCORE_CIPORTMAPPER_H
 #endif /* GUCEF_COMCORE_CIPORTMAPPER_H ? */
 
-#ifndef GUCEF_COMCORE_CRPCRELEASECOURIERREGISTRY_H
-#include "gucefCOMCORE_CRpcReleaseCourierRegistry.h"
-#define GUCEF_COMCORE_CRPCRELEASECOURIERREGISTRY_H
-#endif /* GUCEF_COMCORE_CRPCRELEASECOURIERREGISTRY_H ? */
-
-#ifndef GUCEF_COMCORE_CTLSPROVIDERREGISTRY_H
-#include "gucefCOMCORE_CTlsProviderRegistry.h"
-#define GUCEF_COMCORE_CTLSPROVIDERREGISTRY_H
-#endif /* GUCEF_COMCORE_CTLSPROVIDERREGISTRY_H ? */
-
-#ifndef GUCEF_COMCORE_CDATABASECLIENTFACTORY_H
-#include "gucefCOMCORE_CDatabaseClientFactory.h"
-#define GUCEF_COMCORE_CDATABASECLIENTFACTORY_H
-#endif /* GUCEF_COMCORE_CDATABASECLIENTFACTORY_H ? */
-
 #ifndef GUCEF_COMCORE_CIRPCTRANSPORTLISTENER_H
 #include "gucefCOMCORE_CIRpcTransportListener.h"
 #define GUCEF_COMCORE_CIRPCTRANSPORTLISTENER_H
@@ -79,6 +64,16 @@
 #include "gucefCOMCORE_CSocketReadinessWaiter.h"
 #define GUCEF_COMCORE_CSOCKETREADINESSWAITER_H
 #endif /* GUCEF_COMCORE_CSOCKETREADINESSWAITER_H ? */
+
+#ifndef GUCEF_COMCORE_CIDATABASECLIENT_H
+#include "gucefCOMCORE_CIDatabaseClient.h"
+#define GUCEF_COMCORE_CIDATABASECLIENT_H
+#endif /* GUCEF_COMCORE_CIDATABASECLIENT_H ? */
+
+#ifndef GUCEF_COMCORE_CRPCRELEASECOURIER_H
+#include "gucefCOMCORE_CRpcReleaseCourier.h"
+#define GUCEF_COMCORE_CRPCRELEASECOURIER_H
+#endif /* GUCEF_COMCORE_CRPCRELEASECOURIER_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -95,6 +90,8 @@ namespace COMCORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CTlsProviderRegistry;
+class CRpcReleaseCourierRegistry;
 class CCom;
 class CDnsCache;
 class CDiscoveryManager;

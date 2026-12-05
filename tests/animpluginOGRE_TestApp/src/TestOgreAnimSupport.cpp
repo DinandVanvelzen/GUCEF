@@ -33,15 +33,15 @@
 #define GUCEF_VFS_H
 #endif /* GUCEF_VFS_H ? */
 
-#ifndef GUCEF_IMAGE_H
+#ifndef GUCEFIMAGE_H
 #include "gucefIMAGE.h"
-#define GUCEF_IMAGE_H
-#endif /* GUCEF_IMAGE_H ? */
+#define GUCEFIMAGE_H
+#endif /* GUCEFIMAGE_H ? */
 
-#ifndef GUCEF_ASSETCONVERTERLIB_H
+#ifndef ASSETCONVERTERLIB_H
 #include "AssetConverterLib.h"
-#define GUCEF_ASSETCONVERTERLIB_H
-#endif /* GUCEF_ASSETCONVERTERLIB_H ? */
+#define ASSETCONVERTERLIB_H
+#endif /* ASSETCONVERTERLIB_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
 #include "pluginglueOGRE_COgreGlobal.h"
@@ -69,8 +69,8 @@ const Int32 TestBoneParents[ TestBoneCount ] = { -1, 0, 1, 0, 3 };
 const Float32 TestBoneLocals[ TestBoneCount ][ 3 ] = { { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.5f, 0.0f }, { 0.0f, 0.5f, 0.0f }, { 0.0f, 0.0f, -0.3f }, { 0.0f, 0.0f, -0.4f } };
 
 const char* const CreatureGroup = "animpluginOGRE_TestApp_Creature";
-const char* const CreatureSkeletonName = "pack/Creatures/Tailed/Rig.skeleton";
-const char* const CreatureMeshName = "pack/Creatures/Tailed/TailMesh.mesh";
+const char* const CreatureSkeletonName = "Creatures/Tailed/Rig.skeleton";
+const char* const CreatureMeshName = "Creatures/Tailed/TailMesh.mesh";
 const char* const CreatureClipName = "Sway";
 
 static const char* const CookPluginGroup = "animpluginOGRE_TestApp";

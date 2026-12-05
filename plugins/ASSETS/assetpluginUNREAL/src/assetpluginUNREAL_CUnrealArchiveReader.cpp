@@ -26,6 +26,11 @@
 //-------------------------------------------------------------------------*/
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALARCHIVEREADER_H
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "assetpluginUNREAL_CUnrealArchiveReader.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALARCHIVEREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALARCHIVEREADER_H ? */
@@ -487,35 +492,6 @@ CUnrealArchiveReader::ReadBool8( void )
 
 /*-------------------------------------------------------------------------*/
 
-static void
-AppendUtf8( GUCEF::vector< char >& out, UInt32 codePoint )
-{
-    if ( codePoint < 0x80 )
-        out.push_back( (char) codePoint );
-    else
-    if ( codePoint < 0x800 )
-    {
-        out.push_back( (char) ( 0xC0 | ( codePoint >> 6 ) ) );
-        out.push_back( (char) ( 0x80 | ( codePoint & 0x3F ) ) );
-    }
-    else
-    if ( codePoint < 0x10000 )
-    {
-        out.push_back( (char) ( 0xE0 | ( codePoint >> 12 ) ) );
-        out.push_back( (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) ) );
-        out.push_back( (char) ( 0x80 | ( codePoint & 0x3F ) ) );
-    }
-    else
-    {
-        out.push_back( (char) ( 0xF0 | ( codePoint >> 18 ) ) );
-        out.push_back( (char) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) ) );
-        out.push_back( (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) ) );
-        out.push_back( (char) ( 0x80 | ( codePoint & 0x3F ) ) );
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
 bool
 CUnrealArchiveReader::ReadString( CORE::CString& text, UInt32 maxCodeUnits )
 {GUCEF_TRACE;
@@ -553,7 +529,7 @@ CUnrealArchiveReader::ReadString( CORE::CString& text, UInt32 maxCodeUnits )
                     ++i;
                 }
             }
-            AppendUtf8( utf8, unit );
+            CORE::CUtf8String::AppendCodepointTo( unit, utf8 );
         }
     }
     else
@@ -565,7 +541,7 @@ CUnrealArchiveReader::ReadString( CORE::CString& text, UInt32 maxCodeUnits )
         {
             if ( 0 == raw[ i ] && i + 1 == (size_t) units )
                 break;
-            AppendUtf8( utf8, raw[ i ] );
+            CORE::CUtf8String::AppendCodepointTo( raw[ i ], utf8 );
         }
     }
     if ( !utf8.empty() )

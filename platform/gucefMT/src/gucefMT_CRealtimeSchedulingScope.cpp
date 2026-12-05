@@ -24,6 +24,7 @@
 
 #ifndef GUCEF_MT_CREALTIMESCHEDULINGSCOPE_H
 #include "gucefMT_CRealtimeSchedulingScope.h"
+#define GUCEF_MT_CREALTIMESCHEDULINGSCOPE_H
 #endif /* GUCEF_MT_CREALTIMESCHEDULINGSCOPE_H ? */
 
 /* the system headers follow the platform, which the header above defines */

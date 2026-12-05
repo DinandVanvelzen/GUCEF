@@ -1071,12 +1071,12 @@ ToJsonValue( const CRpcFieldDescriptor& field, TRpcFieldType type, const CORE::C
             return CORE::CVariant( decimal.ToString() );
         }
         case RPC_FIELDTYPE_DATE:
-            return CORE::CVariant( CORE::CDataTableValues::DateToString( value.AsInt32() ) );
+            return CORE::CVariant( CORE::CDataTableValues::DaysSinceUnixEpochToString( value.AsInt32() ) );
         case RPC_FIELDTYPE_TIMESTAMP:
         {
             Int64 micros = 0;
             CORE::CDataTableValues::TicksFromVariant( value, CORE::DATATABLE_TIMEUNIT_MICROSECONDS, micros );
-            return CORE::CVariant( CORE::CDataTableValues::TimestampToString( micros, CORE::DATATABLE_TIMEUNIT_MICROSECONDS, true ) );
+            return CORE::CVariant( CORE::CDataTableValues::UnixEpochTicksToTimestampString( micros, CORE::DATATABLE_TIMEUNIT_MICROSECONDS, true ) );
         }
         case RPC_FIELDTYPE_DATETIME:
             return CORE::CVariant( CRpcMessageCodec::DateTimeToVariant( value.AsDateTime() ).AsString() );

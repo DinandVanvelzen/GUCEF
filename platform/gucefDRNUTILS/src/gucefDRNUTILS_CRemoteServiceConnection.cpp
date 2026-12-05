@@ -24,6 +24,11 @@
 
 #include <string.h>
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefDRNUTILS_CRemoteServiceConnection.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
@@ -31,10 +36,10 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#ifndef GUCEF_CLONEABLES_H
+#ifndef GUCEF_CORE_CLONEABLES_H
 #include "cloneables.h"
-#define GUCEF_CLONEABLES_H
-#endif /* GUCEF_CLONEABLES_H ? */
+#define GUCEF_CORE_CLONEABLES_H
+#endif /* GUCEF_CORE_CLONEABLES_H ? */
 
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
@@ -1117,7 +1122,7 @@ CRemoteServiceConnection::HandleOpenResult( const COMCORE::CRpcCallResult& resul
         m_sessionId = result.response.GetString( 1 );
         CORE::CDynamicBuffer secret;
         result.response.GetBytes( 2, secret );
-        m_resumeSecretHex.Set( DRN::CDRNCrypto::ToHex( secret.GetConstBufferPtr(), secret.GetDataSize() ) );
+        m_resumeSecretHex.Set( CORE::ConvertBytesToLowerHexString( secret.GetConstBufferPtr(), secret.GetDataSize() ) );
         secret.Clear();
         m_deviceId = result.response.GetString( 3 );
         m_roles.clear();

@@ -99,6 +99,11 @@
 #define GUCEF_AUTHPLUGIN_STEAM_CSTEAMOPENID2PROFILE_H
 #endif /* GUCEF_AUTHPLUGIN_STEAM_CSTEAMOPENID2PROFILE_H ? */
 
+#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#include "gucefAUTH_CAuthProviderRegistry.h"
+#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+
 #include "authpluginSTEAM_CSteamAuthProvider.h"
 
 /*-------------------------------------------------------------------------//
@@ -715,7 +720,7 @@ CSteamAuthProvider::EndLogin( SPending& pending, const UInt8* ticket, UInt32 tic
     AUTH::CAuthResult result;
     result.accountRef = pending.account;
     result.displayName = pending.displayName;
-    result.proof = AUTH::CAuthProof( AUTH::CAuthProof::KindPlatformTicket, AUTH::CAuthCrypto::ToHex( ticket, ticketSize ) );
+    result.proof = AUTH::CAuthProof( AUTH::CAuthProof::KindPlatformTicket, CORE::ConvertBytesToLowerHexString( ticket, ticketSize ) );
     CompleteLogin( pending.source, result );
 }
 

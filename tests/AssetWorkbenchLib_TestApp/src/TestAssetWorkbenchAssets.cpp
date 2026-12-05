@@ -42,10 +42,10 @@
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
 
-#ifndef GUCEF_IMAGE_H
+#ifndef GUCEFIMAGE_H
 #include "gucefIMAGE.h"
-#define GUCEF_IMAGE_H
-#endif /* GUCEF_IMAGE_H ? */
+#define GUCEFIMAGE_H
+#endif /* GUCEFIMAGE_H ? */
 
 #ifndef GUCEF_IMAGE_CPNGIMAGECODEC_H
 #include "gucefIMAGE_CPngImageCodec.h"

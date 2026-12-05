@@ -366,7 +366,7 @@ CMatchTextArmor::Encode( const CORE::CString& matchId, UInt32 revision, const vo
     text += "\nLength: ";
     text += CORE::UInt32ToString( containerSize );
     text += "\nSHA-256: ";
-    text += DRN::CDRNCrypto::ToHex( digest, 32 );
+    text += CORE::ConvertBytesToLowerHexString( digest, 32 );
     text += "\nVersion: 1\n\n";
     text += Base64EncodeLines( static_cast< const UInt8* >( container ), containerSize, LineWidth );
     text += "\nChecksum: ";
@@ -563,7 +563,7 @@ CMatchTextArmor::Decode( const void* text                   ,
         {
             UInt8 digest[ 32 ];
             DRN::CDRNCrypto::Sha256( bytes.GetConstBufferPtr(), bytes.GetDataSize(), digest );
-            if ( DRN::CDRNCrypto::ToHex( digest, 32 ) != block.sha256 )
+            if ( CORE::ConvertBytesToLowerHexString( digest, 32 ) != block.sha256 )
                 verdict = MATCHARMOR_BAD_HASH;
         }
 

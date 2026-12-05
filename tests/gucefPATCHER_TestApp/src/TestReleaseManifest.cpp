@@ -49,6 +49,11 @@
 #endif /* GUCEF_PATCHER_CSIGNEDDOCUMENT_H ? */
 
 #include "TestPatcherUtils.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestReleaseManifest.h"
 
 /*-------------------------------------------------------------------------//
@@ -944,7 +949,7 @@ TestMalformedDocuments( void )
                     seed[ i ] = (UInt8) ( 0x40 + i );
                 UInt8 publicKey[ CTrustedKeySet::PublicKeySize ];
                 ASSERT_TRUE( DRN::CDRNCrypto::GetSignaturePublicKey( seed, publicKey ) );
-                ASSERT_TRUE( keys.AddKey( DRN::CDRNCrypto::ToHex( publicKey, sizeof( publicKey ) ) ) );
+                ASSERT_TRUE( keys.AddKey( CORE::ConvertBytesToLowerHexString( publicKey, sizeof( publicKey ) ) ) );
                 signedOriginal.SetDocument( original );
                 ASSERT_TRUE( signedOriginal.Sign( CSignedDocument::DOCUMENTKIND_MANIFEST, seed ) );
                 ASSERT_TRUE( CSignedDocument::VERIFY_OK == signedOriginal.Verify( CSignedDocument::DOCUMENTKIND_MANIFEST, keys, 1 ) );

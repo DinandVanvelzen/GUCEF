@@ -106,7 +106,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpJobInfo
     static CORE::CDataNode GetSchema( void );
 
     /** A UTC time in ms since the Unix epoch as ISO 8601 text; 0 gives an empty text */
-    static CORE::CString UtcMsToText( Int64 utcMs );
+    static CORE::CString UnixEpochUtcMsToText( Int64 utcMs );
 };
 
 typedef GUCEF::vector< CMcpJobInfo > TMcpJobInfoVector;

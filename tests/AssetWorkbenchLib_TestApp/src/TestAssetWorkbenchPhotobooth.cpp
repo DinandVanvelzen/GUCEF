@@ -29,10 +29,10 @@
 #include <Ogre.h>
 #include <OgreShaderGenerator.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_CDYNAMICBUFFER_H
 #include "CDynamicBuffer.h"
@@ -610,9 +610,7 @@ GoldenDir( void )
     const char* dir = ::getenv( "GUCEF_TEST_GOLDEN_DIR" );
     if ( GUCEF_NULL != dir && '\0' != dir[ 0 ] )
         return dir;
-    const char* home = ::getenv( "HOME" );
-    CORE::CString path = GUCEF_NULL != home ? CORE::CString( home ) : CORE::CString( "." );
-    return CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( path, "AssetTests" ), "workbench" ), "golden" ), "lightpresets" );
+    return CORE::CombinePath( CORE::CombinePath( CORE::TempDir(), "gucef_workbench_golden" ), "lightpresets" );
 }
 
 /**
@@ -2421,98 +2419,6 @@ TestPhotoPngThroughVfs( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** A transparent photo of a real model when GUCEF_TEST_PHOTOBOOTH_MODEL names a model file of the disk; written to GUCEF_TEST_PHOTOBOOTH_OUT */
-static void
-TakeRealModelPhoto( void )
-{GUCEF_TRACE;
-
-    const char* modelPath = ::getenv( "GUCEF_TEST_PHOTOBOOTH_MODEL" );
-    const char* outPath = ::getenv( "GUCEF_TEST_PHOTOBOOTH_OUT" );
-    if ( GUCEF_NULL == modelPath || '\0' == modelPath[ 0 ] || GUCEF_NULL == outPath || '\0' == outPath[ 0 ] || !HaveWindow() )
-        return;
-    GUCEF_TESTFW_TESTCASE( "Photobooth: a transparent photo of the model of GUCEF_TEST_PHOTOBOOTH_MODEL" )
-    try
-    {
-        const CORE::CString model( modelPath );
-        const CORE::CString dir = CORE::StripFilename( model );
-        const CORE::CString file = CORE::ExtractFilename( model );
-        CAssetMounter mounter;
-        ASSERT_TRUE( mounter.Mount( "pb7model", dir ) );
-        CORE::CString relative;
-        const CORE::CString group = mounter.GetResourceGroup( "/pb7model/" + file, relative );
-        ASSERT_TRUE( !group.IsNULLOrEmpty() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
-        ASSERT_TRUE( capture.Initialize( 256 ) );
-        CWorkbenchStage& stage = capture.GetStage();
-        CModelView view( stage );
-        ASSERT_TRUE( view.LoadMesh( group, relative ) );
-        COrbitController controller;
-        controller.SetAspectRatio( 1.0f );
-        view.FrameInController( controller );
-        controller.ApplyPreset( COrbitController::VIEWPRESET_THREE_QUARTER );
-        view.Update( controller );
-        stage.ApplyController( controller );
-        stage.SetLightPreset( CWorkbenchStage::LIGHTPRESET_THREE_POINT );
-
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
-        CPhotoboothSettings settings;
-        settings.width = 1024;
-        settings.height = 1024;
-        settings.supersample = 2;
-        CPhotoboothResult result;
-        ASSERT_TRUE( photo.Run( settings, result ) );
-        CORE::CString problem;
-        const CORE::CString target = CORE::CombinePath( outPath, CORE::StripFileExtention( file ) + "_photo.png" );
-        ASSERT_TRUE( IMAGE::CPngImageCodec::WritePixelMapToFile( *result.picture, target, problem ) );
-        // the view the photo was taken of, beside it, for the eyes
-        stage.SetGridVisible( false );
-        stage.SetAxesVisible( false );
-        IMAGE::TPixelMapPtr shown;
-        if ( capture.RenderStage( shown ) )
-            IMAGE::CPngImageCodec::WritePixelMapToFile( *shown, CORE::CombinePath( outPath, CORE::StripFileExtention( file ) + "_view.png" ), problem );
-
-        // the same with the shadows of the rig: transparent, over a grey, and the view
-        CStageLightRig shadowRig;
-        ASSERT_TRUE( CStageLightRig::MakeSeeded( (UInt32) CWorkbenchStage::LIGHTPRESET_THREE_POINT, shadowRig ) );
-        shadowRig.shadows = true;
-        stage.SetLightRig( shadowRig );
-        ASSERT_TRUE( stage.AreShadowsActive() );
-        CPhotoboothResult shadowed;
-        ASSERT_TRUE( photo.Run( settings, shadowed ) );
-        ASSERT_TRUE( IMAGE::CPngImageCodec::WritePixelMapToFile( *shadowed.picture, CORE::CombinePath( outPath, CORE::StripFileExtention( file ) + "_shadow_photo.png" ), problem ) );
-        CPhotoboothSettings overGrey( settings );
-        overGrey.transparent = false;
-        overGrey.backgroundColour[ 0 ] = overGrey.backgroundColour[ 1 ] = overGrey.backgroundColour[ 2 ] = 0.55f;
-        CPhotoboothResult shadowedGrey;
-        ASSERT_TRUE( photo.Run( overGrey, shadowedGrey ) );
-        ASSERT_TRUE( IMAGE::CPngImageCodec::WritePixelMapToFile( *shadowedGrey.picture, CORE::CombinePath( outPath, CORE::StripFileExtention( file ) + "_shadow_photo_grey.png" ), problem ) );
-        IMAGE::TPixelMapPtr shownShadowed;
-        if ( capture.RenderStage( shownShadowed ) )
-            IMAGE::CPngImageCodec::WritePixelMapToFile( *shownShadowed, CORE::CombinePath( outPath, CORE::StripFileExtention( file ) + "_shadow_view.png" ), problem );
-        GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "Photobooth: shadow photo of " << model << ": " << shadowed.tiles << " tiles, rendered in " << shadowed.renderMs << " ms (without shadows "
-                   << result.renderMs << " ms), " << stage.GetShadowCasterCount() << " shadow casting lights" );
-        stage.SetLightPreset( CWorkbenchStage::LIGHTPRESET_THREE_POINT );
-
-        Int32 corner[ 4 ];
-        ReadRgba( result.picture, 0, 0, corner );
-        GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "Photobooth: photo of " << model << " written to " << target << ": " << result.tiles << " tiles, rendered in " << result.renderMs
-                   << " ms, processed in " << result.processMs << " ms, " << CountAlphaAbove( result.picture, 0 ) << " covered pixels, corner alpha " << corner[ 3 ] );
-        ASSERT_TRUE( 0 == corner[ 3 ] && CountAlphaAbove( result.picture, 0 ) > 1000 );
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "Photobooth: " << e.getFullDescription() );
-        ERRORHERE;
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-}
-
-/*-------------------------------------------------------------------------*/
-
 namespace {
 
 const UInt8 RedTexel[ 4 ] = { 255, 0, 0, 255 };
@@ -3429,93 +3335,6 @@ MakeBackdropPicture( UInt32 width, UInt32 height )
 
 }
 
-/** The model of GUCEF_TEST_PHOTOBOOTH_MODEL over a background picture with every output, read back, with the preview of the stage beside it */
-static void
-TakeRealModelShot( void )
-{GUCEF_TRACE;
-
-    const char* modelPath = ::getenv( "GUCEF_TEST_PHOTOBOOTH_MODEL" );
-    const char* outPath = ::getenv( "GUCEF_TEST_PHOTOBOOTH_OUT" );
-    if ( GUCEF_NULL == modelPath || '\0' == modelPath[ 0 ] || GUCEF_NULL == outPath || '\0' == outPath[ 0 ] || !HaveWindow() )
-        return;
-    GUCEF_TESTFW_TESTCASE( "Photobooth: a photo of the model of GUCEF_TEST_PHOTOBOOTH_MODEL over a background picture with mask, all mip formats and sidecar, read back" )
-    try
-    {
-        const CORE::CString model( modelPath );
-        const CORE::CString dir = CORE::StripFilename( model );
-        const CORE::CString file = CORE::ExtractFilename( model );
-        CAssetMounter mounter;
-        ASSERT_TRUE( mounter.Mount( "pb9model", dir ) );
-        CORE::CString relative;
-        const CORE::CString group = mounter.GetResourceGroup( "/pb9model/" + file, relative );
-        ASSERT_TRUE( !group.IsNULLOrEmpty() );
-        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
-        ASSERT_TRUE( capture.Initialize( 256 ) );
-        CWorkbenchStage& stage = capture.GetStage();
-        CModelView view( stage );
-        ASSERT_TRUE( view.LoadMesh( group, relative ) );
-        COrbitController controller;
-        controller.SetAspectRatio( 1.0f );
-        view.FrameInController( controller );
-        controller.ApplyPreset( COrbitController::VIEWPRESET_THREE_QUARTER );
-        view.Update( controller );
-        stage.ApplyController( controller );
-        stage.SetLightPreset( CWorkbenchStage::LIGHTPRESET_THREE_POINT );
-
-        CORE::CString problem;
-        CPhotoOutputWriter writer;
-        ASSERT_TRUE( writer.Open( outPath, problem ) );
-        const IMAGE::TPixelMapPtr backdrop = MakeBackdropPicture( 1600, 900 );
-        const CORE::CString backdropFile = CORE::CombinePath( outPath, "backdrop.png" );
-        ASSERT_TRUE( IMAGE::CPngImageCodec::WritePixelMapToFile( *backdrop, backdropFile, problem ) );
-
-        CPhotoboothSettings settings;
-        settings.width = 1024;
-        settings.height = 1024;
-        settings.supersample = 2;
-        settings.backgroundMode = CPhotoboothSettings::BACKGROUNDMODE_IMAGE;
-        settings.backgroundImage = writer.GetVfsFolder() + "/backdrop.png";
-        settings.imageFit = CPhotoBackgroundCompositor::IMAGEFIT_FILL;
-        AllOutputs( settings );
-        CPhotoboothCapture photo( stage, AsOgreWindow( GetMainTestWindow() ) );
-        CPhotoboothResult result;
-        ASSERT_TRUE( photo.Run( settings, result ) );
-        ASSERT_TRUE( writer.Write( settings, "pb9model/" + file, result ) );
-        ASSERT_TRUE( CheckShotFiles( settings, result, writer.GetNativeFolder(), writer.GetVfsFolder() ) );
-
-        // and a transparent one, whose mip levels have alpha
-        CPhotoboothSettings cut( settings );
-        cut.backgroundMode = CPhotoboothSettings::BACKGROUNDMODE_COLOUR;
-        CPhotoboothResult transparent;
-        ASSERT_TRUE( photo.Run( cut, transparent ) && writer.Write( cut, "pb9model/" + file, transparent ) );
-        ASSERT_TRUE( CheckShotFiles( cut, transparent, writer.GetNativeFolder(), writer.GetVfsFolder() ) );
-
-        // the preview of the photo mode: the frame of the photo with the picture behind the model
-        ASSERT_TRUE( stage.Resize( 1280, 720 ) );
-        stage.SetGridVisible( false );
-        stage.SetAxesVisible( false );
-        stage.SetViewFrameAspect( 1.0f );
-        stage.SetBackgroundOutputSize( settings.width, settings.height );
-        ASSERT_TRUE( stage.SetBackgroundImage( backdrop, settings.imageFit ) );
-        IMAGE::TPixelMapPtr shown;
-        ASSERT_TRUE( capture.RenderStage( shown ) );
-        ASSERT_TRUE( IMAGE::CPngImageCodec::WritePixelMapToFile( *shown, CORE::CombinePath( outPath, result.baseName + "_preview.png" ), problem ) );
-        GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "Photobooth: shots " << result.baseName << " and " << transparent.baseName << " of " << model << " in " << writer.GetNativeFolder()
-                   << ", box " << result.boundsX << "," << result.boundsY << " " << result.boundsWidth << "x" << result.boundsHeight << ", pivot " << result.pivotX << "," << result.pivotY
-                   << ", rendered in " << result.renderMs << " ms, processed in " << result.processMs << " ms" );
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "Photobooth: " << e.getFullDescription() );
-        ERRORHERE;
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-}
-
 /*-------------------------------------------------------------------------*/
 
 namespace {
@@ -4188,8 +4007,6 @@ PerformAssetWorkbenchPhotoboothTests( void )
     TestPhotoSettingsData();
     TestPhotoOutputFiles();
     TestOgreReadsOurDds();
-    TakeRealModelPhoto();
-    TakeRealModelShot();
 
     DestroyGroup();
 }

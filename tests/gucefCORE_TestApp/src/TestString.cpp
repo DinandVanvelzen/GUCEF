@@ -1859,6 +1859,97 @@ PerformStreamableStringTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+PerformLowerHexConversionTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Lower case hexadecimal text of bytes and of a 64 bit value" )
+        try
+        {
+            const UInt8 bytes[] = { 0x00, 0x0F, 0xA5, 0xFF };
+            ASSERT_TRUE( CORE::CString( "000fa5ff" ) == CORE::ConvertBytesToLowerHexString( bytes, sizeof( bytes ) ) );
+            ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( bytes, 0 ).IsNULLOrEmpty() );
+            ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( GUCEF_NULL, 4 ).IsNULLOrEmpty() );
+
+            // longer than one block of the conversion
+            GUCEF::vector< UInt8 > many( 200, 0xAB );
+            const CORE::CString text = CORE::ConvertBytesToLowerHexString( &many[ 0 ], (UInt32) many.size() );
+            ASSERT_TRUE( 400 == text.Length() && CORE::IsLowerHexDigest( text, 400 ) );
+
+            ASSERT_TRUE( CORE::CString( "0123456789abcdef" ) == CORE::UInt64ToLowerHexString( 0x0123456789ABCDEFULL ) );
+            ASSERT_TRUE( CORE::CString( "00ef" ) == CORE::UInt64ToLowerHexString( 0xEF, 4 ) );
+            ASSERT_TRUE( CORE::CString( "def" ) == CORE::UInt64ToLowerHexString( 0xABCDEF, 3 ) );
+            ASSERT_TRUE( CORE::CString( "f" ) == CORE::UInt64ToLowerHexString( 0xF, 0 ) );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformUtf8CodepointCodingTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "CUtf8String: strict decoding and encoding of code points" )
+        try
+        {
+            const char bytes[] = { 'a', (char) 0xC3, (char) 0xA9, (char) 0xE2, (char) 0x82, (char) 0xAC, (char) 0xF0, (char) 0x9F, (char) 0x98, (char) 0x80 };
+            GUCEF::vector< UInt32 > codePoints;
+            CORE::CUtf8String::DecodeCodepoints( bytes, sizeof( bytes ), codePoints );
+            ASSERT_TRUE( 4 == codePoints.size() && 'a' == codePoints[ 0 ] && 0xE9 == codePoints[ 1 ] && 0x20AC == codePoints[ 2 ] && 0x1F600 == codePoints[ 3 ] );
+            ASSERT_TRUE( CORE::CUtf8String::IsValidUtf8( bytes, sizeof( bytes ) ) );
+            ASSERT_FALSE( CORE::CUtf8String::IsValidUtf8( bytes, 2 ) );
+
+            // cut off, lone continuation byte, overlong form, surrogate, beyond the last code point
+            const char invalid[ 5 ][ 4 ] = { { (char) 0xE2, (char) 0x82, 0, 0 }, { (char) 0x80, 0, 0, 0 }, { (char) 0xC0, (char) 0xAF, 0, 0 },
+                                             { (char) 0xED, (char) 0xA0, (char) 0x80, 0 }, { (char) 0xF4, (char) 0x90, (char) 0x80, (char) 0x80 } };
+            const UInt32 sizes[ 5 ] = { 2, 1, 2, 3, 4 };
+            for ( UInt32 i=0; i<5; ++i )
+            {
+                UInt32 codePoint = 0;
+                UInt32 size = 0;
+                ASSERT_FALSE( CORE::CUtf8String::TryDecodeCodepoint( invalid[ i ], sizes[ i ], codePoint, size ) );
+                ASSERT_TRUE( 0xFFFD == codePoint && 1 == size );
+            }
+            UInt32 codePoint = 0;
+            UInt32 size = 7;
+            ASSERT_FALSE( CORE::CUtf8String::TryDecodeCodepoint( bytes, 0, codePoint, size ) );
+            ASSERT_TRUE( 0 == size );
+
+            char buffer[ 4 ];
+            ASSERT_TRUE( 1 == CORE::CUtf8String::EncodeCodepoint( 'a', buffer, 4 ) && 'a' == buffer[ 0 ] );
+            ASSERT_TRUE( 2 == CORE::CUtf8String::EncodeCodepoint( 0xE9, buffer, 4 ) && (char) 0xC3 == buffer[ 0 ] && (char) 0xA9 == buffer[ 1 ] );
+            ASSERT_TRUE( 3 == CORE::CUtf8String::EncodeCodepoint( 0x20AC, buffer, 4 ) && (char) 0xE2 == buffer[ 0 ] );
+            ASSERT_TRUE( 4 == CORE::CUtf8String::EncodeCodepoint( 0x1F600, buffer, 4 ) && (char) 0xF0 == buffer[ 0 ] );
+            ASSERT_TRUE( 0 == CORE::CUtf8String::EncodeCodepoint( 0x20AC, buffer, 2 ) );
+            ASSERT_TRUE( 0 == CORE::CUtf8String::EncodeCodepoint( 0xD800, buffer, 4 ) );
+            ASSERT_TRUE( 0 == CORE::CUtf8String::EncodeCodepoint( 0x110000, buffer, 4 ) );
+
+            GUCEF::vector< char > appended;
+            ASSERT_TRUE( CORE::CUtf8String::AppendCodepointTo( 'a', appended ) && CORE::CUtf8String::AppendCodepointTo( 0x20AC, appended ) );
+            ASSERT_FALSE( CORE::CUtf8String::AppendCodepointTo( 0xD800, appended ) );
+            // the value that is no code point became U+FFFD
+            ASSERT_TRUE( 7 == appended.size() && 'a' == appended[ 0 ] && (char) 0xE2 == appended[ 1 ] && (char) 0xEF == appended[ 4 ] );
+
+            // "a" followed by the two bytes of U+00E9: a limit inside the sequence keeps the whole code point out
+            ASSERT_TRUE( 3 == CORE::CUtf8String::TruncatedByteSize( bytes, 3, 8 ) && 1 == CORE::CUtf8String::TruncatedByteSize( bytes, 3, 2 ) );
+            ASSERT_TRUE( 3 == CORE::CUtf8String::TruncatedByteSize( bytes, sizeof( bytes ), 3 ) && 0 == CORE::CUtf8String::TruncatedByteSize( bytes, 3, 0 ) );
+
+            ASSERT_TRUE( 1 == CORE::CUtf8String::CodepointByteSizeOfLeadByte( 'a' ) && 4 == CORE::CUtf8String::CodepointByteSizeOfLeadByte( (char) 0xF0 ) );
+            ASSERT_TRUE( 0 == CORE::CUtf8String::CodepointByteSizeOfLeadByte( (char) 0x80 ) );
+            ASSERT_TRUE( CORE::CUtf8String::IsContinuationByte( (char) 0xBF ) && !CORE::CUtf8String::IsContinuationByte( 'a' ) );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformStringTests( void )
 {
@@ -1871,6 +1962,8 @@ PerformStringTests( void )
     PerformTypedStringTests< CORE::CUtf16String >();
     PerformTypedStringTests< CORE::CUtf32String >();
     PerformUtf8SpecificStringTests();
+    PerformUtf8CodepointCodingTests();
+    PerformLowerHexConversionTests();
     PerformUtf16SpecificStringTests();
     PerformUtf32SpecificStringTests();
     PerformTypedStringLinkedModeTests< CORE::CAsciiString >();

@@ -82,10 +82,10 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPNGWRITER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALPNGWRITER_H ? */
 
-#ifndef GUCEF_CORE_TESTUNREALSUPPORT_H
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
 #include "TestUnrealSupport.h"
-#define GUCEF_CORE_TESTUNREALSUPPORT_H
-#endif /* GUCEF_CORE_TESTUNREALSUPPORT_H ? */
+#define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H ? */
 
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
 #include "TestUnrealWriter.h"
@@ -117,10 +117,7 @@ FindOodleToolForTests( void )
 {GUCEF_TRACE;
 
     CORE::CString path;
-    if ( CUnrealCapabilities::FindOodleTool( path ) )
-        return path;
-    const CORE::CString fallback = CORE::CombinePath( HomeDir(), "CODE/GUCEF/common/bin/CBNINJA_ooz_exe_oz/bin/ooz_extract" );
-    return CORE::FileExists( fallback ) ? fallback : CORE::CString::Empty;
+    return CUnrealCapabilities::FindOodleTool( path ) ? path : CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/

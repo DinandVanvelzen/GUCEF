@@ -79,7 +79,7 @@ class FONTPLUGINFREETYPE_PUBLIC_CPP CFreeTypeGlyphOutlineFont : public VECTORGFX
 
     bool IsValid( void ) const;
 
-    virtual VECTORGFX::SGlyphFontMetrics GetMetrics( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual VECTORGFX::CGlyphFontMetrics GetMetrics( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool HasGlyph( UInt32 codePoint ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -106,7 +106,7 @@ class FONTPLUGINFREETYPE_PUBLIC_CPP CFreeTypeGlyphOutlineFont : public VECTORGFX
     void* m_library;
     void* m_face;
     Float64 m_unitsPerEm;
-    VECTORGFX::SGlyphFontMetrics m_metrics;
+    VECTORGFX::CGlyphFontMetrics m_metrics;
     mutable TGlyphCache m_glyphs;
     mutable MT::CMutex m_lock;
 };

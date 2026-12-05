@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H
+#include "gucefVECTORGFX_CGlyphOutlineRegistry.h"
+#define GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H
+#endif /* GUCEF_VECTORGFX_CGLYPHOUTLINEREGISTRY_H ? */
+
 #include "gucefVECTORGFX_SDrawingTextSpec.h"
 #include "gucefVECTORGFX_DrawingIo.h"
 #include "gucefVECTORGFX_CTextLayout.h"
@@ -124,7 +129,7 @@ SDrawingTextSpec::BuildPath( const CDrawingParameters& parameters, CShapePath& p
         case DRAWINGVALIGN_BOTTOM: baseline = boxY + boxHeight - lastLines; break;
         default: break;
     }
-    laid.outline.Transform( SAffine2D::Translation( boxX + offsetX, baseline - laid.firstBaseline ) );
+    laid.outline.Transform( CAffine2D::Translation( boxX + offsetX, baseline - laid.firstBaseline ) );
     path = laid.outline;
     return true;
 }

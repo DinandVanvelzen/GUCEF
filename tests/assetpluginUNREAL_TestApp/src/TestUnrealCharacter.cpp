@@ -73,15 +73,15 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_UNREALVERSIONS_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_UNREALVERSIONS_H ? */
 
-#ifndef GUCEF_CORE_TESTUNREALSUPPORT_H
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
 #include "TestUnrealSupport.h"
-#define GUCEF_CORE_TESTUNREALSUPPORT_H
-#endif /* GUCEF_CORE_TESTUNREALSUPPORT_H ? */
+#define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALSUPPORT_H ? */
 
-#ifndef GUCEF_CORE_TESTUNREALWRITER_H
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
 #include "TestUnrealWriter.h"
-#define GUCEF_CORE_TESTUNREALWRITER_H
-#endif /* GUCEF_CORE_TESTUNREALWRITER_H ? */
+#define GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_TESTAPP_TESTUNREALWRITER_H ? */
 
 #include "TestUnrealCharacter.h"
 
@@ -755,130 +755,6 @@ PerformUnrealCharacterTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Corpus: the importer assembles each MetaHuman package into one character with a skeleton, garments, textures and presentation hints: golden numbers" )
-    if ( !CorpusEnabled() )
-        GUCEF_TESTFW_SKIP( "GUCEF_TEST_ASSET_CORPUS is not set to 1" );
-    const CORE::CString archiveDir = CorpusSetting( "archivedir" );
-    if ( archiveDir.IsNULLOrEmpty() || !CORE::DirExists( archiveDir ) )
-        GUCEF_TESTFW_SKIP( "The corpus manifest names no archive folder" );
-    try
-    {
-        CNoOodleToolScope noTool;
-        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        ASSERT_TRUE( vfs.MountArchive( "unreal_character_corpus", archiveDir, VFS::CVFS::FileSystemArchiveTypeName, "charcorpus", false, false, archiveDir ) );
-        TAssetImporterPtr importer;
-        ASSERT_TRUE( CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( "unreal", importer ) );
-        ASSERT_TRUE( WriteWorkFile( "mhpack/readme.txt", GUCEF::vector< UInt8 >( 3, 'x' ) ) );
-        const char* packages[] = { "scarletjohansson", "margaretqualley", "emiliaclarke" };
-        CORE::CString summary;
-        for ( UInt32 p=0; p<3; ++p )
-        {
-            CAssetPackManifest manifest;
-            manifest.id = "mhtest";
-            manifest.source = WorkVfsPath( "mhpack" );
-            manifest.importer = "unreal";
-            manifest.intermediate = WorkVfsPath( CORE::CString( "mhintermediate_" ) + packages[ p ] );
-            CAssetPackContext context;
-            ASSERT_TRUE( context.Open( manifest ) );
-            CAssetScene scene;
-            CConversionReport report;
-            ASSERT_TRUE( importer->Import( CORE::CString( "charcorpus/" ) + packages[ p ] + ".mhpkg", context, scene, report ) );
-            // one scene, one root node named after the character, one skin and the hints in the extras
-            ASSERT_TRUE( 1 == scene.skins.size() && scene.rootNodes.size() >= 1 && scene.nodes[ 0 ].name == scene.name && !scene.name.IsNULLOrEmpty() );
-            const CORE::CDataNode* presentation = scene.extras.FindChild( CUnrealPresentationHints::ExtrasKey );
-            const CORE::CDataNode* record = scene.extras.FindChild( CUnrealPresentationHints::CharacterKey );
-            ASSERT_TRUE( GUCEF_NULL != presentation && GUCEF_NULL != record );
-            ASSERT_TRUE( "portrait" == presentation->GetAttributeValue( "defaultView" ).AsString() );
-            UInt32 skinned = 0;
-            UInt32 lodGroups = (UInt32) scene.lodGroups.size();
-            for ( size_t n=0; n<scene.nodes.size(); ++n )
-                if ( scene.nodes[ n ].mesh >= 0 )
-                {
-                    ASSERT_TRUE( 0 == scene.nodes[ n ].skin );
-                    ++skinned;
-                }
-            ASSERT_TRUE( skinned == scene.meshes.size() && skinned >= 4 );
-            // the skeleton of the combined body: 342 joints, nothing added by the garments
-            ASSERT_TRUE( 342 == scene.skins[ 0 ].joints.size() );
-
-            // the hints in the extras are read back from the tree
-            const CORE::CDataNode* head = presentation->FindChild( "head" );
-            const CORE::CDataNode* bounds = presentation->FindChild( "bounds" );
-            const CORE::CDataNode* views = presentation->FindChild( "views" );
-            ASSERT_TRUE( GUCEF_NULL != head && GUCEF_NULL != bounds && GUCEF_NULL != views && GUCEF_NULL != views->FindChild( "portrait" ) );
-            ASSERT_TRUE( !head->GetAttributeValue( "estimated" ).AsBool() && head->GetAttributeValue( "hasJoint" ).AsBool() );
-            const Float32 height = bounds->GetAttributeValue( "height" ).AsFloat32();
-            const Float32 headHeight = head->GetAttributeValue( "height" ).AsFloat32();
-            ASSERT_TRUE( height > 1.4f && height < 2.1f );
-            ASSERT_TRUE( headHeight > 0.15f && headHeight < 0.35f );
-            const CORE::CDataNode* portrait = views->FindChild( "portrait" );
-            const CORE::CDataNode* target = portrait->FindChild( "target" );
-            ASSERT_TRUE( target->GetAttributeValue( "y" ).AsFloat32() > 0.75f * height );
-
-            UInt32 images = 0;
-            UInt32 imageFiles = 0;
-            for ( size_t t=0; t<scene.textures.size(); ++t )
-            {
-                ++images;
-                if ( !scene.textures[ t ].sources.empty() && vfs.FileExists( scene.textures[ t ].sources[ 0 ] ) )
-                    ++imageFiles;
-            }
-            ASSERT_TRUE( images == imageFiles );
-            UInt32 mapped = 0;
-            for ( size_t m=0; m<scene.materials.size(); ++m )
-                if ( !scene.materials[ m ].source.shaderName.IsNULLOrEmpty() && scene.materials[ m ].source.shaderName != "Unreal/unknown" )
-                    ++mapped;
-            const CORE::CDataNode* source = presentation->FindChild( "source" );
-            const CORE::CDataNode* light = presentation->FindChild( "lights" )->FindChild( "key" );
-            summary += CORE::CString( packages[ p ] ) + " | scene " + scene.name + " | nodes " + CORE::UInt64ToString( scene.nodes.size() ) + " | meshes " + CORE::UInt64ToString( scene.meshes.size() ) + " | skins " + CORE::UInt64ToString( scene.skins.size() ) +
-                " | joints " + CORE::UInt64ToString( scene.skins[ 0 ].joints.size() ) + " | lod groups " + CORE::UInt32ToString( lodGroups ) + " | materials " + CORE::UInt64ToString( scene.materials.size() ) + " (" + CORE::UInt32ToString( mapped ) + " mapped) | textures " + CORE::UInt32ToString( images ) +
-                " | vertices " + CORE::UInt32ToString( scene.GetVertexCount() ) + " | triangles " + CORE::UInt32ToString( scene.GetTriangleCount() ) + "\n";
-            summary += "  extras | camera frame " + source->GetAttributeValue( "cameraFrame" ).AsString() + " | environment " + source->GetAttributeValue( "characterEnvironment" ).AsString() + " | light rotation " +
-                ( source->GetAttributeValue( "hasLightRotation" ).AsBool() ? Num( source->GetAttributeValue( "lightRotation" ).AsFloat32() ) : CORE::CString( "none" ) ) + " | key yaw " + Num( light->GetAttributeValue( "yawDegrees" ).AsFloat32() ) + "\n";
-            summary += "  height " + Num( height ) + " | head height " + Num( headHeight ) + " | portrait target y " + Num( target->GetAttributeValue( "y" ).AsFloat32() ) + " | distance " + Num( portrait->GetAttributeValue( "distance" ).AsFloat32() ) + "\n";
-            const CORE::CDataNode* textures = record->FindChild( "textures" );
-            UInt32 states[ 3 ] = { 0, 0, 0 };
-            for ( CORE::CDataNode::const_iterator t = textures->ConstBegin(); t != textures->ConstEnd(); ++t )
-            {
-                const CORE::CString state = (*t)->GetAttributeValue( "state" ).AsString();
-                ++states[ "image" == state ? 0 : ( "needs the oodle provider" == state ? 1 : 2 ) ];
-            }
-            summary += "  character textures " + CORE::UInt64ToString( textures->GetNrOfDirectChildNodes() ) + " | images " + CORE::UInt32ToString( states[ 0 ] ) + " | need the oodle provider " + CORE::UInt32ToString( states[ 1 ] ) + " | other " + CORE::UInt32ToString( states[ 2 ] ) +
-                " | unassigned " + CORE::UInt32ToString( record->FindChild( "unassignedTextures" ) ? record->FindChild( "unassignedTextures" )->GetAttCount() : 0 ) + " | wardrobe items " + CORE::UInt32ToString( record->FindChild( "wardrobe" ) ? record->FindChild( "wardrobe" )->GetAttCount() : 0 ) + "\n";
-            // what the assembly reports about each garment: matched bones, extra joints, bones with another parent or bind pose
-            for ( size_t e=0; e<report.GetEntries().size(); ++e )
-                for ( size_t i=0; i<report.GetEntries()[ e ].items.size(); ++i )
-                {
-                    const CConversionReportItem& item = report.GetEntries()[ e ].items[ i ];
-                    if ( REPORTITEM_INFO == item.kind && 0 == item.message.HasSubstr( "Garment skinned" ) )
-                        summary += "  " + item.subject + ": " + item.message.SubstrFromRange( item.message.HasSubstr( "by joint name: " ) + 15, item.message.Length() ) + "\n";
-                }
-            summary += "  skipped";
-            for ( size_t e=0; e<report.GetEntries().size(); ++e )
-                for ( size_t i=0; i<report.GetEntries()[ e ].items.size(); ++i )
-                    if ( REPORTITEM_SKIPPED == report.GetEntries()[ e ].items[ i ].kind && report.GetEntries()[ e ].items[ i ].message.HasSubstr( "Not " ) == 0 )
-                        summary += " " + report.GetEntries()[ e ].items[ i ].subject;
-            summary += "\n  meshes";
-            for ( size_t n=0; n<scene.nodes.size(); ++n )
-                if ( scene.nodes[ n ].lodGroup >= 0 || ( scene.nodes[ n ].mesh >= 0 && scene.nodes[ n ].parent >= 0 && scene.nodes[ (size_t) scene.nodes[ n ].parent ].lodGroup < 0 ) )
-                    summary += " " + scene.nodes[ n ].name;
-            summary += "\n";
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Character " << packages[ p ] << ": " << scene.nodes.size() << " nodes, " << scene.meshes.size() << " meshes, " << images << " images, head " << headHeight << " m, height " << height << " m" );
-            for ( size_t i=0; i<scene.textures.size(); ++i )
-                if ( !scene.textures[ i ].sources.empty() )
-                    vfs.DeleteFile( scene.textures[ i ].sources[ 0 ], true );
-        }
-        vfs.UnmountArchiveByName( "unreal_character_corpus" );
-        CORE::CString problem;
-        const bool golden = CheckGolden( "character_metahuman", summary, problem );
-        if ( !golden ) GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, problem );
-        ASSERT_TRUE( golden );
-    }
-    catch ( ... )
-    {
-        ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

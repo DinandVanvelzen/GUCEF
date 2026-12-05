@@ -1323,11 +1323,10 @@ Rml::TextureHandle RenderInterface_GL3::GenerateTexture(Rml::Span<const Rml::byt
 		Rml::Log::Message(Rml::Log::LT_ERROR, "Failed to generate texture.");
 		return {};
 	}
-	last_generated_texture = (Rml::TextureHandle)texture_id; // DV edit
+    last_generated_texture = (Rml::TextureHandle)texture_id;
 	return (Rml::TextureHandle)texture_id;
 }
 
-// DV edit
 bool RenderInterface_GL3::UpdateTextureRegion(Rml::TextureHandle texture, int x, int y, int width, int height, const Rml::byte* pixels, size_t row_bytes)
 {
 	if (texture == 0 || !pixels || width <= 0 || height <= 0 || row_bytes < size_t(width) * 4 || row_bytes % 4 != 0)

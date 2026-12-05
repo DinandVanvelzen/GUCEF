@@ -34,9 +34,13 @@
 
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
-#include "gucefVFS_CVfsRemoteStatistics.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
+#ifndef GUCEF_VFS_CVFSREMOTESTATISTICS_H
+#include "gucefVFS_CVfsRemoteStatistics.h"
+#define GUCEF_VFS_CVFSREMOTESTATISTICS_H
+#endif /* GUCEF_VFS_CVFSREMOTESTATISTICS_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #include "gucefASSETSTORE_CPackStorageLayout.h"

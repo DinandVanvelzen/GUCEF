@@ -176,17 +176,17 @@ class GUCEF_GUI_PUBLIC_CPP CChartAxis
     CString FormatTickLabel( Float64 value ) const;
 
     /** A UTC time as a tooltip shows it: "2024-03-05", with " 14:30" (or " 14:30:15") when it is not at midnight */
-    static CString FormatTime( Int64 millisecondsSinceEpoch );
+    static CString FormatUnixEpochMilliseconds( Int64 millisecondsSinceUnixEpoch );
 
     /** 1, 2, 2.5 or 5 times a power of 10, the nearest at or above 'roughStep' (which must be above 0) */
     static Float64 NiceStep( Float64 roughStep );
 
     /** Splits a time into its UTC calendar parts */
-    static void SplitTime( Int64 millisecondsSinceEpoch, Int32& year, Int32& month, Int32& day,
+    static void SplitUnixEpochMilliseconds( Int64 millisecondsSinceUnixEpoch, Int32& year, Int32& month, Int32& day,
                            Int32& hour, Int32& minute, Int32& second, Int32& millisecond );
 
     /** Milliseconds since the epoch of 00:00 UTC at the given date */
-    static Int64 MakeTime( Int32 year, Int32 month, Int32 day );
+    static Int64 UnixEpochMillisecondsOfDate( Int32 year, Int32 month, Int32 day );
 
     private:
 
@@ -200,7 +200,7 @@ class GUCEF_GUI_PUBLIC_CPP CChartAxis
     /** Writes the value label into the buffer, the same text as FormatValue() */
     void FormatValueInto( char* buffer, UInt32 bufferSize, Float64 value, Int32 decimals ) const;
 
-    void FormatTimeTickInto( char* buffer, UInt32 bufferSize, Int64 millisecondsSinceEpoch ) const;
+    void FormatUnixEpochMillisecondsTickInto( char* buffer, UInt32 bufferSize, Int64 millisecondsSinceUnixEpoch ) const;
 
     private:
 

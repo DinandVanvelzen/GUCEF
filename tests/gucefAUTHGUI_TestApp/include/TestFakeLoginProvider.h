@@ -131,7 +131,7 @@ class CFakeLoginProvider : public GUCEF::AUTH::CIAuthProvider
             GUCEF::AUTH::CAuthActionRequired action;
             action.kind = GUCEF::AUTH::AUTHACTION_OPEN_URL;
             action.url = "https://accounts.example.com/authorize?state=abc";
-            action.expiresAtMs = GUCEF::AUTH::GetEpochTimeInMs() + 600000;
+            action.expiresAtMs = GUCEF::AUTH::GetUnixEpochTimeInMs() + 600000;
             RaiseActionRequired( action );
         }
         else
@@ -142,7 +142,7 @@ class CFakeLoginProvider : public GUCEF::AUTH::CIAuthProvider
             action.url = "https://example.com/activate";
             action.urlWithCode = "https://example.com/activate?user_code=WDJB-MJHT";
             action.userCode = "WDJB-MJHT";
-            action.expiresAtMs = GUCEF::AUTH::GetEpochTimeInMs() + 900000;
+            action.expiresAtMs = GUCEF::AUTH::GetUnixEpochTimeInMs() + 900000;
             RaiseActionRequired( action );
         }
         else
@@ -170,7 +170,7 @@ class CFakeLoginProvider : public GUCEF::AUTH::CIAuthProvider
         result.loginHint = loginHint;
         result.accessToken.Set( SecretAccessToken );
         result.refreshToken.Set( SecretRefreshToken );
-        result.expiresAtMs = GUCEF::AUTH::GetEpochTimeInMs() + 3600000;
+        result.expiresAtMs = GUCEF::AUTH::GetUnixEpochTimeInMs() + 3600000;
         result.proof = GUCEF::AUTH::CAuthProof( GUCEF::AUTH::CAuthProof::KindOidcIdToken, SecretProof );
         return CompleteLogin( m_source, result );
     }

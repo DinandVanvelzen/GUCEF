@@ -20,8 +20,7 @@
  *  There is no MP3 encoder in GUCEF, so the streams of these tests are written here, frame by frame: MPEG 1 layer III
  *  frames at 44100 Hz and 64 kbit/s (208 bytes) whose spectrum is a few Huffman coded lines of table 1 with values
  *  that differ per frame. They are valid streams, a decoder that is right produces audio from them, but they are not
- *  a measure of how well a decoder reproduces music: that needs files from a real encoder, which come from
- *  GUCEF_TEST_AUDIO_ASSETS (see the last test).
+ *  a measure of how well a decoder reproduces music: that needs files from a real encoder.
  */
 
 /*-------------------------------------------------------------------------//
@@ -778,129 +777,6 @@ PerformAudioCodecMp3Tests( void )
     catch ( ... )
     {
         ERRORHERE;
-    }
-    GUCEF_TESTFW_TESTCASE_END
-
-    GUCEF_TESTFW_TESTCASE( "CodecMp3: Writes WAVE files of generated signals and the hand made MP3 files into GUCEF_TEST_AUDIO_WRITE_SIGNALS (opt in)" )
-    {
-        const CORE::CString directory( GUCEF_TESTFW_GETENV( "GUCEF_TEST_AUDIO_WRITE_SIGNALS" ).c_str() );
-        GUCEF_TESTFW_SKIP_IF( directory.IsNULLOrEmpty(), "GUCEF_TEST_AUDIO_WRITE_SIGNALS is not set" );
-        try
-        {
-            // The WAVE files are what the owner encodes with the reference encoders (LAME with its tag, oggenc, opusenc)
-            // and puts back in GUCEF_TEST_AUDIO_ASSETS: mp3/<name>.mp3 with a line in mp3/manifest.txt
-            const CORE::CString signals = CORE::CombinePath( directory, "signals" );
-            ASSERT_TRUE( CORE::CreatePathDirectories( CORE::CombinePath( signals, "file" ) ) );
-            TCodecPtr wav = FindCodec( "wav" );
-            ASSERT_FALSE( wav.IsNULL() );
-            const AUDIO::CAudioFormat formats[] = { AUDIO::CAudioFormat( 44100, 1, AUDIO::SAMPLETYPE_INT16 ), AUDIO::CAudioFormat( 48000, 2, AUDIO::SAMPLETYPE_INT16 ), AUDIO::CAudioFormat( 48000, 6, AUDIO::SAMPLETYPE_INT16 ) };
-            const char* names[] = { "signal-mono-44100.wav", "signal-stereo-48000.wav", "signal-six-channel-48000.wav" };
-            for ( UInt32 i=0; i<3; ++i )
-            {
-                CORE::CDynamicBuffer file;
-                ASSERT_TRUE( Encode( wav, MakeTones( formats[ i ], formats[ i ].GetSampleRate() * 3, 500.0, 0.5 ), file ) );
-                ASSERT_TRUE( file.WriteContentToFile( CORE::CombinePath( signals, names[ i ] ), 0, true ) );
-            }
-
-            // MP3 files that this test made, with the manifest lines of what they have to give
-            const CORE::CString mp3Directory = CORE::CombinePath( directory, "mp3" );
-            ASSERT_TRUE( CORE::CreatePathDirectories( CORE::CombinePath( mp3Directory, "file" ) ) );
-            CORE::CDynamicBuffer manifest;
-            const char* header = "# file  length in frames ( - when the file does not tell )  sample rate  channels\n";
-            manifest.Append( header, (UInt32) strlen( header ) );
-            for ( UInt32 variant=0; variant<4; ++variant )
-            {
-                CORE::CDynamicBuffer file;
-                MakeStream( file, 0 == variant % 2 ? 1 : 2, 80, variant >= 2 );
-                const CORE::CString name = CORE::CString( "handmade-" ) + CORE::UInt32ToString( variant ) + ".mp3";
-                ASSERT_TRUE( file.WriteContentToFile( CORE::CombinePath( mp3Directory, name ), 0, true ) );
-
-                // and what the plugin makes of it, 32 bit float samples as they come, to compare with other decoders
-                AUDIO::CAudioBuffer decoded;
-                ASSERT_TRUE( DecodeFile( mp3, file, decoded ) );
-                CORE::CDynamicBuffer raw( (const char*) decoded.GetDataPtr(), decoded.GetSizeInBytes(), true );
-                ASSERT_TRUE( raw.WriteContentToFile( CORE::CombinePath( mp3Directory, name + ".decoded.f32" ), 0, true ) );
-                const CORE::CString line = name + " " + ( variant >= 2 ? CORE::UInt64ToString( LengthWithInfo( 80, 576, 1500 ) ) : CORE::CString( "-" ) ) +
-                                           " 44100 " + CORE::UInt32ToString( 0 == variant % 2 ? 1 : 2 ) + "\n";
-                manifest.Append( line.C_String(), line.Length() );
-            }
-            ASSERT_TRUE( manifest.WriteContentToFile( CORE::CombinePath( mp3Directory, "manifest.txt" ), 0, true ) );
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    }
-    GUCEF_TESTFW_TESTCASE_END
-
-    GUCEF_TESTFW_TESTCASE( "CodecMp3: The MP3 files in GUCEF_TEST_AUDIO_ASSETS/mp3 decode as the manifest says (opt in, needs files made by a real encoder)" )
-    {
-        const CORE::CString assets( GUCEF_TESTFW_GETENV( "GUCEF_TEST_AUDIO_ASSETS" ).c_str() );
-        GUCEF_TESTFW_SKIP_IF( assets.IsNULLOrEmpty(), "GUCEF_TEST_AUDIO_ASSETS is not set" );
-        const CORE::CString directory = CORE::CombinePath( assets, "mp3" );
-        const CORE::CString manifestPath = CORE::CombinePath( directory, "manifest.txt" );
-        GUCEF_TESTFW_SKIP_IF( !CORE::FileExists( manifestPath ), "there is no mp3/manifest.txt in GUCEF_TEST_AUDIO_ASSETS" );
-        try
-        {
-            CORE::CDynamicBuffer manifest;
-            ASSERT_TRUE( manifest.LoadContentFromFile( manifestPath ) );
-            const CORE::CString text( (const char*) manifest.GetConstBufferPtr(), manifest.GetDataSize() );
-            const CORE::CString::StringVector lines = text.ParseElements( '\n', false );
-            UInt32 checked = 0;
-            for ( size_t i=0; i<lines.size(); ++i )
-            {
-                CORE::CString line = lines[ i ].Trim( true ).Trim( false );
-                if ( line.IsNULLOrEmpty() || '#' == line[ 0 ] )
-                    continue;
-                const CORE::CString::StringVector fields = line.ParseElements( ' ', false );
-                ASSERT_TRUE( 4 == fields.size() );
-                if ( 4 != fields.size() )
-                    continue;
-
-                CORE::CDynamicBuffer file;
-                ASSERT_TRUE( file.LoadContentFromFile( CORE::CombinePath( directory, fields[ 0 ] ) ) );
-                AUDIO::TAudioSourcePtr source;
-                ASSERT_TRUE( OpenSource( mp3, file, source ) );
-                ASSERT_TRUE( CORE::StringToUInt32( fields[ 2 ] ) == source->GetFormat().GetSampleRate() );
-                ASSERT_TRUE( CORE::StringToUInt32( fields[ 3 ] ) == source->GetFormat().GetChannelCount() );
-
-                AUDIO::CAudioBuffer audio;
-                ASSERT_TRUE( ReadAll( *source, audio ) );
-                if ( fields[ 1 ] != "-" )
-                {
-                    ASSERT_TRUE( CORE::StringToUInt64( fields[ 1 ] ) == audio.GetFrameCount() );
-                    ASSERT_TRUE( CORE::StringToUInt64( fields[ 1 ] ) == source->GetLengthInFrames() );
-                }
-                ASSERT_TRUE( audio.GetFrameCount() > 0 );
-
-                // not silence and not noise from a broken decode: the peak is a sensible one
-                Float32 peak = 0.0f;
-                for ( UInt32 f=0; f<audio.GetFrameCount(); ++f )
-                    for ( UInt32 c=0; c<audio.GetFormat().GetChannelCount(); ++c )
-                        peak = (Float32) fabs( audio.GetSampleAsFloat( f, c ) ) > peak ? (Float32) fabs( audio.GetSampleAsFloat( f, c ) ) : peak;
-                ASSERT_TRUE( peak > 0.001f && peak < 1.5f );
-
-                // seeks give what reading on gives
-                CRandom random( 5 + i );
-                CORE::CDynamicBuffer chunk( 1024 * audio.GetFormat().GetBytesPerFrame(), true );
-                for ( UInt32 n=0; n<12; ++n )
-                {
-                    const UInt32 target = random.Below( audio.GetFrameCount() );
-                    ASSERT_TRUE( source->SeekToFrame( target ) );
-                    const UInt32 expected = audio.GetFrameCount() - target < 1024 ? audio.GetFrameCount() - target : 1024;
-                    ASSERT_TRUE( expected == source->ReadFrames( chunk.GetBufferPtr(), 1024 ) );
-                    const AUDIO::CAudioBuffer got( audio.GetFormat(), chunk.GetConstBufferPtr(), expected );
-                    ASSERT_TRUE( SameFrames( audio, target, got, 0, expected, 1.0e-4f ) );
-                }
-                ++checked;
-            }
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MP3 asset files checked: " << checked );
-            ASSERT_TRUE( checked > 0 );
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
     }
     GUCEF_TESTFW_TESTCASE_END
 

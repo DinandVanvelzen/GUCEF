@@ -78,14 +78,14 @@ CPathRenderer::~CPathRenderer()
 /*-------------------------------------------------------------------------*/
 
 bool
-CPathRenderer::FillPath( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CShapePath& path, const SAffine2D& userToDevice,
+CPathRenderer::FillPath( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CShapePath& path, const CAffine2D& userToDevice,
                          TFillRule rule, const CPaint& paint, Float32 opacity, const CCoverageMask* clip, IMAGE::TBlendPolicy policy )
 {GUCEF_TRACE;
 
     if ( !IsColourTarget( target ) )
         return false;
     // flattened in the space of the target: the coordinates stay small however far the target lies from the origin of the device
-    const SAffine2D toTarget = SAffine2D::Translation( -(Float64) originX, -(Float64) originY ).Multiply( userToDevice );
+    const CAffine2D toTarget = CAffine2D::Translation( -(Float64) originX, -(Float64) originY ).Multiply( userToDevice );
     CPathFlattener::Flatten( path, toTarget, CPathFlattener::FillTolerance(), m_flat );
     return FillFlattened( target, originX, originY, m_flat, userToDevice, rule, paint, opacity, clip, policy );
 }
@@ -93,7 +93,7 @@ CPathRenderer::FillPath( IMAGE::CPixelMap& target, Int32 originX, Int32 originY,
 /*-------------------------------------------------------------------------*/
 
 bool
-CPathRenderer::FillFlattened( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CFlattenedPath& path, const SAffine2D& userToDevice,
+CPathRenderer::FillFlattened( IMAGE::CPixelMap& target, Int32 originX, Int32 originY, const CFlattenedPath& path, const CAffine2D& userToDevice,
                               TFillRule rule, const CPaint& paint, Float32 opacity, const CCoverageMask* clip, IMAGE::TBlendPolicy policy )
 {GUCEF_TRACE;
 

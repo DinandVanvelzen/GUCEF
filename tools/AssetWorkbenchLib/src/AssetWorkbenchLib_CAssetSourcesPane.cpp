@@ -46,6 +46,7 @@
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
@@ -90,6 +91,7 @@
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #include "gucefASSETSTORE_CAssetStoreSafeNames.h"
 #define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
@@ -103,9 +105,13 @@
 
 #ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #include "AssetWorkbenchLib_CAssetTypeResolver.h"
-#include "AssetWorkbenchLib_CCookedOutputResolver.h"
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
+#define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CASSETSTOREINSPECTORDATA_H
 #include "AssetWorkbenchLib_CAssetStoreInspectorData.h"
@@ -321,6 +327,10 @@ CAssetSourcesPane::~CAssetSourcesPane()
 bool
 CAssetSourcesPane::Open( const CAssetSourcesSettings& settings )
 {GUCEF_TRACE;
+
+    // open already: Shutdown() first
+    if ( GUCEF_NULL != m_transferModel || GUCEF_NULL != m_searchModel )
+        return false;
 
     m_settings = settings;
     m_keep = settings.primaryStore.defaultPolicy.keep;

@@ -26,30 +26,37 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_CORE_CFILESYSTEMENTRYLISTITERATOR_H
 #include "gucefCORE_CFileSystemEntryListIterator.h"
 #define GUCEF_CORE_CFILESYSTEMENTRYLISTITERATOR_H
 #endif /* GUCEF_CORE_CFILESYSTEMENTRYLISTITERATOR_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTORELIBRARYPAGE_H
 #include "gucefASSETSTORE_CAssetStoreLibraryPage.h"
 #define GUCEF_ASSETSTORE_CASSETSTORELIBRARYPAGE_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTORELIBRARYPAGE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREQUERY_H
 #include "gucefASSETSTORE_CAssetStoreQuery.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREQUERY_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREQUERY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #include "gucefASSETSTORE_CAssetStoreSafeNames.h"
 #define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #include "gucefASSETSTORE_CAssetStoreLibraryFileSystemAccess.h"
 
 /*-------------------------------------------------------------------------//

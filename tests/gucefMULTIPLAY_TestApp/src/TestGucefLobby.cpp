@@ -1762,8 +1762,8 @@ PerformGucefLobbyTests( void )
             REQUIRE_TRUE( DRN::CDRNCrypto::GenerateKeyAgreementKeyPair( otherPrivate, otherKey ) );
             DRN::CDRNEndpoint wrong( pinned );
             wrong.GetParams().SetAllowMultipleValues( false );
-            wrong.GetParams().Set( "key", DRN::CDRNCrypto::ToHex( otherKey, sizeof( otherKey ) ) );
-            ASSERT_TRUE( DRN::CDRNCrypto::ToHex( otherKey, sizeof( otherKey ) ) == DRN::CDRNEndpoint( wrong.ToString() ).GetParams().GetValueAlways( "key" ).AsString() );
+            wrong.GetParams().Set( "key", CORE::ConvertBytesToLowerHexString( otherKey, sizeof( otherKey ) ) );
+            ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( otherKey, sizeof( otherKey ) ) == DRN::CDRNEndpoint( wrong.ToString() ).GetParams().GetValueAlways( "key" ).AsString() );
             DRN::CDRNEndpointList wrongEndpoints;
             wrongEndpoints.Add( wrong );
             ASSERT_FALSE( fixture.ConnectAs( 2, Identities[ 2 ], CORE::CString::Empty, wrongEndpoints ) );
@@ -2291,7 +2291,7 @@ class CServerProviders
     MULTIPLAY::CLinkProof Proof( CFakeSsoProvider& provider, const CORE::CString& subject, Int64 lifetimeMs = 3600000, UInt32 extraPadding = 0 ) const
     {
         return MULTIPLAY::CLinkProof( provider.name, AUTH::CAuthProof( AUTH::CAuthProof::KindOidcIdToken,
-                                      provider.MakeProof( subject, (UInt64)( (Int64) AUTH::GetEpochTimeInMs() + lifetimeMs ), extraPadding ) ) );
+                                      provider.MakeProof( subject, (UInt64)( (Int64) AUTH::GetUnixEpochTimeInMs() + lifetimeMs ), extraPadding ) ) );
     }
 
     private:
@@ -2803,9 +2803,9 @@ PerformGucefLobbyAuthTests( void )
             MULTIPLAY::CPlayerIdentitySigner bobSigner( Identities[ 1 ] );
             MULTIPLAY::CPlayerIdentitySigner carolSigner( Identities[ 2 ] );
             AUTH::CLinkRecord bobA, bobB, carolX;
-            REQUIRE_TRUE( AUTH::CLinkRecord::Create( bobSigner, AUTH::CAccountRef( "fake", "bob-a" ), CORE::CString::Empty, AUTH::GetEpochTimeInMs(), bobA ) );
-            REQUIRE_TRUE( AUTH::CLinkRecord::Create( bobSigner, AUTH::CAccountRef( "fake", "bob-b" ), CORE::CString::Empty, AUTH::GetEpochTimeInMs(), bobB ) );
-            REQUIRE_TRUE( AUTH::CLinkRecord::Create( carolSigner, AUTH::CAccountRef( "fake", "carol-x" ), CORE::CString::Empty, AUTH::GetEpochTimeInMs(), carolX ) );
+            REQUIRE_TRUE( AUTH::CLinkRecord::Create( bobSigner, AUTH::CAccountRef( "fake", "bob-a" ), CORE::CString::Empty, AUTH::GetUnixEpochTimeInMs(), bobA ) );
+            REQUIRE_TRUE( AUTH::CLinkRecord::Create( bobSigner, AUTH::CAccountRef( "fake", "bob-b" ), CORE::CString::Empty, AUTH::GetUnixEpochTimeInMs(), bobB ) );
+            REQUIRE_TRUE( AUTH::CLinkRecord::Create( carolSigner, AUTH::CAccountRef( "fake", "carol-x" ), CORE::CString::Empty, AUTH::GetUnixEpochTimeInMs(), carolX ) );
             ASSERT_TRUE( AUTH::LINKRESULT_OK == linkStore.Link( bobA ) && AUTH::LINKRESULT_OK == linkStore.Link( bobB ) && AUTH::LINKRESULT_OK == linkStore.Link( carolX ) );
 
             CORE::CString banFile = FreshTestFile( "accountBans.bans" );

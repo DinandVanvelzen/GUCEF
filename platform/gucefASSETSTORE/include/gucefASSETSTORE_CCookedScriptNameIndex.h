@@ -53,7 +53,7 @@ namespace ASSETSTORE {
 /**
  *  The names of the script objects (materials, particle system templates) of the cooked files of the packs of a store, to
  *  find a name that two packs define. The cooker makes the names unique within a pack from the paths below the pack; two
- *  packs can still give one name (both hold "Species/Sirchan.zip/Worm/skin"), and Ogre keeps only the first definition of
+ *  packs can still give one name (both hold "Species/Gribble.zip/Worm/skin"), and Ogre keeps only the first definition of
  *  a name it parses in one resource group.
  *
  *  The names of a pack are in the document "material-names.json" beside its cooked files (FileName):

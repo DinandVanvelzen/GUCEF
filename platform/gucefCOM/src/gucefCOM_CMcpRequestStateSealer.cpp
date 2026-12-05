@@ -40,10 +40,10 @@
 #define GUCEF_CORE_CCODECREGISTRY_H
 #endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
 
-#ifndef GUCEF_CORE_COREECODECTYPES_H
+#ifndef GUCEF_CORE_CORECODECTYPES_H
 #include "gucefCORE_CoreCodecTypes.h"
-#define GUCEF_CORE_COREECODECTYPES_H
-#endif /* GUCEF_CORE_COREECODECTYPES_H ? */
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
 
 #ifndef GUCEF_CORE_CSHA256_H
 #include "gucefCORE_CSha256.h"
@@ -130,20 +130,6 @@ GetUInt64BigEndian( const UInt8* in )
     for ( int i=0; i<8; ++i )
         value = ( value << 8 ) | in[ i ];
     return value;
-}
-
-CORE::CString
-ToHex( const UInt8* data, UInt32 size )
-{GUCEF_TRACE;
-
-    static const char* digits = "0123456789abcdef";
-    GUCEF::vector< char > text( size * 2, '0' );
-    for ( UInt32 i=0; i<size; ++i )
-    {
-        text[ i*2 ] = digits[ data[ i ] >> 4 ];
-        text[ i*2+1 ] = digits[ data[ i ] & 0x0F ];
-    }
-    return 0 == size ? CORE::CString() : CORE::CString( &text[ 0 ], size * 2 );
 }
 
 bool
@@ -650,7 +636,7 @@ CMcpRequestStateSealer::Unseal( const CORE::CString& sealed     ,
     {
         if ( plain.GetDataSize() < offset + NonceSize )
             return UNSEAL_MALFORMED;
-        nonceHex = ToHex( fields + offset, NonceSize );
+        nonceHex = CORE::ConvertBytesToLowerHexString( fields + offset, NonceSize );
         offset += NonceSize;
     }
     if ( nowUnixMs >= expiry )

@@ -43,9 +43,13 @@
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
-#include "gucefCORE_CTaskManager.h"
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
+
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
 
 #ifndef GUCEF_COMCORE_H
 #include "gucefCOMCORE.h"
@@ -82,10 +86,10 @@
 #define GUCEF_WEB_TESTAPP_TESTWEBSOCKET_H
 #endif /* GUCEF_WEB_TESTAPP_TESTWEBSOCKET_H ? */
 
-#ifndef GUCEF_WEB_TESTAPP_TESTJSONRPC_H
+#ifndef GUCEF_WEB_TESTAPP_TESTJSONRPCWEBSOCKET_H
 #include "TestJsonRpcWebSocket.h"
-#define GUCEF_WEB_TESTAPP_TESTJSONRPC_H
-#endif /* GUCEF_WEB_TESTAPP_TESTJSONRPC_H ? */
+#define GUCEF_WEB_TESTAPP_TESTJSONRPCWEBSOCKET_H
+#endif /* GUCEF_WEB_TESTAPP_TESTJSONRPCWEBSOCKET_H ? */
 
 #ifndef GUCEF_WEB_TESTAPP_TESTCHROMEDEVTOOLS_H
 #include "TestChromeDevTools.h"

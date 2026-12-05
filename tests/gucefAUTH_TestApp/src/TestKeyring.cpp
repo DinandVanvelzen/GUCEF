@@ -27,6 +27,7 @@
 
 #ifndef MONOCYPHER_H
 #include "monocypher.h"
+#define MONOCYPHER_H
 #endif /* MONOCYPHER_H ? */
 
 #ifndef GUCEF_MT_DVMTOSWRAP_H
@@ -82,6 +83,11 @@
 #include "TestPump.h"
 #include "TestLogCapture.h"
 #include "TestFiles.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestKeyring.h"
 
 /*-------------------------------------------------------------------------//
@@ -389,7 +395,7 @@ PerformKeyringTests( void )
                 REQUIRE_TRUE( codec->Encode( inputAccess, outputAccess, params ) );
             }
             REQUIRE_TRUE( 32 == output.GetDataSize() );
-            ASSERT_TRUE( "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659" == AUTH::CAuthCrypto::ToHex( output.GetConstBufferPtr(), 32 ) );
+            ASSERT_TRUE( "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659" == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), 32 ) );
 
             UInt8 reference[ 32 ];
             REQUIRE_TRUE( MonocypherArgon2id( password.GetConstBufferPtr(), 32, salt.GetConstBufferPtr(), 16, 32, 3, 4,
@@ -1070,7 +1076,7 @@ PerformKeyringTests( void )
             const UInt8* keys[ 2 ] = { master, sealKey };
             for ( UInt32 k=0; k<2; ++k )
             {
-                CORE::CString hex = AUTH::CAuthCrypto::ToHex( keys[ k ], 32 );
+                CORE::CString hex = CORE::ConvertBytesToLowerHexString( keys[ k ], 32 );
                 ASSERT_FALSE( text.HasSubstr( hex ) >= 0 );
                 ASSERT_FALSE( text.HasSubstr( hex.Uppercase() ) >= 0 );
                 ASSERT_FALSE( ContainsBytes( logBytes, keys[ k ], 32 ) );

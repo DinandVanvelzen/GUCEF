@@ -54,6 +54,11 @@
 #define GUCEF_IMAGE_CTEXTURECONTAINERSOURCE_H
 #endif /* GUCEF_IMAGE_CTEXTURECONTAINERSOURCE_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefIMAGE_CKtx2ImageCodec.h"
 
 /*-------------------------------------------------------------------------//
@@ -168,7 +173,7 @@ ReadKeyValue( const UInt8* data, UInt32 size, SKtx2Info& info, CString& problem 
         return false;
     }
     const UInt32 keySize = (UInt32) ( terminator - data );
-    if ( !CORE::CBinaryWireReader::IsValidUtf8( data, keySize ) )
+    if ( !CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( data ), keySize ) )
     {
         problem = "a key of the key/value data is not text";
         return false;
@@ -181,7 +186,7 @@ ReadKeyValue( const UInt8* data, UInt32 size, SKtx2Info& info, CString& problem 
 
     // a text value ends with its only zero byte
     const bool isText = valueSize > 0 && value + valueSize - 1 == static_cast< const UInt8* >( memchr( value, 0, valueSize ) ) &&
-                        CORE::CBinaryWireReader::IsValidUtf8( value, valueSize - 1 );
+                        CORE::CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( value ), valueSize - 1 );
     CString text;
     if ( isText && valueSize > 1 )
         text.Set( reinterpret_cast< const char* >( value ), valueSize - 1 );

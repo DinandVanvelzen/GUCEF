@@ -22,8 +22,7 @@
 
 /**
  *  The tests of animation in the workbench: playback through gucefANIMATION and animpluginOGRE, the
- *  animation panel, the rig mapping form, the clip library and the placeholder clips; with GUCEF_TEST_SIRCHAN_GLB set to the path
- *  of the rigged Sirchan glTF also on that real model
+ *  animation panel, the rig mapping form, the clip library and the placeholder clips
  */
 void PerformAssetWorkbenchAnimationTests( void );
 

@@ -105,7 +105,7 @@ static Int32
 DaysOf( Int32 year, UInt32 month, UInt32 day )
 {
     Int32 days = 0;
-    CDataTableValues::DaysFromCivil( year, month, day, days );
+    CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( year, month, day, days );
     return days;
 }
 
@@ -171,8 +171,9 @@ PerformDataTableVariantTests( void )
             memcpy( &payload, var.AsVoidPtr(), sizeof( payload ) );
             ASSERT_TRUE( payload == date.ToDaysSinceUnixEpoch() );
 
-            ASSERT_TRUE( CDataTableValues::FromDays( var.AsInt32() ) == date );
-            ASSERT_TRUE( CDataTableValues::ToDays( CDate( 1970, 1, 1 ) ) == 0 );
+            CDate roundTrip;
+            ASSERT_TRUE( roundTrip.FromDaysSinceUnixEpoch( var.AsInt32() ) && roundTrip == date );
+            ASSERT_TRUE( CDate( 1970, 1, 1 ).ToDaysSinceUnixEpoch() == 0 );
             ASSERT_TRUE( CDataTableValues::Date( -1 ).AsString() == "1969-12-31" );
             ASSERT_TRUE( CDataTableValues::Date( DaysOf( 1962, 1, 2 ) ).AsString() == "1962-01-02" );
             ASSERT_TRUE( CDataTableValues::Date( DaysOf( 0, 1, 1 ) ).AsString() == "0000-01-01" );
@@ -189,13 +190,13 @@ PerformDataTableVariantTests( void )
             for ( UInt32 i=0; i<sizeof( extremes ) / sizeof( extremes[ 0 ] ); ++i )
             {
                 char text[ CDataTableValues::MaxDateTextLength + 1 ];
-                UInt32 length = CDataTableValues::FormatDate( extremes[ i ], text, sizeof( text ) );
+                UInt32 length = CDataTableValues::FormatDaysSinceUnixEpoch( extremes[ i ], text, sizeof( text ) );
                 ASSERT_TRUE( length > 0 && length <= CDataTableValues::MaxDateTextLength && strlen( text ) == length );
                 Int32 back = 0;
                 ASSERT_TRUE( CDataTableValues::ParseDate( text, length, back ) && back == extremes[ i ] );
             }
             char tooSmall[ 8 ];
-            ASSERT_TRUE( 0 == CDataTableValues::FormatDate( 0, tooSmall, sizeof( tooSmall ) ) );
+            ASSERT_TRUE( 0 == CDataTableValues::FormatDaysSinceUnixEpoch( 0, tooSmall, sizeof( tooSmall ) ) );
         }
         catch ( ... )
         {
@@ -474,7 +475,7 @@ PerformDataTableVariantTests( void )
             CDateTime before1970( CDate( 1962, 1, 2 ), CTime( 9, 30, 0, 0 ), 0 );
             ASSERT_TRUE( CDataTableValues::TicksFromDateTime( before1970, DATATABLE_TIMEUNIT_MILLISECONDS, result ) && result < 0 );
             CDateTime back;
-            ASSERT_TRUE( CDataTableValues::DateTimeFromTicks( result, DATATABLE_TIMEUNIT_MILLISECONDS, back ) );
+            ASSERT_TRUE( CDataTableValues::DateTimeFromUnixEpochTicks( result, DATATABLE_TIMEUNIT_MILLISECONDS, back ) );
             ASSERT_TRUE( 1962 == back.GetYear() && 1 == back.GetMonth() && 2 == back.GetDay() && 9 == back.GetHours() && 30 == back.GetMinutes() );
 
             // variants of any unit or a date to ticks, exactly
@@ -494,8 +495,8 @@ PerformDataTableVariantTests( void )
             ASSERT_TRUE( ParseTs( "2026-11-03T09:00:00-05:30", DATATABLE_TIMEUNIT_MILLISECONDS, ticks ) && midnight + ( 14LL * 3600 + 30 * 60 ) * 1000 == ticks );
             ASSERT_TRUE( ParseTs( "2026-11-03T09:00:00-0530", DATATABLE_TIMEUNIT_MILLISECONDS, ticks ) && midnight + ( 14LL * 3600 + 30 * 60 ) * 1000 == ticks );
             ASSERT_TRUE( ParseTs( "2026-11-03T14:30:00.123456789Z", DATATABLE_TIMEUNIT_NANOSECONDS, ticks ) );
-            ASSERT_TRUE( CDataTableValues::TimestampToString( ticks, DATATABLE_TIMEUNIT_NANOSECONDS ) == "2026-11-03T14:30:00.123456789Z" );
-            ASSERT_TRUE( CDataTableValues::TimestampToString( 0, DATATABLE_TIMEUNIT_MILLISECONDS, false ) == "1970-01-01T00:00:00.000" );
+            ASSERT_TRUE( CDataTableValues::UnixEpochTicksToTimestampString( ticks, DATATABLE_TIMEUNIT_NANOSECONDS ) == "2026-11-03T14:30:00.123456789Z" );
+            ASSERT_TRUE( CDataTableValues::UnixEpochTicksToTimestampString( 0, DATATABLE_TIMEUNIT_MILLISECONDS, false ) == "1970-01-01T00:00:00.000" );
             ASSERT_FALSE( ParseTs( "2026-11-03T24:00:00Z", DATATABLE_TIMEUNIT_MILLISECONDS, ticks ) );
             ASSERT_FALSE( ParseTs( "2026-11-03T14:60:00Z", DATATABLE_TIMEUNIT_MILLISECONDS, ticks ) );
             ASSERT_FALSE( ParseTs( "2026-11-03T14:30:00Zjunk", DATATABLE_TIMEUNIT_MILLISECONDS, ticks ) );
@@ -512,7 +513,7 @@ PerformDataTableVariantTests( void )
                 for ( UInt32 e=0; e<sizeof( extremes ) / sizeof( extremes[ 0 ] ); ++e )
                 {
                     char text[ CDataTableValues::MaxTimestampTextLength + 1 ];
-                    UInt32 length = CDataTableValues::FormatTimestamp( extremes[ e ], units[ u ], true, text, sizeof( text ) );
+                    UInt32 length = CDataTableValues::FormatUnixEpochTicks( extremes[ e ], units[ u ], true, text, sizeof( text ) );
                     ASSERT_TRUE( length > 0 && length <= CDataTableValues::MaxTimestampTextLength );
                     Int64 parsed = 0;
                     ASSERT_TRUE( CDataTableValues::ParseTimestamp( text, length, units[ u ], parsed ) && parsed == extremes[ e ] );
@@ -521,14 +522,14 @@ PerformDataTableVariantTests( void )
 
             // civil date helpers
             Int32 days = 0;
-            ASSERT_FALSE( CDataTableValues::DaysFromCivil( 2026, 13, 1, days ) );
-            ASSERT_FALSE( CDataTableValues::DaysFromCivil( 2026, 4, 31, days ) );
+            ASSERT_FALSE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2026, 13, 1, days ) );
+            ASSERT_FALSE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2026, 4, 31, days ) );
             Int32 year = 0;
             UInt32 month = 0, day = 0;
-            CDataTableValues::CivilFromDays( GUCEF_INT32MIN, year, month, day );
-            ASSERT_TRUE( CDataTableValues::DaysFromCivil( year, month, day, days ) && GUCEF_INT32MIN == days );
-            CDataTableValues::CivilFromDays( GUCEF_INT32MAX, year, month, day );
-            ASSERT_TRUE( CDataTableValues::DaysFromCivil( year, month, day, days ) && GUCEF_INT32MAX == days );
+            CORE::CDate::DaysSinceUnixEpochToCivilDate( GUCEF_INT32MIN, year, month, day );
+            ASSERT_TRUE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( year, month, day, days ) && GUCEF_INT32MIN == days );
+            CORE::CDate::DaysSinceUnixEpochToCivilDate( GUCEF_INT32MAX, year, month, day );
+            ASSERT_TRUE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( year, month, day, days ) && GUCEF_INT32MAX == days );
         }
         catch ( ... )
         {

@@ -117,7 +117,7 @@ CMcpJobInfo::StateOfRun( CORE::TJobRunState runState )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CMcpJobInfo::UtcMsToText( Int64 utcMs )
+CMcpJobInfo::UnixEpochUtcMsToText( Int64 utcMs )
 {GUCEF_TRACE;
 
     if ( utcMs <= 0 )
@@ -136,7 +136,7 @@ SetTimeOrNull( CORE::CDataNode& node, const char* name, Int64 utcMs )
 {GUCEF_TRACE;
 
     if ( utcMs > 0 )
-        node.SetAttribute( name, CMcpJobInfo::UtcMsToText( utcMs ) );
+        node.SetAttribute( name, CMcpJobInfo::UnixEpochUtcMsToText( utcMs ) );
     else
         node.SetAttribute( name, CORE::CVariant() );
 }

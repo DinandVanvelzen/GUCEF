@@ -26,6 +26,11 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefMcpLocalLlm_BuildLogDigest.h"
 
 /*-------------------------------------------------------------------------//
@@ -135,16 +140,6 @@ Shorten( const std::string& message )
     if ( text.size() > MaxMessageChars )
         text = text.substr( 0, MaxMessageChars ) + "...";
     return text;
-}
-
-/*-------------------------------------------------------------------------*/
-
-static std::string
-ToString( UInt32 value )
-{
-    char buffer[ 16 ];
-    snprintf( buffer, sizeof( buffer ), "%u", value );
-    return buffer;
 }
 
 /*-------------------------------------------------------------------------//
@@ -536,7 +531,7 @@ AppendIssues( std::string& text, const char* title, const CBuildLogDigest::TIssu
 {
     if ( issues.empty() )
         return;
-    text += std::string( title ) + ": " + ToString( total ) + " (" + ToString( (UInt32) issues.size() ) + " distinct)\n";
+    text += std::string( title ) + ": " + std::string( GUCEF::CORE::UInt32ToString( total ).C_String() ) + " (" + std::string( GUCEF::CORE::UInt32ToString( (UInt32) issues.size() ).C_String() ) + " distinct)\n";
     const size_t shown = issues.size() < maxShown ? issues.size() : maxShown;
     for ( size_t i=0; i<shown; ++i )
     {
@@ -546,11 +541,11 @@ AppendIssues( std::string& text, const char* title, const CBuildLogDigest::TIssu
             text += issue.location + ": ";
         text += issue.message;
         if ( issue.count > 1 )
-            text += " [x" + ToString( issue.count ) + "]";
+            text += " [x" + std::string( GUCEF::CORE::UInt32ToString( issue.count ).C_String() ) + "]";
         text += "\n";
     }
     if ( issues.size() > shown )
-        text += "  ... " + ToString( (UInt32) ( issues.size() - shown ) ) + " more distinct\n";
+        text += "  ... " + std::string( GUCEF::CORE::UInt32ToString( (UInt32) ( issues.size() - shown ) ).C_String() ) + " more distinct\n";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -560,12 +555,12 @@ AppendNames( std::string& text, const char* title, const CBuildLogDigest::TStrin
 {
     if ( names.empty() )
         return;
-    text += std::string( title ) + " (" + ToString( (UInt32) names.size() ) + "):\n";
+    text += std::string( title ) + " (" + std::string( GUCEF::CORE::UInt32ToString( (UInt32) names.size() ).C_String() ) + "):\n";
     const size_t shown = names.size() < MaxListedNames ? names.size() : MaxListedNames;
     for ( size_t i=0; i<shown; ++i )
         text += "  " + names[ i ] + "\n";
     if ( names.size() > shown )
-        text += "  ... " + ToString( (UInt32) ( names.size() - shown ) ) + " more\n";
+        text += "  ... " + std::string( GUCEF::CORE::UInt32ToString( (UInt32) ( names.size() - shown ) ).C_String() ) + " more\n";
 }
 
 /*-------------------------------------------------------------------------*/

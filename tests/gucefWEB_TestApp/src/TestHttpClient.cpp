@@ -75,9 +75,13 @@
 
 #ifndef GUCEF_WEB_CHTTPCLIENTBACKENDSELECTION_H
 #include "gucefWEB_CHttpClientBackendSelection.h"
-#include "CTFactory.h"
 #define GUCEF_WEB_CHTTPCLIENTBACKENDSELECTION_H
 #endif /* GUCEF_WEB_CHTTPCLIENTBACKENDSELECTION_H ? */
+
+#ifndef GUCEF_CORE_CTFACTORY_H
+#include "CTFactory.h"
+#define GUCEF_CORE_CTFACTORY_H
+#endif /* GUCEF_CORE_CTFACTORY_H ? */
 
 #ifndef GUCEF_CORE_DVCPPOSWRAP_H
 #include "DVCPPOSWRAP.h"

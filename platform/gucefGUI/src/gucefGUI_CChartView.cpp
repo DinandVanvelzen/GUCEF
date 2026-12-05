@@ -1604,7 +1604,7 @@ CChartView::DrawCrosshair( void )
     const CString& font = GetPropertyRef( EWidgetProperty_Font );
     const Int32 lineHeight = m_lineHeight;
     const Int32 decimals = GetIntProperty( EWidgetProperty_Decimals ) >= 0 ? GetIntProperty( EWidgetProperty_Decimals ) : 2;
-    CString header = CChartAxis::AXISKIND_TIME == m_xAxis.GetKind() ? CChartAxis::FormatTime( m_crosshairX ) : m_xAxis.FormatValue( (Float64) m_crosshairX, 0 );
+    CString header = CChartAxis::AXISKIND_TIME == m_xAxis.GetKind() ? CChartAxis::FormatUnixEpochMilliseconds( m_crosshairX ) : m_xAxis.FormatValue( (Float64) m_crosshairX, 0 );
     Int32 textWidth = TextWidth( header );
     const UInt32 lines = (UInt32) m_crosshairPoints.size();
     GUCEF::vector< CString > texts;
@@ -2573,7 +2573,7 @@ CChartView::DrawMarkerTooltip( UInt32 index )
     const CRect& rect = m_markerRects[ index ];
     const CString& font = GetPropertyRef( EWidgetProperty_Font );
     const Int32 lineHeight = m_lineHeight;
-    const CString header = CChartAxis::AXISKIND_TIME == m_xAxis.GetKind() ? CChartAxis::FormatTime( marker.GetX() ) : m_xAxis.FormatValue( (Float64) marker.GetX(), 0 );
+    const CString header = CChartAxis::AXISKIND_TIME == m_xAxis.GetKind() ? CChartAxis::FormatUnixEpochMilliseconds( marker.GetX() ) : m_xAxis.FormatValue( (Float64) marker.GetX(), 0 );
     const CString::StringVector lines = marker.GetTooltip().ParseElements( '\n', true );
     Int32 textWidth = TextWidth( header );
     for ( size_t i=0; i<lines.size(); ++i )

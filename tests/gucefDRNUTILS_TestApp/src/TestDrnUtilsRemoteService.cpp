@@ -24,17 +24,22 @@
 
 #include <string.h>
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestDrnUtilsRemoteService.h"
 
-#ifndef GUCEF__TEST_FRAMEWORK_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF__TEST_FRAMEWORK_H
-#endif /* GUCEF__TEST_FRAMEWORK_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
-#ifndef GUCEF_GUCEFCORE_H
+#ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
-#define GUCEF_GUCEFCORE_H
-#endif /* GUCEF_GUCEFCORE_H ? */
+#define GUCEF_CORE_H
+#endif /* GUCEF_CORE_H ? */
 
 #ifndef GUCEF_CORE_CSHA256_H
 #include "gucefCORE_CSha256.h"
@@ -46,10 +51,10 @@
 #define GUCEF_CORE_CSERVICERESOURCEWATCH_H
 #endif /* GUCEF_CORE_CSERVICERESOURCEWATCH_H ? */
 
-#ifndef GUCEF_TESTRPCSUPPORT_H
+#ifndef GUCEF_COMCORE_TESTAPP_TESTRPCSUPPORT_H
 #include "TestRpcSupport.h"
-#define GUCEF_TESTRPCSUPPORT_H
-#endif /* GUCEF_TESTRPCSUPPORT_H ? */
+#define GUCEF_COMCORE_TESTAPP_TESTRPCSUPPORT_H
+#endif /* GUCEF_COMCORE_TESTAPP_TESTRPCSUPPORT_H ? */
 
 #ifndef GUCEF_TESTDRNUTILSREMOTEWORLD_H
 #include "TestDrnUtilsRemoteWorld.h"
@@ -162,7 +167,7 @@ Sha256Hex( const CORE::CDynamicBuffer& data )
 
     UInt8 digest[ 32 ];
     DRN::CDRNCrypto::Sha256( data.GetConstBufferPtr(), data.GetDataSize(), digest );
-    return DRN::CDRNCrypto::ToHex( digest, 32 ).Lowercase();
+    return CORE::ConvertBytesToLowerHexString( digest, 32 );
 }
 
 /*-------------------------------------------------------------------------*/

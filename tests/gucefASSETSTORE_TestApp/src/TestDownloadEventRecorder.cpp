@@ -26,6 +26,7 @@
 #include "gucefASSETSTORE_CAssetStoreDownloadJobEventData.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADJOBEVENTDATA_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADJOBEVENTDATA_H ? */
+
 #include "TestDownloadEventRecorder.h"
 
 using namespace GUCEF;

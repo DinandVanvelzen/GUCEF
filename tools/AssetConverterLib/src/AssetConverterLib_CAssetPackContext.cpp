@@ -33,6 +33,7 @@
 #include "gucefCORE_CGlobPattern.h"
 #define GUCEF_CORE_CGLOBPATTERN_H
 #endif /* GUCEF_CORE_CGLOBPATTERN_H ? */
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H

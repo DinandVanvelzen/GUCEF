@@ -477,27 +477,6 @@ CDRNCrypto::Sha256( const void* data, UInt32 size, UInt8* digest )
 
 /*-------------------------------------------------------------------------*/
 
-CORE::CString
-CDRNCrypto::ToHex( const void* data, UInt32 size )
-{GUCEF_TRACE;
-
-    static const char hexDigits[] = "0123456789abcdef";
-    const UInt8* bytes = static_cast< const UInt8* >( data );
-    CORE::CString result;
-    if ( GUCEF_NULL == bytes || 0 == size )
-        return result;
-    char pair[ 3 ] = { 0, 0, 0 };
-    for ( UInt32 i=0; i<size; ++i )
-    {
-        pair[ 0 ] = hexDigits[ bytes[ i ] >> 4 ];
-        pair[ 1 ] = hexDigits[ bytes[ i ] & 0x0F ];
-        result += pair;
-    }
-    return result;
-}
-
-/*-------------------------------------------------------------------------*/
-
 static Int32
 HexValue( char c )
 {GUCEF_TRACE;

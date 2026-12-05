@@ -77,6 +77,11 @@
 #include "TestPublisherFixture.h"
 #include "TestScratchInstall.h"
 #include "TestClientView.h"
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestPackDelta.h"
 
 /*-------------------------------------------------------------------------//
@@ -124,7 +129,7 @@ HashBytes( const void* data, UInt32 size )
 
     UInt8 digest[ CORE::CSha256::DigestSize ];
     CORE::CSha256::Hash( data, size, digest );
-    return DRN::CDRNCrypto::ToHex( digest, CORE::CSha256::DigestSize );
+    return CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
 }
 
 /*-------------------------------------------------------------------------*/

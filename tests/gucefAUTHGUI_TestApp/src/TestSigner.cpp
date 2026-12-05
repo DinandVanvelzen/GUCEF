@@ -60,6 +60,11 @@
 #define GUCEF_AUTH_CAUTHCRYPTO_H
 #endif /* GUCEF_AUTH_CAUTHCRYPTO_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestSigner.h"
 
 /*-------------------------------------------------------------------------//
@@ -93,7 +98,7 @@ CTestSigner::CTestSigner( const CORE::CString& keyIdPrefix )
     if ( !codec->CreateInstance( params, instance ) || instance.IsNULL() ||
          !instance->Process( GUCEF_CODEC_PROCESS_ENCODE_MESSAGE, GUCEF_NULL, 0, GUCEF_NULL, publicKey ) || 32 != publicKey.GetDataSize() )
         return;
-    m_publicKeyHex = AUTH::CAuthCrypto::ToHex( publicKey.GetConstBufferPtr(), publicKey.GetDataSize() );
+    m_publicKeyHex = CORE::ConvertBytesToLowerHexString( publicKey.GetConstBufferPtr(), publicKey.GetDataSize() );
     m_keyId = keyIdPrefix + "-" + m_publicKeyHex.SubstrToIndex( 16, true );
     m_valid = true;
 }

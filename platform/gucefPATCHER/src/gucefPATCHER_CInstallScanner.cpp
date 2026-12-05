@@ -88,6 +88,11 @@
 #define GUCEF_PATCHER_CRELEASEREPOSITORY_H
 #endif /* GUCEF_PATCHER_CRELEASEREPOSITORY_H ? */
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefPATCHER_CInstallScanner.h"
 
 /*-------------------------------------------------------------------------//
@@ -548,7 +553,7 @@ CInstallScanner::HashItem( SItem* item )
 
     UInt8 digest[ CORE::CSha256::DigestSize ];
     sha256.Final( digest );
-    item->sha256 = DRN::CDRNCrypto::ToHex( digest, CORE::CSha256::DigestSize );
+    item->sha256 = CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
     item->ok = true;
     return true;
 }

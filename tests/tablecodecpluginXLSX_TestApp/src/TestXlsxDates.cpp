@@ -80,6 +80,11 @@
 #endif /* TABLECODECPLUGIN_XLSX_CXLSXPACKAGE_H ? */
 
 #include "TestXlsxSupport.h"
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "TestXlsxDates.h"
 
 /*-------------------------------------------------------------------------//
@@ -109,14 +114,14 @@ bool
 SerialIs1900( Int64 serial, Int32 expectedDays )
 {
     Int32 days = 0;
-    return CXlsxDates::SerialToDays( serial, false, days ) && expectedDays == days;
+    return CXlsxDates::SerialToDaysSinceUnixEpoch( serial, false, days ) && expectedDays == days;
 }
 
 bool
 SerialIs1904( Int64 serial, Int32 expectedDays )
 {
     Int32 days = 0;
-    return CXlsxDates::SerialToDays( serial, true, days ) && expectedDays == days;
+    return CXlsxDates::SerialToDaysSinceUnixEpoch( serial, true, days ) && expectedDays == days;
 }
 
 bool
@@ -201,10 +206,10 @@ PerformXlsxHelperTests( void )
         ASSERT_TRUE( SerialIs1900( 61, -25508 ) );           // 1900-03-01, the day after the day that does not exist
         ASSERT_TRUE( SerialIs1900( 2958465, CXlsxDates::MaxDays ) );    // 9999-12-31
         Int32 days = 0;
-        ASSERT_FALSE( CXlsxDates::SerialToDays( 60, false, days ) );    // 1900-02-29
-        ASSERT_FALSE( CXlsxDates::SerialToDays( 0, false, days ) );
-        ASSERT_FALSE( CXlsxDates::SerialToDays( -1, false, days ) );
-        ASSERT_FALSE( CXlsxDates::SerialToDays( 2958466, false, days ) );
+        ASSERT_FALSE( CXlsxDates::SerialToDaysSinceUnixEpoch( 60, false, days ) );    // 1900-02-29
+        ASSERT_FALSE( CXlsxDates::SerialToDaysSinceUnixEpoch( 0, false, days ) );
+        ASSERT_FALSE( CXlsxDates::SerialToDaysSinceUnixEpoch( -1, false, days ) );
+        ASSERT_FALSE( CXlsxDates::SerialToDaysSinceUnixEpoch( 2958466, false, days ) );
         ASSERT_TRUE( "1900-01-01" == CXlsxDates::ToIsoText( -25567, 0 ) );
         ASSERT_TRUE( "1900-03-01" == CXlsxDates::ToIsoText( -25508, 0 ) );
         ASSERT_TRUE( "2023-01-01" == CXlsxDates::ToIsoText( 19358, 0 ) );
@@ -223,13 +228,13 @@ PerformXlsxHelperTests( void )
         ASSERT_TRUE( SerialIs1904( 24107, 0 ) );             // 1970-01-01
         ASSERT_TRUE( SerialIs1904( 2957003, CXlsxDates::MaxDays ) );
         Int32 days = 0;
-        ASSERT_FALSE( CXlsxDates::SerialToDays( -1, true, days ) );
-        ASSERT_FALSE( CXlsxDates::SerialToDays( 2957004, true, days ) );
+        ASSERT_FALSE( CXlsxDates::SerialToDaysSinceUnixEpoch( -1, true, days ) );
+        ASSERT_FALSE( CXlsxDates::SerialToDaysSinceUnixEpoch( 2957004, true, days ) );
         ASSERT_TRUE( "1904-01-01" == CXlsxDates::ToIsoText( -24107, 0 ) );
 
         // the same moment is 1462 apart in the two systems
         Int32 days1900 = 0, days1904 = 0;
-        ASSERT_TRUE( CXlsxDates::SerialToDays( 44927, false, days1900 ) && CXlsxDates::SerialToDays( 44927 - 1462, true, days1904 ) && days1900 == days1904 );
+        ASSERT_TRUE( CXlsxDates::SerialToDaysSinceUnixEpoch( 44927, false, days1900 ) && CXlsxDates::SerialToDaysSinceUnixEpoch( 44927 - 1462, true, days1904 ) && days1900 == days1904 );
     }
     catch ( ... )
     {
@@ -241,15 +246,15 @@ PerformXlsxHelperTests( void )
     try
     {
         Int32 days = 0;
-        ASSERT_TRUE( CXlsxDates::CivilToDays( 2000, 2, 29, days ) && 11016 == days );
-        ASSERT_TRUE( CXlsxDates::CivilToDays( 2024, 2, 29, days ) );
-        ASSERT_FALSE( CXlsxDates::CivilToDays( 1900, 2, 29, days ) );
-        ASSERT_FALSE( CXlsxDates::CivilToDays( 2023, 2, 29, days ) );
-        ASSERT_FALSE( CXlsxDates::CivilToDays( 2023, 13, 1, days ) );
-        ASSERT_FALSE( CXlsxDates::CivilToDays( 2023, 4, 31, days ) );
+        ASSERT_TRUE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2000, 2, 29, days ) && 11016 == days );
+        ASSERT_TRUE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2024, 2, 29, days ) );
+        ASSERT_FALSE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 1900, 2, 29, days ) );
+        ASSERT_FALSE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2023, 2, 29, days ) );
+        ASSERT_FALSE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2023, 13, 1, days ) );
+        ASSERT_FALSE( CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( 2023, 4, 31, days ) );
         Int32 year = 0;
         UInt32 month = 0, day = 0;
-        CXlsxDates::DaysToCivil( 11016, year, month, day );
+        CORE::CDate::DaysSinceUnixEpochToCivilDate( 11016, year, month, day );
         ASSERT_TRUE( 2000 == year && 2 == month && 29 == day );
 
         ASSERT_TRUE( 43200000000LL == CXlsxDates::FractionToMicros( "5", 1 ) );

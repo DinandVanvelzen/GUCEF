@@ -308,7 +308,10 @@ CLauncherEngine::Initialize( const CLauncherSettings& settings, CORE::PulseGener
     }
 
     if ( !m_manager->Initialize( error ) )
+    {
+        Shutdown();     // a later Initialize() starts from nothing
         return false;
+    }
 
     // the update of the launcher itself and the sink of the buttons
     m_selfUpdate = GUCEF_NEW CLauncherSelfUpdate( *m_coordinator, *m_vfs );

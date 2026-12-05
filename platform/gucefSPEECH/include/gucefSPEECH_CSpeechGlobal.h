@@ -35,6 +35,11 @@
 #define GUCEF_SPEECH_CISPEECHSYNTHESIZERBACKEND_H
 #endif /* GUCEF_SPEECH_CISPEECHSYNTHESIZERBACKEND_H ? */
 
+#ifndef GUCEF_SPEECH_MACROS_H
+#include "gucefSPEECH_macros.h"
+#define GUCEF_SPEECH_MACROS_H
+#endif /* GUCEF_SPEECH_MACROS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -86,8 +91,8 @@ class GUCEF_SPEECH_EXPORT_CPP CSpeechGlobal
 
     private:
 
-    CSpeechRecognizerBackendFactory m_recognizerFactory;
-    CSpeechSynthesizerBackendFactory m_synthesizerFactory;
+    CSpeechRecognizerBackendFactory* m_recognizerFactory;
+    CSpeechSynthesizerBackendFactory* m_synthesizerFactory;
 
     static MT::CMutex g_dataLock;
     static CSpeechGlobal* g_instance;

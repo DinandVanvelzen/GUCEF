@@ -49,10 +49,18 @@
 
 #ifndef ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
 #include "AssetConverterLib_CAssetPackContext.h"
-#include "AssetConverterLib_CAssetPackListing.h"
-#include "AssetConverterLib_CAssetPackProfile.h"
 #define ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
 #endif /* ASSETCONVERTERLIB_CASSETPACKCONTEXT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPACKLISTING_H
+#include "AssetConverterLib_CAssetPackListing.h"
+#define ASSETCONVERTERLIB_CASSETPACKLISTING_H
+#endif /* ASSETCONVERTERLIB_CASSETPACKLISTING_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPACKPROFILE_H
+#include "AssetConverterLib_CAssetPackProfile.h"
+#define ASSETCONVERTERLIB_CASSETPACKPROFILE_H
+#endif /* ASSETCONVERTERLIB_CASSETPACKPROFILE_H ? */
 
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"

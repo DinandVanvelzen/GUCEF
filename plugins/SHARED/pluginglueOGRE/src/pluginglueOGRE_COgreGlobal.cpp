@@ -57,6 +57,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_COGREPLUGINMANAGER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_COGREPLUGINMANAGER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H
+#include "pluginglueOGRE_COgreWorkQueueTaskConsumer.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGREWORKQUEUETASKCONSUMER_H ? */
+
 #include "pluginglueOGRE_COgreGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -89,7 +94,7 @@ COgreGlobal::COgreGlobal( void )
     , m_rootSetup( GUCEF_NULL )
     , m_pluginManager( GUCEF_NULL )
     , m_futureBridge()
-    , m_workQueueTaskConsumerFactory()
+    , m_workQueueTaskConsumerFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -111,6 +116,9 @@ COgreGlobal::~COgreGlobal()
 
     // the Root shut its work queue down: no task of this type is left
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( COgreWorkQueueTaskConsumer::TaskType );
+
+    GUCEF_DELETE m_workQueueTaskConsumerFactory;
+    m_workQueueTaskConsumerFactory = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -119,7 +127,8 @@ void
 COgreGlobal::Initialize( void )
 {GUCEF_TRACE;
 
-    CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( COgreWorkQueueTaskConsumer::TaskType, &m_workQueueTaskConsumerFactory );
+    m_workQueueTaskConsumerFactory = GUCEF_NEW TOgreWorkQueueTaskConsumerFactory();
+    CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( COgreWorkQueueTaskConsumer::TaskType, m_workQueueTaskConsumerFactory );
     m_logAdapter = GUCEF_NEW COgreLogAdapter();
     m_rootSetup = GUCEF_NEW COgreRootSetup();
     m_rootSetup->CreateRoot();

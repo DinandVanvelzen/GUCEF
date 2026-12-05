@@ -109,6 +109,11 @@
 #define GUCEF_DRNUTILS_CDEVICEPAIRINGCLIENT_H
 #endif /* GUCEF_DRNUTILS_CDEVICEPAIRINGCLIENT_H ? */
 
+#ifndef GUCEF_DRNUTILS_CREMOTESHARESESSIONHOLDS_H
+#include "gucefDRNUTILS_CRemoteShareSessionHolds.h"
+#define GUCEF_DRNUTILS_CREMOTESHARESESSIONHOLDS_H
+#endif /* GUCEF_DRNUTILS_CREMOTESHARESESSIONHOLDS_H ? */
+
 #include "gucefDRNUTILS_CDrnUtilsGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -136,8 +141,10 @@ CDrnUtilsGlobal* CDrnUtilsGlobal::g_instance = GUCEF_NULL;
 //-------------------------------------------------------------------------*/
 
 CDrnUtilsGlobal::CDrnUtilsGlobal( void )
-    : m_shareSessionHolds()
+    : m_shareSessionHolds( GUCEF_NULL )
 {GUCEF_TRACE;
+
+    m_shareSessionHolds = GUCEF_NEW CRemoteShareSessionHolds();
 
 }
 
@@ -147,7 +154,7 @@ CRemoteShareSessionHolds&
 CDrnUtilsGlobal::GetShareSessionHolds( void )
 {GUCEF_TRACE;
 
-    return m_shareSessionHolds;
+    return *m_shareSessionHolds;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -192,6 +199,9 @@ CDrnUtilsGlobal::~CDrnUtilsGlobal()
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefDRNUTILS Global systems shutting down" );
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnlistModuleForLinkBack( "gucefDRNUTILS" );
+
+    GUCEF_DELETE m_shareSessionHolds;
+    m_shareSessionHolds = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/

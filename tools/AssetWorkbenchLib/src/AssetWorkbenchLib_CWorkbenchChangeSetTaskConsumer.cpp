@@ -72,7 +72,7 @@ namespace {
 
 MT::CMutex g_factoryLock;
 UInt32 g_factoryUsers = 0;
-TWorkbenchChangeSetTaskConsumerFactory* g_factory = GUCEF_NULL;
+TWorkbenchChangeSetTaskConsumerFactory g_factory;
 
 }
 
@@ -89,8 +89,7 @@ CWorkbenchChangeSetTaskConsumer::AcquireFactory( void )
     MT::CScopeMutex lock( g_factoryLock );
     if ( 0 == g_factoryUsers++ )
     {
-        g_factory = GUCEF_NEW TWorkbenchChangeSetTaskConsumerFactory();
-        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( TaskType, g_factory );
+        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( TaskType, &g_factory );
     }
 }
 
@@ -106,8 +105,6 @@ CWorkbenchChangeSetTaskConsumer::ReleaseFactory( void )
     if ( 0 == --g_factoryUsers )
     {
         CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( TaskType );
-        GUCEF_DELETE g_factory;
-        g_factory = GUCEF_NULL;
     }
 }
 

@@ -67,7 +67,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CPathFlattener
     static UInt32 MaxSegmentsPerCurve( void ) { return 1000; }
 
     /** Flattens 'path' transformed by 'transform' into 'result' (which is emptied first) */
-    static void Flatten( const CShapePath& path, const SAffine2D& transform, Float64 tolerance, CFlattenedPath& result );
+    static void Flatten( const CShapePath& path, const CAffine2D& transform, Float64 tolerance, CFlattenedPath& result );
 
     /** The number of segments for a quadratic and a cubic curve given by the points ( x and y pairs ), already in device space */
     static UInt32 CountQuadSegments( const Float64* p, Float64 tolerance );

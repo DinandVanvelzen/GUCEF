@@ -257,16 +257,26 @@ CCpuTestKernels::Hash( UInt32 value )
 
 /*-------------------------------------------------------------------------*/
 
+// the kernels are stateless: one factory of each serves every instance
+static CORE::CTFactory< CCpuComputeKernel, CFillKernel, MT::CMutex > g_fillKernelFactory;
+static CORE::CTFactory< CCpuComputeKernel, CSaxpyKernel, MT::CMutex > g_saxpyKernelFactory;
+static CORE::CTFactory< CCpuComputeKernel, CReduceSumKernel, MT::CMutex > g_reduceSumKernelFactory;
+static CORE::CTFactory< CCpuComputeKernel, CScanGroupsKernel, MT::CMutex > g_scanGroupsKernelFactory;
+static CORE::CTFactory< CCpuComputeKernel, CAddGroupOffsetsKernel, MT::CMutex > g_addGroupOffsetsKernelFactory;
+static CORE::CTFactory< CCpuComputeKernel, CHashKernel, MT::CMutex > g_hashKernelFactory;
+
+/*-------------------------------------------------------------------------*/
+
 CCpuTestKernels::CCpuTestKernels( void )
     : m_registry( GUCEF_NULL )
 {GUCEF_TRACE;
 
-    m_factories[ 0 ] = GUCEF_NEW CORE::CTFactory< CCpuComputeKernel, CFillKernel, MT::CMutex >();
-    m_factories[ 1 ] = GUCEF_NEW CORE::CTFactory< CCpuComputeKernel, CSaxpyKernel, MT::CMutex >();
-    m_factories[ 2 ] = GUCEF_NEW CORE::CTFactory< CCpuComputeKernel, CReduceSumKernel, MT::CMutex >();
-    m_factories[ 3 ] = GUCEF_NEW CORE::CTFactory< CCpuComputeKernel, CScanGroupsKernel, MT::CMutex >();
-    m_factories[ 4 ] = GUCEF_NEW CORE::CTFactory< CCpuComputeKernel, CAddGroupOffsetsKernel, MT::CMutex >();
-    m_factories[ 5 ] = GUCEF_NEW CORE::CTFactory< CCpuComputeKernel, CHashKernel, MT::CMutex >();
+    m_factories[ 0 ] = &g_fillKernelFactory;
+    m_factories[ 1 ] = &g_saxpyKernelFactory;
+    m_factories[ 2 ] = &g_reduceSumKernelFactory;
+    m_factories[ 3 ] = &g_scanGroupsKernelFactory;
+    m_factories[ 4 ] = &g_addGroupOffsetsKernelFactory;
+    m_factories[ 5 ] = &g_hashKernelFactory;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -275,11 +285,6 @@ CCpuTestKernels::~CCpuTestKernels()
 {GUCEF_TRACE;
 
     Unregister();
-    for ( UInt32 i=0; i<KernelCount; ++i )
-    {
-        GUCEF_DELETE m_factories[ i ];
-        m_factories[ i ] = GUCEF_NULL;
-    }
 }
 
 /*-------------------------------------------------------------------------*/

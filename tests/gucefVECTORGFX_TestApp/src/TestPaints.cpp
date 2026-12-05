@@ -25,10 +25,10 @@
 #include <math.h>
 #include <string.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -89,14 +89,14 @@ PerformPaintsTests( void )
     try
     {
         CPaint paint( SRgba8( 200, 100, 50, 128 ) );
-        paint.Prepare( SAffine2D() );
+        paint.Prepare( CAffine2D() );
         UInt8 texel[ 4 * 3 ];
         paint.FillRow( texel, 0, 0, 3 );
         // premultiplied by alpha 128 / 255
         ASSERT_TRUE( 100 == texel[ 0 ] && 50 == texel[ 1 ] && 25 == texel[ 2 ] && 128 == texel[ 3 ] );
         ASSERT_TRUE( 0 == memcmp( texel, texel + 8, 4 ) );
         paint.SetOpacity( 0.5f );
-        paint.Prepare( SAffine2D() );
+        paint.Prepare( CAffine2D() );
         paint.FillRow( texel, 0, 0, 1 );
         ASSERT_TRUE( 64 == texel[ 3 ] && Near( texel[ 0 ], 50, 1 ) );
         ASSERT_TRUE( PAINT_SOLID == paint.GetKind() && 200 == paint.GetSolidColour().r );
@@ -118,7 +118,7 @@ PerformPaintsTests( void )
         paint.GetGradient().AddStop( 1.0f, SRgba8( 0, 0, 255, 255 ) );
         paint.SetDithering( false );
         ASSERT_TRUE( PAINT_LINEAR_GRADIENT == paint.GetKind() && 2 == paint.GetGradient().GetStopCount() );
-        paint.Prepare( SAffine2D() );
+        paint.Prepare( CAffine2D() );
         UInt8 c[ 4 ];
         ColourAt( paint, 0, 0, c );          // before the start: pad keeps the first colour
         ASSERT_TRUE( 255 == c[ 0 ] && 0 == c[ 2 ] && 255 == c[ 3 ] );
@@ -127,11 +127,11 @@ PerformPaintsTests( void )
         ColourAt( paint, 120, 0, c );        // beyond the end
         ASSERT_TRUE( 0 == c[ 0 ] && 255 == c[ 2 ] );
         paint.SetSpread( SPREAD_REPEAT );
-        paint.Prepare( SAffine2D() );
+        paint.Prepare( CAffine2D() );
         ColourAt( paint, 115, 0, c );        // 5 percent into the second period: red again
         ASSERT_TRUE( c[ 0 ] > 230 && c[ 2 ] < 25 );
         paint.SetSpread( SPREAD_REFLECT );
-        paint.Prepare( SAffine2D() );
+        paint.Prepare( CAffine2D() );
         ColourAt( paint, 115, 0, c );        // 5 percent into the way back: nearly blue
         ASSERT_TRUE( c[ 2 ] > 230 && c[ 0 ] < 25 );
         ColourAt( paint, 5, 0, c );          // reflected before the start as well: just before the start is near red
@@ -153,7 +153,7 @@ PerformPaintsTests( void )
         paint.GetGradient().AddStop( 0.0f, SRgba8( 0, 0, 0, 0 ) );
         ASSERT_TRUE( 0.0f == paint.GetGradient().GetStop( 0 ).offset && 1.0f == paint.GetGradient().GetStop( 1 ).offset );
         paint.SetDithering( false );
-        paint.Prepare( SAffine2D() );
+        paint.Prepare( CAffine2D() );
         UInt8 c[ 4 ];
         ColourAt( paint, 50, 0, c );
         // half transparent white: premultiplied ( 128, 128, 128, 128 ), not a grey 64 that straight interpolation toward black would give
@@ -161,7 +161,7 @@ PerformPaintsTests( void )
         // no stops at all: nothing
         CPaint none;
         none.SetLinearGradient( 0.0, 0.0, 1.0, 0.0 );
-        none.Prepare( SAffine2D() );
+        none.Prepare( CAffine2D() );
         ColourAt( none, 0, 0, c );
         ASSERT_TRUE( 0 == c[ 3 ] );
         // one stop: that colour everywhere
@@ -169,7 +169,7 @@ PerformPaintsTests( void )
         single.SetLinearGradient( 0.0, 0.0, 1.0, 0.0 );
         single.GetGradient().AddStop( 0.5f, SRgba8( 10, 20, 30, 255 ) );
         single.SetDithering( false );
-        single.Prepare( SAffine2D() );
+        single.Prepare( CAffine2D() );
         ColourAt( single, -50, 0, c );
         ASSERT_TRUE( 10 == c[ 0 ] && 20 == c[ 1 ] && 30 == c[ 2 ] );
         ColourAt( single, 50, 0, c );
@@ -189,7 +189,7 @@ PerformPaintsTests( void )
         paint.GetGradient().AddStop( 0.0f, SRgba8( 255, 255, 255, 255 ) );
         paint.GetGradient().AddStop( 1.0f, SRgba8( 0, 0, 0, 255 ) );
         paint.SetDithering( false );
-        paint.Prepare( SAffine2D() );
+        paint.Prepare( CAffine2D() );
         UInt8 c[ 4 ];
         ColourAt( paint, 50, 50, c );        // the centre pixel is at a distance of 0.7 pixels: nearly white
         ASSERT_TRUE( c[ 0 ] > 245 );
@@ -205,7 +205,7 @@ PerformPaintsTests( void )
         focal.GetGradient().AddStop( 0.0f, SRgba8( 255, 255, 255, 255 ) );
         focal.GetGradient().AddStop( 1.0f, SRgba8( 0, 0, 0, 255 ) );
         focal.SetDithering( false );
-        focal.Prepare( SAffine2D() );
+        focal.Prepare( CAffine2D() );
         UInt8 right[ 4 ], left[ 4 ];
         ColourAt( focal, 80, 50, right );
         ColourAt( focal, 20, 50, left );
@@ -215,7 +215,7 @@ PerformPaintsTests( void )
         outside.SetRadialGradient( 0.0, 0.0, 10.0, 100.0, 0.0 );
         outside.GetGradient().AddStop( 0.0f, SRgba8( 255, 255, 255, 255 ) );
         outside.GetGradient().AddStop( 1.0f, SRgba8( 0, 0, 0, 255 ) );
-        outside.Prepare( SAffine2D() );
+        outside.Prepare( CAffine2D() );
         ColourAt( outside, 3, 0, c );
         ASSERT_TRUE( c[ 3 ] == 255 );
     }
@@ -234,19 +234,19 @@ PerformPaintsTests( void )
         paint.GetGradient().AddStop( 1.0f, SRgba8( 0, 0, 255, 255 ) );
         paint.SetDithering( false );
         // user space is scaled by 10: the gradient covers 100 device pixels
-        paint.Prepare( SAffine2D::Scaling( 10.0, 10.0 ) );
+        paint.Prepare( CAffine2D::Scaling( 10.0, 10.0 ) );
         UInt8 c[ 4 ];
         ColourAt( paint, 50, 0, c );
         ASSERT_TRUE( Near( c[ 0 ], 127, 3 ) && Near( c[ 2 ], 128, 3 ) );
         // the paint placed 20 units to the right in user space: the pixel at 24 has its centre at 24.5, which is 45 percent along the gradient
-        paint.SetPaintTransform( SAffine2D::Translation( 20.0, 0.0 ) );
-        paint.Prepare( SAffine2D() );
+        paint.SetPaintTransform( CAffine2D::Translation( 20.0, 0.0 ) );
+        paint.Prepare( CAffine2D() );
         ColourAt( paint, 24, 0, c );
         ASSERT_TRUE( Near( c[ 0 ], 140, 3 ) && Near( c[ 2 ], 115, 3 ) );
         ColourAt( paint, 10, 0, c );
         ASSERT_TRUE( 255 == c[ 0 ] );
         // a transform that cannot be inverted gives nothing
-        paint.Prepare( SAffine2D::Scaling( 0.0, 1.0 ) );
+        paint.Prepare( CAffine2D::Scaling( 0.0, 1.0 ) );
         ColourAt( paint, 3, 0, c );
         ASSERT_TRUE( 0 == c[ 3 ] );
     }
@@ -268,8 +268,8 @@ PerformPaintsTests( void )
             paint.GetGradient().AddStop( 1.0f, SRgba8( 40, 40, 40, 255 ) );
         }
         plain.SetDithering( false );
-        plain.Prepare( SAffine2D() );
-        dithered.Prepare( SAffine2D() );
+        plain.Prepare( CAffine2D() );
+        dithered.Prepare( CAffine2D() );
         // one row from 0 and the same row from 37: the overlapping pixels are the same
         UInt8 first[ 4 * 400 ], later[ 4 * 200 ];
         dithered.FillRow( first, 0, 9, 400 );
@@ -297,7 +297,7 @@ PerformPaintsTests( void )
         (void) sumDithered;
         // solid colours are never dithered
         CPaint solid( SRgba8( 77, 77, 77, 255 ) );
-        solid.Prepare( SAffine2D() );
+        solid.Prepare( CAffine2D() );
         UInt8 s[ 4 * 16 ];
         solid.FillRow( s, 3, 5, 16 );
         for ( UInt32 x=0; x<16; ++x )

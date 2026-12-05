@@ -28,10 +28,10 @@
 #include <math.h>
 #include <string.h>
 
-#ifndef GUCEF_IMAGE_H
+#ifndef GUCEFIMAGE_H
 #include "gucefIMAGE.h"
-#define GUCEF_IMAGE_H
-#endif /* GUCEF_IMAGE_H ? */
+#define GUCEFIMAGE_H
+#endif /* GUCEFIMAGE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

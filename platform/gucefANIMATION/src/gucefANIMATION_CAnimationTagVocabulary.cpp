@@ -28,18 +28,22 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_CORE_CUTF8STRING_H
 #include "gucefCORE_CUtf8String.h"
 #define GUCEF_CORE_CUTF8STRING_H
 #endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_ANIMATION_DATANODEFUNCTIONS_H
 #include "gucefANIMATION_DataNodeFunctions.h"
 #define GUCEF_ANIMATION_DATANODEFUNCTIONS_H
 #endif /* GUCEF_ANIMATION_DATANODEFUNCTIONS_H ? */
+
 #include "gucefANIMATION_CAnimationTagVocabulary.h"
 
 /*-------------------------------------------------------------------------//

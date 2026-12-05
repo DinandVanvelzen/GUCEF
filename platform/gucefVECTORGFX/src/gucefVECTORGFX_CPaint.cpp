@@ -215,7 +215,7 @@ CPaint::GetGradient( void )
 
 void CPaint::SetSpread( TSpreadMode spread ) { m_spread = spread; }
 TSpreadMode CPaint::GetSpread( void ) const { return m_spread; }
-void CPaint::SetPaintTransform( const SAffine2D& paintToUser ) { m_paintToUser = paintToUser; }
+void CPaint::SetPaintTransform( const CAffine2D& paintToUser ) { m_paintToUser = paintToUser; }
 void CPaint::SetOpacity( Float32 opacity ) { m_opacity = opacity < 0.0f ? 0.0f : ( opacity > 1.0f ? 1.0f : opacity ); }
 Float32 CPaint::GetOpacity( void ) const { return m_opacity; }
 void CPaint::SetDithering( bool dithering ) { m_dithering = dithering; }
@@ -224,7 +224,7 @@ bool CPaint::IsDithering( void ) const { return m_dithering; }
 /*-------------------------------------------------------------------------*/
 
 void
-CPaint::Prepare( const SAffine2D& userToDevice ) const
+CPaint::Prepare( const CAffine2D& userToDevice ) const
 {GUCEF_TRACE;
 
     if ( PAINT_SOLID == m_kind )
@@ -236,7 +236,7 @@ CPaint::Prepare( const SAffine2D& userToDevice ) const
         m_solid[ 2 ] = (UInt8) ( (Float32) m_colour.b * alpha + 0.5f );
         return;
     }
-    const SAffine2D paintToDevice = userToDevice.Multiply( m_paintToUser );
+    const CAffine2D paintToDevice = userToDevice.Multiply( m_paintToUser );
     m_invertible = paintToDevice.Invert( m_deviceToPaint );
     if ( !m_tableValid || m_tableOpacity != m_opacity || m_table.size() != (size_t) CGradient::TableSize() * 4 )
     {

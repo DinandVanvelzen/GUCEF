@@ -29,6 +29,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "tablecodecpluginXLSX_CXlsxWorkbook.h"
 
 /*-------------------------------------------------------------------------//
@@ -101,35 +106,11 @@ ParseUInt32Text( const CORE::CString& text, UInt32& value )
 
 static void
 AppendUtf8( CORE::CString& text, UInt32 codePoint )
-{
-    char bytes[ 5 ];
-    UInt32 count = 0;
-    if ( codePoint < 0x80 )
-    {
-        bytes[ count++ ] = (char) codePoint;
-    }
-    else
-    if ( codePoint < 0x800 )
-    {
-        bytes[ count++ ] = (char) ( 0xC0 | ( codePoint >> 6 ) );
-        bytes[ count++ ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
-    }
-    else
-    if ( codePoint < 0x10000 )
-    {
-        bytes[ count++ ] = (char) ( 0xE0 | ( codePoint >> 12 ) );
-        bytes[ count++ ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-        bytes[ count++ ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
-    }
-    else
-    {
-        bytes[ count++ ] = (char) ( 0xF0 | ( codePoint >> 18 ) );
-        bytes[ count++ ] = (char) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) );
-        bytes[ count++ ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-        bytes[ count++ ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
-    }
-    bytes[ count ] = '\0';
-    text += bytes;
+{GUCEF_TRACE;
+
+    // a null character is not part of the text of a cell
+    if ( 0 != codePoint )
+        text.Append( codePoint );
 }
 
 /*-------------------------------------------------------------------------*/

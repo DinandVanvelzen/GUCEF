@@ -26,46 +26,57 @@
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_MT_CACTIVEOBJECT_H
 #include "gucefMT_CActiveObject.h"
 #define GUCEF_MT_CACTIVEOBJECT_H
 #endif /* GUCEF_MT_CACTIVEOBJECT_H ? */
+
 #ifndef GUCEF_MT_CTATOMIC_H
 #include "gucefMT_CTAtomic.h"
 #define GUCEF_MT_CTATOMIC_H
 #endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #ifndef GUCEF_CORE_COBSERVER_H
 #include "CObserver.h"
 #define GUCEF_CORE_COBSERVER_H
 #endif /* GUCEF_CORE_COBSERVER_H ? */
+
 #ifndef GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H
 #include "gucefCORE_CTEventHandlerFunctor.h"
 #define GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H
 #endif /* GUCEF_CORE_CTEVENTHANDLERFUNCTOR_H ? */
+
 #ifndef GUCEF_CORE_CTFACTORY_H
 #include "CTFactory.h"
 #define GUCEF_CORE_CTFACTORY_H
 #endif /* GUCEF_CORE_CTFACTORY_H ? */
+
 #ifndef GUCEF_CORE_CFILESYSTEMENTRYLISTITERATOR_H
 #include "gucefCORE_CFileSystemEntryListIterator.h"
 #define GUCEF_CORE_CFILESYSTEMENTRYLISTITERATOR_H
 #endif /* GUCEF_CORE_CFILESYSTEMENTRYLISTITERATOR_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #include "gucefASSETSTORE_CAssetStoreGlobal.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREREGISTRY_H
 #include "gucefASSETSTORE_CAssetStoreRegistry.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREREGISTRY_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREREGISTRY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTORELIBRARYFILESYSTEMACCESS_H
 #include "gucefASSETSTORE_CAssetStoreLibraryFileSystemAccess.h"
 #define GUCEF_ASSETSTORE_CASSETSTORELIBRARYFILESYSTEMACCESS_H
@@ -75,14 +86,17 @@
 #include "TestAssetStoreSupport.h"
 #define TESTASSETSTORESUPPORT_H
 #endif /* TESTASSETSTORESUPPORT_H ? */
+
 #ifndef TESTFAKESTORESERVER_H
 #include "TestFakeStoreServer.h"
 #define TESTFAKESTORESERVER_H
 #endif /* TESTFAKESTORESERVER_H ? */
+
 #ifndef TESTFAKESTOREPROVIDER_H
 #include "TestFakeStoreProvider.h"
 #define TESTFAKESTOREPROVIDER_H
 #endif /* TESTFAKESTOREPROVIDER_H ? */
+
 #include "TestLibraryFileSystemAccess.h"
 
 using namespace GUCEF;

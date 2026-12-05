@@ -122,8 +122,6 @@ class GUCEF_COM_PUBLIC_CPP CMcpAuditRecord
      */
     static CORE::CString MakeArgumentsPreview( const CORE::CDataNode* arguments, const CORE::CString::StringSet& secretArguments );
 
-    /** The SHA-256 of 32 bytes as 64 lower case hexadecimal digits */
-    static CORE::CString DigestToHex( const UInt8* digest );
 };
 
 /*-------------------------------------------------------------------------//

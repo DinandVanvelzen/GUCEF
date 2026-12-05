@@ -284,9 +284,9 @@ CDrawingPaint::Resolve( const CDrawingParameters& parameters, Float64 boundsX, F
         paint.SetRadialGradient( m_x0, m_y0, m_radius, m_focalX, m_focalY );
     paint.SetSpread( m_spread );
     if ( m_boundingBox && boundsWidth > 0.0 && boundsHeight > 0.0 )
-        paint.SetPaintTransform( SAffine2D::Translation( boundsX, boundsY ).Multiply( SAffine2D::Scaling( boundsWidth, boundsHeight ) ) );
+        paint.SetPaintTransform( CAffine2D::Translation( boundsX, boundsY ).Multiply( CAffine2D::Scaling( boundsWidth, boundsHeight ) ) );
     else
-        paint.SetPaintTransform( SAffine2D() );
+        paint.SetPaintTransform( CAffine2D() );
     return true;
 }
 

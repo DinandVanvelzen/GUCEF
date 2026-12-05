@@ -371,7 +371,7 @@ CShapePath::Append( const CShapePath& other )
 /*-------------------------------------------------------------------------*/
 
 void
-CShapePath::Transform( const SAffine2D& transform )
+CShapePath::Transform( const CAffine2D& transform )
 {GUCEF_TRACE;
 
     for ( size_t i=0; i+1<m_points.size(); i+=2 )

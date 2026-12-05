@@ -42,10 +42,10 @@
 #define GUCEF_COMCORE_CRPCCONTRACT_H
 #endif /* GUCEF_COMCORE_CRPCCONTRACT_H ? */
 
-#ifndef GUCEF_COMCORE_CIPV4INFO_H
+#ifndef GUCEF_COMCORE_CIPIV4NFO_H
 #include "gucefCOMCORE_CIPv4Info.h"
-#define GUCEF_COMCORE_CIPV4INFO_H
-#endif /* GUCEF_COMCORE_CIPV4INFO_H ? */
+#define GUCEF_COMCORE_CIPIV4NFO_H
+#endif /* GUCEF_COMCORE_CIPIV4NFO_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

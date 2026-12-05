@@ -127,7 +127,7 @@ CFileHashClientIntegrity::HashFile( const CORE::CString& path, CORE::CString& ha
         sha.Update( block, read );
     UInt8 digest[ CORE::CSha256::DigestSize ];
     sha.Final( digest );
-    hash = DRN::CDRNCrypto::ToHex( digest, CORE::CSha256::DigestSize );
+    hash = CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
     return true;
 }
 

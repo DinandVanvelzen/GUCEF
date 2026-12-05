@@ -40,6 +40,11 @@
 #define GUCEF_CORE_CDATATABLEVALUES_H
 #endif /* GUCEF_CORE_CDATATABLEVALUES_H ? */
 
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
 #include "gucefGUI_CTableCellFormatter.h"
 
 /*-------------------------------------------------------------------------//
@@ -179,16 +184,16 @@ CTableCellFormatter::GroupDigits( const CString& number )
 /*-------------------------------------------------------------------------*/
 
 CString
-CTableCellFormatter::FormatDate( Int32 days, const CString& pattern )
+CTableCellFormatter::FormatDaysSinceUnixEpoch( Int32 days, const CString& pattern )
 {GUCEF_TRACE;
 
-    return FormatTimestamp( (Int64) days * 86400000, CORE::DATATABLE_TIMEUNIT_MILLISECONDS, pattern.IsNULLOrEmpty() ? CString( "yyyy-MM-dd" ) : pattern );
+    return FormatUnixEpochTicks( (Int64) days * 86400000, CORE::DATATABLE_TIMEUNIT_MILLISECONDS, pattern.IsNULLOrEmpty() ? CString( "yyyy-MM-dd" ) : pattern );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CString
-CTableCellFormatter::FormatTimestamp( Int64 ticks, CORE::TDataTableTimeUnit unit, const CString& pattern )
+CTableCellFormatter::FormatUnixEpochTicks( Int64 ticks, CORE::TDataTableTimeUnit unit, const CString& pattern )
 {GUCEF_TRACE;
 
     const Int64 perSecond = CORE::CDataTableValues::TicksPerSecond( unit );
@@ -199,7 +204,7 @@ CTableCellFormatter::FormatTimestamp( Int64 ticks, CORE::TDataTableTimeUnit unit
     const Int64 milliseconds = ( inDay % perSecond ) * 1000 / perSecond;
     Int32 year = 0;
     UInt32 month = 1, day = 1;
-    CORE::CDataTableValues::CivilFromDays( (Int32) dayCount, year, month, day );
+    CORE::CDate::DaysSinceUnixEpochToCivilDate( (Int32) dayCount, year, month, day );
 
     const CString& format = pattern.IsNULLOrEmpty() ? CString( "yyyy-MM-dd HH:mm:ss" ) : pattern;
     const char* chars = format.C_String();
@@ -271,7 +276,7 @@ CTableCellFormatter::Format( const CORE::CVariant& value, const CTableViewColumn
     {
         Int64 ticks = 0;
         if ( CORE::CDataTableValues::TicksFromVariant( value, CORE::DATATABLE_TIMEUNIT_MILLISECONDS, ticks ) )
-            text = FormatDate( (Int32) FloorDiv( ticks, 86400000 ), column.dateFormat );
+            text = FormatDaysSinceUnixEpoch( (Int32) FloorDiv( ticks, 86400000 ), column.dateFormat );
         else
             text = value.AsString();
     }
@@ -280,7 +285,7 @@ CTableCellFormatter::Format( const CORE::CVariant& value, const CTableViewColumn
     {
         Int64 ticks = 0;
         if ( CORE::CDataTableValues::TicksFromVariant( value, unit, ticks ) )
-            text = FormatTimestamp( ticks, unit, column.dateFormat );
+            text = FormatUnixEpochTicks( ticks, unit, column.dateFormat );
         else
             text = value.AsString();
     }

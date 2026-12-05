@@ -26,10 +26,12 @@
 #include "gucefCORE_CTask.h"
 #define GUCEF_CORE_CTASK_H
 #endif /* GUCEF_CORE_CTASK_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADMANAGER_H
 #include "gucefASSETSTORE_CAssetStoreDownloadManager.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADMANAGER_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREDOWNLOADMANAGER_H ? */
+
 #include "gucefASSETSTORE_CAssetStoreDownloadTaskConsumer.h"
 
 /*-------------------------------------------------------------------------//

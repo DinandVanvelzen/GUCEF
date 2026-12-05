@@ -54,6 +54,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
 #include "gucefCORE_CBinaryWireReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -336,46 +341,6 @@ CBinaryWireReader::ReadSizedBytes( CDynamicBuffer& dest )
 /*-------------------------------------------------------------------------*/
 
 bool
-CBinaryWireReader::IsValidUtf8( const void* data, UInt32 size )
-{GUCEF_TRACE;
-
-    const UInt8* s = static_cast< const UInt8* >( data );
-    UInt32 i = 0;
-    while ( i < size )
-    {
-        UInt8 c = s[ i ];
-        if ( c < 0x80 )
-        {
-            ++i;
-            continue;
-        }
-        UInt32 needed = 0;
-        UInt32 codePoint = 0;
-        UInt32 minimum = 0;
-        if ( 0xC0 == ( c & 0xE0 ) )      { needed = 1; codePoint = c & 0x1F; minimum = 0x80; }
-        else if ( 0xE0 == ( c & 0xF0 ) ) { needed = 2; codePoint = c & 0x0F; minimum = 0x800; }
-        else if ( 0xF0 == ( c & 0xF8 ) ) { needed = 3; codePoint = c & 0x07; minimum = 0x10000; }
-        else
-            return false;
-        if ( size - i - 1 < needed )
-            return false;
-        for ( UInt32 n=1; n<=needed; ++n )
-        {
-            UInt8 cc = s[ i + n ];
-            if ( 0x80 != ( cc & 0xC0 ) )
-                return false;
-            codePoint = ( codePoint << 6 ) | ( cc & 0x3F );
-        }
-        if ( codePoint < minimum || codePoint > 0x10FFFF || ( codePoint >= 0xD800 && codePoint <= 0xDFFF ) )
-            return false;
-        i += needed + 1;
-    }
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
 CBinaryWireReader::ReadUtf8( const char*& utf8, UInt32& byteSize )
 {GUCEF_TRACE;
 
@@ -383,7 +348,7 @@ CBinaryWireReader::ReadUtf8( const char*& utf8, UInt32& byteSize )
     UInt32 size = 0;
     if ( !ReadSizedBytes( data, size ) )
         return false;
-    if ( !IsValidUtf8( data, size ) )
+    if ( !CUtf8String::IsValidUtf8( reinterpret_cast< const char* >( data ), size ) )
         return Fail();
     utf8 = reinterpret_cast< const char* >( data );
     byteSize = size;
@@ -462,7 +427,7 @@ CBinaryWireReader::ReadDateTime( CDateTime& value )
     if ( ( offsetMs > 0 && utcMs > GUCEF_INT64MAX - offsetMs ) || ( offsetMs < 0 && utcMs < GUCEF_INT64MIN - offsetMs ) )
         return Fail();
     CDateTime local;
-    if ( !CDataTableValues::DateTimeFromTicks( utcMs + offsetMs, DATATABLE_TIMEUNIT_MILLISECONDS, local ) )
+    if ( !CDataTableValues::DateTimeFromUnixEpochTicks( utcMs + offsetMs, DATATABLE_TIMEUNIT_MILLISECONDS, local ) )
         return Fail();
     local.SetTimeZoneUTCOffsetInMins( (Int16) offsetMins );
     value = local;

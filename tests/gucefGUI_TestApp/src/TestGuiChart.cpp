@@ -442,7 +442,7 @@ PerformGuiChartTests( void )
     {
         GUI::CChartAxis axis;
         axis.SetKind( GUI::CChartAxis::AXISKIND_TIME );
-        const Int64 march5 = GUI::CChartAxis::MakeTime( 2024, 3, 5 );
+        const Int64 march5 = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 3, 5 );
 
         // eight hours in ten ticks: hourly
         axis.Compute( (Float64) ( march5 + 9 * Hour + 1234 ), (Float64) ( march5 + 17 * Hour ), 10 );
@@ -451,29 +451,29 @@ PerformGuiChartTests( void )
         ASSERT_TRUE( Close( (Float64) ( march5 + 10 * Hour ), axis.GetTicks()[ 0 ].value ) && "10:00" == axis.GetTicks()[ 0 ].label );
 
         // sixty days in ten ticks: weeks, starting on a Monday (2024-03-11)
-        const Int64 march6 = GUI::CChartAxis::MakeTime( 2024, 3, 6 );
+        const Int64 march6 = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 3, 6 );
         axis.Compute( (Float64) march6, (Float64) ( march6 + 60 * Day ), 10 );
         ASSERT_TRUE( GUI::CChartAxis::TIMEUNIT_WEEK == axis.GetTimeUnit() );
-        ASSERT_TRUE( Close( (Float64) GUI::CChartAxis::MakeTime( 2024, 3, 11 ), axis.GetTicks()[ 0 ].value ) && "Mar 11" == axis.GetTicks()[ 0 ].label );
+        ASSERT_TRUE( Close( (Float64) GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 3, 11 ), axis.GetTicks()[ 0 ].value ) && "Mar 11" == axis.GetTicks()[ 0 ].label );
         ASSERT_TRUE( Close( (Float64) ( 7 * Day ), axis.GetTicks()[ 1 ].value - axis.GetTicks()[ 0 ].value ) );
 
         // a year in six ticks: quarters
-        axis.Compute( (Float64) GUI::CChartAxis::MakeTime( 2023, 11, 15 ), (Float64) GUI::CChartAxis::MakeTime( 2024, 11, 20 ), 6 );
+        axis.Compute( (Float64) GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2023, 11, 15 ), (Float64) GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 11, 20 ), 6 );
         ASSERT_TRUE( GUI::CChartAxis::TIMEUNIT_MONTH == axis.GetTimeUnit() && 3 == axis.GetTimeStep() );
         ASSERT_TRUE( 4 == axis.GetTicks().size() && "Jan 2024" == axis.GetTicks()[ 0 ].label && "Oct 2024" == axis.GetTicks()[ 3 ].label );
-        ASSERT_TRUE( Close( (Float64) GUI::CChartAxis::MakeTime( 2024, 4, 1 ), axis.GetTicks()[ 1 ].value ) );
+        ASSERT_TRUE( Close( (Float64) GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 4, 1 ), axis.GetTicks()[ 1 ].value ) );
 
         // 36 years in six ticks: decades
-        axis.Compute( (Float64) GUI::CChartAxis::MakeTime( 1990, 6, 1 ), (Float64) GUI::CChartAxis::MakeTime( 2026, 1, 1 ), 6 );
+        axis.Compute( (Float64) GUI::CChartAxis::UnixEpochMillisecondsOfDate( 1990, 6, 1 ), (Float64) GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2026, 1, 1 ), 6 );
         ASSERT_TRUE( GUI::CChartAxis::TIMEUNIT_YEAR == axis.GetTimeUnit() && 10 == axis.GetTimeStep() );
         ASSERT_TRUE( 3 == axis.GetTicks().size() && "2000" == axis.GetTicks()[ 0 ].label && "2020" == axis.GetTicks()[ 2 ].label );
 
         // the tooltip form of a time
-        ASSERT_TRUE( "2024-03-05" == GUI::CChartAxis::FormatTime( march5 ) );
-        ASSERT_TRUE( "2024-03-05 14:30" == GUI::CChartAxis::FormatTime( march5 + 14 * Hour + 30 * 60000 ) );
-        ASSERT_TRUE( "2024-03-05 14:30:15" == GUI::CChartAxis::FormatTime( march5 + 14 * Hour + 30 * 60000 + 15000 ) );
-        ASSERT_TRUE( "1969-12-31 23:59:59" == GUI::CChartAxis::FormatTime( -1000 ) );
-        ASSERT_TRUE( "1969-12-31" == GUI::CChartAxis::FormatTime( GUI::CChartAxis::MakeTime( 1969, 12, 31 ) ) );
+        ASSERT_TRUE( "2024-03-05" == GUI::CChartAxis::FormatUnixEpochMilliseconds( march5 ) );
+        ASSERT_TRUE( "2024-03-05 14:30" == GUI::CChartAxis::FormatUnixEpochMilliseconds( march5 + 14 * Hour + 30 * 60000 ) );
+        ASSERT_TRUE( "2024-03-05 14:30:15" == GUI::CChartAxis::FormatUnixEpochMilliseconds( march5 + 14 * Hour + 30 * 60000 + 15000 ) );
+        ASSERT_TRUE( "1969-12-31 23:59:59" == GUI::CChartAxis::FormatUnixEpochMilliseconds( -1000 ) );
+        ASSERT_TRUE( "1969-12-31" == GUI::CChartAxis::FormatUnixEpochMilliseconds( GUI::CChartAxis::UnixEpochMillisecondsOfDate( 1969, 12, 31 ) ) );
     }
     catch ( ... )
     {
@@ -605,7 +605,7 @@ PerformGuiChartTests( void )
         UInt32 index = chart.AddSeries( "Value", GUI::CChartSeries::SERIESTYPE_LINE );
         GUCEF::vector< Int64 > x;
         GUCEF::vector< Float64 > values;
-        const Int64 start = GUI::CChartAxis::MakeTime( 2024, 1, 1 );
+        const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 1, 1 );
         for ( UInt32 i=0; i<30; ++i )
         {
             x.push_back( start + (Int64) i * Day );
@@ -787,7 +787,7 @@ PerformGuiChartTests( void )
             if ( GUCEF_NULL != chart )
             {
                 chart->SetBoolProperty( GUI::EWidgetProperty_CrosshairVisible, false );
-                const Int64 start = GUI::CChartAxis::MakeTime( 2024, 1, 1 );
+                const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 1, 1 );
                 GUCEF::vector< Int64 > x;
                 GUCEF::vector< Float64 > flat, rising;
                 for ( UInt32 i=0; i<=100; ++i )
@@ -872,9 +872,9 @@ PerformGuiChartTests( void )
                 chart->SetBoolProperty( GUI::EWidgetProperty_CrosshairVisible, false );
                 chart->SetBoolProperty( GUI::EWidgetProperty_LegendVisible, false );
                 Int64 months[ 3 ];
-                months[ 0 ] = GUI::CChartAxis::MakeTime( 2024, 1, 15 );
-                months[ 1 ] = GUI::CChartAxis::MakeTime( 2024, 2, 15 );
-                months[ 2 ] = GUI::CChartAxis::MakeTime( 2024, 3, 15 );
+                months[ 0 ] = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 1, 15 );
+                months[ 1 ] = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 2, 15 );
+                months[ 2 ] = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 3, 15 );
                 const Float64 qualified[] = { 10.0, 20.0, 30.0 };
                 const Float64 ordinary[] = { 5.0, 5.0, 5.0 };
                 UInt32 q = chart->AddSeries( "Qualified", GUI::CChartSeries::SERIESTYPE_BAR );
@@ -957,7 +957,7 @@ PerformGuiChartTests( void )
                 GUCEF::vector< Float64 > values( count );
                 CSequence sequence( 11 );
                 Float64 value = 1000.0;
-                const Int64 start = GUI::CChartAxis::MakeTime( 2020, 1, 1 );
+                const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2020, 1, 1 );
                 for ( UInt32 i=0; i<count; ++i )
                 {
                     x[ i ] = start + (Int64) i * 15 * 60000;
@@ -1038,7 +1038,7 @@ PerformGuiChartTests( void )
                 chart->SetProperty( GUI::EWidgetProperty_Font, "Test" );
                 // opaque, so the pixels of the box are its colour exactly
                 chart->SetColourProperty( GUI::EWidgetProperty_TooltipColour, GUI::CColour( 38, 38, 36, 255 ) );
-                const Int64 start = GUI::CChartAxis::MakeTime( 2024, 6, 1 );
+                const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2024, 6, 1 );
                 GUCEF::vector< Int64 > x;
                 GUCEF::vector< Float64 > values;
                 for ( UInt32 i=0; i<20; ++i )
@@ -1121,7 +1121,7 @@ PerformGuiChartTests( void )
                 income->SetProperty( GUI::EWidgetProperty_ValuePrefix, "$" );
 
                 // three years of daily values
-                const Int64 start = GUI::CChartAxis::MakeTime( 2023, 1, 1 );
+                const Int64 start = GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2023, 1, 1 );
                 GUCEF::vector< Int64 > days;
                 GUCEF::vector< Float64 > portfolio, invested;
                 CSequence sequence( 2026 );
@@ -1143,7 +1143,7 @@ PerformGuiChartTests( void )
                 GUCEF::vector< Float64 > qualified, ordinary, capital;
                 for ( Int32 m=0; m<36; ++m )
                 {
-                    months.push_back( GUI::CChartAxis::MakeTime( 2023 + m / 12, m % 12 + 1, 15 ) );
+                    months.push_back( GUI::CChartAxis::UnixEpochMillisecondsOfDate( 2023 + m / 12, m % 12 + 1, 15 ) );
                     const bool quarterEnd = 2 == m % 3;
                     qualified.push_back( 600.0 + 15.0 * m + ( quarterEnd ? 900.0 : 0.0 ) );
                     ordinary.push_back( 250.0 + 40.0 * sequence.Next() );

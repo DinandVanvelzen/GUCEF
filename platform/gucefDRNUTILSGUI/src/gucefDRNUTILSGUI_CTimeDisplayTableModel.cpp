@@ -215,7 +215,7 @@ CTimeDisplayTableModel::GetCellContent( UInt32 row, UInt32 column, GUI::SCellCon
     if ( GetTimestampMs( row, column, utcMs ) )
     {
         content.kind = GUI::SCellContent::KIND_TEXT;
-        content.text = m_formatter.FormatUtcMs( utcMs );
+        content.text = m_formatter.FormatUnixEpochUtcMs( utcMs );
         content.isNumber = false;
         return true;
     }
@@ -230,7 +230,7 @@ CTimeDisplayTableModel::GetCellUtcText( UInt32 row, UInt32 column ) const
 
     Int64 utcMs = 0;
     if ( GetTimestampMs( row, column, utcMs ) )
-        return m_formatter.FormatUtcTooltip( utcMs );
+        return m_formatter.FormatUnixEpochUtcMsTooltip( utcMs );
     return CORE::CString::Empty;
 }
 

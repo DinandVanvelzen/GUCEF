@@ -102,7 +102,7 @@ static Int32
 DaysOf( Int32 year, UInt32 month, UInt32 day )
 {
     Int32 days = 0;
-    CDataTableValues::DaysFromCivil( year, month, day, days );
+    CORE::CDate::TryCivilDateToDaysSinceUnixEpoch( year, month, day, days );
     return days;
 }
 

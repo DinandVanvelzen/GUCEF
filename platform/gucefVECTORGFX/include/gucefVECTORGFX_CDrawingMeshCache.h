@@ -85,7 +85,7 @@ namespace VECTORGFX {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-typedef CORE::CTSharedPtr< CTessellatedMesh, MT::CNoLock >  TTessellatedMeshPtr;
+typedef CORE::CTSharedPtr< CTessellatedMesh, MT::CNoLock >  TTessellatedMeshNoLockPtr;
 
 /**
  *  Keeps the meshes of drawings that were tessellated for a size in device pixels, so a widget that is drawn every frame in the
@@ -108,16 +108,16 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingMeshCache
      *  The mesh of the drawing placed in a target of 'targetWidth' x 'targetHeight' device pixels. Tessellates on a miss.
      *  Gives an empty pointer when the drawing cannot be drawn; a failed drawing is not kept.
      */
-    TTessellatedMeshPtr Get( const CORE::CString& drawingName, UInt32 revision, const CDrawing& drawing, const CDrawingParameters& parameters,
+    TTessellatedMeshNoLockPtr Get( const CORE::CString& drawingName, UInt32 revision, const CDrawing& drawing, const CDrawingParameters& parameters,
                              Float64 targetWidth, Float64 targetHeight, TDrawingFit fit, const STessellationOptions& options = STessellationOptions() );
 
     /** As Get() with the transform from the units of the drawing to the units of the mesh given (a drawing that takes its size from parameters is placed with a scale only) */
-    TTessellatedMeshPtr GetPlaced( const CORE::CString& drawingName, UInt32 revision, const CDrawing& drawing, const CDrawingParameters& parameters,
-                                   const SAffine2D& placement, const STessellationOptions& options = STessellationOptions() );
+    TTessellatedMeshNoLockPtr GetPlaced( const CORE::CString& drawingName, UInt32 revision, const CDrawing& drawing, const CDrawingParameters& parameters,
+                                   const CAffine2D& placement, const STessellationOptions& options = STessellationOptions() );
 
     /** The mesh of an earlier Get() when it is still held; an empty pointer when not */
-    TTessellatedMeshPtr Find( const CORE::CString& drawingName, UInt32 revision, const CDrawingParameters& parameters,
-                              const SAffine2D& placement, const STessellationOptions& options = STessellationOptions() );
+    TTessellatedMeshNoLockPtr Find( const CORE::CString& drawingName, UInt32 revision, const CDrawingParameters& parameters,
+                              const CAffine2D& placement, const STessellationOptions& options = STessellationOptions() );
 
     /** Drops every entry of the drawing name, for every revision */
     void Remove( const CORE::CString& drawingName );
@@ -145,7 +145,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingMeshCache
     struct SEntry
     {
         CORE::CString drawingName;
-        TTessellatedMeshPtr mesh;
+        TTessellatedMeshNoLockPtr mesh;
         UInt32 bytes;
         UInt64 lastUse;
 
@@ -154,7 +154,7 @@ class GUCEF_VECTORGFX_PUBLIC_CPP CDrawingMeshCache
 
     typedef GUCEF::map< CORE::CString, SEntry > TEntryMap;
 
-    void MakeKey( const CORE::CString& drawingName, UInt32 revision, const CDrawingParameters& parameters, const SAffine2D& placement, const STessellationOptions& options );
+    void MakeKey( const CORE::CString& drawingName, UInt32 revision, const CDrawingParameters& parameters, const CAffine2D& placement, const STessellationOptions& options );
 
     void Trim( const CORE::CString& keep );
 

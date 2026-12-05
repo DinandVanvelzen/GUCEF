@@ -62,6 +62,16 @@
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
 #include "gucefMcpLocalLlm_ProcessRun.h"
+#ifndef GUCEF_CORE_CDATE_H
+#include "gucefCORE_CDate.h"
+#define GUCEF_CORE_CDATE_H
+#endif /* GUCEF_CORE_CDATE_H ? */
+
+#ifndef GUCEF_CORE_CDATETIME_H
+#include "gucefCORE_CDateTime.h"
+#define GUCEF_CORE_CDATETIME_H
+#endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #include "gucefMcpCi_CCiUtils.h"
 
 /*-------------------------------------------------------------------------//
@@ -79,35 +89,6 @@ using namespace GUCEF;
 //      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
-
-/** Days since 1970-01-01 of a date of the proleptic Gregorian calendar */
-static Int64
-DaysFromCivil( Int64 year, Int64 month, Int64 day )
-{
-    year -= month <= 2 ? 1 : 0;
-    const Int64 era = ( year >= 0 ? year : year - 399 ) / 400;
-    const Int64 yearOfEra = year - era * 400;
-    const Int64 dayOfYear = ( 153 * ( month + ( month > 2 ? -3 : 9 ) ) + 2 ) / 5 + day - 1;
-    const Int64 dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear;
-    return era * 146097 + dayOfEra - 719468;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** The date of a number of days since 1970-01-01 */
-static void
-CivilFromDays( Int64 days, Int64& year, Int64& month, Int64& day )
-{
-    days += 719468;
-    const Int64 era = ( days >= 0 ? days : days - 146096 ) / 146097;
-    const Int64 dayOfEra = days - era * 146097;
-    const Int64 yearOfEra = ( dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146096 ) / 365;
-    const Int64 dayOfYear = dayOfEra - ( 365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100 );
-    const Int64 monthPart = ( 5 * dayOfYear + 2 ) / 153;
-    day = dayOfYear - ( 153 * monthPart + 2 ) / 5 + 1;
-    month = monthPart + ( monthPart < 10 ? 3 : -9 );
-    year = yearOfEra + era * 400 + ( month <= 2 ? 1 : 0 );
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -403,14 +384,14 @@ CCiUtils::ParseIsoToUnix( const CORE::CString& text, Int64& unixSeconds )
             return false;
         offsetSeconds = ( offsetHours * 3600 + offsetMinutes * 60 ) * ( '+' == *rest ? 1 : -1 );
     }
-    unixSeconds = DaysFromCivil( year, month, day ) * 86400 + hours * 3600 + minutes * 60 + seconds - offsetSeconds;
+    unixSeconds = CORE::CDate::CivilDateToDaysSinceUnixEpoch( year, (UInt32) month, (UInt32) day ) * 86400 + hours * 3600 + minutes * 60 + seconds - offsetSeconds;
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 Int64
-CCiUtils::NowUnix( void )
+CCiUtils::NowUnixEpochSeconds( void )
 {GUCEF_TRACE;
 
     return (Int64) ::time( GUCEF_NULL );
@@ -422,26 +403,15 @@ CORE::CString
 CCiUtils::FormatCompactUtcNow( void )
 {GUCEF_TRACE;
 
-    const Int64 now = NowUnix();
-    Int64 days = now / 86400;
-    Int64 secondsOfDay = now % 86400;
-    if ( secondsOfDay < 0 )
-    {
-        secondsOfDay += 86400;
-        --days;
-    }
-    Int64 year = 0, month = 0, day = 0;
-    CivilFromDays( days, year, month, day );
-    char buffer[ 32 ];
-    ::sprintf( buffer, "%04d%02d%02dT%02d%02d%02dZ", (int) year, (int) month, (int) day,
-               (int) ( secondsOfDay / 3600 ), (int) ( ( secondsOfDay / 60 ) % 60 ), (int) ( secondsOfDay % 60 ) );
-    return buffer;
+    CORE::CDateTime now;
+    now.FromWallClockSecondsSinceUnixEpoch( NowUnixEpochSeconds() );
+    return now.ToPatternString( "%Y%m%dT%H%M%SZ" );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CCiUtils::ParseCompactUtcToUnix( const CORE::CString& text, Int64& unixSeconds )
+CCiUtils::ParseCompactUtcToUnixEpochSeconds( const CORE::CString& text, Int64& unixSeconds )
 {GUCEF_TRACE;
 
     const char* c = text.C_String();
@@ -453,7 +423,7 @@ CCiUtils::ParseCompactUtcToUnix( const CORE::CString& text, Int64& unixSeconds )
         return false;
     if ( month < 1 || month > 12 || day < 1 || day > 31 )
         return false;
-    unixSeconds = DaysFromCivil( year, month, day ) * 86400 + hours * 3600 + minutes * 60 + seconds;
+    unixSeconds = CORE::CDate::CivilDateToDaysSinceUnixEpoch( year, (UInt32) month, (UInt32) day ) * 86400 + hours * 3600 + minutes * 60 + seconds;
     return true;
 }
 

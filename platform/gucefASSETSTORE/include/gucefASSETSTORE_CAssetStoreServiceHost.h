@@ -92,9 +92,13 @@
 
 #ifndef GUCEF_ASSETSTORE_CASSETSTORESERVICEHOSTSETTINGS_H
 #include "gucefASSETSTORE_CAssetStoreServiceHostSettings.h"
-#include "gucefASSETSTORE_CAssetFileServingGate.h"
 #define GUCEF_ASSETSTORE_CASSETSTORESERVICEHOSTSETTINGS_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTORESERVICEHOSTSETTINGS_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETFILESERVINGGATE_H
+#include "gucefASSETSTORE_CAssetFileServingGate.h"
+#define GUCEF_ASSETSTORE_CASSETFILESERVINGGATE_H
+#endif /* GUCEF_ASSETSTORE_CASSETFILESERVINGGATE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

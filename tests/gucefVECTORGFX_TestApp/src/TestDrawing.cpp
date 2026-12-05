@@ -27,10 +27,10 @@
 #include <string.h>
 #include <fstream>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -279,7 +279,7 @@ PerformDrawingTests( void )
         CDrawingNode* group = drawing.AddNode( GUCEF_NEW CDrawingNode() );
         group->kind = DRAWINGNODE_GROUP;
         group->hasTransform = true;
-        group->transform = SAffine2D::Translation( 5.0, 6.0 );
+        group->transform = CAffine2D::Translation( 5.0, 6.0 );
         group->clipData = "M 0 0 L 50 0 L 50 20 L 0 20 Z";
         group->style.base.opacity = CDrawingValue( "0.5" );
         CDrawingNode* child = group->AddChild( GUCEF_NEW CDrawingNode() );
@@ -479,7 +479,7 @@ PerformDrawingTests( void )
 
         // a clip of the group, in its own units (moved by the transform of the group)
         g->hasTransform = true;
-        g->transform = SAffine2D::Translation( 4.0, 0.0 );
+        g->transform = CAffine2D::Translation( 4.0, 0.0 );
         g->clipData = "M 0 0 L 10 0 L 10 20 L 0 20 Z";
         for ( UInt32 i=0; i<2; ++i )
             g->children[ i ]->style.base.opacity = CDrawingValue();

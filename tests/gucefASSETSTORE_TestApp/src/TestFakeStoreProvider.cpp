@@ -28,22 +28,27 @@
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_WEB_CHTTPCLIENT_H
 #include "gucefWEB_CHTTPClient.h"
 #define GUCEF_WEB_CHTTPCLIENT_H
 #endif /* GUCEF_WEB_CHTTPCLIENT_H ? */
+
 #ifndef GUCEF_AUTH_CWEBSESSION_H
 #include "gucefAUTH_CWebSession.h"
 #define GUCEF_AUTH_CWEBSESSION_H
 #endif /* GUCEF_AUTH_CWEBSESSION_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREJSON_H
 #include "gucefASSETSTORE_CAssetStoreJson.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREJSON_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREJSON_H ? */
+
 #include "TestFakeStoreProvider.h"
 
 using namespace GUCEF;

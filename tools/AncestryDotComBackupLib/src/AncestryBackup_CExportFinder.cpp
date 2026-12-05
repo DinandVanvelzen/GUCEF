@@ -309,7 +309,7 @@ CExportFinder::FindRecentZips( const std::vector< CORE::CString >& dirs, UInt64 
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CExportFinder::FormatTimestamp( UInt64 unixEpochInMs )
+CExportFinder::FormatUnixEpochMs( UInt64 unixEpochInMs )
 {GUCEF_TRACE;
 
     const time_t seconds = (time_t) ( unixEpochInMs / 1000 );

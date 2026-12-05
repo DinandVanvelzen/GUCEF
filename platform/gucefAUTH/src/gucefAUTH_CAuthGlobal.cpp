@@ -106,6 +106,31 @@
 #define GUCEF_AUTH_COAUTH2ENGINE_H
 #endif /* GUCEF_AUTH_COAUTH2ENGINE_H ? */
 
+#ifndef GUCEF_AUTH_CKEYRINGOPERATIONTASKCONSUMER_H
+#include "gucefAUTH_CKeyringOperationTaskConsumer.h"
+#define GUCEF_AUTH_CKEYRINGOPERATIONTASKCONSUMER_H
+#endif /* GUCEF_AUTH_CKEYRINGOPERATIONTASKCONSUMER_H ? */
+
+#ifndef GUCEF_AUTH_CWEBSESSIONSIGNINTASKCONSUMER_H
+#include "gucefAUTH_CWebSessionSignInTaskConsumer.h"
+#define GUCEF_AUTH_CWEBSESSIONSIGNINTASKCONSUMER_H
+#endif /* GUCEF_AUTH_CWEBSESSIONSIGNINTASKCONSUMER_H ? */
+
+#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#include "gucefAUTH_CAuthProviderRegistry.h"
+#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+
+#ifndef GUCEF_AUTH_IAUTHFLOWENGINE_H
+#include "gucefAUTH_IAuthFlowEngine.h"
+#define GUCEF_AUTH_IAUTHFLOWENGINE_H
+#endif /* GUCEF_AUTH_IAUTHFLOWENGINE_H ? */
+
+#ifndef GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
+#include "gucefAUTH_COpenId2ProfileRegistry.h"
+#define GUCEF_AUTH_COPENID2PROFILEREGISTRY_H
+#endif /* GUCEF_AUTH_COPENID2PROFILEREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

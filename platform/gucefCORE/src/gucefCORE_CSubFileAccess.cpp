@@ -27,9 +27,13 @@
 
 #ifndef GUCEF_CORE_DVFILEUTILS_H
 #include "dvfileutils.h"       /* cross-platform file utils */
-#include "dvcppfileutils.h"    /* cross-platform C++ file utils */
 #define GUCEF_CORE_DVFILEUTILS_H
 #endif /* GUCEF_CORE_DVFILEUTILS_H ? */
+
+#ifndef GUCEF_CORE_DVCPPFILEUTILS_H
+#include "dvcppfileutils.h"    /* cross-platform C++ file utils */
+#define GUCEF_CORE_DVCPPFILEUTILS_H
+#endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
 
 #include "gucefCORE_CSubFileAccess.h"      /* definition of the class implemented here */
 

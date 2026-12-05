@@ -171,23 +171,6 @@ Repeated( UInt8 value, UInt32 count )
 /*-------------------------------------------------------------------------*/
 
 static CORE::CString
-ToHex( const CORE::CDynamicBuffer& bytes )
-{GUCEF_TRACE;
-
-    static const char* digits = "0123456789abcdef";
-    CORE::CString hex;
-    const UInt8* p = static_cast< const UInt8* >( bytes.GetConstBufferPtr() );
-    for ( UInt32 i=0; i<bytes.GetDataSize(); ++i )
-    {
-        char pair[ 3 ] = { digits[ p[ i ] >> 4 ], digits[ p[ i ] & 0xF ], '\0' };
-        hex += pair;
-    }
-    return hex;
-}
-
-/*-------------------------------------------------------------------------*/
-
-static CORE::CString
 ToText( const CORE::CDynamicBuffer& bytes )
 {GUCEF_TRACE;
 
@@ -547,10 +530,10 @@ PerformSoftwareCryptoPrimitiveTests( void )
 
             CORE::CSha256::Hash( "abc", 3, digest );
             result.CopyFrom( 32, digest );
-            ASSERT_TRUE( "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" == ToHex( result ) );
+            ASSERT_TRUE( "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             CORE::CSha256::Hash( "", 0, digest );
             result.CopyFrom( 32, digest );
-            ASSERT_TRUE( "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" == ToHex( result ) );
+            ASSERT_TRUE( "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
 
             // incremental with every split of the 56 byte message, the padding needs a second block
             const char* message = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
@@ -561,13 +544,13 @@ PerformSoftwareCryptoPrimitiveTests( void )
                 sha.Update( message + split, 56 - split );
                 sha.Final( digest );
                 result.CopyFrom( 32, digest );
-                ASSERT_TRUE( "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1" == ToHex( result ) );
+                ASSERT_TRUE( "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             }
 
             CORE::CDynamicBuffer key = Repeated( 0x0b, 20 );
             CORE::CHmacSha256::Mac( key.GetConstBufferPtr(), 20, "Hi There", 8, digest );
             result.CopyFrom( 32, digest );
-            ASSERT_TRUE( "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7" == ToHex( result ) );
+            ASSERT_TRUE( "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
 
             // the same key for two messages, Reset in between
             CORE::CHmacSha256 hmac( "Jefe", 4 );
@@ -575,17 +558,17 @@ PerformSoftwareCryptoPrimitiveTests( void )
             hmac.Update( "for nothing?", 12 );
             hmac.Final( digest );
             result.CopyFrom( 32, digest );
-            ASSERT_TRUE( "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843" == ToHex( result ) );
+            ASSERT_TRUE( "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             hmac.Update( "what do ya want for nothing?", 28 );
             hmac.Final( digest );
             result.CopyFrom( 32, digest );
-            ASSERT_TRUE( "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843" == ToHex( result ) );
+            ASSERT_TRUE( "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
 
             CORE::CDynamicBuffer longKey = Repeated( 0xaa, 131 );
             const char* longKeyMessage = "Test Using Larger Than Block-Size Key - Hash Key First";
             CORE::CHmacSha256::Mac( longKey.GetConstBufferPtr(), 131, longKeyMessage, (UInt32) strlen( longKeyMessage ), digest );
             result.CopyFrom( 32, digest );
-            ASSERT_TRUE( "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54" == ToHex( result ) );
+            ASSERT_TRUE( "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
 
             UInt8 okm[ 42 ];
             CORE::CDynamicBuffer ikm = Repeated( 0x0b, 22 );
@@ -593,10 +576,10 @@ PerformSoftwareCryptoPrimitiveTests( void )
             CORE::CDynamicBuffer info = FromHex( "f0f1f2f3f4f5f6f7f8f9" );
             ASSERT_TRUE( CORE::CHkdfSha256::Derive( salt.GetConstBufferPtr(), 13, ikm.GetConstBufferPtr(), 22, info.GetConstBufferPtr(), 10, okm, 42 ) );
             result.CopyFrom( 42, okm );
-            ASSERT_TRUE( "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865" == ToHex( result ) );
+            ASSERT_TRUE( "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             ASSERT_TRUE( CORE::CHkdfSha256::Derive( GUCEF_NULL, 0, ikm.GetConstBufferPtr(), 22, GUCEF_NULL, 0, okm, 42 ) );
             result.CopyFrom( 42, okm );
-            ASSERT_TRUE( "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8" == ToHex( result ) );
+            ASSERT_TRUE( "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             UInt8 tooMuch[ 1 ];
             ASSERT_FALSE( CORE::CHkdfSha256::Expand( digest, GUCEF_NULL, 0, tooMuch, CORE::CHkdfSha256::MaxOutputSize + 1 ) );
 
@@ -659,8 +642,8 @@ PerformHashProviderTests( void )
                     ASSERT_TRUE( RunOneShot( codec, true, input, CORE::CValueList(), output ) );
                     ASSERT_TRUE( vectors[ v ].expectedHex == ToText( output ) );
                     ASSERT_TRUE( RunOneShot( codec, true, input, raw, output ) );
-                    ASSERT_TRUE( vectors[ v ].expectedHex == ToHex( output ) );
-                    if ( vectors[ v ].expectedHex != ToHex( output ) )
+                    ASSERT_TRUE( vectors[ v ].expectedHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
+                    if ( vectors[ v ].expectedHex != CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) )
                         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Hash provider " << ProviderName( codec ) << " gave a wrong digest for " << vectors[ v ].type );
 
                     CORE::CICodecInstancePtr instance;
@@ -670,7 +653,7 @@ PerformHashProviderTests( void )
                         for ( UInt32 chunkSize=1; chunkSize<70; chunkSize+=17 )
                         {
                             ASSERT_TRUE( RunChunked( instance, input, chunkSize, output ) );
-                            ASSERT_TRUE( vectors[ v ].expectedHex == ToHex( output ) );
+                            ASSERT_TRUE( vectors[ v ].expectedHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
                         }
                     }
                 }
@@ -707,16 +690,16 @@ PerformHashProviderTests( void )
                     params.Set( "key", CORE::CVariant( vectors[ v ].key ) );
                     CORE::CDynamicBuffer output;
                     ASSERT_TRUE( RunOneShot( codec, true, vectors[ v ].data, params, output ) );
-                    ASSERT_TRUE( vectors[ v ].expectedHex == ToHex( output ) );
+                    ASSERT_TRUE( vectors[ v ].expectedHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                     CORE::CICodecInstancePtr instance;
                     ASSERT_TRUE( codec->CreateInstance( params, instance ) && !instance.IsNULL() );
                     if ( !instance.IsNULL() )
                     {
                         ASSERT_TRUE( RunChunked( instance, vectors[ v ].data, 7, output ) );
-                        ASSERT_TRUE( vectors[ v ].expectedHex == ToHex( output ) );
+                        ASSERT_TRUE( vectors[ v ].expectedHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
                         ASSERT_TRUE( RunChunked( instance, vectors[ v ].data, 64, output ) );   // the key stays for the next message
-                        ASSERT_TRUE( vectors[ v ].expectedHex == ToHex( output ) );
+                        ASSERT_TRUE( vectors[ v ].expectedHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
                     }
                 }
 
@@ -749,12 +732,12 @@ PerformHashProviderTests( void )
                 params.Set( "length", CORE::CVariant( (UInt32) 42 ) );
                 CORE::CDynamicBuffer output;
                 ASSERT_TRUE( RunOneShot( codec, true, ikm, params, output ) );
-                ASSERT_TRUE( "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865" == ToHex( output ) );
+                ASSERT_TRUE( "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865" == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                 CORE::CValueList noSaltNoInfo;
                 noSaltNoInfo.Set( "length", CORE::CVariant( "42" ) );
                 ASSERT_TRUE( RunOneShot( codec, true, ikm, noSaltNoInfo, output ) );
-                ASSERT_TRUE( "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8" == ToHex( output ) );
+                ASSERT_TRUE( "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8" == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                 // 32 bytes when no length is given
                 ASSERT_TRUE( RunOneShot( codec, true, ikm, CORE::CValueList(), output ) && 32 == output.GetDataSize() );
@@ -855,14 +838,14 @@ PerformAeadProviderTests( void )
                         params.Set( "aad", CORE::CVariant( aad ) );
                     CORE::CDynamicBuffer sealed, opened;
                     ASSERT_TRUE( RunOneShot( codec, true, plaintext, params, sealed ) );
-                    ASSERT_TRUE( vector.ciphertextAndTagHex == ToHex( sealed ) );
-                    if ( vector.ciphertextAndTagHex != ToHex( sealed ) )
-                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AEAD provider " << ProviderName( codec ) << " gave a wrong answer for " << vector.type << ": " << ToHex( sealed ) );
+                    ASSERT_TRUE( vector.ciphertextAndTagHex == CORE::ConvertBytesToLowerHexString( sealed.GetConstBufferPtr(), sealed.GetDataSize() ) );
+                    if ( vector.ciphertextAndTagHex != CORE::ConvertBytesToLowerHexString( sealed.GetConstBufferPtr(), sealed.GetDataSize() ) )
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AEAD provider " << ProviderName( codec ) << " gave a wrong answer for " << vector.type << ": " << CORE::ConvertBytesToLowerHexString( sealed.GetConstBufferPtr(), sealed.GetDataSize() ) );
                     bool decoded = RunOneShot( codec, false, sealed, params, opened );
                     ASSERT_TRUE( decoded );
                     if ( !decoded )
                         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AEAD provider " << ProviderName( codec ) << " did not decode: status " << (Int32) codec->GetLastStatus() << ": " << codec->GetLastErrorMessage() );
-                    ASSERT_TRUE( ToHex( plaintext ) == ToHex( opened ) );
+                    ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( plaintext.GetConstBufferPtr(), plaintext.GetDataSize() ) == CORE::ConvertBytesToLowerHexString( opened.GetConstBufferPtr(), opened.GetDataSize() ) );
 
                     // an instance: the key once, nonce and associated data per call
                     CORE::CValueList keyOnly;
@@ -888,7 +871,7 @@ PerformAeadProviderTests( void )
                     ASSERT_TRUE( 0 == memcmp( packet.GetConstBufferPtr( 3 ), sealed.GetConstBufferPtr(), sealed.GetDataSize() ) );
                     opened.Clear( true );
                     ASSERT_TRUE( instance->Process( GUCEF_CODEC_PROCESS_DECODE_MESSAGE, sealed.GetConstBufferPtr(), sealed.GetDataSize(), &args, opened ) );
-                    ASSERT_TRUE( ToHex( plaintext ) == ToHex( opened ) );
+                    ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( plaintext.GetConstBufferPtr(), plaintext.GetDataSize() ) == CORE::ConvertBytesToLowerHexString( opened.GetConstBufferPtr(), opened.GetDataSize() ) );
 
                     // a changed bit, a changed associated data, a wrong nonce: not authentic, nothing written
                     CORE::CDynamicBuffer tampered( sealed );
@@ -911,7 +894,7 @@ PerformAeadProviderTests( void )
                     // and the instance still works after refusals
                     opened.Clear( true );
                     ASSERT_TRUE( instance->Process( GUCEF_CODEC_PROCESS_DECODE_MESSAGE, sealed.GetConstBufferPtr(), sealed.GetDataSize(), &args, opened ) );
-                    ASSERT_TRUE( ToHex( plaintext ) == ToHex( opened ) );
+                    ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( plaintext.GetConstBufferPtr(), plaintext.GetDataSize() ) == CORE::ConvertBytesToLowerHexString( opened.GetConstBufferPtr(), opened.GetDataSize() ) );
 
                     // what is required
                     ASSERT_FALSE( instance->Process( GUCEF_CODEC_PROCESS_ENCODE_MESSAGE, "x", 1, GUCEF_NULL, opened ) );
@@ -1323,16 +1306,16 @@ PerformKeyAgreementAndSignatureTests( void )
                 CORE::CDynamicBuffer output;
 
                 // own private key -> own public key
-                ASSERT_TRUE( RunOneShot( codec, true, alicePrivate, CORE::CValueList(), output ) && alicePublicHex == ToHex( output ) );
-                ASSERT_TRUE( RunOneShot( codec, true, bobPrivate, CORE::CValueList(), output ) && bobPublicHex == ToHex( output ) );
+                ASSERT_TRUE( RunOneShot( codec, true, alicePrivate, CORE::CValueList(), output ) && alicePublicHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
+                ASSERT_TRUE( RunOneShot( codec, true, bobPrivate, CORE::CValueList(), output ) && bobPublicHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                 // peer public key with the own private key -> the shared secret, the same both ways
                 CORE::CValueList alice;
                 alice.Set( "privateKey", CORE::CVariant( alicePrivate ) );
                 CORE::CValueList bob;
                 bob.Set( "privateKey", CORE::CVariant( bobPrivate ) );
-                ASSERT_TRUE( RunOneShot( codec, false, FromHex( bobPublicHex ), alice, output ) && sharedHex == ToHex( output ) );
-                ASSERT_TRUE( RunOneShot( codec, false, FromHex( alicePublicHex ), bob, output ) && sharedHex == ToHex( output ) );
+                ASSERT_TRUE( RunOneShot( codec, false, FromHex( bobPublicHex ), alice, output ) && sharedHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
+                ASSERT_TRUE( RunOneShot( codec, false, FromHex( alicePublicHex ), bob, output ) && sharedHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                 // a point of low order gives no secret
                 ASSERT_FALSE( RunOneShot( codec, false, Repeated( 0, 32 ), alice, output ) );
@@ -1349,7 +1332,7 @@ PerformKeyAgreementAndSignatureTests( void )
                     ASSERT_TRUE( RunOneShot( providers[ q ], true, bobPrivate, CORE::CValueList(), bobPublic ) );
                     ASSERT_TRUE( RunOneShot( codec, false, bobPublic, alice, secretA ) );
                     ASSERT_TRUE( RunOneShot( providers[ q ], false, FromHex( alicePublicHex ), bob, secretB ) );
-                    ASSERT_TRUE( ToHex( secretA ) == ToHex( secretB ) );
+                    ASSERT_TRUE( CORE::ConvertBytesToLowerHexString( secretA.GetConstBufferPtr(), secretA.GetDataSize() ) == CORE::ConvertBytesToLowerHexString( secretB.GetConstBufferPtr(), secretB.GetDataSize() ) );
                 }
             }
         }
@@ -1389,14 +1372,14 @@ PerformKeyAgreementAndSignatureTests( void )
                     publicKeyParams.Set( "privateKey", CORE::CVariant( FromHex( vectors[ v ].seedHex ) ) );
                     publicKeyParams.Set( "output", CORE::CVariant( "publicKey" ) );
                     ASSERT_TRUE( RunOneShot( codec, true, FromText( "ignored" ), publicKeyParams, output ) );
-                    ASSERT_TRUE( vectors[ v ].publicHex == ToHex( output ) );
+                    ASSERT_TRUE( vectors[ v ].publicHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                     // signing, without the output parameter and with output=signature
                     CORE::CValueList signParams;
                     signParams.Set( "privateKey", CORE::CVariant( FromHex( vectors[ v ].seedHex ) ) );
-                    ASSERT_TRUE( RunOneShot( codec, true, message, signParams, output ) && vectors[ v ].signatureHex == ToHex( output ) );
+                    ASSERT_TRUE( RunOneShot( codec, true, message, signParams, output ) && vectors[ v ].signatureHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
                     signParams.Set( "output", CORE::CVariant( "signature" ) );
-                    ASSERT_TRUE( RunOneShot( codec, true, message, signParams, output ) && vectors[ v ].signatureHex == ToHex( output ) );
+                    ASSERT_TRUE( RunOneShot( codec, true, message, signParams, output ) && vectors[ v ].signatureHex == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                     // verifying: no output, a changed message or signature is refused
                     CORE::CValueList verifyParams;
@@ -1481,14 +1464,14 @@ PerformPluginHashAndKdfTests( void )
                 keyed.Set( "key", CORE::CVariant( FromHex( "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f" ) ) );
                 keyed.Set( "output", CORE::CVariant( "raw" ) );
                 ASSERT_TRUE( RunOneShot( codec, true, CORE::CDynamicBuffer(), keyed, output ) );
-                ASSERT_TRUE( "10ebb67700b1868efb4417987acf4690ae9d972fb7a590c2f02871799aaa4786b5e996e8f0f4eb981fc214b005f42d2ff4233499391653df7aefcbc13fc51568" == ToHex( output ) );
+                ASSERT_TRUE( "10ebb67700b1868efb4417987acf4690ae9d972fb7a590c2f02871799aaa4786b5e996e8f0f4eb981fc214b005f42d2ff4233499391653df7aefcbc13fc51568" == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                 CORE::CValueList shortKeyed;
                 shortKeyed.Set( "key", CORE::CVariant( FromText( "secret key" ) ) );
                 shortKeyed.Set( "length", CORE::CVariant( (UInt32) 32 ) );
                 shortKeyed.Set( "output", CORE::CVariant( "raw" ) );
                 ASSERT_TRUE( RunOneShot( codec, true, FromText( "abc" ), shortKeyed, output ) );
-                ASSERT_TRUE( "66c28e9d1dcd69d6756fc52125fe1838cf0c6a87d058545a9ff676bf51beaa6f" == ToHex( output ) );
+                ASSERT_TRUE( "66c28e9d1dcd69d6756fc52125fe1838cf0c6a87d058545a9ff676bf51beaa6f" == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                 CORE::CICodecInstancePtr instance;
                 ASSERT_TRUE( codec->CreateInstance( shortKeyed, instance ) && !instance.IsNULL() );
@@ -1497,7 +1480,7 @@ PerformPluginHashAndKdfTests( void )
                     for ( UInt32 chunkSize=1; chunkSize<4; ++chunkSize )
                     {
                         ASSERT_TRUE( RunChunked( instance, FromText( "abc" ), chunkSize, output ) );
-                        ASSERT_TRUE( "66c28e9d1dcd69d6756fc52125fe1838cf0c6a87d058545a9ff676bf51beaa6f" == ToHex( output ) );
+                        ASSERT_TRUE( "66c28e9d1dcd69d6756fc52125fe1838cf0c6a87d058545a9ff676bf51beaa6f" == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
                     }
                 }
 
@@ -1529,7 +1512,7 @@ PerformPluginHashAndKdfTests( void )
                 params.Set( "length", CORE::CVariant( (UInt32) 42 ) );
                 CORE::CDynamicBuffer output;
                 ASSERT_TRUE( RunOneShot( providers[ p ], true, Repeated( 0x0b, 22 ), params, output ) );
-                ASSERT_TRUE( "832390086cda71fb47625bb5ceb168e4c8e26a1a16ed34d9fc7fe92c1481579338da362cb8d9f925d7cb" == ToHex( output ) );
+                ASSERT_TRUE( "832390086cda71fb47625bb5ceb168e4c8e26a1a16ed34d9fc7fe92c1481579338da362cb8d9f925d7cb" == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
             }
         }
         catch( ... )
@@ -1559,7 +1542,7 @@ PerformPluginHashAndKdfTests( void )
                 params.Set( "length", CORE::CVariant( (UInt32) 32 ) );
                 CORE::CDynamicBuffer output;
                 ASSERT_TRUE( RunOneShot( codec, true, Repeated( 0x01, 32 ), params, output ) );
-                ASSERT_TRUE( "c814d9d1dc7f37aa13f0d77f2494bda1c8de6b016dd388d29952a4c4672b6ce8" == ToHex( output ) );
+                ASSERT_TRUE( "c814d9d1dc7f37aa13f0d77f2494bda1c8de6b016dd388d29952a4c4672b6ce8" == CORE::ConvertBytesToLowerHexString( output.GetConstBufferPtr(), output.GetDataSize() ) );
 
                 CORE::CValueList noSalt;
                 noSalt.Set( "memory", CORE::CVariant( (UInt32) 64 ) );
@@ -1657,19 +1640,19 @@ PerformSoftwareSha512Tests( void )
             CORE::CSha512::Hash( "abc", 3, digest );
             result.CopyFrom( 64, digest );
             result.SetDataSize( 64 );
-            ASSERT_TRUE( "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f" == ToHex( result ) );
+            ASSERT_TRUE( "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             CORE::CSha512::Hash( "", 0, digest );
             result.CopyFrom( 64, digest );
             result.SetDataSize( 64 );
-            ASSERT_TRUE( "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" == ToHex( result ) );
+            ASSERT_TRUE( "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             CORE::CSha512::Hash384( "abc", 3, digest );
             result.CopyFrom( 48, digest );
             result.SetDataSize( 48 );
-            ASSERT_TRUE( "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7" == ToHex( result ) );
+            ASSERT_TRUE( "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             CORE::CSha512::Hash384( "", 0, digest );
             result.CopyFrom( 48, digest );
             result.SetDataSize( 48 );
-            ASSERT_TRUE( "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b" == ToHex( result ) );
+            ASSERT_TRUE( "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
 
             // the 112 byte message needs a second block for the padding
             const char* message = "abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu";
@@ -1681,7 +1664,7 @@ PerformSoftwareSha512Tests( void )
                 sha512.Final( digest );
                 result.CopyFrom( 64, digest );
                 result.SetDataSize( 64 );
-                ASSERT_TRUE( "8e959b75dae313da8cf4f72814fc143f8f7779c6eb9f7fa17299aeadb6889018501d289e4900f7e4331b99dec4b5433ac7d329eeb6dd26545e96e55b874be909" == ToHex( result ) );
+                ASSERT_TRUE( "8e959b75dae313da8cf4f72814fc143f8f7779c6eb9f7fa17299aeadb6889018501d289e4900f7e4331b99dec4b5433ac7d329eeb6dd26545e96e55b874be909" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
 
                 CORE::CSha512 sha384( true );
                 ASSERT_TRUE( 48 == sha384.GetDigestSize() && 64 == sha512.GetDigestSize() );
@@ -1690,7 +1673,7 @@ PerformSoftwareSha512Tests( void )
                 sha384.Final( digest );
                 result.CopyFrom( 48, digest );
                 result.SetDataSize( 48 );
-                ASSERT_TRUE( "09330c33f71147e83d192fc782cd1b4753111b173b3b05d22fa08086e3b0f712fcc7c71a557e2db966c3e9fa91746039" == ToHex( result ) );
+                ASSERT_TRUE( "09330c33f71147e83d192fc782cd1b4753111b173b3b05d22fa08086e3b0f712fcc7c71a557e2db966c3e9fa91746039" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             }
 
             // a million times 'a' in pieces that do not line up with the block size, and reuse after Reset
@@ -1708,11 +1691,11 @@ PerformSoftwareSha512Tests( void )
                 sha512.Final( digest );
                 result.CopyFrom( 64, digest );
                 result.SetDataSize( 64 );
-                ASSERT_TRUE( "e718483d0ce769644e2e42c7bc15b4638e1f98b13b2044285632a803afa973ebde0ff244877ea60a4cb0432ce577c31beb009c5c2c49aa2e4eadb217ad8cc09b" == ToHex( result ) );
+                ASSERT_TRUE( "e718483d0ce769644e2e42c7bc15b4638e1f98b13b2044285632a803afa973ebde0ff244877ea60a4cb0432ce577c31beb009c5c2c49aa2e4eadb217ad8cc09b" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
                 sha384.Final( digest );
                 result.CopyFrom( 48, digest );
                 result.SetDataSize( 48 );
-                ASSERT_TRUE( "9d0e1809716474cb086e834e310a4a1ced149e9c00f248527972cec5704c2a5b07b8b3dc38ecc4ebae97ddd87f3d8985" == ToHex( result ) );
+                ASSERT_TRUE( "9d0e1809716474cb086e834e310a4a1ced149e9c00f248527972cec5704c2a5b07b8b3dc38ecc4ebae97ddd87f3d8985" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
                 sha512.Reset();
                 sha384.Reset();
             }
@@ -1735,11 +1718,11 @@ PerformSoftwareSha512Tests( void )
                 shaA.Final( digest );
                 result.CopyFrom( 64, digest );
                 result.SetDataSize( 64 );
-                ASSERT_TRUE( "00e36fccf193e59697a92b5ab24666ce6326d7fa16bf10832d0991ddc591112e9dfa6a636950ed9c4d67344a760654c2ff7785e1d60094d651038735b5dccabd" == ToHex( result ) );
+                ASSERT_TRUE( "00e36fccf193e59697a92b5ab24666ce6326d7fa16bf10832d0991ddc591112e9dfa6a636950ed9c4d67344a760654c2ff7785e1d60094d651038735b5dccabd" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
                 shaB.Final( digest );
                 result.CopyFrom( 48, digest );
                 result.SetDataSize( 48 );
-                ASSERT_TRUE( "94c38db521ca733b8904c2d14b6e82d33dcfcc26e1318c579dbee1fc2f472019034e792263b9d46e90e700de2f6e7e91" == ToHex( result ) );
+                ASSERT_TRUE( "94c38db521ca733b8904c2d14b6e82d33dcfcc26e1318c579dbee1fc2f472019034e792263b9d46e90e700de2f6e7e91" == CORE::ConvertBytesToLowerHexString( result.GetConstBufferPtr(), result.GetDataSize() ) );
             }
         }
         catch( ... )
@@ -2131,7 +2114,7 @@ PerformRsaSignatureTests( void )
 
             // control: the encoding the tests below start from is accepted, and is the one of the independent implementation
             ASSERT_TRUE( RsaVerify( codec, message, modulusA, e65537, FromHex( g_rsaCraftedControlHex ) ) );
-            ASSERT_TRUE( g_rsaCraftedControlHex == ToHex( FromHex( g_rsaKeyASignatureSha256Hex ) ) );
+            ASSERT_TRUE( g_rsaCraftedControlHex == CORE::ConvertBytesToLowerHexString( FromHex( g_rsaKeyASignatureSha256Hex ).GetConstBufferPtr(), FromHex( g_rsaKeyASignatureSha256Hex ).GetDataSize() ) );
 
             const char* crafted[] =
             {

@@ -79,19 +79,9 @@ static Int32
 TzYearOfDay( Int64 days )
 {
     Int64 year = 0;
-    Int32 month = 0, day = 0;
-    CTimeZoneRules::CivilFromDays( days, year, month, day );
+    UInt32 month = 0, day = 0;
+    CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
     return (Int32) year;
-}
-
-/*-------------------------------------------------------------------------*/
-
-static Int32
-TzDaysInMonth( Int32 year, Int32 month )
-{
-    const Int32 next = 12 == month ? 1 : month + 1;
-    const Int32 nextYear = 12 == month ? year + 1 : year;
-    return (Int32) ( CTimeZoneRules::DaysFromCivil( nextYear, next, 1 ) - CTimeZoneRules::DaysFromCivil( year, month, 1 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -223,50 +213,6 @@ CTimeZoneRules::Clear( void )
 
     m_rules.clear();
     m_zones.clear();
-}
-
-/*-------------------------------------------------------------------------*/
-
-Int64
-CTimeZoneRules::DaysFromCivil( Int64 year, Int32 month, Int32 day )
-{GUCEF_TRACE;
-
-    year -= month <= 2 ? 1 : 0;
-    const Int64 era = TzFloorDiv( year, 400 );
-    const Int64 yearOfEra = year - era * 400;
-    const Int64 dayOfYear = ( 153 * ( month + ( month > 2 ? -3 : 9 ) ) + 2 ) / 5 + day - 1;
-    const Int64 dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear;
-    return era * 146097 + dayOfEra - 719468;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CTimeZoneRules::CivilFromDays( Int64 days, Int64& year, Int32& month, Int32& day )
-{GUCEF_TRACE;
-
-    days += 719468;
-    const Int64 era = TzFloorDiv( days, 146097 );
-    const Int64 dayOfEra = days - era * 146097;
-    const Int64 yearOfEra = ( dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146096 ) / 365;
-    const Int64 dayOfYear = dayOfEra - ( 365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100 );
-    const Int64 monthPrime = ( 5 * dayOfYear + 2 ) / 153;
-    day = (Int32) ( dayOfYear - ( 153 * monthPrime + 2 ) / 5 + 1 );
-    month = (Int32) ( monthPrime + ( monthPrime < 10 ? 3 : -9 ) );
-    year = yearOfEra + era * 400 + ( month <= 2 ? 1 : 0 );
-}
-
-/*-------------------------------------------------------------------------*/
-
-Int32
-CTimeZoneRules::WeekdayOfDay( Int64 days )
-{GUCEF_TRACE;
-
-    // 1970-01-01 was a Thursday; 0 = Sunday
-    Int64 weekday = ( days + 4 ) % 7;
-    if ( weekday < 0 )
-        weekday += 7;
-    return (Int32) weekday;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -565,7 +511,7 @@ Int64
 CTimeZoneRules::TransitionMinutes( const STransition& transition, Int32 year, Int32 standardOffsetMinutes, Int32 offsetBeforeMinutes )
 {GUCEF_TRACE;
 
-    const Int64 first = DaysFromCivil( year, transition.month, 1 );
+    const Int64 first = CDate::CivilDateToDaysSinceUnixEpoch( year, (UInt32) transition.month, (UInt32) 1 );
     Int64 day = first;
     switch ( transition.kind )
     {
@@ -576,20 +522,20 @@ CTimeZoneRules::TransitionMinutes( const STransition& transition, Int32 year, In
         }
         case DAYKIND_LAST:
         {
-            day = first + TzDaysInMonth( year, transition.month ) - 1;
-            day -= ( WeekdayOfDay( day ) - transition.weekday + 7 ) % 7;
+            day = first + (Int32) CDate::GetDaysInMonthOfYear( year, (UInt32) ( transition.month ) ) - 1;
+            day -= ( (Int32) CDate::GetDayOfWeekOfDaysSinceUnixEpoch( day ) - transition.weekday + 7 ) % 7;
             break;
         }
         case DAYKIND_ON_OR_AFTER:
         {
             day = first + transition.dayOfMonth - 1;
-            day += ( transition.weekday - WeekdayOfDay( day ) + 7 ) % 7;
+            day += ( transition.weekday - (Int32) CDate::GetDayOfWeekOfDaysSinceUnixEpoch( day ) + 7 ) % 7;
             break;
         }
         case DAYKIND_ON_OR_BEFORE:
         {
             day = first + transition.dayOfMonth - 1;
-            day -= ( WeekdayOfDay( day ) - transition.weekday + 7 ) % 7;
+            day -= ( (Int32) CDate::GetDayOfWeekOfDaysSinceUnixEpoch( day ) - transition.weekday + 7 ) % 7;
             break;
         }
     }
@@ -667,7 +613,7 @@ CTimeZoneRules::OffsetAtMinute( const SZone& zone, Int64 utcMinute, Int32& offse
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::ToUtcSeconds( const CDateTime& dateTime, Int64& seconds, Int32& milliseconds )
+CTimeZoneRules::ToUnixEpochUtcSeconds( const CDateTime& dateTime, Int64& seconds, Int32& milliseconds )
 {GUCEF_TRACE;
 
     const Int32 month = dateTime.GetMonth();
@@ -676,11 +622,11 @@ CTimeZoneRules::ToUtcSeconds( const CDateTime& dateTime, Int64& seconds, Int32& 
     const Int32 minutes = dateTime.GetMinutes();
     const Int32 secs = dateTime.GetSeconds();
     const Int32 millis = dateTime.GetMilliseconds();
-    if ( month < 1 || month > 12 || day < 1 || day > TzDaysInMonth( dateTime.GetYear(), month ) ||
+    if ( month < 1 || month > 12 || day < 1 || day > (Int32) CDate::GetDaysInMonthOfYear( dateTime.GetYear(), (UInt32) ( month ) ) ||
          hours < 0 || hours > 23 || minutes < 0 || minutes > 59 || secs < 0 || secs > 59 || millis < 0 || millis > 999 )
         return false;
 
-    seconds = DaysFromCivil( dateTime.GetYear(), month, day ) * TZ_SECONDS_PER_DAY + hours * 3600 + minutes * 60 + secs;
+    seconds = CDate::CivilDateToDaysSinceUnixEpoch( dateTime.GetYear(), (UInt32) month, (UInt32) day ) * TZ_SECONDS_PER_DAY + hours * 3600 + minutes * 60 + secs;
     seconds -= (Int64) dateTime.GetTimeZoneUTCOffsetInMins() * 60;
     milliseconds = millis;
     return true;
@@ -689,15 +635,15 @@ CTimeZoneRules::ToUtcSeconds( const CDateTime& dateTime, Int64& seconds, Int32& 
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::FromUtcSeconds( Int64 seconds, Int32 milliseconds, Int32 offsetMinutes, CDateTime& dateTime )
+CTimeZoneRules::FromUnixEpochUtcSeconds( Int64 seconds, Int32 milliseconds, Int32 offsetMinutes, CDateTime& dateTime )
 {GUCEF_TRACE;
 
     const Int64 local = seconds + (Int64) offsetMinutes * 60;
     const Int64 days = TzFloorDiv( local, TZ_SECONDS_PER_DAY );
     const Int64 rest = local - days * TZ_SECONDS_PER_DAY;
     Int64 year = 0;
-    Int32 month = 0, day = 0;
-    CivilFromDays( days, year, month, day );
+    UInt32 month = 0, day = 0;
+    CDate::DaysSinceUnixEpochToCivilDate( days, year, month, day );
     if ( year < -32768 || year > 32767 )
         return false;
     dateTime.Set( (Int16) year, (UInt8) month, (UInt8) day, (Int8) ( rest / 3600 ), (Int8) ( ( rest / 60 ) % 60 ), (Int8) ( rest % 60 ), (Int16) milliseconds, (Int16) offsetMinutes );
@@ -707,7 +653,7 @@ CTimeZoneRules::FromUtcSeconds( Int64 seconds, Int32 milliseconds, Int32 offsetM
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::GetOffsetAtInstant( const CString& zoneName, Int64 utcSeconds, Int32& offsetMinutes, bool* isDaylightSaving ) const
+CTimeZoneRules::GetOffsetAtUnixEpochSeconds( const CString& zoneName, Int64 utcSeconds, Int32& offsetMinutes, bool* isDaylightSaving ) const
 {GUCEF_TRACE;
 
     const SZone* zone = GUCEF_NULL;
@@ -724,17 +670,17 @@ CTimeZoneRules::GetOffsetAtInstant( const CString& zoneName, const CDateTime& in
 
     Int64 utcSeconds = 0;
     Int32 milliseconds = 0;
-    return ToUtcSeconds( instant, utcSeconds, milliseconds ) && GetOffsetAtInstant( zoneName, utcSeconds, offsetMinutes, isDaylightSaving );
+    return ToUnixEpochUtcSeconds( instant, utcSeconds, milliseconds ) && GetOffsetAtUnixEpochSeconds( zoneName, utcSeconds, offsetMinutes, isDaylightSaving );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::GetLocalDay( const CString& zoneName, Int64 utcSeconds, Int32& day ) const
+CTimeZoneRules::GetLocalDaysSinceUnixEpoch( const CString& zoneName, Int64 utcSeconds, Int32& day ) const
 {GUCEF_TRACE;
 
     Int32 offset = 0;
-    if ( !GetOffsetAtInstant( zoneName, utcSeconds, offset, GUCEF_NULL ) )
+    if ( !GetOffsetAtUnixEpochSeconds( zoneName, utcSeconds, offset, GUCEF_NULL ) )
         return false;
     day = (Int32) TzFloorDiv( utcSeconds + (Int64) offset * 60, TZ_SECONDS_PER_DAY );
     return true;
@@ -743,15 +689,15 @@ CTimeZoneRules::GetLocalDay( const CString& zoneName, Int64 utcSeconds, Int32& d
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::GetLocalDate( const CString& zoneName, Int64 utcSeconds, CDate& date ) const
+CTimeZoneRules::GetLocalDateAtUnixEpochSeconds( const CString& zoneName, Int64 utcSeconds, CDate& date ) const
 {GUCEF_TRACE;
 
     Int32 day = 0;
-    if ( !GetLocalDay( zoneName, utcSeconds, day ) )
+    if ( !GetLocalDaysSinceUnixEpoch( zoneName, utcSeconds, day ) )
         return false;
     Int64 year = 0;
-    Int32 month = 0, dayOfMonth = 0;
-    CivilFromDays( day, year, month, dayOfMonth );
+    UInt32 month = 0, dayOfMonth = 0;
+    CDate::DaysSinceUnixEpochToCivilDate( day, year, month, dayOfMonth );
     if ( year < 1 || year > 9999 )
         return false;
     date = CDate( (UInt16) year, (UInt8) month, (UInt8) dayOfMonth );
@@ -761,11 +707,11 @@ CTimeZoneRules::GetLocalDate( const CString& zoneName, Int64 utcSeconds, CDate& 
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::UtcToLocal( const CString& zoneName, Int64 utcSeconds, CDateTime& local ) const
+CTimeZoneRules::UnixEpochSecondsToLocal( const CString& zoneName, Int64 utcSeconds, CDateTime& local ) const
 {GUCEF_TRACE;
 
     Int32 offset = 0;
-    return GetOffsetAtInstant( zoneName, utcSeconds, offset, GUCEF_NULL ) && FromUtcSeconds( utcSeconds, 0, offset, local );
+    return GetOffsetAtUnixEpochSeconds( zoneName, utcSeconds, offset, GUCEF_NULL ) && FromUnixEpochUtcSeconds( utcSeconds, 0, offset, local );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -777,9 +723,9 @@ CTimeZoneRules::UtcToLocal( const CString& zoneName, const CDateTime& instant, C
     Int64 utcSeconds = 0;
     Int32 milliseconds = 0;
     Int32 offset = 0;
-    return ToUtcSeconds( instant, utcSeconds, milliseconds ) &&
-           GetOffsetAtInstant( zoneName, utcSeconds, offset, GUCEF_NULL ) &&
-           FromUtcSeconds( utcSeconds, milliseconds, offset, local );
+    return ToUnixEpochUtcSeconds( instant, utcSeconds, milliseconds ) &&
+           GetOffsetAtUnixEpochSeconds( zoneName, utcSeconds, offset, GUCEF_NULL ) &&
+           FromUnixEpochUtcSeconds( utcSeconds, milliseconds, offset, local );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -844,7 +790,7 @@ CTimeZoneRules::ResolveLocalMinute( const SZone& zone                         ,
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::LocalToUtc( const CString& zoneName                ,
+CTimeZoneRules::LocalUnixEpochSecondsToUtcUnixEpochSeconds( const CString& zoneName                ,
                             Int64 localSeconds                     ,
                             TAmbiguousTimePolicy ambiguousPolicy   ,
                             TNonexistentTimePolicy nonexistentPolicy ,
@@ -883,15 +829,15 @@ CTimeZoneRules::LocalToUtc( const CString& zoneName                ,
     Int64 localSeconds = 0;
     Int32 milliseconds = 0;
     Int64 utcSeconds = 0;
-    return ToUtcSeconds( reading, localSeconds, milliseconds ) &&
-           LocalToUtc( zoneName, localSeconds, ambiguousPolicy, nonexistentPolicy, utcSeconds, kind ) &&
-           FromUtcSeconds( utcSeconds, milliseconds, 0, utc );
+    return ToUnixEpochUtcSeconds( reading, localSeconds, milliseconds ) &&
+           LocalUnixEpochSecondsToUtcUnixEpochSeconds( zoneName, localSeconds, ambiguousPolicy, nonexistentPolicy, utcSeconds, kind ) &&
+           FromUnixEpochUtcSeconds( utcSeconds, milliseconds, 0, utc );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::GetLocalTimeKind( const CString& zoneName, Int64 localSeconds, TLocalTimeKind& kind ) const
+CTimeZoneRules::GetLocalTimeKindOfUnixEpochSeconds( const CString& zoneName, Int64 localSeconds, TLocalTimeKind& kind ) const
 {GUCEF_TRACE;
 
     const SZone* zone = GUCEF_NULL;
@@ -905,27 +851,27 @@ CTimeZoneRules::GetLocalTimeKind( const CString& zoneName, Int64 localSeconds, T
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::GetLocalDayStart( const CString& zoneName, Int32 day, Int64& utcSeconds ) const
+CTimeZoneRules::GetUnixEpochSecondsOfLocalDayStart( const CString& zoneName, Int32 day, Int64& utcSeconds ) const
 {GUCEF_TRACE;
 
     // The first instant of the day: the earlier of the instants of local midnight, or when midnight does not exist (a transition skips it) the first
     // instant after the gap, which is midnight read with the offset before it.
-    return LocalToUtc( zoneName, (Int64) day * TZ_SECONDS_PER_DAY, AMBIGUOUSTIME_EARLIER, NONEXISTENTTIME_SHIFT_FORWARD, utcSeconds, GUCEF_NULL );
+    return LocalUnixEpochSecondsToUtcUnixEpochSeconds( zoneName, (Int64) day * TZ_SECONDS_PER_DAY, AMBIGUOUSTIME_EARLIER, NONEXISTENTTIME_SHIFT_FORWARD, utcSeconds, GUCEF_NULL );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::GetLocalDayBounds( const CString& zoneName, Int32 day, Int64& startUtcSeconds, Int64& endUtcSeconds ) const
+CTimeZoneRules::GetUnixEpochSecondsBoundsOfLocalDay( const CString& zoneName, Int32 day, Int64& startUtcSeconds, Int64& endUtcSeconds ) const
 {GUCEF_TRACE;
 
-    return GetLocalDayStart( zoneName, day, startUtcSeconds ) && GetLocalDayStart( zoneName, day + 1, endUtcSeconds );
+    return GetUnixEpochSecondsOfLocalDayStart( zoneName, day, startUtcSeconds ) && GetUnixEpochSecondsOfLocalDayStart( zoneName, day + 1, endUtcSeconds );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CTimeZoneRules::GetTransitionsOfYear( const CString& zoneName, Int32 year, bool& hasDaylightSaving, Int64& daylightStartUtcSeconds, Int64& daylightEndUtcSeconds ) const
+CTimeZoneRules::GetTransitionsOfYearInUnixEpochSeconds( const CString& zoneName, Int32 year, bool& hasDaylightSaving, Int64& daylightStartUtcSeconds, Int64& daylightEndUtcSeconds ) const
 {GUCEF_TRACE;
 
     hasDaylightSaving = false;

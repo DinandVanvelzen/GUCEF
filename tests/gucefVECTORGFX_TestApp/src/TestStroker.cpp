@@ -26,10 +26,10 @@
 #include <math.h>
 #include <string.h>
 
-#ifndef GUCEF_TESTFW_H
+#ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
-#define GUCEF_TESTFW_H
-#endif /* GUCEF_TESTFW_H ? */
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
@@ -77,7 +77,7 @@ StrokeArea( const double* xy, UInt32 count, bool closed, const CStrokeStyle& sty
     CPathStroker::Stroke( line, style, 0.05, outline );
     IMAGE::TPixelMapPtr target = TestPixels::MakeTarget( 64, 64 );
     CPathRenderer renderer;
-    renderer.FillFlattened( *target, 0, 0, outline, SAffine2D(), FILLRULE_NON_ZERO, CPaint( SRgba8( 255, 255, 255, 255 ) ) );
+    renderer.FillFlattened( *target, 0, 0, outline, CAffine2D(), FILLRULE_NON_ZERO, CPaint( SRgba8( 255, 255, 255, 255 ) ) );
     if ( GUCEF_NULL != targetOut )
         *targetOut = target;
     return TestPixels::SumOfChannel( *target, 3 );
@@ -252,7 +252,7 @@ PerformStrokerTests( void )
         CPathStroker::StrokeVariableWidth( points, widths, 2, 0.05, outline );
         IMAGE::TPixelMapPtr target = TestPixels::MakeTarget( 64, 64 );
         CPathRenderer renderer;
-        renderer.FillFlattened( *target, 0, 0, outline, SAffine2D(), FILLRULE_NON_ZERO, CPaint( SRgba8( 255, 255, 255, 255 ) ) );
+        renderer.FillFlattened( *target, 0, 0, outline, CAffine2D(), FILLRULE_NON_ZERO, CPaint( SRgba8( 255, 255, 255, 255 ) ) );
         // a trapezoid of mean width 6 and a round end of each width
         ASSERT_TRUE( fabs( TestPixels::SumOfChannel( *target, 3 ) - ( 240.0 + pi * 4.0 / 2.0 + pi * 16.0 / 2.0 ) ) < 3.0 );
         // thin at the start and thick at the end

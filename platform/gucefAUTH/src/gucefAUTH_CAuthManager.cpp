@@ -62,6 +62,11 @@
 #define GUCEF_AUTH_STRINGUTILS_H
 #endif /* GUCEF_AUTH_STRINGUTILS_H ? */
 
+#ifndef GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#include "gucefAUTH_CAuthProviderRegistry.h"
+#define GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H
+#endif /* GUCEF_AUTH_CAUTHPROVIDERREGISTRY_H ? */
+
 #include "gucefAUTH_CAuthManager.h"
 
 /*-------------------------------------------------------------------------//
@@ -993,7 +998,7 @@ CAuthManager::LinkAccount( const CAuthResult& result, TAuthFailureReason& failur
     }
 
     CLinkRecord record;
-    if ( !CLinkRecord::Create( *m_signer, result.accountRef, result.proof.GetDigestHex(), GetEpochTimeInMs(), record ) )
+    if ( !CLinkRecord::Create( *m_signer, result.accountRef, result.proof.GetDigestHex(), GetUnixEpochTimeInMs(), record ) )
     {
         failureReason = AUTHFAIL_INTERNAL;
         failureMessage = "The link record could not be signed, is there an \"ed25519\" signature codec?";

@@ -75,18 +75,18 @@ struct SPixel
     Int32 y;
 };
 
-/** The pixel at which the camera sees a point: the way back of SViewportCamera::GetPickRay() */
+/** The pixel at which the camera sees a point: the way back of CViewportCamera::GetPickRay() */
 SPixel
-Project( const GUI::SViewportCamera& camera, Float32 x, Float32 y, Float32 z = 0.0f )
+Project( const GUI::CViewportCamera& camera, Float32 x, Float32 y, Float32 z = 0.0f )
 {
-    const Float32 rx = x - camera.eye.x, ry = y - camera.eye.y, rz = z - camera.eye.z;
-    const Float32 depth = rx * camera.forward.x + ry * camera.forward.y + rz * camera.forward.z;
-    const Float32 across = ( rx * camera.right.x + ry * camera.right.y + rz * camera.right.z ) / depth;
-    const Float32 above = ( rx * camera.up.x + ry * camera.up.y + rz * camera.up.z ) / depth;
-    const Float32 tanHalf = tanf( 0.5f * camera.verticalFov );
+    const Float32 rx = x - camera.GetEye().x, ry = y - camera.GetEye().y, rz = z - camera.GetEye().z;
+    const Float32 depth = rx * camera.GetForward().x + ry * camera.GetForward().y + rz * camera.GetForward().z;
+    const Float32 across = ( rx * camera.GetRight().x + ry * camera.GetRight().y + rz * camera.GetRight().z ) / depth;
+    const Float32 above = ( rx * camera.GetUp().x + ry * camera.GetUp().y + rz * camera.GetUp().z ) / depth;
+    const Float32 tanHalf = tanf( 0.5f * camera.GetVerticalFov() );
     SPixel pixel;
-    pixel.x = (Int32) floorf( ( across / ( tanHalf * camera.GetAspect() ) + 1.0f ) * 0.5f * (Float32) camera.surfaceWidth + 0.5f );
-    pixel.y = (Int32) floorf( ( 1.0f - above / tanHalf ) * 0.5f * (Float32) camera.surfaceHeight + 0.5f );
+    pixel.x = (Int32) floorf( ( across / ( tanHalf * camera.GetAspect() ) + 1.0f ) * 0.5f * (Float32) camera.GetSurfaceWidth() + 0.5f );
+    pixel.y = (Int32) floorf( ( 1.0f - above / tanHalf ) * 0.5f * (Float32) camera.GetSurfaceHeight() + 0.5f );
     return pixel;
 }
 
@@ -235,20 +235,20 @@ TestCameraAndHover( void )
     GUCEF_TESTFW_TESTCASE( "Gizmo controller: The camera makes pick rays through the pixels of its surface" )
     try
     {
-        GUI::SViewportCamera camera;
+        GUI::CViewportCamera camera;
         GEOMETRY::CTRay3D< Float32 > ray;
         ASSERT_FALSE( camera.GetPickRay( 10.0f, 10.0f, ray ) );
-        camera.surfaceWidth = Width;
-        camera.surfaceHeight = Height;
+        camera.SetSurfaceWidth( Width );
+        camera.SetSurfaceHeight( Height );
         ASSERT_TRUE( Near( camera.GetAspect(), 4.0f / 3.0f, 1e-5f ) );
         ASSERT_TRUE( camera.GetPickRay( 320.0f, 240.0f, ray ) );
         ASSERT_TRUE( Near( ray.origin.z, 10.0f, 1e-5f ) && Near( ray.direction.AsVector().x, 0.0f, 1e-5f ) && Near( ray.direction.AsVector().z, -1.0f, 1e-5f ) );
         // the top right corner: up by tan( fov / 2 ) and right by that times the aspect, at distance 1
         ASSERT_TRUE( camera.GetPickRay( 640.0f, 0.0f, ray ) );
         const TVector d = ray.direction.AsVector();
-        const Float32 tanHalf = tanf( 0.5f * camera.verticalFov );
+        const Float32 tanHalf = tanf( 0.5f * camera.GetVerticalFov() );
         ASSERT_TRUE( Near( d.x / -d.z, tanHalf * 4.0f / 3.0f, 1e-5f ) && Near( d.y / -d.z, tanHalf, 1e-5f ) );
-        camera.aspect = 2.0f;
+        camera.SetAspectOverride( 2.0f );
         ASSERT_TRUE( camera.GetPickRay( 640.0f, 0.0f, ray ) );
         ASSERT_TRUE( Near( ray.direction.AsVector().x / -ray.direction.AsVector().z, tanHalf * 2.0f, 1e-5f ) );
     }
@@ -262,11 +262,11 @@ TestCameraAndHover( void )
     try
     {
         TController controller;
-        ASSERT_TRUE( 0 == controller.GetCamera().surfaceWidth );
+        ASSERT_TRUE( 0 == controller.GetCamera().GetSurfaceWidth() );
         const SPixel centre = { 320, 240 };
         ASSERT_FALSE( Move( controller, centre ) );     // no surface size: nothing is hit
         Prepare( controller );
-        ASSERT_TRUE( Near( controller.GetGizmo().GetScale(), 2.0f * 10.0f * tanf( 0.5f * controller.GetCamera().verticalFov ) * 0.15f, 1e-4f ) );
+        ASSERT_TRUE( Near( controller.GetGizmo().GetScale(), 2.0f * 10.0f * tanf( 0.5f * controller.GetCamera().GetVerticalFov() ) * 0.15f, 1e-4f ) );
         controller.ConsumeChanged();
         ASSERT_TRUE( Move( controller, OnArrowX( controller ) ) );
         ASSERT_TRUE( TGizmo::GIZMOHANDLE_TRANSLATE_X == controller.GetHoveredHandle() );
@@ -660,7 +660,7 @@ TestInAViewport( void )
         form.SetController( &chain );
         context->RenderFrame( 16 );
         const GUI::CRect rect = form.GetSurfaceRect();
-        ASSERT_TRUE( rect.width > 0 && (UInt32) rect.width == gizmo.GetCamera().surfaceWidth && (UInt32) rect.height == gizmo.GetCamera().surfaceHeight );
+        ASSERT_TRUE( rect.width > 0 && (UInt32) rect.width == gizmo.GetCamera().GetSurfaceWidth() && (UInt32) rect.height == gizmo.GetCamera().GetSurfaceHeight() );
         CGizmoEvents events( gizmo );
         const SPixel grab = OnArrowX( gizmo );
         const SPixel target = Project( gizmo.GetCamera(), 2.5f, 0.0f );

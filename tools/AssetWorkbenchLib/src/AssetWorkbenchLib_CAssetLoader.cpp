@@ -82,7 +82,7 @@ namespace {
 
 /** The task consumer factory is registered while any loader exists */
 UInt32 g_factoryUsers = 0;
-TAssetLoadTaskConsumerFactory* g_factory = GUCEF_NULL;
+TAssetLoadTaskConsumerFactory g_factory;
 
 void
 AcquireFactory( void )
@@ -90,8 +90,7 @@ AcquireFactory( void )
 
     if ( 0 == g_factoryUsers++ )
     {
-        g_factory = GUCEF_NEW TAssetLoadTaskConsumerFactory();
-        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAssetLoadTaskConsumer::TaskType, g_factory );
+        CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAssetLoadTaskConsumer::TaskType, &g_factory );
     }
 }
 
@@ -102,8 +101,6 @@ ReleaseFactory( void )
     if ( 0 == --g_factoryUsers )
     {
         CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CAssetLoadTaskConsumer::TaskType );
-        GUCEF_DELETE g_factory;
-        g_factory = GUCEF_NULL;
     }
 }
 
