@@ -9,8 +9,8 @@
 #   - image: the program, its libraries and the plugins (JSON, Opus voice codec, speech engines) on the Ubuntu
 #     release of this machine (the libraries of the build need its C++ runtime)
 #   - k3s: there is no registry, so the image is imported into the containerd
-#     of k3s on this machine (sudo k3s ctr images import). The hub runs on this
-#     node (nodeSelector)
+#     of k3s on this machine (sudo k3s ctr images import, only when k3s does not
+#     have the image). The hub runs on this node (nodeSelector)
 #
 # Prints the image name on the last line of its output.
 #
@@ -82,6 +82,17 @@ if ! docker image inspect "${IMAGE}" >/dev/null 2>&1; then
 fi
 
 MARKER="${CACHE_DIR}/imported-${VERSION}"
+# The import needs root, so it is done only when k3s lacks the image. The node lists its images without root; the
+# list is capped, so the marker of an earlier import counts as well.
+node_has_image()
+{
+    kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml get node "$(hostname | tr '[:upper:]' '[:lower:]')" \
+        -o jsonpath='{.status.images[*].names[*]}' 2>/dev/null | tr ' ' '\n' | grep -qx "docker.io/library/${IMAGE}"
+}
+if node_has_image; then
+    rm -f "${CACHE_DIR}"/imported-*
+    touch "${MARKER}"
+fi
 if [ ! -f "${MARKER}" ] || [ "${FORCE_IMPORT}" = "true" ]; then
     echo "Importing ${IMAGE} into k3s (sudo k3s ctr images import)"
     docker save "${IMAGE}" | sudo k3s ctr images import - >/dev/null || fail "Importing the image into k3s failed."

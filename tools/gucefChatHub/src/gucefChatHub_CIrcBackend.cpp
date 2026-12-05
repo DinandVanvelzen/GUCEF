@@ -368,6 +368,7 @@ CIrcBackend::OnMessage( const COM::CIrcMessageEventData& data )
     // every client logs in, so the account is known; without account-tag the nick is the account
     SChatMessage message;
     message.accountId = data.account.IsNULLOrEmpty() ? LowerCase( data.sourceNick ) : data.account;
+    message.accountVerified = !data.account.IsNULLOrEmpty();
     message.senderName = data.sourceNick;
     CORE::CString text = data.text;
 

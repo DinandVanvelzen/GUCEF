@@ -132,6 +132,9 @@ class CBotCall : public GUCEF::WEB::IWebRtcAudioSink
     /** Any thread: stops the current answer */
     void Interrupt( void );
 
+    /** Any thread: the voice of what the bot says next, see CSpokenConversation::SetVoice() */
+    void SetVoice( const GUCEF::CORE::CString& voice, const GUCEF::SPEECH::CISpeechSynthesizerBackendPtr& synthesizer );
+
     /** Owner: ends the conversation; returns once nothing uses its responder and listener anymore */
     void Close( void );
 

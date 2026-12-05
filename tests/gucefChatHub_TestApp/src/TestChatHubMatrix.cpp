@@ -129,7 +129,7 @@ class CFakeMatrix : public IFakeHttpHandler
 {
     public:
 
-    CFakeMatrix( void ) : lock(), queued(), requestLog(), sent(), typingCount( 0 ), loginCount( 0 ), syncCount( 0 ), unauthorized( 0 ), nextBatchNumber( 1 ) {}
+    CFakeMatrix( void ) : lock(), queued(), requestLog(), sent(), uploads(), typingCount( 0 ), loginCount( 0 ), syncCount( 0 ), unauthorized( 0 ), nextBatchNumber( 1 ) {}
 
     virtual void OnHttpRequest( const WEB::CHttpRequestData& request, WEB::CHttpResponseData& response ) GUCEF_VIRTUAL_OVERRIDE
     {
@@ -217,6 +217,12 @@ class CFakeMatrix : public IFakeHttpHandler
             return;
         }
 
+        if ( method == "POST" && Contains( path, "/_matrix/media/v3/upload" ) )
+        {
+            uploads.push_back( request.contentRepresentation + " " + CORE::UInt32ToString( request.content.GetDataSize() ) );
+            RespondJson( response, 200, "{\"content_uri\":\"mxc://test.local/pic1\"}" );
+            return;
+        }
         if ( method == "PUT" && Contains( path, "/typing/" ) )
         {
             ++typingCount;
@@ -245,12 +251,14 @@ class CFakeMatrix : public IFakeHttpHandler
     UInt32 SentCount( void ) { MT::CScopeMutex l( lock ); return (UInt32) sent.size(); }
     CORE::CString Sent( UInt32 index ) { MT::CScopeMutex l( lock ); return index < sent.size() ? sent[ index ] : CORE::CString::Empty; }
     CORE::CString Log( void ) { MT::CScopeMutex l( lock ); return requestLog; }
+    CORE::CString Upload( UInt32 index ) { MT::CScopeMutex l( lock ); return index < uploads.size() ? uploads[ index ] : CORE::CString::Empty; }
     UInt32 Typing( void ) { MT::CScopeMutex l( lock ); return typingCount; }
 
     MT::CMutex lock;
     std::vector< CORE::CString > queued;
     CORE::CString requestLog;
     std::vector< CORE::CString > sent;
+    std::vector< CORE::CString > uploads;
     UInt32 typingCount;
     UInt32 loginCount;
     UInt32 syncCount;
@@ -373,6 +381,9 @@ PerformChatHubMatrixTests( void )
             ASSERT_TRUE( CMatrixBackend::AliasOf( "", "home.example" ).IsNULLOrEmpty() );
             ASSERT_TRUE( CMatrixBackend::LocalPartOf( "@Alice:home.example" ) == "alice" );
             ASSERT_TRUE( CMatrixBackend::LocalPartOf( "@bob" ) == "bob" );
+            // a user of another server is not the user of this one with the same name
+            ASSERT_TRUE( CMatrixBackend::AccountOf( "@Alice:home.example", "home.example" ) == "alice" );
+            ASSERT_TRUE( CMatrixBackend::AccountOf( "@alice:elsewhere.example", "home.example" ) == "@alice:elsewhere.example" );
             ASSERT_TRUE( CMatrixBackend::UrlEncode( "#family:home.example" ) == "%23family%3Ahome.example" );
             ASSERT_TRUE( CMatrixBackend::UrlEncode( "!abc:x y" ) == "%21abc%3Ax%20y" );
             ASSERT_TRUE( CMatrixBackend::JsonString( "a\"b\\c\nd\te" ) == "\"a\\\"b\\\\c\\nd\\te\"" );
@@ -382,6 +393,19 @@ PerformChatHubMatrixTests( void )
             ASSERT_TRUE( CMatrixBackend::FileNameForMimeType( "audio/mp4" ) == "voice.m4a" );
             ASSERT_TRUE( CMatrixBackend::FileNameForMimeType( "audio/x-wav" ) == "voice.wav" );
             ASSERT_TRUE( CMatrixBackend::FileNameForMimeType( "" ) == "voice.ogg" );
+
+            // the size of a picture from its header, for the info of an m.image
+            const unsigned char jpeg[ 21 ] = { 0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 'J', 'F', 0xFF, 0xC0, 0, 11, 8, 0x03, 0x00, 0x05, 0x00, 3, 1, 0x22, 0 };
+            CORE::CDynamicBuffer picture;
+            picture.CopyFrom( sizeof( jpeg ), jpeg );
+            UInt32 width = 0;
+            UInt32 height = 0;
+            ASSERT_TRUE( CMatrixBackend::ImageSize( picture, width, height ) && 1280 == width && 768 == height );
+            const CORE::CString content = CMatrixBackend::ImageMessageJson( "mxc://x/y", "image/jpeg", picture, "" );
+            ASSERT_TRUE( Contains( content, "\"body\":\"picture.jpg\"" ) && Contains( content, "\"w\":1280,\"h\":768" ) );
+            CORE::CDynamicBuffer gif;
+            gif.CopyFrom( 4, "GIF8" );
+            ASSERT_FALSE( CMatrixBackend::ImageSize( gif, width, height ) );
         }
         catch ( ... )
         {
@@ -525,6 +549,20 @@ PerformChatHubMatrixTests( void )
             ASSERT_TRUE( Contains( hangup, "/send/m.call.hangup/" ) && Contains( hangup, "\"reason\":\"user_hangup\"" ) );
             const CORE::CString reject = matrix.Sent( 4 );
             ASSERT_TRUE( Contains( reject, "/send/m.call.reject/" ) && Contains( reject, "\"version\":0" ) && !Contains( reject, "party_id" ) );
+
+            // a picture: uploaded, then sent as an m.image of the room with its size
+            const unsigned char png[ 24 ] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 4, 0, 0, 0, 3, 0 };
+            CORE::CDynamicBuffer picture;
+            picture.CopyFrom( sizeof( png ), png );
+            ASSERT_TRUE( backend.SendImage( "!inv:test.local", "image/png", picture, "a red fox" ) );
+            ASSERT_FALSE( backend.SendImage( "!inv:test.local", "image/png", CORE::CDynamicBuffer(), "nothing" ) );
+            ASSERT_TRUE( PulseUntil( backend, [&matrix]() { return matrix.SentCount() >= 6; }, 15000 ) );
+            ASSERT_TRUE( matrix.Upload( 0 ) == "image/png 24" );
+            const CORE::CString image = matrix.Sent( 5 );
+            ASSERT_TRUE( Contains( image, "/send/m.room.message/" ) && ( Contains( image, "!inv:test.local" ) || Contains( image, "%21inv%3Atest.local" ) ) );
+            ASSERT_TRUE( Contains( image, "\"msgtype\":\"m.image\"" ) && Contains( image, "\"url\":\"mxc://test.local/pic1\"" ) );
+            ASSERT_TRUE( Contains( image, "\"body\":\"a red fox\"" ) && Contains( image, "\"filename\":\"picture.png\"" ) );
+            ASSERT_TRUE( Contains( image, "\"mimetype\":\"image/png\",\"size\":24,\"w\":1024,\"h\":768" ) );
 
             // the recording
             CORE::CDynamicBuffer bytes;

@@ -84,6 +84,7 @@ struct SChatMessage
     GUCEF::CORE::CString text;              /**< what was said, without the address of the bot; empty for voice only or a bare address */
     GUCEF::CORE::CString senderName;        /**< what people see the sender as; addressed in the answer in a room */
     GUCEF::CORE::CString accountId;         /**< the stable name of the sender, whose usage it counts as */
+    bool accountVerified;                   /**< the chat server vouches that the sender is that account: only then does it give rights */
     GUCEF::CORE::CString conversationKey;   /**< one memory per key: the room, or the private chat with the person */
     GUCEF::CORE::CString replyTarget;       /**< what IChatBackend::SendReply() needs to answer: the room or the person */
     GUCEF::CORE::CString roomName;          /**< the name of the room for the log; empty in a private chat */
@@ -106,6 +107,7 @@ struct SChatCall
     GUCEF::CORE::CString offerSdp;          /**< the session description of the caller */
     GUCEF::CORE::CString senderName;        /**< what people see the caller as */
     GUCEF::CORE::CString accountId;         /**< the stable name of the caller */
+    bool accountVerified;                   /**< as in SChatMessage */
     GUCEF::CORE::CString conversationKey;   /**< as in SChatMessage: the private chat with the caller */
     GUCEF::CORE::CString replyTarget;       /**< the chat the call comes from, where the bot says what it heard */
     SChatCall( void );
@@ -167,6 +169,16 @@ class IChatBackend
                             EChatScope scope                        ,
                             const GUCEF::CORE::CString& addressee   ,
                             const GUCEF::CORE::CString& text        ) = 0;
+
+    /**
+     *  Shows a picture in a room or to a person. Never blocks for long: the backend sends it in the background.
+     *  @param description  what it shows, as the text of the picture for those who cannot see it; may be empty
+     *  @return false when the chat system cannot show pictures (nothing is sent)
+     */
+    virtual bool SendImage( const GUCEF::CORE::CString& replyTarget        ,
+                            const GUCEF::CORE::CString& mimeType           ,
+                            const GUCEF::CORE::CDynamicBuffer& bytes       ,
+                            const GUCEF::CORE::CString& description        ) { (void) replyTarget; (void) mimeType; (void) bytes; (void) description; return false; }
 
     /** Shows or hides that the bot is working on an answer, where the chat system has such a thing */
     virtual void SendTyping( const GUCEF::CORE::CString& replyTarget, bool active ) = 0;

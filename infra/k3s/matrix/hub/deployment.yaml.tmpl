@@ -1,4 +1,19 @@
 # gucefChatHub with the Matrix backend: the LLM bots. Rendered by ../setup.sh (placeholders ${MATRIX_...}).
+# what the bots remember of their conversations
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chat-hub-data
+  namespace: matrix
+  labels:
+    app: chat-hub
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ${MATRIX_STORAGE_CLASS}
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,6 +44,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 65534
         runAsGroup: 65534
+        fsGroup: 65534
       containers:
         - name: hub
           image: ${MATRIX_HUB_IMAGE}
@@ -53,7 +69,21 @@ spec:
             - name: config
               mountPath: /etc/gucef-chat-hub
               readOnly: true
+            - name: data
+              mountPath: /var/lib/gucef-chat-hub
+            - name: tools
+              mountPath: /etc/gucef-chat-hub-tools
+              readOnly: true
       volumes:
         - name: config
           configMap:
             name: matrix-hub-config
+        - name: data
+          persistentVolumeClaim:
+            claimName: chat-hub-data
+        # the tokens of the tools of the bots, when they have any
+        - name: tools
+          secret:
+            secretName: matrix-hub-tools
+            defaultMode: 0440
+            optional: true

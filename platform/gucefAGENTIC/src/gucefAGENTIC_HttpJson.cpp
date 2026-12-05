@@ -1,5 +1,5 @@
 /*
- *  gucefChatHub: chat hub with LLM bots for the family chat servers (IRC, Matrix)
+ *  gucefAGENTIC: GUCEF module providing agents that use language models and tools
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -47,7 +47,12 @@
 #define GUCEF_WEB_CHTTPCLIENT_H
 #endif /* GUCEF_WEB_CHTTPCLIENT_H ? */
 
-#include "gucefChatHub_HttpJson.h"
+#ifndef GUCEF_COM_CJSONRPCENDPOINT_H
+#include "gucefCOM_CJsonRpcEndpoint.h"
+#define GUCEF_COM_CJSONRPCENDPOINT_H
+#endif /* GUCEF_COM_CJSONRPCENDPOINT_H ? */
+
+#include "gucefAGENTIC_HttpJson.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -55,9 +60,9 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace GUCEFChatHub {
+namespace GUCEF {
+namespace AGENTIC {
 
-using namespace GUCEF;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -108,15 +113,7 @@ bool
 JsonToText( const CORE::CDataNode& node, CORE::CString& text )
 {GUCEF_TRACE;
 
-    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
-    if ( !GetJsonCodec( codec ) )
-        return false;
-    CORE::CDynamicBuffer buffer;
-    CORE::CDynamicBufferAccess access( buffer );
-    if ( !codec->StoreDataTree( &node, &access ) )
-        return false;
-    text = BufferAsText( buffer, buffer.GetDataSize() );
-    return true;
+    return COM::CJsonRpcEndpoint::ToJsonText( node, text );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -191,12 +188,13 @@ JsonExchange( const CORE::CString& method              ,
     CORE::CDynamicBuffer requestBody;
     if ( GUCEF_NULL != body )
     {
-        CORE::CDynamicBufferAccess bodyAccess( requestBody );
-        if ( !codec->StoreDataTree( body, &bodyAccess ) )
+        CORE::CString json;
+        if ( !JsonToText( *body, json ) )
         {
             error = "the request could not be written as JSON";
             return false;
         }
+        requestBody.CopyFrom( json.ByteSize() > 0 ? json.ByteSize() - 1 : 0, json.C_String() );
     }
 
     SHttpReply reply;
@@ -238,6 +236,7 @@ JsonExchange( const CORE::CString& method              ,
 
 /*-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEFChatHub */
+}; /* namespace AGENTIC */
+}; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

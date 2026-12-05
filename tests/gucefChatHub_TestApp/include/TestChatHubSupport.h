@@ -155,7 +155,15 @@ class CFakeBackend : public GUCEFChatHub::IChatBackend
     /** What FetchAudio() gives, or the reason it fails when audioError is not empty */
     void SetAudio( const GUCEF::CORE::CString& bytes, const GUCEF::CORE::CString& audioError );
 
+    struct SImage
+    {
+        GUCEF::CORE::CString target;
+        GUCEF::CORE::CString mimeType;
+        GUCEF::UInt32 size;
+    };
+
     std::vector< SReply > GetReplies( void ) const;
+    std::vector< SImage > GetImages( void ) const;
     GUCEF::UInt32 GetReplyCount( void ) const;
     GUCEF::CORE::CString GetAudioSource( void ) const;
 
@@ -166,6 +174,7 @@ class CFakeBackend : public GUCEFChatHub::IChatBackend
     virtual void Pulse( void ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SendReply( const GUCEF::CORE::CString& replyTarget, GUCEFChatHub::EChatScope scope, const GUCEF::CORE::CString& addressee, const GUCEF::CORE::CString& text ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SendTyping( const GUCEF::CORE::CString& replyTarget, bool active ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SendImage( const GUCEF::CORE::CString& replyTarget, const GUCEF::CORE::CString& mimeType, const GUCEF::CORE::CDynamicBuffer& bytes, const GUCEF::CORE::CString& description ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool FetchAudio( const GUCEFChatHub::SChatAudio& audio, GUCEF::CORE::CDynamicBuffer& bytes, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::CORE::CString GetSystemName( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::CORE::CString GetRoomLabel( const GUCEF::CORE::CString& room ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -177,6 +186,7 @@ class CFakeBackend : public GUCEFChatHub::IChatBackend
 
     mutable GUCEF::MT::CMutex m_lock;
     std::vector< SReply > m_replies;
+    std::vector< SImage > m_images;
     GUCEF::CORE::CString m_audioBytes;
     GUCEF::CORE::CString m_audioError;
     GUCEF::CORE::CString m_audioSource;

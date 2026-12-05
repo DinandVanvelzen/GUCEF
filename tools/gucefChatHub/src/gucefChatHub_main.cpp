@@ -112,6 +112,9 @@
 #define GUCEF_SPEECH_CSPEECHGLOBAL_H
 #endif /* GUCEF_SPEECH_CSPEECHGLOBAL_H ? */
 
+#include "gucefAGENTIC_CFileAgentSessionStore.h"
+#include "gucefAGENTIC_CDelegatedTasks.h"
+#include "gucefAGENTIC_CMcpToolProvider.h"
 #include "gucefChatHub_CIrcBackend.h"
 #include "gucefChatHub_CMatrixBackend.h"
 #include "gucefChatHub_LlmBot.h"
@@ -240,10 +243,25 @@ SplitList( const CORE::CString& text, CORE::CString::StringVector& items )
 /*-------------------------------------------------------------------------*/
 
 static void
+LoadTtsEngine( const CORE::CDataNode& node, TTtsEngineSettingsVector& engines )
+{
+    STtsEngineSettings entry;
+    entry.engine.backend = "openai";
+    entry.engine.LoadConfig( node );
+    entry.name = Attribute( node, "name", "default" );
+    if ( !entry.engine.baseUrl.IsNULLOrEmpty() )
+        engines.push_back( entry );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 LoadVoiceSettings( const CORE::CDataNode& node, SBotVoiceSettings& voice )
 {
     voice.speak = node.GetAttributeValue( "speak" ).AsBool( true );
     voice.voice = Attribute( node, "voice", voice.voice );
+    voice.engine = Attribute( node, "engine", voice.engine );
+    voice.switchable = node.GetAttributeValue( "switchable" ).AsBool( voice.switchable );
     voice.language = Attribute( node, "language", voice.language );
     voice.english = Attribute( node, "english", voice.english );
     SplitList( Attribute( node, "languages" ), voice.languages );
@@ -254,6 +272,134 @@ LoadVoiceSettings( const CORE::CDataNode& node, SBotVoiceSettings& voice )
     voice.callTranscript = node.GetAttributeValue( "callTranscript" ).AsBool( voice.callTranscript );
     voice.maxCallMinutes = node.GetAttributeValue( "maxCallMinutes" ).AsUInt32( voice.maxCallMinutes );
     voice.callSystemPrompt = Attribute( node, "callSystemPrompt", voice.callSystemPrompt );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The MCP servers whose tools bots can use. Only their tools that change nothing are offered, unless the source says
+ *  allowChanges
+ */
+static void
+LoadToolSources( const CORE::CDataNode& root, TBotToolSourceVector& sources )
+{
+    const CORE::CDataNode* list = root.FindChild( "toolSources" );
+    const CORE::CDataNode* node = GUCEF_NULL != list ? list->GetFirstChild() : GUCEF_NULL;
+    while ( GUCEF_NULL != node )
+    {
+        SBotToolSource source;
+        source.name = Attribute( *node, "name" );
+        COM::CMcpClientSettings settings;
+        settings.url = Attribute( *node, "url" );
+        settings.caBundlePath = Attribute( *node, "caFile" );
+        settings.tokenFile = Attribute( *node, "tokenFile" );
+        settings.tokenFileMode = Attribute( *node, "tokenFileMode", settings.tokenFileMode );
+        settings.requestTimeoutMs = node->GetAttributeValue( "timeoutSecs" ).AsUInt32( settings.requestTimeoutMs / 1000 ) * 1000;
+        settings.allowPlainHttp = node->GetAttributeValue( "allowPlainHttp" ).AsBool( false );
+        // a result with a picture is larger than the default allows
+        settings.maxResponseBytes = node->GetAttributeValue( "maxResponseMiB" ).AsUInt32( settings.maxResponseBytes / 1048576 ) * 1048576;
+        settings.clientName = "gucefChatHub";
+        source.specialist = Attribute( *node, "specialist" );
+        const bool untrusted = node->GetAttributeValue( "untrusted" ).AsBool( false );
+        const bool allowChanges = node->GetAttributeValue( "allowChanges" ).AsBool( false );
+        SplitList( Attribute( *node, "users" ), source.users );
+        source.inRooms = node->GetAttributeValue( "rooms" ).AsBool( false );
+        source.background = node->GetAttributeValue( "background" ).AsBool( false );
+        CORE::CString::StringVector only;
+        SplitList( Attribute( *node, "tools" ), only );
+        node = node->GetNext();
+
+        CORE::CString problem;
+        COM::CMcpClientPtr client = COM::CMcpClient::Create();
+        if ( source.name.IsNULLOrEmpty() || !settings.IsUsable( problem ) || !client->SetSettings( settings ) )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The tool source \"" + source.name + "\" is left out: " +
+                               ( problem.IsNULLOrEmpty() ? CORE::CString( "it needs a name and a usable url" ) : problem ) );
+            continue;
+        }
+        // what a web specialist reads is written by strangers, and so are the titles and descriptions of the packs of an asset
+        // store (by their sellers): such a source is never given tools that change things
+        const bool fromOutside = untrusted || "web" == source.specialist || "assets" == source.specialist;
+        if ( allowChanges && fromOutside )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The tool source \"" + source.name + "\" is left out: "
+                               "a source with content from outside cannot have allowChanges" );
+            continue;
+        }
+        AGENTIC::CMcpToolProvider* provider = GUCEF_NEW AGENTIC::CMcpToolProvider( client, allowChanges );
+        provider->SetOnlyTools( CORE::CString::StringSet( only.begin(), only.end() ) );
+        // what a web or asset specialist reads is content from outside, whatever the configuration says
+        provider->SetResultsAreUntrusted( fromOutside );
+        // the pictures of the asset store are renders of the owner's own assets: they are shown, its text stays content from outside
+        provider->SetPicturesAreShown( "assets" == source.specialist );
+        source.provider = AGENTIC::CIAgentToolProviderPtr( provider );
+        if ( source.users.empty() )
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The tool source \"" + source.name + "\" has no users: nobody can use it" );
+        sources.push_back( source );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The background tasks of the hub: the kinds people may start, from "tasks" of the configuration */
+struct STaskConfig
+{
+    std::vector< AGENTIC::CDelegatedTaskKind > kinds;
+    CORE::CString::StringVector users;
+    UInt32 maxPerPerson;
+    CORE::CString stateDir;
+
+    STaskConfig( void ) : kinds(), users(), maxPerPerson( 1 ), stateDir() {}
+};
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  "tasks": the server of run_agent_task (gucefMcpLocalLlm) and per kind of task its profile with the caller token of
+ *  that profile. A kind that cannot be reached is left out with a warning
+ */
+static void
+LoadTasks( const CORE::CDataNode& root, STaskConfig& tasks )
+{
+    const CORE::CDataNode* node = root.FindChild( "tasks" );
+    if ( GUCEF_NULL == node )
+        return;
+    SplitList( Attribute( *node, "users" ), tasks.users );
+    tasks.maxPerPerson = node->GetAttributeValue( "maxPerPerson" ).AsUInt32( 1 );
+    tasks.stateDir = Attribute( *node, "stateDir" );
+    const CORE::CDataNode* kinds = node->FindChild( "kinds" );
+    const CORE::CDataNode* kindNode = GUCEF_NULL != kinds ? kinds->GetFirstChild() : GUCEF_NULL;
+    while ( GUCEF_NULL != kindNode )
+    {
+        AGENTIC::CDelegatedTaskKind kind;
+        kind.name = Attribute( *kindNode, "name" );
+        kind.use = Attribute( *kindNode, "use" );
+        kind.profile = Attribute( *kindNode, "profile" );
+        COM::CMcpClientSettings settings;
+        settings.url = Attribute( *kindNode, "url", Attribute( *node, "url" ) );
+        settings.caBundlePath = Attribute( *kindNode, "caFile", Attribute( *node, "caFile" ) );
+        settings.tokenFile = Attribute( *kindNode, "tokenFile" );
+        settings.tokenFileMode = Attribute( *kindNode, "tokenFileMode", Attribute( *node, "tokenFileMode", settings.tokenFileMode ) );
+        settings.requestTimeoutMs = node->GetAttributeValue( "timeoutSecs" ).AsUInt32( 30 ) * 1000;
+        settings.allowPlainHttp = node->GetAttributeValue( "allowPlainHttp" ).AsBool( false );
+        settings.clientName = "gucefChatHub";
+        kindNode = kindNode->GetNext();
+
+        CORE::CString problem;
+        COM::CMcpClientPtr client = COM::CMcpClient::Create();
+        if ( kind.name.IsNULLOrEmpty() || kind.profile.IsNULLOrEmpty() || !settings.IsUsable( problem ) || !client->SetSettings( settings ) )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The task kind \"" + kind.name + "\" is left out: " +
+                               ( problem.IsNULLOrEmpty() ? CORE::CString( "it needs a name, a profile and a usable url" ) : problem ) );
+            continue;
+        }
+        if ( kind.use.IsNULLOrEmpty() )
+            kind.use = "tasks of the profile " + kind.profile;
+        kind.client = client;
+        tasks.kinds.push_back( kind );
+    }
+    if ( !tasks.kinds.empty() && tasks.users.empty() )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Background tasks are configured without users: nobody can start them" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -289,13 +435,40 @@ struct SHubConfig
  *    "stt": { "backend": "openai", "baseUrl": "http://speaches.stt.svc.cluster.local:8000/v1",
  *             "model": "Systran/faster-whisper-small", "apiKeyEnv": "NAME_OF_ENV_VAR", "language": "",
  *             "timeoutSecs": 120, "echoTranscript": true },
- *    "tts": { "backend": "zonos", "baseUrl": "http://tts.tts.svc.cluster.local:8000/v1", "timeoutSecs": 60 },
+ *    "ttsEngines": [ { "name": "cluster", "backend": "zonos", "baseUrl": "http://tts.tts.svc.cluster.local:8000/v1", "timeoutSecs": 60 } ],
  *    "calls": { "enabled": true, "udpPort": 30510, "announcedAddress": "192.168.1.20" },             matrix
+ *    "toolSources": [ { "name": "ci", "url": "https://192.168.1.20:30791/mcp", "caFile": "PEM", "tokenFile": "file with the bearer token",
+ *                       "tokenFileMode": "mounted-secret", "users": "dinand", "rooms": false, "tools": "", "timeoutSecs": 30 },
+ *                     { "name": "web", "url": "http://websearch.websearch.svc.cluster.local:38794/mcp", "allowPlainHttp": true,
+ *                       "tokenFile": "...", "tokenFileMode": "mounted-secret", "users": "dinand", "specialist": "web",
+ *                       "timeoutSecs": 45 },
+ *                     { "name": "devices", "url": "http://devicecontrol.devicecontrol.svc.cluster.local:38795/mcp",
+ *                       "allowPlainHttp": true, "tokenFile": "...", "tokenFileMode": "mounted-secret", "users": "alice",
+ *                       "allowChanges": true, "timeoutSecs": 45 },
+ *                     { "name": "images", "url": "http://imagegen.imagegen.svc.cluster.local:38796/mcp",
+ *                       "allowPlainHttp": true, "tokenFile": "...", "tokenFileMode": "mounted-secret", "users": "alice",
+ *                       "timeoutSecs": 300, "maxResponseMiB": 24, "background": true } ],
+ *                       "background": the tools take long: in a private chat or call they run in the background, and the
+ *                       person is told when they are done;
+ *                       "specialist": "web": the bot gets one tool, an agent that looks things up with the tools of the
+ *                       source; "specialist": "assets": the same for the asset store (tools/AssetToolsMcp), whose text is
+ *                       content from outside and whose pictures are shown; "untrusted": true: the results hold text from outside, after which no other tools run;
+ *                       "allowChanges": true: also the tools that change something (device_command), not for a source
+ *                       with content from outside; "maxResponseMiB": the largest response of the server (default 1),
+ *                       for results that carry pictures, which are shown in the chat
+ *    "tasks": { "url": "https://<node>:8791/mcp", "caFile": "PEM", "tokenFileMode": "mounted-secret", "users": "alice",
+ *               "maxPerPerson": 1, "timeoutSecs": 30, "stateDir": "/var/lib/gucef-chat-hub/tasks",
+ *               "kinds": [ { "name": "code", "use": "look into or change the code of the GUCEF repository",
+ *                            "profile": "chat-code", "tokenFile": "the caller token of the profile" } ] },
+ *                       background tasks: run_agent_task of gucefMcpLocalLlm, one kind per profile, for the accounts of
+ *                       "users" in private chats and calls of the bots with "tasks": true. The reports come back into
+ *                       the private chat; "stateDir" keeps the running tasks across restarts
+ *    "sessionsDir": "/var/lib/gucef-chat-hub/sessions",   where conversations are kept across restarts; empty: nowhere
  *    "threads": 8,
  *    "bots": [ { "nick": "qwen", "passwordEnv": "NAME_OF_ENV_VAR", "displayName": "...", "room": "#qwen",
  *                "channels": "#family", "vendor": "llamacpp", "baseUrl": "http://...:8080/v1", "model": "",
  *                "apiKeyEnv": "NAME_OF_ENV_VAR", "effort": "", "maxTokens": 2048, "thinking": false,
- *                "dailyTokens": 0, "maxHistoryTurns": 20, "hearVoice": true, "systemPrompt": "",
+ *                "dailyTokens": 0, "maxHistoryTurns": 20, "hearVoice": true, "systemPrompt": "", "tools": "ci", "tasks": false,
  *                "voice": { "speak": true, "voice": "Rupert", "language": "", "english": "en-GB", "languages": "en,nl",
  *                           "greeting": "Hello, this is {name}.", "bargeIn": "pause", "bargeInMs": 300,
  *                           "endOfTurnMs": 700, "callTranscript": true, "maxCallMinutes": 30, "callSystemPrompt": "" } } ]
@@ -376,18 +549,36 @@ LoadHubConfig( const CORE::CString& path, SHubConfig& config, CORE::CString& pro
         config.speech.language = Attribute( *stt, "language" );
         config.speech.echoTranscript = stt->GetAttributeValue( "echoTranscript" ).AsBool( true );
     }
-    const CORE::CDataNode* tts = root.FindChild( "tts" );
-    if ( GUCEF_NULL != tts )
+    // "ttsEngines": a list of named engines; "tts": just one
+    const CORE::CDataNode* engines = root.FindChild( "ttsEngines" );
+    const CORE::CDataNode* engineNode = GUCEF_NULL != engines ? engines->GetFirstChild() : GUCEF_NULL;
+    while ( GUCEF_NULL != engineNode )
     {
-        config.speech.tts.backend = "openai";
-        config.speech.tts.LoadConfig( *tts );
+        LoadTtsEngine( *engineNode, config.speech.ttsEngines );
+        engineNode = engineNode->GetNext();
     }
+    const CORE::CDataNode* tts = root.FindChild( "tts" );
+    if ( GUCEF_NULL != tts && config.speech.ttsEngines.empty() )
+        LoadTtsEngine( *tts, config.speech.ttsEngines );
+
+    TBotToolSourceVector toolSources;
+    WEB::CWebGlobal::Instance();                // the transport the tool sources are reached with
+    LoadToolSources( root, toolSources );
+
+    STaskConfig taskConfig;
+    LoadTasks( root, taskConfig );
+
+    AGENTIC::CIAgentSessionStorePtr sessions;
+    const CORE::CString sessionsDir = Attribute( root, "sessionsDir" );
+    if ( !sessionsDir.IsNULLOrEmpty() )
+        sessions = AGENTIC::CIAgentSessionStorePtr( GUCEF_NEW AGENTIC::CFileAgentSessionStore( sessionsDir ) );
 
     const CORE::CDataNode* bots = root.FindChild( "bots" );
     const CORE::CDataNode* botNode = GUCEF_NULL != bots ? bots->GetFirstChild() : GUCEF_NULL;
     while ( GUCEF_NULL != botNode )
     {
         SBotSettings bot;
+        bot.sessions = sessions;
         bot.nick = Attribute( *botNode, "nick" );
         const CORE::CString passwordEnv = Attribute( *botNode, "passwordEnv" );
         bot.password = passwordEnv.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::GetEnv( passwordEnv );
@@ -411,6 +602,41 @@ LoadHubConfig( const CORE::CString& path, SHubConfig& config, CORE::CString& pro
         const CORE::CDataNode* voice = botNode->FindChild( "voice" );
         if ( GUCEF_NULL != voice )
             LoadVoiceSettings( *voice, bot.voice );
+        CORE::CString::StringVector toolNames;
+        SplitList( Attribute( *botNode, "tools" ), toolNames );
+        for ( size_t t=0; t<toolNames.size(); ++t )
+        {
+            bool found = false;
+            for ( size_t s=0; s<toolSources.size() && !found; ++s )
+            {
+                found = toolSources[ s ].name == toolNames[ t ];
+                if ( found && !CLlmBot::AddToolSource( bot, toolSources[ s ] ) )
+                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Bot " + bot.nick + " goes without the tools \"" + toolNames[ t ] + "\": there is no specialist \"" + toolSources[ s ].specialist + "\"" );
+            }
+            if ( !found )
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Bot " + bot.nick + " goes without the tools \"" + toolNames[ t ] + "\": there is no usable tool source with that name" );
+        }
+        // background tasks: each bot follows and reports its own
+        if ( botNode->GetAttributeValue( "tasks" ).AsBool( false ) && !bot.nick.IsNULLOrEmpty() )
+        {
+            if ( taskConfig.kinds.empty() )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Bot " + bot.nick + " goes without background tasks: no usable kind of task is configured" );
+            }
+            else
+            {
+                bot.tasks = AGENTIC::CDelegatedTasksPtr( GUCEF_NEW AGENTIC::CDelegatedTasks() );
+                for ( size_t k=0; k<taskConfig.kinds.size(); ++k )
+                    bot.tasks->AddKind( taskConfig.kinds[ k ] );
+                bot.tasks->SetMaxPerOwner( taskConfig.maxPerPerson );
+                if ( !taskConfig.stateDir.IsNULLOrEmpty() )
+                {
+                    CORE::CreateDirs( taskConfig.stateDir );
+                    bot.tasks->SetStateFile( CORE::CombinePath( taskConfig.stateDir, bot.nick + ".tasks.json" ) );
+                }
+                bot.taskUsers = taskConfig.users;
+            }
+        }
         botNode = botNode->GetNext();
 
         if ( bot.nick.IsNULLOrEmpty() )
@@ -418,7 +644,7 @@ LoadHubConfig( const CORE::CString& path, SHubConfig& config, CORE::CString& pro
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: A bot without a nick is left out" );
             continue;
         }
-        if ( !IsKnownVendor( bot.llm.vendor ) || bot.llm.baseUrl.IsNULLOrEmpty() )
+        if ( !AGENTIC::IsKnownChatVendor( bot.llm.vendor ) || bot.llm.baseUrl.IsNULLOrEmpty() )
         {
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Bot " + bot.nick + " is left out: vendor \"" + bot.llm.vendor +
                                "\" is not one of anthropic, openai, openai-compatible, llamacpp, or it has no baseUrl" );
@@ -612,8 +838,8 @@ GUCEF_OSMAIN_BEGIN
         // speech: voice messages and calls are heard through a recognizer, bots with a voice speak through a synthesizer
         if ( !config.speech.stt.baseUrl.IsNULLOrEmpty() )
             EnsureSpeechPlugin( config.speech.stt.backend, false );
-        if ( !config.speech.tts.baseUrl.IsNULLOrEmpty() )
-            EnsureSpeechPlugin( config.speech.tts.backend, true );
+        for ( size_t i=0; i<config.speech.ttsEngines.size(); ++i )
+            EnsureSpeechPlugin( config.speech.ttsEngines[ i ].engine.backend, true );
 
         // calls: one UDP port for the media of all of them
         COMCORE::COpenSslTlsProvider tlsProvider;

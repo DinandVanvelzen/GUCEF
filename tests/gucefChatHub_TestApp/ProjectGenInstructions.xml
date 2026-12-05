@@ -5,10 +5,9 @@
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp" TYPE="FILE" />
-        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_HttpJson.cpp" TYPE="FILE" />
+        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_CVoiceCatalogue.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp" TYPE="FILE" />
-        <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_LlmVendorClient.cpp" TYPE="FILE" />
         <ITEM NAME="../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp" TYPE="FILE" />
     </INCLUDES>
 </PROJECTGENERATOR>

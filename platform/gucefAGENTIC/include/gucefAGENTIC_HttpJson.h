@@ -1,5 +1,5 @@
 /*
- *  gucefChatHub: chat hub with LLM bots for the family chat servers (IRC, Matrix)
+ *  gucefAGENTIC: GUCEF module providing agents that use language models and tools
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_CHATHUB_HTTPJSON_H
-#define GUCEF_CHATHUB_HTTPJSON_H
+#ifndef GUCEF_AGENTIC_HTTPJSON_H
+#define GUCEF_AGENTIC_HTTPJSON_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,13 +25,18 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_AGENTIC_MACROS_H
+#include "gucefAGENTIC_macros.h"
+#define GUCEF_AGENTIC_MACROS_H
+#endif /* GUCEF_AGENTIC_MACROS_H ? */
+
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
 #ifndef GUCEF_CORE_CDATANODE_H
-#include "gucefCORE_CDataNode.h"
+#include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
@@ -46,7 +51,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace GUCEFChatHub {
+namespace GUCEF {
+namespace AGENTIC {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -54,11 +60,11 @@ namespace GUCEFChatHub {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-struct SHttpReply
+struct GUCEF_AGENTIC_EXPORT_CPP SHttpReply
 {
-    GUCEF::Int32 statusCode;
-    GUCEF::CORE::CDynamicBuffer body;
-    GUCEF::CORE::CString error;         /**< why there is no response, or for a status other than 2xx the start of its text */
+    Int32 statusCode;
+    CORE::CDynamicBuffer body;
+    CORE::CString error;         /**< why there is no response, or for a status other than 2xx the start of its text */
 
     SHttpReply( void );
 };
@@ -70,7 +76,7 @@ struct SHttpReply
 //-------------------------------------------------------------------------*/
 
 /** The start of a buffer as text, at most maxLength bytes */
-GUCEF::CORE::CString BufferAsText( const GUCEF::CORE::CDynamicBuffer& buffer, GUCEF::UInt32 maxLength );
+GUCEF_AGENTIC_EXPORT_CPP CORE::CString BufferAsText( const CORE::CDynamicBuffer& buffer, UInt32 maxLength );
 
 /**
  *  One HTTP exchange. Blocks until the response is complete or the timeout passed: call it from a worker thread.
@@ -78,12 +84,12 @@ GUCEF::CORE::CString BufferAsText( const GUCEF::CORE::CDynamicBuffer& buffer, GU
  *  @param contentType  its content type, for example "application/json" or "multipart/form-data; boundary=x"
  *  @return true when a response was received, whatever its status; false with reply.error when not
  */
-bool HttpExchange( const GUCEF::CORE::CString& method              ,
-                   const GUCEF::CORE::CString& url                 ,
-                   const GUCEF::CORE::CString::StringMap& headers  ,
-                   const GUCEF::CORE::CDynamicBuffer* body         ,
-                   const GUCEF::CORE::CString& contentType         ,
-                   GUCEF::UInt32 timeoutInMs                       ,
+GUCEF_AGENTIC_EXPORT_CPP bool HttpExchange( const CORE::CString& method              ,
+                   const CORE::CString& url                 ,
+                   const CORE::CString::StringMap& headers  ,
+                   const CORE::CDynamicBuffer* body         ,
+                   const CORE::CString& contentType         ,
+                   UInt32 timeoutInMs                       ,
                    SHttpReply& reply                               );
 
 /**
@@ -93,22 +99,23 @@ bool HttpExchange( const GUCEF::CORE::CString& method              ,
  *  @param statusCode  receives the HTTP status when not GUCEF_NULL
  *  @return true for a 2xx status with a JSON response in root; false with error otherwise
  */
-bool JsonExchange( const GUCEF::CORE::CString& method              ,
-                   const GUCEF::CORE::CString& url                 ,
-                   const GUCEF::CORE::CString::StringMap& headers  ,
-                   const GUCEF::CORE::CDataNode* body              ,
-                   GUCEF::UInt32 timeoutInMs                       ,
-                   GUCEF::CORE::CDataNode& root                    ,
-                   GUCEF::CORE::CString& error                     ,
-                   GUCEF::Int32* statusCode = GUCEF_NULL           );
+GUCEF_AGENTIC_EXPORT_CPP bool JsonExchange( const CORE::CString& method              ,
+                   const CORE::CString& url                 ,
+                   const CORE::CString::StringMap& headers  ,
+                   const CORE::CDataNode* body              ,
+                   UInt32 timeoutInMs                       ,
+                   CORE::CDataNode& root                    ,
+                   CORE::CString& error                     ,
+                   Int32* statusCode = GUCEF_NULL           );
 
-/** Writes the JSON of a data tree as text; false when the JSON codec is not available */
-bool JsonToText( const GUCEF::CORE::CDataNode& node, GUCEF::CORE::CString& text );
-
-/*-------------------------------------------------------------------------*/
-
-}; /* namespace GUCEFChatHub */
+/** Writes the JSON of a data tree (the conventions of COM::CJsonRpcEndpoint) as text; false when it cannot be written */
+GUCEF_AGENTIC_EXPORT_CPP bool JsonToText( const CORE::CDataNode& node, CORE::CString& text );
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* GUCEF_CHATHUB_HTTPJSON_H ? */
+}; /* namespace AGENTIC */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* GUCEF_AGENTIC_HTTPJSON_H ? */

@@ -204,6 +204,16 @@ CBotCall::Interrupt( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CBotCall::SetVoice( const CORE::CString& voice, const SPEECH::CISpeechSynthesizerBackendPtr& synthesizer )
+{GUCEF_TRACE;
+
+    if ( m_speaks && GUCEF_NULL != m_conversation )
+        m_conversation->SetVoice( voice, synthesizer );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CBotCall::Close( void )
 {GUCEF_TRACE;
 

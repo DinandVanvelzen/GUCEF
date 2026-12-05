@@ -16,7 +16,8 @@ builds and deploys it. One hub serves one chat server; run two for both.
 - A message that comes in while the model is still answering in the same conversation is answered next, together
   with any others that came in meanwhile.
 - Commands, as a message of their own (in a shared room addressed to the bot): `!help`, `!reset` (forget the
-  conversation), `!model`, `!usage` (tokens used today).
+  conversation), `!model`, `!usage` (tokens used today). A bot that may switch voice also takes `!voices`, `!voice`,
+  `!voice NAME` and `!voice default`.
 - A bot never answers another bot of the hub, nor messages from before it started or replayed from a history.
 - Optional per-person daily token limit per bot (UTC day).
 - **Voice messages**: a recording that comes with a message (a Matrix voice message in the room of the bot or in a private
@@ -65,14 +66,27 @@ that one."
 ## Speech engines
 
 Speech goes through `gucefSPEECH`, whose engines are plugins next to the program. The `stt` object of the
-configuration names the recognizer and the `tts` object the synthesizer: `backend` (`openai`, the default:
-`speechpluginOPENAI`; `zonos`: `speechpluginZONOS`, synthesis only), `baseUrl` up to and including the API version,
-`model`, `apiKeyEnv`, `timeoutSecs` and `extra` (further request fields).
+configuration names the recognizer and the `ttsEngines` list the synthesizers, each with a `name`; the first is the one
+a bot speaks with unless its `voice.engine` names another. A single `tts` object is taken as a list of one. Each engine
+has a `backend` (`openai`, the default: `speechpluginOPENAI`; `zonos`: `speechpluginZONOS`, synthesis only), `baseUrl`
+up to and including the API version, `model`, `apiKeyEnv`, `timeoutSecs` and `extra` (further request fields).
 
 - `openai` recognition: `POST {baseUrl}/audio/transcriptions` (multipart): the Speaches service of `infra/k3s/stt`
   (faster-whisper in the cluster), whisper.cpp's server, or OpenAI.
 - `openai` synthesis: `POST {baseUrl}/audio/speech` with raw PCM back.
 - `zonos` synthesis: the service of `infra/k3s/tts`, with its list of voices (`/v2/speakers`).
+
+## Switching voice
+
+With `"switchable": true` a bot offers the voices of every engine (a name that two engines have is `engine/name` for the
+second). The list is read when needed, at most every ten minutes, and again on `!voices` and `!voice NAME`.
+
+- By command: `!voice NAME`. Names are compared without regard to case, `-`, `_` and spaces.
+- In words, typed or spoken: the model is told the voices, and starts an answer with `[voice: NAME]` when asked for
+  another one. The mark is taken out of the answer before it is shown or spoken.
+
+The choice belongs to the conversation, applies at once to a call in progress and to later calls, and lasts until the
+hub stops. When a chosen voice fails, the bot says so in the chat and goes back to its own.
 
 ## Calls and voice streams
 
@@ -95,6 +109,72 @@ log line with its times (no text).
 
 Not there: video, group calls (LiveKit), a TURN relay, RTCP.
 
+## Tools
+
+A bot can look things up with the tools of MCP servers (the agent loop is `platform/gucefAGENTIC`). A tool source of the
+configuration names a server, the file with its token and who may use it; a bot names the sources it has:
+
+```json
+"toolSources": [ { "name": "ci", "url": "https://192.0.2.10:38793/mcp", "caFile": "/etc/hub-tools/ca.crt",
+                   "tokenFile": "/etc/hub-tools/ci.token", "tokenFileMode": "mounted-secret",
+                   "users": "alice,bob", "rooms": false, "tools": "", "timeoutSecs": 30 } ],
+"bots": [ { "nick": "jarvis", "tools": "ci" } ]
+```
+
+- `users`: the accounts that get the tools, separated by commas; `*` for every account. Only an account the chat server
+  has verified counts. Without `users` nobody gets them.
+- `rooms`: also in shared rooms, where everybody reads the answer. Otherwise private chats and calls only.
+- `tools`: only these tools of the server; empty for all of them.
+- Only tools the server declares read only are offered, whatever the source lists.
+- `allowPlainHttp`: the server may be reached without TLS on another machine; for a network that is closed otherwise.
+- `specialist`: the bot does not get the tools themselves but one tool that asks a specialist agent, which has them.
+  `"web"`: `web_lookup`, for a server with search and page reading (`tools/gucefMcpWeb`). `"assets"`: `asset_lookup`,
+  for the asset tools of an asset store (`tools/AssetToolsMcp`; `"tools": "store_search,store_asset,store_pack,render_sheet"`).
+  The specialist uses the model of the bot and sees the question only.
+- `untrusted`: the results hold content written by others, which is always so for `"specialist": "web"` and
+  `"specialist": "assets"` (the titles and descriptions of packs are written by their sellers). After the bot has read
+  such a result it cannot use the tools of other sources for the rest of that message. Neither can have `allowChanges`.
+- `timeoutSecs`: the longest one tool call may take; `maxResponseMiB`: the largest answer of the server (default 1),
+  more for a server that returns pictures.
+- In a call the bot says "One moment." while it looks something up.
+- Pictures a tool returns (`tools/gucefMcpImage`, `image_generate`) are not shown to the model; the bot posts them after
+  its answer, in the room or private chat of the message, for a call in the private chat with the caller. The Matrix
+  backend uploads them to the media repository of the server and can post them only in rooms without end-to-end
+  encryption; IRC cannot post pictures and says so. Pictures from a source with content written by others are dropped,
+  except those of `"specialist": "assets"`: they are renders of the owner's own assets.
+
+A bot never has more rights than the person who asks: the tools are chosen per message by its sender.
+
+## Background tasks
+
+A bot with `"tasks": true` can hand a longer job to an agent of another server: `run_agent_task` of
+`tools/gucefMcpLocalLlm`, one kind of task per profile of that server, reached with the caller token of the profile.
+
+```json
+"tasks": { "url": "https://192.0.2.10:8791/mcp", "caFile": "/etc/hub-tools/task-ca.crt", "tokenFileMode": "mounted-secret",
+           "users": "alice", "maxPerPerson": 1, "timeoutSecs": 30, "stateDir": "/var/lib/hub/tasks",
+           "kinds": [ { "name": "code", "use": "look into code or change it", "profile": "chat-tasks",
+                        "tokenFile": "/etc/hub-tools/task.token" } ] },
+"bots": [ { "nick": "jarvis", "tasks": true } ]
+```
+
+- The accounts of `users` (no `*`), verified by the chat server, get the tools `task_start`, `task_status` and
+  `task_cancel` in private chats and calls; never in shared rooms. `maxPerPerson` tasks run at a time per account.
+- `task_start` answers at once; the bot follows the task (`tasks/get` of the MCP tasks extension) and posts the result
+  in the private chat it came from, as the agent's own words, with the changes it made in its own copy. In an active
+  call with that chat it also says that the task is done.
+- The model never gets the report through the tools. In the history it is marked as content from outside, so a request
+  with tools that change things does not see it; after a web lookup the task tools are refused for that message.
+- `stateDir`: each bot keeps its tasks in `<stateDir>/<nick>.tasks.json` (owner only), so running tasks are followed
+  and reported after a restart.
+- A kind may set its own `url`, `caFile` and `tokenFileMode`; `use` tells the model what the kind is for.
+
+## Memory
+
+With `"sessionsDir": "<directory>"` in the configuration the text of each conversation is kept there, one file per bot and
+conversation, readable by the user of the hub only, and read again after a restart. `!reset` removes it. Without it a bot
+remembers until the hub stops.
+
 ## Configuration
 
 `gucefChatHub --config /etc/gucef-chat-hub/hub.json` (or the environment variable `CHAT_HUB_CONFIG`). Secrets are not
@@ -107,7 +187,7 @@ in the file: the attributes ending in `Env` name the environment variables that 
   "stt": { "backend": "openai", "baseUrl": "http://speaches.stt.svc.cluster.local:8000/v1",
            "model": "Systran/faster-whisper-small", "apiKeyEnv": "", "language": "", "timeoutSecs": 120,
            "echoTranscript": true },
-  "tts": { "backend": "zonos", "baseUrl": "http://tts.tts.svc.cluster.local:8000/v1", "timeoutSecs": 60 },
+  "ttsEngines": [ { "name": "cluster", "backend": "zonos", "baseUrl": "http://tts.tts.svc.cluster.local:8000/v1", "timeoutSecs": 60 } ],
   "calls": { "enabled": true, "udpPort": 30510, "announcedAddress": "192.168.1.20" },
   "threads": 8,
   "bots": [
@@ -115,7 +195,7 @@ in the file: the attributes ending in `Env` name the environment variables that 
       "room": "qwen", "channels": "family", "vendor": "llamacpp",
       "baseUrl": "http://llama-server.llm.svc.cluster.local:8080/v1", "model": "",
       "maxTokens": 2048, "dailyTokens": 0, "hearVoice": true, "systemPrompt": "",
-      "voice": { "speak": true, "voice": "Rupert", "language": "", "english": "en-GB", "languages": "en,nl",
+      "voice": { "speak": true, "voice": "Rupert", "engine": "", "switchable": true, "language": "", "english": "en-GB", "languages": "en,nl",
                  "greeting": "Hello, this is {name}.", "bargeIn": "pause", "bargeInMs": 300, "endOfTurnMs": 700,
                  "callTranscript": true, "maxCallMinutes": 30, "callSystemPrompt": "" } }
   ]
@@ -127,7 +207,8 @@ peers reach it at (the node, the router or a VPN address), both required; calls 
 the Opus voice codec plugin `audiovoicecodecOPUS` (next to the program) cannot be loaded, or when OpenSSL 3 is not there.
 
 `voice` (per bot, Matrix calls): without it, or with `"speak": false`, or without a synthesizer, the bot answers calls
-in text. `language` is spoken when that of the caller is unknown (empty: `english`), `english` is how English is
+in text. `engine` is the speech engine of `voice` (empty: the first), `switchable` lets people choose another voice.
+`language` is spoken when that of the caller is unknown (empty: `english`), `english` is how English is
 pronounced, `bargeIn` what speaking over the bot does (`pause`: real words stop it, noise or its own echo lets it go
 on; `stop`; `off`), `endOfTurnMs` the pause that ends what a person says, `maxCallMinutes` (0: no limit) when the bot
 says goodbye and hangs up. `{name}` in the greeting and the prompt is the name of the bot, `{date}` in the prompt the
@@ -163,8 +244,9 @@ vendor, is left out.
 |---|---|
 | `gucefChatHub_IChatBackend.h` | the interface of a chat system: connect, messages for the bot, replies, typing, recordings |
 | `gucefChatHub_CIrcBackend.*`, `gucefChatHub_CMatrixBackend.*` | the two backends |
+| `gucefChatHub_CVoiceCatalogue.*` | the speech engines and their voices, and the mark with which a model switches voice |
 | `gucefChatHub_LlmBot.*` | the bot: conversations, memory, commands, usage limits, voice, jobs on the thread pool |
-| `gucefChatHub_LlmVendorClient.*` | the model APIs |
+| `platform/gucefAGENTIC` | the model APIs |
 | `gucefChatHub_CCallMedia.*` | the thread of the WebRTC endpoint that calls come in on |
 | `gucefChatHub_CBotCall.*` | one call: its audio into a spoken conversation and the speech back |
 | `gucefChatHub_HttpJson.*` | the HTTP and JSON exchanges the clients share |

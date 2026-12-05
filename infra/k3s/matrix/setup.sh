@@ -193,8 +193,14 @@ fi
 RENDER_DIR=$(mktemp -d)
 trap 'rm -rf "${RENDER_DIR}"' EXIT
 chmod 700 "${RENDER_DIR}"
+# With a self-signed certificate browsers do not run the service worker of Element, which is what logs in to fetch
+# pictures and files: they are then served without a login, to whoever knows the address of one
+MATRIX_MEDIA_CONFIG=""
+if [ -z "${MATRIX_TLS_ISSUER}" ]; then
+    MATRIX_MEDIA_CONFIG="enable_authenticated_media: false"
+fi
 matrix_render "${SCRIPT_DIR}/synapse/homeserver.yaml.tmpl" MATRIX_SERVER_NAME MATRIX_HOST MATRIX_DB_PASSWORD_YAML MATRIX_PG_HOST \
-    MATRIX_MAX_UPLOAD MATRIX_DEFAULT_ENCRYPTION MATRIX_REGISTRATION_SECRET_YAML MATRIX_MACAROON_SECRET_YAML MATRIX_FORM_SECRET_YAML MATRIX_FEDERATION_CONFIG > "${RENDER_DIR}/homeserver.yaml"
+    MATRIX_MAX_UPLOAD MATRIX_DEFAULT_ENCRYPTION MATRIX_REGISTRATION_SECRET_YAML MATRIX_MACAROON_SECRET_YAML MATRIX_FORM_SECRET_YAML MATRIX_FEDERATION_CONFIG MATRIX_MEDIA_CONFIG > "${RENDER_DIR}/homeserver.yaml"
 cp "${SCRIPT_DIR}/synapse/log.config" "${RENDER_DIR}/log.config"
 ${KC} -n ${NAMESPACE} create secret generic synapse-config \
     --from-file=homeserver.yaml="${RENDER_DIR}/homeserver.yaml" \
@@ -360,6 +366,31 @@ for ROOM in ${ALL_ROOMS}; do
         PROVISION_FAIL=1
     fi
 done
+# Call chats: a voice call needs a chat of exactly two, so every person gets one with each bot that has a voice
+# access token of an account, made by the steward: matrix_token_for <user id>
+matrix_token_for()
+{
+    matrix_admin POST "/_synapse/admin/v1/users/$(matrix_urlenc "$1")/login" '{}' | sed -n 's/.*"access_token" *: *"\([^"]*\)".*/\1/p'
+}
+
+if [ "${MATRIX_CALLS}" != "none" ]; then
+    for BOT in ${ACTIVE_BOTS}; do
+        [ -n "$(matrix_bot_setting "${BOT}" VOICE)" ] || continue
+        BOT_MXID="@${BOT}:${MATRIX_SERVER_NAME}"
+        BOT_TOKEN=$(matrix_token_for "${BOT_MXID}")
+        for ACCT in ${MATRIX_ALL_ACCOUNTS}; do
+            ACCT_MXID="@${ACCT}:${MATRIX_SERVER_NAME}"
+            ACCT_TOKEN=$(matrix_token_for "${ACCT_MXID}")
+            if ! PERSON_TOKEN="${ACCT_TOKEN}" BOT_TOKEN="${BOT_TOKEN}" \
+                    python3 -I "${SCRIPT_DIR}/call_chat.py" "${API}" "${ACCT_MXID}" "${BOT_MXID}" "Call ${BOT^}"; then
+                echo "ERROR: the call chat of ${ACCT} with ${BOT} could not be made."
+                PROVISION_FAIL=1
+            fi
+            [ -z "${ACCT_TOKEN}" ] || curl -s -m 10 -X POST "${API}/_matrix/client/v3/logout" -H "Authorization: Bearer ${ACCT_TOKEN}" >/dev/null
+        done
+        [ -z "${BOT_TOKEN}" ] || curl -s -m 10 -X POST "${API}/_matrix/client/v3/logout" -H "Authorization: Bearer ${BOT_TOKEN}" >/dev/null
+    done
+fi
 curl -s -m 10 -X POST "${API}/_matrix/client/v3/logout" -H "Authorization: Bearer ${TOKEN}" >/dev/null
 
 # ---------------------------------------------------------------------------
@@ -368,7 +399,20 @@ curl -s -m 10 -X POST "${API}/_matrix/client/v3/logout" -H "Authorization: Beare
 HUB_STATUS=""
 if [ -n "${ACTIVE_BOTS}" ]; then
     read -r STT_URL STT_MODEL STT_LANGUAGE <<< "$(matrix_stt_settings)"
-    TTS_URL="$(matrix_tts_settings)"
+    TTS_ENGINES_JSON="$(matrix_tts_engines "$(matrix_tts_settings)")"
+    CLUSTER_VOICES=""
+    if [[ "${TTS_ENGINES_JSON}" == *'"name": "cluster"'* ]]; then
+        CLUSTER_VOICES="$(matrix_cluster_voices)"
+        [ -z "${CLUSTER_VOICES}" ] || echo "Voices:        $(echo "${CLUSTER_VOICES}" | paste -sd, - | sed 's/,/, /g')"
+    fi
+    for BOT in ${ACTIVE_BOTS}; do
+        VOICE=$(matrix_bot_setting "${BOT}" VOICE)
+        ENGINE=$(matrix_bot_setting "${BOT}" VOICE_ENGINE)
+        if [ -n "${VOICE}" ] && [ -n "${CLUSTER_VOICES}" ] && { [ -z "${ENGINE}" ] || [ "${ENGINE}" = "cluster" ]; } \
+                && ! matrix_has_voice "${CLUSTER_VOICES}" "${VOICE}"; then
+            echo "WARNING: the speech service lists no voice '${VOICE}' (MATRIX_BOT_${BOT^^}_VOICE)." >&2
+        fi
+    done
     # calls need the speech to text service: what is said in a call goes through it
     CALLS_ADDRESS=""
     if [ "${MATRIX_CALLS}" != "none" ]; then
@@ -379,10 +423,138 @@ if [ -n "${ACTIVE_BOTS}" ]; then
             echo "WARNING: MATRIX_CALLS=enabled, but there is no speech to text service (../stt/setup.sh); the bots take no calls." >&2
         fi
     fi
+    if [ -n "${CALLS_ADDRESS}" ]; then
+        matrix_open_call_port
+    fi
     HUB_PORTS_YAML=""
     if [ -n "${CALLS_ADDRESS}" ]; then
         HUB_PORTS_YAML=$'ports:\n            - containerPort: '"${MATRIX_CALLS_PORT}"$'\n              hostPort: '"${MATRIX_CALLS_PORT}"$'\n              protocol: UDP'
     fi
+    # the tools of the bots, from MCP servers; their tokens and the authorities they are trusted by reach the hub as
+    # files of the Secret matrix-hub-tools
+    TOOL_SOURCES_JSON=""
+    TOOLS_STATUS=""
+    HUB_TOOL_FILES=()
+    # CI: the read-only CI MCP server of this machine (../ci/mcp), for the accounts of MATRIX_CI_USERS
+    if [ -n "${MATRIX_CI_USERS}" ]; then
+        CI_READONLY_ENV="/etc/gucef-ci/readonly.env"
+        if [ ! -f "${CI_READONLY_ENV}" ]; then
+            if [ -f /etc/gucef-ci/ci.json ]; then
+                echo "Installing the read-only CI server for the bots (sudo ../ci/mcp/install.sh)"
+                sudo bash "${SCRIPT_DIR}/../ci/mcp/install.sh" --role gateway || echo "WARNING: ../ci/mcp/install.sh failed." >&2
+            else
+                echo "WARNING: MATRIX_CI_USERS is set, but this machine has no CI gateway (../ci/mcp/install.sh --role gateway)." >&2
+            fi
+        fi
+        CI_READONLY_URL=$(matrix_file_setting "${CI_READONLY_ENV}" CI_READONLY_URL)
+        CI_READONLY_TOKEN_FILE=$(matrix_file_setting "${CI_READONLY_ENV}" CI_READONLY_TOKEN_FILE)
+        CI_READONLY_CA_FILE=$(matrix_file_setting "${CI_READONLY_ENV}" CI_READONLY_CA_FILE)
+        if [ -n "${CI_READONLY_URL}" ] && [ -r "${CI_READONLY_TOKEN_FILE}" ] && [ -r "${CI_READONLY_CA_FILE}" ]; then
+            TOOL_SOURCES_JSON="{ \"name\": \"ci\", \"url\": $(matrix_json_str "${CI_READONLY_URL}"), \"caFile\": \"/etc/gucef-chat-hub-tools/ci-ca.crt\", \"tokenFile\": \"/etc/gucef-chat-hub-tools/ci.token\", \"tokenFileMode\": \"mounted-secret\", \"users\": $(matrix_json_str "${MATRIX_CI_USERS// /,}"), \"rooms\": ${MATRIX_CI_ROOMS} }"
+            HUB_TOOL_FILES+=(--from-file=ci.token="${CI_READONLY_TOKEN_FILE}" --from-file=ci-ca.crt="${CI_READONLY_CA_FILE}")
+            TOOLS_STATUS="CI (read only) for ${MATRIX_CI_USERS}"
+        else
+            echo "WARNING: the bots get no CI tools: ${CI_READONLY_ENV} or the files it names cannot be read by $(id -un)." >&2
+            echo "         Run: sudo ${SCRIPT_DIR}/../ci/mcp/install.sh" >&2
+        fi
+    fi
+    # the internet: search and page reading (../websearch), for the accounts of MATRIX_WEB_USERS. The bot asks a web
+    # specialist, which is the only one that gets these tools
+    if [ -n "${MATRIX_WEB_USERS}" ]; then
+        echo "Web search for the bots (../websearch/setup.sh)"
+        bash "${SCRIPT_DIR}/../websearch/setup.sh" || echo "WARNING: ../websearch/setup.sh failed." >&2
+        ${KC} -n websearch get secret websearch-credentials -o jsonpath='{.data.token}' 2>/dev/null | base64 -d > "${RENDER_DIR}/web.token"
+        if [ -s "${RENDER_DIR}/web.token" ] && ${KC} -n websearch get deployment websearch >/dev/null 2>&1; then
+            TOOL_SOURCES_JSON="${TOOL_SOURCES_JSON:+${TOOL_SOURCES_JSON}, }{ \"name\": \"web\", \"url\": \"http://websearch.websearch.svc.cluster.local:38794/mcp\", \"allowPlainHttp\": true, \"tokenFile\": \"/etc/gucef-chat-hub-tools/web.token\", \"tokenFileMode\": \"mounted-secret\", \"specialist\": \"web\", \"timeoutSecs\": 45, \"users\": $(matrix_json_str "${MATRIX_WEB_USERS// /,}"), \"rooms\": ${MATRIX_WEB_ROOMS} }"
+            HUB_TOOL_FILES+=(--from-file=web.token="${RENDER_DIR}/web.token")
+            TOOLS_STATUS="${TOOLS_STATUS:+${TOOLS_STATUS}; }web search for ${MATRIX_WEB_USERS}"
+        else
+            echo "WARNING: the bots get no web search: the service of ../websearch is not installed." >&2
+        fi
+    fi
+    # the devices of the home (../devicecontrol), for the accounts of MATRIX_DEVICE_USERS. The bot has the tools itself:
+    # a specialist would add a model call to every spoken command. device_command changes things, so the hub is told
+    # to allow it; after a web lookup it is refused for the rest of that message, and the answers of the conversation
+    # that came from the web are not shown to a request with it
+    if [ -n "${MATRIX_DEVICE_USERS}" ]; then
+        echo "Device tools for the bots (../devicecontrol/setup.sh)"
+        bash "${SCRIPT_DIR}/../devicecontrol/setup.sh" || echo "WARNING: ../devicecontrol/setup.sh failed." >&2
+        ${KC} -n devicecontrol get secret devicecontrol-credentials -o jsonpath='{.data.token}' 2>/dev/null | base64 -d > "${RENDER_DIR}/devices.token"
+        if [ -s "${RENDER_DIR}/devices.token" ] && ${KC} -n devicecontrol get deployment devicecontrol >/dev/null 2>&1; then
+            TOOL_SOURCES_JSON="${TOOL_SOURCES_JSON:+${TOOL_SOURCES_JSON}, }{ \"name\": \"devices\", \"url\": \"http://devicecontrol.devicecontrol.svc.cluster.local:38795/mcp\", \"allowPlainHttp\": true, \"tokenFile\": \"/etc/gucef-chat-hub-tools/devices.token\", \"tokenFileMode\": \"mounted-secret\", \"allowChanges\": true, \"timeoutSecs\": 45, \"users\": $(matrix_json_str "${MATRIX_DEVICE_USERS// /,}"), \"rooms\": ${MATRIX_DEVICE_ROOMS} }"
+            HUB_TOOL_FILES+=(--from-file=devices.token="${RENDER_DIR}/devices.token")
+            TOOLS_STATUS="${TOOLS_STATUS:+${TOOLS_STATUS}; }devices for ${MATRIX_DEVICE_USERS}"
+        else
+            echo "WARNING: the bots get no device tools: the service of ../devicecontrol is not installed." >&2
+        fi
+    fi
+    # pictures (../imagegen), for the accounts of MATRIX_IMAGE_USERS. image_generate changes nothing outside the
+    # conversation, so it is read only; the picture comes back with the answer and the hub posts it in the room of the
+    # request. Making one takes up to a few minutes, and a PNG of 1024x1024 is a few MiB
+    if [ -n "${MATRIX_IMAGE_USERS}" ]; then
+        echo "Picture tool for the bots (../imagegen/setup.sh)"
+        bash "${SCRIPT_DIR}/../imagegen/setup.sh" || echo "WARNING: ../imagegen/setup.sh failed." >&2
+        ${KC} -n imagegen get secret imagegen-credentials -o jsonpath='{.data.token}' 2>/dev/null | base64 -d > "${RENDER_DIR}/images.token"
+        if [ -s "${RENDER_DIR}/images.token" ] && ${KC} -n imagegen get deployment imagegen >/dev/null 2>&1; then
+            TOOL_SOURCES_JSON="${TOOL_SOURCES_JSON:+${TOOL_SOURCES_JSON}, }{ \"name\": \"images\", \"url\": \"http://imagegen.imagegen.svc.cluster.local:38796/mcp\", \"allowPlainHttp\": true, \"tokenFile\": \"/etc/gucef-chat-hub-tools/images.token\", \"tokenFileMode\": \"mounted-secret\", \"timeoutSecs\": 300, \"maxResponseMiB\": 24, \"background\": true, \"users\": $(matrix_json_str "${MATRIX_IMAGE_USERS// /,}"), \"rooms\": ${MATRIX_IMAGE_ROOMS} }"
+            HUB_TOOL_FILES+=(--from-file=images.token="${RENDER_DIR}/images.token")
+            TOOLS_STATUS="${TOOLS_STATUS:+${TOOLS_STATUS}; }pictures for ${MATRIX_IMAGE_USERS}"
+        else
+            echo "WARNING: the bots get no picture tool: the service of ../imagegen is not installed." >&2
+        fi
+    fi
+    # the asset store (../assettools), for the accounts of MATRIX_ASSET_USERS: read only, through the asset specialist
+    # (asset_lookup), which alone gets the four tools. The titles and descriptions of packs are written by their sellers,
+    # so the results count as content from outside (no device command or task after them); the contact sheets it renders
+    # are of the owner's own assets and are posted after the answer
+    if [ -n "${MATRIX_ASSET_USERS}" ]; then
+        echo "Asset tools for the bots (../assettools/setup.sh)"
+        bash "${SCRIPT_DIR}/../assettools/setup.sh" || echo "WARNING: ../assettools/setup.sh failed." >&2
+        ${KC} -n assettools get secret assettools-credentials -o jsonpath='{.data.token}' 2>/dev/null | base64 -d > "${RENDER_DIR}/assets.token"
+        if [ -s "${RENDER_DIR}/assets.token" ] && ${KC} -n assettools get deployment assettools >/dev/null 2>&1; then
+            TOOL_SOURCES_JSON="${TOOL_SOURCES_JSON:+${TOOL_SOURCES_JSON}, }{ \"name\": \"assets\", \"url\": \"http://assettools.assettools.svc.cluster.local:38798/mcp\", \"allowPlainHttp\": true, \"tokenFile\": \"/etc/gucef-chat-hub-tools/assets.token\", \"tokenFileMode\": \"mounted-secret\", \"specialist\": \"assets\", \"tools\": \"store_search,store_asset,store_pack,render_sheet\", \"timeoutSecs\": 120, \"maxResponseMiB\": 16, \"users\": $(matrix_json_str "${MATRIX_ASSET_USERS// /,}"), \"rooms\": ${MATRIX_ASSET_ROOMS} }"
+            HUB_TOOL_FILES+=(--from-file=assets.token="${RENDER_DIR}/assets.token")
+            TOOLS_STATUS="${TOOLS_STATUS:+${TOOLS_STATUS}; }assets (read only) for ${MATRIX_ASSET_USERS}"
+        else
+            echo "WARNING: the bots get no asset tools: the service of ../assettools is not installed." >&2
+        fi
+    fi
+    # background tasks: run_agent_task of the LLM gateway (../llm/mcp) with the profile chat-tasks, which names only
+    # sources (copies of repositories of the gateway machine, MCP_TASK_SOURCES there) and no tools. The profile is
+    # declared here; the gateway provisions its caller token into the Secret gucef-mcp-profile-chat-tasks of this
+    # namespace, from which the hub gets the token, the authority and the address of the gateway
+    TASKS_JSON=""
+    if [ -n "${MATRIX_TASK_USERS}" ] && [ -z "${MATRIX_TASK_SOURCES}" ]; then
+        echo "WARNING: MATRIX_TASK_USERS is set, but MATRIX_TASK_SOURCES names no sources: the bots start no tasks." >&2
+    elif [ -n "${MATRIX_TASK_USERS}" ]; then
+        TASK_PROFILE_JSON="{ \"name\": \"chat-tasks\", \"sources\": [ $(printf '"%s", ' ${MATRIX_TASK_SOURCES} | sed 's/, $//') ], \"timeLimitSeconds\": ${MATRIX_TASK_TIME_LIMIT}, \"maxTurns\": ${MATRIX_TASK_MAX_TURNS} }"
+        ${KC} -n ${NAMESPACE} create configmap chat-tasks-profile --from-literal=profile.json="${TASK_PROFILE_JSON}" --dry-run=client -o yaml \
+            | ${KC} label --local -f - gucef.org/mcp-profile=true -o yaml > "${RENDER_DIR}/task-profile.yaml"
+        ${KC} apply -f "${RENDER_DIR}/task-profile.yaml" >/dev/null
+        ( umask 077
+          ${KC} -n ${NAMESPACE} get secret gucef-mcp-profile-chat-tasks -o jsonpath='{.data.caller-token}' 2>/dev/null | base64 -d > "${RENDER_DIR}/task.token"
+          ${KC} -n ${NAMESPACE} get secret gucef-mcp-profile-chat-tasks -o jsonpath='{.data.ca\.crt}' 2>/dev/null | base64 -d > "${RENDER_DIR}/task-ca.crt" )
+        TASK_URL="$(${KC} -n ${NAMESPACE} get secret gucef-mcp-profile-chat-tasks -o jsonpath='{.data.mcp-urls}' 2>/dev/null | base64 -d | awk 'NF >= 2 { print $2; exit }')"
+        if [ -s "${RENDER_DIR}/task.token" ] && [ -s "${RENDER_DIR}/task-ca.crt" ] && [[ "${TASK_URL}" =~ ^https://[A-Za-z0-9.:\[\]-]+/mcp$ ]]; then
+            HUB_TOOL_FILES+=(--from-file=task.token="${RENDER_DIR}/task.token" --from-file=task-ca.crt="${RENDER_DIR}/task-ca.crt")
+            TASKS_JSON="{ \"url\": $(matrix_json_str "${TASK_URL}"), \"caFile\": \"/etc/gucef-chat-hub-tools/task-ca.crt\", \"tokenFileMode\": \"mounted-secret\", \"users\": $(matrix_json_str "${MATRIX_TASK_USERS// /,}"), \"maxPerPerson\": 1, \"stateDir\": \"/var/lib/gucef-chat-hub/tasks\", \"kinds\": [ { \"name\": \"code\", \"use\": \"look into code, explain it, find a bug or make a change; the agent gets copies of the repositories ${MATRIX_TASK_SOURCES}\", \"profile\": \"chat-tasks\", \"tokenFile\": \"/etc/gucef-chat-hub-tools/task.token\" } ] }"
+            TOOLS_STATUS="${TOOLS_STATUS:+${TOOLS_STATUS}; }background tasks for ${MATRIX_TASK_USERS}"
+        else
+            echo "WARNING: the bots start no tasks yet: the LLM gateway has not provisioned the profile chat-tasks." >&2
+            echo "         It needs ../llm/mcp/install.sh (with MCP_TASK_SOURCES) on the gateway machine and its profile timer;" >&2
+            echo "         run this script again once the Secret gucef-mcp-profile-chat-tasks is in namespace ${NAMESPACE}." >&2
+        fi
+    else
+        ${KC} -n ${NAMESPACE} delete configmap chat-tasks-profile --ignore-not-found >/dev/null
+    fi
+    if [ ${#HUB_TOOL_FILES[@]} -gt 0 ]; then
+        ${KC} -n ${NAMESPACE} create secret generic matrix-hub-tools "${HUB_TOOL_FILES[@]}" --dry-run=client -o yaml > "${RENDER_DIR}/hub-tools.yaml"
+        ${KC} apply -f "${RENDER_DIR}/hub-tools.yaml" >/dev/null
+    else
+        ${KC} -n ${NAMESPACE} delete secret matrix-hub-tools --ignore-not-found >/dev/null
+        : > "${RENDER_DIR}/hub-tools.yaml"
+    fi
+
     # the configuration; the secrets are environment variables from the Secret matrix-hub-secrets
     {
         echo "{"
@@ -391,12 +563,19 @@ if [ -n "${ACTIVE_BOTS}" ]; then
         if [ -n "${STT_URL}" ]; then
             echo "  \"stt\": { \"baseUrl\": $(matrix_json_str "${STT_URL}"), \"model\": $(matrix_json_str "${STT_MODEL}"), \"language\": $(matrix_json_str "${STT_LANGUAGE}"), \"echoTranscript\": true },"
         fi
-        if [ -n "${TTS_URL}" ]; then
-            echo "  \"tts\": { \"backend\": \"zonos\", \"baseUrl\": $(matrix_json_str "${TTS_URL}"), \"timeoutSecs\": 60 },"
+        if [ -n "${TTS_ENGINES_JSON}" ]; then
+            echo "  \"ttsEngines\": [ ${TTS_ENGINES_JSON} ],"
         fi
         if [ -n "${CALLS_ADDRESS}" ]; then
             echo "  \"calls\": { \"enabled\": true, \"udpPort\": ${MATRIX_CALLS_PORT}, \"announcedAddress\": $(matrix_json_str "${CALLS_ADDRESS}") },"
         fi
+        if [ -n "${TOOL_SOURCES_JSON}" ]; then
+            echo "  \"toolSources\": [ ${TOOL_SOURCES_JSON} ],"
+        fi
+        if [ -n "${TASKS_JSON}" ]; then
+            echo "  \"tasks\": ${TASKS_JSON},"
+        fi
+        echo "  \"sessionsDir\": \"/var/lib/gucef-chat-hub/sessions\","
         echo "  \"threads\": 8,"
         echo "  \"bots\": ["
         FIRST=true
@@ -414,9 +593,16 @@ if [ -n "${ACTIVE_BOTS}" ]; then
             echo "      \"maxTokens\": $(matrix_bot_setting "${BOT}" MAX_TOKENS), \"dailyTokens\": $(matrix_bot_setting "${BOT}" DAILY_TOKENS),"
             echo "      \"hearVoice\": $(matrix_bot_setting "${BOT}" HEAR_VOICE),"
             VOICE=$(matrix_bot_setting "${BOT}" VOICE)
-            if [ -n "${TTS_URL}" ] && [ -n "${VOICE}" ]; then
+            if [ -n "${TTS_ENGINES_JSON}" ] && [ -n "${VOICE}" ]; then
                 echo "      \"voice\": { \"speak\": true, \"voice\": $(matrix_json_str "${VOICE}"), \"languages\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" VOICE_LANGUAGES)"),"
+                echo "                 \"engine\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" VOICE_ENGINE)"), \"switchable\": $(matrix_bot_setting "${BOT}" SWITCH_VOICE),"
                 echo "                 \"english\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" VOICE_ENGLISH)"), \"callSystemPrompt\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" CALL_PROMPT)") },"
+            fi
+            if [ -n "${TOOL_SOURCES_JSON}" ]; then
+                echo "      \"tools\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" TOOLS)"),"
+            fi
+            if [ -n "${TASKS_JSON}" ] && [[ " ${MATRIX_TASK_BOTS//,/ } " == *" ${BOT} "* ]]; then
+                echo "      \"tasks\": true,"
             fi
             echo "      \"systemPrompt\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" SYSTEM_PROMPT)") }"
         done
@@ -433,10 +619,14 @@ if [ -n "${ACTIVE_BOTS}" ]; then
         KEY=$(matrix_bot_setting "${BOT}" API_KEY)
         [ -n "${KEY}" ] && HUB_SECRET_ARGS+=(--from-literal="${KEY}=$(matrix_local_secret "${KEY}")")
     done
+    # the key of the speech engine, unless a bot brought it along already
+    if [[ "${TTS_ENGINES_JSON}" == *'"name": "openai"'* ]] && [[ " ${HUB_SECRET_ARGS[*]} " != *"MATRIX_OPENAI_API_KEY="* ]]; then
+        HUB_SECRET_ARGS+=(--from-literal="MATRIX_OPENAI_API_KEY=$(matrix_local_secret MATRIX_OPENAI_API_KEY)")
+    fi
     ${KC} -n ${NAMESPACE} create secret generic matrix-hub-secrets "${HUB_SECRET_ARGS[@]}" --dry-run=client -o yaml > "${RENDER_DIR}/hub-secret.yaml"
     ${KC} apply -f "${RENDER_DIR}/hub-secret.yaml" >/dev/null
     ${KC} -n ${NAMESPACE} create configmap matrix-hub-config --from-file=hub.json="${RENDER_DIR}/hub.json" --dry-run=client -o yaml | ${KC} apply -f - >/dev/null
-    CHAT_HUB_CONFIG_HASH=$(cat "${RENDER_DIR}/hub.json" "${RENDER_DIR}/hub-secret.yaml" | sha256sum | cut -c1-16)
+    CHAT_HUB_CONFIG_HASH=$(cat "${RENDER_DIR}/hub.json" "${RENDER_DIR}/hub-secret.yaml" "${RENDER_DIR}/hub-tools.yaml" | sha256sum | cut -c1-16)
     MATRIX_HUB_NODE="${MATRIX_NODE}"
 
     # A hub that the CI deployed (an image of the registry, by digest) keeps its image: nothing is built or imported
@@ -444,7 +634,7 @@ if [ -n "${ACTIVE_BOTS}" ]; then
     if [[ "${CURRENT_HUB_IMAGE}" == */*@sha256:* ]]; then
         MATRIX_HUB_IMAGE="${CURRENT_HUB_IMAGE}"
         MATRIX_HUB_PULL_POLICY=IfNotPresent
-        matrix_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" MATRIX_HUB_IMAGE MATRIX_HUB_PULL_POLICY CHAT_HUB_CONFIG_HASH MATRIX_HUB_NODE HUB_PORTS_YAML | ${KC} apply -f -
+        matrix_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" MATRIX_HUB_IMAGE MATRIX_HUB_PULL_POLICY CHAT_HUB_CONFIG_HASH MATRIX_HUB_NODE HUB_PORTS_YAML MATRIX_STORAGE_CLASS | ${KC} apply -f -
         ${KC} -n ${NAMESPACE} rollout status deployment/chat-hub --timeout=2m || {
             echo "ERROR: the hub did not start. Check: ${KC} -n ${NAMESPACE} logs deploy/chat-hub"
             PROVISION_FAIL=1
@@ -466,7 +656,7 @@ if [ -n "${ACTIVE_BOTS}" ]; then
                 HUB_STATUS="not installed: the image could not be made"
             else
                 MATRIX_HUB_PULL_POLICY=Never
-                matrix_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" MATRIX_HUB_IMAGE MATRIX_HUB_PULL_POLICY CHAT_HUB_CONFIG_HASH MATRIX_HUB_NODE HUB_PORTS_YAML | ${KC} apply -f -
+                matrix_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" MATRIX_HUB_IMAGE MATRIX_HUB_PULL_POLICY CHAT_HUB_CONFIG_HASH MATRIX_HUB_NODE HUB_PORTS_YAML MATRIX_STORAGE_CLASS | ${KC} apply -f -
                 if ! ${KC} -n ${NAMESPACE} rollout status deployment/chat-hub --timeout=2m; then
                     # an image that was imported before may be gone (k3s reinstalled): import it again
                     if ${KC} -n ${NAMESPACE} get pods -l app=chat-hub -o jsonpath='{.items[*].status.containerStatuses[*].state.waiting.reason}' | grep -q ErrImageNeverPull; then
@@ -484,8 +674,8 @@ if [ -n "${ACTIVE_BOTS}" ]; then
     fi
     if [ -n "${STT_URL}" ]; then
         HUB_STATUS="${HUB_STATUS}; voice messages: ${STT_MODEL}"
-        [ -z "${CALLS_ADDRESS}" ] || HUB_STATUS="${HUB_STATUS}; calls: UDP ${MATRIX_CALLS_PORT} on ${CALLS_ADDRESS} (open it in the firewall of the node)"
-        [ -z "${CALLS_ADDRESS}" ] || [ -n "${TTS_URL}" ] || HUB_STATUS="${HUB_STATUS} (the bots answer calls in text: no speech synthesis, ../tts/setup.sh)"
+        [ -z "${CALLS_ADDRESS}" ] || HUB_STATUS="${HUB_STATUS}; calls: UDP ${MATRIX_CALLS_PORT} on ${CALLS_ADDRESS}"
+        [ -z "${CALLS_ADDRESS}" ] || [ -n "${TTS_ENGINES_JSON}" ] || HUB_STATUS="${HUB_STATUS} (the bots answer calls in text: no speech synthesis, ../tts/setup.sh)"
     else
         HUB_STATUS="${HUB_STATUS}; voice messages are not understood (no speech to text service: ../stt/setup.sh)"
     fi
@@ -520,6 +710,7 @@ if [ -n "${ACTIVE_BOTS}" ]; then
     echo "                $(for B in ${ACTIVE_BOTS}; do echo -n "${B} (#$(matrix_bot_setting "${B}" ROOM):${MATRIX_SERVER_NAME}) "; done)"
 fi
 [ -z "${INACTIVE_BOTS}" ] || echo -n "                not running: ${INACTIVE_BOTS}" | sed '2,$s/^/                              /'
+[ -z "${TOOLS_STATUS}" ] || echo "  Bot tools:    ${TOOLS_STATUS}"
 echo "  All passwords: ${SCRIPT_DIR}/secrets.env (copy in ~/.config/gucef-k3s/matrix-secrets.env)"
 echo "================================================================"
 [ "${PROVISION_FAIL}" = "0" ] || matrix_fail "Provisioning had errors, see above. The setup is safe to run again."

@@ -141,7 +141,7 @@ class CStubSynthesizer : public SPEECH::CISpeechSynthesizerBackend
 {
     public:
 
-    CStubSynthesizer( void ) : lock(), texts(), languages(), pieceInMs( 500 ), fail( false ), hang( false ), hanging( false ), name( "stub" ) {}
+    CStubSynthesizer( void ) : lock(), texts(), languages(), voices(), failVoice(), pieceInMs( 500 ), fail( false ), hang( false ), hanging( false ), name( "stub" ) {}
 
     std::vector< CORE::CString > Texts( void ) const { MT::CScopeMutex scope( lock ); return texts; }
 
@@ -161,8 +161,9 @@ class CStubSynthesizer : public SPEECH::CISpeechSynthesizerBackend
             MT::CScopeMutex scope( lock );
             texts.push_back( request.text );
             languages.push_back( request.language );
+            voices.push_back( request.voice );
             duration = pieceInMs;
-            shouldFail = fail;
+            shouldFail = fail || ( !failVoice.IsNULLOrEmpty() && failVoice == request.voice );
             shouldHang = hang;
             hanging = shouldHang;
         }
@@ -191,6 +192,8 @@ class CStubSynthesizer : public SPEECH::CISpeechSynthesizerBackend
     mutable MT::CMutex lock;
     std::vector< CORE::CString > texts;
     std::vector< CORE::CString > languages;
+    std::vector< CORE::CString > voices;
+    CORE::CString failVoice;                        /**< requests for this voice fail */
     UInt32 pieceInMs;
     bool fail;
     bool hang;
@@ -221,7 +224,7 @@ class CStubApplication : public SPEECH::ISpokenConversationResponder
 
     CStubApplication( void )
         : lock(), answers(), hold( 0 ), fail( false ), turns(), cancelled( 0 )
-        , heardAnswers(), dropped(), states(), heard(), written(), errors(), metrics() {}
+        , heardAnswers(), dropped(), states(), heard(), written(), errors(), metrics(), fallbacks() {}
 
     //---- responder, on a worker thread
 
@@ -289,6 +292,7 @@ class CStubApplication : public SPEECH::ISpokenConversationResponder
         errors.push_back( error );
     }
     virtual void OnTurnMetrics( const SPEECH::CSpokenTurnMetrics& m ) GUCEF_VIRTUAL_OVERRIDE { metrics.push_back( m ); }
+    virtual void OnVoiceFallback( const CORE::CString& failedVoice, const CORE::CString& ) GUCEF_VIRTUAL_OVERRIDE { fallbacks.push_back( failedVoice ); }
 
     //---- script
 
@@ -320,6 +324,7 @@ class CStubApplication : public SPEECH::ISpokenConversationResponder
     std::vector< CORE::CString > written;
     std::vector< SError > errors;
     std::vector< SPEECH::CSpokenTurnMetrics > metrics;
+    std::vector< CORE::CString > fallbacks;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -611,6 +616,46 @@ PerformSpeechConversationTests( void )
                 ASSERT_TRUE( 1 == rig.application.heardAnswers.size() && rig.application.heardAnswers[ 0 ].text == Weather );
                 ASSERT_TRUE( 0 == rig.spokenFrames && rig.application.errors.empty() );
             }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "SpokenConversation: SetVoice() changes the voice and synthesizer of what is spoken next; a chosen voice that fails gives way to the default one" )
+        try
+        {
+            CRig rig;
+            rig.settings.voice = "home";
+            ASSERT_TRUE( rig.Start() );
+
+            CStubSynthesizer* other = GUCEF_NEW CStubSynthesizer();
+            const CORE::CTSharedPtr< SPEECH::CISpeechSynthesizerBackend, MT::CMutex > otherShared( other );
+            const SPEECH::CISpeechSynthesizerBackendPtr otherPtr( otherShared );
+
+            rig.conversation->Say( "This is the first voice." );
+            rig.Run( 800 );
+            rig.conversation->SetVoice( "visitor", otherPtr );
+            rig.conversation->Say( "This is another voice." );
+            rig.Run( 800 );
+            ASSERT_TRUE( 1 == rig.synthesizer->Texts().size() && 1 == other->Texts().size() );
+            ASSERT_TRUE( 1 == other->voices.size() && "visitor" == other->voices[ 0 ] );
+            ASSERT_TRUE( rig.application.fallbacks.empty() );
+
+            other->failVoice = "visitor";
+            const UInt64 spokenBefore = rig.spokenFrames;
+            rig.conversation->Say( "This one cannot be said." );
+            rig.Run( 1200 );
+            ASSERT_TRUE( 2 == rig.synthesizer->Texts().size() && rig.spokenFrames > spokenBefore );
+            ASSERT_TRUE( 2 == rig.synthesizer->voices.size() && "home" == rig.synthesizer->voices[ 1 ] );
+            ASSERT_TRUE( 1 == rig.application.fallbacks.size() && "visitor" == rig.application.fallbacks[ 0 ] );
+
+            // the conversation stays with its own voice
+            rig.conversation->Say( "Back to normal." );
+            rig.Run( 800 );
+            ASSERT_TRUE( 3 == rig.synthesizer->Texts().size() && 2 == other->Texts().size() );
+            ASSERT_TRUE( 1 == rig.application.fallbacks.size() && rig.application.errors.empty() );
         }
         catch ( ... )
         {

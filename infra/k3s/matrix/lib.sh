@@ -37,11 +37,34 @@ matrix_load_config()
     MATRIX_BOTS="qwen jarvis claude gpt gemini grok"
     MATRIX_BOT_ROOMS=""
     MATRIX_BOT_DAILY_TOKENS="200000"
+    MATRIX_CI_USERS=""
+    MATRIX_CI_BOTS="jarvis"
+    MATRIX_CI_ROOMS="false"
+    MATRIX_WEB_USERS=""
+    MATRIX_WEB_BOTS="jarvis"
+    MATRIX_WEB_ROOMS="false"
+    MATRIX_DEVICE_USERS=""
+    MATRIX_DEVICE_BOTS="jarvis"
+    MATRIX_DEVICE_ROOMS="false"
+    MATRIX_IMAGE_USERS=""
+    MATRIX_IMAGE_BOTS="jarvis"
+    MATRIX_IMAGE_ROOMS="false"
+    MATRIX_ASSET_USERS=""
+    MATRIX_ASSET_BOTS="jarvis"
+    MATRIX_ASSET_ROOMS="false"
+    MATRIX_TASK_USERS=""
+    MATRIX_TASK_BOTS="jarvis"
+    MATRIX_TASK_SOURCES=""
+    MATRIX_TASK_TIME_LIMIT="1800"
+    MATRIX_TASK_MAX_TURNS="60"
     MATRIX_HUB="enabled"
     MATRIX_STT="auto"
     MATRIX_STT_MODEL=""
     MATRIX_STT_LANGUAGE=""
     MATRIX_TTS="auto"
+    MATRIX_TTS_DECODER=""
+    MATRIX_TTS_ENGINES="auto"
+    MATRIX_TTS_OPENAI_MODEL="gpt-4o-mini-tts"
     MATRIX_CALLS="auto"
     MATRIX_CALLS_PORT="30510"
     MATRIX_CALLS_ADDRESS=""
@@ -87,6 +110,17 @@ matrix_load_config()
         auto|enabled|none) ;;
         *) matrix_fail "MATRIX_TTS must be auto, enabled or none, not '${MATRIX_TTS}'." ;;
     esac
+    case "${MATRIX_TTS_DECODER}" in
+        ""|full_mr) ;;
+        *) matrix_fail "MATRIX_TTS_DECODER must be empty or full_mr, not '${MATRIX_TTS_DECODER}'." ;;
+    esac
+    local engine
+    for engine in ${MATRIX_TTS_ENGINES}; do
+        case "${engine}" in
+            auto|cluster|openai) ;;
+            *) matrix_fail "MATRIX_TTS_ENGINES holds auto, cluster and openai, not '${engine}'." ;;
+        esac
+    done
     case "${MATRIX_CALLS}" in
         auto|enabled|none) ;;
         *) matrix_fail "MATRIX_CALLS must be auto, enabled or none, not '${MATRIX_CALLS}'." ;;
@@ -99,6 +133,33 @@ matrix_load_config()
 
     # Bots: the shared rooms they join default to MATRIX_ROOMS
     [ -n "${MATRIX_BOT_ROOMS}" ] || MATRIX_BOT_ROOMS="${MATRIX_ROOMS}"
+    local tools users rooms value
+    local words
+    for tools in CI WEB DEVICE IMAGE ASSET; do
+        users="MATRIX_${tools}_USERS"
+        rooms="MATRIX_${tools}_ROOMS"
+        value="${!users}"
+        # split without file name expansion, so that "*" is refused below
+        read -r -d '' -a words <<< "${value//,/ }" || true
+        printf -v "${users}" '%s' "${words[*]}"
+        [[ "${!users}" =~ ^[a-z0-9._=:@/\ -]*$ ]] || matrix_fail "Invalid ${users} '${!users}'." "Account names such as alice, separated by spaces; @name:server for an account of another server."
+        case "${!rooms}" in
+            true|false) ;;
+            *) matrix_fail "${rooms} must be true or false." ;;
+        esac
+    done
+    # background tasks: private chats and calls only, so there is no MATRIX_TASK_ROOMS
+    [[ "${MATRIX_TASK_USERS}" =~ ^[a-z0-9._=:@/,\ -]*$ ]] || matrix_fail "Invalid MATRIX_TASK_USERS '${MATRIX_TASK_USERS}'." "Account names such as alice, separated by spaces (no '*'); @name:server for an account of another server."
+    read -r -a words <<< "${MATRIX_TASK_USERS//,/ }"
+    MATRIX_TASK_USERS="${words[*]}"
+    read -r -a words <<< "${MATRIX_TASK_SOURCES//,/ }"
+    MATRIX_TASK_SOURCES="${words[*]}"
+    local source
+    for source in ${MATRIX_TASK_SOURCES}; do
+        [[ "${source}" =~ ^[a-z0-9][a-z0-9._-]{0,63}$ ]] || matrix_fail "Invalid source '${source}' in MATRIX_TASK_SOURCES." "Names of MCP_TASK_SOURCES of ../llm/mcp/config.env: a-z, 0-9, dot, dash and underscore."
+    done
+    [[ "${MATRIX_TASK_TIME_LIMIT}" =~ ^[0-9]+$ ]] && [ "${MATRIX_TASK_TIME_LIMIT}" -ge 60 ] && [ "${MATRIX_TASK_TIME_LIMIT}" -le 14400 ] || matrix_fail "MATRIX_TASK_TIME_LIMIT must be 60 to 14400 seconds."
+    [[ "${MATRIX_TASK_MAX_TURNS}" =~ ^[0-9]+$ ]] && [ "${MATRIX_TASK_MAX_TURNS}" -ge 1 ] && [ "${MATRIX_TASK_MAX_TURNS}" -le 500 ] || matrix_fail "MATRIX_TASK_MAX_TURNS must be 1 to 500."
     local bot
     for bot in ${MATRIX_BOTS}; do
         [[ "${bot}" =~ ^[a-z][a-z0-9_]{0,31}$ ]] || matrix_fail "Invalid bot name '${bot}' in MATRIX_BOTS."
@@ -110,6 +171,10 @@ matrix_load_config()
         local room
         room=$(matrix_bot_setting "${bot}" ROOM)
         [ -z "${room}" ] || [[ "${room}" =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]] || matrix_fail "Invalid room '${room}' of bot ${bot}." "Use lower case letters, digits, dash and underscore."
+        case "$(matrix_bot_setting "${bot}" SWITCH_VOICE)" in
+            true|false) ;;
+            *) matrix_fail "MATRIX_BOT_${bot^^}_SWITCH_VOICE must be true or false." ;;
+        esac
     done
 }
 
@@ -118,6 +183,13 @@ matrix_load_config()
 #   ROOM          its own room (answers everything), default: the name of the bot
 #   CHANNELS      the shared rooms (answers when addressed), default MATRIX_BOT_ROOMS
 #   SYSTEM_PROMPT, EFFORT, HEAR_VOICE (true by default), VOICE, VOICE_LANGUAGES, VOICE_ENGLISH, CALL_PROMPT
+#   VOICE_ENGINE  the speech engine of VOICE (cluster, openai), default: the first one set up
+#   SWITCH_VOICE  true: people can have the bot speak with another voice
+#   TOOLS         the tool sources the bot has, default: ci for the bots of MATRIX_CI_BOTS, web for those of
+#                 MATRIX_WEB_BOTS, devices for those of MATRIX_DEVICE_BOTS, images for those of
+#                 MATRIX_IMAGE_BOTS and assets for those of MATRIX_ASSET_BOTS, as far as accounts may use them
+#                 (MATRIX_CI_USERS, MATRIX_WEB_USERS, MATRIX_DEVICE_USERS, MATRIX_IMAGE_USERS, MATRIX_ASSET_USERS)
+# The voice of jarvis defaults to that of the voice page (VOICE_VOICE in ../voice/config.env).
 matrix_bot_setting()
 {
     local bot="$1" key="$2" var
@@ -130,13 +202,49 @@ matrix_bot_setting()
         ROOM) echo "${bot}"; return ;;
         CHANNELS) echo "${MATRIX_BOT_ROOMS}"; return ;;
         SYSTEM_PROMPT) echo ""; return ;;
+        TOOLS)
+            local tools=""
+            if [ -n "${MATRIX_CI_USERS}" ] && [[ " ${MATRIX_CI_BOTS//,/ } " == *" ${bot} "* ]]; then
+                tools="ci"
+            fi
+            if [ -n "${MATRIX_WEB_USERS}" ] && [[ " ${MATRIX_WEB_BOTS//,/ } " == *" ${bot} "* ]]; then
+                tools="${tools:+${tools},}web"
+            fi
+            if [ -n "${MATRIX_DEVICE_USERS}" ] && [[ " ${MATRIX_DEVICE_BOTS//,/ } " == *" ${bot} "* ]]; then
+                tools="${tools:+${tools},}devices"
+            fi
+            if [ -n "${MATRIX_IMAGE_USERS}" ] && [[ " ${MATRIX_IMAGE_BOTS//,/ } " == *" ${bot} "* ]]; then
+                tools="${tools:+${tools},}images"
+            fi
+            if [ -n "${MATRIX_ASSET_USERS}" ] && [[ " ${MATRIX_ASSET_BOTS//,/ } " == *" ${bot} "* ]]; then
+                tools="${tools:+${tools},}assets"
+            fi
+            echo "${tools}"
+            return
+            ;;
         HEAR_VOICE) echo "true"; return ;;
+        VOICE)
+            if [ "${bot}" = "jarvis" ]; then
+                local voice
+                voice=$(matrix_file_setting "${SCRIPT_DIR}/../voice/config.env" VOICE_VOICE)
+                [ -z "${voice}" ] || { echo "${voice}"; return; }
+            fi
+            ;;
     esac
     chathub_bot_default "${bot}" "${key}" "${MATRIX_BOT_DAILY_TOKENS}" MATRIX
 }
 
+# The value of KEY in a config file of KEY=value lines, without quotes; empty when the file or the key is absent
+matrix_file_setting()
+{
+    [ -f "$1" ] || return 0
+    sed 's/\r//' "$1" | grep -E "^$2=" | tail -n 1 | cut -d= -f2- | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
+}
+
 # The speech to text service the hub is given: prints "<base url> <model> <language>", nothing when there is none.
 # MATRIX_STT=auto uses the service of ../stt when it is installed, enabled insists on it, none is without.
+# The model: MATRIX_STT_MODEL, else STT_MODEL of ../stt/config.env, else the one ../stt picks for the device the service
+# runs on.
 matrix_stt_settings()
 {
     [ "${MATRIX_STT}" != "none" ] || return 0
@@ -144,14 +252,14 @@ matrix_stt_settings()
         [ "${MATRIX_STT}" != "enabled" ] || echo "WARNING: MATRIX_STT=enabled, but the speech to text service is not installed (../stt/setup.sh); the bots do not hear voice messages." >&2
         return 0
     fi
-    local model="${MATRIX_STT_MODEL}" language="${MATRIX_STT_LANGUAGE}" stt_model stt_language
+    local model="${MATRIX_STT_MODEL}" language="${MATRIX_STT_LANGUAGE}" device
     local stt_config="${SCRIPT_DIR}/../stt/config.env"
-    if [ -f "${stt_config}" ]; then
-        stt_model=$(sed 's/\r//' "${stt_config}" | grep -E '^STT_MODEL=' | tail -n 1 | cut -d= -f2-)
-        stt_language=$(sed 's/\r//' "${stt_config}" | grep -E '^STT_LANGUAGE=' | tail -n 1 | cut -d= -f2-)
+    [ -n "${model}" ] || model=$(matrix_file_setting "${stt_config}" STT_MODEL)
+    [ -n "${language}" ] || language=$(matrix_file_setting "${stt_config}" STT_LANGUAGE)
+    if [ -z "${model}" ]; then
+        device=$(${KC} -n stt get deployment speaches -o jsonpath='{.spec.template.spec.containers[*].env[?(@.name=="WHISPER__INFERENCE_DEVICE")].value}' 2>/dev/null)
+        model=$(source "${SCRIPT_DIR}/../stt/defaults.sh" && stt_default_model "${device}")
     fi
-    [ -n "${model}" ] || model="${stt_model:-Systran/faster-whisper-small}"
-    [ -n "${language}" ] || language="${stt_language}"
     echo "http://speaches.stt.svc.cluster.local:8000/v1 ${model} ${language}"
 }
 
@@ -165,6 +273,89 @@ matrix_tts_settings()
         return 0
     fi
     echo "http://tts.tts.svc.cluster.local:8000/v1"
+}
+
+# The speech engines the hub is given, as the entries of a JSON list, the one the bots speak with first; nothing when
+# there is none. MATRIX_TTS_ENGINES=auto is the service of the cluster (../tts) when it is installed. openai sends what
+# the bots say to OpenAI and is only used when asked for; it needs MATRIX_OPENAI_API_KEY in secrets.env.
+#   matrix_tts_engines <url of the service of the cluster, empty when there is none>
+matrix_tts_engines()
+{
+    [ "${MATRIX_TTS}" != "none" ] || return 0
+    local url="$1" engine wanted="${MATRIX_TTS_ENGINES}" extra separator=""
+    [ "${wanted}" != "auto" ] || wanted="cluster"
+    for engine in ${wanted}; do
+        case "${engine}" in
+            auto|cluster)
+                [ -n "${url}" ] || continue
+                extra=""
+                # the full size decoder only exists when the speech service loaded it; asking for it otherwise fails
+                if [ -n "${MATRIX_TTS_DECODER}" ]; then
+                    if ${KC} -n tts get deployment tts -o jsonpath='{.spec.template.spec.containers[*].env[?(@.name=="TTS_TEACHER")].value}' 2>/dev/null | grep -qx true; then
+                        extra=", \"extra\": { \"decoder\": $(matrix_json_str "${MATRIX_TTS_DECODER}") }"
+                    else
+                        echo "WARNING: MATRIX_TTS_DECODER=${MATRIX_TTS_DECODER}, but the speech service has not loaded that decoder (TTS_ENGINES=zonos-as-teacher in ../tts/config.env, then ../tts/setup.sh); the standard one is used." >&2
+                    fi
+                fi
+                printf '%s{ "name": "cluster", "backend": "zonos", "baseUrl": %s, "timeoutSecs": 60%s }' "${separator}" "$(matrix_json_str "${url}")" "${extra}"
+                ;;
+            openai)
+                if [ -z "$(matrix_local_secret MATRIX_OPENAI_API_KEY)" ]; then
+                    echo "WARNING: MATRIX_TTS_ENGINES names openai, but MATRIX_OPENAI_API_KEY in secrets.env is empty; that engine is left out." >&2
+                    continue
+                fi
+                printf '%s{ "name": "openai", "backend": "openai", "baseUrl": "https://api.openai.com/v1", "model": %s, "apiKeyEnv": "MATRIX_OPENAI_API_KEY", "timeoutSecs": 60 }' "${separator}" "$(matrix_json_str "${MATRIX_TTS_OPENAI_MODEL}")"
+                ;;
+        esac
+        separator=", "
+    done
+}
+
+# The names of the voices of the speech service of the cluster, one per line; nothing when it cannot be asked
+matrix_cluster_voices()
+{
+    ${KC} get --raw /api/v1/namespaces/tts/services/http:tts:8000/proxy/v2/speakers 2>/dev/null \
+        | python3 -I -c 'import json,sys
+for speaker in json.load(sys.stdin).get("speakers", []):
+    print(speaker.get("label", ""))' 2>/dev/null
+}
+
+# Whether a list of voice names (one per line) holds the voice; case, "-", "_" and spaces do not tell names apart
+#   matrix_has_voice <names> <voice>
+matrix_has_voice()
+{
+    local fold='s/[-_ ]\+/ /g'
+    echo "$1" | tr '[:upper:]' '[:lower:]' | sed "${fold}" | grep -qxF -- "$(echo "$2" | tr '[:upper:]' '[:lower:]' | sed "${fold}")"
+}
+
+# Opens the UDP port of the calls in the firewall (ufw) of this machine. sudo is used only when the rule is missing:
+# ufw is on, this machine is the node of the hub, and no rule for the port is known. The rules file is read when it is
+# readable; otherwise a marker newer than the rules file says the rule was added by an earlier run.
+# Without a terminal and without passwordless sudo, the command is printed.
+matrix_open_call_port()
+{
+    local node rules marker
+    node=$(hostname | tr '[:upper:]' '[:lower:]')
+    if [ "${node}" != "${MATRIX_NODE,,}" ]; then
+        echo "NOTE: calls arrive on ${MATRIX_NODE}: its firewall must let UDP ${MATRIX_CALLS_PORT} in."
+        return
+    fi
+    grep -qs '^ENABLED=yes' "${MATRIX_UFW_CONF:-/etc/ufw/ufw.conf}" || return 0
+    rules="${MATRIX_UFW_RULES:-/etc/ufw/user.rules}"
+    marker="${XDG_CACHE_HOME:-${HOME}/.cache}/gucef-matrix/ufw-udp-${MATRIX_CALLS_PORT}"
+    if [ -r "${rules}" ]; then
+        grep -q -- "-p udp --dport ${MATRIX_CALLS_PORT} -j ACCEPT" "${rules}" && return 0
+    elif [ -f "${marker}" ] && [ ! "${rules}" -nt "${marker}" ]; then
+        return 0
+    fi
+    if sudo -n true 2>/dev/null || [ -t 0 ]; then
+        echo "Firewall: letting calls in on UDP ${MATRIX_CALLS_PORT} (sudo ufw allow)"
+        if sudo ufw allow "${MATRIX_CALLS_PORT}/udp" >/dev/null; then
+            mkdir -p "$(dirname "${marker}")" && touch "${marker}"
+            return 0
+        fi
+    fi
+    echo "WARNING: calls need UDP ${MATRIX_CALLS_PORT} open: sudo ufw allow ${MATRIX_CALLS_PORT}/udp" >&2
 }
 
 matrix_find_kubeseal()
@@ -206,6 +397,7 @@ matrix_preflight()
     fi
     command -v curl >/dev/null 2>&1 || matrix_fail "curl is not installed." "sudo apt-get install -y curl"
     command -v openssl >/dev/null 2>&1 || matrix_fail "openssl is not installed." "sudo apt-get install -y openssl"
+    command -v python3 >/dev/null 2>&1 || matrix_fail "python3 is not installed." "sudo apt-get install -y python3"
 }
 
 # Storage class: MATRIX_STORAGE_CLASS if set, else longhorn-raid when present, else the cluster default.

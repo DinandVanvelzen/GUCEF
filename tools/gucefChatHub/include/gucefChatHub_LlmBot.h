@@ -45,9 +45,10 @@
 
 #include "gucefChatHub_IChatBackend.h"
 #include "gucefChatHub_BotSettings.h"
-#include "gucefChatHub_LlmVendorClient.h"
+#include "gucefAGENTIC_CIChatModel.h"
 #include "gucefChatHub_CBotCall.h"
 #include "gucefChatHub_CCallMedia.h"
+#include "gucefChatHub_CVoiceCatalogue.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -78,6 +79,18 @@ namespace GUCEFChatHub {
  *  chat with the caller: what is said and answered is remembered with what is typed, and written in the chat when
  *  SBotVoiceSettings::callTranscript is set. A bot with voice.speak and a speech synthesizer answers aloud; what it
  *  remembers of its answer is what the caller heard of it. Without them it answers in the chat.
+ *
+ *  Voices (SBotVoiceSettings::switchable): "!voices" lists those of the speech engines, "!voice NAME" picks one for the
+ *  conversation, and the model can do the same when asked, with a mark in front of its answer (CVoiceMarkFilter).
+ *
+ *  Background tasks (SBotSettings::tasks): the accounts of SBotSettings::taskUsers can have the model start longer jobs
+ *  of an agent in a private chat or call (AGENTIC::CDelegatedTaskTools). When one ends, its report is posted in that
+ *  private chat and remembered as written after content from outside (CChatMessage::fromOutside); a call with the
+ *  person hears that it ended.
+ *
+ *  Slow tools (SBotToolSource::background): in a private chat or call, the call of such a tool returns at once, so the
+ *  person can go on, and interrupting does not stop it. When it ends, what it made is posted in that chat, a call hears
+ *  about it, and the conversation remembers whether it worked, how long it took and what the tool reported.
  *
  *  Commands, as a message of their own (in a shared room addressed to it): !help, !reset (forget the conversation),
  *  !model, !usage, and !stop (stop talking in a call).
@@ -118,10 +131,30 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     const SBotSettings& GetSettings( void ) const;
 
     /** The system prompt for a bot without one of its own */
+    /**
+     *  Gives a bot a tool source. For a source with a specialist the bot gets one tool: an agent with the model of the
+     *  bot, which alone uses the tools of the source and whose results count as content from outside.
+     *  @return false when the specialist is not one that is known
+     */
+    static bool AddToolSource( SBotSettings& bot, const SBotToolSource& source );
+
     static GUCEF::CORE::CString DefaultSystemPrompt( const SBotSettings& settings, const GUCEF::CORE::CString& chatSystemName );
 
     /** Runs one request: the recording to text when the job has one, then the model; called on a thread of the pool */
     bool RunJob( GUCEF::UInt32 jobId );
+
+    /**
+     *  Starts a tool call in the background; called on a thread of the pool.
+     *  @param result   what the model is told
+     */
+    bool StartBackgroundCall( const GUCEF::AGENTIC::CIAgentToolProviderPtr& provider ,
+                              const GUCEF::AGENTIC::CToolCall& call                  ,
+                              const GUCEF::CORE::CString& conversationKey            ,
+                              const GUCEF::CORE::CString& replyTarget                ,
+                              GUCEF::CORE::CString& result                           );
+
+    /** Runs a call StartBackgroundCall() queued; called on a thread of the pool */
+    bool RunBackgroundCall( GUCEF::UInt32 id );
 
     virtual void OnChatConnected( void ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnChatDisconnected( void ) GUCEF_VIRTUAL_OVERRIDE;
@@ -147,16 +180,42 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
 
     struct SConversation
     {
-        TChatTurnVector history;
-        TChatTurnVector pending;                /**< messages that arrived while a request ran */
+        GUCEF::AGENTIC::TChatMessageVector history;
+        GUCEF::AGENTIC::TChatMessageVector pending;                /**< messages that arrived while a request ran */
         GUCEF::CORE::CString pendingNick;       /**< who wrote the last of them */
         GUCEF::CORE::CString pendingAccount;
+        bool pendingVerified;                   /**< all of them are from that account, as the chat server vouches */
         GUCEF::CORE::CString roomName;          /**< for the system prompt; empty in a private chat */
+        GUCEF::CORE::CString voice;             /**< the voice a person picked; empty: that of the settings */
         bool busy;
 
-        SConversation( void ) : history(), pending(), pendingNick(), pendingAccount(), roomName(), busy( false ) {}
+        SConversation( void ) : history(), pending(), pendingNick(), pendingAccount(), pendingVerified( false ), roomName(), voice(), busy( false ) {}
     };
     typedef std::map< GUCEF::CORE::CString, SConversation > TConversationMap;
+
+    /** The conversation, with what the session store kept of it when this is the first the bot sees of it */
+    SConversation& Conversation( const GUCEF::CORE::CString& conversationKey );
+
+    /** Has the session store keep the conversation as it is */
+    void Remember( const GUCEF::CORE::CString& conversationKey );
+
+    /** A tool call that goes on beside its conversation */
+    struct SBackgroundCall
+    {
+        GUCEF::AGENTIC::CIAgentToolProviderPtr provider;
+        GUCEF::AGENTIC::CToolCall call;
+        GUCEF::CORE::CString conversationKey;
+        GUCEF::CORE::CString replyTarget;
+        GUCEF::CORE::CString result;
+        GUCEF::AGENTIC::TAgentAttachmentVector attachments;
+        GUCEF::UInt64 startedAtTicks;
+        GUCEF::UInt32 tookSecs;
+        bool worked;
+        bool done;
+
+        SBackgroundCall( void ) : provider(), call(), conversationKey(), replyTarget(), result(), attachments(), startedAtTicks( 0 ), tookSecs( 0 ), worked( false ), done( false ) {}
+    };
+    typedef std::map< GUCEF::UInt32, SBackgroundCall > TBackgroundCallMap;
 
     struct SJob
     {
@@ -167,16 +226,19 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
         GUCEF::CORE::CString account;           /**< whose usage it counts as */
         GUCEF::CORE::CString system;
         EChatScope scope;
-        TChatTurnVector turns;
+        GUCEF::AGENTIC::TChatMessageVector turns;
+        GUCEF::AGENTIC::TAgentToolProviderVector tools;     /**< what who asks may use */
         bool hasAudio;                          /**< the last turn is the start of what was said in audio */
         SChatAudio audio;
         GUCEF::CORE::CString turnPrefix;        /**< in front of the transcript in the turn: the name of who spoke in a room */
         GUCEF::CORE::CString transcript;        /**< what was heard */
-        SLlmResult result;
+        GUCEF::AGENTIC::CChatModelResult result;
+        bool readOutside;                       /**< the answer was written after content from outside was read */
+        GUCEF::AGENTIC::TAgentAttachmentVector attachments;     /**< what the tools made, such as pictures: shown after the answer */
         bool done;
 
-        SJob( void ) : id( 0 ), conversationKey(), replyTarget(), replyNick(), account(), system(), scope( CHATSCOPE_PRIVATE ), turns(),
-                       hasAudio( false ), audio(), turnPrefix(), transcript(), result(), done( false ) {}
+        SJob( void ) : id( 0 ), conversationKey(), replyTarget(), replyNick(), account(), system(), scope( CHATSCOPE_PRIVATE ), turns(), tools(),
+                       hasAudio( false ), audio(), turnPrefix(), transcript(), result(), readOutside( false ), attachments(), done( false ) {}
     };
     typedef std::map< GUCEF::UInt32, SJob > TJobMap;
     typedef std::map< GUCEF::CORE::CString, GUCEF::UInt64 > TUsageMap;
@@ -185,6 +247,7 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     CLlmBot& operator=( const CLlmBot& src );
 
     void OnTimer( void );
+    void ShowAttachments( const GUCEF::CORE::CString& target, EChatScope scope, const GUCEF::CORE::CString& nick, const GUCEF::AGENTIC::TAgentAttachmentVector& attachments );
     bool CanTakeCalls( void ) const;
     bool CanSpeak( void ) const;
     void PulseCalls( void );
@@ -193,6 +256,12 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     GUCEF::CORE::CString SpokenName( void ) const;
     GUCEF::CORE::CString CallSystemPrompt( const SChatCall& call, bool speaks ) const;
     GUCEF::SPEECH::CSpokenConversationSettings CallSettings( void ) const;
+    bool CanSwitchVoice( void ) const;
+    /** The name of the voice a conversation is spoken in; empty: the default of the engine */
+    GUCEF::CORE::CString VoiceOf( const GUCEF::CORE::CString& conversationKey ) const;
+    /** Gives a conversation, and its call when there is one, a voice; NULL: the voice of the settings */
+    void ChooseVoice( const GUCEF::CORE::CString& conversationKey, const SVoiceChoice* choice );
+    bool HandleVoiceCommand( const SChatMessage& message, const GUCEF::CORE::CString& command );
     void CloseCall( const GUCEF::CORE::CString& callId, bool tellTheOtherSide, const GUCEF::CORE::CString& reason );
     void CloseAllCalls( void );
     bool HandleCommand( const SChatMessage& message );
@@ -201,7 +270,18 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     void FinishJob( SJob& job );
     void Reply( const SChatMessage& to, const GUCEF::CORE::CString& text );
     void Reply( const GUCEF::CORE::CString& target, EChatScope scope, const GUCEF::CORE::CString& nick, const GUCEF::CORE::CString& text );
-    void TrimHistory( TChatTurnVector& history ) const;
+    /**
+     *  The tools that may be used for what an account asks. The background tasks of the bot come with them for the
+     *  accounts of SBotSettings::taskUsers in a private chat or call: their results are reported in 'replyTarget' and
+     *  remembered in the conversation 'conversationKey'. In a private chat or call the slow tools run in the background
+     */
+    GUCEF::AGENTIC::TAgentToolProviderVector ToolsFor( const GUCEF::CORE::CString& accountId, bool accountVerified, EChatScope scope,
+                                                       const GUCEF::CORE::CString& conversationKey, const GUCEF::CORE::CString& replyTarget );
+    /** Shows what a background tool call made, tells the person and remembers how it went */
+    void FinishBackgroundCall( const SBackgroundCall& finished );
+    /** Reports a background task that ended in the chat it came from, and in its call when there is one */
+    void ReportTask( const GUCEF::AGENTIC::CDelegatedTask& task );
+    void TrimHistory( GUCEF::AGENTIC::TChatMessageVector& history ) const;
     GUCEF::CORE::CString SystemPromptFor( const SChatMessage& message ) const;
     GUCEF::UInt64 UsageToday( const GUCEF::CORE::CString& account );
 
@@ -214,7 +294,7 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     std::vector< GUCEF::CORE::CString > m_overCalls;    /**< calls that ended inside a callback: closed from the timer */
     SSpeechSettings m_speech;
     GUCEF::SPEECH::CISpeechRecognizerBackendPtr m_recognizer;       /**< NULL: nothing is heard */
-    GUCEF::SPEECH::CISpeechSynthesizerBackendPtr m_synthesizer;     /**< NULL: nothing is spoken */
+    CVoiceCatalogue m_voices;                   /**< without a synthesizer nothing is spoken */
     GUCEF::SPEECH::TSpeechCancelTokenPtr m_stopping;                /**< cancelled when the bot stops */
     GUCEF::CORE::CString m_threadPoolName;
     GUCEF::CORE::CTimer m_timer;
@@ -227,7 +307,8 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     GUCEF::UInt32 m_ticks;
     GUCEF::UInt32 m_nextJobId;
     TJobMap m_jobs;                             /**< shared with the threads of the pool */
-    GUCEF::UInt32 m_jobsRunning;
+    GUCEF::UInt32 m_jobsRunning;                /**< requests and background tool calls */
+    TBackgroundCallMap m_backgroundCalls;       /**< shared with the threads of the pool */
     mutable GUCEF::MT::CMutex m_jobLock;
 };
 

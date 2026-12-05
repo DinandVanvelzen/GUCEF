@@ -408,6 +408,29 @@ CFakeBackend::GetReplies( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+std::vector< CFakeBackend::SImage >
+CFakeBackend::GetImages( void ) const
+{
+    MT::CScopeMutex lock( m_lock );
+    return m_images;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CFakeBackend::SendImage( const CORE::CString& replyTarget, const CORE::CString& mimeType, const CORE::CDynamicBuffer& bytes, const CORE::CString& )
+{
+    SImage image;
+    image.target = replyTarget;
+    image.mimeType = mimeType;
+    image.size = bytes.GetDataSize();
+    MT::CScopeMutex lock( m_lock );
+    m_images.push_back( image );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CFakeBackend::GetReplyCount( void ) const
 {

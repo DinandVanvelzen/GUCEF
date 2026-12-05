@@ -186,8 +186,11 @@ struct SSpeechItem
     UInt64 answerId;                /**< 0: speech outside a turn */
     CORE::CString text;
     CORE::CString language;
+    CORE::CString voice;
+    CISpeechSynthesizerBackendPtr synthesizer;
+    bool chosenVoice;               /**< a voice of SetVoice(), which has the one of the constructor to fall back on */
 
-    SSpeechItem( void ) : answerId( 0 ), text(), language() {}
+    SSpeechItem( void ) : answerId( 0 ), text(), language(), voice(), synthesizer(), chosenVoice( false ) {}
 };
 
 /** A piece whose speech is in the output buffer, or has left it */
@@ -267,6 +270,12 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
     CISpeechSynthesizerBackendPtr synthesizer;
     ISpokenConversationResponder* responder;
     ISpokenConversationListener* listener;
+    CORE::CString currentVoice;                 /**< of the speech queued next */
+    CISpeechSynthesizerBackendPtr currentSynthesizer;
+    bool voiceChosen;                           /**< they are of SetVoice() */
+    CORE::CString failedVoice;                  /**< a fallback that the listener has not heard of yet */
+    CORE::CString failedVoiceDetail;
+    bool fallbackPending;
 
     mutable MT::CMutex lock;
     std::deque< SUtterance > utterances;
@@ -307,6 +316,7 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
            ISpokenConversationResponder* p, ISpokenConversationListener* l )
         : AUDIO::IUtteranceSink()
         , settings( s ), recognizer( r ), synthesizer( y ), responder( p ), listener( l )
+        , currentVoice( s.voice ), currentSynthesizer( y ), voiceChosen( false ), failedVoice(), failedVoiceDetail(), fallbackPending( false )
         , lock(), utterances(), hearing( GUCEF_NULL ), answer( GUCEF_NULL ), answers(), speech(), pieces(), speechCancel()
         , speechGeneration( 1 ), synthesizingAnswer( 0 ), synthesizing( false ), synthesisBusy( false ), nextTurnId( 1 )
         , carriedOver(), lastLanguage(), tasks( 0 ), poolName(), ownsPoolShare( false ), running( false ), interruptRequested( false )
@@ -407,6 +417,9 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
         item.answerId = answerId;
         item.text = text;
         item.language = language;
+        item.voice = currentVoice;
+        item.synthesizer = currentSynthesizer;
+        item.chosenVoice = voiceChosen;
         speech.push_back( item );
     }
 
@@ -587,6 +600,9 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
             return Store();
         }
 
+        /** Whether anything of the piece went to the output */
+        bool HasStarted( void ) const { return m_started; }
+
         /** The piece is complete: the resampler's tail */
         bool Finish( void )
         {
@@ -650,6 +666,36 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
             answer->metrics.firstSpeechByteMs = (UInt32) ( NowInMs() - answer->startedAtMs );
     }
 
+    /** Under the lock. A chosen voice failed: it and what waits to be spoken with it get the voice of the constructor */
+    void FallBack( const SSpeechItem& failed, const CORE::CString& detail, bool sayAgain )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefSPEECH: The voice \"" + failed.voice + "\" failed, using the default voice: " + detail );
+        currentVoice = settings.voice;
+        currentSynthesizer = synthesizer;
+        voiceChosen = false;
+        failedVoice = failed.voice;
+        failedVoiceDetail = detail;
+        fallbackPending = true;
+
+        for ( size_t n=0; n<speech.size(); ++n )
+        {
+            if ( speech[ n ].chosenVoice )
+            {
+                speech[ n ].voice = settings.voice;
+                speech[ n ].synthesizer = synthesizer;
+                speech[ n ].chosenVoice = false;
+            }
+        }
+        if ( sayAgain )
+        {
+            SSpeechItem again( failed );
+            again.voice = settings.voice;
+            again.synthesizer = synthesizer;
+            again.chosenVoice = false;
+            speech.push_front( again );
+        }
+    }
+
     bool SynthesisTask( UInt32 )
     {GUCEF_TRACE;
 
@@ -677,16 +723,21 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
 
             CSpeechSynthesisRequest request;
             request.text = item.text;
-            request.voice = settings.voice;
+            request.voice = item.voice;
             request.language = item.language;
 
             CRingSink sink( *this, item, generation );
             CSpeechSynthesisResult result;
-            const bool ok = synthesizer->Synthesize( request, sink, cancel, result ) && sink.Finish();
+            const bool ok = item.synthesizer->Synthesize( request, sink, cancel, result ) && sink.Finish();
 
             MT::CScopeMutex scope( lock );
             synthesisBusy = false;
             synthesizingAnswer = 0;
+            if ( !ok && generation == speechGeneration && running && SPEECHERROR_CANCELLED != result.errorKind && item.chosenVoice )
+            {
+                FallBack( item, result.error, !sink.HasStarted() );
+            }
+            else
             if ( !ok && generation == speechGeneration && running && SPEECHERROR_CANCELLED != result.errorKind )
             {
                 TAnswerMap::iterator i = answers.find( item.answerId );
@@ -714,7 +765,7 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
     /** A callback of the application, collected under the lock and made without it */
     struct SEvent
     {
-        enum EType { HEARD, WRITTEN, ANSWER_HEARD, DROPPED, FAILED, METRICS, STATE };
+        enum EType { HEARD, WRITTEN, ANSWER_HEARD, DROPPED, FAILED, METRICS, STATE, VOICE_FALLBACK };
 
         EType type;
         UInt64 turnId;
@@ -933,6 +984,15 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
                 }
             }
 
+            if ( fallbackPending )
+            {
+                fallbackPending = false;
+                SEvent event( SEvent::VOICE_FALLBACK, 0 );
+                event.text = failedVoiceDetail;
+                event.language = failedVoice;
+                events.push_back( event );
+            }
+
             HandleHearing( events, startResponse );
             HandleAnswer( events );
 
@@ -981,6 +1041,7 @@ struct CSpokenConversation::SImpl : public AUDIO::IUtteranceSink
                 case SEvent::FAILED:        listener->OnConversationError( event.turnId, event.stage, event.text, event.flag ); break;
                 case SEvent::METRICS:       listener->OnTurnMetrics( event.metrics ); break;
                 case SEvent::STATE:         listener->OnConversationState( event.state ); break;
+                case SEvent::VOICE_FALLBACK: listener->OnVoiceFallback( event.language, event.text ); break;
             }
         }
 
@@ -1041,6 +1102,14 @@ ISpokenConversationResponder::~ISpokenConversationResponder()
 
 ISpokenConversationListener::~ISpokenConversationListener()
 {GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+ISpokenConversationListener::OnVoiceFallback( const CORE::CString& failedVoice, const CORE::CString& detail )
+{GUCEF_TRACE;
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1239,6 +1308,20 @@ CSpokenConversation::Interrupt( void )
 
     MT::CScopeMutex scope( m_impl->lock );
     m_impl->interruptRequested = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSpokenConversation::SetVoice( const CORE::CString& voice, const CISpeechSynthesizerBackendPtr& synthesizer )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex scope( m_impl->lock );
+    m_impl->currentVoice = voice;
+    m_impl->currentSynthesizer = synthesizer.IsNULL() ? m_impl->synthesizer : synthesizer;
+    // a conversation that was made without a synthesizer stays silent
+    m_impl->voiceChosen = !m_impl->synthesizer.IsNULL() &&
+                          ( !( voice == m_impl->settings.voice ) || !( m_impl->currentSynthesizer == m_impl->synthesizer ) );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
@@ -52,7 +54,12 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#include "gucefChatHub_HttpJson.h"
+#include "gucefAGENTIC_HttpJson.h"
+
+#ifndef GUCEF_COM_CJSONRPCENDPOINT_H
+#include "gucefCOM_CJsonRpcEndpoint.h"
+#define GUCEF_COM_CJSONRPCENDPOINT_H
+#endif /* GUCEF_COM_CJSONRPCENDPOINT_H ? */
 #include "gucefChatHub_TextUtils.h"
 #include "gucefChatHub_CMatrixBackend.h"
 
@@ -65,6 +72,11 @@
 namespace GUCEFChatHub {
 
 using namespace GUCEF;
+
+using AGENTIC::BufferAsText;
+using AGENTIC::HttpExchange;
+using AGENTIC::JsonExchange;
+using AGENTIC::SHttpReply;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -137,6 +149,18 @@ CMatrixBackend::LocalPartOf( const CORE::CString& userId )
     const size_t start = ( !id.empty() && '@' == id[ 0 ] ) ? 1 : 0;
     const size_t colon = id.find( ':', start );
     return CORE::CString( ToLowerAscii( id.substr( start, colon == std::string::npos ? std::string::npos : colon - start ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMatrixBackend::AccountOf( const CORE::CString& userId, const CORE::CString& serverName )
+{
+    const std::string id = userId.STL_String();
+    const size_t colon = id.find( ':' );
+    if ( std::string::npos != colon && ToLowerAscii( id.substr( colon + 1 ) ) == ToLowerAscii( serverName.STL_String() ) )
+        return LocalPartOf( userId );
+    return CORE::CString( ToLowerAscii( id ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -218,6 +242,72 @@ CMatrixBackend::FileNameForMimeType( const CORE::CString& mimeType )
     if ( std::string::npos != type.find( "webm" ) )
         return "voice.webm";
     return "voice.ogg";
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMatrixBackend::ImageSize( const CORE::CDynamicBuffer& bytes, UInt32& width, UInt32& height )
+{
+    const unsigned char* data = static_cast< const unsigned char* >( bytes.GetConstBufferPtr() );
+    const UInt32 size = bytes.GetDataSize();
+    if ( GUCEF_NULL == data )
+        return false;
+    // PNG: the signature, then the IHDR chunk with the width and height, big endian
+    static const unsigned char pngSignature[ 8 ] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
+    if ( size >= 24 && 0 == memcmp( data, pngSignature, 8 ) && 0 == memcmp( data + 12, "IHDR", 4 ) )
+    {
+        width = ( (UInt32) data[ 16 ] << 24 ) | ( (UInt32) data[ 17 ] << 16 ) | ( (UInt32) data[ 18 ] << 8 ) | data[ 19 ];
+        height = ( (UInt32) data[ 20 ] << 24 ) | ( (UInt32) data[ 21 ] << 16 ) | ( (UInt32) data[ 22 ] << 8 ) | data[ 23 ];
+        return width > 0 && height > 0;
+    }
+    // JPEG: the segments up to a start of frame, which holds the height and the width
+    if ( size >= 4 && 0xFF == data[ 0 ] && 0xD8 == data[ 1 ] )
+    {
+        UInt32 at = 2;
+        while ( at + 9 < size )
+        {
+            if ( 0xFF != data[ at ] )
+                return false;
+            const unsigned char marker = data[ at + 1 ];
+            if ( 0xFF == marker )
+            {
+                ++at;
+                continue;
+            }
+            const UInt32 length = ( (UInt32) data[ at + 2 ] << 8 ) | data[ at + 3 ];
+            const bool startOfFrame = marker >= 0xC0 && marker <= 0xCF && 0xC4 != marker && 0xC8 != marker && 0xCC != marker;
+            if ( startOfFrame )
+            {
+                height = ( (UInt32) data[ at + 5 ] << 8 ) | data[ at + 6 ];
+                width = ( (UInt32) data[ at + 7 ] << 8 ) | data[ at + 8 ];
+                return width > 0 && height > 0;
+            }
+            if ( length < 2 )
+                return false;
+            at += 2 + length;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMatrixBackend::ImageMessageJson( const CORE::CString& contentUri         ,
+                                  const CORE::CString& mimeType           ,
+                                  const CORE::CDynamicBuffer& bytes       ,
+                                  const CORE::CString& description        )
+{
+    const std::string type = ToLowerAscii( mimeType.STL_String() );
+    const CORE::CString fileName = "picture." + CORE::CString( "image/jpeg" == type ? "jpg" : ( "image/webp" == type ? "webp" : ( "image/gif" == type ? "gif" : "png" ) ) );
+    CORE::CString info = "\"mimetype\":" + JsonString( mimeType ) + ",\"size\":" + CORE::UInt32ToString( bytes.GetDataSize() );
+    UInt32 width = 0;
+    UInt32 height = 0;
+    if ( ImageSize( bytes, width, height ) )
+        info += ",\"w\":" + CORE::UInt32ToString( width ) + ",\"h\":" + CORE::UInt32ToString( height );
+    return "{\"msgtype\":\"m.image\",\"body\":" + JsonString( description.IsNULLOrEmpty() ? fileName : description ) +
+           ",\"filename\":" + JsonString( fileName ) + ",\"url\":" + JsonString( contentUri ) + ",\"info\":{" + info + "},\"m.mentions\":{}}";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -548,10 +638,11 @@ CMatrixBackend::Classify( const CORE::CString& roomId                       ,
     message.scope = scope;
     message.text = isAudio ? CORE::CString::Empty : body;
     message.senderName = localPart;
-    message.accountId = localPart;
+    message.accountId = AccountOf( sender, m_server.serverName );
+    message.accountVerified = true;
     message.replyTarget = roomId;
     message.roomName = CHATSCOPE_PRIVATE == scope ? CORE::CString::Empty : roomName;
-    message.conversationKey = CHATSCOPE_PRIVATE == scope ? CORE::CString( PrivateKeyPrefix ) + localPart : roomId;
+    message.conversationKey = CHATSCOPE_PRIVATE == scope ? CORE::CString( PrivateKeyPrefix ) + message.accountId : roomId;
     return true;
 }
 
@@ -1058,8 +1149,9 @@ CMatrixBackend::HandleCallEvent( const CORE::CString& roomId, const CORE::CStrin
     item.call.partyId = NodeText( *content, "party_id" );
     item.call.callVersion = NodeText( *content, "version" );
     item.call.senderName = localPart;
-    item.call.accountId = localPart;
-    item.call.conversationKey = CORE::CString( PrivateKeyPrefix ) + localPart;
+    item.call.accountId = AccountOf( sender, m_server.serverName );
+    item.call.accountVerified = true;
+    item.call.conversationKey = CORE::CString( PrivateKeyPrefix ) + item.call.accountId;
     item.call.replyTarget = roomId;
     if ( item.call.offerSdp.IsNULLOrEmpty() )
         return;
@@ -1119,6 +1211,64 @@ CMatrixBackend::SendTyping( const CORE::CString& replyTarget, bool active )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CMatrixBackend::SendImage( const CORE::CString& replyTarget         ,
+                           const CORE::CString& mimeType            ,
+                           const CORE::CDynamicBuffer& bytes        ,
+                           const CORE::CString& description         )
+{GUCEF_TRACE;
+
+    if ( mimeType.IsNULLOrEmpty() || 0 == bytes.GetDataSize() )
+        return false;
+    SOutgoing item;
+    item.typing = false;
+    item.typingActive = false;
+    item.roomId = replyTarget;
+    item.text = description;
+    item.imageMimeType = mimeType;
+    item.imageBytes = bytes;
+    QueueOutgoing( item );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMatrixBackend::UploadMedia( const CORE::CString& mimeType, const CORE::CDynamicBuffer& bytes, CORE::CString& contentUri )
+{GUCEF_TRACE;
+
+    CORE::CString::StringMap headers;
+    headers[ "Authorization" ] = "Bearer " + AuthToken();
+    for ( UInt32 attempt=0; attempt<3; ++attempt )
+    {
+        SHttpReply reply;
+        if ( !HttpExchange( "POST", ApiUrl( "/_matrix/media/v3/upload" ), headers, &bytes, mimeType, m_server.requestTimeoutInMs * 3, reply ) )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_settings.nick + " could not upload a picture to Matrix: " + reply.error );
+            return false;
+        }
+        if ( 429 == reply.statusCode )
+        {
+            if ( !WaitWhileRunning( 1000 ) )
+                return false;
+            continue;
+        }
+        CORE::CDataNode root;
+        if ( reply.statusCode >= 200 && reply.statusCode <= 299 && COM::CJsonRpcEndpoint::ParseJsonText( BufferAsText( reply.body, reply.body.GetDataSize() ), root ) )
+            contentUri = NodeText( root, "content_uri" );
+        if ( !contentUri.StartsWith( "mxc://" ) )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_settings.nick + ": Matrix refused a picture: HTTP " +
+                               CORE::Int32ToString( reply.statusCode ) + " " + BufferAsText( reply.body, 200 ) );
+            return false;
+        }
+        return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CMatrixBackend::QueueOutgoing( const SOutgoing& item )
 {GUCEF_TRACE;
@@ -1153,6 +1303,16 @@ CMatrixBackend::SendOutgoing( const SOutgoing& item )
     }
     CORE::CString url;
     CORE::CString json;
+    if ( !item.imageMimeType.IsNULLOrEmpty() )
+    {
+        CORE::CString contentUri;
+        if ( !UploadMedia( item.imageMimeType, item.imageBytes, contentUri ) )
+            return false;
+        url = ApiUrl( "/_matrix/client/v3/rooms/" + UrlEncode( item.roomId ) + "/send/m.room.message/chathub" +
+                      CORE::UInt32ToString( (UInt32) MT::PrecisionTickCount() ) + "x" + CORE::UInt32ToString( transactionId ) );
+        json = ImageMessageJson( contentUri, item.imageMimeType, item.imageBytes, item.text );
+    }
+    else
     if ( !item.eventType.IsNULLOrEmpty() )
     {
         url = ApiUrl( "/_matrix/client/v3/rooms/" + UrlEncode( item.roomId ) + "/send/" + item.eventType + "/chathub" +

@@ -11,6 +11,7 @@
 #   MAX_TOKENS, EFFORT (anthropic)
 #   VOICE         Matrix: the voice of the speech synthesis service the bot talks with in a call; empty: it answers a
 #                 call in text. With it: VOICE_LANGUAGES, VOICE_ENGLISH (en-GB or en-US), CALL_PROMPT
+#   SWITCH_VOICE  Matrix: true: people can have the bot speak with another voice
 
 CHATHUB_LLM_NAMESPACE="llm"
 source "$(dirname "${BASH_SOURCE[0]}")/voice-defaults.sh"
@@ -36,6 +37,8 @@ chathub_bot_default()
         jarvis:VOICE_ENGLISH) [ "${CHATHUB_VOICE_ENGLISH}" = "en_us" ] && value="en-US" || value="en-GB" ;;
         jarvis:CALL_PROMPT) value="${CHATHUB_VOICE_SYSTEM_PROMPT}" ;;
         *:VOICE_ENGLISH) value="en-GB" ;;
+        jarvis:SWITCH_VOICE) value="true" ;;
+        *:SWITCH_VOICE) value="false" ;;
         claude:VENDOR) value="anthropic" ;;
         claude:BASE_URL) value="https://api.anthropic.com/v1" ;;
         claude:MODEL) value="claude-opus-5-5" ;;

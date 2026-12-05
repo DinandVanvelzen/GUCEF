@@ -16,6 +16,8 @@ spec:
       labels:
         app: element-web
     spec:
+      # the service links of Kubernetes would set ELEMENT_WEB_PORT=tcp://..., which the image reads as its listen port
+      enableServiceLinks: false
       containers:
         - name: element-web
           image: ${MATRIX_ELEMENT_IMAGE}

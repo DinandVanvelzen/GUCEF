@@ -2,6 +2,7 @@
 <ModuleInfoEntry>
     <Module Name="gucefChatHub" Platform="All" Type="Executable" Tags="tools" >
         <Dependencies>
+            <Dependency Name="gucefAGENTIC" />
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />
@@ -12,6 +13,7 @@
             <Dependency Name="gucefWEB" />
         </Dependencies>
         <Linker>
+            <Dependency Name="gucefAGENTIC" />
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefCOM" />
             <Dependency Name="gucefCOMCORE" />

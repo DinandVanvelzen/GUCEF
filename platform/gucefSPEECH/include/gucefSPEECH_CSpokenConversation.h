@@ -158,6 +158,12 @@ class GUCEF_SPEECH_EXPORT_CPP ISpokenConversationListener
     virtual void OnConversationError( UInt64 turnId, EStage stage, const CORE::CString& detail, bool spokenNotice ) = 0;
 
     virtual void OnTurnMetrics( const CSpokenTurnMetrics& metrics ) = 0;
+
+    /**
+     *  A voice chosen with CSpokenConversation::SetVoice() failed: the conversation speaks with the voice and the
+     *  synthesizer it was made with again. The default does nothing
+     */
+    virtual void OnVoiceFallback( const CORE::CString& failedVoice, const CORE::CString& detail );
 };
 
 /*-------------------------------------------------------------------------*/
@@ -259,6 +265,13 @@ class GUCEF_SPEECH_EXPORT_CPP CSpokenConversation
 
     /** Owner: speaks a text outside a turn, after what is waiting to be spoken */
     void Say( const CORE::CString& text );
+
+    /**
+     *  Any thread: the voice, and the synthesizer that has it (NULL: the one of the constructor), of the speech queued
+     *  from now on. When it fails to speak, the conversation goes back to the voice and synthesizer it was made with
+     *  and says the piece with those; the listener gets OnVoiceFallback()
+     */
+    void SetVoice( const CORE::CString& voice, const CISpeechSynthesizerBackendPtr& synthesizer );
 
     private:
 

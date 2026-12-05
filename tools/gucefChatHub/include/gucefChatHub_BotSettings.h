@@ -30,13 +30,19 @@
 #define GUCEF_SPEECH_SPEECHTYPES_H
 #endif /* GUCEF_SPEECH_SPEECHTYPES_H ? */
 
-#include "gucefChatHub_LlmVendorClient.h"
+#include "gucefAGENTIC_CIChatModel.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+#include <vector>
+
+#include "gucefAGENTIC_CIAgentSessionStore.h"
+#include "gucefAGENTIC_CIAgentToolProvider.h"
+#include "gucefAGENTIC_CDelegatedTasks.h"
 
 namespace GUCEFChatHub {
 
@@ -46,11 +52,21 @@ namespace GUCEFChatHub {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** A speech synthesis engine of the hub */
+struct STtsEngineSettings
+{
+    GUCEF::CORE::CString name;                          /**< what bots and people call it */
+    GUCEF::SPEECH::CSpeechEngineSettings engine;
+};
+typedef std::vector< STtsEngineSettings > TTtsEngineSettingsVector;
+
+/*-------------------------------------------------------------------------*/
+
 /** The speech engines of the hub, which the bots share */
 struct SSpeechSettings
 {
     GUCEF::SPEECH::CSpeechEngineSettings stt;           /**< without a baseUrl voice messages and calls are not understood */
-    GUCEF::SPEECH::CSpeechEngineSettings tts;           /**< without a baseUrl no bot speaks */
+    TTtsEngineSettingsVector ttsEngines;                /**< empty: no bot speaks. The first one is the default */
     GUCEF::CORE::CString language;                      /**< ISO 639-1 of what people say; empty: the engine detects it */
     bool echoTranscript;                                /**< a bot says what it heard before it answers */
 
@@ -64,6 +80,8 @@ struct SBotVoiceSettings
 {
     bool speak;                                         /**< false: it hears calls and answers in text */
     GUCEF::CORE::CString voice;                         /**< a voice of the speech engine; empty: its default */
+    GUCEF::CORE::CString engine;                        /**< the speech engine that has it; empty: the first one */
+    bool switchable;                                    /**< people can have it speak with another voice, by asking or with !voice */
     GUCEF::CORE::CString language;                      /**< the language it speaks when that of the person is unknown; empty: english */
     GUCEF::CORE::CString english;                       /**< how English is spoken: "en-GB" or "en-US" */
     GUCEF::CORE::CString::StringVector languages;       /**< the languages people speak with it; empty: any */
@@ -80,6 +98,23 @@ struct SBotVoiceSettings
 
 /*-------------------------------------------------------------------------*/
 
+/** Tools a bot can use, and for whom */
+struct SBotToolSource
+{
+    GUCEF::CORE::CString name;
+    GUCEF::AGENTIC::CIAgentToolProviderPtr provider;
+    GUCEF::CORE::CString::StringVector users;           /**< the accounts that may use them, as SChatMessage::accountId; "*": everybody. Empty: nobody */
+    bool inRooms;                                       /**< also in rooms, where others read the answers; false: only in private chats and calls */
+    GUCEF::CORE::CString specialist;                    /**< "web" or "assets": the bot does not get the tools themselves but one tool, an agent that looks things up with them; empty: the tools */
+    bool background;                                    /**< its tools take long: in a private chat or call they run in the background, the conversation goes on and the person is
+                                                             told when they are done. Not for a source whose results are content from outside */
+
+    SBotToolSource( void ) : name(), provider(), users(), inRooms( false ), specialist(), background( false ) {}
+};
+typedef std::vector< SBotToolSource > TBotToolSourceVector;
+
+/*-------------------------------------------------------------------------*/
+
 /** One bot: who it is on the chat server, where it answers and which model answers */
 struct SBotSettings
 {
@@ -89,7 +124,7 @@ struct SBotSettings
     GUCEF::CORE::CString room;                          /**< its own room, where it answers every message; empty: none. IRC: "#claude". Matrix: "claude" (alias #claude:server) or a full alias */
     GUCEF::CORE::CString::StringVector channels;        /**< shared rooms, where it answers when addressed */
     GUCEF::CORE::CString systemPrompt;                  /**< empty: the default of CLlmBot::DefaultSystemPrompt() */
-    SLlmSettings llm;
+    GUCEF::AGENTIC::CChatModelSettings llm;
     GUCEF::UInt32 dailyTokensPerAccount;                /**< tokens a person may use per day (UTC), 0: no limit */
     GUCEF::UInt32 maxHistoryTurns;                      /**< messages a conversation remembers */
     GUCEF::UInt32 maxChannelReplyLines;                 /**< IRC: lines of an answer in a channel; the rest is cut off */
@@ -97,6 +132,10 @@ struct SBotSettings
     bool hearVoice;                                     /**< voice messages are transcribed and answered, when the hub has a speech to text service */
 
     SBotVoiceSettings voice;                            /**< calls */
+    TBotToolSourceVector toolSources;                   /**< what it can look things up with */
+    GUCEF::AGENTIC::CDelegatedTasksPtr tasks;           /**< longer jobs it can start in the background for people; empty: none */
+    GUCEF::CORE::CString::StringVector taskUsers;       /**< the accounts that may start them, in private chats and calls only. Empty: nobody */
+    GUCEF::AGENTIC::CIAgentSessionStorePtr sessions;    /**< where conversations are kept across restarts; empty: in memory only */
 
     SBotSettings( void );
 };

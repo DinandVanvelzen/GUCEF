@@ -88,7 +88,9 @@ struct SMatrixSettings
  *  the message, or its name at the start: "claude: ..." or "@claude ..."). A voice message (m.audio) is for the bot in
  *  its room and in a private chat.
  *
- *  Encrypted rooms cannot be read (the bot has no device keys): it says so once in the room.
+ *  Encrypted rooms cannot be read (the bot has no device keys): it says so once in the room. Pictures (SendImage())
+ *  are uploaded to the media repository of the server and sent as m.image, so only to rooms that are not encrypted,
+ *  which are the only ones the bot answers in.
  */
 class CMatrixBackend : public IChatBackend
 {
@@ -114,6 +116,7 @@ class CMatrixBackend : public IChatBackend
     virtual void Pulse( void ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SendReply( const GUCEF::CORE::CString& replyTarget, EChatScope scope, const GUCEF::CORE::CString& addressee, const GUCEF::CORE::CString& text ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SendTyping( const GUCEF::CORE::CString& replyTarget, bool active ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SendImage( const GUCEF::CORE::CString& replyTarget, const GUCEF::CORE::CString& mimeType, const GUCEF::CORE::CDynamicBuffer& bytes, const GUCEF::CORE::CString& description ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool FetchAudio( const SChatAudio& audio, GUCEF::CORE::CDynamicBuffer& bytes, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool SupportsCalls( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void AnswerCall( const SChatCall& call, const GUCEF::CORE::CString& answerSdp ) GUCEF_VIRTUAL_OVERRIDE;
@@ -132,6 +135,9 @@ class CMatrixBackend : public IChatBackend
     /** The part of a Matrix user id between the @ and the colon, lower case: "@Alice:server" gives "alice" */
     static GUCEF::CORE::CString LocalPartOf( const GUCEF::CORE::CString& userId );
 
+    /** The account of a user: the local part for one of this home server, the whole id for one of another server */
+    static GUCEF::CORE::CString AccountOf( const GUCEF::CORE::CString& userId, const GUCEF::CORE::CString& serverName );
+
     /** Percent-encoding of a path segment or query value */
     static GUCEF::CORE::CString UrlEncode( const GUCEF::CORE::CString& text );
 
@@ -140,6 +146,19 @@ class CMatrixBackend : public IChatBackend
 
     /** The file name for a recording of this type: "voice.ogg" for audio/ogg, ... */
     static GUCEF::CORE::CString FileNameForMimeType( const GUCEF::CORE::CString& mimeType );
+
+    /**
+     *  The content of the m.image message of an uploaded picture: msgtype, body (the description, else the file name),
+     *  filename, url and info (mimetype, size, and w and h when the size can be read from a PNG or JPEG header).
+     *  Public for the tests.
+     */
+    static GUCEF::CORE::CString ImageMessageJson( const GUCEF::CORE::CString& contentUri         ,
+                                                  const GUCEF::CORE::CString& mimeType           ,
+                                                  const GUCEF::CORE::CDynamicBuffer& bytes       ,
+                                                  const GUCEF::CORE::CString& description        );
+
+    /** The width and height of a PNG or JPEG picture from its header; false when they cannot be read */
+    static bool ImageSize( const GUCEF::CORE::CDynamicBuffer& bytes, GUCEF::UInt32& width, GUCEF::UInt32& height );
 
     /**
      *  Decides what a message of a room means for the bot, from the state the backend keeps and the event.
@@ -184,6 +203,8 @@ class CMatrixBackend : public IChatBackend
         GUCEF::CORE::CString mentionUserId;     /**< notified by the message; empty: nobody */
         GUCEF::CORE::CString eventType;         /**< not empty: an event of this type with rawJson as its content, such as m.call.answer */
         GUCEF::CORE::CString rawJson;
+        GUCEF::CORE::CString imageMimeType;     /**< not empty: a picture, uploaded first, with text as its description */
+        GUCEF::CORE::CDynamicBuffer imageBytes;
     };
 
     struct SCallEvent
@@ -206,6 +227,7 @@ class CMatrixBackend : public IChatBackend
     void HandleCallEvent( const GUCEF::CORE::CString& roomId, const GUCEF::CORE::CString& type, const GUCEF::CORE::CString& sender, const GUCEF::CORE::CDataNode& event );
     void QueueOutgoing( const SOutgoing& item );
     bool SendOutgoing( const SOutgoing& item );
+    bool UploadMedia( const GUCEF::CORE::CString& mimeType, const GUCEF::CORE::CDynamicBuffer& bytes, GUCEF::CORE::CString& contentUri );
     GUCEF::CORE::CString ApiUrl( const GUCEF::CORE::CString& path ) const;
     GUCEF::CORE::CString AuthToken( void ) const;
     bool IsOtherBot( const GUCEF::CORE::CString& localPart ) const;
