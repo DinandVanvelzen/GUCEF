@@ -64,6 +64,11 @@ namespace ASSETWORKBENCH {
  *      remote                                  the state of the connection to the remote store
  *      remote open-pack <vfs path>             opens a pack file of the VFS as a folder in place (the server opens a pack of the remote store)
  *      remote close-pack <vfs path>            ends the lease of the workbench on an open pack
+ *      photo [take [<w>x<h>] [ss=<n>] [rig=<name>] [out=<folder>]]    takes a picture with the settings of the photobooth, with
+ *                                              values for this picture only
+ *      photo settings | export <file> | import <file> | folder | rigs
+ *                                              prints, writes or reads the settings of the photobooth, shows its output folder in
+ *                                              the file manager, lists the light rigs
  *      layout <name>                           puts the window in a layout: Browse, Review or Preview
  *      layout lint [on | off | report]         the layout lint of the GUI library (gui.lint, which the console has itself)
  *      server [settings [open] | set <key> <value> | reset <key>]
@@ -121,6 +126,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool CommandDownload( const CORE::CString& argument );
     bool CommandOffline( const CORE::CString& argument );
     bool CommandLayout( const CORE::CString& argument );
+    bool CommandMode( const CORE::CString& argument );
+    bool CommandCatalog( const CORE::CString& argument );
     bool CommandPresentation( const CORE::CString& argument );
     bool CommandReIndex( const CORE::CString& argument );
     bool CommandRedo( const CORE::CString& argument );
@@ -133,7 +140,25 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool CommandThumbnails( const CORE::CString& argument );
     bool CommandSource( const CORE::CString& argument );
     bool CommandOgre( const CORE::CString& argument );
+    bool CommandRig( const CORE::CString& argument );
+    /** The verbs of "rig" that add and restructure bones; false when the verb is not one of them */
+    /** The weight painting words of "rig" (paint, brush, bone, dab, stroke, heat, test, export, ...); false when the words are not one of them */
+    bool CommandRigPaint( const CORE::CString::StringVector& words );
+    bool CommandRigAuthoring( const CORE::CString::StringVector& words );
     bool CommandServer( const CORE::CString& argument );
+    /** The animation of the model: what plays, parameters, root motion, the rig mapping form, the clip library, the placeholder clips */
+    bool CommandAnim( const CORE::CString& argument );
+    bool CommandAnimMap( const CORE::CString::StringVector& words );
+    bool CommandAnimLibrary( const CORE::CString::StringVector& words );
+    bool CommandAnimClip( const CORE::CString::StringVector& words );
+    /** Writes a line to the console and to the log (scripts read the log) */
+    void Say( const CORE::CString& line );
+    bool CommandPhoto( const CORE::CString& argument );
+    bool PhotoQueue( const CORE::CString& verb, const CORE::CString& paths );
+    bool CommandImport( const CORE::CString& argument );
+    bool CommandHarvest( const CORE::CString& argument );
+    bool TakeConsolePhoto( const CORE::CString::StringVector& words );
+    void OnPhotoTaken( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     /** Follows the answers of the controller of the settings of the server (once per controller) */
     void FollowServerSettings( CServerSettingsController* controller );
@@ -155,6 +180,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool m_followingPacks;                              /**< the answers of the pack opens and closes are printed */
     bool m_followingScans;                              /**< the answers to the requests of storage scans are printed */
     bool m_printSettings;                               /**< the next description of the settings goes to the console */
+    bool m_photoStarted;                                /**< the console started the photo that is being taken: its outcome is printed */
 };
 
 /*-------------------------------------------------------------------------//

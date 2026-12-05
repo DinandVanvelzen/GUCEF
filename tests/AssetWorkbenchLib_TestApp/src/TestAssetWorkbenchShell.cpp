@@ -50,6 +50,10 @@
 #include "AssetWorkbenchLib.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "AssetConverterLib_CAssetPluginRegistry.h"
+#include "AssetConverterLib_CIAssetCooker.h"
+#include "AssetConverterLib_CAssetScene.h"
+#include "AssetConverterLib_CRigEditDocument.h"
+#include "gucefGUI_CLayoutLint.h"
 
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchAssets.h"
@@ -158,6 +162,15 @@ class CShellFixture
     }
 
     /** Frames of the window: the shell has its turn, the GUI is laid out and drawn, the stage is drawn when it changed; the last frame is given back */
+    /**
+     *  The whole tool bar of the shared 3D view, for the tests of what its toggles do: each mode shows a part of it (the Catalog
+     *  viewer the look of the asset, Rigging and Animator the skeleton edits); the toggle set stays until the mode places the view again
+     */
+    bool FullToolBar( void )
+    {
+        return shell->GetStageView().SetActiveToggleSet( CORE::CString::Empty );
+    }
+
     IMAGE::TPixelMapPtr Frames( UInt32 count )
     {
         IMAGE::TPixelMapPtr pixels;
@@ -261,6 +274,7 @@ TestShellModel( void )
 
         ASSERT_TRUE( shell.OpenAsset( AvShellPath( "model.gltf" ) ) );
         ASSERT_TRUE( ASSETKIND_MODEL == shell.GetShownKind() && AvShellMount() + "/model.gltf" == shell.GetShownPath() && 0 == shell.GetCenterTab() );
+        ASSERT_TRUE( fixture.FullToolBar() );
         ASSERT_TRUE( shell.GetModelView().IsLoaded() );
         IMAGE::TPixelMapPtr pixels = fixture.Frames( 4 );
         DumpPicture( pixels, "shell_model_" + CORE::CString( GetTestRenderer() ) );
@@ -270,7 +284,8 @@ TestShellModel( void )
         ASSERT_TRUE( shell.GetViewport()->GetToggleWidget( "grid" ) && shell.GetViewport()->GetToggleWidget( "axes" ) && shell.GetViewport()->GetToggleWidget( "bounds" ) );
         ASSERT_TRUE( shell.GetViewport()->GetToggleWidget( "bones" ) && shell.GetViewport()->GetToggleWidget( "uv" ) );
         ASSERT_TRUE( GUCEF_NULL == shell.GetViewport()->GetToggleWidget( "shape" ) );
-        ASSERT_TRUE( 1 == shell.GetTimeline()->GetClips().size() && "Wave" == shell.GetTimeline()->GetClips()[ 0 ].name && 0 == shell.GetTimeline()->GetSelectedClip() );
+        // the clip of the model first and selected; procedural motion for its chain follows it in the list
+        ASSERT_TRUE( !shell.GetTimeline()->GetClips().empty() && "Wave" == shell.GetTimeline()->GetClips()[ 0 ].name && 0 == shell.GetTimeline()->GetSelectedClip() );
         ASSERT_TRUE( 0 == shell.GetModelView().GetSelectedClip() );
 
         // the statistics in the inspector
@@ -292,9 +307,64 @@ TestShellModel( void )
         ASSERT_TRUE( shell.GetViewport()->SetToggleChoice( "display", (Int32) CModelView::DISPLAYMODE_SHADED ) );
         ASSERT_TRUE( shell.GetViewport()->SetToggleChoice( "lighting", (Int32) CWorkbenchStage::LIGHTPRESET_THREE_POINT ) );
         ASSERT_TRUE( CWorkbenchStage::LIGHTPRESET_THREE_POINT == shell.GetStage().GetLightPreset() );
+        // the list names the rigs of the preferences, the choice is kept there, and a rig of the user lights the view
+        ASSERT_TRUE( "Three point" == shell.GetPreferences().activeLightRig );
+        CStageLightRig mine;
+        ASSERT_TRUE( CStageLightRig::MakeSeeded( 0, mine ) );
+        mine.name = "Mine";
+        static CWorkbenchPreferences lightPreferences;     // the shell must not be left with preferences that are gone
+        lightPreferences = CWorkbenchPreferences();
+        ASSERT_TRUE( lightPreferences.SetLightRig( mine ) );
+        lightPreferences.activeLightRig = "Mine";
+        CWorkbenchPreferences& before = shell.GetPreferences();
+        shell.SetPreferences( &lightPreferences );
+        ASSERT_TRUE( "Mine" == shell.GetStage().GetLightRig().name && 4 == shell.GetViewport()->GetToggleChoice( "lighting" ) );
+        ASSERT_TRUE( shell.GetViewport()->SetToggleChoice( "lighting", 3 ) );
+        ASSERT_TRUE( "Dim" == shell.GetStage().GetLightRig().name && "Dim" == lightPreferences.activeLightRig );
+        ASSERT_TRUE( shell.ApplyLightRig( "Mine" ) && 4 == shell.GetViewport()->GetToggleChoice( "lighting" ) && !shell.ApplyLightRig( "No such rig" ) );
+        // a rig that the list does not have (any more) is named by the list
+        CStageLightRig other = mine;
+        other.name = "Elsewhere";
+        shell.GetStage().SetLightRig( other );
+        shell.SetPreferences( &before );
+        ASSERT_TRUE( "Three point" == shell.GetStage().GetLightRig().name && 1 == shell.GetViewport()->GetToggleChoice( "lighting" ) );
         ASSERT_TRUE( shell.GetViewport()->SetToggleChecked( "grid", false ) && !shell.GetStage().IsGridVisible() );
         ASSERT_TRUE( shell.GetViewport()->SetToggleChecked( "bounds", true ) && shell.GetModelView().IsBoundsVisible() );
-        ASSERT_TRUE( shell.GetViewport()->SetToggleChecked( "bones", true ) && shell.GetModelView().IsSkeletonVisible() );
+        ASSERT_TRUE( shell.GetViewport()->SetToggleChoice( "bones", 1 ) && shell.GetModelView().IsSkeletonVisible() );
+        // the rig: the Skeleton toggle (Off, On, X-ray, Joints); a joint picked shows in the bone tree and on the Joint page
+        {
+            GUI::CViewportForm* viewport = shell.GetViewport();
+            CSkeletonOverlay& overlay = shell.GetModelView().GetSkeletonOverlay();
+            ASSERT_TRUE( 1 == viewport->GetToggleChoice( "bones" ) && !overlay.GetXRay() && !shell.GetJointPickTool().IsActive() );
+            ASSERT_TRUE( viewport->SetToggleChoice( "bones", 0 ) && !overlay.IsVisible() );
+            ASSERT_TRUE( viewport->SetToggleChoice( "bones", 3 ) && shell.GetJointPickTool().IsActive() && overlay.IsVisible() && overlay.GetXRay() );
+            ASSERT_TRUE( viewport->SetToggleChoice( "bones", 1 ) && !shell.GetJointPickTool().IsActive() && !overlay.GetXRay() && overlay.IsVisible() );
+            ASSERT_TRUE( viewport->SetToggleChoice( "bones", 2 ) && overlay.GetXRay() );
+            ASSERT_TRUE( shell.SetJointSelectMode( true ) && 3 == viewport->GetToggleChoice( "bones" ) );
+            shell.GetRigSelection().Select( "Bone1" );
+            fixture.Frames( 2 );
+            ASSERT_TRUE( "Bone1" == inspector.GetValue( "Joint@Name" ) && "Bone0" == inspector.GetValue( "Joint@Parent" ) );
+            // the names and the size of the joints are settings of the inspector
+            ASSERT_TRUE( "Selected" == inspector.GetValue( "Skeleton@Names" ) && inspector.FindRow( "Skeleton@JointSize" ) >= 0 );
+            ASSERT_TRUE( shell.GetModelView().ApplyProperty( "Skeleton@Names", "All" ) && CSkeletonOverlay::NAMES_ALL == overlay.GetNamesMode() );
+            ASSERT_TRUE( shell.GetModelView().ApplyProperty( "Skeleton@Names", "Selected" ) );
+            GUI::CContentBrowserForm* tree = shell.GetSceneBrowser();
+            ASSERT_TRUE( "Skeleton" == tree->GetCurrentRootName() && 1 == tree->GetSelectedPaths().size() && 0 < tree->GetSelectedPaths()[ 0 ].HasSubstr( "Bone1.joint" ) );
+            // the tree selects too: the folder of a joint that is opened
+            const CSkeletonOverlay::SJoint& root = overlay.GetJoint( (UInt32) overlay.FindJoint( "Bone0" ) );
+            ASSERT_TRUE( tree->NavigateTo( "Skeleton", root.treePath ) );
+            fixture.Frames( 1 );
+            ASSERT_TRUE( "Bone0" == shell.GetRigSelection().GetPrimary() && "Bone0" == inspector.GetValue( "Joint@Name" ) );
+            // Tab in the viewport leaves the Joints mode, the tool bar follows; Off ends it too
+            shell.GetJointPickTool().OnKey( INPUT::KEYCODE_TAB, true, 0 );
+            ASSERT_TRUE( !shell.GetJointPickTool().IsActive() && 2 == viewport->GetToggleChoice( "bones" ) );
+            shell.GetJointPickTool().OnKey( INPUT::KEYCODE_TAB, true, 0 );
+            ASSERT_TRUE( shell.GetJointPickTool().IsActive() && 3 == viewport->GetToggleChoice( "bones" ) );
+            ASSERT_TRUE( viewport->SetToggleChoice( "bones", 0 ) && !shell.GetJointPickTool().IsActive() && !overlay.IsVisible() );
+            ASSERT_TRUE( viewport->SetToggleChoice( "bones", 1 ) );
+            shell.GetRigSelection().Clear();
+            ASSERT_TRUE( inspector.FindRow( "Joint@Name" ) < 0 );
+        }
         ASSERT_TRUE( shell.GetViewport()->SetToggleChoice( "view", 3 ) );       // top
         ASSERT_TRUE( shell.GetController().GetPitch() > 1.5f );
         fixture.Frames( 2 );
@@ -407,7 +477,9 @@ TestShellTextureMaterialScene( void )
         // the next asset takes the scene away
         ASSERT_TRUE( shell.OpenAsset( AvShellPath( "model.gltf" ) ) );
         ASSERT_FALSE( shell.GetSceneView().IsLoaded() );
-        ASSERT_TRUE( 0 == shell.GetSceneBrowser()->GetListedCount() );
+        // the browser of the Scene tab shows the bone tree of the model, which has a skeleton; the scene root is empty
+        ASSERT_TRUE( "Skeleton" == shell.GetSceneBrowser()->GetCurrentRootName() && shell.GetSceneBrowser()->GetListedCount() > 0 );
+        ASSERT_TRUE( shell.GetSceneBrowser()->NavigateTo( "Scene", "/" ) && 0 == shell.GetSceneBrowser()->GetListedCount() );
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {
@@ -541,8 +613,11 @@ TestShellLogViewMenu( void )
         shell.Update( 0 );
         fixture.Frames( 3 );
 
+        // the log view is on the page Messages of the drawer (Ctrl+M)
+        ASSERT_TRUE( shell.ShowDrawer( CWorkbenchFrame::DRAWERPAGE_MESSAGES ) );
+        fixture.Frames( 3 );
         GUI::CReportViewForm* report = shell.GetReport();
-        ASSERT_TRUE( GUCEF_NULL != report );
+        ASSERT_TRUE( GUCEF_NULL != report && report->GetRootWidget()->IsEffectivelyVisible() );
         report->Refresh();
         GUI::CGridView* grid = report->GetWidgetAs< GUI::CGridView >( "Entries" );
         ASSERT_TRUE( GUCEF_NULL != grid );
@@ -570,7 +645,9 @@ TestShellLogViewMenu( void )
         ASSERT_TRUE( 6 == items.size() && "Copy message" == items[ 0 ].text && "Copy row" == items[ 1 ].text && "Copy selected rows" == items[ 2 ].text &&
                      "Copy all shown" == items[ 3 ].text && items[ 4 ].separator && "Export to CSV..." == items[ 5 ].text );
         DumpPicture( fixture.Frames( 2 ), "shell_logview_menu_" + CORE::CString( GetTestRenderer() ) );
-        ASSERT_TRUE( grid->IsContextMenuOpen() );
+        ASSERT_TRUE( grid->IsContextMenuOpen() && GUCEF_NULL != context->GetPopup() );
+        if ( GUCEF_NULL == context->GetPopup() )
+            return;
         // the log view is at the bottom of the window: the whole menu is on it all the same
         const GUI::CRect menuRect = context->GetPopup()->GetRect();
         ASSERT_TRUE( menuRect.height > 100 && menuRect.top >= 0 && menuRect.Bottom() <= (Int32) context->GetLogicalHeight() );
@@ -639,6 +716,337 @@ Listed( const CORE::CString::StringVector& names, const CORE::CString& name )
     return false;
 }
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The importer of the joint edit test: the model of the shell folder is read as the test rig (Bone0, Bone1, Bone2) */
+class CRigTestImporter : public ASSETCONVERTER::CIAssetImporter
+{
+    public:
+
+    virtual CORE::CString GetName( void ) const { return "rigtest"; }
+    virtual UInt32 GetVersion( void ) const { return 1; }
+    virtual bool CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& ) const { return 0 <= vfsPath.HasSubstr( "model.gltf", false ); }
+    virtual bool Import( const CORE::CString&, ASSETCONVERTER::CAssetPackContext&, ASSETCONVERTER::CAssetScene& out, ASSETCONVERTER::CConversionReport& )
+    {
+        BuildTestRigScene( out );
+        return true;
+    }
+};
+
+/**
+ *  The cooker of the joint edit test: the test application has no Ogre cooker plugin, so the "build" is the test glTF as the
+ *  Assimp codec reads it (it has Bone0 and Bone1). The scene it is given is counted, not shown
+ */
+class CRigTestCooker : public ASSETCONVERTER::CIAssetCooker
+{
+    public:
+
+    CORE::CString group;
+    CORE::CString mesh;
+    UInt32 builds;
+    UInt32 releases;
+    UInt32 lastJointCount;
+
+    CRigTestCooker( void ) : group(), mesh(), builds( 0 ), releases( 0 ), lastJointCount( 0 ) {}
+    virtual CORE::CString GetTargetName( void ) const { return "ogre"; }
+    virtual UInt32 GetVersion( void ) const { return 1; }
+    virtual bool Cook( const CORE::CString&, const CORE::CString&, const ASSETCONVERTER::CCookSettings&, ASSETCONVERTER::CConversionReport& ) { return false; }
+    virtual bool BuildInMemory( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& options, CORE::CDataNode& built, ASSETCONVERTER::CConversionReport& )
+    {
+        ++builds;
+        lastJointCount = scene.skins.empty() ? 0 : (UInt32) scene.skins[ 0 ].joints.size();
+        built.Clear();
+        built.SetAttribute( "resourceGroup", group );
+        CORE::CDataNode* entry = built.AddChild( "mesh" );
+        entry->SetAttribute( "name", mesh );
+        entry->SetAttribute( "skin", "0" );
+        return !options.GetAttributeValue( "name" ).AsString().IsNULLOrEmpty();
+    }
+    virtual void ReleaseInMemory( const CORE::CDataNode& ) { ++releases; }
+};
+
+bool
+BindAt( const CRigEditSession& session, const CORE::CString& bone, Float32& x, Float32& y )
+{
+    MATH::TFloat32Matrix4D bind;
+    MATH::TFloat32Transform3D transform;
+    if ( !session.GetBindWorld( bone, bind ) || !ASSETCONVERTER::CRigEditDocument::MatrixToTransform( bind, transform ) )
+        return false;
+    x = transform.position.x;
+    y = transform.position.y;
+    return true;
+}
+
+}
+
+static void
+TestShellJointEdit( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Shell: Joint edit Pose moves bones of the display (the mesh deforms, Reset pose restores), Bind commits setBind rig edits through the gizmo, the console functions and the Joint page; undo, redo and save by key; unsaved changes are asked about; the document of a model outside a pack is in the workbench cache and is read again" )
+    ASSETCONVERTER::CAssetPluginRegistry& registry = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry();
+    CRigTestCooker* cooker = GUCEF_NEW CRigTestCooker();
+    bool registered = false;
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        ASSETCONVERTER::TAssetCookerPtr existing;
+        if ( registry.TryGetCooker( "ogre", existing ) )
+            GUCEF_TESTFW_SKIP( "an Ogre cooker is registered: this test brings its own" );
+        CShellFixture fixture( "shell_jointedit" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( registry.RegisterImporter( ASSETCONVERTER::TAssetImporterPtr( GUCEF_NEW CRigTestImporter() ) ) );
+        ASSERT_TRUE( registry.RegisterCooker( ASSETCONVERTER::TAssetCookerPtr( cooker ) ) );
+        registered = true;
+        CORE::CString relative;
+        cooker->group = fixture.mounter.GetResourceGroup( AvShellPath( "model.gltf" ), relative );
+        cooker->mesh = relative;
+
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "model.gltf" ) ) );
+        ASSERT_TRUE( fixture.FullToolBar() );
+        fixture.Frames( 2 );
+        GUI::CViewportForm* viewport = shell.GetViewport();
+        CRigEditSession& session = shell.GetRigEditSession();
+        CJointEditTool& tool = shell.GetJointEditTool();
+        ASSERT_TRUE( 0 == viewport->GetToggleChoice( "bones" ) && !session.IsActive() );
+
+        // the place of the document: a model outside a pack keeps it in the rig edit folder of the cache
+        CRigEditSession::SPlace place;
+        ASSERT_TRUE( shell.GetRigEditPlace( AvShellPath( "model.gltf" ), place ) && place.quickLook );
+        ASSERT_TRUE( place.documentLocation.HasSubstr( "rigedit" ) >= 0 && place.documentLocation.HasSubstr( "model.rigedit.json" ) >= 0 && "model.gltf" == place.assetPath );
+        // the cache of an earlier run of the tests holds a document: it starts without one
+        if ( CORE::DirExists( CORE::RelativePath( place.cookRequest.cacheFolder ) ) )
+            CORE::DeleteDir( CORE::RelativePath( place.cookRequest.cacheFolder ), true );
+
+        // Skeleton Bind: the rig is read on a thread of a pool, then the model is built by the cooker
+        ASSERT_TRUE( viewport->SetToggleChoice( "bones", 5 ) );
+        ASSERT_TRUE( session.IsLoading() && shell.IsBusy() );
+        for ( UInt32 i=0; i<400 && shell.IsBusy(); ++i )
+        {
+            fixture.Frames( 1 );
+            MT::ThreadDelay( 5 );
+        }
+        ASSERT_TRUE( session.IsActive() && CRigEditSession::MODE_BIND == session.GetMode() && "rigtest" == session.GetImporterName() && !session.HadDocument() );
+        ASSERT_TRUE( tool.IsDisplayBuilt() && 1 == cooker->builds && 3 == cooker->lastJointCount && 5 == viewport->GetToggleChoice( "bones" ) );
+        ASSERT_TRUE( shell.GetJointPickTool().IsActive() );
+        shell.GetRigSelection().Select( "Bone1" );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( tool.GetGizmo().GetEnabled() && !tool.GetDrawList().IsEmpty() );
+        ASSERT_TRUE( shell.GetInspector()->GetValue( "RigEdit@Document" ) == place.documentLocation );
+        ASSERT_TRUE( 0 == shell.GetInspector()->GetValue( "RigEdit@Mode" ).HasSubstr( "Bind" ) );
+        // the banner over the view says the mode; the layout lint has nothing to say about it
+        {
+            GUI::CLayoutLintOptions options;
+            GUI::TLayoutLintFindingVector findings;
+            GUI::CLayoutLint lint;
+            lint.Run( *fixture.context, options, findings );
+            UInt32 bannerProblems = 0;
+            for ( size_t f=0; f<findings.size(); ++f )
+            {
+                if ( findings[ f ].severity < GUI::LAYOUTLINTSEVERITY_WARNING )
+                    continue;
+                if ( findings[ f ].widgetPath.HasSubstr( "RigEditBanner" ) >= 0 || findings[ f ].otherPath.HasSubstr( "RigEditBanner" ) >= 0 )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Rig edit banner lint: " << findings[ f ].widgetPath << " / " << findings[ f ].otherPath << ": " << findings[ f ].detail );
+                    ++bannerProblems;
+                }
+            }
+            ASSERT_TRUE( 0 == bannerProblems );
+        }
+
+        // a move of Bone1 in its rest pose is a setBind; the display is built again from the scene
+        Float32 x = 0.0f, y = 0.0f;
+        ASSERT_TRUE( BindAt( session, "Bone1", x, y ) && fabsf( x ) < 1e-4f && fabsf( y - 1.0f ) < 1e-4f );
+        CORE::CString message;
+        ASSERT_TRUE( tool.MoveJoint( "Bone1", Ogre::Vector3( 0.5f, 0.0f, 0.0f ), message ) );
+        ASSERT_TRUE( 1 == session.GetOperationCount() && session.IsModified() && 2 == cooker->builds && 1 == cooker->releases );
+        ASSERT_TRUE( BindAt( session, "Bone1", x, y ) && fabsf( x - 0.5f ) < 1e-4f );
+        ASSERT_TRUE( BindAt( session, "Bone2", x, y ) && fabsf( x ) < 1e-4f && fabsf( y - 2.0f ) < 1e-4f );
+        ASSERT_FALSE( tool.MoveJoint( "NoSuchBone", Ogre::Vector3( 1.0f, 0.0f, 0.0f ), message ) );
+
+        // a drag of the gizmo: the disc in the middle moves the joint in the plane of the view
+        tool.GetGizmo().SetMode( GUI::CTransformGizmoController::TGizmo::GIZMOMODE_TRANSLATE );
+        fixture.Frames( 2 );
+        Int32 px = 0, py = 0;
+        ASSERT_TRUE( tool.GetGizmoSurfacePoint( px, py ) );
+        tool.OnPointerMove( px, py, 0, 0 );
+        tool.OnPointerButton( px, py, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        tool.OnPointerMove( px + 6, py, 1u << GUI::MOUSEBUTTON_LEFT, 0 );
+        tool.OnPointerMove( px + 12, py, 1u << GUI::MOUSEBUTTON_LEFT, 0 );
+        tool.OnPointerButton( px + 12, py, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        fixture.Frames( 1 );
+        ASSERT_TRUE( 2 == session.GetOperationCount() );
+        ASSERT_TRUE( BindAt( session, "Bone1", x, y ) && fabsf( x - 0.5f ) > 1e-3f );
+
+        // the document actions (the keys Ctrl+Z, Ctrl+Y, Ctrl+S of the Rigging mode): undo, redo, save
+        ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionDocumentUndo ) && 1 == session.GetOperationCount() );
+        ASSERT_TRUE( BindAt( session, "Bone1", x, y ) && fabsf( x - 0.5f ) < 1e-4f );
+        ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionDocumentRedo ) && 2 == session.GetOperationCount() );
+        ASSERT_TRUE( session.DescribeState().HasSubstr( "not saved" ) >= 0 );
+        ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionDocumentSave ) && !session.IsModified() );
+        ASSERT_TRUE( CORE::FileExists( place.documentLocation ) );
+        ASSERT_TRUE( session.DescribeState().HasSubstr( "Editing bind pose" ) == 0 && session.DescribeState().HasSubstr( "saved" ) >= 0 );
+
+        // the Joint page: the model position of the joint is typed in
+        CORE::CString::StringVector editable;
+        tool.GetEditableJointProperties( editable );
+        ASSERT_TRUE( 3 == editable.size() );
+        ASSERT_TRUE( tool.ApplyJointProperty( "Joint/Bind@ModelPosition", "0.25, 1, 0", message ) && 3 == session.GetOperationCount() );
+        ASSERT_TRUE( BindAt( session, "Bone1", x, y ) && fabsf( x - 0.25f ) < 1e-3f && fabsf( y - 1.0f ) < 1e-3f );
+        ASSERT_FALSE( tool.ApplyJointProperty( "Joint/Bind@ModelPosition", "not numbers", message ) );
+        ASSERT_FALSE( tool.ApplyJointProperty( "Joint/Pose@Rotation", "0, 0, 45", message ) );
+
+        // Pose: the bone of the display turns, nothing is recorded; Reset pose puts it back
+        ASSERT_TRUE( viewport->SetToggleChoice( "bones", 4 ) && CRigEditSession::MODE_POSE == session.GetMode() );
+        Ogre::Vector3 posedBefore, rest;
+        ASSERT_TRUE( tool.GetJointModelPosition( "Bone1", posedBefore, rest ) );
+        ASSERT_TRUE( tool.RotateJoint( "Bone0", Ogre::Vector3::UNIT_Z, 45.0f, message ) && 1 == tool.GetPosedBoneCount() && 3 == session.GetOperationCount() );
+        Ogre::Vector3 posed;
+        ASSERT_TRUE( tool.GetJointModelPosition( "Bone1", posed, rest ) && posed.distance( posedBefore ) > 0.1f );
+        tool.ResetPose();
+        ASSERT_TRUE( 0 == tool.GetPosedBoneCount() && tool.GetJointModelPosition( "Bone1", posed, rest ) && posed.distance( posedBefore ) < 1e-3f );
+
+        // Off with a change that is not saved asks; No drops it and the model shows the rig as it was
+        ASSERT_TRUE( viewport->SetToggleChoice( "bones", 5 ) );
+        ASSERT_FALSE( shell.StopJointEdit( true ) );
+        ASSERT_TRUE( GUCEF_NULL != shell.GetRigEditDialog() && shell.GetRigEditDialog()->IsOpen() && session.IsActive() );
+        shell.GetRigEditDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_CANCEL );
+        ASSERT_TRUE( session.IsActive() && session.IsModified() );
+        ASSERT_FALSE( shell.StopJointEdit( true ) );
+        shell.GetRigEditDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_NO );
+        ASSERT_TRUE( !session.IsActive() && 3 == viewport->GetToggleChoice( "bones" ) );
+
+        // the saved document is read again: its two edits apply
+        ASSERT_TRUE( shell.StartJointEdit( CRigEditSession::MODE_BIND ) );
+        for ( UInt32 i=0; i<400 && shell.IsBusy(); ++i )
+        {
+            fixture.Frames( 1 );
+            MT::ThreadDelay( 5 );
+        }
+        ASSERT_TRUE( session.IsActive() && session.HadDocument() && 2 == session.GetOperationCount() && !session.IsModified() );
+        ASSERT_TRUE( BindAt( session, "Bone1", x, y ) && fabsf( x - 0.5f ) > 1e-3f );
+        ASSERT_TRUE( shell.StopJointEdit( true ) && !session.IsActive() );
+        shell.CloseAsset();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    if ( registered )
+    {
+        registry.UnregisterImporter( "rigtest" );
+        registry.UnregisterCooker( "ogre" );
+    }
+    else
+    {
+        GUCEF_DELETE cooker;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestShellAnimatorPoseNotKeyed( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Animator: leaving the Animator with a pose of the authored clip that is not keyed asks \"Discard the pose that is not keyed?\": No stays in the mode, Yes puts the joints back and leaves" )
+    ASSETCONVERTER::CAssetPluginRegistry& registry = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry();
+    CRigTestCooker* cooker = GUCEF_NEW CRigTestCooker();
+    bool registered = false;
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        ASSETCONVERTER::TAssetCookerPtr existing;
+        if ( registry.TryGetCooker( "ogre", existing ) )
+            GUCEF_TESTFW_SKIP( "an Ogre cooker is registered: this test brings its own" );
+        CShellFixture fixture( "shell_posekeyed" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( registry.RegisterImporter( ASSETCONVERTER::TAssetImporterPtr( GUCEF_NEW CRigTestImporter() ) ) );
+        ASSERT_TRUE( registry.RegisterCooker( ASSETCONVERTER::TAssetCookerPtr( cooker ) ) );
+        registered = true;
+        CORE::CString relative;
+        cooker->group = fixture.mounter.GetResourceGroup( AvShellPath( "model.gltf" ), relative );
+        cooker->mesh = relative;
+        GUI::CWorkspaceManager& workspaces = shell.GetFrame()->GetWorkspaces();
+        CAnimatorWorkspace* animator = shell.GetAnimatorWorkspace();
+        CWorkbenchAnimation* animation = shell.GetAnimation();
+        CJointEditTool& tool = shell.GetJointEditTool();
+
+        // a clip authored in the Animator, a joint posed and not keyed
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "model.gltf" ) ) );
+        ASSERT_TRUE( workspaces.SwitchTo( CAnimatorWorkspace::WorkspaceId ) && animator->IsActive() );
+        CORE::CString problem;
+        ASSERT_TRUE( animation->NewClip( "pose", 1.0f, problem ) && animation->GetAuthoring().IsOpen() );
+        ASSERT_TRUE( shell.StartJointEdit( CRigEditSession::MODE_POSE ) );
+        for ( UInt32 i=0; i<400 && shell.IsBusy(); ++i )
+        {
+            fixture.Frames( 1 );
+            MT::ThreadDelay( 5 );
+        }
+        ASSERT_TRUE( CRigEditSession::MODE_POSE == shell.GetRigEditSession().GetMode() );
+        ASSERT_TRUE( tool.RotateJoint( "Bone0", Ogre::Vector3::UNIT_Z, 30.0f, problem ) && 1 == tool.GetPosedBoneCount() );
+
+        // leaving asks; No stays in the mode with the pose
+        ASSERT_TRUE( workspaces.SwitchTo( CCatalogWorkspace::WorkspaceId ) );
+        ASSERT_TRUE( CAnimatorWorkspace::WorkspaceId == workspaces.GetActiveId() && GUCEF_NULL != animator->GetLeaveDialog() && animator->GetLeaveDialog()->IsOpen() );
+        GUI::CMessageBoxForm* dialog = animator->GetLeaveDialog();
+        if ( GUCEF_NULL != dialog )
+        {
+            ASSERT_TRUE( dialog->GetWidget( "Text" )->GetProperty( GUI::EWidgetProperty_Text ).HasSubstr( "Discard the pose that is not keyed?" ) >= 0 );
+            DumpPicture( fixture.Frames( 2 ), "animator_pose_not_keyed_" + CORE::CString( GetTestRenderer() ) );
+            dialog->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_NO );
+            ASSERT_TRUE( CAnimatorWorkspace::WorkspaceId == workspaces.GetActiveId() && 1 == tool.GetPosedBoneCount() );
+
+            // Yes: the joint goes back to the clip, the Catalog is shown
+            ASSERT_TRUE( workspaces.SwitchTo( CCatalogWorkspace::WorkspaceId ) && dialog->IsOpen() );
+            dialog->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES );
+            ASSERT_TRUE( CCatalogWorkspace::WorkspaceId == workspaces.GetActiveId() && 0 == tool.GetPosedBoneCount() );
+
+            // nothing posed: no question
+            ASSERT_TRUE( workspaces.SwitchTo( CAnimatorWorkspace::WorkspaceId ) && workspaces.SwitchTo( CCatalogWorkspace::WorkspaceId ) );
+            ASSERT_TRUE( CCatalogWorkspace::WorkspaceId == workspaces.GetActiveId() && !dialog->IsOpen() );
+        }
+        if ( shell.GetRigEditSession().IsActive() )
+            ASSERT_TRUE( shell.StopJointEdit( false ) );
+        animation->CloseClip();
+        animation->CloseAuthoringForm();
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        if ( registered )
+        {
+            registry.UnregisterImporter( "rigtest" );
+            registry.UnregisterCooker( "ogre" );
+        }
+        else
+        {
+            GUCEF_DELETE cooker;
+        }
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    if ( registered )
+    {
+        registry.UnregisterImporter( "rigtest" );
+        registry.UnregisterCooker( "ogre" );
+    }
+    else
+    {
+        GUCEF_DELETE cooker;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/
@@ -897,6 +1305,1050 @@ TestShellViewportToolbar( void )
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** The importer of the bone tool tests: the model of the shell folder is read as the test tube, with or without its skin */
+class CTubeTestImporter : public ASSETCONVERTER::CIAssetImporter
+{
+    public:
+
+    bool skinned;
+
+    explicit CTubeTestImporter( bool withSkin ) : skinned( withSkin ) {}
+    virtual CORE::CString GetName( void ) const { return "tubetest"; }
+    virtual UInt32 GetVersion( void ) const { return 1; }
+    virtual bool CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& ) const { return 0 <= vfsPath.HasSubstr( "model.gltf", false ); }
+    virtual bool Import( const CORE::CString&, ASSETCONVERTER::CAssetPackContext&, ASSETCONVERTER::CAssetScene& out, ASSETCONVERTER::CConversionReport& )
+    {
+        BuildTestTubeScene( out, skinned );
+        return true;
+    }
+};
+
+/** Frames until the shell is not busy any more (a rig is read, weights are solved); false when it stays busy */
+template < class TFixture >
+bool
+WaitWhileBusy( TFixture& fixture, CWorkbenchShell& shell )
+{
+    for ( UInt32 i=0; i<800 && shell.IsBusy(); ++i )
+    {
+        fixture.Frames( 1 );
+        MT::ThreadDelay( 5 );
+    }
+    fixture.Frames( 1 );
+    return !shell.IsBusy();
+}
+
+/** The point of the surface of the session's model nearest to a point, as a click there gives it */
+bool
+SurfaceNear( CRigEditSession& session, Float64 x, Float64 y, Float64 z, CRigSurfaceProbe::TPoint& point, CRigSurfaceProbe::TVector& normal )
+{
+    CRigSurfaceProbe* probe = session.GetSurfaceProbe();
+    return GUCEF_NULL != probe && probe->GetNearestSurfacePoint( CRigSurfaceProbe::TPoint( x, y, z ), point, normal );
+}
+
+Float64
+JointY( const CRigEditSession& session, const CORE::CString& bone )
+{
+    MATH::TFloat32Matrix4D bind;
+    return session.GetBindWorld( bone, bind ) ? (Float64) bind( 1, 3 ) : -1000.0;
+}
+
+/** The lint findings of warning and error about a widget whose path holds 'part' */
+UInt32
+LintProblemsOf( CShellFixture& fixture, const char* part )
+{
+    GUI::CLayoutLintOptions options;
+    GUI::TLayoutLintFindingVector findings;
+    GUI::CLayoutLint lint;
+    lint.Run( *fixture.context, options, findings );
+    UInt32 problems = 0;
+    for ( size_t f=0; f<findings.size(); ++f )
+    {
+        if ( findings[ f ].severity < GUI::LAYOUTLINTSEVERITY_WARNING )
+            continue;
+        if ( findings[ f ].widgetPath.HasSubstr( part ) >= 0 || findings[ f ].otherPath.HasSubstr( part ) >= 0 )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Lint of " << part << ": " << findings[ f ].widgetPath << " / " << findings[ f ].otherPath << ": " << findings[ f ].detail );
+            ++problems;
+        }
+    }
+    return problems;
+}
+
+/** Counts the events of a notifier */
+class CEventCounter : public CORE::CObserver
+{
+    public:
+
+    UInt32 count;
+
+    CEventCounter( CORE::CNotifier* notifier, const CORE::CEvent& id ) : CORE::CObserver(), count( 0 ), m_id( id ) { SubscribeTo( notifier, id ); }
+    virtual ~CEventCounter() { UnsubscribeAllFromObserver(); }
+
+    virtual void OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& id, CORE::CICloneable* eventData ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( id == m_id )
+            ++count;
+    }
+
+    private:
+
+    CORE::CEvent m_id;
+};
+
+}
+
+static void
+TestShellAddChain( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Shell: Add chain on a rigged tube fits a chain from the selected joint to the clicked tip with the options of the chain panel, replaces the joints below in one step with automatic weights after it, "
+                           "fits it again with another count; insert, rename, re-parent and delete bones by the shell and the rig console command; quitting with rig edits that are not saved asks first" )
+    ASSETCONVERTER::CAssetPluginRegistry& registry = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry();
+    CRigTestCooker* cooker = GUCEF_NEW CRigTestCooker();
+    bool registered = false;
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        ASSETCONVERTER::TAssetCookerPtr existing;
+        if ( registry.TryGetCooker( "ogre", existing ) )
+            GUCEF_TESTFW_SKIP( "an Ogre cooker is registered: this test brings its own" );
+        CShellFixture fixture( "shell_addchain" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( registry.RegisterImporter( ASSETCONVERTER::TAssetImporterPtr( GUCEF_NEW CTubeTestImporter( true ) ) ) );
+        ASSERT_TRUE( registry.RegisterCooker( ASSETCONVERTER::TAssetCookerPtr( cooker ) ) );
+        registered = true;
+        CORE::CString relative;
+        cooker->group = fixture.mounter.GetResourceGroup( AvShellPath( "model.gltf" ), relative );
+        cooker->mesh = relative;
+        CRigEditSession::SPlace place;
+        ASSERT_TRUE( shell.GetRigEditPlace( AvShellPath( "model.gltf" ), place ) );
+        if ( CORE::DirExists( CORE::RelativePath( place.cookRequest.cacheFolder ) ) )
+            CORE::DeleteDir( CORE::RelativePath( place.cookRequest.cacheFolder ), true );
+
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "model.gltf" ) ) );
+        fixture.Frames( 2 );
+        CRigEditSession& session = shell.GetRigEditSession();
+        CAddChainTool& tool = shell.GetAddChainTool();
+        CChainOptionsForm* form = shell.GetChainOptionsForm();
+        ASSERT_TRUE( GUCEF_NULL != form );
+
+        // Add chain without a session: the session reads the rig in Bind mode, then the tool starts from the selected joint
+        shell.GetRigSelection().Select( "Bone1" );
+        ASSERT_TRUE( shell.StartBoneTool( CWorkbenchShell::BONETOOL_ADD_CHAIN ) && CWorkbenchShell::BONETOOL_ADD_CHAIN == shell.GetActiveBoneTool() );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        ASSERT_TRUE( session.IsActive() && CRigEditSession::MODE_BIND == session.GetMode() && GUCEF_NULL != session.GetSurfaceProbe() );
+        ASSERT_TRUE( tool.IsActive() && "Bone1" == tool.GetAttach() && !tool.HasPreview() && !shell.GetJointPickTool().IsActive() );
+        ASSERT_TRUE( !form->IsCreateEnabled() && tool.GetInstruction().HasSubstr( "tail tip" ) >= 0 );
+        // the joint below Bone1 is what Replace would remove
+        ASSERT_TRUE( 1 == tool.GetReplacedJoints().size() && "Bone2" == tool.GetReplacedJoints()[ 0 ] );
+
+        // the options of the panel, then the tip: the top of the tube
+        ASSERT_TRUE( form->SetOptionValue( "bones", "4" ) && form->SetOptionValue( "replace", "on" ) && form->SetOptionValue( "spacing", "even" ) );
+        ASSERT_FALSE( form->SetOptionValue( "bones", "99" ) );
+        ASSERT_TRUE( 4 == tool.GetOptions().boneCount && tool.GetOptions().replaceDescendants && !tool.GetOptions().tapered && tool.GetOptions().autoWeights );
+        CRigSurfaceProbe::TPoint point;
+        CRigSurfaceProbe::TVector normal;
+        ASSERT_TRUE( SurfaceNear( session, 0.0, 3.2, 0.0, point, normal ) );
+        CORE::CString message;
+        ASSERT_TRUE( tool.PickSurface( point, normal, message ) && tool.HasPreview() && 5 == tool.GetFit().joints.size() );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( form->IsCreateEnabled() && !tool.GetDrawList().IsEmpty() && form->GetStatus().HasSubstr( "Fitted 4 bones" ) == 0 );
+        ASSERT_TRUE( 0 == LintProblemsOf( fixture, "ChainOptions" ) );
+        // the chain panel from a small window to an ultrawide one: no findings, and the tool bar keeps one row at 3440
+        {
+            GUI::CLayoutLintMatrix matrix;
+            matrix.ClearSizes();
+            matrix.AddSize( 1000, 700 );
+            matrix.AddSize( 3440, 1440 );
+            for ( UInt32 c=0; c<matrix.GetCombinationCount(); ++c )
+            {
+                const GUI::CLayoutLintMatrix::TCombination& combination = matrix.GetCombination( c );
+                if ( combination.pseudoLocalized || combination.renderScale != 1 || combination.textScale != 1.0f || combination.lineSpacing != 1.0f )
+                    continue;
+                matrix.ApplyCombination( c, *fixture.context );
+                fixture.Frames( 4 );
+                ASSERT_TRUE( 0 == LintProblemsOf( fixture, "ChainOptions" ) );
+                if ( 3440 == combination.width )
+                    ASSERT_TRUE( 1 == (UInt32) shell.GetViewport()->GetWidget( "Toolbar" )->GetRect().height / 34 );
+            }
+            matrix.Restore( *fixture.context );
+            fixture.Frames( 4 );
+        }
+        // a click at the pixel where the tip is seen gives a fit too
+        Int32 px = 0, py = 0;
+        if ( tool.GetSurfacePoint( CRigSurfaceProbe::TPoint( 0.0, 2.0, 0.25 ), px, py ) )
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Add chain test: the side of the tube at y 2 is seen at " << px << ", " << py );
+        ASSERT_TRUE( tool.PickSurface( point, normal, message ) );
+
+        // Create: one step of the history, the old joint gone, then automatic weights with progress as a job
+        ASSERT_TRUE( form->Press( "Create" ) );
+        ASSERT_TRUE( !tool.IsActive() && 2 == session.GetOperationCount() && "Tail_01" == shell.GetRigSelection().GetPrimary() );
+        ASSERT_TRUE( session.GetScene().FindNode( "Bone2" ) < 0 && session.GetScene().FindNode( "Tail_04" ) >= 0 );
+        ASSERT_TRUE( fabs( JointY( session, "Tail_04" ) - 3.0 ) < 0.05 && JointY( session, "Tail_01" ) > 1.2 );
+        ASSERT_TRUE( session.IsSolvingWeights() && shell.IsBusy() );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        ASSERT_TRUE( 3 == session.GetOperationCount() && !session.GetWeightSummary().IsNULLOrEmpty() );
+        ASSERT_TRUE( ASSETCONVERTER::CRigEditDocument::OpAutoWeights == session.GetHistory()->GetOperation( 2 )->GetAttributeValue( "op" ).AsString() );
+        ASSERT_TRUE( shell.GetJointPickTool().IsActive() && !shell.GetChainOptionsForm()->IsCreateEnabled() );
+
+        // undo: the weights, then the chain whole
+        ASSERT_TRUE( session.Undo() && 2 == session.GetOperationCount() );
+        ASSERT_TRUE( session.Undo() && 0 == session.GetOperationCount() && session.GetScene().FindNode( "Bone2" ) >= 0 && session.GetScene().FindNode( "Tail_01" ) < 0 );
+        ASSERT_TRUE( session.Redo() && session.Redo() && 3 == session.GetOperationCount() );
+
+        // fitted again with six bones from the parameters of its addChain: one step, the names stay
+        tool.SetOptions( SChainOptions() );
+        ASSERT_TRUE( tool.Refit( "Tail_02", 6, message ) && session.GetScene().FindNode( "Tail_06" ) >= 0 && session.GetScene().FindNode( "Tail_07" ) < 0 );
+        ASSERT_TRUE( 3 + 4 + 1 == session.GetOperationCount() && fabs( JointY( session, "Tail_06" ) - 3.0 ) < 0.05 );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) && 9 == session.GetOperationCount() );
+        ASSERT_FALSE( tool.Refit( "Bone1", 6, message ) );
+
+        // insert, rename, re-parent, delete
+        ASSERT_TRUE( shell.InsertBone( "Tail_01", message ) && session.GetScene().FindNode( "Tail_01_split" ) >= 0 && "Tail_01_split" == shell.GetRigSelection().GetPrimary() );
+        ASSERT_TRUE( shell.RenameBone( "Tail_01_split", "Mid", message ) && session.GetScene().FindNode( "Mid" ) >= 0 && "Mid" == shell.GetRigSelection().GetPrimary() );
+        ASSERT_FALSE( shell.RenameBone( "Mid", "Bone0", message ) );
+        ASSERT_TRUE( shell.ReparentBone( "Mid", "Bone0", message ) && "Bone0" == session.GetParentName( "Mid" ) );
+        ASSERT_FALSE( shell.ReparentBone( "Bone0", "Mid", message ) );
+        CORE::CString::StringVector bones;
+        bones.push_back( "Mid" );
+        ASSERT_TRUE( shell.DeleteBones( bones, message ) && session.GetScene().FindNode( "Mid" ) < 0 );
+        const UInt32 before = session.GetOperationCount();
+
+        // the same by the rig console command; Rename bone by its dialog
+        GUI::CDeveloperConsoleForm console( fixture.context );
+        ASSERT_TRUE( console.Build() );
+        CWorkbenchConsoleCommands commands( shell, console );
+        ASSERT_TRUE( commands.Run( "rig insert Tail_02" ) && session.GetScene().FindNode( "Tail_02_split" ) >= 0 );
+        ASSERT_TRUE( commands.Run( "rig rename Tail_02_split Knee" ) && session.GetScene().FindNode( "Knee" ) >= 0 );
+        ASSERT_TRUE( commands.Run( "rig reparent Knee none" ) && session.GetParentName( "Knee" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( commands.Run( "rig delete Knee" ) && session.GetScene().FindNode( "Knee" ) < 0 && before + 4 == session.GetOperationCount() );
+        ASSERT_TRUE( commands.Run( "rig mirror Tail_03" ) );
+        ASSERT_TRUE( commands.Run( "rig refit Tail_01 5" ) && session.GetScene().FindNode( "Tail_06" ) < 0 && session.GetScene().FindNode( "Tail_05" ) >= 0 );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        ASSERT_TRUE( commands.Run( "rig weights Tail_05" ) && session.IsSolvingWeights() && WaitWhileBusy( fixture, shell ) );
+        shell.GetRigSelection().Select( "Tail_03" );
+        ASSERT_TRUE( shell.AskRenameBone() && GUCEF_NULL != shell.GetRigAskDialog() && shell.GetRigAskDialog()->IsOpen() );
+        shell.GetRigAskDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_CANCEL );
+        ASSERT_TRUE( session.GetScene().FindNode( "Tail_03" ) >= 0 );
+        // the chain by the console: options, start, a point of the model, accept
+        shell.GetRigSelection().Select( "Bone0" );
+        ASSERT_TRUE( commands.Run( "rig addchain Bone0 bones=3 replace=off weights=off name=Spine" ) && tool.IsActive() && "Bone0" == tool.GetAttach() && 3 == tool.GetOptions().boneCount );
+        ASSERT_TRUE( 3 == form->GetOptions().boneCount && "Spine" == form->GetOptions().name );
+        ASSERT_TRUE( commands.Run( "rig pickat 0.3 0.9 0" ) && tool.HasPreview() );
+        const UInt32 beforeSpine = session.GetOperationCount();
+        ASSERT_TRUE( commands.Run( "rig accept" ) && !tool.IsActive() && session.GetScene().FindNode( "Spine_03" ) >= 0 && beforeSpine + 1 == session.GetOperationCount() && !session.IsSolvingWeights() );
+        ASSERT_TRUE( commands.Run( "rig addchain Bone0" ) && tool.IsActive() && commands.Run( "rig cancel" ) && !tool.IsActive() );
+
+        // quitting: a dialog asks; Cancel keeps the session and the window; Yes saves and lets the window close
+        ASSERT_TRUE( session.IsModified() );
+        CEventCounter approvals( &shell, CWorkbenchShell::QuitApprovedEvent );
+        ASSERT_FALSE( shell.RequestQuit() );
+        ASSERT_TRUE( shell.GetRigEditDialog()->IsOpen() && 0 == approvals.count );
+        shell.GetRigEditDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_CANCEL );
+        ASSERT_TRUE( session.IsActive() && session.IsModified() && 0 == approvals.count );
+        ASSERT_FALSE( shell.RequestQuit() );
+        shell.GetRigEditDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES );
+        ASSERT_TRUE( 1 == approvals.count && !session.IsActive() && CORE::FileExists( place.documentLocation ) );
+        // nothing left to ask: the window may close at once
+        ASSERT_TRUE( shell.RequestQuit() && 1 == approvals.count );
+
+        // the saved document holds the steps; read again they apply
+        ASSERT_TRUE( shell.StartJointEdit( CRigEditSession::MODE_BIND ) && WaitWhileBusy( fixture, shell ) );
+        ASSERT_TRUE( session.IsActive() && session.HadDocument() && session.GetScene().FindNode( "Spine_03" ) >= 0 && session.GetScene().FindNode( "Tail_05" ) >= 0 );
+        ASSERT_TRUE( shell.StopJointEdit( true ) );
+        shell.CloseAsset();
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        if ( registered )
+        {
+            registry.UnregisterImporter( "tubetest" );
+            registry.UnregisterCooker( "ogre" );
+        }
+        else
+            GUCEF_DELETE cooker;
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    if ( registered )
+    {
+        registry.UnregisterImporter( "tubetest" );
+        registry.UnregisterCooker( "ogre" );
+    }
+    else
+    {
+        GUCEF_DELETE cooker;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestShellAddBoneUnrigged( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Shell: Add bone on a model without a skeleton starts a rig edit session, places the root bone in the volume under the click, offers automatic weights that skin the mesh, and a child bone of it follows; Esc ends the tool" )
+    ASSETCONVERTER::CAssetPluginRegistry& registry = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry();
+    CRigTestCooker* cooker = GUCEF_NEW CRigTestCooker();
+    bool registered = false;
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        ASSETCONVERTER::TAssetCookerPtr existing;
+        if ( registry.TryGetCooker( "ogre", existing ) )
+            GUCEF_TESTFW_SKIP( "an Ogre cooker is registered: this test brings its own" );
+        CShellFixture fixture( "shell_addbone" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( registry.RegisterImporter( ASSETCONVERTER::TAssetImporterPtr( GUCEF_NEW CTubeTestImporter( false ) ) ) );
+        ASSERT_TRUE( registry.RegisterCooker( ASSETCONVERTER::TAssetCookerPtr( cooker ) ) );
+        registered = true;
+        CORE::CString relative;
+        cooker->group = fixture.mounter.GetResourceGroup( AvShellPath( "model.gltf" ), relative );
+        cooker->mesh = relative;
+        CRigEditSession::SPlace place;
+        ASSERT_TRUE( shell.GetRigEditPlace( AvShellPath( "model.gltf" ), place ) );
+        if ( CORE::DirExists( CORE::RelativePath( place.cookRequest.cacheFolder ) ) )
+            CORE::DeleteDir( CORE::RelativePath( place.cookRequest.cacheFolder ), true );
+
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "model.gltf" ) ) );
+        fixture.Frames( 2 );
+        CRigEditSession& session = shell.GetRigEditSession();
+        CAddBoneTool& tool = shell.GetAddBoneTool();
+        shell.GetRigSelection().Clear();
+        ASSERT_TRUE( shell.ExecuteAction( "RigAddBone" ) );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        ASSERT_TRUE( session.IsActive() && session.GetScene().skins.empty() && tool.IsActive() && tool.GetParent().IsNULLOrEmpty() );
+        ASSERT_TRUE( tool.GetInstruction().HasSubstr( "root bone" ) >= 0 );
+
+        // the click on the side of the tube near its base: the joint lies on the axis
+        CRigSurfaceProbe::TPoint point;
+        CRigSurfaceProbe::TVector normal;
+        CORE::CString message;
+        ASSERT_FALSE( tool.Accept( message ) );
+        ASSERT_TRUE( SurfaceNear( session, 0.0, 0.4, 0.5, point, normal ) );
+        ASSERT_TRUE( tool.PickSurface( point, normal, message ) && tool.HasPreview() );
+        // the facets of the 24-sided tube tilt the chord a little
+        ASSERT_TRUE( fabs( tool.GetPreviewJoint().x ) < 0.05 && fabs( tool.GetPreviewJoint().z ) < 0.05 && fabs( tool.GetPreviewJoint().y - 0.4 ) < 0.02 );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( !tool.GetDrawList().IsEmpty() );
+        ASSERT_TRUE( tool.Accept( message ) && !tool.IsActive() && 1 == session.GetOperationCount() );
+        ASSERT_TRUE( 1 == session.GetScene().skins.size() && session.GetScene().FindNode( CAddBoneTool::RootBoneName ) >= 0 );
+        ASSERT_TRUE( fabs( JointY( session, CAddBoneTool::RootBoneName ) - 0.4 ) < 0.02 );
+
+        // weights are offered: Yes skins the mesh on the joints of the skin
+        ASSERT_TRUE( GUCEF_NULL != shell.GetRigAskDialog() && shell.GetRigAskDialog()->IsOpen() );
+        ASSERT_FALSE( session.GetScene().meshes[ 0 ].subMeshes[ 0 ].IsSkinned() );
+        shell.GetRigAskDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES );
+        ASSERT_TRUE( session.IsSolvingWeights() && WaitWhileBusy( fixture, shell ) );
+        ASSERT_TRUE( 2 == session.GetOperationCount() && session.GetScene().meshes[ 0 ].subMeshes[ 0 ].IsSkinned() );
+
+        // a child of the new bone by the console (name given); No to the weights leaves them
+        ASSERT_TRUE( CAddBoneTool::RootBoneName == shell.GetRigSelection().GetPrimary() );
+        GUI::CDeveloperConsoleForm console( fixture.context );
+        ASSERT_TRUE( console.Build() );
+        CWorkbenchConsoleCommands commands( shell, console );
+        ASSERT_TRUE( commands.Run( "rig addbone RootBone name=Upper" ) && tool.IsActive() && CAddBoneTool::RootBoneName == tool.GetParent() );
+        ASSERT_TRUE( commands.Run( "rig pickat 0.4 2.0 0" ) && tool.HasPreview() );
+        ASSERT_TRUE( commands.Run( "rig accept" ) && session.GetScene().FindNode( "Upper" ) >= 0 && CAddBoneTool::RootBoneName == session.GetParentName( "Upper" ) );
+        ASSERT_TRUE( fabs( JointY( session, "Upper" ) - 2.0 ) < 0.03 );
+        ASSERT_TRUE( shell.GetRigAskDialog()->IsOpen() );
+        shell.GetRigAskDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_NO );
+        ASSERT_TRUE( 3 == session.GetOperationCount() && !session.IsSolvingWeights() );
+
+        // Esc ends the tool without adding anything
+        ASSERT_TRUE( shell.StartBoneTool( CWorkbenchShell::BONETOOL_ADD_BONE ) && tool.IsActive() );
+        tool.OnKey( INPUT::KEYCODE_ESCAPE, true, 0 );
+        ASSERT_TRUE( !tool.IsActive() && 3 == session.GetOperationCount() );
+        ASSERT_TRUE( shell.StopJointEdit( false ) );
+        shell.CloseAsset();
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        if ( registered )
+        {
+            registry.UnregisterImporter( "tubetest" );
+            registry.UnregisterCooker( "ogre" );
+        }
+        else
+            GUCEF_DELETE cooker;
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    if ( registered )
+    {
+        registry.UnregisterImporter( "tubetest" );
+        registry.UnregisterCooker( "ogre" );
+    }
+    else
+    {
+        GUCEF_DELETE cooker;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** A textured quad with the material 'materialName', exported as a .mesh at 'diskPath' (the manual mesh is removed again) */
+bool
+WriteTexturedQuad( CWorkbenchStage& stage, const CORE::CString& diskPath, const CORE::CString& materialName )
+{
+    // the material exists while the mesh is made, so that the mesh names it; it is removed again: the view must find it in the script
+    Ogre::MaterialPtr stand = Ogre::MaterialManager::getSingleton().create( materialName.STL_String(), Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME );
+    Ogre::SceneManager* sceneManager = stage.GetSceneManager();
+    Ogre::ManualObject* quad = sceneManager->createManualObject( "TexturedQuadMaker" );
+    quad->begin( materialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
+    const float xs[ 4 ] = { -1.0f, 1.0f, 1.0f, -1.0f };
+    const float ys[ 4 ] = { -1.0f, -1.0f, 1.0f, 1.0f };
+    for ( UInt32 i=0; i<4; ++i )
+    {
+        quad->position( xs[ i ], ys[ i ], 0.0f );
+        quad->normal( 0.0f, 0.0f, 1.0f );
+        quad->textureCoord( xs[ i ] * 0.5f + 0.5f, 0.5f - ys[ i ] * 0.5f );
+    }
+    quad->quad( 0, 1, 2, 3 );
+    quad->end();
+    Ogre::MeshPtr mesh = quad->convertToMesh( "TexturedQuadForTheFile", Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME );
+    sceneManager->destroyManualObject( quad );
+    CORE::CreatePathDirectories( diskPath );
+    bool written = false;
+    try
+    {
+        FILE* handle = fopen( diskPath.C_String(), "wb" );
+        if ( GUCEF_NULL != handle )
+        {
+            Ogre::DataStreamPtr stream( OGRE_NEW Ogre::FileHandleDataStream( diskPath.STL_String(), handle, Ogre::DataStream::WRITE ) );
+            Ogre::MeshSerializer serializer;
+            serializer.exportMesh( mesh.get(), stream );
+            stream->close();
+        }
+        written = CORE::FileExists( diskPath );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "Shell test: The textured quad cannot be written: " << e.getFullDescription() );
+    }
+    Ogre::MeshManager::getSingleton().remove( mesh );
+    Ogre::MaterialManager::getSingleton().remove( stand );
+    return written;
+}
+
+}
+
+static void
+TestShellCookedMeshFromItsFolder( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Shell: a cooked mesh opened from its folder (as Apply and cook writes it, out/desktop/<pack>/<asset>/) gets the material script beside it, and the pictures it names from the folder of the cook profile are found: it is not shown white" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CShellFixture fixture( "shell_cookedfolder" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        const CORE::CString profile = fixture.dir + "/cooked/out/desktop";
+        ASSERT_TRUE( WriteTexturedQuad( shell.GetStage(), profile + "/wbpack_t/Quad/quad.mesh", "wbpack_t/Quad/Painted" ) );
+        ASSERT_TRUE( WriteTestFile( profile + "/wbpack_t/Quad/Quad.material",
+                                    "material \"wbpack_t/Quad/Painted\"\n{\n    technique\n    {\n        pass\n        {\n            texture_unit BaseColour\n            {\n"
+                                    "                texture \"wbpack_t/textures/paint.png\" gamma\n            }\n        }\n    }\n}\n" ) );
+        CORE::CreatePathDirectories( profile + "/wbpack_t/textures/" );
+        ASSERT_TRUE( WriteTestPng( profile + "/wbpack_t/textures/paint.png", 8, 8 ) );
+
+        // opened from the disk, the folder the pictures are named from is mounted with it: the profile folder, two above the mesh
+        ASSERT_TRUE( profile == CAssetOpener::FindReferenceRoot( profile + "/wbpack_t/Quad/quad.mesh", AvShellPath( "cooked/out/desktop/wbpack_t/Quad" ) ) );
+        ASSERT_TRUE( CAssetOpener::FindReferenceRoot( profile + "/wbpack_t/Quad/Quad.material", AvShellPath( "cooked/out/desktop/wbpack_t/Quad" ) ).IsNULLOrEmpty() );
+        const CORE::CString meshPath = AvShellPath( "cooked/out/desktop/wbpack_t/Quad/quad.mesh" );
+        CORE::CString relative;
+        const CORE::CString group = fixture.mounter.GetResourceGroup( meshPath, relative );
+        ASSERT_TRUE( !group.IsNULLOrEmpty() );
+        ASSERT_TRUE( shell.OpenAsset( meshPath ) );
+        fixture.Frames( 2 );
+        CModelView& model = shell.GetModelView();
+        ASSERT_TRUE( model.IsLoaded() && GUCEF_NULL != model.GetEntity() && 4 == model.GetStatistics().vertexCount );
+
+        // the material of the script beside the mesh, with its picture found from the profile folder
+        Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName( "wbpack_t/Quad/Painted", group.STL_String() );
+        ASSERT_TRUE( material && 0 < material->getNumTechniques() && 0 < material->getTechnique( 0 )->getNumPasses() && 0 < material->getTechnique( 0 )->getPass( 0 )->getNumTextureUnitStates() );
+        ASSERT_TRUE( Ogre::ResourceGroupManager::getSingleton().resourceExists( group.STL_String(), "wbpack_t/textures/paint.png" ) );
+        // the entity shows it: its material (or the copy the view makes of it) has the picture, a stand-in has none
+        Ogre::MaterialPtr shown = GUCEF_NULL != model.GetEntity() ? model.GetEntity()->getSubEntity( 0 )->getMaterial() : Ogre::MaterialPtr();
+        Ogre::Pass* pass = shown && 0 < shown->getNumTechniques() && 0 < shown->getTechnique( 0 )->getNumPasses() ? shown->getTechnique( 0 )->getPass( 0 ) : GUCEF_NULL;
+        ASSERT_TRUE( GUCEF_NULL != pass );
+        if ( GUCEF_NULL != pass )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Cooked folder test: the entity shows " << shown->getName() << " with " << pass->getNumTextureUnitStates() << " texture units"
+                << ( pass->getNumTextureUnitStates() > 0 ? ", the first " + CORE::CString( pass->getTextureUnitState( 0 )->getTextureName() ) : CORE::CString::Empty ) );
+            ASSERT_TRUE( 0 < pass->getNumTextureUnitStates() && "wbpack_t/textures/paint.png" == CORE::CString( pass->getTextureUnitState( 0 )->getTextureName() ) );
+        }
+        shell.CloseAsset();
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/**
+ *  The cooker of the weight painting test: it builds the skinned mesh and the skeleton of mesh 0 of the scene as an Ogre cooker
+ *  does (the vertices in their order, the joints of the skin as bones with their index as handle), so that the skin weight
+ *  display can stand in for it and bind it to the scene
+ */
+class CPaintTestCooker : public ASSETCONVERTER::CIAssetCooker
+{
+    public:
+
+    UInt32 builds;
+    UInt32 releases;
+
+    CPaintTestCooker( void ) : builds( 0 ), releases( 0 ) {}
+    virtual CORE::CString GetTargetName( void ) const { return "ogre"; }
+    virtual UInt32 GetVersion( void ) const { return 1; }
+    virtual bool Cook( const CORE::CString&, const CORE::CString&, const ASSETCONVERTER::CCookSettings&, ASSETCONVERTER::CConversionReport& ) { return false; }
+    virtual bool BuildInMemory( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& options, CORE::CDataNode& built, ASSETCONVERTER::CConversionReport& )
+    {
+        ++builds;
+        const Ogre::String prefix = "painttest/" + options.GetAttributeValue( "name" ).AsString().STL_String() + "/" + Ogre::StringConverter::toString( builds );
+        const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ 0 ];
+        Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().create( prefix + ".skeleton", Ogre::RGN_DEFAULT, true );
+        for ( size_t j=0; j<skin.joints.size(); ++j )
+        {
+            const ASSETCONVERTER::CAssetNode& node = scene.nodes[ skin.joints[ j ] ];
+            Ogre::Bone* bone = skeleton->createBone( node.name.STL_String(), (unsigned short) j );
+            bone->setPosition( node.transform.position.x, node.transform.position.y, node.transform.position.z );
+        }
+        for ( size_t j=0; j<skin.joints.size(); ++j )
+            for ( size_t p=0; p<skin.joints.size(); ++p )
+                if ( scene.nodes[ skin.joints[ j ] ].parent == (Int32) skin.joints[ p ] )
+                    skeleton->getBone( (unsigned short) p )->addChild( skeleton->getBone( (unsigned short) j ) );
+        skeleton->setBindingPose();
+
+        const ASSETCONVERTER::CAssetSubMesh& source = scene.meshes[ 0 ].subMeshes[ 0 ];
+        const UInt32 vertices = source.GetVertexCount();
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual( prefix + ".mesh", Ogre::RGN_DEFAULT );
+        Ogre::SubMesh* subMesh = mesh->createSubMesh();
+        subMesh->useSharedVertices = false;
+        subMesh->setMaterialName( "BaseWhite" );
+        subMesh->vertexData = OGRE_NEW Ogre::VertexData();
+        subMesh->vertexData->vertexCount = vertices;
+        subMesh->vertexData->vertexDeclaration->addElement( 0, 0, Ogre::VET_FLOAT3, Ogre::VES_POSITION );
+        subMesh->vertexData->vertexDeclaration->addElement( 0, 12, Ogre::VET_FLOAT3, Ogre::VES_NORMAL );
+        Ogre::HardwareVertexBufferSharedPtr buffer = Ogre::HardwareBufferManager::getSingleton().createVertexBuffer( 24, vertices, Ogre::HBU_GPU_ONLY, true );
+        GUCEF::vector< Float32 > points;
+        for ( UInt32 v=0; v<vertices; ++v )
+        {
+            points.insert( points.end(), source.positions.begin() + v * 3, source.positions.begin() + v * 3 + 3 );
+            points.insert( points.end(), source.normals.begin() + v * 3, source.normals.begin() + v * 3 + 3 );
+        }
+        buffer->writeData( 0, points.size() * sizeof( Float32 ), &points[ 0 ], true );
+        subMesh->vertexData->vertexBufferBinding->setBinding( 0, buffer );
+        GUCEF::vector< UInt16 > indices( source.indices.begin(), source.indices.end() );
+        subMesh->indexData->indexCount = indices.size();
+        subMesh->indexData->indexBuffer = Ogre::HardwareBufferManager::getSingleton().createIndexBuffer( Ogre::HardwareIndexBuffer::IT_16BIT, indices.size(), Ogre::HBU_GPU_ONLY, true );
+        subMesh->indexData->indexBuffer->writeData( 0, indices.size() * 2, &indices[ 0 ], true );
+        for ( UInt32 v=0; v<vertices; ++v )
+        {
+            for ( UInt32 k=0; k<source.influencesPerVertex; ++k )
+            {
+                if ( !( source.weights[ v * source.influencesPerVertex + k ] > 0.0f ) )
+                    continue;
+                Ogre::VertexBoneAssignment assignment;
+                assignment.vertexIndex = v;
+                assignment.boneIndex = (unsigned short) source.joints[ v * source.influencesPerVertex + k ];
+                assignment.weight = source.weights[ v * source.influencesPerVertex + k ];
+                subMesh->addBoneAssignment( assignment );
+            }
+        }
+        mesh->_setBounds( Ogre::AxisAlignedBox( -0.25f, 0.0f, -0.25f, 0.25f, 3.0f, 0.25f ), false );
+        mesh->_setBoundingSphereRadius( 3.1f );
+        mesh->_notifySkeleton( skeleton );
+        mesh->load();
+
+        built.Clear();
+        built.SetAttribute( "resourceGroup", Ogre::RGN_DEFAULT );
+        CORE::CDataNode* entry = built.AddChild( "mesh" );
+        entry->SetAttribute( "name", CORE::CString( prefix.c_str() ) + ".mesh" );
+        entry->SetAttribute( "mesh", "0" );
+        entry->SetAttribute( "skin", "0" );
+        entry->SetAttribute( "skeleton", CORE::CString( prefix.c_str() ) + ".skeleton" );
+        return true;
+    }
+    virtual void ReleaseInMemory( const CORE::CDataNode& built )
+    {
+        ++releases;
+        const CORE::CDataNode* entry = built.FindChild( "mesh" );
+        if ( GUCEF_NULL == entry || GUCEF_NULL == Ogre::MeshManager::getSingletonPtr() )
+            return;
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName( entry->GetAttributeValue( "name" ).AsString().STL_String(), Ogre::RGN_DEFAULT );
+        if ( mesh )
+            Ogre::MeshManager::getSingleton().remove( mesh );
+        Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().getByName( entry->GetAttributeValue( "skeleton" ).AsString().STL_String(), Ogre::RGN_DEFAULT );
+        if ( skeleton )
+            Ogre::SkeletonManager::getSingleton().remove( skeleton );
+    }
+};
+
+/** The weight of a joint at the vertex of the painted surface nearest to a point */
+Float32
+PaintedWeight( CWorkbenchShell& shell, const CORE::CString& bone, const CWeightPaintTool::TPoint& at )
+{
+    CWeightPaintTool& tool = shell.GetWeightPaint()->GetTool();
+    CORE::CString problem;
+    Float32 weight = -1.0f;
+    UInt32 vertex = 0;
+    if ( !tool.SetBone( bone, problem ) || !tool.GetWeightAt( at, weight, vertex ) )
+        return -1.0f;
+    return weight;
+}
+
+}
+
+static void
+TestShellWeightPaint( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Shell: Skeleton Paint paints skin weights on the heat map: entry by the tool bar (a joint edit starts), a click picks the bone, a drag paints one paintWeights step without building the model again, the display follows, "
+                           "Ctrl+Z and Ctrl+Y, a drag beside the model orbits, the brush panel and the test strip (the posed surface is picked), the rig console commands, merging on save, the legend and the layout lint" )
+    ASSETCONVERTER::CAssetPluginRegistry& registry = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry();
+    CPaintTestCooker* cooker = GUCEF_NEW CPaintTestCooker();
+    bool registered = false;
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        ASSETCONVERTER::TAssetCookerPtr existing;
+        if ( registry.TryGetCooker( "ogre", existing ) )
+            GUCEF_TESTFW_SKIP( "an Ogre cooker is registered: this test brings its own" );
+        CShellFixture fixture( "shell_weightpaint" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( registry.RegisterImporter( ASSETCONVERTER::TAssetImporterPtr( GUCEF_NEW CTubeTestImporter( true ) ) ) );
+        ASSERT_TRUE( registry.RegisterCooker( ASSETCONVERTER::TAssetCookerPtr( cooker ) ) );
+        registered = true;
+        CRigEditSession::SPlace place;
+        ASSERT_TRUE( shell.GetRigEditPlace( AvShellPath( "model.gltf" ), place ) );
+        if ( CORE::DirExists( CORE::RelativePath( place.cookRequest.cacheFolder ) ) )
+            CORE::DeleteDir( CORE::RelativePath( place.cookRequest.cacheFolder ), true );
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "model.gltf" ) ) );
+        ASSERT_TRUE( fixture.FullToolBar() );
+        fixture.Frames( 2 );
+        GUI::CViewportForm* viewport = shell.GetViewport();
+        CRigEditSession& session = shell.GetRigEditSession();
+        CWorkbenchWeightPaint* paint = shell.GetWeightPaint();
+        ASSERT_TRUE( GUCEF_NULL != paint );
+        CWeightPaintTool& tool = paint->GetTool();
+
+        // the entry: the Paint choice of the Skeleton toggle starts a joint edit, reads the rig and prepares the surface
+        ASSERT_TRUE( viewport->SetToggleChoice( "bones", 6 ) );
+        ASSERT_TRUE( paint->IsOn() && shell.IsBusy() );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( session.IsActive() && tool.IsReady() && 6 == viewport->GetToggleChoice( "bones" ) );
+        CModelView& model = shell.GetModelView();
+        ASSERT_TRUE( CModelView::DISPLAYMODE_BONE_WEIGHTS == model.GetDisplayMode() && model.GetWeightDisplay().IsAttached() && model.GetWeightDisplay().IsBound() );
+        ASSERT_TRUE( !shell.GetJointPickTool().IsActive() && shell.GetJointEditTool().IsSuspended() && !shell.GetJointEditTool().GetGizmo().GetEnabled() );
+        ASSERT_TRUE( paint->IsPanelShown() && paint->IsLegendShown() && paint->GetLegend()->IsRampShown() );
+        ASSERT_TRUE( 1 == cooker->builds );
+        model.FrameInController( shell.GetController() );
+        shell.GetStage().ApplyController( shell.GetController() );
+        shell.GetRigSelection().Clear();
+        fixture.Frames( 2 );
+        ASSERT_TRUE( tool.GetBone().IsNULLOrEmpty() && tool.GetInstruction().HasSubstr( "pick the bone" ) >= 0 );
+        GUI::CIViewportController* chain = viewport->GetController();
+        ASSERT_TRUE( GUCEF_NULL != chain );
+
+        // a click on the model with no bone picks the bone that owns the spot
+        Int32 x = 0, y = 0;
+        ASSERT_TRUE( tool.GetSurfacePoint( CWeightPaintTool::TPoint( 0.0f, 0.5f, 0.0f ), x, y ) );
+        chain->ClearEventConsumed();
+        chain->OnPointerMove( x, y, 0, 0 );
+        chain->OnPointerButton( x, y, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        chain->OnPointerButton( x, y, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( "Bone0" == tool.GetBone() && "Bone0" == shell.GetRigSelection().GetPrimary() && 0 == session.GetOperationCount() );
+        ASSERT_TRUE( paint->GetLegend()->GetTitle().HasSubstr( "Bone0" ) >= 0 && "Bone0" == paint->GetSettingsForm()->GetBone() );
+        ASSERT_TRUE( !tool.GetDrawList().IsEmpty() );
+
+        // a drag on the model paints Bone1 up into the part of Bone0: one step, no new model, the display has the weights
+        CORE::CString problem;
+        ASSERT_TRUE( tool.SetBone( "Bone1", problem ) );
+        SWeightBrushSettings brush = tool.GetSettings();
+        brush.radius = 0.3f;
+        brush.strength = 0.8f;
+        tool.SetSettings( brush );
+        CWeightPaintSurface::SHit hit;
+        ASSERT_TRUE( tool.PickModel( x, y, hit ) );
+        const CWeightPaintTool::TPoint painted = hit.point;
+        ASSERT_TRUE( 0.0f == PaintedWeight( shell, "Bone1", painted ) );
+        Int32 x2 = 0, y2 = 0;
+        ASSERT_TRUE( tool.GetSurfacePoint( CWeightPaintTool::TPoint( 0.0f, 0.9f, 0.0f ), x2, y2 ) );
+        const float yawBefore = shell.GetController().GetEye().x;
+        chain->OnPointerButton( x, y, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        ASSERT_TRUE( tool.IsStroking() );
+        chain->OnPointerMove( ( x + x2 ) / 2, ( y + y2 ) / 2, 1u << GUI::MOUSEBUTTON_LEFT, 0 );
+        fixture.Frames( 1 );
+        chain->OnPointerMove( x2, y2, 1u << GUI::MOUSEBUTTON_LEFT, 0 );
+        fixture.Frames( 1 );
+        chain->OnPointerButton( x2, y2, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( !tool.IsStroking() && 1 == session.GetOperationCount() && 1 == tool.GetStatistics().strokes && tool.GetStatistics().dabs >= 3 );
+        ASSERT_TRUE( yawBefore == shell.GetController().GetEye().x && 1 == cooker->builds );
+        ASSERT_TRUE( ASSETCONVERTER::CRigEditDocument::OpPaintWeights == session.GetHistory()->GetOperation( 0 )->GetAttributeValueOrChildValueByName( "op" ).AsString() );
+        const Float32 weight = PaintedWeight( shell, "Bone1", painted );
+        ASSERT_TRUE( weight > 0.5f && weight <= 0.81f );
+        Float32 at = 0.0f;
+        UInt32 vertex = 0;
+        ASSERT_TRUE( tool.GetWeightAt( painted, at, vertex ) );
+        ASSERT_TRUE( fabsf( model.GetWeightDisplay().GetShownWeight( vertex ) - at ) < 1e-5f );
+        DumpPicture( fixture.Frames( 1 ), "weightpaint_tube_" + CORE::CString( GetTestRenderer() ) );
+
+        // undo and redo (the document actions of the Rigging mode): the weights and the display go and come, the model is not built again
+        ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionDocumentUndo ) );
+        fixture.Frames( 1 );
+        ASSERT_TRUE( 0 == session.GetOperationCount() && 0.0f == PaintedWeight( shell, "Bone1", painted ) && 0.0f == model.GetWeightDisplay().GetShownWeight( vertex ) );
+        ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionDocumentRedo ) );
+        fixture.Frames( 1 );
+        ASSERT_TRUE( 1 == session.GetOperationCount() && fabsf( model.GetWeightDisplay().GetShownWeight( vertex ) - weight ) < 1e-5f && 1 == cooker->builds && tool.IsReady() );
+
+        // beside the model the drag is the camera's
+        chain->ClearEventConsumed();
+        chain->OnPointerButton( 3, 60, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        ASSERT_FALSE( tool.IsStroking() );
+        chain->OnPointerMove( 80, 70, 1u << GUI::MOUSEBUTTON_LEFT, 0 );
+        chain->OnPointerButton( 80, 70, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        ASSERT_TRUE( yawBefore != shell.GetController().GetEye().x && 1 == session.GetOperationCount() );
+        model.FrameInController( shell.GetController() );
+        shell.GetStage().ApplyController( shell.GetController() );
+        fixture.Frames( 2 );
+
+        // keys: Esc drops a stroke under way, [ and ] size the brush, M turns the mode
+        ASSERT_TRUE( tool.BeginStrokeAt( x, y, INPUT::KEYMOD_CTRL ) && tool.IsStroking() );
+        tool.OnKey( INPUT::KEYCODE_ESCAPE, true, 0 );
+        ASSERT_TRUE( !tool.IsStroking() && tool.IsReady() && 1 == session.GetOperationCount() && fabsf( PaintedWeight( shell, "Bone1", painted ) - weight ) < 1e-6f );
+        const Float32 radius = tool.GetSettings().radius;
+        tool.OnKey( INPUT::KEYCODE_RBRACKET, true, 0 );
+        ASSERT_TRUE( tool.GetSettings().radius > radius );
+        tool.OnKey( INPUT::KEYCODE_M, true, 0 );
+        ASSERT_TRUE( SWeightBrushSettings::MODE_SUBTRACT == tool.GetSettings().mode );
+
+        // the panel changes the brush
+        CWeightPaintSettingsForm* form = paint->GetSettingsForm();
+        ASSERT_TRUE( form->SetOptionValue( "mode", "smooth" ) && form->SetOptionValue( "strength", "35" ) && form->SetOptionValue( "radius", "0.2" ) );
+        ASSERT_TRUE( SWeightBrushSettings::MODE_SMOOTH == tool.GetSettings().mode && fabsf( tool.GetSettings().strength - 0.35f ) < 1e-6f && fabsf( tool.GetSettings().radius - 0.2f ) < 1e-4f );
+        ASSERT_TRUE( form->SetOptionValue( "bone", "Bone2" ) && "Bone2" == tool.GetBone() );
+        ASSERT_TRUE( form->SetOptionValue( "mode", "add" ) && form->Press( "Undo" ) && 0 == session.GetOperationCount() );
+        fixture.Frames( 1 );
+        ASSERT_TRUE( form->Press( "Redo" ) && 1 == session.GetOperationCount() );
+
+        // the test strip: the chain from Bone0 bends, the surface is picked where it is seen; reset puts it back
+        ASSERT_TRUE( tool.SetBone( "Bone0", problem ) );
+        fixture.Frames( 1 );
+        CRigTestStripForm* test = paint->GetTestForm();
+        ASSERT_TRUE( test->SetOptionValue( "bend", "-60" ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( tool.GetTester().IsPosed() && 3 == tool.GetTester().GetBones().size() && model.GetEntity()->getSkeleton()->getBone( "Bone1" )->isManuallyControlled() );
+        ASSERT_TRUE( tool.PickModel( x, y, hit ) || !tool.GetSurface()->IsPosed() == false );
+        ASSERT_TRUE( tool.GetSurface()->IsPosed() );
+        Float32 top = 0.0f;
+        for ( UInt32 w=0; w<tool.GetSurface()->GetWeldCount(); ++w )
+            top = std::max( top, fabsf( tool.GetSurface()->GetPosition( w ).x ) + fabsf( tool.GetSurface()->GetPosition( w ).z ) );
+        ASSERT_TRUE( top > 1.0f );
+        DumpPicture( fixture.Frames( 1 ), "weightpaint_tube_bent_" + CORE::CString( GetTestRenderer() ) );
+        ASSERT_TRUE( test->SetOptionValue( "stretch", "1.5" ) && test->SetOptionValue( "twist", "30" ) );
+        fixture.Frames( 1 );
+        test->PressReset();
+        fixture.Frames( 1 );
+        ASSERT_TRUE( !tool.GetTester().IsPosed() && !model.GetEntity()->getSkeleton()->getBone( "Bone1" )->isManuallyControlled() );
+        ASSERT_TRUE( tool.PickModel( x, y, hit ) && !tool.GetSurface()->IsPosed() && 1 == session.GetOperationCount() );
+
+        // the console says and does the same
+        GUI::CDeveloperConsoleForm console( fixture.context );
+        ASSERT_TRUE( console.Build() );
+        CWorkbenchConsoleCommands consoleCommands( shell, console );
+        CWorkbenchConsoleCommands* commands = &consoleCommands;
+        ASSERT_TRUE( commands->Run( "rig brush mode add radius 0.25 strength 0.5 falloff linear surface on" ) );
+        ASSERT_TRUE( SWeightBrushSettings::FALLOFF_LINEAR == tool.GetSettings().falloff );
+        ASSERT_TRUE( commands->Run( "rig bone Bone2" ) && "Bone2" == tool.GetBone() );
+        ASSERT_TRUE( commands->Run( "rig dab 0 1.8 0.25" ) && 2 == session.GetOperationCount() );
+        ASSERT_TRUE( commands->Run( "rig stroke 0 1.7 0.25 0 1.5 0.25" ) && 3 == session.GetOperationCount() );
+        ASSERT_TRUE( PaintedWeight( shell, "Bone2", CWeightPaintTool::TPoint( 0.0f, 1.8f, 0.25f ) ) > 0.2f );
+        ASSERT_TRUE( commands->Run( "rig weight 0 1.8 0.25" ) && commands->Run( "rig stats" ) && commands->Run( "rig pickbone 0 2.8 0.25" ) && "Bone2" == tool.GetBone() );
+        ASSERT_TRUE( commands->Run( "rig test bend 20 chain off" ) && tool.GetTester().IsPosed() && 1 == tool.GetTester().GetBones().size() );
+        ASSERT_TRUE( commands->Run( "rig test reset" ) && !tool.GetTester().IsPosed() );
+        ASSERT_TRUE( commands->Run( "rig heat dominant" ) && CModelView::DISPLAYMODE_DOMINANT_BONE == model.GetDisplayMode() );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( !paint->GetLegend()->IsRampShown() );
+        DumpPicture( fixture.Frames( 1 ), "weightpaint_tube_mainbone_" + CORE::CString( GetTestRenderer() ) );
+        ASSERT_TRUE( commands->Run( "rig heat on" ) && CModelView::DISPLAYMODE_BONE_WEIGHTS == model.GetDisplayMode() );
+
+        // the panel and the legend from a small window to an ultrawide one: no findings, and the tool bar keeps one row at 3440
+        fixture.Frames( 2 );
+        ASSERT_TRUE( 0 == LintProblemsOf( fixture, "WeightPaint" ) && 0 == LintProblemsOf( fixture, "WeightLegend" ) );
+        {
+            GUI::CLayoutLintMatrix matrix;
+            matrix.ClearSizes();
+            matrix.AddSize( 1000, 700 );
+            matrix.AddSize( 1920, 1080 );
+            matrix.AddSize( 3440, 1440 );
+            for ( UInt32 c=0; c<matrix.GetCombinationCount(); ++c )
+            {
+                const GUI::CLayoutLintMatrix::TCombination& combination = matrix.GetCombination( c );
+                if ( combination.pseudoLocalized || combination.renderScale != 1 || combination.textScale != 1.0f || combination.lineSpacing != 1.0f )
+                    continue;
+                matrix.ApplyCombination( c, *fixture.context );
+                fixture.Frames( 4 );
+                ASSERT_TRUE( 0 == LintProblemsOf( fixture, "WeightPaint" ) && 0 == LintProblemsOf( fixture, "WeightLegend" ) && 0 == LintProblemsOf( fixture, "RigEditBanner" ) );
+                if ( 3440 == combination.width )
+                {
+                    ASSERT_TRUE( 1 == (UInt32) viewport->GetWidget( "Toolbar" )->GetRect().height / 34 );
+                    DumpPicture( fixture.Frames( 1 ), "weightpaint_tube_3440_" + CORE::CString( GetTestRenderer() ) );
+                }
+            }
+            matrix.Restore( *fixture.context );
+            fixture.Frames( 4 );
+        }
+
+        // save merges the strokes: three paint steps become one setWeights; the history keeps them
+        ASSERT_TRUE( session.GetCompactOnSave() && shell.ExecuteAction( CWorkbenchShell::ActionDocumentSave ) && !session.IsModified() );
+        ASSERT_TRUE( 2 == session.GetLastCompacted() && 3 == session.GetOperationCount() );
+        ASSETCONVERTER::CRigEditDocument document;
+        ASSERT_TRUE( document.Load( place.documentVfsPath, problem ) && 1 == document.GetOperationCount() );
+        ASSERT_TRUE( ASSETCONVERTER::CRigEditDocument::OpSetWeights == document.GetOperation( 0 )->GetAttributeValueOrChildValueByName( "op" ).AsString() );
+        const Float32 kept = PaintedWeight( shell, "Bone2", CWeightPaintTool::TPoint( 0.0f, 1.8f, 0.25f ) );
+
+        // Done: the view is shaded with the painted weights, the joint edit goes on
+        ASSERT_TRUE( form->Press( "Done" ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( !paint->IsOn() && !paint->IsPanelShown() && !paint->IsLegendShown() && CModelView::DISPLAYMODE_SHADED == model.GetDisplayMode() );
+        ASSERT_TRUE( session.IsActive() && model.GetWeightDisplay().IsAttached() && shell.GetJointPickTool().IsActive() && !shell.GetJointEditTool().IsSuspended() );
+        ASSERT_TRUE( 5 == viewport->GetToggleChoice( "bones" ) && 1 == cooker->builds );
+
+        // a bone operation builds the model again; the saved document gives the weights back; Ctrl+Shift+P paints again
+        ASSERT_TRUE( shell.StopJointEdit( true ) && !session.IsActive() );
+        ASSERT_TRUE( shell.HandleKey( INPUT::KEYCODE_P, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT ) && paint->IsOn() );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        ASSERT_TRUE( tool.IsReady() && session.HadDocument() && 1 == session.GetOperationCount() && 2 == cooker->builds );
+        ASSERT_TRUE( fabsf( PaintedWeight( shell, "Bone2", CWeightPaintTool::TPoint( 0.0f, 1.8f, 0.25f ) ) - kept ) < 1e-4f );
+        ASSERT_TRUE( shell.RenameBone( "Bone2", "Tip", problem ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( 3 == cooker->builds && tool.IsReady() && CModelView::DISPLAYMODE_BONE_WEIGHTS == model.GetDisplayMode() && model.GetWeightDisplay().IsBound() );
+        ASSERT_TRUE( fabsf( PaintedWeight( shell, "Tip", CWeightPaintTool::TPoint( 0.0f, 1.8f, 0.25f ) ) - kept ) < 1e-4f );
+        // leaving with changes asks; dropped, the painting ends with the session
+        ASSERT_TRUE( viewport->SetToggleChoice( "bones", 1 ) );
+        ASSERT_TRUE( !paint->IsOn() );
+        ASSERT_TRUE( GUCEF_NULL != shell.GetRigEditDialog() && shell.GetRigEditDialog()->IsOpen() );
+        shell.GetRigEditDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_NO );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( !session.IsActive() && !paint->IsLegendShown() );
+        shell.CloseAsset();
+        fixture.Frames( 1 );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    if ( registered )
+    {
+        registry.UnregisterImporter( "tubetest" );
+        registry.UnregisterCooker( "ogre" );
+    }
+    else
+    {
+        GUCEF_DELETE cooker;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+bool
+IsBelowWidget( const GUI::CWidget* widget, const GUI::CWidget* ancestor )
+{
+    for ( const GUI::CWidget* w=widget; GUCEF_NULL != w; w=w->GetParentWidget() )
+        if ( w == ancestor )
+            return true;
+    return false;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestShellRiggingMode( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Rigging: entering the Rigging mode starts the joint edit of the rest pose; Paint shows the tab Weights with the brush docked, Add chain the tab Tool with the chain options docked, Joint comes back when the tool ends; "
+                           "Bind and Pose test are the edit mode control; a rig edit marks the mode, Ctrl+Z, Ctrl+Y and Ctrl+S are the rig's in Rigging and nobody's in the Catalog; the session outlives a switch of the mode" )
+    ASSETCONVERTER::CAssetPluginRegistry& registry = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry();
+    CPaintTestCooker* cooker = GUCEF_NEW CPaintTestCooker();
+    bool registered = false;
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        ASSETCONVERTER::TAssetCookerPtr existing;
+        if ( registry.TryGetCooker( "ogre", existing ) )
+            GUCEF_TESTFW_SKIP( "an Ogre cooker is registered: this test brings its own" );
+        CShellFixture fixture( "shell_rigging" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( registry.RegisterImporter( ASSETCONVERTER::TAssetImporterPtr( GUCEF_NEW CTubeTestImporter( true ) ) ) );
+        ASSERT_TRUE( registry.RegisterCooker( ASSETCONVERTER::TAssetCookerPtr( cooker ) ) );
+        registered = true;
+        CRigEditSession::SPlace place;
+        ASSERT_TRUE( shell.GetRigEditPlace( AvShellPath( "model.gltf" ), place ) );
+        if ( CORE::DirExists( CORE::RelativePath( place.cookRequest.cacheFolder ) ) )
+            CORE::DeleteDir( CORE::RelativePath( place.cookRequest.cacheFolder ), true );
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "model.gltf" ) ) );
+        fixture.Frames( 2 );
+        GUI::CWorkspaceManager& workspaces = shell.GetFrame()->GetWorkspaces();
+        CRiggingWorkspace* rigging = shell.GetRiggingWorkspace();
+        CRigEditSession& session = shell.GetRigEditSession();
+        ASSERT_TRUE( GUCEF_NULL != rigging && !session.IsActive() );
+
+        // entering: joint edit of the rest pose
+        ASSERT_TRUE( workspaces.SwitchTo( CRiggingWorkspace::WorkspaceId ) );
+        fixture.Frames( 1 );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( session.IsActive() && CRigEditSession::MODE_BIND == session.GetMode() && CRigEditSession::MODE_BIND == rigging->GetEditMode() );
+        ASSERT_TRUE( 0 == GUI::CWidget::As< GUI::CTabControl >( rigging->GetEditModeControl() )->GetActiveTab() );
+        ASSERT_TRUE( rigging->GetBadge().IsNULLOrEmpty() && CRiggingWorkspace::TAB_JOINT == rigging->GetTab() );
+        ASSERT_TRUE( rigging->GetStatusText().HasSubstr( "Bind", false ) >= 0 || rigging->GetStatusText().HasSubstr( "bind", false ) >= 0 );
+
+        // Paint: the tab Weights with the brush docked in it
+        shell.GetRigSelection().Select( "Bone1" );
+        ASSERT_TRUE( rigging->HandleAction( CRiggingWorkspace::ActionPaint ) );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( CRiggingWorkspace::TOOL_PAINT == rigging->GetActiveTool() && CRiggingWorkspace::TAB_WEIGHTS == rigging->GetTab() );
+        ASSERT_TRUE( shell.GetWeightPaint()->IsPanelShown() && shell.GetWeightPaint()->GetPanelHost()->IsEffectivelyVisible() );
+        ASSERT_TRUE( shell.GetWeightPaint()->GetPanelHost()->GetParentWidget()->GetParentWidget() == rigging->GetTabHost( CRiggingWorkspace::TAB_WEIGHTS ) );
+        const GUI::CRect panelRect = shell.GetWeightPaint()->GetPanelHost()->GetRect();
+        const GUI::CRect pageRect = rigging->GetTabHost( CRiggingWorkspace::TAB_WEIGHTS )->GetRect();
+        ASSERT_TRUE( panelRect.left >= pageRect.left && panelRect.left + panelRect.width <= pageRect.left + pageRect.width + 1 );
+        // Select ends it: back to Joint
+        ASSERT_TRUE( rigging->StartTool( CRiggingWorkspace::TOOL_SELECT ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( !shell.GetWeightPaint()->IsOn() && CRiggingWorkspace::TAB_JOINT == rigging->GetTab() );
+
+        // Add chain: the tab Tool with the chain options docked
+        ASSERT_TRUE( rigging->HandleAction( CRiggingWorkspace::ActionAddChain ) );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( CRiggingWorkspace::TOOL_ADDCHAIN == rigging->GetActiveTool() && CRiggingWorkspace::TAB_TOOL == rigging->GetTab() );
+        ASSERT_TRUE( shell.GetChainFormHost()->IsEffectivelyVisible() && IsBelowWidget( shell.GetChainFormHost(), rigging->GetTabHost( CRiggingWorkspace::TAB_TOOL ) ) );
+        // the frames of the shell do not put it back over the view
+        fixture.Frames( 3 );
+        ASSERT_TRUE( IsBelowWidget( shell.GetChainFormHost(), rigging->GetTabHost( CRiggingWorkspace::TAB_TOOL ) ) && "0,0 0,0" == shell.GetChainFormHost()->GetProperty( GUI::EWidgetProperty_Position ) );
+        shell.CancelBoneTool();
+        fixture.Frames( 2 );
+        ASSERT_TRUE( CRiggingWorkspace::TOOL_SELECT == rigging->GetActiveTool() && CRiggingWorkspace::TAB_JOINT == rigging->GetTab() );
+
+        // a rig edit: the badge; the document keys in Rigging
+        CORE::CString message;
+        ASSERT_TRUE( shell.GetJointEditTool().MoveJoint( "Bone1", Ogre::Vector3( 0.05f, 0.0f, 0.0f ), message ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( 1 == session.GetOperationCount() && "*" == rigging->GetBadge() );
+        ASSERT_TRUE( shell.HandleKey( INPUT::KEYCODE_Z, INPUT::KEYMOD_CTRL ) && 0 == session.GetOperationCount() );
+        ASSERT_TRUE( shell.HandleKey( INPUT::KEYCODE_Y, INPUT::KEYMOD_CTRL ) && 1 == session.GetOperationCount() );
+
+        // in the Catalog the keys are nobody's: the rig edits stay as they are; the session outlives the switch
+        ASSERT_TRUE( workspaces.SwitchTo( CCatalogWorkspace::WorkspaceId ) );
+        fixture.Frames( 2 );
+        ASSERT_FALSE( shell.HandleKey( INPUT::KEYCODE_Z, INPUT::KEYMOD_CTRL ) );
+        ASSERT_FALSE( shell.HandleKey( INPUT::KEYCODE_S, INPUT::KEYMOD_CTRL ) );
+        ASSERT_TRUE( session.IsActive() && 1 == session.GetOperationCount() && session.IsModified() );
+        ASSERT_TRUE( workspaces.SwitchTo( CRiggingWorkspace::WorkspaceId ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( shell.HandleKey( INPUT::KEYCODE_S, INPUT::KEYMOD_CTRL ) && !session.IsModified() );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( rigging->GetBadge().IsNULLOrEmpty() );
+
+        // Pose test by the edit mode control
+        GUI::CWidget::As< GUI::CTabControl >( rigging->GetEditModeControl() )->SetActiveTab( 1 );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( session.IsActive() && CRigEditSession::MODE_POSE == session.GetMode() );
+        ASSERT_TRUE( rigging->HandleAction( CRiggingWorkspace::ActionBind ) );
+        ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
+        ASSERT_TRUE( CRigEditSession::MODE_BIND == session.GetMode() );
+
+        // the menu of the mode
+        GUI::TContextMenuItemVector items;
+        rigging->GetMenuItems( items );
+        ASSERT_TRUE( items.size() > 10 );
+        ASSERT_TRUE( shell.StopJointEdit( false ) );
+        ASSERT_TRUE( workspaces.SwitchTo( CCatalogWorkspace::WorkspaceId ) );
+        fixture.Frames( 2 );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    if ( registered )
+    {
+        registry.UnregisterImporter( "tubetest" );
+        registry.UnregisterCooker( "ogre" );
+    }
+    else
+    {
+        GUCEF_DELETE cooker;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformAssetWorkbenchBoneToolShellTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbenchLib.BoneTools" );
+
+    TestShellAddChain();
+    TestShellAddBoneUnrigged();
+    TestShellCookedMeshFromItsFolder();
+    TestShellWeightPaint();
+    TestShellRiggingMode();
+}
+
+/*-------------------------------------------------------------------------*/
+
 
 void
 PerformAssetWorkbenchShellTests( void )
@@ -910,7 +2362,10 @@ PerformAssetWorkbenchShellTests( void )
     TestShellReportAndThumbnails();
     TestShellLogViewMenu();
     TestShellKindsAndPacks();
+    TestShellJointEdit();
+    TestShellAnimatorPoseNotKeyed();
     TestShellViewportToolbar();
+    PerformAssetWorkbenchBoneToolShellTests();
 }
 
 /*-------------------------------------------------------------------------*/

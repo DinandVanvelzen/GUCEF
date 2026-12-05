@@ -16,6 +16,10 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/AssetWorkbenchLib.h
+    include/AssetWorkbenchLib_CAddBoneTool.h
+    include/AssetWorkbenchLib_CAddChainTool.h
+    include/AssetWorkbenchLib_CAnimationPanelForm.h
+    include/AssetWorkbenchLib_CAnimatorWorkspace.h
     include/AssetWorkbenchLib_CAssetCapture.h
     include/AssetWorkbenchLib_CAssetLoadControl.h
     include/AssetWorkbenchLib_CAssetLoadTaskConsumer.h
@@ -32,17 +36,28 @@ if (LINUX32)
     include/AssetWorkbenchLib_CAssetTypeResolver.h
     include/AssetWorkbenchLib_CAutoThumbnailStore.h
     include/AssetWorkbenchLib_CBlockDecoder.h
+    include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h
     include/AssetWorkbenchLib_CBulkConversionController.h
     include/AssetWorkbenchLib_CBulkConversionForm.h
     include/AssetWorkbenchLib_CBulkConversionPlan.h
     include/AssetWorkbenchLib_CBulkConversionSettings.h
+    include/AssetWorkbenchLib_CCatalogWorkspace.h
+    include/AssetWorkbenchLib_CChainOptionsForm.h
+    include/AssetWorkbenchLib_CClipAuthoring.h
+    include/AssetWorkbenchLib_CClipAuthoringForm.h
+    include/AssetWorkbenchLib_CClipLibraryForm.h
     include/AssetWorkbenchLib_CCookedOutputResolver.h
+    include/AssetWorkbenchLib_CDifferenceMatte.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CImportWorkspace.h
+    include/AssetWorkbenchLib_CJointEditTool.h
+    include/AssetWorkbenchLib_CJointPickTool.h
     include/AssetWorkbenchLib_CLibrarySyncController.h
     include/AssetWorkbenchLib_CLibrarySyncForm.h
     include/AssetWorkbenchLib_CLocalPackIndexSource.h
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
+    include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
@@ -54,6 +69,26 @@ if (LINUX32)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticlePreview.h
+    include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
+    include/AssetWorkbenchLib_CPhotoFileNamer.h
+    include/AssetWorkbenchLib_CPhotoOutputWriter.h
+    include/AssetWorkbenchLib_CPhotoTilePlan.h
+    include/AssetWorkbenchLib_CPhotoTileProcessor.h
+    include/AssetWorkbenchLib_CPhotoboothCapture.h
+    include/AssetWorkbenchLib_CPhotoboothCommandLine.h
+    include/AssetWorkbenchLib_CPhotoboothControl.h
+    include/AssetWorkbenchLib_CPhotoboothFiles.h
+    include/AssetWorkbenchLib_CPhotoboothForm.h
+    include/AssetWorkbenchLib_CPhotoboothJob.h
+    include/AssetWorkbenchLib_CPhotoboothLimits.h
+    include/AssetWorkbenchLib_CPhotoboothMode.h
+    include/AssetWorkbenchLib_CPhotoboothResult.h
+    include/AssetWorkbenchLib_CPhotoboothSceneSetup.h
+    include/AssetWorkbenchLib_CPhotoboothSettings.h
+    include/AssetWorkbenchLib_CPhotoboothShot.h
+    include/AssetWorkbenchLib_CPhotoboothTaskConsumer.h
+    include/AssetWorkbenchLib_CPhotoboothTaskData.h
+    include/AssetWorkbenchLib_CPhotoboothWorkspace.h
     include/AssetWorkbenchLib_CPrimaryStoreSearchModel.h
     include/AssetWorkbenchLib_CRemoteCookedDiscovery.h
     include/AssetWorkbenchLib_CRemoteFetchJobs.h
@@ -62,24 +97,55 @@ if (LINUX32)
     include/AssetWorkbenchLib_CReportLogger.h
     include/AssetWorkbenchLib_CResourceViewFileSystemAccess.h
     include/AssetWorkbenchLib_CResourceViewThumbnailProvider.h
+    include/AssetWorkbenchLib_CRigAuthoringTool.h
+    include/AssetWorkbenchLib_CRigEditHistory.h
+    include/AssetWorkbenchLib_CRigEditOperations.h
+    include/AssetWorkbenchLib_CRigEditSession.h
+    include/AssetWorkbenchLib_CRigEditSessionJob.h
+    include/AssetWorkbenchLib_CRigMappingForm.h
+    include/AssetWorkbenchLib_CRigPoseTester.h
+    include/AssetWorkbenchLib_CRigSelection.h
+    include/AssetWorkbenchLib_CRigSurfaceProbe.h
+    include/AssetWorkbenchLib_CRigTemplateHarvest.h
+    include/AssetWorkbenchLib_CRigTemplatesForm.h
+    include/AssetWorkbenchLib_CRigTestStripForm.h
+    include/AssetWorkbenchLib_CRiggingWorkspace.h
     include/AssetWorkbenchLib_CSceneTreeFileSystemAccess.h
     include/AssetWorkbenchLib_CSceneView.h
     include/AssetWorkbenchLib_CServerSettingsController.h
     include/AssetWorkbenchLib_CServerSettingsForm.h
     include/AssetWorkbenchLib_CServicePackIndexSource.h
     include/AssetWorkbenchLib_CShowcaseView.h
+    include/AssetWorkbenchLib_CSkeletonOverlay.h
+    include/AssetWorkbenchLib_CSkinWeightDisplay.h
+    include/AssetWorkbenchLib_CStageCaptureScope.h
+    include/AssetWorkbenchLib_CStageCaptureTarget.h
+    include/AssetWorkbenchLib_CStageLightRig.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
     include/AssetWorkbenchLib_CTextureView.h
     include/AssetWorkbenchLib_CThumbnailProvider.h
     include/AssetWorkbenchLib_CViewPresetTracker.h
+    include/AssetWorkbenchLib_CViewportClickTool.h
+    include/AssetWorkbenchLib_CWeightLegendForm.h
+    include/AssetWorkbenchLib_CWeightPaintBuffer.h
+    include/AssetWorkbenchLib_CWeightPaintPrepareJob.h
+    include/AssetWorkbenchLib_CWeightPaintSettingsForm.h
+    include/AssetWorkbenchLib_CWeightPaintSurface.h
+    include/AssetWorkbenchLib_CWeightPaintTool.h
+    include/AssetWorkbenchLib_CWorkbenchAnimation.h
     include/AssetWorkbenchLib_CWorkbenchApp.h
+    include/AssetWorkbenchLib_CWorkbenchAssetContext.h
+    include/AssetWorkbenchLib_CWorkbenchAssetPresenter.h
     include/AssetWorkbenchLib_CWorkbenchAuthSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchConsoleCommands.h
     include/AssetWorkbenchLib_CWorkbenchCredentials.h
+    include/AssetWorkbenchLib_CWorkbenchFrame.h
     include/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h
+    include/AssetWorkbenchLib_CWorkbenchHandoff.h
     include/AssetWorkbenchLib_CWorkbenchHelp.h
+    include/AssetWorkbenchLib_CWorkbenchImageReader.h
     include/AssetWorkbenchLib_CWorkbenchJobFilter.h
     include/AssetWorkbenchLib_CWorkbenchJobRegistry.h
     include/AssetWorkbenchLib_CWorkbenchJobReport.h
@@ -97,10 +163,15 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchStage.h
+    include/AssetWorkbenchLib_CWorkbenchStageView.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
+    include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
     include/AssetWorkbenchLib_IPackIndexSource.h
+    include/AssetWorkbenchLib_SChainOptions.h
+    include/AssetWorkbenchLib_SStageLight.h
+    include/AssetWorkbenchLib_SWeightBrushSettings.h
     include/AssetWorkbenchLib_config.h
     include/AssetWorkbenchLib_macros.h
   )
@@ -109,6 +180,10 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/AssetWorkbenchLib_CAddBoneTool.cpp
+    src/AssetWorkbenchLib_CAddChainTool.cpp
+    src/AssetWorkbenchLib_CAnimationPanelForm.cpp
+    src/AssetWorkbenchLib_CAnimatorWorkspace.cpp
     src/AssetWorkbenchLib_CAssetCapture.cpp
     src/AssetWorkbenchLib_CAssetLoadControl.cpp
     src/AssetWorkbenchLib_CAssetLoadTaskConsumer.cpp
@@ -125,16 +200,27 @@ if (LINUX32)
     src/AssetWorkbenchLib_CAssetTypeResolver.cpp
     src/AssetWorkbenchLib_CAutoThumbnailStore.cpp
     src/AssetWorkbenchLib_CBlockDecoder.cpp
+    src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp
     src/AssetWorkbenchLib_CBulkConversionController.cpp
     src/AssetWorkbenchLib_CBulkConversionForm.cpp
     src/AssetWorkbenchLib_CBulkConversionPlan.cpp
     src/AssetWorkbenchLib_CBulkConversionSettings.cpp
+    src/AssetWorkbenchLib_CCatalogWorkspace.cpp
+    src/AssetWorkbenchLib_CChainOptionsForm.cpp
+    src/AssetWorkbenchLib_CClipAuthoring.cpp
+    src/AssetWorkbenchLib_CClipAuthoringForm.cpp
+    src/AssetWorkbenchLib_CClipLibraryForm.cpp
     src/AssetWorkbenchLib_CCookedOutputResolver.cpp
+    src/AssetWorkbenchLib_CDifferenceMatte.cpp
+    src/AssetWorkbenchLib_CImportWorkspace.cpp
+    src/AssetWorkbenchLib_CJointEditTool.cpp
+    src/AssetWorkbenchLib_CJointPickTool.cpp
     src/AssetWorkbenchLib_CLibrarySyncController.cpp
     src/AssetWorkbenchLib_CLibrarySyncForm.cpp
     src/AssetWorkbenchLib_CLocalPackIndexSource.cpp
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
+    src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
@@ -146,6 +232,26 @@ if (LINUX32)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticlePreview.cpp
+    src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
+    src/AssetWorkbenchLib_CPhotoFileNamer.cpp
+    src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
+    src/AssetWorkbenchLib_CPhotoTilePlan.cpp
+    src/AssetWorkbenchLib_CPhotoTileProcessor.cpp
+    src/AssetWorkbenchLib_CPhotoboothCapture.cpp
+    src/AssetWorkbenchLib_CPhotoboothCommandLine.cpp
+    src/AssetWorkbenchLib_CPhotoboothControl.cpp
+    src/AssetWorkbenchLib_CPhotoboothFiles.cpp
+    src/AssetWorkbenchLib_CPhotoboothForm.cpp
+    src/AssetWorkbenchLib_CPhotoboothJob.cpp
+    src/AssetWorkbenchLib_CPhotoboothLimits.cpp
+    src/AssetWorkbenchLib_CPhotoboothMode.cpp
+    src/AssetWorkbenchLib_CPhotoboothResult.cpp
+    src/AssetWorkbenchLib_CPhotoboothSceneSetup.cpp
+    src/AssetWorkbenchLib_CPhotoboothSettings.cpp
+    src/AssetWorkbenchLib_CPhotoboothShot.cpp
+    src/AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp
+    src/AssetWorkbenchLib_CPhotoboothTaskData.cpp
+    src/AssetWorkbenchLib_CPhotoboothWorkspace.cpp
     src/AssetWorkbenchLib_CPrimaryStoreSearchModel.cpp
     src/AssetWorkbenchLib_CRemoteCookedDiscovery.cpp
     src/AssetWorkbenchLib_CRemoteFetchJobs.cpp
@@ -154,24 +260,55 @@ if (LINUX32)
     src/AssetWorkbenchLib_CReportLogger.cpp
     src/AssetWorkbenchLib_CResourceViewFileSystemAccess.cpp
     src/AssetWorkbenchLib_CResourceViewThumbnailProvider.cpp
+    src/AssetWorkbenchLib_CRigAuthoringTool.cpp
+    src/AssetWorkbenchLib_CRigEditHistory.cpp
+    src/AssetWorkbenchLib_CRigEditOperations.cpp
+    src/AssetWorkbenchLib_CRigEditSession.cpp
+    src/AssetWorkbenchLib_CRigEditSessionJob.cpp
+    src/AssetWorkbenchLib_CRigMappingForm.cpp
+    src/AssetWorkbenchLib_CRigPoseTester.cpp
+    src/AssetWorkbenchLib_CRigSelection.cpp
+    src/AssetWorkbenchLib_CRigSurfaceProbe.cpp
+    src/AssetWorkbenchLib_CRigTemplateHarvest.cpp
+    src/AssetWorkbenchLib_CRigTemplatesForm.cpp
+    src/AssetWorkbenchLib_CRigTestStripForm.cpp
+    src/AssetWorkbenchLib_CRiggingWorkspace.cpp
     src/AssetWorkbenchLib_CSceneTreeFileSystemAccess.cpp
     src/AssetWorkbenchLib_CSceneView.cpp
     src/AssetWorkbenchLib_CServerSettingsController.cpp
     src/AssetWorkbenchLib_CServerSettingsForm.cpp
     src/AssetWorkbenchLib_CServicePackIndexSource.cpp
     src/AssetWorkbenchLib_CShowcaseView.cpp
+    src/AssetWorkbenchLib_CSkeletonOverlay.cpp
+    src/AssetWorkbenchLib_CSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_CStageCaptureScope.cpp
+    src/AssetWorkbenchLib_CStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CStageLightRig.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
     src/AssetWorkbenchLib_CTextureView.cpp
     src/AssetWorkbenchLib_CThumbnailProvider.cpp
     src/AssetWorkbenchLib_CViewPresetTracker.cpp
+    src/AssetWorkbenchLib_CViewportClickTool.cpp
+    src/AssetWorkbenchLib_CWeightLegendForm.cpp
+    src/AssetWorkbenchLib_CWeightPaintBuffer.cpp
+    src/AssetWorkbenchLib_CWeightPaintPrepareJob.cpp
+    src/AssetWorkbenchLib_CWeightPaintSettingsForm.cpp
+    src/AssetWorkbenchLib_CWeightPaintSurface.cpp
+    src/AssetWorkbenchLib_CWeightPaintTool.cpp
+    src/AssetWorkbenchLib_CWorkbenchAnimation.cpp
     src/AssetWorkbenchLib_CWorkbenchApp.cpp
+    src/AssetWorkbenchLib_CWorkbenchAssetContext.cpp
+    src/AssetWorkbenchLib_CWorkbenchAssetPresenter.cpp
     src/AssetWorkbenchLib_CWorkbenchAuthSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchConsoleCommands.cpp
     src/AssetWorkbenchLib_CWorkbenchCredentials.cpp
+    src/AssetWorkbenchLib_CWorkbenchFrame.cpp
     src/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp
+    src/AssetWorkbenchLib_CWorkbenchHandoff.cpp
     src/AssetWorkbenchLib_CWorkbenchHelp.cpp
+    src/AssetWorkbenchLib_CWorkbenchImageReader.cpp
     src/AssetWorkbenchLib_CWorkbenchJobFilter.cpp
     src/AssetWorkbenchLib_CWorkbenchJobRegistry.cpp
     src/AssetWorkbenchLib_CWorkbenchJobReport.cpp
@@ -189,10 +326,15 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageView.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
+    src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
+    src/AssetWorkbenchLib_SChainOptions.cpp
+    src/AssetWorkbenchLib_SStageLight.cpp
+    src/AssetWorkbenchLib_SWeightBrushSettings.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -201,6 +343,10 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/AssetWorkbenchLib.h
+    include/AssetWorkbenchLib_CAddBoneTool.h
+    include/AssetWorkbenchLib_CAddChainTool.h
+    include/AssetWorkbenchLib_CAnimationPanelForm.h
+    include/AssetWorkbenchLib_CAnimatorWorkspace.h
     include/AssetWorkbenchLib_CAssetCapture.h
     include/AssetWorkbenchLib_CAssetLoadControl.h
     include/AssetWorkbenchLib_CAssetLoadTaskConsumer.h
@@ -217,17 +363,28 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CAssetTypeResolver.h
     include/AssetWorkbenchLib_CAutoThumbnailStore.h
     include/AssetWorkbenchLib_CBlockDecoder.h
+    include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h
     include/AssetWorkbenchLib_CBulkConversionController.h
     include/AssetWorkbenchLib_CBulkConversionForm.h
     include/AssetWorkbenchLib_CBulkConversionPlan.h
     include/AssetWorkbenchLib_CBulkConversionSettings.h
+    include/AssetWorkbenchLib_CCatalogWorkspace.h
+    include/AssetWorkbenchLib_CChainOptionsForm.h
+    include/AssetWorkbenchLib_CClipAuthoring.h
+    include/AssetWorkbenchLib_CClipAuthoringForm.h
+    include/AssetWorkbenchLib_CClipLibraryForm.h
     include/AssetWorkbenchLib_CCookedOutputResolver.h
+    include/AssetWorkbenchLib_CDifferenceMatte.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CImportWorkspace.h
+    include/AssetWorkbenchLib_CJointEditTool.h
+    include/AssetWorkbenchLib_CJointPickTool.h
     include/AssetWorkbenchLib_CLibrarySyncController.h
     include/AssetWorkbenchLib_CLibrarySyncForm.h
     include/AssetWorkbenchLib_CLocalPackIndexSource.h
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
+    include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
@@ -239,6 +396,26 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticlePreview.h
+    include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
+    include/AssetWorkbenchLib_CPhotoFileNamer.h
+    include/AssetWorkbenchLib_CPhotoOutputWriter.h
+    include/AssetWorkbenchLib_CPhotoTilePlan.h
+    include/AssetWorkbenchLib_CPhotoTileProcessor.h
+    include/AssetWorkbenchLib_CPhotoboothCapture.h
+    include/AssetWorkbenchLib_CPhotoboothCommandLine.h
+    include/AssetWorkbenchLib_CPhotoboothControl.h
+    include/AssetWorkbenchLib_CPhotoboothFiles.h
+    include/AssetWorkbenchLib_CPhotoboothForm.h
+    include/AssetWorkbenchLib_CPhotoboothJob.h
+    include/AssetWorkbenchLib_CPhotoboothLimits.h
+    include/AssetWorkbenchLib_CPhotoboothMode.h
+    include/AssetWorkbenchLib_CPhotoboothResult.h
+    include/AssetWorkbenchLib_CPhotoboothSceneSetup.h
+    include/AssetWorkbenchLib_CPhotoboothSettings.h
+    include/AssetWorkbenchLib_CPhotoboothShot.h
+    include/AssetWorkbenchLib_CPhotoboothTaskConsumer.h
+    include/AssetWorkbenchLib_CPhotoboothTaskData.h
+    include/AssetWorkbenchLib_CPhotoboothWorkspace.h
     include/AssetWorkbenchLib_CPrimaryStoreSearchModel.h
     include/AssetWorkbenchLib_CRemoteCookedDiscovery.h
     include/AssetWorkbenchLib_CRemoteFetchJobs.h
@@ -247,24 +424,55 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CReportLogger.h
     include/AssetWorkbenchLib_CResourceViewFileSystemAccess.h
     include/AssetWorkbenchLib_CResourceViewThumbnailProvider.h
+    include/AssetWorkbenchLib_CRigAuthoringTool.h
+    include/AssetWorkbenchLib_CRigEditHistory.h
+    include/AssetWorkbenchLib_CRigEditOperations.h
+    include/AssetWorkbenchLib_CRigEditSession.h
+    include/AssetWorkbenchLib_CRigEditSessionJob.h
+    include/AssetWorkbenchLib_CRigMappingForm.h
+    include/AssetWorkbenchLib_CRigPoseTester.h
+    include/AssetWorkbenchLib_CRigSelection.h
+    include/AssetWorkbenchLib_CRigSurfaceProbe.h
+    include/AssetWorkbenchLib_CRigTemplateHarvest.h
+    include/AssetWorkbenchLib_CRigTemplatesForm.h
+    include/AssetWorkbenchLib_CRigTestStripForm.h
+    include/AssetWorkbenchLib_CRiggingWorkspace.h
     include/AssetWorkbenchLib_CSceneTreeFileSystemAccess.h
     include/AssetWorkbenchLib_CSceneView.h
     include/AssetWorkbenchLib_CServerSettingsController.h
     include/AssetWorkbenchLib_CServerSettingsForm.h
     include/AssetWorkbenchLib_CServicePackIndexSource.h
     include/AssetWorkbenchLib_CShowcaseView.h
+    include/AssetWorkbenchLib_CSkeletonOverlay.h
+    include/AssetWorkbenchLib_CSkinWeightDisplay.h
+    include/AssetWorkbenchLib_CStageCaptureScope.h
+    include/AssetWorkbenchLib_CStageCaptureTarget.h
+    include/AssetWorkbenchLib_CStageLightRig.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
     include/AssetWorkbenchLib_CTextureView.h
     include/AssetWorkbenchLib_CThumbnailProvider.h
     include/AssetWorkbenchLib_CViewPresetTracker.h
+    include/AssetWorkbenchLib_CViewportClickTool.h
+    include/AssetWorkbenchLib_CWeightLegendForm.h
+    include/AssetWorkbenchLib_CWeightPaintBuffer.h
+    include/AssetWorkbenchLib_CWeightPaintPrepareJob.h
+    include/AssetWorkbenchLib_CWeightPaintSettingsForm.h
+    include/AssetWorkbenchLib_CWeightPaintSurface.h
+    include/AssetWorkbenchLib_CWeightPaintTool.h
+    include/AssetWorkbenchLib_CWorkbenchAnimation.h
     include/AssetWorkbenchLib_CWorkbenchApp.h
+    include/AssetWorkbenchLib_CWorkbenchAssetContext.h
+    include/AssetWorkbenchLib_CWorkbenchAssetPresenter.h
     include/AssetWorkbenchLib_CWorkbenchAuthSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchConsoleCommands.h
     include/AssetWorkbenchLib_CWorkbenchCredentials.h
+    include/AssetWorkbenchLib_CWorkbenchFrame.h
     include/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h
+    include/AssetWorkbenchLib_CWorkbenchHandoff.h
     include/AssetWorkbenchLib_CWorkbenchHelp.h
+    include/AssetWorkbenchLib_CWorkbenchImageReader.h
     include/AssetWorkbenchLib_CWorkbenchJobFilter.h
     include/AssetWorkbenchLib_CWorkbenchJobRegistry.h
     include/AssetWorkbenchLib_CWorkbenchJobReport.h
@@ -282,10 +490,15 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchStage.h
+    include/AssetWorkbenchLib_CWorkbenchStageView.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
+    include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
     include/AssetWorkbenchLib_IPackIndexSource.h
+    include/AssetWorkbenchLib_SChainOptions.h
+    include/AssetWorkbenchLib_SStageLight.h
+    include/AssetWorkbenchLib_SWeightBrushSettings.h
     include/AssetWorkbenchLib_config.h
     include/AssetWorkbenchLib_macros.h
   )
@@ -294,6 +507,10 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/AssetWorkbenchLib_CAddBoneTool.cpp
+    src/AssetWorkbenchLib_CAddChainTool.cpp
+    src/AssetWorkbenchLib_CAnimationPanelForm.cpp
+    src/AssetWorkbenchLib_CAnimatorWorkspace.cpp
     src/AssetWorkbenchLib_CAssetCapture.cpp
     src/AssetWorkbenchLib_CAssetLoadControl.cpp
     src/AssetWorkbenchLib_CAssetLoadTaskConsumer.cpp
@@ -310,16 +527,27 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CAssetTypeResolver.cpp
     src/AssetWorkbenchLib_CAutoThumbnailStore.cpp
     src/AssetWorkbenchLib_CBlockDecoder.cpp
+    src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp
     src/AssetWorkbenchLib_CBulkConversionController.cpp
     src/AssetWorkbenchLib_CBulkConversionForm.cpp
     src/AssetWorkbenchLib_CBulkConversionPlan.cpp
     src/AssetWorkbenchLib_CBulkConversionSettings.cpp
+    src/AssetWorkbenchLib_CCatalogWorkspace.cpp
+    src/AssetWorkbenchLib_CChainOptionsForm.cpp
+    src/AssetWorkbenchLib_CClipAuthoring.cpp
+    src/AssetWorkbenchLib_CClipAuthoringForm.cpp
+    src/AssetWorkbenchLib_CClipLibraryForm.cpp
     src/AssetWorkbenchLib_CCookedOutputResolver.cpp
+    src/AssetWorkbenchLib_CDifferenceMatte.cpp
+    src/AssetWorkbenchLib_CImportWorkspace.cpp
+    src/AssetWorkbenchLib_CJointEditTool.cpp
+    src/AssetWorkbenchLib_CJointPickTool.cpp
     src/AssetWorkbenchLib_CLibrarySyncController.cpp
     src/AssetWorkbenchLib_CLibrarySyncForm.cpp
     src/AssetWorkbenchLib_CLocalPackIndexSource.cpp
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
+    src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
@@ -331,6 +559,26 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticlePreview.cpp
+    src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
+    src/AssetWorkbenchLib_CPhotoFileNamer.cpp
+    src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
+    src/AssetWorkbenchLib_CPhotoTilePlan.cpp
+    src/AssetWorkbenchLib_CPhotoTileProcessor.cpp
+    src/AssetWorkbenchLib_CPhotoboothCapture.cpp
+    src/AssetWorkbenchLib_CPhotoboothCommandLine.cpp
+    src/AssetWorkbenchLib_CPhotoboothControl.cpp
+    src/AssetWorkbenchLib_CPhotoboothFiles.cpp
+    src/AssetWorkbenchLib_CPhotoboothForm.cpp
+    src/AssetWorkbenchLib_CPhotoboothJob.cpp
+    src/AssetWorkbenchLib_CPhotoboothLimits.cpp
+    src/AssetWorkbenchLib_CPhotoboothMode.cpp
+    src/AssetWorkbenchLib_CPhotoboothResult.cpp
+    src/AssetWorkbenchLib_CPhotoboothSceneSetup.cpp
+    src/AssetWorkbenchLib_CPhotoboothSettings.cpp
+    src/AssetWorkbenchLib_CPhotoboothShot.cpp
+    src/AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp
+    src/AssetWorkbenchLib_CPhotoboothTaskData.cpp
+    src/AssetWorkbenchLib_CPhotoboothWorkspace.cpp
     src/AssetWorkbenchLib_CPrimaryStoreSearchModel.cpp
     src/AssetWorkbenchLib_CRemoteCookedDiscovery.cpp
     src/AssetWorkbenchLib_CRemoteFetchJobs.cpp
@@ -339,24 +587,55 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CReportLogger.cpp
     src/AssetWorkbenchLib_CResourceViewFileSystemAccess.cpp
     src/AssetWorkbenchLib_CResourceViewThumbnailProvider.cpp
+    src/AssetWorkbenchLib_CRigAuthoringTool.cpp
+    src/AssetWorkbenchLib_CRigEditHistory.cpp
+    src/AssetWorkbenchLib_CRigEditOperations.cpp
+    src/AssetWorkbenchLib_CRigEditSession.cpp
+    src/AssetWorkbenchLib_CRigEditSessionJob.cpp
+    src/AssetWorkbenchLib_CRigMappingForm.cpp
+    src/AssetWorkbenchLib_CRigPoseTester.cpp
+    src/AssetWorkbenchLib_CRigSelection.cpp
+    src/AssetWorkbenchLib_CRigSurfaceProbe.cpp
+    src/AssetWorkbenchLib_CRigTemplateHarvest.cpp
+    src/AssetWorkbenchLib_CRigTemplatesForm.cpp
+    src/AssetWorkbenchLib_CRigTestStripForm.cpp
+    src/AssetWorkbenchLib_CRiggingWorkspace.cpp
     src/AssetWorkbenchLib_CSceneTreeFileSystemAccess.cpp
     src/AssetWorkbenchLib_CSceneView.cpp
     src/AssetWorkbenchLib_CServerSettingsController.cpp
     src/AssetWorkbenchLib_CServerSettingsForm.cpp
     src/AssetWorkbenchLib_CServicePackIndexSource.cpp
     src/AssetWorkbenchLib_CShowcaseView.cpp
+    src/AssetWorkbenchLib_CSkeletonOverlay.cpp
+    src/AssetWorkbenchLib_CSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_CStageCaptureScope.cpp
+    src/AssetWorkbenchLib_CStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CStageLightRig.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
     src/AssetWorkbenchLib_CTextureView.cpp
     src/AssetWorkbenchLib_CThumbnailProvider.cpp
     src/AssetWorkbenchLib_CViewPresetTracker.cpp
+    src/AssetWorkbenchLib_CViewportClickTool.cpp
+    src/AssetWorkbenchLib_CWeightLegendForm.cpp
+    src/AssetWorkbenchLib_CWeightPaintBuffer.cpp
+    src/AssetWorkbenchLib_CWeightPaintPrepareJob.cpp
+    src/AssetWorkbenchLib_CWeightPaintSettingsForm.cpp
+    src/AssetWorkbenchLib_CWeightPaintSurface.cpp
+    src/AssetWorkbenchLib_CWeightPaintTool.cpp
+    src/AssetWorkbenchLib_CWorkbenchAnimation.cpp
     src/AssetWorkbenchLib_CWorkbenchApp.cpp
+    src/AssetWorkbenchLib_CWorkbenchAssetContext.cpp
+    src/AssetWorkbenchLib_CWorkbenchAssetPresenter.cpp
     src/AssetWorkbenchLib_CWorkbenchAuthSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchConsoleCommands.cpp
     src/AssetWorkbenchLib_CWorkbenchCredentials.cpp
+    src/AssetWorkbenchLib_CWorkbenchFrame.cpp
     src/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp
+    src/AssetWorkbenchLib_CWorkbenchHandoff.cpp
     src/AssetWorkbenchLib_CWorkbenchHelp.cpp
+    src/AssetWorkbenchLib_CWorkbenchImageReader.cpp
     src/AssetWorkbenchLib_CWorkbenchJobFilter.cpp
     src/AssetWorkbenchLib_CWorkbenchJobRegistry.cpp
     src/AssetWorkbenchLib_CWorkbenchJobReport.cpp
@@ -374,10 +653,15 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageView.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
+    src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
+    src/AssetWorkbenchLib_SChainOptions.cpp
+    src/AssetWorkbenchLib_SStageLight.cpp
+    src/AssetWorkbenchLib_SWeightBrushSettings.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -386,6 +670,10 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/AssetWorkbenchLib.h
+    include/AssetWorkbenchLib_CAddBoneTool.h
+    include/AssetWorkbenchLib_CAddChainTool.h
+    include/AssetWorkbenchLib_CAnimationPanelForm.h
+    include/AssetWorkbenchLib_CAnimatorWorkspace.h
     include/AssetWorkbenchLib_CAssetCapture.h
     include/AssetWorkbenchLib_CAssetLoadControl.h
     include/AssetWorkbenchLib_CAssetLoadTaskConsumer.h
@@ -402,17 +690,28 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CAssetTypeResolver.h
     include/AssetWorkbenchLib_CAutoThumbnailStore.h
     include/AssetWorkbenchLib_CBlockDecoder.h
+    include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h
     include/AssetWorkbenchLib_CBulkConversionController.h
     include/AssetWorkbenchLib_CBulkConversionForm.h
     include/AssetWorkbenchLib_CBulkConversionPlan.h
     include/AssetWorkbenchLib_CBulkConversionSettings.h
+    include/AssetWorkbenchLib_CCatalogWorkspace.h
+    include/AssetWorkbenchLib_CChainOptionsForm.h
+    include/AssetWorkbenchLib_CClipAuthoring.h
+    include/AssetWorkbenchLib_CClipAuthoringForm.h
+    include/AssetWorkbenchLib_CClipLibraryForm.h
     include/AssetWorkbenchLib_CCookedOutputResolver.h
+    include/AssetWorkbenchLib_CDifferenceMatte.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CImportWorkspace.h
+    include/AssetWorkbenchLib_CJointEditTool.h
+    include/AssetWorkbenchLib_CJointPickTool.h
     include/AssetWorkbenchLib_CLibrarySyncController.h
     include/AssetWorkbenchLib_CLibrarySyncForm.h
     include/AssetWorkbenchLib_CLocalPackIndexSource.h
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
+    include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
@@ -424,6 +723,26 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticlePreview.h
+    include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
+    include/AssetWorkbenchLib_CPhotoFileNamer.h
+    include/AssetWorkbenchLib_CPhotoOutputWriter.h
+    include/AssetWorkbenchLib_CPhotoTilePlan.h
+    include/AssetWorkbenchLib_CPhotoTileProcessor.h
+    include/AssetWorkbenchLib_CPhotoboothCapture.h
+    include/AssetWorkbenchLib_CPhotoboothCommandLine.h
+    include/AssetWorkbenchLib_CPhotoboothControl.h
+    include/AssetWorkbenchLib_CPhotoboothFiles.h
+    include/AssetWorkbenchLib_CPhotoboothForm.h
+    include/AssetWorkbenchLib_CPhotoboothJob.h
+    include/AssetWorkbenchLib_CPhotoboothLimits.h
+    include/AssetWorkbenchLib_CPhotoboothMode.h
+    include/AssetWorkbenchLib_CPhotoboothResult.h
+    include/AssetWorkbenchLib_CPhotoboothSceneSetup.h
+    include/AssetWorkbenchLib_CPhotoboothSettings.h
+    include/AssetWorkbenchLib_CPhotoboothShot.h
+    include/AssetWorkbenchLib_CPhotoboothTaskConsumer.h
+    include/AssetWorkbenchLib_CPhotoboothTaskData.h
+    include/AssetWorkbenchLib_CPhotoboothWorkspace.h
     include/AssetWorkbenchLib_CPrimaryStoreSearchModel.h
     include/AssetWorkbenchLib_CRemoteCookedDiscovery.h
     include/AssetWorkbenchLib_CRemoteFetchJobs.h
@@ -432,24 +751,55 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CReportLogger.h
     include/AssetWorkbenchLib_CResourceViewFileSystemAccess.h
     include/AssetWorkbenchLib_CResourceViewThumbnailProvider.h
+    include/AssetWorkbenchLib_CRigAuthoringTool.h
+    include/AssetWorkbenchLib_CRigEditHistory.h
+    include/AssetWorkbenchLib_CRigEditOperations.h
+    include/AssetWorkbenchLib_CRigEditSession.h
+    include/AssetWorkbenchLib_CRigEditSessionJob.h
+    include/AssetWorkbenchLib_CRigMappingForm.h
+    include/AssetWorkbenchLib_CRigPoseTester.h
+    include/AssetWorkbenchLib_CRigSelection.h
+    include/AssetWorkbenchLib_CRigSurfaceProbe.h
+    include/AssetWorkbenchLib_CRigTemplateHarvest.h
+    include/AssetWorkbenchLib_CRigTemplatesForm.h
+    include/AssetWorkbenchLib_CRigTestStripForm.h
+    include/AssetWorkbenchLib_CRiggingWorkspace.h
     include/AssetWorkbenchLib_CSceneTreeFileSystemAccess.h
     include/AssetWorkbenchLib_CSceneView.h
     include/AssetWorkbenchLib_CServerSettingsController.h
     include/AssetWorkbenchLib_CServerSettingsForm.h
     include/AssetWorkbenchLib_CServicePackIndexSource.h
     include/AssetWorkbenchLib_CShowcaseView.h
+    include/AssetWorkbenchLib_CSkeletonOverlay.h
+    include/AssetWorkbenchLib_CSkinWeightDisplay.h
+    include/AssetWorkbenchLib_CStageCaptureScope.h
+    include/AssetWorkbenchLib_CStageCaptureTarget.h
+    include/AssetWorkbenchLib_CStageLightRig.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
     include/AssetWorkbenchLib_CTextureView.h
     include/AssetWorkbenchLib_CThumbnailProvider.h
     include/AssetWorkbenchLib_CViewPresetTracker.h
+    include/AssetWorkbenchLib_CViewportClickTool.h
+    include/AssetWorkbenchLib_CWeightLegendForm.h
+    include/AssetWorkbenchLib_CWeightPaintBuffer.h
+    include/AssetWorkbenchLib_CWeightPaintPrepareJob.h
+    include/AssetWorkbenchLib_CWeightPaintSettingsForm.h
+    include/AssetWorkbenchLib_CWeightPaintSurface.h
+    include/AssetWorkbenchLib_CWeightPaintTool.h
+    include/AssetWorkbenchLib_CWorkbenchAnimation.h
     include/AssetWorkbenchLib_CWorkbenchApp.h
+    include/AssetWorkbenchLib_CWorkbenchAssetContext.h
+    include/AssetWorkbenchLib_CWorkbenchAssetPresenter.h
     include/AssetWorkbenchLib_CWorkbenchAuthSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchConsoleCommands.h
     include/AssetWorkbenchLib_CWorkbenchCredentials.h
+    include/AssetWorkbenchLib_CWorkbenchFrame.h
     include/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h
+    include/AssetWorkbenchLib_CWorkbenchHandoff.h
     include/AssetWorkbenchLib_CWorkbenchHelp.h
+    include/AssetWorkbenchLib_CWorkbenchImageReader.h
     include/AssetWorkbenchLib_CWorkbenchJobFilter.h
     include/AssetWorkbenchLib_CWorkbenchJobRegistry.h
     include/AssetWorkbenchLib_CWorkbenchJobReport.h
@@ -467,10 +817,15 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchStage.h
+    include/AssetWorkbenchLib_CWorkbenchStageView.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
+    include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
     include/AssetWorkbenchLib_IPackIndexSource.h
+    include/AssetWorkbenchLib_SChainOptions.h
+    include/AssetWorkbenchLib_SStageLight.h
+    include/AssetWorkbenchLib_SWeightBrushSettings.h
     include/AssetWorkbenchLib_config.h
     include/AssetWorkbenchLib_macros.h
   )
@@ -479,6 +834,10 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/AssetWorkbenchLib_CAddBoneTool.cpp
+    src/AssetWorkbenchLib_CAddChainTool.cpp
+    src/AssetWorkbenchLib_CAnimationPanelForm.cpp
+    src/AssetWorkbenchLib_CAnimatorWorkspace.cpp
     src/AssetWorkbenchLib_CAssetCapture.cpp
     src/AssetWorkbenchLib_CAssetLoadControl.cpp
     src/AssetWorkbenchLib_CAssetLoadTaskConsumer.cpp
@@ -495,16 +854,27 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CAssetTypeResolver.cpp
     src/AssetWorkbenchLib_CAutoThumbnailStore.cpp
     src/AssetWorkbenchLib_CBlockDecoder.cpp
+    src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp
     src/AssetWorkbenchLib_CBulkConversionController.cpp
     src/AssetWorkbenchLib_CBulkConversionForm.cpp
     src/AssetWorkbenchLib_CBulkConversionPlan.cpp
     src/AssetWorkbenchLib_CBulkConversionSettings.cpp
+    src/AssetWorkbenchLib_CCatalogWorkspace.cpp
+    src/AssetWorkbenchLib_CChainOptionsForm.cpp
+    src/AssetWorkbenchLib_CClipAuthoring.cpp
+    src/AssetWorkbenchLib_CClipAuthoringForm.cpp
+    src/AssetWorkbenchLib_CClipLibraryForm.cpp
     src/AssetWorkbenchLib_CCookedOutputResolver.cpp
+    src/AssetWorkbenchLib_CDifferenceMatte.cpp
+    src/AssetWorkbenchLib_CImportWorkspace.cpp
+    src/AssetWorkbenchLib_CJointEditTool.cpp
+    src/AssetWorkbenchLib_CJointPickTool.cpp
     src/AssetWorkbenchLib_CLibrarySyncController.cpp
     src/AssetWorkbenchLib_CLibrarySyncForm.cpp
     src/AssetWorkbenchLib_CLocalPackIndexSource.cpp
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
+    src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
@@ -516,6 +886,26 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticlePreview.cpp
+    src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
+    src/AssetWorkbenchLib_CPhotoFileNamer.cpp
+    src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
+    src/AssetWorkbenchLib_CPhotoTilePlan.cpp
+    src/AssetWorkbenchLib_CPhotoTileProcessor.cpp
+    src/AssetWorkbenchLib_CPhotoboothCapture.cpp
+    src/AssetWorkbenchLib_CPhotoboothCommandLine.cpp
+    src/AssetWorkbenchLib_CPhotoboothControl.cpp
+    src/AssetWorkbenchLib_CPhotoboothFiles.cpp
+    src/AssetWorkbenchLib_CPhotoboothForm.cpp
+    src/AssetWorkbenchLib_CPhotoboothJob.cpp
+    src/AssetWorkbenchLib_CPhotoboothLimits.cpp
+    src/AssetWorkbenchLib_CPhotoboothMode.cpp
+    src/AssetWorkbenchLib_CPhotoboothResult.cpp
+    src/AssetWorkbenchLib_CPhotoboothSceneSetup.cpp
+    src/AssetWorkbenchLib_CPhotoboothSettings.cpp
+    src/AssetWorkbenchLib_CPhotoboothShot.cpp
+    src/AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp
+    src/AssetWorkbenchLib_CPhotoboothTaskData.cpp
+    src/AssetWorkbenchLib_CPhotoboothWorkspace.cpp
     src/AssetWorkbenchLib_CPrimaryStoreSearchModel.cpp
     src/AssetWorkbenchLib_CRemoteCookedDiscovery.cpp
     src/AssetWorkbenchLib_CRemoteFetchJobs.cpp
@@ -524,24 +914,55 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CReportLogger.cpp
     src/AssetWorkbenchLib_CResourceViewFileSystemAccess.cpp
     src/AssetWorkbenchLib_CResourceViewThumbnailProvider.cpp
+    src/AssetWorkbenchLib_CRigAuthoringTool.cpp
+    src/AssetWorkbenchLib_CRigEditHistory.cpp
+    src/AssetWorkbenchLib_CRigEditOperations.cpp
+    src/AssetWorkbenchLib_CRigEditSession.cpp
+    src/AssetWorkbenchLib_CRigEditSessionJob.cpp
+    src/AssetWorkbenchLib_CRigMappingForm.cpp
+    src/AssetWorkbenchLib_CRigPoseTester.cpp
+    src/AssetWorkbenchLib_CRigSelection.cpp
+    src/AssetWorkbenchLib_CRigSurfaceProbe.cpp
+    src/AssetWorkbenchLib_CRigTemplateHarvest.cpp
+    src/AssetWorkbenchLib_CRigTemplatesForm.cpp
+    src/AssetWorkbenchLib_CRigTestStripForm.cpp
+    src/AssetWorkbenchLib_CRiggingWorkspace.cpp
     src/AssetWorkbenchLib_CSceneTreeFileSystemAccess.cpp
     src/AssetWorkbenchLib_CSceneView.cpp
     src/AssetWorkbenchLib_CServerSettingsController.cpp
     src/AssetWorkbenchLib_CServerSettingsForm.cpp
     src/AssetWorkbenchLib_CServicePackIndexSource.cpp
     src/AssetWorkbenchLib_CShowcaseView.cpp
+    src/AssetWorkbenchLib_CSkeletonOverlay.cpp
+    src/AssetWorkbenchLib_CSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_CStageCaptureScope.cpp
+    src/AssetWorkbenchLib_CStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CStageLightRig.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
     src/AssetWorkbenchLib_CTextureView.cpp
     src/AssetWorkbenchLib_CThumbnailProvider.cpp
     src/AssetWorkbenchLib_CViewPresetTracker.cpp
+    src/AssetWorkbenchLib_CViewportClickTool.cpp
+    src/AssetWorkbenchLib_CWeightLegendForm.cpp
+    src/AssetWorkbenchLib_CWeightPaintBuffer.cpp
+    src/AssetWorkbenchLib_CWeightPaintPrepareJob.cpp
+    src/AssetWorkbenchLib_CWeightPaintSettingsForm.cpp
+    src/AssetWorkbenchLib_CWeightPaintSurface.cpp
+    src/AssetWorkbenchLib_CWeightPaintTool.cpp
+    src/AssetWorkbenchLib_CWorkbenchAnimation.cpp
     src/AssetWorkbenchLib_CWorkbenchApp.cpp
+    src/AssetWorkbenchLib_CWorkbenchAssetContext.cpp
+    src/AssetWorkbenchLib_CWorkbenchAssetPresenter.cpp
     src/AssetWorkbenchLib_CWorkbenchAuthSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchConsoleCommands.cpp
     src/AssetWorkbenchLib_CWorkbenchCredentials.cpp
+    src/AssetWorkbenchLib_CWorkbenchFrame.cpp
     src/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp
+    src/AssetWorkbenchLib_CWorkbenchHandoff.cpp
     src/AssetWorkbenchLib_CWorkbenchHelp.cpp
+    src/AssetWorkbenchLib_CWorkbenchImageReader.cpp
     src/AssetWorkbenchLib_CWorkbenchJobFilter.cpp
     src/AssetWorkbenchLib_CWorkbenchJobRegistry.cpp
     src/AssetWorkbenchLib_CWorkbenchJobReport.cpp
@@ -559,10 +980,15 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageView.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
+    src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
+    src/AssetWorkbenchLib_SChainOptions.cpp
+    src/AssetWorkbenchLib_SStageLight.cpp
+    src/AssetWorkbenchLib_SWeightBrushSettings.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -571,6 +997,10 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/AssetWorkbenchLib.h
+    include/AssetWorkbenchLib_CAddBoneTool.h
+    include/AssetWorkbenchLib_CAddChainTool.h
+    include/AssetWorkbenchLib_CAnimationPanelForm.h
+    include/AssetWorkbenchLib_CAnimatorWorkspace.h
     include/AssetWorkbenchLib_CAssetCapture.h
     include/AssetWorkbenchLib_CAssetLoadControl.h
     include/AssetWorkbenchLib_CAssetLoadTaskConsumer.h
@@ -587,17 +1017,28 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CAssetTypeResolver.h
     include/AssetWorkbenchLib_CAutoThumbnailStore.h
     include/AssetWorkbenchLib_CBlockDecoder.h
+    include/AssetWorkbenchLib_CBoundsShadowCameraSetup.h
     include/AssetWorkbenchLib_CBulkConversionController.h
     include/AssetWorkbenchLib_CBulkConversionForm.h
     include/AssetWorkbenchLib_CBulkConversionPlan.h
     include/AssetWorkbenchLib_CBulkConversionSettings.h
+    include/AssetWorkbenchLib_CCatalogWorkspace.h
+    include/AssetWorkbenchLib_CChainOptionsForm.h
+    include/AssetWorkbenchLib_CClipAuthoring.h
+    include/AssetWorkbenchLib_CClipAuthoringForm.h
+    include/AssetWorkbenchLib_CClipLibraryForm.h
     include/AssetWorkbenchLib_CCookedOutputResolver.h
+    include/AssetWorkbenchLib_CDifferenceMatte.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CImportWorkspace.h
+    include/AssetWorkbenchLib_CJointEditTool.h
+    include/AssetWorkbenchLib_CJointPickTool.h
     include/AssetWorkbenchLib_CLibrarySyncController.h
     include/AssetWorkbenchLib_CLibrarySyncForm.h
     include/AssetWorkbenchLib_CLocalPackIndexSource.h
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
+    include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
@@ -609,6 +1050,26 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
     include/AssetWorkbenchLib_CParticlePreview.h
+    include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
+    include/AssetWorkbenchLib_CPhotoFileNamer.h
+    include/AssetWorkbenchLib_CPhotoOutputWriter.h
+    include/AssetWorkbenchLib_CPhotoTilePlan.h
+    include/AssetWorkbenchLib_CPhotoTileProcessor.h
+    include/AssetWorkbenchLib_CPhotoboothCapture.h
+    include/AssetWorkbenchLib_CPhotoboothCommandLine.h
+    include/AssetWorkbenchLib_CPhotoboothControl.h
+    include/AssetWorkbenchLib_CPhotoboothFiles.h
+    include/AssetWorkbenchLib_CPhotoboothForm.h
+    include/AssetWorkbenchLib_CPhotoboothJob.h
+    include/AssetWorkbenchLib_CPhotoboothLimits.h
+    include/AssetWorkbenchLib_CPhotoboothMode.h
+    include/AssetWorkbenchLib_CPhotoboothResult.h
+    include/AssetWorkbenchLib_CPhotoboothSceneSetup.h
+    include/AssetWorkbenchLib_CPhotoboothSettings.h
+    include/AssetWorkbenchLib_CPhotoboothShot.h
+    include/AssetWorkbenchLib_CPhotoboothTaskConsumer.h
+    include/AssetWorkbenchLib_CPhotoboothTaskData.h
+    include/AssetWorkbenchLib_CPhotoboothWorkspace.h
     include/AssetWorkbenchLib_CPrimaryStoreSearchModel.h
     include/AssetWorkbenchLib_CRemoteCookedDiscovery.h
     include/AssetWorkbenchLib_CRemoteFetchJobs.h
@@ -617,24 +1078,55 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CReportLogger.h
     include/AssetWorkbenchLib_CResourceViewFileSystemAccess.h
     include/AssetWorkbenchLib_CResourceViewThumbnailProvider.h
+    include/AssetWorkbenchLib_CRigAuthoringTool.h
+    include/AssetWorkbenchLib_CRigEditHistory.h
+    include/AssetWorkbenchLib_CRigEditOperations.h
+    include/AssetWorkbenchLib_CRigEditSession.h
+    include/AssetWorkbenchLib_CRigEditSessionJob.h
+    include/AssetWorkbenchLib_CRigMappingForm.h
+    include/AssetWorkbenchLib_CRigPoseTester.h
+    include/AssetWorkbenchLib_CRigSelection.h
+    include/AssetWorkbenchLib_CRigSurfaceProbe.h
+    include/AssetWorkbenchLib_CRigTemplateHarvest.h
+    include/AssetWorkbenchLib_CRigTemplatesForm.h
+    include/AssetWorkbenchLib_CRigTestStripForm.h
+    include/AssetWorkbenchLib_CRiggingWorkspace.h
     include/AssetWorkbenchLib_CSceneTreeFileSystemAccess.h
     include/AssetWorkbenchLib_CSceneView.h
     include/AssetWorkbenchLib_CServerSettingsController.h
     include/AssetWorkbenchLib_CServerSettingsForm.h
     include/AssetWorkbenchLib_CServicePackIndexSource.h
     include/AssetWorkbenchLib_CShowcaseView.h
+    include/AssetWorkbenchLib_CSkeletonOverlay.h
+    include/AssetWorkbenchLib_CSkinWeightDisplay.h
+    include/AssetWorkbenchLib_CStageCaptureScope.h
+    include/AssetWorkbenchLib_CStageCaptureTarget.h
+    include/AssetWorkbenchLib_CStageLightRig.h
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
     include/AssetWorkbenchLib_CTextureView.h
     include/AssetWorkbenchLib_CThumbnailProvider.h
     include/AssetWorkbenchLib_CViewPresetTracker.h
+    include/AssetWorkbenchLib_CViewportClickTool.h
+    include/AssetWorkbenchLib_CWeightLegendForm.h
+    include/AssetWorkbenchLib_CWeightPaintBuffer.h
+    include/AssetWorkbenchLib_CWeightPaintPrepareJob.h
+    include/AssetWorkbenchLib_CWeightPaintSettingsForm.h
+    include/AssetWorkbenchLib_CWeightPaintSurface.h
+    include/AssetWorkbenchLib_CWeightPaintTool.h
+    include/AssetWorkbenchLib_CWorkbenchAnimation.h
     include/AssetWorkbenchLib_CWorkbenchApp.h
+    include/AssetWorkbenchLib_CWorkbenchAssetContext.h
+    include/AssetWorkbenchLib_CWorkbenchAssetPresenter.h
     include/AssetWorkbenchLib_CWorkbenchAuthSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchConsoleCommands.h
     include/AssetWorkbenchLib_CWorkbenchCredentials.h
+    include/AssetWorkbenchLib_CWorkbenchFrame.h
     include/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h
+    include/AssetWorkbenchLib_CWorkbenchHandoff.h
     include/AssetWorkbenchLib_CWorkbenchHelp.h
+    include/AssetWorkbenchLib_CWorkbenchImageReader.h
     include/AssetWorkbenchLib_CWorkbenchJobFilter.h
     include/AssetWorkbenchLib_CWorkbenchJobRegistry.h
     include/AssetWorkbenchLib_CWorkbenchJobReport.h
@@ -652,10 +1144,15 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchSignIn.h
     include/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h
     include/AssetWorkbenchLib_CWorkbenchStage.h
+    include/AssetWorkbenchLib_CWorkbenchStageView.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
+    include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
     include/AssetWorkbenchLib_IPackIndexSource.h
+    include/AssetWorkbenchLib_SChainOptions.h
+    include/AssetWorkbenchLib_SStageLight.h
+    include/AssetWorkbenchLib_SWeightBrushSettings.h
     include/AssetWorkbenchLib_config.h
     include/AssetWorkbenchLib_macros.h
   )
@@ -664,6 +1161,10 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/AssetWorkbenchLib_CAddBoneTool.cpp
+    src/AssetWorkbenchLib_CAddChainTool.cpp
+    src/AssetWorkbenchLib_CAnimationPanelForm.cpp
+    src/AssetWorkbenchLib_CAnimatorWorkspace.cpp
     src/AssetWorkbenchLib_CAssetCapture.cpp
     src/AssetWorkbenchLib_CAssetLoadControl.cpp
     src/AssetWorkbenchLib_CAssetLoadTaskConsumer.cpp
@@ -680,16 +1181,27 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CAssetTypeResolver.cpp
     src/AssetWorkbenchLib_CAutoThumbnailStore.cpp
     src/AssetWorkbenchLib_CBlockDecoder.cpp
+    src/AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp
     src/AssetWorkbenchLib_CBulkConversionController.cpp
     src/AssetWorkbenchLib_CBulkConversionForm.cpp
     src/AssetWorkbenchLib_CBulkConversionPlan.cpp
     src/AssetWorkbenchLib_CBulkConversionSettings.cpp
+    src/AssetWorkbenchLib_CCatalogWorkspace.cpp
+    src/AssetWorkbenchLib_CChainOptionsForm.cpp
+    src/AssetWorkbenchLib_CClipAuthoring.cpp
+    src/AssetWorkbenchLib_CClipAuthoringForm.cpp
+    src/AssetWorkbenchLib_CClipLibraryForm.cpp
     src/AssetWorkbenchLib_CCookedOutputResolver.cpp
+    src/AssetWorkbenchLib_CDifferenceMatte.cpp
+    src/AssetWorkbenchLib_CImportWorkspace.cpp
+    src/AssetWorkbenchLib_CJointEditTool.cpp
+    src/AssetWorkbenchLib_CJointPickTool.cpp
     src/AssetWorkbenchLib_CLibrarySyncController.cpp
     src/AssetWorkbenchLib_CLibrarySyncForm.cpp
     src/AssetWorkbenchLib_CLocalPackIndexSource.cpp
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
+    src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
@@ -701,6 +1213,26 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
     src/AssetWorkbenchLib_CParticlePreview.cpp
+    src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
+    src/AssetWorkbenchLib_CPhotoFileNamer.cpp
+    src/AssetWorkbenchLib_CPhotoOutputWriter.cpp
+    src/AssetWorkbenchLib_CPhotoTilePlan.cpp
+    src/AssetWorkbenchLib_CPhotoTileProcessor.cpp
+    src/AssetWorkbenchLib_CPhotoboothCapture.cpp
+    src/AssetWorkbenchLib_CPhotoboothCommandLine.cpp
+    src/AssetWorkbenchLib_CPhotoboothControl.cpp
+    src/AssetWorkbenchLib_CPhotoboothFiles.cpp
+    src/AssetWorkbenchLib_CPhotoboothForm.cpp
+    src/AssetWorkbenchLib_CPhotoboothJob.cpp
+    src/AssetWorkbenchLib_CPhotoboothLimits.cpp
+    src/AssetWorkbenchLib_CPhotoboothMode.cpp
+    src/AssetWorkbenchLib_CPhotoboothResult.cpp
+    src/AssetWorkbenchLib_CPhotoboothSceneSetup.cpp
+    src/AssetWorkbenchLib_CPhotoboothSettings.cpp
+    src/AssetWorkbenchLib_CPhotoboothShot.cpp
+    src/AssetWorkbenchLib_CPhotoboothTaskConsumer.cpp
+    src/AssetWorkbenchLib_CPhotoboothTaskData.cpp
+    src/AssetWorkbenchLib_CPhotoboothWorkspace.cpp
     src/AssetWorkbenchLib_CPrimaryStoreSearchModel.cpp
     src/AssetWorkbenchLib_CRemoteCookedDiscovery.cpp
     src/AssetWorkbenchLib_CRemoteFetchJobs.cpp
@@ -709,24 +1241,55 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CReportLogger.cpp
     src/AssetWorkbenchLib_CResourceViewFileSystemAccess.cpp
     src/AssetWorkbenchLib_CResourceViewThumbnailProvider.cpp
+    src/AssetWorkbenchLib_CRigAuthoringTool.cpp
+    src/AssetWorkbenchLib_CRigEditHistory.cpp
+    src/AssetWorkbenchLib_CRigEditOperations.cpp
+    src/AssetWorkbenchLib_CRigEditSession.cpp
+    src/AssetWorkbenchLib_CRigEditSessionJob.cpp
+    src/AssetWorkbenchLib_CRigMappingForm.cpp
+    src/AssetWorkbenchLib_CRigPoseTester.cpp
+    src/AssetWorkbenchLib_CRigSelection.cpp
+    src/AssetWorkbenchLib_CRigSurfaceProbe.cpp
+    src/AssetWorkbenchLib_CRigTemplateHarvest.cpp
+    src/AssetWorkbenchLib_CRigTemplatesForm.cpp
+    src/AssetWorkbenchLib_CRigTestStripForm.cpp
+    src/AssetWorkbenchLib_CRiggingWorkspace.cpp
     src/AssetWorkbenchLib_CSceneTreeFileSystemAccess.cpp
     src/AssetWorkbenchLib_CSceneView.cpp
     src/AssetWorkbenchLib_CServerSettingsController.cpp
     src/AssetWorkbenchLib_CServerSettingsForm.cpp
     src/AssetWorkbenchLib_CServicePackIndexSource.cpp
     src/AssetWorkbenchLib_CShowcaseView.cpp
+    src/AssetWorkbenchLib_CSkeletonOverlay.cpp
+    src/AssetWorkbenchLib_CSkinWeightDisplay.cpp
+    src/AssetWorkbenchLib_CStageCaptureScope.cpp
+    src/AssetWorkbenchLib_CStageCaptureTarget.cpp
+    src/AssetWorkbenchLib_CStageLightRig.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
     src/AssetWorkbenchLib_CTextureView.cpp
     src/AssetWorkbenchLib_CThumbnailProvider.cpp
     src/AssetWorkbenchLib_CViewPresetTracker.cpp
+    src/AssetWorkbenchLib_CViewportClickTool.cpp
+    src/AssetWorkbenchLib_CWeightLegendForm.cpp
+    src/AssetWorkbenchLib_CWeightPaintBuffer.cpp
+    src/AssetWorkbenchLib_CWeightPaintPrepareJob.cpp
+    src/AssetWorkbenchLib_CWeightPaintSettingsForm.cpp
+    src/AssetWorkbenchLib_CWeightPaintSurface.cpp
+    src/AssetWorkbenchLib_CWeightPaintTool.cpp
+    src/AssetWorkbenchLib_CWorkbenchAnimation.cpp
     src/AssetWorkbenchLib_CWorkbenchApp.cpp
+    src/AssetWorkbenchLib_CWorkbenchAssetContext.cpp
+    src/AssetWorkbenchLib_CWorkbenchAssetPresenter.cpp
     src/AssetWorkbenchLib_CWorkbenchAuthSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchConsoleCommands.cpp
     src/AssetWorkbenchLib_CWorkbenchCredentials.cpp
+    src/AssetWorkbenchLib_CWorkbenchFrame.cpp
     src/AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp
+    src/AssetWorkbenchLib_CWorkbenchHandoff.cpp
     src/AssetWorkbenchLib_CWorkbenchHelp.cpp
+    src/AssetWorkbenchLib_CWorkbenchImageReader.cpp
     src/AssetWorkbenchLib_CWorkbenchJobFilter.cpp
     src/AssetWorkbenchLib_CWorkbenchJobRegistry.cpp
     src/AssetWorkbenchLib_CWorkbenchJobReport.cpp
@@ -744,10 +1307,15 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchSignIn.cpp
     src/AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchStage.cpp
+    src/AssetWorkbenchLib_CWorkbenchStageView.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
+    src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
+    src/AssetWorkbenchLib_SChainOptions.cpp
+    src/AssetWorkbenchLib_SStageLight.cpp
+    src/AssetWorkbenchLib_SWeightBrushSettings.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -798,47 +1366,47 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook Ogre OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
 
 if ( LINUX32 )
-  include_directories( ../../common/include ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip ../../dependencies/Ogre/include ../../dependencies/imgui ../../platform/gucefASSETSTORE/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefAUTH/include ../../platform/gucefAUTHGUI/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefGUI/include ../../platform/gucefIMAGE/include ../../platform/gucefINPUT/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api ../../platform/gucefWEB/include ../../plugins/GUI/guidriverImGui/include ../../plugins/GUI/guidriverImGuiOgre/include ../../plugins/GUI/guidriverOgre/include ../../plugins/SHARED/pluginglueOGRE/include ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include ../AssetConverterLib/include ../AssetStoreConverterHook/include include )
+  include_directories( ../../common/include ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip ../../dependencies/Ogre/include ../../dependencies/imgui ../../platform/gucefANIMATION/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefAUTH/include ../../platform/gucefAUTHGUI/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefGUI/include ../../platform/gucefIMAGE/include ../../platform/gucefINPUT/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api ../../platform/gucefWEB/include ../../plugins/ANIMATION/animpluginOGRE/include ../../plugins/GUI/guidriverImGui/include ../../plugins/GUI/guidriverImGuiOgre/include ../../plugins/GUI/guidriverOgre/include ../../plugins/SHARED/pluginglueOGRE/include ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include ../AssetConverterLib/include ../AssetStoreConverterHook/include include )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../common/include ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip ../../dependencies/Ogre/include ../../dependencies/imgui ../../platform/gucefASSETSTORE/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefAUTH/include ../../platform/gucefAUTHGUI/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefGUI/include ../../platform/gucefIMAGE/include ../../platform/gucefINPUT/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api ../../platform/gucefWEB/include ../../plugins/GUI/guidriverImGui/include ../../plugins/GUI/guidriverImGuiOgre/include ../../plugins/GUI/guidriverOgre/include ../../plugins/SHARED/pluginglueOGRE/include ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include ../AssetConverterLib/include ../AssetStoreConverterHook/include include )
+  include_directories( ../../common/include ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip ../../dependencies/Ogre/include ../../dependencies/imgui ../../platform/gucefANIMATION/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefAUTH/include ../../platform/gucefAUTHGUI/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefGUI/include ../../platform/gucefIMAGE/include ../../platform/gucefINPUT/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api ../../platform/gucefWEB/include ../../plugins/ANIMATION/animpluginOGRE/include ../../plugins/GUI/guidriverImGui/include ../../plugins/GUI/guidriverImGuiOgre/include ../../plugins/GUI/guidriverOgre/include ../../plugins/SHARED/pluginglueOGRE/include ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include ../AssetConverterLib/include ../AssetStoreConverterHook/include include )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../../common/include ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip ../../dependencies/Ogre/include ../../dependencies/imgui ../../platform/gucefASSETSTORE/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefAUTH/include ../../platform/gucefAUTHGUI/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefGUI/include ../../platform/gucefIMAGE/include ../../platform/gucefINPUT/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin ../../plugins/GUI/guidriverImGui/include ../../plugins/GUI/guidriverImGuiOgre/include ../../plugins/GUI/guidriverOgre/include ../../plugins/SHARED/pluginglueOGRE/include ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include ../AssetConverterLib/include ../AssetStoreConverterHook/include include )
+  include_directories( ../../common/include ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip ../../dependencies/Ogre/include ../../dependencies/imgui ../../platform/gucefANIMATION/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefAUTH/include ../../platform/gucefAUTHGUI/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefGUI/include ../../platform/gucefIMAGE/include ../../platform/gucefINPUT/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin ../../plugins/ANIMATION/animpluginOGRE/include ../../plugins/GUI/guidriverImGui/include ../../plugins/GUI/guidriverImGuiOgre/include ../../plugins/GUI/guidriverOgre/include ../../plugins/SHARED/pluginglueOGRE/include ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include ../AssetConverterLib/include ../AssetStoreConverterHook/include include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../common/include ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip ../../dependencies/Ogre/include ../../dependencies/imgui ../../platform/gucefASSETSTORE/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefAUTH/include ../../platform/gucefAUTHGUI/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefGUI/include ../../platform/gucefIMAGE/include ../../platform/gucefINPUT/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin ../../plugins/GUI/guidriverImGui/include ../../plugins/GUI/guidriverImGuiOgre/include ../../plugins/GUI/guidriverOgre/include ../../plugins/SHARED/pluginglueOGRE/include ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include ../AssetConverterLib/include ../AssetStoreConverterHook/include include )
+  include_directories( ../../common/include ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip ../../dependencies/Ogre/include ../../dependencies/imgui ../../platform/gucefANIMATION/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefAUTH/include ../../platform/gucefAUTHGUI/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefGUI/include ../../platform/gucefIMAGE/include ../../platform/gucefINPUT/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin ../../plugins/ANIMATION/animpluginOGRE/include ../../plugins/GUI/guidriverImGui/include ../../plugins/GUI/guidriverImGuiOgre/include ../../plugins/GUI/guidriverOgre/include ../../plugins/SHARED/pluginglueOGRE/include ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include ../AssetConverterLib/include ../AssetStoreConverterHook/include include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

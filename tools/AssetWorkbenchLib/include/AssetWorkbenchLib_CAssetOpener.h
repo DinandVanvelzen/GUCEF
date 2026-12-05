@@ -106,7 +106,20 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetOpener
     /** The models and the pictures, and the archives as well */
     static void GetSupportedPatterns( CORE::CString::StringVector& patterns );
 
+    /**
+     *  The folder of the disk that the material scripts beside an Ogre mesh name their pictures from (a cooked mesh is in
+     *  out/<profile>/<pack>/<asset>/ and names "<pack>/textures/..." from out/<profile>), found by the scripts read through 'vfsFolder',
+     *  the VFS folder of the mesh. Empty when the mesh names nothing outside its own folder
+     */
+    static CORE::CString FindReferenceRoot( const CORE::CString& diskPath, const CORE::CString& vfsFolder );
+
     private:
+
+    /** A file in a mount already: the folder its references are named from is mounted too when no mount has it, so that the VFS reaches it */
+    void MountReferenceRoot( SOpenResult& result );
+
+    /** FindReferenceRoot() of a file that is in no mount yet: its folder is mounted for the reading only */
+    static CORE::CString ProbeReferenceRoot( const CORE::CString& diskPath );
 
     CAssetOpener( const CAssetOpener& src );
     CAssetOpener& operator=( const CAssetOpener& src );

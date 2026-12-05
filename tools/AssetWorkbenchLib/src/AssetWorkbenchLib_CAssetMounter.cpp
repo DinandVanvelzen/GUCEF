@@ -507,9 +507,18 @@ CAssetMounter::AddResourceLocation( const CORE::CString& vfsFolder )
 {GUCEF_TRACE;
 
     CORE::CString relative;
+    const CORE::CString group = GetResourceGroup( NormalizePath( vfsFolder ), relative );
+    return AddResourceLocation( vfsFolder, group );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetMounter::AddResourceLocation( const CORE::CString& vfsFolder, const CORE::CString& group )
+{GUCEF_TRACE;
+
     const CORE::CString folder = NormalizePath( vfsFolder );
-    const CORE::CString group = GetResourceGroup( folder, relative );
-    if ( group.IsNULLOrEmpty() )
+    if ( group.IsNULLOrEmpty() || folder.IsNULLOrEmpty() )
         return false;
     try
     {

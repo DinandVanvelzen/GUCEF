@@ -239,6 +239,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchSettingsLayer : public CORE::CObser
     /** The text of the keyboard shortcuts document and of the settings: the keys of the shell now */
     void UpdateShortcutHelp( void );
 
+    /** The map of the keys of the mode, NULL when the window has no such mode */
+    GUI::CKeyboardShortcutMap* GetModeShortcuts( const CORE::CString& modeId );
+
     private:
 
     typedef CORE::CTEventHandlerFunctor< CWorkbenchSettingsLayer > TEventCallback;

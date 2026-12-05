@@ -104,6 +104,24 @@ bool PixelsDiffer( const GUCEF::IMAGE::TPixelMapPtr& pixels, GUCEF::Int32 x1, GU
 /** Writes a picture as PNG when GUCEF_TEST_DUMP_DIR names a folder, for the eyes of the person who runs the tests */
 void DumpPicture( const GUCEF::IMAGE::TPixelMapPtr& pixels, const GUCEF::CORE::CString& name );
 
+namespace GUCEF { namespace ASSETWORKBENCH { class CWorkbenchShell; } }
+
+/** The places of the modes where the forms of the shell are shown */
+enum EWorkbenchPlace
+{
+    WORKBENCHPLACE_CONTENT = 0  ,   /**< the grid of the Catalog: the open strip, the path and the content browser */
+    WORKBENCHPLACE_SCENE        ,   /**< the page Scene of the viewer of the Catalog: the scene browser */
+    WORKBENCHPLACE_SOURCES      ,   /**< Import and Conversion on its page Browse: the sources */
+
+    WORKBENCHPLACE_NONE
+};
+
+/** Switches to the mode of the place and shows it; false when the mode cannot be shown */
+bool ShowWorkbenchPlace( GUCEF::ASSETWORKBENCH::CWorkbenchShell& shell, EWorkbenchPlace place );
+
+/** The place that is shown, WORKBENCHPLACE_NONE for another mode or state */
+EWorkbenchPlace GetWorkbenchPlace( const GUCEF::ASSETWORKBENCH::CWorkbenchShell& shell );
+
 /** Counts the thumbnails a provider announces and keeps what the last one said */
 class CThumbnailRecorder : public GUCEF::CORE::CObserver
 {

@@ -25,10 +25,22 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <OgreFrameListener.h>
+
 #ifndef GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
 #include "guidriverOgre_COgreWindowContext.h"
 #define GUIDRIVEROGRE_COGREWINDOWCONTEXT_H
 #endif /* GUIDRIVEROGRE_COGREWINDOWCONTEXT_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H
+#include "AssetWorkbenchLib_CPhotoboothSettings.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHRESULT_H
+#include "AssetWorkbenchLib_CPhotoboothResult.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHRESULT_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHRESULT_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGE_H
 #include "AssetWorkbenchLib_CWorkbenchStage.h"
@@ -58,6 +70,8 @@
 
 namespace GUCEF {
 namespace ASSETWORKBENCH {
+
+class CPhotoboothLimits;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -106,6 +120,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
 
     CWorkbenchStage& GetStage( void );
 
+    /** The window whose frames draw, as given to the constructor; may be NULL */
+    GUIDRIVEROGRE::COgreWindowContext* GetWindow( void ) const;
+
     /** The width and height of the sheet for tiles of this size */
     static UInt32 GetSheetSize( UInt32 tileSize );
 
@@ -117,6 +134,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
 
     /** Draws the stage in a frame and reads the picture back */
     bool RenderStage( IMAGE::TPixelMapPtr& pixels );
+
+    /**
+     *  Draws one frame of the window (the Root of Ogre alone without one) with the listener added for that frame: render targets
+     *  that are drawn in its frameStarted() are drawn where the render systems and the shader generator expect it. False when the
+     *  frame was not drawn
+     */
+    static bool DrawFrame( GUIDRIVEROGRE::COgreWindowContext* window, Ogre::FrameListener& listener );
 
     /** The four views of the mesh of a resource group, on a sheet; 'fourViews' makes it the four view layout (see CaptureFourViewsOf()) */
     bool CaptureMeshSheet( const CORE::CString& groupName, const CORE::CString& meshName, IMAGE::TPixelMapPtr& sheet, bool fourViews = false );
@@ -137,6 +161,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     /** One picture of an asset whose longest side is at most 'size': three quarter view of a model, scene or material, or the texture scaled */
     bool CaptureThumbnail( CAssetMounter& mounter, const CORE::CString& vfsPath, UInt32 size, IMAGE::TPixelMapPtr& pixels );
 
+    /**
+     *  A photo of an asset of the mounts, as the command line takes it: the model, scene, material or particle effect is loaded
+     *  into the stage of the capture, the camera, the model transform, the projection and the light rig of the settings are
+     *  applied, and CPhotoboothJob::Run() takes and writes the photo. False with the reason in the result
+     */
+    bool TakePhoto( CAssetMounter& mounter, const CORE::CString& vfsPath, const CPhotoboothSettings& settings, const CStageLightRig& rig,
+                    const CPhotoboothLimits& limits, CPhotoboothResult& result );
+
     /** Writes a picture as PNG to a file of the disk; false with a logged reason */
     static bool WritePng( const IMAGE::TPixelMapPtr& pixels, const CORE::CString& path );
 
@@ -154,7 +186,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     CAssetCapture& operator=( const CAssetCapture& src );
 
     bool CaptureTextureSheet( const CORE::CString& vfsPath, UInt32 size, bool square, IMAGE::TPixelMapPtr& pixels );
-    bool CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& vfsPath, EAssetKind kind, bool sheetNotThumbnail, UInt32 thumbnailSize, IMAGE::TPixelMapPtr& result, bool fourViews = false );
+    /** A photo to take of what CaptureNonTexture() loads, instead of the sheet or the thumbnail */
+    struct SPhotoRequest
+    {
+        const CPhotoboothSettings* settings;
+        const CStageLightRig* rig;
+        const CPhotoboothLimits* limits;
+        CPhotoboothResult* result;
+    };
+
+    bool CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& vfsPath, EAssetKind kind, bool sheetNotThumbnail, UInt32 thumbnailSize, IMAGE::TPixelMapPtr& result, bool fourViews = false, const SPhotoRequest* photo = GUCEF_NULL );
+    bool TakePhotoOfStage( const CORE::CString& vfsPath, CModelView* model, COrbitController& controller, const SPhotoRequest& photo );
 
     private:
 

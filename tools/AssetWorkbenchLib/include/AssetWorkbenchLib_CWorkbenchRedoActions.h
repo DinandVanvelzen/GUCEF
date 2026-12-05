@@ -56,7 +56,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The redo actions of the pack index design (section 5): work is done once and the stored result is used until the user asks for it
+ *  The redo actions of the pack index: work is done once and the stored result is used until the user asks for it
  *  again. Each action names the step that is done again, the flag of the converter command line and of the job that carries it out,
  *  and what it invalidates and keeps:
  *

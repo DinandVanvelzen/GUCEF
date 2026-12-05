@@ -79,8 +79,7 @@ namespace ASSETWORKBENCH {
  *
  *  With a service in this process the entries are read from it whenever the form asks, as the parts of the store answer at
  *  once. With a service that is not in process the model mirrors the list: it is read in the background at the start and
- *  after each event, the form gets the mirror, and an action is sent and answered by the events that follow (section 5.6 of
- *  the service design).
+ *  after each event, the form gets the mirror, and an action is sent and answered by the events that follow.
  *
  *  StartConversion() asks the service to convert a pack as a job, StartPendingConversion() to convert every pack that is
  *  "conversion pending"; their progress (the assets done of the total) is that of their job.

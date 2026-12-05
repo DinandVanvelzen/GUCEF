@@ -66,7 +66,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Opens one asset at a time without blocking the thread of the interface (feedback item F3). Begin() queues the job's
+ *  Opens one asset at a time without blocking the thread of the interface. Begin() queues the job's
  *  Prepare() on a thread of a pool and answers the CFutureResult of that task; Update(), called every frame on the thread of the
  *  renderer, sees when it is ready and then runs the job's Step() pieces within a time budget per frame, so Ogre and GPU objects
  *  are only made there, a piece at a time. When it is complete LoadFinishedEvent follows.
@@ -76,8 +76,8 @@ namespace ASSETWORKBENCH {
  *  result that arrives after the user opened something else never reaches the views. The same goes for Cancel() and for a cancel
  *  of the user through the activity service.
  *
- *  Feedback: each request is an operation of the CActivityService (label given to Begin(), cancellable), so it follows the
- *  rule of feedback within 300 ms. Without a service there is no feedback and no cancel button.
+ *  Feedback: each request is an operation of the CActivityService (label given to Begin(), cancellable), so the
+ *  activity indicator shows within 300 ms. Without a service there is no feedback and no cancel button.
  *
  *  Run() is the synchronous form for tests and the command line: the same two halves on the calling thread, no pool.
  *  The threading rule is kept: nothing here waits for another thread or runs the loop of another, except the destructor, which

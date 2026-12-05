@@ -56,7 +56,7 @@ namespace ASSETWORKBENCH {
  *  their own ways, so the model is read (through the VFS, from the cache) and every file of that kind in the tree of the pack whose name
  *  occurs in it is asked for. A material library that was found is read in the same way (a few rounds), as it names the pictures of the
  *  materials. It runs on the thread of the transfer, after the files of the asset are in the cache. It is the fallback for assets without
- *  relations: the companion files of an asset come from its relations in the catalogue first (CAssetFileSet, converter design 5.8).
+ *  relations: the companion files of an asset come from its relations in the catalogue first (CAssetFileSet).
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CRemoteReferencedDiscovery : public ASSETSTORE::CIRemoteFileDiscovery
 {

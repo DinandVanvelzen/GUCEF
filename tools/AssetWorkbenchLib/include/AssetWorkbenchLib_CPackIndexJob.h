@@ -74,7 +74,7 @@ class CWorkbenchShell;
 
 /**
  *  Gets the pack index of a pack that was opened as a request of the CAssetLoader, so that it runs in the background with the
- *  activity indicator after 300 ms, can be cancelled, and is dropped when another request came meanwhile (the cold start of F18).
+ *  activity indicator after 300 ms, can be cancelled, and is dropped when another request came meanwhile (the cold start of a pack).
  *
  *  Prepare() runs on a thread of a pool: it lists the pack, lets the recognisers say what it is, and asks CPackIndexUpdater for the
  *  index: read when it is there and fresh (the work gate says), built (structure level) and written when it is missing or stale. The

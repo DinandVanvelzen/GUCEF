@@ -19,7 +19,7 @@
 #ifndef ASSETWORKBENCHLIB_TESTAPP_TESTRESOURCEVIEW_H
 #define ASSETWORKBENCHLIB_TESTAPP_TESTRESOURCEVIEW_H
 
-/** The resource view of a pack (F17): the file system over the pack index (levels, counts, hidden noise, lazy listing, search, the way back to the real path), the settings of the view, and the shell that shows it */
+/** The resource view of a pack: the file system over the pack index (levels, counts, hidden noise, lazy listing, search, the way back to the real path), the settings of the view, and the shell that shows it */
 void PerformAssetWorkbenchResourceViewTests( void );
 
 #endif /* ASSETWORKBENCHLIB_TESTAPP_TESTRESOURCEVIEW_H ? */

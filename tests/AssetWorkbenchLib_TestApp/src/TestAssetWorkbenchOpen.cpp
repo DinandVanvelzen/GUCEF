@@ -501,14 +501,14 @@ TestOpenStartAndEmptyState( void )
                 ASSERT_TRUE( CAssetMounter::NormalizeDiskPath( home ) == CAssetMounter::NormalizeDiskPath( browser->GetCurrentDirectory() ) );
             ASSERT_TRUE( browser->NavigateTo( "Local files", "/" ) && browser->NavigateTo( "Local files", home ) );
 
-            // the strip: three buttons in the order of the owner's words, and the recent list with its first row only
+            // the strip: three buttons in their order, and the recent list with its first row only
             GUI::COpenActionStripForm* strip = shell.GetOpenStrip();
             ASSERT_TRUE( GUCEF_NULL != strip && 3 == strip->GetActions().size() );
             ASSERT_TRUE( "folder" == strip->GetActions()[ 0 ].id && "Open folder..." == strip->GetActions()[ 0 ].label );
             ASSERT_TRUE( "archive" == strip->GetActions()[ 1 ].id && "Open archive or pack..." == strip->GetActions()[ 1 ].label );
             ASSERT_TRUE( "file" == strip->GetActions()[ 2 ].id && "Open file..." == strip->GetActions()[ 2 ].label );
             ASSERT_TRUE( 1 == strip->GetRecentRowCount() && shell.GetRecentLocations() == strip->GetRecentLocations() );
-            ASSERT_TRUE( 0 == shell.GetLeftTab() );
+            ASSERT_TRUE( shell.GetBrowser()->GetRootWidget()->IsEffectivelyVisible() );
 
             // the empty state: said in the view and once in the report, until something is open
             ASSERT_TRUE( shell.IsEmptyStateShown() && CWorkbenchShell::GetEmptyStateText().HasSubstr( "Open a folder, archive or pack to start" ) >= 0 );
@@ -708,7 +708,7 @@ TestOpenLocations( void )
             ASSERT_TRUE( shell.GetPackSummary().GetListing().HasFile( "Shops.zip/Models/model.gltf" ) );
             ASSERT_TRUE( mounts.GetCount() > 0 && 0 == mounts.GetCountOnMakingThread() );
         }
-        // a folder without archive files is read at once, as before
+        // a folder without archive files is read at once
         ASSERT_TRUE( WriteTestFile( dir + "/plain/model.gltf", BuildTestGltf() ) );
         ASSERT_TRUE( shell.ShowFolderSummary( "avshelf/plain" ) );
         ASSERT_TRUE( !shell.IsReadingFolderSummary() && shell.GetPackSummary().GetListing().HasFile( "model.gltf" ) );
@@ -744,7 +744,7 @@ TestOpenLocations( void )
         const CORE::CString shopsMount = CAssetMounter().MakeMountPointName( dir + "/Shops.zip" );
         ASSERT_TRUE( shell.OpenLocation( dir + "/Town Pack" ) );
         ASSERT_TRUE( 1 == fixture.mounter.GetMountCount() && townMount == fixture.mounter.GetMount( 0 ).mountPoint );
-        ASSERT_TRUE( "Local VFS" == browser->GetCurrentRootName() && "/" + townMount == browser->GetCurrentDirectory() && 0 == shell.GetLeftTab() );
+        ASSERT_TRUE( "Local VFS" == browser->GetCurrentRootName() && "/" + townMount == browser->GetCurrentDirectory() && browser->GetRootWidget()->IsEffectivelyVisible() );
         const CORE::CString::StringVector listed = browser->GetListedNames();
         ASSERT_TRUE( Has( listed, "model.gltf" ) && Has( listed, "checker.png" ) && Has( listed, "pic.png" ) );
         ASSERT_TRUE( 1 == shell.GetRecentLocations()->GetCount() && CAssetMounter::NormalizeDiskPath( dir + "/Town Pack" ) == shell.GetRecentLocations()->Get( 0 ) );
@@ -941,7 +941,8 @@ TestOpenDialogs( void )
         ASSERT_TRUE( shell.HandleKey( INPUT::KEYCODE_O, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT ) && shell.GetFolderDialog()->IsOpen() );
         ASSERT_TRUE( shell.HandleKey( INPUT::KEYCODE_O, INPUT::KEYMOD_CTRL ) && !shell.GetFileDialog()->IsOpen() );
         shell.GetFolderDialog()->Cancel();
-        ASSERT_FALSE( shell.HandleKey( INPUT::KEYCODE_O, 0 ) || shell.HandleKey( INPUT::KEYCODE_P, INPUT::KEYMOD_CTRL ) );
+        // keys that are nobody's (Ctrl+P is the Photobooth handoff of the Catalog)
+        ASSERT_FALSE( shell.HandleKey( INPUT::KEYCODE_O, 0 ) || shell.HandleKey( INPUT::KEYCODE_U, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_ALT ) );
         ASSERT_TRUE( 2 == fixture.mounter.GetMountCount() );
 
         // the key as the window gives it, to the form that is shown

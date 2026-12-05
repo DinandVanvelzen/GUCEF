@@ -38,7 +38,11 @@
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
+#include "gucefVFS_CVfsGlobal.h"
+#include "gucefVFS_CVFS.h"
+#include "CDynamicBuffer.h"
 #include "AssetWorkbenchLib_CAssetTypeResolver.h"
+#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
 
@@ -186,6 +190,19 @@ CAssetOpener::Open( const CORE::CString& diskPath, SOpenResult& result )
                 result.vfsAsset = result.mountPoint + "/" + relative;
                 const CORE::CString folder = FolderOfDiskPath( relative );
                 result.vfsFolder = relative.Length() == folder.Length() || folder.IsNULLOrEmpty() ? result.mountPoint : result.mountPoint + "/" + folder;
+                MountReferenceRoot( result );
+                return true;
+            }
+            // a cooked mesh names its pictures and skeleton from an ancestor folder: that folder is mounted, so that one mount (one resource
+            // group) holds all of it, also for the thumbnails of its folder
+            const CORE::CString root = ProbeReferenceRoot( result.diskPath );
+            if ( !root.IsNULLOrEmpty() && m_mounter.MountUnique( root, result.mountPoint ) )
+            {
+                const CORE::CString inRoot = result.diskPath.CutChars( root.Length() + 1, true, 0 );
+                const CORE::CString folder = FolderOfDiskPath( inRoot );
+                result.vfsAsset = result.mountPoint + "/" + inRoot;
+                result.vfsFolder = folder.IsNULLOrEmpty() || folder == inRoot ? result.mountPoint : result.mountPoint + "/" + folder;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetOpener: The materials of " << result.diskPath << " name their pictures from " << root << ": that folder is mounted for it" );
                 return true;
             }
             if ( !m_mounter.MountUnique( FolderOfDiskPath( result.diskPath ), result.mountPoint ) )
@@ -206,6 +223,93 @@ CAssetOpener::Open( const CORE::CString& diskPath, SOpenResult& result )
             return false;
         }
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetOpener::FindReferenceRoot( const CORE::CString& diskPath, const CORE::CString& vfsFolder )
+{GUCEF_TRACE;
+
+    if ( "mesh" != CAssetTypeResolver::GetExtension( diskPath ).Lowercase() )
+        return CORE::CString::Empty;
+    // the names of the pictures of the material scripts beside the mesh
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    VFS::CVFS::TStringVector scripts;
+    vfs.GetFileList( scripts, vfsFolder, false, true, "*.material" );
+    GUCEF::set< CORE::CString > names;
+    for ( size_t i=0; i<scripts.size(); ++i )
+    {
+        CORE::CDynamicBuffer buffer;
+        if ( !vfs.LoadFile( buffer, scripts[ i ], "rb" ) || 0 == buffer.GetDataSize() )
+            continue;
+        const char* bytes = static_cast< const char* >( buffer.GetConstBufferPtr() );
+        GUCEF::vector< char > text( bytes, bytes + buffer.GetDataSize() );
+        text.push_back( '\0' );
+        CWorkbenchMaterials::GetScriptTextureNames( CORE::CString( &text[ 0 ], (UInt32) text.size(), true ), names );
+    }
+    // the nearest ancestor of the folder of the mesh that holds a picture named with a folder in it
+    const CORE::CString folder = FolderOfDiskPath( diskPath );
+    for ( GUCEF::set< CORE::CString >::const_iterator n = names.begin(); n != names.end(); ++n )
+    {
+        if ( (*n).HasChar( '/' ) < 0 || CORE::FileExists( CORE::CombinePath( folder, *n ) ) )
+            continue;
+        CORE::CString ancestor = FolderOfDiskPath( folder );
+        for ( UInt32 level=0; level<16 && !ancestor.IsNULLOrEmpty() && ancestor != folder; ++level )
+        {
+            if ( CORE::FileExists( CORE::CombinePath( ancestor, *n ) ) )
+                return ancestor;
+            const CORE::CString up = FolderOfDiskPath( ancestor );
+            if ( up == ancestor )
+                break;
+            ancestor = up;
+        }
+    }
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetOpener::MountReferenceRoot( SOpenResult& result )
+{GUCEF_TRACE;
+
+    // the file is in a mount already, whose resource group it keeps: the folder its pictures are named from only has to be in the VFS
+    const CORE::CString root = FindReferenceRoot( result.diskPath, result.vfsFolder );
+    if ( root.IsNULLOrEmpty() )
+        return;
+    CORE::CString relative;
+    if ( m_mounter.FindMountOfDiskPath( root + "/", relative ) >= 0 )
+        return;
+    CORE::CString mountPoint;
+    if ( m_mounter.MountUnique( root, mountPoint ) )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetOpener: The materials of " << result.diskPath << " name their pictures from " << root << ": that folder is mounted as well" );
+    }
+    else
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CAssetOpener: " << root << ", the folder the materials of " << result.diskPath << " name their pictures from, cannot be mounted" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetOpener::ProbeReferenceRoot( const CORE::CString& diskPath )
+{GUCEF_TRACE;
+
+    if ( "mesh" != CAssetTypeResolver::GetExtension( diskPath ).Lowercase() )
+        return CORE::CString::Empty;
+    // the folder of the mesh, mounted for a moment to read its material scripts through the VFS
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString folder = FolderOfDiskPath( diskPath );
+    const CORE::CString probeName = "AssetWorkbench/probe";
+    const CORE::CString probeMount = "wbprobe";
+    if ( !vfs.MountArchive( probeName, folder, VFS::CVFS::FileSystemArchiveTypeName, probeMount, false, false, folder ) )
+        return CORE::CString::Empty;
+    const CORE::CString root = FindReferenceRoot( diskPath, probeMount );
+    vfs.UnmountArchiveByName( probeName );
+    return root;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -1,7 +1,13 @@
 {
     "AssetWorkbench": {
         "thumbnailCache": "$CACHEDIR$/AssetWorkbench/thumbnails",
-        "captureTileSize": 256
+        "captureTileSize": 256,
+        "photobooth": {
+            "maxRenderTile": 2048,
+            "maxOutputSide": 16384,
+            "maxTilesInFlight": 2,
+            "stitchBudgetMiB": 2048
+        }
     },
     "AssetSources": {
         "downloadRoot": "",

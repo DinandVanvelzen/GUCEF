@@ -206,6 +206,18 @@ CWorkbenchSettingsLayer::Create( void )
     m_inputPage->SetShortcutMap( &m_shell.GetShortcuts() );
     for ( UInt32 i=0; i<count; ++i )
         m_inputPage->AddAction( actions[ i ].actionId, actions[ i ].title, actions[ i ].defaultKey, actions[ i ].defaultModifiers );
+    // the keys of each mode as a group of its own, edited in the map of the mode: a chord may be bound in several modes
+    for ( UInt32 m=0; m<CWorkbenchShell::GetModeActionTableCount(); ++m )
+    {
+        CORE::CString modeId, modeTitle;
+        UInt32 modeCount = 0;
+        const CWorkbenchShell::TActionInfo* modeActions = CWorkbenchShell::GetModeActionTable( m, modeId, modeTitle, modeCount );
+        GUI::CKeyboardShortcutMap* modeMap = GetModeShortcuts( modeId );
+        if ( GUCEF_NULL == modeMap || !m_inputPage->AddGroup( modeId, modeTitle, modeMap ) )
+            continue;
+        for ( UInt32 i=0; i<modeCount; ++i )
+            m_inputPage->AddGroupAction( modeId, modeActions[ i ].actionId, modeActions[ i ].title, modeActions[ i ].defaultKey, modeActions[ i ].defaultModifiers );
+    }
     m_sourcesPage->SetPreferences( &m_preferences );
     m_remotePage->SetPreferences( &m_preferences );
 
@@ -248,6 +260,15 @@ CWorkbenchSettingsLayer::Create( void )
 
     // the keys the owner changed, and what the shell does for the actions of the layer
     m_preferences.ApplyShortcuts( m_shell.GetShortcuts() );
+    for ( UInt32 m=0; m<CWorkbenchShell::GetModeActionTableCount(); ++m )
+    {
+        CORE::CString modeId, modeTitle;
+        UInt32 modeCount = 0;
+        CWorkbenchShell::GetModeActionTable( m, modeId, modeTitle, modeCount );
+        GUI::CKeyboardShortcutMap* modeMap = GetModeShortcuts( modeId );
+        if ( GUCEF_NULL != modeMap )
+            m_preferences.ApplyShortcuts( *modeMap, modeId );
+    }
     TEventCallback shellAction( this, &CWorkbenchSettingsLayer::OnShellAction );
     SubscribeTo( &m_shell, CWorkbenchShell::ActionRequestedEvent, shellAction );
     SyncConsoleKeyToShortcuts();
@@ -492,6 +513,17 @@ CWorkbenchSettingsLayer::OpenHelpForFocus( void )
 
 /*-------------------------------------------------------------------------*/
 
+GUI::CKeyboardShortcutMap*
+CWorkbenchSettingsLayer::GetModeShortcuts( const CORE::CString& modeId )
+{GUCEF_TRACE;
+
+    CWorkbenchFrame* frame = m_shell.GetFrame();
+    GUI::CWorkspace* workspace = GUCEF_NULL != frame ? frame->GetWorkspaces().Find( modeId ) : GUCEF_NULL;
+    return GUCEF_NULL != workspace ? &workspace->GetShortcuts() : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CWorkbenchSettingsLayer::UpdateShortcutHelp( void )
 {GUCEF_TRACE;
@@ -505,6 +537,19 @@ CWorkbenchSettingsLayer::UpdateShortcutHelp( void )
         const CORE::CString chord = m_shell.GetShortcuts().GetShortcutText( actions[ i ].actionId );
         titles.push_back( actions[ i ].title );
         chords.push_back( chord.IsNULLOrEmpty() ? CORE::CString( "(none)" ) : chord );
+    }
+    for ( UInt32 m=0; m<CWorkbenchShell::GetModeActionTableCount(); ++m )
+    {
+        CORE::CString modeId, modeTitle;
+        UInt32 modeCount = 0;
+        const CWorkbenchShell::TActionInfo* modeActions = CWorkbenchShell::GetModeActionTable( m, modeId, modeTitle, modeCount );
+        GUI::CKeyboardShortcutMap* modeMap = GetModeShortcuts( modeId );
+        for ( UInt32 i=0; i<modeCount && GUCEF_NULL != modeMap; ++i )
+        {
+            const CORE::CString chord = modeMap->GetShortcutText( modeActions[ i ].actionId );
+            titles.push_back( modeTitle + ": " + modeActions[ i ].title );
+            chords.push_back( chord.IsNULLOrEmpty() ? CORE::CString( "(none)" ) : chord );
+        }
     }
     m_help.SetShortcutRows( titles, chords );
 }
@@ -628,6 +673,15 @@ CWorkbenchSettingsLayer::OnFormSettingsApplied( CORE::CNotifier* notifier, const
     CORE::CString::StringVector leaveOut;
     leaveOut.push_back( CWorkbenchShell::ActionConsole );
     m_preferences.CaptureShortcuts( m_shell.GetShortcuts(), leaveOut );
+    for ( UInt32 m=0; m<CWorkbenchShell::GetModeActionTableCount(); ++m )
+    {
+        CORE::CString modeId, modeTitle;
+        UInt32 modeCount = 0;
+        CWorkbenchShell::GetModeActionTable( m, modeId, modeTitle, modeCount );
+        GUI::CKeyboardShortcutMap* modeMap = GetModeShortcuts( modeId );
+        if ( GUCEF_NULL != modeMap )
+            m_preferences.AddCapturedShortcuts( *modeMap );
+    }
     BindSources();
     UpdateShortcutHelp();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchSettingsLayer: The settings are applied" );

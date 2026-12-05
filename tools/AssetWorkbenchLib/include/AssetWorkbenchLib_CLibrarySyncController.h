@@ -66,10 +66,10 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Drives the library sync of the online stores through the asset store service (library sync design, section 7.4): per store the
+ *  Drives the library sync of the online stores through the asset store service: per store the
  *  plan (a dry run, the pipeline job "sync-library" in the mode "plan", whose result gives the counts: missing, stale, current,
  *  unavailable, the estimate of the download and the free disk), the sync (the same job in the mode "run", started without a
- *  confirmation as the owner decided), its progress (the job events of the service: downloads done of the downloads planned, the
+ *  confirmation), its progress (the job events of the service: downloads done of the downloads planned, the
  *  state text with the item queued last), cancel, the retry of the failed items and the summary of the last run. A download of
  *  several items of a store (the selection of the Sources pane) is a sync of those items alone (the spec's itemIds), so it gets the
  *  same plan, formats and admission. The runs take the profile the service keeps for the store (useStoreProfile).

@@ -57,7 +57,7 @@ namespace ASSETWORKBENCH {
 
 /**
  *  The help of the workbench as a catalogue of gucefGUI (a help source that the tooltip service and the help window read): the
- *  documents Overview, Opening assets, Views and layouts, Importing and conversion, Settings, Developer console and Keyboard shortcuts, in
+ *  documents Overview, Opening assets, Views and layouts, Importing and conversion, Settings, Developer console, Keyboard shortcuts and Photobooth, in
  *  the markup of the help classes, kept in this module so that the help is there in every build and in the tests. The document of the
  *  shortcuts lists the keys that are in effect, which the application tells with SetShortcutRows().
  *
@@ -75,6 +75,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchHelp
     static const CORE::CString TopicSettings;       /**< "workbench.settings" */
     static const CORE::CString TopicConsole;        /**< "workbench.console" */
     static const CORE::CString TopicShortcuts;      /**< "workbench.shortcuts" */
+    static const CORE::CString TopicPhotobooth;     /**< "workbench.photobooth" */
+    static const CORE::CString TopicModes;          /**< "workbench.modes" */
+    static const CORE::CString TopicCatalog;        /**< "workbench.catalog" */
+    static const CORE::CString TopicAnimator;       /**< "workbench.animator" */
+    static const CORE::CString TopicRigging;        /**< "workbench.rigging" */
 
     CWorkbenchHelp( void );
 

@@ -67,6 +67,11 @@
 #define GUCEF_CORE_CNATIVEFILESYSTEMACCESS_H
 #endif /* GUCEF_CORE_CNATIVEFILESYSTEMACCESS_H ? */
 
+#ifndef GUCEF_GEOMETRY_CTRAY3D_H
+#include "gucefGEOMETRY_CTRay3D.h"
+#define GUCEF_GEOMETRY_CTRAY3D_H
+#endif /* GUCEF_GEOMETRY_CTRAY3D_H ? */
+
 #include "AssetWorkbenchLib.h"
 #include "AssetWorkbenchLib_CWorkbenchMaterials.h"
 
@@ -570,12 +575,15 @@ TestModelView( void )
         ASSERT_TRUE( fabsf( lowest + 0.5f ) < 1e-3f && fabsf( highest - 0.5f ) < 1e-3f );
 
         // the clip of the skeleton and its time
-        ASSERT_TRUE( 1 == model.GetClips().size() && "Wave" == model.GetClips()[ 0 ].name );
+        // the clip plays through gucefANIMATION (CModelAnimator): the clips of the model come first, procedural motion for its chain after them
+        ASSERT_TRUE( !model.GetClips().empty() && "Wave" == model.GetClips()[ 0 ].name );
+        for ( size_t c=1; c<model.GetClips().size(); ++c )
+            ASSERT_TRUE( CModelAnimator::SOURCEKIND_MODEL_CLIP != model.GetAnimator().GetSources()[ c ].kind );
         ASSERT_TRUE( model.GetClips()[ 0 ].lengthInMs > TestGltfAnimationLengthInMs - 20 && model.GetClips()[ 0 ].lengthInMs < TestGltfAnimationLengthInMs + 20 );
         ASSERT_TRUE( model.SelectClip( 0 ) && 0 == model.GetSelectedClip() );
         model.SetClipTime( 1000 );
-        ASSERT_TRUE( fabsf( model.GetEntity()->getAnimationState( "Wave" )->getTimePosition() - 1.0f ) < 1e-3f );
-        ASSERT_FALSE( model.SelectClip( 5 ) );
+        ASSERT_TRUE( fabs( model.GetAnimator().GetTime() - 1.0 ) < 1e-6 && 0 == model.GetAnimator().GetSelected() );
+        ASSERT_FALSE( model.SelectClip( (Int32) model.GetClips().size() ) );
 
         // the model is in the middle of the view the controller frames
         COrbitController controller;
@@ -667,10 +675,10 @@ TestModelView( void )
         model.SetBoundsVisible( false );
         ASSERT_TRUE( 0 == stage.GetLineObject( "Bounds" )->getNumSections() );
         model.SetSkeletonVisible( true );
-        ASSERT_TRUE( model.IsSkeletonVisible() && stage.GetLineObject( "Bones" )->getNumSections() > 0 );
+        ASSERT_TRUE( model.IsSkeletonVisible() && model.GetSkeletonOverlay().GetDrawList().GetSphereCount() == TestGltfSkeletonBoneCount );
         ASSERT_TRUE( capture.RenderStage( checker ) );
         model.SetSkeletonVisible( false );
-        ASSERT_TRUE( 0 == stage.GetLineObject( "Bones" )->getNumSections() );
+        ASSERT_TRUE( model.GetSkeletonOverlay().GetDrawList().IsEmpty() );
 
         // sub meshes: hidden and shown, the material of one changed to the material of the other
         ASSERT_TRUE( model.IsSubMeshVisible( 1 ) && entity->getSubEntity( 1 )->isVisible() );
@@ -1425,6 +1433,325 @@ TestPrintFormats( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestModelShownTwice( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Model view: a skinned model that is shown gets a thumbnail and a second view of its own, and is loaded again afterwards: its mesh and skeleton stay those of the view that shows it" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        const CORE::CString dir = MakeCleanTestDir( "gltfshared" );
+        ASSERT_TRUE( WriteModelFolder( dir ) );
+        CAssetMounter mounter;
+        ASSERT_TRUE( mounter.Mount( "avgltfshared", dir ) );
+        CORE::CString relative;
+        const CORE::CString group = mounter.GetResourceGroup( "/avgltfshared/model.gltf", relative );
+        ASSERT_TRUE( !group.IsNULLOrEmpty() );
+
+        // the main view shows the model
+        CWorkbenchStage mainStage( "SharedMain" );
+        ASSERT_TRUE( mainStage.Initialize( 160, 120 ) );
+        CModelView main( mainStage );
+        ASSERT_TRUE( main.LoadMesh( group, relative ) );
+        ASSERT_TRUE( main.GetStatistics().hasSkeleton );
+        const Ogre::MeshPtr shown = main.GetMesh();
+        const Ogre::String skeletonName = shown->getSkeletonName();
+        ASSERT_TRUE( !skeletonName.empty() && Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, group.STL_String() ) );
+
+        // the thumbnail of the same file is drawn on the stage of the capture, with a view of its own
+        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        ASSERT_TRUE( capture.Initialize( TileSize ) );
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( capture.CaptureThumbnail( mounter, "/avgltfshared/model.gltf", 64, pixels ) && !pixels.IsNULL() );
+
+        // the main view still shows its mesh: the mesh and the skeleton are those of the manager, and loaded
+        ASSERT_TRUE( main.IsLoaded() && main.GetMesh() == shown && shown->isLoaded() );
+        ASSERT_TRUE( Ogre::MeshManager::getSingleton().getByName( relative.STL_String(), group.STL_String() ) == shown );
+        ASSERT_TRUE( Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, group.STL_String() ) );
+        ASSERT_TRUE( GUCEF_NULL != main.GetEntity() && main.GetEntity()->hasSkeleton() );
+
+        // a second view while the first shows it, which then goes before the second
+        {
+            CModelView second( capture.GetStage() );
+            ASSERT_TRUE( second.LoadMesh( group, relative ) && second.GetStatistics().boneCount == TestGltfSkeletonBoneCount );
+            main.Unload();
+            ASSERT_TRUE( second.IsLoaded() && second.GetMesh()->isLoaded() );
+        }
+        ASSERT_FALSE( Ogre::MeshManager::getSingleton().resourceExists( relative.STL_String(), group.STL_String() ) );
+        ASSERT_FALSE( Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, group.STL_String() ) );
+
+        // loaded again, by the main view, twice
+        ASSERT_TRUE( main.LoadMesh( group, relative ) && main.GetStatistics().hasSkeleton );
+        ASSERT_TRUE( main.LoadMesh( group, relative ) && main.GetStatistics().boneCount == TestGltfSkeletonBoneCount );
+        main.Unload();
+        ASSERT_FALSE( Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, group.STL_String() ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Where a point of the content node shows in a stage, in its pixels; false behind the camera */
+bool
+ProjectToStage( CWorkbenchStage& stage, const CSkeletonOverlay::TPoint& point, Int32& x, Int32& y )
+{
+    const Ogre::Vector3 world = stage.GetContentNode()->_getFullTransform() * Ogre::Vector3( point.x, point.y, point.z );
+    Ogre::Camera* camera = stage.GetCamera();
+    const Ogre::Vector4 clip = camera->getProjectionMatrix() * ( camera->getViewMatrix() * Ogre::Vector4( world.x, world.y, world.z, 1.0f ) );
+    if ( clip.w <= 0.0f )
+        return false;
+    x = (Int32) ( ( clip.x / clip.w + 1.0f ) * 0.5f * (Float32) stage.GetWidth() );
+    y = (Int32) ( ( 1.0f - clip.y / clip.w ) * 0.5f * (Float32) stage.GetHeight() );
+    return true;
+}
+
+/** A ray of the world from a point along a direction */
+GEOMETRY::CTRay3D< Float32 >
+MakeRay( Float32 x, Float32 y, Float32 z, Float32 dx, Float32 dy, Float32 dz )
+{
+    return GEOMETRY::CTRay3D< Float32 >( MATH::CTPoint3D< Float32 >( x, y, z ), MATH::CTDirectionVector3D< Float32 >( MATH::CTVector3D< Float32 >( dx, dy, dz ) ) );
+}
+
+/** A click of the left button at a point of the surface, with modifiers */
+void
+ClickTool( CJointPickTool& tool, Int32 x, Int32 y, UInt32 modifiers )
+{
+    tool.OnPointerButton( x, y, GUI::MOUSEBUTTON_LEFT, true, 1, modifiers );
+    tool.OnPointerButton( x, y, GUI::MOUSEBUTTON_LEFT, false, 1, modifiers );
+}
+
+static void
+TestSkeletonOverlay( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Rig: the skeleton overlay draws the joints, the bones, the selection and the names; joints are picked nearest first, through the model only with x-ray; the bone tree and the Joint page describe them" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        // the size of the joints: a quarter of the median bone, within 0.4% and 2% of the model
+        ASSERT_TRUE( fabsf( CSkeletonOverlay::ComputeJointRadius( 1.0f, 100.0f ) - 0.4f ) < 1e-5f );
+        ASSERT_TRUE( fabsf( CSkeletonOverlay::ComputeJointRadius( 1.0f, 10.0f ) - 0.2f ) < 1e-5f );
+        ASSERT_TRUE( fabsf( CSkeletonOverlay::ComputeJointRadius( 0.4f, 10.0f ) - 0.1f ) < 1e-5f );
+
+        const CORE::CString dir = MakeCleanTestDir( "gltfrig" );
+        ASSERT_TRUE( WriteModelFolder( dir ) );
+        CAssetMounter mounter;
+        ASSERT_TRUE( mounter.Mount( "avgltfrig", dir ) );
+        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        ASSERT_TRUE( capture.Initialize( TileSize ) );
+        CWorkbenchStage& stage = capture.GetStage();
+        CModelView model( stage );
+        CRigSelection selection;
+        model.SetRigSelection( &selection );
+        CORE::CString relative;
+        ASSERT_TRUE( model.LoadMesh( mounter.GetResourceGroup( "/avgltfrig/model.gltf", relative ), relative ) );
+        CSkeletonOverlay& overlay = model.GetSkeletonOverlay();
+        ASSERT_TRUE( overlay.IsAttached() && TestGltfSkeletonBoneCount == overlay.GetJointCount() );
+        const Int32 bone0 = overlay.FindJoint( "Bone0" );
+        const Int32 bone1 = overlay.FindJoint( "Bone1" );
+        ASSERT_TRUE( bone0 >= 0 && bone1 >= 0 && bone0 == overlay.GetJoint( (UInt32) bone1 ).parent );
+        ASSERT_TRUE( fabsf( overlay.GetJoint( (UInt32) bone1 ).bindPosition.y - 1.0f ) < 1e-4f && fabsf( overlay.GetJoint( (UInt32) bone0 ).bindPosition.y ) < 1e-4f );
+        ASSERT_TRUE( overlay.GetJointRadius() > 0.0f && overlay.GetJointRadius() <= 0.25f );
+        // the weights: Bone1 has two vertices of the strip alone, two shared in equal parts
+        ASSERT_TRUE( 4 == overlay.GetJoint( (UInt32) bone1 ).influencedVertices && 2 == overlay.GetJoint( (UInt32) bone1 ).dominatedVertices );
+
+        // nothing is drawn until the skeleton is shown; then a sphere per joint, bones, a stub on the leaf
+        ASSERT_TRUE( overlay.GetDrawList().IsEmpty() );
+        model.SetSkeletonVisible( true );
+        const GEOMETRY::CDebugDrawList& list = overlay.GetDrawList();
+        ASSERT_TRUE( TestGltfSkeletonBoneCount == list.GetSphereCount() && list.GetTriangleCount() >= 16 );
+        ASSERT_TRUE( 0 == list.GetPrimitiveCount( CSkeletonOverlay::LAYER_HIGHLIGHT ) && 0 == list.GetPrimitiveCount( CSkeletonOverlay::LAYER_LABELS ) );
+        ASSERT_TRUE( list.GetPrimitiveCountWithFlags( GEOMETRY::CDebugDrawList::DRAWFLAG_XRAY ) == list.GetSegmentCount() + list.GetTriangleCount() + list.GetSphereCount() );
+
+        // the camera on the model; a selected joint stands out and is named
+        COrbitController controller;
+        model.FrameInController( controller );
+        controller.SetAngles( 0.0f, 0.0f );
+        stage.ApplyController( controller );
+        model.Update( controller );
+        selection.Select( "Bone1" );
+        ASSERT_TRUE( list.GetPrimitiveCount( CSkeletonOverlay::LAYER_HIGHLIGHT ) > 0 && list.GetPrimitiveCount( CSkeletonOverlay::LAYER_LABELS ) > 0 );
+        const UInt32 selectedLabel = list.GetPrimitiveCount( CSkeletonOverlay::LAYER_LABELS );
+        overlay.SetNamesMode( CSkeletonOverlay::NAMES_ALL );
+        ASSERT_TRUE( list.GetPrimitiveCount( CSkeletonOverlay::LAYER_LABELS ) > selectedLabel );
+        overlay.SetNamesMode( CSkeletonOverlay::NAMES_NONE );
+        ASSERT_TRUE( 0 == list.GetPrimitiveCount( CSkeletonOverlay::LAYER_LABELS ) );
+        overlay.SetNamesMode( CSkeletonOverlay::NAMES_SELECTED );
+        overlay.SetSizeScale( 10.0f );
+        ASSERT_TRUE( CSkeletonOverlay::MaximumSizeScale == overlay.GetSizeScale() );
+        overlay.SetSizeScale( 1.0f );
+
+        // the highlight is drawn: orange where the selected joint is
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( capture.RenderStage( pixels ) );
+        DumpPicture( pixels, "skeleton_overlay_" + CORE::CString( GetTestRenderer() ) );
+        Int32 jointX = 0, jointY = 0;
+        ASSERT_TRUE( ProjectToStage( stage, overlay.GetJoint( (UInt32) bone1 ).position, jointX, jointY ) );
+        UInt32 orange = 0;
+        for ( Int32 y=jointY-6; y<=jointY+6; ++y )
+        {
+            for ( Int32 x=jointX-6; x<=jointX+6; ++x )
+            {
+                if ( x < 0 || y < 0 || x >= (Int32) stage.GetWidth() || y >= (Int32) stage.GetHeight() )
+                    continue;
+                UInt8 rgba[ 4 ];
+                GetPixel( pixels, x, y, rgba );
+                if ( rgba[ 0 ] > 200 && rgba[ 1 ] > 90 && rgba[ 1 ] < 190 && rgba[ 2 ] < 90 )
+                    ++orange;
+            }
+        }
+        ASSERT_TRUE( orange > 4 );
+
+        // picking: the nearest joint along the ray
+        ASSERT_TRUE( bone1 == overlay.PickJoint( MakeRay( 0.0f, 5.0f, 0.0f, 0.0f, -1.0f, 0.0f ) ) );
+        const Int32 fromBelow = overlay.PickJoint( MakeRay( 0.0f, -5.0f, 0.0f, 0.0f, 1.0f, 0.0f ) );
+        ASSERT_TRUE( fromBelow >= 0 && fabsf( overlay.GetJoint( (UInt32) fromBelow ).position.y ) < 1e-3f );
+        ASSERT_TRUE( -1 == overlay.PickJoint( MakeRay( 3.0f, 5.0f, 0.0f, 0.0f, -1.0f, 0.0f ) ) );
+        // a bone stands for the joint it starts at
+        ASSERT_TRUE( bone0 == overlay.PickJoint( MakeRay( 0.0f, 0.5f, 5.0f, 0.0f, 0.0f, -1.0f ) ) );
+        // the joint inside the cube is hidden by it without x-ray; the one above the cube is not
+        ASSERT_TRUE( fromBelow == overlay.PickJoint( MakeRay( 0.0f, 0.0f, 5.0f, 0.0f, 0.0f, -1.0f ) ) );
+        overlay.SetXRay( false );
+        ASSERT_TRUE( 0 == list.GetPrimitiveCountWithFlags( GEOMETRY::CDebugDrawList::DRAWFLAG_XRAY ) - list.GetPrimitiveCount( CSkeletonOverlay::LAYER_HIGHLIGHT ) - list.GetPrimitiveCount( CSkeletonOverlay::LAYER_LABELS ) );
+        ASSERT_TRUE( -1 == overlay.PickJoint( MakeRay( 0.0f, 0.0f, 5.0f, 0.0f, 0.0f, -1.0f ) ) );
+        ASSERT_TRUE( bone1 == overlay.PickJoint( MakeRay( 0.0f, 1.0f, 5.0f, 0.0f, 0.0f, -1.0f ) ) );
+        overlay.SetXRay( true );
+
+        // the tool of the Joints mode: a click selects, Shift adds, Ctrl toggles, a click on nothing clears; the pointer hovers
+        CJointPickTool tool( stage, controller, overlay, selection );
+        tool.OnSurfaceResized( stage.GetWidth(), stage.GetHeight() );
+        selection.Clear();
+        ClickTool( tool, jointX, jointY, 0 );
+        ASSERT_TRUE( selection.IsEmpty() );                         // not active: Model mode
+        tool.OnKey( INPUT::KEYCODE_TAB, true, 0 );
+        ASSERT_TRUE( tool.IsActive() && tool.IsEventConsumed() );
+        ASSERT_TRUE( bone1 == tool.PickAt( jointX, jointY ) );
+        ClickTool( tool, jointX, jointY, 0 );
+        ASSERT_TRUE( 1 == selection.GetCount() && "Bone1" == selection.GetPrimary() );
+        Int32 rootX = 0, rootY = 0;
+        ASSERT_TRUE( ProjectToStage( stage, overlay.GetJoint( (UInt32) bone0 ).position, rootX, rootY ) );
+        ClickTool( tool, rootX, rootY, INPUT::KEYMOD_SHIFT );
+        ASSERT_TRUE( 2 == selection.GetCount() && selection.IsSelected( "Bone1" ) && overlay.GetJoint( (UInt32) tool.PickAt( rootX, rootY ) ).position.y < 0.01f );
+        ClickTool( tool, jointX, jointY, INPUT::KEYMOD_CTRL );
+        ASSERT_TRUE( 1 == selection.GetCount() && !selection.IsSelected( "Bone1" ) );
+        // a drag is no click
+        tool.OnPointerButton( jointX, jointY, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        tool.OnPointerMove( jointX + 30, jointY, 1 << GUI::MOUSEBUTTON_LEFT, 0 );
+        tool.OnPointerButton( jointX, jointY, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        ASSERT_TRUE( 1 == selection.GetCount() && !selection.IsSelected( "Bone1" ) );
+        ClickTool( tool, 1, 1, 0 );
+        ASSERT_TRUE( selection.IsEmpty() );
+        tool.OnPointerMove( jointX, jointY, 0, 0 );
+        ASSERT_TRUE( bone1 == overlay.GetHoveredJoint() );
+        tool.SetActive( false );
+        ASSERT_TRUE( -1 == overlay.GetHoveredJoint() );
+
+        // the bone tree: a folder per joint, with the joint as a file in it
+        const CSkeletonOverlay::SJoint& joint1 = overlay.GetJoint( (UInt32) bone1 );
+        ASSERT_TRUE( joint1.treePath == overlay.GetJoint( (UInt32) bone0 ).treePath + "/Bone1" );
+        CORE::TFileSystemEntryType type = CORE::FILESYSTEMENTRYTYPE_NONE;
+        ASSERT_TRUE( CORE::FILESYSTEMACCESS_SUCCESS == overlay.GetJointTree()->TryGetEntryType( joint1.treePath, type ) && CORE::FILESYSTEMENTRYTYPE_DIRECTORY == type );
+        ASSERT_TRUE( CORE::FILESYSTEMACCESS_SUCCESS == overlay.GetJointTree()->TryGetEntryType( joint1.treePath + "/Bone1.joint", type ) && CORE::FILESYSTEMENTRYTYPE_FILE == type );
+        ASSERT_TRUE( bone1 == overlay.FindJointByTreePath( joint1.treePath + "/Bone1.joint" ) && bone1 == overlay.FindJointByTreePath( joint1.treePath ) );
+        ASSERT_TRUE( -1 == overlay.FindJointByTreePath( "/nothing" ) );
+
+        // the Joint page of the inspector, first of the model, for the primary joint
+        selection.Select( "Bone1" );
+        CORE::CDataNode data;
+        model.WriteInspectorData( data );
+        const CORE::CDataNode* page = data.FindChild( "Joint" );
+        ASSERT_TRUE( GUCEF_NULL != page && "Bone1" == page->GetAttributeValue( "Name" ).AsString() && "Bone0" == page->GetAttributeValue( "Parent" ).AsString() );
+        ASSERT_TRUE( "4 (2 over 0.5)" == page->GetAttributeValue( "Influenced" ).AsString() && "0" == page->GetAttributeValue( "Children" ).AsString() );
+        const CORE::CDataNode* bind = GUCEF_NULL != page ? page->FindChild( "Bind" ) : GUCEF_NULL;
+        ASSERT_TRUE( GUCEF_NULL != bind && GUCEF_NULL != page->FindChild( "Pose" ) && "0.000, 1.000, 0.000" == bind->GetAttributeValue( "ModelPosition" ).AsString() );
+        ASSERT_TRUE( GUCEF_NULL != data.FindChild( "Skeleton" ) && CORE::UInt32ToString( TestGltfSkeletonBoneCount ) == data.FindChild( "Skeleton" )->GetAttributeValue( "Joints" ).AsString() );
+        GUI::CPropertyInspectorForm::TDescriptorMap descriptors;
+        model.GetInspectorDescriptors( descriptors );
+        ASSERT_TRUE( descriptors.find( "Joint@Influenced" ) != descriptors.end() && descriptors.find( "Joint/Bind@ModelPosition" ) != descriptors.end() && descriptors.find( "Skeleton@JointSize" ) != descriptors.end() );
+        ASSERT_TRUE( model.ApplyProperty( "Skeleton@JointSize", "2" ) && fabsf( overlay.GetSizeScale() - 2.0f ) < 1e-5f );
+
+        // a model that goes takes its overlay along
+        model.Unload();
+        ASSERT_TRUE( !overlay.IsAttached() && overlay.GetDrawList().IsEmpty() && -1 == overlay.PickJoint( MakeRay( 0.0f, 5.0f, 0.0f, 0.0f, -1.0f, 0.0f ) ) );
+        model.SetRigSelection( GUCEF_NULL );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestPickRayAgainstOgre( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Render: the pick ray of the orbit controller is the camera to viewport ray of the camera of the stage" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CWorkbenchStage stage( "PickRay" );
+        ASSERT_TRUE( stage.Initialize( 320, 180 ) );
+        COrbitController controller;
+        controller.SetBounds( COrbitController::SVector3( 2.0f, 1.0f, -3.0f ), 4.0f );
+        const Float32 fields[ 3 ] = { 25.0f, 45.0f, 90.0f };
+        const Float32 angles[ 3 ][ 2 ] = { { 0.0f, 0.0f }, { 2.4f, 0.9f }, { -0.8f, -1.2f } };
+        const Float32 points[ 5 ][ 2 ] = { { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.9f, 0.2f }, { 0.13f, 0.77f } };
+        for ( UInt32 f=0; f<3; ++f )
+        {
+            for ( UInt32 a=0; a<3; ++a )
+            {
+                controller.SetFieldOfView( fields[ f ] );
+                controller.SetAngles( angles[ a ][ 0 ], angles[ a ][ 1 ] );
+                controller.SetAspectRatio( 320.0f / 180.0f );
+                stage.ApplyController( controller );
+                for ( UInt32 p=0; p<5; ++p )
+                {
+                    GEOMETRY::CTRay3D< Float32 > ray;
+                    ASSERT_TRUE( controller.GetPickRay( points[ p ][ 0 ] * 320.0f, points[ p ][ 1 ] * 180.0f, 320, 180, ray ) );
+                    const Ogre::Ray expected = stage.GetCamera()->getCameraToViewportRay( points[ p ][ 0 ], points[ p ][ 1 ] );
+                    const Ogre::Vector3 direction( ray.direction.GetX(), ray.direction.GetY(), ray.direction.GetZ() );
+                    ASSERT_TRUE( ( direction - expected.getDirection().normalisedCopy() ).length() < 1e-4f );
+                    // Ogre starts its ray on the near plane: that point is on the ray from the eye
+                    const MATH::CTPoint3D< Float32 > start( expected.getOrigin().x, expected.getOrigin().y, expected.getOrigin().z );
+                    ASSERT_TRUE( ray.GetDistance( start ) < 1e-3f );
+                }
+            }
+        }
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssetWorkbenchRenderTests( void )
 {GUCEF_TRACE;
@@ -1433,7 +1760,10 @@ PerformAssetWorkbenchRenderTests( void )
 
     TestStageAndCapture();
     TestStageResize();
+    TestPickRayAgainstOgre();
     TestModelView();
+    TestModelShownTwice();
+    TestSkeletonOverlay();
     TestTextureView();
     TestMaterialView();
     TestSceneView();

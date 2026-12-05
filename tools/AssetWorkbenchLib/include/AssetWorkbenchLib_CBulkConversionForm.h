@@ -71,7 +71,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The panel of the bulk conversion (feedback item F8): choose the scope (selection, folder, pack, group of the resource view, saved
+ *  The panel of the bulk conversion: choose the scope (selection, folder, pack, group of the resource view, saved
  *  search), the targets (the intermediate with its sidecar, the Ogre runtime files, a cook profile) and the options (force reimport,
  *  validate only, cook only, an asset filter, analyse), see the plan (what the pipeline would do per asset, with the reason and the
  *  work, and the licence refusal), start the job on the service, and follow it: the progress of the job, cancel, resume after an

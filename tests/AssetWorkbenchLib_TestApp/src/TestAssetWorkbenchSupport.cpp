@@ -27,6 +27,12 @@
 
 #include <Ogre.h>
 
+// the workbench before the headers of X11, whose macros clash with names of GUCEF
+#ifndef ASSETWORKBENCHLIB_H
+#include "AssetWorkbenchLib.h"
+#define ASSETWORKBENCHLIB_H
+#endif /* ASSETWORKBENCHLIB_H ? */
+
 #ifndef GUCEF_CORE_CPLUGINCONTROL_H
 #include "CPluginControl.h"
 #define GUCEF_CORE_CPLUGINCONTROL_H
@@ -499,4 +505,53 @@ CThumbnailRecorder::OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& id,
         lastSize = ready->GetData().size;
         lastHadPixels = !ready->GetData().pixels.IsNULL();
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+ShowWorkbenchPlace( ASSETWORKBENCH::CWorkbenchShell& shell, EWorkbenchPlace place )
+{
+    if ( GUCEF_NULL == shell.GetFrame() )
+        return false;
+    GUI::CWorkspaceManager& workspaces = shell.GetFrame()->GetWorkspaces();
+    switch ( place )
+    {
+        case WORKBENCHPLACE_CONTENT:
+            return shell.ShowCatalogGrid();
+        case WORKBENCHPLACE_SCENE:
+        {
+            ASSETWORKBENCH::CCatalogWorkspace* catalog = shell.GetCatalogWorkspace();
+            if ( GUCEF_NULL == catalog || !workspaces.SwitchTo( ASSETWORKBENCH::CCatalogWorkspace::WorkspaceId ) )
+                return false;
+            // the viewer needs something shown; the page is put in front all the same
+            catalog->ShowViewer();
+            return catalog->ShowViewerPage( ASSETWORKBENCH::CCatalogWorkspace::VIEWERPAGE_SCENE );
+        }
+        case WORKBENCHPLACE_SOURCES:
+        {
+            ASSETWORKBENCH::CImportWorkspace* import = shell.GetImportWorkspace();
+            return GUCEF_NULL != import && workspaces.SwitchTo( ASSETWORKBENCH::CImportWorkspace::WorkspaceId ) && import->ShowPage( ASSETWORKBENCH::CImportWorkspace::PAGE_BROWSE );
+        }
+        default:
+            return false;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+EWorkbenchPlace
+GetWorkbenchPlace( const ASSETWORKBENCH::CWorkbenchShell& shell )
+{
+    if ( GUCEF_NULL == shell.GetFrame() )
+        return WORKBENCHPLACE_NONE;
+    const GUI::CWorkspaceManager& workspaces = shell.GetFrame()->GetWorkspaces();
+    if ( ASSETWORKBENCH::CImportWorkspace::WorkspaceId == workspaces.GetActiveId() )
+        return WORKBENCHPLACE_SOURCES;
+    const ASSETWORKBENCH::CCatalogWorkspace* catalog = shell.GetCatalogWorkspace();
+    if ( ASSETWORKBENCH::CCatalogWorkspace::WorkspaceId != workspaces.GetActiveId() || GUCEF_NULL == catalog )
+        return WORKBENCHPLACE_NONE;
+    if ( ASSETWORKBENCH::CCatalogWorkspace::STATE_GRID == catalog->GetState() )
+        return WORKBENCHPLACE_CONTENT;
+    return ASSETWORKBENCH::CCatalogWorkspace::VIEWERPAGE_SCENE == catalog->GetViewerPage() ? WORKBENCHPLACE_SCENE : WORKBENCHPLACE_NONE;
 }

@@ -58,7 +58,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The run-time settings of the asset store service a workbench is connected to (gucefASSETSTORE_RemoteService_Design.md 18.5): the
+ *  The run-time settings of the asset store service a workbench is connected to: the
  *  description of the settings (Settings/Describe: the values, where they come from, how a change applies, whether this device may
  *  change them), the sync profiles of the online stores (Sync/GetProfile, Sync/SetProfile: the existing operations of the library
  *  sync), and the changes the person makes (Settings/Set, Settings/Reset, Sync/SetProfile). Every call is asynchronous: the answers are

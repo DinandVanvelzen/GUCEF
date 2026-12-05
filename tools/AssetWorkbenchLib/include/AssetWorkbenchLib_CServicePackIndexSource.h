@@ -72,7 +72,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The pack index through the asset store service behind IPackIndexSource (section 6.3 of the pack index design): the
+ *  The pack index through the asset store service behind IPackIndexSource: the
  *  operations GetPackIndex(), GetResourceGroups() and GetResources() of a CIAssetStoreService, which the service of this
  *  process (CLocalAssetStoreService) and the proxy of a remote one (CRemoteAssetStoreService) answer the same, so this source
  *  serves both. IsCheap() is the IsInProcess() of the service: a call to a remote service waits for the network and is not

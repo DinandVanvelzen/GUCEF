@@ -64,6 +64,19 @@ using namespace GUCEF::ASSETWORKBENCH;
 
 namespace {
 
+/** Whether the widget is the ancestor or below it */
+bool
+IsBelow( const GUI::CWidget* widget, const GUI::CWidget* ancestor )
+{
+    while ( GUCEF_NULL != widget )
+    {
+        if ( widget == ancestor )
+            return true;
+        widget = widget->GetParentWidget();
+    }
+    return false;
+}
+
 /** The workbench in a window of the tests with a model of a cube mounted */
 class CViewFixture
 {
@@ -78,7 +91,7 @@ class CViewFixture
     CORE::CString dir;
     bool ready;
 
-    explicit CViewFixture( const CORE::CString& name, GUI::CLayoutManager* layout = GUCEF_NULL )
+    explicit CViewFixture( const CORE::CString& name )
         : contextPtr(), context( GUCEF_NULL ), window( GUCEF_NULL ), mounter(), capture( GUCEF_NULL ), shell( GUCEF_NULL ), dir(), ready( false )
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -96,8 +109,6 @@ class CViewFixture
             return;
         shell = GUCEF_NEW CWorkbenchShell( mounter );
         ready = shell->Initialize( *context, capture, MakeCleanTestDir( name + "_cache" ) );
-        if ( ready && GUCEF_NULL != layout )
-            shell->SetLayoutManager( layout );
     }
 
     ~CViewFixture()
@@ -538,7 +549,7 @@ TestFourViews( void )
                 ASSERT_TRUE( hashes[ a ] != hashes[ b ] );
         ASSERT_TRUE( HashRegion( sheet, 0, 0, sheet->GetWidthInPixels(), sheet->GetHeightInPixels() ) != HashRegion( contact, 0, 0, contact->GetWidthInPixels(), contact->GetHeightInPixels() ) );
 
-        // a texture has no four views: its sheet is the picture as before
+        // a texture has no four views: its sheet is the picture
         IMAGE::TPixelMapPtr textureSheet;
         ASSERT_TRUE( fixture.capture->CaptureContactSheet( fixture.mounter, "/avviews/checker.png", textureSheet, true ) && !textureSheet.IsNULL() );
     }
@@ -648,7 +659,7 @@ static void
 TestWindowArrangement( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Shell layout: the resources, the views and the inspector are separated by splitters at the sizes of the start layout, and the report row is below its own splitter" )
+    GUCEF_TESTFW_TESTCASE( "Shell layout: the five modes, the window starts in the Catalog (its grid and its right panel at the default width of the resolution class); the frame has the top bar, the workspace, the drawer (closed: no room; open: its part of the height, Messages and Jobs, Ctrl+M, Ctrl+J, Close) and the status strip; the forms no mode shows are in the hidden home" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -657,47 +668,74 @@ TestWindowArrangement( void )
         ASSERT_TRUE( fixture.ready );
         CWorkbenchShell& shell = *fixture.shell;
         fixture.Frames( 3 );
-        ASSERT_TRUE( GUCEF_NULL != shell.GetMainSplitter() && GUCEF_NULL != shell.GetSideSplitter() && GUCEF_NULL != shell.GetViewSplitter() );
-        ASSERT_TRUE( GUCEF_NULL != shell.GetLeftPanel() && GUCEF_NULL != shell.GetRightPanel() );
-        const GUI::CRect root = shell.GetMainSplitter()->GetRect();
-        const GUI::CRect left = shell.GetLeftPanel()->GetRect();
-        const GUI::CRect right = shell.GetRightPanel()->GetRect();
-        GUI::CWidget* center = shell.GetViewSplitter()->GetFirstPane();
-        ASSERT_TRUE( GUCEF_NULL != center );
+        ASSERT_TRUE( GUCEF_NULL != shell.GetFrame() && GUCEF_NULL != shell.GetCatalogWorkspace() );
+        CCatalogWorkspace& catalog = *shell.GetCatalogWorkspace();
+        ASSERT_TRUE( GUCEF_NULL != catalog.GetSplitter() && GUCEF_NULL != catalog.GetRightPanel() );
+        const GUI::CRect root = catalog.GetSplitter()->GetRect();
+        const GUI::CRect right = catalog.GetRightPanel()->GetRect();
 
-        // as the fixed fractions were: the resources a bit over a quarter, the inspector a quarter, the rest the views
-        const Float32 leftShare = (Float32) left.width / (Float32) root.width;
-        const Float32 rightShare = (Float32) right.width / (Float32) root.width;
-        ASSERT_TRUE( leftShare > 0.25f && leftShare < 0.30f );
-        ASSERT_TRUE( rightShare > 0.20f && rightShare < 0.26f );
-        ASSERT_TRUE( left.Right() + shell.GetSideSplitter()->GetHandleExtent() == shell.GetViewSplitter()->GetRect().left );
-        ASSERT_TRUE( center->GetRect().Right() + shell.GetViewSplitter()->GetHandleExtent() == right.left && right.Right() == root.Right() );
-        ASSERT_TRUE( shell.GetMainSplitter()->GetRect().Bottom() == shell.GetSideSplitter()->GetRect().Bottom() + shell.GetMainSplitter()->GetHandleExtent() + shell.GetMainSplitter()->GetSecondPaneExtent() );
-        ASSERT_TRUE( shell.GetMainSplitter()->GetSecondPane()->GetRect().top >= shell.GetSideSplitter()->GetRect().Bottom() + shell.GetMainSplitter()->GetHandleExtent() );
+        // the right panel has the width of the default layout of the class of the window (the grid gets the rest)
+        GUI::CLayoutState defaults;
+        catalog.GetDefaultLayout( (UInt32) root.width, (UInt32) root.height, defaults );
+        Float32 ratio = 0.0f;
+        ASSERT_TRUE( defaults.TryGetSplitRatio( "catalog.Split", ratio ) );
+        const Int32 expectedRight = root.width - (Int32) ( ratio * (Float32) ( root.width - catalog.GetSplitter()->GetHandleExtent() ) ) - catalog.GetSplitter()->GetHandleExtent();
+        ASSERT_TRUE( right.width > expectedRight - 3 && right.width < expectedRight + 3 && right.Right() == root.Right() );
+        ASSERT_TRUE( CCatalogWorkspace::STATE_GRID == catalog.GetState() && shell.GetBrowser()->GetRootWidget()->IsEffectivelyVisible() );
 
-        // the splitter between the rows: dragging the handle gives the report row more room
-        GUI::CSplitter* main = shell.GetMainSplitter();
-        const GUI::CRect handle = main->GetHandleRect();
-        const Int32 reportBefore = main->GetSecondPaneExtent();
-        fixture.context->InjectMouseMove( main->GetRect().left + 400, main->GetRect().top + handle.top + handle.height / 2 );
+        // the forms of the other modes are at home, hidden
+        ASSERT_TRUE( GUCEF_NULL != shell.GetFormHome() && !shell.GetFormHome()->IsVisible() );
+        ASSERT_TRUE( IsBelow( shell.GetPhotobooth()->GetForm()->GetRootWidget(), shell.GetFormHome() ) && IsBelow( shell.GetTimeline()->GetRootWidget(), shell.GetFormHome() ) );
+
+        // the frame: the workspace fills the deck between the top bar and the status strip; the drawer is closed and takes no room
+        CWorkbenchFrame& frame = *shell.GetFrame();
+        GUI::CWidget* deck = frame.GetDeckHost();
+        const Int32 height = (Int32) fixture.context->GetLogicalHeight();
+        // the Asset Catalog (Ctrl+1), Import and Conversion (Ctrl+2), Photobooth (Ctrl+3), Animator (Ctrl+4), Rigging (Ctrl+5); the shell starts in the
+        // Catalog (the application chooses the mode of the last session)
+        ASSERT_TRUE( 5 == frame.GetWorkspaces().GetCount() && CCatalogWorkspace::WorkspaceId == frame.GetWorkspaces().GetActiveId() );
+        ASSERT_TRUE( CCatalogWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 0 )->GetId() && CImportWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 1 )->GetId() &&
+                     CPhotoboothWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 2 )->GetId() && CAnimatorWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 3 )->GetId() &&
+                     CRiggingWorkspace::WorkspaceId == frame.GetWorkspaces().GetAt( 4 )->GetId() );
+        ASSERT_TRUE( !frame.IsDrawerOpen() && !frame.GetDrawer()->IsEffectivelyVisible() );
+        ASSERT_TRUE( (Int32) frame.GetTopBarHeight() == deck->GetRect().top && root.top == deck->GetRect().top && root.Bottom() == deck->GetRect().Bottom() );
+        ASSERT_TRUE( deck->GetRect().Bottom() == height - (Int32) frame.GetStatusStripHeight() );
+        const Int32 deckBefore = deck->GetRect().height;
+
+        // Ctrl+M: the drawer on the page Messages, the report view in it; the workspace gives it its part of the height
+        CEventCounter drawer( &frame, CWorkbenchFrame::DrawerChangedEvent );
+        fixture.context->InjectKey( INPUT::KEYCODE_M, true, INPUT::KEYMOD_CTRL );
+        fixture.context->InjectKey( INPUT::KEYCODE_M, false, INPUT::KEYMOD_CTRL );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( frame.IsDrawerOpen() && CWorkbenchFrame::DRAWERPAGE_MESSAGES == frame.GetDrawerPage() && 1 == drawer.count );
+        ASSERT_TRUE( shell.GetReport()->GetRootWidget()->IsEffectivelyVisible() && !shell.GetTransfers()->GetRootWidget()->IsEffectivelyVisible() );
+        const GUI::CRect drawerRect = frame.GetDrawer()->GetRect();
+        const Int32 inner = height - (Int32) frame.GetTopBarHeight() - (Int32) frame.GetStatusStripHeight();
+        ASSERT_TRUE( drawerRect.top == deck->GetRect().Bottom() && drawerRect.Bottom() == height - (Int32) frame.GetStatusStripHeight() );
+        const Int32 share = inner * (Int32) CWorkbenchFrame::DrawerPercent / 100;
+        ASSERT_TRUE( drawerRect.height == ( share > (Int32) CWorkbenchFrame::DrawerMinHeight ? share : (Int32) CWorkbenchFrame::DrawerMinHeight ) );
+        ASSERT_TRUE( deck->GetRect().height == deckBefore - drawerRect.height && catalog.GetSplitter()->GetRect().Bottom() == drawerRect.top );
+        DumpPicture( fixture.Frames( 1 ), "frame_drawer_messages" );
+
+        // Ctrl+J: the page Jobs (the jobs of the service), Ctrl+J again closes; Close closes as well
+        fixture.context->InjectKey( INPUT::KEYCODE_J, true, INPUT::KEYMOD_CTRL );
+        fixture.context->InjectKey( INPUT::KEYCODE_J, false, INPUT::KEYMOD_CTRL );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( frame.IsDrawerOpen() && CWorkbenchFrame::DRAWERPAGE_JOBS == frame.GetDrawerPage() && 2 == drawer.count );
+        ASSERT_TRUE( shell.GetTransfers()->GetRootWidget()->IsEffectivelyVisible() && !shell.GetReport()->GetRootWidget()->IsEffectivelyVisible() );
+        fixture.context->InjectKey( INPUT::KEYCODE_J, true, INPUT::KEYMOD_CTRL );
+        fixture.context->InjectKey( INPUT::KEYCODE_J, false, INPUT::KEYMOD_CTRL );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( !frame.IsDrawerOpen() && deckBefore == deck->GetRect().height && 3 == drawer.count );
+        ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionDrawerMessages ) && frame.IsDrawerOpen() );
+        fixture.Frames( 3 );
+        GUI::CWidget* close = frame.GetDrawer()->GetChildWidget( "DrawerClose" );
+        ASSERT_TRUE( GUCEF_NULL != close && close->IsEffectivelyVisible() );
+        fixture.context->InjectMouseMove( close->GetRect().left + close->GetRect().width / 2, close->GetRect().top + close->GetRect().height / 2 );
         fixture.context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, true );
-        fixture.context->InjectMouseMove( main->GetRect().left + 400, main->GetRect().top + handle.top + handle.height / 2 - 60 );
         fixture.context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, false );
         fixture.Frames( 3 );
-        ASSERT_TRUE( main->GetSecondPaneExtent() >= reportBefore + 50 );
-        ASSERT_TRUE( shell.GetLayoutManager().GetActivePreset().IsNULLOrEmpty() );
-
-        // a double click on the handle puts it back
-        const GUI::CRect moved = main->GetHandleRect();
-        const Int32 x = main->GetRect().left + 400, y = main->GetRect().top + moved.top + moved.height / 2;
-        for ( UInt32 click=0; click<2; ++click )
-        {
-            fixture.context->InjectMouseMove( x, y );
-            fixture.context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, true );
-            fixture.context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, false );
-        }
-        fixture.Frames( 3 );
-        ASSERT_TRUE( reportBefore == main->GetSecondPaneExtent() );
+        ASSERT_TRUE( !frame.IsDrawerOpen() && deckBefore == deck->GetRect().height );
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {
@@ -709,7 +747,8 @@ TestWindowArrangement( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Shell layout: F9 and F10 fold the resources and the inspector into strips, F11 is the Preview layout and back, and the view gets the width" )
+    GUCEF_TESTFW_TESTCASE( "Shell layout: F9 and F10 fold the left and the right panels of the mode into strips, F11 folds both (focus view) and back, and the centre gets the width; "
+                           "the layouts Browse, Review and Preview are the Catalog with its right panel open or folded" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -717,36 +756,32 @@ TestWindowArrangement( void )
         CViewFixture fixture( "views_fold" );
         ASSERT_TRUE( fixture.ready );
         CWorkbenchShell& shell = *fixture.shell;
+        GUI::CWorkspaceManager& workspaces = shell.GetFrame()->GetWorkspaces();
+        ASSERT_TRUE( workspaces.SwitchTo( CImportWorkspace::WorkspaceId ) );
         fixture.Frames( 3 );
-        GUI::CWidget* center = shell.GetViewSplitter()->GetFirstPane();
-        const Int32 total = shell.GetMainSplitter()->GetRect().width;
-        const Int32 centerBefore = center->GetRect().width;
-        const Int32 leftBefore = shell.GetLeftPanel()->GetRect().width;
-        const Int32 rightBefore = shell.GetRightPanel()->GetRect().width;
-        ASSERT_TRUE( total == leftBefore + shell.GetSideSplitter()->GetHandleExtent() + centerBefore + shell.GetViewSplitter()->GetHandleExtent() + rightBefore );
+        CImportWorkspace& import = *shell.GetImportWorkspace();
+        GUI::CFoldablePanel* leftPanel = import.GetSourcesPanel();
+        GUI::CFoldablePanel* rightPanel = import.GetDetailsPanel();
+        GUI::CWidget* pages = import.GetPageHost( CImportWorkspace::PAGE_BROWSE );
+        ASSERT_TRUE( GUCEF_NULL != leftPanel && GUCEF_NULL != rightPanel && GUCEF_NULL != pages );
+        const Int32 centreBefore = pages->GetRect().width;
+        const Int32 leftBefore = leftPanel->GetRect().width;
+        const Int32 rightBefore = rightPanel->GetRect().width;
         ASSERT_TRUE( "F9" == shell.GetShortcuts().GetShortcutText( CWorkbenchShell::ActionFoldLeft ) && "F10" == shell.GetShortcuts().GetShortcutText( CWorkbenchShell::ActionFoldRight ) );
 
-        GUI::CFoldablePanel* leftPanel = shell.GetLeftPanel();
-        GUI::CFoldablePanel* rightPanel = shell.GetRightPanel();
         const Int32 strip = leftPanel->GetFoldedExtent();
-        CEventCounter changed( &shell.GetLayoutManager(), GUI::CLayoutManager::LayoutChangedEvent );
+        CEventCounter changed( &workspaces, GUI::CWorkspaceManager::LayoutChangedEvent );
         fixture.context->InjectKey( INPUT::KEYCODE_F9, true, 0 );
         fixture.context->InjectKey( INPUT::KEYCODE_F9, false, 0 );
         fixture.Frames( 3 );
-        ASSERT_TRUE( leftPanel->IsFolded() && !rightPanel->IsFolded() && strip == leftPanel->GetRect().width && 1 == changed.count );
-        ASSERT_TRUE( center->GetRect().width > centerBefore );
+        ASSERT_TRUE( leftPanel->IsFolded() && !rightPanel->IsFolded() && strip == leftPanel->GetRect().width && changed.count >= 1 );
+        ASSERT_TRUE( pages->GetRect().width > centreBefore );
         fixture.context->InjectKey( INPUT::KEYCODE_F10, true, 0 );
         fixture.context->InjectKey( INPUT::KEYCODE_F10, false, 0 );
         fixture.Frames( 3 );
-        ASSERT_TRUE( leftPanel->IsFolded() && rightPanel->IsFolded() && strip == rightPanel->GetRect().width );
-
-        // both folded: the view has the whole width but the two strips, and its surface follows
-        ASSERT_TRUE( center->GetRect().width == total - 2 * strip );
-        UInt32 surfaceWidth = 0, surfaceHeight = 0;
-        shell.GetViewport()->GetSurfaceSize( surfaceWidth, surfaceHeight );
-        ASSERT_TRUE( (Int32) surfaceWidth > centerBefore && shell.GetStage().GetWidth() == surfaceWidth );
-        IMAGE::TPixelMapPtr folded = fixture.Frames( 1 );
-        DumpPicture( folded, "layout_folded_" + CORE::CString( GetTestRenderer() ) );
+        ASSERT_TRUE( leftPanel->IsFolded() && rightPanel->IsFolded() && rightPanel->GetFoldedExtent() == rightPanel->GetRect().width );
+        const Int32 bothFolded = pages->GetRect().width;
+        DumpPicture( fixture.Frames( 1 ), "layout_folded_" + CORE::CString( GetTestRenderer() ) );
 
         // unfolded again by a click on the strip: the sizes come back
         fixture.context->InjectMouseMove( leftPanel->GetRect().left + 10, leftPanel->GetRect().top + 200 );
@@ -754,32 +789,31 @@ TestWindowArrangement( void )
         fixture.context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, false );
         fixture.Frames( 3 );
         ASSERT_TRUE( !leftPanel->IsFolded() && leftBefore == leftPanel->GetRect().width );
-        shell.ToggleRightSide();
+        ASSERT_TRUE( shell.FoldModePanels( "Right", 0 ) );
         fixture.Frames( 3 );
-        ASSERT_TRUE( !rightPanel->IsFolded() && centerBefore == center->GetRect().width && rightBefore == rightPanel->GetRect().width );
+        ASSERT_TRUE( !rightPanel->IsFolded() && centreBefore == pages->GetRect().width && rightBefore == rightPanel->GetRect().width );
 
-        // F11: the Preview layout, and again the layout from before
-        shell.GetSideSplitter()->SetSplitRatio( 0.35f );
-        fixture.Frames( 2 );
-        const Int32 sizedLeft = leftPanel->GetRect().width;
+        // F11: both sides fold, and again both open
         fixture.context->InjectKey( INPUT::KEYCODE_F11, true, 0 );
         fixture.context->InjectKey( INPUT::KEYCODE_F11, false, 0 );
         fixture.Frames( 3 );
-        ASSERT_TRUE( leftPanel->IsFolded() && rightPanel->IsFolded() && CWorkbenchShell::LayoutPreview == shell.GetLayoutManager().GetActivePreset() );
-        ASSERT_TRUE( center->GetRect().width == total - 2 * strip );
+        ASSERT_TRUE( leftPanel->IsFolded() && rightPanel->IsFolded() && bothFolded == pages->GetRect().width );
         fixture.context->InjectKey( INPUT::KEYCODE_F11, true, 0 );
         fixture.context->InjectKey( INPUT::KEYCODE_F11, false, 0 );
         fixture.Frames( 3 );
-        ASSERT_TRUE( !leftPanel->IsFolded() && !rightPanel->IsFolded() && sizedLeft == leftPanel->GetRect().width );
+        ASSERT_TRUE( !leftPanel->IsFolded() && !rightPanel->IsFolded() && centreBefore == pages->GetRect().width );
 
-        // the named layouts
-        ASSERT_TRUE( shell.ApplyLayoutPreset( CWorkbenchShell::LayoutReview ) );
+        // the legacy layout names: the Catalog, its right panel open (Browse, Review) or folded (Preview); the Layout: action does the same
+        CCatalogWorkspace& catalog = *shell.GetCatalogWorkspace();
+        ASSERT_TRUE( shell.ApplyCatalogLayout( "Preview" ) );
         fixture.Frames( 3 );
-        ASSERT_TRUE( leftPanel->IsFolded() && !rightPanel->IsFolded() && CWorkbenchShell::LayoutReview == shell.GetLayoutManager().GetActivePreset() );
-        ASSERT_TRUE( shell.ApplyLayoutPreset( CWorkbenchShell::LayoutBrowse ) );
+        ASSERT_TRUE( CCatalogWorkspace::WorkspaceId == workspaces.GetActiveId() && catalog.GetRightPanel()->IsFolded() );
+        ASSERT_TRUE( shell.ExecuteAction( "Layout:Review" ) );
         fixture.Frames( 3 );
-        ASSERT_TRUE( !leftPanel->IsFolded() && !rightPanel->IsFolded() && centerBefore + 40 > center->GetRect().width && center->GetRect().width + 40 > centerBefore );
-        ASSERT_FALSE( shell.ApplyLayoutPreset( "Nothing" ) );
+        ASSERT_TRUE( !catalog.GetRightPanel()->IsFolded() && CCatalogWorkspace::STATE_GRID == catalog.GetState() );
+        ASSERT_TRUE( workspaces.SwitchTo( CImportWorkspace::WorkspaceId ) && shell.ApplyCatalogLayout( "browse" ) );
+        ASSERT_TRUE( CCatalogWorkspace::WorkspaceId == workspaces.GetActiveId() && !catalog.GetRightPanel()->IsFolded() );
+        ASSERT_FALSE( shell.ApplyCatalogLayout( "Nothing" ) );
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {
@@ -791,56 +825,78 @@ TestWindowArrangement( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Shell layout: the layout of the user is kept in the settings and comes back, with the sides that were folded" )
+    GUCEF_TESTFW_TESTCASE( "Shell layout: the layout the user gave a mode is kept in the settings (Workspaces) and comes back with the side that was folded; "
+                           "the legacy window layout (the node Layout) migrates once into the Catalog: Preview or a folded inspector fold its right panel, Browse is its grid, the legacy workspace leaves the records" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
-        CORE::CDataNode settings( "Config" );
-        CORE::CDataNode* section = settings.Structure( "AssetWorkbench", '/' );
+        CORE::CDataNode section( "Workspaces" );
         Float32 shapedRatio = 0.0f;
         {
-            GUI::CLayoutManager layout;
-            CViewFixture fixture( "views_keep_a", &layout );
+            CViewFixture fixture( "views_keep_a" );
             ASSERT_TRUE( fixture.ready );
             fixture.Frames( 3 );
-            fixture.shell->GetSideSplitter()->SetSplitRatio( 0.4f );
-            fixture.shell->GetMainSplitter()->SetSplitRatio( 0.6f );
-            fixture.shell->GetRightPanel()->SetFolded( true );
-            shapedRatio = fixture.shell->GetSideSplitter()->GetSplitRatio();
-            ASSERT_TRUE( layout.Save( *section ) );
+            CCatalogWorkspace& catalog = *fixture.shell->GetCatalogWorkspace();
+            catalog.GetSplitter()->SetSplitRatio( 0.6f );
+            catalog.GetRightPanel()->SetFolded( true );
+            fixture.Frames( 2 );
+            shapedRatio = catalog.GetSplitter()->GetSplitRatio();
+            ASSERT_TRUE( fixture.shell->GetFrame()->GetWorkspaces().Save( section ) );
         }
         {
-            // a settings file of another version has more and less than this one needs
-            CORE::CDataNode* layoutNode = section->FindChild( "Layout" );
-            ASSERT_TRUE( GUCEF_NULL != layoutNode );
-            CORE::CDataNode* current = layoutNode->FindChild( "Current" );
-            ASSERT_TRUE( GUCEF_NULL != current );
-            CORE::CDataNode* entry = current->AddChild( "Splitter" );
-            entry->SetAttribute( "name", "TheSplitterOfALaterVersion" );
-            entry->SetAttribute( "ratio", "0.3" );
-            current->AddChild( "WhatEverElse" )->SetAttribute( "name", "x" );
-        }
-        GUI::CLayoutManager restored;
-        ASSERT_TRUE( restored.Load( *section ) );
-        {
-            CViewFixture fixture( "views_keep_b", &restored );
+            CViewFixture fixture( "views_keep_b" );
             ASSERT_TRUE( fixture.ready );
+            ASSERT_TRUE( fixture.shell->GetFrame()->GetWorkspaces().Load( section ) );
             fixture.Frames( 3 );
-            ASSERT_TRUE( 0.4f - fixture.shell->GetSideSplitter()->GetSplitRatio() < 0.001f && fixture.shell->GetSideSplitter()->GetSplitRatio() - 0.4f < 0.001f );
-            ASSERT_TRUE( shapedRatio == fixture.shell->GetSideSplitter()->GetSplitRatio() );
-            ASSERT_TRUE( fixture.shell->GetRightPanel()->IsFolded() && !fixture.shell->GetLeftPanel()->IsFolded() );
-            ASSERT_TRUE( fixture.shell->GetRightPanel()->GetFoldedExtent() == fixture.shell->GetRightPanel()->GetRect().width );
-            // the built in layouts are still there, the user ones are the user's
-            ASSERT_TRUE( fixture.shell->GetLayoutManager().HasPreset( CWorkbenchShell::LayoutPreview ) );
+            CCatalogWorkspace& catalog = *fixture.shell->GetCatalogWorkspace();
+            ASSERT_TRUE( shapedRatio - catalog.GetSplitter()->GetSplitRatio() < 0.001f && catalog.GetSplitter()->GetSplitRatio() - shapedRatio < 0.001f );
+            ASSERT_TRUE( catalog.GetRightPanel()->IsFolded() && catalog.GetRightPanel()->GetFoldedExtent() == catalog.GetRightPanel()->GetRect().width );
         }
 
-        // nothing stored: the window starts as it did
-        GUI::CLayoutManager none;
-        CViewFixture fixture( "views_keep_c", &none );
+        // legacy settings: the Preview layout, the workspace "workbench" active and recorded
+        CORE::CDataNode legacy( "Layout" );
+        legacy.SetAttribute( "active", "Preview" );
+        GUI::CLayoutState old;
+        old.SetSplitRatio( "SideSplit", 0.28f );
+        old.SetFolded( "LeftSide", true );
+        old.SetFolded( "RightSide", true );
+        ASSERT_TRUE( old.Save( *legacy.AddChild( "Current" ) ) );
+        CORE::CDataNode oldWorkspaces( "Workspaces" );
+        oldWorkspaces.SetAttribute( "Active", CCatalogWorkspace::LegacyWorkspaceId );
+        oldWorkspaces.AddChild( CCatalogWorkspace::LegacyWorkspaceId )->AddChild( "Layout" );
+        ASSERT_TRUE( CCatalogWorkspace::MigrateLegacySettings( &legacy, oldWorkspaces ) );
+        ASSERT_TRUE( GUCEF_NULL == oldWorkspaces.FindChild( CCatalogWorkspace::LegacyWorkspaceId ) );
+        ASSERT_TRUE( CCatalogWorkspace::WorkspaceId == oldWorkspaces.GetAttributeValueOrChildValueByName( "Active" ).AsString( CORE::CString::Empty, true ) );
+        const CORE::CDataNode* migrated = oldWorkspaces.FindChild( CCatalogWorkspace::WorkspaceId );
+        ASSERT_TRUE( GUCEF_NULL != migrated && GUCEF_NULL != migrated->FindChild( "State" ) && GUCEF_NULL != migrated->FindChild( "Layout" ) );
+        ASSERT_TRUE( GUCEF_NULL != migrated->FindChild( "Layout" )->FindChild( "Standard" ) && GUCEF_NULL != migrated->FindChild( "Layout" )->FindChild( "Wide" ) );
+        // once: a Catalog with a layout of its own keeps it
+        ASSERT_FALSE( CCatalogWorkspace::MigrateLegacySettings( &legacy, oldWorkspaces ) );
+        {
+            CViewFixture fixture( "views_keep_c" );
+            ASSERT_TRUE( fixture.ready );
+            GUI::CWorkspaceManager& workspaces = fixture.shell->GetFrame()->GetWorkspaces();
+            ASSERT_TRUE( workspaces.Load( oldWorkspaces ) && CCatalogWorkspace::WorkspaceId == workspaces.GetLoadedActiveId() );
+            fixture.Frames( 3 );
+            ASSERT_TRUE( fixture.shell->GetCatalogWorkspace()->GetRightPanel()->IsFolded() );
+        }
+
+        // Browse: the grid with the right panel open, which is the default: no layout of the user is written
+        CORE::CDataNode browse( "Layout" );
+        browse.SetAttribute( "active", "Browse" );
+        CORE::CDataNode browseWorkspaces( "Workspaces" );
+        ASSERT_TRUE( CCatalogWorkspace::MigrateLegacySettings( &browse, browseWorkspaces ) );
+        const CORE::CDataNode* browseCatalog = browseWorkspaces.FindChild( CCatalogWorkspace::WorkspaceId );
+        const CORE::CDataNode* catalogLayout = GUCEF_NULL != browseCatalog ? browseCatalog->FindChild( "Layout" ) : GUCEF_NULL;
+        ASSERT_TRUE( GUCEF_NULL != catalogLayout && !catalogLayout->HasChildren() );
+        ASSERT_FALSE( CCatalogWorkspace::MigrateLegacySettings( GUCEF_NULL, browseWorkspaces ) );
+
+        // nothing stored: the Catalog starts with its right panel open
+        CViewFixture fixture( "views_keep_d" );
         ASSERT_TRUE( fixture.ready );
         fixture.Frames( 3 );
-        ASSERT_TRUE( !fixture.shell->GetLeftPanel()->IsFolded() && !fixture.shell->GetRightPanel()->IsFolded() );
+        ASSERT_TRUE( !fixture.shell->GetCatalogWorkspace()->GetRightPanel()->IsFolded() );
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {

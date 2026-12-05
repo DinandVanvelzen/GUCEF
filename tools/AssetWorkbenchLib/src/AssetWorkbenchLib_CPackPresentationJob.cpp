@@ -67,6 +67,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHASSETPRESENTER_H
+#include "AssetWorkbenchLib_CWorkbenchAssetPresenter.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHASSETPRESENTER_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHASSETPRESENTER_H ? */
+
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
@@ -123,7 +128,7 @@ CPackPresentationJob::CPackPresentationJob( CWorkbenchShell& shell, const CPackP
     , m_kept( false )
     , m_problem()
     , m_prefersCooked( shell.IsCookedOutputPreferred() )
-    , m_forceCook( shell.m_cookForPresentation )
+    , m_forceCook( shell.m_presenter->m_cookForPresentation )
     , m_cookRequest()
     , m_cookMounted( false )
     , m_cookKept( false )
@@ -133,7 +138,7 @@ CPackPresentationJob::CPackPresentationJob( CWorkbenchShell& shell, const CPackP
     , m_cookedResult( false )
 {GUCEF_TRACE;
 
-    shell.m_cookForPresentation = false;
+    shell.m_presenter->m_cookForPresentation = false;
     if ( !m_prefersCooked )
         m_presentation.cookedNote = "Prefer cooked output is off";
 
@@ -251,8 +256,8 @@ CPackPresentationJob::TakeOverShownConversion( const CPackAssetConverter::SReque
 {GUCEF_TRACE;
 
     // the folder of the conversion that is shown is the folder of this job (the same asset again): it stays mounted when the old view goes
-    if ( m_shell.m_hasConversion && CPackAssetConverter::GetCacheMountPoint( m_shell.m_conversion ) == CPackAssetConverter::GetCacheMountPoint( own ) )
-        m_shell.m_hasConversion = false;
+    if ( m_shell.m_presenter->m_hasConversion && CPackAssetConverter::GetCacheMountPoint( m_shell.m_presenter->m_conversion ) == CPackAssetConverter::GetCacheMountPoint( own ) )
+        m_shell.m_presenter->m_hasConversion = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -302,7 +307,7 @@ CPackPresentationJob::ProbeCookedPack( const CORE::CString& packSource, const CO
     {
         const CORE::CString mountPoint = CPackAssetConverter::GetCacheMountPoint( m_cookRequest );
         // a conversion that is shown already holds its mount: this job does not own it
-        const bool shownAlready = m_shell.m_hasConversion && CPackAssetConverter::GetCacheMountPoint( m_shell.m_conversion ) == mountPoint;
+        const bool shownAlready = m_shell.m_presenter->m_hasConversion && CPackAssetConverter::GetCacheMountPoint( m_shell.m_presenter->m_conversion ) == mountPoint;
         if ( !shownAlready )
         {
             m_shell.m_mounter.Adopt( mountPoint );
@@ -327,7 +332,7 @@ CPackPresentationJob::ProbeCookedModels( void )
     for ( size_t i=0; i<m_models.size(); ++i )
     {
         SModel& model = m_models[ i ];
-        model.probed = m_shell.ProbeCooked( model.vfsPath, model.cooked );
+        model.probed = m_shell.m_presenter->ProbeCooked( model.vfsPath, model.cooked );
         // a model of the showcase is a mesh; the cooked scene of an asset is not
         if ( model.probed && "mesh" != CAssetTypeResolver::GetExtension( model.cooked.mainFile ).Lowercase() )
             model.probed = false;
@@ -556,7 +561,7 @@ CPackPresentationJob::Failed( const CORE::CString& problem )
 {GUCEF_TRACE;
 
     m_problem = problem;
-    m_shell.m_openStepFailed = true;
+    m_shell.m_presenter->m_openStepFailed = true;
     m_shell.ReportProblem( m_presentation.packRoot, problem );
     ReleaseOwnMount();
     return STEP_FAILED;
@@ -568,7 +573,7 @@ CIAssetLoadJob::EStepResult
 CPackPresentationJob::Done( void )
 {GUCEF_TRACE;
 
-    m_shell.FinishPackPresentation( m_presentation );
+    m_shell.m_presenter->FinishPackPresentation( m_presentation );
     // the folder of the conversion stays mounted as long as its result is shown
     if ( m_converts && m_problem.IsNULLOrEmpty() )
     {
@@ -578,13 +583,13 @@ CPackPresentationJob::Done( void )
             ReleaseOwnMount();
             if ( m_cookMounted && !m_cookKept )
             {
-                m_shell.KeepConversion( m_cookRequest );
+                m_shell.m_presenter->KeepConversion( m_cookRequest );
                 m_cookKept = true;
             }
         }
         else
         {
-            m_shell.KeepConversion( m_request );
+            m_shell.m_presenter->KeepConversion( m_request );
             m_kept = true;
             ReleaseCookMount();
         }
@@ -601,15 +606,15 @@ CPackPresentationJob::StepConvertedModel( void )
     if ( 0 == m_step++ )
     {
         TakeOverShownConversion( m_request );
-        m_shell.UnloadViews();
+        m_shell.m_presenter->UnloadViews();
         // the quick look says what the cooked output is, in the inspector of the model as well as in the presentation
-        m_shell.m_sourceText = m_presentation.GetSourceDescription();
-        if ( !m_shell.ShowModelLoad( m_mainVfs, &m_mainPrepared ) )
+        m_shell.m_presenter->m_sourceText = m_presentation.GetSourceDescription();
+        if ( !m_shell.m_presenter->ShowModelLoad( m_mainVfs, &m_mainPrepared ) )
             return Failed( "The converted model cannot be shown" );
         return STEP_MORE;
     }
-    m_shell.ShowModelFinish();
-    m_shell.ApplyPresentationCamera( m_presentation );
+    m_shell.m_presenter->ShowModelFinish();
+    m_shell.m_presenter->ApplyPresentationCamera( m_presentation );
     return Done();
 }
 
@@ -624,17 +629,17 @@ CPackPresentationJob::StepCookedScene( void )
                                                      : ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( CPackAssetConverter::GetCacheMountPoint( m_request ), "out" ), "desktop" );
     // the folder that is shown already is the folder this job found: it stays mounted when the old view goes
     TakeOverShownConversion( m_useCooked ? m_cookRequest : m_request );
-    m_shell.UnloadViews();
+    m_shell.m_presenter->UnloadViews();
     // the files of a conversion that just ran are new to the resource group of their mount: it is made again with them
     if ( m_cookedResult )
         m_shell.m_mounter.InvalidateResourceGroup( main );
     // the scene names its meshes and the materials their pictures by file name: the folder of the cooked profile is a place of the group
     m_shell.m_mounter.AddResourceLocation( profileFolder );
-    m_shell.m_sourceText = CCookedOutputResolver::GetCookedLabel();
+    m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel();
     bool shown = false;
     if ( "scene" == CAssetTypeResolver::GetExtension( main ).Lowercase() )
     {
-        shown = m_shell.ShowScene( main, false );
+        shown = m_shell.ShowScene( main );
     }
     else
     {
@@ -642,13 +647,13 @@ CPackPresentationJob::StepCookedScene( void )
         const CORE::CString group = m_shell.m_mounter.GetResourceGroup( main, relative );
         if ( !group.IsNULLOrEmpty() )
             CParticlePreview::ParseMaterialsNear( group, relative );
-        shown = m_shell.ShowModelLoad( main, GUCEF_NULL );
+        shown = m_shell.m_presenter->ShowModelLoad( main, GUCEF_NULL );
         if ( shown )
-            m_shell.ShowModelFinish();
+            m_shell.m_presenter->ShowModelFinish();
     }
     if ( !shown )
         return Failed( "The cooked output cannot be shown" );
-    m_shell.ApplyPresentationCamera( m_presentation );
+    m_shell.m_presenter->ApplyPresentationCamera( m_presentation );
     m_presentation.cooked = true;
     return Done();
 }
@@ -660,7 +665,7 @@ CPackPresentationJob::StepConvertedScene( void )
 {GUCEF_TRACE;
 
     TakeOverShownConversion( m_request );
-    m_shell.UnloadViews();
+    m_shell.m_presenter->UnloadViews();
     // the cooked materials name their pictures from the folder of the cooked profile
     if ( m_converts )
         m_shell.m_mounter.AddResourceLocation( CPackAssetConverter::GetCacheMountPoint( m_request ) + "/out/desktop" );
@@ -669,19 +674,19 @@ CPackPresentationJob::StepConvertedScene( void )
     if ( particles ? !m_shell.ShowParticles( path ) : !m_shell.ShowScene( path ) )
         return Failed( "The effect cannot be shown" );
     // an effect that has not run yet has no size: it is run for a moment to see how far it reaches, and the camera frames that
-    if ( m_shell.m_particles.GetSystemCount() > 0 )
+    if ( m_shell.m_presenter->m_particles.GetSystemCount() > 0 )
     {
-        m_shell.m_particles.SetTime( 0.8f );
+        m_shell.m_presenter->m_particles.SetTime( 0.8f );
         COrbitController::SVector3 center;
         Float32 radius = 0.0f;
-        if ( m_shell.m_particles.GetBoundingSphere( center, radius ) )
+        if ( m_shell.m_presenter->m_particles.GetBoundingSphere( center, radius ) )
         {
             m_shell.m_controller.SetBounds( center, radius * 1.6f > 0.3f ? radius * 1.6f : 0.3f );
             m_shell.m_stage.SetGridUnit( radius > 0.0f ? radius / 2.0f : 0.1f );
         }
-        m_shell.m_particles.SetTime( 0.0f );
+        m_shell.m_presenter->m_particles.SetTime( 0.0f );
     }
-    m_shell.ApplyPresentationView( m_presentation.viewPreset );
+    m_shell.m_presenter->ApplyPresentationView( m_presentation.viewPreset );
     return Done();
 }
 
@@ -693,7 +698,7 @@ CPackPresentationJob::StepGrid( void )
 
     if ( 0 == m_step )
     {
-        m_shell.UnloadViews();
+        m_shell.m_presenter->UnloadViews();
         ++m_step;
         return STEP_MORE;
     }
@@ -706,17 +711,17 @@ CPackPresentationJob::StepGrid( void )
         if ( model.useCooked )
         {
             CParticlePreview::ParseMaterialsNear( model.cookedGroup, model.cookedRelative );
-            m_shell.m_showcase.AddModel( model.cookedGroup, model.cookedRelative, model.path, model.prepared );
+            m_shell.m_presenter->m_showcase.AddModel( model.cookedGroup, model.cookedRelative, model.path, model.prepared );
         }
         else
         {
-            m_shell.m_showcase.AddModel( model.group, model.relative, model.path, model.prepared );
+            m_shell.m_presenter->m_showcase.AddModel( model.group, model.relative, model.path, model.prepared );
         }
         return STEP_MORE;
     }
-    if ( 0 == m_shell.m_showcase.GetModelCount() )
+    if ( 0 == m_shell.m_presenter->m_showcase.GetModelCount() )
         return Failed( "None of the models of the pack can be shown" );
-    m_shell.FinishShowcase();
+    m_shell.m_presenter->FinishShowcase();
     return Done();
 }
 
@@ -733,26 +738,26 @@ CPackPresentationJob::StepSingle( void )
         {
             if ( 0 == m_step++ )
             {
-                m_shell.UnloadViews();
+                m_shell.m_presenter->UnloadViews();
                 if ( !m_models.empty() && m_models[ 0 ].useCooked )
                 {
-                    m_shell.m_sourceText = CCookedOutputResolver::GetCookedLabel();
+                    m_shell.m_presenter->m_sourceText = CCookedOutputResolver::GetCookedLabel();
                     CParticlePreview::ParseMaterialsNear( m_models[ 0 ].cookedGroup, m_models[ 0 ].cookedRelative );
-                    if ( !m_shell.ShowModelLoad( m_models[ 0 ].cooked.mainFile, &m_models[ 0 ].prepared ) )
+                    if ( !m_shell.m_presenter->ShowModelLoad( m_models[ 0 ].cooked.mainFile, &m_models[ 0 ].prepared ) )
                         return Failed( "The cooked model of the animation pack cannot be shown" );
                     return STEP_MORE;
                 }
-                if ( m_models.empty() || !m_shell.ShowModelLoad( first, &m_models[ 0 ].prepared ) )
+                if ( m_models.empty() || !m_shell.m_presenter->ShowModelLoad( first, &m_models[ 0 ].prepared ) )
                     return Failed( "The model of the animation pack cannot be shown" );
                 return STEP_MORE;
             }
-            m_shell.ShowModelFinish();
-            m_shell.PlayFirstClip();
+            m_shell.m_presenter->ShowModelFinish();
+            m_shell.m_presenter->PlayFirstClip();
             return Done();
         }
         case CPackPresentation::KIND_MATERIAL_PREVIEW:
         {
-            m_shell.UnloadViews();
+            m_shell.m_presenter->UnloadViews();
             if ( first.IsNULLOrEmpty() || !m_shell.ShowMaterial( first ) )
                 return Failed( "The material cannot be shown" );
             return Done();
@@ -760,16 +765,16 @@ CPackPresentationJob::StepSingle( void )
         case CPackPresentation::KIND_IMAGE_GRID:
         case CPackPresentation::KIND_ENVIRONMENT_PREVIEW:
         {
-            m_shell.UnloadViews();
-            if ( first.IsNULLOrEmpty() || !m_shell.ShowTexture( first ) )
+            m_shell.m_presenter->UnloadViews();
+            if ( first.IsNULLOrEmpty() || !m_shell.m_presenter->ShowTexture( first ) )
                 return Failed( "The picture cannot be shown" );
-            m_shell.ShowTextureFinish();
+            m_shell.m_presenter->ShowTextureFinish();
             return Done();
         }
         default:
         {
             // the summary and the audio pack: nothing in 3D, the inspector holds the summary and the list
-            m_shell.UnloadViews();
+            m_shell.m_presenter->UnloadViews();
             return Done();
         }
     }
@@ -781,7 +786,7 @@ CIAssetLoadJob::EStepResult
 CPackPresentationJob::Step( void )
 {GUCEF_TRACE;
 
-    m_shell.m_openStepFailed = false;
+    m_shell.m_presenter->m_openStepFailed = false;
     switch ( m_presentation.kind )
     {
         case CPackPresentation::KIND_PORTRAIT:
@@ -816,7 +821,7 @@ CPackPresentationJob::Discard( void )
         CModelView::DiscardPrepared( m_models[ i ].prepared );
     // a request that was ended between its pieces leaves a half made presentation
     if ( m_step > 0 && m_shell.m_initialized )
-        m_shell.UnloadViews();
+        m_shell.m_presenter->UnloadViews();
     m_step = 0;
     ReleaseOwnMount();
 }

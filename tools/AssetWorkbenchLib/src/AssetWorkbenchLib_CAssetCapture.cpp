@@ -69,6 +69,16 @@
 #define ASSETWORKBENCHLIB_CTEXTUREVIEW_H
 #endif /* ASSETWORKBENCHLIB_CTEXTUREVIEW_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHSCENESETUP_H
+#include "AssetWorkbenchLib_CPhotoboothSceneSetup.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHSCENESETUP_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHSCENESETUP_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHLIMITS_H
+#include "AssetWorkbenchLib_CPhotoboothLimits.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHLIMITS_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHLIMITS_H ? */
+
 #include "AssetWorkbenchLib_CAssetCapture.h"
 
 /*-------------------------------------------------------------------------//
@@ -274,21 +284,41 @@ CAssetCapture::RenderStage( IMAGE::TPixelMapPtr& pixels )
     if ( !m_stage.IsInitialized() )
         return false;
     CStageFrameListener listener( m_stage );
+    if ( !DrawFrame( m_window, listener ) || !listener.WasRendered() )
+        return false;
+    return m_stage.ReadPixels( pixels );
+}
+
+/*-------------------------------------------------------------------------*/
+
+GUIDRIVEROGRE::COgreWindowContext*
+CAssetCapture::GetWindow( void ) const
+{GUCEF_TRACE;
+
+    return m_window;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetCapture::DrawFrame( GUIDRIVEROGRE::COgreWindowContext* window, Ogre::FrameListener& listener )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() )
+        return false;
     Ogre::Root& root = Ogre::Root::getSingleton();
     root.addFrameListener( &listener );
     bool framed = false;
     try
     {
-        framed = GUCEF_NULL != m_window ? m_window->RenderFrame() : root.renderOneFrame();
+        framed = GUCEF_NULL != window ? window->RenderFrame() : root.renderOneFrame();
     }
     catch ( const Ogre::Exception& e )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CAssetCapture: The frame cannot be drawn: " << e.getFullDescription() );
     }
     root.removeFrameListener( &listener );
-    if ( !framed || !listener.WasRendered() )
-        return false;
-    return m_stage.ReadPixels( pixels );
+    return framed;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -412,7 +442,7 @@ CAssetCapture::CaptureTextureSheet( const CORE::CString& vfsPath, UInt32 size, b
 /*-------------------------------------------------------------------------*/
 
 bool
-CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& vfsPath, EAssetKind kind, bool sheetNotThumbnail, UInt32 thumbnailSize, IMAGE::TPixelMapPtr& result, bool fourViews )
+CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& vfsPath, EAssetKind kind, bool sheetNotThumbnail, UInt32 thumbnailSize, IMAGE::TPixelMapPtr& result, bool fourViews, const SPhotoRequest* photo )
 {GUCEF_TRACE;
 
     if ( !m_stage.IsInitialized() )
@@ -501,6 +531,9 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
         }
     }
 
+    if ( GUCEF_NULL != photo )
+        return TakePhotoOfStage( vfsPath, shown, controller, *photo );
+
     if ( sheetNotThumbnail )
         return fourViews ? CaptureFourViewsOf( shown, controller, result ) : CaptureViewsOf( shown, controller, result );
 
@@ -512,6 +545,64 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
         shown->Update( controller );
     m_stage.ApplyController( controller );
     return RenderStage( result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetCapture::TakePhotoOfStage( const CORE::CString& vfsPath, CModelView* model, COrbitController& controller, const SPhotoRequest& photo )
+{GUCEF_TRACE;
+
+    CPhotoboothSettings settings( *photo.settings );
+    CPhotoboothSceneSetup::ApplyCamera( settings, controller );
+    if ( GUCEF_NULL != model )
+        model->Update( controller );
+    m_stage.SetLightRig( *photo.rig );
+    CPhotoboothSceneSetup::ApplyModelTransform( settings, m_stage, controller );
+    m_stage.SetMainProjection( settings.projection, 0.0f );
+    m_stage.ApplyController( controller );
+    // the shot records the camera it was taken with
+    CPhotoboothSceneSetup::StoreCamera( controller, settings );
+    settings.lightRigName = photo.rig->name;
+    settings.hasInlineLightRig = false;
+
+    bool taken = false;
+    {
+        CPhotoboothJob job( m_stage, m_window, GUCEF_NULL );
+        photo.limits->ApplyTo( job );
+        taken = job.Run( settings, vfsPath, *photo.result );
+    }
+    m_stage.ResetContentTransform();
+    m_stage.SetMainProjection( CWorkbenchViewLayout::PROJECTION_PERSPECTIVE, 0.0f );
+    return taken;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetCapture::TakePhoto( CAssetMounter& mounter, const CORE::CString& vfsPath, const CPhotoboothSettings& settings, const CStageLightRig& rig,
+                          const CPhotoboothLimits& limits, CPhotoboothResult& result )
+{GUCEF_TRACE;
+
+    result.Clear();
+    const EAssetKind kind = CAssetTypeResolver::GetKind( vfsPath );
+    if ( ASSETKIND_TEXTURE == kind || ASSETKIND_IMAGE == kind )
+    {
+        result.problem = vfsPath + " is a picture, not a 3D asset";
+        return false;
+    }
+    SPhotoRequest photo;
+    photo.settings = &settings;
+    photo.rig = &rig;
+    photo.limits = &limits;
+    photo.result = &result;
+    IMAGE::TPixelMapPtr unused;
+    if ( CaptureNonTexture( mounter, vfsPath, kind, true, 0, unused, false, &photo ) )
+        return true;
+    result.success = false;
+    if ( result.problem.IsNULLOrEmpty() )
+        result.problem = "The asset " + vfsPath + " cannot be loaded as a 3D asset of the mounts";
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

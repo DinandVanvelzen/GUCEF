@@ -59,9 +59,12 @@ struct STooltip
 const STooltip g_tooltips[] =
 {
     { "MenuBar", "The menus of the workbench: File, View and Help (Ctrl+, opens the settings, F1 the help)" },
-    { "LeftTabs/Content", "The files of this computer and the folders and packs that are mounted" },
-    { "LeftTabs/Scene", "The nodes of the scene that is shown" },
-    { "LeftTabs/Sources", "The primary store and the online stores, with their sign in, library and downloads" },
+    { "catalog.ViewerTabs/3D", "The 3D view of the asset that is shown" },
+    { "catalog.ViewerTabs/Image", "The picture or texture that is shown" },
+    { "catalog.ViewerTabs/UV", "The texture coordinates of the sub mesh that is selected" },
+    { "catalog.ViewerTabs/Scene", "The nodes of the scene that is shown; the inspector shows the selected node" },
+    { "DrawerTabs/Messages", "The warnings, errors and notes of the workbench (Ctrl+M)" },
+    { "DrawerTabs/Jobs", "The jobs of the asset store service, downloads included, and the way to the jobs overview (Ctrl+J)" },
     { "CenterTabs/3D", "The 3D view with the time line of the animation clips" },
     { "CenterTabs/Image", "The picture that is shown" },
     { "CenterTabs/Texture", "The texture that is shown, as the GPU has it" },

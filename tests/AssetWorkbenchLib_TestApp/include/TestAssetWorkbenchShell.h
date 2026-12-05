@@ -22,4 +22,7 @@
 /** The tests of the shell: the forms of gucefGUI composed into the workbench, on the GUI driver ImGuiOgre */
 void PerformAssetWorkbenchShellTests( void );
 
+/** The tests of the bone tools in the shell (Add bone, Add chain, the bone operations of the Rig menu and the rig command); also part of the shell tests */
+void PerformAssetWorkbenchBoneToolShellTests( void );
+
 #endif /* ASSETWORKBENCHLIB_TESTAPP_TESTSHELL_H ? */

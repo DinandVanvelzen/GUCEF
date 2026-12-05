@@ -86,8 +86,8 @@ namespace ASSETWORKBENCH {
  *
  *  Everything goes through the asset store service (ASSETSTORE::CIAssetStoreService), which is not owned and has to outlive the
  *  model. With a service in this process the vocabulary, the suggestions and the saved searches are asked of it when they are
- *  needed, as the store itself answers them. With a service that is not in process nothing waits on the GUI thread (section 5.1
- *  of the service design): the vocabulary and the saved searches are cached, asked for at the start and again when the
+ *  needed, as the store itself answers them. With a service that is not in process nothing waits on the
+ *  GUI thread: the vocabulary and the saved searches are cached, asked for at the start and again when the
  *  catalogue says they changed (FilterDescriptionChangedEvent and SavedSearchesChangedEvent follow); suggestions come from a
  *  cache by prefix (512 prefixes, the least recently used goes first, cleared by a change of the vocabulary), a prefix that is
  *  not there is asked for in the background and SuggestionsChangedEvent tells the form when its answer arrived; a saved search

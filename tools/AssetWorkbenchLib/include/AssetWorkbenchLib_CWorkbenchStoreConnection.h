@@ -96,8 +96,8 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The way from "no remote store" to the workbench working on the asset store service of a server (gucefASSETSTORE_RemoteNetworking_Design.md
- *  3.4, 5 and 5.6), as one object with a state and events, for the settings page, the menu, the console and the command line:
+ *  The way from "no remote store" to the workbench working on the asset store service of a server,
+ *  as one object with a state and events, for the settings page, the menu, the console and the command line:
  *
  *  - Finding: a look on the local network for services of the type _gucef-assetstore._tcp (CServiceFinder, on by default, a pool task
  *    that ends after the look). What is heard is a list of candidates to offer, never trust.
@@ -111,7 +111,7 @@ namespace ASSETWORKBENCH {
  *  - Connecting: a CRemoteAssetStoreService is made and opened on a pool task (it waits for the link, the session and the description of
  *    the service while the interface goes on). When it is open ServiceReadyEvent is raised and GetService() has it; the application then
  *    lets the sources, the transfers and the bulk conversion work on it.
- *  - Staying connected: the connection of the service reconnects by itself (case A to E of the design: prompt first attempt, full jitter
+ *  - Staying connected: the connection of the service reconnects by itself (prompt first attempt, full jitter
  *    backoff, resume, wake detection) and this object follows its state: STATE_OFFLINE while the link is gone (the service stays in
  *    use, the views keep what they showed), STATE_CONNECTED again when it is back. A permanent refusal (another key, a revoked device,
  *    an old token) ends the connection: ServiceLostEvent, the error in words and STATE_DISCONNECTED. A first connect that could not reach

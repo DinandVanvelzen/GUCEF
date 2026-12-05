@@ -29,6 +29,11 @@
 #define GUCEF_INPUT_KEYBOARD_H
 #endif /* GUCEF_INPUT_KEYBOARD_H ? */
 
+#ifndef GUCEF_GEOMETRY_CTRAY3D_H
+#include "gucefGEOMETRY_CTRay3D.h"
+#define GUCEF_GEOMETRY_CTRAY3D_H
+#endif /* GUCEF_GEOMETRY_CTRAY3D_H ? */
+
 #include "AssetWorkbenchLib_COrbitController.h"
 
 /* near and far are macros of the Windows headers, undefine them so they can be used as identifiers */
@@ -612,6 +617,32 @@ COrbitController::ClampAngles( void )
         m_yaw -= 2.0f * Pi;
     while ( m_yaw < -Pi )
         m_yaw += 2.0f * Pi;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COrbitController::GetPickRay( Float32 x, Float32 y, UInt32 surfaceWidth, UInt32 surfaceHeight, GEOMETRY::CTRay3D< Float32 >& ray ) const
+{GUCEF_TRACE;
+
+    if ( 0 == surfaceWidth || 0 == surfaceHeight )
+        return false;
+    SVector3 forward, right, up;
+    GetBasis( forward, right, up );
+    const Float32 tanHalf = tanf( 0.5f * m_fieldOfView * Pi / 180.0f );
+    const Float32 aspect = (Float32) surfaceWidth / (Float32) surfaceHeight;
+    // the point on the picture plane at distance 1 from the eye, from -1 to 1 across and up
+    const Float32 across = ( 2.0f * x / (Float32) surfaceWidth - 1.0f ) * tanHalf * aspect;
+    const Float32 above = ( 1.0f - 2.0f * y / (Float32) surfaceHeight ) * tanHalf;
+    const MATH::CTVector3D< Float32 > direction( forward.x + across * right.x + above * up.x,
+                                                 forward.y + across * right.y + above * up.y,
+                                                 forward.z + across * right.z + above * up.z );
+    MATH::CTDirectionVector3D< Float32 > unit;
+    if ( !MATH::CTDirectionVector3D< Float32 >::TryCreate( direction, unit ) )
+        return false;
+    const SVector3 eye = GetEye();
+    ray = GEOMETRY::CTRay3D< Float32 >( MATH::CTPoint3D< Float32 >( eye.x, eye.y, eye.z ), unit );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -558,7 +558,7 @@ class CSignInFixture
         if ( GUCEF_NULL != authManager )
             shell->SetAuthManager( authManager );
         sourcesOpened = shell->InitializeSources( settings );
-        shell->ShowLeftTab( 2 );
+        ShowWorkbenchPlace( *shell, WORKBENCHPLACE_SOURCES );
         return sourcesOpened && GUCEF_NULL != shell->GetSignIn();
     }
 
@@ -638,7 +638,7 @@ class CSignInFixture
     /** The store of the web (or of gucefAUTH) as the page shows it: selected, with its line */
     bool SelectStore( const CORE::CString& storeId )
     {
-        shell->ShowLeftTab( 2 );
+        ShowWorkbenchPlace( *shell, WORKBENCHPLACE_SOURCES );
         if ( !Pane().SelectStore( storeId ) )
             return false;
         Frames( 3 );
@@ -1530,7 +1530,7 @@ TestSignInWithoutService( void )
         fixture.shell = GUCEF_NEW CWorkbenchShell( fixture.mounter );
         ASSERT_TRUE( fixture.shell->Initialize( *fixture.context, GUCEF_NULL, MakeCleanTestDir( "signin_noservice_cache2" ) ) );
         ASSERT_TRUE( fixture.shell->InitializeSources( fixture.settings ) && GUCEF_NULL != fixture.shell->GetSignIn() );
-        fixture.shell->ShowLeftTab( 2 );
+        ShowWorkbenchPlace( *fixture.shell, WORKBENCHPLACE_SOURCES );
         CWorkbenchSignIn& plain = *fixture.shell->GetSignIn();
         ASSERT_TRUE( plain.OpenSettings( WebStoreId ) );
         ASSERT_TRUE( AUTHGUI::CSignInSettingsState::KEYRING_UNAVAILABLE == plain.GetSettingsForm()->GetState().keyringState );

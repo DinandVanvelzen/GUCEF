@@ -57,7 +57,24 @@
 
 #include "gucefAUTH_CAuthGlobal.h"
 
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H
+#include "AssetWorkbenchLib_CPhotoboothMode.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCATALOGWORKSPACE_H
+#include "AssetWorkbenchLib_CCatalogWorkspace.h"
+#define ASSETWORKBENCHLIB_CCATALOGWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CCATALOGWORKSPACE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H
+#include "AssetWorkbenchLib_CImportWorkspace.h"
+#define ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H ? */
+
+#include "AssetWorkbenchLib_CWorkbenchConsoleCommands.h"
 #include "AssetWorkbenchLib_CWorkbenchApp.h"
+#include "AssetWorkbenchLib_CWorkbenchHandoff.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -150,6 +167,10 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_resultThumbnails( false )
     , m_downloadFolder()
     , m_resultActionsDone( false )
+    , m_commandLines()
+    , m_commandsDone( false )
+    , m_commandIndex( 0 )
+    , m_commandWaitPulses( 0 )
     , m_storeEndpoint()
     , m_storePairCode()
     , m_storePairOnly( false )
@@ -169,13 +190,16 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_tileSize( DefaultTileSize )
     , m_offscreen( false )
     , m_capturing( false )
+    , m_photoboothMode( false )
+    , m_startMode()
+    , m_photobooth()
+    , m_photoboothLimits()
     , m_videoSettings()
     , m_generalSettings()
     , m_audioSettings()
     , m_preferences()
     , m_sourcesSettings()
     , m_recentLocations()
-    , m_layout()
     , m_layoutChangedTick( 0 )
     , m_credentials()
     , m_workStartTrigger()
@@ -197,6 +221,7 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_stopRequested( false )
     , m_recentDirty( false )
     , m_layoutDirty( false )
+    , m_loadedSession()
     , m_settingsDirty( false )
 {GUCEF_TRACE;
 
@@ -242,10 +267,19 @@ CWorkbenchApp::LogUsage( void )
         "                                     or summary, instead of the default of the pack (not kept)\n"
         "  --view <name>                      the view preset of the 3D view: Frame, Front, Side, Top, Three quarter or Four views (with --capture:\n"
         "                                     Four views writes the sheet of the four view layout instead of the contact sheet)\n"
-        "  --layout <name>                    the layout of the window at the start: Browse, Review or Preview\n"
+        "  --layout <name>                    the Catalog at the start in the fold state of a layout name: Browse, Review or Preview\n"
         "  --renderer <name>                  draw with this renderer (OpenGL, Vulkan) instead of the one of the video settings\n"
         "  --capture <folder> <vfs path>...   headless: write a contact sheet PNG of every asset into the folder and exit\n"
         "  --tile <pixels>                    the size of one view of a contact sheet (default " << DefaultTileSize << ")\n"
+        "  --photobooth <settings.json> <model>\n"
+        "                                     headless: take the photo of the settings (as 'photo export' writes them) of a model of a\n"
+        "                                     mount or a file of the disk, and exit: 0 written, 3 failed, 2 invalid settings\n"
+        "  --photobooth-out <folder>          with --photobooth: write into this folder instead of the one of the settings\n"
+        "  --photobooth-result <file.json>    with --photobooth: write the files and statistics, or the reason, to this file\n"
+        "  --mode <id>                        start the window in this mode: catalog, import, photobooth, animator or rigging (with --open: on that\n"
+        "                                     asset; an asset that is not there asks to reprocess it);\n"
+        "                                     the mode of the last session otherwise\n"
+        "  --photobooth-mode                  the same as --mode photobooth (Ctrl+F12 goes back to the mode before)\n"
         "  --thumbnail-cache <folder>         where the thumbnails of the content browser are kept\n"
         "  --offscreen                        draw without a window on the screen (always so with --capture and no display)\n"
         "  --ingest <path>                    add a folder or archive to the primary store after the start; repeat for more\n"
@@ -259,6 +293,8 @@ CWorkbenchApp::LogUsage( void )
         "  --store-pair-code <code>           pair this computer with the service with the one-time code of a pairing window of the server, then connect\n"
         "  --store-pair-only                  with --store-pair-code: only pair, log the outcome (see --log) and exit: 0 when this computer is paired, 8 when not\n"
         "  --screenshot <file.png>            write the window to the file once the ingests and the search are done, then exit\n"
+        "  --command <console command>        run a command of the console once what is opening is shown (before --screenshot); repeat for more,\n"
+        "                                     for example --command \"rig mode joints\" --command \"rig select Bone_008\"\n"
         "  --bootstrap <file>                 the bootstrap config (plugins) to use instead of the one next to the executable\n"
         "  --config <file>                    the settings file to use instead of the settings of the user\n"
         "  --log <file>                       also write the log to this file\n"
@@ -284,6 +320,26 @@ CWorkbenchApp::ParseCommandLine( void )
             return false;
         else if ( "--offscreen" == arg )
             m_offscreen = true;
+        else if ( "--photobooth" == arg && i+2 < m_argc )
+        {
+            m_capturing = true;
+            m_photobooth.settingsFile = m_argv[ ++i ];
+            m_photobooth.model = m_argv[ ++i ];
+        }
+        else if ( "--photobooth-out" == arg && hasValue )
+            m_photobooth.outputFolder = m_argv[ ++i ];
+        else if ( "--photobooth-result" == arg && hasValue )
+            m_photobooth.resultFile = m_argv[ ++i ];
+        else if ( "--photobooth-mode" == arg )
+        {
+            m_photoboothMode = true;
+            m_startMode = "photobooth";
+        }
+        else if ( "--mode" == arg && hasValue )
+        {
+            m_startMode = CORE::CString( m_argv[ ++i ] ).Lowercase();
+            m_photoboothMode = "photobooth" == m_startMode;
+        }
         else if ( "--mount" == arg && hasValue )
             m_mountSpecs.push_back( m_argv[ ++i ] );
         else if ( "--open" == arg && hasValue )
@@ -316,6 +372,8 @@ CWorkbenchApp::ParseCommandLine( void )
             m_downloadFolder = m_argv[ ++i ];
         else if ( "--screenshot-after" == arg && hasValue )
             m_screenshotDelayInMs = CORE::StringToUInt32( m_argv[ ++i ], 0 );
+        else if ( "--command" == arg && hasValue )
+            m_commandLines.push_back( m_argv[ ++i ] );
         else if ( "--screenshot" == arg && hasValue )
             m_screenshotFile = m_argv[ ++i ];
         else if ( "--store-endpoint" == arg && hasValue )
@@ -357,7 +415,12 @@ CWorkbenchApp::ParseCommandLine( void )
             return false;
         }
     }
-    if ( m_capturing && m_captureAssets.empty() )
+    if ( !m_photobooth.IsAsked() && ( !m_photobooth.outputFolder.IsNULLOrEmpty() || !m_photobooth.resultFile.IsNULLOrEmpty() ) )
+    {
+        GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --photobooth-out and --photobooth-result go with --photobooth <settings.json> <model>" );
+        return false;
+    }
+    if ( m_capturing && m_captureAssets.empty() && !m_photobooth.IsAsked() )
     {
         GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --capture needs a folder and at least one asset" );
         return false;
@@ -403,7 +466,11 @@ const CORE::CString::StringVector& CWorkbenchApp::GetCaptureAssets( void ) const
 const CORE::CString::StringVector& CWorkbenchApp::GetOpenLocations( void ) const { return m_openLocations; }
 GUI::CRecentLocations& CWorkbenchApp::GetRecentLocations( void ) { return m_recentLocations; }
 const CORE::CString& CWorkbenchApp::GetCaptureFolder( void ) const { return m_captureFolder; }
+const CPhotoboothCommandLine& CWorkbenchApp::GetPhotoboothCommandLine( void ) const { return m_photobooth; }
+bool CWorkbenchApp::IsPhotoboothModeAsked( void ) const { return m_photoboothMode; }
+const CPhotoboothLimits& CWorkbenchApp::GetPhotoboothLimits( void ) const { return m_photoboothLimits; }
 const CORE::CString& CWorkbenchApp::GetOpenPath( void ) const { return m_openPath; }
+const CORE::CString& CWorkbenchApp::GetStartMode( void ) const { return m_startMode; }
 const CORE::CString& CWorkbenchApp::GetRenderer( void ) const { return m_renderer; }
 const CORE::CString& CWorkbenchApp::GetThumbnailCacheFolder( void ) const { return m_thumbnailCacheFolder; }
 const CORE::CString::StringVector& CWorkbenchApp::GetIngestPaths( void ) const { return m_ingestPaths; }
@@ -426,10 +493,13 @@ CWorkbenchApp::SaveConfig( CORE::CDataNode& globalConfig ) const
     section->SetAttribute( "thumbnailCache", m_settingsThumbnailCache );
     section->SetAttribute( "captureTileSize", m_settingsTileSize );
     m_recentLocations.Save( *section );
-    m_layout.Save( *section );
+    // the legacy node Layout is not written: the layout belongs to the Catalog (Workspaces/catalog/Layout)
+    section->DelChild( "Layout" );
+    SaveSession( *section );
     CWorkbenchPreferences preferences( m_preferences );
     preferences.settingsVersion = CWorkbenchPreferences::CurrentSettingsVersion;
     preferences.Save( *section );
+    m_photoboothLimits.Save( *section );
     CORE::CDataNode* appArgs = globalConfig.Structure( "Main/AppArgs", '/' );
     appArgs->SetAttribute( "minimalLogLevel", m_minimalLogLevel );
     appArgs->SetAttribute( "logFile", m_settingsLogFile );
@@ -453,8 +523,24 @@ CWorkbenchApp::LoadConfig( const CORE::CDataNode& globalConfig )
         if ( DefaultTileSize == m_tileSize )
             m_tileSize = m_settingsTileSize;
         m_recentLocations.Load( *section );
-        m_layout.Load( *section );
+        // the recent assets and the modes wait for the shell
+        m_loadedSession.Clear();
+        m_loadedSession.SetName( "Session" );
+        const CORE::CDataNode* recentAssets = section->FindChild( CWorkbenchAssetContext::RecentAssetsNodeName );
+        if ( GUCEF_NULL != recentAssets )
+            m_loadedSession.AddChild( *recentAssets );
+        const CORE::CDataNode* workspaces = section->FindChild( "Workspaces" );
+        if ( GUCEF_NULL != workspaces )
+            m_loadedSession.AddChild( *workspaces );
+        // the legacy window settings, once: the layout becomes the Catalog's, the legacy workspace leaves the records
+        const CORE::CDataNode* legacyLayout = section->FindChild( "Layout" );
+        CORE::CDataNode* sessionWorkspaces = m_loadedSession.FindChild( "Workspaces" );
+        if ( GUCEF_NULL == sessionWorkspaces && GUCEF_NULL != legacyLayout )
+            sessionWorkspaces = m_loadedSession.AddChild( "Workspaces" );
+        if ( GUCEF_NULL != sessionWorkspaces && CCatalogWorkspace::MigrateLegacySettings( legacyLayout, *sessionWorkspaces ) )
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": The legacy window layout is the layout of the Catalog" );
         m_preferences.Load( *section );
+        m_photoboothLimits.Load( *section );
     }
     const CORE::CDataNode* appArgs = globalConfig.Search( "Main/AppArgs", '/', true, true );
     if ( GUCEF_NULL != appArgs )
@@ -514,7 +600,7 @@ void
 CWorkbenchApp::Start( void )
 {GUCEF_TRACE;
 
-    if ( m_mountSpecs.empty() && m_capturing )
+    if ( m_mountSpecs.empty() && m_capturing && !m_photobooth.IsAsked() )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is nothing mounted, give --mount <mountPoint>=<folder or archive>" );
     }
@@ -528,7 +614,7 @@ CWorkbenchApp::Start( void )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The paths on the command line are for the workbench with a window; --capture takes its mounts from --mount" );
     }
     m_mounter.MountAll( m_mountSpecs );
-    if ( m_capturing && 0 == m_mounter.GetMountCount() )
+    if ( m_capturing && !m_photobooth.IsAsked() && 0 == m_mounter.GetMountCount() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": Nothing could be mounted, there is nothing to capture" );
         Stop( 4 );
@@ -630,6 +716,11 @@ CWorkbenchApp::StartCapture( void )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The render path of the capture cannot be made" );
         return false;
     }
+    if ( m_photobooth.IsAsked() )
+    {
+        m_capture->SetPreferCookedFlag( &m_preferences.preferCookedOutput );
+        return true;
+    }
     const CORE::CString folder = CORE::RelativePath( m_captureFolder );
     if ( !CORE::DirExists( folder ) && !CORE::CreateDirs( folder ) )
     {
@@ -668,6 +759,16 @@ CWorkbenchApp::CaptureNext( void )
         ++m_captureFailures;
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": No contact sheet for " << asset );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::TakeCommandLinePhoto( void )
+{GUCEF_TRACE;
+
+    CPhotoboothResult result;
+    Stop( m_photobooth.Run( m_mounter, *m_capture, m_preferences, m_photoboothLimits, result ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -714,17 +815,15 @@ CWorkbenchApp::StartInteractive( void )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The window has no input, the workbench cannot be used" );
     // the layout of the last session comes back, and is kept again when the user shapes it
     m_shell->SetPreferences( &m_preferences );
+    m_shell->SetPhotoboothLimits( m_photoboothLimits );
     m_shell->SetPackPresentationOverride( m_presentationOverride );
     m_shell->SetResourceViewOverride( m_resourceViewOverride );
     m_shell->SetResourceViewStartPath( m_resourcePath );
     m_shell->SetPresentationKindOverride( m_presentationKind );
     TEventCallback preferencesCallback( this, &CWorkbenchApp::OnSettingsApplied );
     SubscribeTo( m_shell, CWorkbenchShell::PreferencesChangedEvent, preferencesCallback );
-    m_shell->SetLayoutManager( &m_layout );
-    TEventCallback layoutCallback( this, &CWorkbenchApp::OnLayoutChanged );
-    SubscribeTo( &m_layout, GUI::CLayoutManager::LayoutChangedEvent, layoutCallback );
-    if ( !m_layoutName.IsNULLOrEmpty() && !m_shell->ApplyLayoutPreset( m_layoutName ) )
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is no layout " << m_layoutName );
+    TEventCallback quitCallback( this, &CWorkbenchApp::OnQuitApproved );
+    SubscribeTo( m_shell, CWorkbenchShell::QuitApprovedEvent, quitCallback );
     m_shell->SetCredentials( &m_credentials );
     m_shell->SetAuthManager( &AUTH::CAuthGlobal::Instance()->GetManager() );
 
@@ -772,6 +871,12 @@ CWorkbenchApp::StartInteractive( void )
     if ( !m_viewName.IsNULLOrEmpty() && !m_shell->ApplyViewPreset( m_viewName ) )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is no view preset " << m_viewName );
     // what the command line named is shown at once; from here on the interface opens in the background and keeps drawing
+    RestoreSession();
+    // --layout: a layout name is the Catalog in its fold state
+    if ( !m_layoutName.IsNULLOrEmpty() && !m_shell->ApplyCatalogLayout( m_layoutName ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is no layout " << m_layoutName );
+    if ( m_photoboothMode && GUCEF_NULL != m_shell->GetPhotobooth() )
+        m_shell->GetPhotobooth()->SetOn( true );
     m_shell->SetAsyncOpenEnabled( true );
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": Started, drawing with " << m_window->GetProperty( "RENDERER" ) );
     return true;
@@ -832,11 +937,94 @@ CWorkbenchApp::KeepRecentLocations( void )
             m_audioSettings.SaveConfig( settings );
         }
     }
-    if ( GUCEF_NULL == section || !m_recentLocations.Save( *section ) || !m_layout.Save( *section ) || !codec->StoreDataTree( &settings, file ) )
+    if ( GUCEF_NULL != section )
+    {
+        SaveSession( *section );
+        // the legacy node Layout is not written: the layout belongs to the Catalog (Workspaces/catalog/Layout)
+        section->DelChild( "Layout" );
+    }
+    if ( GUCEF_NULL == section || !m_recentLocations.Save( *section ) || !codec->StoreDataTree( &settings, file ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": The recent places, the layout and the settings cannot be kept in the settings file " << file );
     }
     m_settingsDirty = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::SaveSession( CORE::CDataNode& section ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_shell || GUCEF_NULL == m_shell->GetFrame() )
+    {
+        // the shell is not there (yet): what was loaded is kept as it was
+        const CORE::CDataNode* recentAssets = m_loadedSession.FindChild( CWorkbenchAssetContext::RecentAssetsNodeName );
+        const CORE::CDataNode* workspaces = m_loadedSession.FindChild( "Workspaces" );
+        if ( GUCEF_NULL != recentAssets )
+        {
+            section.DelChild( CWorkbenchAssetContext::RecentAssetsNodeName );
+            section.AddChild( *recentAssets );
+        }
+        if ( GUCEF_NULL != workspaces )
+        {
+            section.DelChild( "Workspaces" );
+            section.AddChild( *workspaces );
+        }
+        return;
+    }
+    m_shell->GetAssetContext().SaveRecentAssets( section );
+    CORE::CDataNode* workspaces = section.Structure( "Workspaces", '/' );
+    if ( GUCEF_NULL != workspaces )
+        m_shell->GetFrame()->GetWorkspaces().Save( *workspaces );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::RestoreSession( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_shell || GUCEF_NULL == m_shell->GetFrame() )
+        return;
+    m_shell->GetAssetContext().LoadRecentAssets( m_loadedSession );
+    GUI::CWorkspaceManager& workspaces = m_shell->GetFrame()->GetWorkspaces();
+    const CORE::CDataNode* saved = m_loadedSession.FindChild( "Workspaces" );
+    if ( GUCEF_NULL != saved )
+        workspaces.Load( *saved );
+
+    // the mode of the command line (--mode, --photobooth-mode), else the mode of the last session, the Catalog
+    // on the first start
+    CORE::CString startId = workspaces.GetLoadedActiveId();
+    if ( startId.IsNULLOrEmpty() || GUCEF_NULL == workspaces.Find( startId ) )
+        startId = CCatalogWorkspace::WorkspaceId;
+    if ( !m_startMode.IsNULLOrEmpty() )
+    {
+        if ( GUCEF_NULL != workspaces.Find( m_startMode ) )
+            startId = m_startMode;
+        else
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is no mode " << m_startMode << ": the window starts in " << startId );
+    }
+    CORE::CString argument;
+    const CORE::CString& shown = m_shell->GetAssetContext().GetShownPath();
+    if ( CCatalogWorkspace::WorkspaceId == startId && !m_openPath.IsNULLOrEmpty() && !shown.IsNULLOrEmpty() && CCatalogWorkspace::IsViewerKind( m_shell->GetAssetContext().GetShownKind() ) )
+        argument = "viewer:" + shown;
+    if ( !m_openPath.IsNULLOrEmpty() && !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( CAssetMounter::NormalizePath( m_openPath ) ) &&
+         CWorkbenchHandoff::IsOriginalGone( m_openPath ) && GUCEF_NULL != m_shell->GetHandoff() )
+    {
+        // an asset of the command line that is not there: the handoff asks to reprocess it and continues in the mode
+        m_shell->GetHandoff()->HandOff( startId, m_openPath );
+    }
+    else
+    if ( startId != workspaces.GetActiveId() && !workspaces.SwitchTo( startId, argument ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": The window cannot start in the mode " << startId );
+
+    // a change of the mode or of the recent assets is kept in the settings of the user, a layout the user shaped once it is quiet
+    TEventCallback sessionCallback( this, &CWorkbenchApp::OnRecentLocationsChanged );
+    SubscribeTo( &workspaces, GUI::CWorkspaceManager::WorkspaceChangedEvent, sessionCallback );
+    TEventCallback layoutCallback( this, &CWorkbenchApp::OnLayoutChanged );
+    SubscribeTo( &workspaces, GUI::CWorkspaceManager::LayoutChangedEvent, layoutCallback );
+    SubscribeTo( &m_shell->GetAssetContext(), CWorkbenchAssetContext::RecentAssetsChangedEvent, sessionCallback );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -881,6 +1069,31 @@ void
 CWorkbenchApp::OnCloseRequest( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
+    RequestClose();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchApp::RequestClose( void )
+{GUCEF_TRACE;
+
+    // what is not saved is asked about first; the answer stops the workbench (OnQuitApproved)
+    if ( GUCEF_NULL != m_shell && !m_shell->RequestQuit() )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": The window is asked to close; the rig edits that are not saved are asked about first" );
+        return false;
+    }
+    Stop( 0 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::OnQuitApproved( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
     Stop( 0 );
 }
 
@@ -914,7 +1127,12 @@ CWorkbenchApp::OnPulse( CORE::CNotifier* notifier, const CORE::CEvent& eventId, 
         KeepRecentLocations();
     }
     if ( m_capturing && GUCEF_NULL != m_capture )
-        CaptureNext();
+    {
+        if ( m_photobooth.IsAsked() )
+            TakeCommandLinePhoto();
+        else
+            CaptureNext();
+    }
     else
     if ( GUCEF_NULL != m_shell )
     {
@@ -1044,14 +1262,15 @@ CWorkbenchApp::StepScript( void )
     if ( !StepStoreConnection() )
         return;
     CAssetSourcesPane* sources = m_shell->GetSources();
-    if ( GUCEF_NULL == sources || ( m_ingestPaths.empty() && m_searchText.IsNULLOrEmpty() && m_screenshotFile.IsNULLOrEmpty() ) )
+    if ( GUCEF_NULL == sources || ( m_ingestPaths.empty() && m_searchText.IsNULLOrEmpty() && m_screenshotFile.IsNULLOrEmpty() && m_commandLines.empty() ) )
         return;
     switch ( m_scriptStage )
     {
         case 0:
         {
-            if ( !m_ingestPaths.empty() || !m_searchText.IsNULLOrEmpty() )
-                m_shell->ShowLeftTab( 2 );
+            // the sources are shown in Import and Conversion
+            if ( ( !m_ingestPaths.empty() || !m_searchText.IsNULLOrEmpty() ) && GUCEF_NULL != m_shell->GetFrame() )
+                m_shell->GetFrame()->GetWorkspaces().SwitchTo( CImportWorkspace::WorkspaceId );
             for ( size_t i=0; i<m_ingestPaths.size(); ++i )
                 if ( !sources->AddDiskPack( m_ingestPaths[ i ] ) )
                     GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": " << m_ingestPaths[ i ] << " cannot be added to the primary store" );
@@ -1114,6 +1333,34 @@ CWorkbenchApp::StepScript( void )
                 m_scriptFrames = 0;
                 break;
             }
+            // the commands of the command line, on what is shown, then the frames for the forms to show what they did
+            if ( !m_commandsDone )
+            {
+                // one after the other: a command that starts work (reading a rig, a conversion, an open) is waited for before the next one runs
+                CWorkbenchConsoleCommands* commands = GUCEF_NULL != m_layer ? m_layer->GetCommands() : GUCEF_NULL;
+                while ( m_commandIndex < (UInt32) m_commandLines.size() )
+                {
+                    if ( m_shell->IsBusy() && ++m_commandWaitPulses < OpenWaitPulses )
+                        break;
+                    m_commandWaitPulses = 0;
+                    const CORE::CString& line = m_commandLines[ m_commandIndex++ ];
+                    if ( GUCEF_NULL == commands || !commands->Run( line ) )
+                    {
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The command \"" << line << "\" is not a command of the console" );
+                    }
+                    else
+                    {
+                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": Ran the command \"" << line << "\"" );
+                    }
+                }
+                if ( m_commandIndex < (UInt32) m_commandLines.size() || ( m_shell->IsBusy() && ++m_commandWaitPulses < OpenWaitPulses ) )
+                {
+                    m_scriptFrames = 0;
+                    break;
+                }
+                m_commandsDone = true;
+                m_scriptFrames = 0;
+            }
             // a few frames for the forms to lay out and draw what arrived
             if ( ++m_scriptFrames < 20 )
                 break;
@@ -1172,6 +1419,9 @@ CWorkbenchApp::Shutdown( void )
     }
     if ( GUCEF_NULL != m_shell )
     {
+        // the photobooth gives the view back first, which tells that its settings are to be kept
+        if ( GUCEF_NULL != m_shell->GetPhotobooth() )
+            m_shell->GetPhotobooth()->SetOn( false );
         // a change of the layout that is not kept yet is kept now, while the window is still there to read it from
         if ( m_layoutDirty || m_settingsDirty )
         {

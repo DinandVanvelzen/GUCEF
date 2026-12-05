@@ -120,6 +120,36 @@
 #define GUCEF_GUI_CMENUBAR_H
 #endif /* GUCEF_GUI_CMENUBAR_H ? */
 
+#ifndef GUCEF_GUI_CPOPUPMENU_H
+#include "gucefGUI_CPopupMenu.h"
+#define GUCEF_GUI_CPOPUPMENU_H
+#endif /* GUCEF_GUI_CPOPUPMENU_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCATALOGWORKSPACE_H
+#include "AssetWorkbenchLib_CCatalogWorkspace.h"
+#define ASSETWORKBENCHLIB_CCATALOGWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CCATALOGWORKSPACE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H
+#include "AssetWorkbenchLib_CImportWorkspace.h"
+#define ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHWORKSPACE_H
+#include "AssetWorkbenchLib_CPhotoboothWorkspace.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHWORKSPACE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CRIGGINGWORKSPACE_H
+#include "AssetWorkbenchLib_CRiggingWorkspace.h"
+#define ASSETWORKBENCHLIB_CRIGGINGWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CRIGGINGWORKSPACE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CANIMATORWORKSPACE_H
+#include "AssetWorkbenchLib_CAnimatorWorkspace.h"
+#define ASSETWORKBENCHLIB_CANIMATORWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CANIMATORWORKSPACE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHHELP_H
 #include "AssetWorkbenchLib_CWorkbenchHelp.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHHELP_H
@@ -140,10 +170,37 @@
 #define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #endif /* GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H ? */
 
+#ifndef GUCEF_GEOMETRY_CTRAY3D_H
+#include "gucefGEOMETRY_CTRay3D.h"
+#define GUCEF_GEOMETRY_CTRAY3D_H
+#endif /* GUCEF_GEOMETRY_CTRAY3D_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H
+#include "AssetWorkbenchLib_CPhotoboothMode.h"
+#include "AssetWorkbenchLib_CRigEditOperations.h"
+#include "AssetWorkbenchLib_CWorkbenchMaterials.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHANIMATION_H
+#include "AssetWorkbenchLib_CWorkbenchAnimation.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHANIMATION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHANIMATION_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
+#include "AssetWorkbenchLib_CWorkbenchWeightPaint.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchShell.h"
+#include "gucefGUI_CSecretInput.h"
+#include "AssetWorkbenchLib_CWorkbenchHandoff.h"
 #include "gucefVFS_CVfsGlobal.h"
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 #include "AssetWorkbenchLib_CPackPresentationJob.h"
+#include "AssetConverterLib_CRigEditDocument.h"
+#include "AssetConverterLib_CRigEditPostProcessor.h"
+#include "AssetConverterLib_CVfsPaths.h"
 #include "AssetWorkbenchLib_CPackAssetConverter.h"
 
 /*-------------------------------------------------------------------------//
@@ -151,6 +208,16 @@
 //      NAMESPACE                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
+#include "AssetWorkbenchLib_CWorkbenchStageView.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHASSETPRESENTER_H
+#include "AssetWorkbenchLib_CWorkbenchAssetPresenter.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHASSETPRESENTER_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHASSETPRESENTER_H ? */
 
 namespace GUCEF {
 namespace ASSETWORKBENCH {
@@ -182,58 +249,39 @@ class CShellFrameListener : public Ogre::FrameListener
 namespace {
 
 const UInt32 TimelineHeight = 120;
+
+/** The least height the 3D view keeps when the time line asks for more: its tool bar and three lines of the panels over it */
+const UInt32 MinimumViewportHeight = 240;
 const UInt32 BreadcrumbHeight = 24;        /**< the row with the path of the browser, between the open strip and the browser */
 const UInt32 PackNoticeWidth = 300;         /**< the room of the notice that offers to browse a pack, at the end of the row of the path */
-
-/** An effect fills this part of the narrower side of every view, and is framed as if it were at least this big when it has not run (or is smaller) */
-const Float32 EffectFillFraction = 0.4f;
-const Float32 MinimumEffectFrame = 0.1f;
-
-/** A model of the showcase is at least this part of the biggest footprint, scaled up for it */
-const Float32 ShowcaseMinimumShare = 0.55f;
-
-/** The camera of the showcase of many models: turned 20 degrees, 35 degrees above the ground */
-const Float32 ShowcaseYaw = 0.3490659f;
-const Float32 ShowcasePitch = 0.6108652f;
-const Float32 EffectObserveSeconds = 2.0f;
-
-// the start layout: the sizes of the splitters (a part of the room less the handle) that give the resources, the views and the
-// inspector the widths they had when the window was divided by fractions of its width, with the height of the main area for the strips
-const char* const MainSplitRatio = "0.74";
-const char* const SideSplitRatio = "0.2812";
-const char* const ViewSplitRatio = "0.683";
-const char* const SplitHandleSize = "5";
-const char* const SideHeaderHeight = "22";
 
 const char* const FolderDialogKind = "folder";
 const char* const ArchiveDialogKind = "archive";
 const char* const FileDialogKind = "file";
 
-enum ECenterTab
-{
-    CENTERTAB_3D = 0 ,
-    CENTERTAB_IMAGE  ,
-    CENTERTAB_UV
-};
 
-const char* const ToggleDisplay = "display";
-const char* const ToggleLighting = "lighting";
-const char* const ToggleView = "view";
-const char* const ToggleGrid = "grid";
-const char* const ToggleAxes = "axes";
-const char* const ToggleBounds = "bounds";
-const char* const ToggleBones = "bones";
-const char* const ToggleUv = "uv";
-const char* const ToggleShape = "shape";
-const char* const ToggleUpAxis = "up";
-const char* const TogglePlacement = "place";
-const char* const TogglePresentation = "presentation";
+const char* const ActionRigPrefix = "RigEdit:";
+const char* const ActionRigUndo = "RigUndo";
+const char* const ActionRigRedo = "RigRedo";
+const char* const ActionRigSave = "RigSave";
+const char* const ActionRigResetPose = "RigResetPose";
+const char* const ActionRigCook = "RigCook";
+const char* const ActionRigChildren = "RigChildren";
+const char* const ActionRigAddBone = "RigAddBone";
+const char* const ActionRigAddChain = "RigAddChain";
+const char* const ActionRigInsertBone = "RigInsertBone";
+const char* const ActionRigDeleteBone = "RigDeleteBone";
+const char* const ActionRigRenameBone = "RigRenameBone";
+const char* const ActionRigReparentBone = "RigReparentBone";
+const char* const ActionRigMirrorBones = "RigMirrorBones";
+const char* const ActionRigAutoWeights = "RigAutoWeights";
+const char* const ActionRigPaint = "RigPaint";
+const char* const ActionRigHeatMap = "RigHeatMap";
+const char* const ActionRigExport = "RigExport";
 
 const char* const ActionPackPresentation = "PackPresentation";
 const char* const ActionPresentationPrefix = "Presentation:";
 
-/** The field of view of the camera of the workbench, which a portrait changes for its own */
-const Float32 DefaultFieldOfView = 45.0f;
 
 /** Binds a key without modifiers to an action unless an action has it already (the existing binding is the owner of the key) */
 void
@@ -320,23 +368,16 @@ MakeTabs( GUI::CGUIContext& context, const CORE::CString& name, GUI::CWidget* pa
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-const CORE::CString CWorkbenchShell::LayoutBrowse = "Browse";
-const CORE::CString CWorkbenchShell::LayoutReview = "Review";
-const CORE::CString CWorkbenchShell::LayoutPreview = "Preview";
-const CORE::CString CWorkbenchShell::MainSplitName = "MainSplit";
-const CORE::CString CWorkbenchShell::SideSplitName = "SideSplit";
-const CORE::CString CWorkbenchShell::ViewSplitName = "ViewSplit";
-const CORE::CString CWorkbenchShell::LeftPanelName = "LeftSide";
-const CORE::CString CWorkbenchShell::RightPanelName = "RightSide";
+const CORE::CString CWorkbenchShell::ActionDrawerMessages = "Drawer:messages";
+const CORE::CString CWorkbenchShell::ActionDrawerJobs = "Drawer:jobs";
+const CORE::CString CWorkbenchShell::StatusCellJobs = "Jobs";
+const CORE::CString CWorkbenchShell::StatusCellRemote = "Remote";
+const CORE::CString CWorkbenchShell::StatusCellMessages = "Messages";
 const CORE::CString CWorkbenchShell::ActionFoldLeft = "FoldLeftSide";
 const CORE::CString CWorkbenchShell::ActionFoldRight = "FoldRightSide";
 const CORE::CString CWorkbenchShell::ActionPreview = "PreviewLayout";
-const UInt32 MenuBarHeight = 24;
 
-/** The window is at least this high (logical pixels) for the menu bar to take its row: in a lower window every pixel is for the views, and the keys (Ctrl+, settings, F1 help, the key left of 1 console) have the actions */
-const UInt32 MenuBarMinWindowHeight = 800;
-
-/** The menu: the path of an item as the menu bar has it, and the action it does */
+/** A menu item of the window: the path of an item as the menu bar has it ("File/Settings..."), and the action it does */
 struct SMenuItem
 {
     const char* path;
@@ -344,70 +385,226 @@ struct SMenuItem
     bool remoteOnly;        /**< only while the workbench works on a remote service */
 };
 
-const SMenuItem g_menuItems[] =
+/**
+ *  The global menus before the task menu of the mode (File, Edit, View; Mode is made of the modes themselves) and after it (Server, Help);
+ *  "-" is a line between groups
+ */
+const SMenuItem g_menuItemsBeforeTask[] =
 {
-    { "File/Open folder...", "folder" },
-    { "File/Open archive or pack...", "archive" },
-    { "File/Open file...", "file" },
-    { "File/Connect to store...", "ConnectStore" },
-    { "File/Settings...", "Settings" },
-    { "View/Resources", "FoldLeftSide" },
-    { "View/Inspector", "FoldRightSide" },
-    { "View/Preview layout", "PreviewLayout" },
-    { "View/Layout Browse", "Layout:Browse" },
-    { "View/Layout Review", "Layout:Review" },
-    { "View/Developer console", "DeveloperConsole" },
-    { "View/Resource view", "ResourceView" },
-    { "View/Re-index pack", "ReIndex" },
-    { "View/Pack presentation", "PackPresentation" },
-    { "View/Default presentation", "Presentation:default" },
-    { "View/More models", "PresentationMore" },
-    { "Jobs/Jobs overview...", "Jobs" },
-    { "Jobs/Bulk conversion...", "BulkConversion" },
-    { "Jobs/Library sync...", "LibrarySync" },
-    { "Jobs/Re-index", "Redo:reindex" },
-    { "Jobs/Re-analyse", "Redo:reanalyse" },
-    { "Jobs/Re-import", "Redo:reimport" },
-    { "Jobs/Re-convert", "Redo:reconvert" },
-    { "Jobs/Re-thumbnail", "Redo:rethumbnail" },
-    { "Jobs/Reprocess pack: plan", "Reprocess:plan" },
-    { "Jobs/Reprocess pack: regenerate intermediate", "Reprocess:intermediate" },
-    { "Jobs/Reprocess pack: regenerate target", "Reprocess:target" },
-    { "Jobs/Reprocess pack: download original again", "Reprocess:redownload" },
-    { "Jobs/Reprocess pack: all steps", "Reprocess:reprocess" },
-    { "Jobs/Reprocess pack: roll back regeneration", "Reprocess:rollback" },
-    { "Jobs/Convert for Ogre", "ConvertForOgre" },
-    { "Server/Settings...", "ServerSettings", true },
-    { "Server/Scan storage", "ScanStorage", true },
-    { "Help/Help of this place", "Help" },
-    { "Help/Keyboard shortcuts", "Help:workbench.shortcuts" },
+    { "File/Open file...   Ctrl+O", "file", false },
+    { "File/Open folder...   Ctrl+Shift+O", "folder", false },
+    { "File/Open archive or pack...", "archive", false },
+    { "File/Recent assets...", "RecentAssets", false },
+    { "File/-", "", false },
+    { "File/Connect to store...", "ConnectStore", false },
+    { "File/Settings...   Ctrl+,", "Settings", false },
+    { "File/-", "", false },
+    { "File/Quit", "Quit", false },
+    { "Edit/Undo   Ctrl+Z", "RigUndo", false },
+    { "Edit/Redo   Ctrl+Y", "RigRedo", false },
+    { "Edit/Save   Ctrl+S", "RigSave", false },
+    { "Edit/-", "", false },
+    { "Edit/Copy VFS path", "CopyVfsPath", false },
+    { "View/Fold left   F9", "FoldLeftSide", false },
+    { "View/Fold right   F10", "FoldRightSide", false },
+    { "View/Focus view   F11", "PreviewLayout", false },
+    { "View/Reset layout of this mode   Shift+F11", "ResetLayout", false },
+    { "View/-", "", false },
+    { "View/Messages   Ctrl+M", "Drawer:messages", false },
+    { "View/Jobs   Ctrl+J", "Drawer:jobs", false },
+    { "View/Developer console", "DeveloperConsole", false },
     { GUCEF_NULL, GUCEF_NULL, false }
 };
 
-/** The actions with a key, in the order the settings list them */
+const SMenuItem g_menuItemsAfterTask[] =
+{
+    { "Server/Settings...", "ServerSettings", true },
+    { "Server/Scan storage", "ScanStorage", true },
+    { "Help/Help of this place   F1", "Help", false },
+    { "Help/Help of this mode", "Help:mode", false },
+    { "Help/Modes and navigation", "Help:workbench.modes", false },
+    { "Help/Keyboard shortcuts", "Help:workbench.shortcuts", false },
+    { GUCEF_NULL, GUCEF_NULL, false }
+};
+
+/**
+ *  What the shell adds to the task menu of a mode: the actions it does itself for that mode (the pack work of the Catalog, the jobs of Import
+ *  and Conversion, the switches of Rigging). The task menu has the mode's own items (CWorkspace::GetMenuItems()) first
+ */
+struct STaskMenuExtra
+{
+    const char* modeId;
+    const char* text;
+    const char* actionId;
+};
+
+const STaskMenuExtra g_taskMenuExtras[] =
+{
+    { "catalog", "-", "" },
+    { "catalog", "Convert for Ogre", "ConvertForOgre" },
+    { "catalog", "Re-index pack", "ReIndex" },
+    { "catalog", "Resource view (on or off)", "ResourceView" },
+    { "catalog", "Pack presentation", "PackPresentation" },
+    { "catalog", "Default presentation", "Presentation:default" },
+    { "catalog", "More models", "PresentationMore" },
+    { "import", "-", "" },
+    { "import", "Open item in Photobooth", "Handoff:photobooth" },
+    { "import", "Open item in Animator", "Handoff:animator" },
+    { "import", "Open item in Rigging", "Handoff:rigging" },
+    { "import", "-", "" },
+    { "import", "Jobs overview...", "Jobs" },
+    { "import", "Bulk conversion...", "BulkConversion" },
+    { "import", "Library sync...", "LibrarySync" },
+    { "import", "Convert for Ogre", "ConvertForOgre" },
+    { "import", "-", "" },
+    { "import", "Re-index", "Redo:reindex" },
+    { "import", "Re-analyse", "Redo:reanalyse" },
+    { "import", "Re-import", "Redo:reimport" },
+    { "import", "Re-convert", "Redo:reconvert" },
+    { "import", "Re-thumbnail", "Redo:rethumbnail" },
+    { "import", "-", "" },
+    { "import", "Reprocess pack: plan", "Reprocess:plan" },
+    { "import", "Reprocess pack: regenerate intermediate", "Reprocess:intermediate" },
+    { "import", "Reprocess pack: regenerate target", "Reprocess:target" },
+    { "import", "Reprocess pack: download original again", "Reprocess:redownload" },
+    { "import", "Reprocess pack: all steps", "Reprocess:reprocess" },
+    { "import", "Reprocess pack: roll back regeneration", "Reprocess:rollback" },
+    { "rigging", "-", "" },
+    { "rigging", "Children follow a moved joint (on or off)", "rigging.children" },
+    { "rigging", "Weight heat map (on or off)", "rigging.heatmap" },
+    { "rigging", "Skeleton through the model (X-ray)", "rigging.xray" },
+    { "rigging", "Stop joint edit", "RigEdit:off" },
+    { GUCEF_NULL, GUCEF_NULL, GUCEF_NULL }
+};
+
+/** The global actions with a key, in the order the settings list them (the switches of the modes, back and forward are the manager's keys) */
 const CWorkbenchShell::TActionInfo g_actions[] =
 {
     { "file", "Open a file", INPUT::KEYCODE_O, INPUT::KEYMOD_CTRL },
     { "folder", "Open a folder", INPUT::KEYCODE_O, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT },
-    { "FoldLeftSide", "Fold or unfold the resources", INPUT::KEYCODE_F9, 0 },
-    { "FoldRightSide", "Fold or unfold the inspector", INPUT::KEYCODE_F10, 0 },
-    { "PreviewLayout", "Preview layout on or off", INPUT::KEYCODE_F11, 0 },
+    { "FoldLeftSide", "Fold or unfold the left panel of the mode", INPUT::KEYCODE_F9, 0 },
+    { "FoldRightSide", "Fold or unfold the right panel of the mode", INPUT::KEYCODE_F10, 0 },
+    { "PreviewLayout", "Focus view: fold both sides of the mode, or unfold them", INPUT::KEYCODE_F11, 0 },
+    { "ResetLayout", "Reset the layout of the mode", INPUT::KEYCODE_F11, INPUT::KEYMOD_SHIFT },
+    { "Photobooth", "Photobooth, and back to the mode before it", INPUT::KEYCODE_F12, INPUT::KEYMOD_CTRL },
+    { "TakePicture", "Take a picture (outside Photobooth: switch to it)", INPUT::KEYCODE_F12, 0 },
     { "Settings", "Open the settings", INPUT::KEYCODE_COMMA, INPUT::KEYMOD_CTRL },
     { "Help", "Help of the place you are at", INPUT::KEYCODE_F1, 0 },
-    { "DeveloperConsole", "Open or close the developer console", INPUT::KEYCODE_GRAVE, 0 }
+    { "DeveloperConsole", "Open or close the developer console", INPUT::KEYCODE_GRAVE, 0 },
+    { "Drawer:messages", "Messages (the drawer) open or closed", INPUT::KEYCODE_M, INPUT::KEYMOD_CTRL },
+    { "Drawer:jobs", "Jobs (the drawer) open or closed", INPUT::KEYCODE_J, INPUT::KEYMOD_CTRL },
+    { "RigUndo", "Undo in the document of the mode (Animator: the clip; Rigging: the rig)", INPUT::KEYCODE_Z, INPUT::KEYMOD_CTRL },
+    { "RigRedo", "Redo in the document of the mode (Animator: the clip; Rigging: the rig)", INPUT::KEYCODE_Y, INPUT::KEYMOD_CTRL },
+    { "RigSave", "Save the document of the mode (Animator: the clip; Rigging: the rig edits)", INPUT::KEYCODE_S, INPUT::KEYMOD_CTRL },
+    { "RigPaint", "Paint skin weights (on or off)", INPUT::KEYCODE_P, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT }
+};
+
+/** The actions with a key of each mode, bound in the map of the mode (CWorkspace::GetShortcuts()); asked only while the mode is shown */
+const CWorkbenchShell::TActionInfo g_catalogActions[] =
+{
+    { "catalog.photobooth", "Open in Photobooth", INPUT::KEYCODE_P, INPUT::KEYMOD_CTRL },
+    { "catalog.animator", "Open in Animator", INPUT::KEYCODE_A, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT },
+    { "catalog.rigging", "Open in Rigging", INPUT::KEYCODE_R, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT },
+    { "catalog.reveal", "Reveal the asset in the Catalog", INPUT::KEYCODE_E, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT }
+};
+
+const CWorkbenchShell::TActionInfo g_importActions[] =
+{
+    { "import.import", "Import the selected item", INPUT::KEYCODE_I, INPUT::KEYMOD_CTRL },
+    { "import.convert", "Convert the selected pack", INPUT::KEYCODE_C, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT },
+    { "import.refresh", "Rescan the sources", INPUT::KEYCODE_F5, 0 }
+};
+
+const CWorkbenchShell::TActionInfo g_photoboothActions[] =
+{
+    { "photobooth.next", "Next asset of the queue", INPUT::KEYCODE_PGDOWN, 0 },
+    { "photobooth.prev", "Previous asset of the queue", INPUT::KEYCODE_PGUP, 0 }
+};
+
+const CWorkbenchShell::TActionInfo g_animatorActions[] =
+{
+    { "animator.key", "Key the posed joints", INPUT::KEYCODE_K, 0 },
+    { "animator.keyall", "Key all joints", INPUT::KEYCODE_K, INPUT::KEYMOD_SHIFT },
+    { "animator.play", "Play or pause", INPUT::KEYCODE_SPACE, 0 },
+    { "animator.stepback", "One frame back", INPUT::KEYCODE_LEFT, 0 },
+    { "animator.stepforward", "One frame forward", INPUT::KEYCODE_RIGHT, 0 },
+    { "animator.first", "To the first frame", INPUT::KEYCODE_HOME, 0 },
+    { "animator.last", "To the last frame", INPUT::KEYCODE_END, 0 },
+    { "animator.loop", "Loop on or off", INPUT::KEYCODE_L, 0 },
+    { "animator.deletekeys", "Delete the selected keys", INPUT::KEYCODE_DELETE, 0 },
+    { "animator.newclip", "New clip", INPUT::KEYCODE_N, INPUT::KEYMOD_CTRL }
+};
+
+const CWorkbenchShell::TActionInfo g_riggingActions[] =
+{
+    { "rigging.select", "Tool: select", INPUT::KEYCODE_Q, 0 },
+    { "rigging.addbone", "Tool: add bone", INPUT::KEYCODE_B, 0 },
+    { "rigging.addchain", "Tool: add chain", INPUT::KEYCODE_C, 0 },
+    { "rigging.insert", "Insert a bone (split the selected bone)", INPUT::KEYCODE_I, 0 },
+    { "rigging.delete", "Delete the selected bones", INPUT::KEYCODE_DELETE, 0 },
+    { "rigging.rename", "Rename the selected bone", INPUT::KEYCODE_F2, 0 },
+    { "rigging.cook", "Apply and cook the rig edits", INPUT::KEYCODE_K, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT }
+};
+
+/** The action tables of the modes, by the id of the mode */
+struct SModeActions
+{
+    const char* modeId;
+    const char* title;
+    const CWorkbenchShell::TActionInfo* actions;
+    UInt32 count;
+};
+
+#define ASSETWORKBENCH_ACTION_COUNT( table ) ( (UInt32) ( sizeof( table ) / sizeof( table[ 0 ] ) ) )
+
+const SModeActions g_modeActions[] =
+{
+    { "catalog", "Asset Catalog", g_catalogActions, ASSETWORKBENCH_ACTION_COUNT( g_catalogActions ) },
+    { "import", "Import and Conversion", g_importActions, ASSETWORKBENCH_ACTION_COUNT( g_importActions ) },
+    { "photobooth", "Photobooth", g_photoboothActions, ASSETWORKBENCH_ACTION_COUNT( g_photoboothActions ) },
+    { "animator", "Animator", g_animatorActions, ASSETWORKBENCH_ACTION_COUNT( g_animatorActions ) },
+    { "rigging", "Rigging", g_riggingActions, ASSETWORKBENCH_ACTION_COUNT( g_riggingActions ) }
+};
+
+/** The help document of each mode, for the root of the mode (F1 where no part of it has a topic of its own) and Help, Help of this mode */
+struct SModeHelp
+{
+    const char* modeId;
+    const char* topic;
+};
+
+const SModeHelp g_modeHelp[] =
+{
+    { "catalog", "workbench.catalog" },
+    { "import", "workbench.importing" },
+    { "photobooth", "workbench.photobooth" },
+    { "animator", "workbench.animator" },
+    { "rigging", "workbench.rigging" }
 };
 
 const CORE::CString CWorkbenchShell::ActionSettings = "Settings";
+const CORE::CString CWorkbenchShell::ActionResetLayout = "ResetLayout";
+const CORE::CString CWorkbenchShell::ActionCopyVfsPath = "CopyVfsPath";
+const CORE::CString CWorkbenchShell::ActionQuit = "Quit";
+const CORE::CString CWorkbenchShell::ActionRecentAssets = "RecentAssets";
+const CORE::CString CWorkbenchShell::ActionModeHelp = "Help:mode";
 const CORE::CString CWorkbenchShell::ActionHelp = "Help";
 const CORE::CString CWorkbenchShell::ActionConsole = "DeveloperConsole";
 const CORE::CString CWorkbenchShell::ActionConnectStore = "ConnectStore";
+const CORE::CString CWorkbenchShell::ActionPhotobooth = "Photobooth";
+const CORE::CString CWorkbenchShell::ActionTakePicture = "TakePicture";
+const CORE::CString CWorkbenchShell::ActionDocumentUndo = "RigUndo";
+const CORE::CString CWorkbenchShell::ActionDocumentRedo = "RigRedo";
+const CORE::CString CWorkbenchShell::ActionDocumentSave = "RigSave";
 const CORE::CEvent CWorkbenchShell::ActionRequestedEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::ActionRequestedEvent";
 const CORE::CEvent CWorkbenchShell::PreferencesChangedEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::PreferencesChangedEvent";
 const CORE::CEvent CWorkbenchShell::StorageScanAnsweredEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::StorageScanAnsweredEvent";
+const CORE::CEvent CWorkbenchShell::QuitApprovedEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::QuitApprovedEvent";
 const CORE::CString CWorkbenchShell::LocalFilesRootName = "Local files";
 const CORE::CString CWorkbenchShell::VfsRootName = "Local VFS";
 const CORE::CString CWorkbenchShell::RemoteVfsRootName = "Remote VFS";
 const CORE::CString CWorkbenchShell::ResourcesRootName = "Resources";
+const CORE::CString CWorkbenchShell::SkeletonRootName = "Skeleton";
 const CORE::CString CWorkbenchShell::ActionReIndex = "ReIndex";
 const CORE::CString CWorkbenchShell::ActionOpenFolder = "folder";
 const CORE::CString CWorkbenchShell::ActionOpenArchive = "archive";
@@ -472,6 +669,7 @@ MakeRemoteVfsAccess( void )
 CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     : CORE::CObservingNotifier()
     , m_mounter( mounter )
+    , m_presenter( GUCEF_NULL )
     , m_context( GUCEF_NULL )
     , m_resolver()
     , m_logger()
@@ -481,22 +679,56 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_loader( &m_activity )
     , m_stage( "Workbench" )
     , m_controller()
+    , m_stageView( m_stage, m_controller )
+    , m_clickTool()
+    , m_rigSelection()
     , m_model( m_stage )
-    , m_material( m_stage )
-    , m_texture()
-    , m_scene( m_stage )
-    , m_particles()
-    , m_particleClip( false )
-    , m_particleTimeInMs( 0 )
-    , m_particleInspectorMs( 0 )
+    , m_jointPick( m_stage, m_controller, m_model.GetSkeletonOverlay(), m_rigSelection )
+    , m_rigSession( &m_activity )
+    , m_jointEdit( m_stage, m_controller, m_model, m_rigSelection, m_rigSession )
+    , m_rigEditDialog( GUCEF_NULL )
+    , m_rigPendingOpen()
+    , m_rigPendingClose( false )
+    , m_rigBanner( GUCEF_NULL )
+    , m_syncingJointTree( false )
+    , m_rigPendingQuit( false )
+    , m_addBone( m_stage, m_controller, m_rigSelection, m_rigSession )
+    , m_addChain( m_stage, m_controller, m_rigSelection, m_rigSession )
+    , m_pendingBoneTool( BONETOOL_NONE )
+    , m_jointPickBeforeTool( false )
+    , m_chainFormHost( GUCEF_NULL )
+    , m_chainForm( GUCEF_NULL )
+    , m_animation( GUCEF_NULL )
+    , m_weightPaint( GUCEF_NULL )
+    , m_seenStructure( 0 )
+    , m_viewportHost( GUCEF_NULL )
+    , m_timelineHost( GUCEF_NULL )
+    , m_timelineHeight( (Int32) TimelineHeight )
+    , m_rigAskDialog( GUCEF_NULL )
+    , m_rigAskBone()
+    , m_rigAskWeights()
+    , m_rigAskIsRename( false )
+    , m_offerAutoWeights( true )
+    , m_chainFormTop( -1 )
     , m_thumbnails( GUCEF_NULL )
     , m_frameListener( GUCEF_NULL )
     , m_root( GUCEF_NULL )
     , m_menuBar( GUCEF_NULL )
-    , m_menuBarHeight( 0 )
-    , m_menuBarHeightKnown( false )
+    , m_frame( GUCEF_NULL )
+    , m_formHome( GUCEF_NULL )
+    , m_catalogWorkspace( GUCEF_NULL )
+    , m_photoboothWorkspace( GUCEF_NULL )
+    , m_importWorkspace( GUCEF_NULL )
+    , m_riggingWorkspace( GUCEF_NULL )
+    , m_animatorWorkspace( GUCEF_NULL )
+    , m_extraItemActions()
+    , m_jobsOverviewButton( GUCEF_NULL )
+    , m_recentMenu( GUCEF_NULL )
+    , m_seenWarnings( 0 )
+    , m_seenErrors( 0 )
+    , m_chipPath()
+    , m_chipSource()
     , m_console( GUCEF_NULL )
-    , m_leftTabs( GUCEF_NULL )
     , m_centerTabs( GUCEF_NULL )
     , m_browser( GUCEF_NULL )
     , m_packs( GUCEF_NULL )
@@ -515,21 +747,18 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_modelPath()
     , m_modelPhase( MODELPHASE_NONE )
     , m_viewMessage()
-    , m_knownCooked()
-    , m_knownCookedFor()
     , m_sceneBrowser( GUCEF_NULL )
     , m_viewport( GUCEF_NULL )
     , m_timeline( GUCEF_NULL )
     , m_inspector( GUCEF_NULL )
+    , m_inspectorHost( GUCEF_NULL )
+    , m_photoboothHost( GUCEF_NULL )
+    , m_photobooth( GUCEF_NULL )
+    , m_photoboothLimits()
     , m_imageView( GUCEF_NULL )
     , m_uvView( GUCEF_NULL )
     , m_report( GUCEF_NULL )
     , m_transfers( GUCEF_NULL )
-    , m_activityIndicator( GUCEF_NULL )
-    , m_jobSummaryButton( GUCEF_NULL )
-    , m_activityHost( GUCEF_NULL )
-    , m_statusHost( GUCEF_NULL )
-    , m_jobsHost( GUCEF_NULL )
     , m_jobsForm( GUCEF_NULL )
     , m_bulkForm( GUCEF_NULL )
     , m_bulkController( GUCEF_NULL )
@@ -554,81 +783,34 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_recent( &m_ownRecent )
     , m_anythingOpened( false )
     , m_asyncOpen( false )
-    , m_openStepFailed( false )
-    , m_openingPath()
     , m_browserRoot()
     , m_uvImage()
-    , m_shownKind( ASSETKIND_OTHER )
-    , m_shownPath()
-    , m_stageBound( false )
     , m_initialized( false )
     , m_inspectorStale( false )
     , m_idleInMs( 0 )
     , m_uvChoices()
-    , m_mainSplit( GUCEF_NULL )
-    , m_sideSplit( GUCEF_NULL )
-    , m_viewSplit( GUCEF_NULL )
-    , m_leftPanel( GUCEF_NULL )
-    , m_rightPanel( GUCEF_NULL )
-    , m_ownLayout()
-    , m_layout( &m_ownLayout )
-    , m_beforePreview()
     , m_shortcuts()
     , m_viewPreset()
     , m_updatingViewLabel( false )
-    , m_showcase( m_stage )
     , m_ownPreferences()
     , m_preferences( &m_ownPreferences )
-    , m_presentationOverride( -1 )
-    , m_presentation()
-    , m_hasPresentation( false )
-    , m_packRoot()
-    , m_packKey()
-    , m_packSource()
     , m_packCacheFolder()
-    , m_offered()
     , m_toggleForMaterial( false )
-    , m_presentationJobActive( false )
-    , m_presentationJobKind( CPackPresentation::KIND_SUMMARY )
-    , m_presentationRetries( 0 )
-    , m_presentationMaxAssets( 48 )
-    , m_autoCaptureFrames( 0 )
-    , m_autoThumbnails()
-    , m_autoCaptureCountdownInMs( 0 )
-    , m_autoCapturePending( false )
-    , m_autoCaptureKey()
     , m_navigatingItself( 0 )
-    , m_presentationStartTick( 0 )
     , m_poolSerial( 0 )
-    , m_kindOverride()
-    , m_conversion()
-    , m_hasConversion( false )
-    , m_indexLoader( &m_activity )
-    , m_folderSummaryLoader( &m_activity )
-    , m_presentationSummaryLoader( &m_activity )
     , m_resourceViewHold()
     , m_resourceView( GUCEF_NULL )
-    , m_resourceViewOverride( -1 )
     , m_resourceViewPack()
-    , m_indexingFolder()
-    , m_indexAutoSwitch( false )
-    , m_lastIndexResult()
     , m_selectedResource()
     , m_selectedResourcePath()
     , m_hasSelectedResource( false )
-    , m_resourceStartPath()
     , m_resourceThumbs( GUCEF_NULL )
     , m_capture( GUCEF_NULL )
-    , m_sourceText()
-    , m_cooked()
-    , m_hasCooked( false )
-    , m_cookedFor()
-    , m_cookPending( false )
-    , m_cookPendingPath()
-    , m_cookForPresentation( false )
+    , m_handoff( GUCEF_NULL )
 {GUCEF_TRACE;
 
     RegisterEvents();
+    m_presenter = GUCEF_NEW CWorkbenchAssetPresenter( *this );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -638,6 +820,8 @@ CWorkbenchShell::~CWorkbenchShell()
 
     Shutdown();
     UnsubscribeAllFromObserver();
+    GUCEF_DELETE m_presenter;
+    m_presenter = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -652,92 +836,105 @@ CWorkbenchShell::BuildLayout( void )
     m_root->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
     m_root->SetProperty( GUI::EWidgetProperty_BackgroundColour, "30,32,40,255" );
     m_root->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicOverview );
+
+    // the frame: the top bar (menus, the switcher of the workspaces, the asset chip), the workspaces, the drawer and the status strip
+    m_frame = GUCEF_NEW CWorkbenchFrame();
+    if ( !m_frame->Build( *m_context, *m_root ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The frame of the window cannot be built" );
+        return false;
+    }
     BuildMenuBar();
+    m_frame->SetMenuBar( m_menuBar );
 
-    // the arrangement: the main area above the row of the report, in the main area the resources (left) next to the views and the
-    // inspector (right); the sides fold into a strip and the splitters between them are the user's to move
-    m_mainSplit = GUI::CWidget::As< GUI::CSplitter >( m_context->CreateWidget( "Splitter", MainSplitName, m_root ) );
-    if ( GUCEF_NULL == m_mainSplit )
+    // the drawer: the report on the page Messages; on the page Jobs the jobs of the service (downloads, ingests, conversions) and the
+    // way to the jobs overview, which also has the work of the workbench itself and the history
+    GUI::CWidget* reportHost = m_frame->GetDrawerPageHost( CWorkbenchFrame::DRAWERPAGE_MESSAGES );
+    GUI::CWidget* jobsPage = m_frame->GetDrawerPageHost( CWorkbenchFrame::DRAWERPAGE_JOBS );
+    GUI::CWidget* jobsBar = MakePanel( *m_context, "JobsBar", jobsPage, "0,0 0,0", "1,0 0,30" );
+    GUI::CWidget* transferHost = MakePanel( *m_context, "TransferHost", jobsPage, "0,0 0,30", "1,0 1,-30" );
+    m_jobsOverviewButton = GUCEF_NULL != jobsBar ? m_context->CreateWidget( "Button", "JobsOverview", jobsBar ) : GUCEF_NULL;
+    if ( GUCEF_NULL == reportHost || GUCEF_NULL == transferHost || GUCEF_NULL == m_jobsOverviewButton )
         return false;
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_Position, "0,0 0,0" );
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_Orientation, "Vertical" );
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_DefaultSplitRatio, MainSplitRatio );
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_SplitRatio, MainSplitRatio );
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_HandleSize, SplitHandleSize );
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_FirstMinSize, "362" );   // the tabs keep their room in a low window
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_SecondMinSize, "72" );
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_BackgroundColour, "0,0,0,0" );
-    m_sideSplit = GUI::CWidget::As< GUI::CSplitter >( m_context->CreateWidget( "Splitter", SideSplitName, m_mainSplit ) );
-    GUI::CWidget* bottomRow = MakePanel( *m_context, "BottomRow", m_mainSplit, "0,0 0,0", "1,0 1,0" );
-    if ( GUCEF_NULL == m_sideSplit || GUCEF_NULL == bottomRow )
+    m_jobsOverviewButton->SetProperty( GUI::EWidgetProperty_Position, "0,4 0,3" );
+    m_jobsOverviewButton->SetProperty( GUI::EWidgetProperty_Size, "0,170 0,24" );
+    m_jobsOverviewButton->SetProperty( GUI::EWidgetProperty_Text, "Jobs overview..." );
+    m_jobsOverviewButton->SetProperty( GUI::EWidgetProperty_Tooltip, "All jobs, also those of the workbench itself, with the history, the filters, the reports and the results" );
+    transferHost->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicImporting );
+    jobsPage->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicImporting );
+    m_report = GUCEF_NEW GUI::CReportViewForm( m_context );
+    m_report->SetExportName( "assetworkbench-log" );
+    m_transfers = GUCEF_NEW GUI::CTransferQueueForm( m_context );
+    if ( !m_report->Build( reportHost ) || !m_transfers->Build( transferHost ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The forms of the drawer cannot be built" );
         return false;
-    m_sideSplit->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
-    m_sideSplit->SetProperty( GUI::EWidgetProperty_DefaultSplitRatio, SideSplitRatio );
-    m_sideSplit->SetProperty( GUI::EWidgetProperty_SplitRatio, SideSplitRatio );
-    m_sideSplit->SetProperty( GUI::EWidgetProperty_HandleSize, SplitHandleSize );
-    m_sideSplit->SetProperty( GUI::EWidgetProperty_FirstMinSize, "160" );
-    m_sideSplit->SetProperty( GUI::EWidgetProperty_SecondMinSize, "320" );
-    m_sideSplit->SetProperty( GUI::EWidgetProperty_BackgroundColour, "0,0,0,0" );
-    m_leftPanel = GUI::CWidget::As< GUI::CFoldablePanel >( m_context->CreateWidget( "FoldablePanel", LeftPanelName, m_sideSplit ) );
-    m_viewSplit = GUI::CWidget::As< GUI::CSplitter >( m_context->CreateWidget( "Splitter", ViewSplitName, m_sideSplit ) );
-    if ( GUCEF_NULL == m_leftPanel || GUCEF_NULL == m_viewSplit )
-        return false;
-    m_leftPanel->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
-    m_leftPanel->SetProperty( GUI::EWidgetProperty_Dock, "Left" );
-    m_leftPanel->SetProperty( GUI::EWidgetProperty_TitleHeight, SideHeaderHeight );
-    m_leftPanel->SetProperty( GUI::EWidgetProperty_Title, "Resources" );
-    m_leftPanel->SetProperty( GUI::EWidgetProperty_Tooltip, "Fold the resources away or bring them back (F9)" );
-    m_viewSplit->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
-    m_viewSplit->SetProperty( GUI::EWidgetProperty_DefaultSplitRatio, ViewSplitRatio );
-    m_viewSplit->SetProperty( GUI::EWidgetProperty_SplitRatio, ViewSplitRatio );
-    m_viewSplit->SetProperty( GUI::EWidgetProperty_HandleSize, SplitHandleSize );
-    m_viewSplit->SetProperty( GUI::EWidgetProperty_FirstMinSize, "240" );
-    m_viewSplit->SetProperty( GUI::EWidgetProperty_SecondMinSize, "140" );
-    m_viewSplit->SetProperty( GUI::EWidgetProperty_BackgroundColour, "0,0,0,0" );
+    }
 
-    // left: the browsers of the files and of the nodes of a scene
-    GUI::CWidget* leftPages[ 3 ] = { GUCEF_NULL, GUCEF_NULL, GUCEF_NULL };
-    m_leftTabs = MakeTabs( *m_context, "LeftTabs", m_leftPanel, "0,0 0,0", "1,0 1,0", "Content\nScene\nSources", 3, leftPages );
-    // middle: the 3D view with its time line, the texture, and the UV layout
+    // the home of the forms the modes borrow: a hidden panel below the root, beside the frame; a mode takes the forms it shows
+    // into its own widgets while it is active and gives them back here when it is left
+    m_formHome = MakePanel( *m_context, "FormHome", m_root, "0,0 0,0", "1,0 1,0" );
+    if ( GUCEF_NULL == m_formHome || !BuildFormHome( *m_formHome ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The forms of the workbench cannot be built" );
+        return false;
+    }
+    m_formHome->SetVisibility( false );
+
+    // the workspaces: the Asset Catalog (Ctrl+1), Import and Conversion (Ctrl+2), Photobooth (Ctrl+3), Animator (Ctrl+4), Rigging (Ctrl+5).
+    // The window starts in the Catalog; the application switches to the mode of the last session (CWorkbenchApp)
+    m_catalogWorkspace = GUCEF_NEW CCatalogWorkspace( *this );
+    m_importWorkspace = GUCEF_NEW CImportWorkspace( *this );
+    m_photoboothWorkspace = GUCEF_NEW CPhotoboothWorkspace( *this );
+    m_animatorWorkspace = GUCEF_NEW CAnimatorWorkspace( *this );
+    m_riggingWorkspace = GUCEF_NEW CRiggingWorkspace( *this );
+    GUI::CWorkspaceManager& workspaces = m_frame->GetWorkspaces();
+    TEventCallback workspaceChangedCallback( this, &CWorkbenchShell::OnWorkspaceChanged );
+    SubscribeTo( &workspaces, GUI::CWorkspaceManager::WorkspaceChangedEvent, workspaceChangedCallback );
+    if ( !workspaces.Add( *m_catalogWorkspace ) || !workspaces.Add( *m_importWorkspace ) || !workspaces.Add( *m_photoboothWorkspace ) || !workspaces.Add( *m_animatorWorkspace ) || !workspaces.Add( *m_riggingWorkspace ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The workspaces of the workbench cannot be added" );
+        return false;
+    }
+    return m_context->ShowRoot( m_root, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::BuildFormHome( GUI::CWidget& home )
+{GUCEF_TRACE;
+
+    // a page per group of forms, each the size of the home: the content (the open strip, the path, the browser), the scene browser,
+    // the asset sources, the views (the 3D view with its time line, the texture, the UV layout) and the right side (the inspector,
+    // the photobooth). The hosts keep the places the forms have within a mode that borrows them
+    GUI::CWidget* contentPage = MakePanel( *m_context, "ContentHome", &home, "0,0 0,0", "1,0 1,0" );
+    GUI::CWidget* scenePage = MakePanel( *m_context, "SceneHome", &home, "0,0 0,0", "1,0 1,0" );
+    GUI::CWidget* sourcesPage = MakePanel( *m_context, "SourcesHome", &home, "0,0 0,0", "1,0 1,0" );
+    GUI::CWidget* sidePage = MakePanel( *m_context, "SideHome", &home, "0,0 0,0", "1,0 1,0" );
     GUI::CWidget* centerPages[ 3 ] = { GUCEF_NULL, GUCEF_NULL, GUCEF_NULL };
-    m_centerTabs = MakeTabs( *m_context, "CenterTabs", m_viewSplit, "0,0 0,0", "1,0 1,0", "3D\nImage\nUV layout", 3, centerPages );
-    m_rightPanel = GUI::CWidget::As< GUI::CFoldablePanel >( m_context->CreateWidget( "FoldablePanel", RightPanelName, m_viewSplit ) );
-    if ( GUCEF_NULL == m_rightPanel )
+    m_centerTabs = MakeTabs( *m_context, "CenterTabs", &home, "0,0 0,0", "1,0 1,0", "3D\nImage\nUV layout", 3, centerPages );
+    if ( GUCEF_NULL == contentPage || GUCEF_NULL == scenePage || GUCEF_NULL == sourcesPage || GUCEF_NULL == sidePage || GUCEF_NULL == m_centerTabs )
         return false;
-    m_rightPanel->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
-    m_rightPanel->SetProperty( GUI::EWidgetProperty_Dock, "Right" );
-    m_rightPanel->SetProperty( GUI::EWidgetProperty_TitleHeight, SideHeaderHeight );
-    m_rightPanel->SetProperty( GUI::EWidgetProperty_Title, "Inspector" );
-    m_rightPanel->SetProperty( GUI::EWidgetProperty_Tooltip, "Fold the inspector away or bring it back (F10)" );
-    GUI::CWidget* inspectorHost = MakePanel( *m_context, "InspectorHost", m_rightPanel, "0,0 0,0", "1,0 1,0" );
-    // the strip at the bottom right is the status area: the activity indicator shows there when something takes time (the report keeps its height)
-    const CORE::CString statusHeight = CORE::UInt32ToString( GUI::CActivityIndicatorForm::GetPreferredHeight() );
-    const CORE::CString transferSize = "0.38,0 1,-" + statusHeight;
-    GUI::CWidget* reportHost = MakePanel( *m_context, "ReportHost", bottomRow, "0,0 0,0", "0.62,0 1,0" );
-    GUI::CWidget* transferHost = MakePanel( *m_context, "TransferHost", bottomRow, "0.62,0 0,0", transferSize.C_String() );
-    const CORE::CString statusPosition = "0.62,0 1,-" + statusHeight;
-    const CORE::CString statusSize = "0.38,0 0," + statusHeight;
-    GUI::CWidget* statusHost = MakePanel( *m_context, "StatusHost", bottomRow, statusPosition.C_String(), statusSize.C_String() );
-    // the status strip holds the activity indicator and, beside it, the summary of the jobs (a click opens the jobs page)
-    GUI::CWidget* activityHost = MakePanel( *m_context, "ActivityHost", statusHost, "0,0 0,0", "0.5,0 1,0" );
-    if ( GUCEF_NULL == m_leftTabs || GUCEF_NULL == m_centerTabs || GUCEF_NULL == inspectorHost || GUCEF_NULL == reportHost || GUCEF_NULL == transferHost || GUCEF_NULL == statusHost || GUCEF_NULL == activityHost )
-        return false;
-    for ( UInt32 i=0; i<3; ++i )
-        if ( GUCEF_NULL == leftPages[ i ] )
-            return false;
-    for ( UInt32 i=0; i<2; ++i )
-        if ( GUCEF_NULL == leftPages[ i ] )
-            return false;
     for ( UInt32 i=0; i<3; ++i )
         if ( GUCEF_NULL == centerPages[ i ] )
             return false;
+    GUI::CWidget* inspectorHost = MakePanel( *m_context, "InspectorHost", sidePage, "0,0 0,0", "1,0 1,0" );
+    m_inspectorHost = inspectorHost;
+    m_photoboothHost = MakePanel( *m_context, "PhotoboothHost", sidePage, "0,0 0,0", "1,0 1,0" );
+    if ( GUCEF_NULL == inspectorHost || GUCEF_NULL == m_photoboothHost )
+        return false;
+    m_photoboothHost->SetVisibility( false );
+    m_photoboothHost->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicPhotobooth );
 
     const CORE::CString timelineSize = "1,0 0," + CORE::UInt32ToString( TimelineHeight );
     const CORE::CString timelinePosition = "0,0 1,-" + CORE::UInt32ToString( TimelineHeight );
     const CORE::CString viewportSize = "1,0 1,-" + CORE::UInt32ToString( TimelineHeight );
     GUI::CWidget* viewportHost = MakePanel( *m_context, "ViewportHost", centerPages[ CENTERTAB_3D ], "0,0 0,0", viewportSize.C_String() );
     GUI::CWidget* timelineHost = MakePanel( *m_context, "TimelineHost", centerPages[ CENTERTAB_3D ], timelinePosition.C_String(), timelineSize.C_String() );
+    m_viewportHost = viewportHost;
+    m_timelineHost = timelineHost;
+    m_timelineHeight = (Int32) TimelineHeight;
     GUI::CWidget* imageHost = MakePanel( *m_context, "ImageHost", centerPages[ CENTERTAB_IMAGE ], "0,0 0,0", "1,0 1,0" );
     GUI::CWidget* uvHost = MakePanel( *m_context, "UvHost", centerPages[ CENTERTAB_UV ], "0,0 0,0", "1,0 1,0" );
     // the content tab: the strip with the ways to open something, and the browser below it
@@ -748,49 +945,46 @@ CWorkbenchShell::BuildLayout( void )
     const CORE::CString browserOffset = CORE::UInt32ToString( GUI::COpenActionStripForm::GetPreferredHeight() + BreadcrumbHeight );
     const CORE::CString browserPosition = "0,0 0," + browserOffset;
     const CORE::CString browserSize = "1,0 1,-" + browserOffset;
-    GUI::CWidget* openHost = MakePanel( *m_context, "OpenStripHost", leftPages[ 0 ], "0,0 0,0", stripSize.C_String() );
-    m_breadcrumbHost = MakePanel( *m_context, "BreadcrumbHost", leftPages[ 0 ], breadcrumbPosition.C_String(), breadcrumbSize.C_String() );
-    GUI::CWidget* browserHost = MakePanel( *m_context, "BrowserHost", leftPages[ 0 ], browserPosition.C_String(), browserSize.C_String() );
-    GUI::CWidget* sceneHost = MakePanel( *m_context, "SceneHost", leftPages[ 1 ], "0,0 0,0", "1,0 1,0" );
-    m_sourcesHost = MakePanel( *m_context, "SourcesHost", leftPages[ 2 ], "0,0 0,0", "1,0 1,0" );
+    GUI::CWidget* openHost = MakePanel( *m_context, "OpenStripHost", contentPage, "0,0 0,0", stripSize.C_String() );
+    m_breadcrumbHost = MakePanel( *m_context, "BreadcrumbHost", contentPage, breadcrumbPosition.C_String(), breadcrumbSize.C_String() );
+    GUI::CWidget* browserHost = MakePanel( *m_context, "BrowserHost", contentPage, browserPosition.C_String(), browserSize.C_String() );
+    GUI::CWidget* sceneHost = MakePanel( *m_context, "SceneHost", scenePage, "0,0 0,0", "1,0 1,0" );
+    m_sourcesHost = MakePanel( *m_context, "SourcesHost", sourcesPage, "0,0 0,0", "1,0 1,0" );
     if ( GUCEF_NULL == openHost || GUCEF_NULL == m_sourcesHost || GUCEF_NULL == viewportHost || GUCEF_NULL == timelineHost || GUCEF_NULL == imageHost || GUCEF_NULL == uvHost || GUCEF_NULL == browserHost || GUCEF_NULL == sceneHost )
         return false;
 
-    // F1 opens the help of the area the focus is in
-    leftPages[ 0 ]->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicOpening );
-    leftPages[ 1 ]->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicViews );
-    leftPages[ 2 ]->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicImporting );
+    // F1 opens the help of the area the focus is in: the hosts that a mode borrows carry their topic with them
+    openHost->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicOpening );
+    m_breadcrumbHost->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicOpening );
+    browserHost->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicOpening );
+    contentPage->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicOpening );
+    scenePage->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicViews );
+    sourcesPage->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicImporting );
+    m_sourcesHost->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicImporting );
     for ( UInt32 i=0; i<3; ++i )
         centerPages[ i ]->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicViews );
-    m_rightPanel->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicViews );
-    transferHost->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicImporting );
+    sidePage->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicViews );
 
     m_browser = GUCEF_NEW GUI::CContentBrowserForm( m_context );
     m_sceneBrowser = GUCEF_NEW GUI::CContentBrowserForm( m_context );
-    m_viewport = GUCEF_NEW GUI::CViewportForm( m_context );
     m_timeline = GUCEF_NEW GUI::CTimelineForm( m_context );
     m_inspector = GUCEF_NEW GUI::CPropertyInspectorForm( m_context );
     m_imageView = GUCEF_NEW GUI::CImageViewForm( m_context );
     m_uvView = GUCEF_NEW GUI::CImageViewForm( m_context );
-    m_report = GUCEF_NEW GUI::CReportViewForm( m_context );
-    m_report->SetExportName( "assetworkbench-log" );
-    m_transfers = GUCEF_NEW GUI::CTransferQueueForm( m_context );
-    m_activityIndicator = GUCEF_NEW GUI::CActivityIndicatorForm( m_context );
     m_openStrip = GUCEF_NEW GUI::COpenActionStripForm( m_context );
     m_openStrip->AddAction( ActionOpenFolder, "Open folder...", "Browse a folder of this computer or of the VFS (Ctrl+Shift+O)" );
     m_openStrip->AddAction( ActionOpenArchive, "Open archive or pack...", "Browse a zip, 7z, rar, tar or Unity package as a folder" );
     m_openStrip->AddAction( ActionOpenFile, "Open file...", "Show a model, scene or picture; an archive is browsed (Ctrl+O)" );
-    const bool built = m_openStrip->Build( openHost ) && m_browser->Build( browserHost ) && m_sceneBrowser->Build( sceneHost ) && m_viewport->Build( viewportHost ) &&
+    const bool built = m_openStrip->Build( openHost ) && m_browser->Build( browserHost ) && m_sceneBrowser->Build( sceneHost ) && m_stageView.Build( *m_context, *viewportHost ) &&
                        m_timeline->Build( timelineHost ) && m_inspector->Build( inspectorHost ) && m_imageView->Build( imageHost ) &&
-                       m_uvView->Build( uvHost ) && m_report->Build( reportHost ) && m_transfers->Build( transferHost ) && m_activityIndicator->Build( activityHost );
+                       m_uvView->Build( uvHost );
     if ( !built )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The forms of the workbench cannot be built" );
         return false;
     }
+    m_viewport = m_stageView.GetViewport();
 
-    m_activityHost = activityHost;
-    m_statusHost = statusHost;
     // the path of the browser, as segments that go back to the folder they name, and the notice that offers to browse a pack that
     // opened while the browser was elsewhere
     if ( GUCEF_NULL != m_breadcrumbHost )
@@ -842,7 +1036,35 @@ CWorkbenchShell::BuildLayout( void )
         m_emptyState->SetProperty( GUI::EWidgetProperty_WordWrap, "true" );
         m_emptyState->SetProperty( GUI::EWidgetProperty_Text, GetEmptyStateText() );
     }
-    return m_context->ShowRoot( m_root, false );
+    // what the 3D view says while a joint is edited: the mode, the changes and whether they are saved
+    m_rigBanner = m_context->CreateWidget( "Label", "RigEditBanner", viewportHost );
+    if ( GUCEF_NULL != m_rigBanner )
+    {
+        m_rigBanner->SetProperty( GUI::EWidgetProperty_Position, "0,0 1,-26" );
+        m_rigBanner->SetProperty( GUI::EWidgetProperty_Size, "1,0 0,24" );
+        m_rigBanner->SetProperty( GUI::EWidgetProperty_BackgroundColour, "20,22,28,220" );
+        m_rigBanner->SetProperty( GUI::EWidgetProperty_TextColour, "226,230,238,255" );
+        m_rigBanner->SetProperty( GUI::EWidgetProperty_VTextAlign, "Center" );
+        m_rigBanner->SetProperty( GUI::EWidgetProperty_TextOverflow, "Ellipsis" );
+        m_rigBanner->SetVisibility( false );
+    }
+    // the chain panel of Add chain, over the 3D view at the right, while the tool runs
+    m_chainFormHost = m_context->CreateWidget( "Panel", "ChainOptionsHost", viewportHost );
+    if ( GUCEF_NULL != m_chainFormHost )
+    {
+        m_chainFormHost->SetProperty( GUI::EWidgetProperty_Position, "1,-328 0,8" );
+        // as high as the view lets it be, above the banner: the panel scrolls in a low view
+        m_chainFormHost->SetProperty( GUI::EWidgetProperty_Size, "0,320 1,-44" );
+        m_chainFormHost->SetProperty( GUI::EWidgetProperty_BackgroundColour, "24,26,32,235" );
+        m_chainForm = GUCEF_NEW CChainOptionsForm( m_context );
+        if ( !m_chainForm->Build( m_chainFormHost ) )
+        {
+            GUCEF_DELETE m_chainForm;
+            m_chainForm = GUCEF_NULL;
+        }
+        m_chainFormHost->SetVisibility( false );
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -858,7 +1080,10 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     // the workbench's own log: warnings and errors of what is loaded
     CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( &m_logger );
 
-    if ( !m_stage.Initialize( 512, 512 ) || !BuildLayout() )
+    const bool stageMade = m_stage.Initialize( 512, 512 );
+    if ( stageMade )
+        ApplyActiveLightRig();
+    if ( !stageMade || !BuildLayout() )
     {
         Shutdown();
         return false;
@@ -873,9 +1098,18 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_browser->SetItemDecorator( m_packs );
 
     // the presentations of packs: their conversions are kept next to the thumbnails, and the particles open in the four views
-    m_autoThumbnails.SetFolder( thumbnailCacheFolder );
-    m_autoThumbnails.SetEnabled( m_preferences->automaticThumbnails );
+    m_presenter->m_autoThumbnails.SetFolder( thumbnailCacheFolder );
+    m_presenter->m_autoThumbnails.SetEnabled( m_preferences->automaticThumbnails );
     m_packCacheFolder = thumbnailCacheFolder.IsNULLOrEmpty() ? CORE::RelativePath( "$CACHEDIR$/AssetWorkbench/packs" ) : CORE::CString( thumbnailCacheFolder + "_packs" );
+
+    // animation: the panel over the 3D view, the rig mapping form and the clip library browser (its folder is in the cache)
+    GUI::CWidget* viewportHost = GUCEF_NULL != m_viewport ? m_viewport->GetParent() : GUCEF_NULL;
+    m_animation = GUCEF_NEW CWorkbenchAnimation( *this );
+    if ( !m_animation->Build( *m_context, viewportHost, m_packCacheFolder ) )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The animation panels cannot be built" );
+    m_weightPaint = GUCEF_NEW CWorkbenchWeightPaint( *this );
+    if ( !m_weightPaint->Build( *m_context, viewportHost, m_packCacheFolder ) )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The weight painting panels cannot be built" );
     SetDefaultViewPreset( ASSETKIND_PARTICLE, CViewPresetTracker::GetPresetName( CViewPresetTracker::PRESET_FOUR_VIEWS ) );
 
     // the files of the computer are where the workbench starts, with the folder of the user as the first folder; the local and the remote VFS follow
@@ -886,15 +1120,15 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_browser->AddRoot( VfsRootName, MakeLocalVfsAccess() );
     // there for the whole session: it lists nothing until a store service is connected and its shares are mounted below the root
     m_browser->AddRoot( RemoteVfsRootName, MakeRemoteVfsAccess() );
-    // the resources of a pack by function (F17): a root of its own beside the files, with the switch in the tool bar of the browser
+    // the resources of a pack by function: a root of its own beside the files, with the switch in the tool bar of the browser
     m_resourceView = GUCEF_NEW CResourceViewFileSystemAccess( ResourcesRootName );
     m_resourceViewHold = CORE::TFileSystemAccessPtr( m_resourceView );
     m_browser->AddRoot( ResourcesRootName, m_resourceViewHold );
     m_browser->SetAlternateRoot( ResourcesRootName, "Files", "Resources" );
     m_browser->SetRootOrder( ResourcesRootName, m_resourceView );
-    m_indexLoader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_index" );
-    m_folderSummaryLoader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_summary" );
-    m_presentationSummaryLoader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_summary" );
+    m_presenter->m_indexLoader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_index" );
+    m_presenter->m_folderSummaryLoader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_summary" );
+    m_presenter->m_presentationSummaryLoader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_summary" );
     if ( m_mounter.GetMountCount() > 0 )
     {
         // something was mounted before the workbench started (--mount): that is what is shown
@@ -909,7 +1143,7 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
         m_capture = capture;
         m_thumbnails = GUCEF_NEW CThumbnailProvider( m_mounter, *capture );
         m_thumbnails->SetCacheFolder( thumbnailCacheFolder );
-        m_thumbnails->SetAutoThumbnails( &m_autoThumbnails );
+        m_thumbnails->SetAutoThumbnails( &m_presenter->m_autoThumbnails );
         // the resource view gets the thumbnails that exist, for the files of the pack
         m_resourceThumbs = GUCEF_NEW CResourceViewThumbnailProvider( *m_thumbnails, *m_resourceView );
         m_browser->SetThumbnailProvider( m_resourceThumbs );
@@ -917,7 +1151,9 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     // the files of the computer are a list (name, type, size, date), the mounts show thumbnails when they can be made
     m_browserRoot = m_browser->GetCurrentRootName();
     m_browser->SetViewMode( LocalFilesRootName != m_browserRoot && ResourcesRootName != m_browserRoot && GUCEF_NULL != m_thumbnails ? GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS : GUI::CContentBrowserForm::VIEWMODE_DETAILS );
-    m_sceneBrowser->AddRoot( "Scene", m_scene.GetFileSystem() );
+    m_sceneBrowser->AddRoot( "Scene", m_presenter->m_scene.GetFileSystem() );
+    // the bone tree of the skeleton of a model: a folder per joint, holding the joint as the file <name>.joint
+    m_sceneBrowser->AddRoot( SkeletonRootName, m_model.GetSkeletonOverlay().GetJointTree() );
 
     // the reports that came before the report view did
     m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, CORE::CString::Empty, "Asset workbench started", "Renderer: " + CORE::CString( Ogre::Root::getSingleton().getRenderSystem()->getName() ) );
@@ -964,8 +1200,6 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     SubscribeTo( m_sceneBrowser, GUI::CContentBrowserForm::SelectionChangedEvent, sceneSelectionCallback );
     TEventCallback toggleCallback( this, &CWorkbenchShell::OnToggleChanged );
     SubscribeTo( m_viewport, GUI::CViewportForm::ToggleChangedEvent, toggleCallback );
-    TEventCallback resizedCallback( this, &CWorkbenchShell::OnSurfaceResized );
-    SubscribeTo( m_viewport, GUI::CViewportForm::SurfaceResizedEvent, resizedCallback );
     TEventCallback clipCallback( this, &CWorkbenchShell::OnClipSelected );
     SubscribeTo( m_timeline, GUI::CTimelineForm::ClipSelectedEvent, clipCallback );
     TEventCallback timeCallback( this, &CWorkbenchShell::OnTimeChanged );
@@ -987,18 +1221,73 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     SubscribeTo( m_root, GUI::CWidget::TextInputEvent, textInputCallback );
     TEventCallback shortcutCallback( this, &CWorkbenchShell::OnShortcutActivated );
     SubscribeTo( &m_shortcuts, GUI::CKeyboardShortcutMap::ShortcutActivatedEvent, shortcutCallback );
-    SetLayoutManager( GUCEF_NULL );
 
     // what takes time is shown by the activity service: the busy cursor, and the indicator in the status strip
     m_activity.Attach( m_context );
-    m_activityIndicator->SetService( &m_activity );
+    if ( GUCEF_NULL != m_frame && GUCEF_NULL != m_frame->GetStatusStrip() )
+    {
+        // the cells at the right of the activity: what is not shown takes no room (a cell without text is not shown)
+        GUI::CStatusStripForm* strip = m_frame->GetStatusStrip();
+        strip->SetActivityService( &m_activity );
+        strip->AddCell( StatusCellJobs, "The jobs of the workbench and of the asset store service: click for the page Jobs (Ctrl+J)", 120 );
+        strip->AddCell( StatusCellRemote, "The remote asset store service: click for its settings", 120 );
+        strip->AddCell( StatusCellMessages, "Warnings and errors since the messages were last looked at: click for the page Messages (Ctrl+M)", 90 );
+        TEventCallback cellCallback( this, &CWorkbenchShell::OnStatusCellClicked );
+        SubscribeTo( strip, GUI::CStatusStripForm::CellClickedEvent, cellCallback );
+        TEventCallback chipCallback( this, &CWorkbenchShell::OnAssetChipActivated );
+        SubscribeTo( m_frame, CWorkbenchFrame::AssetChipActivatedEvent, chipCallback );
+        TEventCallback drawerCallback( this, &CWorkbenchShell::OnDrawerChanged );
+        SubscribeTo( m_frame, CWorkbenchFrame::DrawerChangedEvent, drawerCallback );
+        TEventCallback overviewCallback( this, &CWorkbenchShell::OnJobsOverviewActivated );
+        SubscribeTo( m_jobsOverviewButton, GUI::CWidget::ActivatedEvent, overviewCallback );
+    }
     m_jobRegistry.SetActivityService( &m_activity );
     m_loader.SetJobRegistry( &m_jobRegistry, "open" );
-    m_indexLoader.SetJobRegistry( &m_jobRegistry, "index" );
-    TEventCallback loadFinishedCallback( this, &CWorkbenchShell::OnLoadFinished );
-    SubscribeTo( &m_loader, CAssetLoader::LoadFinishedEvent, loadFinishedCallback );
+    m_presenter->m_indexLoader.SetJobRegistry( &m_jobRegistry, "index" );
+    m_presenter->Initialize();
+    TEventCallback assetChangingCallback( this, &CWorkbenchShell::OnAssetChanging );
+    SubscribeTo( &m_assetContext, CWorkbenchAssetContext::AssetChangingEvent, assetChangingCallback );
 
-    m_viewport->SetController( &m_controller );
+    m_stageView.GetControllerChain().Clear();
+    m_stageView.GetControllerChain().Add( &m_jointEdit );
+    m_stageView.GetControllerChain().Add( &m_addBone );
+    m_stageView.GetControllerChain().Add( &m_addChain );
+    if ( GUCEF_NULL != m_weightPaint )
+        m_stageView.GetControllerChain().Add( &m_weightPaint->GetTool() );
+    m_stageView.GetControllerChain().Add( &m_clickTool );
+    m_stageView.GetControllerChain().Add( &m_jointPick );
+    m_stageView.GetControllerChain().Add( &m_controller );
+    m_model.SetRigSelection( &m_rigSelection );
+    TEventCallback rigSelectionCallback( this, &CWorkbenchShell::OnRigSelectionChanged );
+    SubscribeTo( &m_rigSelection, CRigSelection::SelectionChangedEvent, rigSelectionCallback );
+    TEventCallback jointModeCallback( this, &CWorkbenchShell::OnJointModeChanged );
+    SubscribeTo( &m_jointPick, CJointPickTool::ModeChangedEvent, jointModeCallback );
+    m_rigSession.SetJobRegistry( &m_jobRegistry );
+    if ( GUCEF_NULL != m_weightPaint )
+        m_weightPaint->GetTool().SetJobRegistry( &m_jobRegistry );
+    TEventCallback rigSessionCallback( this, &CWorkbenchShell::OnRigSessionEvent );
+    SubscribeTo( &m_rigSession, CRigEditSession::LoadedEvent, rigSessionCallback );
+    SubscribeTo( &m_rigSession, CRigEditSession::ChangedEvent, rigSessionCallback );
+    SubscribeTo( &m_rigSession, CRigEditSession::CookedEvent, rigSessionCallback );
+    SubscribeTo( &m_rigSession, CRigEditSession::EndedEvent, rigSessionCallback );
+    SubscribeTo( &m_rigSession, CRigEditSession::WeightsEvent, rigSessionCallback );
+    TEventCallback boneToolCallback( this, &CWorkbenchShell::OnBoneToolEvent );
+    SubscribeTo( &m_addBone, CRigAuthoringTool::StateChangedEvent, boneToolCallback );
+    SubscribeTo( &m_addBone, CRigAuthoringTool::CommittedEvent, boneToolCallback );
+    SubscribeTo( &m_addChain, CRigAuthoringTool::StateChangedEvent, boneToolCallback );
+    SubscribeTo( &m_addChain, CRigAuthoringTool::CommittedEvent, boneToolCallback );
+    if ( GUCEF_NULL != m_chainForm )
+    {
+        TEventCallback chainFormCallback( this, &CWorkbenchShell::OnChainFormEvent );
+        SubscribeTo( m_chainForm, CChainOptionsForm::OptionsChangedEvent, chainFormCallback );
+        SubscribeTo( m_chainForm, CChainOptionsForm::CreateRequestedEvent, chainFormCallback );
+        SubscribeTo( m_chainForm, CChainOptionsForm::CancelRequestedEvent, chainFormCallback );
+    }
+    TEventCallback jointEditedCallback( this, &CWorkbenchShell::OnJointEdited );
+    SubscribeTo( &m_jointEdit, CJointEditTool::JointEditedEvent, jointEditedCallback );
+    TEventCallback clickedCallback( this, &CWorkbenchShell::OnViewportClicked );
+    SubscribeTo( &m_clickTool, CViewportClickTool::ClickedEvent, clickedCallback );
+    m_viewport->SetController( &m_stageView.GetControllerChain() );
     m_controller.SetBounds( COrbitController::SVector3(), 1.0f );
     m_stage.ApplyController( m_controller );
 
@@ -1007,6 +1296,19 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
 
     m_initialized = true;
     BindStage();
+    m_handoff = GUCEF_NEW CWorkbenchHandoff( *this );
+    m_photobooth = GUCEF_NEW CPhotoboothMode( *this );
+    m_photobooth->SetLimits( m_photoboothLimits );
+    if ( !m_photobooth->Initialize( *m_context, m_photoboothHost, GUCEF_NULL != capture ? capture->GetWindow() : GUCEF_NULL ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: There is no photobooth" );
+
+    // the window starts in the Catalog; the application switches to the mode of the last session (CWorkbenchApp)
+    if ( !m_frame->GetWorkspaces().SwitchTo( CCatalogWorkspace::WorkspaceId ) || !m_catalogWorkspace->IsBuilt() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The Catalog cannot be shown" );
+        Shutdown();
+        return false;
+    }
     return true;
 }
 
@@ -1024,30 +1326,50 @@ CWorkbenchShell::Shutdown( void )
         m_frameListener = GUCEF_NULL;
     }
     UnsubscribeAllFromObserver();
+    m_presenter->Shutdown();
+    // the photobooth gives the view back and lets its photo go while everything is still there; its mode first gives back what it
+    // borrowed
+    if ( GUCEF_NULL != m_photoboothWorkspace && m_photoboothWorkspace->IsActive() )
+        m_photoboothWorkspace->OnLeave();
+    if ( GUCEF_NULL != m_riggingWorkspace && m_riggingWorkspace->IsActive() )
+        m_riggingWorkspace->OnLeave();
+    if ( GUCEF_NULL != m_animatorWorkspace && m_animatorWorkspace->IsActive() )
+        m_animatorWorkspace->OnLeave();
+    GUCEF_DELETE m_photobooth;
+    m_photobooth = GUCEF_NULL;
+    GUCEF_DELETE m_handoff;
+    m_handoff = GUCEF_NULL;
     if ( GUCEF_NULL != m_capture )
         m_capture->SetPreferCookedFlag( GUCEF_NULL );
     m_capture = GUCEF_NULL;
-    m_ownLayout.Detach();
-    if ( m_layout != &m_ownLayout )
-        m_layout->Detach();
-    m_layout = &m_ownLayout;
     CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( &m_logger );
 
     // what is being opened is let go of before the views and the stage it would have gone to
     m_loader.Cancel();
     m_loader.Update( 0 );
-    m_indexLoader.Cancel();
-    m_indexLoader.Update( 0 );
-    m_folderSummaryLoader.Cancel();
-    m_folderSummaryLoader.Update( 0 );
-    m_presentationSummaryLoader.Cancel();
-    m_presentationSummaryLoader.Update( 0 );
+    m_presenter->m_indexLoader.Cancel();
+    m_presenter->m_indexLoader.Update( 0 );
+    m_presenter->m_folderSummaryLoader.Cancel();
+    m_presenter->m_folderSummaryLoader.Update( 0 );
+    m_presenter->m_presentationSummaryLoader.Cancel();
+    m_presenter->m_presentationSummaryLoader.Update( 0 );
+    m_rigSession.End();
+    m_rigSession.SetJobRegistry( GUCEF_NULL );
     m_loader.SetJobRegistry( GUCEF_NULL, CORE::CString::Empty );
-    m_indexLoader.SetJobRegistry( GUCEF_NULL, CORE::CString::Empty );
+    m_presenter->m_indexLoader.SetJobRegistry( GUCEF_NULL, CORE::CString::Empty );
     m_activity.Detach();
-    if ( GUCEF_NULL != m_activityIndicator )
-        m_activityIndicator->SetService( GUCEF_NULL );
-    GUCEF_DELETE m_activityIndicator;   m_activityIndicator = GUCEF_NULL;
+    // the frame lets go of the workspace before the workspace goes
+    if ( GUCEF_NULL != m_frame )
+        m_frame->Shutdown();
+    GUCEF_DELETE m_catalogWorkspace; m_catalogWorkspace = GUCEF_NULL;
+    GUCEF_DELETE m_photoboothWorkspace; m_photoboothWorkspace = GUCEF_NULL;
+    GUCEF_DELETE m_importWorkspace; m_importWorkspace = GUCEF_NULL;
+    GUCEF_DELETE m_riggingWorkspace; m_riggingWorkspace = GUCEF_NULL;
+    GUCEF_DELETE m_animatorWorkspace; m_animatorWorkspace = GUCEF_NULL;
+    m_extraItemActions.clear();
+    if ( GUCEF_NULL != m_recentMenu && GUCEF_NULL != m_context )
+        m_context->DestroyWidget( m_recentMenu );
+    m_recentMenu = GUCEF_NULL;
 
     if ( GUCEF_NULL != m_viewport )
         m_viewport->SetController( GUCEF_NULL );
@@ -1057,10 +1379,9 @@ CWorkbenchShell::Shutdown( void )
         m_browser->SetContentTypeResolver( GUCEF_NULL );
         m_browser->SetItemDecorator( GUCEF_NULL );
     }
-    UnloadViews();
-    if ( m_stageBound && GUCEF_NULL != m_viewport && GUCEF_NULL != m_viewport->GetSurface() )
-        GUIDRIVERIMGUIOGRE::CImGuiOgreRenderContext::ClearOgreTexture( *m_viewport->GetSurface() );
-    m_stageBound = false;
+    m_presenter->UnloadViews();
+    // the view lets go of the render texture and its form
+    m_stageView.Shutdown();
 
     // the connection goes first: its service is let go of by the sources, the transfers and the bulk conversion while they are still there
     GUCEF_DELETE m_storeConnection; m_storeConnection = GUCEF_NULL;
@@ -1071,10 +1392,7 @@ CWorkbenchShell::Shutdown( void )
     GUCEF_DELETE m_serverSettingsForm;          m_serverSettingsForm = GUCEF_NULL;
     GUCEF_DELETE m_serverSettingsController;    m_serverSettingsController = GUCEF_NULL;
     GUCEF_DELETE m_jobsForm;        m_jobsForm = GUCEF_NULL;
-    m_jobSummaryButton = GUCEF_NULL;
-    m_activityHost = GUCEF_NULL;
-    m_jobsHost = GUCEF_NULL;
-    m_statusHost = GUCEF_NULL;
+    m_jobsOverviewButton = GUCEF_NULL;
     GUCEF_DELETE m_signIn;          m_signIn = GUCEF_NULL;
     GUCEF_DELETE m_sources;         m_sources = GUCEF_NULL;
     GUCEF_DELETE m_folderDialog;    m_folderDialog = GUCEF_NULL;
@@ -1083,6 +1401,7 @@ CWorkbenchShell::Shutdown( void )
     GUCEF_DELETE m_openStrip;       m_openStrip = GUCEF_NULL;
     m_emptyState = GUCEF_NULL;
     m_menuBar = GUCEF_NULL;
+    GUCEF_DELETE m_frame;           m_frame = GUCEF_NULL;
     m_console = GUCEF_NULL;
     GUCEF_DELETE m_transfers;       m_transfers = GUCEF_NULL;
     m_sourcesHost = GUCEF_NULL;
@@ -1090,8 +1409,10 @@ CWorkbenchShell::Shutdown( void )
     GUCEF_DELETE m_uvView;          m_uvView = GUCEF_NULL;
     GUCEF_DELETE m_imageView;       m_imageView = GUCEF_NULL;
     GUCEF_DELETE m_inspector;       m_inspector = GUCEF_NULL;
+    m_inspectorHost = GUCEF_NULL;
+    m_photoboothHost = GUCEF_NULL;
     GUCEF_DELETE m_timeline;        m_timeline = GUCEF_NULL;
-    GUCEF_DELETE m_viewport;        m_viewport = GUCEF_NULL;
+    m_viewport = GUCEF_NULL;
     GUCEF_DELETE m_sceneBrowser;    m_sceneBrowser = GUCEF_NULL;
     GUCEF_DELETE m_browser;         m_browser = GUCEF_NULL;
     GUCEF_DELETE m_packs;           m_packs = GUCEF_NULL;
@@ -1105,8 +1426,25 @@ CWorkbenchShell::Shutdown( void )
     GUCEF_DELETE m_resourceThumbs;  m_resourceThumbs = GUCEF_NULL;
     GUCEF_DELETE m_thumbnails;      m_thumbnails = GUCEF_NULL;
     m_root = GUCEF_NULL;
-    m_leftTabs = GUCEF_NULL;
+    m_formHome = GUCEF_NULL;
     m_centerTabs = GUCEF_NULL;
+    GUCEF_DELETE m_rigEditDialog;   m_rigEditDialog = GUCEF_NULL;
+    GUCEF_DELETE m_rigAskDialog;    m_rigAskDialog = GUCEF_NULL;
+    GUCEF_DELETE m_animation;       m_animation = GUCEF_NULL;
+    GUCEF_DELETE m_chainForm;       m_chainForm = GUCEF_NULL;
+    m_chainFormHost = GUCEF_NULL;
+    m_rigBanner = GUCEF_NULL;
+    m_addBone.Shutdown();
+    m_addChain.Shutdown();
+    if ( GUCEF_NULL != m_weightPaint )
+    {
+        m_weightPaint->GetTool().SetJobRegistry( GUCEF_NULL );
+        m_stageView.GetControllerChain().Remove( &m_weightPaint->GetTool() );
+        m_weightPaint->Shutdown();
+        GUCEF_DELETE m_weightPaint;
+        m_weightPaint = GUCEF_NULL;
+    }
+    m_jointEdit.Shutdown();
     m_stage.Shutdown();
     m_context = GUCEF_NULL;
     m_initialized = false;
@@ -1127,65 +1465,8 @@ void
 CWorkbenchShell::BindStage( void )
 {GUCEF_TRACE;
 
-    if ( !m_initialized || GUCEF_NULL == m_viewport || GUCEF_NULL == m_viewport->GetSurface() )
-        return;
-    UInt32 width = 0, height = 0;
-    m_viewport->GetSurfaceSize( width, height );
-    if ( 0 == width || 0 == height )
-        return;
-    if ( !m_stage.Resize( width, height ) )
-        return;
-    m_stageBound = GUIDRIVERIMGUIOGRE::CImGuiOgreRenderContext::SetOgreTexture( *m_viewport->GetSurface(), m_stage.GetRenderTexture(), GUI::CRect( 0, 0, (Int32) width, (Int32) height ) );
-    m_stage.ApplyController( m_controller );
-    m_stage.MarkDirty();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::UnloadViews( void )
-{GUCEF_TRACE;
-
-    ClearViewMessage();
-    m_particles.Clear();
-    m_particleClip = false;
-    m_showcase.Unload();
-    m_hasPresentation = false;
-    m_autoCapturePending = false;
-    m_controller.SetFieldOfView( DefaultFieldOfView );
-    m_model.Unload();
-    m_material.Unload();
-    m_scene.Unload();
-    m_texture.Unload();
-    if ( GUCEF_NULL != m_imageView )
-        m_imageView->SetImage( GUCEF_NULL );
-    if ( GUCEF_NULL != m_uvView )
-        m_uvView->SetImage( GUCEF_NULL );
-    m_uvImage.Assign( IMAGE::CImage::TFrameList() );
-    if ( GUCEF_NULL != m_timeline )
-        m_timeline->ClearClips();
-    if ( GUCEF_NULL != m_sceneBrowser && m_shownKind == ASSETKIND_SCENE )
-        m_sceneBrowser->Refresh();
-    m_shownKind = ASSETKIND_OTHER;
-    m_shownPath.Clear();
-    m_sourceText.Clear();
-    m_hasCooked = false;
-    m_cooked = CCookedOutputResolver::SCookedOutput();
-    m_cookedFor.Clear();
-    UpdateImageTabTitle();
-    ReleaseConversion();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::CloseAsset( void )
-{GUCEF_TRACE;
-
-    UnloadViews();
-    if ( GUCEF_NULL != m_inspector )
-        m_inspector->SetDataCopy( CORE::CDataNode() );
-    m_stage.MarkDirty();
+    if ( m_initialized )
+        m_stageView.BindStage();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1194,7 +1475,7 @@ EAssetKind
 CWorkbenchShell::GetShownKind( void ) const
 {GUCEF_TRACE;
 
-    return m_shownKind;
+    return m_assetContext.GetShownKind();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1203,7 +1484,7 @@ const CORE::CString&
 CWorkbenchShell::GetShownPath( void ) const
 {GUCEF_TRACE;
 
-    return m_shownPath;
+    return m_assetContext.GetShownPath();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1234,49 +1515,84 @@ CWorkbenchShell::RefreshInspector( void )
 
     CORE::CDataNode data;
     GUI::CPropertyInspectorForm::TDescriptorMap descriptors;
-    switch ( m_shownKind )
+    switch ( m_assetContext.GetShownKind() )
     {
         case ASSETKIND_MODEL:
         {
             m_model.WriteInspectorData( data );
             m_model.GetInspectorDescriptors( descriptors );
-            if ( !m_sourceText.IsNULLOrEmpty() )
-                data.SetAttribute( "Source", m_sourceText );
+            if ( m_rigSession.IsActive() || m_rigSession.IsLoading() )
+            {
+                const CRigEditSession::SPlace& place = m_rigSession.GetPlace();
+                CORE::CDataNode* rig = data.AddChild( "RigEdit" );
+                rig->SetAttribute( "Mode", m_rigSession.IsLoading() ? CORE::CString( "reading the rig" ) : CORE::CString( CRigEditSession::GetModeName( m_rigSession.GetMode() ) ) );
+                rig->SetAttribute( "Changes", CORE::UInt32ToString( m_rigSession.GetOperationCount() ) + ( m_rigSession.IsModified() ? ", not saved" : ", saved" ) );
+                rig->SetAttribute( "Document", place.documentLocation );
+                rig->SetAttribute( "TakesEffect", place.quickLook ? "when the model is converted: Rig, Apply and cook (the model is outside a pack)"
+                                                                  : "when the pack is converted again: Rig, Apply and cook" );
+                descriptors[ "RigEdit@Mode" ] = GUI::CPropertyRowDescriptor::Text().AsReadOnly().WithTooltip( "Pose: test the skinning, nothing is saved. Bind: rig edits (setBind operations)" );
+                descriptors[ "RigEdit@Changes" ] = GUI::CPropertyRowDescriptor::Text().AsReadOnly().WithTooltip( "The rig edits that apply (Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save)" );
+                descriptors[ "RigEdit@Document" ] = GUI::CPropertyRowDescriptor::Text().AsReadOnly().WithTooltip( "The rig edit document: where the edits are saved" );
+                descriptors[ "RigEdit@TakesEffect" ] = GUI::CPropertyRowDescriptor::Text().AsReadOnly().WithLabel( "Takes effect" ).WithTooltip( "A rig edit changes the source of the cooked output only through a conversion" );
+                CORE::CString::StringVector editable;
+                m_jointEdit.GetEditableJointProperties( editable );
+                for ( size_t i=0; i<editable.size(); ++i )
+                {
+                    const bool rotation = editable[ i ].HasSubstr( "Rotation" ) >= 0;
+                    descriptors[ editable[ i ] ] = GUI::CPropertyRowDescriptor::Text().WithUnit( rotation ? "deg" : "m" )
+                        .WithTooltip( rotation ? "Type x, y, z degrees (around X, Y and Z) and press Enter: the joint turns" : "Type x, y, z and press Enter: the joint moves" );
+                    if ( editable[ i ].HasSubstr( "ModelPosition" ) >= 0 )
+                        descriptors[ editable[ i ] ] = descriptors[ editable[ i ] ].WithLabel( "Model position" );
+                }
+                // the rig edit comes right after the joint: it says what an edit of the joint does
+                CORE::CDataNode ordered( data );
+                ordered.DelSubTree();
+                const CORE::CDataNode* joint = data.FindChild( "Joint" );
+                if ( GUCEF_NULL != joint )
+                    ordered.AddChild( *joint );
+                ordered.AddChild( *rig );
+                for ( const CORE::CDataNode* child = data.GetFirstChild(); GUCEF_NULL != child; child = child->GetNext() )
+                    if ( child != joint && child != rig )
+                        ordered.AddChild( *child );
+                data = ordered;
+            }
+            if ( !m_presenter->m_sourceText.IsNULLOrEmpty() )
+                data.SetAttribute( "Source", m_presenter->m_sourceText );
             break;
         }
         case ASSETKIND_MATERIAL:
         {
-            m_material.WriteInspectorData( data );
-            m_material.GetInspectorDescriptors( descriptors );
+            m_presenter->m_material.WriteInspectorData( data );
+            m_presenter->m_material.GetInspectorDescriptors( descriptors );
             break;
         }
         case ASSETKIND_SCENE:
         {
-            m_scene.WriteInspectorData( data );
-            m_particles.WriteInspectorData( data );
-            if ( !m_sourceText.IsNULLOrEmpty() )
-                data.SetAttribute( "Source", m_sourceText );
+            m_presenter->m_scene.WriteInspectorData( data );
+            m_presenter->m_particles.WriteInspectorData( data );
+            if ( !m_presenter->m_sourceText.IsNULLOrEmpty() )
+                data.SetAttribute( "Source", m_presenter->m_sourceText );
             break;
         }
         case ASSETKIND_PARTICLE:
         {
             data.SetName( "Particles" );
-            data.SetAttribute( "Name", m_shownPath );
-            m_particles.WriteInspectorData( data );
+            data.SetAttribute( "Name", m_assetContext.GetShownPath() );
+            m_presenter->m_particles.WriteInspectorData( data );
             break;
         }
         case ASSETKIND_IMAGE:
         case ASSETKIND_TEXTURE:
         {
-            m_texture.WriteInspectorData( data );
+            m_presenter->m_texture.WriteInspectorData( data );
             break;
         }
         case ASSETKIND_FOLDER:
         {
             // the presentation of a pack that has no 3D view of its own: the summary of the pack and what is shown of it
-            if ( !m_hasPresentation )
+            if ( !m_presenter->m_hasPresentation )
                 return;
-            m_packSummary.WriteInspectorData( data );
+            m_presenter->m_packSummary.WriteInspectorData( data );
             break;
         }
         default:
@@ -1284,8 +1600,8 @@ CWorkbenchShell::RefreshInspector( void )
             return;
         }
     }
-    AppendResourceInspector( data );
-    AppendPresentationInspector( data );
+    m_presenter->AppendResourceInspector( data );
+    m_presenter->AppendPresentationInspector( data );
     SetInspector( data, descriptors );
 }
 
@@ -1298,6 +1614,15 @@ CWorkbenchShell::ShowCenterTab( Int32 tab )
     GUI::CTabControl* tabs = GUI::CWidget::As< GUI::CTabControl >( m_centerTabs );
     if ( GUCEF_NULL != tabs )
         tabs->SetActiveTab( (UInt32) tab );
+    // the viewer of the Catalog shows the same page (the UV layout of a sub mesh, the picture, the 3D view)
+    if ( GUCEF_NULL != m_catalogWorkspace && GUCEF_NULL != m_frame && CCatalogWorkspace::WorkspaceId == m_frame->GetWorkspaces().GetActiveId() &&
+         CCatalogWorkspace::STATE_VIEWER == m_catalogWorkspace->GetState() && tab >= 0 && tab <= (Int32) CENTERTAB_UV )
+    {
+        const CCatalogWorkspace::EViewerPage page = CENTERTAB_UV == tab ? CCatalogWorkspace::VIEWERPAGE_UV : ( CENTERTAB_IMAGE == tab ? CCatalogWorkspace::VIEWERPAGE_IMAGE : CCatalogWorkspace::VIEWERPAGE_3D );
+        // the page of the scene stays in front while the 3D view of a scene is shown
+        if ( CCatalogWorkspace::VIEWERPAGE_3D != page || CCatalogWorkspace::VIEWERPAGE_SCENE != m_catalogWorkspace->GetViewerPage() )
+            m_catalogWorkspace->ShowViewerPage( page );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1322,142 +1647,7 @@ CWorkbenchShell::GetCenterTabTitle( UInt32 index ) const
 
 /*-------------------------------------------------------------------------*/
 
-/** Reads the summary of a folder that holds archive files: listing what is inside them takes time and opens them */
-class CWorkbenchShell::CPackSummaryJob : public CIAssetLoadJob
-{
-    public:
 
-    CPackSummaryJob( CWorkbenchShell& shell, const CORE::CString& folder, bool forPresentation )
-        : CIAssetLoadJob()
-        , folder( folder )
-        , forPresentation( forPresentation )
-        , summary()
-        , shownPath()
-        , requestedId()
-        , userChoice( false )
-        , failedKind( CPackPresentation::KIND_SUMMARY )
-        , failedReason()
-        , m_shell( shell )
-    {GUCEF_TRACE;
-
-    }
-
-    virtual bool Prepare( CAssetLoadControl& control ) GUCEF_VIRTUAL_OVERRIDE
-    {GUCEF_TRACE;
-
-        if ( control.IsCancelled() )
-            return false;
-        summary.Read( folder );
-        return !control.IsCancelled();
-    }
-
-    virtual EStepResult Step( void ) GUCEF_VIRTUAL_OVERRIDE
-    {GUCEF_TRACE;
-
-        m_shell.OnPackSummaryRead( *this );
-        return STEP_DONE;
-    }
-
-    virtual void Discard( void ) GUCEF_VIRTUAL_OVERRIDE
-    {GUCEF_TRACE;
-
-    }
-
-    CORE::CString folder;
-    bool forPresentation;
-    CAssetPackSummary summary;
-    CORE::CString shownPath;                /**< for the inspector: what was shown when the summary was asked for */
-    CORE::CString requestedId;              /**< for a presentation: what StartPackPresentation() was given */
-    bool userChoice;
-    CPackPresentation::EKind failedKind;
-    CORE::CString failedReason;
-
-    private:
-
-    CPackSummaryJob( const CPackSummaryJob& src );
-    CPackSummaryJob& operator=( const CPackSummaryJob& src );
-
-    CWorkbenchShell& m_shell;
-};
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowFolderSummary( const CORE::CString& vfsFolder )
-{GUCEF_TRACE;
-
-    if ( !m_initialized )
-        return false;
-    // a newer request takes the place of the one that is being read
-    m_folderSummaryLoader.Cancel();
-    const CORE::CString folder = CAssetMounter::NormalizePath( vfsFolder );
-    CAssetPackSummary listed;
-    const bool read = listed.Read( folder, CAssetPackSummary::DefaultMaxFiles, false );
-    if ( read && listed.GetListing().HasArchivesToLookInto() )
-    {
-        CPackSummaryJob* summaryJob = GUCEF_NEW CPackSummaryJob( *this, folder, false );
-        summaryJob->shownPath = m_shownPath;
-        const TAssetLoadJobPtr job( summaryJob );
-        return !m_folderSummaryLoader.Begin( job, "Looking into " + folder ).HasNoFuture();
-    }
-    m_packSummary = listed;
-    return read && PresentFolderSummary();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::IsReadingFolderSummary( void ) const
-{GUCEF_TRACE;
-
-    return m_folderSummaryLoader.IsBusy();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::PresentFolderSummary( void )
-{GUCEF_TRACE;
-
-    if ( !m_packSummary.IsRecognisedPack() && ASSETKIND_OTHER != m_shownKind )
-        return false;
-    CORE::CDataNode data;
-    m_packSummary.WriteInspectorData( data );
-    SetInspector( data, GUI::CPropertyInspectorForm::TDescriptorMap() );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-const CAssetPackSummary&
-CWorkbenchShell::GetPackSummary( void ) const
-{GUCEF_TRACE;
-
-    return m_packSummary;
-}
-
-/*-------------------------------------------------------------------------*/
-
-Int32
-CWorkbenchShell::GetLeftTab( void ) const
-{GUCEF_TRACE;
-
-    GUI::CTabControl* tabs = GUI::CWidget::As< GUI::CTabControl >( m_leftTabs );
-    return GUCEF_NULL != tabs ? tabs->GetActiveTab() : -1;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::ShowLeftTab( Int32 tab )
-{GUCEF_TRACE;
-
-    GUI::CTabControl* tabs = GUI::CWidget::As< GUI::CTabControl >( m_leftTabs );
-    if ( GUCEF_NULL != tabs && tab >= 0 )
-        tabs->SetActiveTab( (UInt32) tab );
-}
-
-/*-------------------------------------------------------------------------*/
 
 void
 CWorkbenchShell::SetModelToggles( bool forMaterial )
@@ -1466,19 +1656,22 @@ CWorkbenchShell::SetModelToggles( bool forMaterial )
     m_toggleForMaterial = forMaterial;
     GUI::CViewportForm::TToggleVector toggles;
 
-    GUI::CViewportForm::TToggle display( ToggleDisplay, "Display", "How the surfaces are drawn" );
+    GUI::CViewportForm::TToggle display( CWorkbenchStageView::ToggleDisplay, "Display", "How the surfaces are drawn" );
     for ( UInt32 i=0; i<(UInt32) CModelView::DISPLAYMODE_COUNT; ++i )
         display.choices.push_back( CModelView::GetDisplayModeName( static_cast< CModelView::EDisplayMode >( i ) ) );
-    display.choice = 0;
+    display.choice = forMaterial ? 0 : (Int32) m_model.GetDisplayMode();
     toggles.push_back( display );
 
-    GUI::CViewportForm::TToggle lighting( ToggleLighting, "Light", "The light preset" );
-    for ( UInt32 i=0; i<(UInt32) CWorkbenchStage::LIGHTPRESET_COUNT; ++i )
-        lighting.choices.push_back( CWorkbenchStage::GetLightPresetName( static_cast< CWorkbenchStage::ELightPreset >( i ) ) );
-    lighting.choice = (Int32) m_stage.GetLightPreset();
-    toggles.push_back( lighting );
+    GUI::CViewportForm::TToggle lighting( CWorkbenchStageView::ToggleLighting, "Light", "The light rig" );
+    m_preferences->GetLightRigNames( lighting.choices );
+    // a toggle without choices would be a check box: there is no list without rigs
+    if ( !lighting.choices.empty() )
+    {
+        lighting.choice = 0;
+        toggles.push_back( lighting );
+    }
 
-    GUI::CViewportForm::TToggle view( ToggleView, "View", "Frame the model, look at it from a fixed side (keys 1 to 4, F) or see four views at once; Custom when the camera left the preset" );
+    GUI::CViewportForm::TToggle view( CWorkbenchStageView::ToggleView, "View", "Frame the model, look at it from a fixed side (keys 1 to 4, F) or see four views at once; Custom when the camera left the preset" );
     view.choices.push_back( "Frame" );
     view.choices.push_back( "Front" );
     view.choices.push_back( "Side" );
@@ -1487,25 +1680,45 @@ CWorkbenchShell::SetModelToggles( bool forMaterial )
     view.choices.push_back( CViewPresetTracker::GetPresetName( CViewPresetTracker::PRESET_FOUR_VIEWS ) );
     view.choice = m_viewPreset.IsCustom() ? 0 : (Int32) m_viewPreset.GetPreset();
     toggles.push_back( view );
+    toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::TogglePhotobooth, "Photobooth", "Photobooth: frame the model, set the background and the lights and take pictures (Ctrl+F12)",
+                                                    GUCEF_NULL != m_photobooth && m_photobooth->IsOn() ) );
 
     if ( forMaterial )
     {
-        GUI::CViewportForm::TToggle shape( ToggleShape, "Shape", "What the material is shown on" );
+        GUI::CViewportForm::TToggle shape( CWorkbenchStageView::ToggleShape, "Shape", "What the material is shown on" );
         for ( UInt32 i=0; i<(UInt32) CMaterialView::SHAPE_COUNT; ++i )
             shape.choices.push_back( CMaterialView::GetShapeName( static_cast< CMaterialView::EShape >( i ) ) );
-        shape.choice = (Int32) m_material.GetShape();
+        shape.choice = (Int32) m_presenter->m_material.GetShape();
         toggles.push_back( shape );
     }
 
-    toggles.push_back( GUI::CViewportForm::TToggle( ToggleGrid, "Grid", "The grid on the ground", m_stage.IsGridVisible() ) );
-    toggles.push_back( GUI::CViewportForm::TToggle( ToggleAxes, "Axes", "The axes of the world", m_stage.IsAxesVisible() ) );
-    toggles.push_back( GUI::CViewportForm::TToggle( ToggleBounds, "Bounds", "The bounding box", false ) );
+    toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleGrid, "Grid", "The grid on the ground", m_stage.IsGridVisible() ) );
+    toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleAxes, "Axes", "The axes of the world", m_stage.IsAxesVisible() ) );
+    toggles.push_back( GUI::CViewportForm::TToggle( CWorkbenchStageView::ToggleBounds, "Bounds", "The bounding box", false ) );
     if ( !forMaterial )
     {
-        toggles.push_back( GUI::CViewportForm::TToggle( ToggleBones, "Bones", "The bones of the skeleton", false ) );
+        const CSkeletonOverlay& overlay = m_model.GetSkeletonOverlay();
+        if ( overlay.IsAttached() )
+        {
+            // one toggle for all of the skeleton: the tool bar keeps one row on a wide window
+            GUI::CViewportForm::TToggle skeleton( CWorkbenchStageView::ToggleBones, "Skeleton", "The joints and bones of the skeleton. On: the model hides what is inside it; X-ray: they are seen through "
+                                                  "the model; Joints: a click selects a joint (Shift adds, Ctrl toggles, Tab switches back). Names and size: in the inspector. "
+                                                  "Pose and Bind move the selected joint with the gizmo (W move, E rotate, Q off, X local/world, Ctrl snaps, Esc cancels): Pose tests the "
+                                                  "skinning and saves nothing (Rig, Reset pose); Bind moves the joint in its rest pose inside the mesh, a rig edit (Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save); "
+                                                  "Paint paints how much each bone moves the mesh (skin weights), with a heat map (Ctrl+Shift+P)" );
+            skeleton.choices.push_back( "Off" );
+            skeleton.choices.push_back( "On" );
+            skeleton.choices.push_back( "X-ray" );
+            skeleton.choices.push_back( "Joints" );
+            skeleton.choices.push_back( "Pose" );
+            skeleton.choices.push_back( "Bind" );
+            skeleton.choices.push_back( "Paint" );
+            skeleton.choice = GetSkeletonChoice();
+            toggles.push_back( skeleton );
+        }
 
         // automatic says what the format of the file gave
-        GUI::CViewportForm::TToggle up( ToggleUpAxis, "Up", "The axis of the file that points up; automatic: Z for 3D printing files (stl, 3mf, amf), Y for the others" );
+        GUI::CViewportForm::TToggle up( CWorkbenchStageView::ToggleUpAxis, "Up", "The axis of the file that points up; automatic: Z for 3D printing files (stl, 3mf, amf), Y for the others" );
         for ( UInt32 i=0; i<(UInt32) CModelView::UPAXIS_COUNT; ++i )
         {
             const CModelView::EUpAxis upAxis = static_cast< CModelView::EUpAxis >( i );
@@ -1517,7 +1730,7 @@ CWorkbenchShell::SetModelToggles( bool forMaterial )
         up.choice = (Int32) m_model.GetUpAxis();
         toggles.push_back( up );
 
-        GUI::CViewportForm::TToggle place( TogglePlacement, "Place", "Where the model stands; automatic: 3D printing files on the grid, the others as authored" );
+        GUI::CViewportForm::TToggle place( CWorkbenchStageView::TogglePlacement, "Place", "Where the model stands; automatic: 3D printing files on the grid, the others as authored" );
         for ( UInt32 i=0; i<(UInt32) CModelView::PLACEMENT_COUNT; ++i )
         {
             const CModelView::EPlacement placement = static_cast< CModelView::EPlacement >( i );
@@ -1529,16 +1742,17 @@ CWorkbenchShell::SetModelToggles( bool forMaterial )
         place.choice = (Int32) m_model.GetPlacement();
         toggles.push_back( place );
 
-        GUI::CViewportForm::TToggle uv( ToggleUv, "UV", "The texture coordinates of a sub mesh" );
+        GUI::CViewportForm::TToggle uv( CWorkbenchStageView::ToggleUv, "UV", "The texture coordinates of a sub mesh" );
         uv.choices.push_back( "Off" );
         for ( UInt32 i=0; i<m_model.GetSubMeshCount(); ++i )
             uv.choices.push_back( "Submesh " + CORE::UInt32ToString( i ) );
         uv.choice = 0;
         toggles.push_back( uv );
     }
-    AddPresentationToggle( toggles );
-    m_viewport->SetToggles( toggles );
+    m_presenter->AddPresentationToggle( toggles );
+    m_stageView.SetToggles( toggles );
     ShowViewPresetLabel();
+    ShowLightRigLabel();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1552,7 +1766,9 @@ CWorkbenchShell::FillTimeline( void )
     for ( size_t i=0; i<modelClips.size(); ++i )
         clips.push_back( GUI::CTimelineForm::TClip( modelClips[ i ].name, modelClips[ i ].lengthInMs ) );
     m_timeline->SetClips( clips );
-    if ( !clips.empty() )
+    // the model's own clips start selected; procedural motion and other sources wait to be chosen
+    const CModelAnimator::TSourceVector& sources = m_model.GetAnimator().GetSources();
+    if ( !clips.empty() && !sources.empty() && CModelAnimator::SOURCEKIND_MODEL_CLIP == sources[ 0 ].kind )
         m_timeline->SelectClip( 0 );
 }
 
@@ -1606,9 +1822,8 @@ CWorkbenchShell::OpenPackageFile( const CORE::CString& vfsPath )
     ++m_navigatingItself;
     m_browser->NavigateTo( GetVfsRootNameOfPath( mountPoint ), "/" + mountPoint );
     --m_navigatingItself;
-    ShowLeftTab( 0 );
     m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path, "Opened as " + mountPoint + " in the VFS" );
-    OpenPack( mountPoint, false );
+    m_presenter->OpenPack( mountPoint, false );
     return true;
 }
 
@@ -1618,353 +1833,14 @@ bool
 CWorkbenchShell::OpenAsset( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
-    if ( !m_initialized )
+    if ( !m_presenter->OpenAsset( vfsPath ) )
         return false;
-    const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
-    const EAssetKind kind = CAssetTypeResolver::GetKind( path );
-    // a package is a pack: it is presented, there is nothing to view
-    if ( IsPackageFile( path ) )
-        return OpenPackageFile( path );
-    // something else than the model that is waited for is opened: that model is not shown when it is ready
-    if ( "/" + path != m_modelPath )
-    {
-        m_modelPath.Clear();
-        m_modelPhase = MODELPHASE_NONE;
-    }
-    UnloadViews();
-
-    bool shown = false;
-    EAssetKind shownKind = kind;
-    switch ( kind )
-    {
-        case ASSETKIND_MODEL:
-        {
-            // the cooked Ogre output of the asset when it exists and is current, else the quick look through the Assimp codec
-            CCookedOutputResolver::SCookedOutput cooked;
-            const bool probed = ProbeCooked( path, cooked );
-            if ( probed )
-                CCookedOutputResolver::Verify( cooked );
-            const bool useCooked = probed && cooked.IsCurrent();
-            NoteSource( path, cooked, probed, useCooked );
-            if ( useCooked )
-            {
-                bool isScene = false;
-                shown = ShowCooked( cooked, GUCEF_NULL, isScene );
-                if ( shown && !isScene )
-                    ShowModelFinish();
-                if ( shown && isScene )
-                    shownKind = ASSETKIND_SCENE;
-                if ( !shown )
-                {
-                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The cooked output of " << path << " cannot be shown: the quick look follows" );
-                    UnloadViews();
-                    NoteSource( path, cooked, probed, false );
-                }
-            }
-            if ( !shown )
-            {
-                shownKind = kind;
-                shown = ShowModel( path );
-            }
-            break;
-        }
-        case ASSETKIND_IMAGE:
-        case ASSETKIND_TEXTURE:     { shown = ShowTexture( path ); break; }
-        default:                    { shown = ShowOther( kind, path ); break; }
-    }
-    FinishOpen( shownKind, path, shown );
-    return shown;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowOther( EAssetKind kind, const CORE::CString& path )
-{GUCEF_TRACE;
-
-    switch ( kind )
-    {
-        case ASSETKIND_MATERIAL:    return ShowMaterial( path );
-        case ASSETKIND_SCENE:       return ShowScene( path );
-        case ASSETKIND_SKELETON:    return ShowSkeleton( path );
-        case ASSETKIND_PARTICLE:    return ShowParticles( path );
-        default:
-        {
-            ReportProblem( path, "There is no view for this kind of file" );
-            return false;
-        }
-    }
-}
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      OPENING WITHOUT BLOCKING THE INTERFACE                             //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-/**
- *  The two halves of opening an asset of the workbench (CIAssetLoadJob). Prepare() runs on a thread of a pool and touches nothing
- *  of the views: a model is read and imported (CModelView::PrepareMesh()), a picture is decoded into a view of its own, the other
- *  kinds are read ahead. Step() runs on the thread of the renderer: the first piece takes the previous asset away and makes the
- *  new one (the Ogre objects of a model, the picture of a texture), the second fills the panels.
- */
-class CWorkbenchShell::COpenJob : public CIAssetLoadJob
-{
-    public:
-
-    COpenJob( CWorkbenchShell& shell, const CORE::CString& path, EAssetKind kind )
-        : CIAssetLoadJob()
-        , m_shell( shell )
-        , m_path( path )
-        , m_kind( kind )
-        , m_group()
-        , m_relative()
-        , m_mesh()
-        , m_texture()
-        , m_step( 0 )
-        , m_problem()
-        , m_cooked()
-        , m_probed( false )
-        , m_useCooked( false )
-        , m_cookedIsScene( false )
-    {GUCEF_TRACE;
-
-        // the mounts are read here, on the thread of the interface
-        m_group = shell.m_mounter.GetResourceGroup( path, m_relative );
-        // the cooked output of a model: what is there is looked up here (the cache entry is small), the source is compared in Prepare()
-        if ( ASSETKIND_MODEL == kind )
-        {
-            // a model that was double clicked has its cooked output located already (on a thread of a pool: for a remote store the folders are not listed for the thread
-            // of the interface until they are fetched)
-            if ( !shell.m_knownCookedFor.IsNULLOrEmpty() && shell.m_knownCookedFor == path && shell.m_knownCooked.IsLocated() )
-            {
-                m_cooked = shell.m_knownCooked;
-                m_probed = true;
-                shell.m_knownCookedFor.Clear();
-            }
-            else
-                m_probed = shell.ProbeCooked( path, m_cooked );
-            if ( m_probed )
-            {
-                m_cookedIsScene = "scene" == CAssetTypeResolver::GetExtension( m_cooked.mainFile ).Lowercase();
-                // the group of the cooked file is made on this thread; the file is in the mount of the original (a store) or in one of its own
-                m_cookedGroup = shell.m_mounter.GetResourceGroup( m_cooked.mainFile, m_cookedRelative );
-                // the scene and the materials name their meshes and pictures by file name: the folder of the cooked profile is a place of the group, before the preparation reads from it
-                if ( !m_cooked.cookedFolder.IsNULLOrEmpty() && !m_cookedGroup.IsNULLOrEmpty() )
-                    shell.m_mounter.AddResourceLocation( m_cooked.cookedFolder + "/" + m_cooked.profile );
-            }
-        }
-    }
-
-    virtual bool Prepare( CAssetLoadControl& control ) GUCEF_VIRTUAL_OVERRIDE
-    {GUCEF_TRACE;
-
-        switch ( m_kind )
-        {
-            case ASSETKIND_MODEL:
-            {
-                if ( m_group.IsNULLOrEmpty() )
-                {
-                    m_problem = "The file is not in a mount";
-                    return false;
-                }
-                if ( m_probed )
-                {
-                    // reads the source: here, not on the thread of the interface
-                    CCookedOutputResolver::Verify( m_cooked );
-                    m_useCooked = m_cooked.IsCurrent() && !m_cookedGroup.IsNULLOrEmpty();
-                    if ( m_useCooked && !m_cookedIsScene )
-                    {
-                        if ( CModelView::PrepareMesh( m_cookedGroup, m_cookedRelative, m_mesh, &control ) )
-                            return !control.IsCancelled();
-                        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The cooked mesh " << m_cooked.mainFile << " cannot be prepared: the quick look follows" );
-                        m_useCooked = false;
-                    }
-                    if ( m_useCooked )
-                        return !control.IsCancelled();
-                }
-                if ( !CModelView::PrepareMesh( m_group, m_relative, m_mesh, &control ) )
-                {
-                    m_problem = control.IsCancelled() ? CORE::CString( "Cancelled" ) : CORE::CString( "The model cannot be loaded" );
-                    return false;
-                }
-                return true;
-            }
-            case ASSETKIND_IMAGE:
-            case ASSETKIND_TEXTURE:
-            {
-                if ( !m_texture.Load( m_path ) )
-                {
-                    m_problem = "The picture cannot be loaded: " + m_texture.GetInfo().note;
-                    return false;
-                }
-                return !control.IsCancelled();
-            }
-            default:
-            {
-                // scripts and scenes are small; they are read once here so that the mount has them ready for the thread of the renderer
-                if ( !m_group.IsNULLOrEmpty() )
-                {
-                    try
-                    {
-                        Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource( m_relative.STL_String(), m_group.STL_String() );
-                        char buffer[ 16384 ];
-                        while ( !stream->eof() && !control.IsCancelled() )
-                            if ( 0 == stream->read( buffer, sizeof( buffer ) ) )
-                                break;
-                    }
-                    catch ( const Ogre::Exception& )
-                    {
-                        // the view reports it
-                    }
-                }
-                return !control.IsCancelled();
-            }
-        }
-    }
-
-    virtual EStepResult Step( void ) GUCEF_VIRTUAL_OVERRIDE
-    {GUCEF_TRACE;
-
-        m_shell.m_openStepFailed = false;
-        switch ( m_kind )
-        {
-            case ASSETKIND_MODEL:
-            {
-                if ( m_useCooked && m_cookedIsScene )
-                {
-                    m_shell.UnloadViews();
-                    m_shell.NoteSource( m_path, m_cooked, m_probed, true );
-                    bool isScene = false;
-                    if ( !m_shell.ShowCooked( m_cooked, GUCEF_NULL, isScene ) )
-                        return Failed();
-                    m_shell.FinishOpen( ASSETKIND_SCENE, m_path, true );
-                    return STEP_DONE;
-                }
-                if ( 0 == m_step++ )
-                {
-                    m_shell.UnloadViews();
-                    m_shell.NoteSource( m_path, m_cooked, m_probed, m_useCooked );
-                    bool isScene = false;
-                    const bool loaded = m_useCooked ? m_shell.ShowCooked( m_cooked, &m_mesh, isScene ) : m_shell.ShowModelLoad( m_path, &m_mesh );
-                    if ( !loaded )
-                        return Failed();
-                    return STEP_MORE;
-                }
-                m_shell.ShowModelFinish();
-                m_shell.FinishOpen( m_kind, m_path, true );
-                return STEP_DONE;
-            }
-            case ASSETKIND_IMAGE:
-            case ASSETKIND_TEXTURE:
-            {
-                if ( 0 == m_step++ )
-                {
-                    m_shell.UnloadViews();
-                    m_shell.m_texture.Adopt( m_texture );
-                    return STEP_MORE;
-                }
-                m_shell.ShowTextureFinish();
-                m_shell.FinishOpen( m_kind, m_path, true );
-                return STEP_DONE;
-            }
-            default:
-            {
-                m_shell.UnloadViews();
-                const bool shown = m_shell.ShowOther( m_kind, m_path );
-                m_shell.FinishOpen( m_kind, m_path, shown );
-                if ( !shown )
-                {
-                    m_shell.m_openStepFailed = true;
-                    m_problem = "The asset cannot be shown";
-                    return STEP_FAILED;
-                }
-                return STEP_DONE;
-            }
-        }
-    }
-
-    virtual void Discard( void ) GUCEF_VIRTUAL_OVERRIDE
-    {GUCEF_TRACE;
-
-        CModelView::DiscardPrepared( m_mesh );
-        m_texture.Unload();
-        // a request that was ended between its pieces leaves a half made asset
-        if ( m_step > 0 && m_shell.m_initialized )
-            m_shell.UnloadViews();
-        m_step = 0;
-    }
-
-    virtual CORE::CString GetProblem( void ) const GUCEF_VIRTUAL_OVERRIDE
-    {GUCEF_TRACE;
-
-        return m_problem;
-    }
-
-    private:
-
-    EStepResult Failed( void )
-    {GUCEF_TRACE;
-
-        m_problem = "The asset cannot be shown";
-        m_shell.m_openStepFailed = true;
-        m_shell.FinishOpen( m_kind, m_path, false );
-        return STEP_FAILED;
-    }
-
-    CWorkbenchShell& m_shell;
-    CORE::CString m_path;
-    EAssetKind m_kind;
-    CORE::CString m_group;
-    CORE::CString m_relative;
-    CModelView::SPreparedMesh m_mesh;
-    CTextureView m_texture;
-    UInt32 m_step;
-    CORE::CString m_problem;
-    CCookedOutputResolver::SCookedOutput m_cooked;
-    bool m_probed;
-    bool m_useCooked;
-    bool m_cookedIsScene;
-    CORE::CString m_cookedGroup;
-    CORE::CString m_cookedRelative;
-};
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CFutureResult
-CWorkbenchShell::OpenAssetAsync( const CORE::CString& vfsPath )
-{GUCEF_TRACE;
-
-    if ( !m_initialized )
-        return CORE::CFutureResult( CORE::TASKSTATUS_QUEUEING_FAILED );
-    const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
-    const EAssetKind kind = CAssetTypeResolver::GetKind( path );
-    // a pack has no asset to open in the background: the opening of its presentation is its own request of the loader (OpenAssetInteractive() tells it apart)
-    if ( IsPackageFile( path ) )
-    {
-        OpenPackageFile( path );
-        return CORE::CFutureResult( CORE::TASKSTATUS_QUEUEING_FAILED );
-    }
-    if ( !CAssetTypeResolver::HasView( path ) )
-    {
-        ReportProblem( path, "There is no view for this kind of file" );
-        return CORE::CFutureResult( CORE::TASKSTATUS_QUEUEING_FAILED );
-    }
-    if ( "/" + path != m_modelPath )
-    {
-        m_modelPath.Clear();
-        m_modelPhase = MODELPHASE_NONE;
-    }
-    TAssetLoadJobPtr job( GUCEF_NEW COpenJob( *this, path, kind ) );
-    // the label is what the user sees when it takes longer than the threshold: the name of the asset
-    const Int32 slash = path.HasChar( '/', false );
-    const CORE::CString label = "Opening " + ( slash < 0 ? path : path.SubstrFromRange( (UInt32) slash+1, path.Length() ) );
-    // the request that is in flight is ended by this one (and told about); the new path is known after that
-    m_presentationSummaryLoader.Cancel();
-    m_loader.DescribeNext( "open", CORE::CString::Empty, path );
-    const CORE::CFutureResult future = m_loader.Begin( job, label );
-    m_openingPath = path;
-    return future;
+    // a request to show an asset (the command line, the console, a script) shows it: in the Catalog that is its viewer, not the
+    // preview of the grid, which follows the selection of the browser
+    if ( GUCEF_NULL != m_catalogWorkspace && GUCEF_NULL != m_frame && CCatalogWorkspace::WorkspaceId == m_frame->GetWorkspaces().GetActiveId() &&
+         CCatalogWorkspace::STATE_GRID == m_catalogWorkspace->GetState() && CCatalogWorkspace::IsViewerKind( m_assetContext.GetShownKind() ) )
+        m_catalogWorkspace->ShowViewer();
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1973,220 +1849,16 @@ bool
 CWorkbenchShell::OpenAssetInteractive( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
+    // rig edits and clip changes that were not saved are not dropped without asking: the asset context asks the documents (OnAssetChanging())
+    if ( !m_assetContext.RequestChange( vfsPath ) )
+        return true;
+
     if ( IsPackageFile( vfsPath ) )
         return OpenPackageFile( vfsPath );
     if ( !m_asyncOpen )
-        return OpenAsset( vfsPath );
+        return m_presenter->OpenAsset( vfsPath );
     // the result is shown later; true when it was started
-    return !OpenAssetAsync( vfsPath ).HasNoFuture();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::CancelOpening( void )
-{GUCEF_TRACE;
-
-    m_presentationSummaryLoader.Cancel();
-    m_loader.Cancel();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::OnLoadFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
-{GUCEF_TRACE;
-
-    switch ( m_loader.GetLastOutcome() )
-    {
-        case CAssetLoader::OUTCOME_FAILED:
-        {
-            // a failure of a piece of the renderer was reported where it happened
-            if ( !m_openStepFailed )
-            {
-                ReportProblem( m_openingPath, m_loader.GetLastProblem() );
-                UpdateEmptyState();
-            }
-            // a presentation that did not work (a scene or a character that cannot be converted) gives way to the generated showcase, and says why
-            if ( m_presentationJobActive && CPackPresentation::KIND_SUMMARY != m_presentationJobKind && CPackPresentation::KIND_MODEL_GRID != m_presentationJobKind && m_presentationRetries < 2 )
-            {
-                ++m_presentationRetries;
-                m_presentationJobActive = false;
-                const CORE::CString root = m_packRoot;
-                StartPackPresentation( root, CORE::CString::Empty, false, m_presentationJobKind, m_loader.GetLastProblem() );
-                return;
-            }
-            break;
-        }
-        case CAssetLoader::OUTCOME_CANCELLED:
-        {
-            // another asset that was opened meanwhile is no news: the user did that
-            if ( "Another asset was opened" != m_loader.GetLastProblem() )
-                m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_openingPath, "Opening was cancelled" );
-            break;
-        }
-        default:
-            break;
-    }
-    m_openStepFailed = false;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::FinishOpen( EAssetKind kind, const CORE::CString& path, bool shown )
-{GUCEF_TRACE;
-
-    if ( shown )
-    {
-        m_shownKind = kind;
-        m_shownPath = path;
-        m_anythingOpened = true;
-        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path, "Opened as " + CAssetTypeResolver::GetKindName( kind ) );
-        // the default view of a model is worth a thumbnail when it has none: taken when the view has settled
-        if ( ASSETKIND_MODEL == kind && m_autoThumbnails.IsEnabled() )
-        {
-            m_autoCapturePending = true;
-            m_autoCaptureKey = path;
-            m_autoCaptureCountdownInMs = 0;
-            m_autoCaptureFrames = 0;
-        }
-    }
-    UpdateEmptyState();
-    m_stage.MarkDirty();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowModel( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    if ( !ShowModelLoad( path, GUCEF_NULL ) )
-        return false;
-    ShowModelFinish();
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowModelLoad( const CORE::CString& path, CModelView::SPreparedMesh* prepared )
-{GUCEF_TRACE;
-
-    CORE::CString relative;
-    const CORE::CString group = m_mounter.GetResourceGroup( path, relative );
-    if ( group.IsNULLOrEmpty() )
-    {
-        ReportProblem( path, "The file is not in a mount" );
-        return false;
-    }
-    const bool loaded = GUCEF_NULL != prepared ? m_model.LoadMesh( group, relative, *prepared ) : m_model.LoadMesh( group, relative );
-    if ( !loaded )
-    {
-        ReportProblem( path, "The model cannot be loaded" );
-        return false;
-    }
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::ShowModelFinish( void )
-{GUCEF_TRACE;
-
-    m_model.FrameInController( m_controller );
-    m_model.Update( m_controller );
-    m_stage.ApplyController( m_controller );
-    ResetViewPreset( ASSETKIND_MODEL );
-    SetModelToggles( false );
-    m_shownKind = ASSETKIND_MODEL;
-    FillTimeline();
-    m_stage.SetWireframe( false );
-    RefreshInspector();
-    ShowCenterTab( CENTERTAB_3D );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowMaterial( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    CORE::CString relative;
-    const CORE::CString group = m_mounter.GetResourceGroup( path, relative );
-    if ( group.IsNULLOrEmpty() || !m_material.LoadScript( group, relative ) )
-    {
-        ReportProblem( path, "The material script cannot be loaded" );
-        return false;
-    }
-    m_material.GetPreview().FrameInController( m_controller );
-    m_stage.ApplyController( m_controller );
-    ResetViewPreset( ASSETKIND_MATERIAL );
-    SetModelToggles( true );
-    m_timeline->ClearClips();
-    m_shownKind = ASSETKIND_MATERIAL;
-    RefreshInspector();
-    ShowCenterTab( CENTERTAB_3D );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowScene( const CORE::CString& path, bool switchLeftTab )
-{GUCEF_TRACE;
-
-    CORE::CString relative;
-    const CORE::CString group = m_mounter.GetResourceGroup( path, relative );
-    if ( group.IsNULLOrEmpty() || !m_scene.Load( group, relative ) )
-    {
-        ReportProblem( path, "The scene cannot be loaded" );
-        return false;
-    }
-    COrbitController::SVector3 center;
-    Float32 radius = 1.0f;
-    m_scene.GetBoundingSphere( center, radius );
-    COrbitController::SVector3 low, high;
-    if ( m_scene.GetBoundingBox( low, high ) )
-        m_controller.SetBoundsBox( low, high );
-    else
-        m_controller.SetBounds( center, radius );
-    // a sky or other background that is left out of the frame stays in view
-    m_controller.SetMinimumFarClip( 1.5f * m_scene.GetReach() );
-    m_stage.SetGridUnit( radius > 0.0f ? radius / 4.0f : 0.2f );
-    m_stage.ApplyController( m_controller );
-    ResetViewPreset( ASSETKIND_SCENE );
-    SetModelToggles( true );
-    m_timeline->ClearClips();
-    if ( m_particles.Collect( m_scene.GetRoot() ) > 0 )
-        StartParticleClip();
-    m_sceneBrowser->Refresh();
-    m_sceneBrowser->NavigateTo( "Scene", "/" );
-    m_scene.Select( "/" );
-    m_shownKind = ASSETKIND_SCENE;
-    RefreshInspector();
-    ShowCenterTab( CENTERTAB_3D );
-    GUI::CTabControl* tabs = GUI::CWidget::As< GUI::CTabControl >( m_leftTabs );
-    if ( switchLeftTab && GUCEF_NULL != tabs )
-        tabs->SetActiveTab( 1 );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowTexture( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    if ( !m_texture.Load( path ) )
-    {
-        ReportProblem( path, "The picture cannot be loaded: " + m_texture.GetInfo().note );
-        return false;
-    }
-    ShowTextureFinish();
-    return true;
+    return !m_presenter->OpenAssetAsync( vfsPath ).HasNoFuture();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2197,69 +1869,9 @@ CWorkbenchShell::UpdateImageTabTitle( void )
 
     if ( GUCEF_NULL == m_centerTabs )
         return;
-    const CORE::CString titles = ASSETKIND_TEXTURE == m_shownKind ? CORE::CString( "3D\nTexture\nUV layout" ) : CORE::CString( "3D\nImage\nUV layout" );
+    const CORE::CString titles = ASSETKIND_TEXTURE == m_assetContext.GetShownKind() ? CORE::CString( "3D\nTexture\nUV layout" ) : CORE::CString( "3D\nImage\nUV layout" );
     if ( titles != m_centerTabs->GetProperty( GUI::EWidgetProperty_Tabs ) )
         m_centerTabs->SetProperty( GUI::EWidgetProperty_Tabs, titles );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::ShowTextureFinish( void )
-{GUCEF_TRACE;
-
-    m_imageView->SetFrameMeaning( m_texture.GetInfo().isCube ? GUI::CImageViewForm::FRAMEMEANING_CUBE_FACES : GUI::CImageViewForm::FRAMEMEANING_FRAMES );
-    m_imageView->SetImage( m_texture.GetImage() );
-    m_imageView->FitToView();
-    m_shownKind = ASSETKIND_TEXTURE == CAssetTypeResolver::GetKind( m_texture.GetInfo().path ) ? ASSETKIND_TEXTURE : ASSETKIND_IMAGE;
-    UpdateImageTabTitle();
-    RefreshInspector();
-    ShowCenterTab( CENTERTAB_IMAGE );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowSkeleton( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    CORE::CString relative;
-    const CORE::CString group = m_mounter.GetResourceGroup( path, relative );
-    if ( group.IsNULLOrEmpty() )
-    {
-        ReportProblem( path, "The file is not in a mount" );
-        return false;
-    }
-    try
-    {
-        Ogre::SkeletonPtr skeleton = Ogre::static_pointer_cast< Ogre::Skeleton >( Ogre::SkeletonManager::getSingleton().load( relative.STL_String(), group.STL_String() ) );
-        CORE::CDataNode data;
-        data.SetName( "Skeleton" );
-        data.SetAttribute( "Name", path );
-        CORE::CDataNode* counts = data.AddChild( "Statistics" );
-        counts->SetAttribute( "Bones", CORE::UInt32ToString( skeleton->getNumBones() ) );
-        counts->SetAttribute( "Animations", CORE::UInt32ToString( skeleton->getNumAnimations() ) );
-        CORE::CDataNode* bones = data.AddChild( "Bones" );
-        for ( unsigned short i=0; i<skeleton->getNumBones(); ++i )
-        {
-            Ogre::Bone* bone = skeleton->getBone( i );
-            bones->SetAttribute( CORE::CString( bone->getName() ), bone->getParent() ? CORE::CString( "child of " ) + bone->getParent()->getName() : CORE::CString( "root" ) );
-        }
-        CORE::CDataNode* clips = data.AddChild( "Clips" );
-        for ( unsigned short i=0; i<skeleton->getNumAnimations(); ++i )
-        {
-            Ogre::Animation* animation = skeleton->getAnimation( i );
-            clips->SetAttribute( CORE::CString( animation->getName() ), GUI::CPropertyRowDescriptor::NumberToText( animation->getLength(), 2 ) + " s" );
-        }
-        SetInspector( data, GUI::CPropertyInspectorForm::TDescriptorMap() );
-        Ogre::SkeletonManager::getSingleton().remove( skeleton );
-        return true;
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        ReportProblem( path, "The skeleton cannot be loaded: " + CORE::CString( e.getDescription() ) );
-        return false;
-    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2302,24 +1914,24 @@ CWorkbenchShell::OnBrowserSelectionChanged( CORE::CNotifier* notifier, const COR
         return;
     const GUI::CContentBrowserForm::TItem& item = m_browser->GetListedItem( (UInt32) selection[ 0 ] );
     // the summary of a folder that was selected before is not what the inspector is to show any more
-    m_folderSummaryLoader.Cancel();
+    m_presenter->m_folderSummaryLoader.Cancel();
     if ( ResourcesRootName == m_browser->GetCurrentRootName() )
     {
         // a resource is shown where it is in the pack; a group is summarised
         if ( item.isDirectory )
         {
-            ShowResourceFolderSummary( item.path );
+            m_presenter->ShowResourceFolderSummary( item.path );
             return;
         }
         ASSETCONVERTER::CPackIndexResource resource;
-        if ( !GetResourceOfPath( item.path, resource ) )
+        if ( !m_presenter->GetResourceOfPath( item.path, resource ) )
             return;
         m_selectedResource = resource;
         m_selectedResourcePath = CAssetMounter::NormalizePath( m_resourceView->GetVfsPathOf( resource ) );
         m_hasSelectedResource = true;
-        if ( !CAssetTypeResolver::HasView( m_selectedResourcePath ) || m_selectedResourcePath == m_shownPath )
+        if ( !CAssetTypeResolver::HasView( m_selectedResourcePath ) || m_selectedResourcePath == m_assetContext.GetShownPath() )
         {
-            if ( m_selectedResourcePath == m_shownPath )
+            if ( m_selectedResourcePath == m_assetContext.GetShownPath() )
                 RefreshInspector();
             return;
         }
@@ -2328,12 +1940,12 @@ CWorkbenchShell::OnBrowserSelectionChanged( CORE::CNotifier* notifier, const COR
     }
     if ( item.isDirectory )
     {
-        ShowFolderSummary( item.path );
+        m_presenter->ShowFolderSummary( item.path );
         return;
     }
     if ( item.isDirectory || !CAssetTypeResolver::HasView( item.path ) )
         return;
-    if ( CAssetMounter::NormalizePath( item.path ) == m_shownPath )
+    if ( CAssetMounter::NormalizePath( item.path ) == m_assetContext.GetShownPath() )
         return;
     // a model of a pack of the remote store is shown by its double click, which says what it does (shows the cooked output, converts first): a click that only
     // selects it does not read the original, which the remote store has not handed over to this computer
@@ -2364,8 +1976,8 @@ CWorkbenchShell::OnBrowserFolderChanged( CORE::CNotifier* notifier, const CORE::
         CAssetMounter::SMount mount;
         CORE::CString relative;
         // (the root of a location of a store is the whole store, not a pack)
-        if ( !folder.IsNULLOrEmpty() && m_mounter.FindMount( folder, mount, relative ) && relative.IsNULLOrEmpty() && !mount.storeLocation && folder != m_packRoot )
-            OpenPack( folder, true );
+        if ( !folder.IsNULLOrEmpty() && m_mounter.FindMount( folder, mount, relative ) && relative.IsNULLOrEmpty() && !mount.storeLocation && folder != m_presenter->m_packRoot )
+            m_presenter->OpenPack( folder, true );
     }
     // going from the files of the computer to the mounts or back changes how the files are listed; within a root the choice of the user stays
     if ( m_browserRoot == m_browser->GetCurrentRootName() )
@@ -2393,12 +2005,12 @@ CWorkbenchShell::OnBrowserItemActivated( CORE::CNotifier* notifier, const CORE::
     {
         // a double click on a resource opens it where it is in the pack
         ASSETCONVERTER::CPackIndexResource resource;
-        if ( !GetResourceOfPath( path->GetData(), resource ) )
+        if ( !m_presenter->GetResourceOfPath( path->GetData(), resource ) )
             return;
         m_selectedResource = resource;
         m_selectedResourcePath = CAssetMounter::NormalizePath( m_resourceView->GetVfsPathOf( resource ) );
         m_hasSelectedResource = true;
-        if ( m_selectedResourcePath == m_shownPath )
+        if ( m_selectedResourcePath == m_assetContext.GetShownPath() )
             return;
         OpenAssetInteractive( m_selectedResourcePath );
         return;
@@ -2409,7 +2021,7 @@ CWorkbenchShell::OnBrowserItemActivated( CORE::CNotifier* notifier, const CORE::
     // a model of a pack of a store: its badge says what the double click does (show the cooked output, or convert it first)
     if ( IsVfsRootName( m_browser->GetCurrentRootName() ) && ActivateModel( path->GetData() ) )
         return;
-    if ( CAssetMounter::NormalizePath( path->GetData() ) == m_shownPath )
+    if ( CAssetMounter::NormalizePath( path->GetData() ) == m_assetContext.GetShownPath() )
         return;
     OpenAssetInteractive( path->GetData() );
 }
@@ -2421,9 +2033,17 @@ CWorkbenchShell::OnSceneFolderChanged( CORE::CNotifier* notifier, const CORE::CE
 {GUCEF_TRACE;
 
     const CORE::TCloneableString* path = static_cast< const CORE::TCloneableString* >( eventData );
-    if ( GUCEF_NULL == path || ASSETKIND_SCENE != m_shownKind )
+    if ( GUCEF_NULL != path && ASSETKIND_MODEL == m_assetContext.GetShownKind() && !m_syncingJointTree && SkeletonRootName == m_sceneBrowser->GetCurrentRootName() )
+    {
+        // a joint folder that is opened in the bone tree is the joint that is selected
+        CORE::CString::StringVector paths;
+        paths.push_back( path->GetData() );
+        SelectJointsOfTree( paths );
         return;
-    if ( m_scene.Select( path->GetData() ) )
+    }
+    if ( GUCEF_NULL == path || ASSETKIND_SCENE != m_assetContext.GetShownKind() )
+        return;
+    if ( m_presenter->m_scene.Select( path->GetData() ) )
         RefreshInspector();
 }
 
@@ -2433,10 +2053,16 @@ void
 CWorkbenchShell::OnSceneSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    if ( ASSETKIND_SCENE != m_shownKind )
+    if ( ASSETKIND_MODEL == m_assetContext.GetShownKind() )
+    {
+        if ( !m_syncingJointTree && SkeletonRootName == m_sceneBrowser->GetCurrentRootName() )
+            SelectJointsOfTree( m_sceneBrowser->GetSelectedPaths() );
+        return;
+    }
+    if ( ASSETKIND_SCENE != m_assetContext.GetShownKind() )
         return;
     const CORE::CString::StringVector paths = m_sceneBrowser->GetSelectedPaths();
-    if ( 1 == paths.size() && m_scene.Select( paths[ 0 ] ) )
+    if ( 1 == paths.size() && m_presenter->m_scene.Select( paths[ 0 ] ) )
         RefreshInspector();
 }
 
@@ -2450,17 +2076,31 @@ CWorkbenchShell::OnToggleChanged( CORE::CNotifier* notifier, const CORE::CEvent&
     if ( GUCEF_NULL == change )
         return;
     const GUI::CViewportForm::TToggleChange& toggle = change->GetData();
-    if ( ToggleDisplay == toggle.id )
+    if ( CWorkbenchStageView::TogglePhotobooth == toggle.id )
+    {
+        if ( GUCEF_NULL != m_photobooth )
+            m_photobooth->SetOn( toggle.checked );
+        return;
+    }
+    // what changes the scene ends a photo that is being rendered of it (the camera may be moved: the photo has its own)
+    if ( GUCEF_NULL != m_photobooth && !( CWorkbenchStageView::ToggleView == toggle.id ) && !( CWorkbenchStageView::ToggleGrid == toggle.id ) && !( CWorkbenchStageView::ToggleAxes == toggle.id ) && !( CWorkbenchStageView::ToggleLighting == toggle.id ) )
+        m_photobooth->OnSceneChanging();
+    if ( CWorkbenchStageView::ToggleDisplay == toggle.id )
     {
         // the display modes are of a model (a material is drawn on a shape of Ogre, which takes them as well)
-        CModelView& view = ASSETKIND_MATERIAL == m_shownKind ? m_material.GetPreview() : m_model;
+        CModelView& view = ASSETKIND_MATERIAL == m_assetContext.GetShownKind() ? m_presenter->m_material.GetPreview() : m_model;
         view.SetDisplayMode( static_cast< CModelView::EDisplayMode >( toggle.choice ) );
     }
     else
-    if ( ToggleLighting == toggle.id )
-        m_stage.SetLightPreset( static_cast< CWorkbenchStage::ELightPreset >( toggle.choice ) );
+    if ( CWorkbenchStageView::ToggleLighting == toggle.id )
+    {
+        CORE::CString::StringVector rigNames;
+        m_preferences->GetLightRigNames( rigNames );
+        if ( toggle.choice >= 0 && (size_t) toggle.choice < rigNames.size() )
+            ApplyLightRig( rigNames[ toggle.choice ] );
+    }
     else
-    if ( ToggleView == toggle.id )
+    if ( CWorkbenchStageView::ToggleView == toggle.id )
     {
         // the label that the shell put there itself (Custom, or the preset the camera came back to) is no choice of the user
         if ( m_updatingViewLabel || toggle.choice < 0 || toggle.choice >= (Int32) CViewPresetTracker::PRESET_COUNT )
@@ -2469,34 +2109,66 @@ CWorkbenchShell::OnToggleChanged( CORE::CNotifier* notifier, const CORE::CEvent&
         ApplyViewLayout();
     }
     else
-    if ( TogglePresentation == toggle.id )
+    if ( CWorkbenchStageView::TogglePresentation == toggle.id )
     {
         // the first choice puts the default back, the others are the kinds the pack offers; what the shell put there itself is no choice
-        if ( m_updatingViewLabel || m_packRoot.IsNULLOrEmpty() )
+        if ( m_updatingViewLabel || m_presenter->m_packRoot.IsNULLOrEmpty() )
             return;
         if ( 0 == toggle.choice )
-            ResetPackPresentation();
+            m_presenter->ResetPackPresentation();
         else
-        if ( toggle.choice > 0 && (size_t) toggle.choice <= m_offered.size() )
-            ShowPackPresentation( m_packRoot, CPackPresentation::GetKindId( m_offered[ (size_t) toggle.choice - 1 ] ), true );
+        if ( toggle.choice > 0 && (size_t) toggle.choice <= m_presenter->m_offered.size() )
+            m_presenter->ShowPackPresentation( m_presenter->m_packRoot, CPackPresentation::GetKindId( m_presenter->m_offered[ (size_t) toggle.choice - 1 ] ), true );
         return;
     }
     else
-    if ( ToggleGrid == toggle.id )
+    if ( CWorkbenchStageView::ToggleGrid == toggle.id )
         m_stage.SetGridVisible( toggle.checked );
     else
-    if ( ToggleAxes == toggle.id )
+    if ( CWorkbenchStageView::ToggleAxes == toggle.id )
         m_stage.SetAxesVisible( toggle.checked );
     else
-    if ( ToggleBounds == toggle.id )
-        ( ASSETKIND_MATERIAL == m_shownKind ? m_material.GetPreview() : m_model ).SetBoundsVisible( toggle.checked );
+    if ( CWorkbenchStageView::ToggleBounds == toggle.id )
+        ( ASSETKIND_MATERIAL == m_assetContext.GetShownKind() ? m_presenter->m_material.GetPreview() : m_model ).SetBoundsVisible( toggle.checked );
     else
-    if ( ToggleBones == toggle.id )
-        m_model.SetSkeletonVisible( toggle.checked );
-    else
-    if ( ToggleUpAxis == toggle.id || TogglePlacement == toggle.id )
+    if ( CWorkbenchStageView::ToggleBones == toggle.id && CWorkbenchStageView::SKELETONCHOICE_PAINT == toggle.choice )
     {
-        if ( ToggleUpAxis == toggle.id )
+        StartWeightPaint();
+        UpdateRigEditState();
+        m_stage.MarkDirty();
+        return;
+    }
+    // another choice of the skeleton ends painting first
+    if ( CWorkbenchStageView::ToggleBones == toggle.id && GUCEF_NULL != m_weightPaint && m_weightPaint->IsOn() )
+        StopWeightPaint();
+    if ( CWorkbenchStageView::ToggleBones == toggle.id && ( CWorkbenchStageView::SKELETONCHOICE_POSE == toggle.choice || CWorkbenchStageView::SKELETONCHOICE_BIND == toggle.choice ) )
+    {
+        StartJointEdit( CWorkbenchStageView::SKELETONCHOICE_BIND == toggle.choice ? CRigEditSession::MODE_BIND : CRigEditSession::MODE_POSE );
+        UpdateRigEditState();
+    }
+    else
+    if ( CWorkbenchStageView::ToggleBones == toggle.id && ( m_rigSession.IsActive() || m_rigSession.IsLoading() ) && !StopJointEdit( true ) )
+    {
+        // the dialog asks about the rig edits first: the toggle stays at the joint edit
+        UpdateRigEditState();
+    }
+    else
+    if ( CWorkbenchStageView::ToggleBones == toggle.id )
+    {
+        if ( CWorkbenchStageView::SKELETONCHOICE_JOINTS == toggle.choice )
+            SetJointSelectMode( true );
+        else
+        {
+            m_jointPick.SetActive( false );
+            if ( toggle.choice > CWorkbenchStageView::SKELETONCHOICE_OFF )
+                m_model.GetSkeletonOverlay().SetXRay( CWorkbenchStageView::SKELETONCHOICE_XRAY == toggle.choice );
+            m_model.SetSkeletonVisible( toggle.choice > CWorkbenchStageView::SKELETONCHOICE_OFF );
+        }
+    }
+    else
+    if ( CWorkbenchStageView::ToggleUpAxis == toggle.id || CWorkbenchStageView::TogglePlacement == toggle.id )
+    {
+        if ( CWorkbenchStageView::ToggleUpAxis == toggle.id )
             m_model.SetUpAxis( static_cast< CModelView::EUpAxis >( toggle.choice ) );
         else
             m_model.SetPlacement( static_cast< CModelView::EPlacement >( toggle.choice ) );
@@ -2506,25 +2178,16 @@ CWorkbenchShell::OnToggleChanged( CORE::CNotifier* notifier, const CORE::CEvent&
         m_stage.ApplyController( m_controller );
     }
     else
-    if ( ToggleUv == toggle.id )
+    if ( CWorkbenchStageView::ToggleUv == toggle.id )
         ShowUvLayout( toggle.choice - 1 );
     else
-    if ( ToggleShape == toggle.id )
+    if ( CWorkbenchStageView::ToggleShape == toggle.id )
     {
-        m_material.SetShape( static_cast< CMaterialView::EShape >( toggle.choice ) );
-        m_material.GetPreview().FrameInController( m_controller );
+        m_presenter->m_material.SetShape( static_cast< CMaterialView::EShape >( toggle.choice ) );
+        m_presenter->m_material.GetPreview().FrameInController( m_controller );
         RefreshInspector();
     }
     m_stage.MarkDirty();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::OnSurfaceResized( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
-{GUCEF_TRACE;
-
-    BindStage();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2534,8 +2197,12 @@ CWorkbenchShell::OnClipSelected( CORE::CNotifier* notifier, const CORE::CEvent& 
 {GUCEF_TRACE;
 
     const CORE::TCloneableInt32* index = static_cast< const CORE::TCloneableInt32* >( eventData );
-    if ( GUCEF_NULL != index && ASSETKIND_MODEL == m_shownKind )
+    if ( GUCEF_NULL != index && ASSETKIND_MODEL == m_assetContext.GetShownKind() )
+    {
         m_model.SelectClip( index->GetData() );
+        if ( GUCEF_NULL != m_animation )
+            m_animation->OnSourceSelected();
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2544,30 +2211,34 @@ void
 CWorkbenchShell::OnTimeChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
+    // a photo is being taken: the pose and the particles stay as they are until it is done
+    if ( m_stage.IsCaptureFrozen() )
+        return;
     const GUI::CTimelineForm::TTimeChangedEventData* change = static_cast< const GUI::CTimelineForm::TTimeChangedEventData* >( eventData );
-    if ( GUCEF_NULL != change && m_particleClip )
+    if ( GUCEF_NULL != change && m_presenter->m_particleClip )
     {
         // the particles follow the time line: on while it plays (also across a loop), from the start after a scrub or a
         // change while it does not play
         const UInt32 timeInMs = change->GetData().timeInMs;
         if ( change->GetData().scrubbed || !m_timeline->IsPlaying() )
-            m_particles.SetTime( 0.001f * (Float32) timeInMs );
+            m_presenter->m_particles.SetTime( 0.001f * (Float32) timeInMs );
         else
-        if ( timeInMs >= m_particleTimeInMs )
-            m_particles.Advance( 0.001f * (Float32) ( timeInMs - m_particleTimeInMs ) );
+        if ( timeInMs >= m_presenter->m_particleTimeInMs )
+            m_presenter->m_particles.Advance( 0.001f * (Float32) ( timeInMs - m_presenter->m_particleTimeInMs ) );
         else
-            m_particles.Advance( 0.001f * (Float32) ( m_timeline->GetClipLength() - m_particleTimeInMs + timeInMs ) );
-        m_particleTimeInMs = timeInMs;
+            m_presenter->m_particles.Advance( 0.001f * (Float32) ( m_timeline->GetClipLength() - m_presenter->m_particleTimeInMs + timeInMs ) );
+        m_presenter->m_particleTimeInMs = timeInMs;
         m_stage.MarkDirty();
-        if ( timeInMs < m_particleInspectorMs || timeInMs >= m_particleInspectorMs + 500 )
+        if ( timeInMs < m_presenter->m_particleInspectorMs || timeInMs >= m_presenter->m_particleInspectorMs + 500 )
         {
-            m_particleInspectorMs = timeInMs;
+            m_presenter->m_particleInspectorMs = timeInMs;
             RefreshInspector();
         }
         return;
     }
-    if ( GUCEF_NULL != change && ASSETKIND_MODEL == m_shownKind )
-        m_model.SetClipTime( change->GetData().timeInMs );
+    // while the time line plays a graph runs on from the time before; a scrub or a step is evaluated from the start
+    if ( GUCEF_NULL != change && ASSETKIND_MODEL == m_assetContext.GetShownKind() )
+        m_model.SetClipTime( change->GetData().timeInMs, !change->GetData().scrubbed && m_timeline->IsPlaying() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2577,66 +2248,8 @@ CWorkbenchShell::OnPlayStateChanged( CORE::CNotifier* notifier, const CORE::CEve
 {GUCEF_TRACE;
 
     const CORE::TCloneableBool* playing = static_cast< const CORE::TCloneableBool* >( eventData );
-    if ( GUCEF_NULL != playing && m_particleClip )
-        m_particles.SetPlaying( playing->GetData() );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::StartParticleClip( void )
-{GUCEF_TRACE;
-
-    GUI::CTimelineForm::TClipVector clips;
-    clips.push_back( GUI::CTimelineForm::TClip( "particles", m_particles.GetLengthInMs() ) );
-    m_timeline->SetClips( clips );
-    m_timeline->SelectClip( 0 );
-    m_timeline->SetLooping( true );
-    m_particleClip = true;
-    m_particleTimeInMs = 0;
-    m_particleInspectorMs = 0;
-    m_timeline->Play();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowParticles( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    CORE::CString relative;
-    const CORE::CString group = m_mounter.GetResourceGroup( path, relative );
-    CORE::CString::StringVector templates;
-    if ( group.IsNULLOrEmpty() || !CParticlePreview::ParseParticleScript( group, relative, templates ) )
-    {
-        ReportProblem( path, "The particle script cannot be loaded (is the Ogre plugin OgrePlugin_ParticleFX loaded?)" );
-        return false;
-    }
-    if ( 0 == m_particles.CreateFromTemplates( m_stage.GetSceneManager(), m_stage.GetContentNode(), templates ) )
-    {
-        ReportProblem( path, "No particle system of the script can be made" );
-        return false;
-    }
-    m_particles.Advance( 2.0f );
-    COrbitController::SVector3 center;
-    Float32 radius = 1.0f;
-    if ( !m_particles.GetBoundingSphere( center, radius ) )
-        center = COrbitController::SVector3();
-    m_controller.SetBounds( center, radius );
-    FrameEffectExtent();
-    if ( !m_controller.HasBoundsBox() )
-        m_stage.SetGridUnit( radius > 0.0f ? radius / 4.0f : 0.2f );
-    m_stage.ApplyController( m_controller );
-    ResetViewPreset( ASSETKIND_PARTICLE );
-    SetModelToggles( true );
-    m_timeline->ClearClips();
-    StartParticleClip();
-    m_particles.SetTime( 0.0f );
-    m_shownKind = ASSETKIND_PARTICLE;
-    m_shownPath = path;
-    RefreshInspector();
-    ShowCenterTab( CENTERTAB_3D );
-    return true;
+    if ( GUCEF_NULL != playing && m_presenter->m_particleClip )
+        m_presenter->m_particles.SetPlaying( playing->GetData() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2645,15 +2258,34 @@ void
 CWorkbenchShell::OnPropertyChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_photobooth )
+        m_photobooth->OnSceneChanging();
+
     const GUI::CPropertyInspectorForm::TPropertyChangedEventData* change = static_cast< const GUI::CPropertyInspectorForm::TPropertyChangedEventData* >( eventData );
     if ( GUCEF_NULL == change )
         return;
     const GUI::CPropertyInspectorForm::TPropertyChange& property = change->GetData();
-    if ( ASSETKIND_MODEL == m_shownKind )
-        m_model.ApplyProperty( property.path, property.newValue );
+    if ( ASSETKIND_MODEL == m_assetContext.GetShownKind() )
+    {
+        // the Joint page edits the joint while a joint edit runs
+        CORE::CString message;
+        CORE::CString::StringVector editable;
+        m_jointEdit.GetEditableJointProperties( editable );
+        bool jointEdit = false;
+        for ( size_t i=0; i<editable.size() && !jointEdit; ++i )
+            jointEdit = editable[ i ] == property.path;
+        if ( jointEdit )
+        {
+            if ( !m_jointEdit.ApplyJointProperty( property.path, property.newValue, message ) )
+                m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "The joint was not changed", message );
+            RefreshInspector();
+        }
+        else
+            m_model.ApplyProperty( property.path, property.newValue );
+    }
     else
-    if ( ASSETKIND_MATERIAL == m_shownKind )
-        m_material.ApplyProperty( property.path, property.newValue );
+    if ( ASSETKIND_MATERIAL == m_assetContext.GetShownKind() )
+        m_presenter->m_material.ApplyProperty( property.path, property.newValue );
     m_stage.MarkDirty();
 }
 
@@ -2774,7 +2406,7 @@ CWorkbenchShell::OnSourcesAssetOpenRequested( CORE::CNotifier* notifier, const C
                 for ( GUCEF::set< CORE::CString >::const_iterator i = folders.begin(); i != folders.end(); ++i )
                     folderList.push_back( *i );
                 // the group is destroyed with what Ogre loaded from it: the model that is shown from it goes first, the next one is opened below
-                UnloadViews();
+                m_presenter->UnloadViews();
                 m_mounter.InvalidateResourceGroup( cooked.mainFile );
                 m_mounter.AdoptRemotePack( CAssetMounter::NormalizePath( cooked.cookedFolder ), folderList );
             }
@@ -2783,7 +2415,7 @@ CWorkbenchShell::OnSourcesAssetOpenRequested( CORE::CNotifier* notifier, const C
         OpenModelInBackground( model );
         return;
     }
-    OpenAsset( path->GetData() );
+    m_presenter->OpenAsset( path->GetData() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2810,9 +2442,11 @@ CWorkbenchShell::OnSourcesFolderOpenRequested( CORE::CNotifier* notifier, const 
     UpdateEmptyState();
     m_browser->Refresh();
     m_browser->NavigateTo( GetVfsRootNameOfPath( path->GetData() ), "/" + path->GetData() );
-    GUI::CTabControl* tabs = GUI::CWidget::As< GUI::CTabControl >( m_leftTabs );
-    if ( GUCEF_NULL != tabs )
-        tabs->SetActiveTab( 0 );
+    // the folder is shown where the browser is: the grid of the Catalog, when the request is of the person in Import and Conversion
+    // (the folder of a pack it opens) or in the Catalog; the requests of an open that a handoff to another mode started stay there
+    const CORE::CString activeId = GUCEF_NULL != m_frame ? m_frame->GetWorkspaces().GetActiveId() : CORE::CString::Empty;
+    if ( CImportWorkspace::WorkspaceId == activeId || CCatalogWorkspace::WorkspaceId == activeId )
+        ShowCatalogGrid();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2875,7 +2509,7 @@ CWorkbenchShell::UpdateEmptyState( void )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL != m_emptyState )
-        m_emptyState->SetVisibility( !m_viewMessage.IsNULLOrEmpty() || ( !m_anythingOpened && ASSETKIND_OTHER == m_shownKind ) );
+        m_emptyState->SetVisibility( !m_viewMessage.IsNULLOrEmpty() || ( !m_anythingOpened && ASSETKIND_OTHER == m_assetContext.GetShownKind() ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2928,13 +2562,12 @@ CWorkbenchShell::OpenLocation( const CORE::CString& diskPath, bool showInBrowser
         ++m_navigatingItself;
         m_browser->NavigateTo( GetVfsRootNameOfPath( result.vfsFolder ), "/" + result.vfsFolder );
         --m_navigatingItself;
-        ShowLeftTab( 0 );
     }
     if ( isFile )
         return OpenAssetInteractive( result.vfsAsset );
     m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, result.diskPath, "Opened as " + result.mountPoint + " in the VFS" );
     // a pack that is recognised shows what it is without more clicks, unless the user switched that off
-    OpenPack( result.vfsFolder, false );
+    m_presenter->OpenPack( result.vfsFolder, false );
     return true;
 }
 
@@ -2956,13 +2589,11 @@ CWorkbenchShell::OpenVfsSelection( const CORE::CString& vfsPath )
         const Int32 slash = path.HasChar( '/', false );
         const CORE::CString folder = slash > 0 ? "/" + path.SubstrFromRange( 0, (UInt32) slash ) : CORE::CString( "/" );
         m_browser->NavigateTo( GetVfsRootNameOfPath( folder ), folder );
-        ShowLeftTab( 0 );
         return OpenAssetInteractive( path );
     }
     ++m_navigatingItself;
     m_browser->NavigateTo( GetVfsRootNameOfPath( path ), "/" + path );
     --m_navigatingItself;
-    ShowLeftTab( 0 );
     UpdateEmptyState();
     return true;
 }
@@ -3132,122 +2763,171 @@ CWorkbenchShell::HandleKey( INPUT::KeyCode keyCode, UInt32 modifiers )
     // the key of the developer console first: it is typed in a text field that has the focus
     if ( GUCEF_NULL != m_console && 0 == ( modifiers & ( INPUT::KEYMOD_CTRL | INPUT::KEYMOD_ALT ) ) && m_console->HandleKey( keyCode, modifiers ) )
         return true;
-    return m_shortcuts.HandleKey( keyCode, modifiers );
+    // the document keys (undo, redo, save) belong to the document of the active workspace: one without a document leaves the key
+    const CORE::CString action = m_shortcuts.FindAction( keyCode, modifiers );
+    if ( ActionDocumentUndo == action || ActionDocumentRedo == action || ActionDocumentSave == action )
+    {
+        GUI::CWorkspace* active = GUCEF_NULL != m_frame ? m_frame->GetWorkspaces().GetActive() : GUCEF_NULL;
+        return GUCEF_NULL != active && active->HandleAction( action );
+    }
+    // the global keys, then those of the workspaces (the switch to a workspace, back and forward, the keys of the active one)
+    if ( m_shortcuts.HandleKey( keyCode, modifiers ) )
+        return true;
+    return GUCEF_NULL != m_frame && m_frame->GetWorkspaces().HandleKey( keyCode, modifiers );
 }
 
 /*-------------------------------------------------------------------------*/
 
-void
-CWorkbenchShell::RegisterLayoutPresets( GUI::CLayoutManager& layout )
+
+
+
+bool
+CWorkbenchShell::ApplyCatalogLayout( const CORE::CString& name )
 {GUCEF_TRACE;
 
-    // Browse is the window as it starts, Review gives the room to the inspector and the report, Preview folds both sides
-    GUI::CLayoutState browse;
-    browse.SetSplitRatio( MainSplitName, 0.74f );
-    browse.SetSplitRatio( SideSplitName, 0.2812f );
-    browse.SetSplitRatio( ViewSplitName, 0.683f );
-    browse.SetFolded( LeftPanelName, false );
-    browse.SetFolded( RightPanelName, false );
-    layout.AddPreset( LayoutBrowse, browse );
-
-    GUI::CLayoutState review;
-    review.SetSplitRatio( MainSplitName, 0.62f );
-    review.SetSplitRatio( SideSplitName, 0.2812f );
-    review.SetSplitRatio( ViewSplitName, 0.55f );
-    review.SetFolded( LeftPanelName, true );
-    review.SetFolded( RightPanelName, false );
-    layout.AddPreset( LayoutReview, review );
-
-    GUI::CLayoutState preview;
-    preview.SetSplitRatio( MainSplitName, 0.74f );
-    preview.SetSplitRatio( SideSplitName, 0.2812f );
-    preview.SetSplitRatio( ViewSplitName, 0.683f );
-    preview.SetFolded( LeftPanelName, true );
-    preview.SetFolded( RightPanelName, true );
-    layout.AddPreset( LayoutPreview, preview );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::SetLayoutManager( GUI::CLayoutManager* layout )
-{GUCEF_TRACE;
-
-    m_layout->Detach();
-    m_layout = GUCEF_NULL != layout ? layout : &m_ownLayout;
-    if ( GUCEF_NULL == m_root )
-        return;
-    RegisterLayoutPresets( *m_layout );
-    m_layout->Attach( m_root );
-}
-
-/*-------------------------------------------------------------------------*/
-
-GUI::CLayoutManager&
-CWorkbenchShell::GetLayoutManager( void )
-{GUCEF_TRACE;
-
-    return *m_layout;
+    // the legacy layout names are the Catalog with the matching fold state: Browse and Review the grid with
+    // the preview and the inspector, Preview the view of the asset without the right panel
+    GUI::CWorkspaceManager* workspaces = GUCEF_NULL != m_frame ? &m_frame->GetWorkspaces() : GUCEF_NULL;
+    if ( GUCEF_NULL == workspaces || GUCEF_NULL == m_catalogWorkspace )
+        return false;
+    const bool preview = name.Equals( "Preview", false );
+    if ( !preview && !name.Equals( "Browse", false ) && !name.Equals( "Review", false ) )
+        return false;
+    if ( CCatalogWorkspace::WorkspaceId != workspaces->GetActiveId() && !workspaces->SwitchTo( CCatalogWorkspace::WorkspaceId ) )
+        return false;
+    if ( preview )
+        m_catalogWorkspace->ShowViewer();
+    else
+        m_catalogWorkspace->ShowGrid();
+    return FoldModePanels( "Right", preview ? 1 : 0 );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CWorkbenchShell::ApplyLayoutPreset( const CORE::CString& name )
+CWorkbenchShell::ShowCatalogGrid( void )
 {GUCEF_TRACE;
 
-    return m_layout->ApplyPreset( name );
+    GUI::CWorkspaceManager* workspaces = GUCEF_NULL != m_frame ? &m_frame->GetWorkspaces() : GUCEF_NULL;
+    if ( GUCEF_NULL == workspaces || GUCEF_NULL == m_catalogWorkspace )
+        return false;
+    if ( CCatalogWorkspace::WorkspaceId != workspaces->GetActiveId() && !workspaces->SwitchTo( CCatalogWorkspace::WorkspaceId, "grid" ) )
+        return false;
+    return m_catalogWorkspace->ShowGrid();
 }
 
 /*-------------------------------------------------------------------------*/
 
-GUI::CFoldablePanel* CWorkbenchShell::GetLeftPanel( void ) const { return m_leftPanel; }
-GUI::CFoldablePanel* CWorkbenchShell::GetRightPanel( void ) const { return m_rightPanel; }
-GUI::CSplitter* CWorkbenchShell::GetMainSplitter( void ) const { return m_mainSplit; }
-GUI::CSplitter* CWorkbenchShell::GetSideSplitter( void ) const { return m_sideSplit; }
-GUI::CSplitter* CWorkbenchShell::GetViewSplitter( void ) const { return m_viewSplit; }
+CWorkbenchFrame* CWorkbenchShell::GetFrame( void ) const { return m_frame; }
+GUI::CWidget* CWorkbenchShell::GetFormHome( void ) const { return m_formHome; }
+CCatalogWorkspace* CWorkbenchShell::GetCatalogWorkspace( void ) const { return m_catalogWorkspace; }
+CWorkbenchHandoff* CWorkbenchShell::GetHandoff( void ) const { return m_handoff; }
+CPhotoboothWorkspace* CWorkbenchShell::GetPhotoboothWorkspace( void ) const { return m_photoboothWorkspace; }
+CImportWorkspace* CWorkbenchShell::GetImportWorkspace( void ) const { return m_importWorkspace; }
+CRiggingWorkspace* CWorkbenchShell::GetRiggingWorkspace( void ) const { return m_riggingWorkspace; }
+CAnimatorWorkspace* CWorkbenchShell::GetAnimatorWorkspace( void ) const { return m_animatorWorkspace; }
+GUI::CWidget* CWorkbenchShell::GetRigBanner( void ) const { return m_rigBanner; }
+GUI::CWidget* CWorkbenchShell::GetChainFormHost( void ) const { return m_chainFormHost; }
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::SetExtraItemActions( const GUI::TContextMenuItemVector& actions )
+{GUCEF_TRACE;
+
+    m_extraItemActions = actions;
+    UpdatePackActions();
+}
 GUI::CKeyboardShortcutMap& CWorkbenchShell::GetShortcuts( void ) { return m_shortcuts; }
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** The foldable panels below the widget that are docked at the side, in the order of the tree */
 void
-CWorkbenchShell::ToggleLeftSide( void )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL != m_leftPanel )
-        m_leftPanel->ToggleFolded();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::ToggleRightSide( void )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL != m_rightPanel )
-        m_rightPanel->ToggleFolded();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::TogglePreviewLayout( void )
-{GUCEF_TRACE;
-
-    if ( LayoutPreview == m_layout->GetActivePreset() )
+FindDockedPanels( GUI::CWidget& widget, const CORE::CString& dock, GUCEF::vector< GUI::CFoldablePanel* >& panels )
+{
+    const GUI::CWidget::TWidgetVector& children = widget.GetChildren();
+    for ( size_t i=0; i<children.size(); ++i )
     {
-        // back to what it was before
-        if ( m_beforePreview.IsEmpty() )
-            m_layout->ApplyPreset( LayoutBrowse );
-        else
-            m_layout->ApplyState( m_beforePreview );
-        return;
+        GUI::CWidget* child = children[ i ];
+        if ( GUCEF_NULL == child )
+            continue;
+        GUI::CFoldablePanel* panel = GUI::CWidget::As< GUI::CFoldablePanel >( child );
+        if ( GUCEF_NULL != panel && dock.Equals( panel->GetProperty( GUI::EWidgetProperty_Dock ), false ) )
+            panels.push_back( panel );
+        FindDockedPanels( *child, dock, panels );
     }
-    m_layout->CaptureState( m_beforePreview );
-    m_layout->ApplyPreset( LayoutPreview );
+}
+
 }
 
 /*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::FoldModePanels( const CORE::CString& dock, Int32 fold )
+{GUCEF_TRACE;
+
+    GUI::CWorkspace* active = GUCEF_NULL != m_frame ? m_frame->GetWorkspaces().GetActive() : GUCEF_NULL;
+    if ( GUCEF_NULL == active || GUCEF_NULL == active->GetRoot() )
+        return false;
+    GUCEF::vector< GUI::CFoldablePanel* > panels;
+    FindDockedPanels( *active->GetRoot(), dock, panels );
+    if ( panels.empty() )
+        return false;
+    // a toggle follows the first panel: all fold when it is open, all open when it is folded
+    const bool folded = fold < 0 ? !panels[ 0 ]->IsFolded() : 0 != fold;
+    for ( size_t i=0; i<panels.size(); ++i )
+        panels[ i ]->SetFolded( folded );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::IsModePanelFolded( const CORE::CString& dock ) const
+{GUCEF_TRACE;
+
+    GUI::CWorkspace* active = GUCEF_NULL != m_frame ? m_frame->GetWorkspaces().GetActive() : GUCEF_NULL;
+    if ( GUCEF_NULL == active || GUCEF_NULL == active->GetRoot() )
+        return false;
+    GUCEF::vector< GUI::CFoldablePanel* > panels;
+    FindDockedPanels( *active->GetRoot(), dock, panels );
+    return !panels.empty() && panels[ 0 ]->IsFolded();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ToggleFocusView( void )
+{GUCEF_TRACE;
+
+    GUI::CWorkspace* active = GUCEF_NULL != m_frame ? m_frame->GetWorkspaces().GetActive() : GUCEF_NULL;
+    if ( GUCEF_NULL == active || GUCEF_NULL == active->GetRoot() )
+        return false;
+    GUCEF::vector< GUI::CFoldablePanel* > left, right;
+    FindDockedPanels( *active->GetRoot(), "Left", left );
+    FindDockedPanels( *active->GetRoot(), "Right", right );
+    if ( left.empty() && right.empty() )
+        return false;
+    // focus: both sides fold; when they are folded already both open again
+    bool allFolded = true;
+    for ( size_t i=0; i<left.size(); ++i )
+        allFolded = allFolded && left[ i ]->IsFolded();
+    for ( size_t i=0; i<right.size(); ++i )
+        allFolded = allFolded && right[ i ]->IsFolded();
+    for ( size_t i=0; i<left.size(); ++i )
+        left[ i ]->SetFolded( !allFolded );
+    for ( size_t i=0; i<right.size(); ++i )
+        right[ i ]->SetFolded( !allFolded );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+
+
 
 void
 CWorkbenchShell::OnShortcutActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
@@ -3292,8 +2972,7 @@ CWorkbenchShell::AttachJobs( void )
     if ( GUCEF_NULL != service && GUCEF_NULL == m_bulkController )
     {
         m_bulkController = GUCEF_NEW CBulkConversionController( *service );
-        TEventCallback notified( this, &CWorkbenchShell::OnBulkNotification );
-        SubscribeTo( m_bulkController, CBulkConversionController::NotificationEvent, notified );
+        m_presenter->ObserveBulkConversion( *m_bulkController );
     }
     if ( GUCEF_NULL != m_jobsForm )
     {
@@ -3492,15 +3171,6 @@ CWorkbenchShell::GetJobSummaryText( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-GUI::CWidget*
-CWorkbenchShell::GetJobSummaryButton( void ) const
-{GUCEF_TRACE;
-
-    return m_jobSummaryButton;
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
 CWorkbenchShell::RefreshJobSummary( void )
 {GUCEF_TRACE;
@@ -3519,32 +3189,85 @@ CWorkbenchShell::UpdateJobSummary( UInt32 deltaInMs )
     if ( m_jobSummaryWaitMs < 250 )
         return;
     m_jobSummaryWaitMs = 0;
+    UpdateStatusCells();
+    UpdateAssetChip();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::UpdateStatusCells( void )
+{GUCEF_TRACE;
+
+    GUI::CStatusStripForm* strip = GUCEF_NULL != m_frame ? m_frame->GetStatusStrip() : GUCEF_NULL;
+    if ( GUCEF_NULL == strip )
+        return;
+
+    // the jobs: shown while something needs attention (running, waiting or failed jobs); the page Jobs, the jobs menu and the
+    // console show them at any time
     const CWorkbenchJobSummary summary = GetJobSummary();
-    if ( summary == m_shownSummary && ( GUCEF_NULL == m_jobSummaryButton || !m_jobSummaryButton->GetProperty( GUI::EWidgetProperty_Text ).IsNULLOrEmpty() ) )
-        return;
     m_shownSummary = summary;
-    // shown while something needs attention (running, waiting or failed jobs); the jobs menu and the console open the page at any time
     const bool any = ( summary.running + summary.queued + summary.failed ) > 0;
-    if ( any && GUCEF_NULL == m_jobsHost )
+    strip->SetCellText( StatusCellJobs, any ? summary.ToShortText() : CORE::CString::Empty );
+    strip->SetCellTooltip( StatusCellJobs, summary.ToText() + ": click for the page Jobs (Ctrl+J)" );
+
+    // the remote asset store service: only when one is set up (paired, connected or being connected)
+    CORE::CString remote;
+    if ( GUCEF_NULL != m_storeConnection && m_storeConnection->IsInitialized() &&
+         ( m_storeConnection->IsConnected() || m_storeConnection->IsBusy() || m_storeConnection->IsPaired() ) )
+        remote = "Remote: " + m_storeConnection->GetStateText();
+    strip->SetCellText( StatusCellRemote, remote );
+
+    // the messages: the warnings and the errors since the page Messages was last shown; the info lines never count
+    if ( GUCEF_NULL != m_report )
     {
-        // made when the first job comes: without jobs the status strip is the indicator alone
-        m_jobsHost = MakePanel( *m_context, "JobsHost", m_statusHost, "0.5,0 0,0", "0.5,-1 1,0" );
-        m_jobSummaryButton = GUCEF_NULL != m_jobsHost ? m_context->CreateWidget( "Button", "JobsSummary", m_jobsHost ) : GUCEF_NULL;
-        if ( GUCEF_NULL != m_jobSummaryButton )
+        const UInt32 warnings = m_report->GetEntryCount( GUI::CReportViewForm::SEVERITY_WARNING );
+        const UInt32 errors = m_report->GetEntryCount( GUI::CReportViewForm::SEVERITY_FAILURE );
+        const bool looking = m_frame->IsDrawerOpen() && CWorkbenchFrame::DRAWERPAGE_MESSAGES == m_frame->GetDrawerPage();
+        if ( looking || warnings < m_seenWarnings || errors < m_seenErrors )
         {
-            m_jobSummaryButton->SetProperty( GUI::EWidgetProperty_Position, "0,0 0,0" );
-            m_jobSummaryButton->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
-            m_jobSummaryButton->SetProperty( GUI::EWidgetProperty_Tooltip, "The jobs of the workbench and of the asset store service: click to open the jobs page" );
-            TEventCallback summaryCallback( this, &CWorkbenchShell::OnJobSummaryActivated );
-            SubscribeTo( m_jobSummaryButton, GUI::CWidget::ActivatedEvent, summaryCallback );
+            // looked at, or the report was cleared: counted from here
+            m_seenWarnings = warnings;
+            m_seenErrors = errors;
         }
+        const UInt32 newWarnings = warnings - m_seenWarnings;
+        const UInt32 newErrors = errors - m_seenErrors;
+        const UInt32 fresh = newWarnings + newErrors;
+        strip->SetCellText( StatusCellMessages, 0 == fresh ? CORE::CString::Empty : CORE::CString( "Messages" ) );
+        strip->SetCellBadge( StatusCellMessages, 0 == fresh ? CORE::CString::Empty : CORE::UInt32ToString( fresh ) );
+        strip->SetCellTooltip( StatusCellMessages, CORE::UInt32ToString( newErrors ) + " errors and " + CORE::UInt32ToString( newWarnings ) +
+                               " warnings since the messages were last looked at: click for the page Messages (Ctrl+M)" );
     }
-    if ( GUCEF_NULL == m_jobSummaryButton )
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::UpdateAssetChip( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_frame )
         return;
-    m_activityHost->SetProperty( GUI::EWidgetProperty_Size, any ? "0.5,0 1,0" : "1,0 1,0" );
-    m_jobsHost->SetVisibility( any );
-    m_jobSummaryButton->SetProperty( GUI::EWidgetProperty_Text, summary.ToShortText() );
-    m_jobSummaryButton->SetProperty( GUI::EWidgetProperty_Tooltip, summary.ToText() + ": click to open the jobs page of the workbench and of the asset store service" );
+    const CORE::CString source = m_presenter->GetShownSourceDescription();
+    if ( m_assetContext.GetShownPath() == m_chipPath && source == m_chipSource )
+        return;
+    m_chipPath = m_assetContext.GetShownPath();
+    m_chipSource = source;
+    if ( m_assetContext.GetShownPath().IsNULLOrEmpty() )
+    {
+        m_frame->SetAsset( CORE::CString::Empty, CORE::CString::Empty );
+        return;
+    }
+    CORE::CString name = CORE::ExtractFilename( m_assetContext.GetShownPath().ReplaceChar( '\\', '/' ) );
+    if ( name.IsNULLOrEmpty() )
+        name = m_assetContext.GetShownPath();
+    const CORE::CString lower = source.Lowercase();
+    if ( lower.HasSubstr( "quick look" ) >= 0 )
+        name += "  (quick look)";
+    else
+    if ( lower.HasSubstr( "cooked" ) >= 0 )
+        name += "  (cooked)";
+    m_frame->SetAsset( name, m_assetContext.GetShownPath() + ( source.IsNULLOrEmpty() ? CORE::CString::Empty : "\n" + source ) + "\nClick for the assets opened lately" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3560,13 +3283,122 @@ CWorkbenchShell::GetJobIdOfActivity( UInt32 activityId ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CWorkbenchShell::OnJobSummaryActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+CWorkbenchShell::OnStatusCellClicked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    // the indicator that shows now is the job to select
+    const CORE::TCloneableString* cell = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( GUCEF_NULL == cell )
+        return;
+    if ( StatusCellJobs == cell->GetData() )
+        ShowDrawer( CWorkbenchFrame::DRAWERPAGE_JOBS );
+    else
+    if ( StatusCellMessages == cell->GetData() )
+        ShowDrawer( CWorkbenchFrame::DRAWERPAGE_MESSAGES );
+    else
+    if ( StatusCellRemote == cell->GetData() )
+        ExecuteAction( ActionConnectStore );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ShowDrawer( CWorkbenchFrame::TDrawerPage page, bool toggle )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_frame )
+        return false;
+    const bool done = toggle ? m_frame->ToggleDrawer( page ) : m_frame->OpenDrawer( page );
+    if ( CWorkbenchFrame::DRAWERPAGE_JOBS == page && m_frame->IsDrawerOpen() && GUCEF_NULL != m_transfers )
+        m_transfers->Refresh();
+    UpdateStatusCells();
+    return done;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnDrawerChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CORE::TCloneableString* page = static_cast< const CORE::TCloneableString* >( eventData );
+    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CWorkbenchShell: The drawer " << ( GUCEF_NULL == page || page->GetData().IsNULLOrEmpty() ? CORE::CString( "closed" ) : "shows " + page->GetData() ) );
+    UpdateStatusCells();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnJobsOverviewActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // the job of the activity that shows now is the one to select
     GUI::CActivityService::TActivityInfoVector shown;
     m_activity.GetShownOperations( shown );
     ShowJobs( shown.empty() ? CORE::CString::Empty : GetJobIdOfActivity( shown[ shown.size() - 1 ].id ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnAssetChipActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_context || GUCEF_NULL == m_frame || GUCEF_NULL == m_frame->GetAssetChip() )
+        return;
+    if ( GUCEF_NULL == m_recentMenu )
+    {
+        m_recentMenu = m_context->CreateWidget( "PopupMenu", "AssetWorkbench#RecentAssets", GUCEF_NULL );
+        if ( GUCEF_NULL == m_recentMenu )
+            return;
+        TEventCallback itemCallback( this, &CWorkbenchShell::OnRecentAssetChosen );
+        SubscribeTo( m_recentMenu, GUI::CWidget::ItemActivatedEvent, itemCallback );
+    }
+    // the assets opened lately, newest first, by their names (the index of the item is the index in the list)
+    GUI::CPopupMenu::TStringVector items;
+    const CORE::CString::StringVector& recent = m_assetContext.GetRecentAssets();
+    for ( size_t i=0; i<recent.size(); ++i )
+        items.push_back( GUI::CRecentLocations::GetShortName( recent[ i ] ) );
+    if ( items.empty() )
+        items.push_back( "Nothing was opened yet" );
+    GUI::CPopupMenu* menu = GUI::CWidget::As< GUI::CPopupMenu >( m_recentMenu );
+    if ( GUCEF_NULL == menu )
+        return;
+    menu->SetItems( items );
+    const GUI::CRect& chip = m_frame->GetAssetChip()->GetRect();
+    menu->ShowAt( chip.left, chip.Bottom() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnAssetChanging( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // the documents of the asset with edits that are not saved ask first; the open is made again once the user answered
+    const CORE::TCloneableString* next = static_cast< const CORE::TCloneableString* >( eventData );
+    const CORE::CString nextPath = GUCEF_NULL != next ? next->GetData() : CORE::CString::Empty;
+    if ( AskToSaveRigEdits( nextPath ) )
+    {
+        m_assetContext.VetoChange( "The rig edits of " + m_assetContext.GetShownPath() + " are not saved" );
+        return;
+    }
+    if ( GUCEF_NULL != m_animation && m_animation->AskToSaveClip( nextPath, false ) )
+        m_assetContext.VetoChange( "The clip being authored is not saved" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnRecentAssetChosen( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const GUI::CItemEventData* item = CORE::CICloneable::CloneableAs< GUI::CItemEventData >( eventData );
+    const CORE::CString::StringVector& recent = m_assetContext.GetRecentAssets();
+    if ( GUCEF_NULL == item || item->index < 0 || (size_t) item->index >= recent.size() )
+        return;
+    // a copy: the open puts the asset first in the list
+    const CORE::CString path = recent[ (size_t) item->index ];
+    OpenAssetInteractive( path );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3742,13 +3574,13 @@ CWorkbenchShell::MakeBulkScopeOfBrowser( void ) const
     if ( GUCEF_NULL == m_browser )
         return settings;
     // the paths of the pack: relative to the root of the pack the browser shows
-    const CORE::CString root = IsResourceViewShown() ? m_resourceViewPack : m_packRoot;
+    const CORE::CString root = m_presenter->IsResourceViewShown() ? m_resourceViewPack : m_presenter->m_packRoot;
     const CORE::CString::StringVector selected = m_browser->GetSelectedPaths();
     for ( size_t i=0; i<selected.size(); ++i )
     {
         ASSETCONVERTER::CPackIndexResource resource;
         CORE::CString path;
-        if ( IsResourceViewShown() && GetResourceOfPath( selected[ i ], resource ) )
+        if ( m_presenter->IsResourceViewShown() && m_presenter->GetResourceOfPath( selected[ i ], resource ) )
             path = resource.path;
         else
         if ( !root.IsNULLOrEmpty() )
@@ -3765,7 +3597,7 @@ CWorkbenchShell::MakeBulkScopeOfBrowser( void ) const
         settings.scopeKind = CBulkConversionSettings::ScopeSelection;
         return settings;
     }
-    if ( IsResourceViewShown() )
+    if ( m_presenter->IsResourceViewShown() )
     {
         CORE::CString groupId;
         bool isGroupFolder = false;
@@ -3835,11 +3667,11 @@ CWorkbenchShell::RedoFolder( CWorkbenchRedoActions::ERedoAction action, const CO
     CAssetMounter::SMount mount;
     CORE::CString relative;
     const CORE::CString label = CORE::CString( CWorkbenchRedoActions::GetInfo( action ).menuText ) + " " + ( m_mounter.FindMount( root, mount, relative ) ? mount.mountPoint : root );
-    m_indexingFolder = root;
-    m_indexAutoSwitch = false;
+    m_presenter->m_indexingFolder = root;
+    m_presenter->m_indexAutoSwitch = false;
     GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << CWorkbenchRedoActions::MakeConfirmation( action, root, 0 ) );
-    m_indexLoader.DescribeNext( "index", CWorkbenchRedoActions::GetJobSubKind( action ), root );
-    return !m_indexLoader.Begin( job, label ).HasNoFuture();
+    m_presenter->m_indexLoader.DescribeNext( "index", CWorkbenchRedoActions::GetJobSubKind( action ), root );
+    return !m_presenter->m_indexLoader.Begin( job, label ).HasNoFuture();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3921,6 +3753,137 @@ CWorkbenchShell::RegisterEvents( void )
     ActionRequestedEvent.Initialize();
     PreferencesChangedEvent.Initialize();
     StorageScanAnsweredEvent.Initialize();
+    QuitApprovedEvent.Initialize();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      PHOTOBOOTH                                                         //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+CPhotoboothMode*
+CWorkbenchShell::GetPhotobooth( void ) const
+{GUCEF_TRACE;
+
+    return m_photobooth;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::SetPhotoboothLimits( const CPhotoboothLimits& limits )
+{GUCEF_TRACE;
+
+    m_photoboothLimits = limits;
+    if ( GUCEF_NULL != m_photobooth )
+        m_photobooth->SetLimits( limits );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ShowPhotoboothView( void )
+{GUCEF_TRACE;
+
+    ShowCenterTab( CENTERTAB_3D );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ShowPhotoboothPanel( bool shown )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_inspectorHost || GUCEF_NULL == m_photoboothHost )
+        return;
+    m_inspectorHost->SetVisibility( !shown );
+    m_photoboothHost->SetVisibility( shown );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ShowPhotoboothToggle( bool on )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_viewport && m_viewport->GetToggleChecked( CWorkbenchStageView::TogglePhotobooth ) != on )
+        m_viewport->SetToggleChecked( CWorkbenchStageView::TogglePhotobooth, on );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::RestoreViewAfterPhotobooth( void )
+{GUCEF_TRACE;
+
+    UInt32 width = 0, height = 0;
+    if ( GUCEF_NULL != m_viewport )
+        m_viewport->GetSurfaceSize( width, height );
+    if ( width > 0 && height > 0 )
+        m_controller.SetAspectRatio( (Float32) width / (Float32) height );
+    ApplyViewLayout();
+    UpdateModelForCamera();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::UpdateModelForCamera( void )
+{GUCEF_TRACE;
+
+    if ( ASSETKIND_MODEL == m_assetContext.GetShownKind() )
+        m_model.Update( m_controller );
+    else
+    if ( ASSETKIND_MATERIAL == m_assetContext.GetShownKind() )
+        m_presenter->m_material.GetPreview().Update( m_controller );
+    m_stage.ApplyController( m_controller );
+    m_stage.MarkDirty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ReportPhoto( const CORE::CString& path, const CORE::CString& text, bool written )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_report )
+        m_report->AddEntry( written ? GUI::CReportViewForm::SEVERITY_INFO : GUI::CReportViewForm::SEVERITY_FAILURE, path, text );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::NotePreferencesChanged( void )
+{GUCEF_TRACE;
+
+    RaisePreferencesChanged();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::RefreshLightRigChoices( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_viewport )
+        return;
+    GUI::CViewportForm::TToggleVector toggles = m_stageView.GetAllToggles();
+    for ( size_t i=0; i<toggles.size(); ++i )
+    {
+        if ( toggles[ i ].id == CWorkbenchStageView::ToggleLighting )
+        {
+            toggles[ i ].choices.clear();
+            m_preferences->GetLightRigNames( toggles[ i ].choices );
+            toggles[ i ].choice = 0;
+            m_stageView.SetToggles( toggles );
+            ShowViewPresetLabel();
+            ShowLightRigLabel();
+            return;
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3931,6 +3894,75 @@ CWorkbenchShell::GetActionTable( UInt32& count )
 
     count = (UInt32) ( sizeof( g_actions ) / sizeof( g_actions[ 0 ] ) );
     return g_actions;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CWorkbenchShell::GetModeActionTableCount( void )
+{GUCEF_TRACE;
+
+    return ASSETWORKBENCH_ACTION_COUNT( g_modeActions );
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CWorkbenchShell::TActionInfo*
+CWorkbenchShell::GetModeActionTable( UInt32 index, CORE::CString& modeId, CORE::CString& title, UInt32& count )
+{GUCEF_TRACE;
+
+    count = 0;
+    if ( index >= GetModeActionTableCount() )
+        return GUCEF_NULL;
+    modeId = g_modeActions[ index ].modeId;
+    title = g_modeActions[ index ].title;
+    count = g_modeActions[ index ].count;
+    return g_modeActions[ index ].actions;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CWorkbenchShell::TActionInfo*
+CWorkbenchShell::GetModeActionTable( const CORE::CString& modeId, UInt32& count )
+{GUCEF_TRACE;
+
+    count = 0;
+    for ( UInt32 i=0; i<GetModeActionTableCount(); ++i )
+    {
+        if ( modeId == g_modeActions[ i ].modeId )
+        {
+            count = g_modeActions[ i ].count;
+            return g_modeActions[ i ].actions;
+        }
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CWorkbenchShell::BindModeActions( const CORE::CString& modeId, GUI::CKeyboardShortcutMap& shortcuts )
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    const TActionInfo* actions = GetModeActionTable( modeId, count );
+    UInt32 bound = 0;
+    for ( UInt32 i=0; i<count; ++i )
+        if ( shortcuts.Bind( actions[ i ].actionId, actions[ i ].defaultKey, actions[ i ].defaultModifiers ) )
+            ++bound;
+    return bound;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CWorkbenchShell::GetModeHelpTopic( const CORE::CString& modeId )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<ASSETWORKBENCH_ACTION_COUNT( g_modeHelp ); ++i )
+        if ( modeId == g_modeHelp[ i ].modeId )
+            return g_modeHelp[ i ].topic;
+    return CWorkbenchHelp::TopicOverview;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3952,16 +3984,191 @@ CWorkbenchShell::ExecuteAction( const CORE::CString& actionId )
 {GUCEF_TRACE;
 
     if ( ActionFoldLeft == actionId )
-        ToggleLeftSide();
+        return FoldModePanels( "Left", -1 );
     else
     if ( ActionFoldRight == actionId )
-        ToggleRightSide();
+        return FoldModePanels( "Right", -1 );
     else
     if ( ActionPreview == actionId )
-        TogglePreviewLayout();
+        return ToggleFocusView();
+    else
+    if ( ActionResetLayout == actionId )
+    {
+        GUI::CWorkspaceManager* workspaces = GUCEF_NULL != m_frame ? &m_frame->GetWorkspaces() : GUCEF_NULL;
+        return GUCEF_NULL != workspaces && workspaces->ResetLayout( workspaces->GetActiveId() );
+    }
+    else
+    if ( ActionCopyVfsPath == actionId )
+    {
+        const CORE::CString& path = m_assetContext.GetShownPath();
+        return !path.IsNULLOrEmpty() && GUI::CSecretInput::WriteClipboardText( path );
+    }
+    else
+    if ( ActionQuit == actionId )
+    {
+        if ( RequestQuit() )
+            NotifyObservers( QuitApprovedEvent );
+    }
+    else
+    if ( ActionRecentAssets == actionId )
+    {
+        // the menu of the asset chip: the recent assets
+        if ( GUCEF_NULL == m_frame )
+            return false;
+        OnAssetChipActivated( m_frame, CWorkbenchFrame::AssetChipActivatedEvent, GUCEF_NULL );
+    }
+    else
+    if ( 0 == actionId.HasSubstr( "Handoff:", true ) )
+    {
+        // the item selected in the online store of Import and Conversion to a mode: imported first when it is not in the primary store
+        const CORE::CString itemId = GUCEF_NULL != m_sources ? m_sources->GetSelectedItemId() : CORE::CString::Empty;
+        if ( GUCEF_NULL == m_handoff || itemId.IsNULLOrEmpty() )
+        {
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, CORE::CString::Empty, "There is no item to hand over", "Select an item of an online store in Import and Conversion first" );
+            return false;
+        }
+        return m_handoff->HandOffStoreItem( actionId.SubstrFromRange( 8, actionId.Length() ), m_sources->GetSelectedStoreId(), itemId, itemId );
+    }
+    else
+    if ( ActionModeHelp == actionId )
+    {
+        const CORE::CString modeId = GUCEF_NULL != m_frame ? m_frame->GetWorkspaces().GetActiveId() : CORE::CString::Empty;
+        CORE::TCloneableString data( "Help:" + GetModeHelpTopic( modeId ) );
+        NotifyObservers( ActionRequestedEvent, &data );
+    }
+    else
+    if ( ActionDrawerMessages == actionId )
+        return ShowDrawer( CWorkbenchFrame::DRAWERPAGE_MESSAGES, true );
+    else
+    if ( ActionDrawerJobs == actionId )
+        return ShowDrawer( CWorkbenchFrame::DRAWERPAGE_JOBS, true );
+    else
+    if ( ActionPhotobooth == actionId )
+        return GUCEF_NULL != m_photobooth && m_photobooth->SetOn( !m_photobooth->IsOn() );
+    else
+    if ( ActionTakePicture == actionId )
+    {
+        if ( GUCEF_NULL == m_photobooth )
+            return false;
+        m_photobooth->TakePicture();
+        return true;
+    }
     else
     if ( ActionConvertForOgre == actionId )
-        ConvertForOgre();
+        m_presenter->ConvertForOgre();
+    else
+    if ( 0 == actionId.HasSubstr( ActionRigPrefix ) )
+    {
+        const CORE::CString mode = actionId.SubstrToIndex( (UInt32) strlen( ActionRigPrefix ), false );
+        if ( "off" == mode )
+            StopJointEdit( true );
+        else
+            StartJointEdit( "bind" == mode ? CRigEditSession::MODE_BIND : CRigEditSession::MODE_POSE );
+        UpdateRigEditState();
+    }
+    else
+    if ( ActionRigUndo == actionId )
+        return m_rigSession.Undo();
+    else
+    if ( ActionRigRedo == actionId )
+        return m_rigSession.Redo();
+    else
+    if ( ActionRigSave == actionId )
+        return SaveRigEdits();
+    else
+    if ( ActionRigResetPose == actionId )
+        m_jointEdit.ResetPose();
+    else
+    if ( ActionRigCook == actionId )
+        return CookRigEdits();
+    else
+    if ( ActionRigPaint == actionId )
+    {
+        if ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsOn() )
+        {
+            StopWeightPaint();
+            return true;
+        }
+        return StartWeightPaint();
+    }
+    else
+    if ( ActionRigHeatMap == actionId )
+        return GUCEF_NULL != m_weightPaint && m_weightPaint->ToggleHeatMap();
+    else
+    if ( ActionRigExport == actionId )
+        return GUCEF_NULL != m_weightPaint && m_weightPaint->ShowExportDialog();
+    else
+    if ( ActionRigAddBone == actionId )
+        return StartBoneTool( BONETOOL_ADD_BONE );
+    else
+    if ( ActionRigAddChain == actionId )
+        return StartBoneTool( BONETOOL_ADD_CHAIN );
+    else
+    if ( ActionRigInsertBone == actionId || ActionRigDeleteBone == actionId || ActionRigReparentBone == actionId || ActionRigMirrorBones == actionId || ActionRigAutoWeights == actionId )
+    {
+        const CORE::CString::StringVector selected = m_rigSelection.GetSelected();
+        CORE::CString message;
+        bool done = false;
+        if ( selected.empty() )
+            message = "Select a joint first (Joints mode, or the bone tree of the Scene tab)";
+        else
+        if ( ActionRigInsertBone == actionId )
+            done = InsertBone( m_rigSelection.GetPrimary(), message );
+        else
+        if ( ActionRigDeleteBone == actionId )
+            done = DeleteBones( selected, message );
+        else
+        if ( ActionRigReparentBone == actionId )
+        {
+            if ( selected.size() < 2 )
+                message = "Select the bones to move, then (Shift) the new parent last";
+            else
+            {
+                done = true;
+                for ( size_t i=0; i+1<selected.size() && done; ++i )
+                    done = ReparentBone( selected[ i ], selected.back(), message );
+            }
+        }
+        else
+        if ( ActionRigMirrorBones == actionId )
+            done = MirrorBones( selected, message );
+        else
+            done = AutoWeights( selected, message );
+        if ( !done && selected.empty() )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "No joint is selected", message );
+        return done;
+    }
+    else
+    if ( ActionRigRenameBone == actionId )
+        return AskRenameBone();
+    else
+    if ( "AnimMapRig" == actionId || "AnimLibrary" == actionId )
+    {
+        CORE::CString problem;
+        const bool opened = GUCEF_NULL != m_animation && ( "AnimMapRig" == actionId ? m_animation->OpenMappingForm( problem ) : m_animation->OpenLibraryForm( problem ) );
+        if ( !opened )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "AnimMapRig" == actionId ? "Map rig is not possible here" : "The clip library cannot be opened", problem );
+    }
+    else
+    if ( "AnimAuthoring" == actionId )
+    {
+        CORE::CString problem;
+        if ( GUCEF_NULL == m_animation || !m_animation->OpenAuthoringForm( problem ) )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Clip authoring is not possible here", problem );
+    }
+    else
+    if ( "AnimPanel" == actionId )
+    {
+        if ( GUCEF_NULL != m_animation )
+            m_animation->SetPanelWanted( !m_animation->IsPanelWanted() );
+    }
+    else
+    if ( ActionRigChildren == actionId )
+    {
+        m_jointEdit.SetChildrenFollow( !m_jointEdit.GetChildrenFollow() );
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), "Joint edit, Bind",
+                            m_jointEdit.GetChildrenFollow() ? "The children of a moved joint follow it" : "The children of a moved joint keep their place" );
+    }
     else
     if ( ActionOpenFile == actionId )
     {
@@ -3982,10 +4189,10 @@ CWorkbenchShell::ExecuteAction( const CORE::CString& actionId )
     }
     else
     if ( 0 == actionId.HasSubstr( "Layout:" ) )
-        return ApplyLayoutPreset( actionId.SubstrToIndex( 7, false ) );
+        return ApplyCatalogLayout( actionId.SubstrToIndex( 7, false ) );
     else
     if ( "ResourceView" == actionId )
-        ShowResourceView( !IsResourceViewShown() );
+        m_presenter->ShowResourceView( !m_presenter->IsResourceViewShown() );
     else
     if ( "Jobs" == actionId )
         return ShowJobs();
@@ -4023,21 +4230,21 @@ CWorkbenchShell::ExecuteAction( const CORE::CString& actionId )
     }
     else
     if ( ActionReIndex == actionId )
-        return ReIndexPack();
+        return m_presenter->ReIndexPack();
     else
     if ( ActionPackPresentation == actionId )
-        SetPackPresentationEnabled( !IsPackPresentationEnabled() );
+        m_presenter->SetPackPresentationEnabled( !m_presenter->IsPackPresentationEnabled() );
     else
     if ( "PresentationMore" == actionId )
-        return LoadMoreOfPresentation();
+        return m_presenter->LoadMoreOfPresentation();
     else
     if ( 0 == actionId.HasSubstr( ActionPresentationPrefix ) )
     {
         const CORE::CString kind = actionId.SubstrFromRange( (UInt32) CORE::CString( ActionPresentationPrefix ).Length(), actionId.Length() );
-        if ( m_packRoot.IsNULLOrEmpty() )
+        if ( m_presenter->m_packRoot.IsNULLOrEmpty() )
             return false;
         // a menu item is an explicit request, whatever the switch of the presentation says
-        return "default" == kind ? ResetPackPresentation() : ShowPackPresentation( m_packRoot, kind, true );
+        return "default" == kind ? m_presenter->ResetPackPresentation() : m_presenter->ShowPackPresentation( m_presenter->m_packRoot, kind, true );
     }
     else
     if ( ActionSettings == actionId || ActionHelp == actionId || ActionConsole == actionId || ActionConnectStore == actionId || 0 == actionId.HasSubstr( "Help:" ) )
@@ -4056,11 +4263,13 @@ void
 CWorkbenchShell::BuildMenuBar( void )
 {GUCEF_TRACE;
 
-    m_menuBar = m_context->CreateWidget( "MenuBar", "MenuBar", m_root );
+    // in the top bar of the frame, at the left of the switcher of the workspaces
+    GUI::CWidget* host = GUCEF_NULL != m_frame ? m_frame->GetMenuHost() : m_root;
+    m_menuBar = m_context->CreateWidget( "MenuBar", "MenuBar", host );
     if ( GUCEF_NULL == m_menuBar )
         return;
     m_menuBar->SetProperty( GUI::EWidgetProperty_Position, "0,0 0,0" );
-    m_menuBar->SetProperty( GUI::EWidgetProperty_Size, "1,0 0," + CORE::UInt32ToString( MenuBarHeight ) );
+    m_menuBar->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
     ShowMenuItems();
     TEventCallback itemCallback( this, &CWorkbenchShell::OnMenuItemActivated );
     SubscribeTo( m_menuBar, GUI::CWidget::ItemActivatedEvent, itemCallback );
@@ -4069,43 +4278,166 @@ CWorkbenchShell::BuildMenuBar( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CWorkbenchShell::ShowMenuItems( void )
+CWorkbenchShell::AddTaskMenuItems( GUI::CWorkspace& workspace, GUCEF::vector< CORE::CString >& paths, bool forLookup )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_menuBar )
+    // the items of the mode, then what the shell does for it; a line is "-", an item that cannot be done now is still listed (a menu bar
+    // has no disabled items) and does nothing
+    const CORE::CString title = workspace.GetMenuTitle();
+    if ( title.IsNULLOrEmpty() )
         return;
-    const bool remote = IsServerSettingsAvailable();
-    GUI::TStringVector items;
-    for ( UInt32 i=0; GUCEF_NULL != g_menuItems[ i ].path; ++i )
-        if ( remote || !g_menuItems[ i ].remoteOnly )
-            items.push_back( g_menuItems[ i ].path );
-    m_menuBar->SetProperty( GUI::EWidgetProperty_Items, GUI::JoinStringList( items ) );
+    GUI::TContextMenuItemVector items;
+    workspace.GetMenuItems( items );
+    for ( size_t i=0; i<items.size(); ++i )
+    {
+        const CORE::CString path = title + "/" + items[ i ].GetDisplayText();
+        if ( !forLookup )
+            paths.push_back( path );
+        TMenuEntry entry;
+        entry.path = path;
+        entry.actionId = items[ i ].separator ? CORE::CString::Empty : items[ i ].id;
+        entry.task = true;
+        m_menuEntries.push_back( entry );
+    }
+    for ( UInt32 i=0; GUCEF_NULL != g_taskMenuExtras[ i ].modeId; ++i )
+    {
+        if ( workspace.GetId() != g_taskMenuExtras[ i ].modeId )
+            continue;
+        const CORE::CString path = title + "/" + g_taskMenuExtras[ i ].text;
+        if ( !forLookup )
+            paths.push_back( path );
+        TMenuEntry entry;
+        entry.path = path;
+        entry.actionId = g_taskMenuExtras[ i ].actionId;
+        entry.task = true;
+        m_menuEntries.push_back( entry );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CWorkbenchShell::UpdateMenuBar( void )
+CWorkbenchShell::ShowMenuItems( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_menuBar || GUCEF_NULL == m_mainSplit || GUCEF_NULL == m_context )
-        return;
-    // the height of the row is that of the text of the menus, so that a larger font does not clip them
-    UInt32 height = 0;
-    if ( m_context->GetLogicalHeight() >= MenuBarMinWindowHeight )
+    m_menuEntries.clear();
+    const bool remote = IsServerSettingsAvailable();
+    GUI::TStringVector items;
+    for ( UInt32 i=0; GUCEF_NULL != g_menuItemsBeforeTask[ i ].path; ++i )
     {
-        Int32 naturalWidth = 0, naturalHeight = 0;
-        height = m_menuBar->GetNaturalSize( naturalWidth, naturalHeight ) && naturalHeight > (Int32) MenuBarHeight ? (UInt32) naturalHeight : MenuBarHeight;
+        items.push_back( g_menuItemsBeforeTask[ i ].path );
+        TMenuEntry entry;
+        entry.path = g_menuItemsBeforeTask[ i ].path;
+        entry.actionId = g_menuItemsBeforeTask[ i ].actionId;
+        entry.task = false;
+        m_menuEntries.push_back( entry );
     }
-    if ( height == m_menuBarHeight && m_menuBarHeightKnown )
-        return;
-    m_menuBarHeightKnown = true;
-    m_menuBarHeight = height;
-    m_menuBar->SetBoolProperty( GUI::EWidgetProperty_Visible, height > 0 );
-    if ( height > 0 )
-        m_menuBar->SetProperty( GUI::EWidgetProperty_Size, "1,0 0," + CORE::UInt32ToString( height ) );
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_Position, "0,0 0," + CORE::UInt32ToString( height ) );
-    m_mainSplit->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,-" + CORE::UInt32ToString( height ) );
+
+    // Mode: the modes with their keys, then back and forward
+    GUI::CWorkspace* active = GUCEF_NULL;
+    if ( GUCEF_NULL != m_frame )
+    {
+        GUI::CWorkspaceManager& workspaces = m_frame->GetWorkspaces();
+        active = workspaces.GetActive();
+        GUI::CKeyboardShortcutMap& switchKeys = workspaces.GetSwitchShortcuts();
+        for ( UInt32 i=0; i<workspaces.GetCount(); ++i )
+        {
+            GUI::CWorkspace* workspace = workspaces.GetAt( i );
+            const CORE::CString actionId = GUI::CWorkspaceManager::GetSwitchActionId( workspace->GetId() );
+            const CORE::CString chord = switchKeys.GetShortcutText( actionId );
+            TMenuEntry entry;
+            entry.path = "Mode/" + workspace->GetTitle() + ( chord.IsNULLOrEmpty() ? CORE::CString::Empty : "   " + chord );
+            entry.actionId = actionId;
+            entry.task = false;
+            items.push_back( entry.path );
+            m_menuEntries.push_back( entry );
+        }
+        const char* const navigation[][ 2 ] = { { "Mode/-", "" }, { "Mode/Back", "workspace.back" }, { "Mode/Forward", "workspace.forward" } };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            TMenuEntry entry;
+            entry.actionId = navigation[ i ][ 1 ];
+            const CORE::CString chord = entry.actionId.IsNULLOrEmpty() ? CORE::CString::Empty : switchKeys.GetShortcutText( entry.actionId );
+            entry.path = CORE::CString( navigation[ i ][ 0 ] ) + ( chord.IsNULLOrEmpty() ? CORE::CString::Empty : "   " + chord );
+            entry.task = false;
+            items.push_back( entry.path );
+            m_menuEntries.push_back( entry );
+        }
+    }
+
+    // the task menu of the mode that is shown
+    if ( GUCEF_NULL != active )
+        AddTaskMenuItems( *active, items, false );
+
+    for ( UInt32 i=0; GUCEF_NULL != g_menuItemsAfterTask[ i ].path; ++i )
+    {
+        if ( !remote && g_menuItemsAfterTask[ i ].remoteOnly )
+            continue;
+        items.push_back( g_menuItemsAfterTask[ i ].path );
+        TMenuEntry entry;
+        entry.path = g_menuItemsAfterTask[ i ].path;
+        entry.actionId = g_menuItemsAfterTask[ i ].actionId;
+        entry.task = false;
+        m_menuEntries.push_back( entry );
+    }
+    if ( GUCEF_NULL != m_menuBar )
+        m_menuBar->SetProperty( GUI::EWidgetProperty_Items, GUI::JoinStringList( items ) );
+    if ( GUCEF_NULL != m_frame )
+        m_frame->Update();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::RefreshMenus( void )
+{GUCEF_TRACE;
+
+    ShowMenuItems();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString::StringVector
+CWorkbenchShell::GetMenuPaths( void ) const
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector paths;
+    for ( size_t i=0; i<m_menuEntries.size(); ++i )
+        paths.push_back( m_menuEntries[ i ].path );
+    return paths;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ActivateMenuPath( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    // the entries are copied: an action may change the menus
+    TMenuEntry found;
+    bool known = false;
+    for ( size_t i=0; i<m_menuEntries.size() && !known; ++i )
+    {
+        if ( m_menuEntries[ i ].path == path )
+        {
+            found = m_menuEntries[ i ];
+            known = true;
+        }
+    }
+    if ( !known || found.actionId.IsNULLOrEmpty() )
+        return false;
+    GUI::CWorkspaceManager* workspaces = GUCEF_NULL != m_frame ? &m_frame->GetWorkspaces() : GUCEF_NULL;
+    bool done = false;
+    if ( 0 == found.actionId.HasSubstr( "workspace.", true ) )
+        done = GUCEF_NULL != workspaces && workspaces->HandleAction( found.actionId );
+    else
+    if ( found.task && GUCEF_NULL != workspaces && workspaces->HandleAction( found.actionId ) )
+        done = true;
+    else
+        done = ExecuteAction( found.actionId );
+    // what the items of the task menu can do follows what was done
+    ShowMenuItems();
+    return done;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4115,16 +4447,24 @@ CWorkbenchShell::OnMenuItemActivated( CORE::CNotifier* notifier, const CORE::CEv
 {GUCEF_TRACE;
 
     const GUI::CItemEventData* item = CORE::CICloneable::CloneableAs< GUI::CItemEventData >( eventData );
-    if ( GUCEF_NULL == item )
-        return;
-    for ( UInt32 i=0; GUCEF_NULL != g_menuItems[ i ].path; ++i )
+    if ( GUCEF_NULL != item )
+        ActivateMenuPath( item->item );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnWorkspaceChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // F1 in a part of the mode without a topic of its own opens the help of the mode
+    GUI::CWorkspace* active = GUCEF_NULL != m_frame ? m_frame->GetWorkspaces().GetActive() : GUCEF_NULL;
+    if ( GUCEF_NULL != active && GUCEF_NULL != active->GetRoot() )
     {
-        if ( item->item == g_menuItems[ i ].path )
-        {
-            ExecuteAction( g_menuItems[ i ].actionId );
-            return;
-        }
+        if ( active->GetRoot()->GetProperty( GUI::EWidgetProperty_HelpTopic ).IsNULLOrEmpty() )
+            active->GetRoot()->SetProperty( GUI::EWidgetProperty_HelpTopic, GetModeHelpTopic( active->GetId() ) );
     }
+    ShowMenuItems();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4133,10 +4473,31 @@ CORE::CString
 CWorkbenchShell::GetMenuPathOfAction( const CORE::CString& actionId ) const
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; GUCEF_NULL != g_menuItems[ i ].path; ++i )
-        if ( actionId == g_menuItems[ i ].actionId )
-            return g_menuItems[ i ].path;
-    return CORE::CString::Empty;
+    // the menu bar as it is, then the task menus of the modes that are not shown
+    for ( size_t i=0; i<m_menuEntries.size(); ++i )
+        if ( actionId == m_menuEntries[ i ].actionId )
+            return m_menuEntries[ i ].path;
+    // the items that are listed only at times (Server, while remote)
+    for ( UInt32 i=0; GUCEF_NULL != g_menuItemsAfterTask[ i ].path; ++i )
+        if ( actionId == g_menuItemsAfterTask[ i ].actionId )
+            return g_menuItemsAfterTask[ i ].path;
+    if ( GUCEF_NULL == m_frame )
+        return CORE::CString::Empty;
+    CWorkbenchShell& self = const_cast< CWorkbenchShell& >( *this );
+    const GUCEF::vector< TMenuEntry > shown = m_menuEntries;
+    CORE::CString path;
+    GUI::CWorkspaceManager& workspaces = m_frame->GetWorkspaces();
+    GUI::TStringVector unused;
+    for ( UInt32 w=0; w<workspaces.GetCount() && path.IsNULLOrEmpty(); ++w )
+    {
+        self.m_menuEntries.clear();
+        self.AddTaskMenuItems( *workspaces.GetAt( w ), unused, true );
+        for ( size_t i=0; i<m_menuEntries.size() && path.IsNULLOrEmpty(); ++i )
+            if ( actionId == m_menuEntries[ i ].actionId )
+                path = m_menuEntries[ i ].path;
+    }
+    self.m_menuEntries = shown;
+    return path;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4301,9 +4662,9 @@ CWorkbenchShell::ShowViewPresetLabel( void )
     // what the shell puts in the list itself is no choice of the user: no preset is applied because of it
     m_updatingViewLabel = true;
     if ( m_viewPreset.IsCustom() )
-        m_viewport->SetToggleDisplayText( ToggleView, m_viewPreset.GetLabel() );
+        m_viewport->SetToggleDisplayText( CWorkbenchStageView::ToggleView, m_viewPreset.GetLabel() );
     else
-        m_viewport->SetToggleChoiceSilently( ToggleView, (Int32) m_viewPreset.GetPreset() );
+        m_viewport->SetToggleChoiceSilently( CWorkbenchStageView::ToggleView, (Int32) m_viewPreset.GetPreset() );
     m_updatingViewLabel = false;
 }
 
@@ -4374,34 +4735,84 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
 
     if ( !m_initialized )
         return;
-    UpdateMenuBar();
+    if ( GUCEF_NULL != m_frame )
+        m_frame->Update();
     UpdateJobSummary( 0 );
     m_logger.Pump( m_report );
     m_loader.Update();
-    m_indexLoader.Update();
-    m_folderSummaryLoader.Update();
-    m_presentationSummaryLoader.Update();
+    m_rigSession.Update();
+    // the documents with edits that are not saved, for the badges of the modes (a change of the flags only is told)
+    m_assetContext.SetDirty( CWorkbenchAssetContext::DOCUMENT_RIG, m_rigSession.IsModified() );
+    m_assetContext.SetDirty( CWorkbenchAssetContext::DOCUMENT_CLIP, GUCEF_NULL != m_animation && m_animation->IsClipModified() );
+    // the time line gets the height it asks for (the rows of clips, the key tracks), as far as the 3D view keeps room for its tool
+    // bar and the panels over it; the time line fits its key track rows into what it gets
+    if ( GUCEF_NULL != m_timeline && GUCEF_NULL != m_timelineHost && GUCEF_NULL != m_viewportHost && GUCEF_NULL != m_timelineHost->GetParentWidget() )
+    {
+        Int32 height = (Int32) m_timeline->GetPreferredHeight();
+        const Int32 page = m_timelineHost->GetParentWidget()->GetRect().height;
+        if ( page > 0 && height > page - (Int32) MinimumViewportHeight )
+            height = page - (Int32) MinimumViewportHeight;
+        if ( page > 0 && height > page * 45 / 100 )
+            height = page * 45 / 100;
+        if ( height < (Int32) TimelineHeight )
+            height = (Int32) TimelineHeight;
+        // painting weights needs the height for the brush panel and the model, and nothing of the time line: it makes way
+        const bool painting = GUCEF_NULL != m_weightPaint && m_weightPaint->IsOn() && ASSETKIND_MODEL == m_assetContext.GetShownKind();
+        if ( painting )
+            height = 0;
+        if ( m_timelineHost->IsVisible() == painting )
+            m_timelineHost->SetVisibility( !painting );
+        if ( height != m_timelineHeight )
+        {
+            m_timelineHeight = height;
+            const CORE::CString text = CORE::Int32ToString( height );
+            m_timelineHost->SetProperty( GUI::EWidgetProperty_Position, "0,0 1,-" + text );
+            m_timelineHost->SetProperty( GUI::EWidgetProperty_Size, "1,0 0," + text );
+            m_viewportHost->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,-" + text );
+        }
+    }
+    if ( GUCEF_NULL != m_animation )
+    {
+        GUI::CWidget* toolbar = GUCEF_NULL != m_viewport ? m_viewport->GetWidget( "Toolbar" ) : GUCEF_NULL;
+        m_animation->PlaceForms( ( GUCEF_NULL != toolbar ? (Int32) toolbar->GetRect().height : 0 ) + 8 );
+        m_animation->Update();
+    }
+    m_presenter->m_indexLoader.Update();
+    m_presenter->m_folderSummaryLoader.Update();
+    m_presenter->m_presentationSummaryLoader.Update();
     UpdateModelServices();
     m_modelConversion.Update();
+    if ( GUCEF_NULL != m_photobooth )
+        m_photobooth->Update();
+    if ( GUCEF_NULL != m_photoboothWorkspace )
+        m_photoboothWorkspace->Update();
+    if ( GUCEF_NULL != m_importWorkspace )
+        m_importWorkspace->Update();
+    if ( GUCEF_NULL != m_riggingWorkspace )
+        m_riggingWorkspace->Update();
+    if ( GUCEF_NULL != m_animatorWorkspace )
+        m_animatorWorkspace->Update();
+    if ( GUCEF_NULL != m_handoff )
+        m_handoff->Update();
     if ( GUCEF_NULL != m_packs )
         m_packs->Update();
     if ( !m_enterPath.IsNULLOrEmpty() )
         TryPendingEnter();
-    m_presentationJobActive = m_presentationJobActive && m_loader.IsBusy();
+    m_presenter->m_presentationJobActive = m_presenter->m_presentationJobActive && m_loader.IsBusy();
     // the conversion of the scene of a pack that takes longer than the preference allows is cancelled (the importer stops within a moment,
     // what it did is dropped) and the generated showcase is shown; it loads in another thread pool, as the one of the conversion is busy
     // until the importer has seen the cancel
-    if ( m_presentationJobActive && CPackPresentation::KIND_SCENE_DEMO == m_presentationJobKind && m_loader.IsBusy() && m_presentationRetries < 2 &&
-         ( MT::PrecisionTickCount() - m_presentationStartTick ) * 1000 / MT::PrecisionTimerResolution() > (UInt64) m_preferences->maxSceneSeconds * 1000 )
+    if ( m_presenter->m_presentationJobActive && CPackPresentation::KIND_SCENE_DEMO == m_presenter->m_presentationJobKind && m_loader.IsBusy() && m_presenter->m_presentationRetries < 2 &&
+         ( MT::PrecisionTickCount() - m_presenter->m_presentationStartTick ) * 1000 / MT::PrecisionTimerResolution() > (UInt64) m_preferences->maxSceneSeconds * 1000 )
     {
-        ++m_presentationRetries;
-        m_presentationJobActive = false;
-        const CORE::CString root = m_packRoot;
+        ++m_presenter->m_presentationRetries;
+        m_presenter->m_presentationJobActive = false;
+        const CORE::CString root = m_presenter->m_packRoot;
         const CORE::CString reason = "The conversion of the scene took longer than " + CORE::UInt32ToString( m_preferences->maxSceneSeconds ) + " s and was cancelled";
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: " << reason );
         m_loader.Cancel();
         m_loader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_" + CORE::UInt32ToString( ++m_poolSerial ) );
-        StartPackPresentation( root, CORE::CString::Empty, false, CPackPresentation::KIND_SCENE_DEMO, reason );
+        m_presenter->StartPackPresentation( root, CORE::CString::Empty, false, CPackPresentation::KIND_SCENE_DEMO, reason );
     }
     if ( GUCEF_NULL != m_thumbnails )
         m_thumbnails->Update( thumbnailBudgetInMs );
@@ -4430,13 +4841,15 @@ CWorkbenchShell::OnOgreFrameStarted( UInt32 deltaInMs )
     if ( !m_initialized || !m_stage.IsInitialized() )
         return;
     UpdateJobSummary( deltaInMs );
+    if ( GUCEF_NULL != m_photobooth )
+        m_photobooth->OnFrame();
     if ( m_controller.ConsumeChanged() )
     {
-        if ( ASSETKIND_MODEL == m_shownKind )
+        if ( ASSETKIND_MODEL == m_assetContext.GetShownKind() )
             m_model.Update( m_controller );
         else
-        if ( ASSETKIND_MATERIAL == m_shownKind )
-            m_material.GetPreview().Update( m_controller );
+        if ( ASSETKIND_MATERIAL == m_assetContext.GetShownKind() )
+            m_presenter->m_material.GetPreview().Update( m_controller );
         m_stage.ApplyController( m_controller );
         UpdateViewPreset();
         m_inspectorStale = true;
@@ -4450,13 +4863,26 @@ CWorkbenchShell::OnOgreFrameStarted( UInt32 deltaInMs )
         if ( m_idleInMs > 300 )
         {
             m_inspectorStale = false;
-            if ( ASSETKIND_MODEL == m_shownKind )
+            if ( ASSETKIND_MODEL == m_assetContext.GetShownKind() )
                 RefreshInspector();
         }
     }
-    if ( m_stageBound && m_stage.IsDirty() )
+    if ( ASSETKIND_MODEL == m_assetContext.GetShownKind() )
+    {
+        m_jointEdit.Update();
+        m_addBone.Update();
+        m_addChain.Update();
+        if ( GUCEF_NULL != m_weightPaint )
+        {
+            GUI::CWidget* toolbar = GUCEF_NULL != m_viewport ? m_viewport->GetWidget( "Toolbar" ) : GUCEF_NULL;
+            m_weightPaint->Update( ( GUCEF_NULL != toolbar ? (Int32) toolbar->GetRect().height : 0 ) + 8 );
+        }
+        // the tool bar takes another number of rows when the window changes its size
+        PlaceChainForm();
+    }
+    if ( m_stageView.IsDrawing() && m_stage.IsDirty() )
         m_stage.Render();
-    UpdateAutoThumbnailCapture( deltaInMs );
+    m_presenter->UpdateAutoThumbnailCapture( deltaInMs );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4474,7 +4900,180 @@ CWorkbenchShell::SetPreferences( CWorkbenchPreferences* preferences )
     m_preferences = GUCEF_NULL != preferences ? preferences : &m_ownPreferences;
     if ( GUCEF_NULL != m_capture )
         m_capture->SetPreferCookedFlag( &m_preferences->preferCookedOutput );
-    m_autoThumbnails.SetEnabled( m_preferences->automaticThumbnails );
+    m_presenter->m_autoThumbnails.SetEnabled( m_preferences->automaticThumbnails );
+    ApplyActiveLightRig();
+    if ( m_initialized )
+        SetModelToggles( m_toggleForMaterial );
+    if ( GUCEF_NULL != m_photobooth )
+        m_photobooth->OnPreferencesReplaced();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ApplyLightRig( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    const CStageLightRig* rig = m_preferences->FindLightRig( name );
+    if ( GUCEF_NULL == rig )
+        return false;
+    m_stage.SetLightRig( *rig );
+    if ( !( m_preferences->activeLightRig == name ) )
+    {
+        m_preferences->activeLightRig = name;
+        RaisePreferencesChanged();
+    }
+    ShowLightRigLabel();
+    if ( GUCEF_NULL != m_photobooth )
+        m_photobooth->OnLightRigApplied();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ApplyActiveLightRig( void )
+{GUCEF_TRACE;
+
+    const CStageLightRig* rig = m_preferences->FindLightRig( m_preferences->activeLightRig );
+    if ( GUCEF_NULL != rig )
+        m_stage.SetLightRig( *rig );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ShowLightRigLabel( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_viewport )
+        return;
+    CORE::CString::StringVector rigNames;
+    m_preferences->GetLightRigNames( rigNames );
+    const CORE::CString& shown = m_stage.GetLightRig().name;
+    for ( size_t i=0; i<rigNames.size(); ++i )
+    {
+        if ( rigNames[ i ] == shown )
+        {
+            m_viewport->SetToggleChoiceSilently( CWorkbenchStageView::ToggleLighting, (Int32) i );
+            return;
+        }
+    }
+    // a rig that is not in the list (any more): the list says its name
+    m_viewport->SetToggleDisplayText( CWorkbenchStageView::ToggleLighting, shown );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnViewportClicked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CViewportClickTool::TClickedEventData* click = static_cast< const CViewportClickTool::TClickedEventData* >( eventData );
+    if ( GUCEF_NULL != click )
+        m_presenter->PickShowcaseModel( click->GetData().x, click->GetData().y );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::SetJointSelectMode( bool joints )
+{GUCEF_TRACE;
+
+    if ( joints && !m_model.GetSkeletonOverlay().IsAttached() )
+        return false;
+    // the joints are picked where they are seen: through the model
+    if ( joints )
+    {
+        m_model.GetSkeletonOverlay().SetXRay( true );
+        m_model.SetSkeletonVisible( true );
+    }
+    m_jointPick.SetActive( joints );
+    if ( GUCEF_NULL != m_viewport )
+        m_viewport->SetToggleChoiceSilently( CWorkbenchStageView::ToggleBones, GetSkeletonChoice() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CWorkbenchShell::GetSkeletonChoice( void ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsOn() )
+        return CWorkbenchStageView::SKELETONCHOICE_PAINT;
+    if ( m_rigSession.IsActive() || m_rigSession.IsLoading() )
+        return CRigEditSession::MODE_BIND == m_rigSession.GetMode() ? CWorkbenchStageView::SKELETONCHOICE_BIND : CWorkbenchStageView::SKELETONCHOICE_POSE;
+    if ( m_jointPick.IsActive() )
+        return CWorkbenchStageView::SKELETONCHOICE_JOINTS;
+    if ( !m_model.IsSkeletonVisible() )
+        return CWorkbenchStageView::SKELETONCHOICE_OFF;
+    return m_model.GetSkeletonOverlay().GetXRay() ? CWorkbenchStageView::SKELETONCHOICE_XRAY : CWorkbenchStageView::SKELETONCHOICE_ON;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnJointModeChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // Tab in the viewport switched the mode: the toolbar and the skeleton follow
+    SetJointSelectMode( m_jointPick.IsActive() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnRigSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( ASSETKIND_MODEL != m_assetContext.GetShownKind() )
+        return;
+    ShowSelectedJointInTree();
+    RefreshInspector();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ShowSelectedJointInTree( void )
+{GUCEF_TRACE;
+
+    const CSkeletonOverlay& overlay = m_model.GetSkeletonOverlay();
+    const Int32 joint = overlay.FindJoint( m_rigSelection.GetPrimary() );
+    if ( GUCEF_NULL == m_sceneBrowser || joint < 0 || m_syncingJointTree )
+        return;
+    // the folder of the joint, with the joint itself selected in it
+    const CSkeletonOverlay::SJoint& entry = overlay.GetJoint( (UInt32) joint );
+    m_syncingJointTree = true;
+    m_sceneBrowser->NavigateTo( SkeletonRootName, entry.treePath );
+    CORE::CString::StringVector names;
+    const Int32 slash = entry.treePath.HasChar( '/', false );
+    names.push_back( entry.treePath.SubstrFromRange( (UInt32) ( slash + 1 ), entry.treePath.Length() ) + ".joint" );
+    m_sceneBrowser->SelectNames( names );
+    m_syncingJointTree = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::SelectJointsOfTree( const CORE::CString::StringVector& paths )
+{GUCEF_TRACE;
+
+    const CSkeletonOverlay& overlay = m_model.GetSkeletonOverlay();
+    CORE::CString::StringVector names;
+    for ( size_t i=0; i<paths.size(); ++i )
+    {
+        const Int32 joint = overlay.FindJointByTreePath( paths[ i ] );
+        if ( joint >= 0 )
+            names.push_back( overlay.GetJoint( (UInt32) joint ).name );
+    }
+    if ( names.empty() )
+        return false;
+    m_syncingJointTree = true;
+    m_rigSelection.SelectAll( names );
+    m_syncingJointTree = false;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4489,757 +5088,10 @@ CWorkbenchShell::GetPreferences( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CWorkbenchShell::ReleaseConversion( void )
-{GUCEF_TRACE;
-
-    // the folder of a conversion is a mount while what it made is shown (the pictures of a model load when it is drawn first)
-    if ( !m_hasConversion )
-        return;
-    m_mounter.Forget( CPackAssetConverter::GetCacheMountPoint( m_conversion ) );
-    CPackAssetConverter::Unmount( m_conversion );
-    m_hasConversion = false;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::KeepConversion( const CPackAssetConverter::SRequest& request )
-{GUCEF_TRACE;
-
-    ReleaseConversion();
-    m_conversion = request;
-    m_hasConversion = true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
 CWorkbenchShell::RaisePreferencesChanged( void )
 {GUCEF_TRACE;
 
     NotifyObservers( PreferencesChangedEvent );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::IsPackPresentationEnabled( void ) const
-{GUCEF_TRACE;
-
-    return m_presentationOverride >= 0 ? 0 != m_presentationOverride : m_preferences->openPackPresentation;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::SetPackPresentationEnabled( bool enabled )
-{GUCEF_TRACE;
-
-    m_preferences->openPackPresentation = enabled;
-    // a switch of the user in this run, from the menu or the console, is the last word
-    m_presentationOverride = -1;
-    GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The presentation of a pack that is opened is " << ( enabled ? "on" : "off" ) );
-    RaisePreferencesChanged();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void CWorkbenchShell::SetPackPresentationOverride( Int32 value ) { m_presentationOverride = value; }
-Int32 CWorkbenchShell::GetPackPresentationOverride( void ) const { return m_presentationOverride; }
-void CWorkbenchShell::SetPresentationKindOverride( const CORE::CString& kindId ) { m_kindOverride = kindId; }
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::SetAutomaticThumbnailsEnabled( bool enabled )
-{GUCEF_TRACE;
-
-    m_preferences->automaticThumbnails = enabled;
-    m_autoThumbnails.SetEnabled( enabled );
-    GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: Automatic thumbnails are " << ( enabled ? "on" : "off" ) );
-    RaisePreferencesChanged();
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-CWorkbenchShell::GetPackKey( const CORE::CString& vfsFolder ) const
-{GUCEF_TRACE;
-
-    const CORE::CString path = CAssetMounter::NormalizePath( vfsFolder );
-    CAssetMounter::SMount mount;
-    CORE::CString relative;
-    if ( m_mounter.FindMount( path, mount, relative ) )
-        return CPackPresentationResolver::MakePackKey( mount.source + ( relative.IsNULLOrEmpty() ? CORE::CString::Empty : "/" + relative ) );
-    return CPackPresentationResolver::MakePackKey( path );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::OpenPack( const CORE::CString& vfsFolder, bool explicitRequest )
-{GUCEF_TRACE;
-
-    if ( !m_initialized )
-        return false;
-    // the index of the pack for the resource view is got whatever the switch of the presentation says; a folder that is no pack ends it at once
-    StartPackIndex( vfsFolder, false );
-    if ( !explicitRequest && !IsPackPresentationEnabled() )
-        return false;
-    return ShowPackPresentation( vfsFolder, CORE::CString::Empty, false );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowPackPresentation( const CORE::CString& vfsFolder, const CORE::CString& kindId, bool userChoice )
-{GUCEF_TRACE;
-
-    m_presentationRetries = 0;
-    m_presentationMaxAssets = 48;
-    return StartPackPresentation( vfsFolder, kindId, userChoice, CPackPresentation::KIND_SUMMARY, CORE::CString::Empty );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ResetPackPresentation( void )
-{GUCEF_TRACE;
-
-    if ( m_packRoot.IsNULLOrEmpty() )
-        return false;
-    m_preferences->ClearPackPresentation( m_packKey );
-    RaisePreferencesChanged();
-    GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The presentation of " << m_packRoot << " is back to its default" );
-    return ShowPackPresentation( m_packRoot, CORE::CString::Empty, false );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::StartPackPresentation( const CORE::CString& vfsFolder, const CORE::CString& requestedId, bool userChoice, CPackPresentation::EKind failedKind, const CORE::CString& failedReason )
-{GUCEF_TRACE;
-
-    if ( !m_initialized )
-        return false;
-    const CORE::CString root = CAssetMounter::NormalizePath( vfsFolder );
-    if ( root.IsNULLOrEmpty() )
-        return false;
-    // a newer request takes the place of a pack that is still being read
-    m_presentationSummaryLoader.Cancel();
-    CAssetPackSummary listed;
-    const bool read = listed.Read( root, CAssetPackSummary::DefaultMaxFiles, false );
-    if ( read && listed.GetListing().HasArchivesToLookInto() )
-    {
-        // what is inside the archive files is listed on a thread of a pool, with the activity indicator
-        CPackSummaryJob* summaryJob = GUCEF_NEW CPackSummaryJob( *this, root, true );
-        summaryJob->requestedId = requestedId;
-        summaryJob->userChoice = userChoice;
-        summaryJob->failedKind = failedKind;
-        summaryJob->failedReason = failedReason;
-        const TAssetLoadJobPtr job( summaryJob );
-        return !m_presentationSummaryLoader.Begin( job, "Opening " + root ).HasNoFuture();
-    }
-    m_packSummary = listed;
-    if ( !read || !m_packSummary.IsRecognisedPack() )
-        return false;
-    return BeginPackPresentation( root, requestedId, userChoice, failedKind, failedReason );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::OnPackSummaryRead( CPackSummaryJob& job )
-{GUCEF_TRACE;
-
-    if ( job.forPresentation )
-    {
-        m_packSummary = job.summary;
-        if ( m_packSummary.IsRecognisedPack() )
-            BeginPackPresentation( job.folder, job.requestedId, job.userChoice, job.failedKind, job.failedReason );
-        return;
-    }
-    // something else that was opened meanwhile has the inspector
-    if ( job.shownPath != m_shownPath )
-        return;
-    m_packSummary = job.summary;
-    PresentFolderSummary();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::BeginPackPresentation( const CORE::CString& root, const CORE::CString& requestedId, bool userChoice, CPackPresentation::EKind failedKind, const CORE::CString& failedReason )
-{GUCEF_TRACE;
-
-    const CORE::CString key = GetPackKey( root );
-    CAssetMounter::SMount mount;
-    CORE::CString relative;
-    const bool inMount = m_mounter.FindMount( root, mount, relative );
-
-    // what the user chose before, until something else is asked for; a user choice is kept for the next time
-    CORE::CString kindId = requestedId;
-    if ( kindId.IsNULLOrEmpty() && failedReason.IsNULLOrEmpty() && !m_preferences->GetPackPresentation( key, kindId ) )
-        kindId = m_kindOverride;
-    if ( userChoice && !requestedId.IsNULLOrEmpty() )
-    {
-        m_preferences->SetPackPresentation( key, requestedId );
-        RaisePreferencesChanged();
-    }
-    CPackPresentationResolver::SOptions options;
-    CPackPresentationResolver::DetectCapabilities( options.capabilities );
-    options.maxAssets = m_presentationMaxAssets;
-    options.requestedId = kindId;
-    options.failedKind = failedKind;
-    options.failedReason = failedReason;
-
-    // the scene of the pack converts whatever its size: the conversion reports its progress, it can be cancelled, and its result is kept
-    // for the next open of the pack
-    const ASSETCONVERTER::CAssetPackProfile& profile = m_packSummary.GetProfile();
-    CPackPresentation presentation;
-    CPackPresentationResolver::Resolve( m_packSummary.GetListing(), profile, root, options, presentation );
-    m_offered.clear();
-    CPackPresentationResolver::GetOffered( m_packSummary.GetListing(), profile, root, options, m_offered );
-    m_packRoot = root;
-    m_packKey = key;
-    m_packSource = inMount ? mount.source : CORE::CString::Empty;
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: Presentation of " << root << ": " << CPackPresentation::GetKindName( presentation.kind ) << ". " << presentation.why );
-
-    TAssetLoadJobPtr job( GUCEF_NEW CPackPresentationJob( *this, presentation, m_packSource, m_packCacheFolder ) );
-    const CORE::CString label = "Opening " + ( inMount ? mount.mountPoint : root );
-    m_presentationJobActive = true;
-    m_presentationJobKind = presentation.kind;
-    m_presentationStartTick = MT::PrecisionTickCount();
-    m_openingPath = root;
-    // a presentation always loads in the background: a pack takes time, and the interface goes on with the activity indicator
-    m_loader.DescribeNext( "presentation", CORE::CString::Empty, root );
-    return !m_loader.Begin( job, label ).HasNoFuture();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::LoadMoreOfPresentation( void )
-{GUCEF_TRACE;
-
-    if ( !m_hasPresentation || 0 == m_presentation.moreAssets )
-        return false;
-    m_presentationMaxAssets += 48;
-    return StartPackPresentation( m_packRoot, CPackPresentation::GetKindId( m_presentation.kind ), false, CPackPresentation::KIND_SUMMARY, CORE::CString::Empty );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool CWorkbenchShell::HasPackPresentation( void ) const { return m_hasPresentation; }
-const CPackPresentation& CWorkbenchShell::GetPackPresentation( void ) const { return m_presentation; }
-const GUCEF::vector< CPackPresentation::EKind >& CWorkbenchShell::GetOfferedPresentations( void ) const { return m_offered; }
-const CORE::CString& CWorkbenchShell::GetPackRoot( void ) const { return m_packRoot; }
-CShowcaseView& CWorkbenchShell::GetShowcase( void ) { return m_showcase; }
-const CORE::CString& CWorkbenchShell::GetPackCacheFolder( void ) const { return m_packCacheFolder; }
-CAutoThumbnailStore& CWorkbenchShell::GetAutoThumbnails( void ) { return m_autoThumbnails; }
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::ApplyPresentationView( const CORE::CString& presetName )
-{GUCEF_TRACE;
-
-    // an effect is framed by the box it filled while it ran, so that a small flame fills a good part of every view
-    FrameEffectExtent();
-    CViewPresetTracker::EPreset preset = CViewPresetTracker::PRESET_FRAME;
-    if ( !presetName.IsNULLOrEmpty() && CViewPresetTracker::TryParsePreset( presetName, preset ) && CViewPresetTracker::PRESET_CUSTOM != preset )
-    {
-        m_viewPreset.Apply( preset, m_controller );
-        ApplyViewLayout();
-        m_stage.ApplyController( m_controller );
-        ShowViewPresetLabel();
-    }
-    m_stage.MarkDirty();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::FrameEffectExtent( void )
-{GUCEF_TRACE;
-
-    if ( 0 == m_particles.GetSystemCount() || m_model.IsLoaded() )
-        return;
-    COrbitController::SVector3 minimum, maximum;
-    // how far the effect reaches is seen by running it for a moment, once: the time goes back to where it was
-    if ( !m_particles.HasObservedRun() )
-        m_particles.ObserveRun( EffectObserveSeconds );
-    if ( !m_particles.GetBoundingBox( minimum, maximum, MinimumEffectFrame ) )
-        return;
-    m_controller.SetBoundsBox( minimum, maximum, EffectFillFraction );
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The effect is framed by the box (" << minimum.x << ", " << minimum.y << ", " << minimum.z << ") to (" << maximum.x << ", " << maximum.y << ", " << maximum.z << ")" );
-    m_stage.SetGridUnit( m_controller.GetBoundsRadius() > 0.0f ? m_controller.GetBoundsRadius() / 2.0f : 0.1f );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::ApplyPresentationCamera( const CPackPresentation& presentation )
-{GUCEF_TRACE;
-
-    if ( CPackPresentation::KIND_PORTRAIT != presentation.kind )
-        return;
-    // the lights of a studio, whatever the character was shown with before
-    m_stage.SetLightPreset( CWorkbenchStage::LIGHTPRESET_THREE_POINT );
-    if ( !presentation.camera.valid )
-        return;
-    const CPackPresentation::SCameraHint& hint = presentation.camera;
-    const Float32 dx = hint.eye[ 0 ] - hint.target[ 0 ], dy = hint.eye[ 1 ] - hint.target[ 1 ], dz = hint.eye[ 2 ] - hint.target[ 2 ];
-    const Float32 distance = sqrtf( dx * dx + dy * dy + dz * dz );
-    if ( distance < 1e-5f )
-        return;
-    m_controller.SetFieldOfView( hint.fovDegrees );
-    m_controller.SetTarget( COrbitController::SVector3( hint.target[ 0 ], hint.target[ 1 ], hint.target[ 2 ] ) );
-    m_controller.SetAngles( atan2f( dx, dz ), asinf( dy / distance ) );
-    m_controller.SetDistance( distance );
-    m_stage.ApplyController( m_controller );
-    m_stage.MarkDirty();
-    UpdateViewPreset();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::PlayFirstClip( void )
-{GUCEF_TRACE;
-
-    if ( m_model.GetClips().empty() || GUCEF_NULL == m_timeline )
-        return;
-    m_timeline->SelectClip( 0 );
-    m_timeline->SetLooping( true );
-    m_timeline->Play();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::FinishShowcase( void )
-{GUCEF_TRACE;
-
-    CPackShowcaseLayout::SOptions options;
-    options.minShare = ShowcaseMinimumShare;
-    m_showcase.Arrange( options );
-    // the box of the arrangement (the ground it stands on, the tallest model and the names in front of the first row) fills the view
-    Float32 minX = 0.0f, maxX = 0.0f, minZ = 0.0f, maxZ = 0.0f, maxHeight = 0.0f;
-    m_showcase.GetLayout().GetExtent( minX, maxX, minZ, maxZ, maxHeight );
-    const Float32 pitch = m_showcase.GetLayout().GetPitch();
-    m_controller.SetBoundsBox( COrbitController::SVector3( minX, 0.0f, minZ ), COrbitController::SVector3( maxX, maxHeight, maxZ + 0.2f * pitch ), 0.95f, true );
-    m_timeline->ClearClips();
-    m_shownKind = ASSETKIND_FOLDER;
-    ApplyPresentationView( "Three quarter" );
-    // a wide, flat arrangement fills a wide view better from a flatter angle and with the corner turned less than the three quarter view
-    // does (that view is limited by the height of the arrangement): the names in front of the models also face the camera more
-    m_controller.SetAngles( ShowcaseYaw, ShowcasePitch );
-    m_controller.Frame();
-    m_stage.ApplyController( m_controller );
-    UpdateViewPreset();
-    SetModelToggles( false );
-    ShowCenterTab( CENTERTAB_3D );
-}
-
-/*-------------------------------------------------------------------------*/
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      COOKED OUTPUT                                                      //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::IsCookedOutputPreferred( void ) const
-{GUCEF_TRACE;
-
-    return m_preferences->preferCookedOutput;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::SetCookedOutputPreferred( bool preferred )
-{GUCEF_TRACE;
-
-    m_preferences->preferCookedOutput = preferred;
-    GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The cooked output is " << ( preferred ? "preferred over the quick look" : "not preferred: the quick look is shown" ) );
-    RaisePreferencesChanged();
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-CWorkbenchShell::GetShownSourceDescription( void ) const
-{GUCEF_TRACE;
-
-    if ( m_hasPresentation )
-        return m_presentation.GetSourceDescription();
-    if ( ASSETKIND_MODEL == m_shownKind && m_model.IsLoaded() )
-        return m_sourceText.IsNULLOrEmpty() ? CModelView::GetSourceDescription( m_model.GetMeshName() ) : m_sourceText;
-    if ( ASSETKIND_SCENE == m_shownKind )
-        return m_sourceText;
-    return CORE::CString::Empty;
-}
-
-/*-------------------------------------------------------------------------*/
-
-const CCookedOutputResolver::SCookedOutput&
-CWorkbenchShell::GetShownCookedOutput( void ) const
-{GUCEF_TRACE;
-
-    return m_cooked;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::IsConvertForOgrePending( void ) const
-{GUCEF_TRACE;
-
-    return m_cookPending;
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-CWorkbenchShell::GetSourceReport( void ) const
-{GUCEF_TRACE;
-
-    const CORE::CString shown = m_hasPresentation ? m_packRoot : m_shownPath;
-    const CORE::CString setting = CORE::CString( "Prefer cooked output is " ) + ( m_preferences->preferCookedOutput ? "on" : "off" );
-    if ( shown.IsNULLOrEmpty() )
-        return "Nothing is shown. " + setting;
-    const CORE::CString source = GetShownSourceDescription();
-    CORE::CString text = shown + ": source: " + ( source.IsNULLOrEmpty() ? CORE::CString( "not a model, scene or pack" ) : source );
-    if ( m_hasCooked && m_cookedFor == shown )
-        text += ". " + CCookedOutputResolver::Describe( m_cooked );
-    return text + ". " + setting;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ProbeCooked( const CORE::CString& vfsPath, CCookedOutputResolver::SCookedOutput& cooked ) const
-{GUCEF_TRACE;
-
-    cooked = CCookedOutputResolver::SCookedOutput();
-    if ( !m_preferences->preferCookedOutput )
-        return false;
-    const CORE::CString extension = CAssetTypeResolver::GetExtension( vfsPath ).Lowercase();
-    if ( CCookedOutputResolver::IsCookedMainExtension( extension ) )
-        return false;
-    CCookedOutputResolver::LocateInStore( vfsPath, CORE::CString::Empty, CCookedOutputResolver::SOptions(), cooked );
-    return cooked.IsLocated();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::NoteSource( const CORE::CString& vfsPath, const CCookedOutputResolver::SCookedOutput& cooked, bool probed, bool usedCooked )
-{GUCEF_TRACE;
-
-    m_cooked = cooked;
-    m_hasCooked = true;
-    m_cookedFor = vfsPath;
-    if ( usedCooked )
-    {
-        m_sourceText = CCookedOutputResolver::GetCookedLabel();
-        return;
-    }
-    m_sourceText.Clear();
-    if ( CCookedOutputResolver::IsCookedMainExtension( CAssetTypeResolver::GetExtension( vfsPath ) ) )
-        return;
-    const CORE::CString base = CModelView::GetSourceDescription( vfsPath );
-    if ( !m_preferences->preferCookedOutput )
-    {
-        m_sourceText = base + "; Prefer cooked output is off";
-        return;
-    }
-    if ( !probed && cooked.reason.IsNULLOrEmpty() )
-    {
-        m_sourceText = base;
-        return;
-    }
-    if ( !probed && "not in the layout of a store" == cooked.reason )
-    {
-        // not in a pack of a store: there is nothing to convert, what is shown is the quick look and says so
-        m_sourceText = "Quick look (not converted); " + base;
-        return;
-    }
-    const bool convertible = "store" == cooked.origin && !cooked.IsCurrent();
-    m_sourceText = base + "; " + CCookedOutputResolver::Describe( cooked ) + ( convertible ? CORE::CString( ", use Convert for Ogre" ) : CORE::CString::Empty );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ShowCooked( const CCookedOutputResolver::SCookedOutput& cooked, CModelView::SPreparedMesh* prepared, bool& isScene )
-{GUCEF_TRACE;
-
-    isScene = "scene" == CAssetTypeResolver::GetExtension( cooked.mainFile ).Lowercase();
-    CORE::CString relative;
-    const CORE::CString group = m_mounter.GetResourceGroup( cooked.mainFile, relative );
-    if ( group.IsNULLOrEmpty() )
-    {
-        ReportProblem( cooked.mainFile, "The cooked file is not in a mount" );
-        return false;
-    }
-    // the scene and the materials name their meshes and pictures by file name: the folder of the cooked profile is a place of the group
-    if ( !cooked.cookedFolder.IsNULLOrEmpty() )
-        m_mounter.AddResourceLocation( cooked.cookedFolder + "/" + cooked.profile );
-    if ( isScene )
-        return ShowScene( cooked.mainFile, false );
-    // the materials of the cooked files are scripts next to the mesh
-    CParticlePreview::ParseMaterialsNear( group, relative );
-    return ShowModelLoad( cooked.mainFile, prepared );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ReopenShown( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    if ( path.IsNULLOrEmpty() )
-        return false;
-    // the cooked files are new: the resource group of their mount is made again to see them
-    m_mounter.InvalidateResourceGroup( path );
-    // a file of a remote store: the new files are fetched first, then the views open it (the page asks for it)
-    if ( GUCEF_NULL != m_sources && m_sources->IsUsingRemoteService() && !( m_hasPresentation && path == m_packRoot ) && m_sources->ReopenRemotePath( path ) )
-        return true;
-    if ( m_hasPresentation && path == m_packRoot )
-        return ShowPackPresentation( path, CPackPresentation::GetKindId( m_presentation.kind ), false );
-    return OpenAssetInteractive( path );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::OnBulkNotification( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
-{GUCEF_TRACE;
-
-    if ( !m_cookPending )
-        return;
-    const CORE::TCloneableString* text = static_cast< const CORE::TCloneableString* >( eventData );
-    m_cookPending = false;
-    const CORE::CString path = m_cookPendingPath;
-    m_cookPendingPath.Clear();
-    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path, "Convert for Ogre finished", GUCEF_NULL != text ? text->GetData() : CORE::CString::Empty );
-    // the view switches to the cooked output when it is there and current; else it shows what it shows (the report has the job)
-    ReopenShown( path );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ConvertForOgre( void )
-{GUCEF_TRACE;
-
-    if ( !m_initialized )
-        return false;
-    const CORE::CString target = m_hasPresentation ? m_packRoot : m_shownPath;
-    if ( target.IsNULLOrEmpty() )
-    {
-        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, CORE::CString::Empty, "Convert for Ogre: nothing is shown", "Open a model, scene or pack first" );
-        return false;
-    }
-    CORE::CString root, packFolder, relative;
-    if ( CCookedOutputResolver::SplitStorePath( target, root, packFolder, relative ) )
-    {
-        // a pack of the primary store: a convert_pack job of the service (the bulk conversion), scope the shown asset or the pack
-        ASSETSTORE::CIAssetStoreService* service = GUCEF_NULL != m_sources ? m_sources->GetService() : GUCEF_NULL;
-        CORE::CString packId = GUCEF_NULL != m_sources ? m_sources->GetSelectedPackId() : CORE::CString::Empty;
-        ASSETSTORE::CAssetPackRecord pack;
-        if ( GUCEF_NULL == service || GUCEF_NULL == m_bulkController || packId.IsNULLOrEmpty() ||
-             ASSETSTORE::ASSETSTORE_STATUS_OK != service->GetPack( packId, pack ) || ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder() != packFolder )
-        {
-            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, "Convert for Ogre: the pack is not known", "Select the pack in the Sources tab: the conversion is a job of the asset store service" );
-            return false;
-        }
-        CBulkConversionSettings settings;
-        settings.packId = packId;
-        settings.scopeKind = relative.IsNULLOrEmpty() ? CBulkConversionSettings::ScopePack : CBulkConversionSettings::ScopeSelection;
-        if ( !relative.IsNULLOrEmpty() )
-            settings.assets.push_back( relative );
-        settings.intermediate = true;
-        settings.ogreRuntime = true;
-        settings.cookProfile = CCookedOutputResolver::SOptions().profile;
-        if ( !m_bulkController->RequestPlan( settings ) || !m_bulkController->CanStart() || 0 == m_bulkController->Start() )
-        {
-            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, "Convert for Ogre was not started", m_bulkController->GetProblem() );
-            return false;
-        }
-        m_cookPending = true;
-        m_cookPendingPath = target;
-        GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: Convert for Ogre: the job of the pack " << packId << " is started, the view switches to the cooked output when it is done" );
-        return true;
-    }
-    // a pack of a local source with an importer: converted into the cache folder, shown when it is done
-    if ( m_hasPresentation && !m_presentation.converter.IsNULLOrEmpty() )
-    {
-        m_cookForPresentation = true;
-        GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: Convert for Ogre: converting " << target << " with the " << m_presentation.converter << " converter" );
-        const CORE::CString kind = CPackPresentation::GetKindId( m_presentation.kind );
-        return StartPackPresentation( target, kind, false, CPackPresentation::KIND_SUMMARY, CORE::CString::Empty );
-    }
-    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, "Convert for Ogre is not possible here", "The asset is not in a pack of the primary store and no converter plugin reads its pack" );
-    return false;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::FinishPackPresentation( const CPackPresentation& presentation )
-{GUCEF_TRACE;
-
-    m_presentation = presentation;
-    m_hasPresentation = true;
-    m_shownPath = m_packRoot;
-    if ( ASSETKIND_OTHER == m_shownKind )
-        m_shownKind = ASSETKIND_FOLDER;
-    m_anythingOpened = true;
-    SetModelToggles( m_toggleForMaterial );
-    RefreshInspector();
-    CORE::CString detail = presentation.why;
-    if ( presentation.moreAssets > 0 )
-        detail += ". " + CORE::UInt32ToString( presentation.moreAssets ) + " more can be loaded";
-    detail += ". Source: " + presentation.GetSourceDescription();
-    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_packRoot, "Presentation: " + CPackPresentation::GetKindName( presentation.kind ), detail );
-    if ( !presentation.fallbackReason.IsNULLOrEmpty() && presentation.kind != presentation.wantedKind )
-        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_packRoot, CPackPresentation::GetKindName( presentation.wantedKind ) + " is not shown", presentation.fallbackReason );
-    UpdateEmptyState();
-    m_stage.MarkDirty();
-    // a picture worth keeping is taken when the presentation has settled
-    const bool is3D = CPackPresentation::KIND_PORTRAIT == presentation.kind || CPackPresentation::KIND_EFFECT_FOUR_VIEW == presentation.kind ||
-                      CPackPresentation::KIND_SCENE_DEMO == presentation.kind || CPackPresentation::KIND_MODEL_GRID == presentation.kind ||
-                      CPackPresentation::KIND_ANIMATION_PLAYER == presentation.kind;
-    m_autoCapturePending = is3D && m_autoThumbnails.IsEnabled();
-    m_autoCaptureKey.Clear();
-    m_autoCaptureCountdownInMs = 0;
-    m_autoCaptureFrames = 0;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::AppendPresentationInspector( CORE::CDataNode& data ) const
-{GUCEF_TRACE;
-
-    if ( !m_hasPresentation )
-        return;
-    CORE::CDataNode* node = data.AddChild( "Presentation" );
-    node->SetAttribute( "Kind", CPackPresentation::GetKindName( m_presentation.kind ) );
-    node->SetAttribute( "Why", m_presentation.why );
-    node->SetAttribute( "Needs", m_presentation.requirement );
-    node->SetAttribute( "Chosen by", m_presentation.userChoice ? "you" : "default of the pack type" );
-    node->SetAttribute( "Source", m_presentation.GetSourceDescription() );
-    if ( !m_presentation.fallbackReason.IsNULLOrEmpty() )
-        node->SetAttribute( "Note", m_presentation.fallbackReason );
-    node->SetAttribute( "Assets", (UInt32) m_presentation.assets.size() );
-    if ( m_presentation.moreAssets > 0 )
-        node->SetAttribute( "More to load", m_presentation.moreAssets );
-    if ( m_showcase.IsLoaded() )
-        m_showcase.WriteInspectorData( data );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::AddPresentationToggle( GUI::CViewportForm::TToggleVector& toggles )
-{GUCEF_TRACE;
-
-    if ( !m_hasPresentation || m_offered.size() < 2 )
-        return;
-    GUI::CViewportForm::TToggle present( TogglePresentation, "Present", "What this pack shows: the default of its type, or another presentation; the first choice puts the default back (the choice is remembered per pack)" );
-    present.choices.push_back( "Default" );
-    Int32 choice = 0;
-    for ( size_t i=0; i<m_offered.size(); ++i )
-    {
-        present.choices.push_back( CPackPresentation::GetKindName( m_offered[ i ] ) );
-        if ( m_presentation.userChoice && m_offered[ i ] == m_presentation.kind )
-            choice = (Int32) i + 1;
-    }
-    present.choice = choice;
-    toggles.push_back( present );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::UpdateAutoThumbnailCapture( UInt32 deltaInMs )
-{GUCEF_TRACE;
-
-    if ( !m_autoCapturePending )
-        return;
-    if ( IsOpening() || ( GUCEF_NULL != m_activityIndicator && m_activityIndicator->IsIndicatorShown() ) )
-    {
-        m_autoCaptureCountdownInMs = 0;
-        m_autoCaptureFrames = 0;
-        return;
-    }
-    m_autoCaptureCountdownInMs += deltaInMs;
-    ++m_autoCaptureFrames;
-    if ( m_autoCaptureFrames < 6 || m_autoCaptureCountdownInMs < 60 )
-        return;
-    m_autoCapturePending = false;
-    CaptureAutoThumbnail();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::CaptureAutoThumbnail( void )
-{GUCEF_TRACE;
-
-    m_autoCapturePending = false;
-    if ( !m_autoThumbnails.IsEnabled() || !m_stage.IsInitialized() )
-        return false;
-    const bool forPack = m_hasPresentation && m_autoCaptureKey.IsNULLOrEmpty();
-    const CORE::CString hash = forPack ? CAutoThumbnailStore::HashPack( m_packRoot ) : CThumbnailProvider::HashContent( m_autoCaptureKey );
-    if ( hash.IsNULLOrEmpty() )
-        return false;
-    const UInt32 thumbnailJob = m_jobRegistry.Begin( "thumbnail", CORE::CString::Empty, "Thumbnail of " + ( forPack ? m_packRoot : m_autoCaptureKey ), forPack ? m_packRoot : m_autoCaptureKey, false );
-    IMAGE::TPixelMapPtr pixels;
-    if ( !m_stage.ReadPixels( pixels ) )
-    {
-        m_jobRegistry.End( thumbnailJob, ASSETSTORE::ASSETJOB_STATE_FAILED, "The render cannot be read" );
-        return false;
-    }
-    const bool loadFailed = CAssetLoader::OUTCOME_FAILED == m_loader.GetLastOutcome() || CAssetLoader::OUTCOME_CANCELLED == m_loader.GetLastOutcome();
-    // what the views show of a file of a remote store is the picture of it on the service as well (once per run), so that the other devices have it
-    if ( !forPack && !loadFailed && CAutoThumbnailStore::IsWorthwhile( pixels ) && GUCEF_NULL != m_sources && GUCEF_NULL != m_sources->GetRemoteThumbnails() && m_sources->GetRemoteThumbnails()->IsRemotePath( m_autoCaptureKey ) )
-    {
-        IMAGE::TPixelMapPtr fitted;
-        if ( CAutoThumbnailStore::FitToSquare( pixels, CAutoThumbnailStore::DefaultSize, fitted ) )
-            m_sources->GetRemoteThumbnails()->UploadRender( m_autoCaptureKey, fitted );
-    }
-    CORE::CString reason;
-    const bool stored = m_autoThumbnails.Store( hash, pixels, CAssetLoader::OUTCOME_FAILED == m_loader.GetLastOutcome() || CAssetLoader::OUTCOME_CANCELLED == m_loader.GetLastOutcome(), reason );
-    m_jobRegistry.End( thumbnailJob, stored ? ASSETSTORE::ASSETJOB_STATE_DONE : ASSETSTORE::ASSETJOB_STATE_FAILED, stored ? CORE::CString( "kept" ) : reason );
-    if ( stored )
-    {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: Kept the render of " << ( forPack ? m_packRoot : m_autoCaptureKey ) << " as its automatic thumbnail" );
-    }
-    else
-    {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: No automatic thumbnail of " << ( forPack ? m_packRoot : m_autoCaptureKey ) << ": " << reason << " (the last request ended as " << (Int32) m_loader.GetLastOutcome() << ": " << m_loader.GetLastProblem() << ")" );
-    }
-    return stored;
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CWorkbenchShell::ClearAutoThumbnails( void )
-{GUCEF_TRACE;
-
-    const UInt32 cleared = m_autoThumbnails.Clear();
-    GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << cleared << " automatic thumbnails were cleared" );
-    if ( GUCEF_NULL != m_browser )
-        m_browser->Refresh();
-    return cleared;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -5265,17 +5117,91 @@ CThumbnailProvider* CWorkbenchShell::GetThumbnailProvider( void ) const { return
 CWorkbenchStage& CWorkbenchShell::GetStage( void ) { return m_stage; }
 COrbitController& CWorkbenchShell::GetController( void ) { return m_controller; }
 CModelView& CWorkbenchShell::GetModelView( void ) { return m_model; }
-CMaterialView& CWorkbenchShell::GetMaterialView( void ) { return m_material; }
-CTextureView& CWorkbenchShell::GetTextureView( void ) { return m_texture; }
-CSceneView& CWorkbenchShell::GetSceneView( void ) { return m_scene; }
-CParticlePreview& CWorkbenchShell::GetParticlePreview( void ) { return m_particles; }
-bool CWorkbenchShell::IsStageBound( void ) const { return m_stageBound; }
+CRigSelection& CWorkbenchShell::GetRigSelection( void ) { return m_rigSelection; }
+CJointPickTool& CWorkbenchShell::GetJointPickTool( void ) { return m_jointPick; }
+CMaterialView& CWorkbenchShell::GetMaterialView( void ) { return m_presenter->m_material; }
+CTextureView& CWorkbenchShell::GetTextureView( void ) { return m_presenter->m_texture; }
+CSceneView& CWorkbenchShell::GetSceneView( void ) { return m_presenter->m_scene; }
+CParticlePreview& CWorkbenchShell::GetParticlePreview( void ) { return m_presenter->m_particles; }
+CWorkbenchAssetContext& CWorkbenchShell::GetAssetContext( void ) { return m_assetContext; }
+bool CWorkbenchShell::IsStageBound( void ) const { return m_stageView.IsStageBound(); }
+CWorkbenchStageView& CWorkbenchShell::GetStageView( void ) { return m_stageView; }
 GUI::CActivityService& CWorkbenchShell::GetActivityService( void ) { return m_activity; }
-GUI::CActivityIndicatorForm* CWorkbenchShell::GetActivityIndicator( void ) const { return m_activityIndicator; }
+GUI::CActivityIndicatorForm* CWorkbenchShell::GetActivityIndicator( void ) const { return GUCEF_NULL != m_frame && GUCEF_NULL != m_frame->GetStatusStrip() ? &m_frame->GetStatusStrip()->GetActivityIndicator() : GUCEF_NULL; }
 CAssetLoader& CWorkbenchShell::GetLoader( void ) { return m_loader; }
-bool CWorkbenchShell::IsOpening( void ) const { return m_loader.IsBusy() || m_presentationSummaryLoader.IsBusy(); }
+bool CWorkbenchShell::IsOpening( void ) const { return m_loader.IsBusy() || m_presenter->m_presentationSummaryLoader.IsBusy(); }
+bool CWorkbenchShell::IsBusy( void ) const { return IsOpening() || m_rigSession.IsBusy() || ( GUCEF_NULL != m_animation && m_animation->IsBusy() ) || ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsBusy() ); }
+CWorkbenchAnimation* CWorkbenchShell::GetAnimation( void ) const { return m_animation; }
+CRigEditSession& CWorkbenchShell::GetRigEditSession( void ) { return m_rigSession; }
+CJointEditTool& CWorkbenchShell::GetJointEditTool( void ) { return m_jointEdit; }
+GUI::CMessageBoxForm* CWorkbenchShell::GetRigEditDialog( void ) const { return m_rigEditDialog; }
+GUI::CMessageBoxForm* CWorkbenchShell::GetRigAskDialog( void ) const { return m_rigAskDialog; }
+CAddBoneTool& CWorkbenchShell::GetAddBoneTool( void ) { return m_addBone; }
+CAddChainTool& CWorkbenchShell::GetAddChainTool( void ) { return m_addChain; }
+CChainOptionsForm* CWorkbenchShell::GetChainOptionsForm( void ) const { return m_chainForm; }
 bool CWorkbenchShell::IsAsyncOpenEnabled( void ) const { return m_asyncOpen; }
 void CWorkbenchShell::SetAsyncOpenEnabled( bool enabled ) { m_asyncOpen = enabled; }
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      WHAT THE ASSET PRESENTER DOES (CWorkbenchAssetPresenter)           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+CWorkbenchAssetPresenter& CWorkbenchShell::GetPresenter( void ) { return *m_presenter; }
+void CWorkbenchShell::CloseAsset( void ) { m_presenter->CloseAsset(); }
+bool CWorkbenchShell::ShowFolderSummary( const CORE::CString& vfsFolder ) { return m_presenter->ShowFolderSummary( vfsFolder ); }
+bool CWorkbenchShell::IsReadingFolderSummary( void ) const { return m_presenter->IsReadingFolderSummary(); }
+const CAssetPackSummary& CWorkbenchShell::GetPackSummary( void ) const { return m_presenter->GetPackSummary(); }
+CORE::CFutureResult CWorkbenchShell::OpenAssetAsync( const CORE::CString& vfsPath ) { return m_presenter->OpenAssetAsync( vfsPath ); }
+void CWorkbenchShell::CancelOpening( void ) { m_presenter->CancelOpening(); }
+bool CWorkbenchShell::ShowMaterial( const CORE::CString& path ) { return m_presenter->ShowMaterial( path ); }
+bool CWorkbenchShell::ShowScene( const CORE::CString& path ) { return m_presenter->ShowScene( path ); }
+bool CWorkbenchShell::ShowSkeleton( const CORE::CString& path ) { return m_presenter->ShowSkeleton( path ); }
+bool CWorkbenchShell::ShowParticles( const CORE::CString& path ) { return m_presenter->ShowParticles( path ); }
+Int32 CWorkbenchShell::PickShowcaseModel( Int32 surfaceX, Int32 surfaceY ) { return m_presenter->PickShowcaseModel( surfaceX, surfaceY ); }
+bool CWorkbenchShell::IsPackPresentationEnabled( void ) const { return m_presenter->IsPackPresentationEnabled(); }
+void CWorkbenchShell::SetPackPresentationEnabled( bool enabled ) { m_presenter->SetPackPresentationEnabled( enabled ); }
+void CWorkbenchShell::SetPackPresentationOverride( Int32 value ) { m_presenter->SetPackPresentationOverride( value ); }
+Int32 CWorkbenchShell::GetPackPresentationOverride( void ) const { return m_presenter->GetPackPresentationOverride(); }
+void CWorkbenchShell::SetPresentationKindOverride( const CORE::CString& kindId ) { m_presenter->SetPresentationKindOverride( kindId ); }
+void CWorkbenchShell::SetAutomaticThumbnailsEnabled( bool enabled ) { m_presenter->SetAutomaticThumbnailsEnabled( enabled ); }
+CORE::CString CWorkbenchShell::GetPackKey( const CORE::CString& vfsFolder ) const { return m_presenter->GetPackKey( vfsFolder ); }
+bool CWorkbenchShell::OpenPack( const CORE::CString& vfsFolder, bool explicitRequest ) { return m_presenter->OpenPack( vfsFolder, explicitRequest ); }
+bool CWorkbenchShell::ShowPackPresentation( const CORE::CString& vfsFolder, const CORE::CString& kindId, bool userChoice ) { return m_presenter->ShowPackPresentation( vfsFolder, kindId, userChoice ); }
+bool CWorkbenchShell::ResetPackPresentation( void ) { return m_presenter->ResetPackPresentation(); }
+bool CWorkbenchShell::LoadMoreOfPresentation( void ) { return m_presenter->LoadMoreOfPresentation(); }
+bool CWorkbenchShell::HasPackPresentation( void ) const { return m_presenter->HasPackPresentation(); }
+const CPackPresentation& CWorkbenchShell::GetPackPresentation( void ) const { return m_presenter->GetPackPresentation(); }
+const GUCEF::vector< CPackPresentation::EKind >& CWorkbenchShell::GetOfferedPresentations( void ) const { return m_presenter->GetOfferedPresentations(); }
+const CORE::CString& CWorkbenchShell::GetPackRoot( void ) const { return m_presenter->GetPackRoot(); }
+CShowcaseView& CWorkbenchShell::GetShowcase( void ) { return m_presenter->GetShowcase(); }
+const CORE::CString& CWorkbenchShell::GetPackCacheFolder( void ) const { return m_presenter->GetPackCacheFolder(); }
+CAutoThumbnailStore& CWorkbenchShell::GetAutoThumbnails( void ) { return m_presenter->GetAutoThumbnails(); }
+bool CWorkbenchShell::IsCookedOutputPreferred( void ) const { return m_presenter->IsCookedOutputPreferred(); }
+void CWorkbenchShell::SetCookedOutputPreferred( bool preferred ) { m_presenter->SetCookedOutputPreferred( preferred ); }
+CORE::CString CWorkbenchShell::GetShownSourceDescription( void ) const { return m_presenter->GetShownSourceDescription(); }
+const CCookedOutputResolver::SCookedOutput& CWorkbenchShell::GetShownCookedOutput( void ) const { return m_presenter->GetShownCookedOutput(); }
+bool CWorkbenchShell::IsConvertForOgrePending( void ) const { return m_presenter->IsConvertForOgrePending(); }
+CORE::CString CWorkbenchShell::GetSourceReport( void ) const { return m_presenter->GetSourceReport(); }
+bool CWorkbenchShell::ConvertForOgre( void ) { return m_presenter->ConvertForOgre(); }
+bool CWorkbenchShell::CaptureAutoThumbnail( void ) { return m_presenter->CaptureAutoThumbnail(); }
+UInt32 CWorkbenchShell::ClearAutoThumbnails( void ) { return m_presenter->ClearAutoThumbnails(); }
+void CWorkbenchShell::SetOpenPacksInResourceView( bool enabled ) { m_presenter->SetOpenPacksInResourceView( enabled ); }
+void CWorkbenchShell::SetResourceViewOverride( Int32 value ) { m_presenter->SetResourceViewOverride( value ); }
+void CWorkbenchShell::SetResourceViewStartPath( const CORE::CString& path ) { m_presenter->SetResourceViewStartPath( path ); }
+Int32 CWorkbenchShell::GetResourceViewOverride( void ) const { return m_presenter->GetResourceViewOverride(); }
+CResourceViewFileSystemAccess& CWorkbenchShell::GetResourceView( void ) { return m_presenter->GetResourceView(); }
+const CORE::CString& CWorkbenchShell::GetResourceViewPack( void ) const { return m_presenter->GetResourceViewPack(); }
+bool CWorkbenchShell::IsIndexing( void ) const { return m_presenter->IsIndexing(); }
+CAssetLoader& CWorkbenchShell::GetIndexLoader( void ) { return m_presenter->GetIndexLoader(); }
+const ASSETCONVERTER::CPackIndexRunResult& CWorkbenchShell::GetLastIndexResult( void ) const { return m_presenter->GetLastIndexResult(); }
+bool CWorkbenchShell::IsResourceViewShown( void ) const { return m_presenter->IsResourceViewShown(); }
+void CWorkbenchShell::ShowResourceView( bool shown ) { m_presenter->ShowResourceView( shown ); }
+bool CWorkbenchShell::StartPackIndex( const CORE::CString& vfsFolder, bool redo ) { return m_presenter->StartPackIndex( vfsFolder, redo ); }
+bool CWorkbenchShell::ReIndexPack( void ) { return m_presenter->ReIndexPack(); }
+void CWorkbenchShell::ApplyPackIndex( const CORE::CString& vfsFolder, ASSETCONVERTER::CPackIndexDocument& document, const ASSETCONVERTER::CPackIndexRunResult& result ) { m_presenter->ApplyPackIndex( vfsFolder, document, result ); }
+bool CWorkbenchShell::GetResourceOfPath( const CORE::CString& browserPath, ASSETCONVERTER::CPackIndexResource& resource ) const { return m_presenter->GetResourceOfPath( browserPath, resource ); }
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -5287,182 +5213,7 @@ bool
 CWorkbenchShell::IsOpenPacksInResourceView( void ) const
 {GUCEF_TRACE;
 
-    return m_resourceViewOverride >= 0 ? 0 != m_resourceViewOverride : m_preferences->openPacksInResourceView;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::SetOpenPacksInResourceView( bool enabled )
-{GUCEF_TRACE;
-
-    m_preferences->openPacksInResourceView = enabled;
-    // a switch of the user in this run is the last word
-    m_resourceViewOverride = -1;
-    GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: A pack that is opened starts in the " << ( enabled ? "resource view" : "files view" ) );
-    RaisePreferencesChanged();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void CWorkbenchShell::SetResourceViewOverride( Int32 value ) { m_resourceViewOverride = value; }
-void CWorkbenchShell::SetResourceViewStartPath( const CORE::CString& path ) { m_resourceStartPath = path; }
-Int32 CWorkbenchShell::GetResourceViewOverride( void ) const { return m_resourceViewOverride; }
-CResourceViewFileSystemAccess& CWorkbenchShell::GetResourceView( void ) { return *m_resourceView; }
-const CORE::CString& CWorkbenchShell::GetResourceViewPack( void ) const { return m_resourceViewPack; }
-bool CWorkbenchShell::IsIndexing( void ) const { return m_indexLoader.IsBusy(); }
-CAssetLoader& CWorkbenchShell::GetIndexLoader( void ) { return m_indexLoader; }
-const ASSETCONVERTER::CPackIndexRunResult& CWorkbenchShell::GetLastIndexResult( void ) const { return m_lastIndexResult; }
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::IsResourceViewShown( void ) const
-{GUCEF_TRACE;
-
-    return m_initialized && GUCEF_NULL != m_browser && m_browser->IsAlternateViewActive();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::ShowResourceView( bool shown )
-{GUCEF_TRACE;
-
-    if ( !m_initialized )
-        return;
-    m_browser->SetAlternateViewActive( shown );
-    m_preferences->resourceViewShown = shown;
-    RaisePreferencesChanged();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::StartPackIndex( const CORE::CString& vfsFolder, bool redo )
-{GUCEF_TRACE;
-
-    if ( !m_initialized )
-        return false;
-    const CORE::CString root = CAssetMounter::NormalizePath( vfsFolder );
-    if ( root.IsNULLOrEmpty() )
-        return false;
-    ASSETCONVERTER::CPackRedoRequest request;
-    request.reindex = redo;
-    TAssetLoadJobPtr job( GUCEF_NEW CPackIndexJob( *this, root, request ) );
-    CAssetMounter::SMount mount;
-    CORE::CString relative;
-    const CORE::CString label = "Indexing " + ( m_mounter.FindMount( root, mount, relative ) ? mount.mountPoint : root );
-    m_indexingFolder = root;
-    m_indexAutoSwitch = !redo;
-    m_indexLoader.DescribeNext( "index", CORE::CString::Empty, root );
-    return !m_indexLoader.Begin( job, label ).HasNoFuture();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::ReIndexPack( void )
-{GUCEF_TRACE;
-
-    if ( m_resourceViewPack.IsNULLOrEmpty() )
-        return false;
-    GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The index of " << m_resourceViewPack << " is built again" );
-    return StartPackIndex( m_resourceViewPack, true );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::ApplyPackIndex( const CORE::CString& vfsFolder, ASSETCONVERTER::CPackIndexDocument& document, const ASSETCONVERTER::CPackIndexRunResult& result )
-{GUCEF_TRACE;
-
-    m_lastIndexResult = result;
-    const bool wasShown = IsResourceViewShown();
-    m_resourceView->AdoptPack( document, result.indexFolder, vfsFolder );
-    m_resourceView->SetSearch( m_browser->GetFilter() );
-    m_resourceViewPack = vfsFolder;
-    m_hasSelectedResource = false;
-    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, vfsFolder, "Pack index", result.ToSummaryText() );
-    if ( m_indexAutoSwitch && IsOpenPacksInResourceView() && !wasShown )
-        m_browser->SetAlternateViewActive( true );
-    else
-    if ( wasShown )
-        m_browser->NavigateTo( ResourcesRootName, CORE::CString::Empty );
-    if ( !m_resourceStartPath.IsNULLOrEmpty() && m_browser->IsAlternateViewActive() )
-    {
-        m_browser->NavigateTo( ResourcesRootName, m_resourceStartPath );
-        m_resourceStartPath.Clear();
-    }
-    m_indexAutoSwitch = false;
-    if ( ResourcesRootName == m_browser->GetCurrentRootName() )
-        m_browser->Refresh();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CWorkbenchShell::GetResourceOfPath( const CORE::CString& browserPath, ASSETCONVERTER::CPackIndexResource& resource ) const
-{GUCEF_TRACE;
-
-    return GUCEF_NULL != m_resourceView && m_resourceView->TryResolve( browserPath, resource );
-}
-
-/*-------------------------------------------------------------------------*/
-
-CORE::CString
-CWorkbenchShell::ResolveBrowserPath( const CORE::CString& path ) const
-{GUCEF_TRACE;
-
-    ASSETCONVERTER::CPackIndexResource resource;
-    if ( ResourcesRootName == m_browser->GetCurrentRootName() && GetResourceOfPath( path, resource ) )
-        return CAssetMounter::NormalizePath( m_resourceView->GetVfsPathOf( resource ) );
-    return path;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::ShowResourceFolderSummary( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    CORE::CString text;
-    UInt32 count = 0;
-    UInt64 bytes = 0;
-    if ( !m_resourceView->GetFolderSummary( path, text, count, bytes ) )
-        return;
-    CORE::CDataNode data;
-    data.SetName( "Resources" );
-    data.SetAttribute( "Group", text );
-    data.SetAttribute( "Resources", CORE::UInt32ToString( count ) );
-    data.SetAttribute( "Size", CAssetPackSummary::FormatSize( bytes ) );
-    const ASSETCONVERTER::CPackIndexDocument& manifest = m_resourceView->GetManifest();
-    data.SetAttribute( "Pack", manifest.identity.name );
-    if ( !manifest.profile.packTypeName.IsNULLOrEmpty() )
-        data.SetAttribute( "Type", manifest.profile.packTypeName );
-    SetInspector( data, GUI::CPropertyInspectorForm::TDescriptorMap() );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CWorkbenchShell::AppendResourceInspector( CORE::CDataNode& data ) const
-{GUCEF_TRACE;
-
-    if ( !m_hasSelectedResource || m_selectedResourcePath != m_shownPath )
-        return;
-    CORE::CDataNode* node = data.AddChild( "Resource" );
-    node->SetAttribute( "Group", m_resourceView->GetGroupTextOf( m_selectedResource ) );
-    node->SetAttribute( "Pack path", m_selectedResource.path );
-    node->SetAttribute( "Kind", m_selectedResource.kind );
-    if ( !m_selectedResource.format.IsNULLOrEmpty() )
-        node->SetAttribute( "Format", m_selectedResource.format );
-    node->SetAttribute( "File size", CAssetPackSummary::FormatSize( m_selectedResource.size ) );
-    UInt64 width = 0, height = 0, triangles = 0;
-    if ( m_selectedResource.GetStat( "width", width ) && m_selectedResource.GetStat( "height", height ) )
-        node->SetAttribute( "Pixels", CORE::UInt64ToString( width ) + " x " + CORE::UInt64ToString( height ) );
-    if ( m_selectedResource.GetStat( "triangles", triangles ) )
-        node->SetAttribute( "Triangles", CORE::UInt64ToString( triangles ) );
+    return m_presenter->m_resourceViewOverride >= 0 ? 0 != m_presenter->m_resourceViewOverride : m_preferences->openPacksInResourceView;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -5757,7 +5508,7 @@ CWorkbenchShell::StartModelConversion( const CORE::CString& path )
     if ( !( GUCEF_NULL != m_sources->GetRemoteFiles() && m_sources->GetRemoteFiles()->ToServicePath( path, servicePath ) ) )
         servicePath = CAssetMounter::NormalizePath( path );
     // the outdated version is not shown meanwhile: the views are empty and say what happens
-    UnloadViews();
+    m_presenter->UnloadViews();
     const bool remote = CWorkbenchPackDecorator::IsRemoteStorePath( path );
     ShowViewMessage( remote ? CORE::CString( "Converting for Ogre on the server..." ) : CORE::CString( "Converting for Ogre..." ) );
     m_modelConversion.Forget( path );
@@ -5779,17 +5530,17 @@ CWorkbenchShell::OpenModelInBackground( const CORE::CString& path )
 
     // the cooked output of a model of a remote store is compared with the source (which is read through the files of the server) on a thread of a pool: the thread of
     // the interface does not wait for the server
-    m_knownCookedFor.Clear();
+    m_presenter->m_knownCookedFor.Clear();
     CCookedOutputResolver::SCookedOutput cooked;
     if ( GUCEF_NULL != m_packs && m_packs->GetModelCookedOutput( path, cooked ) && cooked.IsCurrent() )
     {
-        m_knownCooked = cooked;
-        m_knownCookedFor = CAssetMounter::NormalizePath( path );
+        m_presenter->m_knownCooked = cooked;
+        m_presenter->m_knownCookedFor = CAssetMounter::NormalizePath( path );
     }
-    if ( OpenAssetAsync( path ).HasNoFuture() )
+    if ( m_presenter->OpenAssetAsync( path ).HasNoFuture() )
     {
-        m_knownCookedFor.Clear();
-        OpenAsset( path );
+        m_presenter->m_knownCookedFor.Clear();
+        m_presenter->OpenAsset( path );
     }
 }
 
@@ -5976,13 +5727,12 @@ CWorkbenchShell::TryPendingEnter( void )
     m_enterPath.Clear();
     m_anythingOpened = true;
     UpdateEmptyState();
-    ShowLeftTab( 0 );
     if ( CAssetMounter::NormalizePath( m_packNoticePath ) == path )
         HidePackNotice();
     m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path, "Opened as a folder in the VFS" );
     // a pack of this computer is presented as a pack is
     if ( !CWorkbenchPackDecorator::IsRemoteStorePath( path ) )
-        OpenPack( path, false );
+        m_presenter->OpenPack( path, false );
     return true;
 }
 
@@ -6102,6 +5852,13 @@ CWorkbenchShell::UpdatePackActions( void )
         CWorkbenchPackDecorator::TModelInfo model;
         if ( 1 == selected.size() && m_packs->GetModelInfo( selected[ 0 ], model ) && CWorkbenchPackDecorator::MODELSTATE_FAILED == model.state )
             actions.push_back( GUI::CContextMenuItem( ActionModelRetry, "Retry", "Convert again", true ) );
+    }
+    // what the active workspace adds (the handoffs of the Catalog)
+    if ( !m_extraItemActions.empty() )
+    {
+        if ( !actions.empty() )
+            actions.push_back( GUI::CContextMenuItem::Separator() );
+        actions.insert( actions.end(), m_extraItemActions.begin(), m_extraItemActions.end() );
     }
     m_browser->SetItemActions( actions );
 }
@@ -6256,7 +6013,7 @@ CWorkbenchShell::OnBrowserFolderActivated( CORE::CNotifier* notifier, const CORE
         if ( groupId == presentations[ i ][ 0 ] )
             kindId = presentations[ i ][ 1 ];
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: The group " << groupId << " of " << m_resourceViewPack << " opens its presentation: " << kindId );
-    ShowPackPresentation( m_resourceViewPack, kindId, false );
+    m_presenter->ShowPackPresentation( m_resourceViewPack, kindId, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -6283,6 +6040,924 @@ CWorkbenchShell::OnBrowserViewSwitched( CORE::CNotifier* notifier, const CORE::C
     m_preferences->resourceViewShown = m_browser->IsAlternateViewActive();
     RaisePreferencesChanged();
 }
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      JOINT EDITING                                                      //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::GetRigEditPlace( const CORE::CString& modelPath, CRigEditSession::SPlace& place ) const
+{GUCEF_TRACE;
+
+    place = CRigEditSession::SPlace();
+    const CORE::CString path = CAssetMounter::NormalizePath( modelPath );
+    if ( path.IsNULLOrEmpty() )
+        return false;
+    place.sourceVfsPath = "/" + path;
+    CORE::CString root, packFolder, relative;
+    if ( CCookedOutputResolver::SplitStorePath( path, root, packFolder, relative ) && !relative.IsNULLOrEmpty() )
+    {
+        // an asset of a pack of a store: beside its .conversion.json in the intermediate of the pack, where the converter reads it
+        place.assetPath = relative;
+        const CORE::CString intermediate = ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::IntermediateArea ), packFolder );
+        place.documentVfsPath = "/" + ASSETCONVERTER::CVfsPaths::Normalize( ASSETCONVERTER::CRigEditPostProcessor::GetDocumentPath( intermediate, relative ) );
+        place.documentLocation = place.documentVfsPath + " (the intermediate of the pack)";
+        place.quickLook = false;
+        return true;
+    }
+    // a model outside a pack: its document is kept in the rig edit folder of the workbench cache, the intermediate of the conversion
+    // the workbench runs for it (Apply and cook)
+    const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( path );
+    CPackAssetConverter::SRequest& request = place.cookRequest;
+    request.id = "rigedit_" + CPackPresentationJob::MakeId( path );
+    request.sourceFolder = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( path );
+    request.assetPath = name;
+    request.cacheFolder = CORE::CombinePath( CORE::CombinePath( m_packCacheFolder, "rigedit" ), request.id );
+    request.cook = true;
+    place.assetPath = name;
+    place.quickLook = true;
+    const CORE::CString document = ASSETCONVERTER::CRigEditDocument::GetDocumentPath( name );
+    place.documentVfsPath = "/" + CPackAssetConverter::GetCacheMountPoint( request ) + "/intermediate/" + document;
+    place.documentLocation = CORE::CombinePath( CORE::CombinePath( CORE::RelativePath( request.cacheFolder ), "intermediate" ), document );
+    return true;
+}
+
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::StartJointEdit( CRigEditSession::EMode mode )
+{GUCEF_TRACE;
+
+    if ( m_rigSession.IsActive() || m_rigSession.IsLoading() )
+    {
+        m_rigSession.SetMode( mode );
+        UpdateRigEditState();
+        return true;
+    }
+    // a model without a skeleton can be edited too: bones are added to it, and a rig edit document of it gives it its skeleton
+    if ( ASSETKIND_MODEL != m_assetContext.GetShownKind() )
+    {
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Joint edit is not possible here", "Open a model first" );
+        UpdateRigEditState();
+        return false;
+    }
+    // the joints are posed by hand: what plays stops and the skeleton is back in its bind pose
+    if ( m_model.GetAnimator().GetSelected() >= 0 && GUCEF_NULL != m_timeline )
+        m_timeline->SelectClip( -1 );
+    CRigEditSession::SPlace place;
+    if ( !GetRigEditPlace( m_assetContext.GetShownPath(), place ) || !m_rigSession.Begin( place, mode ) )
+    {
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Joint edit cannot start", m_rigSession.GetProblem() );
+        UpdateRigEditState();
+        return false;
+    }
+    // the joints are selected with a click while they are edited
+    SetJointSelectMode( true );
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), CORE::CString( "Joint edit: " ) + CRigEditSession::GetModeName( mode ),
+                        "The rig edit document is " + place.documentLocation +
+                        ( place.quickLook ? ". The model is outside a pack: the edits reach cooked output with Rig, Apply and cook (a conversion of this model into that folder)"
+                                          : ". The edits reach the cooked output of the pack when it is converted again (Rig, Apply and cook)" ) );
+    UpdateRigEditState();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::AskToSaveRigEdits( const CORE::CString& pendingOpen )
+{GUCEF_TRACE;
+
+    if ( !m_rigSession.IsModified() || GUCEF_NULL == m_context )
+        return false;
+    if ( GUCEF_NULL == m_rigEditDialog )
+    {
+        m_rigEditDialog = GUCEF_NEW GUI::CMessageBoxForm( m_context );
+        if ( !m_rigEditDialog->Build() )
+        {
+            GUCEF_DELETE m_rigEditDialog;
+            m_rigEditDialog = GUCEF_NULL;
+            return false;
+        }
+        TEventCallback callback( this, &CWorkbenchShell::OnRigEditDialogClosed );
+        SubscribeTo( m_rigEditDialog, GUI::CMessageBoxForm::ClosedEvent, callback );
+    }
+    m_rigPendingOpen = pendingOpen;
+    m_rigPendingClose = pendingOpen.IsNULLOrEmpty();
+    const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( m_rigSession.GetPlace().sourceVfsPath );
+    const UInt32 count = m_rigSession.GetOperationCount();
+    m_rigEditDialog->Open( "Rig edits not saved",
+                           "The rig of " + name + " has " + CORE::UInt32ToString( count ) + ( 1 == count ? " change" : " changes" ) + " that are not saved.\n"
+                           "Save them to " + m_rigSession.GetPlace().documentLocation + "?\n\nYes saves them, No drops them, Cancel keeps editing.",
+                           GUI::CMessageBoxForm::MESSAGEBOXBUTTONS_YES_NO_CANCEL );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnRigEditDialogClosed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const GUI::CMessageBoxForm::EMessageBoxResult answer = m_rigEditDialog->GetResult();
+    if ( GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES == answer )
+        EndJointEdit( true );
+    else
+    if ( GUI::CMessageBoxForm::MESSAGEBOXRESULT_NO == answer )
+        EndJointEdit( false );
+    else
+    {
+        // editing goes on: nothing is opened, the window stays
+        m_rigPendingOpen.Clear();
+        m_rigPendingClose = false;
+        m_rigPendingQuit = false;
+        UpdateRigEditState();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::EndJointEdit( bool save )
+{GUCEF_TRACE;
+
+    if ( save && !SaveRigEdits() )
+    {
+        m_rigPendingOpen.Clear();
+        m_rigPendingClose = false;
+        m_rigPendingQuit = false;
+        return;
+    }
+    if ( !save && m_rigSession.IsModified() )
+    {
+        // the model shows the rig as it was: the changes are dropped
+        CORE::CString problem;
+        m_jointEdit.ShowBaseScene( problem );
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), "Rig edits dropped", CORE::UInt32ToString( m_rigSession.GetOperationCount() ) + " changes that were not saved" );
+    }
+    m_rigSession.End();
+    m_rigPendingClose = false;
+    UpdateRigEditState();
+    RefreshInspector();
+    if ( m_rigPendingQuit )
+    {
+        m_rigPendingQuit = false;
+        m_rigPendingOpen.Clear();
+        ContinueQuit();
+        return;
+    }
+    const CORE::CString open = m_rigPendingOpen;
+    m_rigPendingOpen.Clear();
+    if ( !open.IsNULLOrEmpty() )
+        OpenAssetInteractive( open );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::StopJointEdit( bool ask )
+{GUCEF_TRACE;
+
+    if ( !m_rigSession.IsActive() && !m_rigSession.IsLoading() )
+        return true;
+    if ( ask && AskToSaveRigEdits( CORE::CString::Empty ) )
+        return false;
+    EndJointEdit( false );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::StartWeightPaint( void )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_weightPaint && m_weightPaint->Start();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::StopWeightPaint( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_weightPaint )
+        m_weightPaint->Stop();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchWeightPaint*
+CWorkbenchShell::GetWeightPaint( void ) const
+{GUCEF_TRACE;
+
+    return m_weightPaint;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ExportRiggedGltf( const CORE::CString& folder )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_weightPaint && m_weightPaint->ExportRiggedGltf( folder );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::RefreshRigEditState( void )
+{GUCEF_TRACE;
+
+    UpdateRigEditState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::SaveRigEdits( void )
+{GUCEF_TRACE;
+
+    if ( !m_rigSession.IsActive() )
+    {
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "There are no rig edits to save", "Set Skeleton to Bind and move a joint first" );
+        return false;
+    }
+    if ( !m_rigSession.Save() )
+    {
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_FAILURE, m_assetContext.GetShownPath(), "The rig edits are not saved", m_rigSession.GetProblem() );
+        return false;
+    }
+    CORE::CString saved = CORE::UInt32ToString( m_rigSession.GetOperationCount() ) + " changes in " + m_rigSession.GetPlace().documentLocation;
+    if ( m_rigSession.GetLastCompacted() > 0 )
+        saved += " (" + CORE::UInt32ToString( m_rigSession.GetLastCompacted() ) + " weight strokes merged in the file)";
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), "Rig edits saved", saved );
+    UpdateRigEditState();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::CookRigEdits( void )
+{GUCEF_TRACE;
+
+    if ( !m_rigSession.IsActive() )
+    {
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Apply and cook needs a joint edit", "Set Skeleton to Bind first" );
+        return false;
+    }
+    if ( m_rigSession.CanCook() )
+    {
+        if ( !m_rigSession.StartCook() )
+        {
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Apply and cook did not start", m_rigSession.GetProblem() );
+            return false;
+        }
+        UpdateRigEditState();
+        return true;
+    }
+    // an asset of a pack of the store: the document is saved in the intermediate of the pack and the pack is converted for Ogre
+    if ( !SaveRigEdits() )
+        return false;
+    return m_presenter->ConvertForOgre();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnRigSessionEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( CRigEditSession::LoadedEvent == eventId )
+    {
+        m_seenStructure = m_rigSession.GetStructureRevision();
+        CORE::CString problem;
+        if ( !m_rigSession.IsActive() )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Joint edit cannot start", m_rigSession.GetProblem() );
+        else
+        if ( !m_jointEdit.SyncDisplay( problem ) )
+        {
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Joint edit cannot start", problem );
+            m_rigSession.End();
+        }
+        else
+        {
+            // the model was built again: its skeleton is that of the scene of the session
+            m_presenter->m_sourceText = "the rig edit scene (" + m_rigSession.GetImporterName() + " import of the source, normalised, rig edits applied), built by the Ogre cooker";
+            SetJointSelectMode( true );
+            SetModelToggles( false );
+            if ( GUCEF_NULL != m_sceneBrowser )
+                m_sceneBrowser->Refresh();
+            StartPendingBoneTool();
+        }
+    }
+    else
+    if ( CRigEditSession::ChangedEvent == eventId && m_rigSession.IsActive() && m_rigSession.GetStructureRevision() == m_seenStructure )
+    {
+        // weights, the mode or the saved state: the display of the weights follows without building the model again
+        CORE::CString problem;
+        if ( !m_jointEdit.SyncDisplay( problem ) )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "The edited weights cannot be shown", problem );
+        UpdateRigEditState();
+        if ( ASSETKIND_MODEL == m_assetContext.GetShownKind() )
+            RefreshInspector();
+        return;
+    }
+    else
+    if ( CRigEditSession::ChangedEvent == eventId && m_rigSession.IsActive() )
+    {
+        m_seenStructure = m_rigSession.GetStructureRevision();
+        // a commit, undo or redo: the model shows the scene as it is now
+        CORE::CString problem;
+        if ( !m_jointEdit.SyncDisplay( problem ) )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "The edited rig cannot be shown", problem );
+        // the first bone of a model without a skeleton: the tool bar gets the Skeleton choices, Paint among them
+        if ( m_model.GetSkeletonOverlay().IsAttached() && GUCEF_NULL != m_viewport && m_viewport->GetToggleChoice( CWorkbenchStageView::ToggleBones ) < 0 )
+            SetModelToggles( false );
+        // a first bone gives a model without a skeleton one: the joints can be picked from now on
+        if ( m_model.GetSkeletonOverlay().IsAttached() && !m_jointPick.IsActive() && BONETOOL_NONE == GetActiveBoneTool() &&
+             !( GUCEF_NULL != m_weightPaint && m_weightPaint->IsOn() ) )
+            SetJointSelectMode( true );
+        if ( GUCEF_NULL != m_sceneBrowser )
+            m_sceneBrowser->Refresh();
+    }
+    else
+    if ( CRigEditSession::WeightsEvent == eventId )
+    {
+        if ( m_rigSession.GetWeightSummary().IsNULLOrEmpty() )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Automatic weights failed", m_rigSession.GetProblem() );
+        else
+        {
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), "Automatic weights", m_rigSession.GetWeightSummary() );
+            // the heat map of the first bone that was weighted shows what they did
+            const CORE::CString::StringVector& targets = m_rigSession.GetWeightTargets();
+            CORE::CString problem;
+            if ( !targets.empty() && m_jointEdit.BindWeightDisplay( problem ) )
+            {
+                if ( !m_rigSelection.IsSelected( targets[ 0 ] ) )
+                    m_rigSelection.Select( targets[ 0 ] );
+                m_model.SetDisplayMode( CModelView::DISPLAYMODE_BONE_WEIGHTS );
+            }
+        }
+    }
+    else
+    if ( CRigEditSession::EndedEvent == eventId )
+    {
+        m_pendingBoneTool = BONETOOL_NONE;
+        m_addBone.Cancel();
+        m_addChain.Cancel();
+    }
+    else
+    if ( CRigEditSession::CookedEvent == eventId )
+    {
+        const CPackAssetConverter::SResult& result = m_rigSession.GetCookResult();
+        CORE::CString mesh;
+        for ( size_t i=0; i<result.files.size() && mesh.IsNULLOrEmpty(); ++i )
+            if ( "mesh" == ASSETCONVERTER::CVfsPaths::ExtensionOf( result.files[ i ] ).Lowercase() )
+                mesh = result.files[ i ];
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: Apply and cook ended " << ( result.ok ? "well" : "badly" ) << ": " << (UInt32) result.files.size() << " files, the mesh " << ( mesh.IsNULLOrEmpty() ? CORE::CString( "none" ) : mesh ) );
+        if ( !result.ok && mesh.IsNULLOrEmpty() )
+        {
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_FAILURE, m_assetContext.GetShownPath(), "Apply and cook failed", m_rigSession.GetProblem() );
+        }
+        else
+        if ( mesh.IsNULLOrEmpty() )
+        {
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Apply and cook made no mesh", result.summary );
+        }
+        else
+        {
+            // the cooked output with the rig edits replaces the session: it is what the converter makes of the saved document
+            const CPackAssetConverter::SRequest& request = m_rigSession.GetPlace().cookRequest;
+            const CORE::CString mountPoint = CPackAssetConverter::GetCacheMountPoint( request );
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), "Applied and cooked", "The converter applied the rig edit document: " + mesh );
+            m_rigSession.End();
+            m_mounter.Adopt( mountPoint );
+            m_mounter.InvalidateResourceGroup( mesh );
+            // the mesh names its skeleton and materials by their paths in the folder of the cook profile: that folder is a place of the group
+            m_mounter.AddResourceLocation( ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( mountPoint, "out" ), "desktop" ) );
+            CORE::CString relative;
+            const CORE::CString group = m_mounter.GetResourceGroup( mesh, relative );
+            if ( !group.IsNULLOrEmpty() )
+                CParticlePreview::ParseMaterialsNear( group, relative );
+            m_presenter->OpenAsset( mesh );
+            m_presenter->m_sourceText = "cooked with the rig edits (" + m_rigSession.GetPlace().documentLocation + ")";
+            RefreshInspector();
+        }
+    }
+    UpdateRigEditState();
+    if ( ASSETKIND_MODEL == m_assetContext.GetShownKind() )
+        RefreshInspector();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnJointEdited( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // the inspector shows the joint as it is now, once the pointer rests
+    m_inspectorStale = true;
+    m_idleInMs = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::UpdateRigEditState( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_viewport )
+        m_viewport->SetToggleChoiceSilently( CWorkbenchStageView::ToggleBones, GetSkeletonChoice() );
+    if ( GUCEF_NULL == m_rigBanner )
+        return;
+    CORE::CString text = m_rigSession.DescribeState();
+    // a bone tool says what to do next
+    const CORE::CString& instruction = m_addChain.IsActive() ? m_addChain.GetInstruction() : m_addBone.GetInstruction();
+    if ( !instruction.IsNULLOrEmpty() )
+        text = instruction;
+    // painting says what is painted and how
+    const CORE::CString paint = GUCEF_NULL != m_weightPaint ? m_weightPaint->GetBannerText() : CORE::CString::Empty;
+    if ( !paint.IsNULLOrEmpty() )
+        text = paint;
+    const bool shown = !text.IsNULLOrEmpty() && ASSETKIND_MODEL == m_assetContext.GetShownKind();
+    m_rigBanner->SetVisibility( shown );
+    if ( !shown )
+        return;
+    const bool bind = CRigEditSession::MODE_BIND == m_rigSession.GetMode();
+    m_rigBanner->SetProperty( GUI::EWidgetProperty_Text, "  " + text );
+    m_rigBanner->SetProperty( GUI::EWidgetProperty_Tooltip, "The rig edit document: " + m_rigSession.GetPlace().documentLocation );
+    m_rigBanner->SetProperty( GUI::EWidgetProperty_TextColour, !paint.IsNULLOrEmpty() ? "255,214,120,255" : ( bind ? "255,170,80,255" : "150,200,255,255" ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchShell::EBoneTool
+CWorkbenchShell::GetActiveBoneTool( void ) const
+{GUCEF_TRACE;
+
+    if ( m_addBone.IsActive() )
+        return BONETOOL_ADD_BONE;
+    if ( m_addChain.IsActive() )
+        return BONETOOL_ADD_CHAIN;
+    return m_pendingBoneTool;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::StartBoneTool( EBoneTool tool )
+{GUCEF_TRACE;
+
+    if ( BONETOOL_NONE == tool )
+    {
+        CancelBoneTool();
+        return true;
+    }
+    StopWeightPaint();
+    if ( ASSETKIND_MODEL != m_assetContext.GetShownKind() )
+    {
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Bones cannot be added here", "Open a model first" );
+        return false;
+    }
+    CancelBoneTool();
+    m_pendingBoneTool = tool;
+    if ( m_rigSession.IsActive() && !m_rigSession.IsBusy() )
+    {
+        // bones are rig edits: the session edits the bind pose
+        if ( CRigEditSession::MODE_BIND != m_rigSession.GetMode() )
+            StartJointEdit( CRigEditSession::MODE_BIND );
+        return StartPendingBoneTool();
+    }
+    if ( m_rigSession.IsLoading() || m_rigSession.IsBusy() )
+        return true;
+    // the session reads the rig first; the tool starts when it is there (OnRigSessionEvent)
+    if ( !StartJointEdit( CRigEditSession::MODE_BIND ) )
+    {
+        m_pendingBoneTool = BONETOOL_NONE;
+        return false;
+    }
+    UpdateBoneToolState();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::StartPendingBoneTool( void )
+{GUCEF_TRACE;
+
+    const EBoneTool tool = m_pendingBoneTool;
+    m_pendingBoneTool = BONETOOL_NONE;
+    if ( BONETOOL_NONE == tool )
+        return false;
+    CRigAuthoringTool& authoring = BONETOOL_ADD_BONE == tool ? static_cast< CRigAuthoringTool& >( m_addBone ) : static_cast< CRigAuthoringTool& >( m_addChain );
+    m_jointPickBeforeTool = m_jointPickBeforeTool || m_jointPick.IsActive();
+    CORE::CString problem;
+    if ( !authoring.Start( problem ) )
+    {
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), BONETOOL_ADD_BONE == tool ? "Add bone cannot start" : "Add chain cannot start", problem );
+        UpdateBoneToolState();
+        return false;
+    }
+    if ( BONETOOL_ADD_CHAIN == tool && GUCEF_NULL != m_chainForm )
+    {
+        m_chainForm->SetOptions( m_addChain.GetOptions() );
+        m_chainForm->SetAttach( m_addChain.GetAttach() );
+        m_chainForm->SetReplacedJoints( m_addChain.GetReplacedJoints() );
+    }
+    // the skeleton is seen through the model while bones are added
+    if ( m_model.GetSkeletonOverlay().IsAttached() )
+    {
+        m_model.GetSkeletonOverlay().SetXRay( true );
+        m_model.SetSkeletonVisible( true );
+    }
+    UpdateBoneToolState();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::CancelBoneTool( void )
+{GUCEF_TRACE;
+
+    m_pendingBoneTool = BONETOOL_NONE;
+    m_addBone.Cancel();
+    m_addChain.Cancel();
+    UpdateBoneToolState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::UpdateBoneToolState( void )
+{GUCEF_TRACE;
+
+    const bool running = m_addBone.IsActive() || m_addChain.IsActive();
+    // a click of a bone tool is a point of the surface, not a pick of a joint
+    if ( running && m_jointPick.IsActive() )
+        m_jointPick.SetActive( false );
+    else
+    if ( !running && m_jointPickBeforeTool )
+    {
+        // back to picking joints once the skeleton is there (a model without one gets it with its first bone)
+        if ( m_jointPick.IsActive() || SetJointSelectMode( true ) )
+            m_jointPickBeforeTool = false;
+    }
+    if ( GUCEF_NULL != m_chainFormHost )
+    {
+        PlaceChainForm();
+        m_chainFormHost->SetVisibility( m_addChain.IsActive() );
+    }
+    if ( GUCEF_NULL != m_chainForm && !m_addChain.IsActive() )
+        m_chainForm->SetCreateEnabled( false );
+    if ( GUCEF_NULL != m_chainForm && m_addChain.IsActive() )
+    {
+        m_chainForm->SetReplacedJoints( m_addChain.GetReplacedJoints() );
+        m_chainForm->SetStatus( m_addChain.HasPreview() ? "Fitted " + CORE::UInt32ToString( m_addChain.GetOptions().boneCount ) + " bones along " +
+                                                          CORE::FloatToString( (Float32) m_addChain.GetFit().length ) + " m. Create adds them."
+                                                        : CORE::CString( "Click the end of the chain on the model: the tail tip." ) );
+        m_chainForm->SetCreateEnabled( m_addChain.HasPreview() );
+    }
+    UpdateRigEditState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::PlaceChainForm( void )
+{GUCEF_TRACE;
+
+    // below the tool bar of the view, which takes one row or more by the width of the window, and above the banner; a mode that
+    // docked the panel (Rigging, its tab Tool) places it itself
+    if ( GUCEF_NULL == m_chainFormHost || !m_addChain.IsActive() || GUCEF_NULL == m_viewport || m_chainFormHost->GetParentWidget() != m_viewportHost )
+        return;
+    GUI::CWidget* toolbar = m_viewport->GetWidget( "Toolbar" );
+    const Int32 top = ( GUCEF_NULL != toolbar ? (Int32) toolbar->GetRect().height : 0 ) + 8;
+    if ( top == m_chainFormTop )
+        return;
+    m_chainFormTop = top;
+    m_chainFormHost->SetProperty( GUI::EWidgetProperty_Position, "1,-328 0," + CORE::Int32ToString( top ) );
+    m_chainFormHost->SetProperty( GUI::EWidgetProperty_Size, "0,320 1," + CORE::Int32ToString( -( top + 36 ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnBoneToolEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( CRigAuthoringTool::CommittedEvent == eventId )
+    {
+        const CORE::CString::StringVector& added = notifier == &m_addBone ? m_addBone.GetLastCommitted() : m_addChain.GetLastCommitted();
+        if ( !added.empty() )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), notifier == &m_addBone ? "Bone added" : "Chain added",
+                                added.size() == 1 ? added[ 0 ] : added.front() + " .. " + added.back() + " (" + CORE::UInt32ToString( (UInt32) added.size() ) + " bones)" );
+        // a single bone gets its weights on request: the chain asks its own options
+        if ( notifier == &m_addBone && !added.empty() )
+            OfferAutoWeights( added );
+        if ( GUCEF_NULL != m_sceneBrowser )
+            m_sceneBrowser->Refresh();
+    }
+    UpdateBoneToolState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnChainFormEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_chainForm )
+        return;
+    if ( CChainOptionsForm::OptionsChangedEvent == eventId )
+    {
+        m_addChain.SetOptions( m_chainForm->GetOptions() );
+    }
+    else
+    if ( CChainOptionsForm::CreateRequestedEvent == eventId )
+    {
+        m_addChain.SetOptions( m_chainForm->GetOptions() );
+        CORE::CString message;
+        if ( !m_addChain.Accept( message ) )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "The chain was not added", message );
+        else
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), "Add chain", message );
+    }
+    else
+    if ( CChainOptionsForm::CancelRequestedEvent == eventId )
+    {
+        m_addChain.Cancel();
+    }
+    UpdateBoneToolState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+GUI::CMessageBoxForm*
+CWorkbenchShell::GetOrMakeRigAskDialog( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_rigAskDialog && GUCEF_NULL != m_context )
+    {
+        m_rigAskDialog = GUCEF_NEW GUI::CMessageBoxForm( m_context );
+        if ( !m_rigAskDialog->Build() )
+        {
+            GUCEF_DELETE m_rigAskDialog;
+            m_rigAskDialog = GUCEF_NULL;
+            return GUCEF_NULL;
+        }
+        TEventCallback callback( this, &CWorkbenchShell::OnRigAskDialogClosed );
+        SubscribeTo( m_rigAskDialog, GUI::CMessageBoxForm::ClosedEvent, callback );
+    }
+    return m_rigAskDialog;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OfferAutoWeights( const CORE::CString::StringVector& bones )
+{GUCEF_TRACE;
+
+    if ( !m_offerAutoWeights || bones.empty() || !m_rigSession.IsActive() || 0 == m_rigSession.GetScene().GetVertexCount() )
+        return;
+    GUI::CMessageBoxForm* dialog = GetOrMakeRigAskDialog();
+    if ( GUCEF_NULL == dialog )
+        return;
+    m_rigAskIsRename = false;
+    m_rigAskWeights = bones;
+    dialog->Open( "Automatic weights",
+                  "A new bone moves the mesh only with skin weights.\n"
+                  "Compute automatic weights for the region around " + ( 1 == bones.size() ? bones[ 0 ] : bones.front() + " .. " + bones.back() ) + " now?\n\n"
+                  "Yes computes them (with progress), No leaves the weights as they are (Rig, Automatic weights for selected bones does it later).",
+                  GUI::CMessageBoxForm::MESSAGEBOXBUTTONS_YES_NO );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void CWorkbenchShell::SetOfferAutoWeights( bool offer ) { m_offerAutoWeights = offer; }
+bool CWorkbenchShell::GetOfferAutoWeights( void ) const { return m_offerAutoWeights; }
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::AskRenameBone( void )
+{GUCEF_TRACE;
+
+    const CORE::CString bone = m_rigSelection.GetPrimary();
+    if ( bone.IsNULLOrEmpty() )
+    {
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Rename bone", "Select the joint to rename first" );
+        return false;
+    }
+    GUI::CMessageBoxForm* dialog = GetOrMakeRigAskDialog();
+    if ( GUCEF_NULL == dialog )
+        return false;
+    m_rigAskIsRename = true;
+    m_rigAskBone = bone;
+    return dialog->OpenInput( "Rename bone", "The new name of " + bone + " (animation clips elsewhere that name it are not changed):", bone, GUI::CMessageBoxForm::MESSAGEBOXBUTTONS_OK_CANCEL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnRigAskDialogClosed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const GUI::CMessageBoxForm::EMessageBoxResult answer = m_rigAskDialog->GetResult();
+    CORE::CString message;
+    if ( m_rigAskIsRename )
+    {
+        if ( GUI::CMessageBoxForm::MESSAGEBOXRESULT_OK == answer )
+        {
+            const CORE::CString to = m_rigAskDialog->GetInputText().Trim( true ).Trim( false );
+            if ( !to.IsNULLOrEmpty() && to != m_rigAskBone )
+                RenameBone( m_rigAskBone, to, message );
+        }
+        m_rigAskBone.Clear();
+        return;
+    }
+    const CORE::CString::StringVector bones = m_rigAskWeights;
+    m_rigAskWeights.clear();
+    if ( GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES == answer )
+        AutoWeights( bones, message );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::CommitRigOperation( const CORE::CDataNode& operation, const CORE::CString& what, CORE::CString& message )
+{GUCEF_TRACE;
+
+    if ( !m_rigSession.IsActive() )
+    {
+        message = "Start joint edit (Bind) first: Rig, Joint edit: bind";
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), what, message );
+        return false;
+    }
+    if ( CRigEditSession::MODE_BIND != m_rigSession.GetMode() )
+        StartJointEdit( CRigEditSession::MODE_BIND );
+    CORE::CString reason;
+    if ( !m_rigSession.Commit( operation, reason ) )
+    {
+        message = what + " was not done: " + reason;
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), what, reason );
+        return false;
+    }
+    message = what + " done; " + m_rigSession.DescribeState();
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), what, m_rigSession.DescribeState() );
+    UpdateRigEditState();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::InsertBone( const CORE::CString& bone, CORE::CString& message )
+{GUCEF_TRACE;
+
+    if ( !m_rigSession.IsActive() )
+        return CommitRigOperation( CORE::CDataNode(), "Insert bone", message );
+    CORE::CString::StringVector children;
+    CRigEditOperations::GetChildJoints( m_rigSession.GetScene(), bone, children );
+    if ( children.empty() )
+    {
+        message = bone + " has no child joint: a bone is split towards its child";
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Insert bone", message );
+        return false;
+    }
+    // towards the child that is selected too, else the first
+    CORE::CString child = children[ 0 ];
+    for ( size_t i=0; i<children.size(); ++i )
+        if ( m_rigSelection.IsSelected( children[ i ] ) )
+            child = children[ i ];
+    const CORE::CString name = CRigEditOperations::MakeUniqueName( m_rigSession.GetScene(), bone + "_split" );
+    if ( !CommitRigOperation( CRigEditOperations::MakeInsertBone( bone, 0.5f, name, child ), "Insert bone", message ) )
+        return false;
+    m_rigSelection.Select( name );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::DeleteBones( const CORE::CString::StringVector& bones, CORE::CString& message )
+{GUCEF_TRACE;
+
+    if ( !m_rigSession.IsActive() )
+        return CommitRigOperation( CORE::CDataNode(), "Delete bone", message );
+    CRigEditOperations::TOperationVector operations;
+    for ( size_t i=0; i<bones.size(); ++i )
+        operations.push_back( CRigEditOperations::MakeDeleteBone( bones[ i ], "parent", CORE::CString::Empty ) );
+    if ( CRigEditSession::MODE_BIND != m_rigSession.GetMode() )
+        StartJointEdit( CRigEditSession::MODE_BIND );
+    CORE::CString reason;
+    if ( !m_rigSession.CommitGroup( operations, CRigEditHistory::TWeightSetPtrVector(), reason ) )
+    {
+        message = "Delete bone was not done: " + reason;
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Delete bone", reason );
+        return false;
+    }
+    message = "Deleted " + CORE::UInt32ToString( (UInt32) bones.size() ) + ( 1 == bones.size() ? " bone" : " bones" ) + "; their weights went to their parents";
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), "Delete bone", message );
+    m_rigSelection.Clear();
+    UpdateRigEditState();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::RenameBone( const CORE::CString& from, const CORE::CString& to, CORE::CString& message )
+{GUCEF_TRACE;
+
+    const bool selected = m_rigSelection.IsSelected( from );
+    if ( !CommitRigOperation( CRigEditOperations::MakeRenameBone( from, to ), "Rename bone", message ) )
+        return false;
+    if ( selected )
+        m_rigSelection.Select( to );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ReparentBone( const CORE::CString& bone, const CORE::CString& parent, CORE::CString& message )
+{GUCEF_TRACE;
+
+    return CommitRigOperation( CRigEditOperations::MakeReparentBone( bone, parent ), "Re-parent bone", message );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::MirrorBones( const CORE::CString::StringVector& bones, CORE::CString& message )
+{GUCEF_TRACE;
+
+    return CommitRigOperation( CRigEditOperations::MakeMirrorBones( bones, true ), "Mirror bones", message );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::AutoWeights( const CORE::CString::StringVector& bones, CORE::CString& message )
+{GUCEF_TRACE;
+
+    if ( bones.empty() )
+    {
+        message = "Select the bones to weight first";
+        return false;
+    }
+    if ( !m_rigSession.IsActive() )
+    {
+        message = "Start joint edit (Bind) first";
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Automatic weights", message );
+        return false;
+    }
+    // the band blends the new weights into those of the parent of the first bone
+    const CORE::CString attach = m_rigSession.GetParentName( bones[ 0 ] );
+    if ( !m_rigSession.StartAutoWeights( bones, attach ) )
+    {
+        message = "Automatic weights did not start: " + m_rigSession.GetProblem();
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "Automatic weights", m_rigSession.GetProblem() );
+        return false;
+    }
+    message = "Automatic weights for " + CORE::UInt32ToString( (UInt32) bones.size() ) + ( 1 == bones.size() ? " bone" : " bones" ) + " are being computed";
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::RequestQuit( void )
+{GUCEF_TRACE;
+
+    if ( m_rigSession.IsModified() && AskToSaveRigEdits( CORE::CString::Empty ) )
+    {
+        m_rigPendingQuit = true;
+        return false;
+    }
+    // the clip being authored: its answer calls ContinueQuit()
+    if ( GUCEF_NULL != m_animation && m_animation->AskToSaveClip( CORE::CString::Empty, true ) )
+        return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ContinueQuit( void )
+{GUCEF_TRACE;
+
+    if ( RequestQuit() )
+        NotifyObservers( QuitApprovedEvent );
+}
+
+/*-------------------------------------------------------------------------*/
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

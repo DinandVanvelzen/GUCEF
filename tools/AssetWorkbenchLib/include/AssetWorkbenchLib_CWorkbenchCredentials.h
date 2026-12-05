@@ -66,7 +66,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The credential stores of the workbench (design 12.1, 12.2): in one folder of the settings of the user, a key file store for the
+ *  The credential stores of the workbench: in one folder of the settings of the user, a key file store for the
  *  sessions of the online stores (the cookies of a web session: a session is used again after a restart without asking for
  *  anything) and a keyring code store for the passwords the owner chose to save (they need the keyring code, asked once per
  *  session of the workbench), and one CKeyringSession of the application on the second, with the idle lock of the settings.

@@ -51,6 +51,11 @@ const CORE::CString CWorkbenchHelp::TopicImporting = "workbench.importing";
 const CORE::CString CWorkbenchHelp::TopicSettings = "workbench.settings";
 const CORE::CString CWorkbenchHelp::TopicConsole = "workbench.console";
 const CORE::CString CWorkbenchHelp::TopicShortcuts = "workbench.shortcuts";
+const CORE::CString CWorkbenchHelp::TopicPhotobooth = "workbench.photobooth";
+const CORE::CString CWorkbenchHelp::TopicModes = "workbench.modes";
+const CORE::CString CWorkbenchHelp::TopicCatalog = "workbench.catalog";
+const CORE::CString CWorkbenchHelp::TopicAnimator = "workbench.animator";
+const CORE::CString CWorkbenchHelp::TopicRigging = "workbench.rigging";
 
 // The documents, in the markup of CHelpMarkupParser: one place to read and review the help of the workbench
 namespace {
@@ -60,20 +65,20 @@ const char* const g_document_overview =
     "@title The asset workbench\n"
     "@group Workbench\n"
     "@brief The workbench opens folders, archives and packs of assets, shows their models, textures, materials and scenes, and keeps a catalogue of the packs you add.\n"
-    "@seealso workbench.opening, workbench.views, workbench.importing, workbench.settings, workbench.shortcuts\n"
+    "@seealso workbench.modes, workbench.catalog, workbench.importing, workbench.photobooth, workbench.animator, workbench.rigging, workbench.opening, workbench.views, workbench.settings, workbench.shortcuts\n"
     "@version 1\n"
     "\n"
     "# What it is for\n"
     "The workbench is a viewer and a catalogue for asset packs. You open a folder, an archive or a single file, look at what is in it in 3D, as a picture or as a material, and decide what to keep.\n"
     "\n"
     "# The window\n"
-    "- Left: the content browser with the files of this computer and the folders and packs that are mounted, the scene browser with the nodes of the scene that is shown, and the sources: the primary store and the online stores ([[workbench.importing]]).\n"
-    "- Middle: the 3D view with its time line, the picture or texture, and the layout of the UV coordinates of a mesh ([[workbench.views]]).\n"
-    "- Right: the inspector with the statistics and the properties of what is shown.\n"
-    "- Below: the report with the warnings and errors that were found, the transfers of the sources, and the strip that shows what takes time.\n"
+    "The window has five modes, one for each kind of work ([[workbench.modes]]): the Asset Catalog (Ctrl+1) to find and look at assets, Import and Conversion (Ctrl+2) to get assets from the stores and convert them, Photobooth (Ctrl+3) to take pictures, Animator (Ctrl+4) for clips and motion, and Rigging (Ctrl+5) for the skeleton and the skin weights.\n"
+    "- Top: the menus (File, Edit, View, Mode, the menu of the mode, Help), the tabs of the modes and the asset that is open; a click on it lists the assets opened lately.\n"
+    "- Bottom: the status strip with what takes time, the jobs that need attention, the remote store and the count of new warnings and errors; a click on a cell opens its page.\n"
+    "- The drawer above the status strip, closed until you open it: Messages (the report with the warnings and errors that were found, Ctrl+M) and Jobs (the jobs of the store, downloads included, and the jobs overview, Ctrl+J).\n"
     "\n"
     "# Where to start\n"
-    "Choose File and Open folder, Open archive or pack, or Open file, or use the buttons at the top of the content tab ([[workbench.opening]]). Press F1 at any place for the help of that place, and Ctrl+, for the settings ([[workbench.settings]]).\n"
+    "Choose File and Open folder, Open archive or pack, or Open file, or use the buttons at the top of the Catalog ([[workbench.opening]]). Press F1 at any place for the help of that place, and Ctrl+, for the settings ([[workbench.settings]]).\n"
     "\n"
     "> Nothing is changed in the folders and archives that you open: the workbench only reads them.\n";
 
@@ -94,7 +99,7 @@ const char* const g_document_opening =
     "A folder, an archive or a pack is mounted and shown in the VFS root of the content browser. A file is shown in the view that suits it: a model in the 3D view, a picture in the picture tab, a material as a sphere. While something is opening the activity indicator at the bottom right shows its name, with a button to cancel it.\n"
     "\n"
     "# What a pack shows\n"
-    "A pack that is recognised (a MetaHuman package, a Unity package or project, a Godot project, an Unreal project, a pack of models) shows what it is as soon as it is opened. A character opens on its portrait, an effect pack plays the first effect in the four view layout, a pack with a scene of its own (the demo, sample or main scene) shows that scene, and other packs show a showcase: their models in a grid grouped by folder, with their names. The View menu and the Present list of the 3D view choose another presentation, and Default puts back the one of the pack; the choice is remembered for the pack. The first 48 models are loaded; View, Presentation: load more models loads more. Settings, General, Show a presentation when a pack is opened, switches this off: a pack is then only mounted and listed, and the double click on its root in the content browser still shows the presentation. The command line has --no-presentation and --presentation.\n"
+    "A pack that is recognised (a MetaHuman package, a Unity package or project, a Godot project, an Unreal project, a pack of models) shows what it is as soon as it is opened. A character opens on its portrait, an effect pack plays the first effect in the four view layout, a pack with a scene of its own (the demo, sample or main scene) shows that scene, and other packs show a showcase: their models in a grid grouped by folder, with their names; a click on the ground at a model selects it and the inspector says which it is. The View menu and the Present list of the 3D view choose another presentation, and Default puts back the one of the pack; the choice is remembered for the pack. The first 48 models are loaded; View, Presentation: load more models loads more. Settings, General, Show a presentation when a pack is opened, switches this off: a pack is then only mounted and listed, and the double click on its root in the content browser still shows the presentation. The command line has --no-presentation and --presentation.\n"
     "\n"
     "# The resource view\n"
     "The content browser has a switch, Files or Resources. Resources groups what is in the pack by function instead of by folder: Scenes, Characters, Static models, Animations, Visual effects, Materials, Textures and images, Audio, Prefabs, Shaders, Fonts and Other, each with a count, then the sub-groups inside it (the folders of the pack and the usual prefixes of the names, such as buildings, props and vehicles). Selecting a resource shows it where it is in the pack, and the inspector says its group and its path in the pack. A double click opens it; a double click on a group opens the presentation of that group. The filter line searches the whole pack, not only the folder that is open. The files that are no content (metadata, caches, previews of the export) are not listed. The index behind the view is made once, in the background, and kept; the View menu, Re-index pack, and the command reindex make it again. Settings, General, Open packs in the resource view, decides which view a pack that is opened starts in. The command line has --resource-view and --files-view.\n"
@@ -112,7 +117,7 @@ const char* const g_document_views =
     "@id workbench.views\n"
     "@title Views and layouts\n"
     "@group Workbench\n"
-    "@brief The 3D view with its view presets and the four views layout, the picture and UV tabs, and the layouts Browse, Review and Preview with F9, F10 and F11.\n"
+    "@brief The 3D view with its view presets and the four views layout, the picture and UV tabs, and the panels of a mode with F9, F10 and F11.\n"
     "@seealso workbench.opening, workbench.shortcuts\n"
     "@version 1\n"
     "\n"
@@ -124,12 +129,35 @@ const char* const g_document_views =
     "# View presets\n"
     "The view list of the 3D view holds Frame, Front, Side, Top, Three quarter and Four views. Frame fits the whole asset in view. The fixed views look at the asset from one side. Four views shows the fixed views next to each other. When you move the camera yourself the list says Custom. With the 3D view in focus the keys F and 1 to 4 choose Frame, Front, Side, Top and Three quarter.\n"
     "\n"
+    "# Skeletons\n"
+    "A model with a skeleton has the Skeleton list in the tool bar of the 3D view. Off hides the joints and bones. On shows them where the model does not hide them. X-ray shows them through the model. Joints also lets a click select a joint: Shift adds a joint to the selection, Ctrl adds or removes one, a click on nothing clears it, and Tab switches the Joints mode on and off. A selected joint is orange with a ring and its name, the joint under the pointer is yellow, and a grey joint moves no vertex.\n"
+    "- The Scene tab shows the bone tree under Skeleton: a folder per joint, with the joint itself as a file in it. Selecting there selects in the view.\n"
+    "- The inspector shows the Joint page of the selected joint first: its parent, children, length, the vertices it moves and its pose and bind transforms. Its Skeleton section sets the names (none, selected, all) and the size of the joints.\n"
+    "# Moving joints\n"
+    "The Skeleton list of the tool bar has two choices that move the joints of the model in 3D: Pose and Bind (also in the Rig menu). Pick one, then click a joint: a gizmo is on it. Drag an arrow to move it, a ring to turn it. W moves, E turns, Q hides the gizmo, X switches between the axes of the joint and those of the world, Ctrl snaps (0.01 and 15 degrees), Esc cancels a drag.\n"
+    "- Pose tests the skinning: the mesh bends with the joint and the children follow. Nothing is saved; Rig, Reset pose puts every joint back.\n"
+    "- Bind changes the rig: the joint moves inside the mesh, the mesh stays and the children keep their place. The gizmo is orange and the bar at the bottom of the view says Editing bind pose. Every move is a rig edit: Ctrl+Z undoes it, Ctrl+Y redoes it, Ctrl+S saves the rig edits. The bar shows the number of changes and a * while they are not saved; switching the Skeleton list to another choice or opening something else asks first.\n"
+    "- The Joint page of the inspector can be typed into: the pose position and rotation in Pose, the bind position, rotation and model position in Bind (x, y, z; rotations in degrees).\n"
+    "- The rig edits are saved in a rig edit document. For a model of a pack it is beside the .conversion.json of the model in the intermediate of the pack; for a model outside a pack it is in the rig edit folder of the workbench cache: the RigEdit section of the inspector says where. They change the cooked model only through a conversion: Rig, Apply and cook saves them and converts the model with them, then shows the result.\n"
+    "- In the developer console: rig edit pose|bind|off, rig move, rig rotate, rig place, rig reset, rig undo, rig redo, rig save, rig discard, rig cook, rig where <joint>, rig edits.\n"
+    "\n"
+    "# Painting skin weights\n"
+    "Choose Paint in the Skeleton list of the tool bar (also Rig, Paint skin weights, or Ctrl+Shift+P). The model shows a heat map of how much the painted bone moves it: blue is none, red is all, with a line at every tenth; the legend is at the bottom left. A panel at the right holds the brush.\n"
+    "- Pick the bone in the panel or in the bone tree; with no bone yet a click on the model picks the bone that owns that spot, and B does the same under the pointer.\n"
+    "- Drag on the model to paint. Drag beside it, or with Alt, to orbit. Shift smooths, Ctrl subtracts. [ and ] (or Ctrl+wheel) size the brush, Shift with them (or Shift+wheel) sets the strength, M changes the mode, Esc drops the stroke under way or ends painting.\n"
+    "- Ctrl+Z undoes a stroke, Ctrl+Y redoes it, Ctrl+S saves. Merge strokes on save writes strokes that follow one another as one set of weights.\n"
+    "- Test the deformation bends, twists or stretches the bone or the chain below it, to see how the mesh follows; Reset pose puts it back. Nothing of it is saved.\n"
+    "- Apply and cook converts the model with the painted weights and shows the result. Export rigged glTF writes the model with its skeleton and weights into a folder you choose.\n"
+    "- The Display list has Bone weights (the heat map of the selected joints) and Main bone (every vertex in the colour of its strongest bone) for any skinned model.\n"
+    "- In the developer console: rig paint on|off, rig brush, rig bone, rig dab, rig stroke, rig weight, rig heat, rig test, rig compact, rig export <folder>, rig stats.\n"
+    "\n"
     "# Layouts\n"
-    "Browse: the resources and the inspector are open, as the workbench starts. Review: the resources are folded away and the inspector and the report are bigger. Preview: both sides are folded and the view has almost the whole width.\n"
-    "- F9 folds the resources away or brings them back.\n"
-    "- F10 does the same for the inspector.\n"
-    "- F11 switches to the Preview layout and back to the layout you had.\n"
-    "Drag the splitters between the parts to your own sizes; the workbench keeps the layout for the next start.\n";
+    "Every mode has its own layout, kept per size class of the window (compact, standard, wide).\n"
+    "- F9 folds the left panel of the mode away or brings it back.\n"
+    "- F10 does the same for the right panel.\n"
+    "- F11 is the focus view: both sides fold and the view has almost the whole width; F11 again brings them back.\n"
+    "- Shift+F11 puts the layout of the mode back to its default.\n"
+    "Drag the splitters between the parts to your own sizes; the workbench keeps the layout of each mode for the next start.\n";
 
 const char* const g_document_importing =
     "@id workbench.importing\n"
@@ -217,14 +245,133 @@ const char* const g_document_console =
     "redo <reindex | reanalyse | reimport | reconvert | rethumbnail> :: does a step of the work on a pack again, as a job.\n"
     "bulk [open | plan <pack id> | start <pack id>] :: opens the bulk conversion panel, or plans or starts the conversion of a pack as a job.\n"    "layout <Browse | Review | Preview> :: puts the window in a layout.\n"
     "layout lint [on | off | report] :: switches the layout debug overlay of the window, or lists what the layout lint found.\n"
-    "gui.lint [on | off | overlay | log | report] :: the same lint, as the GUI library has it.\n";
+    "gui.lint [on | off | overlay | log | report] :: the same lint, as the GUI library has it.\n"
+    "photo [take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>]] :: takes a picture ([[workbench.photobooth]]).\n"
+    "photo settings | export <file> | import <file> | folder | rigs :: prints, writes or reads the settings of the photobooth, shows its output folder, lists the light rigs.\n";
+
+const char* const g_document_photobooth =
+    "@id workbench.photobooth\n"
+    "@title The photobooth\n"
+    "@group Workbench\n"
+    "@brief Take pictures of a model: a background colour or picture or a transparent background, lights, the framing of the view, and files in a folder you choose (Ctrl+F12, F12).\n"
+    "@seealso workbench.views, workbench.console, workbench.shortcuts\n"
+    "@version 1\n"
+    "\n"
+    "# Taking a picture\n"
+    "Open a model. Switch the photobooth on with Photobooth in the tool bar of the 3D view, with View and Photobooth, or with Ctrl+F12. The right side shows the photobooth, the 3D view shows exactly the frame of the photo with its background behind the model. Frame the model with the camera as always: left drag orbits, right drag pans, the wheel zooms, F frames the model. Then press Take picture, or F12. The line below the button says which files were written; a click on it shows the file.\n"
+    "\n"
+    "# Background\n"
+    "A colour, or a picture of this computer or of the VFS that is placed to fit inside, to fill, stretched or centred. Transparent background leaves only the model in the photo, with alpha; the view shows squares where the photo is transparent.\n"
+    "\n"
+    "# Model, camera and lights\n"
+    "The projection can be perspective or orthographic. The model can be turned, moved and scaled for the photo. The lights are the light rig of the view: change them here, save a copy under a name, rename, delete or reset a built-in rig.\n"
+    "\n"
+    "# Size and files\n"
+    "Width and height up to 16384 pixels, with smoothing by supersampling; large pictures are rendered in tiles. Files: the picture as PNG, a separate mask, mip levels as PNG files, gupimg, DDS or KTX2, and a sidecar JSON that records the shot. Nothing is ever overwritten: each photo gets the next number.\n"
+    "\n"
+    "# The output folder\n"
+    "Without a choice the photos go to AssetWorkbench Photobooth in your folder of pictures. Open photo output directory shows the folder in the file manager.\n"
+    "\n"
+    "# While a photo is taken\n"
+    "The progress is shown; Cancel or Escape stops it before any file is written.\n"
+    "\n"
+    "# Console and command line\n"
+    "photo takes a picture; photo take 1024x1024 ss=4 with other values once; photo settings, photo export <file>, photo import <file>, photo folder and photo rigs ([[workbench.console]]). Without a window: AssetWorkbench --offscreen --mount <point>=<folder> --photobooth <settings.json> <point>/<model> [--photobooth-out <folder>] [--photobooth-result <result.json>]. photo export writes such a settings file, with the light rig in it.\n";
+
+const char* const g_document_modes =
+    "@id workbench.modes\n"
+    "@title Modes and navigation\n"
+    "@group Workbench\n"
+    "@brief The five modes of the window, how to move between them with the asset, and what happens to what is not saved or not ready.\n"
+    "@seealso workbench.catalog, workbench.importing, workbench.photobooth, workbench.animator, workbench.rigging, workbench.shortcuts\n"
+    "@version 1\n"
+    "\n"
+    "# The modes\n"
+    "Asset Catalog (Ctrl+1) :: find, browse and look at what you have ([[workbench.catalog]]).\n"
+    "Import and Conversion (Ctrl+2) :: what you can get: the online stores, the primary store, the jobs, the reports, bulk conversion ([[workbench.importing]]).\n"
+    "Photobooth (Ctrl+3) :: pictures of an asset or of a queue of assets ([[workbench.photobooth]]).\n"
+    "Animator (Ctrl+4) :: clips, motion, graphs and clip authoring ([[workbench.animator]]).\n"
+    "Rigging (Ctrl+5) :: the skeleton, the rig mapping and the skin weights ([[workbench.rigging]]).\n"
+    "\n"
+    "# Moving between them\n"
+    "The tabs at the top, the Mode menu and Ctrl+1 to Ctrl+5 switch the mode; the asset that is open goes along. Alt+Left goes back to the mode before and its place, Alt+Right forward again. The Catalog keeps its folder, scroll position and selection while you work in another mode. Each mode has its own menu next to the Mode menu (Asset, Jobs, Photo, Clip, Rig).\n"
+    "\n"
+    "# What is not saved\n"
+    "Switching modes never asks: rig edits and clips stay in their mode, and its tab shows a *. Opening another asset or quitting asks for each document that is not saved.\n"
+    "\n"
+    "# What is not ready\n"
+    "An asset that is in an online store and not in the primary store yet is offered for import first: Import and continue imports it and continues in the mode when it is there; Open in Import and Conversion shows it there. An asset whose original is gone and that has no converted file is offered for a reprocessing that downloads the original again. While an asset loads, the mode shows its progress.\n"
+    "\n"
+    "# In the developer console\n"
+    "mode tells the mode, the asset and what is not saved; mode <catalog|import|photobooth|animator|rigging> [<vfs path>], mode back, mode forward, mode recent [<n>], mode layout [reset|save <name>|apply <name>|list|lint], mode panel <left|right|bottom> [fold|unfold|toggle], mode drawer [messages|jobs|off]. On the command line: --mode <id> with --open <vfs path>.\n";
+
+const char* const g_document_catalog =
+    "@id workbench.catalog\n"
+    "@title Asset Catalog\n"
+    "@group Workbench\n"
+    "@brief Find and look at what you have: the grid of the content browser, the preview and the inspector, the viewer, and the handoffs to the other modes.\n"
+    "@seealso workbench.opening, workbench.views, workbench.modes\n"
+    "@version 1\n"
+    "\n"
+    "# The grid\n"
+    "The middle shows the content browser: the files of this computer, the local VFS with the primary store and what is mounted, and the remote VFS of a connected store. The buttons at the top open a folder, an archive or a file ([[workbench.opening]]). A click selects an asset; the preview and the inspector at the right follow it.\n"
+    "\n"
+    "# The viewer\n"
+    "A double click or Enter on a model, scene, texture, material or effect opens the viewer of the Catalog: the 3D view, the picture and the UV layout, with the inspector beside it. Esc or Backspace goes back to the grid.\n"
+    "\n"
+    "# Handoffs\n"
+    "The buttons under the preview and the Asset menu open the asset in Photobooth (Ctrl+P), Animator (Ctrl+Shift+A) or Rigging (Ctrl+Shift+R); only the handoffs that apply to the kind are shown. Reveal (Ctrl+Shift+E) shows the asset that is open in the grid.\n"
+    "\n"
+    "# Packs\n"
+    "The Asset menu holds the work on the pack that is shown: Convert for Ogre, Re-index pack, the resource view, the presentation of the pack and More models.\n"
+    "\n"
+    "# In the developer console\n"
+    "catalog, catalog grid, catalog viewer [<vfs path>], catalog reveal, catalog source <local|vfs|remote>, catalog search <words>, catalog select <vfs path>, catalog photobooth|animator|rigging.\n";
+
+const char* const g_document_animator =
+    "@id workbench.animator\n"
+    "@title Animator\n"
+    "@group Workbench\n"
+    "@brief Clips, procedural motion and graphs of a model, the clip library retargeted, and clip authoring with key tracks.\n"
+    "@seealso workbench.rigging, workbench.modes\n"
+    "@version 1\n"
+    "\n"
+    "# The mode\n"
+    "Left: the clips of the model and the clip library. Middle: the 3D view with the time line and the key tracks below it. Right: the tabs Clip (authoring), Graph (the parameters of a graph) and Rig (a summary of the rig mapping, with a link to Rigging).\n"
+    "\n"
+    "# Keys\n"
+    "Space plays and pauses, Left and Right step a frame, Home and End go to the first and last frame, L switches the loop, K keys the posed joints, Shift+K keys all joints, Delete deletes the selected keys, Ctrl+N starts a new clip. Ctrl+Z, Ctrl+Y and Ctrl+S undo, redo and save the clip. The keys can be changed in the settings, page Input, group Animator.\n"
+    "\n"
+    "# In the developer console\n"
+    "anim, anim play <name>, anim clip ..., anim library ..., anim tab clip|graph|rig, anim tracks all|keyed|selected|<words>.\n";
+
+const char* const g_document_rigging =
+    "@id workbench.rigging\n"
+    "@title Rigging\n"
+    "@group Workbench\n"
+    "@brief The skeleton of a model: bind and pose test, the bone tools, the rig mapping, the skin weights, apply and cook.\n"
+    "@seealso workbench.views, workbench.animator, workbench.modes\n"
+    "@version 1\n"
+    "\n"
+    "# The mode\n"
+    "Left: the bone tree. Middle: the 3D view with the tools. Right: the tabs Joint, Tool, Weights and Mapping.\n"
+    "\n"
+    "# Keys\n"
+    "Q select, B add bone, C add chain, I insert a bone, Delete deletes the selected bones, F2 renames, Ctrl+Shift+P paints the skin weights, Ctrl+Shift+K applies and cooks. The letters are not taken while a text field has the focus. Ctrl+Z, Ctrl+Y and Ctrl+S undo, redo and save the rig edits. The keys can be changed in the settings, page Input, group Rigging.\n"
+    "\n"
+    "# Rig edits\n"
+    "The rig edits are kept when you switch to another mode (the tab shows a *); opening another asset or quitting asks to save them. The Rig menu holds every tool and switch of the mode ([[workbench.views]] describes the joint edit and the painting in detail).\n"
+    "\n"
+    "# In the developer console\n"
+    "rig, rig tool select|addbone|addchain|paint, rig tab joint|tool|weights|mapping, and the rig verbs of the joint edit, the bone tools and the painting.\n";
 
 const char* const* GetDocumentTexts( UInt32& count )
 {GUCEF_TRACE;
 
     static const char* const texts[] =
     {
-        g_document_overview, g_document_opening, g_document_views, g_document_importing, g_document_settings, g_document_console, g_document_shortcuts
+        g_document_overview, g_document_opening, g_document_views, g_document_importing, g_document_settings, g_document_console, g_document_shortcuts,
+        g_document_photobooth, g_document_modes, g_document_catalog, g_document_animator, g_document_rigging
     };
     count = (UInt32) ( sizeof( texts ) / sizeof( texts[ 0 ] ) );
     return texts;

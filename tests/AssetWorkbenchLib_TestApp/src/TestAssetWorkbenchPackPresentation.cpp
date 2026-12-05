@@ -203,7 +203,7 @@ MakeBoxGltf( Float32 sx, Float32 sy, Float32 sz, Float32 r, Float32 g, Float32 b
            "\"buffers\":[{\"byteLength\":648,\"uri\":\"data:application/octet-stream;base64," + Base64( bytes ) + "\"}]}";
 }
 
-/** The text of a sidecar with the hints of a character, as the converter of an Unreal package writes them (numbers of a character of the corpus, rounded) */
+/** The text of a sidecar with the hints of a character, as the converter of an Unreal package writes them (numbers of a real character, rounded) */
 const char* const CharacterSidecar =
     "{\"extras\":{\"gucefPresentation\":{\"schema\":\"gucefPresentation/1\",\"kind\":\"character\",\"defaultView\":\"portrait\",\"unit\":\"m\","
     "\"views\":{\"portrait\":{\"frame\":\"headAndShoulders\",\"fovDegrees\":30,\"yawDegrees\":30,\"pitchDegrees\":3,\"distance\":0.83727306,\"frameHeight\":0.44869328,"
@@ -1039,6 +1039,26 @@ ClassOfPixel( const UInt8 rgba[ 4 ] )
 
 /*-------------------------------------------------------------------------*/
 
+/** Where on the surface of the view the camera of the stage shows the point (x, 0, z); false when it is not in the picture */
+static bool
+GroundPointOnSurface( const CWorkbenchStage& stage, Float32 x, Float32 z, UInt32 surfaceWidth, UInt32 surfaceHeight, Int32& surfaceX, Int32& surfaceY )
+{GUCEF_TRACE;
+
+    const Ogre::Camera* camera = stage.GetCamera();
+    const Ogre::Vector4 clip = camera->getProjectionMatrix() * ( camera->getViewMatrix() * Ogre::Vector4( x, 0.0f, z, 1.0f ) );
+    if ( clip.w <= 0.0f )
+        return false;
+    const Float32 across = 0.5f * ( clip.x / clip.w + 1.0f );
+    const Float32 down = 0.5f * ( 1.0f - clip.y / clip.w );
+    if ( across < 0.0f || across >= 1.0f || down < 0.0f || down >= 1.0f )
+        return false;
+    surfaceX = (Int32) ( across * (Float32) surfaceWidth );
+    surfaceY = (Int32) ( down * (Float32) surfaceHeight );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestShellGrid( void )
 {GUCEF_TRACE;
@@ -1102,6 +1122,44 @@ TestShellGrid( void )
                 ASSERT_TRUE( dx * dx + dy * dy > 16.0 );
             }
         ASSERT_TRUE( 0 == shell.GetShowcase().FindModelAtGroundPoint( 1.0e6f, 1.0e6f ) + 1 );
+
+        // a click on the ground picks the model of that cell, through the ray of the camera, and the inspector says which it is
+        ASSERT_TRUE( -1 == showcase.GetSelectedModel() && GUCEF_NULL == shell.GetInspector()->GetData().FindChild( "Showcase" )->FindChild( "Selected" ) );
+        UInt32 surfaceWidth = 0, surfaceHeight = 0;
+        shell.GetViewport()->GetSurfaceSize( surfaceWidth, surfaceHeight );
+        ASSERT_TRUE( surfaceWidth > 0 && surfaceHeight > 0 );
+        GUI::CIViewportController* input = shell.GetViewport()->GetController();
+        ASSERT_TRUE( GUCEF_NULL != input );
+        UInt32 clicked = 0;
+        for ( UInt32 m=0; m<showcase.GetModelCount(); ++m )
+        {
+            CPackShowcaseLayout::SCell cell;
+            ASSERT_TRUE( showcase.GetModelCell( m, cell ) );
+            Int32 sx = 0, sy = 0;
+            if ( !GroundPointOnSurface( shell.GetStage(), cell.x, cell.z, surfaceWidth, surfaceHeight, sx, sy ) )
+                continue;
+            const Int32 expected = showcase.FindModelAtGroundPoint( cell.x, cell.z );
+            ASSERT_TRUE( expected >= 0 );
+            input->OnPointerButton( sx, sy, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+            input->OnPointerButton( sx, sy, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+            ASSERT_TRUE( expected == showcase.GetSelectedModel() );
+            const CORE::CDataNode* selected = shell.GetInspector()->GetData().FindChild( "Showcase" )->FindChild( "Selected" );
+            ASSERT_TRUE( GUCEF_NULL != selected && showcase.GetModelPath( (UInt32) expected ) == selected->GetAttributeValue( "Path" ).AsString() );
+            ++clicked;
+        }
+        ASSERT_TRUE( showcase.GetModelCount() == clicked );
+
+        // a drag orbits and picks nothing; the sky above the arrangement clears the selection
+        const Int32 held = showcase.GetSelectedModel();
+        const Float32 yaw = shell.GetController().GetYaw();
+        input->OnPointerButton( 20, 20, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        input->OnPointerMove( 60, 20, 1u << (UInt32) GUI::MOUSEBUTTON_LEFT, 0 );
+        input->OnPointerButton( 60, 20, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        ASSERT_TRUE( held == showcase.GetSelectedModel() && yaw != shell.GetController().GetYaw() );
+        shell.GetController().SetAngles( 0.0f, 0.0f );
+        shell.GetStage().ApplyController( shell.GetController() );
+        ASSERT_TRUE( -1 == shell.PickShowcaseModel( (Int32) surfaceWidth / 2, 0 ) && -1 == showcase.GetSelectedModel() );
+        ASSERT_TRUE( GUCEF_NULL == shell.GetInspector()->GetData().FindChild( "Showcase" )->FindChild( "Selected" ) );
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {
@@ -1120,7 +1178,7 @@ static void
 TestShellSwitch( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Pack presentation: the switch is on by default, off behaves as before (mounted and listed, nothing loaded), the command line and the menu override it at run time, and it is kept in the settings" )
+    GUCEF_TESTFW_TESTCASE( "Pack presentation: the switch is on by default, off only mounts and lists (nothing loaded), the command line and the menu override it at run time, and it is kept in the settings" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1159,7 +1217,7 @@ TestShellSwitch( void )
         // switched on again at run time, from the menu action, without a restart
         ASSERT_TRUE( shell.ExecuteAction( "PackPresentation" ) );
         ASSERT_TRUE( shell.IsPackPresentationEnabled() && fixture.preferences.openPackPresentation );
-        ASSERT_TRUE( "View/Pack presentation" == shell.GetMenuPathOfAction( "PackPresentation" ) );
+        ASSERT_TRUE( "Asset/Pack presentation" == shell.GetMenuPathOfAction( "PackPresentation" ) );
         ASSERT_TRUE( shell.OpenPack( packA, false ) && fixture.WaitIdle() && shell.HasPackPresentation() && packA == shell.GetPackRoot() );
         // kept in the settings of the user
         shell.SetPackPresentationEnabled( false );
@@ -1568,7 +1626,7 @@ TestResourceViewShell( void )
         ASSERT_TRUE( second.indexFolder == first.indexFolder );
 
         // Re-index forces it, from the menu, and keeps what is valid
-        ASSERT_TRUE( "View/Re-index pack" == shell.GetMenuPathOfAction( "ReIndex" ) );
+        ASSERT_TRUE( "Asset/Re-index pack" == shell.GetMenuPathOfAction( "ReIndex" ) );
         ASSERT_TRUE( shell.ExecuteAction( "ReIndex" ) && WaitIndex( fixture ) );
         const ASSETCONVERTER::CPackIndexRunResult third = shell.GetLastIndexResult();
         ASSERT_TRUE( third.structureBuilt && third.written && 8 == third.recordsKept && ASSETCONVERTER::CPackGateDecision::OUTCOME_FORCED == third.indexDecision.outcome );
@@ -1635,7 +1693,7 @@ TestResourceViewShell( void )
         // the switch, from the tool bar and from the menu; it is kept
         shell.ShowResourceView( false );
         ASSERT_TRUE( !shell.IsResourceViewShown() && "Resources" != browser->GetCurrentRootName() && !fixture.preferences.resourceViewShown );
-        ASSERT_TRUE( "View/Resource view" == shell.GetMenuPathOfAction( "ResourceView" ) );
+        ASSERT_TRUE( "Asset/Resource view (on or off)" == shell.GetMenuPathOfAction( "ResourceView" ) );
         ASSERT_TRUE( shell.ExecuteAction( "ResourceView" ) );
         ASSERT_TRUE( shell.IsResourceViewShown() && "Resources" == browser->GetCurrentRootName() && fixture.preferences.resourceViewShown );
         CORE::CDataNode section( "AssetWorkbench" );

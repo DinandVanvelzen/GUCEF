@@ -20,7 +20,7 @@
 #define ASSETWORKBENCHLIB_TESTAPP_TESTSERVERSETTINGS_H
 
 /**
- *  The settings of the remote asset store service the workbench is connected to (gucefASSETSTORE_RemoteService_Design.md 18.5), against a real
+ *  The settings of the remote asset store service the workbench is connected to, against a real
  *  service host on the loopback interface of the test process: the menu item Server/Settings... only while connected, the page with the
  *  settings, their source and apply mode and the sync profiles of the stores, a change sent with Apply and applied by the server, Reset to site
  *  value, the editors refusing a value out of range, the page read only for a device without the owner role and for a server that does not

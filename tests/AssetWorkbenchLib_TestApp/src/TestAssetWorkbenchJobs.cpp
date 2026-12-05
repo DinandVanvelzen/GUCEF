@@ -1408,8 +1408,15 @@ TestJobsPage( void )
         shell.RefreshJobSummary();
         const CWorkbenchJobSummary summary = shell.GetJobSummary();
         ASSERT_TRUE( 2 == summary.running && 1 == summary.done && 1 == summary.failed && 1 == summary.cancelled );
-        ASSERT_TRUE( GUCEF_NULL != shell.GetJobSummaryButton() );
-        ASSERT_TRUE( summary.ToShortText() == shell.GetJobSummaryButton()->GetProperty( GUI::EWidgetProperty_Text ) );
+        GUI::CStatusStripForm* strip = shell.GetFrame()->GetStatusStrip();
+        ASSERT_TRUE( GUCEF_NULL != strip && strip->IsCellShown( CWorkbenchShell::StatusCellJobs ) );
+        ASSERT_TRUE( summary.ToShortText() == strip->GetCellText( CWorkbenchShell::StatusCellJobs ) );
+
+        // a click on the cell opens the drawer on the page Jobs, the button there the jobs overview
+        ASSERT_TRUE( strip->ClickCell( CWorkbenchShell::StatusCellJobs ) );
+        ASSERT_TRUE( shell.GetFrame()->IsDrawerOpen() && CWorkbenchFrame::DRAWERPAGE_JOBS == shell.GetFrame()->GetDrawerPage() );
+        ASSERT_TRUE( shell.GetTransfers()->GetRootWidget()->IsEffectivelyVisible() );
+        ASSERT_TRUE( shell.ShowDrawer( CWorkbenchFrame::DRAWERPAGE_JOBS, true ) && !shell.GetFrame()->IsDrawerOpen() );
 
         // the filters: state groups, kind, the history
         form->SetStateGroup( CWorkbenchJobFilter::STATES_FAILED );

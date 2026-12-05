@@ -163,6 +163,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
 
     /** Adds a folder of a mount as a place that resources of its group are found in (for example the folder of cooked files, whose materials name their pictures from there); false when the path is in no mount */
     bool AddResourceLocation( const CORE::CString& vfsFolder );
+
+    /** A folder of the VFS as a place of a given resource group (a cooked mesh names its skeleton and pictures from an ancestor folder that another mount holds) */
+    bool AddResourceLocation( const CORE::CString& vfsFolder, const CORE::CString& groupName );
     /** Takes an adopted mount out of the list of the workbench again and drops its resource group; the folder stays mounted in the VFS. False for a mount that is not adopted */
     bool Forget( const CORE::CString& mountPoint );
     /** Mounts what a list of "mountPoint=source" texts names; the number that was mounted */

@@ -47,13 +47,75 @@
 #define GUCEF_ASSETSTORE_ASSETSERVICEPAGES_H
 #endif /* GUCEF_ASSETSTORE_ASSETSERVICEPAGES_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CRIGGINGWORKSPACE_H
+#include "AssetWorkbenchLib_CRiggingWorkspace.h"
+#define ASSETWORKBENCHLIB_CRIGGINGWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CRIGGINGWORKSPACE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CANIMATORWORKSPACE_H
+#include "AssetWorkbenchLib_CAnimatorWorkspace.h"
+#define ASSETWORKBENCHLIB_CANIMATORWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CANIMATORWORKSPACE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H
+#include "AssetWorkbenchLib_CImportWorkspace.h"
+#define ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHWORKSPACE_H
+#include "AssetWorkbenchLib_CPhotoboothWorkspace.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHWORKSPACE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H
+#include "AssetWorkbenchLib_CPhotoboothMode.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHMODE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHFILES_H
+#include "AssetWorkbenchLib_CPhotoboothFiles.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHFILES_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHFILES_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOOUTPUTWRITER_H
+#include "AssetWorkbenchLib_CPhotoOutputWriter.h"
+#define ASSETWORKBENCHLIB_CPHOTOOUTPUTWRITER_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOOUTPUTWRITER_H ? */
+
+#include "AssetWorkbenchLib_CRigEditOperations.h"
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHANIMATION_H
+#include "AssetWorkbenchLib_CWorkbenchAnimation.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHANIMATION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHANIMATION_H ? */
+
+#ifndef GUCEF_ANIMATION_ENUMSTRINGS_H
+#include "gucefANIMATION_EnumStrings.h"
+#define GUCEF_ANIMATION_ENUMSTRINGS_H
+#endif /* GUCEF_ANIMATION_ENUMSTRINGS_H ? */
+
+#ifndef GUCEF_ANIMATION_CHUMANOIDPLACEHOLDERCLIPS_H
+#include "gucefANIMATION_CHumanoidPlaceholderClips.h"
+#define GUCEF_ANIMATION_CHUMANOIDPLACEHOLDERCLIPS_H
+#endif /* GUCEF_ANIMATION_CHUMANOIDPLACEHOLDERCLIPS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
+#include "AssetWorkbenchLib_CWorkbenchWeightPaint.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchConsoleCommands.h"
+#include "AssetWorkbenchLib_CWorkbenchHandoff.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+#ifndef ASSETWORKBENCHLIB_CCATALOGWORKSPACE_H
+#include "AssetWorkbenchLib_CCatalogWorkspace.h"
+#define ASSETWORKBENCHLIB_CCATALOGWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CCATALOGWORKSPACE_H ? */
 
 namespace GUCEF {
 namespace ASSETWORKBENCH {
@@ -66,6 +128,31 @@ namespace ASSETWORKBENCH {
 
 namespace {
 
+/** A line of the rig edit commands: in the console and in the log, so a script without a window can follow it */
+void
+TellRig( GUI::CDeveloperConsoleForm& console, const CORE::CString& line )
+{
+    console.AppendLine( line );
+    GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "rig: " << line );
+}
+
+/** Three numbers of the words from 'first' on; false when they are not there */
+bool
+ReadVector( const CORE::CString::StringVector& words, size_t first, Ogre::Vector3& value )
+{
+    if ( words.size() < first + 3 )
+        return false;
+    for ( size_t i=0; i<3; ++i )
+        value[ i ] = (Ogre::Real) CORE::StringToDouble( words[ first + i ], 0.0 );
+    return true;
+}
+
+CORE::CString
+VectorText( const Ogre::Vector3& v )
+{
+    return CORE::DoubleToString( v.x ) + ", " + CORE::DoubleToString( v.y ) + ", " + CORE::DoubleToString( v.z );
+}
+
 /** The text without the white space around it and without a pair of quotes around the rest */
 CORE::CString
 TrimArgument( const CORE::CString& text )
@@ -77,6 +164,261 @@ TrimArgument( const CORE::CString& text )
     return trimmed;
 }
 
+/** "<width>x<height>" */
+bool
+ParsePhotoSize( const CORE::CString& word, UInt32& width, UInt32& height )
+{GUCEF_TRACE;
+
+    const CORE::CString::StringVector sides = word.Lowercase().ParseElements( 'x', true );
+    if ( 2 != sides.size() )
+        return false;
+    for ( size_t i=0; i<2; ++i )
+    {
+        if ( sides[ i ].IsNULLOrEmpty() || sides[ i ].Length() > 6 )
+            return false;
+        for ( UInt32 c=0; c<sides[ i ].Length(); ++c )
+            if ( sides[ i ][ c ] < '0' || sides[ i ][ c ] > '9' )
+                return false;
+    }
+    width = CORE::StringToUInt32( sides[ 0 ], 0 );
+    height = CORE::StringToUInt32( sides[ 1 ], 0 );
+    return width > 0 && height > 0;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::TakeConsolePhoto( const CORE::CString::StringVector& words )
+{GUCEF_TRACE;
+
+    CPhotoboothMode* photobooth = m_shell.GetPhotobooth();
+    CPhotoboothSettings shot = photobooth->GetSettings();
+    // a value runs to the next one, so that names and folders may hold spaces
+    CORE::CString* open = GUCEF_NULL;
+    CORE::CString rig, folder;
+    for ( size_t i=0; i<words.size(); ++i )
+    {
+        const CORE::CString& word = words[ i ];
+        UInt32 width = 0, height = 0;
+        if ( 0 == word.HasSubstr( "ss=" ) )
+        {
+            const CORE::CString value = word.SubstrToIndex( 3, false );
+            if ( !( value == "1" ) && !( value == "2" ) && !( value == "4" ) )
+            {
+                m_console.AppendLine( "The supersample factor ss= has to be 1, 2 or 4" );
+                return false;
+            }
+            shot.supersample = CORE::StringToUInt32( value, 1 );
+            open = GUCEF_NULL;
+        }
+        else
+        if ( 0 == word.HasSubstr( "rig=" ) )
+        {
+            rig = word.SubstrToIndex( 4, false );
+            open = &rig;
+        }
+        else
+        if ( 0 == word.HasSubstr( "out=" ) )
+        {
+            folder = word.SubstrToIndex( 4, false );
+            open = &folder;
+        }
+        else
+        if ( ParsePhotoSize( word, width, height ) )
+        {
+            shot.width = width;
+            shot.height = height;
+            open = GUCEF_NULL;
+        }
+        else
+        if ( GUCEF_NULL != open )
+            *open += " " + word;
+        else
+        {
+            m_console.AppendLine( "Unknown value \"" + word + "\". Usage: photo take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>]" );
+            return false;
+        }
+    }
+    if ( !rig.IsNULLOrEmpty() )
+    {
+        shot.lightRigName = TrimArgument( rig );
+        shot.hasInlineLightRig = false;
+    }
+    if ( !folder.IsNULLOrEmpty() )
+        shot.outputFolder = CPhotoboothFiles::GetFullDiskPath( TrimArgument( folder ) );
+
+    CPhotoboothJob* job = photobooth->GetJob();
+    UnsubscribeFrom( *job );
+    TEventCallback taken( this, &CWorkbenchConsoleCommands::OnPhotoTaken );
+    SubscribeTo( job, CPhotoboothJob::PhotoTakenEvent, taken );
+    if ( !photobooth->TakePicture( shot ) )
+    {
+        m_console.AppendLine( photobooth->GetStatus() );
+        return false;
+    }
+    m_photoStarted = true;
+    m_console.AppendLine( "taking picture ..." );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchConsoleCommands::OnPhotoTaken( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    CPhotoboothMode* photobooth = m_shell.GetPhotobooth();
+    if ( !m_photoStarted || GUCEF_NULL == photobooth )
+        return;
+    m_photoStarted = false;
+    const CPhotoboothResult& result = photobooth->GetJob()->GetLastResult();
+    if ( !result.success )
+    {
+        m_console.AppendLine( "photo: " + result.problem );
+        return;
+    }
+    m_console.AppendLine( "photo: written into " + result.outputFolder );
+    for ( size_t i=0; i<result.files.size(); ++i )
+        m_console.AppendLine( "  " + result.files[ i ].name + " (" + CORE::UInt32ToString( result.files[ i ].size ) + " bytes)" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandPhoto( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CPhotoboothMode* photobooth = m_shell.GetPhotobooth();
+    if ( GUCEF_NULL == photobooth )
+    {
+        m_console.AppendLine( "There is no photobooth" );
+        return false;
+    }
+    CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString( "take" ) : words.front().Lowercase();
+    const Int32 space = argument.HasChar( ' ' );
+    const CORE::CString rest = space < 0 ? CORE::CString::Empty : TrimArgument( argument.SubstrToIndex( (UInt32) space + 1, false ) );
+    if ( verb == "take" )
+    {
+        if ( !words.empty() )
+            words.erase( words.begin() );
+        return TakeConsolePhoto( words );
+    }
+    if ( verb == "settings" )
+    {
+        CORE::CDataNode tree;
+        tree.SetNodeType( GUCEF_DATATYPE_OBJECT );
+        CORE::CDynamicBuffer json;
+        if ( !photobooth->GetSettings().SaveConfig( tree ) || !CPhotoOutputWriter::EncodeJson( tree, json ) )
+        {
+            m_console.AppendLine( "The settings cannot be written as JSON" );
+            return false;
+        }
+        const CORE::CString text( static_cast< const char* >( json.GetConstBufferPtr() ), json.GetDataSize() );
+        const CORE::CString::StringVector lines = text.ParseElements( '\n', false );
+        for ( size_t i=0; i<lines.size(); ++i )
+            m_console.AppendLine( lines[ i ].ReplaceChar( '\r', ' ' ).ReplaceSubstr( "\t", "  " ) );
+        return true;
+    }
+    if ( verb == "export" || verb == "import" )
+    {
+        if ( rest.IsNULLOrEmpty() )
+        {
+            m_console.AppendLine( "Usage: photo " + verb + " <file>" );
+            return false;
+        }
+        CORE::CString problem;
+        CPhotoboothSettings settings = photobooth->GetSettings();
+        if ( verb == "export" )
+        {
+            // the file holds the rig itself, so that it gives the same picture wherever it is read
+            settings.hasInlineLightRig = true;
+            settings.inlineLightRig = m_shell.GetStage().GetLightRig();
+        }
+        const bool done = verb == "export" ? CPhotoboothFiles::SaveSettings( rest, settings, problem )
+                                           : CPhotoboothFiles::LoadSettings( rest, settings, problem ) && photobooth->SetSettings( settings, problem );
+        m_console.AppendLine( done ? ( verb == "export" ? "The settings are written to " + CPhotoboothFiles::GetFullDiskPath( rest ) : "The settings of " + rest + " are taken" ) : problem );
+        return done;
+    }
+    if ( verb == "folder" )
+    {
+        const bool shown = photobooth->OpenOutputFolder();
+        m_console.AppendLine( photobooth->GetStatus() );
+        return shown;
+    }
+    if ( verb == "rigs" )
+    {
+        CORE::CString::StringVector names;
+        m_shell.GetPreferences().GetLightRigNames( names );
+        for ( size_t i=0; i<names.size(); ++i )
+            m_console.AppendLine( "  " + names[ i ] + ( names[ i ] == m_shell.GetStage().GetLightRig().name ? " (lights the view)" : "" ) );
+        return true;
+    }
+    if ( verb == "queue" )
+        return PhotoQueue( words.size() > 1 ? words[ 1 ].Lowercase() : CORE::CString::Empty, words.size() > 2 ? TrimArgument( rest.SubstrToIndex( (UInt32) words[ 1 ].Length(), false ) ) : CORE::CString::Empty );
+    // "photo 64x64" and the like are values of a picture
+    return TakeConsolePhoto( words );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::PhotoQueue( const CORE::CString& verb, const CORE::CString& paths )
+{GUCEF_TRACE;
+
+    CPhotoboothWorkspace* workspace = m_shell.GetPhotoboothWorkspace();
+    if ( GUCEF_NULL == workspace )
+    {
+        m_console.AppendLine( "The window has no Photobooth mode" );
+        return false;
+    }
+    bool done = true;
+    if ( "set" == verb )
+    {
+        // the paths of the queue, separated by ';' (a path may have spaces); the first is opened in Photobooth
+        CORE::CString::StringVector queue = paths.ParseElements( ';', false );
+        for ( size_t i=0; i<queue.size(); ++i )
+            queue[ i ] = TrimArgument( queue[ i ] );
+        workspace->SetQueue( queue );
+        if ( workspace->GetQueue().empty() )
+        {
+            m_console.AppendLine( "None of these is an asset Photobooth takes pictures of (models, scenes, materials, effects)" );
+            return false;
+        }
+        done = workspace->GoToQueueIndex( 0 ) && ( workspace->IsActive() || ( GUCEF_NULL != workspace->GetManager() && workspace->GetManager()->SwitchTo( CPhotoboothWorkspace::WorkspaceId ) ) );
+    }
+    else
+    if ( "next" == verb )
+        done = workspace->Next();
+    else
+    if ( "prev" == verb || "previous" == verb )
+        done = workspace->Previous();
+    else
+    if ( "take-all" == verb || "takeall" == verb )
+        done = workspace->TakeAll();
+    else
+    if ( "cancel" == verb )
+        workspace->CancelTakeAll();
+    else
+    if ( "clear" == verb )
+        workspace->SetQueue( CORE::CString::StringVector() );
+    else
+    if ( !verb.IsNULLOrEmpty() && "list" != verb )
+    {
+        m_console.AppendLine( "Usage: photo queue [list | set <path>;<path>... | next | prev | take-all | cancel | clear]" );
+        return false;
+    }
+    // the queue with the asset that is shown marked
+    const CORE::CString::StringVector& queue = workspace->GetQueue();
+    const Int32 index = workspace->GetQueueIndex();
+    m_console.AppendLine( "Queue: " + CORE::UInt32ToString( (UInt32) queue.size() ) + " assets" + ( workspace->IsTakingAll() ? CORE::CString( ", Take all runs" ) : CORE::CString::Empty ) );
+    for ( size_t i=0; i<queue.size(); ++i )
+        m_console.AppendLine( ( (Int32) i == index ? "> " : "  " ) + queue[ i ] );
+    if ( !done )
+        m_console.AppendLine( "That cannot be done now (" + verb + ")" );
+    return done;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -97,7 +439,16 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
         { "remote", "remote [open-pack <vfs path> | close-pack <vfs path> | scan-storage]", "tells the state of the connection to the remote asset store service and what it is, opens a pack file of the VFS as a folder in place (the server opens the packs of the remote store) or ends the lease on it, or has the service scan its storage and register the packs placed there (a job)", &CWorkbenchConsoleCommands::CommandRemote },
         { "download", "download <pack id> <folder>", "copies the files of a pack of the remote asset store service to a folder of this computer (checked against their digests, continued when the link breaks), as a job", &CWorkbenchConsoleCommands::CommandDownload },
         { "offline", "offline <pack id> [release]", "keeps the files of a pack of the remote asset store service in the cache of this computer so they open without the service, or lets them go again, as a job", &CWorkbenchConsoleCommands::CommandOffline },
-        { "layout", "layout <Browse | Review | Preview | lint [on | off | report]>", "puts the window in a layout, or runs the layout lint", &CWorkbenchConsoleCommands::CommandLayout },
+        { "photo", "photo [take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>] | settings | export <file> | import <file> | folder | rigs | queue [list | set <path>;<path>... | next | prev | take-all | cancel | clear]]", "takes a picture with the settings of the photobooth (with values for this picture only), prints, writes or reads those settings, shows the output folder in the file manager, lists the light rigs, or works the queue of the Photobooth mode (several assets photographed in turn)", &CWorkbenchConsoleCommands::CommandPhoto },
+        { "layout", "layout <Browse | Review | Preview | lint [on | off | report]>", "puts the Catalog in the fold state of a layout name, or runs the layout lint", &CWorkbenchConsoleCommands::CommandLayout },
+        { "catalog", "catalog [grid | viewer [<vfs path>] | reveal | source <local | vfs | remote | root name> | search <words> | select <vfs path> | photobooth | animator | rigging]", "tells the state of the Asset Catalog (grid or viewer, the asset the handoffs are for and which apply); shows the grid or the viewer (on an asset), reveals the asset that is shown in the browser, shows a source (root) of the browser, filters its folder by words, selects an asset in its folder, or hands the asset to Photobooth, Animator or Rigging", &CWorkbenchConsoleCommands::CommandCatalog },
+        { "import", "import [browse | jobs | reports | bulk | source <id> | convert | reprocess [<step or redo>] | report [<job id>] | catalog | addfolder | refresh | harvest]", "tells the state of the Import and Conversion mode (the page, the sources, the queue, the reports); shows a page, chooses a source, converts or reprocesses the selected pack (all steps, or plan, intermediate, target, redownload, rollback, reindex, reanalyse, reimport, reconvert, rethumbnail), shows its report, or the pack in the Catalog, or starts the clip harvest of the store", &CWorkbenchConsoleCommands::CommandImport },
+        { "harvest", "harvest [state | start | refresh | show | select <template id or index> | candidate <index, id or name> | preview | accept [<tag>,...] [source=<n>] [threshold=<0..1>] | reject | tags <tag>,... | reset]",
+          "the clip harvest of the asset store service: tells the rig templates and the candidates of the selected one, starts the harvest job (Import and Conversion), reads the templates again, shows them (Animator, page Templates), selects a template or a candidate, "
+          "plays the candidate on the representative model, or decides on it: accept (baked to role space into the clip library with the tags; a lower threshold accepts a proposed rig mapping that is less sure), reject, set its tags, or reset it to pending", &CWorkbenchConsoleCommands::CommandHarvest },
+        { "mode", "mode [<catalog | import | photobooth | animator | rigging> [<vfs path>] | back | forward | recent [<n>] | layout [reset | save <name> | apply <name> | list | lint [report]] | drawer [messages | jobs | off] | panel <left | right | bottom> [fold | unfold | toggle]]",
+          "tells the mode that is shown, the modes, the asset that is open, the documents with edits that are not saved and the drawer; switches to a mode, with an asset (as the handoff: asks to import or reprocess what is not ready); goes back or forward; "
+          "lists the recent assets or opens one; resets, keeps, applies or lists the layouts of the mode or runs its lint; opens the drawer on the page Messages or Jobs, or closes it; folds or unfolds the panels of the mode at a side", &CWorkbenchConsoleCommands::CommandMode },
         { "redo", "redo <reindex | reanalyse | reimport | reconvert | rethumbnail>", "does a step of the pack work again (the pack of the resource view, or the pack selected in the sources tab) as a job", &CWorkbenchConsoleCommands::CommandRedo },
         { "redownload", "redownload [<pack id>] [--no-convert] [--allow-large] [--no-repair]", "downloads the original of a pack of the store again from its store and verifies it: the same files change nothing (missing or damaged ones are put back), other files become a new pack, as a job", &CWorkbenchConsoleCommands::CommandRedownload },
         { "regen", "regen <intermediate | target> [<pack id> | .] [<asset path or glob> ...] [--failed] [--statuses a,b] [--kinds a,b] [--targets ogre] [--no-cook] [--accept-errors]", "makes the intermediate or the engine target resources of a pack (or of assets of it) again with the converter as it is now, as a job; the replaced outputs are kept for a rollback", &CWorkbenchConsoleCommands::CommandRegen },
@@ -107,6 +458,29 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
         { "resourceview", "resourceview [on | off | files | resources]", "tells or sets whether a pack that is opened starts in the resource view; files or resources switches the content browser now", &CWorkbenchConsoleCommands::CommandResourceView },
         { "presentation", "presentation [on | off | reset | <portrait | effect | scene | grid | animation | material | images | summary> | more]", "switches the presentation of packs that are opened, or shows another presentation of the pack that is shown", &CWorkbenchConsoleCommands::CommandPresentation },
         { "thumbnails", "thumbnails [on | off | clear]", "switches the automatic thumbnails, or deletes them", &CWorkbenchConsoleCommands::CommandThumbnails },
+        { "rig", "rig [skeleton on|off | xray on|off | names none|selected|all | mode model|joints | select <joint> ... | size <0.25 .. 4> | joints | where <joint> | edit off|pose|bind | move <joint> <dx> <dy> <dz> | rotate <joint> <ax> <ay> <az> <degrees> | place <joint> <x> <y> <z> | reset | undo | redo | save | discard | cook | children keep|follow | gizmo move|rotate|off | frame [<joint> [<distance> [<yaw> <pitch>]]] | edits | "
+                 "addbone [<parent>|root] [name=<name>] | addchain [<attach>] [bones=<n>] [spacing=tapered|even] [replace=on|off] [weights=on|off] [name=<chain>] | chain <option>=<value> ... | pick <x> <y> | pickat <x> <y> <z> | accept [weights=on|off] | cancel | tool | "
+                 "insert <bone> | delete <bone> ... | rename <from> <to> | reparent <bone> <parent>|none | mirror <bone> ... | weights [<bone> ...] | refit <joint> <bones> | "
+                 "paint on|off | brush <setting> <value> ... | bone <joint> | dab <x> <y> <z> | stroke <x> <y> <z> ... [shift] [ctrl] | dabat <px> <py> | strokeat <px> <py> ... | hover <x> <y> <z> | pickbone <x> <y> <z> | weight <x> <y> <z> | "
+                 "stats | heat on|dominant|off | heat at <x> <y> <z> | test bend|twist|stretch|chain <value> ... | test reset | compact on|off | export <folder> | "
+                 "tool select|addbone|addchain|paint | tab joint|tool|weights|mapping]",
+          "the skeleton of the model that is shown: tells its state, shows or hides it, sees it through the model, shows the names of the joints, switches what a click selects, selects joints, sizes the joints, lists them or tells where one is; "
+          "joint editing: starts it in pose (test, not saved) or bind (rig edits) mode or stops it, moves, turns or places a joint (in the space of the model), resets the pose, undoes, redoes, saves or drops the rig edits, "
+          "applies and cooks them, lets the children of a moved joint keep their place or follow, sets the gizmo, points the camera at a joint, or lists the rig edits; "
+          "adds a bone (a click, pick, or a point of the model, pickat, places it in the volume; accept adds it) or a chain fitted to a clicked tip, sets the chain options, inserts, deletes, renames, re-parents or mirrors bones, "
+          "computes automatic weights, or fits a chain again with another bone count; weight painting: starts or ends it, sets the brush (mode add|subtract|smooth|set, radius in metres, strength, value, falloff, surface on|off), "
+          "chooses the bone, paints one dab or a stroke at points of the model or of the 3D view (pixels), shows the brush, picks the bone that owns a spot, tells a weight and the timings, shows the heat map or the dominant bones, "
+          "poses the bone or its chain for a test, merges strokes on save or not, exports a rigged glTF into a folder; tool and tab show the Rigging mode with that tool or tab", &CWorkbenchConsoleCommands::CommandRig },
+        { "anim", "anim [state | list | play <name>|none | time <seconds> | pause | resume | params | set <parameter> <value> | trigger <name> | rootmotion inplace|extract|apply | "
+                  "layerclip <motion>|graph | panel on|off | map [open | close | rows | set <profile.Role> <bone>|<first>..<last> | clear <profile.Role> | add <profile> [<attach role>] | save | load | revert] | "
+                  "library [open | close | rescan | add <vfs folder> | filter <profile>|- [<tag>|-] [<words>] | list | preview <path or name> | edit <path or name>] | placeholders [list | write [<vfs folder>]] | "
+                  "clip [state | open | close | new [<name>] [<seconds>] | copy [<source>] | edit <library path> | set [name=<name>] [length=<seconds>] [loop=on|off] [tags=<a,b>] | key [all | <bone> ...] | "
+                  "copypose | pastepose | tracks | select <from> <to> [<track words>] | delete [<from> <to>] | move <seconds> | ease <Smooth|Linear|Step|EaseInOutQuad|...> | mirror [clip] | "
+                  "event <name> | unevent <index> | undo | redo | save | discard] | tab clip|graph|rig | tracks all|keyed|selected|<words> [<words>]]",
+          "the animation of the model through gucefANIMATION: lists and plays its clips, procedural motion, graphs and placeholder clips, sets the time, the parameters, the root motion "
+          "and the clip of the layers of a graph; the rig mapping form (roles, confidences, save as .rigmap.json); the clip library (filter, preview retargeted, edit a copy); writes the humanoid placeholder clips; "
+          "authors a clip: new or a copy, the settings, keys of the posed (rig edit pose) or named bones at the time of the time line, key selection on the time line, delete, move and ease keys, copy and paste a pose, mirror, events, undo, redo, save into the clip library, discard; tab and tracks show the Animator mode with that tab or that filter of the key tracks",
+          &CWorkbenchConsoleCommands::CommandAnim },
         { "source", "source [cooked | quicklook]", "tells which source the shown model, scene or pack comes from (the cooked Ogre output or the quick look) and what its cooked output is; cooked or quicklook switches the preference", &CWorkbenchConsoleCommands::CommandSource },
         { "ogre", "ogre", "Convert for Ogre: converts the shown model, scene or pack into cooked Ogre output as a job, and shows that when it is done", &CWorkbenchConsoleCommands::CommandOgre },
         { "server", "server [settings [open] | set <key> <value> | reset <key>]", "the run-time settings of the remote asset store service the workbench is connected to: lists them (open: their page), changes one, or puts one back to the value of the site settings of the server", &CWorkbenchConsoleCommands::CommandServer }
@@ -125,6 +499,7 @@ CWorkbenchConsoleCommands::CWorkbenchConsoleCommands( CWorkbenchShell& shell, GU
     , m_followingPacks( false )
     , m_followingScans( false )
     , m_printSettings( false )
+    , m_photoStarted( false )
 {GUCEF_TRACE;
 
     TEventCallback callback( this, &CWorkbenchConsoleCommands::OnCommandEntered );
@@ -842,6 +1217,490 @@ CWorkbenchConsoleCommands::CommandBulk( const CORE::CString& argument )
 /*-------------------------------------------------------------------------*/
 
 bool
+CWorkbenchConsoleCommands::CommandMode( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CWorkbenchFrame* frame = m_shell.GetFrame();
+    if ( GUCEF_NULL == frame )
+    {
+        m_console.AppendLine( "The window has no frame yet" );
+        return false;
+    }
+    GUI::CWorkspaceManager& workspaces = frame->GetWorkspaces();
+    const CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    if ( words.empty() )
+    {
+        // the state: the workspace, the others, the asset and the drawer
+        CORE::CString list;
+        for ( UInt32 i=0; i<workspaces.GetCount(); ++i )
+            list += ( 0 == i ? CORE::CString::Empty : CORE::CString( ", " ) ) + workspaces.GetAt( i )->GetId() + " (" + workspaces.GetAt( i )->GetTitle() + ")";
+        m_console.AppendLine( "Workspace: " + workspaces.GetActiveId() + "; the workspaces: " + list );
+        m_console.AppendLine( "Asset: " + ( m_shell.GetShownPath().IsNULLOrEmpty() ? CORE::CString( "nothing open" ) : m_shell.GetShownPath() ) );
+        const CWorkbenchAssetContext& context = m_shell.GetAssetContext();
+        const bool rigDirty = context.IsDirty( CWorkbenchAssetContext::DOCUMENT_RIG );
+        const bool clipDirty = context.IsDirty( CWorkbenchAssetContext::DOCUMENT_CLIP );
+        m_console.AppendLine( "Not saved: " + ( !rigDirty && !clipDirty ? CORE::CString( "nothing" ) :
+                              ( rigDirty ? CORE::CString( "the rig edits (Rigging)" ) : CORE::CString::Empty ) + ( rigDirty && clipDirty ? ", " : "" ) +
+                              ( clipDirty ? CORE::CString( "the clip (Animator)" ) : CORE::CString::Empty ) ) );
+        m_console.AppendLine( "Drawer: " + ( frame->IsDrawerOpen() ? CWorkbenchFrame::DrawerPageToString( frame->GetDrawerPage() ) : CORE::CString( "closed" ) ) );
+        return true;
+    }
+    if ( "drawer" == words[ 0 ].Lowercase() )
+    {
+        const CORE::CString page = words.size() > 1 ? words[ 1 ].Lowercase() : CORE::CString::Empty;
+        if ( "off" == page || "close" == page )
+        {
+            frame->CloseDrawer();
+            m_console.AppendLine( "The drawer is closed" );
+            return true;
+        }
+        CWorkbenchFrame::TDrawerPage drawerPage = frame->GetDrawerPage();
+        if ( !page.IsNULLOrEmpty() && !CWorkbenchFrame::StringToDrawerPage( page, drawerPage ) )
+        {
+            m_console.AppendLine( "There is no page " + words[ 1 ] + " in the drawer: messages, jobs or off" );
+            return false;
+        }
+        if ( !m_shell.ShowDrawer( drawerPage ) )
+            return false;
+        m_console.AppendLine( "The drawer shows " + CWorkbenchFrame::DrawerPageToString( drawerPage ) );
+        return true;
+    }
+    const CORE::CString verb = words[ 0 ].Lowercase();
+    if ( "back" == verb || "forward" == verb )
+    {
+        const bool moved = "back" == verb ? workspaces.Back() : workspaces.Forward();
+        m_console.AppendLine( moved ? "Workspace: " + workspaces.GetActiveId() : "There is nothing to go " + verb + " to" );
+        return moved;
+    }
+    if ( "recent" == verb )
+    {
+        // the recent assets, newest first; a number opens that one (1 is the newest)
+        const CORE::CString::StringVector& recent = m_shell.GetAssetContext().GetRecentAssets();
+        if ( words.size() > 1 )
+        {
+            const Int32 index = CORE::StringToInt32( words[ 1 ], 0 );
+            if ( index < 1 || index > (Int32) recent.size() )
+            {
+                m_console.AppendLine( "There is no recent asset " + words[ 1 ] + ": 1 to " + CORE::UInt32ToString( (UInt32) recent.size() ) );
+                return false;
+            }
+            const bool opened = m_shell.OpenAssetInteractive( recent[ index - 1 ] );
+            m_console.AppendLine( ( opened ? "Opens " : "Cannot open " ) + recent[ index - 1 ] );
+            return opened;
+        }
+        m_console.AppendLine( "Recent assets: " + CORE::UInt32ToString( (UInt32) recent.size() ) );
+        for ( size_t i=0; i<recent.size(); ++i )
+            m_console.AppendLine( "  " + CORE::UInt32ToString( (UInt32) i + 1 ) + " " + recent[ i ] );
+        return true;
+    }
+    if ( "layout" == verb )
+    {
+        // the layout of the active mode: its default, the presets of the user, the lint
+        const CORE::CString action = words.size() > 1 ? words[ 1 ].Lowercase() : CORE::CString::Empty;
+        const CORE::CString name = words.size() > 2 ? words[ 2 ] : CORE::CString::Empty;
+        GUI::CLayoutManager* layout = workspaces.GetLayoutManager( workspaces.GetActiveId() );
+        if ( "lint" == action )
+        {
+            m_console.ExecuteCommand( words.size() > 2 ? "gui.lint " + words[ 2 ] : CORE::CString( "gui.lint report" ) );
+            return true;
+        }
+        if ( "reset" == action )
+        {
+            const bool reset = workspaces.ResetLayout( workspaces.GetActiveId() );
+            m_console.AppendLine( reset ? "The layout of " + workspaces.GetActiveId() + " is its default again" : CORE::CString( "The layout cannot be reset now" ) );
+            return reset;
+        }
+        if ( GUCEF_NULL == layout )
+        {
+            m_console.AppendLine( "The workspace " + workspaces.GetActiveId() + " has no layout of its own" );
+            return false;
+        }
+        if ( "save" == action && !name.IsNULLOrEmpty() )
+        {
+            const bool saved = layout->AddPresetFromCurrent( name );
+            m_console.AppendLine( saved ? "The layout is kept as " + name : "The layout cannot be kept as " + name );
+            return saved;
+        }
+        if ( "apply" == action && !name.IsNULLOrEmpty() )
+        {
+            const bool applied = layout->ApplyPreset( name );
+            m_console.AppendLine( applied ? "The layout is " + name : "There is no layout " + name + " in " + workspaces.GetActiveId() );
+            return applied;
+        }
+        if ( !action.IsNULLOrEmpty() && "list" != action )
+        {
+            m_console.AppendLine( "Usage: mode layout [reset | save <name> | apply <name> | list | lint [report]]" );
+            return false;
+        }
+        const GUI::CLayoutManager::TStringVector names = layout->GetPresetNames();
+        m_console.AppendLine( "Layouts of " + workspaces.GetActiveId() + ": " + CORE::UInt32ToString( (UInt32) names.size() ) );
+        for ( size_t i=0; i<names.size(); ++i )
+            m_console.AppendLine( "  " + names[ i ] );
+        return true;
+    }
+    if ( "panel" == verb )
+    {
+        // the panels of the active mode at a side: fold, unfold or toggle
+        const CORE::CString side = words.size() > 1 ? words[ 1 ].Lowercase() : CORE::CString::Empty;
+        const CORE::CString how = words.size() > 2 ? words[ 2 ].Lowercase() : CORE::CString( "toggle" );
+        const CORE::CString dock = "left" == side ? CORE::CString( "Left" ) : ( "right" == side ? CORE::CString( "Right" ) : ( "bottom" == side ? CORE::CString( "Bottom" ) : CORE::CString::Empty ) );
+        const Int32 fold = "fold" == how ? 1 : ( "unfold" == how ? 0 : ( "toggle" == how ? -1 : -2 ) );
+        if ( dock.IsNULLOrEmpty() || -2 == fold )
+        {
+            m_console.AppendLine( "Usage: mode panel <left | right | bottom> [fold | unfold | toggle]" );
+            return false;
+        }
+        if ( !m_shell.FoldModePanels( dock, fold ) )
+        {
+            m_console.AppendLine( "The workspace " + workspaces.GetActiveId() + " has no panel at the " + side );
+            return false;
+        }
+        m_console.AppendLine( "The " + side + " panel is " + ( m_shell.IsModePanelFolded( dock ) ? "folded" : "open" ) );
+        return true;
+    }
+    if ( GUCEF_NULL == workspaces.Find( words[ 0 ] ) )
+    {
+        m_console.AppendLine( "There is no workspace " + words[ 0 ] + "; there are: " + ( workspaces.GetCount() > 0 ? workspaces.GetAt( 0 )->GetId() : CORE::CString::Empty ) +
+                              ( workspaces.GetCount() > 1 ? CORE::CString( " ..." ) : CORE::CString::Empty ) );
+        return false;
+    }
+    // with an asset: the handoff, which opens it (the Catalog in its viewer) or asks to import or reprocess what is not ready
+    if ( words.size() > 1 )
+    {
+        const CORE::CString path = argument.SubstrFromRange( words[ 0 ].Length(), argument.Length() ).Trim( true ).Trim( false );
+        CWorkbenchHandoff* handoff = m_shell.GetHandoff();
+        if ( GUCEF_NULL == handoff || !handoff->HandOff( words[ 0 ], path ) )
+        {
+            m_console.AppendLine( GUCEF_NULL == handoff || handoff->GetProblem().IsNULLOrEmpty() ? "The asset " + path + " cannot be opened" : handoff->GetProblem() );
+            return false;
+        }
+        if ( CWorkbenchHandoff::QUESTION_NONE != handoff->GetQuestion() )
+        {
+            m_console.AppendLine( handoff->GetQuestionText() + " (the dialog asks)" );
+            return true;
+        }
+        m_console.AppendLine( "Workspace: " + workspaces.GetActiveId() );
+        return true;
+    }
+    if ( !workspaces.SwitchTo( words[ 0 ], CORE::CString::Empty ) )
+    {
+        m_console.AppendLine( "The workspace " + words[ 0 ] + " cannot be shown now" );
+        return false;
+    }
+    m_console.AppendLine( "Workspace: " + workspaces.GetActiveId() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandHarvest( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CAnimatorWorkspace* animator = m_shell.GetAnimatorWorkspace();
+    CWorkbenchFrame* frame = m_shell.GetFrame();
+    if ( GUCEF_NULL == animator || GUCEF_NULL == frame )
+    {
+        m_console.AppendLine( "The window has no Animator mode" );
+        return false;
+    }
+    const CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString( "state" ) : words[ 0 ].Lowercase();
+    CORE::CString rest;
+    for ( size_t w=1; w<words.size(); ++w )
+        rest += ( 1 == w ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ w ];
+    CRigTemplateHarvest& harvest = animator->GetHarvest();
+    CAssetSourcesPane* sources = m_shell.GetSources();
+    harvest.SetService( GUCEF_NULL != sources ? sources->GetService() : GUCEF_NULL );
+    harvest.Update();
+
+    CORE::CString message;
+    bool done = true;
+    if ( "start" == verb )
+    {
+        // the harvest is a job of the store: started in Import and Conversion, whose page Jobs follows it
+        CImportWorkspace* import = m_shell.GetImportWorkspace();
+        if ( GUCEF_NULL != import && !import->IsActive() )
+            m_console.AppendLine( "harvest start: switches to Import and Conversion" );
+        if ( GUCEF_NULL != import && !import->IsActive() && !frame->GetWorkspaces().SwitchTo( CImportWorkspace::WorkspaceId ) )
+        {
+            m_console.AppendLine( "Import and Conversion cannot be shown now" );
+            return false;
+        }
+        done = GUCEF_NULL != import ? import->StartHarvest( message ) : harvest.StartHarvest( message );
+        m_console.AppendLine( message );
+        return done;
+    }
+    if ( "state" != verb )
+    {
+        // the other verbs work in the page Templates of Animator: it is shown first
+        if ( !animator->IsActive() )
+        {
+            m_console.AppendLine( "harvest " + verb + ": switches to Animator" );
+            if ( !frame->GetWorkspaces().SwitchTo( CAnimatorWorkspace::WorkspaceId ) )
+            {
+                m_console.AppendLine( "Animator cannot be shown now" );
+                return false;
+            }
+        }
+        animator->ShowLibraryPage( true );
+    }
+    if ( "state" == verb || "show" == verb )
+    {
+        // nothing more to do
+    }
+    else
+    if ( "refresh" == verb )
+        done = harvest.Refresh( message );
+    else
+    if ( "select" == verb )
+    {
+        done = harvest.SelectTemplateById( rest );
+        if ( !done )
+            message = "No template " + rest;
+    }
+    else
+    if ( "candidate" == verb )
+    {
+        done = harvest.SelectCandidateByName( rest );
+        if ( !done )
+            message = "No candidate " + rest + " in the selected template";
+    }
+    else
+    if ( "preview" == verb )
+        done = animator->PreviewCandidate( message );
+    else
+    if ( "accept" == verb || "reject" == verb || "tags" == verb || "reset" == verb )
+    {
+        CORE::CString::StringVector tags;
+        Int32 source = -1;
+        Float32 threshold = -1.0f;
+        for ( size_t w=1; w<words.size(); ++w )
+        {
+            if ( words[ w ].StartsWith( "source=" ) )
+                source = CORE::StringToInt32( words[ w ].CutChars( 7, true, 0 ), -1 );
+            else
+            if ( words[ w ].StartsWith( "threshold=" ) )
+                threshold = CORE::StringToFloat( words[ w ].CutChars( 10, true, 0 ) );
+            else
+            {
+                const CORE::CString::StringVector parts = words[ w ].ParseElements( ',', false );
+                for ( size_t p=0; p<parts.size(); ++p )
+                    if ( !parts[ p ].Trim( true ).Trim( false ).IsNULLOrEmpty() )
+                        tags.push_back( parts[ p ].Trim( true ).Trim( false ) );
+            }
+        }
+        if ( "tags" == verb && tags.empty() )
+        {
+            m_console.AppendLine( "Usage: harvest tags <tag>,..." );
+            return false;
+        }
+        done = animator->DecideCandidate( "tags" == verb ? CORE::CString( "tag" ) : verb, tags, source, threshold, message );
+    }
+    else
+    {
+        m_console.AppendLine( "Usage: harvest [state | start | refresh | show | select <template> | candidate <index, id or name> | preview | accept [<tag>,...] [source=<n>] [threshold=<0..1>] | reject | tags <tag>,... | reset]" );
+        return false;
+    }
+    if ( !message.IsNULLOrEmpty() )
+        m_console.AppendLine( ( done ? CORE::CString::Empty : CORE::CString( "Not done: " ) ) + message );
+    CORE::CString::StringVector lines;
+    harvest.Describe( lines );
+    for ( size_t l=0; l<lines.size(); ++l )
+        m_console.AppendLine( lines[ l ] );
+    return done;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandImport( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CImportWorkspace* import = m_shell.GetImportWorkspace();
+    CWorkbenchFrame* frame = m_shell.GetFrame();
+    if ( GUCEF_NULL == import || GUCEF_NULL == frame )
+    {
+        m_console.AppendLine( "The window has no Import and Conversion mode" );
+        return false;
+    }
+    const CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString::Empty : words[ 0 ].Lowercase();
+    const CORE::CString value = words.size() > 1 ? words[ 1 ] : CORE::CString::Empty;
+    // every verb works in the mode: it is shown first
+    if ( !verb.IsNULLOrEmpty() && !import->IsActive() && !frame->GetWorkspaces().SwitchTo( CImportWorkspace::WorkspaceId ) )
+    {
+        m_console.AppendLine( "Import and Conversion cannot be shown now" );
+        return false;
+    }
+    bool done = true;
+    CORE::CString problem;
+    CImportWorkspace::EPage page = CImportWorkspace::PAGE_BROWSE;
+    if ( verb.IsNULLOrEmpty() )
+    {
+        // the state
+        m_console.AppendLine( "Import and Conversion: " + CORE::CString( import->IsActive() ? "shown" : "not shown" ) + ", page " + CImportWorkspace::PageToString( import->GetPage() ) +
+                              ", source " + ( import->GetSelectedSource().IsNULLOrEmpty() ? CORE::CString( "none" ) : import->GetSelectedSource() ) );
+        const CORE::CString::StringVector& sources = import->GetSourceLines();
+        for ( size_t i=0; i<sources.size(); ++i )
+            m_console.AppendLine( "  " + sources[ i ] );
+        m_console.AppendLine( "Queue: " + CORE::UInt32ToString( (UInt32) import->GetQueueLines().size() ) + " jobs; reports: " + CORE::UInt32ToString( (UInt32) import->GetReportJobs().size() ) );
+        return true;
+    }
+    if ( CImportWorkspace::StringToPage( verb, page ) )
+        done = import->ShowPage( page );
+    else
+    if ( "source" == verb )
+        done = import->SelectSource( value );
+    else
+    if ( "convert" == verb )
+        done = import->ConvertSelected( problem );
+    else
+    if ( "reprocess" == verb )
+    {
+        // a step of the reprocessing, or a redo; all steps by default
+        CORE::CString actionId = value.IsNULLOrEmpty() ? CORE::CString( "Reprocess:reprocess" ) : value;
+        if ( actionId.HasChar( ':' ) < 0 )
+        {
+            CWorkbenchRedoActions::ERedoAction redo = CWorkbenchRedoActions::REDO_REINDEX;
+            actionId = CWorkbenchRedoActions::Parse( value.Lowercase(), redo ) ? CWorkbenchRedoActions::GetActionId( redo ) : "Reprocess:" + value.Lowercase();
+        }
+        done = import->ReprocessSelected( actionId, problem );
+    }
+    else
+    if ( "report" == verb )
+        done = import->ShowReport( value );
+    else
+    if ( "catalog" == verb )
+        done = import->OpenSelectedInCatalog( problem );
+    else
+    if ( "addfolder" == verb )
+        done = import->HandleAction( CImportWorkspace::ActionAddFolder );
+    else
+    if ( "refresh" == verb )
+        done = import->HandleAction( CImportWorkspace::ActionRefresh );
+    else
+    if ( "harvest" == verb )
+    {
+        CORE::CString message;
+        done = import->StartHarvest( message );
+        m_console.AppendLine( message );
+        problem = message;
+    }
+    else
+    {
+        m_console.AppendLine( "Usage: import [browse | jobs | reports | bulk | source <id> | convert | reprocess [<step or redo>] | report [<job id>] | catalog | addfolder | refresh | harvest]" );
+        return false;
+    }
+    m_console.AppendLine( done ? "Import and Conversion: " + CImportWorkspace::PageToString( import->GetPage() ) + ( import->GetSelectedSource().IsNULLOrEmpty() ? CORE::CString::Empty : ", source " + import->GetSelectedSource() )
+                               : "Not done: " + ( problem.IsNULLOrEmpty() ? verb + " " + value : problem ) );
+    return done;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandCatalog( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CCatalogWorkspace* catalog = m_shell.GetCatalogWorkspace();
+    CWorkbenchFrame* frame = m_shell.GetFrame();
+    if ( GUCEF_NULL == catalog || GUCEF_NULL == frame )
+    {
+        m_console.AppendLine( "The window has no Asset Catalog yet" );
+        return false;
+    }
+    GUI::CWorkspaceManager& workspaces = frame->GetWorkspaces();
+    const CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString::Empty : words[ 0 ].Lowercase();
+    if ( verb.IsNULLOrEmpty() )
+    {
+        CORE::CString handoffs;
+        const char* names[ CCatalogWorkspace::HANDOFF_COUNT ] = { "photobooth", "animator", "rigging" };
+        const EAssetKind kind = CAssetTypeResolver::GetKind( catalog->GetSubjectPath() );
+        for ( UInt32 i=0; i<(UInt32) CCatalogWorkspace::HANDOFF_COUNT; ++i )
+            if ( CCatalogWorkspace::IsHandoffFor( static_cast< CCatalogWorkspace::EHandoff >( i ), kind ) )
+                handoffs += ( handoffs.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( ", " ) ) + names[ i ];
+        m_console.AppendLine( "Catalog: " + CORE::CString( CCatalogWorkspace::STATE_VIEWER == catalog->GetState() ? "viewer" : "grid" ) +
+                              ( CCatalogWorkspace::WorkspaceId == workspaces.GetActiveId() ? CORE::CString::Empty : CORE::CString( " (not shown)" ) ) );
+        m_console.AppendLine( "Asset: " + ( catalog->GetSubjectPath().IsNULLOrEmpty() ? CORE::CString( "none" ) : catalog->GetSubjectPath() ) +
+                              "; handoffs: " + ( handoffs.IsNULLOrEmpty() ? CORE::CString( "none" ) : handoffs ) );
+        return true;
+    }
+    CORE::CString problem;
+    bool done = false;
+    if ( "photobooth" == verb || "animator" == verb || "rigging" == verb )
+    {
+        const CCatalogWorkspace::EHandoff handoff = "photobooth" == verb ? CCatalogWorkspace::HANDOFF_PHOTOBOOTH : ( "animator" == verb ? CCatalogWorkspace::HANDOFF_ANIMATOR : CCatalogWorkspace::HANDOFF_RIGGING );
+        done = catalog->Handoff( handoff, problem );
+        m_console.AppendLine( done ? "Handed over: " + verb : problem );
+        return done;
+    }
+    // the other verbs are of the Catalog itself: it is shown first
+    if ( CCatalogWorkspace::WorkspaceId != workspaces.GetActiveId() && !workspaces.SwitchTo( CCatalogWorkspace::WorkspaceId ) )
+    {
+        m_console.AppendLine( "The Asset Catalog cannot be shown now" );
+        return false;
+    }
+    if ( "grid" == verb )
+        done = catalog->ShowGrid();
+    else
+    if ( "viewer" == verb )
+        done = catalog->ShowViewer( argument.SubstrFromRange( words[ 0 ].Length(), argument.Length() ).Trim( true ).Trim( false ) );
+    else
+    if ( "reveal" == verb )
+        done = catalog->Reveal();
+    else
+    if ( "source" == verb || "search" == verb || "select" == verb )
+    {
+        // the browser of the grid: its root (the source), its filter, or an asset selected in its folder
+        GUI::CContentBrowserForm* browser = m_shell.GetBrowser();
+        const CORE::CString rest = argument.SubstrFromRange( words[ 0 ].Length(), argument.Length() ).Trim( true ).Trim( false );
+        if ( GUCEF_NULL == browser )
+            done = false;
+        else
+        if ( "source" == verb )
+        {
+            // "local", "vfs", "remote" or the name of a root as the browser lists it
+            CORE::CString root = rest;
+            if ( rest.Equals( "local", false ) || rest.Equals( "files", false ) )
+                root = CWorkbenchShell::LocalFilesRootName;
+            else
+            if ( rest.Equals( "vfs", false ) || rest.Equals( "store", false ) )
+                root = CWorkbenchShell::VfsRootName;
+            else
+            if ( rest.Equals( "remote", false ) )
+                root = CWorkbenchShell::RemoteVfsRootName;
+            done = !root.IsNULLOrEmpty() && catalog->ShowGrid() && browser->NavigateTo( root, CORE::CString::Empty );
+        }
+        else
+        if ( "search" == verb )
+        {
+            browser->SetFilter( rest.IsNULLOrEmpty() ? CORE::CString::Empty : "*" + rest + "*" );
+            done = catalog->ShowGrid();
+        }
+        else
+        {
+            // the folder of the asset in the VFS, with the asset selected
+            const CORE::CString path = CAssetMounter::NormalizePath( rest );
+            const Int32 slash = path.HasChar( '/', false );
+            CORE::CString::StringVector names;
+            names.push_back( slash >= 0 ? path.SubstrFromRange( (UInt32) slash + 1, path.Length() ) : path );
+            done = slash >= 0 && catalog->ShowGrid() && browser->NavigateTo( CWorkbenchShell::GetVfsRootNameOfPath( path ), path.SubstrToIndex( (UInt32) slash, true ) ) && browser->SelectNames( names );
+        }
+    }
+    else
+    {
+        m_console.AppendLine( "catalog [grid | viewer [<vfs path>] | reveal | source <local | vfs | remote | root name> | search <words> | select <vfs path> | photobooth | animator | rigging]" );
+        return false;
+    }
+    m_console.AppendLine( done ? "Catalog: " + verb : "Catalog: " + verb + " cannot be done now (nothing to show?)" );
+    return done;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWorkbenchConsoleCommands::CommandLayout( const CORE::CString& argument )
 {GUCEF_TRACE;
 
@@ -852,12 +1711,14 @@ CWorkbenchConsoleCommands::CommandLayout( const CORE::CString& argument )
         m_console.ExecuteCommand( lintArgument.IsNULLOrEmpty() ? CORE::CString( "gui.lint report" ) : "gui.lint " + lintArgument );
         return true;
     }
-    if ( !m_shell.ApplyLayoutPreset( argument ) )
+    // the legacy layout names are the Catalog with their fold state; layouts are per mode
+    if ( !m_shell.ApplyCatalogLayout( argument ) )
     {
         m_console.AppendLine( "There is no layout " + argument + ": Browse, Review or Preview" );
         return false;
     }
-    m_console.AppendLine( "The layout is " + argument );
+    m_console.AppendLine( "The layout " + argument + " is the Catalog with its right panel " + ( argument.Equals( "Preview", false ) ? "folded" : "open" ) +
+                          ". Note: layouts are per mode: mode layout [reset | save <name> | apply <name> | list]" );
     return true;
 }
 
@@ -961,12 +1822,1307 @@ CWorkbenchConsoleCommands::CommandOgre( const CORE::CString& argument )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CWorkbenchConsoleCommands::CommandRigAuthoring( const CORE::CString::StringVector& words )
+{GUCEF_TRACE;
+
+    const CORE::CString verb = words.empty() ? CORE::CString::Empty : words[ 0 ].Lowercase();
+    CRigEditSession& session = m_shell.GetRigEditSession();
+    CAddBoneTool& addBone = m_shell.GetAddBoneTool();
+    CAddChainTool& addChain = m_shell.GetAddChainTool();
+    CRigAuthoringTool* active = addBone.IsActive() ? static_cast< CRigAuthoringTool* >( &addBone ) : ( addChain.IsActive() ? static_cast< CRigAuthoringTool* >( &addChain ) : GUCEF_NULL );
+    CORE::CString message;
+
+    if ( "edit" == verb && words.size() > 1 && ( "pose" == words[ 1 ].Lowercase() || "bind" == words[ 1 ].Lowercase() ) && !m_shell.GetModelView().GetSkeletonOverlay().IsAttached() )
+    {
+        // a model without a skeleton of its own: the rig edit document can give it one
+        if ( !m_shell.StartJointEdit( "bind" == words[ 1 ].Lowercase() ? CRigEditSession::MODE_BIND : CRigEditSession::MODE_POSE ) )
+            TellRig( m_console, "Joint edit cannot start: " + session.GetProblem() );
+        else
+            TellRig( m_console, "Joint edit " + words[ 1 ].Lowercase() + "; the rig edit document is " + session.GetPlace().documentLocation );
+        return true;
+    }
+    if ( "addbone" == verb )
+    {
+        // the parent is selected, "root" (or nothing selected) makes a root bone
+        CORE::CString name;
+        for ( size_t i=1; i<words.size(); ++i )
+        {
+            if ( 0 == words[ i ].HasSubstr( "name=" ) )
+                name = words[ i ].SubstrToIndex( 5, false );
+            else
+            if ( "root" == words[ i ].Lowercase() )
+                m_shell.GetRigSelection().Clear();
+            else
+                m_shell.GetRigSelection().Select( words[ i ] );
+        }
+        addBone.SetName( name );
+        if ( !m_shell.StartBoneTool( CWorkbenchShell::BONETOOL_ADD_BONE ) )
+            TellRig( m_console, "Add bone did not start: see the report" );
+        else
+            TellRig( m_console, addBone.IsActive() ? addBone.GetInstruction() : CORE::CString( "Add bone starts when the rig is read (rig tool says when)" ) );
+        return true;
+    }
+    if ( "addchain" == verb || "chain" == verb )
+    {
+        // the options go through the chain panel, so that it shows them
+        SChainOptions options = addChain.GetOptions();
+        CChainOptionsForm* form = m_shell.GetChainOptionsForm();
+        for ( size_t i=1; i<words.size(); ++i )
+        {
+            const Int32 equals = words[ i ].HasChar( '=', true );
+            if ( equals < 0 )
+            {
+                if ( "addchain" == verb )
+                    m_shell.GetRigSelection().Select( words[ i ] );
+                continue;
+            }
+            const CORE::CString key = words[ i ].SubstrToIndex( (UInt32) equals, true ).Lowercase();
+            const CORE::CString val = words[ i ].SubstrToIndex( (UInt32) equals + 1, false );
+            bool ok = true;
+            if ( GUCEF_NULL != form )
+            {
+                form->SetOptions( options );
+                ok = form->SetOptionValue( key, val );
+                if ( ok )
+                    options = form->GetOptions();
+            }
+            else
+            if ( "bones" == key )
+                options.boneCount = CORE::StringToUInt32( val, options.boneCount );
+            else
+            if ( "spacing" == key )
+                options.tapered = "even" != val.Lowercase();
+            else
+            if ( "replace" == key )
+                options.replaceDescendants = "on" == val.Lowercase();
+            else
+            if ( "weights" == key )
+                options.autoWeights = "on" == val.Lowercase();
+            else
+            if ( "name" == key )
+                options.name = val;
+            else
+                ok = false;
+            if ( !ok )
+            {
+                m_console.AppendLine( "Unknown chain option or value: " + words[ i ] + ". Options: bones=<2..64> spacing=tapered|even replace=on|off weights=on|off name=<chain>" );
+                return true;
+            }
+        }
+        addChain.SetOptions( options );
+        if ( "addchain" == verb && !m_shell.StartBoneTool( CWorkbenchShell::BONETOOL_ADD_CHAIN ) )
+        {
+            TellRig( m_console, "Add chain did not start: see the report" );
+            return true;
+        }
+        const SChainOptions& now = addChain.GetOptions();
+        TellRig( m_console, "Chain: " + CORE::UInt32ToString( now.boneCount ) + " bones, " + ( now.tapered ? "tapered" : "even" ) + ", replace " + ( now.replaceDescendants ? "on" : "off" ) +
+                            ", automatic weights " + ( now.autoWeights ? "on" : "off" ) + ", name " + now.name + ( addChain.IsActive() ? "; " + addChain.GetInstruction() : CORE::CString::Empty ) );
+        return true;
+    }
+    if ( "pick" == verb || "pickat" == verb )
+    {
+        if ( GUCEF_NULL == active )
+        {
+            TellRig( m_console, "No bone tool runs: rig addbone or rig addchain first" );
+            return true;
+        }
+        bool done = false;
+        if ( "pick" == verb && words.size() >= 3 )
+        {
+            done = active->ClickAt( CORE::StringToInt32( words[ 1 ], 0 ), CORE::StringToInt32( words[ 2 ], 0 ), message );
+        }
+        else
+        if ( "pickat" == verb && words.size() >= 4 )
+        {
+            // the point of the surface nearest to a point of the model: what a click there gives
+            CRigSurfaceProbe* probe = session.GetSurfaceProbe();
+            CRigSurfaceProbe::TPoint point;
+            CRigSurfaceProbe::TVector normal;
+            const CRigSurfaceProbe::TPoint near( CORE::StringToDouble( words[ 1 ], 0.0 ), CORE::StringToDouble( words[ 2 ], 0.0 ), CORE::StringToDouble( words[ 3 ], 0.0 ) );
+            if ( GUCEF_NULL == probe || !probe->GetNearestSurfacePoint( near, point, normal ) )
+                message = "The surface of the model is not known";
+            else
+                done = active->PickSurface( point, normal, message );
+        }
+        else
+        {
+            m_console.AppendLine( "Usage: rig pick <x> <y> (a click at a point of the view) | rig pickat <x> <y> <z> (the surface nearest to a point of the model)" );
+            return true;
+        }
+        TellRig( m_console, done ? active->GetInstruction() : "Nothing was placed: " + message );
+        return true;
+    }
+    if ( "accept" == verb )
+    {
+        // "weights=on" or "off" answers the offer of automatic weights of a single bone here instead of in a dialog
+        const CORE::CString answer = words.size() > 1 ? words[ 1 ].Lowercase() : CORE::CString::Empty;
+        const bool answered = "weights=on" == answer || "weights=off" == answer;
+        if ( GUCEF_NULL == active )
+        {
+            TellRig( m_console, "No bone tool runs" );
+            return true;
+        }
+        const bool offer = m_shell.GetOfferAutoWeights();
+        if ( answered )
+            m_shell.SetOfferAutoWeights( false );
+        const bool accepted = active->Accept( message );
+        m_shell.SetOfferAutoWeights( offer );
+        if ( !accepted )
+        {
+            TellRig( m_console, "Nothing was added: " + message );
+            return true;
+        }
+        if ( active == &addBone && "weights=on" == answer )
+        {
+            CORE::CString weights;
+            m_shell.AutoWeights( addBone.GetLastCommitted(), weights );
+            message += "; " + weights;
+        }
+        TellRig( m_console, message + "; " + session.DescribeState() );
+        return true;
+    }
+    if ( "cancel" == verb )
+    {
+        m_shell.CancelBoneTool();
+        TellRig( m_console, "The bone tool ended; nothing was added" );
+        return true;
+    }
+    if ( "tool" == verb )
+    {
+        const CWorkbenchShell::EBoneTool tool = m_shell.GetActiveBoneTool();
+        CORE::CString text = CWorkbenchShell::BONETOOL_NONE == tool ? CORE::CString( "No bone tool runs" ) :
+                             ( GUCEF_NULL == active ? CORE::CString( "A bone tool waits for the rig to be read" ) : active->GetInstruction() );
+        if ( session.IsSolvingWeights() )
+            text += "; automatic weights are being computed";
+        TellRig( m_console, text );
+        return true;
+    }
+    const bool boneOperation = "insert" == verb || "delete" == verb || "rename" == verb || "reparent" == verb || "mirror" == verb || "weights" == verb || "refit" == verb;
+    if ( !boneOperation )
+        return false;
+    CORE::CString::StringVector bones;
+    for ( size_t i=1; i<words.size(); ++i )
+        bones.push_back( words[ i ] );
+    bool done = false;
+    if ( "insert" == verb && 1 == bones.size() )
+        done = m_shell.InsertBone( bones[ 0 ], message );
+    else
+    if ( "delete" == verb && !bones.empty() )
+        done = m_shell.DeleteBones( bones, message );
+    else
+    if ( "rename" == verb && 2 == bones.size() )
+        done = m_shell.RenameBone( bones[ 0 ], bones[ 1 ], message );
+    else
+    if ( "reparent" == verb && 2 == bones.size() )
+        done = m_shell.ReparentBone( bones[ 0 ], "none" == bones[ 1 ].Lowercase() ? CORE::CString::Empty : bones[ 1 ], message );
+    else
+    if ( "mirror" == verb && !bones.empty() )
+        done = m_shell.MirrorBones( bones, message );
+    else
+    if ( "weights" == verb )
+        done = m_shell.AutoWeights( bones.empty() ? m_shell.GetRigSelection().GetSelected() : bones, message );
+    else
+    if ( "refit" == verb && 2 == bones.size() )
+        done = addChain.Refit( bones[ 0 ], CORE::StringToUInt32( bones[ 1 ], 0 ), message );
+    else
+    {
+        m_console.AppendLine( "Usage: rig insert <bone> | delete <bone> ... | rename <from> <to> | reparent <bone> <parent>|none | mirror <bone> ... | weights [<bone> ...] | refit <joint> <bones>" );
+        return true;
+    }
+    TellRig( m_console, done ? message : "Not done: " + message );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandRigPaint( const CORE::CString::StringVector& words )
+{GUCEF_TRACE;
+
+    const CORE::CString verb = words.empty() ? CORE::CString::Empty : words[ 0 ].Lowercase();
+    const bool paintVerb = "paint" == verb || "brush" == verb || "bone" == verb || "dab" == verb || "stroke" == verb || "dabat" == verb ||
+                           "strokeat" == verb || "hover" == verb || "pickbone" == verb || "weight" == verb || "heat" == verb || "test" == verb ||
+                           "compact" == verb || "export" == verb || "stats" == verb;
+    if ( !paintVerb )
+        return false;
+    CWorkbenchWeightPaint* paint = m_shell.GetWeightPaint();
+    if ( GUCEF_NULL == paint )
+    {
+        TellRig( m_console, "Weight painting is not available" );
+        return true;
+    }
+    CWeightPaintTool& tool = paint->GetTool();
+    CRigEditSession& session = m_shell.GetRigEditSession();
+    const CORE::CString value = words.size() > 1 ? words[ 1 ].Lowercase() : CORE::CString::Empty;
+    CORE::CString message;
+    // "shift" and "ctrl" at the end of a stroke are the keys held down
+    UInt32 modifiers = 0;
+    CORE::CString::StringVector arguments;
+    for ( size_t i=1; i<words.size(); ++i )
+    {
+        const CORE::CString word = words[ i ].Lowercase();
+        if ( "shift" == word )
+            modifiers |= INPUT::KEYMOD_SHIFT;
+        else if ( "ctrl" == word )
+            modifiers |= INPUT::KEYMOD_CTRL;
+        else
+            arguments.push_back( words[ i ] );
+    }
+    if ( "paint" == verb )
+    {
+        if ( "on" == value )
+            TellRig( m_console, m_shell.StartWeightPaint() ? CORE::CString( tool.IsReady() ? "Weight painting is on" : "Weight painting starts: the model is being prepared (rig paint tells when it is ready)" )
+                                                           : CORE::CString( "Weight painting did not start: see the report" ) );
+        else if ( "off" == value )
+        {
+            m_shell.StopWeightPaint();
+            TellRig( m_console, "Weight painting is off" );
+        }
+        else
+        {
+            const SWeightBrushSettings& brush = tool.GetSettings();
+            CORE::CString text = !paint->IsOn() ? CORE::CString( "Weight painting is off" ) : ( tool.IsReady() ? CORE::CString( "Weight painting is ready" ) : CORE::CString( "Weight painting is being prepared" ) );
+            if ( tool.IsReady() )
+                text += "; bone " + ( tool.GetBone().IsNULLOrEmpty() ? CORE::CString( "none" ) : tool.GetBone() ) + "; mode " + CORE::CString( SWeightBrushSettings::GetModeName( brush.mode ) ).Lowercase() +
+                        ", radius " + GUI::CPropertyRowDescriptor::NumberToText( brush.radius, 4 ) + " m, strength " + GUI::CPropertyRowDescriptor::NumberToText( brush.strength, 2 ) +
+                        ", value " + GUI::CPropertyRowDescriptor::NumberToText( brush.value, 2 ) + ", falloff " + CORE::CString( SWeightBrushSettings::GetFalloffName( brush.falloff ) ).Lowercase() +
+                        ", surface " + ( brush.alongSurface ? "on" : "off" );
+            TellRig( m_console, text );
+        }
+        return true;
+    }
+    if ( "heat" == verb )
+    {
+        CModelView& model = m_shell.GetModelView();
+        if ( "at" == value && words.size() > 4 )
+        {
+            // what the heat map shows at the vertex nearest to a point, of any skinned model that is shown with it
+            // the joints a command before this one selected are the ones that count
+            model.Update( m_shell.GetController() );
+            UInt32 vertex = 0;
+            const CSkinWeightDisplay& display = model.GetWeightDisplay();
+            if ( !display.FindNearestVertex( CORE::StringToFloat( words[ 2 ], 0.0f ), CORE::StringToFloat( words[ 3 ], 0.0f ), CORE::StringToFloat( words[ 4 ], 0.0f ), vertex ) )
+                TellRig( m_console, "No heat map is shown: rig heat on" );
+            else
+                TellRig( m_console, "The heat map at vertex " + CORE::UInt32ToString( vertex ) + " of the shown mesh: " + GUI::CPropertyRowDescriptor::NumberToText( display.GetShownWeight( vertex ), 4 ) );
+            return true;
+        }
+        if ( "on" == value || "off" == value || "dominant" == value )
+            model.SetDisplayMode( "on" == value ? CModelView::DISPLAYMODE_BONE_WEIGHTS : ( "off" == value ? CModelView::DISPLAYMODE_SHADED : CModelView::DISPLAYMODE_DOMINANT_BONE ) );
+        TellRig( m_console, CORE::CString( "Display: " ) + CModelView::GetDisplayModeName( model.GetDisplayMode() ) +
+                            ( "on" == value && CModelView::DISPLAYMODE_BONE_WEIGHTS != model.GetDisplayMode() ? " (the model has no skin weights)" : "" ) );
+        return true;
+    }
+    if ( "compact" == verb )
+    {
+        if ( "on" == value || "off" == value )
+            session.SetCompactOnSave( "on" == value );
+        TellRig( m_console, CORE::CString( "Weight strokes are " ) + ( session.GetCompactOnSave() ? "merged" : "kept apart" ) + " on save" );
+        return true;
+    }
+    if ( "export" == verb )
+    {
+        CORE::CString folder;
+        for ( size_t i=1; i<words.size(); ++i )
+            folder += ( i > 1 ? " " : "" ) + words[ i ];
+        if ( folder.IsNULLOrEmpty() )
+            TellRig( m_console, "Usage: rig export <folder>" );
+        else
+            TellRig( m_console, m_shell.ExportRiggedGltf( folder ) ? "Exporting a rigged glTF into " + folder + ": the report says when it is done" : CORE::CString( "The export did not start: see the report" ) );
+        return true;
+    }
+    if ( "brush" == verb )
+    {
+        SWeightBrushSettings brush = tool.GetSettings();
+        for ( size_t i=1; i+1<words.size(); i+=2 )
+        {
+            const CORE::CString name = words[ i ].Lowercase();
+            const CORE::CString text = words[ i + 1 ].Lowercase();
+            bool ok = true;
+            if ( "mode" == name )
+                ok = SWeightBrushSettings::ParseMode( text, brush.mode );
+            else if ( "falloff" == name )
+                ok = SWeightBrushSettings::ParseFalloff( text, brush.falloff );
+            else if ( "radius" == name )
+                brush.radius = CORE::StringToFloat( text, brush.radius );
+            else if ( "strength" == name )
+                brush.strength = CORE::StringToFloat( text, brush.strength );
+            else if ( "value" == name )
+                brush.value = CORE::StringToFloat( text, brush.value );
+            else if ( "surface" == name && ( "on" == text || "off" == text ) )
+                brush.alongSurface = "on" == text;
+            else
+                ok = false;
+            if ( !ok )
+            {
+                TellRig( m_console, "Usage: rig brush mode add|subtract|smooth|set | radius <metres> | strength <0..1> | value <0..1> | falloff smooth|linear|constant | surface on|off" );
+                return true;
+            }
+        }
+        tool.SetSettings( brush );
+        return CommandRigPaint( CORE::CString::StringVector( 1, "paint" ) );
+    }
+    if ( "bone" == verb )
+    {
+        if ( words.size() < 2 )
+            TellRig( m_console, "Painted bone: " + ( tool.GetBone().IsNULLOrEmpty() ? CORE::CString( "none" ) : tool.GetBone() ) );
+        else
+            TellRig( m_console, tool.SetBone( words[ 1 ], message ) ? "Painting " + words[ 1 ] : "Not done: " + message );
+        return true;
+    }
+    if ( "test" == verb )
+    {
+        if ( "reset" == value )
+        {
+            tool.ResetTest();
+            TellRig( m_console, "The test pose is reset" );
+            return true;
+        }
+        CRigPoseTester::SSettings test = tool.GetTester().GetSettings();
+        bool ok = words.size() > 2;
+        for ( size_t i=1; i+1<words.size(); i+=2 )
+        {
+            const CORE::CString name = words[ i ].Lowercase();
+            if ( "bend" == name )
+                test.bendDegrees = CORE::StringToFloat( words[ i + 1 ], 0.0f );
+            else if ( "twist" == name )
+                test.twistDegrees = CORE::StringToFloat( words[ i + 1 ], 0.0f );
+            else if ( "stretch" == name )
+                test.stretch = CORE::StringToFloat( words[ i + 1 ], 1.0f );
+            else if ( "chain" == name )
+                test.wholeChain = "on" == words[ i + 1 ].Lowercase();
+            else
+                ok = false;
+        }
+        if ( !ok )
+            TellRig( m_console, "Usage: rig test [bend <degrees>] [twist <degrees>] [stretch <factor>] [chain on|off] | rig test reset" );
+        else if ( !tool.ApplyTest( test, message ) )
+            TellRig( m_console, "Not done: " + message );
+        else
+            TellRig( m_console, "Testing " + tool.GetTester().GetJoint() + ": " + CORE::UInt32ToString( (UInt32) tool.GetTester().GetBones().size() ) + " bones posed (nothing is saved)" );
+        return true;
+    }
+    if ( !tool.IsReady() )
+    {
+        TellRig( m_console, paint->IsOn() ? "Weight painting is being prepared: try again in a moment" : "Weight painting is off: rig paint on" );
+        return true;
+    }
+    if ( "stats" == verb )
+    {
+        const CWeightPaintTool::SStatistics& s = tool.GetStatistics();
+        const CWeightPaintSurface* surface = tool.GetSurface();
+        TellRig( m_console, CORE::UInt32ToString( surface->GetVertexCount() ) + " vertices, " + CORE::UInt32ToString( surface->GetTriangleCount() ) + " triangles; prepared in " +
+                            GUI::CPropertyRowDescriptor::NumberToText( s.prepareInMs, 1 ) + " ms; " + CORE::UInt32ToString( s.dabs ) + " dabs (last " + CORE::UInt32ToString( s.lastDabVertices ) +
+                            " vertices in " + GUI::CPropertyRowDescriptor::NumberToText( s.lastDabInMs, 2 ) + " ms, longest " + GUI::CPropertyRowDescriptor::NumberToText( s.maxDabInMs, 2 ) +
+                            " ms), buffers " + GUI::CPropertyRowDescriptor::NumberToText( s.maxFlushInMs, 2 ) + " ms at most, longest frame of a stroke " + GUI::CPropertyRowDescriptor::NumberToText( s.maxUpdateInMs, 2 ) +
+                            " ms, last commit " + GUI::CPropertyRowDescriptor::NumberToText( s.lastCommitInMs, 1 ) + " ms (" + CORE::UInt32ToString( s.lastStrokeVertices ) + " vertices)" );
+        return true;
+    }
+    // the rest names points: of the model (three numbers) or of the surface of the 3D view (two)
+    const bool pixels = "dabat" == verb || "strokeat" == verb;
+    const size_t size = pixels ? 2 : 3;
+    if ( arguments.empty() || 0 != arguments.size() % size || ( ( "dab" == verb || "dabat" == verb || "hover" == verb || "pickbone" == verb || "weight" == verb ) && arguments.size() != size ) )
+    {
+        TellRig( m_console, "Usage: rig dab|hover|pickbone|weight <x> <y> <z> | rig stroke <x> <y> <z> ... [shift] [ctrl] | rig dabat <px> <py> | rig strokeat <px> <py> ... [shift] [ctrl]" );
+        return true;
+    }
+    if ( pixels )
+    {
+        bool done = tool.BeginStrokeAt( CORE::StringToInt32( arguments[ 0 ], 0 ), CORE::StringToInt32( arguments[ 1 ], 0 ), modifiers );
+        if ( !done || !tool.IsStroking() )
+        {
+            TellRig( m_console, done ? "The bone that owns the spot is picked: " + tool.GetBone() : CORE::CString( "The model is not there" ) );
+            return true;
+        }
+        for ( size_t i=2; i+1<arguments.size(); i+=2 )
+            tool.MoveStrokeTo( CORE::StringToInt32( arguments[ i ], 0 ), CORE::StringToInt32( arguments[ i + 1 ], 0 ) );
+        done = tool.EndStroke( message );
+        TellRig( m_console, done ? message : "Not done: " + message );
+        return true;
+    }
+    CWeightPaintTool::TPointVector points;
+    for ( size_t i=0; i+2<arguments.size(); i+=3 )
+        points.push_back( CWeightPaintTool::TPoint( CORE::StringToFloat( arguments[ i ], 0.0f ), CORE::StringToFloat( arguments[ i + 1 ], 0.0f ), CORE::StringToFloat( arguments[ i + 2 ], 0.0f ) ) );
+    if ( "hover" == verb )
+    {
+        Int32 x = 0, y = 0;
+        if ( tool.GetSurfacePoint( points[ 0 ], x, y ) )
+        {
+            tool.HoverAt( x, y );
+            TellRig( m_console, "The brush is at pixel " + CORE::Int32ToString( x ) + ", " + CORE::Int32ToString( y ) );
+        }
+        else
+            TellRig( m_console, "The point is not in the 3D view" );
+    }
+    else if ( "pickbone" == verb )
+    {
+        const bool done = tool.PickBoneAt( points[ 0 ], message );
+        TellRig( m_console, done ? message : "Not done: " + message );
+    }
+    else if ( "weight" == verb )
+    {
+        Float32 weight = 0.0f;
+        UInt32 vertex = 0;
+        if ( tool.GetWeightAt( points[ 0 ], weight, vertex ) )
+            TellRig( m_console, "Weight of " + tool.GetBone() + " at vertex " + CORE::UInt32ToString( vertex ) + ": " + GUI::CPropertyRowDescriptor::NumberToText( weight, 4 ) );
+        else
+            TellRig( m_console, "Select a joint first: rig bone <joint>" );
+    }
+    else
+    {
+        const bool done = tool.StrokeAlong( points, modifiers, message );
+        TellRig( m_console, done ? message : "Not done: " + message );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    // the tools and the tabs of the Rigging mode: the mode is shown first
+    {
+        const CORE::CString::StringVector modeWords = argument.ParseElements( ' ', false );
+        CRiggingWorkspace::ETool tool = CRiggingWorkspace::TOOL_SELECT;
+        CRiggingWorkspace::ETab tab = CRiggingWorkspace::TAB_JOINT;
+        const bool isTool = 2 == modeWords.size() && "tool" == modeWords[ 0 ].Lowercase() && CRiggingWorkspace::ParseTool( modeWords[ 1 ], tool );
+        const bool isTab = 2 == modeWords.size() && "tab" == modeWords[ 0 ].Lowercase() && CRiggingWorkspace::ParseTab( modeWords[ 1 ], tab );
+        if ( 2 == modeWords.size() && "tab" == modeWords[ 0 ].Lowercase() && !isTab )
+        {
+            m_console.AppendLine( "rig tab <joint | tool | weights | mapping>" );
+            return false;
+        }
+        if ( isTool || isTab )
+        {
+            CRiggingWorkspace* rigging = m_shell.GetRiggingWorkspace();
+            CWorkbenchFrame* frame = m_shell.GetFrame();
+            if ( GUCEF_NULL == rigging || GUCEF_NULL == frame )
+            {
+                m_console.AppendLine( "The window has no Rigging mode" );
+                return false;
+            }
+            if ( CRiggingWorkspace::WorkspaceId != frame->GetWorkspaces().GetActiveId() )
+            {
+                if ( !frame->GetWorkspaces().SwitchTo( CRiggingWorkspace::WorkspaceId ) )
+                {
+                    m_console.AppendLine( "Rigging cannot be shown now" );
+                    return false;
+                }
+                m_console.AppendLine( "Switched to Rigging" );
+            }
+            const bool done = isTool ? rigging->StartTool( tool ) : rigging->ShowTab( tab );
+            m_console.AppendLine( done ? CORE::CString( "Rigging: " ) + ( isTool ? "tool " + CORE::CString( CRiggingWorkspace::GetToolName( rigging->GetActiveTool() ) )
+                                                                                  : "tab " + CORE::CString( CRiggingWorkspace::GetTabName( rigging->GetTab() ) ) )
+                                       : "Rigging: " + modeWords[ 0 ] + " " + modeWords[ 1 ] + " cannot be done now (see the messages)" );
+            return done;
+        }
+    }
+    // adding bones works on a model without a skeleton too
+    if ( CommandRigAuthoring( argument.ParseElements( ' ', false ) ) || CommandRigPaint( argument.ParseElements( ' ', false ) ) )
+        return true;
+    CSkeletonOverlay& overlay = m_shell.GetModelView().GetSkeletonOverlay();
+    if ( !overlay.IsAttached() )
+    {
+        m_console.AppendLine( "The model that is shown has no skeleton: rig addbone makes its root bone" );
+        return true;
+    }
+    // through the toggles of the 3D view where there is one, so that the tool bar shows what was set
+    GUI::CViewportForm* viewport = m_shell.GetViewport();
+    const CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString::Empty : words[ 0 ].Lowercase();
+    const CORE::CString value = words.size() > 1 ? words[ 1 ].Lowercase() : CORE::CString::Empty;
+    if ( ( "skeleton" == verb || "xray" == verb ) && ( "on" == value || "off" == value ) )
+    {
+        // the Skeleton toggle of the tool bar: Off, On, X-ray (Joints is the mode)
+        if ( "xray" == verb )
+            overlay.SetXRay( "on" == value );
+        const bool shown = "skeleton" == verb ? "on" == value : overlay.IsVisible();
+        const Int32 choice = !shown ? 0 : ( overlay.GetXRay() ? 2 : 1 );
+        if ( GUCEF_NULL == viewport || !viewport->SetToggleChoice( "bones", choice ) )
+            m_shell.GetModelView().SetSkeletonVisible( shown );
+    }
+    else
+    if ( "names" == verb && ( "none" == value || "selected" == value || "all" == value ) )
+    {
+        const Int32 mode = "none" == value ? (Int32) CSkeletonOverlay::NAMES_NONE : ( "selected" == value ? (Int32) CSkeletonOverlay::NAMES_SELECTED : (Int32) CSkeletonOverlay::NAMES_ALL );
+        overlay.SetNamesMode( static_cast< CSkeletonOverlay::ENamesMode >( mode ) );
+    }
+    else
+    if ( "mode" == verb && ( "model" == value || "joints" == value ) )
+        m_shell.SetJointSelectMode( "joints" == value );
+    else
+    if ( "select" == verb )
+    {
+        CORE::CString::StringVector names;
+        for ( size_t i=1; i<words.size(); ++i )
+        {
+            if ( overlay.FindJoint( words[ i ] ) < 0 )
+            {
+                m_console.AppendLine( "The skeleton has no joint " + words[ i ] );
+                return true;
+            }
+            names.push_back( words[ i ] );
+        }
+        m_shell.GetRigSelection().SelectAll( names );
+    }
+    else
+    if ( "size" == verb && words.size() > 1 )
+        overlay.SetSizeScale( CORE::StringToFloat( words[ 1 ], 1.0f ) );
+    else
+    if ( "joints" == verb )
+    {
+        for ( UInt32 i=0; i<overlay.GetJointCount(); ++i )
+            m_console.AppendLine( "  " + overlay.GetJoint( i ).treePath );
+        return true;
+    }
+    else
+    if ( "where" == verb && words.size() > 1 )
+    {
+        Ogre::Vector3 posed, rest;
+        if ( !m_shell.GetJointEditTool().GetJointModelPosition( words[ 1 ], posed, rest ) )
+        {
+            // without a joint edit: the skeleton of the overlay says it
+            const Int32 index = overlay.FindJoint( words[ 1 ] );
+            if ( index < 0 )
+            {
+                TellRig( m_console, "The skeleton has no joint " + words[ 1 ] );
+                return true;
+            }
+            overlay.Refresh();
+            const CSkeletonOverlay::SJoint& joint = overlay.GetJoint( (UInt32) index );
+            posed = Ogre::Vector3( joint.position.x, joint.position.y, joint.position.z );
+            rest = Ogre::Vector3( joint.bindPosition.x, joint.bindPosition.y, joint.bindPosition.z );
+        }
+        TellRig( m_console, words[ 1 ] + " in the model: posed " + VectorText( posed ) + "; rest (bind) " + VectorText( rest ) );
+        return true;
+    }
+    else
+    if ( "edit" == verb && ( "off" == value || "pose" == value || "bind" == value ) )
+    {
+        CRigEditSession& session = m_shell.GetRigEditSession();
+        if ( "off" == value )
+        {
+            if ( session.IsModified() )
+            {
+                TellRig( m_console, "The rig edits are not saved: rig save, or rig discard to drop them" );
+                return true;
+            }
+            m_shell.StopJointEdit( false );
+            TellRig( m_console, "Joint edit is off" );
+            return true;
+        }
+        if ( !m_shell.StartJointEdit( "bind" == value ? CRigEditSession::MODE_BIND : CRigEditSession::MODE_POSE ) )
+            TellRig( m_console, "Joint edit cannot start: " + session.GetProblem() );
+        else
+            TellRig( m_console, CORE::CString( "Joint edit " ) + value + "; the rig edit document is " + session.GetPlace().documentLocation );
+        return true;
+    }
+    else
+    if ( "move" == verb || "rotate" == verb || "place" == verb )
+    {
+        Ogre::Vector3 vector;
+        const bool rotate = "rotate" == verb;
+        if ( words.size() < ( rotate ? 6u : 5u ) || !ReadVector( words, 2, vector ) )
+        {
+            TellRig( m_console, rotate ? "Usage: rig rotate <joint> <axis x> <axis y> <axis z> <degrees>" : CORE::CString( "Usage: rig " ) + verb + " <joint> <x> <y> <z>" );
+            return true;
+        }
+        CORE::CString message;
+        CJointEditTool& tool = m_shell.GetJointEditTool();
+        bool done = false;
+        if ( rotate )
+            done = tool.RotateJoint( words[ 1 ], vector, CORE::StringToFloat( words[ 5 ], 0.0f ), message );
+        else
+        if ( "move" == verb )
+            done = tool.MoveJoint( words[ 1 ], vector, message );
+        else
+            done = tool.SetJointModelPosition( words[ 1 ], vector, message );
+        Ogre::Vector3 posed, rest;
+        if ( done && tool.GetJointModelPosition( words[ 1 ], posed, rest ) )
+            TellRig( m_console, words[ 1 ] + " " + verb + ": posed " + VectorText( posed ) + "; rest (bind) " + VectorText( rest ) + "; " + m_shell.GetRigEditSession().DescribeState() );
+        else
+            TellRig( m_console, "The joint was not changed: " + message );
+        return true;
+    }
+    else
+    if ( "frame" == verb )
+    {
+        // the camera on a joint: from a distance (metres of the model) and angles (degrees), for a close look and for scripted pictures
+        const CORE::CString joint = words.size() > 1 ? words[ 1 ] : m_shell.GetRigSelection().GetPrimary();
+        const Int32 index = overlay.FindJoint( joint );
+        if ( index < 0 )
+        {
+            TellRig( m_console, "The skeleton has no joint " + joint );
+            return true;
+        }
+        overlay.Refresh();
+        const CSkeletonOverlay::TPoint& at = overlay.GetJoint( (UInt32) index ).position;
+        const Ogre::Vector3 world = m_shell.GetStage().GetContentNode()->convertLocalToWorldPosition( Ogre::Vector3( at.x, at.y, at.z ) );
+        COrbitController& controller = m_shell.GetController();
+        controller.SetTarget( COrbitController::SVector3( world.x, world.y, world.z ) );
+        if ( words.size() > 2 )
+            controller.SetDistance( CORE::StringToFloat( words[ 2 ], controller.GetDistance() ) );
+        if ( words.size() > 4 )
+            controller.SetAngles( CORE::StringToFloat( words[ 3 ], 0.0f ) * 3.14159265f / 180.0f, CORE::StringToFloat( words[ 4 ], 0.0f ) * 3.14159265f / 180.0f );
+        m_shell.GetStage().ApplyController( controller );
+        TellRig( m_console, "The camera looks at " + joint );
+        return true;
+    }
+    else
+    if ( "reset" == verb )
+    {
+        m_shell.GetJointEditTool().ResetPose();
+        TellRig( m_console, "The pose is reset: every joint is in its rest pose" );
+        return true;
+    }
+    else
+    if ( "undo" == verb || "redo" == verb )
+    {
+        CRigEditSession& session = m_shell.GetRigEditSession();
+        const bool done = "undo" == verb ? session.Undo() : session.Redo();
+        TellRig( m_console, done ? verb + " done; " + session.DescribeState() : "Nothing to " + verb );
+        return true;
+    }
+    else
+    if ( "save" == verb )
+    {
+        const bool saved = m_shell.SaveRigEdits();
+        TellRig( m_console, saved ? "The rig edits are saved to " + m_shell.GetRigEditSession().GetPlace().documentLocation : "The rig edits are not saved: " + m_shell.GetRigEditSession().GetProblem() );
+        return true;
+    }
+    else
+    if ( "discard" == verb )
+    {
+        m_shell.StopJointEdit( false );
+        TellRig( m_console, "The rig edits that were not saved are dropped; joint edit is off" );
+        return true;
+    }
+    else
+    if ( "cook" == verb )
+    {
+        const bool started = m_shell.CookRigEdits();
+        TellRig( m_console, started ? "Apply and cook is started: the cooked output is shown when it is done" : "Apply and cook did not start: see the report" );
+        return true;
+    }
+    else
+    if ( "children" == verb && ( "keep" == value || "follow" == value ) )
+    {
+        m_shell.GetJointEditTool().SetChildrenFollow( "follow" == value );
+        TellRig( m_console, "The children of a joint moved in bind mode " + CORE::CString( "follow" == value ? "follow it" : "keep their place" ) );
+        return true;
+    }
+    else
+    if ( "gizmo" == verb && ( "move" == value || "rotate" == value || "off" == value ) )
+    {
+        typedef GUI::CTransformGizmoController::TGizmo TGizmo;
+        m_shell.GetJointEditTool().GetGizmo().SetMode( "move" == value ? TGizmo::GIZMOMODE_TRANSLATE : ( "rotate" == value ? TGizmo::GIZMOMODE_ROTATE : TGizmo::GIZMOMODE_OFF ) );
+        return true;
+    }
+    else
+    if ( "edits" == verb )
+    {
+        const CRigEditHistory* history = m_shell.GetRigEditSession().GetHistory();
+        if ( GUCEF_NULL == history )
+        {
+            TellRig( m_console, "There is no joint edit" );
+            return true;
+        }
+        for ( UInt32 i=0; i<history->GetOperationCount(); ++i )
+        {
+            const CORE::CDataNode* op = history->GetOperation( i );
+            TellRig( m_console, CORE::CString( i < history->GetCursor() ? "  " : "  (undone) " ) + op->GetAttributeValueOrChildValueByName( "op" ).AsString() + " " +
+                                op->GetAttributeValueOrChildValueByName( "bone" ).AsString() );
+        }
+        TellRig( m_console, m_shell.GetRigEditSession().DescribeState() );
+        return true;
+    }
+    else
+    if ( !verb.IsNULLOrEmpty() )
+    {
+        m_console.AppendLine( "Usage: rig [skeleton on|off | xray on|off | names none|selected|all | mode model|joints | select <joint> ... | size <0.25 .. 4> | joints | where <joint> | edit off|pose|bind | "
+                              "move <joint> <dx> <dy> <dz> | rotate <joint> <ax> <ay> <az> <degrees> | place <joint> <x> <y> <z> | reset | undo | redo | save | discard | cook | children keep|follow | gizmo move|rotate|off | edits]" );
+        return true;
+    }
+    CORE::CString selected;
+    const CORE::CString::StringVector& joints = m_shell.GetRigSelection().GetSelected();
+    for ( size_t i=0; i<joints.size(); ++i )
+    {
+        if ( 0 != i )
+            selected += ", ";
+        selected += joints[ i ];
+    }
+    m_console.AppendLine( CORE::UInt32ToString( overlay.GetJointCount() ) + " joints; skeleton " + ( overlay.IsVisible() ? "on" : "off" ) + ", x-ray " + ( overlay.GetXRay() ? "on" : "off" ) +
+                          ", names " + CSkeletonOverlay::GetNamesModeName( overlay.GetNamesMode() ) + ", select " + ( m_shell.GetJointPickTool().IsActive() ? "joints" : "model" ) +
+                          ", size " + GUI::CPropertyRowDescriptor::NumberToText( overlay.GetSizeScale(), 2 ) + "; selected: " + ( selected.IsNULLOrEmpty() ? CORE::CString( "none" ) : selected ) );
+    const CRigEditSession& session = m_shell.GetRigEditSession();
+    if ( session.IsActive() || session.IsLoading() )
+        TellRig( m_console, "Joint edit: " + session.DescribeState() + "; document " + session.GetPlace().documentLocation );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CORE::CString&
 CWorkbenchConsoleCommands::GetClassTypeName( void ) const
 {GUCEF_TRACE;
 
     static const CORE::CString classTypeName = "GUCEF::ASSETWORKBENCH::CWorkbenchConsoleCommands";
     return classTypeName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchConsoleCommands::Say( const CORE::CString& line )
+{GUCEF_TRACE;
+
+    m_console.AppendLine( line );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "anim: " << line );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandAnim( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CWorkbenchAnimation* animation = m_shell.GetAnimation();
+    CModelAnimator& animator = m_shell.GetModelView().GetAnimator();
+    GUI::CTimelineForm* timeline = m_shell.GetTimeline();
+    const CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString( "state" ) : words[ 0 ].Lowercase();
+    CORE::CString rest;
+    for ( size_t i=1; i<words.size(); ++i )
+        rest += ( 1 == i ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ i ];
+    CORE::CString problem;
+    if ( GUCEF_NULL == animation || GUCEF_NULL == timeline )
+    {
+        Say( "anim: the shell is not made" );
+        return true;
+    }
+    // the tabs and the filter of the key tracks of the Animator mode: the mode is shown first
+    if ( "tab" == verb || "tracks" == verb )
+    {
+        CAnimatorWorkspace* animatorMode = m_shell.GetAnimatorWorkspace();
+        CWorkbenchFrame* frame = m_shell.GetFrame();
+        CAnimatorWorkspace::ETab tab = CAnimatorWorkspace::TAB_CLIP;
+        GUI::CTimelineForm::ETrackFilter filter = GUI::CTimelineForm::TRACKFILTER_ALL;
+        const bool isTab = "tab" == verb && 2 == words.size() && CAnimatorWorkspace::ParseTab( words[ 1 ], tab );
+        bool isTracks = "tracks" == verb && words.size() >= 2 && GUI::CTimelineForm::StringToTrackFilter( words[ 1 ].Lowercase(), filter );
+        CORE::CString text;
+        for ( size_t i=2; i<words.size(); ++i )
+            text += ( 2 == i ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ i ];
+        if ( "tracks" == verb && words.size() >= 2 && !isTracks )
+        {
+            // only words: every track whose name has them
+            filter = GUI::CTimelineForm::TRACKFILTER_ALL;
+            text = rest;
+            isTracks = true;
+        }
+        if ( !isTab && !isTracks )
+        {
+            Say( "tab" == verb ? "anim tab <clip | graph | rig>" : "anim tracks <all | keyed | selected | <words>> [<words>]" );
+            return true;
+        }
+        if ( GUCEF_NULL == animatorMode || GUCEF_NULL == frame )
+        {
+            Say( "The window has no Animator mode" );
+            return true;
+        }
+        if ( CAnimatorWorkspace::WorkspaceId != frame->GetWorkspaces().GetActiveId() )
+        {
+            if ( !frame->GetWorkspaces().SwitchTo( CAnimatorWorkspace::WorkspaceId ) )
+            {
+                Say( "The Animator cannot be shown now" );
+                return true;
+            }
+            Say( "Switched to Animator" );
+        }
+        if ( isTab )
+        {
+            animatorMode->ShowTab( tab );
+            Say( CORE::CString( "Animator: tab " ) + CAnimatorWorkspace::GetTabName( animatorMode->GetTab() ) );
+        }
+        else
+        {
+            animatorMode->SetTrackFilter( filter, text );
+            Say( "Animator: key tracks " + GUI::CTimelineForm::TrackFilterToString( filter ) + ( text.IsNULLOrEmpty() ? CORE::CString::Empty : " with \"" + text + "\"" ) +
+                 ", " + CORE::UInt32ToString( (UInt32) timeline->GetFilteredTracks().size() ) + " of " + CORE::UInt32ToString( (UInt32) timeline->GetKeyTracks().size() ) + " shown" );
+        }
+        return true;
+    }
+    if ( "state" == verb )
+        Say( animator.DescribeState() );
+    else
+    if ( "list" == verb )
+    {
+        const CModelAnimator::TSourceVector& sources = animator.GetSources();
+        if ( sources.empty() )
+            Say( "No animations: " + ( animator.IsAttached() ? CORE::CString( "the skeleton has none" ) : CORE::CString( "no model with a skeleton is shown" ) ) );
+        for ( size_t i=0; i<sources.size(); ++i )
+            Say( CORE::UInt32ToString( (UInt32) i ) + ( (Int32) i == animator.GetSelected() ? " * " : "   " ) + sources[ i ].name + " (" +
+                 CORE::UInt32ToString( sources[ i ].lengthInMs ) + " ms): " + sources[ i ].description );
+    }
+    else
+    if ( "play" == verb )
+    {
+        if ( !animation->Play( rest.IsNULLOrEmpty() ? CORE::CString( "none" ) : rest, problem ) )
+            Say( "anim play: " + problem );
+        else
+        {
+            if ( animator.GetSelected() >= 0 )
+            {
+                timeline->SetLooping( true );
+                timeline->Play();
+            }
+            Say( animator.DescribeState() );
+        }
+    }
+    else
+    if ( "time" == verb && words.size() >= 2 )
+    {
+        timeline->Pause();
+        timeline->SetTime( (UInt32) ( CORE::StringToFloat( words[ 1 ] ) * 1000.0f + 0.5f ) );
+        Say( animator.DescribeState() );
+    }
+    else
+    if ( "pause" == verb )
+        timeline->Pause();
+    else
+    if ( "resume" == verb )
+        timeline->Play();
+    else
+    if ( "params" == verb )
+    {
+        const ANIMATION::CAnimationParameterBlock* parameters = animator.GetParameters();
+        if ( GUCEF_NULL == parameters )
+            Say( "What plays has no parameters (only graphs and procedural motion have them)" );
+        else
+            for ( UInt32 p=0; p<parameters->GetParameterCount(); ++p )
+            {
+                const ANIMATION::CAnimationParameterBlock::SParameterInfo& info = parameters->GetParameterInfo( p );
+                Say( info.name + " (" + ANIMATION::ToString( info.type ) + ( info.hasRange ? ", " + CORE::FloatToString( info.minimum ) + " .. " + CORE::FloatToString( info.maximum ) : CORE::CString::Empty ) +
+                     ") = " + animator.GetParameterText( p ) );
+            }
+    }
+    else
+    if ( ( "set" == verb && words.size() >= 3 ) || ( "trigger" == verb && words.size() >= 2 ) )
+    {
+        CORE::CString value;
+        for ( size_t i=2; i<words.size(); ++i )
+            value += ( 2 == i ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ i ];
+        // through the panel when it shows the parameter, as a click does
+        CAnimationPanelForm* panel = animation->GetPanel();
+        const bool viaPanel = GUCEF_NULL != panel && animation->IsPanelShown() && panel->SetParameterValue( words[ 1 ], "trigger" == verb ? CORE::CString( "fire" ) : value );
+        if ( !viaPanel && !animator.SetParameter( words[ 1 ], "trigger" == verb ? CORE::CString( "fire" ) : value, problem ) )
+            Say( "anim " + verb + ": " + problem );
+        else
+        {
+            if ( !timeline->IsPlaying() )
+                m_shell.GetModelView().SetClipTime( (UInt32) ( animator.GetTime() * 1000.0 + 0.5 ), false );
+            Say( animator.DescribeState() );
+        }
+    }
+    else
+    if ( "rootmotion" == verb && words.size() >= 2 )
+    {
+        const CORE::CString mode = words[ 1 ].Lowercase();
+        if ( "inplace" == mode || "in-place" == mode || "off" == mode )
+            animator.SetRootMotionMode( ANIMATION::ROOTMOTIONMODE_IN_PLACE );
+        else
+        if ( "extract" == mode )
+            animator.SetRootMotionMode( ANIMATION::ROOTMOTIONMODE_EXTRACT );
+        else
+        if ( "apply" == mode || "on" == mode )
+            animator.SetRootMotionMode( ANIMATION::ROOTMOTIONMODE_APPLY_TO_ROOT );
+        else
+        {
+            Say( "anim rootmotion inplace|extract|apply" );
+            return true;
+        }
+        m_shell.GetModelView().SetClipTime( (UInt32) ( animator.GetTime() * 1000.0 + 0.5 ), false );
+        animation->OnSourceSelected();
+        Say( animator.DescribeState() );
+    }
+    else
+    if ( "layerclip" == verb && words.size() >= 2 )
+    {
+        if ( !animator.SetLayerClip( words[ 1 ].Equals( "graph", false ) ? CORE::CString::Empty : words[ 1 ], problem ) )
+            Say( "anim layerclip: " + problem );
+        else
+        {
+            animation->OnSourceSelected();
+            Say( animator.DescribeState() );
+        }
+    }
+    else
+    if ( "panel" == verb && words.size() >= 2 )
+    {
+        animation->SetPanelWanted( !words[ 1 ].Equals( "off", false ) );
+        Say( CORE::CString( "The animation panel is " ) + ( animation->IsPanelWanted() ? "on" : "off" ) );
+    }
+    else
+    if ( "map" == verb )
+        return CommandAnimMap( words );
+    else
+    if ( "library" == verb )
+        return CommandAnimLibrary( words );
+    else
+    if ( "clip" == verb )
+        return CommandAnimClip( words );
+    else
+    if ( "placeholders" == verb )
+    {
+        if ( words.size() >= 2 && words[ 1 ].Equals( "write", false ) )
+        {
+            CORE::CString::StringVector written;
+            if ( !animation->WritePlaceholders( words.size() >= 3 ? words[ 2 ] : CORE::CString::Empty, written, problem ) )
+                Say( "anim placeholders write: " + problem );
+            else
+                for ( size_t i=0; i<written.size(); ++i )
+                    Say( "wrote " + written[ i ] );
+        }
+        else
+            for ( UInt32 m=0; m<ANIMATION::CHumanoidPlaceholderClips::GetMotionCount(); ++m )
+                Say( CORE::CString( ANIMATION::CHumanoidPlaceholderClips::GetMotionName( m ) ) + " (" + ANIMATION::CHumanoidPlaceholderClips::GetLibraryPath( m ) + "): " +
+                     ANIMATION::CHumanoidPlaceholderClips::GetMotionDescription( m ) );
+    }
+    else
+        Say( "Usage: anim [state | list | play <name>|none | time <s> | pause | resume | params | set <p> <v> | trigger <t> | rootmotion inplace|extract|apply | layerclip <motion>|graph | panel on|off | map ... | library ... | placeholders ...]" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandAnimMap( const CORE::CString::StringVector& words )
+{GUCEF_TRACE;
+
+    CWorkbenchAnimation* animation = m_shell.GetAnimation();
+    CRigMappingForm* form = animation->GetMappingForm();
+    const CModelAnimator& animator = m_shell.GetModelView().GetAnimator();
+    const CORE::CString verb = words.size() >= 2 ? words[ 1 ].Lowercase() : CORE::CString( "open" );
+    CORE::CString problem;
+    // the verbs that edit work on the form: it opens with the mapping in use
+    if ( ( "set" == verb || "clear" == verb || "add" == verb || "rows" == verb || "open" == verb ) && !animation->IsMappingFormShown() && !animation->OpenMappingForm( problem ) )
+    {
+        Say( "anim map: " + problem );
+        return true;
+    }
+    if ( "open" == verb || "rows" == verb )
+    {
+        Say( "Mapping: " + animator.DescribeMapping() );
+        CORE::CString::StringVector rows;
+        form->GetRows( rows );
+        for ( size_t r=0; r<rows.size(); ++r )
+            Say( rows[ r ].ReplaceChar( '\t', ' ' ) );
+        const ANIMATION::CRigMappingProposal& proposal = animator.GetProposal();
+        for ( size_t w=0; w<proposal.warnings.size(); ++w )
+            Say( "warning: " + proposal.warnings[ w ] );
+    }
+    else
+    if ( "close" == verb )
+        animation->CloseMappingForm();
+    else
+    if ( ( "set" == verb && words.size() >= 4 ) || ( "clear" == verb && words.size() >= 3 ) )
+    {
+        if ( !form->SetRoleBone( words[ 2 ], "set" == verb ? words[ 3 ] : CORE::CString::Empty, problem ) )
+            Say( "anim map " + verb + ": " + problem );
+        else
+            Say( "Mapping: " + animator.DescribeMapping() );
+    }
+    else
+    if ( "add" == verb && words.size() >= 3 )
+    {
+        if ( !form->AddProfile( words[ 2 ], words.size() >= 4 ? words[ 3 ] : CORE::CString::Empty, problem ) )
+            Say( "anim map add: " + problem );
+        else
+            Say( "Mapping: " + animator.DescribeMapping() );
+    }
+    else
+    if ( "save" == verb )
+    {
+        CORE::CString vfsPath, location;
+        animation->GetMappingDocument( vfsPath, location );
+        if ( !animation->SaveMapping( problem ) )
+            Say( "anim map save: " + problem );
+        else
+            Say( "Saving the rig mapping to " + location + ( animation->IsBusy() ? " once the skeleton of the converter is read" : CORE::CString::Empty ) );
+    }
+    else
+    if ( "load" == verb )
+    {
+        if ( !animation->LoadMapping( problem ) )
+            Say( "anim map load: " + problem );
+        else
+            Say( "Mapping: " + animator.DescribeMapping() );
+    }
+    else
+    if ( "revert" == verb )
+    {
+        if ( !animation->IsMappingFormShown() )
+            animation->OpenMappingForm( problem );
+        form->Press( "Revert" );
+        Say( "Mapping: " + animator.DescribeMapping() );
+    }
+    else
+        Say( "Usage: anim map [open | close | rows | set <profile.Role> <bone>|<first>..<last> | clear <profile.Role> | add <profile> [<attach role>] | save | load | revert]" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandAnimLibrary( const CORE::CString::StringVector& words )
+{GUCEF_TRACE;
+
+    CWorkbenchAnimation* animation = m_shell.GetAnimation();
+    CClipLibraryForm* form = animation->GetLibraryForm();
+    const CORE::CString verb = words.size() >= 2 ? words[ 1 ].Lowercase() : CORE::CString( "open" );
+    CORE::CString problem;
+    if ( ( "open" == verb || "filter" == verb || "list" == verb || "preview" == verb ) && !animation->IsLibraryFormShown() && !animation->OpenLibraryForm( problem ) )
+    {
+        Say( "anim library: " + problem );
+        return true;
+    }
+    if ( "close" == verb )
+        animation->CloseLibraryForm();
+    else
+    if ( "rescan" == verb )
+    {
+        CORE::CString report;
+        animation->RescanLibrary( report );
+        Say( report );
+    }
+    else
+    if ( "add" == verb && words.size() >= 3 )
+    {
+        if ( !animation->GetLibrary().AddRoot( words[ 2 ] ) )
+            Say( "anim library add: the folder is a root already or empty" );
+        CORE::CString report;
+        animation->RescanLibrary( report );
+        Say( report );
+    }
+    else
+    if ( "filter" == verb && words.size() >= 3 )
+    {
+        CORE::CString text;
+        for ( size_t i=4; i<words.size(); ++i )
+            text += ( 4 == i ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ i ];
+        form->SetFilter( "-" == words[ 2 ] ? CORE::CString::Empty : words[ 2 ], words.size() >= 4 && "-" != words[ 3 ] ? words[ 3 ] : CORE::CString::Empty, text );
+        Say( form->GetStatus() );
+    }
+    else
+    if ( "preview" == verb && words.size() >= 3 )
+    {
+        CORE::CString name;
+        for ( size_t i=2; i<words.size(); ++i )
+            name += ( 2 == i ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ i ];
+        if ( !form->SelectClip( name ) )
+            Say( "anim library preview: no shown clip is named " + name );
+        else
+        if ( !animation->PreviewLibraryClip( form->GetSelectedPath(), problem ) )
+            Say( "anim library preview: " + problem );
+        else
+            Say( form->GetStatus() );
+    }
+    else
+    if ( "edit" == verb && words.size() >= 3 )
+    {
+        CORE::CString name;
+        for ( size_t i=2; i<words.size(); ++i )
+            name += ( 2 == i ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ i ];
+        if ( !animation->IsLibraryFormShown() )
+            animation->OpenLibraryForm( problem );
+        if ( !form->SelectClip( name ) )
+            Say( "anim library edit: no shown clip is named " + name );
+        else
+        if ( !animation->EditCopyOfLibraryClip( form->GetSelectedPath(), CORE::CString::Empty, problem ) )
+            Say( "anim library edit: " + problem );
+        else
+            Say( animation->GetAuthoring().Describe() );
+    }
+    if ( "open" == verb || "list" == verb || "rescan" == verb )
+    {
+        const ANIMATION::CAnimationClipLibrary::TEntryVector& shown = form->GetShownClips();
+        Say( form->GetStatus() );
+        for ( size_t c=0; c<shown.size(); ++c )
+            Say( shown[ c ]->path + ": " + shown[ c ]->info.name + ( shown[ c ]->IsRoleSpace() ? " (" + shown[ c ]->info.profileId + ")" : CORE::CString( " (skeleton)" ) ) );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandAnimClip( const CORE::CString::StringVector& words )
+{GUCEF_TRACE;
+
+    CWorkbenchAnimation* animation = m_shell.GetAnimation();
+    CClipAuthoring& authoring = animation->GetAuthoring();
+    const CORE::CString verb = words.size() >= 2 ? words[ 1 ].Lowercase() : CORE::CString( "state" );
+    CORE::CString rest;
+    for ( size_t i=2; i<words.size(); ++i )
+        rest += ( 2 == i ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ i ];
+    const CORE::CString unsaved = "the clip has changes that are not saved: anim clip save, or anim clip discard";
+    CORE::CString problem;
+    bool done = true;
+    if ( "state" == verb )
+    {
+        Say( authoring.Describe() );
+        if ( authoring.IsOpen() )
+            Say( "Undo: " + ( authoring.CanUndo() ? authoring.GetUndoDescription() : CORE::CString( "-" ) ) + "; redo: " + ( authoring.CanRedo() ? authoring.GetRedoDescription() : CORE::CString( "-" ) ) );
+        return true;
+    }
+    if ( "open" == verb )
+        done = animation->OpenAuthoringForm( problem );
+    else
+    if ( "close" == verb || "discard" == verb )
+    {
+        if ( "close" == verb && authoring.IsModified() )
+        {
+            Say( "anim clip close: " + unsaved );
+            return true;
+        }
+        animation->CloseClip();
+        animation->CloseAuthoringForm();
+    }
+    else
+    if ( ( "new" == verb || "copy" == verb || "edit" == verb ) && authoring.IsModified() )
+    {
+        Say( "anim clip " + verb + ": " + unsaved );
+        return true;
+    }
+    else
+    if ( "new" == verb )
+    {
+        const CORE::CString name = words.size() >= 3 ? words[ 2 ] : CORE::CString( "new clip" );
+        const Float32 duration = words.size() >= 4 ? CORE::StringToFloat( words[ 3 ] ) : 2.0f;
+        done = animation->NewClip( name, duration, problem );
+    }
+    else
+    if ( "copy" == verb )
+        done = animation->EditCopyOfSource( rest, CORE::CString::Empty, problem );
+    else
+    if ( "edit" == verb && !rest.IsNULLOrEmpty() )
+        done = animation->EditCopyOfLibraryClip( rest, CORE::CString::Empty, problem );
+    else
+    if ( "set" == verb )
+    {
+        const ANIMATION::CAnimationClipInfo& info = authoring.GetEditor().GetInfo();
+        CORE::CString name = info.name;
+        Float32 duration = info.duration;
+        bool loop = info.loop;
+        CORE::CString::StringVector tags = info.tags;
+        for ( size_t i=2; i<words.size(); ++i )
+        {
+            const Int32 equals = words[ i ].HasChar( '=', true );
+            if ( equals <= 0 )
+                continue;
+            const CORE::CString key = words[ i ].SubstrFromRange( 0, (UInt32) equals ).Lowercase();
+            const CORE::CString value = words[ i ].SubstrFromRange( (UInt32) equals + 1, words[ i ].Length() );
+            if ( "name" == key )
+                name = value;
+            else
+            if ( "length" == key )
+                duration = CORE::StringToFloat( value );
+            else
+            if ( "loop" == key )
+                loop = value.Equals( "on", false ) || value.Equals( "true", false ) || "1" == value;
+            else
+            if ( "tags" == key )
+                tags = value.ParseElements( ',', false );
+        }
+        done = animation->SetClipSettings( name, duration, loop, tags, problem );
+    }
+    else
+    if ( "key" == verb )
+    {
+        const bool all = words.size() >= 3 && words[ 2 ].Equals( "all", false );
+        CORE::CString::StringVector bones;
+        for ( size_t i=2; i<words.size() && !all; ++i )
+            bones.push_back( words[ i ] );
+        done = animation->KeyPose( all, bones, problem );
+    }
+    else
+    if ( "copypose" == verb )
+        done = animation->CopyPose( problem );
+    else
+    if ( "pastepose" == verb )
+        done = animation->PastePose( problem );
+    else
+    if ( "tracks" == verb )
+    {
+        const GUI::CTimelineForm* timeline = m_shell.GetTimeline();
+        const GUI::CTimelineForm::TKeyTrackVector& tracks = timeline->GetKeyTracks();
+        if ( tracks.empty() )
+            Say( "No key tracks are shown (the clip has no keys, or another animation plays)" );
+        for ( UInt32 t=0; t<(UInt32) tracks.size(); ++t )
+        {
+            CORE::CString line = tracks[ t ].name + ":";
+            for ( UInt32 k=0; k<(UInt32) tracks[ t ].keyTimesInMs.size(); ++k )
+                line += CORE::CString( " " ) + ( timeline->IsKeySelected( t, k ) ? "*" : "" ) + CORE::FloatToString( 0.001f * (Float32) tracks[ t ].keyTimesInMs[ k ] );
+            Say( line );
+        }
+        return true;
+    }
+    else
+    if ( "select" == verb && words.size() >= 4 )
+    {
+        CORE::CString track;
+        for ( size_t i=4; i<words.size(); ++i )
+            track += ( 4 == i ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ i ];
+        Say( CORE::UInt32ToString( animation->SelectKeys( CORE::StringToFloat( words[ 2 ] ), CORE::StringToFloat( words[ 3 ] ), track ) ) + " keys selected" );
+        return true;
+    }
+    else
+    if ( "delete" == verb )
+        done = words.size() >= 4 ? authoring.RemoveKeysInRange( CORE::StringToFloat( words[ 2 ] ), CORE::StringToFloat( words[ 3 ] ), problem ) : animation->DeleteSelectedKeys( problem );
+    else
+    if ( "move" == verb && words.size() >= 3 )
+        done = animation->MoveSelectedKeys( CORE::StringToFloat( words[ 2 ] ), problem );
+    else
+    if ( "ease" == verb && words.size() >= 3 )
+        done = animation->EaseSelectedKeys( words[ 2 ], problem );
+    else
+    if ( "mirror" == verb )
+        done = animation->Mirror( words.size() >= 3 && words[ 2 ].Equals( "clip", false ), problem );
+    else
+    if ( "event" == verb && !rest.IsNULLOrEmpty() )
+        done = animation->AddEvent( rest, problem );
+    else
+    if ( "unevent" == verb && words.size() >= 3 )
+        done = authoring.RemoveEvent( CORE::StringToUInt32( words[ 2 ] ), problem );
+    else
+    if ( "undo" == verb || "redo" == verb )
+    {
+        done = "undo" == verb ? animation->UndoClip() : animation->RedoClip();
+        if ( !done )
+            problem = "there is nothing to " + verb;
+    }
+    else
+    if ( "save" == verb )
+    {
+        CORE::CString::StringVector written;
+        done = animation->SaveClip( written, problem );
+        for ( size_t w=0; done && w<written.size(); ++w )
+            Say( "wrote " + written[ w ] );
+    }
+    else
+    {
+        Say( "Usage: anim clip [state | open | close | new [<name>] [<seconds>] | copy [<source>] | edit <library path> | set name=.. length=.. loop=on|off tags=a,b | key [all | <bone> ...] | "
+             "copypose | pastepose | tracks | select <from> <to> [<track>] | delete [<from> <to>] | move <s> | ease <name> | mirror [clip] | event <name> | unevent <i> | undo | redo | save | discard]" );
+        return true;
+    }
+    if ( !done )
+        Say( "anim clip " + verb + ": " + problem );
+    else
+        Say( authoring.Describe() );
+    return true;
 }
 
 /*-------------------------------------------------------------------------//

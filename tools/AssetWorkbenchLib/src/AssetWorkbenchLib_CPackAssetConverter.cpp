@@ -136,6 +136,26 @@ CORE::CString CPackAssetConverter::GetSourceMountPoint( const SRequest& request 
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** The file written into a cache folder when it is mounted: finding it through the mount tells which folder the mount is of */
+const char* const MountMarkerName = "wbmount.marker";
+
+bool
+IsMountOfFolder( VFS::CVFS& vfs, const CORE::CString& mountPoint, const CORE::CString& folder )
+{
+    CORE::CString actual;
+    if ( !vfs.GetActualFilePath( mountPoint + "/" + MountMarkerName, actual ) )
+        return false;
+    CORE::CString wanted = folder;
+    CORE::AppendToPath( wanted, MountMarkerName );
+    return CORE::RelativePath( actual ).ReplaceChar( '\\', '/' ) == CORE::RelativePath( wanted ).ReplaceChar( '\\', '/' );
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CPackAssetConverter::Mount( const SRequest& request )
 {GUCEF_TRACE;
@@ -145,12 +165,22 @@ CPackAssetConverter::Mount( const SRequest& request )
     if ( !CORE::DirExists( cache ) )
         CORE::CreateDirs( cache );
     if ( vfs.IsMountedArchive( GetCacheMountPoint( request ) ) )
-        return true;
+    {
+        // the mount of the same pack id can be of another cache folder (the cache moved, another workbench in the process): that one is stale.
+        // A mount of this folder stays: mounting it again would take it from under a conversion or a load that reads it on its thread
+        if ( IsMountOfFolder( vfs, GetCacheMountPoint( request ), cache ) )
+            return true;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CPackAssetConverter: The mount " << GetCacheMountPoint( request ) << " is of another folder than " << cache << ": it is mounted again" );
+        Unmount( request );
+    }
     if ( !vfs.MountArchive( "AssetWorkbench/pack/" + request.id + "/w", cache, VFS::CVFS::FileSystemArchiveTypeName, GetCacheMountPoint( request ), true, false, cache ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CPackAssetConverter: The cache folder " << cache << " cannot be mounted" );
         return false;
     }
+    CORE::CDynamicBuffer marker;
+    marker.Append( "1", 1 );
+    vfs.StoreAsFile( GetCacheMountPoint( request ) + "/" + MountMarkerName, marker, 0, true );
     if ( !request.sourceDisk.IsNULLOrEmpty() )
     {
         const CORE::CString folder = CORE::StripFilename( CORE::RelativePath( request.sourceDisk ) );
@@ -401,6 +431,12 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
         }
         result.mainFile.Clear();
         const ASSETCONVERTER::CConversionReport::TEntryVector& cooked = job.report.GetEntries();
+        // what the cooker could not make is in the report: the log says it, so that a missing mesh has a reason
+        for ( size_t i=0; i<cooked.size(); ++i )
+            for ( size_t k=0; k<cooked[ i ].items.size(); ++k )
+                if ( ASSETCONVERTER::REPORTITEM_ERROR == cooked[ i ].items[ k ].kind )
+                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CPackAssetConverter: The cook of " << request.assetPath << ": " << cooked[ i ].items[ k ].source << ": " <<
+                                       cooked[ i ].items[ k ].subject << ": " << cooked[ i ].items[ k ].message );
         for ( size_t i=0; i<cooked.size(); ++i )
         {
             if ( cooked[ i ].assetPath != request.assetPath )

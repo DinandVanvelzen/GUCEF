@@ -49,6 +49,9 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
+namespace GEOMETRY {
+template < typename T > class CTRay3D;
+}
 namespace ASSETWORKBENCH {
 
 /*-------------------------------------------------------------------------//
@@ -96,6 +99,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
 
     /** The model whose cell holds the ground point (x, z) of the arrangement; -1 for none (the click of the user on the ground) */
     Int32 FindModelAtGroundPoint( Float32 x, Float32 z ) const;
+
+    /**
+     *  The model whose cell holds the point where the ray (in the space of the scene, as COrbitController::GetPickRay() makes it)
+     *  meets the ground of the arrangement; -1 for none, also for a ray that does not come down to the ground
+     */
+    Int32 FindModelAtRay( const GEOMETRY::CTRay3D< Float32 >& ray ) const;
+
+    /** The model that the inspector says more about, -1 for none; false for an index that is not there */
+    bool SetSelectedModel( Int32 index );
+    Int32 GetSelectedModel( void ) const;
 
     /** The lines of a text on the ground, for the labels and the tests: the text in capitals of 5 by 7 dots, one line per run of dots, the left end of the text at (x, z), running along +X */
     static void AddTextLines( CWorkbenchStage::TLineVertexVector& lines, const CORE::CString& text, Float32 x, Float32 z, Float32 height, Float32 red, Float32 green, Float32 blue );
@@ -149,6 +162,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CShowcaseView
     GUCEF::vector< UInt32 > m_sortedToEntry;
     UInt32 m_skipped;
     bool m_arranged;
+    Int32 m_selected;
     class CLabelFader;
     CLabelFader* m_fader;
 };

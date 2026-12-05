@@ -42,6 +42,9 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
+namespace GEOMETRY {
+template < typename T > class CTRay3D;
+}
 namespace ASSETWORKBENCH {
 
 /*-------------------------------------------------------------------------//
@@ -54,7 +57,8 @@ namespace ASSETWORKBENCH {
  *  The camera of a model view as a point looked at, a distance and two angles (y is up). It is the controller of a
  *  CViewportForm: the left button orbits, the middle or right button, or the left button with Shift, pans, the wheel moves
  *  closer and further away, F frames the bounds again and the keys 1 to 4 pick the fixed views. It does the arithmetic only and
- *  knows nothing of Ogre: the stage reads GetEye() and GetTarget() when ConsumeChanged() says that the view moved.
+ *  knows nothing of Ogre: the stage reads GetEye() and GetTarget() when ConsumeChanged() says that the view moved, and
+ *  GetPickRay() is the ray of the camera through a point of the surface.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP COrbitController : public GUI::CIViewportController
 {
@@ -116,6 +120,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP COrbitController : public GUI::CIViewportCont
 
     /** The unit vectors of the view: forward (from the eye to the target), right and up */
     void GetBasis( SVector3& forward, SVector3& right, SVector3& up ) const;
+
+    /**
+     *  The ray of the perspective camera through the point (x, y) of a surface of this size, in pixels from its top left corner
+     *  (a point outside the surface gives the ray that passes there): from the eye, along the direction that is seen at the
+     *  point with the field of view and the aspect of the surface. False (the ray stays) for a surface without a size. Needs
+     *  gucefGEOMETRY_CTRay3D.h
+     */
+    bool GetPickRay( Float32 x, Float32 y, UInt32 surfaceWidth, UInt32 surfaceHeight, GEOMETRY::CTRay3D< Float32 >& ray ) const;
 
     /** The width over the height of the surface, 1 until a size is known */
     void SetAspectRatio( Float32 aspect );

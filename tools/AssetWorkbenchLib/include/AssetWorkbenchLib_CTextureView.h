@@ -63,8 +63,8 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A picture from the VFS for the image view. The file is decoded by the image codecs of Ogre (DDS, KTX, PVR, ETC and what
- *  its image plugins and OgreCodec_GucefIMAGE add), or by the gucefIMAGE codecs when Ogre has none for it. The result is an
+ *  A picture from the VFS for the image view. The file is read by CWorkbenchImageReader: the image codecs of Ogre (DDS, KTX,
+ *  PVR, ETC and what its image plugins and OgreCodec_GucefIMAGE add), or the gucefIMAGE codecs when Ogre has none for it. The result is an
  *  IMAGE::CImage of 8 bit RGBA pixel maps with every mip level of every face the file has (cube faces, and the slices of
  *  a 3D texture as frames), and the facts of the file: format, size, mip levels, faces and the memory it takes.
  *

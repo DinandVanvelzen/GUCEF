@@ -55,6 +55,21 @@
 #define ASSETWORKBENCHLIB_CMESHINSPECTOR_H
 #endif /* ASSETWORKBENCHLIB_CMESHINSPECTOR_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H
+#include "AssetWorkbenchLib_CSkinWeightDisplay.h"
+#define ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H
+#endif /* ASSETWORKBENCHLIB_CSKINWEIGHTDISPLAY_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSKELETONOVERLAY_H
+#include "AssetWorkbenchLib_CSkeletonOverlay.h"
+#define ASSETWORKBENCHLIB_CSKELETONOVERLAY_H
+#endif /* ASSETWORKBENCHLIB_CSKELETONOVERLAY_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CMODELANIMATOR_H
+#include "AssetWorkbenchLib_CModelAnimator.h"
+#define ASSETWORKBENCHLIB_CMODELANIMATOR_H
+#endif /* ASSETWORKBENCHLIB_CMODELANIMATOR_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -74,10 +89,12 @@ namespace ASSETWORKBENCH {
  *  One mesh in a stage: an Ogre .mesh or a source model that the Assimp codec of Ogre reads (the resource name has the
  *  extension of the format). What it offers:
  *    - display modes: shaded, wireframe (the polygon mode of the camera), normals and tangents (the vectors drawn as lines over
- *      the shaded model), UV checker (a checkerboard material on every sub mesh) and vertex colours (an unlit material that shows
- *      the colours of the vertices);
+ *      the shaded model), UV checker (a checkerboard material on every sub mesh), vertex colours (an unlit material that shows
+ *      the colours of the vertices), and for a skinned model bone weights (a heat map of the selected joints) and dominant bone;
+ *      the skin weights are shown by a CSkinWeightDisplay that stands in for the entity and can change them (weight painting);
  *    - the bounding box and the bones of the skeleton as lines;
- *    - the clips of the skeleton, played by time (SetClipTime());
+ *    - the animation of the skeleton through gucefANIMATION (CModelAnimator): its own clips, procedural motion, graphs and
+ *      retargeted clips, played by time (SetClipTime());
  *    - the level of detail: automatic by distance, or one level forced, and the distance and level of this frame;
  *    - visibility and material of each sub mesh;
  *    - the statistics, and the inspector data and descriptors for the properties above;
@@ -96,6 +113,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
         DISPLAYMODE_TANGENTS        ,
         DISPLAYMODE_UV_CHECKER      ,
         DISPLAYMODE_VERTEX_COLOURS  ,
+        DISPLAYMODE_BONE_WEIGHTS    ,   /**< a heat map of the weight of the selected joints (their sum), with a contour line every 0.1 */
+        DISPLAYMODE_DOMINANT_BONE   ,   /**< every vertex in the colour of its strongest bone */
         DISPLAYMODE_COUNT
     };
 
@@ -172,6 +191,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     /** Takes the mesh and what was drawn for it out of the stage, and out of Ogre */
     void Unload( void );
 
+    /**
+     *  The next Unload() (also the one of a LoadMesh()) keeps the mesh that is shown, the materials its loader made and the textures
+     *  they use in Ogre, until ReleaseHeld(): what is shown next can use them (the model of a rig edit session is built by the cooker
+     *  and keeps the materials of the model that was shown). A mesh held before is let go of first
+     */
+    void HoldOnUnload( void );
+
+    /** Lets go of what HoldOnUnload() kept, as Unload() would have */
+    void ReleaseHeld( void );
+
+    bool HasHeld( void ) const;
+
     bool IsLoaded( void ) const;
     const Ogre::MeshPtr& GetMesh( void ) const;
     Ogre::Entity* GetEntity( void ) const;
@@ -194,11 +225,34 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     EDisplayMode GetDisplayMode( void ) const;
     static const char* GetDisplayModeName( EDisplayMode mode );
 
+    /** Whether a mode shows skin weights: bone weights or dominant bone */
+    static bool IsWeightDisplayMode( EDisplayMode mode );
+
+    /**
+     *  Puts the skin weight display in the place of the entity of a skinned model (it stays until the model goes, so weights that
+     *  were changed in it stay shown in every display mode); false with the reason for a model without skin weights
+     */
+    bool EnsureWeightDisplay( CORE::CString& problem );
+    CSkinWeightDisplay& GetWeightDisplay( void );
+    const CSkinWeightDisplay& GetWeightDisplay( void ) const;
+
+    /** The joints the heat map shows instead of the selected ones (the bone that is painted); empty: the selected ones again */
+    void SetHeatBones( const CORE::CString::StringVector& names );
+    /** The joints the heat map shows */
+    const CORE::CString::StringVector& GetHeatBones( void ) const;
+
     void SetBoundsVisible( bool visible );
     bool IsBoundsVisible( void ) const;
 
     void SetSkeletonVisible( bool visible );
     bool IsSkeletonVisible( void ) const;
+
+    /** The joints and bones drawn over the model: x-ray, names, size, hover, picking and the bone tree */
+    CSkeletonOverlay& GetSkeletonOverlay( void );
+    const CSkeletonOverlay& GetSkeletonOverlay( void ) const;
+
+    /** The selection of joints the skeleton shows and the inspector describes (its Joint page); not owned, NULL for none */
+    void SetRigSelection( CRigSelection* selection );
 
     /*
      *  Orientation and placement: set on the content node of the stage, so the overlays (bounds, bones, normals) follow
@@ -267,14 +321,25 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
      *  Animation
      */
 
+    /** The animations the time line lists: the sources of the animator, by name and length */
     const TClipVector& GetClips( void ) const;
 
     /** The clip that is shown (-1: none, the bind pose) */
     bool SelectClip( Int32 index );
     Int32 GetSelectedClip( void ) const;
 
-    /** Puts the selected clip at a time in milliseconds */
-    void SetClipTime( UInt32 timeInMs );
+    /**
+     *  Puts the selected clip at a time in milliseconds. 'continuous': the time line plays on from the time before, so a graph
+     *  runs on by the difference; otherwise the pose is evaluated at the time from the start
+     */
+    void SetClipTime( UInt32 timeInMs, bool continuous = false );
+
+    /** What plays on the skeleton; attached while a model with a skeleton is loaded */
+    CModelAnimator& GetAnimator( void );
+    const CModelAnimator& GetAnimator( void ) const;
+
+    /** Lists the animations of the animator again (after a mapping or a library clip changed them) */
+    void RefreshClips( void );
 
     /*
      *  Frame
@@ -309,6 +374,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     CModelView& operator=( const CModelView& src );
 
     void ApplyMaterials( void );
+    /** The heat map shows the joints it is to show, and its changes are in the buffers */
+    void UpdateWeightDisplay( void );
     void RebuildVectorLines( void );
     void RebuildBoundsLines( void );
     void RebuildSkeletonLines( void );
@@ -330,10 +397,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     EDisplayMode m_displayMode;
     bool m_boundsVisible;
     bool m_skeletonVisible;
+    CSkeletonOverlay m_skeleton;
+    CSkinWeightDisplay m_weights;
+    CRigSelection* m_rigSelection;                  /**< not owned */
+    CORE::CString::StringVector m_heatBones;        /**< shown instead of the selection when not empty */
     Int32 m_forcedLod;
     Float32 m_cameraDistance;
     Int32 m_selectedClip;
     TClipVector m_clips;
+    CModelAnimator m_animator;
     CORE::CString::StringVector m_baseMaterials;
     CORE::CString::StringVector m_baseMaterialGroups;
     GUCEF::vector< bool > m_subMeshVisible;
@@ -346,6 +418,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
     Ogre::AxisAlignedBox m_geometryBounds;
     Ogre::AxisAlignedBox m_framingBounds;        /**< what the camera frames: the bounds without the sky and other giant background (see CSceneView::GetFramingBox()) */
     Float32 m_reach;                             /**< how far the farthest geometry is from the middle of the framing bounds */
+    bool m_holdNext;                             /**< the next Unload() keeps the resources (HoldOnUnload()) */
+    Ogre::MeshPtr m_heldMesh;
+    bool m_heldMeshIsManual;
+    CORE::CString m_heldGroup;
+    CORE::CString::StringVector m_heldMaterials;
+    CORE::CString::StringVector m_heldTextures;
 };
 
 /*-------------------------------------------------------------------------//

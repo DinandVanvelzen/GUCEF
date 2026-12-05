@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <Ogre.h>
+#include <OgreShaderGenerator.h>
 
 #ifndef PLUGINGLUE_OGRE_COGREGLOBAL_H
 #include "pluginglueOGRE_COgreGlobal.h"
@@ -56,7 +57,23 @@
 
 #include <OgreRenderTargetListener.h>
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H
+#include "AssetWorkbenchLib_CWorkbenchImageReader.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H ? */
+
+#ifndef GUCEF_GEOMETRY_CTRAY3D_H
+#include "gucefGEOMETRY_CTRay3D.h"
+#define GUCEF_GEOMETRY_CTRAY3D_H
+#endif /* GUCEF_GEOMETRY_CTRAY3D_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchStage.h"
+
+#ifndef ASSETWORKBENCHLIB_CSTAGECAPTURETARGET_H
+#include "AssetWorkbenchLib_CStageCaptureTarget.h"
+#include "AssetWorkbenchLib_CBoundsShadowCameraSetup.h"
+#define ASSETWORKBENCHLIB_CSTAGECAPTURETARGET_H
+#endif /* ASSETWORKBENCHLIB_CSTAGECAPTURETARGET_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -100,27 +117,23 @@ namespace {
 
 const UInt32 GridHalfCells = 8;
 
+// the format of the shadow textures of every stage: depth, compared in the sampler (the shader generator's standard path)
+Ogre::PixelFormat g_shadowTextureFormat = Ogre::PF_DEPTH16;
+// the depth bias of the shadow casters
+Float32 g_shadowCasterConstantBias = -1.0f;
+Float32 g_shadowCasterSlopeBias = -4.0f;
+
 // the visibility flags of what a view can leave out; everything else has all flags
-const UInt32 VisibilityGrid = 0x0100;
-const UInt32 VisibilityAxes = 0x0200;
-const UInt32 VisibilityBounds = 0x0400;
+const UInt32 VisibilityGrid = CWorkbenchStage::VISIBILITY_GRID;
+const UInt32 VisibilityAxes = CWorkbenchStage::VISIBILITY_AXES;
+const UInt32 VisibilityBounds = CWorkbenchStage::VISIBILITY_BOUNDS;
+const UInt32 VisibilityOverlay = CWorkbenchStage::VISIBILITY_OVERLAY;
+const UInt32 VisibilityBackgroundImage = CWorkbenchStage::VISIBILITY_BACKGROUNDIMAGE;
 
-struct SLightSetting
-{
-    Float32 key;
-    Float32 fill;
-    Float32 rim;
-    Float32 ambient;
-};
+const Float32 DegreesToRadians = 3.14159265358979f / 180.0f;
 
-/** Per preset: the strength of the key, fill and rim light and the ambient light */
-const SLightSetting LightSettings[ CWorkbenchStage::LIGHTPRESET_COUNT ] =
-{
-    { 0.95f, 0.30f, 0.00f, 0.22f },     // studio
-    { 0.85f, 0.35f, 0.60f, 0.12f },     // three point
-    { 0.00f, 0.00f, 0.00f, 1.00f },     // flat: ambient light only
-    { 0.35f, 0.00f, 0.00f, 0.08f }      // dim
-};
+// the attenuation range of a new light of Ogre: what a point or spot light without a range of its own gets
+const Float32 UnlimitedLightRange = 100000.0f;
 
 void
 AddLine( CWorkbenchStage::TLineVertexVector& lines, Float32 x1, Float32 y1, Float32 z1, Float32 x2, Float32 y2, Float32 z2, Float32 r, Float32 g, Float32 b )
@@ -139,11 +152,18 @@ AddLine( CWorkbenchStage::TLineVertexVector& lines, Float32 x1, Float32 y1, Floa
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const UInt32 CWorkbenchStage::CheckerSquarePixels;
+const CORE::CString CWorkbenchStage::ShadowCasterMaterialName = "AssetWorkbench/ShadowCaster";
+const UInt32 CWorkbenchStage::MaxPreviewSide;
+
+/*-------------------------------------------------------------------------*/
+
 CWorkbenchStage::CWorkbenchStage( const CORE::CString& name )
     : m_name( name )
     , m_sceneManager( GUCEF_NULL )
     , m_camera( GUCEF_NULL )
     , m_cameraNode( GUCEF_NULL )
+    , m_transformNode( GUCEF_NULL )
     , m_contentNode( GUCEF_NULL )
     , m_grid( GUCEF_NULL )
     , m_axes( GUCEF_NULL )
@@ -151,7 +171,8 @@ CWorkbenchStage::CWorkbenchStage( const CORE::CString& name )
     , m_texture()
     , m_renderTarget( GUCEF_NULL )
     , m_viewport( GUCEF_NULL )
-    , m_lightRig( GUCEF_NULL )
+    , m_cameraLightRig( GUCEF_NULL )
+    , m_worldLightRig( GUCEF_NULL )
     , m_slots()
     , m_layout( CWorkbenchViewLayout::MakeSingle() )
     , m_backdrop( GUCEF_NULL )
@@ -159,20 +180,47 @@ CWorkbenchStage::CWorkbenchStage( const CORE::CString& name )
     , m_background( 0.17f, 0.18f, 0.21f, 1.0f )
     , m_width( 0 )
     , m_height( 0 )
-    , m_lightPreset( LIGHTPRESET_STUDIO )
+    , m_rig()
+    , m_lightSlots()
+    , m_lightTarget( Ogre::Vector3::ZERO )
+    , m_lightCentre( Ogre::Vector3::ZERO )
+    , m_lightRadius( 1.0f )
+    , m_shadowCasters( 0 )
+    , m_shadowScheme()
+    , m_shadowCameraSetup()
+    , m_boundsShadowCamera( GUCEF_NULL )
+    , m_shadowTextureSize( 0 )
+    , m_shadowTextureCount( 0 )
+    , m_shadowTextureFormat( Ogre::PF_UNKNOWN )
     , m_gridUnit( 0.2f )
     , m_gridVisible( true )
     , m_axesVisible( true )
     , m_wireframe( false )
     , m_dirty( true )
     , m_textureCounter( 0 )
+    , m_mainProjection( CWorkbenchViewLayout::PROJECTION_PERSPECTIVE )
+    , m_mainOrthoHeight( 0.0f )
+    , m_controllerOrthoHeight( 1.0f )
+    , m_frameAspect( 0.0f )
+    , m_captureTarget( GUCEF_NULL )
+    , m_captureScopes( 0 )
+    , m_backdropNode( GUCEF_NULL )
+    , m_checkerRectangle( GUCEF_NULL )
+    , m_imageRectangle( GUCEF_NULL )
+    , m_backgroundTexture()
+    , m_backgroundMaterial()
+    , m_backgroundImageWidth( 0 )
+    , m_backgroundImageHeight( 0 )
+    , m_backgroundImageHasAlpha( false )
+    , m_backgroundFit( CPhotoBackgroundCompositor::IMAGEFIT_FILL )
+    , m_backgroundOutputWidth( 0 )
+    , m_backgroundOutputHeight( 0 )
+    , m_backgroundCounter( 0 )
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<3; ++i )
-    {
-        m_lights[ i ] = GUCEF_NULL;
-        m_lightNodes[ i ] = GUCEF_NULL;
-    }
+    m_backgroundCorners[ 0 ] = m_backgroundCorners[ 3 ] = -1.0f;
+    m_backgroundCorners[ 1 ] = m_backgroundCorners[ 2 ] = 1.0f;
+    CStageLightRig::MakeSeeded( (UInt32) LIGHTPRESET_STUDIO, m_rig );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -210,19 +258,14 @@ CWorkbenchStage::Initialize( UInt32 width, UInt32 height )
         m_cameraNode->attachObject( m_camera );
         // the camera does not roll: the vertical axis of the world stays vertical on the picture
         m_cameraNode->setFixedYawAxis( true, Ogre::Vector3::UNIT_Y );
-        m_contentNode = m_sceneManager->getRootSceneNode()->createChildSceneNode();
+        m_transformNode = m_sceneManager->getRootSceneNode()->createChildSceneNode();
+        m_contentNode = m_transformNode->createChildSceneNode();
 
-        // the lights hang on a rig that turns with the camera of the view that is drawn: key from the upper left, fill from the lower right, rim from behind
-        m_lightRig = m_sceneManager->getRootSceneNode()->createChildSceneNode();
-        const char* const lightNames[ 3 ] = { "Key", "Fill", "Rim" };
-        const Ogre::Vector3 directions[ 3 ] = { Ogre::Vector3( 0.5f, -0.7f, -1.0f ), Ogre::Vector3( -0.6f, 0.3f, -1.0f ), Ogre::Vector3( 0.2f, -0.2f, 1.0f ) };
-        for ( UInt32 i=0; i<3; ++i )
-        {
-            m_lights[ i ] = m_sceneManager->createLight( lightNames[ i ], Ogre::Light::LT_DIRECTIONAL );
-            m_lightNodes[ i ] = m_lightRig->createChildSceneNode();
-            m_lightNodes[ i ]->attachObject( m_lights[ i ] );
-            m_lightNodes[ i ]->setDirection( directions[ i ], Ogre::Node::TS_PARENT );
-        }
+        // the lights hang on a rig that turns with the camera of the view that is drawn, or on one that stays with the content
+        m_cameraLightRig = m_sceneManager->getRootSceneNode()->createChildSceneNode();
+        m_cameraLightRig->setPosition( m_lightTarget );
+        m_worldLightRig = m_sceneManager->getRootSceneNode()->createChildSceneNode();
+        m_worldLightRig->setPosition( m_lightCentre );
 
         m_grid = m_sceneManager->createManualObject( "Grid" );
         m_grid->setDynamic( true );
@@ -230,6 +273,8 @@ CWorkbenchStage::Initialize( UInt32 width, UInt32 height )
         m_axes->setDynamic( true );
         m_grid->setVisibilityFlags( VisibilityGrid );
         m_axes->setVisibilityFlags( VisibilityAxes );
+        m_grid->setCastShadows( false );
+        m_axes->setCastShadows( false );
         m_sceneManager->getRootSceneNode()->createChildSceneNode()->attachObject( m_grid );
         m_sceneManager->getRootSceneNode()->createChildSceneNode()->attachObject( m_axes );
         RebuildGrid();
@@ -244,7 +289,7 @@ CWorkbenchStage::Initialize( UInt32 width, UInt32 height )
             Shutdown();
             return false;
         }
-        SetLightPreset( m_lightPreset );
+        ApplyLightRig();
         SetBackgroundColour( 0.17f, 0.18f, 0.21f );
         m_dirty = true;
         return true;
@@ -263,6 +308,8 @@ void
 CWorkbenchStage::Shutdown( void )
 {GUCEF_TRACE;
 
+    ReleaseCaptureTarget();
+    ReleaseBackdrop();
     ReleaseRenderTexture();
     if ( GUCEF_NULL != m_sceneManager && GUCEF_NULL != Ogre::Root::getSingletonPtr() )
     {
@@ -278,18 +325,21 @@ CWorkbenchStage::Shutdown( void )
     m_sceneManager = GUCEF_NULL;
     m_camera = GUCEF_NULL;
     m_cameraNode = GUCEF_NULL;
-    m_lightRig = GUCEF_NULL;
+    m_cameraLightRig = GUCEF_NULL;
+    m_worldLightRig = GUCEF_NULL;
+    m_lightSlots.clear();
+    m_shadowCasters = 0;
+    m_shadowScheme.Clear();
+    m_shadowTextureSize = 0;
+    m_shadowTextureCount = 0;
+    m_shadowTextureFormat = Ogre::PF_UNKNOWN;
     m_slots.clear();
     m_layout = CWorkbenchViewLayout::MakeSingle();
     m_contentNode = GUCEF_NULL;
+    m_transformNode = GUCEF_NULL;
     m_grid = GUCEF_NULL;
     m_axes = GUCEF_NULL;
     m_lineObjects.clear();
-    for ( UInt32 i=0; i<3; ++i )
-    {
-        m_lights[ i ] = GUCEF_NULL;
-        m_lightNodes[ i ] = GUCEF_NULL;
-    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -463,6 +513,47 @@ CWorkbenchStage::GetName( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
+CWorkbenchStage::SetContentTransform( const Float32 rotationDegrees[ 3 ], const Float32 offset[ 3 ], Float32 scale, const Float32 pivot[ 3 ] )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_transformNode || !( scale > 0.0f ) )
+        return;
+    const Ogre::Quaternion orientation = Ogre::Quaternion( Ogre::Degree( rotationDegrees[ 2 ] ), Ogre::Vector3::UNIT_Z ) *
+                                         Ogre::Quaternion( Ogre::Degree( rotationDegrees[ 1 ] ), Ogre::Vector3::UNIT_Y ) *
+                                         Ogre::Quaternion( Ogre::Degree( rotationDegrees[ 0 ] ), Ogre::Vector3::UNIT_X );
+    const Ogre::Vector3 about( pivot[ 0 ], pivot[ 1 ], pivot[ 2 ] );
+    m_transformNode->setOrientation( orientation );
+    m_transformNode->setScale( scale, scale, scale );
+    m_transformNode->setPosition( about + Ogre::Vector3( offset[ 0 ], offset[ 1 ], offset[ 2 ] ) - orientation * ( about * scale ) );
+    m_dirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ResetContentTransform( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_transformNode )
+        return;
+    m_transformNode->setOrientation( Ogre::Quaternion::IDENTITY );
+    m_transformNode->setScale( Ogre::Vector3::UNIT_SCALE );
+    m_transformNode->setPosition( Ogre::Vector3::ZERO );
+    m_dirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::SceneNode*
+CWorkbenchStage::GetContentTransformNode( void ) const
+{GUCEF_TRACE;
+
+    return m_transformNode;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CWorkbenchStage::ApplyController( const COrbitController& controller )
 {GUCEF_TRACE;
 
@@ -476,7 +567,25 @@ CWorkbenchStage::ApplyController( const COrbitController& controller )
     m_camera->setNearClipDistance( controller.GetNearClipDistance() );
     m_camera->setFarClipDistance( controller.GetFarClipDistance() );
     m_camera->setAspectRatio( m_slots.empty() || 0 == m_slots[ 0 ].height ? (Float32) m_width / (Float32) ( m_height > 0 ? m_height : 1 ) : (Float32) m_slots[ 0 ].width / (Float32) m_slots[ 0 ].height );
-    m_lightRig->setOrientation( m_cameraNode->getOrientation() );
+    m_controllerOrthoHeight = 2.0f * controller.GetDistance() * tanf( 0.5f * controller.GetFieldOfView() * DegreesToRadians );
+    ApplyMainProjection();
+    m_cameraLightRig->setOrientation( m_cameraNode->getOrientation() );
+    // while a photo is rendered (CStageCaptureScope) the lights stay where they are: its tiles see one scene
+    if ( 0 == m_captureScopes )
+    {
+        m_lightTarget = Ogre::Vector3( target.x, target.y, target.z );
+        m_cameraLightRig->setPosition( m_lightTarget );
+        const COrbitController::SVector3& centre = controller.GetBoundsCenter();
+        m_lightCentre = Ogre::Vector3( centre.x, centre.y, centre.z );
+        m_worldLightRig->setPosition( m_lightCentre );
+        if ( controller.GetBoundsRadius() != m_lightRadius )
+        {
+            // point and spot lights are placed and fade in units of the radius of the content
+            m_lightRadius = controller.GetBoundsRadius();
+            for ( UInt32 i=0; i<(UInt32) m_lightSlots.size(); ++i )
+                PlaceLight( i );
+        }
+    }
 
     // the other views: perspective ones follow the camera, orthographic ones look at the same point from their side
     for ( UInt32 i=1; i<(UInt32) m_slots.size() && i<m_layout.GetCellCount(); ++i )
@@ -552,15 +661,795 @@ CWorkbenchStage::PositionOrthographic( UInt32 viewIndex, const COrbitController&
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CWorkbenchStage::GetCaptureMask( bool includeOverlays )
+{GUCEF_TRACE;
+
+    UInt32 mask = 0xFFFFFFFFu & ~( VisibilityGrid | VisibilityAxes | VisibilityBounds | VisibilityBackgroundImage );
+    if ( !includeOverlays )
+        mask &= ~VisibilityOverlay;
+    return mask;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CWorkbenchStage::SetBackgroundColour( Float32 red, Float32 green, Float32 blue )
 {GUCEF_TRACE;
 
-    m_background = Ogre::ColourValue( red, green, blue, 1.0f );
+    SetBackgroundColour( red, green, blue, 1.0f );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::SetBackgroundColour( Float32 red, Float32 green, Float32 blue, Float32 alpha )
+{GUCEF_TRACE;
+
+    m_background = Ogre::ColourValue( red, green, blue, alpha < 0.0f ? 0.0f : ( alpha > 1.0f ? 1.0f : alpha ) );
+    // the views clear with alpha 1: the alpha of the render texture is not what a photo uses
+    const Ogre::ColourValue clear( red, green, blue, 1.0f );
     for ( size_t i=0; i<m_slots.size(); ++i )
         if ( GUCEF_NULL != m_slots[ i ].viewport )
-            m_slots[ i ].viewport->setBackgroundColour( m_background );
+            m_slots[ i ].viewport->setBackgroundColour( clear );
+    UpdateBackdrop();
     m_dirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::GetBackgroundColour( Float32& red, Float32& green, Float32& blue, Float32& alpha ) const
+{GUCEF_TRACE;
+
+    red = m_background.r;
+    green = m_background.g;
+    blue = m_background.b;
+    alpha = m_background.a;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::Rectangle2D*
+CWorkbenchStage::MakeBackdropRectangle( Ogre::uint8 renderQueue )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_backdropNode )
+        m_backdropNode = m_sceneManager->getRootSceneNode()->createChildSceneNode();
+    Ogre::Rectangle2D* rectangle = OGRE_NEW Ogre::Rectangle2D( true );
+    rectangle->setRenderQueueGroup( renderQueue );
+    rectangle->setVisibilityFlags( VisibilityBackgroundImage );
+    rectangle->setQueryFlags( 0 );
+    rectangle->setCastShadows( false );
+    rectangle->setBoundingBox( Ogre::AxisAlignedBox::BOX_INFINITE );
+    m_backdropNode->attachObject( rectangle );
+    return rectangle;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::UpdateBackdrop( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_sceneManager || m_slots.empty() || 0 == m_slots[ 0 ].width || 0 == m_slots[ 0 ].height )
+        return;
+    const bool image = !!m_backgroundMaterial;
+    const bool checker = image ? m_backgroundImageHasAlpha : m_background.a < 1.0f;
+    try
+    {
+        Float32 corners[ 4 ] = { -1.0f, 1.0f, 1.0f, -1.0f };
+        if ( image )
+        {
+            const UInt32 width = m_backgroundOutputWidth > 0 ? m_backgroundOutputWidth : m_slots[ 0 ].width;
+            const UInt32 height = m_backgroundOutputHeight > 0 ? m_backgroundOutputHeight : m_slots[ 0 ].height;
+            CPhotoBackgroundCompositor::SPlacement placement;
+            if ( !CPhotoBackgroundCompositor::ComputePlacement( m_backgroundImageWidth, m_backgroundImageHeight, width, height, m_backgroundFit, placement ) )
+                return;
+            corners[ 0 ] = (Float32) ( -1.0 + 2.0 * (Float64) placement.left / (Float64) width );
+            corners[ 1 ] = (Float32) ( 1.0 - 2.0 * (Float64) placement.top / (Float64) height );
+            corners[ 2 ] = (Float32) ( -1.0 + 2.0 * ( (Float64) placement.left + (Float64) placement.width ) / (Float64) width );
+            corners[ 3 ] = (Float32) ( 1.0 - 2.0 * ( (Float64) placement.top + (Float64) placement.height ) / (Float64) height );
+            for ( UInt32 i=0; i<4; ++i )
+                m_backgroundCorners[ i ] = corners[ i ];
+            if ( GUCEF_NULL == m_imageRectangle )
+                m_imageRectangle = MakeBackdropRectangle( Ogre::RENDER_QUEUE_BACKGROUND + 1 );
+            m_imageRectangle->setMaterial( m_backgroundMaterial );
+            m_imageRectangle->setCorners( corners[ 0 ], corners[ 1 ], corners[ 2 ], corners[ 3 ] );
+        }
+        if ( GUCEF_NULL != m_imageRectangle )
+            m_imageRectangle->setVisible( image );
+
+        if ( checker )
+        {
+            if ( GUCEF_NULL == m_checkerRectangle )
+            {
+                m_checkerRectangle = MakeBackdropRectangle( Ogre::RENDER_QUEUE_BACKGROUND );
+                m_checkerRectangle->setMaterial( Ogre::MaterialManager::getSingleton().getByName( CWorkbenchMaterials::TransparencyCheckerMaterialName.STL_String(), Ogre::RGN_INTERNAL ) );
+            }
+            // behind the picture only the part of it inside the view
+            const Float32 left = corners[ 0 ] > -1.0f ? corners[ 0 ] : -1.0f;
+            const Float32 top = corners[ 1 ] < 1.0f ? corners[ 1 ] : 1.0f;
+            const Float32 right = corners[ 2 ] < 1.0f ? corners[ 2 ] : 1.0f;
+            const Float32 bottom = corners[ 3 ] > -1.0f ? corners[ 3 ] : -1.0f;
+            m_checkerRectangle->setCorners( left, top, right, bottom );
+            // a repeat of the texture is two squares
+            const Float32 perX = 0.5f * (Float32) m_slots[ 0 ].width / (Float32) ( 2 * CheckerSquarePixels );
+            const Float32 perY = 0.5f * (Float32) m_slots[ 0 ].height / (Float32) ( 2 * CheckerSquarePixels );
+            const Float32 u0 = ( left + 1.0f ) * perX;
+            const Float32 u1 = ( right + 1.0f ) * perX;
+            const Float32 v0 = ( 1.0f - top ) * perY;
+            const Float32 v1 = ( 1.0f - bottom ) * perY;
+            m_checkerRectangle->setUVs( Ogre::Vector2( u0, v0 ), Ogre::Vector2( u0, v1 ), Ogre::Vector2( u1, v0 ), Ogre::Vector2( u1, v1 ) );
+        }
+        if ( GUCEF_NULL != m_checkerRectangle )
+            m_checkerRectangle->setVisible( checker );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The backdrop of " << m_name << " cannot be made: " << e.getFullDescription() );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ReleaseBackgroundTexture( void )
+{GUCEF_TRACE;
+
+    try
+    {
+        if ( GUCEF_NULL != m_imageRectangle )
+        {
+            m_imageRectangle->setVisible( false );
+            m_imageRectangle->setMaterial( Ogre::MaterialManager::getSingleton().getByName( CWorkbenchMaterials::TransparencyCheckerMaterialName.STL_String(), Ogre::RGN_INTERNAL ) );
+        }
+        if ( m_backgroundMaterial && GUCEF_NULL != Ogre::MaterialManager::getSingletonPtr() )
+        {
+            Ogre::RTShader::ShaderGenerator* generator = Ogre::RTShader::ShaderGenerator::getSingletonPtr();
+            if ( GUCEF_NULL != generator )
+                generator->removeAllShaderBasedTechniques( *m_backgroundMaterial );
+            Ogre::MaterialManager::getSingleton().remove( m_backgroundMaterial );
+        }
+        if ( m_backgroundTexture && GUCEF_NULL != Ogre::TextureManager::getSingletonPtr() )
+            Ogre::TextureManager::getSingleton().remove( m_backgroundTexture );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The background picture of " << m_name << " cannot be released: " << e.getFullDescription() );
+    }
+    m_backgroundMaterial.reset();
+    m_backgroundTexture.reset();
+    m_backgroundImageWidth = 0;
+    m_backgroundImageHeight = 0;
+    m_backgroundImageHasAlpha = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ReleaseBackdrop( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() )
+    {
+        // the objects went with the Root
+        m_imageRectangle = GUCEF_NULL;
+        m_checkerRectangle = GUCEF_NULL;
+        m_backdropNode = GUCEF_NULL;
+        m_backgroundMaterial.reset();
+        m_backgroundTexture.reset();
+        return;
+    }
+    ReleaseBackgroundTexture();
+    if ( GUCEF_NULL != m_backdropNode )
+        m_backdropNode->detachAllObjects();
+    OGRE_DELETE m_imageRectangle;
+    OGRE_DELETE m_checkerRectangle;
+    m_imageRectangle = GUCEF_NULL;
+    m_checkerRectangle = GUCEF_NULL;
+    if ( GUCEF_NULL != m_backdropNode && GUCEF_NULL != m_sceneManager )
+        m_sceneManager->destroySceneNode( m_backdropNode );
+    m_backdropNode = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::SetBackgroundImage( const IMAGE::TPixelMapPtr& image, CPhotoBackgroundCompositor::EImageFit fit )
+{GUCEF_TRACE;
+
+    if ( !IsInitialized() )
+        return false;
+    ReleaseBackgroundTexture();
+    m_backgroundFit = fit;
+    m_dirty = true;
+    if ( image.IsNULL() )
+    {
+        UpdateBackdrop();
+        return true;
+    }
+
+    CORE::CString problem;
+    IMAGE::TPixelMapPtr rgba;
+    bool ok = CWorkbenchImageReader::ConvertToRgba8( *image, rgba, problem );
+    const UInt32 width = image->GetWidthInPixels();
+    const UInt32 height = image->GetHeightInPixels();
+    const UInt32 longest = width > height ? width : height;
+    if ( ok && longest > MaxPreviewSide )
+    {
+        CPhotoBackgroundCompositor::SPlacement whole;
+        whole.width = (UInt32) ( (UInt64) width * MaxPreviewSide / longest );
+        whole.height = (UInt32) ( (UInt64) height * MaxPreviewSide / longest );
+        whole.width = whole.width < 1 ? 1 : whole.width;
+        whole.height = whole.height < 1 ? 1 : whole.height;
+        IMAGE::TPixelMapPtr smaller( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, whole.width, whole.height, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+        ok = CPhotoBackgroundCompositor::DrawImage( *rgba, whole, *smaller );
+        rgba = smaller;
+    }
+    if ( ok )
+    {
+        try
+        {
+            const UInt8* data = static_cast< const UInt8* >( rgba->GetDataPtr() );
+            const size_t pixels = (size_t) rgba->GetWidthInPixels() * rgba->GetHeightInPixels();
+            bool alpha = false;
+            for ( size_t i=0; !alpha && i<pixels; ++i )
+                alpha = 255 != data[ i * 4 + 3 ];
+
+            // a new name for every picture: the shader generator may remember the one before
+            const CORE::CString name = "AssetWorkbench/Background/" + m_name + "/" + CORE::UInt32ToString( ++m_backgroundCounter );
+            Ogre::Image wrapper;
+            wrapper.loadDynamicImage( static_cast< Ogre::uchar* >( rgba->GetDataPtr() ), rgba->GetWidthInPixels(), rgba->GetHeightInPixels(), 1, Ogre::PF_BYTE_RGBA );
+            m_backgroundTexture = Ogre::TextureManager::getSingleton().loadImage( name.STL_String(), Ogre::RGN_INTERNAL, wrapper );
+            m_backgroundMaterial = Ogre::MaterialManager::getSingleton().create( name.STL_String(), Ogre::RGN_INTERNAL );
+            Ogre::Pass* pass = m_backgroundMaterial->getTechnique( 0 )->getPass( 0 );
+            pass->setLightingEnabled( false );
+            pass->setDepthCheckEnabled( false );
+            pass->setDepthWriteEnabled( false );
+            pass->setCullingMode( Ogre::CULL_NONE );
+            pass->setPolygonModeOverrideable( false );
+            if ( alpha )
+                pass->setSceneBlending( Ogre::SBT_TRANSPARENT_ALPHA );
+            Ogre::TextureUnitState* unit = pass->createTextureUnitState( name.STL_String() );
+            unit->setTextureAddressingMode( Ogre::TextureUnitState::TAM_CLAMP );
+            m_backgroundImageWidth = width;
+            m_backgroundImageHeight = height;
+            m_backgroundImageHasAlpha = alpha;
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            problem = e.getFullDescription();
+            ok = false;
+        }
+    }
+    if ( !ok )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The background picture of " << m_name << " cannot be made: " << problem );
+        ReleaseBackgroundTexture();
+    }
+    UpdateBackdrop();
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::HasBackgroundImage( void ) const
+{GUCEF_TRACE;
+
+    return !!m_backgroundMaterial;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::SetBackgroundOutputSize( UInt32 width, UInt32 height )
+{GUCEF_TRACE;
+
+    m_backgroundOutputWidth = width;
+    m_backgroundOutputHeight = height;
+    UpdateBackdrop();
+    m_dirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::GetBackgroundImageCorners( Float32& left, Float32& top, Float32& right, Float32& bottom ) const
+{GUCEF_TRACE;
+
+    if ( !m_backgroundMaterial )
+        return false;
+    left = m_backgroundCorners[ 0 ];
+    top = m_backgroundCorners[ 1 ];
+    right = m_backgroundCorners[ 2 ];
+    bottom = m_backgroundCorners[ 3 ];
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::IsTransparencyBackdropVisible( void ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_checkerRectangle && m_checkerRectangle->getVisible();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::SetMainProjection( CWorkbenchViewLayout::EProjection projection, Float32 orthoHeight )
+{GUCEF_TRACE;
+
+    m_mainProjection = projection;
+    m_mainOrthoHeight = orthoHeight;
+    ApplyMainProjection();
+    m_dirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchViewLayout::EProjection
+CWorkbenchStage::GetMainProjection( void ) const
+{GUCEF_TRACE;
+
+    return m_mainProjection;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CWorkbenchStage::GetMainOrthoHeight( void ) const
+{GUCEF_TRACE;
+
+    const Float32 height = m_mainOrthoHeight > 0.0f ? m_mainOrthoHeight : m_controllerOrthoHeight;
+    return height > 1e-6f ? height : 1e-6f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ApplyMainProjection( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_camera )
+        return;
+    if ( CWorkbenchViewLayout::PROJECTION_ORTHOGRAPHIC == m_mainProjection )
+    {
+        m_camera->setProjectionType( Ogre::PT_ORTHOGRAPHIC );
+        m_camera->setOrthoWindowHeight( GetMainOrthoHeight() );
+    }
+    else
+        m_camera->setProjectionType( Ogre::PT_PERSPECTIVE );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::SetViewFrameAspect( Float32 aspect )
+{GUCEF_TRACE;
+
+    if ( aspect < 0.0f )
+        aspect = 0.0f;
+    if ( aspect == m_frameAspect )
+        return;
+    m_frameAspect = aspect;
+    RebuildViewports();
+    if ( GUCEF_NULL != m_camera && !m_slots.empty() && m_slots[ 0 ].height > 0 )
+        m_camera->setAspectRatio( (Float32) m_slots[ 0 ].width / (Float32) m_slots[ 0 ].height );
+    ApplyMainProjection();
+    m_dirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CWorkbenchStage::GetViewFrameAspect( void ) const
+{GUCEF_TRACE;
+
+    return m_frameAspect;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::SetLightRig( const CStageLightRig& rig )
+{GUCEF_TRACE;
+
+    m_rig = rig;
+    if ( m_rig.lights.size() > (size_t) CStageLightRig::MaxLights )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchStage: The rig " << m_rig.name << " has more than " << CStageLightRig::MaxLights << " lights, the others are left out" );
+        m_rig.lights.erase( m_rig.lights.begin() + CStageLightRig::MaxLights, m_rig.lights.end() );
+    }
+    ApplyLightRig();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CStageLightRig&
+CWorkbenchStage::GetLightRig( void ) const
+{GUCEF_TRACE;
+
+    return m_rig;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CWorkbenchStage::GetLightCount( void ) const
+{GUCEF_TRACE;
+
+    return (UInt32) m_lightSlots.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::Light*
+CWorkbenchStage::GetLight( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < (UInt32) m_lightSlots.size() ? m_lightSlots[ index ].light : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ApplyLightRig( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_sceneManager || GUCEF_NULL == m_cameraLightRig )
+        return;
+    try
+    {
+        const UInt32 count = (UInt32) m_rig.lights.size();
+        while ( (UInt32) m_lightSlots.size() < count )
+        {
+            const CORE::CString name = "Light/" + CORE::UInt32ToString( (UInt32) m_lightSlots.size() );
+            SLightSlot slot;
+            slot.light = m_sceneManager->createLight( name.STL_String(), Ogre::Light::LT_DIRECTIONAL );
+            slot.node = m_cameraLightRig->createChildSceneNode();
+            slot.node->attachObject( slot.light );
+            m_lightSlots.push_back( slot );
+        }
+        while ( (UInt32) m_lightSlots.size() > count )
+        {
+            SLightSlot& slot = m_lightSlots.back();
+            slot.node->detachObject( slot.light );
+            m_sceneManager->destroyLight( slot.light );
+            m_sceneManager->destroySceneNode( slot.node );
+            m_lightSlots.pop_back();
+        }
+        for ( UInt32 i=0; i<count; ++i )
+            PlaceLight( i );
+        m_sceneManager->setAmbientLight( Ogre::ColourValue( m_rig.ambient[ 0 ], m_rig.ambient[ 1 ], m_rig.ambient[ 2 ], 1.0f ) );
+        ApplyShadows();
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The lights of the rig " << m_rig.name << " cannot be made in " << m_name << ": " << e.getFullDescription() );
+    }
+    m_dirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ApplyShadows( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_sceneManager )
+        return;
+
+    UInt32 casters = 0;
+    if ( m_rig.shadows )
+    {
+        for ( UInt32 i=0; i<(UInt32) m_rig.lights.size() && i<(UInt32) m_lightSlots.size(); ++i )
+        {
+            const SStageLight& light = m_rig.lights[ i ];
+            if ( light.enabled && light.castShadows && SStageLight::LIGHTTYPE_POINT != light.type )
+                ++casters;
+        }
+    }
+    if ( casters > 0 && !EnsureShadowScheme( casters ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The rig " << m_rig.name << " asks for shadows but " << m_name
+                           << " cannot draw them without the shader generator: it is drawn without shadows" );
+        casters = 0;
+    }
+
+    if ( 0 == casters )
+    {
+        if ( Ogre::SHADOWTYPE_NONE != m_sceneManager->getShadowTechnique() )
+            m_sceneManager->setShadowTechnique( Ogre::SHADOWTYPE_NONE );
+        m_shadowCasters = 0;
+        m_shadowScheme.Clear();
+        m_shadowTextureSize = 0;
+        m_shadowTextureCount = 0;
+        m_shadowTextureFormat = Ogre::PF_UNKNOWN;
+        ApplyShadowScheme();
+        return;
+    }
+
+    UInt32 size = m_rig.shadowMapSize;
+    size = size < 256 ? 256 : ( size > 8192 ? 8192 : size );
+    if ( !m_shadowCameraSetup )
+    {
+        // owned by Ogre's shared pointer, which deletes it with plain delete
+        m_boundsShadowCamera = new CBoundsShadowCameraSetup();
+        m_shadowCameraSetup = Ogre::ShadowCameraSetupPtr( m_boundsShadowCamera );
+    }
+    if ( Ogre::SHADOWTYPE_TEXTURE_ADDITIVE_INTEGRATED != m_sceneManager->getShadowTechnique() )
+    {
+        // texture shadows that the generated shaders apply in the lighting of every light that casts (no extra passes)
+        m_sceneManager->setShadowTechnique( Ogre::SHADOWTYPE_TEXTURE_ADDITIVE_INTEGRATED );
+        m_sceneManager->setShadowTextureCountPerLightType( Ogre::Light::LT_DIRECTIONAL, 1 );
+        m_sceneManager->setShadowTextureCountPerLightType( Ogre::Light::LT_SPOTLIGHT, 1 );
+        m_sceneManager->setShadowTextureCountPerLightType( Ogre::Light::LT_POINT, 1 );
+        m_sceneManager->setShadowTextureSelfShadow( true );
+        m_sceneManager->setShadowCameraSetup( m_shadowCameraSetup );
+        m_sceneManager->setShadowTextureCasterMaterial( EnsureShadowCasterMaterial() );
+    }
+    if ( size != m_shadowTextureSize || casters != m_shadowTextureCount || g_shadowTextureFormat != m_shadowTextureFormat )
+    {
+        m_sceneManager->setShadowTextureSettings( (unsigned short) size, casters, g_shadowTextureFormat );
+        m_shadowTextureSize = size;
+        m_shadowTextureCount = casters;
+        m_shadowTextureFormat = g_shadowTextureFormat;
+    }
+    m_shadowCasters = casters;
+    m_shadowScheme = GetShadowSchemeName( casters );
+    ApplyShadowScheme();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ApplyShadowScheme( void )
+{GUCEF_TRACE;
+
+    Ogre::RenderSystem* renderSystem = GUCEF_NULL == Ogre::Root::getSingletonPtr() ? GUCEF_NULL : Ogre::Root::getSingleton().getRenderSystem();
+    if ( GUCEF_NULL == m_renderTarget || GUCEF_NULL == renderSystem )
+        return;
+    // without shadows the views draw with the scheme every new viewport gets
+    const Ogre::String scheme = m_shadowScheme.IsNULLOrEmpty() ? renderSystem->_getDefaultViewportMaterialScheme() : Ogre::String( m_shadowScheme.C_String() );
+    for ( unsigned short i=0; i<m_renderTarget->getNumViewports(); ++i )
+        m_renderTarget->getViewport( i )->setMaterialScheme( scheme );
+    if ( GUCEF_NULL != m_captureTarget && GUCEF_NULL != m_captureTarget->GetViewport() )
+        m_captureTarget->GetViewport()->setMaterialScheme( scheme );
+    m_dirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::UpdateShadowBounds( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_boundsShadowCamera || GUCEF_NULL == m_transformNode )
+        return;
+
+    // the world bounds of what casts a shadow below the content, without the overlays: the same for every view and every tile
+    m_transformNode->_update( true, false );
+    const UInt32 overlays = VisibilityGrid | VisibilityAxes | VisibilityBounds | VisibilityOverlay | VisibilityBackgroundImage;
+    Ogre::AxisAlignedBox box;
+    GUCEF::vector< Ogre::SceneNode* > nodes;
+    nodes.push_back( m_transformNode );
+    while ( !nodes.empty() )
+    {
+        Ogre::SceneNode* node = nodes.back();
+        nodes.pop_back();
+        const Ogre::SceneNode::ObjectMap& objects = node->getAttachedObjects();
+        for ( size_t i=0; i<objects.size(); ++i )
+        {
+            const Ogre::MovableObject* object = objects[ i ];
+            if ( !object->isVisible() || !object->getCastShadows() || 0 != ( object->getVisibilityFlags() & overlays ) )
+                continue;
+            const Ogre::AxisAlignedBox& objectBox = object->getWorldBoundingBox( true );
+            if ( objectBox.isFinite() )
+                box.merge( objectBox );
+        }
+        const Ogre::Node::ChildNodeMap& children = node->getChildren();
+        for ( size_t i=0; i<children.size(); ++i )
+            nodes.push_back( static_cast< Ogre::SceneNode* >( children[ i ] ) );
+    }
+    if ( box.isFinite() )
+        m_boundsShadowCamera->SetBounds( box.getCenter(), 0.5f * box.getSize().length() );
+    else
+        m_boundsShadowCamera->SetBounds( m_lightCentre, m_lightRadius );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::EnsureShadowScheme( UInt32 shadowCasterCount )
+{GUCEF_TRACE;
+
+    Ogre::RTShader::ShaderGenerator* generator = Ogre::RTShader::ShaderGenerator::getSingletonPtr();
+    if ( GUCEF_NULL == generator || 0 == shadowCasterCount )
+        return false;
+    const CORE::CString scheme = GetShadowSchemeName( shadowCasterCount );
+    if ( generator->hasRenderState( scheme.STL_String() ) )
+        return true;
+    try
+    {
+        // the scheme of the shader generator with the built-in sub render states and shadow mapping for this many lights; the
+        // technique resolver of the Ogre glue makes the techniques of a material for it from the default scheme, with the
+        // material's own render state (normal maps, metal roughness) of the default scheme
+        generator->createScheme( scheme.STL_String() );
+        Ogre::RTShader::RenderState* renderState = generator->getRenderState( scheme.STL_String() );
+        Ogre::RTShader::SubRenderState* shadowMapping = generator->createSubRenderState( Ogre::RTShader::SRS_SHADOW_MAPPING );
+        shadowMapping->setParameter( "light_count", CORE::UInt32ToString( shadowCasterCount ).STL_String() );
+        renderState->addTemplateSubRenderState( shadowMapping );
+        return true;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchStage: The shadow scheme " << scheme << " cannot be made: " << e.getFullDescription() );
+        return false;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::AreShadowsActive( void ) const
+{GUCEF_TRACE;
+
+    return m_shadowCasters > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CWorkbenchStage::GetShadowCasterCount( void ) const
+{GUCEF_TRACE;
+
+    return m_shadowCasters;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CWorkbenchStage::GetShadowSchemeName( UInt32 shadowCasterCount )
+{GUCEF_TRACE;
+
+    return "AssetWorkbench/Shadows/" + CORE::UInt32ToString( shadowCasterCount );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::SetShadowTextureFormat( Ogre::PixelFormat format )
+{GUCEF_TRACE;
+
+    if ( format == g_shadowTextureFormat )
+        return;
+    g_shadowTextureFormat = format;
+    // whether the sampler compares depth is part of the generated shaders
+    Ogre::RTShader::ShaderGenerator* generator = Ogre::RTShader::ShaderGenerator::getSingletonPtr();
+    if ( GUCEF_NULL == generator )
+        return;
+    for ( UInt32 i=1; i<=CStageLightRig::MaxLights; ++i )
+    {
+        const CORE::CString scheme = GetShadowSchemeName( i );
+        if ( generator->hasRenderState( scheme.STL_String() ) )
+            generator->invalidateScheme( scheme.STL_String() );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::PixelFormat
+CWorkbenchStage::GetShadowTextureFormat( void )
+{GUCEF_TRACE;
+
+    return g_shadowTextureFormat;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::MaterialPtr
+CWorkbenchStage::EnsureShadowCasterMaterial( void )
+{GUCEF_TRACE;
+
+    Ogre::MaterialManager& materials = Ogre::MaterialManager::getSingleton();
+    Ogre::MaterialPtr caster = materials.getByName( ShadowCasterMaterialName.STL_String(), Ogre::RGN_INTERNAL );
+    if ( !caster )
+    {
+        // Ogre's caster (black, no fog) with a depth bias of the workbench
+        Ogre::MaterialPtr ogreCaster = materials.getByName( "Ogre/TextureShadowCaster", Ogre::RGN_INTERNAL );
+        if ( !ogreCaster )
+            ogreCaster = materials.getByName( "Ogre/TextureShadowCaster" );
+        if ( !ogreCaster )
+            return Ogre::MaterialPtr();
+        caster = ogreCaster->clone( ShadowCasterMaterialName.STL_String(), Ogre::RGN_INTERNAL );
+    }
+    caster->getTechnique( 0 )->getPass( 0 )->setDepthBias( g_shadowCasterConstantBias, g_shadowCasterSlopeBias );
+    return caster;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::SetShadowCasterDepthBias( Float32 constantBias, Float32 slopeScaleBias )
+{GUCEF_TRACE;
+
+    g_shadowCasterConstantBias = constantBias;
+    g_shadowCasterSlopeBias = slopeScaleBias;
+    if ( GUCEF_NULL != Ogre::MaterialManager::getSingletonPtr() )
+    {
+        Ogre::MaterialPtr caster = Ogre::MaterialManager::getSingleton().getByName( ShadowCasterMaterialName.STL_String(), Ogre::RGN_INTERNAL );
+        if ( caster )
+        {
+            const Ogre::Material::Techniques& techniques = caster->getTechniques();
+            for ( size_t t=0; t<techniques.size(); ++t )
+                for ( unsigned short p=0; p<techniques[ t ]->getNumPasses(); ++p )
+                    techniques[ t ]->getPass( p )->setDepthBias( constantBias, slopeScaleBias );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::GetShadowCasterDepthBias( Float32& constantBias, Float32& slopeScaleBias )
+{GUCEF_TRACE;
+
+    constantBias = g_shadowCasterConstantBias;
+    slopeScaleBias = g_shadowCasterSlopeBias;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CBoundsShadowCameraSetup*
+CWorkbenchStage::GetShadowCameraSetup( void ) const
+{GUCEF_TRACE;
+
+    return m_boundsShadowCamera;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::PlaceLight( UInt32 index )
+{GUCEF_TRACE;
+
+    if ( index >= (UInt32) m_lightSlots.size() || index >= (UInt32) m_rig.lights.size() )
+        return;
+    const SStageLight& setting = m_rig.lights[ index ];
+    Ogre::Light* light = m_lightSlots[ index ].light;
+    Ogre::SceneNode* node = m_lightSlots[ index ].node;
+
+    Ogre::SceneNode* parent = SStageLight::LIGHTSPACE_WORLD == setting.space ? m_worldLightRig : m_cameraLightRig;
+    if ( node->getParentSceneNode() != parent )
+    {
+        node->getParentSceneNode()->removeChild( node );
+        parent->addChild( node );
+    }
+
+    const bool directional = SStageLight::LIGHTTYPE_DIRECTIONAL == setting.type;
+    light->setType( directional ? Ogre::Light::LT_DIRECTIONAL : ( SStageLight::LIGHTTYPE_SPOT == setting.type ? Ogre::Light::LT_SPOTLIGHT : Ogre::Light::LT_POINT ) );
+
+    Ogre::Vector3 from( 0.0f, 0.0f, 1.0f );
+    setting.GetFromVector( from.x, from.y, from.z );
+    node->setPosition( directional ? Ogre::Vector3::ZERO : from.normalisedCopy() * ( setting.distance * m_lightRadius ) );
+    // the light shines along -z of its node: a directional light travels away from where it comes from, a spot aims at the origin
+    // of the rig. The orientation is that in the space of the rig, whichever way the rig is turned just now
+    node->setOrientation( Ogre::Vector3::NEGATIVE_UNIT_Z.getRotationTo( ( -from ).normalisedCopy() ) );
+
+    const Ogre::ColourValue colour( setting.colour[ 0 ], setting.colour[ 1 ], setting.colour[ 2 ] );
+    light->setDiffuseColour( colour * setting.intensity );
+    light->setSpecularColour( colour * ( setting.specularFactor * setting.intensity ) );
+    if ( !directional )
+        light->setAttenuation( setting.range > 0.0f ? setting.range * m_lightRadius : UnlimitedLightRange, 1.0f, 0.0f, 0.0f );
+    if ( SStageLight::LIGHTTYPE_SPOT == setting.type )
+        light->setSpotlightRange( Ogre::Degree( setting.spotInnerDegrees ), Ogre::Degree( setting.spotOuterDegrees ), 1.0f );
+    // point lights cast no shadows: one shadow texture of the shader generator's path cannot hold all directions
+    light->setCastShadows( setting.castShadows && SStageLight::LIGHTTYPE_POINT != setting.type );
+    light->setVisible( setting.enabled );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -569,22 +1458,10 @@ void
 CWorkbenchStage::SetLightPreset( ELightPreset preset )
 {GUCEF_TRACE;
 
-    if ( (Int32) preset < 0 || (Int32) preset >= (Int32) LIGHTPRESET_COUNT )
+    CStageLightRig rig;
+    if ( (Int32) preset < 0 || !CStageLightRig::MakeSeeded( (UInt32) preset, rig ) )
         return;
-    m_lightPreset = preset;
-    if ( GUCEF_NULL == m_sceneManager )
-        return;
-    const SLightSetting& setting = LightSettings[ preset ];
-    const Float32 strengths[ 3 ] = { setting.key, setting.fill, setting.rim };
-    const Ogre::ColourValue colours[ 3 ] = { Ogre::ColourValue( 1.0f, 0.97f, 0.92f ), Ogre::ColourValue( 0.78f, 0.86f, 1.0f ), Ogre::ColourValue( 1.0f, 1.0f, 1.0f ) };
-    for ( UInt32 i=0; i<3; ++i )
-    {
-        m_lights[ i ]->setVisible( strengths[ i ] > 0.0f );
-        m_lights[ i ]->setDiffuseColour( colours[ i ] * strengths[ i ] );
-        m_lights[ i ]->setSpecularColour( colours[ i ] * ( 0.35f * strengths[ i ] ) );
-    }
-    m_sceneManager->setAmbientLight( Ogre::ColourValue( setting.ambient, setting.ambient, setting.ambient, 1.0f ) );
-    m_dirty = true;
+    SetLightRig( rig );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -593,7 +1470,8 @@ CWorkbenchStage::ELightPreset
 CWorkbenchStage::GetLightPreset( void ) const
 {GUCEF_TRACE;
 
-    return m_lightPreset;
+    const Int32 index = CStageLightRig::FindSeededRig( m_rig.name );
+    return index < 0 ? LIGHTPRESET_COUNT : static_cast< ELightPreset >( index );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -602,13 +1480,10 @@ const char*
 CWorkbenchStage::GetLightPresetName( ELightPreset preset )
 {GUCEF_TRACE;
 
-    switch ( preset )
-    {
-        case LIGHTPRESET_STUDIO:        return "Studio";
-        case LIGHTPRESET_THREE_POINT:   return "Three point";
-        case LIGHTPRESET_FLAT:          return "Flat";
-        default:                        return "Dim";
-    }
+    UInt32 index = (UInt32) preset;
+    if ( index >= (UInt32) LIGHTPRESET_COUNT )
+        index = (UInt32) LIGHTPRESET_DIM;
+    return CStageLightRig::GetSeededRigName( index ).C_String();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -741,6 +1616,9 @@ CWorkbenchStage::GetViewMask( const CWorkbenchViewLayout::SCell& cell ) const
         mask &= ~VisibilityAxes;
     if ( !cell.showBounds )
         mask &= ~VisibilityBounds;
+    // the backdrop of a photo belongs to the single view: several views are no preview of one picture
+    if ( m_layout.GetCellCount() > 1 )
+        mask &= ~VisibilityBackgroundImage;
     return mask;
 }
 
@@ -790,6 +1668,8 @@ CWorkbenchStage::RebuildViewports( void )
 
     const UInt32 cells = m_layout.GetCellCount();
     const bool several = cells > 1;
+    // the photo frame: the single view is the largest rectangle of the aspect of the photo, in the middle
+    const bool framed = !several && m_frameAspect > 0.0f;
     m_renderTarget->removeAllViewports();
     m_backdrop = GUCEF_NULL;
     m_viewport = GUCEF_NULL;
@@ -797,7 +1677,7 @@ CWorkbenchStage::RebuildViewports( void )
         m_listener = GUCEF_NEW CStageViewportListener( *this );
     m_renderTarget->addListener( m_listener );
 
-    if ( several )
+    if ( several || framed )
     {
         // the gaps between the views are the colour of the viewport that covers the whole texture and draws nothing
         m_backdrop = m_renderTarget->addViewport( m_camera, 0 );
@@ -825,6 +1705,21 @@ CWorkbenchStage::RebuildViewports( void )
             if ( right < 0.999f ) rightPixel -= VIEW_GAP / 2;
             if ( bottom < 0.999f ) bottomPixel -= VIEW_GAP / 2;
         }
+        if ( framed )
+        {
+            const Float32 textureAspect = (Float32) m_width / (Float32) m_height;
+            UInt32 frameWidth = m_width, frameHeight = m_height;
+            if ( m_frameAspect > textureAspect )
+                frameHeight = (UInt32) ( (Float32) m_width / m_frameAspect + 0.5f );
+            else
+                frameWidth = (UInt32) ( (Float32) m_height * m_frameAspect + 0.5f );
+            frameWidth = frameWidth < 1 ? 1 : frameWidth;
+            frameHeight = frameHeight < 1 ? 1 : frameHeight;
+            left = ( m_width - frameWidth ) / 2;
+            top = ( m_height - frameHeight ) / 2;
+            rightPixel = left + frameWidth;
+            bottomPixel = top + frameHeight;
+        }
         if ( rightPixel > m_width ) rightPixel = m_width;
         if ( bottomPixel > m_height ) bottomPixel = m_height;
         if ( rightPixel <= left ) rightPixel = left + 1;
@@ -841,7 +1736,7 @@ CWorkbenchStage::RebuildViewports( void )
                                                      ( (Float32) slot.width + 0.01f ) / fw, ( (Float32) slot.height + 0.01f ) / fh );
         slot.viewport->setClearEveryFrame( true );
         slot.viewport->setOverlaysEnabled( false );
-        slot.viewport->setBackgroundColour( m_background );
+        slot.viewport->setBackgroundColour( Ogre::ColourValue( m_background.r, m_background.g, m_background.b, 1.0f ) );
         slot.viewport->setVisibilityMask( GetViewMask( cell ) );
         slot.width = (UInt32) slot.viewport->getActualWidth();
         slot.height = (UInt32) slot.viewport->getActualHeight();
@@ -854,6 +1749,10 @@ CWorkbenchStage::RebuildViewports( void )
         }
     }
     m_viewport = m_slots[ 0 ].viewport;
+    if ( GUCEF_NULL != m_backdrop )
+        m_backdrop->setShadowsEnabled( false );
+    ApplyShadowScheme();
+    UpdateBackdrop();
     m_dirty = true;
 }
 
@@ -917,6 +1816,34 @@ CWorkbenchStage::SetViewDisplay( UInt32 viewIndex, bool showGrid, bool showAxes,
 /*-------------------------------------------------------------------------*/
 
 bool
+CWorkbenchStage::GetPickRay( const COrbitController& controller, Int32 surfaceX, Int32 surfaceY, UInt32 surfaceWidth, UInt32 surfaceHeight,
+                             GEOMETRY::CTRay3D< Float32 >& ray, UInt32* viewIndex ) const
+{GUCEF_TRACE;
+
+    if ( 0 == surfaceWidth || 0 == surfaceHeight || 0 == GetWidth() || 0 == GetHeight() )
+        return false;
+    // the middle of the pixel, in the pixels of the picture of the stage
+    const Float32 x = ( (Float32) surfaceX + 0.5f ) * (Float32) GetWidth() / (Float32) surfaceWidth;
+    const Float32 y = ( (Float32) surfaceY + 0.5f ) * (Float32) GetHeight() / (Float32) surfaceHeight;
+    for ( UInt32 i=0; i<GetViewCount(); ++i )
+    {
+        UInt32 left = 0, top = 0, width = 0, height = 0;
+        if ( CWorkbenchViewLayout::PROJECTION_PERSPECTIVE != GetViewLayout().GetCell( i ).projection || !GetViewRect( i, left, top, width, height ) )
+            continue;
+        if ( x < (Float32) left || x >= (Float32) ( left + width ) || y < (Float32) top || y >= (Float32) ( top + height ) )
+            continue;
+        if ( !controller.GetPickRay( x - (Float32) left, y - (Float32) top, width, height, ray ) )
+            return false;
+        if ( GUCEF_NULL != viewIndex )
+            *viewIndex = i;
+        return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWorkbenchStage::GetViewRect( UInt32 viewIndex, UInt32& left, UInt32& top, UInt32& width, UInt32& height ) const
 {GUCEF_TRACE;
 
@@ -944,13 +1871,20 @@ void
 CWorkbenchStage::OnViewportUpdate( Ogre::Viewport* viewport )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_lightRig )
+    if ( GUCEF_NULL == m_cameraLightRig )
         return;
+    if ( m_shadowCasters > 0 && viewport->getShadowsEnabled() )
+        UpdateShadowBounds();
+    if ( GUCEF_NULL != m_captureTarget && viewport == m_captureTarget->GetViewport() )
+    {
+        m_cameraLightRig->setOrientation( m_captureTarget->GetCameraNode()->getOrientation() );
+        return;
+    }
     for ( size_t i=0; i<m_slots.size(); ++i )
     {
         if ( m_slots[ i ].viewport == viewport && GUCEF_NULL != m_slots[ i ].node )
         {
-            m_lightRig->setOrientation( m_slots[ i ].node->getOrientation() );
+            m_cameraLightRig->setOrientation( m_slots[ i ].node->getOrientation() );
             return;
         }
     }
@@ -966,6 +1900,16 @@ CWorkbenchStage::Render( void )
         return false;
     try
     {
+        // a mesh Ogre unloaded under an entity (its resource group was dropped while it was shown) has no sub meshes left to draw: the
+        // entity is not drawn until the view that made it shows something else
+        const Ogre::SceneManager::MovableObjectMap& entities = m_sceneManager->getMovableObjects( Ogre::MOT_ENTITY );
+        for ( Ogre::SceneManager::MovableObjectMap::const_iterator e = entities.begin(); e != entities.end(); ++e )
+        {
+            Ogre::Entity* entity = static_cast< Ogre::Entity* >( (*e).second );
+            const Ogre::MeshPtr& mesh = entity->getMesh();
+            if ( entity->getVisible() && mesh && !mesh->isLoaded() )
+                entity->setVisible( false );
+        }
         m_renderTarget->update();
         m_dirty = false;
         return true;
@@ -982,6 +1926,75 @@ CWorkbenchStage::Render( void )
         m_dirty = false;
         return false;
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CStageCaptureTarget*
+CWorkbenchStage::GetCaptureTarget( UInt32 width, UInt32 height )
+{GUCEF_TRACE;
+
+    if ( !IsInitialized() )
+        return GUCEF_NULL;
+    if ( GUCEF_NULL == m_captureTarget )
+    {
+        m_captureTarget = GUCEF_NEW CStageCaptureTarget( *this );
+        if ( GUCEF_NULL == m_listener )
+            m_listener = GUCEF_NEW CStageViewportListener( *this );
+    }
+    if ( !m_captureTarget->Ensure( width, height, m_listener ) )
+        return GUCEF_NULL;
+    return m_captureTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CStageCaptureTarget*
+CWorkbenchStage::GetExistingCaptureTarget( void ) const
+{GUCEF_TRACE;
+
+    return m_captureTarget;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::ReleaseCaptureTarget( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_captureTarget )
+    {
+        m_captureTarget->Release();
+        GUCEF_DELETE m_captureTarget;
+        m_captureTarget = GUCEF_NULL;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::RenderCaptureTarget( void )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_captureTarget && m_captureTarget->Render();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::ReadCaptureTarget( IMAGE::TPixelMapPtr& pixels )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_captureTarget && m_captureTarget->Read( pixels );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::IsCaptureFrozen( void ) const
+{GUCEF_TRACE;
+
+    return m_captureScopes > 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1040,8 +2053,9 @@ CWorkbenchStage::GetLineObject( const CORE::CString& name )
     {
         Ogre::ManualObject* object = m_sceneManager->createManualObject( ( "Lines/" + name ).STL_String() );
         object->setDynamic( true );
-        if ( name == "Bounds" )
-            object->setVisibilityFlags( VisibilityBounds );
+        // the bounds are a display of the views; every other line object is an overlay that a photo leaves out
+        object->setVisibilityFlags( name == "Bounds" ? VisibilityBounds : VisibilityOverlay );
+        object->setCastShadows( false );
         m_contentNode->createChildSceneNode()->attachObject( object );
         m_lineObjects[ name ] = object;
         return object;

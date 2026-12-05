@@ -40,6 +40,16 @@
 #define ASSETWORKBENCHLIB_CBULKCONVERSIONSETTINGS_H
 #endif /* ASSETWORKBENCHLIB_CBULKCONVERSIONSETTINGS_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSTAGELIGHTRIG_H
+#include "AssetWorkbenchLib_CStageLightRig.h"
+#define ASSETWORKBENCHLIB_CSTAGELIGHTRIG_H
+#endif /* ASSETWORKBENCHLIB_CSTAGELIGHTRIG_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H
+#include "AssetWorkbenchLib_CPhotoboothSettings.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H ? */
+
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
 #define ASSETWORKBENCHLIB_MACROS_H
@@ -71,7 +81,10 @@ namespace ASSETWORKBENCH {
  *    - "Shortcuts": the key chords that the owner changed, one entry "action=chord" per action ("fold.left=F8"); an action that is not
  *      listed has the chord the workbench ships.
  *    - "RemoteEndpoint", "RemotePairingPort", "RemoteLanDiscovery", "RemoteConnectAtStart": how the workbench reaches a remote asset store service
- *      (CWorkbenchStoreConnection): the address worker.lan:47400, the pairing port, the look on the local network and the connect at the start.
+ *      (CWorkbenchStoreConnection): the address worker.lan:47400, the pairing port, the look on the local network and the connect at the start;
+ *    - "Photobooth": the settings of the photobooth (CPhotoboothSettings);
+ *    - "LightRigs", "ActiveLightRig": the light rigs of the 3D view ("LightRig" nodes, see CStageLightRig) and the name of the one that lights it.
+ *      A file of a version below 3 gets the built-in rigs added once; from version 3 on all rigs are the user's.
  *
  *  No credential, token or cookie is ever kept here: those live in the credential stores of the sign in (CWorkbenchCredentials).
  */
@@ -95,9 +108,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
     static const CORE::CString RemotePairingPortName;       /**< "RemotePairingPort" */
     static const CORE::CString RemoteLanDiscoveryName;      /**< "RemoteLanDiscovery" */
     static const CORE::CString RemoteConnectAtStartName;    /**< "RemoteConnectAtStart" */
+    static const CORE::CString LightRigsName;               /**< "LightRigs" */
+    static const CORE::CString ActiveLightRigName;          /**< "ActiveLightRig" */
     static const CORE::CString DefaultRemoteEndpoint;       /**< "worker.lan:47400": the session port of the asset store service on the main node of the cluster */
     static const UInt32 DefaultRemotePairingPort = 47401;
-    static const UInt32 CurrentSettingsVersion = 2;     /**< 1: the developer console exists and is on until the owner switches it off; 2: the scene of a pack converts for up to 600 seconds, whatever size it has */
+    static const UInt32 CurrentSettingsVersion = 3;     /**< 1: the developer console exists and is on until the user switches it off; 2: the scene of a pack converts for up to 600 seconds, whatever size it has; 3: the light rigs are settings, the built-in ones are added once */
     static const UInt32 DefaultMaxSceneSeconds = 600;   /**< the default of maxSceneSeconds */
 
     static const UInt32 MaxPackPresentations = 200;    /**< the choices kept per pack */
@@ -118,6 +133,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
     bool remoteConnectAtStart;                          /**< connect to the remote store when the workbench starts, when this computer is paired (off by default: the store of this process is the default) */
     CORE::CString::StringVector packPresentations;      /**< "packKey=presentationId": the last choice per pack */
     TBulkConversionSettingsVector bulkTemplates;        /**< the named settings of the bulk conversion panel (job templates) */
+    TStageLightRigVector lightRigs;                     /**< the light rigs, one per name, in the order the lists show them; the built-in ones to start with */
+    CORE::CString activeLightRig;                       /**< the name of the rig that lights the 3D view: "Studio" by default */
+    CPhotoboothSettings photobooth;                     /**< the settings of the photobooth, the section "Photobooth" */
 
     CWorkbenchPreferences( void );
 
@@ -144,8 +162,25 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
     /** Keeps the chords of the actions of the map, except the ids in 'leaveOut', as the entries of 'shortcuts' */
     void CaptureShortcuts( const GUI::CKeyboardShortcutMap& map, const CORE::CString::StringVector& leaveOut );
 
-    /** Binds the chords of 'shortcuts' in the map; the number bound */
-    UInt32 ApplyShortcuts( GUI::CKeyboardShortcutMap& map ) const;
+    /** As CaptureShortcuts(), added to what 'shortcuts' holds: for the maps of the modes after the global map */
+    void AddCapturedShortcuts( const GUI::CKeyboardShortcutMap& map );
+
+    /**
+     *  Binds the chords of 'shortcuts' in the map; the number bound. The actions of a mode have ids that start with the id of the mode and
+     *  a dot ("rigging.addbone"): an empty scope binds the entries without a dot (the global actions), a scope binds the entries of that mode
+     */
+    UInt32 ApplyShortcuts( GUI::CKeyboardShortcutMap& map, const CORE::CString& scope = CORE::CString::Empty ) const;
+
+    /** The rig of that name, NULL when there is none */
+    const CStageLightRig* FindLightRig( const CORE::CString& name ) const;
+
+    /** Keeps the rig under its name (a rig of that name is replaced); false without a name */
+    bool SetLightRig( const CStageLightRig& rig );
+
+    void GetLightRigNames( CORE::CString::StringVector& names ) const;
+
+    /** Adds the built-in rigs that there is no rig of the name of; the number added */
+    UInt32 AddMissingSeededLightRigs( void );
 
     /** Writes the preferences into the section (the section "AssetWorkbench" of the settings) */
     void Save( CORE::CDataNode& section ) const;

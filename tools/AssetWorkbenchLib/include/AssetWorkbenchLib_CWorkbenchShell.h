@@ -50,6 +50,56 @@
 #define GUCEF_GUI_CVIEWPORTFORM_H
 #endif /* GUCEF_GUI_CVIEWPORTFORM_H ? */
 
+#ifndef GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H
+#include "gucefGUI_CViewportControllerChain.h"
+#define GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H
+#endif /* GUCEF_GUI_CVIEWPORTCONTROLLERCHAIN_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CVIEWPORTCLICKTOOL_H
+#include "AssetWorkbenchLib_CViewportClickTool.h"
+#define ASSETWORKBENCHLIB_CVIEWPORTCLICKTOOL_H
+#endif /* ASSETWORKBENCHLIB_CVIEWPORTCLICKTOOL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CRIGSELECTION_H
+#include "AssetWorkbenchLib_CRigSelection.h"
+#define ASSETWORKBENCHLIB_CRIGSELECTION_H
+#endif /* ASSETWORKBENCHLIB_CRIGSELECTION_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CJOINTPICKTOOL_H
+#include "AssetWorkbenchLib_CJointPickTool.h"
+#define ASSETWORKBENCHLIB_CJOINTPICKTOOL_H
+#endif /* ASSETWORKBENCHLIB_CJOINTPICKTOOL_H ? */
+
+#ifndef GUCEF_GUI_CMESSAGEBOXFORM_H
+#include "gucefGUI_CMessageBoxForm.h"
+#define GUCEF_GUI_CMESSAGEBOXFORM_H
+#endif /* GUCEF_GUI_CMESSAGEBOXFORM_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CRIGEDITSESSION_H
+#include "AssetWorkbenchLib_CRigEditSession.h"
+#define ASSETWORKBENCHLIB_CRIGEDITSESSION_H
+#endif /* ASSETWORKBENCHLIB_CRIGEDITSESSION_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CJOINTEDITTOOL_H
+#include "AssetWorkbenchLib_CJointEditTool.h"
+#define ASSETWORKBENCHLIB_CJOINTEDITTOOL_H
+#endif /* ASSETWORKBENCHLIB_CJOINTEDITTOOL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CADDBONETOOL_H
+#include "AssetWorkbenchLib_CAddBoneTool.h"
+#define ASSETWORKBENCHLIB_CADDBONETOOL_H
+#endif /* ASSETWORKBENCHLIB_CADDBONETOOL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CADDCHAINTOOL_H
+#include "AssetWorkbenchLib_CAddChainTool.h"
+#define ASSETWORKBENCHLIB_CADDCHAINTOOL_H
+#endif /* ASSETWORKBENCHLIB_CADDCHAINTOOL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCHAINOPTIONSFORM_H
+#include "AssetWorkbenchLib_CChainOptionsForm.h"
+#define ASSETWORKBENCHLIB_CCHAINOPTIONSFORM_H
+#endif /* ASSETWORKBENCHLIB_CCHAINOPTIONSFORM_H ? */
+
 #ifndef GUCEF_GUI_CSPLITTER_H
 #include "gucefGUI_CSplitter.h"
 #define GUCEF_GUI_CSPLITTER_H
@@ -145,6 +195,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHJOBREGISTRY_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHJOBREGISTRY_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHFRAME_H
+#include "AssetWorkbenchLib_CWorkbenchFrame.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHFRAME_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHFRAME_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHJOBSFORM_H
 #include "AssetWorkbenchLib_CWorkbenchJobsForm.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHJOBSFORM_H
@@ -230,6 +285,11 @@
 #define ASSETWORKBENCHLIB_CASSETOPENER_H
 #endif /* ASSETWORKBENCHLIB_CASSETOPENER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHLIMITS_H
+#include "AssetWorkbenchLib_CPhotoboothLimits.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHLIMITS_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHLIMITS_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CASSETCAPTURE_H
 #include "AssetWorkbenchLib_CAssetCapture.h"
 #define ASSETWORKBENCHLIB_CASSETCAPTURE_H
@@ -244,6 +304,16 @@
 #include "AssetWorkbenchLib_CReportLogger.h"
 #define ASSETWORKBENCHLIB_CREPORTLOGGER_H
 #endif /* ASSETWORKBENCHLIB_CREPORTLOGGER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHASSETCONTEXT_H
+#include "AssetWorkbenchLib_CWorkbenchAssetContext.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHASSETCONTEXT_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHASSETCONTEXT_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
+#include "AssetWorkbenchLib_CWorkbenchStageView.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CMODELVIEW_H
 #include "AssetWorkbenchLib_CModelView.h"
@@ -318,6 +388,16 @@ class CShellFrameListener;
 class CPackPresentationJob;
 class CPackIndexJob;
 class CResourceViewThumbnailProvider;
+class CPhotoboothMode;
+class CWorkbenchHandoff;
+class CCatalogWorkspace;
+class CPhotoboothWorkspace;
+class CImportWorkspace;
+class CRiggingWorkspace;
+class CAnimatorWorkspace;
+class CWorkbenchAnimation;
+class CWorkbenchWeightPaint;
+class CWorkbenchAssetPresenter;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -347,9 +427,6 @@ class CResourceViewThumbnailProvider;
  *  is mounted at the path of the disk it came from below CAssetMounter::LocalDiskMountRoot (the file name becomes the directory
  *  that holds the content of a pack) and shown in the local VFS root; a file is opened in the view that suits it. Ctrl+O shows the dialog for a file and
  *  Ctrl+Shift+O the one for a folder. While nothing is open the 3D view says how to open something.
- *
- *  Extension points for later: the reports of the converter (a CReportViewForm per report) and the intermediate with its sidecar
- *  (another asset kind in OpenAsset() with its own view and inspector data) fit in the same panels.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNotifier
 {
@@ -363,6 +440,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     static const CORE::CEvent PreferencesChangedEvent;
     /** TCloneableString: what the service answered to ScanStorage() */
     static const CORE::CEvent StorageScanAnsweredEvent;
+    /** RequestQuit() found nothing left to ask, or the questions it asked were answered: the application may stop */
+    static const CORE::CEvent QuitApprovedEvent;
 
     /**
      *  Asks the asset store service for a scan of its storage (the action "ScanStorage", the menu Server / "Scan storage"):
@@ -378,7 +457,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     static const CORE::CString LocalFilesRootName;
     static const CORE::CString VfsRootName;             /**< the 'Local VFS': the VFS below CAssetMounter::LocalStoreRoot, the local asset store and what is mounted from the disk */
     static const CORE::CString RemoteVfsRootName;       /**< the 'Remote VFS': the VFS below CAssetMounter::RemoteStoreRoot, the shares of the connected store service */
-    static const CORE::CString ResourcesRootName;       /**< the root of the resource view (F17) of the content browser */
+    /** The pages of the centre: the 3D view, the picture and the UV layout */
+    enum ECenterTab
+    {
+        CENTERTAB_3D = 0 ,
+        CENTERTAB_IMAGE  ,
+        CENTERTAB_UV
+    };
+
+    static const CORE::CString SkeletonRootName;        /**< the root of the bone tree of the skeleton in the scene browser */
+    static const CORE::CString ResourcesRootName;       /**< the root of the resource view of the content browser */
 
     /** The root of the content browser that shows a VFS path: the remote one for the paths below the mount of the remote store, else the local one */
     static const CORE::CString& GetVfsRootNameOfPath( const CORE::CString& vfsPath );
@@ -426,7 +514,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     /**
      *  Shows an asset of the mounts in the view that suits its kind; false when it cannot be shown (the reason is in the report).
-     *  The synchronous form, on the calling thread: for the command line and the tests. The interface uses OpenAssetAsync()
+     *  The synchronous form, on the calling thread: for the command line, the console and the tests. The interface uses
+     *  OpenAssetAsync(). While the Catalog is active in its grid, an asset its viewer shows is shown in the viewer (the request is to
+     *  show it; the preview of the grid follows the selection of the browser)
      */
     bool OpenAsset( const CORE::CString& vfsPath );
 
@@ -441,6 +531,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     /** Whether an asset is being opened with OpenAssetAsync(), or a pack that is to be presented is still being read */
     bool IsOpening( void ) const;
+
+    /** Whether something a script waits for is under way: an asset that opens, or the rig edit session that reads or converts */
+    bool IsBusy( void ) const;
 
     /** Ends the asset that is being opened: nothing of it is shown, the previous asset stays */
     void CancelOpening( void );
@@ -533,9 +626,138 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     bool InitializeStoreConnection( AUTH::ICredentialStore* store = GUCEF_NULL );
     CThumbnailProvider* GetThumbnailProvider( void ) const;
 
+    /** What every mode works on: the asset that is shown, its load state, the edits that are not saved, the assets opened lately */
+    CWorkbenchAssetContext& GetAssetContext( void );
+
+    /** The shared 3D view: the viewport form on the render texture of the stage, which the modes move into their hosts */
+    CWorkbenchStageView& GetStageView( void );
+
+    /** What opens assets into the stage and fills the views and the inspector of them */
+    CWorkbenchAssetPresenter& GetPresenter( void );
+
     CWorkbenchStage& GetStage( void );
     COrbitController& GetController( void );
     CModelView& GetModelView( void );
+
+    /** The joints selected in the skeleton of the model, shared by the viewport, the bone tree (Scene tab, root Skeleton) and the inspector */
+    CRigSelection& GetRigSelection( void );
+
+    /** The tool of the Joints selection mode of the 3D view */
+    CJointPickTool& GetJointPickTool( void );
+
+    /** The selection mode of the 3D view: Joints (a click picks a joint, the skeleton is shown) or Model; false without a skeleton */
+    bool SetJointSelectMode( bool joints );
+
+    /*
+     *  Joint editing: the choices Pose and Bind of the Skeleton toggle of the tool bar, the Rig menu and the rig console command
+     */
+
+    /** The rig edit session of the model that is shown */
+    CRigEditSession& GetRigEditSession( void );
+
+    /** The gizmo and the edits of the joints in the 3D view */
+    CJointEditTool& GetJointEditTool( void );
+
+    /**
+     *  Joint edit Pose or Bind: starts the rig edit session of the model that is shown (its rig is read on a thread of a pool and the
+     *  model is shown as the cooker builds it; IsBusy() until then) or switches the mode of the one that runs. Selects joints with a
+     *  click (Joints mode). False with the reason in the report when the model cannot be edited
+     */
+    bool StartJointEdit( CRigEditSession::EMode mode );
+
+    /**
+     *  Joint edit Off: ends the session. With changes that are not saved and 'ask' a dialog asks first (Save, Discard or Cancel) and
+     *  false is answered: the dialog ends it. Without 'ask' the changes are dropped (the model shows the rig as it was)
+     */
+    bool StopJointEdit( bool ask );
+
+    /** Saves the rig edit document; false with the reason in the report */
+    bool SaveRigEdits( void );
+
+    /**
+     *  Apply and cook: saves the rig edit document and converts the model with it as the converter does (a model outside a pack: into
+     *  the rig edit folder of the workbench; a pack of the primary store: Convert for Ogre of the pack), then shows the cooked output
+     */
+    bool CookRigEdits( void );
+
+    /*
+     *  Weight painting: the Skeleton choice Paint, Rig, Paint weights, Ctrl+Shift+P and "rig paint"
+     */
+
+    /** Starts weight painting on the model that is shown (a joint edit first when none runs); false with the reason in the report */
+    bool StartWeightPaint( void );
+    void StopWeightPaint( void );
+    /** The weight painting of the workbench; NULL before the shell is made */
+    CWorkbenchWeightPaint* GetWeightPaint( void ) const;
+    /** Exports the model with its rig edits as a rigged glTF into a folder of this computer */
+    bool ExportRiggedGltf( const CORE::CString& folder );
+    /** The banner of the 3D view and the Skeleton toggle say the state of the joint edit and of weight painting again */
+    void RefreshRigEditState( void );
+
+    /** Where the rig edit document of a model is (in the intermediate of its pack, or in the workbench cache) and how it is converted */
+    bool GetRigEditPlace( const CORE::CString& modelPath, CRigEditSession::SPlace& place ) const;
+
+    /** The dialog that asks to save the rig edits (tests); NULL while none was shown */
+    GUI::CMessageBoxForm* GetRigEditDialog( void ) const;
+
+    /*
+     *  Bone authoring: the Rig menu, the keys and the rig console command
+     */
+
+    enum EBoneTool
+    {
+        BONETOOL_NONE = 0   ,
+        BONETOOL_ADD_BONE   ,   /**< CAddBoneTool: a joint in the volume under a click, a child of the selected joint or a root bone */
+        BONETOOL_ADD_CHAIN      /**< CAddChainTool with the chain options form: a chain fitted from the selected joint to a clicked tip */
+    };
+
+    /**
+     *  Starts a bone tool; without a rig edit session one is started in Bind mode first (also for a model without a skeleton) and the
+     *  tool starts when it has read the rig. The joint pick of the view rests while the tool runs. False with the reason in the report
+     */
+    bool StartBoneTool( EBoneTool tool );
+    /** Ends the bone tool that runs, adding nothing */
+    void CancelBoneTool( void );
+    /** The bone tool that runs (or waits for the session), BONETOOL_NONE for none */
+    EBoneTool GetActiveBoneTool( void ) const;
+    CAddBoneTool& GetAddBoneTool( void );
+    CAddChainTool& GetAddChainTool( void );
+    /** The chain panel over the 3D view; NULL before the shell is made */
+    CChainOptionsForm* GetChainOptionsForm( void ) const;
+
+    /**
+     *  Animation: the animation panel over the 3D view, the rig mapping form and the clip library
+     *  browser, and what plays (the animator of the model view through the time line). NULL before the shell is made
+     */
+    CWorkbenchAnimation* GetAnimation( void ) const;
+
+    /** insertBone: splits the bone towards its only child joint at its middle ("<bone>_split") */
+    bool InsertBone( const CORE::CString& bone, CORE::CString& message );
+    /** deleteBone of each, as one step: children go to the parent, weights to the parent */
+    bool DeleteBones( const CORE::CString::StringVector& bones, CORE::CString& message );
+    bool RenameBone( const CORE::CString& from, const CORE::CString& to, CORE::CString& message );
+    /** reparentBone; an empty parent makes it a root */
+    bool ReparentBone( const CORE::CString& bone, const CORE::CString& parent, CORE::CString& message );
+    /** mirrorBones over the plane x = 0, with their weights */
+    bool MirrorBones( const CORE::CString::StringVector& bones, CORE::CString& message );
+    /** Automatic weights for bones (the region around them, blended in at the parent of the first), with progress; see CRigEditSession::StartAutoWeights() */
+    bool AutoWeights( const CORE::CString::StringVector& bones, CORE::CString& message );
+    /** Whether a bone added by Add bone gets the offer of automatic weights (a dialog); on by default, the rig command answers it itself */
+    void SetOfferAutoWeights( bool offer );
+    bool GetOfferAutoWeights( void ) const;
+    /** Asks for the new name of the selected joint (Rename bone); false when no joint is selected */
+    bool AskRenameBone( void );
+    /** The dialog that asks for a name or offers automatic weights (tests); NULL while none was shown */
+    GUI::CMessageBoxForm* GetRigAskDialog( void ) const;
+
+    /**
+     *  The window is asked to close: true when nothing is left to ask, else a dialog asks (rig edits that are not saved: Yes saves,
+     *  No drops them, Cancel keeps the window) and QuitApprovedEvent follows a Yes or No
+     */
+    bool RequestQuit( void );
+
+    /** A question RequestQuit() asked was answered without a cancel: asks what is left, then QuitApprovedEvent */
+    void ContinueQuit( void );
     CMaterialView& GetMaterialView( void );
     CTextureView& GetTextureView( void );
     CSceneView& GetSceneView( void );
@@ -562,31 +784,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     const CAssetPackSummary& GetPackSummary( void ) const;
 
-    /** Which tab of the left side is in front: 0 the content, 1 the scene, 2 the asset sources */
-    Int32 GetLeftTab( void ) const;
-    void ShowLeftTab( Int32 tab );
-
     /** Whether the render texture is bound to the surface of the viewport form (needs the GUI driver ImGuiOgre) */
     bool IsStageBound( void ) const;
 
-    /*
-     *  The arrangement of the window: splitters between the resources (left), the views (middle) and the inspector (right), and
-     *  between those and the report row; the left and the right side fold into a strip of their title
-     */
-
-    /** The names of the layouts of the shell, which the layout manager has as presets: the sizes of the splitters and what is folded */
-    static const CORE::CString LayoutBrowse;        /**< the resources and the inspector open, as the window starts */
-    static const CORE::CString LayoutReview;        /**< the resources folded, a bigger inspector and report */
-    static const CORE::CString LayoutPreview;       /**< both sides folded: the view has almost the whole width */
-
-    /** The names of the widgets of the arrangement, by which the layout state keeps them */
-    static const CORE::CString MainSplitName;       /**< the main area above the report row */
-    static const CORE::CString SideSplitName;       /**< the resources and the rest */
-    static const CORE::CString ViewSplitName;       /**< the views and the inspector */
-    static const CORE::CString LeftPanelName;
-    static const CORE::CString RightPanelName;
-
-    /** The keys of the actions: F9 folds the resources, F10 the inspector, F11 switches to the Preview layout and back */
+    /** The keys of the actions: F9 folds the left panels of the mode, F10 its right panels, F11 folds both sides (focus view) and back */
     static const CORE::CString ActionFoldLeft;
     static const CORE::CString ActionFoldRight;
     static const CORE::CString ActionPreview;
@@ -595,6 +796,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     static const CORE::CString ActionHelp;
     static const CORE::CString ActionConsole;
     static const CORE::CString ActionConnectStore;      /**< "ConnectStore": File, Connect to store...: the settings layer opens the page Remote store */
+    static const CORE::CString ActionPhotobooth;        /**< "Photobooth": the photobooth mode on or off (Ctrl+F12) */
+    static const CORE::CString ActionTakePicture;       /**< "TakePicture": takes a picture; outside the photobooth it only switches it on (F12) */
+
+    /*
+     *  The photobooth: a mode of the window in which the 3D view frames a photo and the right side shows its settings
+     */
+
+    /** NULL before Initialize() */
+    CPhotoboothMode* GetPhotobooth( void ) const;
+
+    /** The machine limits of the photos (application configuration); before or after Initialize() */
+    void SetPhotoboothLimits( const CPhotoboothLimits& limits );
 
     /** An action of the table of the shortcuts: its id, the text of the settings, and the key the workbench ships it with */
     struct SActionInfo
@@ -610,8 +823,54 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     static const TActionInfo* GetActionTable( UInt32& count );
 
     /**
+     *  The actions with a key of each mode (Catalog, Import and Conversion, Photobooth, Animator, Rigging), one table per mode: the mode binds
+     *  them in its own map (BindModeActions()), the settings list them as a group per mode. A chord may be bound in several modes to different
+     *  actions; a chord is unique within a mode and against the global actions
+     */
+    static UInt32 GetModeActionTableCount( void );
+    static const TActionInfo* GetModeActionTable( UInt32 index, CORE::CString& modeId, CORE::CString& title, UInt32& count );
+    static const TActionInfo* GetModeActionTable( const CORE::CString& modeId, UInt32& count );
+
+    /** Binds the shipped chords of the actions of the mode in the map; the number bound */
+    static UInt32 BindModeActions( const CORE::CString& modeId, GUI::CKeyboardShortcutMap& shortcuts );
+
+    /** The help document of the mode (the overview for an id that is no mode) */
+    static CORE::CString GetModeHelpTopic( const CORE::CString& modeId );
+
+    static const CORE::CString ActionResetLayout;       /**< "ResetLayout": the layout of the mode back to its default (Shift+F11) */
+    static const CORE::CString ActionCopyVfsPath;       /**< "CopyVfsPath": the VFS path of the asset that is shown on the clipboard */
+    static const CORE::CString ActionQuit;              /**< "Quit": asks for what is not saved, then QuitApprovedEvent */
+    static const CORE::CString ActionRecentAssets;      /**< "RecentAssets": the list of the recent assets (the asset chip's menu) */
+    static const CORE::CString ActionModeHelp;          /**< "Help:mode": the help of the mode that is shown */
+
+    /**
+     *  The menu bar again: the global menus (File, Edit, View, Mode, Server while remote, Help) and the task menu of the mode that is shown
+     *  (its title from CWorkspace::GetMenuTitle(), its items from CWorkspace::GetMenuItems() and the actions the shell adds for the mode).
+     *  The window does it when the mode changes; a test or a mode whose items changed may ask for it
+     */
+    void RefreshMenus( void );
+
+    /** The handoff of an asset to a mode when it is not ready for it (not imported, its original gone); NULL before Initialize() */
+    CWorkbenchHandoff* GetHandoff( void ) const;
+
+    /** The items of the menu bar as it has them now ("File/Settings...", "Clip/Key posed   K", ...) */
+    CORE::CString::StringVector GetMenuPaths( void ) const;
+
+    /** Does a menu item of the menu bar as a click on it does; false for a path that is no item */
+    bool ActivateMenuPath( const CORE::CString& path );
+
+    /** Folds the panels of the active mode that are docked at that side ("Left", "Right", "Bottom"): fold, unfold or toggle (-1); false when the mode has none */
+    bool FoldModePanels( const CORE::CString& dock, Int32 fold );
+
+    /** Whether a panel of the active mode docked at that side is folded */
+    bool IsModePanelFolded( const CORE::CString& dock ) const;
+
+    /** F11: folds both sides of the active mode, or unfolds them when they are folded */
+    bool ToggleFocusView( void );
+
+    /**
      *  Does the action as its key or its menu item does: the folds, the layouts and the open dialogs here, the settings, the help and the
-     *  developer console by raising ActionRequestedEvent. "Layout:<name>" puts the window in the layout of that name. False for an action
+     *  developer console by raising ActionRequestedEvent. "Layout:<name>" puts the Catalog in the fold state of that layout (ApplyCatalogLayout()). False for an action
      *  that is none
      */
     bool ExecuteAction( const CORE::CString& actionId );
@@ -630,26 +889,75 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     GUI::CDeveloperConsoleForm* GetDeveloperConsole( void ) const;
 
     /**
-     *  The manager that keeps the layout: the application gives its own, which it keeps in the settings of the user; the shell
-     *  has one of its own until then (NULL gives it back). The built in layouts are added to it and its stored layout is applied.
+     *  The legacy layout names (Browse, Review, Preview; case is ignored) as the Catalog with the matching fold
+     *  state: Browse and Review the grid with the right panel open, Preview the viewer on what is shown with the right panel folded.
+     *  Switches to the Catalog; false for another name or when the Catalog cannot be shown. Layouts are per mode (mode layout)
      */
-    void SetLayoutManager( GUI::CLayoutManager* layout );
-    GUI::CLayoutManager& GetLayoutManager( void );
+    bool ApplyCatalogLayout( const CORE::CString& name );
 
-    /** Puts on one of the layouts (Browse, Review, Preview, or one of the user); false for a name that is none */
-    bool ApplyLayoutPreset( const CORE::CString& name );
+    /** Shows the grid of the Catalog (switching to the Catalog), where the content browser shows its folder; false when it cannot be shown */
+    bool ShowCatalogGrid( void );
 
-    GUI::CFoldablePanel* GetLeftPanel( void ) const;
-    GUI::CFoldablePanel* GetRightPanel( void ) const;
-    GUI::CSplitter* GetMainSplitter( void ) const;
-    GUI::CSplitter* GetSideSplitter( void ) const;
-    GUI::CSplitter* GetViewSplitter( void ) const;
+    /*
+     *  The frame of the window: the top bar with the menus, the switcher of the workspaces and the asset
+     *  chip; the workspaces (the five modes); the bottom drawer with the
+     *  pages Messages (the report view) and Jobs (the jobs of the service, downloads included, and the jobs overview); the status
+     *  strip with the activity and the cells Jobs, Remote and Messages
+     */
 
-    void ToggleLeftSide( void );
-    void ToggleRightSide( void );
+    static const CORE::CString ActionDrawerMessages;    /**< "Drawer:messages": the drawer on the page Messages, or closed (Ctrl+M) */
+    static const CORE::CString ActionDrawerJobs;        /**< "Drawer:jobs": the drawer on the page Jobs, or closed (Ctrl+J) */
+    static const CORE::CString StatusCellJobs;          /**< "Jobs": the counts of the jobs; a click opens the drawer on Jobs */
+    static const CORE::CString StatusCellRemote;        /**< "Remote": the state of the remote store, only when one is set up; a click opens its settings page */
+    static const CORE::CString StatusCellMessages;      /**< "Messages": warnings and errors since the page Messages was last shown; a click opens it */
 
-    /** The Preview layout, or the layout from before it when it is on */
-    void TogglePreviewLayout( void );
+    /** The frame, NULL before Initialize() */
+    CWorkbenchFrame* GetFrame( void ) const;
+
+    /**
+     *  The hidden panel below the root that is the home of the forms the modes borrow (the content browser, the scene browser, the
+     *  sources, the views, the inspector, the photobooth panel): a form that no active mode shows is there. NULL before Initialize()
+     */
+    GUI::CWidget* GetFormHome( void ) const;
+
+    /** The Asset Catalog mode, NULL before Initialize() */
+    CCatalogWorkspace* GetCatalogWorkspace( void ) const;
+
+    /** The Photobooth mode (Ctrl+3): it holds the photobooth (GetPhotobooth()) while it is shown */
+    CPhotoboothWorkspace* GetPhotoboothWorkspace( void ) const;
+
+    /** The Import and Conversion mode (Ctrl+2): the online stores, ingest, conversion, the jobs and their reports */
+    CImportWorkspace* GetImportWorkspace( void ) const;
+
+    /** The Animator mode (Ctrl+4): the clips of the model and the library, the time line with key tracks, clip authoring, graphs */
+    CAnimatorWorkspace* GetAnimatorWorkspace( void ) const;
+
+    /** The Rigging mode (Ctrl+5): the bones, joint edit, the bone tools, the skin weights and the rig mapping */
+    CRiggingWorkspace* GetRiggingWorkspace( void ) const;
+
+    /**
+     *  The document actions (Ctrl+Z, Ctrl+Y, Ctrl+S): their keys are in the table of the shortcuts, and a key of them goes to the
+     *  active workspace (CWorkspace::HandleAction() with the id), which undoes, redoes or saves its own document (Rigging: the rig
+     *  edits); a workspace without a document does not take the key. The menu items of the Rig menu do them on the rig edits
+     */
+    static const CORE::CString ActionDocumentUndo;      /**< "RigUndo" */
+    static const CORE::CString ActionDocumentRedo;      /**< "RigRedo" */
+    static const CORE::CString ActionDocumentSave;      /**< "RigSave" */
+
+    /** The banner of the joint edit (its text: the mode, the changes, the document, the instruction of a bone tool); NULL before Initialize() */
+    GUI::CWidget* GetRigBanner( void ) const;
+
+    /** The host of the chain options of Add chain (over the 3D view, or docked by a mode); NULL before Initialize() */
+    GUI::CWidget* GetChainFormHost( void ) const;
+
+    /**
+     *  Items the active workspace adds to the context menu of the content browser (after the items of a pack); their ids are the
+     *  workspace's (ItemActionEvent of the browser). Empty: none
+     */
+    void SetExtraItemActions( const GUI::TContextMenuItemVector& actions );
+
+    /** Opens the drawer on a page; with 'toggle' a drawer that is open on that page closes. False before Initialize() */
+    bool ShowDrawer( CWorkbenchFrame::TDrawerPage page, bool toggle = false );
 
     GUI::CKeyboardShortcutMap& GetShortcuts( void );
 
@@ -703,6 +1011,19 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     /** The key of the pack in the settings: its place on the disk */
     CORE::CString GetPackKey( const CORE::CString& vfsFolder ) const;
     CShowcaseView& GetShowcase( void );
+    /**
+     *  What a click on the 3D view at this point of its surface does while a showcase is shown: the model whose ground cell the
+     *  ray of the camera comes down in is selected and the inspector says what it is. The index of that model; -1 for none (the
+     *  selection is cleared), and when no showcase or no perspective view is at that point (the selection stays)
+     */
+    Int32 PickShowcaseModel( Int32 surfaceX, Int32 surfaceY );
+
+    /*
+     *  Lights: the rigs of the preferences, listed by the "Light" toggle of the 3D view
+     */
+
+    /** Lights the 3D view with the rig of the preferences of this name and keeps it as the active one; false when there is none */
+    bool ApplyLightRig( const CORE::CString& name );
     /** Where the conversions of presentations are kept (a folder of the disk) */
     const CORE::CString& GetPackCacheFolder( void ) const;
     /** Loads more models into the showcase (48 more than before); false when the pack has no more */
@@ -742,7 +1063,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     UInt32 ClearAutoThumbnails( void );
 
     /*
-     *  The resource view (F17): the pack that is opened as its resources by function, in the content browser beside the files
+     *  The resource view: the pack that is opened as its resources by function, in the content browser beside the files
      */
 
     /** Whether a pack that is opened starts in the resource view: the command line override when there is one, else the preference (on by default) */
@@ -784,32 +1105,37 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     friend class CPackSummaryJob;
     friend class CPackPresentationJob;
     friend class CPackIndexJob;
+    friend class CPhotoboothMode;
+    friend class CWorkbenchAssetPresenter;
+
+    /** Builds the forms the modes borrow, in their hosts below the hidden home of the forms */
+    bool BuildFormHome( GUI::CWidget& home );
+
+    /*
+     *  What the photobooth mode asks of the window
+     */
+
+    void ShowPhotoboothView( void );
+    void ShowPhotoboothPanel( bool shown );
+    void ShowPhotoboothToggle( bool on );
+    void RestoreViewAfterPhotobooth( void );
+    void UpdateModelForCamera( void );
+    void ReportPhoto( const CORE::CString& path, const CORE::CString& text, bool written );
+    void NotePreferencesChanged( void );
+    void RefreshLightRigChoices( void );
 
     CWorkbenchShell( const CWorkbenchShell& src );
     CWorkbenchShell& operator=( const CWorkbenchShell& src );
 
     bool BuildLayout( void );
-    void UnloadViews( void );
     void BindStage( void );
     void SetModelToggles( bool forMaterial );
     void SetInspector( const CORE::CDataNode& data, const GUI::CPropertyInspectorForm::TDescriptorMap& descriptors );
     void RefreshInspector( void );
     void ShowCenterTab( Int32 tab );
     void ShowUvLayout( Int32 subMesh );
-    bool ShowModel( const CORE::CString& vfsPath );
-    bool ShowModelLoad( const CORE::CString& vfsPath, CModelView::SPreparedMesh* prepared );
-    void ShowModelFinish( void );
-    bool ProbeCooked( const CORE::CString& vfsPath, CCookedOutputResolver::SCookedOutput& cooked ) const;
-    void NoteSource( const CORE::CString& vfsPath, const CCookedOutputResolver::SCookedOutput& cooked, bool probed, bool usedCooked );
-    bool ShowCooked( const CCookedOutputResolver::SCookedOutput& cooked, CModelView::SPreparedMesh* prepared, bool& isScene );
-    void OnBulkNotification( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
-    bool ReopenShown( const CORE::CString& path );
-    bool ShowTexture( const CORE::CString& vfsPath );
-    void ShowTextureFinish( void );
     /** The second tab of the centre is called Image for a picture and Texture for GPU-ready data */
     void UpdateImageTabTitle( void );
-    bool ShowOther( EAssetKind kind, const CORE::CString& vfsPath );
-    void FinishOpen( EAssetKind kind, const CORE::CString& vfsPath, bool shown );
     public:
 
     bool OpenAssetInteractive( const CORE::CString& vfsPath );
@@ -869,9 +1195,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     static const CORE::CString ActionPackClose;
     static const CORE::CString ActionPackDownload;
     static const CORE::CString ActionModelRetry;
-    void OnLoadFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     bool ShowMaterial( const CORE::CString& vfsPath );
-    bool ShowScene( const CORE::CString& vfsPath, bool switchLeftTab = true );
+    bool ShowScene( const CORE::CString& vfsPath );
     bool ShowSkeleton( const CORE::CString& vfsPath );
     bool ShowParticles( const CORE::CString& vfsPath );
     void FillTimeline( void );
@@ -929,11 +1254,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void OnSceneFolderChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSceneSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnToggleChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
-    void OnSurfaceResized( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnClipSelected( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnTimeChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnPlayStateChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
-    void StartParticleClip( void );
     void OnPropertyChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSourcesAssetOpenRequested( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSourcesFolderOpenRequested( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -948,7 +1271,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void OnShortcutActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnRootTextInput( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnMenuItemActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
-    void OnJobSummaryActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnStatusCellClicked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnAssetChipActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnAssetChanging( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnRecentAssetChosen( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnDrawerChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnJobsOverviewActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void UpdateStatusCells( void );
+    void UpdateAssetChip( void );
     void OnJobResultRequested( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBulkTemplatesChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void UpdateJobSummary( UInt32 deltaInMs );
@@ -960,43 +1290,64 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void BuildMenuBar( void );
     /** The items of the menu bar: those of a remote service only while the workbench works on one */
     void ShowMenuItems( void );
-    void UpdateMenuBar( void );
+    void OnWorkspaceChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void AddTaskMenuItems( GUI::CWorkspace& workspace, GUCEF::vector< CORE::CString >& paths, bool forLookup );
+    struct SMenuEntry
+    {
+        CORE::CString path;
+        CORE::CString actionId;
+        bool task;                  /**< of the task menu of the mode: the mode does it first */
+    };
+    typedef struct SMenuEntry TMenuEntry;
     void BindShortcuts( void );
 
-    void RegisterLayoutPresets( GUI::CLayoutManager& layout );
     void ResetViewPreset( EAssetKind kind );
     void ApplyViewLayout( void );
     void UpdateViewPreset( void );
     void ShowViewPresetLabel( void );
-    void FinishPackPresentation( const CPackPresentation& presentation );
-    void FinishShowcase( void );
-    void ApplyPresentationCamera( const CPackPresentation& presentation );
-    void ApplyPresentationView( const CORE::CString& presetName );
-    /** Frames the box that the running effect filled, so that a small flame fills 40 percent of every view; nothing when no effect is shown */
-    void FrameEffectExtent( void );
-    void PlayFirstClip( void );
-    void AppendPresentationInspector( CORE::CDataNode& data ) const;
-    void AddPresentationToggle( GUI::CViewportForm::TToggleVector& toggles );
+    void ApplyActiveLightRig( void );
+    /** Makes the "Light" toggle show the rig that lights the stage */
+    void ShowLightRigLabel( void );
+    void OnViewportClicked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnRigSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnJointModeChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnRigSessionEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnJointEdited( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnRigEditDialogClosed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnBoneToolEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnChainFormEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnRigAskDialogClosed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    /** Starts the bone tool that waits for the session; true when it started */
+    bool StartPendingBoneTool( void );
+    /** The joint pick rests while a bone tool runs, the chain panel shows Add chain, the banner its instruction */
+    void UpdateBoneToolState( void );
+    /** Offers automatic weights for bones that were added (a dialog), when the model has a mesh */
+    void OfferAutoWeights( const CORE::CString::StringVector& bones );
+    /** Commits one operation of the Rig menu or the console and reports it */
+    bool CommitRigOperation( const CORE::CDataNode& operation, const CORE::CString& what, CORE::CString& message );
+    GUI::CMessageBoxForm* GetOrMakeRigAskDialog( void );
+    /** The chain panel below the tool bar of the 3D view, which has as many rows as the width needs */
+    void PlaceChainForm( void );
+    /** Asks whether to save the rig edits before 'pendingOpen' (a path to open, or empty to end the session); false when there was nothing to ask */
+    bool AskToSaveRigEdits( const CORE::CString& pendingOpen );
+    /** Ends the session as the answer of the dialog says, then opens what waited for it */
+    void EndJointEdit( bool save );
+    /** The banner of the 3D view and the Skeleton toggle (its choices Pose and Bind) say the state of the session */
+    void UpdateRigEditState( void );
+    /** Shows the primary selected joint in the bone tree */
+    void ShowSelectedJointInTree( void );
+    /** The choice of the Skeleton toggle that says the state of the skeleton: off, on, x-ray, the Joints mode, or joint edit Pose or Bind */
+    Int32 GetSkeletonChoice( void ) const;
+    /** Applies a path of the bone tree (a joint folder or file) to the rig selection; false for a path that is no joint */
+    bool SelectJointsOfTree( const CORE::CString::StringVector& paths );
     void RaisePreferencesChanged( void );
-    void ReleaseConversion( void );
-    void KeepConversion( const CPackAssetConverter::SRequest& request );
-    bool StartPackPresentation( const CORE::CString& vfsFolder, const CORE::CString& requestedId, bool userChoice, CPackPresentation::EKind failedKind, const CORE::CString& failedReason );
-    /** The presentation of the pack that m_packSummary was read from */
-    bool BeginPackPresentation( const CORE::CString& root, const CORE::CString& requestedId, bool userChoice, CPackPresentation::EKind failedKind, const CORE::CString& failedReason );
-    /** Puts m_packSummary into the inspector, when the folder is a pack or nothing else is shown */
-    bool PresentFolderSummary( void );
-    /** What a summary that was read on a thread of a pool is for */
-    void OnPackSummaryRead( CPackSummaryJob& job );
-    void UpdateAutoThumbnailCapture( UInt32 deltaInMs );
     void OnBrowserFolderActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBrowserFilterChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBrowserViewSwitched( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
-    /** The VFS path of what a path of the current root of the browser names: that of the resource in the resource view, the path itself elsewhere */
-    CORE::CString ResolveBrowserPath( const CORE::CString& path ) const;
     public:
 
     /*
-     *  The jobs (F15) and the bulk conversion (F8)
+     *  The jobs and the bulk conversion
      */
 
     /** The long operations of the workbench itself (open, index, presentation, thumbnails), which the jobs list shows next to those of the service */
@@ -1007,12 +1358,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     CWorkbenchJobsForm* GetJobsForm( void );
 
-    /** The jobs summary of the status area: the counts of the jobs list, running, queued and failed */
+    /** The jobs summary of the status strip: the counts of the jobs list, running, queued and failed */
     CWorkbenchJobSummary GetJobSummary( void ) const;
     CORE::CString GetJobSummaryText( void ) const;
-    /** Brings the summary button of the status area up to date now (it follows the list by itself every 250 ms of frame time) */
+    /** Brings the cells of the status strip up to date now (they follow by themselves every 250 ms of frame time) */
     void RefreshJobSummary( void );
-    GUI::CWidget* GetJobSummaryButton( void ) const;
 
     /** The job of the activity indicator that shows now: the jobs page opens on it. Empty when the indicator shows nothing that is a job */
     CORE::CString GetJobIdOfActivity( UInt32 activityId ) const;
@@ -1070,15 +1420,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     private:
 
-    void ShowResourceFolderSummary( const CORE::CString& path );
-    void AppendResourceInspector( CORE::CDataNode& data ) const;
 
     private:
 
     CAssetMounter& m_mounter;
+    CWorkbenchAssetPresenter* m_presenter;      /**< opens assets into the stage and fills the views and the inspector */
     GUI::CGUIContext* m_context;
     CAssetTypeResolver m_resolver;
-    CAssetPackSummary m_packSummary;
     CReportLogger m_logger;
     GUI::CActivityService m_activity;
     CWorkbenchModelConversion m_modelConversion;    /**< after the activity service it shows its operations in */
@@ -1086,23 +1434,58 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CAssetLoader m_loader;
     CWorkbenchStage m_stage;
     COrbitController m_controller;
+    CWorkbenchStageView m_stageView;                /**< the shared 3D view on the render texture of the stage */
+    CViewportClickTool m_clickTool;                 /**< before the camera in the chain: a click picks, a drag orbits */
+    CRigSelection m_rigSelection;                   /**< before the model: the skeleton overlay of the model follows it until it goes */
     CModelView m_model;
-    CMaterialView m_material;
-    CTextureView m_texture;
-    CSceneView m_scene;
-    CParticlePreview m_particles;
-    bool m_particleClip;
-    UInt32 m_particleTimeInMs;
-    UInt32 m_particleInspectorMs;
+    CJointPickTool m_jointPick;                     /**< between the click tool and the camera in the chain */
+    CRigEditSession m_rigSession;                   /**< the rig edit of the model that is shown */
+    CJointEditTool m_jointEdit;                     /**< first in the chain: the gizmo takes the pointer when it is on a handle */
+    GUI::CMessageBoxForm* m_rigEditDialog;          /**< asks to save the rig edits before they are dropped */
+    CORE::CString m_rigPendingOpen;                 /**< what to open once the dialog was answered; empty: only end the session */
+    bool m_rigPendingClose;                         /**< the dialog was asked by Joint edit Off */
+    GUI::CWidget* m_rigBanner;                      /**< over the 3D view: the mode of the joint edit and the changes */
+    bool m_syncingJointTree;                        /**< the bone tree is being moved to the selection: its events are not a choice of the user */
+    bool m_rigPendingQuit;                          /**< the dialog was asked by RequestQuit() */
+    CAddBoneTool m_addBone;                         /**< after the joint edit tool in the chain */
+    CAddChainTool m_addChain;
+    EBoneTool m_pendingBoneTool;                    /**< starts when the session that was started for it has read the rig */
+    bool m_jointPickBeforeTool;                     /**< whether the joint pick was active when a bone tool started */
+    GUI::CWidget* m_chainFormHost;                  /**< over the 3D view at the right: the chain panel */
+    CChainOptionsForm* m_chainForm;
+    CWorkbenchAnimation* m_animation;               /**< the animation panel, the rig mapping form and the clip library */
+    CWorkbenchWeightPaint* m_weightPaint;           /**< weight painting: the brush, its panel, the legend, the export */
+    UInt32 m_seenStructure;                         /**< the structure revision of the rig edit session the tree and inspector show */
+    GUI::CWidget* m_viewportHost;                   /**< the 3D view and the time line below it, which gets the height it asks for */
+    GUI::CWidget* m_timelineHost;
+    Int32 m_timelineHeight;
+    GUI::CMessageBoxForm* m_rigAskDialog;           /**< asks for a name (Rename bone) or offers automatic weights */
+    CORE::CString m_rigAskBone;                     /**< the bone the rename dialog asks about */
+    CORE::CString::StringVector m_rigAskWeights;    /**< the bones the weights dialog offers weights for */
+    bool m_rigAskIsRename;
+    bool m_offerAutoWeights;
+    Int32 m_chainFormTop;                           /**< where the chain panel was placed, below the tool bar */
     CThumbnailProvider* m_thumbnails;
     CShellFrameListener* m_frameListener;
 
     GUI::CWidget* m_root;
     GUI::CWidget* m_menuBar;
-    UInt32 m_menuBarHeight;
-    bool m_menuBarHeightKnown;
+    CWorkbenchFrame* m_frame;
+    GUI::CWidget* m_formHome;
+    CCatalogWorkspace* m_catalogWorkspace;
+    CPhotoboothWorkspace* m_photoboothWorkspace;
+    CImportWorkspace* m_importWorkspace;
+    CRiggingWorkspace* m_riggingWorkspace;
+    CAnimatorWorkspace* m_animatorWorkspace;
+    GUCEF::vector< TMenuEntry > m_menuEntries;       /**< the items of the menu bar with their actions */
+    GUI::TContextMenuItemVector m_extraItemActions;    /**< what the active workspace adds to the menu of the browser */
+    GUI::CWidget* m_jobsOverviewButton;
+    GUI::CWidget* m_recentMenu;
+    UInt32 m_seenWarnings;          /**< the warnings of the report when the page Messages was last shown */
+    UInt32 m_seenErrors;            /**< the errors of the report then */
+    CORE::CString m_chipPath;       /**< the path the asset chip shows */
+    CORE::CString m_chipSource;     /**< and the source of it */
     GUI::CDeveloperConsoleForm* m_console;
-    GUI::CWidget* m_leftTabs;
     GUI::CWidget* m_centerTabs;
     GUI::CContentBrowserForm* m_browser;
     CWorkbenchPackDecorator* m_packs;
@@ -1121,21 +1504,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CORE::CString m_modelPath;              /**< the model whose open (state, conversion, fetch) is under way */
     UInt32 m_modelPhase;                    /**< what it waits for: EModelPhase */
     CORE::CString m_viewMessage;            /**< what the view says in the place of the model while it is converted or when that failed */
-    CCookedOutputResolver::SCookedOutput m_knownCooked;     /**< the cooked output of a model that was located and compared already: the next open of that model takes it as it is */
-    CORE::CString m_knownCookedFor;
     GUI::CContentBrowserForm* m_sceneBrowser;
     GUI::CViewportForm* m_viewport;
     GUI::CTimelineForm* m_timeline;
     GUI::CPropertyInspectorForm* m_inspector;
+    GUI::CWidget* m_inspectorHost;              /**< the pages of the right panel: the inspector ... */
+    GUI::CWidget* m_photoboothHost;             /**< ... and the photobooth */
+    CPhotoboothMode* m_photobooth;
+    CPhotoboothLimits m_photoboothLimits;
     GUI::CImageViewForm* m_imageView;
     GUI::CImageViewForm* m_uvView;
     GUI::CReportViewForm* m_report;
     GUI::CTransferQueueForm* m_transfers;
-    GUI::CActivityIndicatorForm* m_activityIndicator;
-    GUI::CWidget* m_jobSummaryButton;
-    GUI::CWidget* m_activityHost;
-    GUI::CWidget* m_statusHost;
-    GUI::CWidget* m_jobsHost;
     CWorkbenchJobsForm* m_jobsForm;
     CBulkConversionForm* m_bulkForm;
     CBulkConversionController* m_bulkController;
@@ -1160,81 +1540,34 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     GUI::CRecentLocations* m_recent;
     bool m_anythingOpened;
     bool m_asyncOpen;
-    bool m_openStepFailed;
-    CORE::CString m_openingPath;
     CORE::CString m_browserRoot;
 
     IMAGE::CImage m_uvImage;
-    EAssetKind m_shownKind;
-    CORE::CString m_shownPath;
-    bool m_stageBound;
+    CWorkbenchAssetContext m_assetContext;          /**< what is shown, its load state, the documents with edits that are not saved, the recent assets */
     bool m_initialized;
     bool m_inspectorStale;
     UInt32 m_idleInMs;
     GUCEF::vector< CORE::CString > m_uvChoices;
 
-    GUI::CSplitter* m_mainSplit;
-    GUI::CSplitter* m_sideSplit;
-    GUI::CSplitter* m_viewSplit;
-    GUI::CFoldablePanel* m_leftPanel;
-    GUI::CFoldablePanel* m_rightPanel;
-    GUI::CLayoutManager m_ownLayout;
-    GUI::CLayoutManager* m_layout;
-    GUI::CLayoutState m_beforePreview;
     GUI::CKeyboardShortcutMap m_shortcuts;
     CViewPresetTracker m_viewPreset;
     bool m_updatingViewLabel;
     CORE::CString m_defaultViewPresets[ ASSETKIND_COUNT ];
-    CShowcaseView m_showcase;
     CWorkbenchPreferences m_ownPreferences;
     CWorkbenchPreferences* m_preferences;
-    Int32 m_presentationOverride;
-    CPackPresentation m_presentation;
-    bool m_hasPresentation;
-    CORE::CString m_packRoot;
-    CORE::CString m_packKey;
-    CORE::CString m_packSource;
     CORE::CString m_packCacheFolder;
-    GUCEF::vector< CPackPresentation::EKind > m_offered;
     bool m_toggleForMaterial;
-    bool m_presentationJobActive;
-    CPackPresentation::EKind m_presentationJobKind;
-    UInt32 m_presentationRetries;
-    UInt32 m_presentationMaxAssets;
-    UInt32 m_autoCaptureFrames;
-    CAutoThumbnailStore m_autoThumbnails;
-    UInt32 m_autoCaptureCountdownInMs;
-    bool m_autoCapturePending;
-    CORE::CString m_autoCaptureKey;
     UInt32 m_navigatingItself;
-    UInt64 m_presentationStartTick;
     UInt32 m_poolSerial;
-    CORE::CString m_kindOverride;
-    CPackAssetConverter::SRequest m_conversion;
-    bool m_hasConversion;
-    CAssetLoader m_indexLoader;
-    CAssetLoader m_folderSummaryLoader;             /**< reads the folder whose summary the inspector is to show */
-    CAssetLoader m_presentationSummaryLoader;       /**< reads the pack that is to be presented */
     CORE::TFileSystemAccessPtr m_resourceViewHold;
     CResourceViewFileSystemAccess* m_resourceView;
-    Int32 m_resourceViewOverride;
     CORE::CString m_resourceViewPack;
-    CORE::CString m_indexingFolder;
-    bool m_indexAutoSwitch;
-    ASSETCONVERTER::CPackIndexRunResult m_lastIndexResult;
     ASSETCONVERTER::CPackIndexResource m_selectedResource;
     CORE::CString m_selectedResourcePath;
     bool m_hasSelectedResource;
-    CORE::CString m_resourceStartPath;
     CResourceViewThumbnailProvider* m_resourceThumbs;
     CAssetCapture* m_capture;
-    CORE::CString m_sourceText;
-    CCookedOutputResolver::SCookedOutput m_cooked;
-    bool m_hasCooked;
-    CORE::CString m_cookedFor;
-    bool m_cookPending;
-    CORE::CString m_cookPendingPath;
-    bool m_cookForPresentation;
+    CWorkbenchHandoff* m_handoff;                   /**< asks to import or reprocess what a mode is to get and is not ready */
 };
 
 /*-------------------------------------------------------------------------//

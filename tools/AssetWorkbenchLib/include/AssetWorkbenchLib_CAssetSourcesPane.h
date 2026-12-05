@@ -284,6 +284,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     CORE::CString GetOnlineHintText( void ) const;
 
     /**
+     *  Whether the page shows the list of the stores (and the line of the connection) at its top, as it does by default. A host that
+     *  lists the sources itself (the Import and Conversion mode) hides it and picks the store with SelectStore(); the status line of the
+     *  store with its sign in buttons is the first row then
+     */
+    void SetStoreListShown( bool shown );
+    bool IsStoreListShown( void ) const;
+
+    /** The widget the page was made in (Initialize()), NULL before */
+    GUI::CWidget* GetHost( void ) const;
+
+    /**
      *  Makes the page work on another asset store service, for example the proxy of a remote one (the store of the page in this process stays open
      *  and is what UseLocalService() gives back): the search, the transfers, the details, the online stores and the actions of the page go to it.
      *  'label' says which store that is ("worker.lan:47400 (gucef.assetstore)"), it is shown in the line above the stores. 'info' (may be NULL) is what
@@ -689,7 +700,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     CORE::CString m_openProblem;
     CORE::CString m_itemOpenText;               /**< what an open of an item of an online store does or why it did not open: the status line while the store is shown */
     CORE::CString m_pendingFolderPath;          /**< a folder of a remote pack to show in the content browser when its list is in */
-    Int32 m_serviceLineOffset;                  /**< how far the list of the stores and what is below it are moved down for the line of the connection */
+    Int32 m_serviceLineOffset;                  /**< how far what is below the list of the stores is moved: down for the line of the connection, up without the list */
+    bool m_storeListShown;
     CORE::CString m_remoteOpenText;
     GUCEF::map< CORE::CString, CORE::CString > m_remoteRootOfLocation;     /**< the VFS root of each location of the remote store, by its id */
     CORE::CString::StringSet m_keptPacks;                                    /**< the packs that were kept offline from this page */

@@ -62,7 +62,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of the asset store service the workbench is connected to, as a page (gucefASSETSTORE_RemoteService_Design.md 18.5):
+ *  The settings of the asset store service the workbench is connected to, as a page:
  *  a property list (GUI::CPropertyInspectorForm) with a group per group of the settings and a group per online store with the members
  *  of its sync profile, each value with the editor of its type (a check box, a number in its range, a choice, a text) from the
  *  descriptors of the service. The line below the list tells the selected setting: its value, where it comes from (site, overridden,

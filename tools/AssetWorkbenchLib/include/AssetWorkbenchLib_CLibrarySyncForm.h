@@ -61,10 +61,10 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The panel of the library sync (library sync design, section 7.4): one row per online store of the service with its sign in, the
+ *  The panel of the library sync: one row per online store of the service with its sign in, the
  *  counts of its last plan (missing, stale, current, unavailable), the estimate of the download against the free disk, the progress
- *  of its sync and the summary of its last run. For the selected store: Plan (the dry run), Sync now (starts at once, as the owner
- *  decided: no confirmation), Cancel and Retry failed; a progress bar with the counts and the item queued last, and the notice when a
+ *  of its sync and the summary of its last run. For the selected store: Plan (the dry run), Sync now (starts at once,
+ *  without confirmation), Cancel and Retry failed; a progress bar with the counts and the item queued last, and the notice when a
  *  sync ends. The work is the CLibrarySyncController's (not owned); the form only shows it. Built from gucefGUI widgets only, so
  *  every driver shows it.
  *

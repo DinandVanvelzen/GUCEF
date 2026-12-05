@@ -71,14 +71,21 @@ using namespace GUCEF;
 #include "DVCPPOSWRAP.h"
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchBasic.h"
+#include "TestAssetWorkbenchBoneAuthoring.h"
+#include "TestAssetWorkbenchWeightPaint.h"
+#include "TestAssetWorkbenchLayout.h"
+#include "TestAssetWorkbenchModes.h"
 #include "TestAssetWorkbenchRender.h"
 #include "TestAssetWorkbenchShell.h"
+#include "TestAssetWorkbenchAnimation.h"
 #include "TestAssetWorkbenchViews.h"
 #include "TestAssetWorkbenchSources.h"
 #include "TestAssetWorkbenchSignIn.h"
 #include "TestAssetWorkbenchOpen.h"
 #include "TestAssetWorkbenchLoading.h"
 #include "TestAssetWorkbenchParticles.h"
+#include "TestAssetWorkbenchPhotobooth.h"
+#include "TestAssetWorkbenchPhotoboothApp.h"
 #include "TestAssetWorkbenchPackPresentation.h"
 #include "TestAssetWorkbenchCookedOutput.h"
 #include "TestAssetWorkbenchResourceView.h"
@@ -166,11 +173,21 @@ GUCEF_OSMAIN_BEGIN
         const CORE::CString jobsRepeatText = CORE::CString( GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_REPEAT_JOBS" ).c_str() );
         const UInt32 jobsRepeats = CORE::StringToUInt32( jobsRepeatText, 1 ) > 0 ? CORE::StringToUInt32( jobsRepeatText, 1 ) : 1;
         const bool onlyJobs = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_JOBS" ).empty();
+        const bool onlyAnimation = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_ANIMATION" ).empty();
         const bool onlySources = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_SOURCES" ).empty();
         // GUCEF_TEST_ONLY_BASIC=1 runs only the suite of the basics
         const bool onlyBasic = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_BASIC" ).empty();
         // GUCEF_TEST_ONLY_REMOTE=1 runs only the suite of the connection to a remote asset store service
         const bool onlyRemote = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_REMOTE" ).empty();
+        // GUCEF_TEST_ONLY_PHOTOBOOTH=1 runs only the suites of the photobooth (the stage, the photos, the files and the use of it), =app only the latter
+        const bool onlyPhotobooth = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_PHOTOBOOTH" ).empty();
+        if ( onlyPhotobooth )
+        {
+            if ( GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_PHOTOBOOTH" ) != "app" )
+                PerformAssetWorkbenchPhotoboothTests();
+            PerformAssetWorkbenchPhotoboothAppTests();
+        }
+        else
         // GUCEF_TEST_ONLY_REMOTE_THUMBS=1 runs the case of the pictures of a remote store only
         if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_REMOTE_THUMBS" ).empty() )
             PerformAssetWorkbenchRemoteThumbnailTests();
@@ -191,6 +208,34 @@ GUCEF_OSMAIN_BEGIN
         if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_REMOTE_OPEN" ).empty() )
             PerformAssetWorkbenchRemoteOpenTests();
         else
+        // GUCEF_TEST_ONLY_RENDER=1 runs only the suite of the stage, the capture and the views of a single asset
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_RENDER" ).empty() )
+            PerformAssetWorkbenchRenderTests();
+        else
+        // GUCEF_TEST_ONLY_SHELL=1 runs only the suite of the shell
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_SHELL" ).empty() )
+            PerformAssetWorkbenchShellTests();
+        else
+        // GUCEF_TEST_ONLY_MODES=1 runs only the suite of the modes (the asset context, the shared 3D view, the Asset Catalog)
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_MODES" ).empty() )
+            PerformAssetWorkbenchModeTests();
+        else
+        // GUCEF_TEST_ONLY_LAYOUT=1 runs only the suite of the room of the window per situation
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_LAYOUT" ).empty() )
+            PerformAssetWorkbenchLayoutTests();
+        else
+        // GUCEF_TEST_ONLY_SIGNIN=1 runs only the suite of signing in to the stores
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_SIGNIN" ).empty() )
+            PerformAssetWorkbenchSignInTests();
+        else
+        // GUCEF_TEST_ONLY_BONES=1 runs only the suites of bone authoring (the blocks, and the tools in the shell)
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_BONES" ).empty() )
+        {
+            PerformAssetWorkbenchBoneAuthoringTests();
+            PerformAssetWorkbenchWeightPaintTests();
+            PerformAssetWorkbenchBoneToolShellTests();
+        }
+        else
         if ( onlyRemote )
             PerformAssetWorkbenchRemoteStoreTests();
         else
@@ -203,8 +248,15 @@ GUCEF_OSMAIN_BEGIN
         if ( onlySources )
             PerformAssetWorkbenchSourcesTests();
         else
+        if ( onlyAnimation )
+            PerformAssetWorkbenchAnimationTests();
+        else
         if ( onlyBasic )
+        {
             PerformAssetWorkbenchBasicTests();
+            PerformAssetWorkbenchBoneAuthoringTests();
+            PerformAssetWorkbenchWeightPaintTests();
+        }
         else
         if ( onlyPacks )
         {
@@ -229,9 +281,12 @@ GUCEF_OSMAIN_BEGIN
             // there is no window for the tests (no X server to make one on, or the rendering tests are switched off): the suites that need one say so
             // in one skipped case, the others run
             PerformAssetWorkbenchBasicTests();
+            PerformAssetWorkbenchBoneAuthoringTests();
+            PerformAssetWorkbenchWeightPaintTests();
             PerformAssetWorkbenchResourceViewTests();
             PerformAssetWorkbenchPackIndexSourceTests();
             PerformAssetWorkbenchServiceAdapterTests();
+            PerformAssetWorkbenchModeTests();
             GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbenchLib.Windows" );
             GUCEF_TESTFW_TESTCASE( "Windows: the suites of the shell, the views, the sources, the open dialogs, the settings and the remote store need a window" )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
@@ -241,8 +296,13 @@ GUCEF_OSMAIN_BEGIN
         if ( !onlyViews )
         {
             PerformAssetWorkbenchBasicTests();
+            PerformAssetWorkbenchBoneAuthoringTests();
+            PerformAssetWorkbenchWeightPaintTests();
             PerformAssetWorkbenchRenderTests();
+            PerformAssetWorkbenchPhotoboothTests();
+            PerformAssetWorkbenchPhotoboothAppTests();
             PerformAssetWorkbenchShellTests();
+            PerformAssetWorkbenchAnimationTests();
             PerformAssetWorkbenchViewTests();
             PerformAssetWorkbenchParticleTests();
             PerformAssetWorkbenchPackPresentationTests();
@@ -258,10 +318,12 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchSettingsTests();
             PerformAssetWorkbenchRemoteStoreTests();
             PerformAssetWorkbenchServerSettingsTests();
+            PerformAssetWorkbenchModeTests();
+            PerformAssetWorkbenchLayoutTests();
         }
-        for ( UInt32 repeat=onlyViews ? 0 : 1; !onlySettings && !onlyPacks && !onlyJobs && !onlySources && !onlyRemote && !onlyBasic && repeat<viewRepeats; ++repeat )
+        for ( UInt32 repeat=onlyViews ? 0 : 1; !onlyPhotobooth && !onlySettings && !onlyPacks && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyBasic && repeat<viewRepeats; ++repeat )
             PerformAssetWorkbenchViewTests();
-        if ( !onlySettings && !onlyJobs && !onlySources && !onlyRemote && !onlyPacks && !onlyViews && !onlyBasic )
+        if ( !onlyPhotobooth && !onlySettings && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyPacks && !onlyViews && !onlyBasic )
             PerformAssetWorkbenchMemberOutputTests();
         TearDownWorkbenchTests();
 

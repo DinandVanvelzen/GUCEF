@@ -1658,7 +1658,7 @@ TestRemoteSourcesLayout( void )
         ASSERT_TRUE( fixture.ready && fixture.sourcesOpened );
         CAssetSourcesPane& pane = fixture.Pane();
         ASSERT_TRUE( ConnectFixture( fixture, world ) );
-        fixture.shell->ShowLeftTab( 2 );
+        ShowWorkbenchPlace( *fixture.shell, WORKBENCHPLACE_SOURCES );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return pane.GetStoreCount() >= 2; } ) );
         ASSERT_TRUE( "Primary store" == pane.GetStoreLine( 0 ) );
         ASSERT_TRUE( "fakesrc" == pane.GetStoreId( 1 ) && "Fake Store - signed in" == pane.GetStoreLine( 1 ) );
@@ -1674,14 +1674,14 @@ TestRemoteSourcesLayout( void )
         if ( 0 != overlapCount )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "TestRemoteSourcesLayout: over the list of the stores:\n" << overlaps );
         ASSERT_TRUE( 0 == overlapCount );
+        // the sources are in Import and Conversion: the list of the sources has the remote service in a line of its own (the list of the
+        // pane and its service line are not shown there)
         GUI::CWidget* serviceLine = pane.GetControl( "ServiceState" );
-        GUI::CWidget* list = pane.GetControl( "Stores" );
-        ASSERT_TRUE( GUCEF_NULL != serviceLine && GUCEF_NULL != list && serviceLine->IsEffectivelyVisible() );
-        if ( GUCEF_NULL != serviceLine && GUCEF_NULL != list )
-        {
-            ASSERT_TRUE( TextOf( serviceLine ).HasSubstr( world.GetEndpoint() ) >= 0 );
-            ASSERT_TRUE( serviceLine->GetRect().Bottom() <= list->GetRect().top );
-        }
+        const CORE::CString::StringVector& sourceLines = fixture.shell->GetImportWorkspace()->GetSourceLines();
+        bool serviceListed = false;
+        for ( size_t i=0; i<sourceLines.size(); ++i )
+            serviceListed = serviceListed || ( 0 == sourceLines[ i ].HasSubstr( "Remote service: " ) && sourceLines[ i ].HasSubstr( world.GetEndpoint() ) > 0 );
+        ASSERT_TRUE( serviceListed );
         GUI::CWidget* hint = pane.GetControl( "OnlineHint" );
         ASSERT_TRUE( GUCEF_NULL == hint || !hint->IsEffectivelyVisible() );
 
@@ -1774,7 +1774,7 @@ TestRemoteOpenStoreItem( void )
         ASSERT_TRUE( fixture.ready && fixture.sourcesOpened );
         CAssetSourcesPane& pane = fixture.Pane();
         ASSERT_TRUE( ConnectFixture( fixture, world ) );
-        fixture.shell->ShowLeftTab( 2 );
+        ShowWorkbenchPlace( *fixture.shell, WORKBENCHPLACE_SOURCES );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return pane.GetStoreCount() >= 2; } ) );
         ASSERT_TRUE( pane.SelectStore( "fakesrc" ) );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return GUCEF_NULL != pane.GetLibrary( "fakesrc" ) && !pane.GetLibrary( "fakesrc" )->IsLoading() && 2 == pane.GetLibrary( "fakesrc" )->GetItemCount(); } ) );
@@ -1915,7 +1915,7 @@ TestRemoteContentBrowserListing( void )
         ASSERT_TRUE( fixture.WaitFor( [&]() { return browser->NavigateTo( CWorkbenchShell::VfsRootName, location ); }, 400 ) );
         ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "original/" ); }, 1000 ) );
         IMAGE::TPixelMapPtr pixels = fixture.Frames( 3 );
-        fixture.shell->ShowLeftTab( 0 );
+        ShowWorkbenchPlace( *fixture.shell, WORKBENCHPLACE_CONTENT );
         pixels = fixture.Frames( 3 );
         DumpPicture( pixels, "remote_content_listing_" + CORE::CString( GetTestRenderer() ) );
     }
@@ -2906,7 +2906,7 @@ TestRemotePackFailures( void )
         ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != ( FlagsOfRow( *browser, "Other.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ACCENT ); }, 1500 ) );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 != ( FlagsOfRow( *browser, "Third.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ERROR ); }, 600 ) );
         VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().SetMaxOpenSubArchivesPerOwner( 8 );
-        fixture.shell->ShowLeftTab( 0 );
+        ShowWorkbenchPlace( *fixture.shell, WORKBENCHPLACE_CONTENT );
         fixture.Frames( 2 );
         ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "Critter.zip" ) ) );
         IMAGE::TPixelMapPtr pixels;
@@ -2928,7 +2928,7 @@ TestRemotePackFailures( void )
         ASSERT_TRUE( "opening..." == BadgeTextOfRow( *browser, "Critter.zip" ) && "open" == BadgeTextOfRow( *browser, "Other.zip" ) && "failed" == BadgeTextOfRow( *browser, "Third.zip" ) && BadgeTextOfRow( *browser, "Fourth.zip" ).IsNULLOrEmpty() );
         ASSERT_TRUE( "ZIP pack" == browser->GetListedItem( (UInt32) IndexOfRow( *browser, "Fourth.zip" ) ).typeName && "ZIP pack" == browser->GetListedItem( (UInt32) IndexOfRow( *browser, "Third.zip" ) ).typeName );
         // the pictures of the rows are those of a browser that is 450 pixels wide
-        fixture.shell->GetSideSplitter()->SetFirstPaneExtent( 450 );
+        fixture.shell->GetCatalogWorkspace()->GetSplitter()->SetFirstPaneExtent( 450 );
         pixels = fixture.Frames( 4 );
         DumpPicture( pixels, "final_packs" );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return !packs->IsBusy( folder + "/Critter.zip" ); }, 3000 ) );
@@ -3136,7 +3136,7 @@ TestRemoteModels( void )
 
         // the picture of the rows in each state, and the lint of the rows in both views
         // the pictures of the rows are those of a browser that is 450 pixels wide
-        shell.GetSideSplitter()->SetFirstPaneExtent( 450 );
+        shell.GetCatalogWorkspace()->GetSplitter()->SetFirstPaneExtent( 450 );
         IMAGE::TPixelMapPtr pixels = fixture.Frames( 6 );
         DumpPicture( pixels, "final_models" );
         ASSERT_TRUE( LintPackParts( fixture, "models" ) );
@@ -3405,6 +3405,95 @@ TestRemoteStorageScan( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestRemoteHandoffStoreItem( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Handoff: an item of an online store handed to a mode: one in the library opens in the mode; one that is not asks to import it and continue, "
+                           "Open in Import and Conversion selects it there, Cancel does nothing, Import and continue queues the import, shows the mode and its progress and opens the model in the mode once it is imported" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CRegisteredFakeStore store;
+        WBREMOTETEST::CRemoteWorld world( "wbhandoff" );
+        CORE::CString error;
+        ASSERT_TRUE( world.StartServer( error ) );
+        ASSERT_TRUE( AddStoreItemPack( world, *store.fake, "sword-1", "Sword Pack" ) );
+        CRemoteFixture fixture( "wbhandoff_wb" );
+        ASSERT_TRUE( fixture.ready && fixture.sourcesOpened );
+        CAssetSourcesPane& pane = fixture.Pane();
+        ASSERT_TRUE( ConnectFixture( fixture, world ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return pane.GetStoreCount() >= 2; } ) );
+        ASSERT_TRUE( pane.SelectStore( "fakesrc" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return GUCEF_NULL != pane.GetLibrary( "fakesrc" ) && !pane.GetLibrary( "fakesrc" )->IsLoading() && 2 == pane.GetLibrary( "fakesrc" )->GetItemCount(); } ) );
+        CWorkbenchHandoff* handoff = fixture.shell->GetHandoff();
+        ASSERT_TRUE( GUCEF_NULL != handoff );
+        if ( GUCEF_NULL == handoff )
+            return;
+        GUI::CWorkspaceManager& workspaces = fixture.shell->GetFrame()->GetWorkspaces();
+
+        // in the library: no question, the model opens in the Animator
+        ASSERT_TRUE( handoff->HandOffStoreItem( CAnimatorWorkspace::WorkspaceId, "fakesrc", "sword-1", "Sword Pack" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return CWorkbenchHandoff::WAIT_NONE == handoff->GetWait(); } ) );
+        ASSERT_TRUE( CWorkbenchHandoff::QUESTION_NONE == handoff->GetQuestion() && handoff->GetProblem().IsNULLOrEmpty() );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return CAnimatorWorkspace::WorkspaceId == workspaces.GetActiveId() && ASSETKIND_MODEL == fixture.shell->GetShownKind() && !fixture.shell->IsOpening(); } ) );
+
+        // not in the library: the question, with three buttons that say what they do
+        ASSERT_TRUE( handoff->HandOffStoreItem( CRiggingWorkspace::WorkspaceId, "fakesrc", "barrel-1", "Wooden Barrel" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return CWorkbenchHandoff::QUESTION_NOT_IMPORTED == handoff->GetQuestion(); } ) );
+        ASSERT_TRUE( handoff->GetQuestionText().HasSubstr( "Wooden Barrel is not in the primary store" ) == 0 && handoff->GetQuestionText().HasSubstr( "continue in Rigging" ) > 0 );
+        ASSERT_TRUE( GUCEF_NULL != handoff->GetDialog() && handoff->GetDialog()->IsOpen() );
+        GUI::CWidget* first = handoff->GetDialog()->GetWidget( "Button1" );
+        ASSERT_TRUE( GUCEF_NULL != first && "Import and continue" == first->GetProperty( GUI::EWidgetProperty_Text ) );
+        IMAGE::TPixelMapPtr question = fixture.Frames( 3 );
+        DumpPicture( question, "handoff_not_imported_" + CORE::CString( GetTestRenderer() ) );
+
+        // Open in Import and Conversion: the mode with the item selected
+        ASSERT_TRUE( handoff->Answer( CWorkbenchHandoff::ANSWER_SHOW_IMPORT ) );
+        ASSERT_TRUE( !handoff->GetDialog()->IsOpen() && CImportWorkspace::WorkspaceId == workspaces.GetActiveId() );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return "barrel-1" == pane.GetSelectedItemId(); } ) );
+
+        // Cancel: nothing is queued, nothing waits
+        ASSERT_TRUE( handoff->HandOffStoreItem( CRiggingWorkspace::WorkspaceId, "fakesrc", "barrel-1", "Wooden Barrel" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return CWorkbenchHandoff::QUESTION_NOT_IMPORTED == handoff->GetQuestion(); } ) );
+        handoff->GetDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_CANCEL );
+        ASSERT_TRUE( CWorkbenchHandoff::QUESTION_NONE == handoff->GetQuestion() && CWorkbenchHandoff::WAIT_NONE == handoff->GetWait() );
+        ASSERT_TRUE( CImportWorkspace::WorkspaceId == workspaces.GetActiveId() );
+
+        // Import and continue (the first button of the dialog): the import is queued, the mode is shown at once, the progress is an activity
+        ASSERT_TRUE( handoff->HandOffStoreItem( CRiggingWorkspace::WorkspaceId, "fakesrc", "barrel-1", "Wooden Barrel" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return CWorkbenchHandoff::QUESTION_NOT_IMPORTED == handoff->GetQuestion(); } ) );
+        handoff->GetDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES );
+        ASSERT_TRUE( CRiggingWorkspace::WorkspaceId == workspaces.GetActiveId() );
+        ASSERT_TRUE( CWorkbenchHandoff::WAIT_NONE != handoff->GetWait() && handoff->GetProgressText().HasSubstr( "Importing Wooden Barrel" ) == 0 );
+        bool queued = false;
+        ASSERT_TRUE( fixture.WaitFor( [&]()
+        {
+            ASSETSTORE::CAssetJobPage jobs;
+            if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->ListJobs( CORE::CString::Empty, 100, jobs ) )
+                for ( size_t j=0; j<jobs.entries.size(); ++j )
+                    if ( "barrel-1" == jobs.entries[ j ].itemId )
+                        queued = true;
+            return queued;
+        } ) );
+
+        // the final step: once the import is done and the library has the pack, the model opens in Rigging, the wait ends without a problem
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return CWorkbenchHandoff::WAIT_NONE == handoff->GetWait(); }, 8000 ) );
+        ASSERT_TRUE( handoff->GetProblem().IsNULLOrEmpty() && CWorkbenchHandoff::QUESTION_NONE == handoff->GetQuestion() );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return ASSETKIND_MODEL == fixture.shell->GetShownKind() && !fixture.shell->IsOpening(); } ) );
+        ASSERT_TRUE( CRiggingWorkspace::WorkspaceId == workspaces.GetActiveId() && fixture.shell->GetShownPath().HasSubstr( "sword_model.gltf" ) >= 0 );
+        DumpPicture( fixture.Frames( 3 ), "handoff_imported_open_" + CORE::CString( GetTestRenderer() ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssetWorkbenchRemoteOpenTests( void )
 {GUCEF_TRACE;
@@ -3413,6 +3502,7 @@ PerformAssetWorkbenchRemoteOpenTests( void )
 
     TestRemoteSourcesLayout();
     TestRemoteOpenStoreItem();
+    TestRemoteHandoffStoreItem();
     TestRemoteOpenLibraryPack();
     TestRemoteContentBrowserListing();
 }
@@ -3440,6 +3530,7 @@ PerformAssetWorkbenchRemoteStoreTests( void )
     TestRemoteFilesThumbnails();
     TestRemoteSourcesLayout();
     TestRemoteOpenStoreItem();
+    TestRemoteHandoffStoreItem();
     TestRemoteOpenLibraryPack();
     TestRemoteContentBrowserListing();
     TestRemoteFilesNeverWait();

@@ -61,6 +61,11 @@
 #define GUCEF_VFS_CIARCHIVEWRITER_H
 #endif /* GUCEF_VFS_CIARCHIVEWRITER_H ? */
 
+#ifndef GUCEF_GEOMETRY_CTRAY3D_H
+#include "gucefGEOMETRY_CTRay3D.h"
+#define GUCEF_GEOMETRY_CTRAY3D_H
+#endif /* GUCEF_GEOMETRY_CTRAY3D_H ? */
+
 #include "AssetWorkbenchLib.h"
 #include "AssetWorkbenchLib_CBlockDecoder.h"
 #include "AssetWorkbenchLib_CSceneTreeFileSystemAccess.h"
@@ -69,6 +74,9 @@
 #include "AssetWorkbenchLib_CWorkbenchApp.h"
 #include "AssetWorkbenchLib_CAssetPackSummary.h"
 #include "guidriverOgre_COgrePlatformWindowSupport.h"
+
+#include "AssetWorkbenchLib_CRigEditHistory.h"
+#include "AssetConverterLib_CRigEditDocument.h"
 
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchAssets.h"
@@ -110,7 +118,7 @@ using namespace GUCEF::ASSETWORKBENCH;
 namespace {
 
 bool
-Near( Float32 a, Float32 b, Float32 tolerance = 1e-3f )
+NearlyEqual( Float32 a, Float32 b, Float32 tolerance = 1e-3f )
 {
     return fabsf( a - b ) <= tolerance;
 }
@@ -238,8 +246,8 @@ TestOrbitController( void )
             controller.SetBounds( center, 5.0f );
             ASSERT_TRUE( controller.IsSphereInView( center, 5.0f ) );
             // the view looks at the center, from the distance of the narrower field of view
-            ASSERT_TRUE( Near( Distance( controller.GetEye(), controller.GetTarget() ), controller.GetDistance(), 1e-2f ) );
-            ASSERT_TRUE( Near( controller.GetDistance(), controller.GetFramingDistance( 5.0f ), 1e-3f ) );
+            ASSERT_TRUE( NearlyEqual( Distance( controller.GetEye(), controller.GetTarget() ), controller.GetDistance(), 1e-2f ) );
+            ASSERT_TRUE( NearlyEqual( controller.GetDistance(), controller.GetFramingDistance( 5.0f ), 1e-3f ) );
             // closer in, the sphere does not fit any more
             controller.SetDistance( controller.GetDistance() * 0.5f );
             ASSERT_FALSE( controller.IsSphereInView( center, 5.0f ) );
@@ -254,7 +262,7 @@ TestOrbitController( void )
         controller.SetAspectRatio( 1.0f );
         controller.SetBounds( COrbitController::SVector3(), 1.0f );
         const Float32 half = 0.5f * 45.0f * 3.14159265f / 180.0f;
-        ASSERT_TRUE( Near( controller.GetFramingDistance( 1.0f ), 1.12f / sinf( half ), 1e-3f ) );
+        ASSERT_TRUE( NearlyEqual( controller.GetFramingDistance( 1.0f ), 1.12f / sinf( half ), 1e-3f ) );
         // the clip planes enclose the sphere
         ASSERT_TRUE( controller.GetNearClipDistance() < controller.GetDistance() - 1.0f && controller.GetFarClipDistance() > controller.GetDistance() + 1.0f );
     }
@@ -281,10 +289,10 @@ TestOrbitController( void )
         controller.OnPointerButton( 100, 100, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
         controller.OnPointerMove( 140, 100, left, 0 );
         ASSERT_TRUE( controller.ConsumeChanged() );
-        ASSERT_TRUE( controller.GetYaw() < yaw && Near( controller.GetPitch(), pitch ) );
+        ASSERT_TRUE( controller.GetYaw() < yaw && NearlyEqual( controller.GetPitch(), pitch ) );
         controller.OnPointerMove( 140, 130, left, 0 );
         ASSERT_TRUE( controller.GetPitch() > pitch );
-        ASSERT_TRUE( Near( controller.GetDistance(), distance ) );
+        ASSERT_TRUE( NearlyEqual( controller.GetDistance(), distance ) );
         // far past the pole is the pole
         controller.OnPointerMove( 140, 100000, left, 0 );
         ASSERT_TRUE( controller.GetPitch() < 1.5708f && controller.GetPitch() > 1.5f );
@@ -307,15 +315,15 @@ TestOrbitController( void )
         const COrbitController::SVector3 after = controller.GetTarget();
         const Float32 moved = Distance( before, after );
         ASSERT_TRUE( moved > 0.01f );
-        ASSERT_TRUE( Near( ( after.x - before.x ) * forward.x + ( after.y - before.y ) * forward.y + ( after.z - before.z ) * forward.z, 0.0f ) );
+        ASSERT_TRUE( NearlyEqual( ( after.x - before.x ) * forward.x + ( after.y - before.y ) * forward.y + ( after.z - before.z ) * forward.z, 0.0f ) );
         ASSERT_TRUE( ( after.x - before.x ) * right.x < 0.0f );    // dragging right moves the scene with the pointer: the target goes left
-        ASSERT_TRUE( Near( controller.GetYaw(), 0.0f ) );
+        ASSERT_TRUE( NearlyEqual( controller.GetYaw(), 0.0f ) );
 
         // the wheel moves in and out, never through the target
         controller.Frame();
         const Float32 framed = controller.GetDistance();
         controller.OnWheel( 0, 0, 1, 0 );
-        ASSERT_TRUE( Near( controller.GetDistance(), framed * 0.88f, 1e-3f ) );
+        ASSERT_TRUE( NearlyEqual( controller.GetDistance(), framed * 0.88f, 1e-3f ) );
         controller.OnWheel( 0, 0, -2, 0 );
         ASSERT_TRUE( controller.GetDistance() > framed );
         controller.OnWheel( 0, 0, 500, 0 );
@@ -325,20 +333,20 @@ TestOrbitController( void )
         controller.OnKey( INPUT::KEYCODE_3, true, 0 );
         ASSERT_TRUE( controller.GetPitch() > 1.5f );
         controller.OnKey( INPUT::KEYCODE_F, true, 0 );
-        ASSERT_TRUE( Near( controller.GetDistance(), controller.GetFramingDistance( controller.GetBoundsRadius() ), 1e-3f ) );
+        ASSERT_TRUE( NearlyEqual( controller.GetDistance(), controller.GetFramingDistance( controller.GetBoundsRadius() ), 1e-3f ) );
         controller.OnKey( INPUT::KEYCODE_1, true, 0 );
-        ASSERT_TRUE( Near( controller.GetPitch(), 0.0f ) && Near( controller.GetYaw(), 0.0f ) );
+        ASSERT_TRUE( NearlyEqual( controller.GetPitch(), 0.0f ) && NearlyEqual( controller.GetYaw(), 0.0f ) );
         controller.OnKey( INPUT::KEYCODE_2, true, 0 );
-        ASSERT_TRUE( Near( controller.GetYaw(), 1.5707963f, 1e-3f ) );
+        ASSERT_TRUE( NearlyEqual( controller.GetYaw(), 1.5707963f, 1e-3f ) );
         COrbitController::SVector3 eye = controller.GetEye();
-        ASSERT_TRUE( eye.x > 1.0f && Near( eye.z, 0.0f, 1e-3f ) );    // the side view is from +x
+        ASSERT_TRUE( eye.x > 1.0f && NearlyEqual( eye.z, 0.0f, 1e-3f ) );    // the side view is from +x
         controller.OnKey( INPUT::KEYCODE_1, true, 0 );
         eye = controller.GetEye();
-        ASSERT_TRUE( eye.z > 1.0f && Near( eye.x, 0.0f, 1e-3f ) );    // the front view is from +z
+        ASSERT_TRUE( eye.z > 1.0f && NearlyEqual( eye.x, 0.0f, 1e-3f ) );    // the front view is from +z
 
         // the size of the surface gives the aspect ratio
         controller.OnSurfaceResized( 800, 200 );
-        ASSERT_TRUE( Near( controller.GetAspectRatio(), 4.0f ) );
+        ASSERT_TRUE( NearlyEqual( controller.GetAspectRatio(), 4.0f ) );
     }
     catch ( ... )
     {
@@ -622,7 +630,7 @@ TestAutoFrame( void )
                     controller.SetFieldOfView( 45.0f );
                     controller.SetAspectRatio( aspects[ a ] );
                     controller.SetBoundsBox( boxes[ b ][ 0 ], boxes[ b ][ 1 ], 0.4f, true );
-                    ASSERT_TRUE( controller.HasBoundsBox() && controller.IsBoxCentredOnCovered() && Near( controller.GetFillFraction(), 0.4f, 1e-6f ) );
+                    ASSERT_TRUE( controller.HasBoundsBox() && controller.IsBoxCentredOnCovered() && NearlyEqual( controller.GetFillFraction(), 0.4f, 1e-6f ) );
                     controller.ApplyPreset( presets[ p ] );
                     // what the corners cover is in the middle of the view, and reaches the asked part of the view and not past it
                     Float32 lowX = 1e9f, highX = -1e9f, lowY = 1e9f, highY = -1e9f;
@@ -634,9 +642,9 @@ TestAutoFrame( void )
                         lowX = x < lowX ? x : lowX; highX = x > highX ? x : highX;
                         lowY = y < lowY ? y : lowY; highY = y > highY ? y : highY;
                     }
-                    ASSERT_TRUE( Near( lowX + highX, 0.0f, 4e-3f ) && Near( lowY + highY, 0.0f, 4e-3f ) );
+                    ASSERT_TRUE( NearlyEqual( lowX + highX, 0.0f, 4e-3f ) && NearlyEqual( lowY + highY, 0.0f, 4e-3f ) );
                     const Float32 largest = 0.5f * ( highX - lowX > highY - lowY ? highX - lowX : highY - lowY );
-                    ASSERT_TRUE( Near( largest, 0.4f, 2e-3f ) );
+                    ASSERT_TRUE( NearlyEqual( largest, 0.4f, 2e-3f ) );
                 }
             }
         }
@@ -652,7 +660,7 @@ TestAutoFrame( void )
             controller.ApplyPreset( presets[ p ] );
             Float32 x = 0.0f, y = 0.0f;
             Project( controller, controller.GetBoundsCenter(), 1.78f, x, y );
-            ASSERT_TRUE( Near( x, 0.0f, 1e-3f ) && Near( y, 0.0f, 1e-3f ) );
+            ASSERT_TRUE( NearlyEqual( x, 0.0f, 1e-3f ) && NearlyEqual( y, 0.0f, 1e-3f ) );
             Float32 largest = 0.0f;
             for ( UInt32 c=0; c<8; ++c )
             {
@@ -661,20 +669,20 @@ TestAutoFrame( void )
                 largest = fabsf( x ) > largest ? fabsf( x ) : largest;
                 largest = fabsf( y ) > largest ? fabsf( y ) : largest;
             }
-            ASSERT_TRUE( Near( largest, 0.5f, 2e-3f ) );
+            ASSERT_TRUE( NearlyEqual( largest, 0.5f, 2e-3f ) );
         }
 
         // the default is a part of 0.9, a sphere is still a sphere
         COrbitController plain;
         plain.SetBoundsBox( COrbitController::SVector3( -1.0f, -1.0f, -1.0f ), COrbitController::SVector3( 1.0f, 1.0f, 1.0f ) );
-        ASSERT_TRUE( Near( plain.GetFillFraction(), 0.9f, 1e-6f ) && Near( plain.GetBoundsRadius(), sqrtf( 3.0f ), 1e-4f ) );
+        ASSERT_TRUE( NearlyEqual( plain.GetFillFraction(), 0.9f, 1e-6f ) && NearlyEqual( plain.GetBoundsRadius(), sqrtf( 3.0f ), 1e-4f ) );
         plain.SetBounds( COrbitController::SVector3(), 2.0f );
         ASSERT_FALSE( plain.HasBoundsBox() );
-        ASSERT_TRUE( Near( plain.GetDistance(), plain.GetFramingDistance( 2.0f ), 1e-3f ) );
+        ASSERT_TRUE( NearlyEqual( plain.GetDistance(), plain.GetFramingDistance( 2.0f ), 1e-3f ) );
 
         // the part of an orthographic view that a box takes: the bigger of the parts of the two sides
-        ASSERT_TRUE( Near( COrbitController::GetFilledFraction( 1.0f, 4.0f, 10.0f, 2.0f ), 0.4f, 1e-6f ) );
-        ASSERT_TRUE( Near( COrbitController::GetFilledFraction( 10.0f, 1.0f, 10.0f, 2.0f ), 0.5f, 1e-6f ) );
+        ASSERT_TRUE( NearlyEqual( COrbitController::GetFilledFraction( 1.0f, 4.0f, 10.0f, 2.0f ), 0.4f, 1e-6f ) );
+        ASSERT_TRUE( NearlyEqual( COrbitController::GetFilledFraction( 10.0f, 1.0f, 10.0f, 2.0f ), 0.5f, 1e-6f ) );
     }
     catch ( ... )
     {
@@ -688,15 +696,15 @@ TestAutoFrame( void )
         // names that fit: a fifth of the cell
         UInt32 kept = 0;
         Float32 height = CShowcaseView::GetLabelHeight( 10.0f, 5, kept );
-        ASSERT_TRUE( Near( height, 2.0f, 1e-5f ) && 5 == kept );
+        ASSERT_TRUE( NearlyEqual( height, 2.0f, 1e-5f ) && 5 == kept );
         // a name that is too wide gets smaller letters, down to 8 percent of the cell, and then loses its end
         height = CShowcaseView::GetLabelHeight( 10.0f, 10, kept );
-        ASSERT_TRUE( 10 == kept && Near( 6.0f * 10.0f * height / 7.0f, 9.5f, 1e-3f ) );
+        ASSERT_TRUE( 10 == kept && NearlyEqual( 6.0f * 10.0f * height / 7.0f, 9.5f, 1e-3f ) );
         height = CShowcaseView::GetLabelHeight( 10.0f, 30, kept );
-        ASSERT_TRUE( Near( height, 0.8f, 1e-5f ) && kept < 30 && kept >= 13 && 6.0f * (Float32) kept * height / 7.0f <= 9.5f + 1e-3f );
+        ASSERT_TRUE( NearlyEqual( height, 0.8f, 1e-5f ) && kept < 30 && kept >= 13 && 6.0f * (Float32) kept * height / 7.0f <= 9.5f + 1e-3f );
         // the letters in pixels: a view of 900 pixels, a field of view of 45 degrees: letters of 1 unit at 10 units away are 108 pixels high
         const Float32 pixels = CShowcaseView::GetLabelPixelHeight( 1.0f, 10.0f, 45.0f, 900 );
-        ASSERT_TRUE( Near( pixels, 1.0f / ( 2.0f * 10.0f * tanf( 22.5f * 3.14159265f / 180.0f ) ) * 900.0f, 1e-2f ) && pixels > 100.0f && pixels < 115.0f );
+        ASSERT_TRUE( NearlyEqual( pixels, 1.0f / ( 2.0f * 10.0f * tanf( 22.5f * 3.14159265f / 180.0f ) ) * 900.0f, 1e-2f ) && pixels > 100.0f && pixels < 115.0f );
         ASSERT_TRUE( CShowcaseView::IsLabelReadable( 10.0f ) && !CShowcaseView::IsLabelReadable( 9.9f ) && !CShowcaseView::IsLabelReadable( 0.0f ) );
 
         // the text standing up has its letters in the plane z, the first row at the top
@@ -1162,6 +1170,269 @@ TestSummaryOfFolderWithArchive( void )
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** Counts the clicks of a click tool and keeps the last */
+class CClickRecorder : public CORE::CObserver
+{
+    public:
+
+    UInt32 count;
+    CViewportClickTool::TClick last;
+
+    CClickRecorder( CORE::CNotifier* notifier, const CORE::CEvent& eventId )
+        : CORE::CObserver(), count( 0 ), last(), m_eventId( eventId )
+    {
+        SubscribeTo( notifier, eventId );
+    }
+
+    virtual ~CClickRecorder() { UnsubscribeAllFromObserver(); }
+
+    virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        static const CORE::CString typeName = "CClickRecorder";
+        return typeName;
+    }
+
+    virtual void OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( eventId == m_eventId && GUCEF_NULL != eventData )
+        {
+            ++count;
+            last = static_cast< CViewportClickTool::TClickedEventData* >( eventData )->GetData();
+        }
+    }
+
+    private:
+
+    CORE::CEvent m_eventId;
+};
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestPickRay( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Orbit controller: the pick ray goes from the eye through the point of the surface, and a point projected to the surface lies on the ray through it" )
+    try
+    {
+        COrbitController controller;
+        controller.SetBounds( COrbitController::SVector3( 1.0f, 2.0f, 3.0f ), 2.0f );
+        controller.SetFieldOfView( 60.0f );
+        controller.SetAngles( 0.7f, 0.4f );
+        controller.SetAspectRatio( 2.0f );
+        GEOMETRY::CTRay3D< Float32 > ray;
+        ASSERT_TRUE( controller.GetPickRay( 200.0f, 100.0f, 400, 200, ray ) );
+        const COrbitController::SVector3 eye = controller.GetEye();
+        COrbitController::SVector3 forward, right, up;
+        controller.GetBasis( forward, right, up );
+        ASSERT_TRUE( NearlyEqual( ray.origin.x, eye.x, 1e-5f ) && NearlyEqual( ray.origin.y, eye.y, 1e-5f ) && NearlyEqual( ray.origin.z, eye.z, 1e-5f ) );
+        ASSERT_TRUE( NearlyEqual( ray.direction.GetX(), forward.x, 1e-5f ) && NearlyEqual( ray.direction.GetY(), forward.y, 1e-5f ) && NearlyEqual( ray.direction.GetZ(), forward.z, 1e-5f ) );
+
+        // the top edge is half the field of view above the middle, the right edge the aspect of the surface times as far out
+        const Float32 tanHalf = tanf( 30.0f * 3.14159265f / 180.0f );
+        ASSERT_TRUE( controller.GetPickRay( 400.0f, 0.0f, 400, 200, ray ) );
+        const Float32 ahead = ray.direction.GetX() * forward.x + ray.direction.GetY() * forward.y + ray.direction.GetZ() * forward.z;
+        const Float32 aside = ray.direction.GetX() * right.x + ray.direction.GetY() * right.y + ray.direction.GetZ() * right.z;
+        const Float32 above = ray.direction.GetX() * up.x + ray.direction.GetY() * up.y + ray.direction.GetZ() * up.z;
+        ASSERT_TRUE( NearlyEqual( aside / ahead, 2.0f * tanHalf, 1e-4f ) && NearlyEqual( above / ahead, tanHalf, 1e-4f ) );
+
+        const COrbitController::SVector3 points[ 3 ] = { COrbitController::SVector3( 0.0f, 0.0f, 0.0f ), COrbitController::SVector3( 2.5f, 1.0f, 2.0f ), COrbitController::SVector3( 1.0f, 3.0f, 4.0f ) };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            Float32 x = 0.0f, y = 0.0f;
+            Project( controller, points[ i ], 2.0f, x, y );
+            // Project() gives -1 .. 1 across and up
+            ASSERT_TRUE( controller.GetPickRay( ( x + 1.0f ) * 200.0f, ( 1.0f - y ) * 100.0f, 400, 200, ray ) );
+            const MATH::CTPoint3D< Float32 > point( points[ i ].x, points[ i ].y, points[ i ].z );
+            ASSERT_TRUE( ray.GetDistance( point ) < 1e-4f );
+        }
+
+        const GEOMETRY::CTRay3D< Float32 > kept = ray;
+        ASSERT_TRUE( !controller.GetPickRay( 0.0f, 0.0f, 0, 200, ray ) && !controller.GetPickRay( 0.0f, 0.0f, 400, 0, ray ) && kept == ray );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestClickToolBeforeCamera( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Viewport click tool: before the camera in a controller chain a click is told and leaves the camera where it is, a drag orbits and is no click" )
+    try
+    {
+        COrbitController controller;
+        controller.SetBounds( COrbitController::SVector3(), 1.0f );
+        CViewportClickTool tool;
+        GUI::CViewportControllerChain chain;
+        ASSERT_TRUE( chain.Add( &tool ) && chain.Add( &controller ) );
+        CClickRecorder clicks( &tool, CViewportClickTool::ClickedEvent );
+        chain.OnSurfaceResized( 400, 200 );
+        ASSERT_TRUE( NearlyEqual( controller.GetAspectRatio(), 2.0f, 1e-6f ) );
+        const UInt32 left = 1u << (UInt32) GUI::MOUSEBUTTON_LEFT;
+
+        const Float32 yaw = controller.GetYaw();
+        chain.OnPointerButton( 100, 50, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        chain.OnPointerButton( 100, 50, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        ASSERT_TRUE( 1 == clicks.count && 100 == clicks.last.x && 50 == clicks.last.y && yaw == controller.GetYaw() );
+
+        // a drag, also one that comes back to where it started
+        chain.OnPointerButton( 100, 50, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        chain.OnPointerMove( 140, 50, left, 0 );
+        ASSERT_TRUE( yaw != controller.GetYaw() );
+        chain.OnPointerMove( 100, 50, left, 0 );
+        chain.OnPointerButton( 100, 50, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        ASSERT_TRUE( 1 == clicks.count );
+
+        // not with Shift (it pans), not with another button, not after the capture was lost
+        chain.OnPointerButton( 10, 10, GUI::MOUSEBUTTON_LEFT, true, 1, INPUT::KEYMOD_SHIFT );
+        chain.OnPointerButton( 10, 10, GUI::MOUSEBUTTON_LEFT, false, 1, INPUT::KEYMOD_SHIFT );
+        chain.OnPointerButton( 10, 10, GUI::MOUSEBUTTON_RIGHT, true, 1, 0 );
+        chain.OnPointerButton( 10, 10, GUI::MOUSEBUTTON_RIGHT, false, 1, 0 );
+        chain.OnPointerButton( 10, 10, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        chain.OnPointerCaptureLost();
+        chain.OnPointerButton( 10, 10, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        ASSERT_TRUE( 1 == clicks.count );
+
+        // within the slop it is a click
+        chain.OnPointerButton( 10, 10, GUI::MOUSEBUTTON_LEFT, true, 1, 0 );
+        chain.OnPointerMove( 13, 12, left, 0 );
+        chain.OnPointerButton( 13, 12, GUI::MOUSEBUTTON_LEFT, false, 1, 0 );
+        ASSERT_TRUE( 2 == clicks.count && 13 == clicks.last.x );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The position of the bind of a joint of the scene, from its inverse bind matrix */
+MATH::TFloat32Transform3D::TPositionVector
+BindPositionOf( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& name )
+{
+    const Int32 node = scene.FindNode( name );
+    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ 0 ];
+    for ( size_t j=0; j<skin.joints.size(); ++j )
+    {
+        if ( (Int32) skin.joints[ j ] != node )
+            continue;
+        MATH::TFloat32Transform3D transform;
+        ASSETCONVERTER::CRigEditDocument::MatrixToTransform( skin.inverseBindMatrices[ j ].Inverse(), transform );
+        return transform.position;
+    }
+    return MATH::TFloat32Transform3D::TPositionVector( -99.0f, -99.0f, -99.0f );
+}
+
+/** A setBind operation that puts the joint at x, y, z (no turn), its children keeping their place */
+CORE::CDataNode
+SetBindAt( const CORE::CString& bone, Float32 x, Float32 y, Float32 z )
+{
+    CORE::CDataNode op( GUCEF_DATATYPE_OBJECT );
+    op.SetAttribute( "op", ASSETCONVERTER::CRigEditDocument::OpSetBind );
+    op.SetAttribute( "bone", bone );
+    const MATH::TFloat32Transform3D transform( MATH::TFloat32Transform3D::TPositionVector( x, y, z ), MATH::CTQuaternion< Float32 >(), MATH::TFloat32Transform3D::TVector::One() );
+    ASSETCONVERTER::CRigEditDocument::WriteTransform( transform, *op.AddChild( "bindWorld", GUCEF_DATATYPE_OBJECT ) );
+    op.SetAttribute( "children", "keep" );
+    return op;
+}
+
+}
+
+static void
+TestRigEditHistory( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Rig edit history: setBind operations apply through the converter's applier; undo and redo move a cursor; checkpoints bound the re-application; a new operation drops the redo tail; the saved state is tracked" )
+    try
+    {
+        ASSETCONVERTER::CAssetScene base;
+        BuildTestRigScene( base );
+        ASSETCONVERTER::CRigEditDocument document;
+        document.SetAsset( "rig.gltf" );
+        document.SetBase( base, "", 0 );
+        CRigEditHistory history;
+        ASSETCONVERTER::CAssetScene scene;
+        CORE::CString problem;
+        ASSERT_TRUE( history.Reset( base, document, scene, problem ) );
+        ASSERT_TRUE( 0 == history.GetCursor() && !history.IsModified() && !history.CanUndo() && !history.CanRedo() && 1 == history.GetCheckpointCount() );
+        ASSERT_TRUE( NearlyEqual( BindPositionOf( scene, "Bone1" ).y, 1.0f ) && NearlyEqual( BindPositionOf( scene, "Bone2" ).y, 2.0f ) );
+
+        // a move of Bone1 inside the mesh: its bind changes, Bone2 keeps its place
+        CORE::CString message;
+        ASSERT_TRUE( history.Commit( SetBindAt( "Bone1", 0.5f, 1.0f, 0.0f ), scene, message ) );
+        ASSERT_TRUE( 1 == history.GetCursor() && history.IsModified() && history.CanUndo() && !history.CanRedo() );
+        ASSERT_TRUE( NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.5f ) && NearlyEqual( BindPositionOf( scene, "Bone2" ).x, 0.0f ) && NearlyEqual( BindPositionOf( scene, "Bone2" ).y, 2.0f ) );
+        ASSERT_TRUE( 1 == history.GetOperation( 0 )->GetAttributeValueOrChildValueByName( "id" ).AsUInt32( 0 ) );
+
+        // undo and redo
+        ASSERT_TRUE( history.Undo( scene ) && 0 == history.GetCursor() && history.CanRedo() && !history.IsModified() );
+        ASSERT_TRUE( NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.0f ) );
+        ASSERT_TRUE( history.Redo( scene ) && 1 == history.GetCursor() && NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.5f ) );
+
+        // saved; an undo is a change again; a new operation after it drops what was undone
+        history.MarkSaved();
+        ASSERT_TRUE( !history.IsModified() );
+        ASSERT_TRUE( history.Commit( SetBindAt( "Bone2", 0.0f, 2.5f, 0.0f ), scene, message ) && history.IsModified() );
+        ASSERT_TRUE( history.Undo( scene ) && !history.IsModified() && history.Undo( scene ) && history.IsModified() );
+        ASSERT_TRUE( history.Commit( SetBindAt( "Bone2", 0.25f, 2.0f, 0.0f ), scene, message ) );
+        ASSERT_TRUE( 1 == history.GetCursor() && 1 == history.GetOperationCount() && !history.CanRedo() && history.IsModified() );
+        ASSERT_TRUE( NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.0f ) && NearlyEqual( BindPositionOf( scene, "Bone2" ).x, 0.25f ) );
+
+        // an operation the applier skips is not kept
+        ASSERT_FALSE( history.Commit( SetBindAt( "NoSuchBone", 0.0f, 0.0f, 0.0f ), scene, message ) );
+        ASSERT_TRUE( !message.IsNULLOrEmpty() && 1 == history.GetOperationCount() );
+
+        // many operations: a checkpoint every 16, an undo re-applies from the nearest one
+        for ( UInt32 i=0; i<40; ++i )
+            ASSERT_TRUE( history.Commit( SetBindAt( "Bone1", 0.01f * (Float32) i, 1.0f, 0.0f ), scene, message ) );
+        ASSERT_TRUE( 41 == history.GetCursor() && history.GetCheckpointCount() >= 3 );
+        ASSERT_TRUE( history.Undo( scene ) && history.GetLastReapplyCount() < (UInt32) CRigEditHistory::CheckpointInterval );
+        ASSERT_TRUE( NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.38f ) );
+        for ( UInt32 i=0; i<20; ++i )
+            ASSERT_TRUE( history.Undo( scene ) );
+        ASSERT_TRUE( 20 == history.GetCursor() && history.GetLastReapplyCount() < (UInt32) CRigEditHistory::CheckpointInterval && NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.18f ) );
+        for ( UInt32 i=0; i<5; ++i )
+            ASSERT_TRUE( history.Redo( scene ) );
+        ASSERT_TRUE( 25 == history.GetCursor() && NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.23f ) );
+
+        // the document of the cursor, applied to a fresh base, gives the same scene (what the converter does with it)
+        ASSERT_TRUE( history.Undo( scene ) );
+        ASSERT_TRUE( history.Commit( SetBindAt( "Bone1", 0.7f, 1.0f, 0.0f ), scene, message ) );
+        ASSERT_TRUE( 25 == history.GetOperationCount() );
+        ASSERT_TRUE( NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.7f ) && NearlyEqual( BindPositionOf( scene, "Bone2" ).x, 0.25f ) );
+        ASSERT_TRUE( NearlyEqual( BindPositionOf( scene, "Bone2" ).y, 2.0f ) );
+        history.GetDocument( document );
+        ASSERT_TRUE( 25 == document.GetOperationCount() );
+        CRigEditHistory again;
+        ASSERT_TRUE( again.Reset( base, document, scene, problem ) );
+        ASSERT_TRUE( 25 == again.GetCursor() && !again.IsModified() );
+        ASSERT_TRUE( NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.7f ) && NearlyEqual( BindPositionOf( scene, "Bone2" ).x, 0.25f ) );
+        ASSERT_TRUE( again.Undo( scene ) && NearlyEqual( BindPositionOf( scene, "Bone1" ).x, 0.22f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssetWorkbenchBasicTests( void )
 {GUCEF_TRACE;
@@ -1171,6 +1442,9 @@ PerformAssetWorkbenchBasicTests( void )
     TestResolver();
     TestArchiveTypes();
     TestOrbitController();
+    TestPickRay();
+    TestClickToolBeforeCamera();
+    TestRigEditHistory();
     TestMounts();
     TestBlockDecoder();
     TestSceneTreeFileSystem();

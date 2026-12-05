@@ -34,21 +34,6 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
-#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
-#include "CDynamicBufferAccess.h"
-#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
-#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
-
-#ifndef GUCEF_VFS_CVFS_H
-#include "gucefVFS_CVFS.h"
-#define GUCEF_VFS_CVFS_H
-#endif /* GUCEF_VFS_CVFS_H ? */
-
-#ifndef GUCEF_VFS_CVFSGLOBAL_H
-#include "gucefVFS_CVfsGlobal.h"
-#define GUCEF_VFS_CVFSGLOBAL_H
-#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
-
 #ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #include "AssetWorkbenchLib_CAssetTypeResolver.h"
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
@@ -63,6 +48,11 @@
 #include "AssetWorkbenchLib_CMeshInspector.h"
 #define ASSETWORKBENCHLIB_CMESHINSPECTOR_H
 #endif /* ASSETWORKBENCHLIB_CMESHINSPECTOR_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H
+#include "AssetWorkbenchLib_CWorkbenchImageReader.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHIMAGEREADER_H ? */
 
 #include "AssetWorkbenchLib_CTextureView.h"
 
@@ -192,32 +182,14 @@ CTextureView::Load( const CORE::CString& vfsPath )
     Unload();
     m_info.path = vfsPath;
 
-    CORE::CDynamicBuffer data;
-    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( data, vfsPath, "rb" ) || 0 == data.GetDataSize() )
+    Ogre::Image ogreImage;
+    CORE::CString problem;
+    const CWorkbenchImageReader::EDecoder decoder = CWorkbenchImageReader::Read( vfsPath, ogreImage, m_image, problem );
+    if ( CWorkbenchImageReader::DECODER_OGRE == decoder )
+        return Convert( ogreImage );
+    if ( CWorkbenchImageReader::DECODER_GUCEFIMAGE == decoder )
     {
-        m_info.note = "The file cannot be read";
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CTextureView: " << vfsPath << " cannot be read" );
-        return false;
-    }
-
-    const CORE::CString extension = CAssetTypeResolver::GetExtension( vfsPath );
-    try
-    {
-        Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( data.GetBufferPtr(), data.GetDataSize(), false, true ) );
-        Ogre::Image image;
-        image.load( stream, extension.STL_String() );
-        m_info.path = vfsPath;
-        return Convert( image );
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CTextureView: Ogre has no decoder for " << vfsPath << " (" << e.getDescription() << "), trying the image codecs of gucefIMAGE" );
-    }
-
-    // the codecs of gucefIMAGE
-    CORE::CDynamicBufferAccess access( data );
-    if ( m_image.Load( access, extension ) && m_image.GetFrameCount() > 0 )
-    {
+        // the codecs of gucefIMAGE
         IMAGE::TPixelMapPtr first = m_image.GetPixelMap( 0, 0 );
         m_info.width = first->GetWidthInPixels();
         m_info.height = first->GetHeightInPixels();
@@ -231,8 +203,7 @@ CTextureView::Load( const CORE::CString& vfsPath )
         m_loaded = true;
         return true;
     }
-    m_info.note = "No codec reads this file";
-    GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CTextureView: No image codec of Ogre or gucefIMAGE reads " << vfsPath );
+    m_info.note = problem;
     return false;
 }
 
@@ -287,18 +258,16 @@ CTextureView::Convert( const Ogre::Image& image )
                 Ogre::PixelBox source = image.getPixelBox( slices ? 0 : f, m );
                 if ( slices )
                     source = source.getSubVolume( Ogre::Box( 0, 0, f, source.getWidth(), source.getHeight(), f+1 ) );
-                const UInt32 width = (UInt32) source.getWidth();
-                const UInt32 height = (UInt32) source.getHeight();
-                IMAGE::TPixelMapPtr map( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, width, height, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
-                if ( m_info.isCompressed )
+                IMAGE::TPixelMapPtr map;
+                CORE::CString problem;
+                if ( !CWorkbenchImageReader::ConvertPixelBox( source, map, problem ) )
                 {
-                    if ( !CBlockDecoder::Decode( format, source.data, width, height, static_cast< UInt8* >( map->GetDataPtr() ) ) )
-                        return true;
-                }
-                else
-                {
-                    Ogre::PixelBox target( width, height, 1, Ogre::PF_BYTE_RGBA, map->GetDataPtr() );
-                    Ogre::PixelUtil::bulkPixelConversion( source, target );
+                    if ( !problem.IsNULLOrEmpty() )
+                    {
+                        m_info.note = problem;
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CTextureView: " << m_info.path << ": " << m_info.note );
+                    }
+                    return true;
                 }
                 levels.push_back( map );
             }

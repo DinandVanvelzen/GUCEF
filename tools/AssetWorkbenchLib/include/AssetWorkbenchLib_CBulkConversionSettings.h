@@ -56,7 +56,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What a bulk conversion does (feedback item F8): the scope (a selection, a folder, a pack, a group of the resource view or a saved
+ *  What a bulk conversion does: the scope (a selection, a folder, a pack, a group of the resource view or a saved
  *  search), the targets (the intermediate glTF with its sidecar, the runtime files of the Ogre cooker, a cook profile) and the
  *  options (convert again whatever is up to date, validate only, cook only from the intermediate, an asset filter, analyse the pack
  *  index too). The settings are what a job template keeps under a name in the preferences, and what turns into the request of the

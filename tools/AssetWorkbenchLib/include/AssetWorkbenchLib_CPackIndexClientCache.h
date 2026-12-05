@@ -57,7 +57,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What a client of the pack index operations of the asset store service keeps (section 6.4 of the pack index design):
+ *  What a client of the pack index operations of the asset store service keeps:
  *
  *  - the manifest of a pack in memory, and on the disk when a folder is set, under the index key: a document is immutable per
  *    index key, so a cached manifest is never wrong, only out of date, and it is asked again (GetPackIndex()) when the service

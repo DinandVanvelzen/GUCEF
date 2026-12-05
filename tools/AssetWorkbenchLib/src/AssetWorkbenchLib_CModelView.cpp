@@ -49,12 +49,22 @@
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSTAGECAPTURESCOPE_H
+#include "AssetWorkbenchLib_CStageCaptureScope.h"
+#define ASSETWORKBENCHLIB_CSTAGECAPTURESCOPE_H
+#endif /* ASSETWORKBENCHLIB_CSTAGECAPTURESCOPE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
 #include "AssetWorkbenchLib_CWorkbenchMaterials.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHMATERIALS_H ? */
 
 #include "AssetWorkbenchLib_CSceneView.h"
+#ifndef ASSETWORKBENCHLIB_CRIGSELECTION_H
+#include "AssetWorkbenchLib_CRigSelection.h"
+#define ASSETWORKBENCHLIB_CRIGSELECTION_H
+#endif /* ASSETWORKBENCHLIB_CRIGSELECTION_H ? */
+
 #include "AssetWorkbenchLib_CModelView.h"
 
 /*-------------------------------------------------------------------------//
@@ -79,6 +89,9 @@ const UInt32 MaxMaterialChoices = 300;
 
 /** What an untextured white material is made, so that the lights can shade it: one of a flat white model has no shape to read */
 const Float32 UntexturedGrey = 0.78f;
+
+/** The binding of a mesh that holds the names of the materials its loader made */
+const char* const LoaderMaterialsBinding = "AssetWorkbenchLoaderMaterials";
 
 CORE::CString
 Number( Float64 value, Int32 decimals )
@@ -126,6 +139,34 @@ DrawLine( Ogre::uchar* pixels, UInt32 size, Float32 x0, Float32 y0, Float32 x1, 
     }
 }
 
+/** An entity of any scene manager shows the mesh: another view (the main one while a thumbnail is drawn, a second stage) still uses it */
+bool
+IsMeshShown( const Ogre::MeshPtr& mesh )
+{
+    if ( !mesh || GUCEF_NULL == Ogre::Root::getSingletonPtr() )
+        return false;
+    const Ogre::SceneManagerInstanceMap& sceneManagers = Ogre::Root::getSingleton().getSceneManagers();
+    for ( Ogre::SceneManagerInstanceMap::const_iterator m = sceneManagers.begin(); m != sceneManagers.end(); ++m )
+    {
+        const Ogre::SceneManager::MovableObjectMap& entities = (*m).second->getMovableObjects( Ogre::MOT_ENTITY );
+        for ( Ogre::SceneManager::MovableObjectMap::const_iterator e = entities.begin(); e != entities.end(); ++e )
+            if ( static_cast< Ogre::Entity* >( (*e).second )->getMesh() == mesh )
+                return true;
+    }
+    return false;
+}
+
+/** A mesh read from a file goes from its manager with the skeleton its loader made: a mesh of that name loaded later makes that skeleton again */
+void
+RemoveMeshAndSkeleton( const Ogre::MeshPtr& mesh )
+{
+    const Ogre::String skeletonName = mesh->getSkeletonName();
+    const Ogre::String groupName = mesh->getGroup();
+    Ogre::MeshManager::getSingleton().remove( mesh );
+    if ( !skeletonName.empty() && Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, groupName ) )
+        Ogre::SkeletonManager::getSingleton().remove( skeletonName, groupName );
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -145,10 +186,15 @@ CModelView::CModelView( CWorkbenchStage& stage )
     , m_displayMode( DISPLAYMODE_SHADED )
     , m_boundsVisible( false )
     , m_skeletonVisible( false )
+    , m_skeleton( stage )
+    , m_weights()
+    , m_rigSelection( GUCEF_NULL )
+    , m_heatBones()
     , m_forcedLod( -1 )
     , m_cameraDistance( 0.0f )
     , m_selectedClip( -1 )
     , m_clips()
+    , m_animator()
     , m_baseMaterials()
     , m_subMeshVisible()
     , m_ownedMaterials()
@@ -160,6 +206,12 @@ CModelView::CModelView( CWorkbenchStage& stage )
     , m_geometryBounds()
     , m_framingBounds()
     , m_reach( 0.0f )
+    , m_holdNext( false )
+    , m_heldMesh()
+    , m_heldMeshIsManual( false )
+    , m_heldGroup()
+    , m_heldMaterials()
+    , m_heldTextures()
 {GUCEF_TRACE;
 
 }
@@ -169,7 +221,9 @@ CModelView::CModelView( CWorkbenchStage& stage )
 CModelView::~CModelView()
 {GUCEF_TRACE;
 
+    m_holdNext = false;
     Unload();
+    ReleaseHeld();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -285,11 +339,19 @@ CModelView::LoadMesh( const CORE::CString& groupName, const CORE::CString& meshN
         if ( m_meshIsManual )
             m_mesh = existing;
         else
+        if ( existing && existing->isLoaded() && IsMeshShown( existing ) )
         {
-            // a mesh that was prepared on a thread of a pool is the one that is loaded; any other of that name is taken away
+            // another view shows it (the main view, while the thumbnail of the open model is drawn): that view keeps its mesh, this one
+            // shows the same; the last view that lets go of it takes it out of the manager
+            m_mesh = existing;
+            DiscardPrepared( prepared );
+        }
+        else
+        {
+            // a mesh that was prepared on a thread of a pool is the one that is loaded; any other of that name is taken away, with its skeleton
             const bool preparedMesh = existing && prepared.mesh == existing;
             if ( existing && !preparedMesh )
-                meshes.remove( existing );
+                RemoveMeshAndSkeleton( existing );
             // with copies of the buffers in memory: the inspection reads the geometry back, which a render system without them
             // (Vulkan) cannot do reliably
             m_mesh = preparedMesh ? existing : Ogre::static_pointer_cast< Ogre::Mesh >( meshes.createOrRetrieve( meshName.STL_String(), groupName.STL_String(), false, GUCEF_NULL, GUCEF_NULL,
@@ -309,6 +371,15 @@ CModelView::LoadMesh( const CORE::CString& groupName, const CORE::CString& meshN
             const Ogre::String name = materialsAfter.getNext()->getName();
             if ( materialsBefore.find( name ) == materialsBefore.end() )
                 m_ownedMaterials.push_back( name );
+        }
+        // the materials the loader made are kept with the mesh: a view that shows it too lets go of them when it is the last one
+        if ( !m_meshIsManual )
+        {
+            Ogre::UserObjectBindings& bindings = m_mesh->getUserObjectBindings();
+            if ( m_ownedMaterials.empty() && bindings.getUserAny( LoaderMaterialsBinding ).has_value() )
+                m_ownedMaterials = Ogre::any_cast< CORE::CString::StringVector >( bindings.getUserAny( LoaderMaterialsBinding ) );
+            else
+                bindings.setUserAny( LoaderMaterialsBinding, Ogre::Any( m_ownedMaterials ) );
         }
 
         m_meshName = meshName;
@@ -357,6 +428,12 @@ CModelView::LoadMesh( const CORE::CString& groupName, const CORE::CString& meshN
             m_framingBounds = m_geometryBounds;
         ApplyPresentation();
         CollectClips();
+        if ( GUCEF_NULL != m_entity->getSkeleton() )
+        {
+            const Ogre::Vector3 halfSize = m_geometryBounds.isFinite() ? m_geometryBounds.getHalfSize() : Ogre::Vector3::UNIT_SCALE;
+            m_skeleton.Attach( m_entity, halfSize.length() );
+            m_skeleton.SetVisible( m_skeletonVisible );
+        }
         m_forcedLod = -1;
         m_selectedClip = -1;
         m_displayMode = DISPLAYMODE_SHADED;
@@ -374,6 +451,64 @@ CModelView::LoadMesh( const CORE::CString& groupName, const CORE::CString& meshN
         Unload();
         return false;
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::HoldOnUnload( void )
+{GUCEF_TRACE;
+
+    m_holdNext = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::HasHeld( void ) const
+{GUCEF_TRACE;
+
+    return (bool) m_heldMesh;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::ReleaseHeld( void )
+{GUCEF_TRACE;
+
+    if ( !m_heldMesh )
+        return;
+    if ( GUCEF_NULL != Ogre::Root::getSingletonPtr() )
+    {
+        try
+        {
+            const bool shownElsewhere = IsMeshShown( m_heldMesh ) || m_heldMesh == m_mesh;
+            if ( !m_heldMeshIsManual && !shownElsewhere )
+                RemoveMeshAndSkeleton( m_heldMesh );
+            if ( !shownElsewhere )
+            {
+                for ( size_t i=0; i<m_heldMaterials.size(); ++i )
+                    if ( Ogre::MaterialManager::getSingleton().resourceExists( m_heldMaterials[ i ].STL_String() ) )
+                        Ogre::MaterialManager::getSingleton().remove( m_heldMaterials[ i ].STL_String() );
+                for ( size_t i=0; i<m_heldTextures.size(); ++i )
+                {
+                    Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().getByName( m_heldTextures[ i ].STL_String(), m_heldGroup.STL_String() );
+                    if ( texture )
+                        texture->unload();
+                }
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CModelView: The held model cannot be let go of: " << e.getDescription() );
+        }
+    }
+    m_heldMesh.reset();
+    m_heldMeshIsManual = false;
+    m_heldGroup.Clear();
+    m_heldMaterials.clear();
+    m_heldTextures.clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -480,6 +615,9 @@ CModelView::Unload( void )
         try
         {
             ClearLines();
+            m_weights.Detach();
+            m_skeleton.Detach();
+            m_animator.Detach();
             if ( GUCEF_NULL != m_entity )
             {
                 m_node->detachObject( m_entity );
@@ -494,22 +632,35 @@ CModelView::Unload( void )
             m_entity = GUCEF_NULL;
             m_node = GUCEF_NULL;
 
-            // the mesh, its skeleton and the materials its loader made, and the textures they used are let go of the GPU
-            if ( m_mesh && !m_meshIsManual )
+            // the mesh, its skeleton and the materials its loader made, and the textures they used are let go of the GPU, unless another
+            // view still shows the mesh: the last one to let go of it does that. Held ones wait for ReleaseHeld()
+            const bool held = m_holdNext && m_mesh;
+            if ( held )
             {
-                const Ogre::String skeletonName = m_mesh->getSkeletonName();
-                Ogre::MeshManager::getSingleton().remove( m_mesh );
-                if ( !skeletonName.empty() && Ogre::SkeletonManager::getSingleton().resourceExists( skeletonName, m_groupName.STL_String() ) )
-                    Ogre::SkeletonManager::getSingleton().remove( skeletonName, m_groupName.STL_String() );
+                ReleaseHeld();
+                m_heldMesh = m_mesh;
+                m_heldMeshIsManual = m_meshIsManual;
+                m_heldGroup = m_groupName;
+                m_heldMaterials = m_ownedMaterials;
+                m_heldTextures = m_statistics.textureNames;
+                m_ownedMaterials.clear();
+                m_mesh.reset();
             }
-            for ( size_t i=0; i<m_ownedMaterials.size(); ++i )
-                if ( Ogre::MaterialManager::getSingleton().resourceExists( m_ownedMaterials[ i ].STL_String() ) )
-                    Ogre::MaterialManager::getSingleton().remove( m_ownedMaterials[ i ].STL_String() );
-            for ( size_t i=0; i<m_statistics.textureNames.size(); ++i )
+            m_holdNext = false;
+            const bool shownElsewhere = IsMeshShown( m_mesh );
+            if ( m_mesh && !m_meshIsManual && !shownElsewhere )
+                RemoveMeshAndSkeleton( m_mesh );
+            if ( !shownElsewhere && !held )
             {
-                Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().getByName( m_statistics.textureNames[ i ].STL_String(), m_groupName.STL_String() );
-                if ( texture )
-                    texture->unload();
+                for ( size_t i=0; i<m_ownedMaterials.size(); ++i )
+                    if ( Ogre::MaterialManager::getSingleton().resourceExists( m_ownedMaterials[ i ].STL_String() ) )
+                        Ogre::MaterialManager::getSingleton().remove( m_ownedMaterials[ i ].STL_String() );
+                for ( size_t i=0; i<m_statistics.textureNames.size(); ++i )
+                {
+                    Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().getByName( m_statistics.textureNames[ i ].STL_String(), m_groupName.STL_String() );
+                    if ( texture )
+                        texture->unload();
+                }
             }
         }
         catch ( const Ogre::Exception& e )
@@ -645,9 +796,18 @@ CModelView::ApplyMaterials( void )
     if ( GUCEF_NULL == m_entity )
         return;
     CWorkbenchMaterials::Ensure();
-    for ( UInt32 i=0; i<(UInt32) m_entity->getNumSubEntities(); ++i )
+    // the skin weight display stands in for the entity while it is there
+    Ogre::Entity* shown = m_weights.IsAttached() ? m_weights.GetEntity() : m_entity;
+    const bool ownMaterial = DISPLAYMODE_UV_CHECKER == m_displayMode || DISPLAYMODE_VERTEX_COLOURS == m_displayMode || IsWeightDisplayMode( m_displayMode );
+    for ( UInt32 i=0; i<(UInt32) shown->getNumSubEntities(); ++i )
     {
         CORE::CString material = i < m_baseMaterials.size() ? m_baseMaterials[ i ] : CORE::CString::Empty;
+        if ( DISPLAYMODE_BONE_WEIGHTS == m_displayMode )
+            material = CWorkbenchMaterials::WeightHeatMaterialName;
+        else
+        if ( DISPLAYMODE_DOMINANT_BONE == m_displayMode )
+            material = CWorkbenchMaterials::DominantBoneMaterialName;
+        else
         if ( DISPLAYMODE_UV_CHECKER == m_displayMode )
             material = CWorkbenchMaterials::UvCheckerMaterialName;
         else
@@ -657,14 +817,14 @@ CModelView::ApplyMaterials( void )
         {
             // the workbench's own materials are in the internal group; the others in the group their script or loader gave them
             CORE::CString group = Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME;
-            if ( DISPLAYMODE_UV_CHECKER == m_displayMode || DISPLAYMODE_VERTEX_COLOURS == m_displayMode )
+            if ( ownMaterial )
                 group = Ogre::RGN_INTERNAL;
             else
             if ( i < m_baseMaterialGroups.size() && !m_baseMaterialGroups[ i ].IsNULLOrEmpty() )
                 group = m_baseMaterialGroups[ i ];
             if ( !material.IsNULLOrEmpty() )
-                m_entity->getSubEntity( i )->setMaterialName( material.STL_String(), group.STL_String() );
-            m_entity->getSubEntity( i )->setVisible( i < m_subMeshVisible.size() ? m_subMeshVisible[ i ] : true );
+                shown->getSubEntity( i )->setMaterialName( material.STL_String(), group.STL_String() );
+            shown->getSubEntity( i )->setVisible( i < m_subMeshVisible.size() ? m_subMeshVisible[ i ] : true );
         }
         catch ( const Ogre::Exception& e )
         {
@@ -682,6 +842,15 @@ CModelView::SetDisplayMode( EDisplayMode mode )
 
     if ( (Int32) mode < 0 || (Int32) mode >= (Int32) DISPLAYMODE_COUNT )
         return;
+    if ( IsWeightDisplayMode( mode ) && GUCEF_NULL != m_entity )
+    {
+        CORE::CString problem;
+        if ( !EnsureWeightDisplay( problem ) )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CModelView: The display mode " << GetDisplayModeName( mode ) << " is not possible: " << problem );
+            return;
+        }
+    }
     m_displayMode = mode;
     m_stage.SetWireframe( DISPLAYMODE_WIREFRAME == mode );
     ApplyMaterials();
@@ -711,6 +880,8 @@ CModelView::GetDisplayModeName( EDisplayMode mode )
         case DISPLAYMODE_TANGENTS:          return "Tangents";
         case DISPLAYMODE_UV_CHECKER:        return "UV checker";
         case DISPLAYMODE_VERTEX_COLOURS:    return "Vertex colours";
+        case DISPLAYMODE_BONE_WEIGHTS:      return "Bone weights";
+        case DISPLAYMODE_DOMINANT_BONE:     return "Main bone";
         default:                            return "Shaded";
     }
 }
@@ -786,31 +957,10 @@ void
 CModelView::RebuildSkeletonLines( void )
 {GUCEF_TRACE;
 
-    Ogre::ManualObject* object = m_stage.GetLineObject( "Bones" );
-    if ( GUCEF_NULL == object )
-        return;
-    CWorkbenchStage::TLineVertexVector lines;
-    if ( m_skeletonVisible && GUCEF_NULL != m_entity && GUCEF_NULL != m_entity->getSkeleton() )
-    {
-        // the skeleton as the animation has it now
-        m_entity->_updateAnimation();
-        Ogre::SkeletonInstance* skeleton = m_entity->getSkeleton();
-        for ( unsigned short i=0; i<skeleton->getNumBones(); ++i )
-        {
-            Ogre::Bone* bone = skeleton->getBone( i );
-            const Ogre::Node* parent = bone->getParent();
-            if ( GUCEF_NULL == parent )
-                continue;
-            const Ogre::Vector3 from = parent->_getDerivedPosition();
-            const Ogre::Vector3 to = bone->_getDerivedPosition();
-            CWorkbenchStage::SLineVertex a = { from.x, from.y, from.z, 1.0f, 0.9f, 0.2f };
-            CWorkbenchStage::SLineVertex b = { to.x, to.y, to.z, 1.0f, 0.55f, 0.1f };
-            lines.push_back( a );
-            lines.push_back( b );
-        }
-    }
-    CWorkbenchStage::FillLineObject( *object, lines );
-    m_stage.MarkDirty();
+    // the overlay of the skeleton reads the pose the animation gives it now
+    m_skeleton.SetVisible( m_skeletonVisible );
+    if ( m_skeletonVisible )
+        m_skeleton.Refresh();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -849,6 +999,34 @@ CModelView::IsSkeletonVisible( void ) const
 {GUCEF_TRACE;
 
     return m_skeletonVisible;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSkeletonOverlay&
+CModelView::GetSkeletonOverlay( void )
+{GUCEF_TRACE;
+
+    return m_skeleton;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CSkeletonOverlay&
+CModelView::GetSkeletonOverlay( void ) const
+{GUCEF_TRACE;
+
+    return m_skeleton;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::SetRigSelection( CRigSelection* selection )
+{GUCEF_TRACE;
+
+    m_rigSelection = selection;
+    m_skeleton.SetSelection( selection );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1145,12 +1323,15 @@ CModelView::SetForcedLod( Int32 level )
     if ( level < 0 || level >= (Int32) GetLodLevelCount() )
     {
         m_forcedLod = -1;
-        m_entity->setMeshLodBias( 1.0f, 0, 99 );
+        CStageCaptureScope::SetMeshLodBias( *m_entity, CStageCaptureScope::SMeshLodBias() );
     }
     else
     {
         m_forcedLod = level;
-        m_entity->setMeshLodBias( 1.0f, (unsigned short) level, (unsigned short) level );
+        CStageCaptureScope::SMeshLodBias bias;
+        bias.maxDetailIndex = (UInt16) level;
+        bias.minDetailIndex = (UInt16) level;
+        CStageCaptureScope::SetMeshLodBias( *m_entity, bias );
     }
     m_stage.MarkDirty();
 }
@@ -1189,21 +1370,53 @@ CModelView::CollectClips( void )
 {GUCEF_TRACE;
 
     m_clips.clear();
-    if ( GUCEF_NULL == m_entity )
+    m_selectedClip = -1;
+    if ( GUCEF_NULL == m_entity || !m_entity->hasSkeleton() )
         return;
-    Ogre::AnimationStateSet* states = m_entity->getAllAnimationStates();
-    if ( GUCEF_NULL == states )
+    // the animation plays through gucefANIMATION: the clips of the skeleton, procedural motion, graphs and retargeted clips
+    CORE::CString problem;
+    if ( !m_animator.IsAttached() && !m_animator.Attach( m_entity, problem ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CModelView: The skeleton of " << m_meshName << " cannot be animated: " << problem );
         return;
-    const Ogre::AnimationStateMap& map = states->getAnimationStates();
-    Ogre::AnimationStateMap::const_iterator i = map.begin();
-    while ( i != map.end() )
+    }
+    RefreshClips();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::RefreshClips( void )
+{GUCEF_TRACE;
+
+    m_clips.clear();
+    const CModelAnimator::TSourceVector& sources = m_animator.GetSources();
+    for ( size_t i=0; i<sources.size(); ++i )
     {
         SClip clip;
-        clip.name = i->first;
-        clip.lengthInMs = (UInt32) ( i->second->getLength() * 1000.0f + 0.5f );
+        clip.name = sources[ i ].name;
+        clip.lengthInMs = sources[ i ].lengthInMs;
         m_clips.push_back( clip );
-        ++i;
     }
+    m_selectedClip = m_animator.GetSelected();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CModelAnimator&
+CModelView::GetAnimator( void )
+{GUCEF_TRACE;
+
+    return m_animator;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CModelAnimator&
+CModelView::GetAnimator( void ) const
+{GUCEF_TRACE;
+
+    return m_animator;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1221,24 +1434,18 @@ bool
 CModelView::SelectClip( Int32 index )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_entity )
+    if ( GUCEF_NULL == m_entity || index >= (Int32) m_clips.size() )
         return false;
-    Ogre::AnimationStateSet* states = m_entity->getAllAnimationStates();
-    if ( GUCEF_NULL == states )
-        return false;
-    if ( index >= (Int32) m_clips.size() )
-        return false;
-    // one clip at a time: the others are switched off
-    if ( m_selectedClip >= 0 && m_selectedClip < (Int32) m_clips.size() && states->hasAnimationState( m_clips[ m_selectedClip ].name.STL_String() ) )
-        states->getAnimationState( m_clips[ m_selectedClip ].name.STL_String() )->setEnabled( false );
-    m_selectedClip = index;
-    if ( index >= 0 )
+    CORE::CString problem;
+    if ( !m_animator.Select( index, problem ) )
     {
-        Ogre::AnimationState* state = states->getAnimationState( m_clips[ index ].name.STL_String() );
-        state->setEnabled( true );
-        state->setLoop( true );
-        state->setTimePosition( 0.0f );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CModelView: " << ( index >= 0 ? m_clips[ index ].name : CORE::CString( "-" ) ) << " cannot be played: " << problem );
+        m_selectedClip = m_animator.GetSelected();
+        RebuildSkeletonLines();
+        m_stage.MarkDirty();
+        return false;
     }
+    m_selectedClip = index;
     RebuildSkeletonLines();
     m_stage.MarkDirty();
     return true;
@@ -1256,15 +1463,12 @@ CModelView::GetSelectedClip( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CModelView::SetClipTime( UInt32 timeInMs )
+CModelView::SetClipTime( UInt32 timeInMs, bool continuous )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == m_entity || m_selectedClip < 0 || m_selectedClip >= (Int32) m_clips.size() )
         return;
-    Ogre::AnimationStateSet* states = m_entity->getAllAnimationStates();
-    if ( GUCEF_NULL == states )
-        return;
-    states->getAnimationState( m_clips[ m_selectedClip ].name.STL_String() )->setTimePosition( (Float32) timeInMs / 1000.0f );
+    m_animator.SetTime( 0.001 * (Float64) timeInMs, continuous );
     if ( m_skeletonVisible )
         RebuildSkeletonLines();
     m_stage.MarkDirty();
@@ -1284,6 +1488,97 @@ CModelView::Update( const COrbitController& controller )
     const Float32 dy = eye.y - center.y;
     const Float32 dz = eye.z - center.z;
     m_cameraDistance = sqrtf( dx*dx + dy*dy + dz*dz );
+
+    // the names of the joints face the camera and keep their size in the pixels of the main view
+    UInt32 left = 0, top = 0, width = 0, height = 0;
+    if ( !m_stage.GetViewRect( 0, left, top, width, height ) )
+        height = m_stage.GetHeight();
+    m_skeleton.SetCamera( controller, height );
+    UpdateWeightDisplay();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::IsWeightDisplayMode( EDisplayMode mode )
+{GUCEF_TRACE;
+
+    return DISPLAYMODE_BONE_WEIGHTS == mode || DISPLAYMODE_DOMINANT_BONE == mode;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CModelView::EnsureWeightDisplay( CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( m_weights.IsAttached() )
+        return true;
+    if ( GUCEF_NULL == m_entity || GUCEF_NULL == m_node )
+    {
+        problem = "no model is shown";
+        return false;
+    }
+    CWorkbenchMaterials::Ensure();
+    if ( !m_weights.Attach( *m_stage.GetSceneManager(), *m_node, *m_entity, problem ) )
+        return false;
+    UpdateWeightDisplay();
+    ApplyMaterials();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSkinWeightDisplay&
+CModelView::GetWeightDisplay( void )
+{GUCEF_TRACE;
+
+    return m_weights;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CSkinWeightDisplay&
+CModelView::GetWeightDisplay( void ) const
+{GUCEF_TRACE;
+
+    return m_weights;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::SetHeatBones( const CORE::CString::StringVector& names )
+{GUCEF_TRACE;
+
+    m_heatBones = names;
+    UpdateWeightDisplay();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString::StringVector&
+CModelView::GetHeatBones( void ) const
+{GUCEF_TRACE;
+
+    if ( m_heatBones.empty() && GUCEF_NULL != m_rigSelection )
+        return m_rigSelection->GetSelected();
+    return m_heatBones;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::UpdateWeightDisplay( void )
+{GUCEF_TRACE;
+
+    if ( !m_weights.IsAttached() )
+        return;
+    const CORE::CString::StringVector& names = GetHeatBones();
+    if ( !( names == m_weights.GetShownBones() ) )
+        m_weights.SetShownBones( names );
+    if ( m_weights.Flush() > 0 )
+        m_stage.MarkDirty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1309,12 +1604,26 @@ CModelView::WriteInspectorData( CORE::CDataNode& root ) const
     root.SetAttribute( "Name", m_meshName );
     root.SetAttribute( "Source", m_meshIsManual ? CORE::CString( "made by the workbench" ) : GetSourceDescription( m_meshName ) );
 
+    // the joint that is selected comes first: it is what the user is looking at
+    const Int32 joint = GUCEF_NULL != m_skeleton.GetSelection() ? m_skeleton.FindJoint( m_skeleton.GetSelection()->GetPrimary() ) : -1;
+    if ( joint >= 0 )
+        m_skeleton.WriteJointInspectorData( (UInt32) joint, *root.AddChild( "Joint" ) );
+
     CORE::CDataNode* view = root.AddChild( "View" );
     view->SetAttribute( "Lod", m_forcedLod < 0 ? CORE::CString( "Auto" ) : CORE::Int32ToString( m_forcedLod ) );
     view->SetAttribute( "CurrentLod", CORE::UInt32ToString( GetCurrentLod() ) );
     view->SetAttribute( "CameraDistance", Number( m_cameraDistance, 3 ) );
     view->SetAttribute( "UpAxis", GetUpAxisName( GetEffectiveUpAxis() ) );
     view->SetAttribute( "Placement", GetPlacementName( GetEffectivePlacement() ) );
+
+    if ( m_skeleton.IsAttached() )
+    {
+        CORE::CDataNode* skeleton = root.AddChild( "Skeleton" );
+        skeleton->SetAttribute( "Joints", CORE::UInt32ToString( m_skeleton.GetJointCount() ) );
+        skeleton->SetAttribute( "Selected", CORE::UInt32ToString( GUCEF_NULL != m_skeleton.GetSelection() ? m_skeleton.GetSelection()->GetCount() : 0 ) );
+        skeleton->SetAttribute( "Names", CSkeletonOverlay::GetNamesModeName( m_skeleton.GetNamesMode() ) );
+        skeleton->SetAttribute( "JointSize", Number( m_skeleton.GetSizeScale(), 2 ) );
+    }
 
     CMeshInspector::WriteToDataNode( m_statistics, root );
 
@@ -1356,6 +1665,15 @@ CModelView::GetInspectorDescriptors( GUI::CPropertyInspectorForm::TDescriptorMap
     descriptors[ "View@Lod" ] = GUI::CPropertyRowDescriptor::Choice( lods ).WithTooltip( "Automatic by the distance of the camera, or one level forced" );
     descriptors[ "View@CurrentLod" ] = GUI::CPropertyRowDescriptor::Text().AsReadOnly().WithTooltip( "The level drawn at the last frame" );
     descriptors[ "View@CameraDistance" ] = GUI::CPropertyRowDescriptor::Text().AsReadOnly().WithTooltip( "Distance of the camera to the middle of the model" );
+    CSkeletonOverlay::GetJointInspectorDescriptors( "Joint", descriptors );
+    descriptors[ "Skeleton@Joints" ] = GUI::CPropertyRowDescriptor::Text().AsReadOnly().WithTooltip( "The joints (bones) of the skeleton" );
+    descriptors[ "Skeleton@Selected" ] = GUI::CPropertyRowDescriptor::Text().AsReadOnly().WithTooltip( "The joints that are selected (Select: Joints in the toolbar, then click; Shift adds, Ctrl toggles)" );
+    CORE::CString::StringVector namesModes;
+    for ( UInt32 i=0; i<(UInt32) CSkeletonOverlay::NAMES_COUNT; ++i )
+        namesModes.push_back( CSkeletonOverlay::GetNamesModeName( static_cast< CSkeletonOverlay::ENamesMode >( i ) ) );
+    descriptors[ "Skeleton@Names" ] = GUI::CPropertyRowDescriptor::Choice( namesModes ).WithTooltip( "The names of the joints in the view: none, those of the selected joints, or all that fit without overlapping" );
+    descriptors[ "Skeleton@JointSize" ] = GUI::CPropertyRowDescriptor::NumberInRange( CSkeletonOverlay::MinimumSizeScale, CSkeletonOverlay::MaximumSizeScale, 2 )
+                                              .WithLabel( "Joint size" ).WithUnit( "x" ).WithTooltip( "How big the joints and bones are drawn, from a quarter to four times the size that suits the model" );
 
     CORE::CString::StringVector materials;
     GetMaterialChoices( materials );
@@ -1373,6 +1691,23 @@ bool
 CModelView::ApplyProperty( const CORE::CString& path, const CORE::CString& value )
 {GUCEF_TRACE;
 
+    if ( "Skeleton@Names" == path )
+    {
+        for ( UInt32 i=0; i<(UInt32) CSkeletonOverlay::NAMES_COUNT; ++i )
+        {
+            if ( value == CSkeletonOverlay::GetNamesModeName( static_cast< CSkeletonOverlay::ENamesMode >( i ) ) )
+            {
+                m_skeleton.SetNamesMode( static_cast< CSkeletonOverlay::ENamesMode >( i ) );
+                return true;
+            }
+        }
+        return false;
+    }
+    if ( "Skeleton@JointSize" == path )
+    {
+        m_skeleton.SetSizeScale( (Float32) CORE::StringToDouble( value, 1.0 ) );
+        return true;
+    }
     if ( "View@Lod" == path )
     {
         SetForcedLod( "Auto" == value ? -1 : CORE::StringToInt32( value, -1 ) );

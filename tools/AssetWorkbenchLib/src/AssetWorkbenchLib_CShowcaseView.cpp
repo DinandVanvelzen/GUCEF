@@ -45,6 +45,11 @@
 #define ASSETWORKBENCHLIB_CMESHINSPECTOR_H
 #endif /* ASSETWORKBENCHLIB_CMESHINSPECTOR_H ? */
 
+#ifndef GUCEF_GEOMETRY_CTRAY3D_H
+#include "gucefGEOMETRY_CTRay3D.h"
+#define GUCEF_GEOMETRY_CTRAY3D_H
+#endif /* GUCEF_GEOMETRY_CTRAY3D_H ? */
+
 #include "AssetWorkbenchLib_CShowcaseView.h"
 
 /*-------------------------------------------------------------------------//
@@ -145,7 +150,7 @@ CShowcaseView::SEntry::SEntry( void )
 /*-------------------------------------------------------------------------*/
 
 CShowcaseView::CShowcaseView( CWorkbenchStage& stage )
-    : m_stage( stage ), m_root( GUCEF_NULL ), m_entries(), m_layout(), m_sortedPaths(), m_sortedToEntry(), m_skipped( 0 ), m_arranged( false ), m_fader( GUCEF_NULL )
+    : m_stage( stage ), m_root( GUCEF_NULL ), m_entries(), m_layout(), m_sortedPaths(), m_sortedToEntry(), m_skipped( 0 ), m_arranged( false ), m_selected( -1 ), m_fader( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -593,6 +598,7 @@ CShowcaseView::Unload( void )
     m_layout = CPackShowcaseLayout();
     m_skipped = 0;
     m_arranged = false;
+    m_selected = -1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -657,6 +663,46 @@ CShowcaseView::FindModelAtGroundPoint( Float32 x, Float32 z ) const
 
 /*-------------------------------------------------------------------------*/
 
+Int32
+CShowcaseView::FindModelAtRay( const GEOMETRY::CTRay3D< Float32 >& ray ) const
+{GUCEF_TRACE;
+
+    if ( !m_arranged || GUCEF_NULL == m_root )
+        return -1;
+    // the ground of the arrangement is y = 0 of the node the models hang on
+    const Ogre::Vector3 origin = m_root->convertWorldToLocalPosition( Ogre::Vector3( ray.origin.x, ray.origin.y, ray.origin.z ) );
+    const Ogre::Vector3 direction = m_root->convertWorldToLocalDirection( Ogre::Vector3( ray.direction.GetX(), ray.direction.GetY(), ray.direction.GetZ() ), true );
+    if ( fabsf( direction.y ) < 1e-6f )
+        return -1;
+    const Float32 along = -origin.y / direction.y;
+    if ( along < 0.0f )
+        return -1;
+    return FindModelAtGroundPoint( origin.x + along * direction.x, origin.z + along * direction.z );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CShowcaseView::SetSelectedModel( Int32 index )
+{GUCEF_TRACE;
+
+    if ( index < -1 || index >= (Int32) m_entries.size() )
+        return false;
+    m_selected = index;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CShowcaseView::GetSelectedModel( void ) const
+{GUCEF_TRACE;
+
+    return m_selected;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CShowcaseView::GetBoundingSphere( COrbitController::SVector3& center, Float32& radius ) const
 {GUCEF_TRACE;
@@ -685,6 +731,15 @@ CShowcaseView::WriteInspectorData( CORE::CDataNode& root ) const
     for ( size_t i=0; i<m_entries.size(); ++i )
         triangles += m_entries[ i ].triangleCount;
     node->SetAttribute( "Triangles", triangles );
+    if ( m_selected >= 0 && (size_t) m_selected < m_entries.size() )
+    {
+        const SEntry& entry = m_entries[ m_selected ];
+        CORE::CDataNode* selected = node->AddChild( "Selected" );
+        selected->SetAttribute( "Name", entry.label );
+        selected->SetAttribute( "Path", entry.path );
+        selected->SetAttribute( "Folder", CPackShowcaseLayout::GetGroupOfPath( entry.path ) );
+        selected->SetAttribute( "Triangles", entry.triangleCount );
+    }
 
     // the names in the order of the arrangement: the letters in the view are small when many models are in it
     CORE::CDataNode* names = node->AddChild( "Names" );

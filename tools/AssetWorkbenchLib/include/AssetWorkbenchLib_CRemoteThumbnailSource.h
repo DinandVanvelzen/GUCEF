@@ -71,7 +71,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The thumbnails of the results and of the files of a remote asset store service (service design 5.2): fetched lazily, for the rows
+ *  The thumbnails of the results and of the files of a remote asset store service: fetched lazily, for the rows
  *  that are visible only (the thumbnail provider asks when a row needs its picture and says when it goes), in batches of at most 64
  *  assets per call and per size, coalesced over 50 ms of requests, and kept as PNG files in a folder of the disk, so a picture that
  *  was fetched once is never asked for again. The service gives the stored picture as a file of its location: the file is read like

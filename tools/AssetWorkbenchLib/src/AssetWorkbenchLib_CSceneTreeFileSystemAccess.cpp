@@ -46,7 +46,7 @@ namespace ASSETWORKBENCH {
 
 namespace {
 
-const char* const ObjectKinds[] = { "entity", "light", "camera", "particles", "object" };
+const char* const ObjectKinds[] = { "entity", "light", "camera", "particles", "object", "joint" };
 
 }
 

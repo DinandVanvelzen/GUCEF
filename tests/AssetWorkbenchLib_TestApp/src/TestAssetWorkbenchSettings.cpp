@@ -324,20 +324,27 @@ TestSettingsWindow( void )
         // the menu bar has the entry, and the keys of the settings and of the help are in the shortcut map with the other keys
         ASSERT_TRUE( GUCEF_NULL != shell.GetMenuBar() && TextOf( shell.GetMenuBar() ).IsNULLOrEmpty() );
         ASSERT_TRUE( shell.GetMenuBar()->GetProperty( GUI::EWidgetProperty_Items ).HasSubstr( "File/Settings..." ) >= 0 );
-        ASSERT_TRUE( "File/Settings..." == shell.GetMenuPathOfAction( CWorkbenchShell::ActionSettings ) );
+        ASSERT_TRUE( "File/Settings...   Ctrl+," == shell.GetMenuPathOfAction( CWorkbenchShell::ActionSettings ) );
         ASSERT_TRUE( "Ctrl+," == shell.GetShortcuts().GetShortcutText( CWorkbenchShell::ActionSettings ) && "F1" == shell.GetShortcuts().GetShortcutText( CWorkbenchShell::ActionHelp ) );
         ASSERT_FALSE( layer.IsOpen() );
 
-        // the menu bar has its row in a window of 800 pixels high or more, and gives it to the views in a lower one
-        fixture.context->SetLogicalResolution( 1600, 900 );
-        fixture.Frames( 3 );
-        ASSERT_TRUE( shell.GetMenuBar()->IsEffectivelyVisible() && shell.GetMenuBar()->GetRect().height >= 24 );
-        ASSERT_TRUE( shell.GetMainSplitter()->GetRect().top == shell.GetMenuBar()->GetRect().top + shell.GetMenuBar()->GetRect().height );
-        DumpPicture( fixture.Frames( 2 ), "f9_menu_bar_900" );
-        fixture.context->SetLogicalResolution( 1000, 700 );
-        fixture.Frames( 3 );
-        ASSERT_FALSE( shell.GetMenuBar()->IsEffectivelyVisible() );
-        ASSERT_TRUE( 0 == shell.GetMainSplitter()->GetRect().top );
+        // the menu bar is in the top bar of the frame, left of the switcher of the workspaces, in a high and in a low window: the workspaces
+        // start below it
+        CWorkbenchFrame* frame = shell.GetFrame();
+        ASSERT_TRUE( GUCEF_NULL != frame && GUCEF_NULL != frame->GetDeckHost() );
+        const UInt32 heights[] = { 900, 700 };
+        const UInt32 widths[] = { 1600, 1000 };
+        for ( UInt32 size=0; size<2; ++size )
+        {
+            fixture.context->SetLogicalResolution( widths[ size ], heights[ size ] );
+            fixture.Frames( 3 );
+            ASSERT_TRUE( shell.GetMenuBar()->IsEffectivelyVisible() && shell.GetMenuBar()->GetRect().height >= 24 );
+            ASSERT_TRUE( shell.GetMenuBar()->GetRect().Bottom() <= frame->GetDeckHost()->GetRect().top );
+            ASSERT_TRUE( (Int32) frame->GetTopBarHeight() == frame->GetDeckHost()->GetRect().top );
+            ASSERT_TRUE( shell.GetMenuBar()->GetRect().Right() <= frame->GetSwitcher()->GetRootWidget()->GetRect().left );
+            if ( 0 == size )
+                DumpPicture( fixture.Frames( 2 ), "f9_menu_bar_900" );
+        }
         fixture.context->SetLogicalResolution( 0, 0 );
         fixture.Frames( 3 );
 
@@ -524,18 +531,29 @@ TestSettingsInput( void )
         GUI::CInputSettingsForm* input = layer.GetInputPage();
         ASSERT_TRUE( layer.Open( "Input" ) );
 
-        // F9, F10 and F11 of the layouts, F1 of the help, Ctrl+O and Ctrl+Shift+O of the dialogs, Ctrl+, of the settings and the key of the console
-        ASSERT_TRUE( 8 == input->GetActionCount() );
+        // F9, F10 and F11 of the layouts, F1 of the help, Ctrl+O and Ctrl+Shift+O of the dialogs, Ctrl+, of the settings, the key of the console, F12 and Ctrl+F12 of the
+        // photobooth, Ctrl+Z, Ctrl+Y and Ctrl+S of the rig edits, Ctrl+Shift+P of weight painting, Ctrl+M and Ctrl+J of the drawer
+        ASSERT_TRUE( 17 + 26 == input->GetActionCount() );
+        // the keys of the five modes are a group each, in the map of the mode
+        ASSERT_TRUE( 5 == input->GetGroupCount() );
+        CORE::CString groupLines;
+        const CORE::CString::StringVector listLines = input->GetListLines();
+        for ( size_t i=0; i<listLines.size(); ++i )
+            groupLines += listLines[ i ] + "\n";
+        ASSERT_TRUE( groupLines.HasSubstr( "Rigging" ) >= 0 && groupLines.HasSubstr( "Tool: add bone" ) >= 0 && groupLines.HasSubstr( "Animator" ) >= 0 );
         CORE::CString lines;
         for ( UInt32 i=0; i<input->GetActionCount(); ++i )
             lines += input->GetActionLine( i ) + "\n";
         ASSERT_TRUE( lines.HasSubstr( "    F9\n" ) >= 0 && lines.HasSubstr( "    F10\n" ) >= 0 && lines.HasSubstr( "    F11\n" ) >= 0 && lines.HasSubstr( "    F1\n" ) >= 0 );
         ASSERT_TRUE( lines.HasSubstr( "    Ctrl+O\n" ) >= 0 && lines.HasSubstr( "    Ctrl+Shift+O\n" ) >= 0 && lines.HasSubstr( "    Ctrl+,\n" ) >= 0 && lines.HasSubstr( "    Grave\n" ) >= 0 );
+        ASSERT_TRUE( lines.HasSubstr( "    F12\n" ) >= 0 && lines.HasSubstr( "    Ctrl+F12\n" ) >= 0 );
+        ASSERT_TRUE( lines.HasSubstr( "    Ctrl+Z\n" ) >= 0 && lines.HasSubstr( "    Ctrl+Y\n" ) >= 0 && lines.HasSubstr( "    Ctrl+S\n" ) >= 0 );
+        ASSERT_TRUE( lines.HasSubstr( "    Ctrl+Shift+P\n" ) >= 0 );
 
-        // F10 belongs to the inspector: the fold of the resources cannot have it
+        // F10 belongs to the right panel: the fold of the left panel cannot have it
         ASSERT_TRUE( input->SelectAction( CWorkbenchShell::ActionFoldLeft ) && input->BeginRebind() );
         fixture.Key( INPUT::KEYCODE_F10 );
-        ASSERT_TRUE( input->GetStatusText().HasSubstr( "is the key of Fold or unfold the inspector already" ) >= 0 );
+        ASSERT_TRUE( input->GetStatusText().HasSubstr( "is the key of Fold or unfold the right panel of the mode already" ) >= 0 );
         INPUT::KeyCode key = INPUT::KEYCODE_UNASSIGNED;
         UInt32 modifiers = 0;
         ASSERT_TRUE( input->GetPendingChord( CWorkbenchShell::ActionFoldLeft, key, modifiers ) && INPUT::KEYCODE_F9 == key );
@@ -550,16 +568,21 @@ TestSettingsInput( void )
         fixture.Frames( 2 );
         ASSERT_FALSE( layer.IsOpen() );
         ASSERT_TRUE( "F8" == shell.GetShortcuts().GetShortcutText( CWorkbenchShell::ActionFoldLeft ) && "F10" == shell.GetShortcuts().GetShortcutText( CWorkbenchShell::ActionFoldRight ) );
-        ASSERT_FALSE( shell.GetLeftPanel()->IsFolded() );
+        // the left panel of a mode that has one (the Animator: the clips)
+        ASSERT_TRUE( shell.GetFrame()->GetWorkspaces().SwitchTo( CAnimatorWorkspace::WorkspaceId ) );
+        fixture.Frames( 2 );
+        ASSERT_FALSE( shell.IsModePanelFolded( "Left" ) );
         fixture.Key( INPUT::KEYCODE_F9 );
         fixture.Frames( 2 );
-        ASSERT_FALSE( shell.GetLeftPanel()->IsFolded() );
+        ASSERT_FALSE( shell.IsModePanelFolded( "Left" ) );
         fixture.Key( INPUT::KEYCODE_F8 );
         fixture.Frames( 2 );
-        ASSERT_TRUE( shell.GetLeftPanel()->IsFolded() );
+        ASSERT_TRUE( shell.IsModePanelFolded( "Left" ) );
         fixture.Key( INPUT::KEYCODE_F8 );
         fixture.Frames( 2 );
-        ASSERT_FALSE( shell.GetLeftPanel()->IsFolded() );
+        ASSERT_FALSE( shell.IsModePanelFolded( "Left" ) );
+        ASSERT_TRUE( shell.GetFrame()->GetWorkspaces().SwitchTo( CCatalogWorkspace::WorkspaceId ) );
+        fixture.Frames( 2 );
 
         // kept in the preferences, as the console key (a setting of the general page) is not
         bool foundF8 = false;
@@ -636,7 +659,10 @@ TestConsoleAndCommands( void )
         // the first text field of the window
         GUI::CEditbox* path = GUCEF_NULL;
         GUI::CWidget::TWidgetVector stack;
-        stack.push_back( fixture.shell->GetMenuBar()->GetParentWidget() );
+        GUI::CWidget* windowRoot = fixture.shell->GetMenuBar();
+        while ( GUCEF_NULL != windowRoot->GetParentWidget() )
+            windowRoot = windowRoot->GetParentWidget();
+        stack.push_back( windowRoot );
         while ( !stack.empty() && GUCEF_NULL == path )
         {
             GUI::CWidget* current = stack.back();
@@ -647,6 +673,8 @@ TestConsoleAndCommands( void )
                 stack.push_back( current->GetChildren()[ i ] );
         }
         ASSERT_TRUE( GUCEF_NULL != path && path->SetFocus() );
+        if ( GUCEF_NULL == path )
+            return;
         fixture.TypeBackquote();
         ASSERT_FALSE( console->IsOpen() );
         ASSERT_TRUE( path->GetText().HasSubstr( "`" ) >= 0 );
@@ -675,7 +703,7 @@ TestConsoleAndCommands( void )
         layer.GetConsole()->SetSlideTimeInMs( 0 );
         CWorkbenchConsoleCommands* commands = layer.GetCommands();
         GUI::CDeveloperConsoleForm* console = layer.GetConsole();
-        ASSERT_TRUE( GUCEF_NULL != commands && GUCEF_NULL != console && 23 == commands->GetCommandCount() );
+        ASSERT_TRUE( GUCEF_NULL != commands && GUCEF_NULL != console && 30 == commands->GetCommandCount() );
         ASSERT_TRUE( "help" == commands->GetCommandName( 0 ) && "open <path>" == commands->GetCommandUsage( 1 ) );
         fixture.TypeBackquote();
         ASSERT_TRUE( console->IsOpen() );
@@ -714,15 +742,28 @@ TestConsoleAndCommands( void )
         ASSERT_TRUE( commands->Run( "ogre" ) && ConsoleText( layer ).HasSubstr( "Convert for Ogre was not started" ) >= 0 );
 
         // layout
+        // the legacy layout names are the Catalog with its right panel folded (Preview) or open, with a note
         ASSERT_TRUE( commands->Run( "layout Preview" ) );
         fixture.Frames( 3 );
-        ASSERT_TRUE( fixture.shell->GetLeftPanel()->IsFolded() && fixture.shell->GetRightPanel()->IsFolded() );
+        ASSERT_TRUE( fixture.shell->GetCatalogWorkspace()->GetRightPanel()->IsFolded() && ConsoleText( layer ).HasSubstr( "layouts are per mode" ) >= 0 );
+        ASSERT_TRUE( CCatalogWorkspace::WorkspaceId == fixture.shell->GetFrame()->GetWorkspaces().GetActiveId() );
         ASSERT_TRUE( commands->Run( "layout Browse" ) );
         fixture.Frames( 3 );
-        ASSERT_FALSE( fixture.shell->GetLeftPanel()->IsFolded() );
+        ASSERT_FALSE( fixture.shell->GetCatalogWorkspace()->GetRightPanel()->IsFolded() );
         ASSERT_TRUE( commands->Run( "layout Nonsense" ) && ConsoleText( layer ).HasSubstr( "There is no layout Nonsense" ) >= 0 );
         ASSERT_TRUE( commands->Run( "layout lint report" ) );
         ASSERT_TRUE( ConsoleText( layer ).HasSubstr( "> gui.lint report" ) >= 0 && ConsoleText( layer ).HasSubstr( "Layer " ) >= 0 );
+
+        // mode: the workspace, the asset and the drawer; the drawer opened on a page and closed; a workspace that is not there
+        ASSERT_TRUE( commands->Run( "mode" ) && ConsoleText( layer ).HasSubstr( "Workspace: catalog" ) >= 0 && ConsoleText( layer ).HasSubstr( "Drawer: closed" ) >= 0 );
+        ASSERT_TRUE( commands->Run( "mode drawer jobs" ) && fixture.shell->GetFrame()->IsDrawerOpen() && CWorkbenchFrame::DRAWERPAGE_JOBS == fixture.shell->GetFrame()->GetDrawerPage() );
+        ASSERT_TRUE( commands->Run( "mode drawer messages" ) && CWorkbenchFrame::DRAWERPAGE_MESSAGES == fixture.shell->GetFrame()->GetDrawerPage() );
+        ASSERT_TRUE( commands->Run( "mode drawer off" ) && !fixture.shell->GetFrame()->IsDrawerOpen() );
+        ASSERT_TRUE( commands->Run( "mode drawer nonsense" ) && ConsoleText( layer ).HasSubstr( "There is no page nonsense in the drawer" ) >= 0 );
+        ASSERT_TRUE( commands->Run( "mode nonsense" ) && ConsoleText( layer ).HasSubstr( "There is no workspace nonsense" ) >= 0 );
+        // there is no workspace with the legacy id
+        ASSERT_TRUE( commands->Run( "mode workbench" ) && ConsoleText( layer ).HasSubstr( "There is no workspace workbench" ) >= 0 );
+        ASSERT_TRUE( commands->Run( "mode import" ) && commands->Run( "mode catalog" ) && ConsoleText( layer ).HasSubstr( "Workspace: catalog" ) >= 0 );
 
         // open: a file of the disk, a path that is nowhere
         const CORE::CString picture = fixture.dir + "/checker.png";
@@ -764,10 +805,11 @@ TestHelpAndTooltips( void )
         CORE::CString::StringVector problems;
         ASSERT_TRUE( help.Validate( problems ) );
         ASSERT_TRUE( problems.empty() );
-        ASSERT_TRUE( 7 == help.GetCatalogue().GetTopicCount() );
+        ASSERT_TRUE( 12 == help.GetCatalogue().GetTopicCount() );
         const CORE::CString topics[] = { CWorkbenchHelp::TopicOverview, CWorkbenchHelp::TopicOpening, CWorkbenchHelp::TopicViews, CWorkbenchHelp::TopicImporting,
-                                         CWorkbenchHelp::TopicSettings, CWorkbenchHelp::TopicConsole, CWorkbenchHelp::TopicShortcuts };
-        for ( UInt32 i=0; i<7; ++i )
+                                         CWorkbenchHelp::TopicSettings, CWorkbenchHelp::TopicConsole, CWorkbenchHelp::TopicShortcuts, CWorkbenchHelp::TopicPhotobooth,
+                                         CWorkbenchHelp::TopicModes, CWorkbenchHelp::TopicCatalog, CWorkbenchHelp::TopicAnimator, CWorkbenchHelp::TopicRigging };
+        for ( UInt32 i=0; i<12; ++i )
         {
             GUI::CHelpDocument document;
             ASSERT_TRUE( help.GetSource()->GetTopic( topics[ i ], document ) && !document.brief.IsNULLOrEmpty() && !document.blocks.empty() );
@@ -777,7 +819,7 @@ TestHelpAndTooltips( void )
         GUI::CHelpDocument views;
         ASSERT_TRUE( help.GetSource()->GetTopic( CWorkbenchHelp::TopicViews, views ) );
         const CORE::CString viewsText = views.ToPlainText( help.GetSource().GetPointer() );
-        ASSERT_TRUE( viewsText.HasSubstr( "Four views" ) >= 0 && viewsText.HasSubstr( "F9 folds the resources" ) >= 0 && viewsText.HasSubstr( "Preview" ) >= 0 );
+        ASSERT_TRUE( viewsText.HasSubstr( "Four views" ) >= 0 && viewsText.HasSubstr( "F9 folds the left panel of the mode" ) >= 0 && viewsText.HasSubstr( "focus view" ) >= 0 );
 
         CORE::CString::StringVector actions, chords;
         actions.push_back( "Fold or unfold the resources" );
@@ -840,9 +882,10 @@ TestHelpAndTooltips( void )
         fixture.Key( INPUT::KEYCODE_F1 );
         ASSERT_TRUE( CWorkbenchHelp::TopicViews == layer.GetHelpViewer()->GetCurrentTopic() && layer.GetHelpViewer()->GetDocumentText().HasSubstr( "Three quarter" ) >= 0 );
         layer.GetHelpViewer()->Close();
-        shell.ShowLeftTab( 2 );
+        ShowWorkbenchPlace( shell, WORKBENCHPLACE_SOURCES );
         fixture.Frames( 2 );
-        GUI::CWidget* inSources = FindFocusable( shell.GetSources()->GetControl( "Stores" ) );
+        // the sources are in Import and Conversion: its list of the sources and the page of the sources
+        GUI::CWidget* inSources = FindFocusable( shell.GetImportWorkspace()->GetSourcesPanel() );
         ASSERT_TRUE( GUCEF_NULL != inSources && inSources->SetFocus() );
         fixture.Key( INPUT::KEYCODE_F1 );
         ASSERT_TRUE( CWorkbenchHelp::TopicImporting == layer.GetHelpViewer()->GetCurrentTopic() );
@@ -855,7 +898,7 @@ TestHelpAndTooltips( void )
         layer.GetHelpViewer()->Close();
         ASSERT_TRUE( shell.ExecuteAction( "Help:workbench.shortcuts" ) );
         ASSERT_TRUE( CWorkbenchHelp::TopicShortcuts == layer.GetHelpViewer()->GetCurrentTopic() );
-        ASSERT_TRUE( layer.GetHelpViewer()->GetDocumentText().HasSubstr( "Fold or unfold the resources | F9" ) >= 0 && layer.GetHelpViewer()->GetDocumentText().HasSubstr( "Open the settings | Ctrl+," ) >= 0 );
+        ASSERT_TRUE( layer.GetHelpViewer()->GetDocumentText().HasSubstr( "Fold or unfold the left panel of the mode | F9" ) >= 0 && layer.GetHelpViewer()->GetDocumentText().HasSubstr( "Open the settings | Ctrl+," ) >= 0 );
         layer.GetHelpViewer()->Close();
         ASSERT_TRUE( layer.OpenHelp( "no.such.topic" ) && CWorkbenchHelp::TopicOverview == layer.GetHelpViewer()->GetCurrentTopic() );
         layer.GetHelpViewer()->Close();
@@ -903,7 +946,10 @@ TestHelpAndTooltips( void )
 
         CORE::CString::StringVector missing;
         GUCEF::vector< GUI::CWidget* > roots;
-        roots.push_back( shell.GetMenuBar()->GetParentWidget() );
+        GUI::CWidget* windowRoot = shell.GetMenuBar();
+        while ( GUCEF_NULL != windowRoot->GetParentWidget() )
+            windowRoot = windowRoot->GetParentWidget();
+        roots.push_back( windowRoot );        // the whole window: the frame (top bar, drawer, status strip) and the workspace
         roots.push_back( layer.GetForm()->GetRootWidget() );
         roots.push_back( layer.GetConsole()->GetRootWidget() );
         roots.push_back( layer.GetHelpViewer()->GetRootWidget() );
@@ -926,12 +972,15 @@ TestHelpAndTooltips( void )
         GUI::CTooltipService& service = fixture.context->GetTooltipService();
         ASSERT_TRUE( service.GetTooltipText( *layer.GetForm()->GetWidget( "Ok" ), 2, 2 ).HasSubstr( "Applies" ) >= 0 );
         ASSERT_TRUE( !service.GetTooltipText( *layer.GetGeneralPage()->GetWidget( "DeveloperConsole" ), 2, 2 ).IsNULLOrEmpty() );
-        GUI::CWidget* leftTabs = shell.GetMenuBar()->GetParentWidget()->FindWidget( "LeftTabs" );
-        ASSERT_TRUE( GUCEF_NULL != leftTabs );
-        GUI::CTabControl* tabs = GUI::CWidget::As< GUI::CTabControl >( leftTabs );
-        ASSERT_TRUE( GUCEF_NULL != tabs && 3 == tabs->GetTabCount() );
+        // the tabs of the viewer of the Catalog
+        GUI::CWidget* viewerTabs = shell.GetCatalogWorkspace()->GetRoot()->FindWidget( "catalog.ViewerTabs" );
+        ASSERT_TRUE( GUCEF_NULL != viewerTabs );
+        GUI::CTabControl* tabs = GUI::CWidget::As< GUI::CTabControl >( viewerTabs );
+        ASSERT_TRUE( GUCEF_NULL != tabs && 4 == tabs->GetTabCount() );
+        if ( GUCEF_NULL == tabs )
+            return;
         CORE::CString tabTexts;
-        for ( UInt32 t=0; t<3; ++t )
+        for ( UInt32 t=0; t<4; ++t )
         {
             fixture.context->FlushChanges();
             const GUI::CRect rect = tabs->GetTabRect( t );
@@ -1021,12 +1070,14 @@ TestSourcesSettings( void )
         ASSERT_TRUE( fixture.preferences.privatePluginsDir.IsNULLOrEmpty() );
         fixture.Frames( 3 );
 
-        // the tab: the line above the stores tells the person what is missing
+        // Import and Conversion: the line below its sources tells the person what is missing
         CAssetSourcesPane* sources = shell.GetSources();
         ASSERT_TRUE( 0 == sources->GetOnlineStoreCount() && 1 == sources->GetStoreCount() );
         ASSERT_TRUE( "No online store is installed: see Settings, Sources" == sources->GetOnlineHintText() );
-        shell.ShowLeftTab( 2 );
-        ASSERT_TRUE( TextOf( sources->GetControl( "OnlineHint" ) ).HasSubstr( "No online store is installed" ) >= 0 && sources->GetControl( "OnlineHint" )->IsEffectivelyVisible() );
+        ShowWorkbenchPlace( shell, WORKBENCHPLACE_SOURCES );
+        fixture.Frames( 2 );
+        GUI::CWidget* importHint = shell.GetImportWorkspace()->GetRoot()->FindWidget( "import.SourcesHint" );
+        ASSERT_TRUE( GUCEF_NULL != importHint && TextOf( importHint ).HasSubstr( "No online store is installed" ) >= 0 && importHint->IsEffectivelyVisible() );
         DumpPicture( fixture.Frames( 3 ), "f9_sources_tab_empty" );
 
         // the page: what to do, in order

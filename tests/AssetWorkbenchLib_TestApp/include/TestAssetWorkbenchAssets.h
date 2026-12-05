@@ -65,6 +65,22 @@ GUCEF::CORE::CString BuildTestScene( const GUCEF::CORE::CString& meshFile );
 /** A material script with the materials "TestRed" and "TestTextured" (the second names the picture "checker.png") */
 GUCEF::CORE::CString BuildTestMaterialScript( void );
 
+namespace GUCEF { namespace ASSETCONVERTER { class CAssetScene; } }
+
+/**
+ *  A rig as the converter has it after the normalisation (metres, +Y up): the root node "Armature" holding the joints "Bone0" at
+ *  the origin, "Bone1" one up and "Bone2" two up, a chain; the skin "Armature" of those three with the inverse bind matrices of
+ *  their places. The bone names are those of the test glTF (Bone2 is not in it)
+ */
+void BuildTestRigScene( GUCEF::ASSETCONVERTER::CAssetScene& scene );
+
+/**
+ *  A closed tube along +Y from 0 to 3 metres, radius 0.25 (24 sides, 30 rings, capped), for the bone tools. 'skinned': the
+ *  joints "Bone0" (y 0), "Bone1" (y 1) and "Bone2" (y 2) of the skin "Armature" (a chain), every vertex weighted to its
+ *  nearest joint below it; otherwise only the mesh, without a skin, as an unrigged model is
+ */
+void BuildTestTubeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, bool skinned );
+
 /*-------------------------------------------------------------------------*/
 
 #endif /* ASSETWORKBENCHLIB_TESTAPP_TESTASSETS_H ? */

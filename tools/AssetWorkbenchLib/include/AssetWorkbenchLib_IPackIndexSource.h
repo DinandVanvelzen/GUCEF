@@ -52,7 +52,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Where the resource view gets the pack index of a pack from (section 6.3 of the pack index design): one interface for the
+ *  Where the resource view gets the pack index of a pack from: one interface for the
  *  document of a pack on the disk (CLocalPackIndexSource) and for the pack index operations of the asset store service
  *  (CServicePackIndexSource, which serves the service of this process and a remote one alike). The view does not know which
  *  it has.

@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchPreferences.h"
 
 /*-------------------------------------------------------------------------//
@@ -55,6 +60,8 @@ const CORE::CString CWorkbenchPreferences::RemoteEndpointName = "RemoteEndpoint"
 const CORE::CString CWorkbenchPreferences::RemotePairingPortName = "RemotePairingPort";
 const CORE::CString CWorkbenchPreferences::RemoteLanDiscoveryName = "RemoteLanDiscovery";
 const CORE::CString CWorkbenchPreferences::RemoteConnectAtStartName = "RemoteConnectAtStart";
+const CORE::CString CWorkbenchPreferences::LightRigsName = "LightRigs";
+const CORE::CString CWorkbenchPreferences::ActiveLightRigName = "ActiveLightRig";
 const CORE::CString CWorkbenchPreferences::DefaultRemoteEndpoint = "worker.lan:47400";
 const UInt32 CWorkbenchPreferences::DefaultRemotePairingPort;
 const UInt32 CWorkbenchPreferences::DefaultMaxSceneSeconds;
@@ -77,8 +84,75 @@ CWorkbenchPreferences::CWorkbenchPreferences( void )
     , remoteLanDiscovery( true )
     , remoteConnectAtStart( false )
     , packPresentations()
+    , bulkTemplates()
+    , lightRigs()
+    , activeLightRig( CStageLightRig::GetSeededRigName( 0 ) )
+    , photobooth()
 {GUCEF_TRACE;
 
+    AddMissingSeededLightRigs();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CStageLightRig*
+CWorkbenchPreferences::FindLightRig( const CORE::CString& name ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<lightRigs.size(); ++i )
+        if ( lightRigs[ i ].name == name )
+            return &lightRigs[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchPreferences::SetLightRig( const CStageLightRig& rig )
+{GUCEF_TRACE;
+
+    if ( rig.name.IsNULLOrEmpty() )
+        return false;
+    for ( size_t i=0; i<lightRigs.size(); ++i )
+    {
+        if ( lightRigs[ i ].name == rig.name )
+        {
+            lightRigs[ i ] = rig;
+            return true;
+        }
+    }
+    lightRigs.push_back( rig );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchPreferences::GetLightRigNames( CORE::CString::StringVector& names ) const
+{GUCEF_TRACE;
+
+    names.clear();
+    for ( size_t i=0; i<lightRigs.size(); ++i )
+        names.push_back( lightRigs[ i ].name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CWorkbenchPreferences::AddMissingSeededLightRigs( void )
+{GUCEF_TRACE;
+
+    UInt32 added = 0;
+    for ( UInt32 i=0; i<CStageLightRig::SeededRigCount; ++i )
+    {
+        CStageLightRig rig;
+        if ( GUCEF_NULL == FindLightRig( CStageLightRig::GetSeededRigName( i ) ) && CStageLightRig::MakeSeeded( i, rig ) )
+        {
+            lightRigs.push_back( rig );
+            ++added;
+        }
+    }
+    return added;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -176,16 +250,39 @@ CWorkbenchPreferences::CaptureShortcuts( const GUI::CKeyboardShortcutMap& map, c
 
 /*-------------------------------------------------------------------------*/
 
-UInt32
-CWorkbenchPreferences::ApplyShortcuts( GUI::CKeyboardShortcutMap& map ) const
+void
+CWorkbenchPreferences::AddCapturedShortcuts( const GUI::CKeyboardShortcutMap& map )
 {GUCEF_TRACE;
 
+    CORE::CString::StringVector ids;
+    map.GetActionIds( ids );
+    for ( size_t i=0; i<ids.size(); ++i )
+    {
+        INPUT::KeyCode key = INPUT::KEYCODE_UNASSIGNED;
+        UInt32 modifiers = 0;
+        if ( map.GetChord( ids[ i ], key, modifiers ) )
+            shortcuts.push_back( ids[ i ] + "=" + GUI::CKeyboardShortcutMap::DescribeChord( key, modifiers ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CWorkbenchPreferences::ApplyShortcuts( GUI::CKeyboardShortcutMap& map, const CORE::CString& scope ) const
+{GUCEF_TRACE;
+
+    const CORE::CString prefix = scope.IsNULLOrEmpty() ? CORE::CString::Empty : scope + ".";
     CORE::CDataNode node( "Shortcuts" );
     for ( size_t i=0; i<shortcuts.size(); ++i )
     {
         const Int32 equals = shortcuts[ i ].HasChar( '=' );
-        if ( equals > 0 )
-            node.SetAttribute( shortcuts[ i ].SubstrToIndex( (UInt32) equals, true ), shortcuts[ i ].SubstrToIndex( (UInt32) equals + 1, false ) );
+        if ( equals <= 0 )
+            continue;
+        const CORE::CString actionId = shortcuts[ i ].SubstrToIndex( (UInt32) equals, true );
+        const bool modeAction = actionId.HasChar( '.' ) >= 0;
+        if ( prefix.IsNULLOrEmpty() ? modeAction : 0 != actionId.HasSubstr( prefix, true ) )
+            continue;
+        node.SetAttribute( actionId, shortcuts[ i ].SubstrToIndex( (UInt32) equals + 1, false ) );
     }
     return map.LoadBindings( node );
 }
@@ -285,6 +382,12 @@ CWorkbenchPreferences::Save( CORE::CDataNode& section ) const
     CORE::CDataNode* templates = section.AddChild( BulkTemplatesName, GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<bulkTemplates.size(); ++i )
         bulkTemplates[ i ].Serialize( *templates->AddChild( "Template", GUCEF_DATATYPE_OBJECT ), CORE::CDataNodeSerializableSettings() );
+    section.SetAttribute( ActiveLightRigName, activeLightRig );
+    section.DelChild( LightRigsName );
+    CORE::CDataNode* rigs = section.AddChild( LightRigsName, GUCEF_DATATYPE_ARRAY );
+    for ( size_t i=0; i<lightRigs.size(); ++i )
+        lightRigs[ i ].SaveConfig( *rigs->AddChild( CStageLightRig::RigNodeName, GUCEF_DATATYPE_OBJECT ) );
+    photobooth.SaveConfig( section );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -327,6 +430,30 @@ CWorkbenchPreferences::Load( const CORE::CDataNode& section )
                 bulkTemplates.push_back( loaded );
         }
     }
+    const CORE::CDataNode* rigs = section.FindChild( LightRigsName );
+    if ( GUCEF_NULL != rigs )
+    {
+        lightRigs.clear();
+        CORE::CDataNode::const_iterator r = rigs->ConstBegin();
+        for ( ; r != rigs->ConstEnd(); ++r )
+        {
+            // the members of the list are rigs, whatever a codec calls the members of an array
+            CORE::CDataNode node( *(*r) );
+            node.SetName( CStageLightRig::RigNodeName );
+            CStageLightRig loaded;
+            loaded.LoadConfig( node );
+            if ( !loaded.name.IsNULLOrEmpty() && GUCEF_NULL == FindLightRig( loaded.name ) )
+                lightRigs.push_back( loaded );
+            else
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchPreferences: A light rig of the settings without a name of its own is left out" );
+        }
+    }
+    // settings of a version below 3 get the built-in light rigs added
+    if ( settingsVersion < 3 )
+        AddMissingSeededLightRigs();
+    activeLightRig = section.GetAttributeValueOrChildValueByName( ActiveLightRigName ).AsString( activeLightRig, true );
+    if ( GUCEF_NULL != section.FindChild( CPhotoboothSettings::ConfigSectionName ) )
+        photobooth.LoadConfig( section );
 }
 
 /*-------------------------------------------------------------------------//

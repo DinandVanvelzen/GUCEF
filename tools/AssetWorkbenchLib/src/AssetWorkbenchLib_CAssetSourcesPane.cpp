@@ -119,6 +119,7 @@
 #endif /* GUCEF_ASSETSTORE_CREMOTEFILETRANSFER_H ? */
 
 #include <algorithm>
+#include <string.h>
 
 #ifndef GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H
 #include "gucefASSETSTORE_CAssetLibrarySyncSpec.h"
@@ -279,6 +280,7 @@ CAssetSourcesPane::CAssetSourcesPane( CAssetMounter& mounter )
     , m_itemOpenText()
     , m_pendingFolderPath()
     , m_serviceLineOffset( 0 )
+    , m_storeListShown( true )
     , m_remoteOpenText()
     , m_remoteRootOfLocation()
     , m_keptPacks()
@@ -763,8 +765,39 @@ CAssetSourcesPane::ShowOnlineHint( void )
         return;
     const CORE::CString text = GetOnlineHintText();
     hint->SetProperty( GUI::EWidgetProperty_Text, text );
-    hint->SetBoolProperty( GUI::EWidgetProperty_Visible, !text.IsNULLOrEmpty() );
+    hint->SetBoolProperty( GUI::EWidgetProperty_Visible, !text.IsNULLOrEmpty() && m_storeListShown );
     ApplyServiceLine();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSourcesPane::SetStoreListShown( bool shown )
+{GUCEF_TRACE;
+
+    if ( shown == m_storeListShown )
+        return;
+    m_storeListShown = shown;
+    ShowOnlineHint();
+    ApplyServiceLine();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetSourcesPane::IsStoreListShown( void ) const
+{GUCEF_TRACE;
+
+    return m_storeListShown;
+}
+
+/*-------------------------------------------------------------------------*/
+
+GUI::CWidget*
+CAssetSourcesPane::GetHost( void ) const
+{GUCEF_TRACE;
+
+    return m_host;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -781,9 +814,14 @@ CAssetSourcesPane::ApplyServiceLine( void )
     {
         line->SetProperty( GUI::EWidgetProperty_Text, text );
         line->SetProperty( GUI::EWidgetProperty_Tooltip, text );
-        line->SetBoolProperty( GUI::EWidgetProperty_Visible, !text.IsNULLOrEmpty() );
+        line->SetBoolProperty( GUI::EWidgetProperty_Visible, !text.IsNULLOrEmpty() && m_storeListShown );
     }
-    const Int32 offset = text.IsNULLOrEmpty() ? 0 : ServiceLineHeight;
+    GUI::CWidget* stores = m_host->GetChildWidget( "Stores" );
+    if ( GUCEF_NULL != stores )
+        stores->SetBoolProperty( GUI::EWidgetProperty_Visible, m_storeListShown );
+    // without the list of the stores (SetStoreListShown()) the status line of the store is the first row
+    const Int32 lineOffset = text.IsNULLOrEmpty() || !m_storeListShown ? 0 : ServiceLineHeight;
+    const Int32 offset = m_storeListShown ? lineOffset : 4 - StatusTop;
     if ( offset == m_serviceLineOffset )
         return;
     m_serviceLineOffset = offset;
@@ -798,8 +836,10 @@ CAssetSourcesPane::ApplyServiceLine( void )
     for ( UInt32 i=0; i<(UInt32)( sizeof( places ) / sizeof( places[ 0 ] ) ); ++i )
     {
         GUI::CWidget* widget = m_host->GetChildWidget( places[ i ].name );
+        // the list and the hint over it keep their place when the list is not shown
+        const bool inList = 0 == strcmp( places[ i ].name, "Stores" ) || 0 == strcmp( places[ i ].name, "OnlineHint" );
         if ( GUCEF_NULL != widget )
-            widget->SetProperty( GUI::EWidgetProperty_Position, CORE::CString( places[ i ].left ) + " 0," + Int( places[ i ].top + offset ) );
+            widget->SetProperty( GUI::EWidgetProperty_Position, CORE::CString( places[ i ].left ) + " 0," + Int( places[ i ].top + ( inList ? lineOffset : offset ) ) );
     }
     const CORE::CString contentSize = "1,-8 1,-" + Int( ContentTop + offset + ActionsHeight + 4 );
     GUI::CWidget* primary = m_host->GetChildWidget( "PrimaryHost" );

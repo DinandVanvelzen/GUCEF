@@ -67,7 +67,7 @@ namespace ASSETWORKBENCH {
 
 /**
  *  The pack index (AssetConverterLib, CPackIndexDocument) as a file system that nothing can be written to, so that a
- *  GUI::CContentBrowserForm shows the resources of a pack by function, as it shows folders (F17, the resource view):
+ *  GUI::CContentBrowserForm shows the resources of a pack by function, as it shows folders (the resource view):
  *
  *      /                               the function groups with their counts: "Static models (2,432)"
  *      /<group>                        its sub-groups with counts, then the resources that have no sub-group

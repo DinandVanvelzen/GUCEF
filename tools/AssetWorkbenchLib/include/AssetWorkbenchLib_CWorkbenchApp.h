@@ -80,6 +80,16 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHCREDENTIALS_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHCREDENTIALS_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHCOMMANDLINE_H
+#include "AssetWorkbenchLib_CPhotoboothCommandLine.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHCOMMANDLINE_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHCOMMANDLINE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHLIMITS_H
+#include "AssetWorkbenchLib_CPhotoboothLimits.h"
+#define ASSETWORKBENCHLIB_CPHOTOBOOTHLIMITS_H
+#endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHLIMITS_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
 #include "AssetWorkbenchLib_CWorkbenchShell.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
@@ -199,6 +209,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     const GUI::CGeneralSettings& GetGeneralSettings( void ) const;
     CWorkbenchSettingsLayer* GetSettingsLayer( void ) const;
     const CORE::CString& GetCaptureFolder( void ) const;
+    /** --photobooth and its options; not asked for when its settings file is empty */
+    const CPhotoboothCommandLine& GetPhotoboothCommandLine( void ) const;
+    /** Whether --photobooth-mode or --mode photobooth was given: the window starts in the Photobooth mode */
+    bool IsPhotoboothModeAsked( void ) const;
+
+    /** The mode of --mode (catalog, photobooth, import, ...), empty when the window starts in the mode of the last session */
+    const CORE::CString& GetStartMode( void ) const;
+    /** The machine limits of the photos of the application configuration */
+    const CPhotoboothLimits& GetPhotoboothLimits( void ) const;
     const CORE::CString& GetOpenPath( void ) const;
     const CORE::CString& GetRenderer( void ) const;
     const CORE::CString& GetThumbnailCacheFolder( void ) const;
@@ -211,6 +230,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     /** Whether --store-pair-only was given: the run ends with the outcome of the pairing */
     bool IsStorePairOnly( void ) const;
 
+    /**
+     *  The window asks to close (its close button): the workbench stops unless something must be asked first (rig edits that are not
+     *  saved: the shell asks, and the workbench stops when the answer is Yes or No). False while it asks
+     */
+    bool RequestClose( void );
+
     virtual bool SaveConfig( CORE::CDataNode& globalConfig ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool LoadConfig( const CORE::CDataNode& globalConfig ) GUCEF_VIRTUAL_OVERRIDE;
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -220,8 +245,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     void OnWorkStartTrigger( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnPulse( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnCloseRequest( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnQuitApproved( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void KeepRecentLocations( void );
     void OnRecentLocationsChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    /** The recent assets and the workspaces (modes) into the section of the settings */
+    void SaveSession( CORE::CDataNode& section ) const;
+    /** The recent assets and the workspaces of the last session to the shell, and the mode the window starts in (the last one) */
+    void RestoreSession( void );
     void OnLayoutChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSettingsApplied( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
@@ -231,6 +261,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     bool StartInteractive( void );
     bool CreateInput( void );
     void CaptureNext( void );
+    void TakeCommandLinePhoto( void );
     void StepScript( void );
     void ConfigureStoreConnection( void );
     bool StepStoreConnection( void );
@@ -268,6 +299,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     bool m_resultThumbnails;                /**< --result-thumbnails: the results are shown as thumbnails */
     CORE::CString m_downloadFolder;         /**< --download-result: the folder the files of the first result are copied to */
     bool m_resultActionsDone;
+    CORE::CString::StringVector m_commandLines;    /**< --command: console commands run once what is opening is shown */
+    bool m_commandsDone;
+    UInt32 m_commandIndex;                          /**< the next command of m_commandLines */
+    UInt32 m_commandWaitPulses;                     /**< how long the next command waited for what the previous one started */
     CORE::CString m_storeEndpoint;          /**< --store-endpoint */
     AUTH::CSecretString m_storePairCode;    /**< --store-pair-code: wiped when it was used */
     bool m_storePairOnly;                   /**< --store-pair-only: pair, log the outcome and exit */
@@ -285,14 +320,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     Int32 m_minimalLogLevel;
     UInt32 m_tileSize;
     bool m_offscreen;
-    bool m_capturing;
+    bool m_capturing;                       /**< --capture or --photobooth: a run without the forms that ends when it is done */
+    bool m_photoboothMode;                  /**< --photobooth-mode */
+    CORE::CString m_startMode;              /**< --mode <id> (--photobooth-mode: photobooth) */
+    CPhotoboothCommandLine m_photobooth;    /**< --photobooth */
+    CPhotoboothLimits m_photoboothLimits;
     GUI::CVideoSettings m_videoSettings;
     GUI::CGeneralSettings m_generalSettings;
     AUDIO::CAudioSettings m_audioSettings;
     CWorkbenchPreferences m_preferences;
     CAssetSourcesSettings m_sourcesSettings;
     GUI::CRecentLocations m_recentLocations;
-    GUI::CLayoutManager m_layout;
     UInt64 m_layoutChangedTick;
     CWorkbenchCredentials m_credentials;           /**< the stores of the sessions and the saved passwords of the sign in of the online stores: installed from the start, before the store plugins load; locked when the workbench ends */
 
@@ -315,6 +353,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     bool m_started;
     bool m_stopRequested;
     bool m_recentDirty;
+    CORE::CDataNode m_loadedSession;    /**< the recent assets and the workspaces (modes) of the last session, until the shell takes them */
     bool m_layoutDirty;
     bool m_settingsDirty;
 };

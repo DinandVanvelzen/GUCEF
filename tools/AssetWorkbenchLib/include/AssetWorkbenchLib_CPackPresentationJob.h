@@ -99,6 +99,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationJob : public CIAssetLoadJob
     /** The presentation as it is after the work: the hints of the character and the reasons of fallbacks are in it */
     const CPackPresentation& GetPresentation( void ) const;
 
+    /** A short, stable name of a text for a folder of the cache (FNV-1a of 64 bits, in hexadecimal) */
+    static CORE::CString MakeId( const CORE::CString& text );
+
     private:
 
     struct SModel
@@ -135,7 +138,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationJob : public CIAssetLoadJob
     EStepResult StepSingle( void );
     EStepResult Done( void );
     EStepResult Failed( const CORE::CString& problem );
-    static CORE::CString MakeId( const CORE::CString& text );
     void ReleaseOwnMount( void );
 
     CPackPresentationJob( const CPackPresentationJob& src );
