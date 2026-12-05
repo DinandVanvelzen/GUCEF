@@ -148,6 +148,18 @@ class CRemoteCiService : public ICiService
                          GUCEF::CORE::CString& error            ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The caller is not sent: the gateway takes the machine and its scopes from the token of this machine */
+    virtual bool Artifacts( const GUCEF::CORE::CString& runId   ,
+                            CCiArtifactList& list               ,
+                            GUCEF::CORE::CString& error         ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool FetchArtifact( const GUCEF::CORE::CString& runId       ,
+                                const GUCEF::CORE::CString& name        ,
+                                const GUCEF::CORE::CString& targetPath  ,
+                                GUCEF::UInt64 maxBytes                  ,
+                                CCiArtifact& fetched                    ,
+                                GUCEF::CORE::CString& error             ,
+                                ICiProgress* progress = GUCEF_NULL      ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual bool Deploy( const GUCEF::CORE::CString& ciId         ,
                          const GUCEF::CORE::CString& image        ,
                          const GUCEF::CORE::CString& target       ,
@@ -183,6 +195,8 @@ class CRemoteCiService : public ICiService
     /**
      *  One request to the gateway.
      *  @param body     the body, GUCEF_NULL for none
+     *  @param sink     optional: the body of the answer is written there instead of into 'answer'
+     *  @param progress optional: asked whether to stop
      *  @return false when no answer came; 'status' and 'answer' hold it otherwise
      */
     bool Execute( const GUCEF::CORE::CString& method             ,
@@ -193,7 +207,9 @@ class CRemoteCiService : public ICiService
                   GUCEF::UInt64 maxAnswerBytes                   ,
                   GUCEF::Int32& status                           ,
                   GUCEF::CORE::CDynamicBuffer& answer            ,
-                  GUCEF::CORE::CString& error                    ) const;
+                  GUCEF::CORE::CString& error                    ,
+                  const GUCEF::CORE::IOAccessPtr* sink = GUCEF_NULL ,
+                  ICiProgress* progress = GUCEF_NULL             ) const;
 
     /**
      *  A request with a JSON answer; an answer other than 2xx becomes 'error', with the message of the gateway.

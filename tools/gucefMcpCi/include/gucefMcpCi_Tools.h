@@ -69,7 +69,7 @@ struct SToolSettings
 //-------------------------------------------------------------------------*/
 
 /**
- *  Registers the twelve CI tools, written against the service so that they are the same in every mode:
+ *  Registers the fourteen CI tools, written against the service so that they are the same in every mode:
  *
  *    ci_resolve_repo     the CI id of a repository, from its remotes; "no CI" when the CI does not know it
  *    ci_describe         the toolchains, C++ standards, products and modes of a CI id
@@ -83,6 +83,8 @@ struct SToolSettings
  *    ci_deploy           rolls an image of a green run out to a listed target, with confirm=true
  *    ci_release_status   what a target runs now and its history
  *    ci_rollback         returns a target to its previous revision, with confirm=true
+ *    ci_artifacts        the packages a run built
+ *    ci_fetch            downloads packages of a run and checks them
  *
  *  The service must outlive the server.
  */

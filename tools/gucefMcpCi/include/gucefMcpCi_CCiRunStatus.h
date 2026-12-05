@@ -77,6 +77,8 @@ class CCiRunStatus
     GUCEF::CORE::CString ciId;
     GUCEF::CORE::CString commit;
     GUCEF::CORE::CString title;
+    GUCEF::CORE::CString branch;        /**< set in a list of runs */
+    GUCEF::CORE::CString startedAt;     /**< set in a list of runs: when it started, as the backend writes it */
     EState state;
     GUCEF::UInt64 elapsedSecs;
     TJobVector jobs;

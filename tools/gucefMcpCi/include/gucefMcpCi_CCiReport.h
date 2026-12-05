@@ -144,6 +144,7 @@ class CCiReport
         TTestVector tests;
         GUCEF::CORE::CString tag;               /**< an image: its tag */
         GUCEF::CORE::CString digest;            /**< an image: its digest, when it was pushed */
+        GUCEF::CORE::CString::StringVector blockedBy;   /**< an image: the failed tests that concern it */
 
         CProduct( void );
 
@@ -154,6 +155,22 @@ class CCiReport
     };
 
     typedef GUCEF::vector< CProduct > TProductVector;
+
+    /** A package or program a job published, or did not */
+    class CPublished
+    {
+        public:
+
+        GUCEF::CORE::CString name;
+        GUCEF::CORE::CString kind;              /**< package or program */
+        GUCEF::CORE::CString version;           /**< a package: its version */
+        GUCEF::CORE::CString status;            /**< published, unchanged, blocked (held back by failed tests) or failed */
+        GUCEF::CORE::CString::StringVector blockedBy;   /**< the failed tests that concern it; with status published: published despite them */
+
+        CPublished( void );
+    };
+
+    typedef GUCEF::vector< CPublished > TPublishedVector;
 
     /** One job of the run with its report, when it published one */
     class CCell
@@ -178,6 +195,8 @@ class CCiReport
         GUCEF::CORE::CString workspace;         /**< the checkout on the runner, empty when not known */
         GUCEF::CORE::CString problem;           /**< why the report could not be read, when it could not */
         TProductVector products;
+        TPublishedVector published;             /**< what the job published or held back, programs first */
+        bool publishFailedTests;                /**< the run publishes even what failed tests concern */
 
         CCell( void );
 

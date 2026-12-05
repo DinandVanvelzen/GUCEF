@@ -66,6 +66,7 @@ class CCiImageReport
         GUCEF::CORE::CString registryName;
         GUCEF::CORE::CString tag;
         GUCEF::CORE::CString::StringVector alsoTags;
+        GUCEF::CORE::CString::StringVector blockedBy;   /**< the failed tests that concern it: it was held back (status blocked), or pushed despite them */
         GUCEF::CORE::CString digest;            /**< sha256:<64 hexadecimal digits> */
         GUCEF::CORE::CString status;            /**< ok or failed */
         GUCEF::UInt64 seconds;
@@ -85,6 +86,7 @@ class CCiImageReport
     GUCEF::CORE::CString commit;
     GUCEF::CORE::CString ref;
     bool scratch;
+    bool publishFailedTests;                    /**< the run publishes even what failed tests concern */
     GUCEF::CORE::CString status;
     TImageVector images;
 

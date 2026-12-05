@@ -65,6 +65,7 @@
 #endif /* GUCEF_TEST_TLS_SERVER_H ? */
 
 #include "TestMcpCiSupport.h"
+#include "TestCiGateway.h"
 #include "TestCiServer.h"
 #include "TestFakeForgejo.h"
 #include "TestMcpCi.h"
@@ -408,6 +409,22 @@ const char* LogTested =
     "2026-11-22T20:00:00.001Z|1|STANDARD|NORMAL|  Test END: Test: beta values - PASSED\n"
     "=== test widget_TestApp: failed (exit code 1, 0 s)\n";
 
+const char* ReportPackagesJob =
+    "{\n"
+    "  \"schema\": 1,\n"
+    "  \"cell\": \"packages\",\n"
+    "  \"mode\": \"test\",\n"
+    "  \"status\": \"failed\",\n"
+    "  \"products\": [],\n"
+    "  \"publish\": { \"publishFailedTests\": false, \"status\": \"partial\",\n"
+    "    \"packages\": [\n"
+    "      { \"name\": \"other\", \"version\": \"0.1.0+1.gabc\", \"status\": \"published\", \"blockedBy\": [] },\n"
+    "      { \"name\": \"widget\", \"version\": \"0.1.0+1.gabc\", \"status\": \"blocked\", \"blockedBy\": [\"GUCEF_exe_widget_TestApp\"] },\n"
+    "      { \"name\": \"base\", \"version\": \"0.1.0+1.gabc\", \"status\": \"unchanged\", \"blockedBy\": [] } ],\n"
+    "    \"programs\": [\n"
+    "      { \"name\": \"GUCEF_exe_widgetd\", \"package\": \"widgetd\", \"status\": \"blocked\", \"blockedBy\": [\"GUCEF_exe_widget_TestApp\"] } ] }\n"
+    "}\n";
+
 const char* ReportSucceededCell =
     "{\n"
     "  \"schema\": 1,\n"
@@ -505,15 +522,42 @@ ExitCodeOf( const CORE::CProcess::TStringVector& args )
 
 /*-------------------------------------------------------------------------*/
 
+/** An entry of a Debian package index for a file with this content */
+CORE::CString
+IndexEntry( const CORE::CString& name, const CORE::CString& version, const CORE::CString& content )
+{
+    return "Package: " + name + "\nVersion: " + version + "\nArchitecture: amd64\nSize: " + CORE::UInt32ToString( content.ByteSize() - 1 ) +
+           "\nSHA256: " + Sha256Hex( content.C_String(), content.ByteSize() - 1 ) + "\n\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The report of a packages job: a program with two libraries, and a package that a failed test held back */
+CORE::CString
+PackagesReport( const CORE::CString& owner )
+{
+    return "{\"schema\":1,\"cell\":\"packages\",\"commit\":\"0123abc\",\"ref\":\"refs/heads/scratch/x\",\"status\":\"failed\",\"products\":[],"
+           "\"publish\":{\"owner\":\"" + owner + "\",\"distribution\":\"bookworm\",\"arch\":\"amd64\",\"scratch\":true,\"packages\":["
+           "{\"name\":\"widgetd\",\"version\":\"0.1.0+r1\",\"status\":\"published\",\"blockedBy\":[]},"
+           "{\"name\":\"widget\",\"version\":\"0.1.0+r1\",\"status\":\"published\",\"blockedBy\":[]},"
+           "{\"name\":\"other\",\"version\":\"0.1.0+r1\",\"status\":\"unchanged\",\"blockedBy\":[]},"
+           "{\"name\":\"held\",\"version\":\"0.1.0+r1\",\"status\":\"blocked\",\"blockedBy\":[\"GUCEF_exe_held_TestApp\"]},"
+           "{\"name\":\"../escape\",\"version\":\"1\",\"status\":\"published\",\"blockedBy\":[]}],"
+           "\"programs\":[{\"name\":\"GUCEF_exe_widgetd\",\"package\":\"widgetd\",\"status\":\"published\",\"blockedBy\":[],"
+           "\"packages\":[{\"name\":\"widgetd\",\"version\":\"0.1.0+r1\"},{\"name\":\"widget\",\"version\":\"0.1.0+r1\"},{\"name\":\"other\",\"version\":\"0.1.0+r1\"}]}]}}";
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 HasAllTools( const CORE::CString& names )
 {
     const char* tools[] = { "ci_resolve_repo,", "ci_describe,", "ci_submit,", "ci_status,", "ci_report,", "ci_job_details,", "ci_cancel,", "ci_cleanup,",
-                            "ci_images,", "ci_deploy,", "ci_release_status,", "ci_rollback," };
-    for ( int i=0; i<12; ++i )
+                            "ci_images,", "ci_deploy,", "ci_release_status,", "ci_rollback,", "ci_artifacts,", "ci_fetch," };
+    for ( int i=0; i<14; ++i )
         if ( !Contains( names, tools[ i ] ) )
             return false;
-    return 12 == names.GetCharacterCount( ',' );
+    return 14 == names.GetCharacterCount( ',' );
 }
 
 }
@@ -534,7 +578,7 @@ PerformMcpCiTests( void )
     const bool hasServer = !FindServer().IsNULLOrEmpty() && McpTestJsonAvailable();
     const bool hasGit = GitAvailable();
 
-    GUCEF_TESTFW_TESTCASE( "Test: The tool list: the twelve tools with a registry and a token, from options or from the lablink directory; none without, the instructions say why" )
+    GUCEF_TESTFW_TESTCASE( "Test: The tool list: the fourteen tools with a registry and a token, from options or from the lablink directory; none without, the instructions say why" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer, "tools/gucefMcpCi is not next to the test application" );
@@ -547,6 +591,29 @@ PerformMcpCiTests( void )
                 const CORE::CString instructions = server.Instructions();
                 ASSERT_TRUE( Contains( instructions, "ci_submit" ) && Contains( instructions, "ONCE" ) && Contains( instructions, "CI ids: WIDGET" ) );
                 ASSERT_TRUE( StopServer( server ) );
+            }
+            {
+                // read only: what changes something is neither listed nor callable
+                CORE::CProcess::TStringVector args = fixture.ServerArgs();
+                args.push_back( "--read-only" );
+                CTestCiServer server;
+                ASSERT_TRUE( server.Start( args ) );
+                const CORE::CString names = server.ToolNames();
+                ASSERT_TRUE( Contains( names, "ci_status," ) && Contains( names, "ci_report," ) && Contains( names, "ci_release_status," ) && Contains( names, "ci_artifacts," ) );
+                const char* changing[] = { "ci_submit", "ci_cancel", "ci_cleanup", "ci_deploy", "ci_rollback", "ci_fetch" };
+                for ( int i=0; i<6; ++i )
+                {
+                    ASSERT_TRUE( !Contains( names, changing[ i ] ) );
+                    CORE::CString text;
+                    bool isError = false;
+                    ASSERT_TRUE( server.Call( changing[ i ], "{}", text, isError ) );
+                    ASSERT_TRUE( isError );
+                }
+                ASSERT_TRUE( Contains( server.Instructions(), "read only" ) );
+                ASSERT_TRUE( StopServer( server ) );
+
+                args.push_back( "--allow-deploy" );
+                ASSERT_TRUE( 0 != ExitCodeOf( args ) );
             }
             {
                 // auto without anything: no tools, and the instructions say what is missing
@@ -850,7 +917,7 @@ PerformMcpCiTests( void )
 
             // HEAD only leaves the working tree out, the big file too; the filters and the mode go to the CI
             const CORE::CString runId = Submit( server, fixture, ",\"include_uncommitted\":false,\"toolchains\":[\"gcc-linux-x64\"],\"cpp_standards\":[\"98\",\"17\"],"
-                                                                 "\"products\":[\"platform\"],\"mode\":\"test\"", text );
+                                                                 "\"products\":[\"platform\"],\"mode\":\"test\",\"packages\":[\"widgetd\",\"widgetctl\"]", text );
             ASSERT_FALSE( runId.IsNULLOrEmpty() );
             ASSERT_TRUE( Contains( text, "uncommitted work left out" ) );
             const CORE::CString branch = fixture.Branches();
@@ -858,11 +925,16 @@ PerformMcpCiTests( void )
             ASSERT_TRUE( GitOut( fixture.bare, "show", ( branch + ":config/secrets.yaml" ).C_String() ) == "public: yes" );
             const CORE::CString body = fake.GetLastDispatchBody();
             ASSERT_TRUE( Contains( body, "gcc-linux-x64" ) && Contains( body, "98,17" ) && Contains( body, "platform" ) && Contains( body, "\"test\"" ) );
+            ASSERT_TRUE( Contains( body, "widgetd,widgetctl" ) );
+            // publishing despite failed tests only when asked for
+            ASSERT_FALSE( Contains( body, "publishFailedTests" ) );
             ASSERT_TRUE( CORE::DeleteFile( big ) );
 
             // the changed tracked secret goes with the working tree
             ASSERT_FALSE( Submit( server, fixture, CORE::CString::Empty, text ).IsNULLOrEmpty() );
             ASSERT_TRUE( Contains( text, "M config/secrets.yaml" ) );
+            ASSERT_FALSE( Submit( server, fixture, ",\"packages\":[\"all\"],\"publish_failed_tests\":true", text ).IsNULLOrEmpty() );
+            ASSERT_TRUE( Contains( fake.GetLastDispatchBody(), "\"publishFailedTests\"" ) );
             ASSERT_TRUE( StopServer( server ) );
         }
         catch ( const TESTFW::STestSkipRequest& )
@@ -918,6 +990,14 @@ PerformMcpCiTests( void )
             ASSERT_TRUE( waited >= 1800 && waited < 15000 );
             ASSERT_TRUE( Contains( text, ": running" ) && Contains( text, "Not finished" ) );
 
+            // without a run id: the latest runs, newest first
+            ASSERT_TRUE( server.Call( "ci_status", "{}", text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "Latest runs of WIDGET" ) && Contains( text, runId + "  failed" ) && Contains( text, stuckRun + "  running" ) );
+            ASSERT_TRUE( text.HasSubstr( stuckRun + "  " ) < text.HasSubstr( runId + "  " ) );
+            ASSERT_TRUE( server.Call( "ci_status", "{\"ci_id\":\"NOPE\"}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "Unknown CI id" ) );
+
             // more than the maximum wait is refused by the schema
             ASSERT_TRUE( server.Call( "ci_status", "{\"run_id\":" + Json( stuckRun ) + ",\"wait_seconds\":31}", text, isError ) );
             ASSERT_TRUE( isError );
@@ -928,6 +1008,27 @@ PerformMcpCiTests( void )
                 ASSERT_TRUE( server.Call( "ci_status", "{\"run_id\":" + Json( unknown[ i ] ) + "}", text, isError ) );
                 ASSERT_TRUE( isError && Contains( text, "Unknown run id" ) );
             }
+            // a server that only reads answers for the published repository too, and says so when it may not read it
+            CORE::CProcess::TStringVector readOnlyArgs = fixture.ServerArgs();
+            readOnlyArgs.push_back( "--read-only" );
+            CTestCiServer reader;
+            ASSERT_TRUE( reader.Start( readOnlyArgs ) );
+            ASSERT_TRUE( reader.Call( "ci_status", "{}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "needs read access" ) );
+
+            fake.SetPublishedRun( "acme", "widget", 1000, "failure" );
+            ASSERT_TRUE( reader.Call( "ci_status", "{}", text, isError ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( Contains( text, "WIDGET:1000  failed" ) && Contains( text, stuckRun + "  running" ) );
+            ASSERT_TRUE( text.HasSubstr( "WIDGET:1000  " ) < text.HasSubstr( stuckRun + "  " ) );
+            ASSERT_TRUE( reader.Call( "ci_status", "{\"run_id\":\"WIDGET:1000\"}", text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "Run WIDGET:1000: failed" ) );
+            ASSERT_TRUE( StopServer( reader ) );
+
+            // the others work on the scratch repository alone
+            ASSERT_TRUE( server.Call( "ci_status", "{\"run_id\":\"WIDGET:1000\"}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "Unknown run id" ) );
+
             ASSERT_TRUE( 0 == fake.GetUnauthorizedCount() );
             ASSERT_TRUE( StopServer( server ) );
         }
@@ -955,7 +1056,8 @@ PerformMcpCiTests( void )
             CFakeForgejo::TStageVector stages;
             stages.push_back( CFakeForgejo::CStage( "failure", 1 ).AddJob( "plan", "success" ).AddJob( "gcc-linux-x64-cxx17-Release (map[arch:x64 id:gcc-linux-x64-cxx17-Release toolchain:gcc-linux-x64])", "failure" )
                                                                   .AddJob( "clang-linux-x64-cxx20-Release", "failure" ).AddJob( "gcc-linux-x64-cxx98-Release", "success" )
-                                                                  .AddJob( "gcc-linux-x64-cxx11-Release", "failure" ).AddJob( "clang-linux-x64-cxx98-Release", "failure" ) );
+                                                                  .AddJob( "gcc-linux-x64-cxx11-Release", "failure" ).AddJob( "clang-linux-x64-cxx98-Release", "failure" )
+                                                                  .AddJob( "packages", "failure" ) );
             fake.ScriptNextRun( stages );
             CTestCiServer server;
             ASSERT_TRUE( server.Start( fixture.ServerArgs() ) );
@@ -970,6 +1072,7 @@ PerformMcpCiTests( void )
             fake.AddPackageFile( "ci-bot", "ci-reports", run + "-clang-linux-x64-cxx20-Release", "report.json", ReportTestCell, CORE::CString::Empty );
             fake.AddPackageFile( "ci-bot", "ci-reports", run + "-gcc-linux-x64-cxx98-Release", "report.json", ReportSucceededCell, CORE::CString::Empty );
             fake.AddPackageFile( "ci-bot", "ci-reports", run + "-gcc-linux-x64-cxx11-Release", "report.json", ReportPlainWriterCell, CORE::CString::Empty );
+            fake.AddPackageFile( "ci-bot", "ci-reports", run + "-packages", "report.json", ReportPackagesJob, CORE::CString::Empty );
 
             ASSERT_TRUE( server.Call( "ci_report", "{\"run_id\":" + Json( runId ) + "}", text, isError ) );
             ASSERT_FALSE( isError );
@@ -990,9 +1093,133 @@ PerformMcpCiTests( void )
             ASSERT_TRUE( Contains( text, "- clang-linux-x64-cxx98-Release: no report published" ) );
             ASSERT_TRUE( Contains( text, "Succeeded jobs (2, 1 product builds): plan, gcc-linux-x64-cxx98-Release" ) );
             ASSERT_TRUE( Contains( text, "Next: ci_job_details with run_id \"" + runId + "\" and job_id \"gcc-linux-x64-cxx17-Release\"" ) );
+            // what was published, and what failed tests held back
+            ASSERT_TRUE( Contains( text, "Publishing (job packages): 1 published, 1 unchanged, 2 held back by failed tests, 0 failed.\n"
+                                         "  program widgetd: held back, failed tests: GUCEF_exe_widget_TestApp\n"
+                                         "  package widget: held back, failed tests: GUCEF_exe_widget_TestApp\n" ) );
+            ASSERT_FALSE( Contains( text, "package other:" ) );
 
             ASSERT_TRUE( server.Call( "ci_report", "{\"run_id\":\"WIDGET:4242\"}", text, isError ) );
             ASSERT_TRUE( isError && Contains( text, "Unknown run id" ) );
+            ASSERT_TRUE( StopServer( server ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: ci_artifacts lists the packages of a run; ci_fetch downloads a program with what it needs and checks every file; held back, altered and foreign packages are refused" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit, "needs tools/gucefMcpCi and git" );
+            CCiFixture fixture( "gucefMcpCi_TestApp_Artifacts" );
+            ASSERT_TRUE( fixture.MakeRepos() );
+            CFakeForgejo fake( Token, "ci", "widget" );
+            fake.SetBareRepo( fixture.bare );
+            ASSERT_TRUE( fake.Start() );
+            ASSERT_TRUE( fixture.WriteConfig( fake.GetUrl() ) );
+            fake.ScriptNextRun( FailingRun() );
+            CTestCiServer server;
+            ASSERT_TRUE( server.Start( fixture.ServerArgs() ) );
+            CORE::CString text;
+            bool isError = true;
+            const CORE::CString runId = Submit( server, fixture, CORE::CString::Empty, text );
+            ASSERT_FALSE( runId.IsNULLOrEmpty() );
+            const CORE::CString run = CORE::Int64ToString( fake.GetLastRunId() );
+            const CORE::CString runArgument = "{\"run_id\":" + Json( runId );
+
+            ASSERT_TRUE( server.Call( "ci_artifacts", runArgument + "}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "published no packages" ) );
+
+            fake.AddPackageFile( "ci-bot", "ci-reports", run + "-packages", "report.json", PackagesReport( "ci-scratch" ), CORE::CString::Empty );
+            const CORE::CString program = "the program";
+            const CORE::CString library = "the library";
+            const CORE::CString other = "another library";
+            fake.AddPackageFile( "ci-scratch", "debian", CORE::CString::Empty, "Packages",
+                                 IndexEntry( "widgetd", "0.1.0+r1", program ) + IndexEntry( "widget", "0.1.0+r1", library ) + IndexEntry( "other", "0.1.0+r1", other ),
+                                 CORE::CString::Empty );
+            fake.AddPackageFile( "ci-scratch", "debian", CORE::CString::Empty, "widgetd_0.1.0+r1_amd64.deb", program, CORE::CString::Empty );
+            fake.AddPackageFile( "ci-scratch", "debian", CORE::CString::Empty, "widget_0.1.0+r1_amd64.deb", library, CORE::CString::Empty );
+            // the same size as the index says, other content
+            fake.AddPackageFile( "ci-scratch", "debian", CORE::CString::Empty, "other_0.1.0+r1_amd64.deb", "ANOTHER LIBRARY", CORE::CString::Empty );
+
+            ASSERT_TRUE( server.Call( "ci_artifacts", runArgument + "}", text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "a scratch build" ) && Contains( text, "bookworm/amd64" ) );
+            ASSERT_TRUE( Contains( text, "- widgetd: needs 2 other package(s)" ) && Contains( text, "- widget 0.1.0+r1: published, 11 B, sha256 " ) );
+            ASSERT_TRUE( Contains( text, "- held 0.1.0+r1: blocked, failed tests: GUCEF_exe_held_TestApp" ) );
+            ASSERT_FALSE( Contains( text, "escape" ) );
+
+            const CORE::CString dest = CORE::CombinePath( fixture.dir, "fetched" );
+            const CORE::CString destArgument = ",\"dest_dir\":" + Json( dest );
+            // one library, without anything else
+            ASSERT_TRUE( server.Call( "ci_fetch", runArgument + ",\"names\":[\"widget\"]" + destArgument + "}", text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "widget_0.1.0+r1_amd64.deb: fetched" ) );
+            CORE::CString content;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dest, "widget_0.1.0+r1_amd64.deb" ), content ) );
+            ASSERT_TRUE( content == library );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( dest, "widgetd_0.1.0+r1_amd64.deb" ) ) );
+
+            // a program brings what it needs; the altered file is noticed and not kept
+            ASSERT_TRUE( server.Call( "ci_fetch", runArgument + ",\"names\":[\"widgetd\"]" + destArgument + "}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "Stopped at other" ) && Contains( text, "checksum" ) );
+            ASSERT_TRUE( Contains( text, "widgetd_0.1.0+r1_amd64.deb: fetched" ) && Contains( text, "widget_0.1.0+r1_amd64.deb: already there" ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( dest, "widgetd_0.1.0+r1_amd64.deb" ) ) );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( dest, "other_0.1.0+r1_amd64.deb" ) ) );
+
+            // a file that is there with other content is left alone
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dest, "widget_0.1.0+r1_amd64.deb" ), "mine" ) );
+            ASSERT_TRUE( server.Call( "ci_fetch", runArgument + ",\"names\":[\"widget\"]" + destArgument + "}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "left as it is" ) );
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dest, "widget_0.1.0+r1_amd64.deb" ), content ) );
+            ASSERT_TRUE( content == "mine" );
+
+            ASSERT_TRUE( server.Call( "ci_fetch", runArgument + ",\"names\":[\"held\",\"nothing\"]" + destArgument + "}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "Nothing was downloaded" ) && Contains( text, "- held: blocked" ) && Contains( text, "- nothing:" ) );
+            ASSERT_TRUE( server.Call( "ci_fetch", runArgument + ",\"names\":[\"widget\"],\"dest_dir\":\"relative\"}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "absolute" ) );
+
+            // without dest_dir the files go next to the logs
+            ASSERT_TRUE( server.Call( "ci_fetch", runArgument + ",\"names\":[\"widget\"]}", text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, fixture.logDir ) );
+            ASSERT_TRUE( StopServer( server ) );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A run cannot point ci_artifacts at the packages of an owner the registry entry does not name" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit, "needs tools/gucefMcpCi and git" );
+            CCiFixture fixture( "gucefMcpCi_TestApp_ArtifactOwner" );
+            ASSERT_TRUE( fixture.MakeRepos() );
+            CFakeForgejo fake( Token, "ci", "widget" );
+            fake.SetBareRepo( fixture.bare );
+            ASSERT_TRUE( fake.Start() );
+            ASSERT_TRUE( fixture.WriteConfig( fake.GetUrl() ) );
+            fake.ScriptNextRun( FailingRun() );
+            CTestCiServer server;
+            ASSERT_TRUE( server.Start( fixture.ServerArgs() ) );
+            CORE::CString text;
+            bool isError = false;
+            const CORE::CString runId = Submit( server, fixture, CORE::CString::Empty, text );
+            ASSERT_FALSE( runId.IsNULLOrEmpty() );
+            fake.AddPackageFile( "ci-bot", "ci-reports", CORE::Int64ToString( fake.GetLastRunId() ) + "-packages", "report.json",
+                                 PackagesReport( "somebody-else" ), CORE::CString::Empty );
+            ASSERT_TRUE( server.Call( "ci_artifacts", "{\"run_id\":" + Json( runId ) + "}", text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "package owner that is not one of this CI" ) );
+            ASSERT_FALSE( Contains( fake.GetRequestLog(), "somebody-else" ) );
             ASSERT_TRUE( StopServer( server ) );
         }
         catch ( const TESTFW::STestSkipRequest& )
@@ -1407,7 +1634,7 @@ PerformMcpCiTests( void )
             const Int32 exitCode = RunCapture( "python3", python, output, CORE::CString::Empty, 60000 );
             if ( 0 != exitCode )
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, output );
-            ASSERT_TRUE( 0 == exitCode && Contains( output, "12 tools of the server, 12 offered with everything enabled" ) );
+            ASSERT_TRUE( 0 == exitCode && Contains( output, "14 tools of the server, 14 offered with everything enabled" ) );
             ASSERT_TRUE( process.Terminate( true, 15000 ) );
         }
         catch ( const TESTFW::STestSkipRequest& )

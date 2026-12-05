@@ -588,6 +588,29 @@ CDirectCiService::StartRun( const CORE::CString& ciId       ,
 /*-------------------------------------------------------------------------*/
 
 bool
+CDirectCiService::ListRuns( const CORE::CString& ciId          ,
+                            UInt32 maxRuns                     ,
+                            GUCEF::vector< CCiRunStatus >& runs ,
+                            CORE::CString& error               )
+{GUCEF_TRACE;
+
+    const CCiDefinition* ci = FindCi( ciId, error );
+    if ( GUCEF_NULL == ci )
+        return false;
+    ICiBackend* backend = FindBackend( *ci, error );
+    if ( GUCEF_NULL == backend || !backend->ListRuns( *ci, maxRuns, runs, error ) )
+        return false;
+    for ( size_t i=0; i<runs.size(); ++i )
+    {
+        runs[ i ].runId = ci->id + RunIdSeparator + runs[ i ].runId;
+        runs[ i ].ciId = ci->id;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDirectCiService::Status( const CORE::CString& runId      ,
                           UInt32 waitSeconds              ,
                           CCiRunStatus& status            ,
@@ -772,7 +795,9 @@ CDirectCiService::SubmitCommit( const CCiDefinition& ci             ,
         return false;
     runId = ci.id + RunIdSeparator + backendRunId;
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefMcpCi: Run " << runId << " started for the published commit " << commit << " on " << snapshot.branchName <<
-                      ( effective.images.empty() ? CORE::CString::Empty : ", images " + CCiUtils::Join( effective.images, "," ) ) );
+                      ( effective.images.empty() ? CORE::CString::Empty : ", images " + CCiUtils::Join( effective.images, "," ) ) +
+                      ( effective.packages.empty() ? CORE::CString::Empty : ", packages " + CCiUtils::Join( effective.packages, "," ) ) +
+                      ( effective.publishFailedTests ? CORE::CString( ", publishing even when tests fail" ) : CORE::CString::Empty ) );
     SweepIfDue( ci, backend );
     return true;
 }
@@ -807,6 +832,63 @@ CDirectCiService::Images( const CORE::CString& runId      ,
     }
     report.runId = runId;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDirectCiService::Artifacts( const CORE::CString& runId      ,
+                             CCiArtifactList& list           ,
+                             CORE::CString& error            )
+{GUCEF_TRACE;
+
+    const CCiDefinition* ci = GUCEF_NULL;
+    ICiBackend* backend = GUCEF_NULL;
+    CORE::CString backendRunId;
+    if ( !SplitRunId( runId, ci, backend, backendRunId, error ) )
+        return false;
+    CCiRunStatus status;
+    bool isUnknown = false;
+    if ( !backend->GetRun( *ci, backendRunId, status, isUnknown, error ) )
+    {
+        if ( isUnknown )
+            error = "Unknown run id \"" + runId + "\"";
+        return false;
+    }
+    bool missing = false;
+    if ( !backend->GetArtifacts( *ci, backendRunId, list, missing, error ) )
+    {
+        if ( missing && error == "Unknown run id" )
+            error = "Unknown run id \"" + runId + "\"";
+        return false;
+    }
+    list.runId = runId;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDirectCiService::FetchArtifact( const CORE::CString& runId       ,
+                                 const CORE::CString& name        ,
+                                 const CORE::CString& targetPath  ,
+                                 UInt64 maxBytes                  ,
+                                 CCiArtifact& fetched             ,
+                                 CORE::CString& error             ,
+                                 ICiProgress* progress            )
+{GUCEF_TRACE;
+
+    const CCiDefinition* ci = GUCEF_NULL;
+    ICiBackend* backend = GUCEF_NULL;
+    CORE::CString backendRunId;
+    if ( !SplitRunId( runId, ci, backend, backendRunId, error ) )
+        return false;
+    if ( GUCEF_NULL != progress && progress->IsCancelled() )
+    {
+        error = "Cancelled";
+        return false;
+    }
+    return backend->FetchArtifact( *ci, backendRunId, name, targetPath, maxBytes, fetched, error );
 }
 
 /*-------------------------------------------------------------------------*/

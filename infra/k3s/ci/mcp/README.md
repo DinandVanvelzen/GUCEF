@@ -132,6 +132,14 @@ restarts when the CI configuration of lablink arrives or changes. The TrueForge 
 holds back the token and offers read-only tools unless more are enabled:
 [../../llm/mcp/README.md](../../llm/mcp/README.md#mcp-servers-in-trueforge). The UI has to run as the same user.
 
+## Read-only server for the chat bots
+
+With `CI_READONLY=true`, or by default when `MATRIX_CI_USERS` is set in `../../matrix/config.env`, the gateway machine
+also runs `gucef-ci-readonly`: `gucefMcpCi --mode direct --read-only` on `https://<this machine>:38793/mcp`. It lists and
+runs the tools that change nothing, for a bearer token of its own (`/var/lib/gucef-ci/readonly-client.token`, readable by
+the user that ran `install.sh`). The firewall lets the pod network of the cluster through, nothing else.
+`/etc/gucef-ci/readonly.env` names its URL, token file and the authority to trust.
+
 ## Deployments
 
 The gateway deploys only Deployments that the `deploy` blocks of `/etc/gucef-ci/ci.json` name, with a kubeconfig of

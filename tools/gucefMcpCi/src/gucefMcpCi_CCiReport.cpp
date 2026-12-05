@@ -172,6 +172,19 @@ CCiReport::CProduct::CProduct( void )
     , tests()
     , tag()
     , digest()
+    , blockedBy()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CCiReport::CPublished::CPublished( void )
+    : name()
+    , kind()
+    , version()
+    , status()
+    , blockedBy()
 {GUCEF_TRACE;
 
 }
@@ -228,6 +241,8 @@ CCiReport::CCell::CCell( void )
     , workspace()
     , problem()
     , products()
+    , published()
+    , publishFailedTests( false )
 {GUCEF_TRACE;
 
 }
@@ -245,6 +260,7 @@ CCiReport::CCell::LoadFromImageReport( const CCiImageReport& report )
     commit = report.commit;
     products.clear();
     seconds = 0;
+    publishFailedTests = report.publishFailedTests;
     bool anyFailed = false;
     for ( size_t i=0; i<report.images.size(); ++i )
     {
@@ -262,6 +278,7 @@ CCiReport::CCell::LoadFromImageReport( const CCiImageReport& report )
         product.logTail = image.logTail;
         product.tag = image.tag;
         product.digest = image.digest;
+        product.blockedBy = image.blockedBy;
         anyFailed = anyFailed || product.status != "ok";
         seconds += product.seconds;
         products.push_back( product );
@@ -290,6 +307,35 @@ CCiReport::CCell::LoadFromReport( const CORE::CDataNode& report )
     seconds = report.GetAttributeValue( "seconds" ).AsUInt32( 0 );
     workspace = Text( report, "workspace" );
     products.clear();
+
+    published.clear();
+    publishFailedTests = false;
+    const CORE::CDataNode* publish = report.FindChild( "publish" );
+    if ( GUCEF_NULL != publish )
+    {
+        publishFailedTests = publish->GetAttributeValue( "publishFailedTests" ).AsBool( false );
+        static const char* const Lists[] = { "programs", "packages" };
+        static const char* const Kinds[] = { "program", "package" };
+        for ( size_t k=0; k<2; ++k )
+        {
+            const CORE::CDataNode* list = publish->FindChild( Lists[ k ] );
+            if ( GUCEF_NULL == list )
+                continue;
+            for ( CORE::CDataNode::const_iterator i = list->ConstBegin(); i != list->ConstEnd(); ++i )
+            {
+                const CORE::CDataNode& item = *(*i);
+                CPublished entry;
+                entry.kind = Kinds[ k ];
+                // a program is named by its package, as the feed and the images name it
+                entry.name = Text( item, 0 == k ? "package" : "name" );
+                entry.version = Text( item, "version" );
+                entry.status = Word( item, "status" );
+                entry.blockedBy = CCiUtils::GetStringArray( item, "blockedBy" );
+                if ( !entry.name.IsNULLOrEmpty() )
+                    published.push_back( entry );
+            }
+        }
+    }
 
     const CORE::CDataNode* productList = report.FindChild( "products" );
     if ( GUCEF_NULL != productList )

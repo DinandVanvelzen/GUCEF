@@ -14,6 +14,9 @@
 #   - the private repository FORGEJO_CI_OWNER/FORGEJO_CI_REPO (default ci/GUCEF), a normal writable repository next to
 #     the pull mirror of the published repository.
 #   - Actions enabled on it, and the bot user as collaborator with write access.
+#   - its default branch scratch-home, which holds no workflows: it builds what is submitted and nothing on a schedule.
+#   - the bot user as collaborator with read access of the mirror, when there is one: FORGEJO_CI_MIRROR, default the
+#     pull mirror of that name in repos.conf.
 #   - the team publishers of the owner (permission write, all repositories, units repo.code, repo.releases,
 #     repo.packages) with the bot user as member: Forgejo gives the packages of an organization (the container images)
 #     to its team members only. When that fails it is a warning, repeated by the token options below.
@@ -23,7 +26,8 @@
 # --report-token    gives the bot user a new access token for the package registry (scope write:package, older
 #                   tokens of this script are deleted) and stores it as the Actions secrets CI_REPORT_TOKEN and
 #                   CI_REGISTRY_TOKEN of the scratch repository (one token, two names): the matrix cells upload their
-#                   reports with it to the packages of the bot user, the image job pushes the images with it.
+#                   reports with it to the packages of the bot user, the image job pushes the images with it. The mirror
+#                   gets it as CI_REPORT_TOKEN. Done without the option when one of them has no CI_REPORT_TOKEN.
 # --gateway-token FILE  gives the bot user an access token for the CI gateway (gucefMcpCi --mode gateway) and writes it
 #                   to FILE, mode 0600, in a directory that exists. Scopes: write:repository (push and delete scratch
 #                   branches, dispatch and cancel runs), read:package and write:package (read and delete the report
@@ -39,7 +43,7 @@
 #                   else 14).
 # --dry-run         prints the planned API calls and git commands and changes nothing: no cluster, no token, no network.
 #
-# Settings (config.env): FORGEJO_CI_OWNER, FORGEJO_CI_REPO, FORGEJO_CI_BOT_USER, FORGEJO_CI_BOT_EMAIL,
+# Settings (config.env): FORGEJO_CI_OWNER, FORGEJO_CI_REPO, FORGEJO_CI_MIRROR, FORGEJO_CI_BOT_USER, FORGEJO_CI_BOT_EMAIL,
 # FORGEJO_CI_PRUNE_DAYS, FORGEJO_HTTP_PORT, FORGEJO_ADMIN_USER. Needs kubectl access to the cluster, curl, git, python3.
 # Passwords and tokens are never printed and never passed on a command line.
 
@@ -47,7 +51,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Request bodies are piped into req, which must set CODE and BODY in this shell: run the last command of a
 # pipeline in the current shell (pipes, so a body with a password never lands in a temporary file)
 shopt -s lastpipe
-KUBECONFIG_PATH="${KUBECONFIG_PATH:-/etc/rancher/k3s/k3s.yaml}"
+source "${SCRIPT_DIR}/lib.sh"
+fj_default_kubeconfig
 KC="kubectl --kubeconfig ${KUBECONFIG_PATH}"
 NAMESPACE="forgejo"
 RELEASE="forgejo"
@@ -120,8 +125,12 @@ BOT_USER="${FORGEJO_CI_BOT_USER:-ci-bot}"
 BOT_EMAIL="${FORGEJO_CI_BOT_EMAIL:-${BOT_USER}@localhost.localdomain}"
 PRUNE_DAYS="${PRUNE_DAYS:-${FORGEJO_CI_PRUNE_DAYS:-14}}"
 REPO_PATH="${CI_OWNER}/${CI_REPO}"
-
-source "${SCRIPT_DIR}/lib.sh"
+# the replica of the published repository (sync-repos.sh), which the self hosted runners build: the one repos.conf pulls
+MIRROR_PATH="${FORGEJO_CI_MIRROR:-}"
+if [ -z "${MIRROR_PATH}" ] && [ -f "${SCRIPT_DIR}/repos.conf" ]; then
+    MIRROR_PATH=$(sed 's/\r//' "${SCRIPT_DIR}/repos.conf" | awk -v repo="${CI_REPO}" '$1 !~ /^#/ && $2 == repo && $3 == "pull" { print $1 "/" $2; exit }')
+fi
+MIRROR_PATH="${MIRROR_PATH:-${ADMIN_USER}/${CI_REPO}}"
 
 for tool in curl git python3; do
     command -v "${tool}" >/dev/null 2>&1 || fj_fail "${tool} is not installed."
@@ -138,12 +147,7 @@ cleanup()
 {
     # The admin token of this run is deleted again (needs the admin password, basic auth only)
     if ! ${DRY_RUN} && [ -f "${ADMIN_HEADER}" ] && [ -n "${API:-}" ]; then
-        local admin_pass
-        admin_pass=$(${KC} -n ${NAMESPACE} get secret forgejo-credentials -o jsonpath='{.data.password}' 2>/dev/null | base64 -d)
-        if [ -n "${admin_pass}" ]; then
-            ( umask 077 && printf 'Authorization: Basic %s\n' "$(printf '%s:%s' "${ADMIN_USER}" "${admin_pass}" | base64 -w0)" > "${WORK}/admin-basic.header" )
-            curl -s -o /dev/null -H @"${WORK}/admin-basic.header" -X DELETE "${API}/users/${ADMIN_USER}/tokens/${ADMIN_TOKEN_NAME}"
-        fi
+        fj_delete_admin_token "${API}" "${ADMIN_TOKEN_NAME}"
     fi
     [ -n "${PF_PID}" ] && kill "${PF_PID}" 2>/dev/null
     rm -rf "${WORK}"
@@ -428,9 +432,71 @@ fi
 set_actions true
 ${DRY_RUN} || echo "Repository ${REPO_PATH}: Actions enabled"
 
+# The scratch repository builds what is submitted to it and nothing by itself. Forgejo takes the schedules of a repository
+# from its default branch, so that is one without workflows. The other branches stay as they are
+HOME_BRANCH="scratch-home"
+home_readme()
+{
+    printf '%s\n' "# CI scratch repository" "" \
+        "Unpublished work is pushed here as branches scratch/* and built on request. Nothing is built by itself." \
+        "The published code is in ${MIRROR_PATH}."
+}
+req GET "/repos/${REPO_PATH}" "" "which is the default branch?"
+if ${DRY_RUN}; then
+    echo "DRY-RUN: git push of a branch ${HOME_BRANCH} that holds a README only, when ${REPO_PATH} has branches but not that one"
+    json_body default_branch "\"${HOME_BRANCH}\"" | req PATCH "/repos/${REPO_PATH}" "" "default_branch=${HOME_BRANCH}: no scheduled runs"
+elif [ "$(json_field empty)" != "true" ] && [ "$(json_field default_branch)" != "${HOME_BRANCH}" ]; then
+    req GET "/repos/${REPO_PATH}/branches/${HOME_BRANCH}"
+    if [ "${CODE}" = "404" ]; then
+        HOME_DIR="${WORK}/home"
+        git init --quiet "${HOME_DIR}" || fj_fail "git init failed."
+        home_readme > "${HOME_DIR}/README.md"
+        git -C "${HOME_DIR}" add README.md &&
+            git -C "${HOME_DIR}" -c user.name="${BOT_USER}" -c user.email="${BOT_EMAIL}" -c commit.gpgsign=false commit --quiet -m "Scratch repository: its default branch" ||
+            fj_fail "Making the branch ${HOME_BRANCH} failed."
+        GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.extraHeader" \
+            GIT_CONFIG_VALUE_0="Authorization: Basic $(printf '%s:%s' "${ADMIN_USER}" "${ADMIN_TOKEN}" | base64 -w0)" \
+            git -C "${HOME_DIR}" push --quiet "${GIT_BASE}/${REPO_PATH}.git" "HEAD:refs/heads/${HOME_BRANCH}" ||
+            fj_fail "Pushing the branch ${HOME_BRANCH} to ${REPO_PATH} failed."
+    else
+        expect "Looking up the branch ${HOME_BRANCH}" 200
+    fi
+    json_body default_branch "\"${HOME_BRANCH}\"" | req PATCH "/repos/${REPO_PATH}"
+    expect "Setting the default branch of ${REPO_PATH}" 200
+    echo "Repository ${REPO_PATH}: default branch ${HOME_BRANCH}, so nothing runs on a schedule"
+fi
+
+# its README names the replica, wherever repos.conf has it
+if ! ${DRY_RUN}; then
+    req GET "/repos/${REPO_PATH}/contents/README.md?ref=${HOME_BRANCH}"
+    if [ "${CODE}" = "200" ]; then
+        README_WANTED=$(home_readme | base64 -w0)
+        if [ "$(json_field content | tr -d '\r\n')" != "${README_WANTED}" ]; then
+            README_SHA=$(json_field sha)
+            json_body content "\"${README_WANTED}\"" sha "\"${README_SHA}\"" branch "\"${HOME_BRANCH}\"" \
+                      message '"Scratch repository: where the published code is"' \
+                | req PUT "/repos/${REPO_PATH}/contents/README.md"
+            expect "Updating the README of ${HOME_BRANCH}" 200
+            echo "Repository ${REPO_PATH}: README of ${HOME_BRANCH} updated"
+        fi
+    fi
+fi
+
 json_body permission '"write"' | req PUT "/repos/${REPO_PATH}/collaborators/${BOT_USER}" "" "${BOT_USER} collaborator with write access"
 expect "Adding ${BOT_USER} as collaborator" 204
 ${DRY_RUN} || echo "Repository ${REPO_PATH}: ${BOT_USER} has write access"
+
+# the bot reads the runs of the replica, so the CI tools can say how the published code builds
+HAS_MIRROR=false
+req GET "/repos/${MIRROR_PATH}" "" "does the replica of the published repository exist?"
+if ${DRY_RUN} || { [ "${CODE}" = "200" ] && [ "$(json_field mirror)" = "true" ]; }; then
+    HAS_MIRROR=true
+    json_body permission '"read"' | req PUT "/repos/${MIRROR_PATH}/collaborators/${BOT_USER}" "" "${BOT_USER} collaborator with read access"
+    expect "Adding ${BOT_USER} to ${MIRROR_PATH}" 204
+    ${DRY_RUN} || echo "Repository ${MIRROR_PATH}: ${BOT_USER} has read access"
+else
+    echo "Note: there is no mirror ${MIRROR_PATH} (sync-repos.sh makes it); FORGEJO_CI_MIRROR names another one."
+fi
 
 # ---------------------------------------------------------------------------
 # Publishers team: Forgejo derives the package rights of an organization from team membership (a repository collaborator
@@ -508,6 +574,20 @@ team_warning()
 # ---------------------------------------------------------------------------
 # Report token: a package token of the bot user as Actions secret CI_REPORT_TOKEN
 # ---------------------------------------------------------------------------
+# without being asked for: only when a repository that builds has none, so a run that changes nothing keeps the token
+if ! ${REPORT_TOKEN} && ! ${DRY_RUN}; then
+    BUILDING="${REPO_PATH}"
+    ${HAS_MIRROR} && BUILDING="${BUILDING} ${MIRROR_PATH}"
+    for BUILDS in ${BUILDING}; do
+        req GET "/repos/${BUILDS}/actions/secrets?limit=50"
+        if [ "${CODE}" != "200" ]; then
+            echo "WARNING: the Actions secrets of ${BUILDS} cannot be listed (HTTP ${CODE}); --report-token sets them."
+        elif ! grep -q '"CI_REPORT_TOKEN"' "${BODY}"; then
+            echo "Repository ${BUILDS}: no report token yet"
+            REPORT_TOKEN=true
+        fi
+    done
+fi
 if ${REPORT_TOKEN}; then
     req GET "/users/${BOT_USER}/tokens" "${BOT_HEADER}" "as ${BOT_USER} (basic auth): list its tokens"
     expect "Listing the tokens of ${BOT_USER}" 200
@@ -526,6 +606,7 @@ if ${REPORT_TOKEN}; then
     if ${DRY_RUN}; then
         echo "DRY-RUN: PUT    /api/v1/repos/${REPO_PATH}/actions/secrets/CI_REPORT_TOKEN   (body with the new token from stdin)"
         echo "DRY-RUN: PUT    /api/v1/repos/${REPO_PATH}/actions/secrets/CI_REGISTRY_TOKEN   (the same token, body from stdin)"
+        echo "DRY-RUN: PUT    /api/v1/repos/${MIRROR_PATH}/actions/secrets/CI_REPORT_TOKEN   (the same token, body from stdin)"
     else
         REPORT_TOKEN_VALUE="$(json_field sha1)"
         [ -n "${REPORT_TOKEN_VALUE}" ] || fj_fail "The new report token was not in the response."
@@ -534,6 +615,13 @@ if ${REPORT_TOKEN}; then
                 | req PUT "/repos/${REPO_PATH}/actions/secrets/${SECRET_NAME}"
             expect "Storing the Actions secret ${SECRET_NAME}" 201 204
         done
+        if ${HAS_MIRROR}; then
+            # the replica publishes its reports the same way, so a failed build can be explained
+            T="${REPORT_TOKEN_VALUE}" python3 -c 'import json,os; print(json.dumps({"data": os.environ["T"]}))' \
+                | req PUT "/repos/${MIRROR_PATH}/actions/secrets/CI_REPORT_TOKEN"
+            expect "Storing the Actions secret CI_REPORT_TOKEN of ${MIRROR_PATH}" 201 204
+            echo "Repository ${MIRROR_PATH}: Actions secret CI_REPORT_TOKEN set"
+        fi
         unset REPORT_TOKEN_VALUE
         : > "${RESP}"
         echo "Repository ${REPO_PATH}: Actions secrets CI_REPORT_TOKEN and CI_REGISTRY_TOKEN set (package token of ${BOT_USER})"

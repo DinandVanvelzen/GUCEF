@@ -50,6 +50,11 @@
 #define GUCEF_WEB_CHTTPSERVEREXCHANGE_H
 #endif /* GUCEF_WEB_CHTTPSERVEREXCHANGE_H ? */
 
+#ifndef GUCEF_CORE_CFILEACCESS_H
+#include "CFileAccess.h"
+#define GUCEF_CORE_CFILEACCESS_H
+#endif /* GUCEF_CORE_CFILEACCESS_H ? */
+
 #include "gucefMcpCi_CGatewayApi.h"
 #include "gucefMcpCi_CGatewayTokens.h"
 #include "gucefMcpCi_CRequestRateLimiter.h"
@@ -159,12 +164,34 @@ class CCiGateway : public GUCEF::CORE::CObserver ,
         GUCEF::CORE::CFutureResult* future;     /**< GUCEF_NULL while it waits for a thread */
         bool isPoll;
         bool isChunk;
+        bool isDownload;
         GUCEF::UInt64 nextCheckInMs;            /**< a parked poll: when it is asked again */
         GUCEF::UInt64 receivedInMs;
 
         CPending( void );
     };
     typedef GUCEF::vector< CPending* > TPendingVector;
+
+    /** A file that is on its way to a client */
+    class CStream
+    {
+        public:
+
+        GUCEF::WEB::CHttpServerExchangePtr exchange;
+        GUCEF::CORE::CFileAccess file;
+        GUCEF::CORE::CString path;                  /**< removed when the stream ends */
+        GUCEF::UInt64 size;
+        GUCEF::UInt64 sent;
+        GUCEF::UInt64 lastProgressInMs;
+
+        CStream( void );
+
+        private:
+
+        CStream( const CStream& src );              /**< not implemented */
+        CStream& operator=( const CStream& src );   /**< not implemented */
+    };
+    typedef GUCEF::vector< CStream* > TStreamVector;
 
     CCiGateway( const CCiGateway& src );                /**< not implemented */
     CCiGateway& operator=( const CCiGateway& src );     /**< not implemented */
@@ -184,6 +211,16 @@ class CCiGateway : public GUCEF::CORE::CObserver ,
     void SendError( GUCEF::WEB::CHttpServerExchange& exchange, GUCEF::Int32 status, const char* code, const GUCEF::CORE::CString& message );
 
     static void FillResponse( GUCEF::WEB::CHttpResponseData& response, const CGatewayApi::CResponse& answer );
+
+    /** Starts sending the file of an answer */
+    void StartStream( CPending& pending, const GUCEF::CORE::CString& filePath );
+
+    /** Sends what the connections of the streams take */
+    void PumpStreams( GUCEF::UInt64 nowInMs );
+
+    static void ReleaseStream( CStream* stream );
+
+    GUCEF::UInt32 CountDownloads( void ) const;
 
     bool IsHostAllowed( const GUCEF::WEB::CHttpRequestData& request ) const;
 
@@ -205,6 +242,7 @@ class CCiGateway : public GUCEF::CORE::CObserver ,
     TPendingVector m_running;
     TPendingVector m_waiting;
     TPendingVector m_parked;
+    TStreamVector m_streams;
     GUCEF::UInt64 m_nextHousekeepingInMs;
     GUCEF::UInt32 m_pulseIntervalInMs;
     bool m_factoryRegistered;

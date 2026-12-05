@@ -72,6 +72,11 @@
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
 
+#ifndef GUCEF_CORE_CSHA256_H
+#include "gucefCORE_CSha256.h"
+#define GUCEF_CORE_CSHA256_H
+#endif /* GUCEF_CORE_CSHA256_H ? */
+
 #include "gucefMcpCi_CCiUtils.h"
 
 /*-------------------------------------------------------------------------//
@@ -288,6 +293,39 @@ CCiUtils::PercentEncodePath( const CORE::CString& text )
 {GUCEF_TRACE;
 
     return PercentEncodeKeeping( text, '/' );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CCiUtils::FileSha256( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    static const UInt32 HashStepBytes = 1024 * 1024;
+    CORE::CFileAccess file;
+    if ( !file.Open( path, "rb" ) || !file.Opened() )
+        return CORE::CString::Empty;
+    CORE::CSha256 hasher;
+    CORE::CDynamicBuffer buffer( HashStepBytes, true );
+    for ( ;; )
+    {
+        const UInt32 got = file.Read( buffer.GetBufferPtr(), 1, HashStepBytes );
+        if ( got > 0 )
+            hasher.Update( buffer.GetConstBufferPtr(), got );
+        if ( got < HashStepBytes )
+            break;
+    }
+    file.Close();
+    UInt8 digest[ CORE::CSha256::DigestSize ];
+    hasher.Final( digest );
+    static const char* digits = "0123456789abcdef";
+    CORE::CString text;
+    for ( UInt32 i=0; i<CORE::CSha256::DigestSize; ++i )
+    {
+        text += digits[ digest[ i ] >> 4 ];
+        text += digits[ digest[ i ] & 0x0F ];
+    }
+    return text;
 }
 
 /*-------------------------------------------------------------------------*/

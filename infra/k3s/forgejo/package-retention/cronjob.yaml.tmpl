@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: package-retention
+  namespace: forgejo
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+          containers:
+            - name: purge
+              image: python:3.13-alpine
+              command: ["python3", "-I", "/scripts/purge.py"]
+              env:
+                - name: FORGEJO_URL
+                  value: "http://forgejo-http:__HTTP_PORT__"
+                - name: SCRATCH_OWNER
+                  value: "__SCRATCH_OWNER__"
+                - name: MAX_AGE_HOURS
+                  value: "__MAX_AGE_HOURS__"
+                - name: TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: package-retention-token
+                      key: token
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+          volumes:
+            - name: scripts
+              configMap:
+                name: package-retention

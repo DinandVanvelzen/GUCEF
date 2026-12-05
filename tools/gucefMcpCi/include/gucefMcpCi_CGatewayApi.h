@@ -123,6 +123,7 @@ class CGatewayApi
 
         GUCEF::Int32 status;
         GUCEF::CORE::CString body;              /**< JSON */
+        GUCEF::CORE::CString filePath;          /**< a file to stream instead of the body; whoever sends it removes it */
         bool pollAgain;                         /**< a waiting status of a run that is not finished: ask again later */
 
         CResponse( void );
@@ -136,6 +137,12 @@ class CGatewayApi
 
     /** The largest body of a request other than a chunk */
     static const GUCEF::UInt32 MaxJsonBodyBytes = 65536;
+
+    /** The path of the call that answers with a file */
+    static const char* ArtifactFilePath;
+
+    /** Where files wait to be streamed; what is left in it from before is removed. Without it no file is served */
+    void SetDownloadDirectory( const GUCEF::CORE::CString& directory );
 
     /** The service, the uploads and the receiver must outlive the API */
     CGatewayApi( CDirectCiService& service, CUploadStore& uploads, CBundleReceiver& receiver );
@@ -195,6 +202,10 @@ class CGatewayApi
     void CancelRun( const CRequest& request, CResponse& response );
     void Cleanup( const CRequest& request, CResponse& response );
     void GetImages( const CRequest& request, CResponse& response );
+
+    void GetArtifacts( const CRequest& request, CResponse& response );
+
+    void GetArtifactFile( const CRequest& request, CResponse& response );
     void Deploy( const CRequest& request, CResponse& response );
     void GetRelease( const CRequest& request, CResponse& response );
     void Rollback( const CRequest& request, CResponse& response );
@@ -218,6 +229,8 @@ class CGatewayApi
     CDirectCiService& m_service;
     CUploadStore& m_uploads;
     CBundleReceiver& m_receiver;
+    GUCEF::CORE::CString m_downloadDirectory;
+    GUCEF::UInt64 m_downloadCounter;
     GUCEF::UInt32 m_maxWaitSeconds;
     GUCEF::UInt32 m_maxFullLogBytes;
     TSentSnapshotMap m_sent;

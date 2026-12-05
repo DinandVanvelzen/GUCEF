@@ -1,7 +1,8 @@
 #!/bin/bash
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-KUBECONFIG_PATH="/etc/rancher/k3s/k3s.yaml"
+source "${SCRIPT_DIR}/lib.sh"
+fj_default_kubeconfig
 NAMESPACE="forgejo"
 PG_NAMESPACE="postgresql"
 PG_POD=""                  # empty: first pod in the PostgreSQL namespace
@@ -26,7 +27,6 @@ fi
 
 KC="kubectl --kubeconfig ${KUBECONFIG_PATH}"
 
-source "${SCRIPT_DIR}/lib.sh"
 fj_preflight
 fj_detect_storage_class
 fj_detect_host
@@ -140,8 +140,9 @@ fi
 # ---------------------------------------------------------------------------
 # Organizations (private) through the REST API
 # ---------------------------------------------------------------------------
+TOKEN_NAME="setup-$(date +%s)"
 TOKEN=$(fj admin user generate-access-token --username "${ADMIN_USER}" \
-    --token-name "setup-$(date +%s)" --scopes "write:organization,read:organization" --raw 2>/dev/null | tail -n 1)
+    --token-name "${TOKEN_NAME}" --scopes "write:organization,read:organization" --raw 2>/dev/null | tail -n 1)
 if [ -z "${TOKEN}" ]; then
     echo "ERROR: could not generate an admin API token."
     exit 1
@@ -150,7 +151,7 @@ fi
 LOCAL_PORT=13000
 ${KC} -n ${NAMESPACE} port-forward svc/${RELEASE}-http ${LOCAL_PORT}:${FORGEJO_HTTP_PORT} >/dev/null 2>&1 &
 PF_PID=$!
-trap 'kill ${PF_PID} 2>/dev/null' EXIT
+trap 'fj_delete_admin_token "http://127.0.0.1:${LOCAL_PORT}/api/v1" "${TOKEN_NAME}"; kill ${PF_PID} 2>/dev/null' EXIT
 for _ in $(seq 1 20); do
     curl -s -o /dev/null "http://127.0.0.1:${LOCAL_PORT}/api/v1/version" && break
     sleep 1
@@ -171,6 +172,39 @@ for ORG in ${FORGEJO_ORGS}; do
         fi
     fi
 done
+
+fj_delete_admin_token "http://127.0.0.1:${LOCAL_PORT}/api/v1" "${TOKEN_NAME}"
+kill ${PF_PID} 2>/dev/null
+trap - EXIT
+
+# ---------------------------------------------------------------------------
+# The mirrors of repos.conf, the scratch repository of the CI next to them, and the CI server of this machine
+# ---------------------------------------------------------------------------
+REPOS_FAIL=0
+CI_REPO_NAME="${FORGEJO_CI_REPO:-GUCEF}"
+if [ -f "${SCRIPT_DIR}/repos.conf" ]; then
+    echo
+    echo "Repositories of repos.conf"
+    KUBECONFIG_PATH="${KUBECONFIG_PATH}" bash "${SCRIPT_DIR}/sync-repos.sh" || REPOS_FAIL=1
+    CI_SOURCE=$(sed 's/\r//' "${SCRIPT_DIR}/repos.conf" | awk -v repo="${CI_REPO_NAME}" '$1 !~ /^#/ && $2 == repo && $3 == "pull" { print $4; exit }')
+    if [ -n "${CI_SOURCE}" ]; then
+        echo
+        echo "CI scratch repository"
+        # the seed is only used while the repository is empty
+        KUBECONFIG_PATH="${KUBECONFIG_PATH}" bash "${SCRIPT_DIR}/scratch-repo.sh" --seed "${CI_SOURCE}" || REPOS_FAIL=1
+        echo
+        echo "CI artifact publishing"
+        KUBECONFIG_PATH="${KUBECONFIG_PATH}" bash "${SCRIPT_DIR}/publish-setup.sh" || REPOS_FAIL=1
+    fi
+    # the CI server of this machine, when it still looks for a mirrored repository somewhere else
+    if [ -f /etc/gucef-ci/ci.json ]; then
+        python3 -I "${SCRIPT_DIR}/../ci/mcp/follow-mirror.py" /etc/gucef-ci/ci.json "${SCRIPT_DIR}/repos.conf" --check
+        if [ $? -eq 3 ]; then
+            echo "Updating the CI server (sudo ../ci/mcp/install.sh)"
+            sudo bash "${SCRIPT_DIR}/../ci/mcp/install.sh" --role gateway || { echo "ERROR: ../ci/mcp/install.sh failed."; REPOS_FAIL=1; }
+        fi
+    fi
+fi
 
 echo
 echo "=========================================================================="
@@ -198,4 +232,4 @@ if [ "${FORGEJO_HOST_AUTODETECTED}" = "true" ]; then
 fi
 echo "=========================================================================="
 ${KC} -n ${NAMESPACE} get svc
-exit ${ORG_FAIL}
+exit $(( ORG_FAIL || REPOS_FAIL ))

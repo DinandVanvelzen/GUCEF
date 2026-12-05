@@ -6,6 +6,7 @@
 #
 # usage: build_image.sh --env <service.env> [--tag TAG] [--dev-image IMAGE] [--runtime-base REPOSITORY] [--no-import]
 #                       [--save FILE] [--pull-base] [--builder auto|docker|buildkit]
+#                       [--deb FILE... --release NAME]
 #                       [--registry HOST[:PORT][/PATH] [--image-name NAME]
 #                        [--push [--also-tag TAG]... [--digest-file FILE]]] [--dry-run]
 #   --env FILE         the service file (service.env.example documents every key)
@@ -15,6 +16,10 @@
 #                      with buildkit it may be a registry reference, such as 172.16.1.125:32001/ci/gucef-dev-base:latest
 #   --runtime-base REPOSITORY  the repository of the runtime base image, used with the Debian release of the development
 #                      image as its tag (default bitnami/minideb; for example 172.16.1.125:32001/ci/minideb)
+#   --deb FILE         repeatable: make the image from Debian packages (<package>_<version>_<arch>.deb, built by
+#                      projects/CI/scripts/ci_deb.sh) instead of building from source: no development image is used. The
+#                      first is that of the program, the others are the GUCEF packages it depends on, all of them
+#   --release NAME     with --deb: the Debian release the packages were built on, the tag of the runtime base image
 #   --no-import        build only; docker keeps the image, k3s does not get it
 #   --save FILE        keep the image as a docker archive FILE (for a k3s host that is not this machine: copy it there and
 #                      run sudo k3s ctr images import FILE); with buildkit only without --push
@@ -90,6 +95,8 @@ NAME_GIVEN=""
 PUSH=false
 ALSO_TAGS=()
 DIGEST_FILE=""
+DEBS=()
+RELEASE=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --env) ENV_FILE="${2:?--env needs a file}"; shift ;;
@@ -106,6 +113,8 @@ while [ $# -gt 0 ]; do
         --also-tag) ALSO_TAGS+=( "${2:?--also-tag needs a tag}" ); shift ;;
         --digest-file) DIGEST_FILE="${2:?--digest-file needs a file}"; shift ;;
         --dry-run) DRY_RUN=true ;;
+        --deb) DEBS+=( "${2:?--deb needs a file}" ); shift ;;
+        --release) RELEASE="${2:?--release needs a name}"; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "build_image: unknown option $1" >&2; usage >&2; exit 2 ;;
     esac
@@ -119,6 +128,18 @@ fi
 for extra_tag in "${ALSO_TAGS[@]}"; do
     [[ "$extra_tag" =~ $TAG_PATTERN ]] || usage_error "the tag '$extra_tag' of --also-tag is not valid: letters, digits, '_', '.' and '-', at most 128 characters"
 done
+DEB="${DEBS[0]:-}"
+if [ -n "$DEB" ]; then
+    for file in "${DEBS[@]}"; do
+        [ -f "$file" ] || usage_error "the package $file of --deb does not exist"
+    done
+    [[ "$RELEASE" =~ ^[a-z][a-z0-9-]*$ ]] || usage_error "--deb needs --release with the name of a Debian release"
+    PACKAGE="$(basename "$DEB")"
+    PACKAGE="${PACKAGE%%_*}"
+    [[ "$PACKAGE" =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || usage_error "the file of --deb is not named <package>_<version>_<arch>.deb"
+else
+    [ -z "$RELEASE" ] || usage_error "--release needs --deb"
+fi
 case "$BUILDER" in
     auto|docker|buildkit) ;;
     *) usage_error "--builder takes auto, docker or buildkit, not '$BUILDER'" ;;
@@ -223,7 +244,9 @@ fi
 BOOTSTRAP_FILE="$(gs_env_path "$BOOTSTRAP_INI")"
 [ -f "$BOOTSTRAP_FILE" ] || gs_fail "the bootstrap file $BOOTSTRAP_FILE does not exist"
 DOCKERFILE_TEMPLATE="${DOCKERFILE:-}"
-if [ -z "$DOCKERFILE_TEMPLATE" ]; then
+if [ -n "$DEB" ]; then
+    DOCKERFILE_TEMPLATE="$KIT_DIR/docker/gucef_service.deb.dockerfile.template"
+elif [ -z "$DOCKERFILE_TEMPLATE" ]; then
     DOCKERFILE_TEMPLATE="$KIT_DIR/docker/gucef_service.dockerfile.template"
 else
     DOCKERFILE_TEMPLATE="$(gs_env_path "$DOCKERFILE_TEMPLATE")"
@@ -258,6 +281,7 @@ gs_render "$DOCKERFILE_TEMPLATE" "$SCRATCH/Dockerfile"
 BUILD_ARGS=( --build-arg "DEV_IMAGE=$DEV_IMAGE" --build-arg "IMAGE_TARGETS=$IMAGE_TARGETS"
              --build-arg "TARGETS_CHECKOUT=$TARGETS_CHECKOUT" --build-arg "REVISION=$REVISION"
              --build-arg "PLUGIN_LINKS=${PLUGIN_LINKS:-}" --build-arg "EXTRA_PROGRAMS=${EXTRA_PROGRAMS:-}" )
+[ -z "$DEB" ] || BUILD_ARGS=( --build-arg "PACKAGE=$PACKAGE" --build-arg "REVISION=$REVISION" )
 # the runtime base goes to the build only when it is given, so the docker command of the local flow stays as it was
 ! $RUNTIME_BASE_GIVEN || BUILD_ARGS+=( --build-arg "RUNTIME_BASE=$RUNTIME_BASE" )
 # the same build arguments as options of buildctl
@@ -331,8 +355,10 @@ if [ -n "$REGISTRY_USER" ]; then
     AUTH_ENV=( env "DOCKER_CONFIG=$SCRATCH/registry-auth" )
 fi
 
-# 3. the release and the libssl runtime package of the development image
-if [ "$BUILDER" = "docker" ]; then
+# 3. the release and the libssl runtime package: those of the package, or of the development image
+if [ -n "$DEB" ]; then
+    MINIDEB_RELEASE="$RELEASE"
+elif [ "$BUILDER" = "docker" ]; then
     docker image inspect "$DEV_IMAGE" > /dev/null 2>&1 || gs_fail "the development image $DEV_IMAGE is not in docker; build it with infra/k3s/gucef_dev/create_github_gucef_dev_base_image.sh"
     MINIDEB_RELEASE="$(docker run --rm --entrypoint /bin/sh "$DEV_IMAGE" -c '. /etc/os-release; echo "$VERSION_CODENAME"' | tr -d '\r\n')"
     [ -n "$MINIDEB_RELEASE" ] || gs_fail "cannot read the Debian release of $DEV_IMAGE"
@@ -360,17 +386,27 @@ PROBE
     SSL_PACKAGE="$(tr -d '\r\n' < "$PROBE/out/ssl" 2> /dev/null || true)"
     [ -n "$SSL_PACKAGE" ] || gs_fail "cannot find the libssl3 runtime package in $DEV_IMAGE"
 fi
-# the C++ runtime, OpenSSL, the CA certificates, libX11 (libgucefCORE links it), and what the service adds
-RUNTIME_PACKAGES="ca-certificates libstdc++6 $SSL_PACKAGE libx11-6 ${RUNTIME_EXTRA_PACKAGES:-}"
+# the C++ runtime, OpenSSL, the CA certificates, libX11 (libgucefCORE links it), and what the service adds; a Debian
+# package names the libraries it links itself
+if [ -n "$DEB" ]; then
+    RUNTIME_PACKAGES="ca-certificates ${RUNTIME_EXTRA_PACKAGES:-}"
+else
+    RUNTIME_PACKAGES="ca-certificates libstdc++6 $SSL_PACKAGE libx11-6 ${RUNTIME_EXTRA_PACKAGES:-}"
+fi
 if [ "$BUILDER" = "docker" ] && ! docker image inspect "$RUNTIME_BASE:$MINIDEB_RELEASE" > /dev/null 2>&1; then
     $PULL_BASE || gs_fail "the runtime base image $RUNTIME_BASE:$MINIDEB_RELEASE is not in docker; run again with --pull-base to download it"
     docker pull "$RUNTIME_BASE:$MINIDEB_RELEASE"
 fi
 
 # 4. the context and the build
-GUCEF_HOME="$GUCEF_HOME" "$SCRIPT_DIR/make_context.sh" "$SCRATCH/context" "${EXTRA_ARGS[@]}"
-mkdir -p "$SCRATCH/context/service"
-cp "$BOOTSTRAP_FILE" "$SCRATCH/context/service/bootstrap.ini"
+if [ -n "$DEB" ]; then
+    mkdir -p "$SCRATCH/context/debs"
+    cp "${DEBS[@]}" "$SCRATCH/context/debs/"
+else
+    GUCEF_HOME="$GUCEF_HOME" "$SCRIPT_DIR/make_context.sh" "$SCRATCH/context" "${EXTRA_ARGS[@]}"
+    mkdir -p "$SCRATCH/context/service"
+    cp "$BOOTSTRAP_FILE" "$SCRATCH/context/service/bootstrap.ini"
+fi
 DIGEST=""
 if [ "$BUILDER" = "docker" ]; then
     TAG_ARGS=()

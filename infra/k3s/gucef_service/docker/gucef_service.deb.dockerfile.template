@@ -1,0 +1,43 @@
+# Copyright (C) 1998 - 2026.  Dinand Vanvelzen. Licensed under the Apache License, Version 2.0.
+#
+# Container image of a GUCEF service made from Debian packages (projects/CI/scripts/ci_deb.sh), rendered by
+# scripts/build_image.sh --deb: nothing is compiled. The image is the slim base of the distribution the packages were
+# built on with the package of the program and the packages it depends on (its modules and plugins, in /opt/gucef). The
+# tree of the program is at /opt/@SERVICE_NAME@ as in the image gucef_service.dockerfile.template builds from source, with
+# a link at its path in the package. MINIDEB_RELEASE, PACKAGE and RUNTIME_PACKAGES come from build_image.sh.
+#
+# Build context: debs/.
+
+ARG MINIDEB_RELEASE
+ARG RUNTIME_BASE=bitnami/minideb
+
+FROM ${RUNTIME_BASE}:${MINIDEB_RELEASE}
+ARG PACKAGE
+ARG RUNTIME_PACKAGES
+ARG REVISION=unknown
+LABEL org.opencontainers.image.title="@SERVICE_PROGRAM@" \
+      org.opencontainers.image.revision="${REVISION}"
+
+COPY debs /tmp/debs
+RUN apt-get update -qq \
+ && apt-get install -y --no-install-recommends /tmp/debs/*.deb ${RUNTIME_PACKAGES} \
+ && rm -rf /tmp/debs /var/lib/apt/lists/* \
+ && mv "/opt/gucef/${PACKAGE}" /opt/@SERVICE_NAME@ \
+ && ln -s /opt/@SERVICE_NAME@ "/opt/gucef/${PACKAGE}"
+
+# fails the build when a program, library or plugin does not resolve inside /opt/@SERVICE_NAME@ or the base image
+RUN /opt/@SERVICE_NAME@/bin/check_libs.sh /opt/@SERVICE_NAME@ --shared /opt/gucef --program @SERVICE_PROGRAM@ \
+ && mkdir -p /data /tmp \
+ && chown 10001:10001 /data \
+ && chmod 1777 /tmp
+
+# HOME and the cache directory are the writable /tmp (an emptyDir in the pod); logging to stderr, which k3s collects
+ENV GUCEF_CONSOLE_LOGGER=stderr \
+    HOME=/tmp \
+    XDG_CACHE_HOME=/tmp
+
+USER 10001:10001
+WORKDIR /tmp
+@EXPOSE_LINE@
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/opt/@SERVICE_NAME@/bin/@SERVICE_PROGRAM@"]

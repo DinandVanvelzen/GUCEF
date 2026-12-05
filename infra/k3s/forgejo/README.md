@@ -134,6 +134,11 @@ pushes, so the scratch repository sits next to it. `./scratch-repo.sh` (idempote
   `~/.config/gucef-k3s/forgejo-secrets.env`. It is never printed.
 - Private repository `ci/GUCEF` (`FORGEJO_CI_OWNER`/`FORGEJO_CI_REPO`; the owner is created as a private organization when
   missing), Actions enabled, `ci-bot` collaborator with write access.
+- Its default branch is `scratch-home`, which holds no workflows: Forgejo takes schedules from the default branch, so the
+  scratch repository builds what is submitted to it and nothing by itself. The mirror builds the published code on pushes
+  and nightly.
+- `ci-bot` collaborator with read access of the mirror (`FORGEJO_CI_MIRROR`, default the pull mirror in `repos.conf`), so the CI
+  tools can say how the published code builds.
 - Team `publishers` of the owner `ci` (permission `write`, all repositories, units `repo.code`, `repo.releases`,
   `repo.packages`) with `ci-bot` as member, created when missing; an existing team is kept as it is (a warning when it
   cannot write packages). Forgejo derives the package rights of an organization from team membership, as Gitea does
@@ -146,7 +151,7 @@ pushes, so the scratch repository sits next to it. `./scratch-repo.sh` (idempote
   during that push, so it starts no CI run.
 - `--report-token` gives `ci-bot` a new token with scope `write:package` (earlier ones of this script are deleted) and stores
   it as the Actions secrets `CI_REPORT_TOKEN` and `CI_REGISTRY_TOKEN` of the scratch repository (one token, two names: the
-  report upload and the image push). Without that secret the cells still build and write
+  report upload and the image push), and as `CI_REPORT_TOKEN` of the mirror. Without that secret the cells still build and write
   their reports, they only skip the upload. Run it once after the first setup, and again to rotate the token.
 - `--gateway-token FILE` gives `ci-bot` an access token for the CI gateway (`gucefMcpCi --mode gateway`, see
   [../ci/mcp/README.md](../ci/mcp/README.md)) and writes it to FILE with mode 0600; the directory of FILE must exist.
@@ -171,3 +176,57 @@ uploads them with `CI_REPORT_TOKEN` to the generic package registry of `ci-bot`:
 `<run id>-<cell id>`, for example `http://<host>:32001/api/packages/ci-bot/generic/ci-reports/<run id>-<cell id>/report.json`.
 The upload is one function in `ci_cell.sh` (`upload_report`) and is still to be confirmed on the live Forgejo; upload
 failures are warnings. Test applications listed in `projects/CI/matrix/test-skip.txt` are not run.
+
+## Mirrors and CI repositories
+
+`./setup.sh` also applies `repos.conf` (`sync-repos.sh`), sets up the CI scratch repository next to the mirror
+(`scratch-repo.sh`), sets up artifact publishing (`publish-setup.sh`) and, when the CI server of this machine looks for the mirrored repository under another owner, updates
+it (`../ci/mcp/install.sh`, with sudo). All of it can be run again at any time.
+
+An open source project goes under the owner it has at its source, marked `public` in `repos.conf`: anyone who reaches
+Forgejo can read and clone it without signing in.
+
+## CI artifacts
+
+CI publishes Debian packages and container images to the package registry of Forgejo.
+
+| Build | Owner of the packages | Readable by | Kept |
+|---|---|---|---|
+| a published branch, built by the mirror | the owner of the mirror | everyone, when the mirror is public | until deleted |
+| any other ref (a scratch build) | `ci-scratch` | signed in members | 24 hours (`FORGEJO_CI_SCRATCH_RETENTION_HOURS`) |
+
+Each side has its own upload account: the scratch repository holds the token of `ci-bot`, which cannot write to the owner
+of the mirror; the mirror holds that of `ci-publish`. The CronJob `package-retention` deletes expired scratch packages.
+
+- **Debian**: one package per module, plugin and program, made by `projects/CI/scripts/ci_deb.sh` from the executable
+  targets (`projects/CMake/targets/GUCEF_exe_*`, test applications left out). A program package depends on the packages
+  of the libraries and plugins it needs, so installing it brings them; libraries are in `/opt/gucef/lib`, plugins in
+  `/opt/gucef/plugins`, a program in `/opt/gucef/<program>` with a link `/usr/bin/<program>`. The mirror builds all of
+  them (its variable `CI_PUBLISH_PACKAGES`,
+  `FORGEJO_CI_PUBLISH_PACKAGES`); a manual run builds those its `packages` input names. To install from the feed of a
+  public owner:
+
+      sudo curl -o /etc/apt/keyrings/forgejo.asc http://<forgejo>:32001/api/packages/<owner>/debian/repository.key
+      echo "deb [signed-by=/etc/apt/keyrings/forgejo.asc] http://<forgejo>:32001/api/packages/<owner>/debian bookworm main" | sudo tee /etc/apt/sources.list.d/forgejo.list
+      sudo apt update && sudo apt install gucefchathub
+
+  What a run builds follows from `Project.xml` and the commits (`projects/CI/scripts/ci_package_plan.py`): the version
+  of a module is that of the last commit that touched its sources or a header it is compiled against, and a target is
+  compiled only when the feed lacks the package of one of its modules at that version. Packages depend on the interface
+  of a library (its headers), so a fix that changes no header replaces only the package of that library; `apt upgrade`
+  picks it up. A scratch build builds everything it is asked for. `Project.xml` has to be regenerated and committed with
+  a change of modules or dependencies; a build that makes a module `Project.xml` does not list fails.
+
+- **Container images**: those of `projects/CI/matrix/images.json`, as `<forgejo>:32001/<owner>/<name>:sha-<commit>`,
+  each as soon as the packages of its program exist: a product that fails to build, in the packages job or in a matrix
+  cell, does not hold back the others. An image installs the Debian package of its program, and so its
+  dependencies, on the release they were built on; nothing is compiled for it. The mirror builds all of them (its variable `CI_PUBLISH_IMAGES`,
+  `FORGEJO_CI_PUBLISH_IMAGES`); a manual run builds the ones its `images` input names.
+
+- **Tests gate publishing**: before the packages job uploads anything, it runs the tests (`<module>_TestApp`) of the
+  modules about to be published and of the modules that depend on them. A failed test holds back its module and every
+  package, program and image that depends on it; everything else is published, and the run is marked failed. To publish
+  despite failed tests, set the input `publishFailedTests` of a manual run (`publish_failed_tests` of the CI MCP), or for
+  the runs of the mirror `FORGEJO_CI_PUBLISH_FAILED_TESTS=true` and run `publish-setup.sh` again. The report of the
+  packages job lists what was published, held back or published despite which tests. Applications that cannot run on a
+  CI runner at all belong in `projects/CI/matrix/test-skip.txt`.

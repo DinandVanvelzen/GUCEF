@@ -113,6 +113,11 @@ class CDirectCiService : public ICiService
                          GUCEF::CORE::CString& error            ,
                          ICiProgress* progress = GUCEF_NULL     ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool ListRuns( const GUCEF::CORE::CString& ciId        ,
+                           GUCEF::UInt32 maxRuns                   ,
+                           GUCEF::vector< CCiRunStatus >& runs     ,
+                           GUCEF::CORE::CString& error             ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual bool Status( const GUCEF::CORE::CString& runId      ,
                          GUCEF::UInt32 waitSeconds              ,
                          CCiRunStatus& status                   ,
@@ -140,6 +145,18 @@ class CDirectCiService : public ICiService
     virtual bool Images( const GUCEF::CORE::CString& runId      ,
                          CCiImageReport& report                 ,
                          GUCEF::CORE::CString& error            ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool Artifacts( const GUCEF::CORE::CString& runId   ,
+                            CCiArtifactList& list               ,
+                            GUCEF::CORE::CString& error         ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool FetchArtifact( const GUCEF::CORE::CString& runId       ,
+                                const GUCEF::CORE::CString& name        ,
+                                const GUCEF::CORE::CString& targetPath  ,
+                                GUCEF::UInt64 maxBytes                  ,
+                                CCiArtifact& fetched                    ,
+                                GUCEF::CORE::CString& error             ,
+                                ICiProgress* progress = GUCEF_NULL      ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool Deploy( const GUCEF::CORE::CString& ciId         ,
                          const GUCEF::CORE::CString& image        ,

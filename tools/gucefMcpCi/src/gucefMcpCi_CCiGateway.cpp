@@ -82,6 +82,11 @@
 #define GUCEF_WEB_CMCPSTATICBEARERAUTHENTICATOR_H
 #endif /* GUCEF_WEB_CMCPSTATICBEARERAUTHENTICATOR_H ? */
 
+#ifndef GUCEF_CORE_DVCPPFILEUTILS_H
+#include "dvcppfileutils.h"
+#define GUCEF_CORE_DVCPPFILEUTILS_H
+#endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
+
 #include "gucefMcpCi_CCiUtils.h"
 #include "gucefMcpCi_CCiGateway.h"
 
@@ -107,6 +112,11 @@ static const UInt32 BusyPulseIntervalInMs = 20;
 static const UInt32 IdlePulseIntervalInMs = 1000;
 static const UInt32 StopWaitInMs = 60000;
 static const UInt32 BodyTimeoutInMs = 300000;
+static const UInt32 MaxDownloads = 4;
+static const UInt32 StreamStepBytes = 256 * 1024;
+static const UInt32 StreamBacklogBytes = 2 * 1024 * 1024;   /**< well below the backlog at which the server gives up on a client */
+static const UInt32 StreamStepsPerPulse = 8;
+static const UInt64 StreamStallInMs = 120000;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -293,8 +303,22 @@ CCiGateway::CPending::CPending( void )
     , future( GUCEF_NULL )
     , isPoll( false )
     , isChunk( false )
+    , isDownload( false )
     , nextCheckInMs( 0 )
     , receivedInMs( 0 )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CCiGateway::CStream::CStream( void )
+    : exchange()
+    , file()
+    , path()
+    , size( 0 )
+    , sent( 0 )
+    , lastProgressInMs( 0 )
 {GUCEF_TRACE;
 
 }
@@ -314,6 +338,7 @@ CCiGateway::CCiGateway( CGatewayApi& api, CGatewayTokens& tokens, CUploadStore& 
     , m_running()
     , m_waiting()
     , m_parked()
+    , m_streams()
     , m_nextHousekeepingInMs( 0 )
     , m_pulseIntervalInMs( 0 )
     , m_factoryRegistered( false )
@@ -476,6 +501,9 @@ CCiGateway::ReleasePending( void )
         }
         lists[ l ]->clear();
     }
+    for ( size_t i=0; i<m_streams.size(); ++i )
+        ReleaseStream( m_streams[ i ] );
+    m_streams.clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -514,7 +542,7 @@ CCiGateway::UpdatePulses( void )
 {GUCEF_TRACE;
 
     // fast while something is pending, slow for the housekeeping otherwise: idle the gateway costs next to nothing
-    const UInt32 wanted = ( m_running.empty() && m_waiting.empty() && m_parked.empty() ) ? IdlePulseIntervalInMs : BusyPulseIntervalInMs;
+    const UInt32 wanted = ( m_running.empty() && m_waiting.empty() && m_parked.empty() && m_streams.empty() ) ? IdlePulseIntervalInMs : BusyPulseIntervalInMs;
     if ( wanted == m_pulseIntervalInMs || m_pulseGenerator.IsNULL() )
         return;
     m_pulseIntervalInMs = wanted;
@@ -695,6 +723,13 @@ CCiGateway::OnHttpRequest( WEB::CHTTPServer& server             ,
         return;
     }
 
+    const bool isDownload = request.requestUri == CGatewayApi::ArtifactFilePath;
+    if ( isDownload && CountDownloads() >= MaxDownloads )
+    {
+        SendError( exchange, 503, "busy", "the gateway has " + CORE::UInt32ToString( MaxDownloads ) + " downloads in hand; try again shortly" );
+        return;
+    }
+
     const bool isChunk = request.requestType == "PUT";
     if ( isChunk && CountChunks() >= m_settings.maxPendingChunks )
     {
@@ -704,6 +739,7 @@ CCiGateway::OnHttpRequest( WEB::CHTTPServer& server             ,
 
     CPending* pending = GUCEF_NEW CPending();
     pending->isChunk = isChunk;
+    pending->isDownload = isDownload;
     pending->request.method = request.requestType;
     pending->request.path = request.requestUri;
     pending->request.parameters = parameters;
@@ -743,6 +779,16 @@ CCiGateway::OnHttpExchangeClosed( WEB::CHTTPServer& server           ,
         stillParked.push_back( pending );
     }
     m_parked = stillParked;
+
+    TStreamVector stillStreaming;
+    for ( size_t i=0; i<m_streams.size(); ++i )
+    {
+        if ( m_streams[ i ]->exchange->GetExchangeId() == exchange.GetExchangeId() )
+            ReleaseStream( m_streams[ i ] );
+        else
+            stillStreaming.push_back( m_streams[ i ] );
+    }
+    m_streams = stillStreaming;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -847,8 +893,113 @@ CCiGateway::Finish( CPending* pending )
         pending->nextCheckInMs = next < pending->request.pollDeadlineInMs ? next : pending->request.pollDeadlineInMs;
         return false;
     }
-    Answer( *pending, result->response );
+    if ( !result->response.filePath.IsNULLOrEmpty() )
+        StartStream( *pending, result->response.filePath );
+    else
+        Answer( *pending, result->response );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CCiGateway::CountDownloads( void ) const
+{GUCEF_TRACE;
+
+    UInt32 downloads = (UInt32) m_streams.size();
+    for ( size_t i=0; i<m_running.size(); ++i )
+        if ( m_running[ i ]->isDownload )
+            ++downloads;
+    for ( size_t i=0; i<m_waiting.size(); ++i )
+        if ( m_waiting[ i ]->isDownload )
+            ++downloads;
+    return downloads;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CCiGateway::ReleaseStream( CStream* stream )
+{GUCEF_TRACE;
+
+    stream->file.Close();
+    CORE::DeleteFile( stream->path );
+    GUCEF_DELETE stream;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CCiGateway::StartStream( CPending& pending, const CORE::CString& filePath )
+{GUCEF_TRACE;
+
+    CStream* stream = GUCEF_NEW CStream();
+    stream->path = filePath;
+    stream->exchange = pending.exchange;
+    if ( stream->exchange.IsNULL() || !stream->exchange->IsOpen() )
+    {
+        ReleaseStream( stream );
+        return;
+    }
+    if ( !stream->file.Open( filePath, "rb" ) || !stream->file.Opened() )
+    {
+        SendError( *stream->exchange, 500, "io", "the file could not be read" );
+        ReleaseStream( stream );
+        return;
+    }
+    stream->size = CORE::FileSize( filePath );
+    stream->lastProgressInMs = CCiUtils::MonotonicMs();
+
+    WEB::CHttpResponseData head;
+    head.statusCode = 200;
+    head.contentType = "application/octet-stream";
+    head.otherHeaders[ "Cache-Control" ] = "no-store";
+    head.otherHeaders[ "X-Content-Type-Options" ] = "nosniff";
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "gucefMcpCi: Gateway: " << pending.request.machineId << " " << pending.request.path <<
+                      " -> 200, sending " << CCiUtils::FormatBytes( stream->size ) );
+    if ( !stream->exchange->BeginStream( head ) )
+    {
+        ReleaseStream( stream );
+        return;
+    }
+    m_streams.push_back( stream );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CCiGateway::PumpStreams( UInt64 nowInMs )
+{GUCEF_TRACE;
+
+    // sending can close an exchange, which calls back into OnHttpExchangeClosed(): the list is taken over first
+    TStreamVector streams;
+    streams.swap( m_streams );
+    CORE::CDynamicBuffer buffer( StreamStepBytes, true );
+    for ( size_t i=0; i<streams.size(); ++i )
+    {
+        CStream* stream = streams[ i ];
+        bool broken = !stream->exchange->IsOpen();
+        for ( UInt32 step=0; !broken && step<StreamStepsPerPulse && stream->sent < stream->size &&
+                             stream->exchange->GetStreamBacklogBytes() < StreamBacklogBytes; ++step )
+        {
+            const UInt32 got = stream->file.Read( buffer.GetBufferPtr(), 1, StreamStepBytes );
+            broken = 0 == got || !stream->exchange->SendStreamData( buffer.GetConstBufferPtr(), got );
+            if ( !broken )
+            {
+                stream->sent += got;
+                stream->lastProgressInMs = nowInMs;
+            }
+        }
+        // a client that takes nothing gives up its place; it sees a file that is too short
+        if ( broken || stream->sent >= stream->size || nowInMs - stream->lastProgressInMs > StreamStallInMs )
+        {
+            if ( stream->exchange->IsOpen() )
+                stream->exchange->EndStream();
+            ReleaseStream( stream );
+            continue;
+        }
+        m_streams.push_back( stream );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -900,6 +1051,8 @@ CCiGateway::OnPulse( CORE::CNotifier* notifier, const CORE::CEvent& eventId, COR
         m_parked = stillParked;
     }
     LaunchWaiting();
+    if ( !m_streams.empty() )
+        PumpStreams( now );
 
     if ( now >= m_nextHousekeepingInMs )
     {

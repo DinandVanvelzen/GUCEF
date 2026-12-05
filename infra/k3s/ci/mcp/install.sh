@@ -20,7 +20,8 @@
 #            gateway API on https://<this machine>:8792 for the proxies of the lab:
 #              - the system user gucef-ci, /var/lib/gucef-ci and /etc/gucef-ci
 #              - the CI registry /etc/gucef-ci/ci.json, made from
-#                infra/k3s/lablink/ci.json.example when missing, never replaced;
+#                infra/k3s/lablink/ci.json.example when missing, never replaced (only the owner of a repository that
+#                forgejo/repos.conf mirrors follows that mirror, follow-mirror.py);
 #                the lablink hub serves the same file (LAB_CI_REGISTRY)
 #              - the hashes of the gateway tokens the hub makes for the approved
 #                machines: /var/lib/gucef-ci/tokens/gateway-tokens
@@ -113,6 +114,13 @@ HTTP_STATE_DIR="/var/lib/gucef-ci-mcp"
 HTTP_TOKEN_FILE="${HTTP_STATE_DIR}/token"
 HTTP_RUN_SCRIPT="${INSTALL_ROOT}/http-run.sh"
 HTTP_ENV="${CONFIG_DIR}/mcp-http.env"
+# the read-only server for the chat bots of the cluster
+READONLY_SERVICE="gucef-ci-readonly"
+READONLY_DIR="${STATE_DIR}/readonly"
+READONLY_TOKEN_FILE="${STATE_DIR}/readonly.token"
+READONLY_CLIENT_TOKEN="${STATE_DIR}/readonly-client.token"
+READONLY_RUN_SCRIPT="${INSTALL_ROOT}/readonly-run.sh"
+READONLY_ENV="${CONFIG_DIR}/readonly.env"
 MCP_SERVICE_ENV="/etc/gucef-mcp/config.env"
 
 usage()
@@ -140,6 +148,13 @@ while [ $# -gt 0 ]; do
 done
 
 dry() { [ "${DRY_RUN}" = "true" ]; }
+# whether the Matrix deployment of this checkout gives accounts the CI tools
+matrix_wants_ci()
+{
+    local file="${K3S_DIR}/matrix/config.env"
+    [ -f "${file}" ] || return 1
+    [ -n "$( set +u; . <(sed 's/\r$//' "${file}") > /dev/null 2>&1; printf '%s' "${MATRIX_CI_USERS:-}" )" ]
+}
 # runs a command that changes the system; in a dry run it is only printed
 run()
 {
@@ -215,6 +230,9 @@ CI_ALLOW="${CI_ALLOW:-}"
 CI_LOCAL_TOKEN="${CI_LOCAL_TOKEN:-true}"
 CI_HTTP="${CI_HTTP:-auto}"
 CI_HTTP_PORT="${CI_HTTP_PORT:-38791}"
+CI_READONLY="${CI_READONLY:-auto}"
+CI_READONLY_PORT="${CI_READONLY_PORT:-38793}"
+CI_READONLY_ALLOW="${CI_READONLY_ALLOW:-10.42.0.0/16}"
 # unset: the deploy machines of the hub stay as its settings have them; set (also empty): they become this list
 CI_DEPLOY_MACHINES_SET=false
 if [ -n "${CI_DEPLOY_MACHINES+set}" ]; then
@@ -251,6 +269,18 @@ case "${CI_HTTP}" in
     auto|true|false) ;;
     *) echo "ERROR: CI_HTTP is auto, true or false, not ${CI_HTTP}."; exit 1 ;;
 esac
+case "${CI_READONLY}" in
+    auto|true|false) ;;
+    *) echo "ERROR: CI_READONLY is auto, true or false, not ${CI_READONLY}."; exit 1 ;;
+esac
+if ! [[ "${CI_READONLY_PORT}" =~ ^[0-9]+$ ]] || [ "${CI_READONLY_PORT}" -lt 30000 ] || [ "${CI_READONLY_PORT}" -gt 65535 ]; then
+    echo "ERROR: CI_READONLY_PORT=${CI_READONLY_PORT} is no port from 30000 to 65535."
+    exit 1
+fi
+if ! [[ "${CI_READONLY_ALLOW}" =~ ^[0-9./]+$ ]]; then
+    echo "ERROR: CI_READONLY_ALLOW=${CI_READONLY_ALLOW} is no network such as 10.42.0.0/16."
+    exit 1
+fi
 if ! [[ "${CI_HTTP_PORT}" =~ ^[0-9]+$ ]] || [ "${CI_HTTP_PORT}" -lt 1024 ] || [ "${CI_HTTP_PORT}" -gt 65535 ]; then
     echo "ERROR: CI_HTTP_PORT=${CI_HTTP_PORT} is no port from 1024 to 65535."
     exit 1
@@ -497,6 +527,17 @@ elif [ "${ROLE}" = "gateway" ]; then
         run install -m 644 -o root -g root "${K3S_DIR}/lablink/ci.json.example" "${REGISTRY_FILE}" || exit 1
         REGISTRY_SEEDED=true
     fi
+    # the published repository is where the mirror of forgejo/repos.conf is
+    MIRRORS_FILE="${K3S_DIR}/forgejo/repos.conf"
+    if [ -f "${MIRRORS_FILE}" ] && [ -f "${REGISTRY_FILE}" ]; then
+        FOLLOW_ARGS=("${REGISTRY_FILE}" "${MIRRORS_FILE}")
+        dry && FOLLOW_ARGS+=(--check)
+        python3 -I "${SCRIPT_DIR}/follow-mirror.py" "${FOLLOW_ARGS[@]}"
+        case $? in
+            0|3) ;;
+            *) echo "WARNING: ${REGISTRY_FILE} could not be compared with ${MIRRORS_FILE}." ;;
+        esac
+    fi
     REGISTRY_SHA256="$(sha256sum "${REGISTRY_FILE}" 2>/dev/null | cut -c1-64)"
 
     # -----------------------------------------------------------------------
@@ -534,6 +575,7 @@ put "\${SOURCE_DIR}/tls.key" "\${TARGET_DIR}/tls.key" 600 || exit 1
 if [ "\${1:-}" = "--restart" ]; then
     if [ "\${CHANGED}" = "true" ]; then
         systemctl try-restart ${SERVICE}.service
+        systemctl try-restart ${READONLY_SERVICE}.service 2>/dev/null
     fi
     if systemctl is-enabled --quiet ${SERVICE}.service && ! systemctl is-active --quiet ${SERVICE}.service; then
         systemctl start ${SERVICE}.service
@@ -968,6 +1010,140 @@ PYEOF
 fi
 
 # ---------------------------------------------------------------------------
+# The read-only MCP server for the chat bots of the cluster (matrix/setup.sh): what the CI ran and why it failed,
+# over TLS with a token that can change nothing
+# ---------------------------------------------------------------------------
+READONLY_STATE=""
+if [ "${ROLE}" = "gateway" ] && [ "${UPGRADE}" = "true" ]; then
+    [ "${VERSION_CHANGED}" = "true" ] && run systemctl try-restart "${READONLY_SERVICE}.service"
+elif [ "${ROLE}" = "gateway" ] && { [ "${CI_READONLY}" = "true" ] || { [ "${CI_READONLY}" = "auto" ] && matrix_wants_ci; }; }; then
+    if [ -z "${CLAUDE_HOME}" ]; then
+        READONLY_STATE="not installed: no user to give its token to. Run this with sudo from the user that runs matrix/setup.sh"
+    else
+        READONLY_CHANGED=false
+        READONLY_TOKEN="$(cat "${READONLY_TOKEN_FILE}" 2>/dev/null)"
+        if [ -z "${READONLY_TOKEN}" ]; then
+            READONLY_TOKEN="$(python3 -I -c 'import secrets; print(secrets.token_hex(32))')" || exit 1
+            READONLY_CHANGED=true
+        fi
+        put_file "${READONLY_TOKEN_FILE}" 600 "${CI_GATEWAY_USER}:${GATEWAY_GROUP}" "${READONLY_TOKEN}" || exit 1
+        put_file "${READONLY_CLIENT_TOKEN}" 600 "${CLAUDE_USER}:${CLAUDE_GROUP}" "${READONLY_TOKEN}" || exit 1
+        unset READONLY_TOKEN
+        [ -d "${READONLY_DIR}" ] || run install -d -m 750 -o "${CI_GATEWAY_USER}" -g "${GATEWAY_GROUP}" "${READONLY_DIR}"
+        READONLY_ADDRESS="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)"
+        [ -n "${READONLY_ADDRESS}" ] || READONLY_ADDRESS="$(hostname -I | awk '{print $1}')"
+        READONLY_URL="https://${READONLY_ADDRESS}:${CI_READONLY_PORT}/mcp"
+
+        put_file "${READONLY_RUN_SCRIPT}" 755 root:root "$(cat <<EOS
+#!/bin/bash
+# Starts the read-only CI MCP server of the service ${READONLY_SERVICE}, written by ci/mcp/install.sh
+. ${GATEWAY_ENV}
+ARGS=(--mode direct --read-only --listen-tls "0.0.0.0:${CI_READONLY_PORT}" --tls-cert ${TLS_DIR}/tls.crt --tls-key ${TLS_DIR}/tls.key
+      --token-file ${READONLY_TOKEN_FILE} --ci-config ${REGISTRY_FILE} --forgejo-token-file ${FORGEJO_TOKEN_FILE}
+      --lablink-ci-dir none --work-dir ${READONLY_DIR} --log-dir ${READONLY_DIR}/logs)
+# ci_release_status reads the cluster; nothing can be deployed
+if [ -n "\${CI_KUBECONFIG:-}" ] && [ -n "\${CI_KUBECTL:-}" ] && [ -r "\${CI_KUBECONFIG}" ]; then
+    ARGS+=(--kubeconfig "\${CI_KUBECONFIG}" --kubectl "\${CI_KUBECTL}")
+fi
+HOST="\$(hostname)"
+for name in "\${HOST}" "\${HOST,,}" "\$(hostname -f 2>/dev/null)" \$(hostname -I 2>/dev/null); do
+    [ -n "\${name}" ] && ARGS+=(--allowed-host "\${name}")
+done
+exec ${CI_PROGRAM} "\${ARGS[@]}"
+EOS
+)" || exit 1
+        [ "${FILE_CHANGED}" = "true" ] && READONLY_CHANGED=true
+        put_file "${UNIT_DIR}/${READONLY_SERVICE}.service" 644 root:root "$(cat <<EOS
+[Unit]
+Description=GUCEF CI MCP server, read only, for the chat bots of the cluster
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=${TLS_DIR}/tls.key
+ConditionPathExists=${FORGEJO_TOKEN_FILE}
+
+[Service]
+User=${CI_GATEWAY_USER}
+Group=${GATEWAY_GROUP}
+WorkingDirectory=${READONLY_DIR}
+Environment=HOME=${STATE_DIR}
+ExecStart=${READONLY_RUN_SCRIPT}
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=30
+UMask=0077
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=${STATE_DIR}
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
+EOS
+)" || exit 1
+        READONLY_UNIT_CHANGED="${FILE_CHANGED}"
+        # where it is and what a client needs, for matrix/setup.sh
+        put_file "${READONLY_ENV}" 644 root:root "$(cat <<EOS
+# written by ci/mcp/install.sh: how the read-only CI MCP server is reached
+CI_READONLY_URL="${READONLY_URL}"
+CI_READONLY_TOKEN_FILE="${READONLY_CLIENT_TOKEN}"
+CI_READONLY_CA_FILE="${CI_CA_FILE:-${LOCAL_CA_FILE}}"
+EOS
+)" || exit 1
+
+        # only the pods of this cluster reach it
+        FIREWALL="${K3S_DIR}/host-node/open_firewall_ports.sh"
+        if [ -x "${FIREWALL}" ]; then
+            run "${FIREWALL}" ci-readonly "${CI_READONLY_ALLOW}" || echo "WARNING: the firewall could not be changed; open ${CI_READONLY_PORT}/tcp to ${CI_READONLY_ALLOW} by hand."
+            [ "${CI_READONLY_PORT}" != "38793" ] && echo "WARNING: the firewall role ci-readonly opens 38793/tcp; open ${CI_READONLY_PORT}/tcp by hand."
+        fi
+
+        if dry; then
+            echo "DRY-RUN: enable and (re)start ${READONLY_SERVICE} when something changed"
+            READONLY_STATE="would serve ${READONLY_URL}"
+        else
+            [ "${READONLY_UNIT_CHANGED}" = "true" ] && systemctl daemon-reload
+            systemctl enable --quiet "${READONLY_SERVICE}.service"
+            if ! systemctl is-active --quiet "${READONLY_SERVICE}.service"; then
+                systemctl start "${READONLY_SERVICE}.service"
+            elif [ "${VERSION_CHANGED}" = "true" ] || [ "${READONLY_CHANGED}" = "true" ] || [ "${READONLY_UNIT_CHANGED}" = "true" ] || \
+                 [ "${CONFIG_CHANGED}" = "true" ] || [ "${TLS_CHANGED}" = "true" ] || [ "${TOKEN_CHANGED}" = "true" ]; then
+                systemctl restart "${READONLY_SERVICE}.service"
+            fi
+            ANSWER=""
+            INIT='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"install.sh","version":"1"}}}'
+            if command -v curl > /dev/null 2>&1; then
+                for _ in $(seq 1 20); do
+                    # the token through standard input: never on a command line
+                    ANSWER="$(printf 'header = "Authorization: Bearer %s"\n' "$(cat "${READONLY_CLIENT_TOKEN}")" |
+                        curl -s -K - -m 10 --cacert "${CI_CA_FILE:-${LOCAL_CA_FILE}}" -H "Content-Type: application/json" \
+                             -H "Accept: application/json, text/event-stream" -d "${INIT}" "${READONLY_URL}")"
+                    case "${ANSWER}" in *'"result"'*) break ;; esac
+                    sleep 1
+                done
+            fi
+            case "${ANSWER}" in
+                *'"result"'*) READONLY_STATE="serves ${READONLY_URL}" ;;
+                *) READONLY_STATE="does not answer on ${READONLY_URL}: journalctl -u ${READONLY_SERVICE} -n 50" ;;
+            esac
+        fi
+    fi
+elif [ -e "${UNIT_DIR}/${READONLY_SERVICE}.service" ]; then
+    run systemctl disable --now "${READONLY_SERVICE}.service"
+    run rm -f "${UNIT_DIR}/${READONLY_SERVICE}.service" "${READONLY_ENV}" "${READONLY_RUN_SCRIPT}" "${READONLY_TOKEN_FILE}" "${READONLY_CLIENT_TOKEN}"
+    run systemctl daemon-reload
+    READONLY_STATE="removed (CI_READONLY=${CI_READONLY})"
+fi
+
+# ---------------------------------------------------------------------------
 # What this installation is, for --upgrade and uninstall.sh
 # ---------------------------------------------------------------------------
 [ -d "${CONFIG_DIR}" ] || run install -d -m 755 "${CONFIG_DIR}"
@@ -1282,6 +1458,7 @@ echo ""
 echo "gucefMcpCi ${VERSION:-(not built in a dry run)} in ${INSTALL_ROOT}/current, role ${ROLE}."
 [ -n "${REGISTERED}" ] && echo "  Claude Code: ${REGISTERED}"
 [ -n "${HTTP_STATE}" ] && echo "  Local HTTP server ${HTTP_SERVICE}: ${HTTP_STATE}"
+[ -n "${READONLY_STATE}" ] && echo "  Read-only server ${READONLY_SERVICE} for the chat bots: ${READONLY_STATE}"
 [ "${LOCAL_CLIENT}" = "true" ] && echo "  This machine uses its gateway with a token of its own (scope build): ${LOCAL_CLIENT_TOKEN}, readable by ${CLAUDE_USER}"
 if [ "${REGISTERED#registered}" = "${REGISTERED}" ] && [ "${UPGRADE}" != "true" ]; then
     echo "    by hand, as that user: ${MANUAL_REGISTRATION}"

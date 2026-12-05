@@ -55,6 +55,8 @@ CCiDefinition::CCiDefinition( void )
     , workflow()
     , matrixDir( "projects/CI/matrix" )
     , reportsOwner()
+    , packageOwner()
+    , scratchPackageOwner()
     , retentionDays( 14 )
     , remotes()
     , normalizedRemotes()
@@ -102,6 +104,8 @@ CCiDefinition::LoadConfig( const CORE::CDataNode& node, CORE::CString& problem )
     if ( !matrix.IsNULLOrEmpty() )
         matrixDir = matrix;
     reportsOwner = Attribute( node, "reportsOwner" );
+    packageOwner = Attribute( node, "packageOwner" );
+    scratchPackageOwner = Attribute( node, "scratchPackageOwner" );
     retentionDays = node.GetAttributeValue( "retentionDays" ).AsUInt32( 14 );
     remotes = CCiUtils::GetStringArray( node, "remotes" );
 
@@ -135,6 +139,10 @@ CCiDefinition::LoadConfig( const CORE::CDataNode& node, CORE::CString& problem )
         scratchOwner = owner;
     if ( scratchRepo.IsNULLOrEmpty() )
         scratchRepo = repo;
+    if ( packageOwner.IsNULLOrEmpty() )
+        packageOwner = owner;
+    if ( scratchPackageOwner.IsNULLOrEmpty() && !scratchOwner.IsNULLOrEmpty() )
+        scratchPackageOwner = scratchOwner + "-scratch";
 
     const char* missing = GUCEF_NULL;
     if ( id.IsNULLOrEmpty() )

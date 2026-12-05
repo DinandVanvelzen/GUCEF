@@ -39,6 +39,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_DVCPPFILEUTILS_H
+#include "dvcppfileutils.h"
+#define GUCEF_CORE_DVCPPFILEUTILS_H
+#endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
+
 #include "gucefMcpCi_CCiUtils.h"
 #include "gucefMcpCi_CCiJson.h"
 #include "gucefMcpCi_Tools.h"
@@ -68,6 +73,8 @@ static const UInt32 MaxTailLines = 2000;
 static const UInt32 DefaultCleanupDays = 14;
 
 /** The routes of the API: method, exact path, whether the body is a chunk */
+const char* CGatewayApi::ArtifactFilePath = "/v1/artifacts/file";
+
 struct SRoute
 {
     const char* method;
@@ -89,6 +96,8 @@ static const SRoute Routes[] = { { "GET", "/v1/ci", false },
                                  { "POST", "/v1/runs/cancel", false },
                                  { "POST", "/v1/cleanup", false },
                                  { "GET", "/v1/images", false },
+                                 { "GET", "/v1/artifacts", false },
+                                 { "GET", "/v1/artifacts/file", false },
                                  { "POST", "/v1/deploy", false },
                                  { "GET", "/v1/release", false },
                                  { "POST", "/v1/rollback", false } };
@@ -196,6 +205,7 @@ CGatewayApi::CRequest::Parameter( const char* name ) const
 CGatewayApi::CResponse::CResponse( void )
     : status( 500 )
     , body()
+    , filePath()
     , pollAgain( false )
 {GUCEF_TRACE;
 
@@ -220,6 +230,8 @@ CGatewayApi::CGatewayApi( CDirectCiService& service, CUploadStore& uploads, CBun
     : m_service( service )
     , m_uploads( uploads )
     , m_receiver( receiver )
+    , m_downloadDirectory()
+    , m_downloadCounter( 0 )
     , m_maxWaitSeconds( 600 )
     , m_maxFullLogBytes( 24 * 1024 * 1024 )
     , m_sent()
@@ -461,6 +473,12 @@ CGatewayApi::Execute( const CRequest& request, CResponse& response )
     else
     if ( path == "/v1/images" && method == "GET" )
         GetImages( request, response );
+    else
+    if ( path == "/v1/artifacts" && method == "GET" )
+        GetArtifacts( request, response );
+    else
+    if ( path == ArtifactFilePath && method == "GET" )
+        GetArtifactFile( request, response );
     else
     if ( path == "/v1/deploy" && method == "POST" )
         Deploy( request, response );
@@ -956,6 +974,67 @@ CGatewayApi::StartCommitRun( const CRequest& request, const CORE::CString& ciId,
     json.SetAttribute( "runId", runId );
     CCiJson::Write( snapshot, *json.AddChild( "snapshot", GUCEF_DATATYPE_OBJECT ) );
     SetJson( response, options.dryRun ? 200 : 201, json );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGatewayApi::GetArtifacts( const CRequest& request, CResponse& response )
+{GUCEF_TRACE;
+
+    CCiArtifactList list;
+    CORE::CString error;
+    if ( !m_service.Artifacts( request.Parameter( "id" ), list, error ) )
+    {
+        if ( error.HasSubstr( "published no packages" ) >= 0 || error.HasSubstr( "does not say what it published" ) >= 0 )
+            SetError( response, 404, "no_artifacts", error );
+        else
+            SetServiceError( response, error );
+        return;
+    }
+    CORE::CDataNode json( GUCEF_DATATYPE_OBJECT );
+    list.SaveToJson( json );
+    SetJson( response, 200, json );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGatewayApi::GetArtifactFile( const CRequest& request, CResponse& response )
+{GUCEF_TRACE;
+
+    CORE::CString path;
+    {
+        MT::CScopeMutex lock( m_lock );
+        if ( !m_downloadDirectory.IsNULLOrEmpty() )
+            path = CORE::CombinePath( m_downloadDirectory, CORE::UInt64ToString( ++m_downloadCounter ) + ".download" );
+    }
+    if ( path.IsNULLOrEmpty() )
+    {
+        SetError( response, 404, "not_found", "this gateway serves no files" );
+        return;
+    }
+    CCiArtifact fetched;
+    CORE::CString error;
+    if ( !m_service.FetchArtifact( request.Parameter( "id" ), request.Parameter( "name" ), path, CCiArtifact::MaxFileBytes, fetched, error ) )
+    {
+        CORE::DeleteFile( path );
+        SetServiceError( response, error );
+        return;
+    }
+    response.status = 200;
+    response.filePath = path;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGatewayApi::SetDownloadDirectory( const CORE::CString& directory )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    CORE::DeleteDir( directory, true );
+    m_downloadDirectory = CORE::CreateDirs( directory ) ? directory : CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/

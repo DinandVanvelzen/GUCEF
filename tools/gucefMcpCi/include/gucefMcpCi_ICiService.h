@@ -37,6 +37,8 @@
 #include "gucefMcpCi_CCiCaller.h"
 #include "gucefMcpCi_ICiProgress.h"
 
+#include "gucefMcpCi_CCiArtifact.h"
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -125,6 +127,24 @@ class ICiService
                          CCiImageReport& report                 ,
                          GUCEF::CORE::CString& error            ) = 0;
 
+    /** The files a run built that can be downloaded */
+    virtual bool Artifacts( const GUCEF::CORE::CString& runId   ,
+                            CCiArtifactList& list               ,
+                            GUCEF::CORE::CString& error         ) = 0;
+
+    /**
+     *  Downloads one artifact of a run into the file targetPath, which is overwritten; at most maxBytes.
+     *  The caller checks the content against the size and checksum of 'fetched', and removes the file on failure.
+     *  @param progress     optional: asked whether to stop
+     */
+    virtual bool FetchArtifact( const GUCEF::CORE::CString& runId       ,
+                                const GUCEF::CORE::CString& name        ,
+                                const GUCEF::CORE::CString& targetPath  ,
+                                GUCEF::UInt64 maxBytes                  ,
+                                CCiArtifact& fetched                    ,
+                                GUCEF::CORE::CString& error             ,
+                                ICiProgress* progress = GUCEF_NULL      ) = 0;
+
     /**
      *  Rolls an image a run built out to a target of the deploy block of the CI id, after the guards of the service:
      *  the image and the target are listed, the caller has the scope deploy, 'confirm' is true, the run is green and
@@ -166,6 +186,15 @@ class ICiService
 
     /** The CI ids that can be used, comma separated */
     virtual GUCEF::CORE::CString ListCiIds( void ) const = 0;
+
+    /**
+     *  The latest runs of a CI id, newest first, without their jobs.
+     *  @return false with the reason, also when the service cannot list runs (through a gateway)
+     */
+    virtual bool ListRuns( const GUCEF::CORE::CString& ciId        ,
+                           GUCEF::UInt32 maxRuns                   ,
+                           GUCEF::vector< CCiRunStatus >& runs     ,
+                           GUCEF::CORE::CString& error             );
 };
 
 /*-------------------------------------------------------------------------*/

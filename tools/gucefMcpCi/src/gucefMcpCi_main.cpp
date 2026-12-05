@@ -224,6 +224,7 @@ using namespace GUCEF;
  *    --kubeconfig FILE     the kubeconfig of the restricted ServiceAccount of the deployer; default
  *                          /var/lib/gucef-ci/kubeconfig. The environment variable KUBECONFIG is not used
  *    --kubectl PATH        the kubectl executable; default kubectl
+ *    --read-only           not for gateway: only the tools that change nothing are listed and can be called
  *    --allow-deploy        direct: the tools may deploy and roll back (scope deploy); without it scope build only.
  *                          A gateway takes the scopes from the tokens file
  *    --deploy-timeout-seconds N  the longest wait for a rollout; default 600
@@ -280,6 +281,7 @@ struct SOptions
     CORE::CString kubeconfig;
     CORE::CString kubectl;
     bool allowDeploy;
+    bool readOnly;
     UInt32 deployTimeoutSeconds;
     CORE::CString registryTokenFile;
     bool help;
@@ -288,7 +290,7 @@ struct SOptions
                        maxSnapshotMb( 500 ), machineName(), maxWaitSeconds( 600 ), pollIntervalInMs( 5000 ), stdio( false ), listen(), listenTls(), tlsCert(), tlsKey(),
                        tokenFile(), allowedHosts(), gatewayTokensFile(), workDir(), uploadChunkKb( 8192 ), uploadIdleSeconds( 600 ), maxUploads( 4 ),
                        maxPendingRequests( 64 ), maxPendingPolls( 32 ), gatewayThreads( 6 ), maxRequestsPerMinute( 600 ),
-                       kubeconfig(), kubectl(), allowDeploy( false ), deployTimeoutSeconds( 600 ), registryTokenFile(), help( false ) {}
+                       kubeconfig(), kubectl(), allowDeploy( false ), readOnly( false ), deployTimeoutSeconds( 600 ), registryTokenFile(), help( false ) {}
 };
 
 /*-------------------------------------------------------------------------*/
@@ -433,6 +435,9 @@ ParseOptions( int argc, char* argv[], SOptions& options )
         if ( arg == "--allow-deploy" )
             options.allowDeploy = true;
         else
+        if ( arg == "--read-only" )
+            options.readOnly = true;
+        else
         if ( arg == "--deploy-timeout-seconds" )
             options.deployTimeoutSeconds = CORE::StringToUInt32( value, 600 );
         else
@@ -534,6 +539,11 @@ CheckServingOptions( const SOptions& options, CORE::CString& problem )
     if ( options.mode != "auto" && options.mode != "direct" && options.mode != "proxy" && options.mode != "gateway" )
     {
         problem = "--mode " + options.mode + " is not known: auto, direct, proxy or gateway";
+        return false;
+    }
+    if ( options.readOnly && ( options.allowDeploy || options.mode == "gateway" ) )
+    {
+        problem = "--read-only goes with the MCP server and without --allow-deploy; a gateway takes what a machine may do from its tokens file";
         return false;
     }
     if ( options.mode == "gateway" )
@@ -803,7 +813,7 @@ PrintUsage( void )
                                              "--gateway-url URL, --gateway-token-file FILE, --ca-file FILE, --reports-owner NAME, "
                                              "--log-dir DIR, --log-file FILE, --max-snapshot-mb N, --machine-name NAME, --max-wait-seconds N, "
                                              "--poll-interval-ms N, --stdio, --listen ADDR:PORT, --listen-tls ADDR[:PORT], --tls-cert PATH, --tls-key PATH, "
-                                             "--token-file PATH, --allowed-host NAME (repeatable), --mcp-config FILE, --mcp-transport TYPE[,KEY=VALUE] (repeatable). Gateway: --gateway-tokens-file FILE, --work-dir DIR, "
+                                             "--token-file PATH, --read-only, --allowed-host NAME (repeatable), --mcp-config FILE, --mcp-transport TYPE[,KEY=VALUE] (repeatable). Gateway: --gateway-tokens-file FILE, --work-dir DIR, "
                                              "--upload-chunk-kb N, --upload-idle-seconds N, --max-uploads N, --max-pending-requests N, --max-pending-polls N, "
                                              "--gateway-threads N, --max-requests-per-minute N. Deployments: --kubeconfig FILE, --kubectl PATH, --allow-deploy, "
                                              "--deploy-timeout-seconds N, --registry-token-file FILE. Without --listen and --listen-tls it serves stdio." );
@@ -829,6 +839,8 @@ AddForgejoBackend( GUCEFMcpCi::CDirectCiService& service, const GUCEFMcpCi::CSna
     forgejo->SetCaBundlePath( options.caFile );
     forgejo->SetDefaultReportsOwner( options.reportsOwner );
     forgejo->SetSnapshotPusher( &snapshotBuilder );
+    // a server that only reads also answers for the builds of the published repository
+    forgejo->SetReadPublishedRuns( options.readOnly );
     service.AddBackend( forgejo );
 }
 
@@ -901,6 +913,7 @@ RunGateway( const SOptions& options, const SConfiguration& config, int argc, cha
     CORE::CreateDirs( CORE::CombinePath( options.workDir, "repos" ) );
     GUCEFMcpCi::CGatewayApi api( service, uploads, receiver );
     api.SetMaxWaitSeconds( options.maxWaitSeconds );
+    api.SetDownloadDirectory( CORE::CombinePath( options.workDir, "artifacts" ) );
 
     // the tokens of the machines, read again when lablink changes them; and the static token of the administrator
     GUCEFMcpCi::CGatewayTokens tokens;
@@ -982,8 +995,12 @@ RunMcpServer( const SOptions& options, const SConfiguration& config, const CORE:
 
     const CORE::CString::StringVector toolNames = GUCEFMcpCi::GetToolNames();
     COM::CMcpConfigurableAccessPolicy* policy = GUCEF_NEW COM::CMcpConfigurableAccessPolicy();
-    for ( size_t i=0; i<toolNames.size(); ++i )
-        policy->GetDefaultRules().AddAllowTool( toolNames[ i ] );
+    // read only: the policy allows a tool by its declared effect alone, and hides the others
+    policy->GetDefaultRules().SetAllowReadOnlyTools( true );
+    policy->GetDefaultRules().SetHideDenied( true );
+    if ( !options.readOnly )
+        for ( size_t i=0; i<toolNames.size(); ++i )
+            policy->GetDefaultRules().AddAllowTool( toolNames[ i ] );
     server.SetAccessPolicy( COM::CIMcpAccessPolicyPtr( policy ) );
 
     GUCEFMcpCi::CSnapshotBuilder snapshotBuilder;
@@ -1042,9 +1059,14 @@ RunMcpServer( const SOptions& options, const SConfiguration& config, const CORE:
         instructions = "Lab CI tools: hand the whole build matrix of a repository (all toolchains, C++ standards and products) to the CI "
                        "instead of building or testing variants yourself. Flow: ci_resolve_repo gives the CI id of a repository; ci_submit "
                        "ONCE sends the unpublished work as a snapshot and starts a run; ci_status with wait_seconds until it is finished; "
-                       "ci_report; ci_job_details only for failed jobs. Deployments (ci_images, ci_release_status, ci_deploy, ci_rollback) "
+                       "ci_report; ci_job_details only for failed jobs. ci_artifacts lists the packages a run built and ci_fetch downloads them. Deployments (ci_images, ci_release_status, ci_deploy, ci_rollback) "
                        "change what runs: deploy or roll back only when the user explicitly asks for it, and show ci_release_status first. CI ids: " +
                        ( ciIds.IsNULLOrEmpty() ? CORE::CString( "as ci_resolve_repo finds them" ) : ciIds ) + "." + gatewayState;
+        if ( options.readOnly )
+            instructions = "Lab CI, read only: what the CI ran, whether it passed and why not, which images and packages it built and what is deployed. "
+                           "Flow: ci_resolve_repo or a CI id; ci_status; ci_report; ci_job_details for failed jobs. Nothing can be started, "
+                           "stopped or deployed. CI ids: " + ( ciIds.IsNULLOrEmpty() ? CORE::CString( "as ci_resolve_repo finds them" ) : ciIds ) +
+                           "." + gatewayState;
         if ( servesHttp && !options.machineName.IsNULLOrEmpty() )
             instructions += " The tools run on the machine " + options.machineName + ": repo_dir paths are those of that machine.";
     }

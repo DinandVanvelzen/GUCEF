@@ -88,6 +88,9 @@ using namespace GUCEF;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+static const UInt32 ArtifactListTimeoutInMs = 360000;     /**< the gateway reads the index of the whole feed */
+static const UInt64 MaxErrorAnswerBytes = 65536;
+static const UInt32 DownloadBytesPerMilliSec = 1024;
 static const UInt32 JsonTimeoutInMs = 60000;
 static const UInt32 ProbeTimeoutInMs = 5000;
 static const UInt32 ChunkTimeoutInMs = 300000;
@@ -100,7 +103,6 @@ static const UInt64 MaxDetailAnswerBytes = (UInt64) 96 * 1024 * 1024;
 static const UInt32 MaxChunkTries = 5;
 static const UInt32 MaxBaseCommits = 16;
 static const UInt32 GitTimeoutInMs = 120000;
-static const UInt32 HashStepBytes = 1024 * 1024;
 static const UInt32 DefaultChunkBytes = 8 * 1024 * 1024;
 static const char* UserAgent = "gucefMcpCi/1.0";
 
@@ -138,35 +140,19 @@ Encode( const CORE::CString& text )
 
 /*-------------------------------------------------------------------------*/
 
-/** The SHA-256 of a file as 64 lower case hexadecimal digits, read in steps; empty when it cannot be read */
-static CORE::CString
-FileSha256( const CORE::CString& path )
+/** Ends a request when the caller no longer wants its answer */
+class CProgressCancelQuery : public WEB::CIHttpClientCancelQuery
 {
-    CORE::CFileAccess file;
-    if ( !file.Open( path, "rb" ) || !file.Opened() )
-        return CORE::CString::Empty;
-    CORE::CSha256 hasher;
-    CORE::CDynamicBuffer buffer( HashStepBytes, true );
-    for ( ;; )
-    {
-        const UInt32 got = file.Read( buffer.GetBufferPtr(), 1, HashStepBytes );
-        if ( got > 0 )
-            hasher.Update( buffer.GetConstBufferPtr(), got );
-        if ( got < HashStepBytes )
-            break;
-    }
-    file.Close();
-    UInt8 digest[ CORE::CSha256::DigestSize ];
-    hasher.Final( digest );
-    static const char* digits = "0123456789abcdef";
-    CORE::CString text;
-    for ( UInt32 i=0; i<CORE::CSha256::DigestSize; ++i )
-    {
-        text += digits[ digest[ i ] >> 4 ];
-        text += digits[ digest[ i ] & 0x0F ];
-    }
-    return text;
-}
+    public:
+
+    explicit CProgressCancelQuery( ICiProgress* progress ) : WEB::CIHttpClientCancelQuery(), m_progress( progress ) {}
+
+    virtual bool IsCancelRequested( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL != m_progress && m_progress->IsCancelled(); }
+
+    private:
+
+    ICiProgress* m_progress;
+};
 
 /*-------------------------------------------------------------------------*/
 
@@ -307,7 +293,9 @@ CRemoteCiService::Execute( const CORE::CString& method             ,
                            UInt64 maxAnswerBytes                   ,
                            Int32& status                           ,
                            CORE::CDynamicBuffer& answer            ,
-                           CORE::CString& error                    ) const
+                           CORE::CString& error                    ,
+                           const CORE::IOAccessPtr* sink           ,
+                           ICiProgress* progress                   ) const
 {GUCEF_TRACE;
 
     CORE::CString url;
@@ -331,7 +319,7 @@ CRemoteCiService::Execute( const CORE::CString& method             ,
         return false;
     }
     request.otherHeaders[ "Authorization" ] = "Bearer " + token;
-    request.resourceRepresentations.push_back( "application/json" );
+    request.resourceRepresentations.push_back( GUCEF_NULL != sink ? "application/octet-stream" : "application/json" );
     if ( GUCEF_NULL != body )
     {
         request.contentRepresentation = GUCEF_NULL != contentType ? contentType : "application/json";
@@ -347,6 +335,11 @@ CRemoteCiService::Execute( const CORE::CString& method             ,
     options.followRedirects = false;            // the token is never sent elsewhere
     options.useEnvironmentProxy = false;
     options.userAgent = UserAgent;
+    const CProgressCancelQuery cancelQuery( progress );
+    if ( GUCEF_NULL != sink )
+        options.responseBodySink = *sink;
+    if ( GUCEF_NULL != progress )
+        options.cancelQuery = &cancelQuery;
 
     WEB::CHTTPClient client;
     WEB::CHttpResponseData response;
@@ -587,7 +580,7 @@ CRemoteCiService::Upload( const CORE::CString& ciId          ,
 {GUCEF_TRACE;
 
     const UInt64 size = CORE::FileSize( bundlePath );
-    const CORE::CString sha256 = FileSha256( bundlePath );
+    const CORE::CString sha256 = CCiUtils::FileSha256( bundlePath );
     if ( 0 == size || sha256.IsNULLOrEmpty() )
     {
         error = "The snapshot bundle cannot be read: " + bundlePath;
@@ -993,6 +986,84 @@ CRemoteCiService::Images( const CORE::CString& runId      ,
     if ( !report.LoadFromJson( json, problem ) )
     {
         error = "The CI gateway at " + GetUrl() + " answered without the images of the run: " + problem;
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRemoteCiService::Artifacts( const CORE::CString& runId      ,
+                             CCiArtifactList& list           ,
+                             CORE::CString& error            )
+{GUCEF_TRACE;
+
+    CORE::CDataNode json;
+    if ( !CallJson( "GET", "/v1/artifacts?id=" + Encode( runId ), CORE::CString::Empty, ArtifactListTimeoutInMs, MaxJsonAnswerBytes, json, error ) )
+        return false;
+    CORE::CString problem;
+    if ( !list.LoadFromJson( json, problem ) )
+    {
+        error = "The CI gateway at " + GetUrl() + " answered without the artifacts of the run: " + problem;
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRemoteCiService::FetchArtifact( const CORE::CString& runId       ,
+                                 const CORE::CString& name        ,
+                                 const CORE::CString& targetPath  ,
+                                 UInt64 maxBytes                  ,
+                                 CCiArtifact& fetched             ,
+                                 CORE::CString& error             ,
+                                 ICiProgress* progress            )
+{GUCEF_TRACE;
+
+    CCiArtifactList list;
+    if ( !Artifacts( runId, list, error ) )
+        return false;
+    const CCiArtifact* artifact = list.Find( name );
+    if ( GUCEF_NULL == artifact || !artifact->IsAvailable() )
+    {
+        error = GUCEF_NULL == artifact ? CORE::CString( "The run has no artifact of this name" )
+                                       : artifact->name + " cannot be downloaded: its status is " + artifact->status;
+        return false;
+    }
+    if ( artifact->sizeInBytes > maxBytes )
+    {
+        error = artifact->name + " is " + CCiUtils::FormatBytes( artifact->sizeInBytes ) + ", more than the limit of " + CCiUtils::FormatBytes( maxBytes );
+        return false;
+    }
+    fetched = *artifact;
+
+    CORE::CFileAccess* file = GUCEF_NEW CORE::CFileAccess();
+    const CORE::IOAccessPtr sink( file );
+    if ( !file->Open( targetPath, "wb" ) || !file->Opened() )
+    {
+        error = "The file cannot be written: " + targetPath;
+        return false;
+    }
+    // an error answer of the gateway is small but lands in the same file
+    const UInt64 limit = artifact->sizeInBytes > MaxErrorAnswerBytes ? artifact->sizeInBytes : MaxErrorAnswerBytes;
+    const UInt32 timeout = ArtifactListTimeoutInMs + (UInt32) ( limit / DownloadBytesPerMilliSec );
+    Int32 status = 0;
+    CORE::CDynamicBuffer unused;
+    const bool answered = Execute( "GET", "/v1/artifacts/file?id=" + Encode( runId ) + "&name=" + Encode( name ), GUCEF_NULL, GUCEF_NULL,
+                                   timeout, limit, status, unused, error, &sink, progress );
+    file->Close();
+    if ( !answered )
+        return false;
+    if ( 200 != status )
+    {
+        CORE::CString text;
+        CORE::CDataNode json;
+        const bool isJson = CCiUtils::ReadFile( targetPath, text ) && CCiUtils::ParseJson( text, json );
+        const CORE::CString message = isJson ? CCiUtils::Trimmed( json.GetAttributeValue( "error" ).AsString() ) : CORE::CString::Empty;
+        error = message.IsNULLOrEmpty() ? "The CI gateway at " + GetUrl() + " answered HTTP " + CORE::Int32ToString( status ) : message;
         return false;
     }
     return true;

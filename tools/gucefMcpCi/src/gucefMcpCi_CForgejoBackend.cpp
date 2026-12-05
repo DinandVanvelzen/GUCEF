@@ -39,6 +39,11 @@
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
 
+#ifndef GUCEF_CORE_CFILEACCESS_H
+#include "CFileAccess.h"
+#define GUCEF_CORE_CFILEACCESS_H
+#endif /* GUCEF_CORE_CFILEACCESS_H ? */
+
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
@@ -74,6 +79,8 @@
 #define GUCEF_WEB_CHTTPLOGREDACTION_H
 #endif /* GUCEF_WEB_CHTTPLOGREDACTION_H ? */
 
+#include <map>
+
 #include "gucefMcpCi_CCiUtils.h"
 #include "gucefMcpCi_CForgejoReportLayout.h"
 #include "gucefMcpCi_CForgejoBackend.h"
@@ -99,6 +106,9 @@ static const UInt32 JsonTimeoutInMs = 60000;
 static const UInt32 LogTimeoutInMs = 300000;
 static const UInt64 MaxJsonBytes = (UInt64) 8 * 1024 * 1024;
 static const UInt64 MaxLogBytes = (UInt64) 64 * 1024 * 1024;
+static const UInt64 MaxPackageIndexBytes = (UInt64) 64 * 1024 * 1024;
+static const UInt32 DownloadBytesPerMilliSec = 1024;    /**< the slowest transfer a download is given time for */
+static const char* PackagesJobId = "packages";
 static const UInt32 PageSize = 50;
 static const UInt32 MaxTaskPages = 10;
 static const UInt32 MaxListPages = 40;
@@ -126,6 +136,41 @@ IsDigits( const CORE::CString& text )
         if ( c[ i ] < '0' || c[ i ] > '9' )
             return false;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The size and SHA-256 of each file of a Debian package index, by "<name>_<version>" */
+static void
+ParsePackageIndex( const CORE::CString& index, std::map< CORE::CString, std::pair< UInt64, CORE::CString > >& files )
+{
+    const CORE::CString::StringVector lines = index.ReplaceSubstr( "\r", "" ).ParseElements( '\n', true );
+    CORE::CString name, version, sha256;
+    UInt64 size = 0;
+    for ( size_t i=0; i<=lines.size(); ++i )
+    {
+        const CORE::CString line = i < lines.size() ? lines[ i ] : CORE::CString::Empty;
+        if ( line.IsNULLOrEmpty() )
+        {
+            // an empty line ends the entry of a package
+            if ( !name.IsNULLOrEmpty() && !version.IsNULLOrEmpty() && size > 0 && 64 == sha256.Length() && CCiUtils::IsHex( sha256, 64 ) )
+                files[ name + "_" + version ] = std::make_pair( size, sha256 );
+            name = version = sha256 = CORE::CString::Empty;
+            size = 0;
+            continue;
+        }
+        if ( line.StartsWith( "Package: " ) )
+            name = CCiUtils::Trimmed( line.CutChars( 9, true, 0 ) );
+        else
+        if ( line.StartsWith( "Version: " ) )
+            version = CCiUtils::Trimmed( line.CutChars( 9, true, 0 ) );
+        else
+        if ( line.StartsWith( "Size: " ) )
+            size = CORE::CVariant( CCiUtils::Trimmed( line.CutChars( 6, true, 0 ) ) ).AsUInt64( 0 );
+        else
+        if ( line.StartsWith( "SHA256: " ) )
+            sha256 = CCiUtils::Trimmed( line.CutChars( 8, true, 0 ) ).Lowercase();
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -193,6 +238,7 @@ class CTaskOrder
 
 CForgejoBackend::CForgejoBackend( void )
     : ICiBackend()
+    , m_readPublishedRuns( false )
     , m_token()
     , m_caBundlePath()
     , m_pusher( GUCEF_NULL )
@@ -399,6 +445,62 @@ CForgejoBackend::Execute( const CORE::CString& method       ,
 /*-------------------------------------------------------------------------*/
 
 bool
+CForgejoBackend::Download( const CORE::CString& url          ,
+                           const CORE::CString& targetPath   ,
+                           UInt64 maxBytes                   ,
+                           Int32& status                     ,
+                           CORE::CString& error              ) const
+{GUCEF_TRACE;
+
+    status = 0;
+    WEB::CHttpRequestData request;
+    request.requestType = "GET";
+    if ( !request.SetUrl( url ) )
+    {
+        error = "the CI address in the registry is not a valid URL";
+        return false;
+    }
+    if ( !m_token.IsNULLOrEmpty() )
+        request.otherHeaders[ "Authorization" ] = "token " + m_token;
+
+    CORE::CFileAccess* file = GUCEF_NEW CORE::CFileAccess();
+    CORE::IOAccessPtr sink( file );
+    if ( !file->Open( targetPath, "wb" ) || !file->Opened() )
+    {
+        error = "the file cannot be written: " + targetPath;
+        return false;
+    }
+    WEB::CHttpClientRequestOptions options;
+    options.responseBodySink = sink;
+    options.maxResponseBodySize = maxBytes;
+    options.connectTimeoutInMs = ConnectTimeoutInMs;
+    options.totalTimeoutInMs = JsonTimeoutInMs + (UInt32) ( maxBytes / DownloadBytesPerMilliSec );
+    options.verifyPeer = true;
+    options.caBundlePath = m_caBundlePath;
+    options.followRedirects = false;            // the token is never sent elsewhere
+    options.userAgent = UserAgent;
+
+    WEB::CHTTPClient client;
+    WEB::CHttpResponseData response;
+    WEB::CHttpClientTransferInfo transferInfo;
+    const bool answered = client.Execute( request, options, response, &transferInfo );
+    file->Close();
+    if ( !answered )
+    {
+        if ( transferInfo.responseBodyTooLarge )
+            error = "the file is larger than the feed says it is";
+        else
+            error = "the CI server did not send the file (" + CORE::CString( WEB::HttpTransferErrorClassToString( transferInfo.errorClass ) ) + ": " +
+                    WEB::CHttpLogRedaction::RedactText( transferInfo.errorDescription ) + ")";
+        return false;
+    }
+    status = response.statusCode;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CForgejoBackend::ExecuteJson( const CORE::CString& method       ,
                               const CORE::CString& url          ,
                               const CORE::CString& jsonBody     ,
@@ -432,6 +534,26 @@ CForgejoBackend::ScratchApi( const CCiDefinition& ci ) const
 {GUCEF_TRACE;
 
     return ci.GetBaseUrl() + "/api/v1/repos/" + CCiUtils::PercentEncode( ci.scratchOwner ) + "/" + CCiUtils::PercentEncode( ci.scratchRepo );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CForgejoBackend::PublishedApi( const CCiDefinition& ci ) const
+{GUCEF_TRACE;
+
+    if ( ci.owner.IsNULLOrEmpty() || ci.repo.IsNULLOrEmpty() )
+        return CORE::CString::Empty;
+    return ci.GetBaseUrl() + "/api/v1/repos/" + CCiUtils::PercentEncode( ci.owner ) + "/" + CCiUtils::PercentEncode( ci.repo );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CForgejoBackend::SetReadPublishedRuns( bool read )
+{GUCEF_TRACE;
+
+    m_readPublishedRuns = read;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -613,6 +735,10 @@ CForgejoBackend::StartRun( const CCiDefinition& ci             ,
         inputs->SetAttribute( "mode", options.mode );
     if ( !options.images.empty() )
         inputs->SetAttribute( "images", CCiUtils::Join( options.images, "," ) );
+    if ( !options.packages.empty() )
+        inputs->SetAttribute( "packages", CCiUtils::Join( options.packages, "," ) );
+    if ( options.publishFailedTests )
+        inputs->SetAttribute( "publishFailedTests", "true" );
     CORE::CString bodyText;
     if ( !CCiUtils::ToJson( body, bodyText ) )
     {
@@ -710,8 +836,16 @@ CForgejoBackend::LoadRun( const CCiDefinition& ci, const CORE::CString& runId, C
     }
     Int32 httpStatus = 0;
     CORE::CDataNode run;
-    if ( !ExecuteJson( "GET", ScratchApi( ci ) + "/actions/runs/" + runId, CORE::CString::Empty, httpStatus, run, error ) )
+    CORE::CString api = ScratchApi( ci );
+    if ( !ExecuteJson( "GET", api + "/actions/runs/" + runId, CORE::CString::Empty, httpStatus, run, error ) )
         return false;
+    if ( 404 == httpStatus && m_readPublishedRuns && !PublishedApi( ci ).IsNULLOrEmpty() )
+    {
+        api = PublishedApi( ci );
+        run = CORE::CDataNode();
+        if ( !ExecuteJson( "GET", api + "/actions/runs/" + runId, CORE::CString::Empty, httpStatus, run, error ) )
+            return false;
+    }
     if ( 404 == httpStatus )
     {
         isUnknown = true;
@@ -739,9 +873,9 @@ CForgejoBackend::LoadRun( const CCiDefinition& ci, const CORE::CString& runId, C
     const Int64 runNumber = run.GetAttributeValue( "index_in_repo" ).AsInt64( 0 );
     status.jobs.clear();
     if ( runNumber > 0 )
-        LoadJobs( ci, runNumber, status, error );
+        LoadJobs( api, runNumber, status, error );
     if ( status.jobs.empty() && !status.commit.IsNULLOrEmpty() )
-        LoadJobsFromStatuses( ci, status );
+        LoadJobsFromStatuses( api, status );
 
     // a run of which the state is not known yet takes it from its jobs
     if ( CCiRunStatus::STATE_UNKNOWN == status.state && !status.jobs.empty() )
@@ -761,7 +895,7 @@ CForgejoBackend::LoadRun( const CCiDefinition& ci, const CORE::CString& runId, C
 /*-------------------------------------------------------------------------*/
 
 bool
-CForgejoBackend::LoadJobs( const CCiDefinition& ci, Int64 runNumber, CCiRunStatus& status, CORE::CString& error ) const
+CForgejoBackend::LoadJobs( const CORE::CString& api, Int64 runNumber, CCiRunStatus& status, CORE::CString& error ) const
 {GUCEF_TRACE;
 
     // the tasks of the repository, newest first: the jobs of the run have its number and commit. A job that ran
@@ -772,7 +906,7 @@ CForgejoBackend::LoadJobs( const CCiDefinition& ci, Int64 runNumber, CCiRunStatu
     {
         Int32 httpStatus = 0;
         CORE::CDataNode answer;
-        const CORE::CString url = ScratchApi( ci ) + "/actions/tasks?page=" + CORE::UInt32ToString( page ) + "&limit=" + CORE::UInt32ToString( PageSize );
+        const CORE::CString url = api + "/actions/tasks?page=" + CORE::UInt32ToString( page ) + "&limit=" + CORE::UInt32ToString( PageSize );
         if ( !ExecuteJson( "GET", url, CORE::CString::Empty, httpStatus, answer, error ) || 200 != httpStatus )
             return false;
         const CORE::CDataNode* tasks = answer.FindChild( "workflow_runs" );
@@ -831,14 +965,14 @@ CForgejoBackend::LoadJobs( const CCiDefinition& ci, Int64 runNumber, CCiRunStatu
 /*-------------------------------------------------------------------------*/
 
 bool
-CForgejoBackend::LoadJobsFromStatuses( const CCiDefinition& ci, CCiRunStatus& status ) const
+CForgejoBackend::LoadJobsFromStatuses( const CORE::CString& api, CCiRunStatus& status ) const
 {GUCEF_TRACE;
 
     // the commit statuses that Actions sets per job, newest first: "workflow / job (event)"
     Int32 httpStatus = 0;
     CORE::CDataNode answer;
     CORE::CString error;
-    if ( !ExecuteJson( "GET", ScratchApi( ci ) + "/commits/" + CCiUtils::PercentEncode( status.commit ) + "/statuses?limit=" + CORE::UInt32ToString( PageSize ),
+    if ( !ExecuteJson( "GET", api + "/commits/" + CCiUtils::PercentEncode( status.commit ) + "/statuses?limit=" + CORE::UInt32ToString( PageSize ),
                        CORE::CString::Empty, httpStatus, answer, error ) || 200 != httpStatus )
         return false;
     CORE::CString::StringSet seen;
@@ -1306,6 +1440,202 @@ CForgejoBackend::GetImageReport( const CCiDefinition& ci         ,
 /*-------------------------------------------------------------------------*/
 
 bool
+CForgejoBackend::LoadArtifacts( const CCiDefinition& ci, const CORE::CString& runId, CCiArtifactList& list, CORE::CString& poolUrl, bool& missing, CORE::CString& error ) const
+{GUCEF_TRACE;
+
+    missing = false;
+    list = CCiArtifactList();
+    if ( !IsDigits( runId ) )
+    {
+        missing = true;
+        error = "Unknown run id";
+        return false;
+    }
+    Int32 status = 0;
+    CORE::CDynamicBuffer body;
+    const CORE::CString version = CForgejoReportLayout::MakeVersion( runId, PackagesJobId );
+    if ( !Execute( "GET", PackageFileUrl( ci, version, CForgejoReportLayout::ReportFileName ), CORE::CString::Empty, MaxJsonBytes, JsonTimeoutInMs, status, body, error ) )
+        return false;
+    if ( 404 == status )
+    {
+        missing = true;
+        error = "The run published no packages: it was not asked to (ci_submit packages or images), or its packages job did not get "
+                "that far (see ci_status and ci_report)";
+        return false;
+    }
+    CORE::CDataNode report;
+    if ( 200 != status || !CCiUtils::ParseJson( body, report ) )
+    {
+        error = "The report of the packages job could not be fetched (HTTP " + CORE::Int32ToString( status ) + ")";
+        return false;
+    }
+    const CORE::CDataNode* publish = report.FindChild( "publish" );
+    if ( GUCEF_NULL == publish )
+    {
+        missing = true;
+        error = "The report of the packages job does not say what it published";
+        return false;
+    }
+
+    // the report is written by a job that ran the code of the run, so nothing in it is taken as it comes: the packages
+    // are read from the owners of the registry entry only, and every part of a URL or file name is checked
+    const CORE::CString owner = publish->GetAttributeValue( "owner" ).AsString();
+    const bool isScratchOwner = !ci.scratchPackageOwner.IsNULLOrEmpty() && owner.Lowercase() == ci.scratchPackageOwner.Lowercase();
+    const bool isPackageOwner = !ci.packageOwner.IsNULLOrEmpty() && owner.Lowercase() == ci.packageOwner.Lowercase();
+    if ( !isScratchOwner && !isPackageOwner )
+    {
+        error = "The run names a package owner that is not one of this CI (packageOwner and scratchPackageOwner of the registry entry)";
+        return false;
+    }
+    const CORE::CString distribution = publish->GetAttributeValue( "distribution" ).AsString();
+    CORE::CString arch = publish->GetAttributeValue( "arch" ).AsString();
+    if ( arch.IsNULLOrEmpty() )
+        arch = "amd64";
+    if ( !CCiArtifact::IsValidName( distribution ) || !CCiArtifact::IsValidName( arch ) )
+    {
+        error = "The report of the packages job names no usable distribution";
+        return false;
+    }
+    list.commit = report.GetAttributeValue( "commit" ).AsString();
+    list.ref = report.GetAttributeValue( "ref" ).AsString();
+    list.scratch = isScratchOwner;
+    list.platform = distribution + "/" + arch;
+    const CORE::CString feed = ci.GetBaseUrl() + "/api/packages/" + CCiUtils::PercentEncode( owner ) + "/debian";
+    poolUrl = feed + "/pool/" + CCiUtils::PercentEncode( distribution ) + "/main/";
+
+    // what the feed holds: size and checksum per file name
+    if ( !Execute( "GET", feed + "/dists/" + CCiUtils::PercentEncode( distribution ) + "/main/binary-" + CCiUtils::PercentEncode( arch ) + "/Packages",
+                   CORE::CString::Empty, MaxPackageIndexBytes, LogTimeoutInMs, status, body, error ) )
+        return false;
+    if ( 200 != status && 404 != status )
+    {
+        error = "The package list of the feed could not be read (HTTP " + CORE::Int32ToString( status ) + ")";
+        return false;
+    }
+    std::map< CORE::CString, std::pair< UInt64, CORE::CString > > feedFiles;
+    if ( 200 == status )
+        ParsePackageIndex( BufferToString( body ), feedFiles );
+
+    const CORE::CDataNode* packages = publish->FindChild( "packages" );
+    if ( GUCEF_NULL != packages )
+    {
+        for ( CORE::CDataNode::const_iterator i = packages->ConstBegin(); i != packages->ConstEnd(); ++i )
+        {
+            const CORE::CDataNode& entry = *(*i);
+            CCiArtifact artifact;
+            artifact.name = entry.GetAttributeValue( "name" ).AsString();
+            artifact.version = entry.GetAttributeValue( "version" ).AsString();
+            artifact.arch = arch;
+            artifact.status = entry.GetAttributeValue( "status" ).AsString().Lowercase();
+            artifact.blockedBy = CCiUtils::GetStringArray( entry, "blockedBy" );
+            artifact.fileName = CCiArtifact::MakeDebFileName( artifact.name, artifact.version, artifact.arch );
+            if ( artifact.fileName.IsNULLOrEmpty() || GUCEF_NULL != list.Find( artifact.name ) )
+                continue;
+            if ( artifact.status == "published" || artifact.status == "unchanged" )
+            {
+                const std::map< CORE::CString, std::pair< UInt64, CORE::CString > >::const_iterator f = feedFiles.find( artifact.name + "_" + artifact.version );
+                if ( f == feedFiles.end() )
+                    artifact.status = "missing";
+                else
+                {
+                    artifact.sizeInBytes = f->second.first;
+                    artifact.sha256 = f->second.second;
+                }
+            }
+            list.artifacts.push_back( artifact );
+        }
+    }
+
+    const CORE::CDataNode* programs = publish->FindChild( "programs" );
+    if ( GUCEF_NULL != programs )
+    {
+        for ( CORE::CDataNode::const_iterator i = programs->ConstBegin(); i != programs->ConstEnd(); ++i )
+        {
+            const CORE::CDataNode& entry = *(*i);
+            const CORE::CString package = entry.GetAttributeValue( "package" ).AsString();
+            for ( size_t a=0; a<list.artifacts.size(); ++a )
+            {
+                CCiArtifact& artifact = list.artifacts[ a ];
+                if ( artifact.name != package )
+                    continue;
+                artifact.isProgram = true;
+                const CORE::CDataNode* needs = entry.FindChild( "packages" );
+                if ( GUCEF_NULL == needs )
+                    continue;
+                for ( CORE::CDataNode::const_iterator n = needs->ConstBegin(); n != needs->ConstEnd(); ++n )
+                {
+                    const CORE::CString needed = (*n)->GetAttributeValue( "name" ).AsString();
+                    if ( needed != package && CCiArtifact::IsValidName( needed ) )
+                        artifact.needs.push_back( needed );
+                }
+            }
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CForgejoBackend::GetArtifacts( const CCiDefinition& ci         ,
+                               const CORE::CString& runId      ,
+                               CCiArtifactList& list           ,
+                               bool& missing                   ,
+                               CORE::CString& error            )
+{GUCEF_TRACE;
+
+    CORE::CString poolUrl;
+    return LoadArtifacts( ci, runId, list, poolUrl, missing, error );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CForgejoBackend::FetchArtifact( const CCiDefinition& ci             ,
+                                const CORE::CString& runId          ,
+                                const CORE::CString& name           ,
+                                const CORE::CString& targetPath     ,
+                                UInt64 maxBytes                     ,
+                                CCiArtifact& fetched                ,
+                                CORE::CString& error                )
+{GUCEF_TRACE;
+
+    CCiArtifactList list;
+    CORE::CString poolUrl;
+    bool missing = false;
+    if ( !LoadArtifacts( ci, runId, list, poolUrl, missing, error ) )
+        return false;
+    const CCiArtifact* artifact = list.Find( name );
+    if ( GUCEF_NULL == artifact )
+    {
+        error = "The run has no artifact of this name";
+        return false;
+    }
+    if ( !artifact->IsAvailable() )
+    {
+        error = artifact->name + " cannot be downloaded: its status is " + artifact->status;
+        return false;
+    }
+    if ( artifact->sizeInBytes > maxBytes )
+    {
+        error = artifact->name + " is " + CCiUtils::FormatBytes( artifact->sizeInBytes ) + ", more than the limit of " + CCiUtils::FormatBytes( maxBytes );
+        return false;
+    }
+    fetched = *artifact;
+    Int32 status = 0;
+    if ( !Download( poolUrl + CCiUtils::PercentEncode( artifact->fileName ), targetPath, artifact->sizeInBytes, status, error ) )
+        return false;
+    if ( 200 != status )
+    {
+        error = artifact->name + " could not be downloaded (HTTP " + CORE::Int32ToString( status ) + ")";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CForgejoBackend::FetchPublishedRepository( const CCiDefinition& ci             ,
                                            const CORE::CString& bareRepoDir    ,
                                            CORE::CString& error                )
@@ -1329,6 +1659,85 @@ CForgejoBackend::FetchPublishedRepository( const CCiDefinition& ci             ,
     {
         error = "The published repository of " + ci.id + " could not be fetched: " + problem;
         return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CForgejoBackend::ListRuns( const CCiDefinition& ci          ,
+                           UInt32 maxRuns                   ,
+                           GUCEF::vector< CCiRunStatus >& runs ,
+                           CORE::CString& error             )
+{GUCEF_TRACE;
+
+    runs.clear();
+    const CORE::CString limit = "?limit=" + CORE::UInt32ToString( maxRuns < PageSize ? maxRuns : PageSize );
+    const CORE::CString published = m_readPublishedRuns ? PublishedApi( ci ) : CORE::CString::Empty;
+    if ( published.IsNULLOrEmpty() )
+    {
+        if ( !AddRuns( ScratchApi( ci ), limit, runs, error ) )
+            return false;
+    }
+    else
+    {
+        // a list without the published repository would answer "what did the last build do" with the wrong one
+        if ( !AddRuns( published, limit, runs, error ) )
+        {
+            error += " (the published repository " + ci.owner + "/" + ci.repo + ": the token needs read access to it)";
+            return false;
+        }
+        if ( !AddRuns( ScratchApi( ci ), limit + "&event=workflow_dispatch", runs, error ) )
+            return false;
+    }
+    if ( runs.size() > maxRuns )
+        runs.resize( maxRuns );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CForgejoBackend::AddRuns( const CORE::CString& api            ,
+                          const CORE::CString& query          ,
+                          GUCEF::vector< CCiRunStatus >& runs ,
+                          CORE::CString& error                ) const
+{GUCEF_TRACE;
+
+    Int32 status = 0;
+    CORE::CDataNode answer;
+    if ( !ExecuteJson( "GET", api + "/actions/runs" + query, CORE::CString::Empty, status, answer, error ) )
+        return false;
+    if ( 200 != status )
+    {
+        error = "The CI did not list its runs (HTTP " + CORE::Int32ToString( status ) + ")" + ServerMessage( answer );
+        return false;
+    }
+    const CORE::CDataNode* list = answer.FindChild( "workflow_runs" );
+    if ( GUCEF_NULL == list )
+        return true;
+    for ( CORE::CDataNode::const_iterator i = list->ConstBegin(); i != list->ConstEnd(); ++i )
+    {
+        const Int64 id = (*i)->GetAttributeValue( "id" ).AsInt64( 0 );
+        if ( id <= 0 )
+            continue;
+        CCiRunStatus run;
+        run.runId = CORE::Int64ToString( id );
+        run.state = MapState( (*i)->GetAttributeValue( "status" ).AsString() );
+        run.commit = (*i)->GetAttributeValue( "commit_sha" ).AsString();
+        run.title = (*i)->GetAttributeValue( "title" ).AsString();
+        run.branch = (*i)->GetAttributeValue( "prettyref" ).AsString();
+        run.startedAt = (*i)->GetAttributeValue( "started" ).AsString();
+        if ( run.startedAt.IsNULLOrEmpty() )
+            run.startedAt = (*i)->GetAttributeValue( "created" ).AsString();
+
+        // run ids are unique across the repositories of the server
+        size_t at = 0;
+        while ( at < runs.size() && CORE::StringToInt64( runs[ at ].runId ) > id )
+            ++at;
+        if ( at == runs.size() || runs[ at ].runId != run.runId )
+            runs.insert( runs.begin() + at, run );
     }
     return true;
 }

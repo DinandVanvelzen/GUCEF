@@ -227,11 +227,11 @@ bool
 HasAllTools( const CORE::CString& names )
 {
     const char* tools[] = { "ci_resolve_repo,", "ci_describe,", "ci_submit,", "ci_status,", "ci_report,", "ci_job_details,", "ci_cancel,", "ci_cleanup,",
-                            "ci_images,", "ci_deploy,", "ci_release_status,", "ci_rollback," };
-    for ( int i=0; i<12; ++i )
+                            "ci_images,", "ci_deploy,", "ci_release_status,", "ci_rollback,", "ci_artifacts,", "ci_fetch," };
+    for ( int i=0; i<14; ++i )
         if ( !Contains( names, tools[ i ] ) )
             return false;
-    return 12 == names.GetCharacterCount( ',' );
+    return 14 == names.GetCharacterCount( ',' );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -697,6 +697,34 @@ PerformMcpCiGatewayTests( void )
                                          Json( LogBadBuild ) + "}]}";
             fake.AddPackageFile( "ci-bot", "ci-reports", version, "report.json", report, CORE::CString::Empty );
             fake.AddPackageFile( "ci-bot", "ci-reports", version, "badbuild.log", LogBadBuild, CORE::CString::Empty );
+
+            // a package larger than what the gateway holds ready for a connection arrives whole through gateway and proxy
+            {
+                const CORE::CString package = NoiseText( 20 * 1024 * 1024, 17 );
+                const CORE::CString size = CORE::UInt32ToString( package.ByteSize() - 1 );
+                const CORE::CString sha256 = Sha256Hex( package.C_String(), package.ByteSize() - 1 );
+                fake.AddPackageFile( "ci-bot", "ci-reports", CORE::Int64ToString( fake.GetLastRunId() ) + "-packages", "report.json",
+                                     "{\"products\":[],\"publish\":{\"owner\":\"ci-scratch\",\"distribution\":\"bookworm\",\"arch\":\"amd64\","
+                                     "\"packages\":[{\"name\":\"big\",\"version\":\"1.0\",\"status\":\"published\"}],\"programs\":[]}}", CORE::CString::Empty );
+                fake.AddPackageFile( "ci-scratch", "debian", CORE::CString::Empty, "Packages",
+                                     "Package: big\nVersion: 1.0\nSize: " + size + "\nSHA256: " + sha256 + "\n", CORE::CString::Empty );
+                fake.AddPackageFile( "ci-scratch", "debian", CORE::CString::Empty, "big_1.0_amd64.deb", package, CORE::CString::Empty );
+                ASSERT_TRUE( server.Call( "ci_artifacts", "{\"run_id\":" + Json( runId ) + "}", text, isError ) );
+                ASSERT_TRUE( !isError && Contains( text, "- big 1.0: published, 20.0 MiB" ) );
+                const CORE::CString dest = CORE::CombinePath( fixture.dir, "fetched" );
+                ASSERT_TRUE( server.Call( "ci_fetch", "{\"run_id\":" + Json( runId ) + ",\"names\":[\"big\"],\"dest_dir\":" + Json( dest ) + "}", text, isError, 120000 ) );
+                ASSERT_TRUE( !isError && Contains( text, "big_1.0_amd64.deb: fetched" ) );
+                const CORE::CString file = CORE::CombinePath( dest, "big_1.0_amd64.deb" );
+                ASSERT_TRUE( CORE::FileSize( file ) == package.ByteSize() - 1 );
+                CORE::CDynamicBuffer content;
+                ASSERT_TRUE( content.LoadContentFromFile( file ) );
+                ASSERT_TRUE( Sha256Hex( content.GetConstBufferPtr(), content.GetDataSize() ) == sha256 );
+                // the gateway keeps nothing once the file is sent
+                const CORE::CString leftOver = CORE::CombinePath( fixture.workDir, "artifacts/1.download" );
+                for ( int i=0; i<200 && CORE::FileExists( leftOver ); ++i )
+                    MT::ThreadDelay( 20 );
+                ASSERT_FALSE( CORE::FileExists( leftOver ) );
+            }
             ASSERT_TRUE( server.Call( "ci_report", "{\"run_id\":" + Json( runId ) + "}", text, isError ) );
             ASSERT_TRUE( !isError && Contains( text, "    product badbuild: build failed (exit 1)\n      src/a.cpp:10:5: 'foo' was not declared in this scope\n" ) );
             ASSERT_TRUE( Contains( text, "Next: ci_job_details with run_id \"" + runId + "\" and job_id \"gcc-linux-x64-cxx17-Release\"" ) );

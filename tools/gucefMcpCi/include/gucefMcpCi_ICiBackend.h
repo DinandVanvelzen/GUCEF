@@ -34,6 +34,8 @@
 #include "gucefMcpCi_CCiJobDetail.h"
 #include "gucefMcpCi_CCiImageReport.h"
 
+#include "gucefMcpCi_CCiArtifact.h"
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -157,6 +159,28 @@ class ICiBackend
                                  GUCEF::CORE::CString& error         ) = 0;
 
     /**
+     *  The files a run built that can be downloaded.
+     *  @param missing  set when the run published no list of them
+     */
+    virtual bool GetArtifacts( const CCiDefinition& ci             ,
+                               const GUCEF::CORE::CString& runId   ,
+                               CCiArtifactList& list               ,
+                               bool& missing                       ,
+                               GUCEF::CORE::CString& error         ) = 0;
+
+    /**
+     *  Downloads one artifact of a run into the file targetPath, which is overwritten; at most maxBytes.
+     *  The caller checks the content against the size and checksum of 'fetched', and removes the file on failure.
+     */
+    virtual bool FetchArtifact( const CCiDefinition& ci                 ,
+                                const GUCEF::CORE::CString& runId       ,
+                                const GUCEF::CORE::CString& name        ,
+                                const GUCEF::CORE::CString& targetPath  ,
+                                GUCEF::UInt64 maxBytes                  ,
+                                CCiArtifact& fetched                    ,
+                                GUCEF::CORE::CString& error             ) = 0;
+
+    /**
      *  Fetches the published repository of the CI id (owner/repo, the pull mirror) into the bare repository
      *  'bareRepoDir': its branches under PublishedRefPrefix, its default branch (HEAD) as PublishedHeadRef
      */
@@ -165,6 +189,15 @@ class ICiBackend
                                            GUCEF::CORE::CString& error             ) = 0;
 
     /** The newest run of the scratch repository whose head is the commit; false with 'error' when there is none */
+    /**
+     *  The latest runs, newest first, without their jobs. The runIds are those of the backend.
+     *  @return false with the reason, also when the backend cannot list runs
+     */
+    virtual bool ListRuns( const CCiDefinition& ci                 ,
+                           GUCEF::UInt32 maxRuns                   ,
+                           GUCEF::vector< CCiRunStatus >& runs     ,
+                           GUCEF::CORE::CString& error             );
+
     virtual bool FindRunOfCommit( const CCiDefinition& ci             ,
                                   const GUCEF::CORE::CString& commit  ,
                                   GUCEF::CORE::CString& runId         ,

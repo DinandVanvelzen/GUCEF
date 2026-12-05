@@ -72,6 +72,20 @@ ICiBackend::Submit( const CCiDefinition& ci             ,
 
 /*-------------------------------------------------------------------------*/
 
+bool
+ICiBackend::ListRuns( const CCiDefinition& ci                     ,
+                      GUCEF::UInt32 maxRuns                       ,
+                      GUCEF::vector< CCiRunStatus >& runs         ,
+                      GUCEF::CORE::CString& error                 )
+{GUCEF_TRACE;
+
+    runs.clear();
+    error = "The backend " + GUCEF::CORE::CString( GetBackendName() ) + " cannot list runs";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 }; /* namespace GUCEFMcpCi */
 
 /*-------------------------------------------------------------------------*/

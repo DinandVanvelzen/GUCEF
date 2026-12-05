@@ -142,6 +142,9 @@ CCiJson::Write( const CCiSubmitOptions& options, CORE::CDataNode& node )
     node.SetAttribute( "includeUncommitted", options.includeUncommitted );
     node.SetAttribute( "dryRun", options.dryRun );
     WriteStrings( options.images, "images", node );
+    WriteStrings( options.packages, "packages", node );
+    if ( options.publishFailedTests )
+        node.SetAttribute( "publishFailedTests", options.publishFailedTests );
     if ( !options.commit.IsNULLOrEmpty() )
         node.SetAttribute( "commit", options.commit );
 }
@@ -160,6 +163,8 @@ CCiJson::Read( const CORE::CDataNode& node, CCiSubmitOptions& options )
     options.includeUncommitted = Flag( node, "includeUncommitted", true );
     options.dryRun = Flag( node, "dryRun", false );
     options.images = CCiUtils::GetStringArray( node, "images" );
+    options.packages = CCiUtils::GetStringArray( node, "packages" );
+    options.publishFailedTests = Flag( node, "publishFailedTests", false );
     options.commit = CCiUtils::Trimmed( Text( node, "commit" ) );
 }
 
@@ -342,6 +347,21 @@ CCiJson::Write( const CCiReport::CCell& cell, CORE::CDataNode& node )
     node.SetAttribute( "seconds", cell.seconds );
     node.SetAttribute( "workspace", cell.workspace );
     node.SetAttribute( "problem", cell.problem );
+    if ( cell.publishFailedTests )
+        node.SetAttribute( "publishFailedTests", cell.publishFailedTests );
+    if ( !cell.published.empty() )
+    {
+        CORE::CDataNode* published = node.AddChild( "published", GUCEF_DATATYPE_ARRAY );
+        for ( size_t i=0; i<cell.published.size(); ++i )
+        {
+            CORE::CDataNode* entry = published->AddChild( "", GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "name", cell.published[ i ].name );
+            entry->SetAttribute( "kind", cell.published[ i ].kind );
+            entry->SetAttribute( "version", cell.published[ i ].version );
+            entry->SetAttribute( "status", cell.published[ i ].status );
+            WriteStrings( cell.published[ i ].blockedBy, "blockedBy", *entry );
+        }
+    }
     CORE::CDataNode* products = node.AddChild( "products", GUCEF_DATATYPE_ARRAY );
     for ( size_t p=0; p<cell.products.size(); ++p )
     {
@@ -358,6 +378,8 @@ CCiJson::Write( const CCiReport::CCell& cell, CORE::CDataNode& node )
             productNode->SetAttribute( "tag", product.tag );
         if ( !product.digest.IsNULLOrEmpty() )
             productNode->SetAttribute( "digest", product.digest );
+        if ( !product.blockedBy.empty() )
+            WriteStrings( product.blockedBy, "blockedBy", *productNode );
         CORE::CDataNode* tests = productNode->AddChild( "tests", GUCEF_DATATYPE_ARRAY );
         for ( size_t t=0; t<product.tests.size(); ++t )
         {
@@ -408,6 +430,21 @@ CCiJson::Read( const CORE::CDataNode& node, CCiReport::CCell& cell )
     cell.seconds = Count( node, "seconds" );
     cell.workspace = Text( node, "workspace" );
     cell.problem = Text( node, "problem" );
+    cell.publishFailedTests = Flag( node, "publishFailedTests", false );
+    const CORE::CDataNode* published = node.FindChild( "published" );
+    if ( GUCEF_NULL != published )
+    {
+        for ( CORE::CDataNode::const_iterator i = published->ConstBegin(); i != published->ConstEnd(); ++i )
+        {
+            CCiReport::CPublished entry;
+            entry.name = Text( *(*i), "name" );
+            entry.kind = Text( *(*i), "kind" );
+            entry.version = Text( *(*i), "version" );
+            entry.status = Text( *(*i), "status" );
+            entry.blockedBy = CCiUtils::GetStringArray( *(*i), "blockedBy" );
+            cell.published.push_back( entry );
+        }
+    }
     const CORE::CDataNode* products = node.FindChild( "products" );
     if ( GUCEF_NULL == products )
         return;
@@ -424,6 +461,7 @@ CCiJson::Read( const CORE::CDataNode& node, CCiReport::CCell& cell )
         product.logTail = Text( productNode, "logTail" );
         product.tag = Text( productNode, "tag" );
         product.digest = Text( productNode, "digest" );
+        product.blockedBy = CCiUtils::GetStringArray( productNode, "blockedBy" );
         const CORE::CDataNode* tests = productNode.FindChild( "tests" );
         if ( GUCEF_NULL != tests )
         {

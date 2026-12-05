@@ -67,6 +67,9 @@ namespace GUCEFMcpCi {
  *                 newest scratch branches
  *    fetch        git fetch of the branches of the scratch repository, the token in the environment of git as for the push
  *    images       images.json of the run from the generic package registry, see CForgejoReportLayout
+ *    artifacts    the "publish" part of the report of the packages job names the packages; their size and checksum
+ *                 come from the index of the Debian registry, GET /api/packages/{owner}/debian/dists/{dist}/main/
+ *                 binary-{arch}/Packages, and a file from .../debian/pool/{dist}/main/{name}_{version}_{arch}.deb
  *    published    git fetch of the published repository (owner/repo, or publishedUrl), with the token as for the push
  *    run of a commit  GET .../actions/runs?head_sha=<commit>, the newest
  *
@@ -160,9 +163,35 @@ class CForgejoBackend : public ICiBackend
                                  bool& missing                       ,
                                  GUCEF::CORE::CString& error         ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool GetArtifacts( const CCiDefinition& ci             ,
+                               const GUCEF::CORE::CString& runId   ,
+                               CCiArtifactList& list               ,
+                               bool& missing                       ,
+                               GUCEF::CORE::CString& error         ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool FetchArtifact( const CCiDefinition& ci                 ,
+                                const GUCEF::CORE::CString& runId       ,
+                                const GUCEF::CORE::CString& name        ,
+                                const GUCEF::CORE::CString& targetPath  ,
+                                GUCEF::UInt64 maxBytes                  ,
+                                CCiArtifact& fetched                    ,
+                                GUCEF::CORE::CString& error             ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual bool FetchPublishedRepository( const CCiDefinition& ci                 ,
                                            const GUCEF::CORE::CString& bareRepoDir ,
                                            GUCEF::CORE::CString& error             ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  Also reads the runs of the published repository (owner/repo, the replica its own CI builds): they are listed and
+     *  can be looked at. Of the scratch repository only the submitted runs are listed then, not what it builds by
+     *  itself. For a server that only reads: what changes a run works on the scratch repository alone. Default off.
+     */
+    void SetReadPublishedRuns( bool read );
+
+    virtual bool ListRuns( const CCiDefinition& ci                 ,
+                           GUCEF::UInt32 maxRuns                   ,
+                           GUCEF::vector< CCiRunStatus >& runs     ,
+                           GUCEF::CORE::CString& error             ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool FindRunOfCommit( const CCiDefinition& ci             ,
                                   const GUCEF::CORE::CString& commit  ,
@@ -190,6 +219,16 @@ class CForgejoBackend : public ICiBackend
                   GUCEF::CORE::CDynamicBuffer& body        ,
                   GUCEF::CORE::CString& error              ) const;
 
+    /** GET of a file into a file; the status is in 'status' when a response came */
+    bool Download( const GUCEF::CORE::CString& url          ,
+                   const GUCEF::CORE::CString& targetPath   ,
+                   GUCEF::UInt64 maxBytes                   ,
+                   GUCEF::Int32& status                     ,
+                   GUCEF::CORE::CString& error              ) const;
+
+    /** GetArtifacts(), also giving the URL of the Debian pool the files are in */
+    bool LoadArtifacts( const CCiDefinition& ci, const GUCEF::CORE::CString& runId, CCiArtifactList& list, GUCEF::CORE::CString& poolUrl, bool& missing, GUCEF::CORE::CString& error ) const;
+
     /** A request with a JSON answer; 2xx with a body that is not JSON is an error, other statuses are returned */
     bool ExecuteJson( const GUCEF::CORE::CString& method       ,
                       const GUCEF::CORE::CString& url          ,
@@ -201,12 +240,18 @@ class CForgejoBackend : public ICiBackend
     /** <url>/api/v1/repos/<scratchOwner>/<scratchRepo> */
     GUCEF::CORE::CString ScratchApi( const CCiDefinition& ci ) const;
 
+    /** <url>/api/v1/repos/<owner>/<repo>; empty when the CI does not name its published repository */
+    GUCEF::CORE::CString PublishedApi( const CCiDefinition& ci ) const;
+
+    /** Adds the runs one repository lists for the query to the runs, newest first by run id */
+    bool AddRuns( const GUCEF::CORE::CString& api, const GUCEF::CORE::CString& query, GUCEF::vector< CCiRunStatus >& runs, GUCEF::CORE::CString& error ) const;
+
     /** <url>/api/packages/<owner>/generic/<package>/<version>/<file> */
     GUCEF::CORE::CString PackageFileUrl( const CCiDefinition& ci, const GUCEF::CORE::CString& version, const GUCEF::CORE::CString& fileName ) const;
 
     bool LoadRun( const CCiDefinition& ci, const GUCEF::CORE::CString& runId, CCiRunStatus& status, bool& isUnknown, GUCEF::CORE::CString& error ) const;
-    bool LoadJobs( const CCiDefinition& ci, GUCEF::Int64 runNumber, CCiRunStatus& status, GUCEF::CORE::CString& error ) const;
-    bool LoadJobsFromStatuses( const CCiDefinition& ci, CCiRunStatus& status ) const;
+    bool LoadJobs( const GUCEF::CORE::CString& api, GUCEF::Int64 runNumber, CCiRunStatus& status, GUCEF::CORE::CString& error ) const;
+    bool LoadJobsFromStatuses( const GUCEF::CORE::CString& api, CCiRunStatus& status ) const;
     bool DiscoverRun( const CCiDefinition& ci, const CCiSnapshot& snapshot, GUCEF::CORE::CString& runId, GUCEF::CORE::CString& error ) const;
 
     /** report.json of a job. @return false with 'missing' set when the job published none */
@@ -215,6 +260,7 @@ class CForgejoBackend : public ICiBackend
     /** A log of a job, uncompressed. @return false with the reason in 'problem' */
     bool LoadLog( const CCiDefinition& ci, const GUCEF::CORE::CString& version, const GUCEF::CORE::CString& fileName, GUCEF::CORE::CString& content, GUCEF::CORE::CString& note, GUCEF::CORE::CString& problem ) const;
 
+    bool m_readPublishedRuns;
     GUCEF::CORE::CString m_token;
     GUCEF::CORE::CString m_caBundlePath;
     const CSnapshotBuilder* m_pusher;

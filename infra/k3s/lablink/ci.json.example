@@ -5,9 +5,10 @@
       "description": "GUCEF platform",
       "backend": "forgejo",
       "url": "http://172.16.1.125:32001",
-      "owner": "forgejo-admin",
+      "owner": "DinandVanvelzen",
       "repo": "GUCEF",
       "scratchOwner": "ci",
+      "scratchPackageOwner": "ci-scratch",
       "scratchRepo": "GUCEF",
       "workflow": "gucef-ci.yml",
       "matrixDir": "projects/CI/matrix",
@@ -18,8 +19,8 @@
         "git@github.com:DinandVanvelzen/GUCEF.git",
         "https://github.com/LiberatorUSA/GUCEF.git",
         "git@github.com:LiberatorUSA/GUCEF.git",
-        "http://172.16.1.125:32001/forgejo-admin/GUCEF.git",
-        "ssh://git@172.16.1.125:32002/forgejo-admin/GUCEF.git"
+        "http://172.16.1.125:32001/DinandVanvelzen/GUCEF.git",
+        "ssh://git@172.16.1.125:32002/DinandVanvelzen/GUCEF.git"
       ],
       "defaults": { "mode": "build", "toolchains": [], "cppStandards": [], "products": [] },
       "registryHost": "worker.lan:32001",

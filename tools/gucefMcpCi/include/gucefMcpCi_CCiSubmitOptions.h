@@ -56,6 +56,8 @@ class CCiSubmitOptions
     bool includeUncommitted;            /**< modified, deleted and untracked files too, not only the commits */
     bool dryRun;                        /**< only the summary of the snapshot, nothing is sent */
     GUCEF::CORE::CString::StringVector images;  /**< the images the run also builds: names, or "all"; empty for none */
+    GUCEF::CORE::CString::StringVector packages;    /**< the programs whose packages the run publishes: names, or "all"; empty for none */
+    bool publishFailedTests;            /**< publish packages and images even when tests of what they are made of fail */
     GUCEF::CORE::CString commit;        /**< a published commit to build instead of a snapshot of a working tree */
 
     CCiSubmitOptions( void );

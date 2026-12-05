@@ -14,7 +14,7 @@ CI registry lists for the repository (see Deployments).
 
 ## Modes
 
-The same twelve tools are offered in every mode; only where the work happens differs.
+The same fourteen tools are offered in every mode; only where the work happens differs.
 
 | Mode | Where it runs | What it does |
 |---|---|---|
@@ -32,13 +32,15 @@ While it cannot be reached, every tool answers with an error that says so, withi
 |---|---|---|
 | `ci_resolve_repo` | read-only | the CI id of a repository from its remotes, or "no CI is set up"; nothing is guessed |
 | `ci_describe` | read-only | toolchains, C++ standards, products and modes of a CI id; with `repo_dir` from the CI files of that working tree |
-| `ci_submit` | additive | sends the snapshot and starts a run (full matrix by default, optional filters, mode `build` or `test`, `dry_run`); reports progress while a large snapshot is sent and honours cancellation. `images` also builds container images (names, or `["all"]`); `commit` builds a commit of the published repository instead of a working tree, sent by the machine that works with the CI from its own clone |
-| `ci_status` | read-only | state, job counts and failed jobs; `wait_seconds` waits within the call until the run is finished |
+| `ci_submit` | additive | sends the snapshot and starts a run (full matrix by default, optional filters, mode `build` or `test`, `dry_run`); reports progress while a large snapshot is sent and honours cancellation. `images` also builds container images (names, or `["all"]`); `packages` also publishes the packages of programs (names, or `["all"]`); `publish_failed_tests` publishes even what failed tests concern (see Publishing); `commit` builds a commit of the published repository instead of a working tree, sent by the machine that works with the CI from its own clone |
+| `ci_status` | read-only | state, job counts and failed jobs; `wait_seconds` waits within the call until the run is finished. Without `run_id`: the latest runs of a `ci_id` or of every CI, newest first (not through a gateway) |
 | `ci_report` | read-only | per job and product what failed, the first errors with `file:line`, failed test cases |
 | `ci_job_details` | read-only | one job: the digest of its logs, the end of a log, or its tests; the full logs are saved on the machine of the server and their absolute paths are returned |
 | `ci_cancel` | destructive | stops a run |
 | `ci_cleanup` | destructive | removes scratch branches and reports older than a number of days |
-| `ci_images` | read-only | the images a run built: tag, digest, status, and whether the run built a published commit |
+| `ci_images` | read-only | the images a run built: tag, digest, status, the failed tests that held one back, and whether the run built a published commit |
+| `ci_artifacts` | read-only | the packages a run built: version, size, checksum, status, and per program what it needs |
+| `ci_fetch` | additive, idempotent | downloads named packages or programs of a run, with what a program needs, into `dest_dir`, and checks them against the checksums of the feed; installs nothing |
 | `ci_release_status` | read-only | what a deployment target runs now: image and digest, change cause (CI id, run, commit, machine, time), replicas, revision history |
 | `ci_deploy` | destructive, idempotent | rolls an image of a green run out to a listed target; needs `confirm=true` and the scope `deploy`; its description tells the model to deploy only when the user asked for it and to show `ci_release_status` first |
 | `ci_rollback` | destructive | returns the Deployment of a target to its previous revision; needs `confirm=true` and the scope `deploy` |
@@ -80,6 +82,7 @@ Only repositories that the CI registry knows are built.
 | `--max-requests-per-minute N` | gateway | per machine; default 600, 0 for no limit |
 | `--kubeconfig FILE` | direct, gateway | the kubeconfig of the restricted ServiceAccount of the deployer; default `/var/lib/gucef-ci/kubeconfig`. The environment variable `KUBECONFIG` is not used |
 | `--kubectl PATH` | direct, gateway | the kubectl executable; default `kubectl` |
+| `--read-only` | all but gateway | only the tools that change nothing are listed and can be called: `ci_resolve_repo`, `ci_describe`, `ci_status`, `ci_report`, `ci_job_details`, `ci_images`, `ci_artifacts`, `ci_release_status`. For a client that may look at the CI and not change it. In direct mode it also reads the runs of the published repository (`owner`/`repo` of the CI, which the token must be able to read), and of the scratch repository it lists the submitted runs only. Not with `--allow-deploy` |
 | `--allow-deploy` | direct | the tools of this server may deploy and roll back (scope `deploy`); without it the scope is `build`. A gateway takes the scopes from its tokens file |
 | `--deploy-timeout-seconds N` | direct, gateway | the longest wait for a rollout; default 600, at most 3600 |
 | `--registry-token-file FILE` | direct, gateway | the token for the container registry (read:package), owner-only; default: the CI token |
@@ -142,6 +145,8 @@ status.
 | `POST /v1/runs/cancel?id=R` | cancels a run |
 | `POST /v1/cleanup` | `{ "ci": ID, "olderThanDays": N }` |
 | `GET /v1/images?id=R` | the image report of a run |
+| `GET /v1/artifacts?id=R` | the packages a run built |
+| `GET /v1/artifacts/file?id=R&name=N` | one package as `application/octet-stream`, ended by the close of the connection; the proxy checks size and checksum. At most four at a time (503 beyond) |
 | `POST /v1/deploy` | `{ "ci": ID, "image": I, "target": T, "run": R or "commit": SHA, "confirm": true }`: `{ "result": { ... } }` |
 | `GET /v1/release?ci=ID&target=T` | what the Deployments of the target run now |
 | `POST /v1/rollback` | `{ "ci": ID, "image": I, "target": T, "confirm": true }`: `{ "result": { ... } }` |
@@ -173,6 +178,38 @@ code `scope`, the other refusals carry the code of the result (`not_listed` 403,
   bounded in size, number, chunk size and idle time; bundles are verified and only ever fetched into bare repositories;
   only CI ids of the registry are served.
 - Scratch branches execute code on the CI runner with the trust of the owner of the checkout that sent them.
+
+## Publishing
+
+A run publishes what it is asked for (`packages`, `images`). Tests gate it: before anything is published, the CI runs the
+tests of what is about to be published and of what depends on it. A failed test holds back its module and every package,
+program and image that depends on that module; what does not depend on it is published. `publish_failed_tests` publishes
+everything anyway; the report still names the failed tests. `ci_report` starts with what was published, left unchanged
+or held back, and by which tests; the tests themselves are in the job `packages`, which `ci_job_details` reads like any
+other job.
+
+The interface says nothing about the CI product. A backend starts the run with these options and returns, as the report
+of the publishing job, its test results plus a `publish` object:
+
+```json
+"publish": { "publishFailedTests": false,
+             "packages": [ { "name": "...", "version": "...", "status": "published|unchanged|blocked|failed", "blockedBy": ["..."] } ],
+             "programs": [ { "package": "...", "status": "...", "blockedBy": ["..."] } ] }
+```
+
+An entry with status `published` and a filled `blockedBy` was published despite those tests. An image held back has the
+status `blocked` in the image report.
+
+### Downloading what was built
+
+`ci_artifacts` and `ci_fetch` give a caller the packages of a run without access to the CI or its feeds: it names a run
+and a package, never a feed or a URL. Only what a run built can be asked for. The backend takes the list from the report
+of the publishing job and the size and checksum of each file from the feed. That report is written by a job that runs the
+code being built, so it is not trusted: packages are read only from the owners the registry entry names
+(`packageOwner`, default `owner`; `scratchPackageOwner`, default `<scratchOwner>-scratch`), and names and versions are
+checked before they become part of a URL or file name. For Forgejo the files are in its Debian registry, and the token
+needs `read:package`. A file is at most 512 MiB, one `ci_fetch` at most 2 GiB. Container images are not downloaded:
+`ci_images` gives their registry name and digest.
 
 ## Deployments
 

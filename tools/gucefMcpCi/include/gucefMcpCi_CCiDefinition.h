@@ -61,6 +61,8 @@ namespace GUCEFMcpCi {
  *        "scratchUrl": "...",                     optional git URL of the scratch repository; default <url>/<scratchOwner>/<scratchRepo>.git
  *        "workflow": "gucef-ci.yml",              the workflow file that is dispatched
  *        "matrixDir": "projects/CI/matrix",       optional, where matrix.json and products.json are in the repository
+ *        "packageOwner": "GUCEF",                 optional, the owner of the packages of published branches; default: owner
+ *        "scratchPackageOwner": "ci-scratch",     optional, the owner of the packages of scratch builds; default <scratchOwner>-scratch
  *        "reportsOwner": "ci-bot",                optional, the user or organisation that owns the report packages
  *                                                 (ci-reports); default: --reports-owner, else ci-bot. Not the scratch owner
  *        "retentionDays": 14,                     optional, scratch branches and reports older than this are removed; 0: never
@@ -94,6 +96,8 @@ class CCiDefinition
     GUCEF::CORE::CString workflow;
     GUCEF::CORE::CString matrixDir;
     GUCEF::CORE::CString reportsOwner;
+    GUCEF::CORE::CString packageOwner;          /**< artifacts are fetched from this owner and scratchPackageOwner only */
+    GUCEF::CORE::CString scratchPackageOwner;
     GUCEF::UInt32 retentionDays;
     GUCEF::CORE::CString::StringVector remotes;
     GUCEF::CORE::CString::StringVector normalizedRemotes;

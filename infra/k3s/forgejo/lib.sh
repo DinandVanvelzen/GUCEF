@@ -77,3 +77,22 @@ fj_detect_host()
     [ -n "${FORGEJO_HOST}" ] || fj_fail "Could not detect the node address." "Set FORGEJO_HOST in config.env."
     FORGEJO_HOST_AUTODETECTED=true
 }
+
+# The kubeconfig to use: KUBECONFIG_PATH, else that of k3s, else the one of the user when that of k3s cannot be read.
+fj_default_kubeconfig()
+{
+    [ -n "${KUBECONFIG_PATH:-}" ] && return
+    KUBECONFIG_PATH="/etc/rancher/k3s/k3s.yaml"
+    [ -r "${KUBECONFIG_PATH}" ] || [ ! -r "${HOME}/.kube/config" ] || KUBECONFIG_PATH="${HOME}/.kube/config"
+}
+
+# fj_delete_admin_token <api url> <token name>: a script deletes the admin token it made for its run. Needs the admin
+# password (Forgejo manages tokens with basic auth only), which goes to curl on stdin. Expects KC, NAMESPACE, ADMIN_USER.
+fj_delete_admin_token()
+{
+    local pass
+    pass=$(${KC} -n "${NAMESPACE}" get secret forgejo-credentials -o jsonpath='{.data.password}' 2>/dev/null | base64 -d)
+    [ -n "${pass}" ] || return 0
+    printf 'Authorization: Basic %s\n' "$(printf '%s:%s' "${ADMIN_USER}" "${pass}" | base64 -w0)" \
+        | curl -s -o /dev/null -H @- -X DELETE "$1/users/${ADMIN_USER}/tokens/$2"
+}

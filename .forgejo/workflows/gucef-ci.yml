@@ -6,10 +6,17 @@
 # Manual runs (workflow_dispatch) select toolchains, C++ standards, products and the mode (build, or build and test);
 # on a branch other than the push branches (for example scratch/...) a manual run builds everything selected.
 # Every cell writes report.json and gzip compressed logs per product, see projects/CI/scripts/ci_cell.sh.
-# Manual runs can also build container images (input 'images': names from projects/CI/matrix/images.json, or 'all') on the
-# image runner after every selected cell passed, see projects/CI/scripts/ci_image.sh. The images are pushed with the
-# repository secret CI_REGISTRY_TOKEN (a token of the registry user that may write packages of the registry owner,
-# set on the scratch repository by infra/k3s/forgejo/scratch-repo.sh); the job report is uploaded like the cell reports.
+# Executable targets are built as one Debian package each: those of the input 'packages' in a manual run, those of
+# the repository variable CI_PUBLISH_PACKAGES in any other run. See projects/CI/scripts/ci_deb.sh. They are uploaded
+# with the repository secret CI_REGISTRY_TOKEN to the owner of the repository, or to the scratch owner (kept for a
+# day) when the ref is not a push branch. The tests of what is about to be published run first: a failed test holds
+# back its module and what depends on it, unless the input 'publishFailedTests' or, in any other run than a manual
+# one, the repository variable CI_PUBLISH_FAILED_TESTS is true.
+# Container images (names from projects/CI/matrix/images.json, or 'all') are built on the image runner, each as soon as the
+# packages of its program exist, whatever the result of the matrix cells: those of the input 'images' in a manual run,
+# those of the repository variable CI_PUBLISH_IMAGES in any other run. Nothing is compiled again. See
+# projects/CI/scripts/ci_image.sh. They are pushed under the same owner as the packages. The secrets and variables
+# are set by the scripts of infra/k3s/forgejo; the job report is uploaded like the cell reports.
 name: gucef-ci
 
 on:
@@ -41,8 +48,16 @@ on:
         description: 'build: build only; test: build and run the test applications'
         required: false
         default: 'build'
+      packages:
+        description: 'Debian packages to build and upload: comma separated programs or executable targets, all, empty: none'
+        required: false
+        default: ''
+      publishFailedTests:
+        description: 'true: publish packages and images even when tests of what they are made of fail'
+        required: false
+        default: 'false'
       images:
-        description: 'Container images to build and push after every selected cell passed: comma separated image names, all, empty: none'
+        description: 'Container images to build and push: comma separated image names, all, empty: none'
         required: false
         default: ''
 
@@ -99,9 +114,40 @@ jobs:
           CI_TOOL: FORGEJO-ACTIONS
         run: bash projects/CI/scripts/ci_cell.sh
 
+  packages:
+    needs: plan
+    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && (inputs.packages != '' || inputs.images != '')) || (github.event_name != 'workflow_dispatch' && (vars.CI_PUBLISH_PACKAGES != '' || vars.CI_PUBLISH_IMAGES != '')))
+    runs-on: gucef-linux
+    outputs:
+      distribution: ${{ steps.packages.outputs.distribution }}
+      manifest: ${{ steps.packages.outputs.manifest }}
+      blocked: ${{ steps.packages.outputs.blocked }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: packages
+        name: Build and upload the Debian packages
+        env:
+          CI_RUN_ID: ${{ github.run_id }}
+          CI_SERVER_URL: ${{ github.server_url }}
+          CI_REF: ${{ github.ref }}
+          CI_SHA: ${{ github.sha }}
+          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.images || vars.CI_PUBLISH_IMAGES }}
+          CI_PUSH_BRANCHES: 'master,main'
+          CI_MATRIX_DIR: projects/CI/matrix
+          CI_PACKAGE_OWNER: ${{ github.repository_owner }}
+          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || 'ci-scratch' }}
+          CI_PACKAGE_TOKEN: ${{ secrets.CI_REGISTRY_TOKEN }}
+          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}
+          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/ci-bot/generic
+          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}
+        run: bash projects/CI/scripts/ci_deb.sh
+
   images:
-    needs: [plan, build]
-    if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.any == 'true' && inputs.images != '' && needs.build.result == 'success'
+    needs: [plan, packages]
+    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.images != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_IMAGES != ''))
     runs-on: gucef-oci
     steps:
       - uses: actions/checkout@v4
@@ -112,12 +158,17 @@ jobs:
           CI_SERVER_URL: ${{ github.server_url }}
           CI_REF: ${{ github.ref }}
           CI_SHA: ${{ github.sha }}
-          CI_IMAGES: ${{ inputs.images }}
+          CI_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.images || vars.CI_PUBLISH_IMAGES }}
           CI_PUSH_BRANCHES: 'master,main'
           CI_MATRIX_DIR: projects/CI/matrix
           CI_REGISTRY_HOST: 'worker.lan:32001'
-          CI_REGISTRY_OWNER: 'ci'
-          CI_REGISTRY_USER: 'ci-bot'
+          CI_REGISTRY_OWNER: '${{ github.repository_owner }}'
+          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || 'ci-scratch' }}
+          CI_REGISTRY_USER: ${{ vars.CI_REGISTRY_USER || 'ci-bot' }}
+          CI_DEB_DISTRIBUTION: ${{ needs.packages.outputs.distribution }}
+          CI_PACKAGE_MANIFEST: ${{ needs.packages.outputs.manifest }}
+          CI_PACKAGE_BLOCKED: ${{ needs.packages.outputs.blocked }}
+          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}
           CI_REGISTRY_TOKEN: ${{ secrets.CI_REGISTRY_TOKEN }}
           CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/ci-bot/generic
           CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}

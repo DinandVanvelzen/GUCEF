@@ -250,6 +250,9 @@ CFakeForgejo::CFakeForgejo( const CORE::CString& token, const CORE::CString& own
     , m_dispatchCount( 0 )
     , m_unauthorizedCount( 0 )
     , m_runListCount( 0 )
+    , m_publishedPrefix()
+    , m_publishedRunId( 0 )
+    , m_publishedStatus()
     , m_requestLog()
 {
 }
@@ -259,6 +262,17 @@ CFakeForgejo::CFakeForgejo( const CORE::CString& token, const CORE::CString& own
 CFakeForgejo::~CFakeForgejo()
 {
     Stop();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CFakeForgejo::SetPublishedRun( const CORE::CString& owner, const CORE::CString& repo, Int64 runId, const CORE::CString& status )
+{
+    MT::CScopeMutex lock( m_lock );
+    m_publishedPrefix = "/api/v1/repos/" + owner + "/" + repo;
+    m_publishedRunId = runId;
+    m_publishedStatus = status;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -459,6 +473,25 @@ CFakeForgejo::Handle( const WEB::CHttpRequestData& request, WEB::CHttpResponseDa
     {
         ++m_unauthorizedCount;
         Respond( response, 401, "{\"message\":\"token is required\"}" );
+        return;
+    }
+
+    if ( method == "GET" && !m_publishedPrefix.IsNULLOrEmpty() && path.StartsWith( m_publishedPrefix + "/actions/runs" ) )
+    {
+        const CORE::CString run = "{\"id\":" + CORE::Int64ToString( m_publishedRunId ) + ",\"index_in_repo\":1,\"status\":" + Json( m_publishedStatus ) +
+                                  ",\"prettyref\":\"main\",\"title\":\"published\"}";
+        if ( path == m_publishedPrefix + "/actions/runs" )
+            Respond( response, 200, "{\"total_count\":1,\"workflow_runs\":[" + run + "]}" );
+        else
+        if ( path == m_publishedPrefix + "/actions/runs/" + CORE::Int64ToString( m_publishedRunId ) )
+            Respond( response, 200, run );
+        else
+            Respond( response, 404, "{\"message\":\"run not found\"}" );
+        return;
+    }
+    if ( method == "GET" && !m_publishedPrefix.IsNULLOrEmpty() && path.StartsWith( m_publishedPrefix + "/actions/tasks" ) )
+    {
+        Respond( response, 200, "{\"total_count\":0,\"workflow_runs\":[]}" );
         return;
     }
 
@@ -698,6 +731,27 @@ CFakeForgejo::HandlePackages( const CORE::CString& method, const CORE::CString& 
             }
         }
         Respond( response, 200, "[" + list + "]" );
+        return;
+    }
+
+    // GET /api/packages/{owner}/debian/dists/../Packages and .../debian/pool/../{file}: the index and the files of the
+    // Debian registry, added with AddPackageFile( owner, "debian", "", file, content )
+    if ( parts.size() >= 5 && parts[ 1 ] == "packages" && parts[ 3 ] == "debian" && method == "GET" )
+    {
+        const CORE::CString debianOwner = PercentDecode( parts[ 2 ] );
+        const CORE::CString debianFile = PercentDecode( parts[ parts.size()-1 ] );
+        for ( size_t i=0; i<m_packageFiles.size(); ++i )
+        {
+            const CPackageFile& file = m_packageFiles[ i ];
+            if ( file.owner == debianOwner && file.name == "debian" && file.fileName == debianFile )
+            {
+                response.statusCode = 200;
+                response.contentType = "application/octet-stream";
+                response.content = file.content;
+                return;
+            }
+        }
+        Respond( response, 404, "{\"message\":\"not found\"}" );
         return;
     }
 

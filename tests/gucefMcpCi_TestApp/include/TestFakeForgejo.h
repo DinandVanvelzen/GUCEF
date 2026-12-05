@@ -74,6 +74,7 @@ namespace MCPCITEST {
  *    GET   /api/v1/repos/{o}/{r}/branches, DELETE .../branches/{name}  the branches of the bare repository
  *    GET/PUT /api/packages/{owner}/generic/{name}/{version}/{file}, DELETE /api/packages/{owner}/generic/{name}/{version}
  *    GET   /api/v1/packages/{owner}?type=generic&q=..                  the package versions
+ *    GET   /api/packages/{owner}/debian/...                            files added under the package name "debian"
  */
 class CFakeForgejo : public GUCEF::MT::CActiveObject
 {
@@ -99,6 +100,9 @@ class CFakeForgejo : public GUCEF::MT::CActiveObject
 
     CFakeForgejo( const GUCEF::CORE::CString& token, const GUCEF::CORE::CString& owner, const GUCEF::CORE::CString& repo );
     virtual ~CFakeForgejo();
+
+    /** Also serves a published repository with one run of this id and status; without it that repository is not found */
+    void SetPublishedRun( const GUCEF::CORE::CString& owner, const GUCEF::CORE::CString& repo, GUCEF::Int64 runId, const GUCEF::CORE::CString& status );
 
     bool Start( void );
     void Stop( void );
@@ -208,6 +212,9 @@ class CFakeForgejo : public GUCEF::MT::CActiveObject
     GUCEF::UInt32 m_dispatchCount;
     GUCEF::UInt32 m_unauthorizedCount;
     GUCEF::UInt32 m_runListCount;
+    GUCEF::CORE::CString m_publishedPrefix;
+    GUCEF::Int64 m_publishedRunId;
+    GUCEF::CORE::CString m_publishedStatus;
     GUCEF::CORE::CString m_requestLog;
 };
 

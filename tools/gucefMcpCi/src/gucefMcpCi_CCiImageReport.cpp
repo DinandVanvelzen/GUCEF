@@ -72,6 +72,7 @@ CCiImageReport::CImage::CImage( void )
     , registryName()
     , tag()
     , alsoTags()
+    , blockedBy()
     , digest()
     , status()
     , seconds( 0 )
@@ -98,6 +99,7 @@ CCiImageReport::CCiImageReport( void )
     , commit()
     , ref()
     , scratch( true )
+    , publishFailedTests( false )
     , status()
     , images()
 {GUCEF_TRACE;
@@ -149,6 +151,7 @@ CCiImageReport::LoadFromJson( const CORE::CDataNode& node, CORE::CString& proble
     // what does not say it is published is taken as a scratch build
     scratch = node.GetAttributeValue( "scratch" ).AsBool( true );
     status = Text( node, "status" ).Lowercase();
+    publishFailedTests = node.GetAttributeValue( "publishFailedTests" ).AsBool( false );
     const CORE::CDataNode* list = node.FindChild( "images" );
     if ( GUCEF_NULL == list )
     {
@@ -165,6 +168,7 @@ CCiImageReport::LoadFromJson( const CORE::CDataNode& node, CORE::CString& proble
         image.registryName = Text( entry, "registryName" );
         image.tag = Text( entry, "tag" );
         image.alsoTags = CCiUtils::GetStringArray( entry, "alsoTags" );
+        image.blockedBy = CCiUtils::GetStringArray( entry, "blockedBy" );
         image.digest = Text( entry, "digest" );
         image.status = Text( entry, "status" ).Lowercase();
         image.seconds = entry.GetAttributeValue( "seconds" ).AsUInt64( 0 );
@@ -191,6 +195,7 @@ CCiImageReport::SaveToJson( CORE::CDataNode& node ) const
     node.SetAttribute( "ref", ref );
     node.SetAttribute( "scratch", scratch );
     node.SetAttribute( "status", status );
+    node.SetAttribute( "publishFailedTests", publishFailedTests );
     CORE::CDataNode* list = node.AddChild( "images", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<images.size(); ++i )
     {
@@ -202,6 +207,9 @@ CCiImageReport::SaveToJson( CORE::CDataNode& node ) const
         CORE::CDataNode* tags = entry->AddChild( "alsoTags", GUCEF_DATATYPE_ARRAY );
         for ( size_t t=0; t<image.alsoTags.size(); ++t )
             tags->AddValueAsChild( CORE::CVariant( image.alsoTags[ t ] ) );
+        CORE::CDataNode* blockedBy = entry->AddChild( "blockedBy", GUCEF_DATATYPE_ARRAY );
+        for ( size_t t=0; t<image.blockedBy.size(); ++t )
+            blockedBy->AddValueAsChild( CORE::CVariant( image.blockedBy[ t ] ) );
         entry->SetAttribute( "digest", image.digest );
         entry->SetAttribute( "status", image.status );
         entry->SetAttribute( "seconds", image.seconds );

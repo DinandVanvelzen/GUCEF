@@ -67,6 +67,14 @@ if [ "${HAD_UNITS}" = "true" ]; then
     echo "Removed the service ${SERVICE}."
 fi
 
+# the read-only server for the chat bots of the cluster
+if [ -e "${UNIT_DIR}/gucef-ci-readonly.service" ]; then
+    systemctl disable --now gucef-ci-readonly.service > /dev/null 2>&1
+    rm -f "${UNIT_DIR}/gucef-ci-readonly.service" "${CONFIG_DIR}/readonly.env" "${STATE_DIR}/readonly.token" "${STATE_DIR}/readonly-client.token"
+    systemctl daemon-reload
+    echo "Removed the service gucef-ci-readonly."
+fi
+
 # the local HTTP server and the token this machine used for its own gateway
 HTTP_UNITS=("${UNIT_DIR}/gucef-ci-mcp.service" "${UNIT_DIR}/gucef-ci-mcp-config.path" "${UNIT_DIR}/gucef-ci-mcp-config.service")
 if [ -e "${HTTP_UNITS[0]}" ]; then

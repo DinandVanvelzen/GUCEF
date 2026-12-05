@@ -1,5 +1,5 @@
 # Repositories to keep in sync with GitHub (or any git URL). Copy to repos.conf (gitignored) and edit.
-# One repository per line:  <forgejo owner> <repository name> <mode> <source url> [interval]
+# One repository per line:  <forgejo owner> <repository name> <mode> <source url> [interval] [public|private]
 #
 # Modes:
 #   pull    read-only mirror of the source, refreshed every <interval> (default 10m, minimum 10m).
@@ -7,5 +7,7 @@
 #   import  one-time copy of the source (issues, releases included); Forgejo is the primary afterwards.
 #
 # The owner is a Forgejo user or organization name. Private sources use GITHUB_TOKEN from secrets.env.
+# private (default): only for those given access. public: readable by anyone who reaches Forgejo, without signing in; the
+# owner is created as a public organization when missing. An open source project goes under the owner it has at its source.
 #
-#forgejo-admin GUCEF pull https://github.com/DinandVanvelzen/GUCEF.git 10m
+#DinandVanvelzen GUCEF pull https://github.com/DinandVanvelzen/GUCEF.git 10m public

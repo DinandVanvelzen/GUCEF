@@ -43,6 +43,8 @@
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
 #include "gucefMcpLocalLlm_BuildLogDigest.h"
+#include <set>
+
 #include "gucefMcpCi_CCiUtils.h"
 #include "gucefMcpCi_CCiDeployImage.h"
 #include "gucefMcpCi_Tools.h"
@@ -64,6 +66,7 @@ using namespace GUCEF;
 //-------------------------------------------------------------------------*/
 
 static const UInt32 MaxOutputChars = 16000;
+static const UInt64 MaxFetchBytes = (UInt64) 2048 * 1024 * 1024;     /**< what one call of ci_fetch downloads at most */
 static const UInt32 MaxReportChars = 12000;
 static const UInt32 MaxListedJobs = 30;
 static const UInt32 StatusChunkSeconds = 15;
@@ -96,18 +99,21 @@ static const char* SubmitDescription =
     "Use instead of building variants yourself. Submit ONCE per change, then poll ci_status with wait_seconds; do not "
     "submit again while a run is going, and do not manage variants yourself. Filters are optional and only for a "
     "deliberate narrow run. dry_run shows what would be sent without sending it. images also builds container images "
-    "(names, or [\"all\"]); only ask for them when an image is needed. commit builds a commit of the published repository "
+    "(names, or [\"all\"]); only ask for them when an image is needed. packages also publishes the packages of programs. "
+    "Publishing is gated by tests: what a failed test of itself or of a dependency concerns is held back, unless "
+    "publish_failed_tests is true; set that only when the user asks for it. commit builds a commit of the published repository "
     "instead of the working tree (nothing local is sent, repo_dir is not needed): use it with images to build what may be "
     "deployed to a target that takes published commits only. Returns the run id.";
 
 static const char* StatusDescription =
     "The state of a CI run: queued, running, succeeded, failed or cancelled, with job counts and the failed jobs. "
     "Cheap. Pass wait_seconds (up to the maximum) to wait inside the call until the run is finished: poll with a long "
-    "wait instead of many short calls. When it is finished, read ci_report.";
+    "wait instead of many short calls. When it is finished, read ci_report. Without run_id: the latest runs, newest first, "
+    "for questions such as whether the last build passed; ci_id picks one CI.";
 
 static const char* ReportDescription =
-    "The outcome of a finished CI run: per job which products and tests succeeded or failed, the first errors with "
-    "file:line and the failed test cases. Read this once the run is finished, then ask ci_job_details only for the "
+    "The outcome of a finished CI run: what was published or held back by failed tests, per job which products and tests "
+    "succeeded or failed, the first errors with file:line and the failed test cases. Read this once the run is finished, then ask ci_job_details only for the "
     "failed jobs you need more of.";
 
 static const char* JobDetailsDescription =
@@ -122,6 +128,16 @@ static const char* CancelDescription =
 static const char* ImagesDescription =
     "The container images a CI run built: per image its tag, digest and whether it was built and pushed, and whether the "
     "run built a published commit or a scratch snapshot. Read-only. Use it to see what ci_deploy could roll out.";
+
+static const char* ArtifactsDescription =
+    "The files a CI run built that can be downloaded: the programs with what each needs, and every package with its "
+    "version, size, checksum and whether it was published or held back by failed tests. Read-only. Download with "
+    "ci_fetch. Container images are listed by ci_images.";
+
+static const char* FetchDescription =
+    "Downloads packages a CI run built to this machine and checks them against their checksums. Name packages or "
+    "programs as ci_artifacts lists them; a program brings the packages it needs unless with_dependencies is false. "
+    "It only writes the files: installing them is up to the user.";
 
 static const char* DeployDescription =
     "Rolls an image that a green CI run built out to a target, a Kubernetes Deployment listed for the CI id. DESTRUCTIVE: "
@@ -185,9 +201,9 @@ AddProperty( CORE::CDataNode& schema, const char* name, const char* type, const 
 /*-------------------------------------------------------------------------*/
 
 static void
-AddStringArrayProperty( CORE::CDataNode& schema, const char* name, const char* description )
+AddStringArrayProperty( CORE::CDataNode& schema, const char* name, const char* description, bool required = false )
 {
-    CORE::CDataNode* property = AddProperty( schema, name, "array", description, false );
+    CORE::CDataNode* property = AddProperty( schema, name, "array", description, required );
     CORE::CDataNode* items = property->AddChild( "items", GUCEF_DATATYPE_OBJECT );
     items->SetAttribute( "type", "string" );
     items->SetAttribute( "minLength", (Int32) 1 );
@@ -328,6 +344,74 @@ DescribeImageBuild( const CORE::CString& name, const CORE::CString& status, cons
     if ( !text.EndsWith( "\n" ) )
         text += "\n";
     return text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What the jobs of a run published: the counts, and each entry that failed tests concern */
+static CORE::CString
+DescribePublishing( const CCiReport::CCell& cell )
+{
+    static const UInt32 MaxEntries = 20;
+
+    if ( cell.published.empty() )
+        return CORE::CString::Empty;
+
+    UInt32 published = 0;
+    UInt32 unchanged = 0;
+    UInt32 held = 0;
+    UInt32 failed = 0;
+    UInt32 concerned = 0;
+    CORE::CString entries;
+    for ( size_t i=0; i<cell.published.size(); ++i )
+    {
+        const CCiReport::CPublished& entry = cell.published[ i ];
+        if ( entry.status == "published" )
+            ++published;
+        else
+        if ( entry.status == "unchanged" )
+            ++unchanged;
+        else
+        if ( entry.status == "blocked" )
+            ++held;
+        else
+            ++failed;
+
+        const bool despiteTests = entry.status == "published" && !entry.blockedBy.empty();
+        if ( entry.status != "blocked" && entry.status != "failed" && !despiteTests )
+            continue;
+        if ( ++concerned > MaxEntries )
+            continue;
+        entries += "  " + entry.kind + " " + entry.name + ": ";
+        if ( despiteTests )
+            entries += "published although these tests failed: " + CCiUtils::Join( entry.blockedBy, ", " );
+        else
+        if ( entry.status == "blocked" )
+            entries += "held back, failed tests: " + CCiUtils::Join( entry.blockedBy, ", " );
+        else
+            entries += "failed to build or upload";
+        entries += "\n";
+    }
+    if ( concerned > MaxEntries )
+        entries += "  and " + CORE::UInt32ToString( concerned - MaxEntries ) + " more\n";
+
+    return "Publishing (job " + cell.jobId + "): " + CORE::UInt32ToString( published ) + " published, " + CORE::UInt32ToString( unchanged ) +
+           " unchanged, " + CORE::UInt32ToString( held ) + " held back by failed tests, " + CORE::UInt32ToString( failed ) + " failed" +
+           ( cell.publishFailedTests ? CORE::CString( "; this run publishes even when tests fail" ) : CORE::CString::Empty ) + ".\n" + entries;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the text can name a program of packages: letters, digits, - and _ */
+static bool
+IsProgramName( const CORE::CString& name )
+{
+    if ( name.IsNULLOrEmpty() )
+        return false;
+    for ( const char* c = name.C_String(); *c != '\0'; ++c )
+        if ( !( ( *c >= 'a' && *c <= 'z' ) || ( *c >= 'A' && *c <= 'Z' ) || ( *c >= '0' && *c <= '9' ) || *c == '-' || *c == '_' ) )
+            return false;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -573,6 +657,8 @@ class CSubmitTool : public CCiTool
         AddProperty( schema, "include_uncommitted", "boolean", "Also send modified, deleted and untracked files (default true); false sends HEAD only", false );
         AddProperty( schema, "dry_run", "boolean", "Only show what would be sent (default false)", false );
         AddStringArrayProperty( schema, "images", "Also build these container images (their names), or [\"all\"]; default none" );
+        AddStringArrayProperty( schema, "packages", "Also publish the packages of these programs (names or build targets), or [\"all\"]; default none" );
+        AddProperty( schema, "publish_failed_tests", "boolean", "Publish packages and images even when tests of them or of their dependencies fail (default false: those are held back)", false );
         AddProperty( schema, "commit", "string", "Build this commit (40 hexadecimal digits) of the published repository instead of the working tree", false );
         descriptor.inputSchema = schema;
         return true;
@@ -593,6 +679,8 @@ class CSubmitTool : public CCiTool
         options.dryRun = arguments.GetAttributeValue( "dry_run" ).AsBool( false );
         options.images = CCiUtils::GetStringArray( arguments, "images" );
         options.commit = Argument( arguments, "commit" ).Lowercase();
+        options.packages = CCiUtils::GetStringArray( arguments, "packages" );
+        options.publishFailedTests = arguments.GetAttributeValue( "publish_failed_tests" ).AsBool( false );
         const CORE::CString ciId = Argument( arguments, "ci_id" );
         const CORE::CString repoDir = Argument( arguments, "repo_dir" );
         CORE::CString problem;
@@ -605,6 +693,14 @@ class CSubmitTool : public CCiTool
             else
             if ( options.images[ i ] != "all" && !CCiDeployImage::IsImageName( options.images[ i ] ) )
                 problem = "\"" + options.images[ i ] + "\" is not an image name (lower case letters, digits, - _ . /)";
+        }
+        for ( size_t i=0; i<options.packages.size() && problem.IsNULLOrEmpty(); ++i )
+        {
+            if ( options.packages[ i ] == "all" && options.packages.size() > 1 )
+                problem = "packages is [\"all\"] or a list of program names, not both";
+            else
+            if ( !IsProgramName( options.packages[ i ] ) )
+                problem = "\"" + options.packages[ i ] + "\" is not a program name (letters, digits, - _)";
         }
         if ( !problem.IsNULLOrEmpty() )
         {
@@ -626,7 +722,8 @@ class CSubmitTool : public CCiTool
         {
             CORE::CString text = "The published commit " + options.commit + ( options.dryRun ? CORE::CString( " is on a branch of the published repository; dry run: nothing was sent." )
                                                                                              : " was sent to the CI as " + snapshot.branchName + ".\nRun id: " + runId + "\n" ) +
-                                 ( options.images.empty() ? CORE::CString::Empty : "Images: " + CCiUtils::Join( options.images, ", " ) + ".\n" );
+                                 ( options.images.empty() ? CORE::CString::Empty : "Images: " + CCiUtils::Join( options.images, ", " ) + ".\n" ) +
+                                 ( options.packages.empty() ? CORE::CString::Empty : "Packages: " + CCiUtils::Join( options.packages, ", " ) + ".\n" );
             if ( !options.dryRun )
                 text += "Next: ci_status with run_id " + Quote( runId ) + " and wait_seconds " + CORE::UInt32ToString( m_settings.maxWaitSeconds ) + ", repeated until it is finished" +
                         ( options.images.empty() ? CORE::CString( ", then ci_report." ) : CORE::CString( ", then ci_images." ) );
@@ -668,7 +765,8 @@ class CStatusTool : public CCiTool
         descriptor.idempotent = true;
         descriptor.maxDurationMs = ( m_settings.maxWaitSeconds + 120 ) * 1000;
         CORE::CDataNode schema = MakeObjectSchema();
-        AddProperty( schema, "run_id", "string", "The run id, as ci_submit gives it", true );
+        AddProperty( schema, "run_id", "string", "The run id, as ci_submit or the list of latest runs gives it; leave it out for that list", false );
+        AddProperty( schema, "ci_id", "string", "Without run_id: only the runs of this CI id", false );
         AddIntegerProperty( schema, "wait_seconds", "Wait up to this long for the run to finish; 0 (default) answers at once", 0, (Int32) m_settings.maxWaitSeconds );
         descriptor.inputSchema = schema;
         return true;
@@ -681,6 +779,8 @@ class CStatusTool : public CCiTool
     {GUCEF_TRACE;
 
         const CORE::CString runId = Argument( arguments, "run_id" );
+        if ( runId.IsNULLOrEmpty() )
+            return ListLatest( Argument( arguments, "ci_id" ), result );
         UInt32 waitSeconds = arguments.GetAttributeValue( "wait_seconds" ).AsUInt32( 0 );
         if ( waitSeconds > m_settings.maxWaitSeconds )
             waitSeconds = m_settings.maxWaitSeconds;
@@ -717,6 +817,59 @@ class CStatusTool : public CCiTool
             text += "Not finished. Next: ci_status again with wait_seconds " + CORE::UInt32ToString( m_settings.maxWaitSeconds ) + ". Do not submit again meanwhile.";
         }
         SetText( result, m_settings, CCiUtils::Bound( text, MaxOutputChars ), false );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
+
+    private:
+
+    /** The latest runs of one CI id, or of each when none is named */
+    COM::EMcpExecuteResult ListLatest( const CORE::CString& onlyCiId, COM::CMcpToolResult& result )
+    {GUCEF_TRACE;
+
+        CORE::CString::StringVector ciIds;
+        if ( !onlyCiId.IsNULLOrEmpty() )
+            ciIds.push_back( onlyCiId );
+        else
+            ciIds = m_service.ListCiIds().ParseElements( ',', false );
+
+        CORE::CString text;
+        bool anyListed = false;
+        for ( size_t c=0; c<ciIds.size(); ++c )
+        {
+            const CORE::CString ciId = CCiUtils::Trimmed( ciIds[ c ] );
+            if ( ciId.IsNULLOrEmpty() )
+                continue;
+            GUCEF::vector< CCiRunStatus > runs;
+            CORE::CString error;
+            if ( !m_service.ListRuns( ciId, ciIds.size() > 1 ? 5 : 10, runs, error ) )
+            {
+                text += ciId + ": " + error + "\n";
+                continue;
+            }
+            anyListed = true;
+            text += "Latest runs of " + ciId + ", newest first:\n";
+            if ( runs.empty() )
+                text += "  none\n";
+            for ( size_t i=0; i<runs.size(); ++i )
+            {
+                text += "  " + runs[ i ].runId + "  " + CCiRunStatus::StateToString( runs[ i ].state );
+                if ( !runs[ i ].startedAt.IsNULLOrEmpty() )
+                    text += "  started " + runs[ i ].startedAt;
+                if ( !runs[ i ].commit.IsNULLOrEmpty() )
+                    text += "  commit " + runs[ i ].commit.SubstrToIndex( 10, true );
+                if ( !runs[ i ].branch.IsNULLOrEmpty() )
+                    text += "  on " + runs[ i ].branch;
+                if ( !runs[ i ].title.IsNULLOrEmpty() )
+                    text += "  \"" + runs[ i ].title + "\"";
+                text += "\n";
+            }
+        }
+        if ( text.IsNULLOrEmpty() )
+            text = "No CI id is known; pass run_id or ci_id.";
+        else
+        if ( anyListed )
+            text += "ci_status with a run_id gives its jobs, ci_report why it failed.";
+        SetText( result, m_settings, CCiUtils::Bound( text, MaxOutputChars ), !anyListed );
         return COM::MCP_EXECUTE_COMPLETE;
     }
 };
@@ -814,6 +967,9 @@ class CReportTool : public CCiTool
                               " (the report says " + CCiReport::DescribeStatus( cell.status ) + ")\n";
         }
 
+        // first: what was published matters whether or not a job failed
+        for ( size_t i=0; i<report.cells.size(); ++i )
+            text += DescribePublishing( report.cells[ i ] );
         if ( !failedText.IsNULLOrEmpty() )
             text += "Failed jobs:\n" + failedText;
         if ( !succeeded.empty() )
@@ -905,6 +1061,7 @@ class CJobDetailsTool : public CCiTool
         }
         if ( !detail.note.IsNULLOrEmpty() )
             text += detail.note + ( detail.note.EndsWith( "\n" ) ? "" : "\n" );
+        text += DescribePublishing( cell );
 
         // images: the status, tag and digest of each, the reason of those that failed; the logs follow
         for ( size_t i=0; i<cell.products.size(); ++i )
@@ -1162,6 +1319,8 @@ class CImagesTool : public CCiTool
             const CCiImageReport::CImage& image = report.images[ i ];
             text += DescribeImageBuild( "- " + image.name + ( image.registryName != image.name ? " (" + image.registryName + ")" : CORE::CString::Empty ),
                                         image.status, image.tag, image.alsoTags, image.digest, image.seconds, image.logTail, CORE::CString::Empty, CORE::CString::Empty );
+            if ( !image.blockedBy.empty() )
+                text += CORE::CString( image.IsOk() ? "  pushed although these tests failed: " : "  held back, failed tests: " ) + CCiUtils::Join( image.blockedBy, ", " ) + "\n";
             if ( image.IsOk() )
                 ++ok;
         }
@@ -1173,6 +1332,261 @@ class CImagesTool : public CCiTool
             text += "ci_deploy can roll an image that is ok out, only when the user asks for it; ci_release_status shows what runs now.";
         SetText( result, m_settings, CCiUtils::Bound( text, MaxOutputChars ), false );
         return COM::MCP_EXECUTE_COMPLETE;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+class CArtifactsTool : public CCiTool
+{
+    public:
+
+    CArtifactsTool( ICiService& service, const SToolSettings& settings ) : CCiTool( service, settings ) {}
+
+    virtual bool GetDescriptor( COM::CMcpToolDescriptor& descriptor ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        descriptor.name = "ci_artifacts";
+        descriptor.title = "Files a CI run built";
+        descriptor.description = ArtifactsDescription;
+        descriptor.effect = COM::MCP_TOOLEFFECT_READ_ONLY;
+        descriptor.idempotent = true;
+        CORE::CDataNode schema = MakeObjectSchema();
+        AddProperty( schema, "run_id", "string", "The run id, as ci_submit gives it", true );
+        AddProperty( schema, "name", "string", "Only what has this text in its name", false );
+        descriptor.inputSchema = schema;
+        return true;
+    }
+
+    virtual COM::EMcpExecuteResult Execute( COM::CMcpRequestContext& context       ,
+                                            const CORE::CDataNode& arguments       ,
+                                            COM::CMcpToolResult& result            ,
+                                            COM::CMcpInputRequired& inputRequired  ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        CCiArtifactList list;
+        CORE::CString error;
+        const CORE::CString runId = Argument( arguments, "run_id" );
+        const CORE::CString filter = Argument( arguments, "name" ).Lowercase();
+        if ( !m_service.Artifacts( runId, list, error ) )
+        {
+            SetText( result, m_settings, error, true );
+            return COM::MCP_EXECUTE_COMPLETE;
+        }
+        CORE::CString text = "Artifacts of run " + runId + ": commit " + ( list.commit.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : list.commit ) +
+                             ( list.ref.IsNULLOrEmpty() ? CORE::CString::Empty : " on " + list.ref ) + ", " +
+                             ( list.scratch ? CORE::CString( "a scratch build (kept for a short time)" ) : CORE::CString( "a build of a published branch" ) ) +
+                             ". Debian packages for " + list.platform + ".\n";
+        CORE::CString programs;
+        CORE::CString packages;
+        UInt32 available = 0;
+        for ( size_t i=0; i<list.artifacts.size(); ++i )
+        {
+            const CCiArtifact& artifact = list.artifacts[ i ];
+            if ( !filter.IsNULLOrEmpty() && artifact.name.HasSubstr( filter ) < 0 )
+                continue;
+            CORE::CString line = "- " + artifact.name + " " + artifact.version + ": " + artifact.status;
+            if ( artifact.IsAvailable() )
+            {
+                ++available;
+                line += ", " + CCiUtils::FormatBytes( artifact.sizeInBytes ) + ", sha256 " + artifact.sha256.SubstrFromRange( 0, 12 );
+            }
+            if ( !artifact.blockedBy.empty() )
+                line += CORE::CString( artifact.IsAvailable() ? ", published although these tests failed: " : ", failed tests: " ) + CCiUtils::Join( artifact.blockedBy, ", " );
+            packages += line + "\n";
+
+            if ( !artifact.isProgram )
+                continue;
+            UInt64 total = artifact.sizeInBytes;
+            UInt32 unavailable = artifact.IsAvailable() ? 0 : 1;
+            for ( size_t n=0; n<artifact.needs.size(); ++n )
+            {
+                const CCiArtifact* needed = list.Find( artifact.needs[ n ] );
+                if ( GUCEF_NULL == needed || !needed->IsAvailable() )
+                    ++unavailable;
+                else
+                    total += needed->sizeInBytes;
+            }
+            programs += "- " + artifact.name + ": needs " + CORE::UInt32ToString( (UInt32) artifact.needs.size() ) + " other package(s), " +
+                        ( 0 == unavailable ? CCiUtils::FormatBytes( total ) + " with them"
+                                           : "cannot be fetched whole: " + CORE::UInt32ToString( unavailable ) + " of them are not available" ) + "\n";
+        }
+        if ( !programs.IsNULLOrEmpty() )
+            text += "Programs:\n" + programs;
+        text += packages.IsNULLOrEmpty() ? CORE::CString( "No package matches.\n" ) : "Packages:\n" + packages;
+        if ( available > 0 )
+            text += "Download with ci_fetch. Container images: ci_images.";
+        SetText( result, m_settings, CCiUtils::Bound( text, MaxOutputChars ), false );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+class CFetchTool : public CCiTool
+{
+    public:
+
+    CFetchTool( ICiService& service, const SToolSettings& settings ) : CCiTool( service, settings ) {}
+
+    virtual bool GetDescriptor( COM::CMcpToolDescriptor& descriptor ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        descriptor.name = "ci_fetch";
+        descriptor.title = "Download packages a CI run built";
+        descriptor.description = FetchDescription;
+        descriptor.effect = COM::MCP_TOOLEFFECT_ADDITIVE;
+        descriptor.idempotent = true;           // what is there already is left as it is
+        descriptor.openWorld = true;
+        descriptor.maxDurationMs = 60 * 60 * 1000;
+        CORE::CDataNode schema = MakeObjectSchema();
+        AddProperty( schema, "run_id", "string", "The run id, as ci_submit gives it", true );
+        AddStringArrayProperty( schema, "names", "Packages or programs, as ci_artifacts names them", true );
+        AddProperty( schema, "with_dependencies", "boolean", "Also the packages a named program needs (default true)", false );
+        AddProperty( schema, "dest_dir", "string", "Absolute path of the directory to put the files in; default: a directory of the run next to the logs", false );
+        descriptor.inputSchema = schema;
+        return true;
+    }
+
+    virtual COM::EMcpExecuteResult Execute( COM::CMcpRequestContext& context       ,
+                                            const CORE::CDataNode& arguments       ,
+                                            COM::CMcpToolResult& result            ,
+                                            COM::CMcpInputRequired& inputRequired  ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        CORE::CString text;
+        const bool ok = Fetch( context, arguments, text );
+        SetText( result, m_settings, CCiUtils::Bound( text, MaxOutputChars ), !ok );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
+
+    private:
+
+    bool Fetch( COM::CMcpRequestContext& context, const CORE::CDataNode& arguments, CORE::CString& text ) const
+    {GUCEF_TRACE;
+
+        const CORE::CString runId = Argument( arguments, "run_id" );
+        const CORE::CString::StringVector names = CCiUtils::GetStringArray( arguments, "names" );
+        const bool withDependencies = arguments.GetAttributeValue( "with_dependencies" ).AsBool( true );
+        CORE::CString destDir = Argument( arguments, "dest_dir" );
+        if ( names.empty() )
+        {
+            text = "Name at least one package or program in names";
+            return false;
+        }
+        if ( destDir.IsNULLOrEmpty() )
+        {
+            if ( m_settings.logDir.IsNULLOrEmpty() )
+            {
+                text = "Give dest_dir: this server has no directory of its own to put files in";
+                return false;
+            }
+            destDir = CCiUtils::MakeAbsolute( CORE::CombinePath( CORE::CombinePath( m_settings.logDir, "artifacts" ), CCiUtils::SafeName( runId, 80 ) ) );
+        }
+        else
+        if ( !CCiUtils::IsAbsolute( destDir ) )
+        {
+            text = "dest_dir must be an absolute path";
+            return false;
+        }
+
+        CCiArtifactList list;
+        if ( !m_service.Artifacts( runId, list, text ) )
+            return false;
+
+        // everything that is asked for is checked before anything is downloaded
+        GUCEF::vector< const CCiArtifact* > wanted;
+        std::set< CORE::CString > taken;
+        CORE::CString problems;
+        for ( size_t i=0; i<names.size(); ++i )
+        {
+            const CCiArtifact* named = list.Find( names[ i ] );
+            if ( GUCEF_NULL == named )
+            {
+                problems += "- " + names[ i ] + ": the run has no package of this name (see ci_artifacts)\n";
+                continue;
+            }
+            CORE::CString::StringVector group;
+            group.push_back( named->name );
+            if ( withDependencies )
+                group.insert( group.end(), named->needs.begin(), named->needs.end() );
+            for ( size_t g=0; g<group.size(); ++g )
+            {
+                if ( !taken.insert( group[ g ] ).second )
+                    continue;
+                const CCiArtifact* artifact = list.Find( group[ g ] );
+                if ( GUCEF_NULL == artifact )
+                    problems += "- " + group[ g ] + ": needed by " + named->name + " but not among the packages of the run\n";
+                else
+                if ( !artifact->IsAvailable() || artifact->fileName.IsNULLOrEmpty() )
+                    problems += "- " + artifact->name + ": " + artifact->status +
+                                ( artifact->blockedBy.empty() ? CORE::CString::Empty : ", failed tests: " + CCiUtils::Join( artifact->blockedBy, ", " ) ) + "\n";
+                else
+                    wanted.push_back( artifact );
+            }
+        }
+        if ( !problems.IsNULLOrEmpty() )
+        {
+            text = "Nothing was downloaded, these cannot be fetched:\n" + problems;
+            return false;
+        }
+        UInt64 total = 0;
+        for ( size_t i=0; i<wanted.size(); ++i )
+            total += wanted[ i ]->sizeInBytes;
+        if ( total > MaxFetchBytes )
+        {
+            text = "Nothing was downloaded: together it is " + CCiUtils::FormatBytes( total ) + ", more than the " + CCiUtils::FormatBytes( MaxFetchBytes ) + " one call takes";
+            return false;
+        }
+        if ( !CORE::CreateDirs( destDir ) )
+        {
+            text = "The directory cannot be made: " + destDir;
+            return false;
+        }
+
+        CContextProgress progress( context );
+        CORE::CString done;
+        UInt64 bytesDone = 0;
+        for ( size_t i=0; i<wanted.size(); ++i )
+        {
+            const CCiArtifact& artifact = *wanted[ i ];
+            const CORE::CString path = CORE::CombinePath( destDir, artifact.fileName );
+            if ( CORE::FileExists( path ) )
+            {
+                if ( CCiUtils::FileSha256( path ) != artifact.sha256 )
+                {
+                    text = done + "Stopped: " + path + " exists with other content; it is left as it is";
+                    return false;
+                }
+                done += "- " + artifact.fileName + ": already there, same checksum\n";
+                bytesDone += artifact.sizeInBytes;
+                continue;
+            }
+            progress.OnProgress( (Float64) bytesDone, (Float64) total, "fetching " + artifact.name );
+            const CORE::CString part = CORE::CombinePath( destDir, "." + artifact.fileName + ".part-" + CORE::UInt64ToString( MT::PrecisionTickCount() ) );
+            CCiArtifact fetched;
+            CORE::CString error;
+            bool ok = m_service.FetchArtifact( runId, artifact.name, part, CCiArtifact::MaxFileBytes, fetched, error, &progress );
+            if ( ok && ( CORE::FileSize( part ) != artifact.sizeInBytes || CCiUtils::FileSha256( part ) != artifact.sha256 ) )
+            {
+                ok = false;
+                error = "what arrived does not have the size and checksum of the feed";
+            }
+            if ( ok && !CORE::MoveFileAtomically( part, path, false ) )
+            {
+                ok = false;
+                error = "the file could not be put in place";
+            }
+            if ( !ok )
+            {
+                CORE::DeleteFile( part );
+                text = done + "Stopped at " + artifact.name + ": " + error;
+                return false;
+            }
+            done += "- " + artifact.fileName + ": fetched, " + CCiUtils::FormatBytes( artifact.sizeInBytes ) + "\n";
+            bytesDone += artifact.sizeInBytes;
+        }
+        text = CORE::UInt32ToString( (UInt32) wanted.size() ) + " package(s) of run " + runId + " in " + destDir + ":\n" + done +
+               "Install on a matching system (" + list.platform + "), when the user wants that: sudo apt install " + CORE::CombinePath( destDir, "*.deb" );
+        return true;
     }
 };
 
@@ -1371,7 +1785,7 @@ GetToolNames( void )
 {GUCEF_TRACE;
 
     static const char* names[] = { "ci_resolve_repo", "ci_describe", "ci_submit", "ci_status", "ci_report", "ci_job_details", "ci_cancel", "ci_cleanup",
-                                   "ci_images", "ci_deploy", "ci_release_status", "ci_rollback" };
+                                   "ci_images", "ci_deploy", "ci_release_status", "ci_rollback", "ci_artifacts", "ci_fetch" };
     CORE::CString::StringVector result;
     for ( size_t i=0; i<sizeof( names ) / sizeof( names[ 0 ] ); ++i )
         result.push_back( names[ i ] );
@@ -1399,6 +1813,8 @@ RegisterTools( COM::CMcpServer& server, ICiService& service, const SToolSettings
     allRegistered = registry.Register( COM::CIMcpToolPtr( GUCEF_NEW CDeployTool( service, settings ) ), error ) && allRegistered;
     allRegistered = registry.Register( COM::CIMcpToolPtr( GUCEF_NEW CReleaseStatusTool( service, settings ) ), error ) && allRegistered;
     allRegistered = registry.Register( COM::CIMcpToolPtr( GUCEF_NEW CRollbackTool( service, settings ) ), error ) && allRegistered;
+    allRegistered = registry.Register( COM::CIMcpToolPtr( GUCEF_NEW CArtifactsTool( service, settings ) ), error ) && allRegistered;
+    allRegistered = registry.Register( COM::CIMcpToolPtr( GUCEF_NEW CFetchTool( service, settings ) ), error ) && allRegistered;
     if ( !allRegistered )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpCi: A tool could not be registered: " << error );
     return allRegistered;

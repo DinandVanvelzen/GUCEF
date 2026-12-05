@@ -50,6 +50,20 @@ ICiService::~ICiService()
 
 /*-------------------------------------------------------------------------*/
 
+bool
+ICiService::ListRuns( const GUCEF::CORE::CString& ciId            ,
+                      GUCEF::UInt32 maxRuns                       ,
+                      GUCEF::vector< CCiRunStatus >& runs         ,
+                      GUCEF::CORE::CString& error                 )
+{GUCEF_TRACE;
+
+    runs.clear();
+    error = "Runs cannot be listed through a CI gateway: pass the run_id that ci_submit gave";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 }; /* namespace GUCEFMcpCi */
 
 /*-------------------------------------------------------------------------*/

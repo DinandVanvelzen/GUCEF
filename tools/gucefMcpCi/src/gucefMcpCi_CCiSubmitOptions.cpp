@@ -51,6 +51,8 @@ CCiSubmitOptions::CCiSubmitOptions( void )
     , includeUncommitted( true )
     , dryRun( false )
     , images()
+    , packages()
+    , publishFailedTests( false )
     , commit()
 {GUCEF_TRACE;
 

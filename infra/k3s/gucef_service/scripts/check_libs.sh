@@ -5,9 +5,11 @@
 # inside <root> or in the base image, that every plugin the bootstrap files name is present, that the programs exist,
 # and that every symbolic link below <root> leads to a file below <root>.
 #
-# usage: check_libs.sh [root] [--program <name>]...
+# usage: check_libs.sh [root] [--shared <dir>] [--program <name>]...
 #   root             default: the directory above this script's bin/
 #   --program name   a program that must be in bin/ with a bootstrap file config/<name>_bootstrap.ini
+#   --shared dir     a directory that counts as part of the image next to <root>: the modules of the Debian packages,
+#                    whose lib/ and plugins/ are checked as well (/opt/gucef)
 #
 # ldd runs without LD_LIBRARY_PATH and LD_PRELOAD, so the RPATH of every file is what is tested. A library counts as
 # found below <root>, /lib, /lib64, /usr/lib or /usr/lib64; one from any other directory (a build path left in an RPATH)
@@ -19,10 +21,12 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_ARG=""
+SHARED_ARG=""
 PROGRAMS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --program) [ -n "${2:-}" ] || { echo "check_libs: --program needs a name" >&2; exit 2; }; PROGRAMS+=( "$2" ); shift ;;
+        --shared) [ -d "${2:-}" ] || { echo "check_libs: --shared needs a directory" >&2; exit 2; }; SHARED_ARG="$2"; shift ;;
         -*) echo "check_libs: unknown option $1" >&2; exit 2 ;;
         *) [ -z "$ROOT_ARG" ] || { echo "check_libs: more than one root given" >&2; exit 2; }; ROOT_ARG="$1" ;;
     esac
@@ -32,6 +36,14 @@ ROOT_ARG="${ROOT_ARG:-$SCRIPT_DIR/..}"
 [ -d "$ROOT_ARG" ] || { echo "check_libs: $ROOT_ARG is not a directory" >&2; exit 2; }
 ROOT="$(cd "$ROOT_ARG" && pwd -P)"
 unset LD_LIBRARY_PATH LD_PRELOAD
+SCAN=( "$ROOT" )
+SHARED="$ROOT"
+if [ -n "$SHARED_ARG" ]; then
+    SHARED="$(cd "$SHARED_ARG" && pwd -P)"
+    for dir in "$SHARED/lib" "$SHARED/plugins"; do
+        [ -d "$dir" ] && SCAN+=( "$dir" )
+    done
+fi
 
 problems=""
 external=""
@@ -55,12 +67,12 @@ while IFS= read -r -d '' file; do
         esac
         path="${path%% (*}"
         case "$path" in
-            "$ROOT"/*) ;;
+            "$ROOT"/*|"$SHARED"/*) ;;
             /lib/*|/lib64/*|/usr/lib/*|/usr/lib64/*) external="${external}${path}"$'\n' ;;
             /*) problems="${problems}outside the image: ${file#"$ROOT"/}: ${path}"$'\n' ;;
         esac
     done <<< "$output"
-done < <(find "$ROOT" -type f -print0)
+done < <(find "${SCAN[@]}" -type f -print0)
 
 # a symbolic link must lead to a file of the tree (the plugin links of stage_install.sh --plugin-links)
 while IFS= read -r -d '' link; do
@@ -69,7 +81,7 @@ while IFS= read -r -d '' link; do
         problems="${problems}dangling link: ${link#"$ROOT"/} -> $(readlink "$link")"$'\n'
     else
         case "$target" in
-            "$ROOT"/*) ;;
+            "$ROOT"/*|"$SHARED"/*) ;;
             *) problems="${problems}link outside the image tree: ${link#"$ROOT"/} -> $target"$'\n' ;;
         esac
     fi

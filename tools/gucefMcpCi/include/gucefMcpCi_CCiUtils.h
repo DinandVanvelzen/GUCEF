@@ -95,6 +95,9 @@ class CCiUtils
     /** Reads a whole file. @return false when it cannot be read */
     static bool ReadFile( const GUCEF::CORE::CString& path, GUCEF::CORE::CString& content );
 
+    /** The SHA-256 of a file as 64 lower case hexadecimal digits, read in steps; empty when it cannot be read */
+    static GUCEF::CORE::CString FileSha256( const GUCEF::CORE::CString& path );
+
     /** Reads JSON text into a tree, through the JSON codec */
     static bool ParseJson( const GUCEF::CORE::CString& text, GUCEF::CORE::CDataNode& tree );
 
