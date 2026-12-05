@@ -49,6 +49,7 @@ filter "ALL"
   include( "platform/gucefPRODMANGUI" )
   include( "platform/gucefPUBSUB" )
   include( "platform/gucefSMDRN" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefVIDEO" )
   include( "platform/gucefWEB" )

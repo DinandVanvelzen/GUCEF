@@ -27,6 +27,7 @@ platform/gucefPRODMAN/*
 platform/gucefPRODMANGUI/*
 platform/gucefPUBSUB/*
 platform/gucefSMDRN/*
+platform/gucefSPEECH/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*

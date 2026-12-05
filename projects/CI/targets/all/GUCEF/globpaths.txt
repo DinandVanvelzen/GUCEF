@@ -62,6 +62,7 @@ tests/gucefPATCHER_TestApp/*
 tests/gucefPRODMANGUI_TestApp/*
 tests/gucefPRODMAN_TestApp/*
 tests/gucefPUBSUB_TestApp/*
+tests/gucefSPEECH_TestApp/*
 tests/gucefVFS_TestApp/*
 tests/gucefVIDEO_TestApp/*
 tests/gucefWEB_TestApp/*
