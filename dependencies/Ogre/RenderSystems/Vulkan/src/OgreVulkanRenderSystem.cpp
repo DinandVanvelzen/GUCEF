@@ -309,12 +309,31 @@ namespace Ogre
     }
     void VulkanRenderSystem::clearPipelineCache()
     {
+        // DV edit: the pipelines go when the work of the frame is done, as command buffers that are recorded or submitted
+        // and not yet executed can use them (upstream destroys them at once)
         for(auto it : mPipelineCache)
         {
-            vkDestroyPipeline(mDevice->mDevice, it.second, 0);
+            mDevice->mGraphicsQueue.queuePipelineForDeletion(it.second.second);
         }
 
         mPipelineCache.clear();
+    }
+    //-------------------------------------------------------------------------
+    void VulkanRenderSystem::notifyRenderPassDestroyed( VkRenderPass renderPass )
+    {
+        // DV edit: see the declaration
+        if( !mDevice )
+            return;
+        for( auto it = mPipelineCache.begin(); it != mPipelineCache.end(); )
+        {
+            if( it->second.first == renderPass )
+            {
+                mDevice->mGraphicsQueue.queuePipelineForDeletion( it->second.second );
+                it = mPipelineCache.erase( it );
+            }
+            else
+                ++it;
+        }
     }
     //-------------------------------------------------------------------------
     const String &VulkanRenderSystem::getName( void ) const
@@ -938,6 +957,9 @@ namespace Ogre
         hash = HashCombine(hash, rasterState);
         hash = HashCombine(hash, inputAssemblyCi);
         hash = HashCombine(hash, mssCi);
+        // DV edit: the depth and stencil state are part of the pipeline: without them a pass drew with the depth test of
+        // the pass that made the pipeline first (upstream does not hash them)
+        hash = HashCombine(hash, depthStencilStateCi);
 
         for(uint32 i = 0; i <vertexFormatCi.vertexAttributeDescriptionCount; i++)
         {
@@ -954,9 +976,10 @@ namespace Ogre
             hash = HashCombine(hash, mBoundGpuPrograms[i]);
         }
 
-        VkPipeline retVal = mPipelineCache[hash];
-        if(retVal != VK_NULL_HANDLE)
-            return retVal;
+        auto cached = mPipelineCache.find(hash);
+        if(cached != mPipelineCache.end())
+            return cached->second.second;
+        VkPipeline retVal = VK_NULL_HANDLE;
 
         // DV edit: the viewport is dynamic state, as upstream later made it, and is set when the pipeline is bound. The
         // hash above does not hold the viewport, and the handle of a render pass that was destroyed (a render texture that
@@ -970,7 +993,7 @@ namespace Ogre
 
         OGRE_VK_CHECK(vkCreateGraphicsPipelines(mActiveDevice->mDevice, 0, 1, &pipelineCi, 0, &retVal));
 
-        mPipelineCache[hash] = retVal;
+        mPipelineCache[hash] = std::make_pair(pipelineCi.renderPass, retVal);
 
         return retVal;
     }

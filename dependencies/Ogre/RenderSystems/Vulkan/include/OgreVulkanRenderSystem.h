@@ -126,7 +126,8 @@ namespace Ogre
 
         std::unordered_map<uint32, VkDescriptorSet> mDescriptorSetCache;
         std::unordered_map<uint32, VkRenderPass> mRenderPassCache;
-        std::unordered_map<uint32, VkPipeline> mPipelineCache;
+        /// DV edit: with the render pass each pipeline was made for (see notifyRenderPassDestroyed)
+        std::unordered_map<uint32, std::pair<VkRenderPass, VkPipeline>> mPipelineCache;
 
         std::shared_ptr<VulkanDescriptorPool> mDescriptorPool;
 
@@ -200,6 +201,10 @@ namespace Ogre
         DepthBuffer *_createDepthBufferFor( RenderTarget* renderTarget) override;
 
         void notifySwapchainDestroyed();
+
+        /// DV edit: a render pass goes: the cached pipelines made for it are dropped and go with the frame, as a new render
+        /// pass can get the same handle with other attachment formats
+        void notifyRenderPassDestroyed( VkRenderPass renderPass );
 
         /// DV edit: an image view goes: the descriptor sets made with it are dropped (all of them, the pool is made anew
         /// and the old one goes with the frame), and a texture unit that has it no longer does

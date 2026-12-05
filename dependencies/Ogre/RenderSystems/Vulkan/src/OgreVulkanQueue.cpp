@@ -843,6 +843,21 @@ namespace Ogre
         // DV edit: see the declaration
         mPerFrameData[mCurrentFrameIdx].mSamplerGraveyard.push_back(sampler);
     }
+    void VulkanQueue::queueFramebufferForDeletion(VkFramebuffer framebuffer)
+    {
+        // DV edit: see the declaration
+        mPerFrameData[mCurrentFrameIdx].mFramebufferGraveyard.push_back(framebuffer);
+    }
+    void VulkanQueue::queueRenderPassForDeletion(VkRenderPass renderPass)
+    {
+        // DV edit: see the declaration
+        mPerFrameData[mCurrentFrameIdx].mRenderPassGraveyard.push_back(renderPass);
+    }
+    void VulkanQueue::queuePipelineForDeletion(VkPipeline pipeline)
+    {
+        // DV edit: see the declaration
+        mPerFrameData[mCurrentFrameIdx].mPipelineGraveyard.push_back(pipeline);
+    }
     void VulkanQueue::_waitOnFrame( uint8 frameIdx )
     {
         VkFence fence = mPerFrameData[frameIdx].mProtectingFence;
@@ -855,6 +870,17 @@ namespace Ogre
         }
         mPerFrameData[frameIdx].mBufferGraveyard.clear();
         mPerFrameData[frameIdx].mDescriptorPoolGraveyard.clear();
+
+        // DV edit: pipelines, framebuffers before the views they are made of, and the render passes
+        for(auto pipeline : mPerFrameData[frameIdx].mPipelineGraveyard)
+            vkDestroyPipeline( mDevice, pipeline, 0 );
+        mPerFrameData[frameIdx].mPipelineGraveyard.clear();
+        for(auto framebuffer : mPerFrameData[frameIdx].mFramebufferGraveyard)
+            vkDestroyFramebuffer( mDevice, framebuffer, 0 );
+        mPerFrameData[frameIdx].mFramebufferGraveyard.clear();
+        for(auto renderPass : mPerFrameData[frameIdx].mRenderPassGraveyard)
+            vkDestroyRenderPass( mDevice, renderPass, 0 );
+        mPerFrameData[frameIdx].mRenderPassGraveyard.clear();
 
         // DV edit: and the images and their views (see queueForDeletion)
         for(auto& grave : mPerFrameData[frameIdx].mImageGraveyard)

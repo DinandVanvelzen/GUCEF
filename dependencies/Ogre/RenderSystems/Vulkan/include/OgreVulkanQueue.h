@@ -70,6 +70,9 @@ namespace Ogre
             };
             std::vector<ImageGrave> mImageGraveyard;
             std::vector<VkSampler> mSamplerGraveyard;   ///< DV edit: samplers that go when the work of the frame is done
+            std::vector<VkFramebuffer> mFramebufferGraveyard;   ///< DV edit: as the samplers
+            std::vector<VkRenderPass> mRenderPassGraveyard;     ///< DV edit: as the samplers
+            std::vector<VkPipeline> mPipelineGraveyard;         ///< DV edit: as the samplers
         };
 
         enum EncoderState
@@ -198,6 +201,12 @@ namespace Ogre
         void queueForDeletion(VkImageView view, VkImage image, VmaAllocation allocation);
         /// DV edit: the sampler goes when the work of the frame is done
         void queueSamplerForDeletion(VkSampler sampler);
+        /// DV edit: the framebuffer goes when the work of the frame is done
+        void queueFramebufferForDeletion(VkFramebuffer framebuffer);
+        /// DV edit: the render pass goes when the work of the frame is done
+        void queueRenderPassForDeletion(VkRenderPass renderPass);
+        /// DV edit: the pipeline goes when the work of the frame is done
+        void queuePipelineForDeletion(VkPipeline pipeline);
     protected:
         void newCommandBuffer( void );
         void endCommandBuffer( void );

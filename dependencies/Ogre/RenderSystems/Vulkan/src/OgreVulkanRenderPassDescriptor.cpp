@@ -431,6 +431,8 @@ namespace Ogre
             --mSharedFboItor->second.refCount;
             if( !mSharedFboItor->second.refCount )
             {
+                // DV edit: pipelines are cached by the handle of the render pass they were made for
+                mRenderSystem->notifyRenderPassDestroyed( mSharedFboItor->second.mRenderPass );
                 destroyFbo( mQueue, mSharedFboItor->second );
                 frameBufferDescMap.erase( mSharedFboItor );
             }
@@ -443,11 +445,13 @@ namespace Ogre
     {
         //VaoManager *vaoManager = queue->getVaoManager();
 
+        // DV edit: the objects go when the work of the frame is done: command buffers that are recorded or submitted
+        // and not yet executed can use them (upstream destroys them at once)
         {
             FastArray<VkFramebuffer>::const_iterator itor = fboDesc.mFramebuffers.begin();
             FastArray<VkFramebuffer>::const_iterator endt = fboDesc.mFramebuffers.end();
             while( itor != endt )
-                vkDestroyFramebuffer( queue->mDevice, *itor++, 0 );
+                queue->queueFramebufferForDeletion( *itor++ );
             fboDesc.mFramebuffers.clear();
         }
 
@@ -455,17 +459,17 @@ namespace Ogre
         {
             if( fboDesc.mImageViews[i] )
             {
-                vkDestroyImageView( queue->mDevice, fboDesc.mImageViews[i], 0 );
+                queue->queueForDeletion( fboDesc.mImageViews[i], VK_NULL_HANDLE, VK_NULL_HANDLE );
                 fboDesc.mImageViews[i] = 0;
             }
         }
         fboDesc.mNumImageViews = 0u;
 
-        vkDestroyRenderPass( queue->mDevice, fboDesc.mRenderPass, 0 );
+        queue->queueRenderPassForDeletion( fboDesc.mRenderPass );
         fboDesc.mRenderPass = 0;
         // DV edit: the render pass that loads the attachments
         if( fboDesc.mRenderPassLoad )
-            vkDestroyRenderPass( queue->mDevice, fboDesc.mRenderPassLoad, 0 );
+            queue->queueRenderPassForDeletion( fboDesc.mRenderPassLoad );
         fboDesc.mRenderPassLoad = 0;
     }
     //-----------------------------------------------------------------------------------
