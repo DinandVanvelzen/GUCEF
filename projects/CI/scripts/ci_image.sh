@@ -1,7 +1,8 @@
 #!/bin/bash
-# Builds and pushes the container images a manual CI run asked for (workflow input 'images'), after every selected matrix
-# cell passed. Runs on the image runner (label of cihelpergen:Matrix:ImageRunnerLabel), the only runner with an image
-# builder. Every image is built from source by infra/k3s/gucef_service/scripts/build_image.sh and pushed to
+# Builds and pushes the container images a CI run asked for (workflow input or repository variable). An image needs only
+# the packages of its own program: one that cannot be built does not hold back the others. Runs on the image runner (label of cihelpergen:Matrix:ImageRunnerLabel), the only runner with an
+# image builder. Nothing is compiled: every image installs the Debian package of its program, with the GUCEF packages it
+# depends on, that ci_deb.sh uploaded earlier in the run (infra/k3s/gucef_service/scripts/build_image.sh --deb) and is pushed to
 # <registry host>/<owner>/<registryName> under the tag sha-<first 12 characters of the commit>, plus scratch-<run id> when
 # the ref is not one of the push branches (a scratch snapshot) or candidate when it is (a published branch).
 # Environment:
@@ -12,15 +13,22 @@
 #   CI_PUSH_BRANCHES     comma separated published branches (default master,main), the same list the planner uses
 #   CI_SERVER_URL        URL of the CI server; its host and port are the registry host when CI_REGISTRY_HOST is empty
 #   CI_REGISTRY_HOST     host:port of the container registry (default: from CI_SERVER_URL)
-#   CI_REGISTRY_OWNER    owner the images are pushed under (default ci)
+#   CI_REGISTRY_OWNER    owner the images of published branches are pushed under (default ci)
+#   CI_SCRATCH_OWNER     owner the images of every other ref are pushed under, whose packages are deleted after a day
+#                        (infra/k3s/forgejo/package-retention); empty: CI_REGISTRY_OWNER
 #   CI_REGISTRY_USER     registry user of the token (default ci-bot)
 #   CI_REGISTRY_TOKEN    token of that user with write access to the packages of the owner (repository secret
 #                        CI_REGISTRY_TOKEN), or CI_REGISTRY_TOKEN_FILE: a file holding it. It reaches build_image.sh only as
 #                        REGISTRY_USER and REGISTRY_TOKEN_FILE (a file of this script, mode 0600, removed at the end)
 # Optional:
 #   CI_MATRIX_DIR        directory with images.json (default projects/CI/matrix)
-#   CI_DEV_IMAGE         development image of the build stage (default <registry host>/<owner>/gucef-dev-base:latest;
-#                        'none': build_image.sh uses its own default)
+#   CI_PACKAGE_MANIFEST  the packages of each program, the output 'manifest' of the packages job (ci_deb.sh)
+#   CI_PACKAGE_BLOCKED   the failed tests that concern each program, its output 'blocked'. An image whose program is not
+#                        in the manifest for that reason gets the status 'blocked'
+#   CI_PUBLISH_FAILED_TESTS  true when the run publishes despite failed tests; the report says so
+#   CI_DEB_DISTRIBUTION  distribution of the apt feed the packages are in, the Debian release of the images
+#                        (default bookworm). The packages are downloaded from the owner the images are pushed under, with
+#                        the registry token, from CI_SERVER_URL
 #   CI_IMAGE_REPORT_DIR  root of the reports (default ci-report): <root>/images/images.json and <name>.log.gz
 #   CI_REPORT_UPLOAD_URL base URL of a Forgejo generic package registry, for example
 #                        http://forgejo:3000/api/packages/<owner>/generic; with CI_REPORT_TOKEN (or a file named by
@@ -33,12 +41,14 @@
 # report upload) and gzip; the ones missing are installed with apk or apt-get when the job runs as root or has
 # password-less sudo. The builder client buildctl comes with the image runner; without it the script stops with a message.
 # A failed image does not stop the others. The report images.json lists every image with its tag, extra tags, digest,
-# status and the tail of its log. The script exits non-zero when any image failed. Tokens are never printed; the output
+# status (ok, failed or blocked), the failed tests that concern it and the tail of its log. The script exits non-zero
+# when any image was not pushed. Tokens are never printed; the output
 # of build_image.sh is filtered for the registry token before it reaches the job log and the stored log.
 
 set -u
 REPO_ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 cd "${REPO_ROOT}" || exit 1
+source "$(dirname "${BASH_SOURCE[0]}")/ci_names.sh"
 MATRIX_DIR="${CI_MATRIX_DIR:-projects/CI/matrix}"
 IMAGES_FILE="${MATRIX_DIR}/images.json"
 BUILD_IMAGE_SCRIPT="${CI_BUILD_IMAGE_SCRIPT:-infra/k3s/gucef_service/scripts/build_image.sh}"
@@ -164,9 +174,15 @@ fi
 if ! [[ "${REGISTRY_OWNER}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
     PRECONDITION="${PRECONDITION:-the registry owner '${REGISTRY_OWNER}' (CI_REGISTRY_OWNER) is not valid}"
 fi
+# an image reference is lower case; Forgejo takes an owner name in either
+REGISTRY_OWNER="${REGISTRY_OWNER,,}"
+if ${SCRATCH} && [ -n "${CI_SCRATCH_OWNER:-}" ]; then
+    REGISTRY_OWNER="${CI_SCRATCH_OWNER,,}"
+    [[ "${REGISTRY_OWNER}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || PRECONDITION="${PRECONDITION:-the scratch owner '${REGISTRY_OWNER}' (CI_SCRATCH_OWNER) is not valid}"
+fi
 REGISTRY="${REGISTRY_HOST}/${REGISTRY_OWNER}"
-DEV_IMAGE="${CI_DEV_IMAGE:-${REGISTRY}/gucef-dev-base:latest}"
-[ "${DEV_IMAGE}" = "none" ] && DEV_IMAGE=""
+DISTRIBUTION="${CI_DEB_DISTRIBUTION:-bookworm}"
+SERVER_URL="${CI_SERVER_URL:-http://${REGISTRY_HOST}}"
 [ -n "${TOKEN_FILE}" ] || PRECONDITION="${PRECONDITION:-CI_REGISTRY_TOKEN is not set: nothing can be pushed (repository secret CI_REGISTRY_TOKEN)}"
 
 echo "Images: ${CI_IMAGES}"
@@ -200,13 +216,15 @@ with open(os.path.join(work, "images.tsv"), encoding="utf-8") as f:
         if len(parts) < 7:
             continue
         name, registry_name, tag, also, digest, status, secs = parts[:7]
-        images.append({"name": name, "registryName": registry_name, "tag": tag,
+        blocked_by = parts[7] if len(parts) > 7 else ""
+        images.append({"blockedBy": [t for t in blocked_by.split(",") if t], "name": name, "registryName": registry_name, "tag": tag,
                        "alsoTags": [t for t in also.split(",") if t], "digest": digest, "status": status,
                        "seconds": int(secs), "logTail": tail(os.path.join(work, name + ".log"), int(env["LOG_TAIL_LINES"]))})
 
 ok = bool(images) and all(i["status"] == "ok" for i in images)
 report = {"schema": 1, "run": env.get("RUN_ID", ""), "commit": env.get("COMMIT", ""), "ref": env.get("REF", ""),
-          "scratch": env.get("SCRATCH", "true") == "true", "status": "ok" if ok else "failed", "images": images}
+          "scratch": env.get("SCRATCH", "true") == "true", "status": "ok" if ok else "failed",
+          "publishFailedTests": env.get("CI_PUBLISH_FAILED_TESTS", "") in ("true", "1"), "images": images}
 with open(os.path.join(env["REPORT_DIR"], "images.json"), "w", encoding="utf-8") as f:
     json.dump(report, f, indent=2)
     f.write("\n")
@@ -261,44 +279,11 @@ if secrets:
 PY
 }
 
-# ---------------------------------------------------------------------------
-# REPORT UPLOAD (replaceable)
-# Same transport as upload_report of ci_cell.sh: PUT to the Forgejo generic package registry, package ci-reports,
-# version <run id>-images, authorised by CI_REPORT_TOKEN or the file named by CI_REPORT_TOKEN_FILE. The token is never
-# printed; failures are warnings.
-# ---------------------------------------------------------------------------
+# The report and the logs, as package ci-reports, version <run id>-images
 upload_report()
 {
-    local base="${CI_REPORT_UPLOAD_URL:-}"
-    local token="${REPORT_TOKEN}"
-    if [ -z "${base}" ] || [ -z "${token}" ]; then
-        echo "Report upload: skipped (CI_REPORT_UPLOAD_URL or CI_REPORT_TOKEN not set)"
-        return 0
-    fi
-    command -v curl >/dev/null || { echo "WARNING: report upload skipped, curl is missing"; return 0; }
-
-    local version="${RUN_ID}-images"
-    local url="${base%/}/ci-reports/${version}"
-    local header="${SECRET_DIR}/upload-header"
-    ( umask 077 && printf 'Authorization: token %s\n' "${token}" > "${header}" )
-    local file name code uploaded=0 failures=0
-    for file in "${REPORT_DIR}/images.json" "${REPORT_DIR}"/*.log.gz; do
-        [ -f "${file}" ] || continue
-        name="$(basename "${file}")"
-        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -H @"${header}" -X PUT --upload-file "${file}" "${url}/${name}")"
-        if [ "${code}" = "409" ]; then
-            # A re-run of the same run id: replace the earlier file
-            curl -s -o /dev/null --max-time 60 -H @"${header}" -X DELETE "${url}/${name}"
-            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -H @"${header}" -X PUT --upload-file "${file}" "${url}/${name}")"
-        fi
-        case "${code}" in
-            200|201) uploaded=$((uploaded + 1)) ;;
-            *) failures=$((failures + 1)); echo "WARNING: report upload of ${name} failed (HTTP ${code})" ;;
-        esac
-    done
-    rm -f "${header}"
-    echo "Report upload: ${uploaded} file(s) to ${url}, ${failures} failed"
-    return 0
+    ci_upload_report "${CI_REPORT_UPLOAD_URL:-}" "${REPORT_TOKEN}" "${RUN_ID}-images" "${SECRET_DIR}" \
+        "${REPORT_DIR}/images.json" "${REPORT_DIR}"/*.log.gz
 }
 
 # Writes the report, uploads it and exits: 0 when every image was pushed, 1 otherwise
@@ -317,15 +302,15 @@ finish()
     exit 0
 }
 
-# Records one image: name registryName status seconds digest; the log is ${WORK_DIR}/<name>.log
+# Records one image: name registryName status seconds digest [failed tests]; the log is ${WORK_DIR}/<name>.log
 record()
 {
-    local name="$1" registry_name="$2" status="$3" secs="$4" digest="$5"
+    local name="$1" registry_name="$2" status="$3" secs="$4" digest="$5" blocked_by="${6:-}"
     local log="${WORK_DIR}/${name}.log"
     touch "${log}"
     redact_log "${log}"
     gzip -c "${log}" > "${REPORT_DIR}/${name}.log.gz"
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${name}" "${registry_name}" "${TAG}" "${ALSO_TAGS_TEXT}" "${digest}" "${status}" "${secs}" \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${name}" "${registry_name}" "${TAG}" "${ALSO_TAGS_TEXT}" "${digest}" "${status}" "${secs}" "${blocked_by}" \
         >> "${WORK_DIR}/images.tsv"
 }
 
@@ -399,6 +384,49 @@ if [ -n "${PRECONDITION}" ]; then
     finish
 fi
 
+# package_entry <variable> <package>: the list a JSON object of the packages job holds for the package, comma separated
+package_entry()
+{
+    VALUE="${!1:-}" python3 -I -c 'import json, os, sys
+try:
+    print(",".join(json.loads(os.environ["VALUE"] or "{}").get(sys.argv[1], [])))
+except ValueError:
+    pass' "$2"
+}
+
+# ---------------------------------------------------------------------------
+# download_packages <package> <directory>: the packages the manifest of the packages job lists for the program
+# ---------------------------------------------------------------------------
+download_packages()
+{
+    FEED="${SERVER_URL%/}/api/packages/${REGISTRY_OWNER}/debian/pool/${DISTRIBUTION}/main" TOKEN_FILE="${TOKEN_FILE}" \
+    MANIFEST="${CI_PACKAGE_MANIFEST:-}" python3 -I - "$1" "$2" <<'PY'
+import json, os, re, sys, urllib.error, urllib.parse, urllib.request
+
+package, directory = sys.argv[1:3]
+try:
+    packages = json.loads(os.environ["MANIFEST"] or "{}")[package]
+except (ValueError, KeyError):
+    sys.exit("the packages job reported no packages for %s (CI_PACKAGE_MANIFEST)" % package)
+with open(os.environ["TOKEN_FILE"], encoding="utf-8") as f:
+    headers = {"Authorization": "token " + f.read().strip()}
+os.makedirs(directory, exist_ok=True)
+for entry in packages:
+    if not re.match(r"^[a-z0-9][a-z0-9+.-]+_[A-Za-z0-9.+~-]+$", entry):
+        sys.exit("'%s' of the manifest is not <package>_<version>" % entry)
+    name = entry + "_amd64.deb"
+    url = os.environ["FEED"] + "/" + urllib.parse.quote(name, safe="~")
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=900) as response:
+            data = response.read()
+    except urllib.error.URLError as e:
+        sys.exit("%s: %s" % (url, e))
+    with open(os.path.join(directory, name), "wb") as f:
+        f.write(data)
+print("%s: %d packages downloaded" % (package, len(packages)))
+PY
+}
+
 # ---------------------------------------------------------------------------
 # Build and push, one image after the other
 # ---------------------------------------------------------------------------
@@ -412,6 +440,8 @@ for entry in "${ENTRIES[@]}"; do
     echo "::group::${name}"
     rc=0
     image_name=""
+    blocked_by=""
+    held=false
     if [ ! -f "${service_env}" ]; then
         echo "The service file ${service_env} of ${name} does not exist" | tee -a "${log}"
         rc=2
@@ -423,12 +453,31 @@ for entry in "${ENTRIES[@]}"; do
         fi
     fi
     if [ ${rc} -eq 0 ]; then
+        read -r target _ <<< "$(ci_env_value "${service_env}" IMAGE_TARGETS)"
+        package="$(ci_package_name "${target}")"
+        debs="${SECRET_DIR}/debs-${name}"
+        blocked_by="$(package_entry CI_PACKAGE_BLOCKED "${package}")"
+        if [ -n "${blocked_by}" ] && [ -z "$(package_entry CI_PACKAGE_MANIFEST "${package}")" ]; then
+            echo "${name} is held back, these tests failed: ${blocked_by}" | tee -a "${log}"
+            held=true
+            rc=4
+        else
+            download_packages "${package}" "${debs}" 2>&1 | tee -a "${log}"
+            rc=${PIPESTATUS[0]}
+            [ ${rc} -eq 0 ] || echo "The packages of ${name} could not be downloaded. The packages job of the run uploads them" | tee -a "${log}"
+        fi
+    fi
+    if [ ${rc} -eq 0 ]; then
         args=( --env "${service_env}" --builder "${builder}" --registry "${REGISTRY}" --push --tag "${TAG}" )
         for t in "${ALSO_TAGS[@]}"; do
             args+=( --also-tag "${t}" )
         done
         args+=( --digest-file "${digest_file}" )
-        [ -n "${DEV_IMAGE}" ] && args+=( --dev-image "${DEV_IMAGE}" )
+        # the package of the program first, then its dependencies
+        for file in "${debs}/${package}_"*.deb "${debs}/"*.deb; do
+            [[ " ${args[*]} " == *" ${file} "* ]] || args+=( --deb "${file}" )
+        done
+        args+=( --release "${DISTRIBUTION}" )
         echo "=== ${name}: build_image.sh ${args[*]}" | tee -a "${log}"
         # The child sees the registry token only as a file, the report token not at all
         (
@@ -449,12 +498,14 @@ for entry in "${ENTRIES[@]}"; do
     fi
     echo "::endgroup::"
     status="ok"
-    if [ ${rc} -ne 0 ]; then
+    if ${held}; then
+        status="blocked"
+    elif [ ${rc} -ne 0 ]; then
         status="failed"
         echo "${name}: FAILED (exit code ${rc})" | tee -a "${log}"
     else
         echo "${name}: pushed ${REGISTRY}/${registry_name}:${TAG} ${digest}"
     fi
-    record "${name}" "${registry_name}" "${status}" "$((SECONDS - start))" "${digest}"
+    record "${name}" "${registry_name}" "${status}" "$((SECONDS - start))" "${digest}" "${blocked_by}"
 done
 finish

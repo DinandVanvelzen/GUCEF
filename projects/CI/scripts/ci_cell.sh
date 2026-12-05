@@ -7,6 +7,7 @@
 #   CELL_TEST_TIMEOUT    seconds per test application (default 300)
 #   CELL_BUILD_JOBS      parallel build jobs (default: the build tool's default)
 #   CELL_BUILD_ROOT      build directories <root>/<cell>/<product> (default common/bin)
+#   CELL_CLEAN_BUILDS    1: removes the build directory of a product once it is done
 #   CI_MATRIX_DIR        directory with products.json and test-skip.txt (default projects/CI/matrix)
 #   CI_RUN_ID            id of the CI run, part of the report package version
 #   CI_REPORT_UPLOAD_URL base URL of a Forgejo generic package registry, for example
@@ -14,13 +15,14 @@
 #                        CI_REPORT_TOKEN_FILE) the report and the logs are uploaded as package ci-reports,
 #                        version <run id>-<cell id>. Upload failures are warnings.
 # Each product is a generated CMake project (projects/CMake/targets/<product>); a failed product does not stop the others.
-# Test applications are the executables named *_TestApp in the bin directory of the product's build; the ones listed in
+# Test applications are the executables named *TestApp in the bin directory of the product's build; the ones listed in
 # test-skip.txt are not run. Each runs in its own directory, where it writes <App>_Results.xml.
 # The cell exits non-zero when any product failed.
 
 set -u
 REPO_ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 cd "${REPO_ROOT}" || exit 1
+source "$(dirname "${BASH_SOURCE[0]}")/ci_names.sh"
 MATRIX_DIR="${CI_MATRIX_DIR:-projects/CI/matrix}"
 PRODUCTS_FILE="${MATRIX_DIR}/products.json"
 TEST_SKIP_FILE="${MATRIX_DIR}/test-skip.txt"
@@ -102,7 +104,7 @@ run_tests()
         echo "No bin directory in ${build_abs}: no test applications" | tee -a "${log}"
         return 0
     fi
-    for exe in "${build_abs}"/bin/*_TestApp "${build_abs}"/bin/*_TestApp_d; do
+    for exe in "${build_abs}"/bin/*TestApp "${build_abs}"/bin/*TestApp_d; do
         [ -f "${exe}" ] && [ -x "${exe}" ] || continue
         app="$(basename "${exe}")"
         name="${app%_d}"
@@ -153,7 +155,7 @@ for product in ${CELL_PRODUCTS}; do
         rc=2
     else
         run_logged "${log}" cmake -S "${project}" -B "${build_dir}" ${GENERATOR} -DCMAKE_BUILD_TYPE="${CELL_BUILD_TYPE}" \
-                   -DCMAKE_CXX_STANDARD="${CELL_CPP_STANDARD}" ${COMPILER_ARGS} ${EXTRA_ARGS}
+                   ${CELL_CPP_STANDARD:+-DCMAKE_CXX_STANDARD="${CELL_CPP_STANDARD}"} ${COMPILER_ARGS} ${EXTRA_ARGS}
         rc=$?
         if [ ${rc} -eq 0 ]; then
             phase="build"
@@ -167,6 +169,7 @@ for product in ${CELL_PRODUCTS}; do
         fi
     fi
     echo "::endgroup::"
+    [ "${CELL_CLEAN_BUILDS:-}" = "1" ] && rm -rf "${build_dir}"
     if [ ${rc} -eq 0 ]; then
         status="ok"; ok=$((ok + 1))
     else
@@ -330,50 +333,13 @@ else
 fi
 echo "Report: ${REPORT_DIR}/report.json"
 
-# ---------------------------------------------------------------------------
-# REPORT UPLOAD (replaceable)
-# The one place that sends the report and the logs off the runner. Transport today: PUT to the Forgejo generic
-# package registry, package ci-reports, version <run id>-<cell id>, authorised by CI_REPORT_TOKEN (repository
-# secret) or the file named by CI_REPORT_TOKEN_FILE. The final method follows from a spike on the live Forgejo;
-# replace this function only. The token is never printed; failures are warnings, never a failed cell.
-# ---------------------------------------------------------------------------
-upload_report()
-{
-    local base="${CI_REPORT_UPLOAD_URL:-}"
-    local token="${CI_REPORT_TOKEN:-}"
-    if [ -z "${token}" ] && [ -n "${CI_REPORT_TOKEN_FILE:-}" ] && [ -r "${CI_REPORT_TOKEN_FILE}" ]; then
-        token="$(tr -d '\r\n' < "${CI_REPORT_TOKEN_FILE}")"
-    fi
-    if [ -z "${base}" ] || [ -z "${token}" ]; then
-        echo "Report upload: skipped (CI_REPORT_UPLOAD_URL or CI_REPORT_TOKEN not set)"
-        return 0
-    fi
-    command -v curl >/dev/null || { echo "WARNING: report upload skipped, curl is missing"; return 0; }
-
-    local version="${CI_RUN_ID:-local}-${CELL_ID}"
-    local url="${base%/}/ci-reports/${version}"
-    local header="${WORK_DIR}/.upload-header"
-    ( umask 077 && printf 'Authorization: token %s\n' "${token}" > "${header}" )
-    local file name code uploaded=0 failures=0
-    for file in "${REPORT_DIR}/report.json" "${REPORT_DIR}"/*.log.gz; do
-        [ -f "${file}" ] || continue
-        name="$(basename "${file}")"
-        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -H @"${header}" -X PUT --upload-file "${file}" "${url}/${name}")"
-        if [ "${code}" = "409" ]; then
-            # A re-run of the same run id: replace the earlier file
-            curl -s -o /dev/null --max-time 60 -H @"${header}" -X DELETE "${url}/${name}"
-            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -H @"${header}" -X PUT --upload-file "${file}" "${url}/${name}")"
-        fi
-        case "${code}" in
-            200|201) uploaded=$((uploaded + 1)) ;;
-            *) failures=$((failures + 1)); echo "WARNING: report upload of ${name} failed (HTTP ${code})" ;;
-        esac
-    done
-    rm -f "${header}"
-    echo "Report upload: ${uploaded} file(s) to ${url}, ${failures} failed"
-    return 0
-}
-upload_report
+# The report and the logs, as package ci-reports, version <run id>-<cell id>. A failed upload is no failed cell.
+upload_token="${CI_REPORT_TOKEN:-}"
+if [ -z "${upload_token}" ] && [ -n "${CI_REPORT_TOKEN_FILE:-}" ] && [ -r "${CI_REPORT_TOKEN_FILE}" ]; then
+    upload_token="$(tr -d '\r\n' < "${CI_REPORT_TOKEN_FILE}")"
+fi
+ci_upload_report "${CI_REPORT_UPLOAD_URL:-}" "${upload_token}" "${CI_RUN_ID:-local}-${CELL_ID}" "${WORK_DIR}" \
+    "${REPORT_DIR}/report.json" "${REPORT_DIR}"/*.log.gz
 
 echo "Cell ${CELL_ID}: ${ok} built"
 if [ -n "${failed}" ]; then
