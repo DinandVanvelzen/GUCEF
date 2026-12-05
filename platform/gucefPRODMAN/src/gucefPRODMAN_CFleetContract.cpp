@@ -70,7 +70,7 @@ enum
 enum
 {
     FIELD_ANNOUNCE_MACHINEID = 1, FIELD_ANNOUNCE_NAME = 2, FIELD_ANNOUNCE_OS = 3, FIELD_ANNOUNCE_ARCH = 4,
-    FIELD_ANNOUNCE_CAPABILITIES = 5, FIELD_ANNOUNCE_AGENTVERSION = 6, FIELD_ANNOUNCE_TARGETS = 7
+    FIELD_ANNOUNCE_CAPABILITIES = 5, FIELD_ANNOUNCE_AGENTVERSION = 6, FIELD_ANNOUNCE_TARGETS = 7, FIELD_ANNOUNCE_ORDERKINDS = 8
 };
 enum
 {
@@ -96,12 +96,12 @@ enum
 enum
 {
     FIELD_ACTION_TYPE = 1, FIELD_ACTION_ORDERID = 2, FIELD_ACTION_PRODUCT = 3, FIELD_ACTION_CHANNEL = 4,
-    FIELD_ACTION_SEQUENCE = 5, FIELD_ACTION_MANIFESTSHA256 = 6, FIELD_ACTION_DEADLINEUTCMS = 7
+    FIELD_ACTION_SEQUENCE = 5, FIELD_ACTION_MANIFESTSHA256 = 6, FIELD_ACTION_DEADLINEUTCMS = 7, FIELD_ACTION_KIND = 8
 };
 enum
 {
     FIELD_ORDER_ORDERID = 1, FIELD_ORDER_PRODUCT = 2, FIELD_ORDER_CHANNEL = 3, FIELD_ORDER_SEQUENCE = 4,
-    FIELD_ORDER_MANIFESTSHA256 = 5, FIELD_ORDER_DEADLINEUTCMS = 6
+    FIELD_ORDER_MANIFESTSHA256 = 5, FIELD_ORDER_DEADLINEUTCMS = 6, FIELD_ORDER_KIND = 7
 };
 enum
 {
@@ -122,6 +122,9 @@ enum
 
 /** The minor that introduced everything of minor 0 */
 static const UInt32 Since0 = 0;
+
+/** The minor that introduced the kind of an order */
+static const UInt32 Since1 = 1;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -170,6 +173,8 @@ CFleetContract::BuildFleetContract( UInt32 minor, CORE::CString& error )
     b.AddField( "AnnounceRequest", FIELD_ANNOUNCE_CAPABILITIES, "capabilities", "string", repeated, Since0 );
     b.AddField( "AnnounceRequest", FIELD_ANNOUNCE_AGENTVERSION, "agentVersion", "string", single, Since0 );
     b.AddField( "AnnounceRequest", FIELD_ANNOUNCE_TARGETS, "targets", "FleetTarget", repeated, Since0 );
+    if ( minor >= Since1 )
+        b.AddField( "AnnounceRequest", FIELD_ANNOUNCE_ORDERKINDS, "orderKinds", "string", repeated, Since1 );
     b.AddType( "AnnounceResponse" );
     b.AddField( "AnnounceResponse", FIELD_ANNOUNCEANSWER_ACCEPTED, "accepted", "bool", single, Since0 );
     b.AddField( "AnnounceResponse", FIELD_ANNOUNCEANSWER_HUBTIMEUTCMS, "hubTimeUtcMs", "uint64", single, Since0 );
@@ -195,6 +200,8 @@ CFleetContract::BuildFleetContract( UInt32 minor, CORE::CString& error )
     b.AddField( "PendingAction", FIELD_ACTION_SEQUENCE, "sequence", "uint64", single, Since0 );
     b.AddField( "PendingAction", FIELD_ACTION_MANIFESTSHA256, "manifestSha256", "string", single, Since0 );
     b.AddField( "PendingAction", FIELD_ACTION_DEADLINEUTCMS, "deadlineUtcMs", "uint64", single, Since0 );
+    if ( minor >= Since1 )
+        b.AddField( "PendingAction", FIELD_ACTION_KIND, "kind", "string", single, Since1 );
     b.AddType( "GetPendingOrdersResponse" );
     b.AddField( "GetPendingOrdersResponse", FIELD_PENDINGANSWER_ACTIONS, "actions", "PendingAction", repeated, Since0 );
 
@@ -205,6 +212,8 @@ CFleetContract::BuildFleetContract( UInt32 minor, CORE::CString& error )
     b.AddField( "OrderRequest", FIELD_ORDER_SEQUENCE, "sequence", "uint64", single, Since0 );
     b.AddField( "OrderRequest", FIELD_ORDER_MANIFESTSHA256, "manifestSha256", "string", single, Since0 );
     b.AddField( "OrderRequest", FIELD_ORDER_DEADLINEUTCMS, "deadlineUtcMs", "uint64", single, Since0 );
+    if ( minor >= Since1 )
+        b.AddField( "OrderRequest", FIELD_ORDER_KIND, "kind", "string", single, Since1 );
     b.AddType( "AbortRequest" );
     b.AddField( "AbortRequest", FIELD_ABORT_ORDERID, "orderId", "string", single, Since0 );
     b.AddType( "DecisionResponse", "The answer of a node, given at once; the work follows as reports" );
@@ -294,6 +303,35 @@ CFleetContract::TryParseWireNodeState( const CORE::CString& text, TFleetNodeStat
         }
     }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CFleetContract::OrderKindToWire( TFleetOrderKind kind )
+{GUCEF_TRACE;
+
+    switch ( kind )
+    {
+        case FLEETORDERKIND_UPDATE: return "UPDATE";
+        case FLEETORDERKIND_VERIFY: return "VERIFY";
+        case FLEETORDERKIND_REPAIR: return "REPAIR";
+        default: return CORE::CString::Empty;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+TFleetOrderKind
+CFleetContract::ParseWireOrderKind( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    if ( text.IsNULLOrEmpty() )
+        return FLEETORDERKIND_UPDATE;
+    for ( UInt32 i=0; i<(UInt32) FLEETORDERKIND_COUNT; ++i )
+        if ( OrderKindToWire( (TFleetOrderKind) i ) == text )
+            return (TFleetOrderKind) i;
+    return FLEETORDERKIND_COUNT;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -457,6 +495,13 @@ CFleetContract::WriteAnnounceRequest( const CFleetNodeInfo& node, const CORE::CS
         if ( GUCEF_NULL != target )
             WriteTarget( node.targets[ i ], *target );
     }
+    // the kinds the node carries out (minor 1); a node that announces none knows updates only
+    if ( 0 != node.orderKindMask )
+    {
+        for ( UInt32 k=0; k<(UInt32) FLEETORDERKIND_COUNT; ++k )
+            if ( 0 != ( node.orderKindMask & FleetOrderKindBit( (TFleetOrderKind) k ) ) )
+                request.Add( FIELD_ANNOUNCE_ORDERKINDS, CORE::CVariant( OrderKindToWire( (TFleetOrderKind) k ) ) );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -478,6 +523,18 @@ CFleetContract::ReadAnnounceRequest( const COMCORE::CRpcMessage& request, CFleet
             node.capabilities.push_back( value.AsString() );
     }
     agentVersion = request.GetString( FIELD_ANNOUNCE_AGENTVERSION );
+    const UInt32 kindCount = request.GetCount( FIELD_ANNOUNCE_ORDERKINDS );
+    for ( UInt32 i=0; i<kindCount; ++i )
+    {
+        CORE::CVariant value;
+        if ( request.GetAt( FIELD_ANNOUNCE_ORDERKINDS, i, value ) )
+        {
+            // a kind of a later minor is not one this hub can order: it is left out
+            const TFleetOrderKind kind = ParseWireOrderKind( value.AsString() );
+            if ( (UInt32) kind < (UInt32) FLEETORDERKIND_COUNT )
+                node.orderKindMask |= FleetOrderKindBit( kind );
+        }
+    }
 
     bool ok = !node.machineId.IsNULLOrEmpty();
     const UInt32 targetCount = request.GetCount( FIELD_ANNOUNCE_TARGETS );
@@ -600,6 +657,8 @@ CFleetContract::WriteGetPendingOrdersResponse( const TFleetCommandVector& action
         action->SetUInt64( FIELD_ACTION_SEQUENCE, command.sequence );
         action->SetString( FIELD_ACTION_MANIFESTSHA256, command.manifestSha256 );
         action->SetUInt64( FIELD_ACTION_DEADLINEUTCMS, command.deadlineUtcMs );
+        if ( FLEETORDERKIND_UPDATE != command.kind )
+            action->SetString( FIELD_ACTION_KIND, OrderKindToWire( command.kind ) );
     }
 }
 
@@ -628,6 +687,7 @@ CFleetContract::ReadGetPendingOrdersResponse( const COMCORE::CRpcMessage& respon
         command.sequence = action->GetUInt64( FIELD_ACTION_SEQUENCE );
         command.manifestSha256 = action->GetString( FIELD_ACTION_MANIFESTSHA256 );
         command.deadlineUtcMs = action->GetUInt64( FIELD_ACTION_DEADLINEUTCMS );
+        command.kind = ParseWireOrderKind( action->GetString( FIELD_ACTION_KIND ) );
         if ( command.orderId.IsNULLOrEmpty() )
         {
             ok = false;
@@ -650,6 +710,8 @@ CFleetContract::WriteOrderRequest( const CFleetCommand& command, COMCORE::CRpcMe
     request.SetUInt64( FIELD_ORDER_SEQUENCE, command.sequence );
     request.SetString( FIELD_ORDER_MANIFESTSHA256, command.manifestSha256 );
     request.SetUInt64( FIELD_ORDER_DEADLINEUTCMS, command.deadlineUtcMs );
+    if ( FLEETORDERKIND_UPDATE != command.kind )
+        request.SetString( FIELD_ORDER_KIND, OrderKindToWire( command.kind ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -667,6 +729,7 @@ CFleetContract::ReadOrderRequest( const COMCORE::CRpcMessage& request, TFleetCom
     command.sequence = request.GetUInt64( FIELD_ORDER_SEQUENCE );
     command.manifestSha256 = request.GetString( FIELD_ORDER_MANIFESTSHA256 );
     command.deadlineUtcMs = request.GetUInt64( FIELD_ORDER_DEADLINEUTCMS );
+    command.kind = ParseWireOrderKind( request.GetString( FIELD_ORDER_KIND ) );
     return !command.orderId.IsNULLOrEmpty();
 }
 

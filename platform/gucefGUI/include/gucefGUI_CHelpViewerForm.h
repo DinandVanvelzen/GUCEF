@@ -69,13 +69,13 @@ namespace GUI {
  *  A reader of help documents from a CIHelpSource: the title of the topic, its text, the topics it links to, an index of all
  *  topics, and back and forward over the topics read. The content and its ids are the application's.
  *
- *  Widgets: Back, Forward, TopicTitle; Topics (the index: a click opens a topic); Document (the text of the topic, read only,
- *  wrapped); LinksTitle and Links (see also and the links of the text: a click, a double click or Enter opens one); Reviewed
+ *  Widgets: Back, Forward, TopicTitle; Topics (the index: a click opens a topic); Document (the text of the topic, a
+ *  RichTextView); LinksTitle and Links (see also and the links of the text: a click, a double click or Enter opens one); Reviewed
  *  (version and review date of the topic); Close. Escape closes, Alt+Left and Alt+Right go back and forward.
  *
- *  The document is shown as plain text (CHelpDocument::ToPlainText()) and its links as a list beside it, so every driver that
- *  draws a text box and a list shows it and every link is reachable by the keyboard. A topic the source does not have shows
- *  "Not found" with its id and is not added to the history.
+ *  The document is shown in a CRichTextView (the text of CHelpDocument::ToPlainText(), wrapped, with its bold text and the links
+ *  in it: a click or Enter on a link opens the topic) and its links as a list beside it, so every link is reachable by the
+ *  keyboard. A topic the source does not have shows "Not found" with its id and is not added to the history.
  *
  *  The form builds its layout in code, as a window that opens modal (Build( title ), then Open()) or in the place of a widget of
  *  another form (Build( placeholder )). A viewer made with GUCEF_NEW is handed to the context with CGUIContext::AdoptForm(), as the
@@ -163,6 +163,7 @@ class GUCEF_GUI_PUBLIC_CPP CHelpViewerForm : public CFormEx
     void OnLinksClicked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnLinksSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnLinksActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnDocumentLinkActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnNavigation( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnKeyDown( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 

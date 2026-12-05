@@ -23,9 +23,11 @@ LOCAL_MODULE := gucefAUTH_PluginsTestApp
 LOCAL_SRC_FILES := \
   src/TestAndroidPlugin.cpp \
   src/TestEosPlugin.cpp \
+  src/TestEpicGlue.cpp \
   src/TestFakeHttp.cpp \
   src/TestPluginLoading.cpp \
   src/TestSteamDetector.cpp \
+  src/TestSteamGlue.cpp \
   src/TestSteamOpenId2.cpp \
   src/TestSteamPlugin.cpp \
   src/gucefAUTH_PluginsTestApp.cpp
@@ -46,7 +48,9 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../plugins/AUTH/authpluginANDROID/include \
   $(MY_MODULE_PATH)/../../plugins/AUTH/authpluginEOS/include \
   $(MY_MODULE_PATH)/../../plugins/AUTH/authpluginSTEAM/include \
-  $(MY_MODULE_PATH)/../../plugins/SHARED/pluginglueEOS/include
+  $(MY_MODULE_PATH)/../../plugins/SHARED/pluginglueEOS/include \
+  $(MY_MODULE_PATH)/../../plugins/SHARED/pluginglueEPIC/include \
+  $(MY_MODULE_PATH)/../../plugins/SHARED/pluginglueSTEAM/include
 
 LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=gucefAUTH_PluginsTestApp -DMODULE_NAME=gucefAUTH_PluginsTestApp
 
@@ -60,7 +64,9 @@ LOCAL_SHARED_LIBRARIES := \
   gucefCOMCORE \
   gucefCORE \
   gucefMT \
-  gucefWEB
+  gucefWEB \
+  pluginglueEPIC \
+  pluginglueSTEAM
 
 include $(BUILD_EXECUTABLE)
 

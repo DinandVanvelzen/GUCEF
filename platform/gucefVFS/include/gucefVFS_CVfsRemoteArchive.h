@@ -128,6 +128,9 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchive : public CArchive
     /** Asks the remote layer (CIRemoteArchive::Refresh()); an archive type that knows how to re-index its source overrides this */
     virtual bool Refresh( CORE::CString& failureReason ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** Asks the remote layer (CIRemoteArchive::RefreshWithResult()) */
+    virtual TRefreshResult RefreshWithResult( CORE::CString& failureReason ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void DestroyObject( CVFSHandle* objectToBeDestroyed ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;

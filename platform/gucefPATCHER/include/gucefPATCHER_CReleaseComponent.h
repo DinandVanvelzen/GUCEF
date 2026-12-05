@@ -29,6 +29,11 @@
 #define GUCEF_PATCHER_CRELEASEFILEENTRY_H
 #endif /* GUCEF_PATCHER_CRELEASEFILEENTRY_H ? */
 
+#ifndef GUCEF_PATCHER_CRELEASEPACK_H
+#include "gucefPATCHER_CReleasePack.h"
+#define GUCEF_PATCHER_CRELEASEPACK_H
+#endif /* GUCEF_PATCHER_CRELEASEPACK_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -64,6 +69,7 @@ class GUCEF_PATCHER_EXPORT_CPP CReleaseComponent : public CORE::CIDataNodeSerial
     CORE::CString ownership;                        /**< OwnershipStore or OwnershipLauncher */
     bool optional;
     TReleaseFileEntryVector files;
+    TReleasePackVector packs;                       /**< files of the component that can also be reached by deltas; every target is in files */
     bool hasDeclaredSize;                           /**< whether the document read stated a size */
     UInt64 declaredSize;                            /**< the size the document read stated */
 
@@ -79,6 +85,9 @@ class GUCEF_PATCHER_EXPORT_CPP CReleaseComponent : public CORE::CIDataNodeSerial
 
     /** The sum of the sizes of the files; false when it passes the limit of a total */
     bool GetTotalSize( UInt64& totalSize, UInt64 limit = CReleaseDocumentRules::MaxTotalSize ) const;
+
+    /** The pack of the target path, GUCEF_NULL when the file is no pack */
+    const CReleasePack* FindPack( const CORE::CString& target ) const;
 
     /** The sum of the sizes of the files, the limit when it passes it */
     UInt64 GetTotalSize( void ) const;

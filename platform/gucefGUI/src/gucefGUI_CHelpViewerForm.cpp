@@ -52,6 +52,11 @@
 #define GUCEF_GUI_CLISTBOX_H
 #endif /* GUCEF_GUI_CLISTBOX_H ? */
 
+#ifndef GUCEF_GUI_CRICHTEXTVIEW_H
+#include "gucefGUI_CRichTextView.h"
+#define GUCEF_GUI_CRICHTEXTVIEW_H
+#endif /* GUCEF_GUI_CRICHTEXTVIEW_H ? */
+
 #ifndef GUCEF_GUI_CROUTEDEVENTDATA_H
 #include "gucefGUI_CRoutedEventData.h"
 #define GUCEF_GUI_CROUTEDEVENTDATA_H
@@ -198,9 +203,8 @@ CHelpViewerForm::BuildLayout( CORE::CDataNode& layout, bool asWindow, const CStr
 
     CORE::CDataNode* topics = CFormLayout::AddWidgetNode( *content, "Listbox", "Topics", "0,8 0,44", "0.28,-12 1,-96" );
     CFormLayout::SetWidgetNodeProperty( *topics, EWidgetProperty_TextOverflow, "Ellipsis" );
-    CORE::CDataNode* document = CFormLayout::AddWidgetNode( *content, "Textbox", "Document", "0.28,4 0,44", "0.72,-12 0.72,-52" );
-    CFormLayout::SetWidgetNodeProperty( *document, EWidgetProperty_ReadOnly, "true" );
-    CFormLayout::SetWidgetNodeProperty( *document, EWidgetProperty_WordWrap, "true" );
+    CORE::CDataNode* document = CFormLayout::AddWidgetNode( *content, "RichTextView", "Document", "0.28,4 0,44", "0.72,-12 0.72,-52" );
+    CFormLayout::SetWidgetNodeProperty( *document, EWidgetProperty_TextOverflow, "Clip" );
     CORE::CDataNode* linksTitle = CFormLayout::AddWidgetNode( *content, "Label", "LinksTitle", "0.28,4 0.72,-4", "0.72,-12 0,24" );
     CFormLayout::SetWidgetNodeProperty( *linksTitle, EWidgetProperty_Text, "See also" );
     CORE::CDataNode* links = CFormLayout::AddWidgetNode( *content, "Listbox", "Links", "0.28,4 0.72,22", "0.72,-12 0.28,-74" );
@@ -279,6 +283,12 @@ CHelpViewerForm::OnPostLayoutLoad( void )
     {
         TEventCallback callback( this, &CHelpViewerForm::OnTopicsSelectionChanged );
         SubscribeTo( widget, CListbox::SelectionChangedEvent, callback );
+    }
+    widget = GetWidget( "Document" );
+    if ( GUCEF_NULL != widget )
+    {
+        TEventCallback callback( this, &CHelpViewerForm::OnDocumentLinkActivated );
+        SubscribeTo( widget, CRichTextView::LinkActivatedEvent, callback );
     }
     widget = GetWidget( "Links" );
     if ( GUCEF_NULL != widget )
@@ -384,9 +394,15 @@ CHelpViewerForm::ShowCurrent( void )
     CWidget* widget = GetWidget( "TopicTitle" );
     if ( GUCEF_NULL != widget )
         widget->SetProperty( EWidgetProperty_Text, m_document.title );
-    widget = GetWidget( "Document" );
-    if ( GUCEF_NULL != widget )
-        widget->SetProperty( EWidgetProperty_Text, m_text );
+    CRichTextView* document = GetWidgetAs< CRichTextView >( "Document" );
+    if ( GUCEF_NULL != document )
+    {
+        // the text with its emphasis and links; a topic that is not there is a plain message
+        if ( m_found )
+            document->SetBlocks( m_document.blocks, m_source.GetPointerAlways() );
+        else
+            document->SetPlainText( m_text );
+    }
 
     CListbox* links = GetWidgetAs< CListbox >( "Links" );
     if ( GUCEF_NULL != links )
@@ -697,6 +713,17 @@ CHelpViewerForm::OnLinksActivated( CORE::CNotifier* notifier, const CORE::CEvent
     const Int32 index = GUCEF_NULL != item && item->index >= 0 ? item->index : GetListSelection( "Links" );
     if ( index >= 0 )
         OpenLink( (UInt32) index );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CHelpViewerForm::OnDocumentLinkActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // a link in the text: the target is the id of a topic
+    if ( GUCEF_NULL != eventData )
+        ShowTopic( static_cast< const CORE::TCloneableString* >( eventData )->GetData() );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -48,12 +48,20 @@
 namespace GUCEFLabLink {
 
 class CNodeReporter;
+class CPatchEnroller;
+class CEnrollGrant;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+/** Called, besides the pulse of the application, every time a link of a machine waits: for a test that has the cluster in the same process */
+typedef void ( *TLinkWaitPump )( void* userData );
+
+/** Sets (or, with NULL, removes) the pump; not for the program */
+void SetLinkWaitPump( TLinkWaitPump pump, void* userData );
 
 /** A cluster as its discovery entry describes it */
 struct SClusterSighting
@@ -134,6 +142,19 @@ class CMachineRole : public GUCEF::CORE::CObserver
     /** What the last visit did with the CI configuration, for the log and tests */
     const GUCEF::CORE::CString& GetCiOutcome( void ) const;
 
+    /**
+     *  The call PatchEnrollment with the token given (a GUCEF::COMCORE::TRpcStatusCode in code when it failed): what a machine
+     *  does with its approval; with another token, for tests of what the hub does with it
+     */
+    bool RequestEnrollment( const SClusterSighting& cluster, const GUCEF::CORE::CString& token, bool paired, const GUCEF::CORE::CString& fingerprint,
+                            CEnrollGrant& grant, GUCEF::Int32& code, GUCEF::CORE::CString& problem );
+
+    /** What the enrollment of the update service of this machine did last (see CPatchEnroller), for the log and tests */
+    const GUCEF::CORE::CString& GetEnrollOutcome( void ) const;
+
+    /** The enrollment of the update service; NULL before Start() and when it is switched off */
+    const CPatchEnroller* GetEnroller( void ) const;
+
     virtual const GUCEF::CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     protected:
@@ -167,6 +188,13 @@ class CMachineRole : public GUCEF::CORE::CObserver
 
     bool RunClaude( const GUCEF::CORE::CProcess::TStringVector& args, std::string& output );
 
+    /** From the main loop: the enrollment of the update service of this machine, step by step, never waiting for the programs of the service */
+    void UpdateEnrollment( void );
+
+    /** Asks the hub for the pairing code of the update service of this machine, with the token of the approval. @return false with the status of the answer in code */
+    bool AskEnrollment( const SClusterSighting& cluster, bool paired, const GUCEF::CORE::CString& fingerprint, CEnrollGrant& grant,
+                        GUCEF::Int32& code, GUCEF::CORE::CString& problem );
+
     SSettings m_settings;
     CStore& m_store;
     SIdentity m_identity;
@@ -184,6 +212,10 @@ class CMachineRole : public GUCEF::CORE::CObserver
     CCiFiles m_ciFiles;                         /**< <mcp dir>/ci */
     GUCEF::UInt64 m_ciUnsupportedUntilInMs;     /**< a cluster that does not know CiConfig is not asked before then */
     GUCEF::CORE::CString m_ciOutcome;
+    CPatchEnroller* m_enroller;                 /**< NULL when switched off */
+    GUCEF::UInt64 m_enrollUnsupportedUntilInMs; /**< a hub that does not know PatchEnrollment is not asked before then */
+    GUCEF::CORE::CString m_enrollOutcome;
+    bool m_enrollMissingReported;               /**< that the update service is not installed here is said once */
 };
 
 /*-------------------------------------------------------------------------//

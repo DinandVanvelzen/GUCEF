@@ -62,6 +62,11 @@
 #define GUCEF_GUI_CAUDIOSETTINGSFORM_H
 #endif /* GUCEF_GUI_CAUDIOSETTINGSFORM_H ? */
 
+#ifndef GUCEF_GUI_CINSTALLSETTINGSFORM_H
+#include "gucefGUI_CInstallSettingsForm.h"
+#define GUCEF_GUI_CINSTALLSETTINGSFORM_H
+#endif /* GUCEF_GUI_CINSTALLSETTINGSFORM_H ? */
+
 #include "gucefGUI_CSettingsForm.h"
 
 /*-------------------------------------------------------------------------//
@@ -87,6 +92,7 @@ namespace {
 CORE::CTFactory< CSettingsPageForm, CVideoSettingsForm, MT::CMutex > g_videoSettingsPageFactory;
 CORE::CTFactory< CSettingsPageForm, CGeneralSettingsForm, MT::CMutex > g_generalSettingsPageFactory;
 CORE::CTFactory< CSettingsPageForm, CAudioSettingsForm, MT::CMutex > g_audioSettingsPageFactory;
+CORE::CTFactory< CSettingsPageForm, CInstallSettingsForm, MT::CMutex > g_installSettingsPageFactory;
 
 }
 
@@ -161,6 +167,7 @@ CSettingsForm::RegisterStandardPages( void )
     GetPageFactory().RegisterConcreteFactory( "Video", &g_videoSettingsPageFactory );
     GetPageFactory().RegisterConcreteFactory( "General", &g_generalSettingsPageFactory );
     GetPageFactory().RegisterConcreteFactory( "Audio", &g_audioSettingsPageFactory );
+    GetPageFactory().RegisterConcreteFactory( "Install", &g_installSettingsPageFactory );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -172,6 +179,7 @@ CSettingsForm::UnregisterStandardPages( void )
     GetPageFactory().UnregisterConcreteFactory( "Video" );
     GetPageFactory().UnregisterConcreteFactory( "General" );
     GetPageFactory().UnregisterConcreteFactory( "Audio" );
+    GetPageFactory().UnregisterConcreteFactory( "Install" );
 }
 
 /*-------------------------------------------------------------------------*/

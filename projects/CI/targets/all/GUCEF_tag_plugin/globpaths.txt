@@ -54,6 +54,7 @@ platform/gucefCORE/*
 platform/gucefDRN/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATH/*

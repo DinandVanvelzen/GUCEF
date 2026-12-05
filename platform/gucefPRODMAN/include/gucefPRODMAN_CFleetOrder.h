@@ -56,12 +56,20 @@ namespace PRODMAN {
  *
  *  Going back to older code is a new release with a higher sequence, never a rollback of the order: a halt only stops
  *  further work.
+ *
+ *  An order has a kind (contract gucef.patch 1.1). UPDATE, the default, is all of the above. VERIFY and REPAIR work on
+ *  what a node has installed: the order names the release the nodes are expected to have (sequence and digest), or
+ *  with sequence 0 and no digest any installed release, and a node that has another release skips it. The nodes carry
+ *  them out as the apply step of the order, so the strategy (all at once, canary and waves), the failure threshold,
+ *  the deadline, halt, resume and cancel work as for an update; the mode must be prepare and apply, since there is
+ *  nothing to stage. A node that does not know the kind refuses the order. A document of a kind other than UPDATE
+ *  carries version 2, so an older hub that finds it stored refuses to read it instead of taking it for an update.
  */
 class GUCEF_PRODMAN_PUBLIC_CPP CFleetOrder : public CORE::CIDataNodeSerializable
 {
     public:
 
-    static const UInt32 CurrentVersion = 1;
+    static const UInt32 CurrentVersion = 2;
     static const UInt32 MaxIdLength = 128;
 
     CORE::CString orderId;
@@ -69,8 +77,9 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetOrder : public CORE::CIDataNodeSerializable
     UInt64 deadlineUtcMs;               /**< 0 for none; at or after it the order expires */
     CORE::CString product;
     CORE::CString channel;
-    UInt64 sequence;                    /**< the release sequence to install, above 0 */
-    CORE::CString manifestSha256;       /**< of the release manifest, 64 lower case hex digits */
+    TFleetOrderKind kind;               /**< update (default), verify or repair */
+    UInt64 sequence;                    /**< the release sequence to install, above 0; for a verify or repair 0 means whatever is installed */
+    CORE::CString manifestSha256;       /**< of the release manifest, 64 lower case hex digits; for a verify or repair empty when the sequence is 0 */
     CFleetTargetSelector selector;
     TFleetOrderMode mode;
     TFleetOrderStrategy strategy;
@@ -95,7 +104,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetOrder : public CORE::CIDataNodeSerializable
 
     /**
      *  Whether the order can be carried out: ids present and of a plain form, a sequence above 0, a manifest digest of
-     *  64 lower case hex digits, percentages of at most 100, a wave size for the waves strategy, a selector that names
+     *  64 lower case hex digits (a verify or repair: both given, or both left out, and the mode prepare and apply), percentages of at most 100, a wave size for the waves strategy, a selector that names
      *  targets, and a deadline after the creation time when one is set.
      *
      *  @param reason receives why it is not valid, empty when it is

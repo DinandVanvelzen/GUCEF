@@ -310,6 +310,30 @@ CReleaseManifest::Validate( CReleaseValidationReport& report, const CReleaseDocu
         }
     }
 
+    // the delta files of the packs are blobs of the release as well: one blob has one size, encoding and stored size
+    for ( size_t c=0; c<components.size(); ++c )
+    {
+        for ( size_t p=0; p<components[ c ].packs.size(); ++p )
+        {
+            const TReleasePackDeltaVector& deltas = components[ c ].packs[ p ].deltas;
+            for ( size_t d=0; d<deltas.size(); ++d )
+            {
+                const CReleaseFileEntry& entry = deltas[ d ].file;
+                if ( !CORE::IsLowerHexDigest( entry.blob, CReleaseDocumentRules::DigestHexDigits ) )
+                    continue;
+                TBlobToEntryMap::iterator b = blobs.find( entry.blob );
+                if ( b == blobs.end() )
+                    blobs[ entry.blob ] = &entry;
+                else
+                {
+                    const CReleaseFileEntry& first = *(*b).second;
+                    if ( first.size != entry.size || first.encoding != entry.encoding || first.storedSize != entry.storedSize || first.sha256 != entry.sha256 )
+                        report.Add( CReleaseValidationReport::ISSUE_BLOB_INCONSISTENT, entry.path, first.path );
+                }
+            }
+        }
+    }
+
     CheckFileDirectoryClashes( paths, CReleaseValidationReport::ISSUE_FILE_DIRECTORY_CLASH, report );
     CheckFileDirectoryClashes( foldedPaths, CReleaseValidationReport::WARNING_CASE_COLLISION, report );
 
@@ -393,6 +417,27 @@ CReleaseManifest::GetTotalStoredSize( void ) const
             return CReleaseDocumentRules::MaxTotalSize;
     }
     return total;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CReleaseManifest::CollectBlobEntries( TReleaseFileEntryVector& entries ) const
+{GUCEF_TRACE;
+
+    for ( size_t c=0; c<components.size(); ++c )
+    {
+        for ( size_t f=0; f<components[ c ].files.size(); ++f )
+            entries.push_back( components[ c ].files[ f ] );
+    }
+    for ( size_t c=0; c<components.size(); ++c )
+    {
+        for ( size_t p=0; p<components[ c ].packs.size(); ++p )
+        {
+            for ( size_t d=0; d<components[ c ].packs[ p ].deltas.size(); ++d )
+                entries.push_back( components[ c ].packs[ p ].deltas[ d ].file );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

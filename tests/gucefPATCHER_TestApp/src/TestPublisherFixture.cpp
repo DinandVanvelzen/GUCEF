@@ -291,6 +291,17 @@ CPublisherFixture::Publish( const CReleasePublisherSettings& settings, CReleaseP
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CPublisherFixture::Publish( const CReleasePublisherSettings& settings, CReleasePublishResult& result, const CContentUpdateRegistry* registry ) const
+{GUCEF_TRACE;
+
+    CReleasePublisher publisher( VFS::CVfsGlobal::Instance()->GetVfs() );
+    publisher.SetContentUpdateRegistry( registry );
+    return publisher.Publish( settings, m_seed, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CReleaseRepository
 CPublisherFixture::GetRepository( void ) const
 {GUCEF_TRACE;

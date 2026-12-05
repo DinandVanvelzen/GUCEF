@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMT", "gucefVFS", "vfspluginGUPPACK" } )
+links( { "gucefCORE", "gucefGUPPACK", "gucefMT", "gucefVFS", "vfspluginGUPPACK" } )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMT", "gucefVFS", "vfspluginGUPPACK" } )
+links( { "gucefCORE", "gucefGUPPACK", "gucefMT", "gucefVFS", "vfspluginGUPPACK" } )
 
 
 configuration( {} )
@@ -53,7 +53,9 @@ files( {
   "include/TestArchiveConformanceFixture.h",
   "include/TestArchiveConformanceTree.h",
   "include/TestGupPack.h",
-  "include/TestGupPackConformance.h"
+  "include/TestGupPackConformance.h",
+  "include/TestGupPackDeltaMount.h",
+  "include/TestGupPackLayeredMount.h"
  } )
 
 
@@ -67,6 +69,8 @@ files( {
   "../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp",
   "src/TestGupPack.cpp",
   "src/TestGupPackConformance.cpp",
+  "src/TestGupPackDeltaMount.cpp",
+  "src/TestGupPackLayeredMount.cpp",
   "src/vfspluginGUPPACK_TestApp.cpp"
  } )
 
@@ -380,7 +384,7 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/VFS/vfspluginGUPPACK/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGUPPACK/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/VFS/vfspluginGUPPACK/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )

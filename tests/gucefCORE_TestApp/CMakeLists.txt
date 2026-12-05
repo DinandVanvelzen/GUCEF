@@ -69,6 +69,7 @@ set( HEADER_FILES
   include/TestExternalThreads.h
   include/TestFileAccess.h
   include/TestFileDataTable.h
+  include/TestFileManagerLauncher.h
   include/TestFileSystemAccess.h
   include/TestFileUtils.h
   include/TestFloatText.h
@@ -120,6 +121,7 @@ set( HEADER_FILES
   include/TestSfinaeUtils.h
   include/TestSha1.h
   include/TestSharedPtr.h
+  include/TestSingleInstance.h
   include/TestStandardStreams.h
   include/TestStopwatch.h
   include/TestString.h
@@ -205,6 +207,7 @@ set( SOURCE_FILES
   src/TestExternalThreads.cpp
   src/TestFileAccess.cpp
   src/TestFileDataTable.cpp
+  src/TestFileManagerLauncher.cpp
   src/TestFileSystemAccess.cpp
   src/TestFileSystemAccessResultC.c
   src/TestFileUtils.cpp
@@ -256,6 +259,7 @@ set( SOURCE_FILES
   src/TestSfinaeUtils.cpp
   src/TestSha1.cpp
   src/TestSharedPtr.cpp
+  src/TestSingleInstance.cpp
   src/TestStandardStreams.cpp
   src/TestStopwatch.cpp
   src/TestString.cpp

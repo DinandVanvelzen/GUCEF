@@ -3,6 +3,7 @@ platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefMT/*
 platform/gucefPATCHER/*

@@ -57,6 +57,11 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_GUPPACK_CGUPPACKGLOBAL_H
+#include "gucefGUPPACK_CGupPackGlobal.h"
+#define GUCEF_GUPPACK_CGUPPACKGLOBAL_H
+#endif /* GUCEF_GUPPACK_CGUPPACKGLOBAL_H ? */
+
 #include "GucefArchiver.h"
 
 #ifndef GUCEF_CORE_GUCEF_ESSENTIALS_H
@@ -90,6 +95,7 @@ GucefArchiver::GucefArchiver( void )
     , m_workStartTrigger()
     , m_console( GUCEF_NULL )
     , m_params()
+    , m_exitCode( 0 )
 {GUCEF_TRACE;
 
     RegisterEventHandlers();
@@ -151,6 +157,15 @@ GucefArchiver::SetParams( const CORE::CValueList& keyValueList )
 {GUCEF_TRACE;
 
     m_params = keyValueList;
+}
+
+/*-------------------------------------------------------------------------*/
+
+int
+GucefArchiver::GetExitCode( void ) const
+{GUCEF_TRACE;
+
+    return m_exitCode;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -237,10 +252,57 @@ bool
 GucefArchiver::PerformWork( void )
 {GUCEF_TRACE;
 
+    if ( m_params.HasKey( "help" ) || m_params.HasKey( "-help" ) || m_params.HasKey( "?" ) )
+    {
+        PrintHelp();
+        CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+        return true;
+    }
+    if ( m_params.HasKey( "delta" ) )
+    {
+        const bool made = DeltaArchive();
+        m_exitCode = made ? 0 : 1;
+        GUPPACK::CGupPackGlobal::Deinstance();
+        CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+        return made;
+    }
+    if ( m_params.HasKey( "apply" ) )
+    {
+        const bool applied = ApplyDelta();
+        m_exitCode = applied ? 0 : 1;
+        GUPPACK::CGupPackGlobal::Deinstance();
+        CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+        return applied;
+    }
+    if ( m_params.HasKey( "compact" ) )
+    {
+        const bool compacted = CompactPack();
+        m_exitCode = compacted ? 0 : 1;
+        GUPPACK::CGupPackGlobal::Deinstance();
+        CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+        return compacted;
+    }
+    if ( m_params.HasKey( "recover" ) )
+    {
+        const bool recovered = RecoverUpdate();
+        m_exitCode = recovered ? 0 : 1;
+        GUPPACK::CGupPackGlobal::Deinstance();
+        CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+        return recovered;
+    }
+    if ( m_params.HasKey( "inspect" ) )
+    {
+        const bool inspected = InspectArchive();
+        m_exitCode = inspected ? 0 : 1;
+        GUPPACK::CGupPackGlobal::Deinstance();
+        CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+        return inspected;
+    }
     if ( m_params.HasKey( "create" ) )
     {
         // the application ends when the work is done, whether it worked or not
         const bool created = CreateArchive();
+        m_exitCode = created ? 0 : 1;
         CORE::CCoreGlobal::Instance()->GetApplication().Stop();
         return created;
     }

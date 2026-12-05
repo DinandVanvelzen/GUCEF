@@ -675,6 +675,176 @@ PerformConcurrencyTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+PerformScanTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "UpdateCoordinator: A verify finds the damage and changes nothing, a repair restores it with the chain stopped and started around it, the job ends say what was found" )
+    try
+    {
+        CCoordinatorRig rig( "Scans" );
+        rig.AddTarget( "agent", "core" );
+        rig.AddTarget( "core" );
+        ASSERT_TRUE( rig.Make() );
+        ASSERT_TRUE( rig.InstallAll( 1 ) );
+        rig.services.ClearCalls();
+        UInt64 serial = rig.coordinator->GetLastJobEndSerial();
+
+        // an install that is intact
+        ASSERT_TRUE( rig.coordinator->RequestVerify( "core", "v1" ) );
+        ASSERT_TRUE( rig.WaitIdle() );
+        CUpdateCoordinator::TJobEndVector ends;
+        ASSERT_TRUE( 1 == rig.coordinator->GetJobEndsSince( serial, ends ) );
+        ASSERT_TRUE( "core" == ends[ 0 ].targetId && CUpdateTarget::TARGETJOB_VERIFY == ends[ 0 ].job && "v1" == ends[ 0 ].tag );
+        ASSERT_TRUE( ends[ 0 ].success && PATCHER::CProductUpdaterEvents::OUTCOME_VERIFIED_INTACT == ends[ 0 ].outcome && 0 == ends[ 0 ].damagedFileCount );
+        ASSERT_TRUE( 1 == ends[ 0 ].installedSequence && CUpdateTarget::TARGETSTATE_READY == ends[ 0 ].state );
+        ASSERT_TRUE( rig.services.StopsAndStarts().IsNULLOrEmpty() );
+
+        // a file that differs from the release: found, named, and left as it is; nothing is stopped
+        serial = rig.coordinator->GetLastJobEndSerial();
+        ASSERT_TRUE( rig.Install( "core" ).WriteFile( "current/data/config.txt", "tampered with" ) );
+        ASSERT_TRUE( rig.coordinator->RequestVerify( "core", "v2" ) );
+        ASSERT_TRUE( rig.WaitIdle() );
+        ASSERT_TRUE( 1 == rig.coordinator->GetJobEndsSince( serial, ends ) );
+        ASSERT_TRUE( ends[ 0 ].success && PATCHER::CProductUpdaterEvents::OUTCOME_VERIFIED_DAMAGED == ends[ 0 ].outcome );
+        ASSERT_TRUE( 1 == ends[ 0 ].damagedFileCount && 1 == ends[ 0 ].damagedFiles.size() && "data/config.txt" == ends[ 0 ].damagedFiles[ 0 ] );
+        ASSERT_TRUE( CUpdateTarget::TARGETSTATE_READY == rig.Target( "core" ).GetState() );
+        CORE::CString content;
+        ASSERT_TRUE( rig.Install( "core" ).ReadFile( "current/data/config.txt", content ) && "tampered with" == content );
+        ASSERT_TRUE( rig.services.StopsAndStarts().IsNULLOrEmpty() );
+
+        // the repair of the damage: the dependents stop first, the chain starts again in order, the files are the release's
+        serial = rig.coordinator->GetLastJobEndSerial();
+        ASSERT_TRUE( rig.coordinator->RequestRepair( "core", "r1" ) );
+        ASSERT_TRUE( rig.WaitIdle() );
+        ASSERT_TRUE( 1 == rig.coordinator->GetJobEndsSince( serial, ends ) );
+        ASSERT_TRUE( CUpdateTarget::TARGETJOB_REPAIR == ends[ 0 ].job && "r1" == ends[ 0 ].tag );
+        ASSERT_TRUE( ends[ 0 ].success && PATCHER::CProductUpdaterEvents::OUTCOME_REPAIRED == ends[ 0 ].outcome && 1 == ends[ 0 ].damagedFileCount );
+        ASSERT_TRUE( "stop:svc-agent,stop:svc-core,start:svc-core,start:svc-agent" == rig.services.StopsAndStarts() );
+        CORE::CString difference;
+        ASSERT_TRUE( rig.Install( "core" ).HasRelease( MakeReleaseFiles( 1 ), difference ) );
+        ASSERT_TRUE( rig.Install( "core" ).ReadFile( "current/data/config.txt", content ) && "configuration of release 1" == content );
+        ASSERT_TRUE( 1 == rig.Installed( "core" ) && CUpdateTarget::TARGETSTATE_READY == rig.Target( "core" ).GetState() );
+        ASSERT_TRUE( rig.services.IsRunning( "svc-core" ) && rig.services.IsRunning( "svc-agent" ) );
+
+        // an install that is intact needs no repair: nothing is stopped
+        rig.services.ClearCalls();
+        serial = rig.coordinator->GetLastJobEndSerial();
+        ASSERT_TRUE( rig.coordinator->RequestRepair( "core", "r2" ) );
+        ASSERT_TRUE( rig.WaitIdle() );
+        ASSERT_TRUE( 1 == rig.coordinator->GetJobEndsSince( serial, ends ) );
+        ASSERT_TRUE( ends[ 0 ].success && PATCHER::CProductUpdaterEvents::OUTCOME_VERIFIED_INTACT == ends[ 0 ].outcome );
+        ASSERT_TRUE( rig.services.StopsAndStarts().IsNULLOrEmpty() );
+
+        // a target that is not there, and a coordinator that is shut down, take no request
+        CORE::CString reason;
+        ASSERT_FALSE( rig.coordinator->RequestVerify( "nobody", "x", &reason ) );
+        ASSERT_TRUE( reason.HasSubstr( "nobody" ) >= 0 );
+        ASSERT_FALSE( rig.coordinator->RequestRepair( "nobody" ) );
+        rig.coordinator->Shutdown( 1000 );
+        ASSERT_FALSE( rig.coordinator->RequestVerify( "core" ) || rig.coordinator->RequestRepair( "core" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "UpdateCoordinator: Scans run under a cap, a repair never runs beside a related target, and the service itself is not repaired while it runs" )
+    try
+    {
+        CCoordinatorRig rig( "ScanCaps" );
+        rig.AddTarget( "s0" );
+        rig.AddTarget( "s1" );
+        rig.AddTarget( "s2" );
+        rig.AddTarget( "front", "back" );
+        rig.AddTarget( "back" );
+        CUpdateTargetSettings& self = rig.AddTarget( "self" );
+        ASSERT_TRUE( rig.Make() );
+        ASSERT_TRUE( rig.InstallAll( 1 ) );
+        ASSERT_TRUE( 2 == rig.coordinator->GetMaxParallelScans() );
+        rig.coordinator->SetMaxParallelScans( 1 );
+        ASSERT_TRUE( 1 == rig.coordinator->GetMaxParallelScans() );
+        rig.coordinator->SetMaxParallelScans( 0 );
+        ASSERT_TRUE( 1 == rig.coordinator->GetMaxParallelScans() );
+
+        // five verifies at once under a cap of one: never two of them run together, all of them end
+        const char* ids[] = { "s0", "s1", "s2", "front", "back" };
+        UInt64 serial = rig.coordinator->GetLastJobEndSerial();
+        for ( UInt32 i=0; i<5; ++i )
+            ASSERT_TRUE( rig.coordinator->RequestVerify( ids[ i ], "cap" ) );
+        UInt32 most = 0;
+        CCoordinatorIdle idle( *rig.coordinator );
+        UInt64 end = NowUtcMs() + 60000;
+        while ( !idle.IsMet() && NowUtcMs() < end )
+        {
+            rig.pulse->ForceDirectPulse();
+            rig.coordinator->Update( NowUtcMs() );
+            UInt32 running = 0;
+            for ( UInt32 i=0; i<5; ++i )
+            {
+                const CUpdateTarget::SStatus status = rig.Target( ids[ i ] ).GetStatus();
+                if ( status.busy && CUpdateTarget::TARGETJOB_VERIFY == status.job )
+                    ++running;
+            }
+            most = running > most ? running : most;
+            MT::PrecisionDelay( 1 );
+        }
+        ASSERT_TRUE( idle.IsMet() && most <= 1 );
+        CUpdateCoordinator::TJobEndVector ends;
+        ASSERT_TRUE( 5 == rig.coordinator->GetJobEndsSince( serial, ends ) );
+        for ( size_t i=0; i<ends.size(); ++i )
+            ASSERT_TRUE( ends[ i ].success && CUpdateTarget::TARGETJOB_VERIFY == ends[ i ].job );
+
+        // two repairs of related targets: one block of stops and starts after the other, never mixed
+        rig.coordinator->SetMaxParallelScans( 4 );
+        for ( UInt32 i=0; i<5; ++i )
+            ASSERT_TRUE( rig.Install( ids[ i ] ).WriteFile( "current/data/config.txt", "damaged " + CORE::CString( ids[ i ] ) ) );
+        rig.services.SetCallDelayMs( 40 );
+        rig.services.ClearCalls();
+        ASSERT_TRUE( rig.coordinator->RequestRepair( "front", "pair" ) );
+        ASSERT_TRUE( rig.coordinator->RequestRepair( "back", "pair" ) );
+        bool bothRepairing = false;
+        end = NowUtcMs() + 60000;
+        while ( !idle.IsMet() && NowUtcMs() < end )
+        {
+            rig.pulse->ForceDirectPulse();
+            rig.coordinator->Update( NowUtcMs() );
+            if ( rig.Target( "front" ).IsBusy() && rig.Target( "back" ).IsBusy() )
+                bothRepairing = true;
+            MT::PrecisionDelay( 1 );
+        }
+        rig.services.SetCallDelayMs( 0 );
+        ASSERT_TRUE( idle.IsMet() && !bothRepairing );
+        const CORE::CString calls = rig.services.StopsAndStarts();
+        const CORE::CString frontBlock = "stop:svc-front,start:svc-front";
+        const CORE::CString backBlock = "stop:svc-front,stop:svc-back,start:svc-back,start:svc-front";
+        ASSERT_TRUE( calls == frontBlock + "," + backBlock || calls == backBlock + "," + frontBlock );
+        CORE::CString content;
+        ASSERT_TRUE( rig.Install( "front" ).ReadFile( "current/data/config.txt", content ) && "configuration of release 1" == content );
+        ASSERT_TRUE( rig.Install( "back" ).ReadFile( "current/data/config.txt", content ) && "configuration of release 1" == content );
+        ASSERT_TRUE( 0 == rig.coordinator->GetRelatedApplyOverlapCount() );
+
+        // the update service itself is repaired by a verb beside it, not by a request of the service that runs
+        self.selfUpdate = true;
+        ASSERT_TRUE( rig.Make() );
+        serial = rig.coordinator->GetLastJobEndSerial();
+        ASSERT_TRUE( rig.coordinator->RequestRepair( "self", "me" ) );
+        ASSERT_TRUE( rig.WaitIdle() );
+        ASSERT_TRUE( 1 == rig.coordinator->GetJobEndsSince( serial, ends ) );
+        ASSERT_TRUE( !ends[ 0 ].success && CUpdateTarget::TARGETJOB_REPAIR == ends[ 0 ].job && ends[ 0 ].error.HasSubstr( "update service itself" ) >= 0 );
+        ASSERT_TRUE( rig.coordinator->RequestVerify( "self", "me" ) );
+        ASSERT_TRUE( rig.WaitIdle() );
+        ASSERT_TRUE( 2 == rig.coordinator->GetJobEndsSince( serial, ends ) && ends[ 1 ].success );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformUpdateCoordinatorTests( void )
 {
@@ -687,6 +857,7 @@ PerformUpdateCoordinatorTests( void )
     PerformOrderTests();
     PerformScheduleTests();
     PerformConcurrencyTests();
+    PerformScanTests();
 }
 
 /*-------------------------------------------------------------------------*/

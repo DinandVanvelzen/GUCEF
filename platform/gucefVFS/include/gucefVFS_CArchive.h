@@ -67,6 +67,11 @@
 #define GUCEF_VFS_CVFSHANDLE_H
 #endif /* GUCEF_VFS_CVFSHANDLE_H ? */
 
+#ifndef GUCEF_VFS_ETYPES_H
+#include "gucefVFS_ETypes.h"
+#define GUCEF_VFS_ETYPES_H
+#endif /* GUCEF_VFS_ETYPES_H ? */
+
 #ifndef GUCEF_VFS_CARCHIVESETTINGS_H
 #include "gucefVFS_CArchiveSettings.h"
 #define GUCEF_VFS_CARCHIVESETTINGS_H
@@ -195,8 +200,26 @@ class GUCEF_VFS_PUBLIC_CPP CArchive : public CORE::CObservingNotifier           
      *  for the network round trips the check needs.
      *  @param failureReason    when it returns false: why the archive is not up to date; otherwise empty
      *  @return whether the archive serves the current state of its source after the call
+     *  The default is true unless RefreshWithResult() says REFRESH_FAILED.
      */
     virtual bool Refresh( CORE::CString& failureReason );
+
+    /**
+     *  The form of Refresh() that tells what happened: an archive that is no view of a source that changes says
+     *  REFRESH_UNSUPPORTED (the default), one that is up to date REFRESH_UNCHANGED, one that took on a newer state of its
+     *  source REFRESH_CHANGED, one that could not tell or could not switch REFRESH_FAILED, with the reason.
+     *  An archive type that follows a source overrides this one; Refresh() maps it to a bool (everything but a failure
+     *  is a success). An archive that only overrides Refresh() is still asked through Refresh() by the bool form of the VFS.
+     *  @param failureReason    why the archive is not up to date for REFRESH_FAILED; otherwise empty
+     */
+    virtual TRefreshResult RefreshWithResult( CORE::CString& failureReason );
+
+    /**
+     *  Why the latest LoadArchive() that returned false failed, as far as the archive knows it (a signature that does not
+     *  verify, a source that does not answer): the VFS adds it to the reason of a refused mount. Empty by default and
+     *  after a load that worked.
+     */
+    virtual CORE::CString GetLastLoadFailureReason( void ) const;
 
     /**
      *  The path in the native file system of a path in the archive, for an archive that is a directory of the native file

@@ -28,6 +28,7 @@ LOCAL_SRC_FILES := \
   ../../tools/gucefLabLink/src/gucefLabLink_Cluster.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_ConfigFile.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_FleetCommands.cpp \
+  ../../tools/gucefLabLink/src/gucefLabLink_FleetEnrollment.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_FleetHub.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_FleetRequests.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_HubStore.cpp \
@@ -36,6 +37,7 @@ LOCAL_SRC_FILES := \
   ../../tools/gucefLabLink/src/gucefLabLink_Machine.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_NodeReport.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_PasswordHash.cpp \
+  ../../tools/gucefLabLink/src/gucefLabLink_PatchEnroller.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_PlatformDefaults.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_Probes.cpp \
   ../../tools/gucefLabLink/src/gucefLabLink_Protocol.cpp \
@@ -69,6 +71,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
   $(MY_MODULE_PATH)/../../platform/gucefDRNUTILS/include \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefPATCHER/include \

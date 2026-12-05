@@ -12,6 +12,11 @@
 # Configuration for module: gucefPRODMAN_TestApp
 
 set( HEADER_FILES 
+  include/TestCatalogue.h
+  include/TestCatalogueSigning.h
+  include/TestContentFeed.h
+  include/TestEntitlement.h
+  include/TestEpicStorePlugin.h
   include/TestExternalInstall.h
   include/TestFleetContract.h
   include/TestFleetCoordinator.h
@@ -21,15 +26,31 @@ set( HEADER_FILES
   include/TestFleetNodeHandler.h
   include/TestFleetNodeHandlerEndToEnd.h
   include/TestFleetRpc.h
+  include/TestInstalledProducts.h
+  include/TestProductLauncher.h
   include/TestProductListRetrieval.h
+  include/TestProductRig.h
+  include/TestProductState.h
+  include/TestProviderRegistries.h
+  include/TestScratchEpicHost.h
+  include/TestScratchSteamHost.h
+  include/TestSteamStorePlugin.h
+  include/TestStoreIntegration.h
+  include/TestStorePluginCommon.h
   include/TestUpdateCoordinator.h
   include/TestUpdateServiceMounts.h
   include/TestUpdateServiceSettings.h
   include/TestUpdateTarget.h
   include/TestUpdateTargetFixture.h
+  include/TestUpdateTargetPackDeltas.h
 )
 
 set( SOURCE_FILES 
+  src/TestCatalogue.cpp
+  src/TestCatalogueSigning.cpp
+  src/TestContentFeed.cpp
+  src/TestEntitlement.cpp
+  src/TestEpicStorePlugin.cpp
   src/TestExternalInstall.cpp
   src/TestFleetContract.cpp
   src/TestFleetCoordinator.cpp
@@ -39,12 +60,19 @@ set( SOURCE_FILES
   src/TestFleetNodeHandler.cpp
   src/TestFleetNodeHandlerEndToEnd.cpp
   src/TestFleetRpc.cpp
+  src/TestInstalledProducts.cpp
+  src/TestProductLauncher.cpp
   src/TestProductListRetrieval.cpp
+  src/TestProductState.cpp
+  src/TestProviderRegistries.cpp
+  src/TestSteamStorePlugin.cpp
+  src/TestStoreIntegration.cpp
   src/TestUpdateCoordinator.cpp
   src/TestUpdateServiceMounts.cpp
   src/TestUpdateServiceSettings.cpp
   src/TestUpdateTarget.cpp
   src/TestUpdateTargetFixture.cpp
+  src/TestUpdateTargetPackDeltas.cpp
   src/gucefPRODMAN_TestApp.cpp
 )
 
@@ -63,11 +91,11 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS vfspluginDRN )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS vfspluginDRN )
+add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS pluginglueEPIC pluginglueSTEAM prodmanpluginEPIC prodmanpluginSTEAM vfspluginDRN )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS pluginglueEPIC pluginglueSTEAM prodmanpluginEPIC prodmanpluginSTEAM vfspluginDRN )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=gucefPRODMAN_TestApp;MODULE_NAME=gucefPRODMAN_TestApp" )
 
-include_directories( ../../common/include ../../common/test/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/VFS/vfspluginDRN/include include )
+include_directories( ../../common/include ../../common/test/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGUPPACK/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/PRODMAN/prodmanpluginEPIC/include ../../plugins/PRODMAN/prodmanpluginSTEAM/include ../../plugins/SHARED/pluginglueEPIC/include ../../plugins/SHARED/pluginglueSTEAM/include ../../plugins/VFS/vfspluginDRN/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )
@@ -86,7 +114,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCOMCORE/src ../../platform/gucefCOMCORE/src/osx ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

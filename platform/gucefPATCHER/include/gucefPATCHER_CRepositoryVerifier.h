@@ -39,6 +39,9 @@ namespace GUCEF {
 namespace VFS { class CVFS; }
 namespace PATCHER {
 
+class CReleaseRepository;
+class CReleaseManifest;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -52,6 +55,11 @@ namespace PATCHER {
  *  bytes and its sequence); every blob a manifest refers to must be there with the stored size of the manifest. The
  *  deep check also reads every blob (decoding zlib) and compares the SHA-256 and the root of the hash tree of the
  *  content, and the leaf hash files with the root. Each distinct blob is checked once.
+ *
+ *  The key statements of the repository (keys/, CKeyStatement) are read first and extend the trusted keys the way a
+ *  client does (CKeyStatementResolver): a document signed by a key that a chain of statements from a trusted key
+ *  introduced verifies, one signed by a revoked key does not, and a statement that is refused, or that no trusted key
+ *  leads to, is an issue.
  *
  *  A document whose signature does not verify is not read further, as a client does not. Nothing is changed.
  */
@@ -72,7 +80,8 @@ class GUCEF_PATCHER_EXPORT_CPP CRepositoryVerifier
         ISSUE_BLOB_MISSING          ,
         ISSUE_BLOB_SIZE_MISMATCH    ,   /**< a blob of another size than the stored size of the manifest */
         ISSUE_BLOB_CONTENT_MISMATCH ,   /**< deep: the content of a blob is not the one of the manifest */
-        ISSUE_TREE_INVALID              /**< a leaf hash file of the wrong size, or (deep) of another root */
+        ISSUE_TREE_INVALID          ,   /**< a leaf hash file of the wrong size, or (deep) of another root */
+        ISSUE_KEY_STATEMENT_INVALID     /**< a key statement that is refused, cannot be read, or that no trusted key leads to (detail: the reason) */
     };
 
     struct GUCEF_PATCHER_EXPORT_CPP SIssue
@@ -103,6 +112,8 @@ class GUCEF_PATCHER_EXPORT_CPP CRepositoryVerifier
         UInt32 pointersChecked;
         UInt32 manifestsChecked;
         UInt32 blobsChecked;
+        UInt32 statementsChecked;       /**< key statements found in keys/ */
+        UInt32 keysFromStatements;      /**< keys that the statements added to the trusted keys */
         UInt64 bytesHashed;
         UInt32 temporaryFiles;          /**< files of an unfinished write; not an issue, prune removes old ones */
 
@@ -121,6 +132,17 @@ class GUCEF_PATCHER_EXPORT_CPP CRepositoryVerifier
                         const CTrustedKeySet& trustedKeys      ,
                         const SSettings& settings              ,
                         SReport& report                        );
+
+    /**
+     *  Checks the blobs that one manifest refers to in a repository, and their leaf hash files, as Verify() does for
+     *  every manifest: each distinct blob is there with the stored size of the manifest, and with settings.deep its
+     *  content is read and compared with the SHA-256 and the root of the hash tree of the manifest. The issues are
+     *  added to the report (blobsChecked and bytesHashed count on). True when none was found
+     */
+    static bool VerifyManifestBlobs( const CReleaseRepository& repository ,
+                                     const CReleaseManifest& manifest     ,
+                                     const SSettings& settings            ,
+                                     SReport& report                      );
 
     private:
 

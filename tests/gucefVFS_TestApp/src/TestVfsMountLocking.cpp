@@ -146,6 +146,11 @@ class CGatedLoadArchive : public VFS::CFileSystemArchive
             return false;
         return VFS::CFileSystemArchive::LoadArchive( settings );
     }
+
+    virtual CORE::CString GetLastLoadFailureReason( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        return 0 != failLoads.Load() ? CORE::CString( "the scripted source does not verify" ) : CORE::CString::Empty;
+    }
 };
 
 MT::CTAtomic< UInt32 > CGatedLoadArchive::entered( 0 );
@@ -182,6 +187,34 @@ MT::CTAtomic< UInt32 > CRefreshingArchive::refreshes( 0 );
 MT::CTAtomic< UInt32 > CRefreshingArchive::upToDate( 0 );
 
 typedef CORE::CTFactory< VFS::CArchive, CRefreshingArchive, MT::CMutex > TRefreshingArchiveFactory;
+
+/** An archive of the file system that follows a source and says what a refresh did as a script tells it to */
+class CScriptedRefreshArchive : public VFS::CFileSystemArchive
+{
+    public:
+
+    static MT::CTAtomic< UInt32 > next;         /**< the VFS::TRefreshResult the next refresh answers */
+    static MT::CTAtomic< UInt32 > refreshes;
+
+    CScriptedRefreshArchive( void ) : VFS::CFileSystemArchive() {}
+    virtual ~CScriptedRefreshArchive() GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual VFS::TRefreshResult RefreshWithResult( CORE::CString& failureReason ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        refreshes.FetchAdd( 1 );
+        const VFS::TRefreshResult result = (VFS::TRefreshResult) next.Load();
+        if ( VFS::REFRESH_FAILED == result )
+            failureReason = "the scripted source cannot be reached";
+        else
+            failureReason.Clear();
+        return result;
+    }
+};
+
+MT::CTAtomic< UInt32 > CScriptedRefreshArchive::next( 0 );
+MT::CTAtomic< UInt32 > CScriptedRefreshArchive::refreshes( 0 );
+
+typedef CORE::CTFactory< VFS::CArchive, CScriptedRefreshArchive, MT::CMutex > TScriptedRefreshArchiveFactory;
 
 /** An archive of the file system that stores a document the generic way of the archive base class: a temporary sibling and a move */
 class CGenericAtomicStoreArchive : public VFS::CFileSystemArchive
@@ -483,6 +516,8 @@ PerformVfsMountLockingTests( void )
         const CORE::CString loadFailed = vfs.GetLastMountFailureReason();
         ASSERT_TRUE( loadFailed.HasSubstr( "Failed to load" ) >= 0 && loadFailed.HasSubstr( "gatedloadarchive" ) >= 0 );
         ASSERT_TRUE( loadFailed != noFactory );
+        // what the archive knows of its own failure is part of the reason
+        ASSERT_TRUE( loadFailed.HasSubstr( "the scripted source does not verify" ) >= 0 );
         CGatedLoadArchive::failLoads.Store( 0 );
 
         // a path that is sealed for another type
@@ -534,6 +569,64 @@ PerformVfsMountLockingTests( void )
         // a mount that is not there
         ASSERT_FALSE( vfs.RefreshArchive( "RefreshNotMounted", reason ) );
         ASSERT_TRUE( reason.HasSubstr( "RefreshNotMounted" ) >= 0 );
+        vfs.UnregisterArchiveFactory( "refreshingarchive" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RefreshWithResult: unsupported, unchanged, changed and failed are told apart, the bool form maps them, an archive that only has the bool form is still asked" )
+    try
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        CTempDir directory( "refreshresult" );
+        TScriptedRefreshArchiveFactory scriptedFactory;
+        vfs.RegisterArchiveFactory( "scriptedrefresharchive", scriptedFactory );
+        TRefreshingArchiveFactory legacyFactory;
+        vfs.RegisterArchiveFactory( "refreshingarchive", legacyFactory );
+
+        // an archive that follows no source
+        CORE::CString reason( "stale text" );
+        ASSERT_TRUE( vfs.AddRoot( directory.GetPath(), "ResultPlain", false, false, "resultplain" ) );
+        ASSERT_TRUE( VFS::REFRESH_UNSUPPORTED == vfs.RefreshArchiveWithResult( "ResultPlain", reason ) );
+        ASSERT_TRUE( reason.IsNULLOrEmpty() );
+        ASSERT_TRUE( vfs.UnmountArchiveByName( "ResultPlain" ) );
+
+        // an archive that follows a source, with every answer it has
+        ASSERT_TRUE( vfs.AddRoot( directory.GetPath(), "ResultScripted", false, false, "resultscripted", "scriptedrefresharchive" ) );
+        CScriptedRefreshArchive::refreshes.Store( 0 );
+        CScriptedRefreshArchive::next.Store( VFS::REFRESH_UNCHANGED );
+        ASSERT_TRUE( VFS::REFRESH_UNCHANGED == vfs.RefreshArchiveWithResult( "ResultScripted", reason ) );
+        ASSERT_TRUE( reason.IsNULLOrEmpty() );
+        ASSERT_TRUE( vfs.RefreshArchive( "ResultScripted", reason ) );
+        CScriptedRefreshArchive::next.Store( VFS::REFRESH_CHANGED );
+        ASSERT_TRUE( VFS::REFRESH_CHANGED == vfs.RefreshArchiveWithResult( "ResultScripted", reason ) );
+        ASSERT_TRUE( reason.IsNULLOrEmpty() );
+        ASSERT_TRUE( vfs.RefreshArchive( "ResultScripted", reason ) );
+        CScriptedRefreshArchive::next.Store( VFS::REFRESH_UNSUPPORTED );
+        ASSERT_TRUE( VFS::REFRESH_UNSUPPORTED == vfs.RefreshArchiveWithResult( "ResultScripted", reason ) );
+        ASSERT_TRUE( vfs.RefreshArchive( "ResultScripted", reason ) );
+        CScriptedRefreshArchive::next.Store( VFS::REFRESH_FAILED );
+        ASSERT_TRUE( VFS::REFRESH_FAILED == vfs.RefreshArchiveWithResult( "ResultScripted", reason ) );
+        ASSERT_TRUE( reason == "the scripted source cannot be reached" );
+        ASSERT_FALSE( vfs.RefreshArchive( "ResultScripted", reason ) );
+        ASSERT_TRUE( reason == "the scripted source cannot be reached" );
+        ASSERT_TRUE( 8 == CScriptedRefreshArchive::refreshes.Load() );
+        ASSERT_TRUE( vfs.UnmountArchiveByName( "ResultScripted" ) );
+
+        // an archive that only has the bool form: it is asked through it and a failure stays a failure
+        ASSERT_TRUE( vfs.AddRoot( directory.GetPath(), "ResultLegacy", false, false, "resultlegacy", "refreshingarchive" ) );
+        CRefreshingArchive::upToDate.Store( 0 );
+        ASSERT_FALSE( vfs.RefreshArchive( "ResultLegacy", reason ) );
+        ASSERT_TRUE( reason == "the source is stale" );
+        ASSERT_TRUE( vfs.UnmountArchiveByName( "ResultLegacy" ) );
+
+        // a mount that is not there
+        ASSERT_TRUE( VFS::REFRESH_FAILED == vfs.RefreshArchiveWithResult( "ResultNotMounted", reason ) );
+        ASSERT_TRUE( reason.HasSubstr( "ResultNotMounted" ) >= 0 );
+        vfs.UnregisterArchiveFactory( "scriptedrefresharchive" );
         vfs.UnregisterArchiveFactory( "refreshingarchive" );
     }
     catch ( ... )

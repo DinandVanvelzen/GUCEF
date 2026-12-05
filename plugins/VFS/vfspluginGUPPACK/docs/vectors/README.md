@@ -35,3 +35,15 @@ How to use them:
   implementation and its level, which is not part of the format. A reader does not depend on that.
 
 The reference implementation pins the SHA-256 of every file here in its tests, and fails when the files change.
+
+## Delta pack vector
+
+| File | What it is |
+|---|---|
+| `vec_delta_base.guppack` | a signed pack of three entries, generation 1 |
+| `vec_delta_result.guppack` | the next generation: `docs/readme.txt` grown, `data/blob.bin` the same, `old/gone.txt` removed, `new/added.txt` added |
+| `vec_delta.guppackdelta` | the delta pack between them (section 14 of the specification), signed, with the signed index of the result |
+| `vec_delta_info.txt` | the signing seed and public key of the delta vector (not those of `test_keys.txt`), the pack id, the title id, the size and SHA-256 of the delta, the SHA-256 of the content of the entries of both packs and the instructions that the delta must have |
+
+The two packs and the delta are signed for channel 1; a policy that trusts the public key of `vec_delta_info.txt` reads all three. The
+reference implementation pins the SHA-256 of `vec_delta.guppackdelta` in its tests.

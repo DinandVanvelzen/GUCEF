@@ -50,21 +50,26 @@ vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/TestApplyTransaction.h",
   "include/TestChannelPointer.h",
+  "include/TestClientView.h",
   "include/TestHealthProbes.h",
   "include/TestInstallScanner.h",
   "include/TestInstallState.h",
   "include/TestInstallStateStore.h",
+  "include/TestKeyStatements.h",
+  "include/TestPackDelta.h",
   "include/TestPatcherUtils.h",
   "include/TestProductUpdater.h",
   "include/TestPublisherFixture.h",
   "include/TestPublisherVerify.h",
   "include/TestReleaseManifest.h",
   "include/TestReleasePlanner.h",
+  "include/TestReleasePromoter.h",
   "include/TestReleasePublisher.h",
   "include/TestReleaseSource.h",
   "include/TestRepositoryLayout.h",
   "include/TestScratchInstall.h",
   "include/TestSignedDocument.h",
+  "include/TestSourceTreeLinks.h",
   "include/TestTransferStage.h"
  } )
 
@@ -75,28 +80,33 @@ vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/TestApplyTransaction.cpp",
   "src/TestChannelPointer.cpp",
+  "src/TestClientView.cpp",
   "src/TestHealthProbes.cpp",
   "src/TestInstallScanner.cpp",
   "src/TestInstallState.cpp",
   "src/TestInstallStateStore.cpp",
+  "src/TestKeyStatements.cpp",
+  "src/TestPackDelta.cpp",
   "src/TestPatcherUtils.cpp",
   "src/TestProductUpdater.cpp",
   "src/TestPublisherFixture.cpp",
   "src/TestPublisherVerify.cpp",
   "src/TestReleaseManifest.cpp",
   "src/TestReleasePlanner.cpp",
+  "src/TestReleasePromoter.cpp",
   "src/TestReleasePublisher.cpp",
   "src/TestReleaseSource.cpp",
   "src/TestRepositoryLayout.cpp",
   "src/TestScratchInstall.cpp",
   "src/TestSignedDocument.cpp",
+  "src/TestSourceTreeLinks.cpp",
   "src/TestTransferStage.cpp",
   "src/gucefPATCHER_TestApp.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )

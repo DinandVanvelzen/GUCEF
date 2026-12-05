@@ -88,6 +88,12 @@
 #define GUCEF_PATCHER_CREPOSITORYLAYOUT_H
 #endif /* GUCEF_PATCHER_CREPOSITORYLAYOUT_H ? */
 
+#ifndef GUCEF_PATCHER_CSOURCETREEWALKER_H
+#include "gucefPATCHER_CSourceTreeWalker.h"
+#include "gucefPATCHER_CReleaseBlobIO.h"
+#define GUCEF_PATCHER_CSOURCETREEWALKER_H
+#endif /* GUCEF_PATCHER_CSOURCETREEWALKER_H ? */
+
 #include "gucefPATCHER_CReleasePublishJob.h"
 
 /*-------------------------------------------------------------------------//
@@ -186,8 +192,26 @@ CReleasePublishJob::SFile::SFile( void )
     , encoding()
     , storedSize( 0 )
     , sameContentAs( GUCEF_NULL )
+    , isPackDelta( false )
+    , packIndex( 0 )
     , units()
     , futures()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CReleasePublishJob::SPack::SPack( void )
+    : fileIndex( 0 )
+    , target()
+    , kind()
+    , version()
+    , carried()
+    , hasNewLink( false )
+    , newFromVersion()
+    , newToVersion()
+    , newLinkFileIndex( 0 )
 {GUCEF_TRACE;
 
 }
@@ -232,6 +256,11 @@ CReleasePublishJob::CReleasePublishJob( void )
     , m_maxFilesInFlight( 1 )
     , m_cpuPool()
     , m_files()
+    , m_contentRegistry( GUCEF_NULL )
+    , m_packs()
+    , m_packScratch()
+    , m_packDeltasMade( 0 )
+    , m_packDeltaBytes( 0 )
     , m_blobOwners()
     , m_inFlight()
     , m_progress()
@@ -443,6 +472,13 @@ CReleasePublishJob::Cleanup( void )
         GUCEF_DELETE m_files[ i ];
     m_files.clear();
     m_blobOwners.clear();
+    if ( !m_packScratch.IsNULLOrEmpty() && GUCEF_NULL != m_vfs )
+    {
+        // the previous packs and the work files of the deltas of this publish
+        if ( m_vfs->DirExists( m_packScratch ) )
+            m_vfs->DeleteDir( m_packScratch, true );
+        m_packScratch.Clear();
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -476,6 +512,8 @@ CReleasePublishJob::RunPublish( CReleasePublishResult& result )
     if ( !ReadCurrentPointer( repository, result ) )
         return false;
     if ( !Scan( result ) )
+        return false;
+    if ( !PreparePacks( repository, result ) )
         return false;
     if ( IsCancelled() )
         return false;
@@ -635,6 +673,288 @@ CReleasePublishJob::ReadCurrentPointer( const CReleaseRepository& repository, CR
 
 /*-------------------------------------------------------------------------*/
 
+void
+CReleasePublishJob::SetContentUpdateRegistry( const CContentUpdateRegistry* registry )
+{GUCEF_TRACE;
+
+    m_contentRegistry = registry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReleasePublishJob::LoadPreviousManifest( const CReleaseRepository& repository, CReleaseManifest& manifest )
+{GUCEF_TRACE;
+
+    CORE::CString pointerPath;
+    CRepositoryLayout::GetPointerPath( m_settings.product, m_settings.channel, pointerPath );
+    if ( !repository.FileExists( pointerPath ) )
+        return false;
+    CORE::CDynamicBuffer bytes;
+    CORE::CString error;
+    CChannelPointer pointer;
+    if ( !repository.ReadDocument( pointerPath, bytes, error ) || !CReleaseRepository::DocumentFromBytes( bytes, m_settings.documentCodec, pointer ) )
+        return false;
+    CORE::CString manifestPath;
+    if ( !CRepositoryLayout::GetManifestPath( m_settings.product, pointer.manifestName, manifestPath ) || !repository.ReadDocument( manifestPath, bytes, error ) )
+        return false;
+    if ( CReleaseRepository::Sha256Hex( bytes ) != pointer.manifestSha256 )
+        return false;
+    return CReleaseRepository::DocumentFromBytes( bytes, m_settings.documentCodec, manifest ) && manifest.IsValid();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReleasePublishJob::ExtractBlob( const CReleaseRepository& repository, const CReleaseFileEntry& entry, const CORE::CString& targetVfsPath, CORE::CString& error )
+{GUCEF_TRACE;
+
+    CORE::CString blobPath;
+    if ( !CRepositoryLayout::GetBlobPath( entry.blob, entry.encoding, blobPath ) )
+    {
+        error = "the blob of \"" + entry.path + "\" has no path";
+        return false;
+    }
+    const CORE::CString vfsBlob = repository.GetVfsPath( blobPath );
+    UInt8 digest[ CReleaseBlobIO::HashSize ];
+    if ( CReleaseFileEntry::EncodingZlib == entry.encoding )
+    {
+        if ( !CReleaseBlobIO::ZlibDecodeFile( *m_vfs, vfsBlob, targetVfsPath, m_settings.readChunkBytes, error ) ||
+             !CReleaseBlobIO::HashFile( *m_vfs, targetVfsPath, entry.size, m_settings.readChunkBytes, digest, GUCEF_NULL, GUCEF_NULL, error ) )
+            return false;
+    }
+    else
+    {
+        if ( !CReleaseBlobIO::CopyContent( *m_vfs, vfsBlob, targetVfsPath, entry.size, m_settings.readChunkBytes, digest, GUCEF_NULL, error ) )
+            return false;
+    }
+    if ( DRN::CDRNCrypto::ToHex( digest, CReleaseBlobIO::HashSize ) != entry.sha256 )
+    {
+        error = "the blob of \"" + entry.path + "\" does not have the digest of the previous manifest";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReleasePublishJob::PreparePacks( const CReleaseRepository& repository, CReleasePublishResult& result )
+{GUCEF_TRACE;
+
+    m_packs.clear();
+    if ( !m_settings.packDelta.enabled )
+        return true;
+
+    TContentUpdateStrategyPtr strategy;
+    if ( GUCEF_NULL == m_contentRegistry || !m_contentRegistry->TryGet( m_settings.packDelta.kind, strategy ) || strategy.IsNULL() )
+    {
+        AddWarning( result, "there is no strategy of the kind \"" + m_settings.packDelta.kind + "\": the packs are published as files, without deltas" );
+        return true;
+    }
+
+    // the release that the channel has now: what the new packs are made a delta of
+    CReleaseManifest previous;
+    const bool hasPrevious = LoadPreviousManifest( repository, previous );
+
+    m_packScratch = CReleaseRepository::JoinVfsPath( CReleaseRepository::NormaliseVfsPath( m_settings.packDelta.scratchPath ), "publish-" + CORE::ToString( m_sequence ) );
+    if ( m_vfs->DirExists( m_packScratch ) )
+        m_vfs->DeleteDir( m_packScratch, true );
+    if ( !m_vfs->CreateDir( m_packScratch ) )
+    {
+        AddError( result, "the scratch directory \"" + m_packScratch + "\" of the pack deltas cannot be made" );
+        m_packScratch.Clear();
+        return false;
+    }
+
+    UInt32 packCounter = 0;
+    const UInt32 sourceFiles = (UInt32) m_files.size();
+    for ( UInt32 i=0; i<sourceFiles; ++i )
+    {
+        if ( IsCancelled() )
+            return false;
+        if ( m_settings.packDelta.IsPackFile( m_files[ i ]->path ) )
+            PreparePack( repository, *strategy, hasPrevious ? &previous : GUCEF_NULL, i, packCounter, result );
+    }
+
+    // the delta files are files of the work of this job now: the totals count them
+    UInt64 totalBytes = 0;
+    for ( size_t i=0; i<m_files.size(); ++i )
+        totalBytes += m_files[ i ]->size;
+    m_progress.SetTotals( m_files.size(), totalBytes );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CReleasePublishJob::PreparePack( const CReleaseRepository& repository   ,
+                                 IContentUpdateStrategy& strategy       ,
+                                 const CReleaseManifest* previous       ,
+                                 UInt32 fileIndex                       ,
+                                 UInt32& packCounter                    ,
+                                 CReleasePublishResult& result          )
+{GUCEF_TRACE;
+
+    SFile& file = *m_files[ fileIndex ];
+    CContentUpdateOutcome outcome;
+
+    SPack pack;
+    pack.fileIndex = fileIndex;
+    pack.target = file.path;
+    pack.kind = m_settings.packDelta.kind;
+    if ( !strategy.Identify( *m_vfs, file.vfsPath, pack.version, outcome ) )
+    {
+        AddWarning( result, "\"" + file.path + "\" is not a pack of the kind \"" + pack.kind + "\" (" + outcome.detail + "): published as a file" );
+        return;
+    }
+
+    // the pack of the previous release: the base of the delta and the links that already lead to it
+    const CReleaseFileEntry* previousEntry = GUCEF_NULL;
+    const CReleasePack* previousPack = GUCEF_NULL;
+    if ( GUCEF_NULL != previous )
+    {
+        for ( size_t c=0; c<previous->components.size() && GUCEF_NULL == previousEntry; ++c )
+        {
+            for ( size_t f=0; f<previous->components[ c ].files.size(); ++f )
+            {
+                if ( previous->components[ c ].files[ f ].path == file.path )
+                {
+                    previousEntry = &previous->components[ c ].files[ f ];
+                    previousPack = previous->components[ c ].FindPack( file.path );
+                    break;
+                }
+            }
+        }
+    }
+    if ( GUCEF_NULL == previousEntry )
+    {
+        m_packs.push_back( pack );
+        return;
+    }
+
+    const UInt32 number = packCounter++;
+    const CORE::CString previousFile = CReleaseRepository::JoinVfsPath( m_packScratch, "previous" + CORE::ToString( number ) + ".pack" );
+    CORE::CString error;
+    CORE::CString fromVersion;
+    if ( !ExtractBlob( repository, *previousEntry, previousFile, error ) || !strategy.Identify( *m_vfs, previousFile, fromVersion, outcome ) )
+    {
+        AddWarning( result, "the previous pack \"" + file.path + "\" cannot be used for a delta (" + ( error.IsNULLOrEmpty() ? outcome.detail : error ) + "): this release starts a new chain" );
+        m_packs.push_back( pack );
+        return;
+    }
+
+    // the links that lead to the previous version, newest last, as many as the window leaves room for
+    if ( GUCEF_NULL != previousPack && previousPack->version == fromVersion )
+    {
+        TReleasePackDeltaVector chain;
+        CORE::CString current = fromVersion;
+        const UInt32 room = pack.version == fromVersion ? m_settings.packDelta.window : m_settings.packDelta.window - 1;
+        while ( chain.size() < room )
+        {
+            const CReleasePackDelta* link = GUCEF_NULL;
+            for ( size_t d=0; d<previousPack->deltas.size(); ++d )
+            {
+                if ( previousPack->deltas[ d ].toVersion == current && ( GUCEF_NULL == link || previousPack->deltas[ d ].file.blob < link->file.blob ) )
+                    link = &previousPack->deltas[ d ];
+            }
+            if ( GUCEF_NULL == link )
+                break;
+            chain.insert( chain.begin(), *link );
+            current = link->fromVersion;
+        }
+        pack.carried = chain;
+    }
+
+    if ( fromVersion == pack.version )
+    {
+        // the same pack as the previous release: its bytes are published again, so the blob is the same and nothing is fetched
+        CORE::CResourceMetaData previousMeta;
+        if ( m_vfs->GetFileMetaData( previousFile, previousMeta ) )
+        {
+            file.vfsPath = previousFile;
+            file.size = previousEntry->size;
+            file.hasModified = previousMeta.hasModifiedDateTime;
+            file.modified = previousMeta.modifiedDateTime;
+        }
+        m_packs.push_back( pack );
+        return;
+    }
+
+    // the delta from the previous pack to the new one, and the new pack as the updater makes it from the previous one
+    const CORE::CString deltaFile = CReleaseRepository::JoinVfsPath( m_packScratch, "link" + CORE::ToString( number ) + ".guppackdelta" );
+    const CORE::CString madeFile = CReleaseRepository::JoinVfsPath( m_packScratch, "made" + CORE::ToString( number ) + ".pack" );
+    CORE::CString madeVersion;
+    if ( !strategy.GenerateDelta( *m_vfs, previousFile, file.vfsPath, deltaFile, outcome ) )
+    {
+        AddWarning( result, "no delta can be made for \"" + file.path + "\" (" + outcome.detail + "): this release starts a new chain" );
+        pack.carried.clear();
+        m_packs.push_back( pack );
+        return;
+    }
+    CORE::CResourceMetaData deltaMeta;
+    CORE::CResourceMetaData sourceMeta;
+    if ( !m_vfs->GetFileMetaData( deltaFile, deltaMeta ) || !deltaMeta.hasResourceSizeInBytes )
+    {
+        AddWarning( result, "the delta of \"" + file.path + "\" cannot be read back: this release starts a new chain" );
+        pack.carried.clear();
+        m_packs.push_back( pack );
+        return;
+    }
+    const UInt64 deltaSize = deltaMeta.resourceSizeInBytes;
+    if ( deltaSize * 100 > file.size * (UInt64) m_settings.packDelta.maxLinkPercentOfPack )
+    {
+        AddWarning( result, "the delta of \"" + file.path + "\" is " + CORE::ToString( deltaSize ) + " bytes of a pack of " + CORE::ToString( file.size ) +
+                            ": too large to be worth a link, this release starts a new chain" );
+        m_vfs->DeleteFile( deltaFile, true );
+        pack.carried.clear();
+        m_packs.push_back( pack );
+        return;
+    }
+    if ( !strategy.ApplyDelta( *m_vfs, previousFile, deltaFile, madeFile, outcome ) || !strategy.Identify( *m_vfs, madeFile, madeVersion, outcome ) || madeVersion != pack.version )
+    {
+        AddWarning( result, "the delta of \"" + file.path + "\" does not give the pack when it is applied (" + outcome.detail + "): this release starts a new chain" );
+        m_vfs->DeleteFile( deltaFile, true );
+        m_vfs->DeleteFile( madeFile, true );
+        pack.carried.clear();
+        m_packs.push_back( pack );
+        return;
+    }
+    UInt64 madeSize = 0;
+    CORE::CResourceMetaData madeMeta;
+    if ( !m_vfs->GetFileMetaData( madeFile, madeMeta ) || !madeMeta.hasResourceSizeInBytes )
+    {
+        AddWarning( result, "the pack made from the delta of \"" + file.path + "\" cannot be read back: this release starts a new chain" );
+        pack.carried.clear();
+        m_packs.push_back( pack );
+        return;
+    }
+    madeSize = madeMeta.resourceSizeInBytes;
+    file.vfsPath = madeFile;
+    file.size = madeSize;
+    file.hasModified = madeMeta.hasModifiedDateTime;
+    file.modified = madeMeta.modifiedDateTime;
+
+    // the delta file travels through the pipeline of the files: hashed and stored as a blob
+    SFile* link = GUCEF_NEW SFile();
+    link->path = CReleasePackDelta::ViewDirectory + "/pending-" + CORE::ToString( number ) + ".guppackdelta";
+    link->vfsPath = deltaFile;
+    link->size = deltaSize;
+    link->component = file.component;
+    link->isPackDelta = true;
+    link->packIndex = (UInt32) m_packs.size();
+    pack.hasNewLink = true;
+    pack.newFromVersion = fromVersion;
+    pack.newToVersion = pack.version;
+    pack.newLinkFileIndex = (UInt32) m_files.size();
+    m_files.push_back( link );
+    m_packs.push_back( pack );
+    ++m_packDeltasMade;
+    m_packDeltaBytes += deltaSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CReleasePublishJob::Scan( CReleasePublishResult& result )
 {GUCEF_TRACE;
@@ -645,27 +965,30 @@ CReleasePublishJob::Scan( CReleasePublishResult& result )
         return false;
     }
 
-    CORE::CString::StringVector listed;
-    if ( !m_vfs->GetFileList( listed, m_sourcePath, true, true, CORE::CString::EmptyStringSet ) )
+    // the files, with the symbolic links of the tree handled by the policy of the settings: a link to a file is the file,
+    // a link to a directory is a copy of the tree, what is neither (a device, a pipe, a socket, a link that leads
+    // nowhere) is left out and named
+    CSourceTreeWalker::SListing listing;
+    if ( !CSourceTreeWalker::List( *m_vfs, m_sourcePath, m_settings.symlinkPolicy, m_settings.maxLinkDepth, listing ) )
     {
-        AddError( result, "the source \"" + m_sourcePath + "\" cannot be listed" );
+        if ( listing.errors.empty() )
+            AddError( result, "the source \"" + m_sourcePath + "\" cannot be listed" );
+        for ( size_t e=0; e<listing.errors.size(); ++e )
+            AddError( result, listing.errors[ e ] );
         return false;
     }
-    CORE::CString::StringVector relativeFiles;
-    CReleaseRepository::MakeRelativeList( listed, m_sourcePath, relativeFiles );
-
-    // what the file system lists as neither a file nor a directory (a device, a pipe, a socket, a link that leads nowhere)
-    CORE::CString::StringVector listedDirs;
-    CORE::CString::StringVector relativeDirs;
-    m_vfs->GetDirList( listedDirs, m_sourcePath, true, true, CORE::CString::EmptyStringSet );
-    CReleaseRepository::MakeRelativeList( listedDirs, m_sourcePath, relativeDirs );
-    for ( size_t i=0; i<relativeDirs.size(); ++i )
+    result.linkedFiles = listing.linkedFiles;
+    result.linkedDirectories = listing.linkedDirectories;
+    for ( size_t s=0; s<listing.skipped.size(); ++s )
     {
-        if ( FirstSegment( relativeDirs[ i ] ) == CReleaseDocumentRules::ReservedTopLevelSegment )
+        const CSourceTreeWalker::SSkipped& skipped = listing.skipped[ s ];
+        if ( FirstSegment( skipped.path ) == CReleaseDocumentRules::ReservedTopLevelSegment )
             continue;
-        if ( !m_vfs->DirExists( CReleaseRepository::JoinVfsPath( m_sourcePath, relativeDirs[ i ] ) ) )
-            AddWarning( result, "\"" + relativeDirs[ i ] + "\" is neither a regular file nor a directory: it is skipped" );
+        result.skipped.push_back( skipped );
+        if ( CSourceTreeWalker::SKIP_FILE_LINK != skipped.kind && CSourceTreeWalker::SKIP_DIRECTORY_LINK != skipped.kind )
+            AddWarning( result, "\"" + skipped.path + "\" is skipped, " + CSourceTreeWalker::SkipKindToString( skipped.kind ) + ": " + skipped.detail );
     }
+    const CORE::CString::StringVector& relativeFiles = listing.files;
 
     // the repository is not published when it is in the source
     CORE::CString repositoryInSource;
@@ -1245,6 +1568,8 @@ CReleasePublishJob::BuildManifest( CReleaseManifest& manifest, CReleasePublishRe
             AddError( result, "\"" + file.path + "\" was not completed" );
             return false;
         }
+        if ( file.isPackDelta )
+            continue;   // a link of a pack, below
         CReleaseFileEntry entry;
         entry.path = file.path;
         entry.size = file.size;
@@ -1256,6 +1581,40 @@ CReleasePublishJob::BuildManifest( CReleaseManifest& manifest, CReleasePublishRe
         entry.executable = file.executable;
         components[ file.component ].files.push_back( entry );
     }
+
+    // the packs, with their links: the ones of the previous release that lead to the previous version, and the new one
+    UInt32 packsWithDeltas = 0;
+    for ( size_t p=0; p<m_packs.size(); ++p )
+    {
+        const SPack& source = m_packs[ p ];
+        CReleasePack pack;
+        pack.target = source.target;
+        pack.kind = source.kind;
+        pack.version = source.version;
+        pack.deltas = source.carried;
+        if ( source.hasNewLink )
+        {
+            const SFile& linkFile = *m_files[ source.newLinkFileIndex ];
+            const SFile& linkOwner = GUCEF_NULL != linkFile.sameContentAs ? *linkFile.sameContentAs : linkFile;
+            CReleasePackDelta link;
+            link.fromVersion = source.newFromVersion;
+            link.toVersion = source.newToVersion;
+            link.file.path = CReleasePackDelta::MakeViewPath( linkFile.sha256 );
+            link.file.size = linkFile.size;
+            link.file.sha256 = linkFile.sha256;
+            link.file.merkleRoot = linkFile.merkleRoot;
+            link.file.blob = linkFile.sha256;
+            link.file.encoding = linkOwner.encoding;
+            link.file.storedSize = linkOwner.storedSize;
+            pack.deltas.push_back( link );
+        }
+        if ( !pack.deltas.empty() )
+            ++packsWithDeltas;
+        components[ m_files[ source.fileIndex ]->component ].packs.push_back( pack );
+    }
+    result.packsWithDeltas = packsWithDeltas;
+    result.packDeltasMade = m_packDeltasMade;
+    result.packDeltaBytes = m_packDeltaBytes;
 
     for ( size_t c=0; c<components.size(); ++c )
     {

@@ -4,7 +4,7 @@
             <License>APACHEv2</License>
             <SemVer>0.2.0.0</SemVer>
             <DescriptionHeadline>Publisher of signed releases for gucefPATCHER repositories</DescriptionHeadline>
-            <DescriptionDetails>Command line over PATCHER::CReleasePublisher: keygen makes an Ed25519 signing key, publish turns a directory tree into content addressed blobs, a signed manifest and a signed channel pointer in a repository, verify-repo checks the signatures, documents and blobs of a repository, prune removes old releases and the blobs no kept release uses, show lists the channels and releases of a repository.</DescriptionDetails>
+            <DescriptionDetails>Command line over PATCHER::CReleasePublisher: keygen makes an Ed25519 signing key, publish turns a directory tree into content addressed blobs, a signed manifest and a signed channel pointer in a repository, verify-repo checks the signatures, documents and blobs of a repository, prune removes old releases and the blobs no kept release uses, show lists the channels and releases of a repository. catalogue-sign and content-sign sign the product catalogue and the art and news pack of a launcher with the offline key, catalogue-verify and content-verify check them against the trusted keys.</DescriptionDetails>
             <Authors>
                 <Author>Dinand Vanvelzen</Author>
             </Authors>
@@ -19,6 +19,8 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefDRN" />
             <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefGUPPACK" />
+            <Dependency Name="gucefPRODMAN" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -26,6 +28,8 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="gucefDRN" />
             <Dependency Name="gucefPATCHER" />
+            <Dependency Name="gucefGUPPACK" />
+            <Dependency Name="gucefPRODMAN" />
         </Linker>
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginJSONPARSER" />

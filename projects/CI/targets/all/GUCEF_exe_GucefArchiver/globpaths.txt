@@ -8,13 +8,16 @@ dependencies/json-parser/*
 dependencies/libparsifal/*
 dependencies/libyaml/*
 dependencies/minizip/*
+dependencies/monocypher/*
 dependencies/protobuf/src/*
 dependencies/stbrumme-hash-library/*
 dependencies/zziplib/*
 platform/gucefCORE/*
+platform/gucefGUPPACK/*
 platform/gucefKAITAI/*
 platform/gucefMT/*
 platform/gucefVFS/*
+plugins/CORE/codecspluginMONOCYPHER/*
 plugins/CORE/codecspluginSTBRUMMEHASH/*
 plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*

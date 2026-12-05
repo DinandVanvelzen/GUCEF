@@ -236,11 +236,12 @@ class CNode
     CFleetNodeLink link;
     COMCORE::CRpcEndpointPtr endpoint;
     bool ok;
+    bool announceKinds;                 /**< false: announces as a node of contract 1.0 does, no kinds of order */
 
     CNode( UInt32 index, const CReleaseSourceDir& source, TFleetForcePushPolicy forcePush, CORE::PulseGeneratorPtr pulse )
         : machineId( FleetMachineId( index ) ), name( FleetNodeName( index ) ), install( "EndToEnd" + CORE::ToString( index ) ), services(), probes()
         , settings( MakeTarget( "lablink", FLEETTEST_PRODUCT, install, source ) )
-        , coordinator( pulse, &services, &probes ), handler( coordinator ), service( handler ), link( handler ), endpoint(), ok( false )
+        , coordinator( pulse, &services, &probes ), handler( coordinator ), service( handler ), link( handler ), endpoint(), ok( false ), announceKinds( true )
     {
         settings.channel = FLEETTEST_CHANNEL;
         settings.forcePush = forcePush;
@@ -362,9 +363,10 @@ class CFleetEndToEnd
     }
 
     /** A node with v1 installed, before it connects */
-    CNode* AddNode( UInt32 index, TFleetForcePushPolicy forcePush = FLEETFORCEPUSH_ACCEPT )
+    CNode* AddNode( UInt32 index, TFleetForcePushPolicy forcePush = FLEETFORCEPUSH_ACCEPT, bool announceKinds = true )
     {
         CNode* node = GUCEF_NEW CNode( index, source, forcePush, pulse );
+        node->announceKinds = announceKinds;
         nodes.push_back( node );
         return node;
     }
@@ -413,6 +415,7 @@ class CFleetEndToEnd
         if ( !node.service.RegisterWith( *node.endpoint, contract ) )
             return false;
         CFleetNodeInfo info = MakeFleetNode( node.machineId, node.name, node.Installed(), node.settings.forcePush );
+        info.orderKindMask = node.announceKinds ? GetAllFleetOrderKindsMask() : 0;
         node.coordinator.GetFleetTargets( info.targets );
         node.link.SetNodeInfo( info, "GUPPatchingService test" );
         node.link.SetEndpoint( node.endpoint );
@@ -571,6 +574,101 @@ PerformEndToEndTests( void )
             MT::CScopeMutex lock( f.coordinatorLock );
             ASSERT_TRUE( 0 == f.coordinator.GetIgnoredReportCount() );
         }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "FleetEndToEnd: A verify order finds the damaged files of the nodes, a repair order restores them with the target stopped and started around it; a node that does not know the kind is refused and untouched" )
+    try
+    {
+        CFleetEndToEnd f( "EndToEndRepair" );
+        CNode* intact = f.AddNode( 0 );
+        CNode* damaged = f.AddNode( 1 );
+        CNode* alsoDamaged = f.AddNode( 2 );
+        CNode* old = f.AddNode( 3, FLEETFORCEPUSH_ACCEPT, false );
+        ASSERT_TRUE( f.Publish( 1 ) );
+        ASSERT_TRUE( f.InstallEverywhere( 1 ) );
+        ASSERT_TRUE( f.ConnectAll() );
+        const CORE::CString digest = intact->install.LoadState().manifestSha256;
+        ASSERT_TRUE( !digest.IsNULLOrEmpty() && digest == damaged->install.LoadState().manifestSha256 );
+
+        // two nodes and the old one lose a file's content
+        ASSERT_TRUE( damaged->install.WriteFile( "current/data/config.txt", "damaged one" ) );
+        ASSERT_TRUE( alsoDamaged->install.WriteFile( "current/bin/service", "damaged two" ) );
+        ASSERT_TRUE( old->install.WriteFile( "current/data/config.txt", "damaged old" ) );
+        for ( size_t i=0; i<f.nodes.size(); ++i )
+            f.nodes[ i ]->services.ClearCalls();
+
+        // the verify: the damaged nodes fail it, with the file named, and nothing is changed or stopped
+        CFleetOrder verify = MakeFleetOrder( "verify-1", 1, NowUtcMs() );
+        verify.kind = FLEETORDERKIND_VERIFY;
+        verify.manifestSha256 = digest;
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == f.AddOrder( verify ) );
+        ASSERT_TRUE( FLEETNODESTATE_REFUSED == f.NodeState( "verify-1", old->machineId ) );
+        ASSERT_TRUE( f.PumpUntilOrderClosed( "verify-1" ) );
+        ASSERT_TRUE( FLEETORDERSTATUS_COMPLETED == f.OrderStatus( "verify-1" ) );
+        ASSERT_TRUE( FLEETNODESTATE_DONE == f.NodeState( "verify-1", intact->machineId ) );
+        ASSERT_TRUE( FLEETNODESTATE_FAILED == f.NodeState( "verify-1", damaged->machineId ) && FLEETNODESTATE_FAILED == f.NodeState( "verify-1", alsoDamaged->machineId ) );
+        {
+            MT::CScopeMutex lock( f.coordinatorLock );
+            CFleetOrderState state;
+            ASSERT_TRUE( f.coordinator.GetOrderState( "verify-1", state ) );
+            ASSERT_TRUE( state.FindNode( damaged->machineId )->detail.HasSubstr( "data/config.txt" ) >= 0 );
+            ASSERT_TRUE( state.FindNode( alsoDamaged->machineId )->detail.HasSubstr( "bin/service" ) >= 0 );
+            ASSERT_TRUE( state.FindNode( intact->machineId )->detail.HasSubstr( "intact" ) >= 0 );
+            ASSERT_TRUE( state.FindNode( old->machineId )->detail.HasSubstr( "does not know the order kind verify" ) >= 0 );
+        }
+        CORE::CString content;
+        ASSERT_TRUE( damaged->install.ReadFile( "current/data/config.txt", content ) && "damaged one" == content );
+        for ( size_t i=0; i<f.nodes.size(); ++i )
+            ASSERT_TRUE( f.nodes[ i ]->services.StopsAndStarts().IsNULLOrEmpty() );
+
+        // the repair, in waves with a canary: the damaged nodes are restored, the intact one needs nothing and is not stopped
+        CFleetOrder repair = MakeFleetOrder( "repair-1", 1, NowUtcMs() );
+        repair.kind = FLEETORDERKIND_REPAIR;
+        repair.manifestSha256 = digest;
+        repair.strategy = FLEETORDERSTRATEGY_WAVES;
+        repair.canaryNames.push_back( FleetNodeName( 1 ) );
+        repair.waveSizeCount = 1;
+        repair.pauseBetweenWavesMs = 20;
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == f.AddOrder( repair ) );
+        ASSERT_TRUE( f.PumpUntilOrderClosed( "repair-1" ) );
+        ASSERT_TRUE( FLEETORDERSTATUS_COMPLETED == f.OrderStatus( "repair-1" ) );
+        ASSERT_TRUE( FLEETNODESTATE_DONE == f.NodeState( "repair-1", intact->machineId ) && FLEETNODESTATE_DONE == f.NodeState( "repair-1", damaged->machineId ) &&
+                     FLEETNODESTATE_DONE == f.NodeState( "repair-1", alsoDamaged->machineId ) && FLEETNODESTATE_REFUSED == f.NodeState( "repair-1", old->machineId ) );
+        ASSERT_TRUE( damaged->HasRelease( 1 ) && alsoDamaged->HasRelease( 1 ) && intact->HasRelease( 1 ) );
+        ASSERT_TRUE( damaged->install.ReadFile( "current/data/config.txt", content ) && "configuration of release 1" == content );
+        ASSERT_TRUE( "stop:svc-lablink,start:svc-lablink" == damaged->services.StopsAndStarts() && "stop:svc-lablink,start:svc-lablink" == alsoDamaged->services.StopsAndStarts() );
+        ASSERT_TRUE( intact->services.StopsAndStarts().IsNULLOrEmpty() );
+        {
+            MT::CScopeMutex lock( f.coordinatorLock );
+            CFleetOrderState state;
+            ASSERT_TRUE( f.coordinator.GetOrderState( "repair-1", state ) );
+            ASSERT_TRUE( state.FindNode( damaged->machineId )->detail.HasSubstr( "repaired 1 files: data/config.txt" ) >= 0 );
+            ASSERT_TRUE( state.FindNode( intact->machineId )->detail.HasSubstr( "intact" ) >= 0 );
+            ASSERT_TRUE( 0 == f.coordinator.GetIgnoredReportCount() );
+        }
+
+        // the node that does not know the kind was never told anything and is as it was; the verify finds the repaired nodes intact now
+        ASSERT_TRUE( old->install.ReadFile( "current/data/config.txt", content ) && "damaged old" == content && old->services.StopsAndStarts().IsNULLOrEmpty() );
+        TUpdateOrderRecordVector oldRecords;
+        old->handler.GetOrders( oldRecords );
+        ASSERT_TRUE( oldRecords.empty() );
+        CFleetOrder again = MakeFleetOrder( "verify-2", 0, NowUtcMs() );
+        again.kind = FLEETORDERKIND_VERIFY;
+        again.manifestSha256.Clear();
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == f.AddOrder( again ) );
+        ASSERT_TRUE( f.PumpUntilOrderClosed( "verify-2" ) );
+        ASSERT_TRUE( FLEETNODESTATE_DONE == f.NodeState( "verify-2", damaged->machineId ) && FLEETNODESTATE_DONE == f.NodeState( "verify-2", alsoDamaged->machineId ) );
+
+        // an order for another release than the nodes have skips them all, and ends at once
+        CFleetOrder elsewhere = MakeFleetOrder( "verify-other", 9, NowUtcMs() );
+        elsewhere.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == f.AddOrder( elsewhere ) );
+        ASSERT_TRUE( FLEETORDERSTATUS_COMPLETED == f.OrderStatus( "verify-other" ) && FLEETNODESTATE_SKIPPED == f.NodeState( "verify-other", damaged->machineId ) );
     }
     catch( ... )
     {

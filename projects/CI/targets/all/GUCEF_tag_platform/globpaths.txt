@@ -13,6 +13,7 @@ platform/gucefDRNUTILSGUI/*
 platform/gucefGAMEGUI/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefKAITAI/*
@@ -22,6 +23,7 @@ platform/gucefMT/*
 platform/gucefMULTIPLAY/*
 platform/gucefPATCHER/*
 platform/gucefPRODMAN/*
+platform/gucefPRODMANGUI/*
 platform/gucefPUBSUB/*
 platform/gucefSMDRN/*
 platform/gucefVFS/*

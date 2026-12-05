@@ -66,6 +66,16 @@
 #define GUCEF_PATCHER_CREPOSITORYLAYOUT_H
 #endif /* GUCEF_PATCHER_CREPOSITORYLAYOUT_H ? */
 
+#ifndef GUCEF_PATCHER_CKEYSTATEMENTSTORE_H
+#include "gucefPATCHER_CKeyStatementStore.h"
+#define GUCEF_PATCHER_CKEYSTATEMENTSTORE_H
+#endif /* GUCEF_PATCHER_CKEYSTATEMENTSTORE_H ? */
+
+#ifndef GUCEF_PATCHER_CKEYSTATEMENTRESOLVER_H
+#include "gucefPATCHER_CKeyStatementResolver.h"
+#define GUCEF_PATCHER_CKEYSTATEMENTRESOLVER_H
+#endif /* GUCEF_PATCHER_CKEYSTATEMENTRESOLVER_H ? */
+
 #include "gucefPATCHER_CRepositoryVerifier.h"
 
 /*-------------------------------------------------------------------------//
@@ -273,6 +283,8 @@ CRepositoryVerifier::SReport::SReport( void )
     , pointersChecked( 0 )
     , manifestsChecked( 0 )
     , blobsChecked( 0 )
+    , statementsChecked( 0 )
+    , keysFromStatements( 0 )
     , bytesHashed( 0 )
     , temporaryFiles( 0 )
 {GUCEF_TRACE;
@@ -339,6 +351,7 @@ CRepositoryVerifier::IssueKindToString( TIssueKind kind )
         case ISSUE_BLOB_SIZE_MISMATCH:      return "blob size mismatch";
         case ISSUE_BLOB_CONTENT_MISMATCH:   return "blob content mismatch";
         case ISSUE_TREE_INVALID:            return "leaf hashes invalid";
+        case ISSUE_KEY_STATEMENT_INVALID:   return "key statement invalid";
         default:                            return "unknown";
     }
 }
@@ -346,9 +359,27 @@ CRepositoryVerifier::IssueKindToString( TIssueKind kind )
 /*-------------------------------------------------------------------------*/
 
 bool
+CRepositoryVerifier::VerifyManifestBlobs( const CReleaseRepository& repository ,
+                                          const CReleaseManifest& manifest     ,
+                                          const SSettings& settings            ,
+                                          SReport& report                      )
+{GUCEF_TRACE;
+
+    const size_t issuesBefore = report.issues.size();
+    CORE::CString::StringSet checkedBlobs;
+    TReleaseFileEntryVector entries;
+    manifest.CollectBlobEntries( entries );
+    for ( size_t f=0; f<entries.size(); ++f )
+        CheckBlob( repository, entries[ f ], settings, checkedBlobs, report );
+    return report.issues.size() == issuesBefore;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CRepositoryVerifier::Verify( VFS::CVFS& vfs                         ,
                              const CORE::CString& repositoryVfsPath ,
-                             const CTrustedKeySet& trustedKeys      ,
+                             const CTrustedKeySet& givenKeys        ,
                              const SSettings& settings              ,
                              SReport& report                        )
 {GUCEF_TRACE;
@@ -356,6 +387,36 @@ CRepositoryVerifier::Verify( VFS::CVFS& vfs                         ,
     report.Clear();
     const UInt64 atUtc = 0 != settings.atUtc ? settings.atUtc : CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     CReleaseRepository repository( vfs, repositoryVfsPath );
+
+    // the keys of the statements of the repository, as a client that holds the given keys would follow them
+    CTrustedKeySet effectiveKeys( givenKeys );
+    {
+        CKeyStatementStore statements( repository, settings.documentCodec );
+        CKeyStatementResolver::SReport resolved;
+        CKeyStatementResolver::Resolve( statements, effectiveKeys, atUtc, resolved, settings.documentCodec );
+        report.keysFromStatements = resolved.keysAdded;
+        CORE::CString::StringVector statementPaths;
+        if ( !statements.ListStatementPaths( statementPaths ) )
+            AddIssue( report, ISSUE_LISTING_FAILED, CRepositoryLayout::GetKeysDirectory(), "the key statements cannot be listed" );
+        report.statementsChecked = (UInt32) statementPaths.size();
+        for ( size_t s=0; s<statementPaths.size(); ++s )
+        {
+            bool reached = false;
+            for ( size_t o=0; o<resolved.outcomes.size(); ++o )
+            {
+                if ( resolved.outcomes[ o ].path != statementPaths[ s ] )
+                    continue;
+                reached = true;
+                if ( CTrustedKeySet::STATEMENT_APPLIED != resolved.outcomes[ o ].verdict && CTrustedKeySet::STATEMENT_ALREADY_KNOWN != resolved.outcomes[ o ].verdict )
+                    AddIssue( report, ISSUE_KEY_STATEMENT_INVALID, statementPaths[ s ], CORE::CString( CTrustedKeySet::StatementVerdictToString( resolved.outcomes[ o ].verdict ) ) + ": " + resolved.outcomes[ o ].detail );
+            }
+            if ( !reached )
+                AddIssue( report, ISSUE_KEY_STATEMENT_INVALID, statementPaths[ s ], "no trusted key leads to this statement" );
+        }
+        if ( resolved.fetchFailures > 0 )
+            AddIssue( report, ISSUE_KEY_STATEMENT_INVALID, CRepositoryLayout::GetKeysDirectory(), CORE::ToString( resolved.fetchFailures ) + " statements cannot be read" );
+    }
+    const CTrustedKeySet& trustedKeys = effectiveKeys;
 
     CORE::CString::StringVector products;
     if ( !repository.ListProducts( products ) )
@@ -464,9 +525,12 @@ CRepositoryVerifier::Verify( VFS::CVFS& vfs                         ,
                 ++pointer;
             }
 
-            for ( size_t c=0; c<manifest.components.size(); ++c )
-                for ( size_t f=0; f<manifest.components[ c ].files.size(); ++f )
-                    CheckBlob( repository, manifest.components[ c ].files[ f ], settings, checkedBlobs, report );
+            {
+                TReleaseFileEntryVector entries;
+                manifest.CollectBlobEntries( entries );
+                for ( size_t f=0; f<entries.size(); ++f )
+                    CheckBlob( repository, entries[ f ], settings, checkedBlobs, report );
+            }
         }
 
         // a pointer to a manifest that did not verify is not trusted either

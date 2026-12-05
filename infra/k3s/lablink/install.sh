@@ -24,6 +24,12 @@
 # (/usr/lib/gucef-lablink) instead of building, and its settings are
 # /etc/gucef-lablink/settings.env.
 #
+# The cluster also holds the release repository the nodes update from: --patch-repository
+# (LAB_PATCH_REPOSITORY, default /var/lib/gucef-lablink/releases) is made and shared with the
+# fleet of update services; update-lab.sh publishes signed releases into it and orders the
+# update (see README.md, "Updating the lab"). The update service of this node itself is paired
+# with the hub here, as the first node of the fleet.
+#
 # Usage: sudo ./install.sh [--secret SECRET] [--skip-tests] [--prebuilt DIR] [--upgrade]
 #   --secret SECRET  a machine: the lab secret the cluster printed; without it
 #                    the machine asks the cluster for access and waits until it
@@ -286,6 +292,12 @@ if [ "${ROLE}" = "cluster" ]; then
         ARGS="${ARGS} --web"
         [ "${LAB_WEB_PLAIN_HTTP:-false}" = "true" ] && ARGS="${ARGS} --web-allow-plain-http"
     fi
+    # the release repository the fleet of update services reads: a directory of signed releases (update-lab.sh publish)
+    LAB_PATCH_REPOSITORY="${LAB_PATCH_REPOSITORY:-${STATE_DIR}/releases}"
+    if [ "${LAB_PATCH_REPOSITORY}" != "none" ]; then
+        install -d -m 755 "${LAB_PATCH_REPOSITORY}"
+        ARGS="${ARGS} --patch-repository ${LAB_PATCH_REPOSITORY}"
+    fi
     # the CI configuration the hub hands to approved machines (tools/gucefLabLink/README.md, CI configuration)
     [ -n "${LAB_CI_REGISTRY:-}" ] && ARGS="${ARGS} --ci-registry ${LAB_CI_REGISTRY}"
     [ -n "${LAB_CI_GATEWAY_URL:-}" ] && ARGS="${ARGS} --ci-gateway-url ${LAB_CI_GATEWAY_URL}"
@@ -373,6 +385,12 @@ if [ "${ROLE}" = "cluster" ]; then
             echo "         or set LAB_WEB_PLAIN_HTTP=true to serve it without encryption until there is one (passwords cross the network in the clear)."
         fi
     fi
+    if [ "${LAB_PATCH_REPOSITORY}" != "none" ]; then
+        echo "  The release repository of the update services: ${LAB_PATCH_REPOSITORY}"
+        echo "    publish and push an update with: $(cd "${SCRIPT_DIR}" && pwd)/update-lab.sh publish --help   (README.md, \"Updating the lab\")"
+    fi
+    # the update service of this node is the first of the fleet: paired here, without a code anybody enters
+    [ -x "${K3S_DIR}/patching/enroll-local.sh" ] && "${K3S_DIR}/patching/enroll-local.sh" --quiet-when-not-a-hub
     if [ -n "${MCP_PROBLEM}" ]; then
         echo "WARNING: ${MCP_PROBLEM}. Machines link, but get no MCP services until this is fixed and this script runs again."
         exit 1

@@ -11,6 +11,7 @@ tests/AssetConverterLib_TestApp/*
 tests/AssetStoreConverterHook_TestApp/*
 tests/AssetWorkbenchLib_TestApp/*
 tests/GUPPatchingService_TestApp/*
+tests/Launcher_TestApp/*
 tests/MemoryLeakFinder_TestApp/*
 tests/OgreTools_TestApp/*
 tests/ProjectGen_TestApp/*
@@ -41,6 +42,7 @@ tests/gucefGAMEGUI_TestApp/*
 tests/gucefGEOMETRY_TestApp/*
 tests/gucefGUI_TestApp/*
 tests/gucefGUI_WaylandTestApp/*
+tests/gucefGUPPACK_TestApp/*
 tests/gucefIMAGE_TestApp/*
 tests/gucefINPUT_TestApp/*
 tests/gucefKAITAI_TestApp/*
@@ -55,6 +57,7 @@ tests/gucefMULTIPLAY_TestApp/*
 tests/gucefMcpCi_TestApp/*
 tests/gucefMcpLocalLlm_TestApp/*
 tests/gucefPATCHER_TestApp/*
+tests/gucefPRODMANGUI_TestApp/*
 tests/gucefPRODMAN_TestApp/*
 tests/gucefPUBSUB_TestApp/*
 tests/gucefVFS_TestApp/*

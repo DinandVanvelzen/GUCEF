@@ -24,6 +24,8 @@ set( HEADER_FILES
   include/gucefGUI_CBitmapFont.h
   include/gucefGUI_CBreadcrumbBar.h
   include/gucefGUI_CButton.h
+  include/gucefGUI_CCarousel.h
+  include/gucefGUI_CCarouselPainter.h
   include/gucefGUI_CCellStatusColours.h
   include/gucefGUI_CChartAxis.h
   include/gucefGUI_CChartDecimator.h
@@ -84,6 +86,7 @@ set( HEADER_FILES
   include/gucefGUI_CHelpHistory.h
   include/gucefGUI_CHelpMarkupParser.h
   include/gucefGUI_CHelpViewerForm.h
+  include/gucefGUI_CICarouselModel.h
   include/gucefGUI_CIContentItemOrder.h
   include/gucefGUI_CIContentTypeResolver.h
   include/gucefGUI_CIDisplayTextTransform.h
@@ -96,12 +99,15 @@ set( HEADER_FILES
   include/gucefGUI_CISearchModel.h
   include/gucefGUI_CITableViewModel.h
   include/gucefGUI_CIThumbnailProvider.h
+  include/gucefGUI_CITickerModel.h
   include/gucefGUI_CITooltipTextProvider.h
   include/gucefGUI_CITransferQueueModel.h
   include/gucefGUI_CIViewportController.h
   include/gucefGUI_CImageFrame.h
   include/gucefGUI_CImageViewForm.h
   include/gucefGUI_CInputSettingsForm.h
+  include/gucefGUI_CInstallSettings.h
+  include/gucefGUI_CInstallSettingsForm.h
   include/gucefGUI_CKeyboardLayout.h
   include/gucefGUI_CKeyboardLayoutRegistry.h
   include/gucefGUI_CKeyboardShortcutMap.h
@@ -117,6 +123,7 @@ set( HEADER_FILES
   include/gucefGUI_CLayoutState.h
   include/gucefGUI_CListBox.h
   include/gucefGUI_CLocalGridPreferenceStore.h
+  include/gucefGUI_CLocalizedStrings.h
   include/gucefGUI_CMenuBar.h
   include/gucefGUI_CMessageBoxForm.h
   include/gucefGUI_CModule.h
@@ -135,6 +142,10 @@ set( HEADER_FILES
   include/gucefGUI_CRecentLocations.h
   include/gucefGUI_CRenderContext.h
   include/gucefGUI_CReportViewForm.h
+  include/gucefGUI_CRichTextContent.h
+  include/gucefGUI_CRichTextLayout.h
+  include/gucefGUI_CRichTextView.h
+  include/gucefGUI_CRichTextViewPainter.h
   include/gucefGUI_CRoutedEventData.h
   include/gucefGUI_CSavedSearch.h
   include/gucefGUI_CScrollPanel.h
@@ -161,6 +172,9 @@ set( HEADER_FILES
   include/gucefGUI_CTableViewRange.h
   include/gucefGUI_CTabularText.h
   include/gucefGUI_CTextbox.h
+  include/gucefGUI_CTicker.h
+  include/gucefGUI_CTickerItem.h
+  include/gucefGUI_CTickerPainter.h
   include/gucefGUI_CTimelineForm.h
   include/gucefGUI_CTooltipLayout.h
   include/gucefGUI_CTooltipPainter.h
@@ -190,6 +204,7 @@ set( HEADER_FILES
   include/gucefGUI_CWindowContext.h
   include/gucefGUI_CWindowManager.h
   include/gucefGUI_CWindowManagerBackend.h
+  include/gucefGUI_EAutoUpdateMode.h
   include/gucefGUI_ELayoutLintRule.h
   include/gucefGUI_ELayoutLintSeverity.h
   include/gucefGUI_ETextOverflow.h
@@ -216,6 +231,8 @@ set( SOURCE_FILES
   src/gucefGUI_CBitmapFont.cpp
   src/gucefGUI_CBreadcrumbBar.cpp
   src/gucefGUI_CButton.cpp
+  src/gucefGUI_CCarousel.cpp
+  src/gucefGUI_CCarouselPainter.cpp
   src/gucefGUI_CCellStatusColours.cpp
   src/gucefGUI_CChartAxis.cpp
   src/gucefGUI_CChartDecimator.cpp
@@ -276,6 +293,7 @@ set( SOURCE_FILES
   src/gucefGUI_CHelpHistory.cpp
   src/gucefGUI_CHelpMarkupParser.cpp
   src/gucefGUI_CHelpViewerForm.cpp
+  src/gucefGUI_CICarouselModel.cpp
   src/gucefGUI_CIContentTypeResolver.cpp
   src/gucefGUI_CIDisplayTextTransform.cpp
   src/gucefGUI_CIGUIContext.cpp
@@ -287,12 +305,15 @@ set( SOURCE_FILES
   src/gucefGUI_CISearchModel.cpp
   src/gucefGUI_CITableViewModel.cpp
   src/gucefGUI_CIThumbnailProvider.cpp
+  src/gucefGUI_CITickerModel.cpp
   src/gucefGUI_CITooltipTextProvider.cpp
   src/gucefGUI_CITransferQueueModel.cpp
   src/gucefGUI_CIViewportController.cpp
   src/gucefGUI_CImageFrame.cpp
   src/gucefGUI_CImageViewForm.cpp
   src/gucefGUI_CInputSettingsForm.cpp
+  src/gucefGUI_CInstallSettings.cpp
+  src/gucefGUI_CInstallSettingsForm.cpp
   src/gucefGUI_CKeyboardLayout.cpp
   src/gucefGUI_CKeyboardLayoutRegistry.cpp
   src/gucefGUI_CKeyboardShortcutMap.cpp
@@ -308,6 +329,7 @@ set( SOURCE_FILES
   src/gucefGUI_CLayoutState.cpp
   src/gucefGUI_CListbox.cpp
   src/gucefGUI_CLocalGridPreferenceStore.cpp
+  src/gucefGUI_CLocalizedStrings.cpp
   src/gucefGUI_CMenuBar.cpp
   src/gucefGUI_CMessageBoxForm.cpp
   src/gucefGUI_CModule.cpp
@@ -326,6 +348,10 @@ set( SOURCE_FILES
   src/gucefGUI_CRecentLocations.cpp
   src/gucefGUI_CRenderContext.cpp
   src/gucefGUI_CReportViewForm.cpp
+  src/gucefGUI_CRichTextContent.cpp
+  src/gucefGUI_CRichTextLayout.cpp
+  src/gucefGUI_CRichTextView.cpp
+  src/gucefGUI_CRichTextViewPainter.cpp
   src/gucefGUI_CRoutedEventData.cpp
   src/gucefGUI_CSavedSearch.cpp
   src/gucefGUI_CScrollPanel.cpp
@@ -352,6 +378,9 @@ set( SOURCE_FILES
   src/gucefGUI_CTableViewRange.cpp
   src/gucefGUI_CTabularText.cpp
   src/gucefGUI_CTextbox.cpp
+  src/gucefGUI_CTicker.cpp
+  src/gucefGUI_CTickerItem.cpp
+  src/gucefGUI_CTickerPainter.cpp
   src/gucefGUI_CTimelineForm.cpp
   src/gucefGUI_CTooltipLayout.cpp
   src/gucefGUI_CTooltipPainter.cpp
@@ -381,6 +410,7 @@ set( SOURCE_FILES
   src/gucefGUI_CWindowContext.cpp
   src/gucefGUI_CWindowManager.cpp
   src/gucefGUI_CWindowManagerBackend.cpp
+  src/gucefGUI_EAutoUpdateMode.cpp
   src/gucefGUI_ELayoutLintRule.cpp
   src/gucefGUI_ELayoutLintSeverity.cpp
   src/gucefGUI_ETextOverflow.cpp

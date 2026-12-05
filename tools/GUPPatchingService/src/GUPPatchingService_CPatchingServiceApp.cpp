@@ -96,6 +96,11 @@
 #define GUCEF_DRNUTILS_CDEVICEPAIRINGCRYPTO_H
 #endif /* GUCEF_DRNUTILS_CDEVICEPAIRINGCRYPTO_H ? */
 
+#ifndef GUCEF_GUPPACK_CGUPPACKGLOBAL_H
+#include "gucefGUPPACK_CGupPackGlobal.h"
+#define GUCEF_GUPPACK_CGUPPACKGLOBAL_H
+#endif /* GUCEF_GUPPACK_CGUPPACKGLOBAL_H ? */
+
 #include "GUPPatchingService_CPatchingServiceApp.h"
 
 /*-------------------------------------------------------------------------//
@@ -192,6 +197,9 @@ CPatchingServiceApp::CPatchingServiceApp( const CCommandLine& commandLine, const
     , m_lifecycle( CORE::CCoreGlobal::Instance()->GetPulseGenerator() )
     , m_serviceControl()
     , m_probeFactory()
+    , m_contentUpdateSettings()
+    , m_contentRegistry()
+    , m_contentStrategyRegistered( false )
     , m_mounts( VFS::CVfsGlobal::Instance()->GetVfs() )
     , m_coordinator( GUCEF_NULL )
     , m_fleetHandler( GUCEF_NULL )
@@ -221,8 +229,8 @@ CPatchingServiceApp::CPatchingServiceApp( const CCommandLine& commandLine, const
     , m_verbLinkDeadlineMs( 0 )
     , m_verbTargets()
     , m_verbQueued()
-    , m_verbIndex( 0 )
     , m_verbSerial( 0 )
+    , m_launcher()
     , m_verbFuture( CORE::TASKSTATUS_UNDEFINED )
     , m_verbFutureActive( false )
     , m_verbFailures( 0 )
@@ -297,7 +305,17 @@ CPatchingServiceApp::LoadConfig( const CORE::CDataNode& globalConfig )
         }
     }
 
+    // what the guppack strategy trusts; absent: no key is trusted, and a pack that needs one is fetched whole
+    PATCHER::CGupPackContentUpdateSettings contentUpdate;
+    if ( settings.hasContentUpdate && !contentUpdate.LoadConfig( settings.contentUpdate ) )
+    {
+        m_configLoaded = false;
+        m_configError = "the settings are refused: the section \"contentUpdate\" holds a pack key that is not 64 hex digits";
+        return false;
+    }
+
     m_settings = settings;
+    m_contentUpdateSettings = contentUpdate;
     m_configLoaded = true;
     m_configError.Clear();
     return true;
@@ -452,6 +470,17 @@ CPatchingServiceApp::RunValidate( void )
         Say( "validate: target " + targets[ i ].id + ": " + targets[ i ].product + ( targets[ i ].channel.IsNULLOrEmpty() ? CORE::CString::Empty : "/" + targets[ i ].channel ) +
              ", installed in " + ( GUCEF_NULL != target ? target->installPath : CORE::CString::Empty ) + ", kind " +
              PRODMAN::CUpdateTargetSettings::TargetKindToString( targets[ i ].kind ) + ", policy " + PRODMAN::CUpdateTargetSettings::UpdatePolicyToString( targets[ i ].policy ) );
+        if ( !targets[ i ].launch.IsEmpty() )
+        {
+            // the plan is valid (the settings are); what it starts on this platform is what the verb launch runs
+            PRODMAN::CLaunchDescriptor::SPlan plan;
+            CORE::CString planError;
+            if ( targets[ i ].launch.Resolve( plan, planError ) )
+                Say( "validate: target " + targets[ i ].id + ": launch plan: " + plan.executable + ( plan.arguments.empty() ? CORE::CString::Empty : " with " + CORE::ToString( (UInt32) plan.arguments.size() ) + " arguments" ) +
+                     ( plan.waitForExit ? ", waits for the exit" : "" ) + ( plan.detach ? ", detached" : "" ) );
+            else
+                Say( "validate: target " + targets[ i ].id + ": launch plan: none for this platform: " + planError );
+        }
     }
     if ( m_settings.hub.enabled )
     {
@@ -570,6 +599,11 @@ CPatchingServiceApp::StartWork( CORE::CString& error )
         return false;
     ConfigureSelfUpdate();
     m_coordinator->SetSelfUpdateLauncher( &m_selfUpdateHelper );
+
+    // the delivery of packs by deltas: the strategy of the pack library, for the targets whose policy asks for it
+    if ( !m_contentStrategyRegistered )
+        m_contentStrategyRegistered = PATCHER::CContentUpdateRegistry::RegisterGupPackStrategy( m_contentRegistry, m_contentUpdateSettings );
+    m_coordinator->SetContentUpdateRegistry( &m_contentRegistry );
     // the service waits for an install script that has the install (up to an hour); a verb fails at once and says why
     m_coordinator->SetApplyLockWaitMs( CCommandLine::VERB_NONE == m_commandLine.verb ? 3600000 : 0 );
     return true;
@@ -1001,6 +1035,7 @@ CPatchingServiceApp::OnTick( CORE::CNotifier* notifier, const CORE::CEvent& even
         case CCommandLine::VERB_UPDATE: UpdateCheckOrUpdate(); break;
         case CCommandLine::VERB_VERIFY:
         case CCommandLine::VERB_REPAIR: UpdateVerifyOrRepair(); break;
+        case CCommandLine::VERB_LAUNCH: UpdateLaunch(); break;
         default: break;
     }
 }
@@ -1040,8 +1075,8 @@ CPatchingServiceApp::ShutdownCoordinator( void )
     m_coordinator->Update( NowUtcMs() );
     if ( m_verbFutureActive )
     {
-        m_verbFuture.RequestCancellation();
-        m_verbFuture.Await( (Int32) m_settings.shutdownApplyWaitMs + 1000 );
+        m_launcher.RequestCancellation();
+        m_launcher.Await( (Int32) m_settings.shutdownApplyWaitMs + 1000 );
         m_verbFutureActive = false;
     }
 }
@@ -1073,6 +1108,13 @@ CPatchingServiceApp::Finish( void )
     StopHubLink();
     GUCEF_DELETE m_coordinator;
     m_coordinator = GUCEF_NULL;
+    if ( m_contentStrategyRegistered )
+    {
+        // the threads of the pack library end before the application does
+        m_contentRegistry.Clear();
+        m_contentStrategyRegistered = false;
+        GUPPACK::CGupPackGlobal::Deinstance();
+    }
     GUCEF_DELETE m_credentialStore;
     m_credentialStore = GUCEF_NULL;
     m_mounts.UnmountAll();
@@ -1138,12 +1180,8 @@ CPatchingServiceApp::StartVerb( void )
         case CCommandLine::VERB_CHECK:
         case CCommandLine::VERB_UPDATE: StartCheckOrUpdate(); break;
         case CCommandLine::VERB_VERIFY:
-        case CCommandLine::VERB_REPAIR:
-        {
-            m_verbIndex = 0;
-            StartNextVerifyOrRepair();
-            break;
-        }
+        case CCommandLine::VERB_REPAIR: StartVerifyOrRepair(); break;
+        case CCommandLine::VERB_LAUNCH: StartLaunch(); break;
         case CCommandLine::VERB_STATUS: ReportStatus(); break;
         default:
         {
@@ -1266,7 +1304,16 @@ CPatchingServiceApp::ReportCheckOrUpdate( void )
         if ( update )
         {
             if ( TTarget::TARGETJOB_APPLY == latest->job )
-                Say( "update " + id + ": installed " + VersionText( status.installedSequence, status.installedVersion ) );
+            {
+                CORE::CString packs;
+                if ( status.packDeltas.packsApplied > 0 || status.packDeltas.packsFellBack > 0 )
+                {
+                    packs = "; packs: " + CORE::ToString( status.packDeltas.packsApplied ) + " made from deltas, " + CORE::ToString( status.packDeltas.bytesSaved ) +
+                            " bytes saved, " + CORE::ToString( status.packDeltas.packsFellBack ) + " fetched whole" +
+                            ( status.packDeltas.lastFallbackDetail.IsNULLOrEmpty() ? CORE::CString::Empty : " (" + status.packDeltas.lastFallbackDetail + ")" );
+                }
+                Say( "update " + id + ": installed " + VersionText( status.installedSequence, status.installedVersion ) + packs );
+            }
             else
             if ( TEngineEvents::OUTCOME_SEQUENCE_KNOWN_BAD == latest->outcome )
                 Say( "update " + id + ": the newer release was rolled back here before and is not tried again; " +
@@ -1302,32 +1349,38 @@ CPatchingServiceApp::ReportCheckOrUpdate( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CPatchingServiceApp::StartNextVerifyOrRepair( void )
+CPatchingServiceApp::StartVerifyOrRepair( void )
 {GUCEF_TRACE;
 
     const bool repair = CCommandLine::VERB_REPAIR == m_commandLine.verb;
-    while ( m_verbIndex < m_verbTargets.size() )
+    const char* verb = CCommandLine::VerbToString( m_commandLine.verb );
+    m_verbSerial = m_coordinator->GetLastJobEndSerial();
+    m_verbQueued.clear();
+    for ( size_t i=0; i<m_verbTargets.size(); ++i )
     {
-        const CORE::CString& id = m_verbTargets[ m_verbIndex ];
-        TTarget* target = m_coordinator->FindTarget( id );
-        if ( GUCEF_NULL == target )
-        {
-            ++m_verbIndex;
-            continue;
-        }
+        const CORE::CString& id = m_verbTargets[ i ];
         if ( repair && !m_mounts.IsTargetAvailable( id ) )
         {
             Say( "repair " + id + ": failed: unavailable: " + m_mounts.DescribeUnavailability( id ) );
             ++m_verbFailures;
-            ++m_verbIndex;
             continue;
         }
-        // the engine of the target: its stop and start of the target and its dependents are those of the target
-        m_verbFuture = repair ? target->GetUpdater().RepairAsync() : target->GetUpdater().VerifyAsync();
-        m_verbFutureActive = true;
-        return;
+        // requests of the coordinator, as the orders of a hub are: its queue and caps decide when they run, a repair never
+        // beside a target it depends on or that depends on it, and the target and its dependents stop and start around it
+        CORE::CString reason;
+        const bool queued = repair ? m_coordinator->RequestRepair( id, CommandTag, &reason ) : m_coordinator->RequestVerify( id, CommandTag, &reason );
+        if ( queued )
+        {
+            m_verbQueued.push_back( id );
+        }
+        else
+        {
+            Say( CORE::CString( verb ) + " " + id + ": failed: " + reason );
+            ++m_verbFailures;
+        }
     }
-    EndVerb( 0 == m_verbFailures ? ExitOk : ExitFailure );
+    if ( m_verbQueued.empty() )
+        EndVerb( 0 == m_verbFailures ? ExitOk : ExitFailure );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1336,56 +1389,151 @@ void
 CPatchingServiceApp::UpdateVerifyOrRepair( void )
 {GUCEF_TRACE;
 
-    if ( !m_verbFutureActive || m_verbIndex >= m_verbTargets.size() )
-        return;
-    const CORE::CString id = m_verbTargets[ m_verbIndex ];
-    TTarget* target = m_coordinator->FindTarget( id );
-    if ( GUCEF_NULL == target )
-        return;
-    PATCHER::CProductUpdater& updater = target->GetUpdater();
-    if ( !m_verbFuture.IsReady() || updater.IsBusy() )
-        return;
-    m_verbFutureActive = false;
+    for ( size_t i=0; i<m_verbQueued.size(); ++i )
+    {
+        TTarget* target = m_coordinator->FindTarget( m_verbQueued[ i ] );
+        if ( GUCEF_NULL != target && ( target->IsBusy() || m_coordinator->HasPendingRequest( m_verbQueued[ i ] ) ) )
+            return;
+    }
+    ReportVerifyOrRepair();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPatchingServiceApp::ReportVerifyOrRepair( void )
+{GUCEF_TRACE;
 
     const bool repair = CCommandLine::VERB_REPAIR == m_commandLine.verb;
     const char* verb = CCommandLine::VerbToString( m_commandLine.verb );
-    const PATCHER::CProductUpdater::SJobResult result = updater.GetLastResult();
-    target->Refresh();
+    PRODMAN::CUpdateCoordinator::TJobEndVector ends;
+    m_coordinator->GetJobEndsSince( m_verbSerial, ends );
 
-    CORE::CString files;
-    for ( size_t i=0; i<result.damagedFiles.size() && i<20; ++i )
-        files += ( 0 == i ? "" : ", " ) + result.damagedFiles[ i ];
-    if ( result.damagedFiles.size() > 20 )
-        files += ", ...";
+    for ( size_t i=0; i<m_verbQueued.size(); ++i )
+    {
+        const CORE::CString& id = m_verbQueued[ i ];
+        const TTarget::SJobEnd* latest = GUCEF_NULL;
+        for ( size_t e=0; e<ends.size(); ++e )
+        {
+            if ( ends[ e ].targetId == id )
+                latest = &ends[ e ];
+        }
+        if ( GUCEF_NULL == latest )
+        {
+            Say( CORE::CString( verb ) + " " + id + ": failed: the job did not run" );
+            ++m_verbFailures;
+            continue;
+        }
 
-    if ( !result.success )
-    {
-        Say( CORE::CString( verb ) + " " + id + ": failed: " + result.error );
-        ++m_verbFailures;
+        CORE::CString files;
+        for ( size_t f=0; f<latest->damagedFiles.size() && f<20; ++f )
+            files += ( 0 == f ? "" : ", " ) + latest->damagedFiles[ f ];
+        if ( latest->damagedFileCount > 20 )
+            files += ", ...";
+
+        if ( !latest->success )
+        {
+            Say( CORE::CString( verb ) + " " + id + ": failed: " + latest->error );
+            ++m_verbFailures;
+        }
+        else
+        if ( TEngineEvents::OUTCOME_VERIFIED_INTACT == latest->outcome )
+        {
+            Say( CORE::CString( verb ) + " " + id + ": intact, " + VersionText( latest->installedSequence, latest->targetVersion ) );
+        }
+        else
+        if ( TEngineEvents::OUTCOME_VERIFIED_DAMAGED == latest->outcome )
+        {
+            Say( CORE::CString( verb ) + " " + id + ": damaged: " + CORE::ToString( latest->damagedFileCount ) + " files differ from the release: " + files );
+            ++m_verbFailures;
+        }
+        else
+        if ( repair && TEngineEvents::OUTCOME_REPAIRED == latest->outcome )
+        {
+            Say( "repair " + id + ": repaired " + CORE::ToString( latest->damagedFileCount ) + " files: " + files );
+        }
+        else
+        {
+            Say( CORE::CString( verb ) + " " + id + ": " + TEngineEvents::OutcomeToString( latest->outcome ) );
+        }
     }
-    else
-    if ( TEngineEvents::OUTCOME_VERIFIED_INTACT == result.outcome )
+    EndVerb( 0 == m_verbFailures ? ExitOk : ExitFailure );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPatchingServiceApp::StartLaunch( void )
+{GUCEF_TRACE;
+
+    // SelectTargets() gave the one target the command line names
+    const CORE::CString id = m_verbTargets.empty() ? CORE::CString::Empty : m_verbTargets[ 0 ];
+    TTarget* target = m_coordinator->FindTarget( id );
+    if ( GUCEF_NULL == target )
     {
-        Say( CORE::CString( verb ) + " " + id + ": intact, " + VersionText( result.installedSequence, result.targetVersion ) );
+        Say( "launch " + id + ": failed: there is no such target" );
+        EndVerb( ExitFailure );
+        return;
     }
-    else
-    if ( TEngineEvents::OUTCOME_VERIFIED_DAMAGED == result.outcome )
+    const PRODMAN::CUpdateTargetSettings& settings = target->GetSettings();
+    if ( settings.launch.IsEmpty() )
     {
-        Say( CORE::CString( verb ) + " " + id + ": damaged: " + CORE::ToString( (UInt32) result.damagedFiles.size() ) + " files differ from the release: " + files );
-        ++m_verbFailures;
-    }
-    else
-    if ( repair && TEngineEvents::OUTCOME_REPAIRED == result.outcome )
-    {
-        Say( "repair " + id + ": repaired " + CORE::ToString( (UInt32) result.damagedFiles.size() ) + " files: " + files );
-    }
-    else
-    {
-        Say( CORE::CString( verb ) + " " + id + ": " + TEngineEvents::OutcomeToString( result.outcome ) );
+        Say( "launch " + id + ": the target has no launch plan: the setting \"launch\" names the executable" );
+        EndVerb( ExitUsage );
+        return;
     }
 
-    ++m_verbIndex;
-    StartNextVerifyOrRepair();
+    // a product the verb does not wait for outlives the verb: it is started detached whatever the plan says
+    CORE::CString reason;
+    m_verbFuture = m_launcher.LaunchAsync( settings, &reason, true );
+    if ( !reason.IsNULLOrEmpty() )
+    {
+        Say( "launch " + id + ": failed: " + reason );
+        EndVerb( ExitFailure );
+        return;
+    }
+    m_verbFutureActive = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPatchingServiceApp::UpdateLaunch( void )
+{GUCEF_TRACE;
+
+    if ( !m_verbFutureActive || m_launcher.IsBusy() )
+        return;
+    m_verbFutureActive = false;
+
+    const CORE::CString id = m_verbTargets.empty() ? CORE::CString::Empty : m_verbTargets[ 0 ];
+    PRODMAN::CProductLauncher::SResult result;
+    if ( !m_launcher.GetLastResult( result ) )
+    {
+        Say( "launch " + id + ": failed: the launch ended without a result" );
+        EndVerb( ExitFailure );
+        return;
+    }
+    if ( !result.started )
+    {
+        Say( "launch " + id + ": failed: " + result.error );
+        EndVerb( ExitFailure );
+        return;
+    }
+    if ( !result.exited )
+    {
+        Say( "launch " + id + ": started " + result.executable + " as the process " + CORE::ToString( result.processId ) );
+        EndVerb( ExitOk );
+        return;
+    }
+    if ( !result.error.IsNULLOrEmpty() )
+    {
+        Say( "launch " + id + ": the process " + CORE::ToString( result.processId ) + " ended with the exit code " + CORE::ToString( result.exitCode ) + ": " + result.error );
+        EndVerb( ExitFailure );
+        return;
+    }
+    Say( "launch " + id + ": started " + result.executable + " as the process " + CORE::ToString( result.processId ) +
+         ", it ended with the exit code " + CORE::ToString( result.exitCode ) );
+    EndVerb( 0 == result.exitCode ? ExitOk : ExitFailure );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1426,6 +1574,16 @@ CPatchingServiceApp::ReportStatus( void )
         node->SetAttribute( "handedOver", status.handedOver );
         node->SetAttribute( "availableSequence", status.availableSequence );
         node->SetAttribute( "lastError", lastError );
+        CORE::CDataNode* packDeltas = node->AddChild( "packDeltas", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL != packDeltas )
+        {
+            packDeltas->SetAttribute( "enabled", status.packDeltas.enabled );
+            packDeltas->SetAttribute( "packsApplied", status.packDeltas.packsApplied );
+            packDeltas->SetAttribute( "packsFellBack", status.packDeltas.packsFellBack );
+            packDeltas->SetAttribute( "bytesSaved", status.packDeltas.bytesSaved );
+            packDeltas->SetAttribute( "packsMaintained", status.packDeltas.packsMaintained );
+            packDeltas->SetAttribute( "lastFallbackDetail", status.packDeltas.lastFallbackDetail );
+        }
         CORE::CString::StringVector bad;
         GetBadSequences( *target, bad );
         node->SetValuesOfChildByName( "badSequences", bad );
@@ -1502,10 +1660,15 @@ CPatchingServiceApp::RunPair( void )
     request.appVersion = AppName;
     m_commandLine.code.Clear();
 
+    // a key given with the pairing is the one the hub has to prove, whatever the settings pin
+    PRODMAN::CUpdateServiceSettings::SHub hubSettings = m_settings.hub;
+    if ( !m_commandLine.hubKey.IsNULLOrEmpty() )
+        hubSettings.key = m_commandLine.hubKey.Lowercase();
+
     DRNUTILS::CDeviceCredentials credentials;
     DRNUTILS::CDevicePairingClient::TPairingFailure failure = DRNUTILS::CDevicePairingClient::PAIRINGFAILURE_NONE;
     CORE::CString error;
-    const bool paired = PRODMAN::CFleetHubLink::Pair( m_settings.hub, GetCredentialStore(), request, credentials, error, &failure );
+    const bool paired = PRODMAN::CFleetHubLink::Pair( hubSettings, GetCredentialStore(), request, credentials, error, &failure );
     request.code.Clear();
     if ( !paired )
     {
@@ -1515,9 +1678,90 @@ CPatchingServiceApp::RunPair( void )
     }
     Say( "pair: paired with the hub " + DRNUTILS::CDevicePairingCrypto::FingerprintOfHex( credentials.serverStaticKeyHex ) + " as the device " +
          credentials.deviceId + "; the credentials are in the slot \"" + m_settings.hub.credentials + "\"" +
-         ( m_settings.hub.enabled ? CORE::CString::Empty : CORE::CString( " (the section Hub is not enabled yet)" ) ) );
+         ( m_settings.hub.enabled || !m_commandLine.saveHub.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( " (the section Hub is not enabled yet)" ) ) );
+    if ( !m_commandLine.saveHub.IsNULLOrEmpty() )
+    {
+        // the settings follow the pairing: the section Hub is on, with the address the node was told and the key it pinned
+        CORE::CString saveError;
+        const CORE::CString name = request.deviceName.IsNULLOrEmpty() ? m_settings.hub.name : request.deviceName;
+        if ( !SaveHubSection( m_commandLine.saveHub, credentials.serverStaticKeyHex, name, saveError ) )
+        {
+            Say( "pair: paired, but the settings file " + m_configFilePath + " could not be updated: " + saveError );
+            credentials.Wipe();
+            EndVerb( ExitFailure );
+            return;
+        }
+        Say( "pair: the section Hub of " + m_configFilePath + " is enabled with the address " + m_commandLine.saveHub );
+    }
     credentials.Wipe();
     EndVerb( ExitOk );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPatchingServiceApp::SaveHubSection( const CORE::CString& sessionAddress, const CORE::CString& keyHex, const CORE::CString& name, CORE::CString& error )
+{GUCEF_TRACE;
+
+    // the settings file is read again as a document and only the section Hub of it is changed: nothing else of the file is touched
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString configDir = CORE::StripFilename( m_configFilePath );
+    const CORE::CString fileName = m_configFilePath.CutChars( configDir.Length() + 1, true );
+    const CORE::CString archiveName = "GUPPatchingServiceConfigWrite";
+    const CORE::CString mountPath = "config-write";
+    if ( configDir.IsNULLOrEmpty() || !vfs.AddRoot( configDir, archiveName, true, false, mountPath ) )
+    {
+        error = "the directory of the settings cannot be mounted writeable";
+        return false;
+    }
+    bool saved = false;
+    CORE::CDataNode document;
+    const CORE::CString vfsPath = mountPath + "/" + fileName;
+    if ( PATCHER::CVfsDocumentFile::LOAD_OK != PATCHER::CVfsDocumentFile::LoadNode( vfs, vfsPath, "json", document ) )
+    {
+        error = "the settings file cannot be read as JSON";
+    }
+    else
+    {
+        CORE::CDataNode* section = document.FindChild( ConfigSectionName );
+        CORE::CDataNode* hub = GUCEF_NULL == section ? GUCEF_NULL : section->FindOrAddChild( "Hub", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == hub )
+        {
+            error = "the settings file has no section \"" + ConfigSectionName + "\"";
+        }
+        else
+        {
+            hub->SetAttribute( "enabled", true );
+            hub->SetAttribute( "key", keyHex );
+            if ( !name.IsNULLOrEmpty() )
+                hub->SetAttribute( "name", name );
+            hub->DelChild( "addresses" );
+            hub->DelAttribute( "addresses" );
+            CORE::CString::StringVector addresses;
+            addresses.push_back( sessionAddress );
+            hub->SetValuesOfChildByName( "addresses", addresses );
+
+            // refused by the settings as they would be read: nothing is written then
+            PRODMAN::CUpdateServiceSettings check;
+            if ( !check.Load( *section, error ) || !check.IsValid( error ) )
+            {
+                error = "the settings would not be valid: " + error;
+            }
+            else
+            {
+                CORE::CDynamicBuffer bytes;
+                if ( !PATCHER::CVfsDocumentFile::NodeToBytes( document, "json", bytes ) )
+                    error = "the JSON codec is not there";
+                else
+                if ( !PATCHER::CVfsDocumentFile::StoreBytesAtomically( vfs, vfsPath, bytes ) )
+                    error = "the file cannot be written";
+                else
+                    saved = true;
+            }
+        }
+    }
+    vfs.UnmountArchiveByName( archiveName );
+    return saved;
 }
 
 /*-------------------------------------------------------------------------*/

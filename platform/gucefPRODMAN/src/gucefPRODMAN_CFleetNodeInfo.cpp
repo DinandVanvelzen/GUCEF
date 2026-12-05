@@ -50,6 +50,7 @@ CFleetNodeInfo::CFleetNodeInfo( void )
     , os()
     , arch()
     , capabilities()
+    , orderKindMask( 0 )
     , approved( false )
     , connected( false )
     , targets()
@@ -66,6 +67,7 @@ CFleetNodeInfo::CFleetNodeInfo( const CFleetNodeInfo& src )
     , os( src.os )
     , arch( src.arch )
     , capabilities( src.capabilities )
+    , orderKindMask( src.orderKindMask )
     , approved( src.approved )
     , connected( src.connected )
     , targets( src.targets )
@@ -93,6 +95,7 @@ CFleetNodeInfo::operator=( const CFleetNodeInfo& src )
         os = src.os;
         arch = src.arch;
         capabilities = src.capabilities;
+        orderKindMask = src.orderKindMask;
         approved = src.approved;
         connected = src.connected;
         targets = src.targets;
@@ -111,6 +114,7 @@ CFleetNodeInfo::operator==( const CFleetNodeInfo& other ) const
            os == other.os                       &&
            arch == other.arch                   &&
            capabilities == other.capabilities   &&
+           orderKindMask == other.orderKindMask &&
            approved == other.approved           &&
            connected == other.connected         &&
            targets == other.targets;
@@ -123,6 +127,15 @@ CFleetNodeInfo::operator!=( const CFleetNodeInfo& other ) const
 {GUCEF_TRACE;
 
     return !( *this == other );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CFleetNodeInfo::SupportsOrderKind( TFleetOrderKind kind ) const
+{GUCEF_TRACE;
+
+    return FLEETORDERKIND_UPDATE == kind || 0 != ( orderKindMask & FleetOrderKindBit( kind ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -164,6 +177,15 @@ CFleetNodeInfo::Serialize( CORE::CDataNode& domRootNode                        ,
     domRootNode.SetAttribute( "connected", connected );
     if ( !domRootNode.SetValuesOfChildByName( "capabilities", capabilities ) )
         return false;
+    if ( 0 != orderKindMask )
+    {
+        CORE::CString::StringVector kinds;
+        for ( UInt32 k=0; k<(UInt32) FLEETORDERKIND_COUNT; ++k )
+            if ( 0 != ( orderKindMask & FleetOrderKindBit( (TFleetOrderKind) k ) ) )
+                kinds.push_back( FleetOrderKindToString( (TFleetOrderKind) k ) );
+        if ( !domRootNode.SetValuesOfChildByName( "orderKinds", kinds ) )
+            return false;
+    }
 
     CORE::CDataNode* targetList = domRootNode.AddChild( "targets", GUCEF_DATATYPE_ARRAY );
     if ( GUCEF_NULL == targetList )
@@ -192,6 +214,15 @@ CFleetNodeInfo::Deserialize( const CORE::CDataNode& domRootNode                 
     connected = domRootNode.GetAttributeValueOrChildValueByName( "connected" ).AsBool( false, true );
     capabilities.clear();
     domRootNode.GetValuesOfChildByName( "capabilities", capabilities );
+    orderKindMask = 0;
+    CORE::CString::StringVector kinds;
+    domRootNode.GetValuesOfChildByName( "orderKinds", kinds );
+    for ( size_t k=0; k<kinds.size(); ++k )
+    {
+        TFleetOrderKind kind = FLEETORDERKIND_UPDATE;
+        if ( TryParseFleetOrderKind( kinds[ k ], kind ) )
+            orderKindMask |= FleetOrderKindBit( kind );
+    }
 
     bool allRead = true;
     targets.clear();

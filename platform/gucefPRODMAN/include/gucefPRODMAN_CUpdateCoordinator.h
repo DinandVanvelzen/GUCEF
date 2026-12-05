@@ -63,6 +63,13 @@ namespace PRODMAN {
  *    stops and starts its dependents in the stop and start orders. An apply that is not forced also waits for the
  *    policy of its target (AUTOMATIC) and its maintenance window; a forced one (an explicit command, a force push
  *    order) does not.
+ *  - Verify and repair are requests of the same queue and the same state machine. A verify rehashes the install against
+ *    the release it holds and changes nothing; a repair restores what differs, stopping the target and its dependents
+ *    before and starting them after, in the stop and start orders, and so waits as an apply does while a related target
+ *    runs any job and for the lock of the install. Both are explicit commands: the policy and the maintenance window do
+ *    not hold them back. They scan the install and are capped together: at most GetMaxParallelScans() run at once over
+ *    all targets. A repair that is under way is not stopped by CancelRequest(), as an apply is not, and Shutdown() waits
+ *    for it. Their job ends carry the files that differed (CUpdateTarget::SJobEnd::damagedFiles).
  *  - The schedule of a target (a UTC cron expression) is evaluated on the time given to Update(), as the job
  *    scheduler of gucefCORE evaluates its schedules (CORE::CSchedule): occurrences that were missed while the
  *    process was not looking are coalesced into one run; a clock that goes back before the latest occurrence handled
@@ -91,6 +98,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinator : public CORE::CTSGNotifier
     static void RegisterEvents( void );
 
     static const UInt32 DefaultMaxParallelPrepares = 2;
+    static const UInt32 DefaultMaxParallelScans = 2;
     static const UInt32 MaxJournalEntries = 256;
     static const UInt32 DefaultShutdownApplyWaitMs = 60000;
 
@@ -99,7 +107,9 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinator : public CORE::CTSGNotifier
         REQUEST_CHECK = 0   ,
         REQUEST_PREPARE     ,
         REQUEST_APPLY       ,
-        REQUEST_UPDATE
+        REQUEST_UPDATE      ,
+        REQUEST_VERIFY      ,
+        REQUEST_REPAIR
     };
     typedef enum ERequestKind TRequestKind;
 
@@ -148,10 +158,30 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinator : public CORE::CTSGNotifier
     /** Replaces the targets: only while none of the current ones runs a job; false with the error for an invalid set */
     bool SetTargets( const TUpdateTargetSettingsVector& targets, CORE::CString& error );
 
+    /**
+     *  Adds one target to the targets the coordinator has, while the others keep running their jobs: what a launcher needs
+     *  to install a product while another one downloads. The target has no dependencies (a product of a launcher stands on
+     *  its own) and its id is not one of a target that is there. The stop and start orders are computed again; the target
+     *  pointers that were handed out stay valid, their indexes may change. False with the error otherwise, after Shutdown()
+     *  too
+     */
+    bool AddTarget( const CUpdateTargetSettings& target, CORE::CString& error );
+
+    /**
+     *  Removes a target that runs no job, has no request queued and that no other target depends on; the pointers of the
+     *  other targets stay valid. False with the error otherwise
+     */
+    bool RemoveTarget( const CORE::CString& targetId, CORE::CString& error );
+
     /** The most prepares that run at once over all targets; at least 1 */
     void SetMaxParallelPrepares( UInt32 maxPrepares );
 
     UInt32 GetMaxParallelPrepares( void ) const;
+
+    /** The most verifies and repairs that run at once over all targets; at least 1 */
+    void SetMaxParallelScans( UInt32 maxScans );
+
+    UInt32 GetMaxParallelScans( void ) const;
 
     UInt32 GetTargetCount( void ) const;
 
@@ -168,6 +198,9 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinator : public CORE::CTSGNotifier
 
     /** The helper that applies the update of the targets of the kind selfUpdate (not owned), given to every target now and later */
     void SetSelfUpdateLauncher( ISelfUpdateLauncher* launcher );
+
+    /** The strategies that deliver packs by deltas (not owned), given to the engine of every target now and later; GUCEF_NULL for none */
+    void SetContentUpdateRegistry( const PATCHER::CContentUpdateRegistry* registry );
 
     /** The target of the product on the channel (a target without a channel takes any); GUCEF_NULL for none */
     CUpdateTarget* FindTargetFor( const CORE::CString& product, const CORE::CString& channel ) const;
@@ -190,6 +223,12 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinator : public CORE::CTSGNotifier
     bool RequestPrepare( const CORE::CString& targetId, const CORE::CString& tag = CORE::CString::Empty, CORE::CString* reason = GUCEF_NULL );
     bool RequestApply( const CORE::CString& targetId, const CORE::CString& tag = CORE::CString::Empty, bool force = false, CORE::CString* reason = GUCEF_NULL );
     bool RequestUpdate( const CORE::CString& targetId, const CORE::CString& tag = CORE::CString::Empty, bool force = false, CORE::CString* reason = GUCEF_NULL );
+
+    /** A verify of the install of the target, see the class description; always an explicit command */
+    bool RequestVerify( const CORE::CString& targetId, const CORE::CString& tag = CORE::CString::Empty, CORE::CString* reason = GUCEF_NULL );
+
+    /** A repair of the install of the target, see the class description; always an explicit command */
+    bool RequestRepair( const CORE::CString& targetId, const CORE::CString& tag = CORE::CString::Empty, CORE::CString* reason = GUCEF_NULL );
 
     /**
      *  Queues what a run of the target's schedule queues, by its policy: a check (MANUAL), a prepare (DOWNLOAD_ONLY) or
@@ -292,6 +331,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinator : public CORE::CTSGNotifier
     void StartRequests( UInt64 nowUtcMs );
     bool IsRelatedBusy( const CORE::CString& targetId ) const;
     UInt32 CountRunningPrepares( void ) const;
+    UInt32 CountRunningScans( void ) const;
     bool HasRequestFor( const CORE::CString& targetId ) const;
 
     CUpdateCoordinator( const CUpdateCoordinator& src );                /**< not implemented */
@@ -301,6 +341,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinator : public CORE::CTSGNotifier
     CORE::CIServiceControl* m_serviceControl;
     IUpdateHealthProbeFactory* m_probeFactory;
     ISelfUpdateLauncher* m_selfUpdateLauncher;
+    const PATCHER::CContentUpdateRegistry* m_contentRegistry;
     TTargetVector m_targets;                    /**< in the start order */
     CORE::CString::StringVector m_stopOrder;
     CORE::CString::StringVector m_startOrder;
@@ -311,6 +352,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinator : public CORE::CTSGNotifier
     TJobEndVector m_journal;
     UInt64 m_nextSerial;
     UInt32 m_maxParallelPrepares;
+    UInt32 m_maxParallelScans;
     UInt64 m_applyLockWaitMs;
     UInt32 m_peakParallelPrepares;
     UInt32 m_relatedApplyOverlaps;

@@ -14,15 +14,18 @@
 set( HEADER_FILES 
   include/TestAndroidPlugin.h
   include/TestEosPlugin.h
+  include/TestEpicGlue.h
   include/TestFakeAndroid.h
   include/TestFakeEngine.h
   include/TestFakeEos.h
+  include/TestFakeEpicHost.h
   include/TestFakeHttp.h
   include/TestFakeSteam.h
   include/TestFakeSteamHost.h
   include/TestPluginLoading.h
   include/TestPluginsCommon.h
   include/TestSteamDetector.h
+  include/TestSteamGlue.h
   include/TestSteamOpenId2.h
   include/TestSteamPlugin.h
 )
@@ -30,9 +33,11 @@ set( HEADER_FILES
 set( SOURCE_FILES 
   src/TestAndroidPlugin.cpp
   src/TestEosPlugin.cpp
+  src/TestEpicGlue.cpp
   src/TestFakeHttp.cpp
   src/TestPluginLoading.cpp
   src/TestSteamDetector.cpp
+  src/TestSteamGlue.cpp
   src/TestSteamOpenId2.cpp
   src/TestSteamPlugin.cpp
   src/gucefAUTH_PluginsTestApp.cpp
@@ -53,11 +58,11 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} authpluginANDROID authpluginEOS authpluginSTEAM gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefWEB )
-target_link_libraries( ${MODULE_NAME} PUBLIC authpluginANDROID authpluginEOS authpluginSTEAM gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefWEB )
+add_dependencies( ${MODULE_NAME} authpluginANDROID authpluginEOS authpluginSTEAM gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefWEB pluginglueEPIC pluginglueSTEAM )
+target_link_libraries( ${MODULE_NAME} PUBLIC authpluginANDROID authpluginEOS authpluginSTEAM gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefMT gucefWEB pluginglueEPIC pluginglueSTEAM )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=gucefAUTH_PluginsTestApp;MODULE_NAME=gucefAUTH_PluginsTestApp" )
 
-include_directories( ../../common/include ../../common/test/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/AUTH/authpluginANDROID/include ../../plugins/AUTH/authpluginEOS/include ../../plugins/AUTH/authpluginSTEAM/include ../../plugins/SHARED/pluginglueEOS/include include )
+include_directories( ../../common/include ../../common/test/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/AUTH/authpluginANDROID/include ../../plugins/AUTH/authpluginEOS/include ../../plugins/AUTH/authpluginSTEAM/include ../../plugins/SHARED/pluginglueEOS/include ../../plugins/SHARED/pluginglueEPIC/include ../../plugins/SHARED/pluginglueSTEAM/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )
@@ -76,7 +81,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCOMCORE/src ../../platform/gucefCOMCORE/src/osx ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

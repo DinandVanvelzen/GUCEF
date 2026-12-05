@@ -1,5 +1,5 @@
 /*
- *  vfspluginGUPPACK: GUCEF VFS plugin presenting a share of another GUPPACK node as a VFS archive
+ *  vfspluginGUPPACK: GUCEF VFS plugin for the guppack asset package format
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");

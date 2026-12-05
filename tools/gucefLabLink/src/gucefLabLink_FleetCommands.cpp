@@ -116,7 +116,7 @@ DescribeOrder( const PRODMAN::CFleetOrderState& state, CORE::CString::StringVect
 {GUCEF_TRACE;
 
     const PRODMAN::CFleetOrder& order = state.order;
-    CORE::CString line = order.orderId + ": " + order.product + " " + order.channel + " " + CORE::ToString( order.sequence ) + ", " +
+    CORE::CString line = order.orderId + ": " + PRODMAN::FleetOrderKindToString( order.kind ) + " " + order.product + " " + order.channel + " " + CORE::ToString( order.sequence ) + ", " +
                          PRODMAN::FleetOrderModeToString( order.mode ) + ", " + PRODMAN::FleetOrderStrategyToString( order.strategy ) + ", " +
                          PRODMAN::FleetOrderStatusToString( state.status );
     if ( !state.statusReason.IsNULLOrEmpty() )
@@ -419,7 +419,7 @@ CFleetCommands::Describe( const CORE::CString& command, const CORE::CDataNode& a
                 for ( CORE::CDataNode::const_iterator o = inOrders->ConstBegin(); o != inOrders->ConstEnd(); ++o )
                 {
                     const CORE::CDataNode& entry = *(*o);
-                    lines.push_back( "  order " + Text( entry, "orderId" ) + " (" + Text( entry, "orderStatus" ) + "): " + Text( entry, "state" ) +
+                    lines.push_back( "  " + Text( entry, "kind" ) + " order " + Text( entry, "orderId" ) + " (" + Text( entry, "orderStatus" ) + "): " + Text( entry, "state" ) +
                                      ( Text( entry, "detail" ).IsNULLOrEmpty() ? CORE::CString::Empty : ", " + Text( entry, "detail" ) ) );
                 }
             }

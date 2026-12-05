@@ -13,10 +13,13 @@
 
 set( HEADER_FILES 
   include/GucefArchiver.h
+  include/GucefArchiver_CVfsRootSource.h
 )
 
 set( SOURCE_FILES 
   src/GucefArchiver.cpp
+  src/GucefArchiver_CVfsRootSource.cpp
+  src/GucefArchiver_Delta.cpp
   src/main.cpp
 )
 
@@ -35,11 +38,11 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefCORE gucefKAITAI gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefKAITAI gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} gucefCORE gucefGUPPACK gucefKAITAI gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefGUPPACK gucefKAITAI gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ARCHIVER_BUILD_MODULE;MODULE_CONSENSUS_NAME=GucefArchiver;MODULE_NAME=GucefArchiver" )
 
-include_directories( ../../common/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefKAITAI/includes ../../platform/gucefMT/include ../../platform/gucefVFS/include include )
+include_directories( ../../common/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefGUPPACK/include ../../platform/gucefKAITAI/includes ../../platform/gucefMT/include ../../platform/gucefVFS/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCORE/include/android )
@@ -58,7 +61,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

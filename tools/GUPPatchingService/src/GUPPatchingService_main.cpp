@@ -81,6 +81,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
@@ -105,11 +110,6 @@
 #include "gucefPRODMAN_CProdManGlobal.h"
 #define GUCEF_PRODMAN_CPRODMANGLOBAL_H
 #endif /* GUCEF_PRODMAN_CPRODMANGLOBAL_H ? */
-
-#ifndef GUCEF_VFSPLUGIN_PATCHER_CPATCHERVIEWGLOBAL_H
-#include "vfspluginPATCHER_CPatcherViewGlobal.h"
-#define GUCEF_VFSPLUGIN_PATCHER_CPATCHERVIEWGLOBAL_H
-#endif /* GUCEF_VFSPLUGIN_PATCHER_CPATCHERVIEWGLOBAL_H ? */
 
 #ifndef GUCEF_OSMAIN_H
 #include "gucef_osmain.h"
@@ -198,22 +198,22 @@ GUCEF_OSSERVICEMAIN_BEGIN( "GUPPatchingService" )
         logManager.RemoveLogger( console.GetLogger() );
         return parsed ? TApp::ExitOk : TApp::ExitUsage;
     }
-    if ( TCommandLine::VERB_LAUNCH == commandLine.verb )
-    {
-        GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, "launch " << commandLine.target << ": not available: the target settings have no launch plan in this version" );
-        logManager.FlushLogs();
-        logManager.RemoveLogger( console.GetLogger() );
-        return TApp::ExitUsage;
-    }
-
     // the files: given ones, else the defaults beside the executable
     #ifdef GUCEF_DEBUG_MODE
     const CORE::CString bootstrapName = CORE::CString( TApp::AppName ) + "_bootstrap_d.ini";
     #else
     const CORE::CString bootstrapName = CORE::CString( TApp::AppName ) + "_bootstrap.ini";
     #endif
-    const CORE::CString bootstrapPath = commandLine.bootstrapConfigPath.IsNULLOrEmpty() ? BesideExecutable( bootstrapName ) : CORE::RelativePath( commandLine.bootstrapConfigPath );
-    const CORE::CString configPath = commandLine.configPath.IsNULLOrEmpty() ? BesideExecutable( CORE::CString( TApp::AppName ) + ".json" ) : CORE::RelativePath( commandLine.configPath );
+    // the arguments, else the environment (a Windows service gets its environment from the service control manager even where
+    // it is not sure to get arguments: GUP_CONFIG_PATH and GUP_BOOTSTRAP_CONFIG_PATH), else the files beside the executable
+    CORE::CString givenBootstrapPath = commandLine.bootstrapConfigPath;
+    if ( givenBootstrapPath.IsNULLOrEmpty() )
+        givenBootstrapPath = CORE::GetEnv( "GUP_BOOTSTRAP_CONFIG_PATH" );
+    CORE::CString givenConfigPath = commandLine.configPath;
+    if ( givenConfigPath.IsNULLOrEmpty() )
+        givenConfigPath = CORE::GetEnv( "GUP_CONFIG_PATH" );
+    const CORE::CString bootstrapPath = givenBootstrapPath.IsNULLOrEmpty() ? BesideExecutable( bootstrapName ) : CORE::RelativePath( givenBootstrapPath );
+    const CORE::CString configPath = givenConfigPath.IsNULLOrEmpty() ? BesideExecutable( CORE::CString( TApp::AppName ) + ".json" ) : CORE::RelativePath( givenConfigPath );
 
     CORE::CFileAccess* logAccess = GUCEF_NULL;
     CORE::CRollingFileAccess* rollingLogAccess = GUCEF_NULL;
@@ -239,9 +239,6 @@ GUCEF_OSSERVICEMAIN_BEGIN( "GUPPatchingService" )
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, TApp::AppName << ": the bootstrap file \"" << bootstrapPath << "\" is not there: no plugins are loaded" );
             configStore.SetConfigFile( configPath );
             const bool loaded = configStore.LoadConfig();
-
-            // the release views of the repositories: the tool links the plugin, its archive type is there either way
-            VFSPLUGIN::PATCHERVIEW::CPatcherViewGlobal::Instance();
 
             // a load that failed anywhere leaves the VFS uninitialised, so the work would never start: it is a failure as a whole
             CORE::CString error;
@@ -309,9 +306,8 @@ GUCEF_OSSERVICEMAIN_BEGIN( "GUPPatchingService" )
         app = GUCEF_NULL;
     }
 
-    // the plugins go while everything they use is alive; the release view type of the linked plugin with them
+    // the plugins go while everything they use is alive
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadAll();
-    VFSPLUGIN::PATCHERVIEW::CPatcherViewGlobal::Deinstance();
 
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, TApp::AppName << ": exit code " << exitCode );
     logManager.FlushLogs();

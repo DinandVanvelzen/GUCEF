@@ -57,6 +57,7 @@ CUpdateOrderRecord::CUpdateOrderRecord( void )
     , targetId()
     , product()
     , channel()
+    , kind( FLEETORDERKIND_UPDATE )
     , sequence( 0 )
     , manifestSha256()
     , state( FLEETNODESTATE_PENDING )
@@ -75,6 +76,7 @@ CUpdateOrderRecord::CUpdateOrderRecord( const CUpdateOrderRecord& src )
     , targetId( src.targetId )
     , product( src.product )
     , channel( src.channel )
+    , kind( src.kind )
     , sequence( src.sequence )
     , manifestSha256( src.manifestSha256 )
     , state( src.state )
@@ -105,6 +107,7 @@ CUpdateOrderRecord::operator=( const CUpdateOrderRecord& src )
         targetId = src.targetId;
         product = src.product;
         channel = src.channel;
+        kind = src.kind;
         sequence = src.sequence;
         manifestSha256 = src.manifestSha256;
         state = src.state;
@@ -122,7 +125,7 @@ CUpdateOrderRecord::operator==( const CUpdateOrderRecord& other ) const
 {GUCEF_TRACE;
 
     return orderId == other.orderId && targetId == other.targetId && product == other.product && channel == other.channel &&
-           sequence == other.sequence && manifestSha256 == other.manifestSha256 && state == other.state && detail == other.detail &&
+           kind == other.kind && sequence == other.sequence && manifestSha256 == other.manifestSha256 && state == other.state && detail == other.detail &&
            verifiedSequence == other.verifiedSequence && updatedUtcMs == other.updatedUtcMs;
 }
 
@@ -151,7 +154,9 @@ CUpdateOrderRecord::Serialize( CORE::CDataNode& domRootNode                     
                                const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
 
-    domRootNode.SetAttribute( "version", CurrentVersion );
+    domRootNode.SetAttribute( "version", FLEETORDERKIND_UPDATE == kind ? (UInt32) 1 : CurrentVersion );
+    if ( FLEETORDERKIND_UPDATE != kind )
+        domRootNode.SetAttribute( "kind", FleetOrderKindToString( kind ) );
     domRootNode.SetAttribute( "orderId", orderId );
     domRootNode.SetAttribute( "targetId", targetId );
     domRootNode.SetAttribute( "product", product );
@@ -181,6 +186,10 @@ CUpdateOrderRecord::Deserialize( const CORE::CDataNode& domRootNode             
     channel = domRootNode.GetAttributeValueOrChildValueByName( "channel" ).AsString( CORE::CString::Empty, true );
     sequence = domRootNode.GetAttributeValueOrChildValueByName( "sequence" ).AsUInt64( 0, true );
     manifestSha256 = domRootNode.GetAttributeValueOrChildValueByName( "manifestSha256" ).AsString( CORE::CString::Empty, true );
+    kind = FLEETORDERKIND_UPDATE;
+    const CORE::CString kindText = domRootNode.GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true );
+    if ( !kindText.IsNULLOrEmpty() && !TryParseFleetOrderKind( kindText, kind ) )
+        return false;
     detail = domRootNode.GetAttributeValueOrChildValueByName( "detail" ).AsString( CORE::CString::Empty, true );
     verifiedSequence = domRootNode.GetAttributeValueOrChildValueByName( "verifiedSequence" ).AsUInt64( 0, true );
     updatedUtcMs = domRootNode.GetAttributeValueOrChildValueByName( "updatedUtcMs" ).AsUInt64( 0, true );

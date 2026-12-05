@@ -26,6 +26,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -129,6 +134,30 @@ PerformCommandLineTests( void )
         ASSERT_FALSE( ParseText( "pair|--hub|h:1|--code", commandLine, error ) );
         ASSERT_FALSE( ParseText( "update|--hub|h:1", commandLine, error ) );
         ASSERT_FALSE( ParseText( "status|code=K7QM-3XRD-9HTV-W2PA", commandLine, error ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CommandLine: the verb pair can take the code from an environment variable, pin the key of the hub and name the session address to keep" )
+    try
+    {
+        CCommandLine commandLine;
+        CORE::CString error;
+        CORE::SetEnvOverride( "GUPTEST_PAIRING_CODE", "K7QM-3XRD-9HTV-W2PA" );
+        ASSERT_TRUE( ParseText( "pair|--hub|hub.lab:47815|--code-env|GUPTEST_PAIRING_CODE|--hub-key|0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef|--save-hub|hub.lab:47814|--name|lab-03", commandLine, error ) );
+        ASSERT_TRUE( commandLine.code == "K7QM-3XRD-9HTV-W2PA" && commandLine.codeEnvironment == "GUPTEST_PAIRING_CODE" );
+        ASSERT_TRUE( commandLine.hubKey.Length() == 64 && commandLine.saveHub == "hub.lab:47814" && commandLine.deviceName == "lab-03" );
+
+        // a variable that holds nothing, a key that is no key, and the options of another verb
+        ASSERT_FALSE( ParseText( "pair|--hub|hub.lab:47815|--code-env|GUPTEST_NO_SUCH_VARIABLE", commandLine, error ) );
+        ASSERT_TRUE( error.HasSubstr( "--code-env" ) >= 0 );
+        ASSERT_FALSE( ParseText( "pair|--hub|h:1|--code-env|GUPTEST_PAIRING_CODE|--hub-key|abc", commandLine, error ) );
+        ASSERT_FALSE( ParseText( "status|--save-hub|h:1", commandLine, error ) );
+        ASSERT_FALSE( ParseText( "status|--hub-key|0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", commandLine, error ) );
+        CORE::SetEnvOverride( "GUPTEST_PAIRING_CODE", "" );
     }
     catch ( ... )
     {

@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "authpluginANDROID", "authpluginEOS", "authpluginSTEAM", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefWEB" } )
+links( { "authpluginANDROID", "authpluginEOS", "authpluginSTEAM", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefWEB", "pluginglueEPIC", "pluginglueSTEAM" } )
 
 configuration( {} )
-links( { "authpluginANDROID", "authpluginEOS", "authpluginSTEAM", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefWEB" } )
+links( { "authpluginANDROID", "authpluginEOS", "authpluginSTEAM", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefWEB", "pluginglueEPIC", "pluginglueSTEAM" } )
 
 
 configuration( {} )
@@ -50,15 +50,18 @@ vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/TestAndroidPlugin.h",
   "include/TestEosPlugin.h",
+  "include/TestEpicGlue.h",
   "include/TestFakeAndroid.h",
   "include/TestFakeEngine.h",
   "include/TestFakeEos.h",
+  "include/TestFakeEpicHost.h",
   "include/TestFakeHttp.h",
   "include/TestFakeSteam.h",
   "include/TestFakeSteamHost.h",
   "include/TestPluginLoading.h",
   "include/TestPluginsCommon.h",
   "include/TestSteamDetector.h",
+  "include/TestSteamGlue.h",
   "include/TestSteamOpenId2.h",
   "include/TestSteamPlugin.h"
  } )
@@ -70,9 +73,11 @@ vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/TestAndroidPlugin.cpp",
   "src/TestEosPlugin.cpp",
+  "src/TestEpicGlue.cpp",
   "src/TestFakeHttp.cpp",
   "src/TestPluginLoading.cpp",
   "src/TestSteamDetector.cpp",
+  "src/TestSteamGlue.cpp",
   "src/TestSteamOpenId2.cpp",
   "src/TestSteamPlugin.cpp",
   "src/gucefAUTH_PluginsTestApp.cpp"
@@ -80,7 +85,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/AUTH/authpluginANDROID/include", "../../plugins/AUTH/authpluginEOS/include", "../../plugins/AUTH/authpluginSTEAM/include", "../../plugins/SHARED/pluginglueEOS/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/AUTH/authpluginANDROID/include", "../../plugins/AUTH/authpluginEOS/include", "../../plugins/AUTH/authpluginSTEAM/include", "../../plugins/SHARED/pluginglueEOS/include", "../../plugins/SHARED/pluginglueEPIC/include", "../../plugins/SHARED/pluginglueSTEAM/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )
@@ -95,7 +100,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCOMCORE/include/osx", "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCOMCORE/include/osx", "../../platform/gucefCOMCORE/src", "../../platform/gucefCOMCORE/src/osx", "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin" } )

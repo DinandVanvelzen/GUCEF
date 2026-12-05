@@ -23,21 +23,26 @@ LOCAL_MODULE := gucefPATCHER_TestApp
 LOCAL_SRC_FILES := \
   src/TestApplyTransaction.cpp \
   src/TestChannelPointer.cpp \
+  src/TestClientView.cpp \
   src/TestHealthProbes.cpp \
   src/TestInstallScanner.cpp \
   src/TestInstallState.cpp \
   src/TestInstallStateStore.cpp \
+  src/TestKeyStatements.cpp \
+  src/TestPackDelta.cpp \
   src/TestPatcherUtils.cpp \
   src/TestProductUpdater.cpp \
   src/TestPublisherFixture.cpp \
   src/TestPublisherVerify.cpp \
   src/TestReleaseManifest.cpp \
   src/TestReleasePlanner.cpp \
+  src/TestReleasePromoter.cpp \
   src/TestReleasePublisher.cpp \
   src/TestReleaseSource.cpp \
   src/TestRepositoryLayout.cpp \
   src/TestScratchInstall.cpp \
   src/TestSignedDocument.cpp \
+  src/TestSourceTreeLinks.cpp \
   src/TestTransferStage.cpp \
   src/gucefPATCHER_TestApp.cpp
 
@@ -50,6 +55,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefPATCHER/include \

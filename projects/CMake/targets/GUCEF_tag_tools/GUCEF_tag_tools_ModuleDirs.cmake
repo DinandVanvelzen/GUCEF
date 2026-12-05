@@ -89,6 +89,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/DCSBruteInstalle
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/GUPPatchingService ${CMAKE_BINARY_DIR}/GUPPatchingService )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/GucefArchiver ${CMAKE_BINARY_DIR}/GucefArchiver )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/HDFiller ${CMAKE_BINARY_DIR}/HDFiller )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/Launcher ${CMAKE_BINARY_DIR}/Launcher )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/PatchSetGenerator ${CMAKE_BINARY_DIR}/PatchSetGenerator )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ProjectGen ${CMAKE_BINARY_DIR}/ProjectGen )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ProjectGenerator ${CMAKE_BINARY_DIR}/ProjectGenerator )

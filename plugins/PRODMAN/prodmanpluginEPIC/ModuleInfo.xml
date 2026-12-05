@@ -1,0 +1,31 @@
+<ModuleInfoEntry>
+    <Module Name="prodmanpluginEPIC" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefPRODMAN plugin: the store integration of the Epic Games launcher</DescriptionHeadline>
+            <DescriptionDetails>Implements the store integration interface of gucefPRODMAN for the Epic Games launcher over the detection of pluginglueEPIC and registers it as the provider "epic" when it loads: which installs the launcher owns, which components it verifies, how a product is started (through the launcher URI, or as a child process with the arguments of the launcher passed on unchanged when the launcher started us), the Epic store page of a product and the state of the launcher. Needs neither the Epic Online Services SDK nor a running launcher; the files of the launcher are json, read with the json data store codec plugin that the application loads.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="pluginglueEPIC" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefPRODMAN" />
+            <Dependency Name="pluginglueEPIC" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_PRODMANPLUGIN_EPIC_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

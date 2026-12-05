@@ -34,6 +34,11 @@
 #define GUCEF_PATCHER_CRELEASEMANIFEST_H
 #endif /* GUCEF_PATCHER_CRELEASEMANIFEST_H ? */
 
+#ifndef GUCEF_PATCHER_CSOURCETREEWALKER_H
+#include "gucefPATCHER_CSourceTreeWalker.h"
+#define GUCEF_PATCHER_CSOURCETREEWALKER_H
+#endif /* GUCEF_PATCHER_CSOURCETREEWALKER_H ? */
+
 #ifndef GUCEF_PATCHER_CRELEASEPUBLISHPROGRESS_H
 #include "gucefPATCHER_CReleasePublishProgress.h"
 #define GUCEF_PATCHER_CRELEASEPUBLISHPROGRESS_H
@@ -68,6 +73,12 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublishResult
     bool cancelled;
     CORE::CString::StringVector errors;         /**< what made the publish fail, the first one first */
     CORE::CString::StringVector warnings;       /**< what was skipped or changed without failing it */
+    CSourceTreeWalker::TSkippedVector skipped;  /**< the entries of the source that are not in the release, with the reason; the reserved directory is not listed */
+    UInt32 linkedFiles;                         /**< files that are links to files: published as copies of their target */
+    UInt32 linkedDirectories;                   /**< links to directories that were followed: published as copies of the tree */
+    UInt32 packsWithDeltas;                     /**< packs whose release carries links of a delta chain */
+    UInt32 packDeltasMade;                      /**< deltas made for this release (the others of a chain are carried over from the previous release) */
+    UInt64 packDeltaBytes;                      /**< the stored bytes of the deltas that were made */
 
     UInt64 sequence;                            /**< of the release that was published */
     UInt64 previousSequence;                    /**< of the pointer before the publish, 0 when there was none */

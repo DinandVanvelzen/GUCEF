@@ -153,6 +153,7 @@ CUpdateTargetSettings::CUpdateTargetSettings( void )
     , maxParallelFiles( 0 )
     , installLockPath()
     , selfUpdate( false )
+    , launch()
     , engine()
 {GUCEF_TRACE;
 
@@ -189,6 +190,7 @@ CUpdateTargetSettings::CUpdateTargetSettings( const CUpdateTargetSettings& src )
     , maxParallelFiles( src.maxParallelFiles )
     , installLockPath( src.installLockPath )
     , selfUpdate( src.selfUpdate )
+    , launch( src.launch )
     , engine( src.engine )
 {GUCEF_TRACE;
 
@@ -237,6 +239,7 @@ CUpdateTargetSettings::operator=( const CUpdateTargetSettings& src )
         maxParallelFiles = src.maxParallelFiles;
         installLockPath = src.installLockPath;
         selfUpdate = src.selfUpdate;
+        launch = src.launch;
         engine = src.engine;
     }
     return *this;
@@ -372,6 +375,21 @@ CUpdateTargetSettings::IsValid( CORE::CString& reason ) const
             reason = who + "has a maintenance window of no length; leave both ends empty for always";
             return false;
         }
+    }
+    if ( launch != CLaunchDescriptor() )
+    {
+        CORE::CString launchReason;
+        if ( !launch.IsValid( launchReason ) )
+        {
+            reason = who + "has an invalid launch plan: " + launchReason;
+            return false;
+        }
+    }
+    CORE::CString packDeltaReason;
+    if ( !engine.packDelta.IsValid( packDeltaReason ) )
+    {
+        reason = who + "has invalid settings for the pack deltas: " + packDeltaReason;
+        return false;
     }
     return true;
 }
@@ -624,6 +642,12 @@ CUpdateTargetSettings::Serialize( CORE::CDataNode& domRootNode                  
     domRootNode.SetAttribute( "maxParallelFiles", maxParallelFiles );
     domRootNode.SetAttribute( "installLockPath", installLockPath );
     domRootNode.SetAttribute( "selfUpdate", selfUpdate );
+    if ( launch != CLaunchDescriptor() )
+    {
+        CORE::CDataNode* launchNode = domRootNode.AddChild( "launch", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == launchNode || !launch.Serialize( *launchNode, settings ) )
+            return false;
+    }
 
     CORE::CDataNode* engineNode = domRootNode.AddChild( "engine", GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL == engineNode )
@@ -687,6 +711,10 @@ CUpdateTargetSettings::Deserialize( const CORE::CDataNode& domRootNode          
     maxParallelFiles = domRootNode.GetAttributeValueOrChildValueByName( "maxParallelFiles" ).AsUInt32( maxParallelFiles, true );
     installLockPath = domRootNode.GetAttributeValueOrChildValueByName( "installLockPath" ).AsString( installLockPath, true );
     selfUpdate = domRootNode.GetAttributeValueOrChildValueByName( "selfUpdate" ).AsBool( selfUpdate, true );
+
+    const CORE::CDataNode* launchNode = domRootNode.FindChild( "launch" );
+    if ( GUCEF_NULL != launchNode )
+        known = launch.Deserialize( *launchNode, settings ) && known;
 
     const CORE::CDataNode* engineNode = domRootNode.FindChild( "engine" );
     if ( GUCEF_NULL != engineNode )

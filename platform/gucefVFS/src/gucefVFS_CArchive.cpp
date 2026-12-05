@@ -217,8 +217,26 @@ bool
 CArchive::Refresh( CORE::CString& failureReason )
 {GUCEF_TRACE;
 
+    return REFRESH_FAILED != RefreshWithResult( failureReason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TRefreshResult
+CArchive::RefreshWithResult( CORE::CString& failureReason )
+{GUCEF_TRACE;
+
     failureReason.Clear();
-    return true;
+    return REFRESH_UNSUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CArchive::GetLastLoadFailureReason( void ) const
+{GUCEF_TRACE;
+
+    return CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/

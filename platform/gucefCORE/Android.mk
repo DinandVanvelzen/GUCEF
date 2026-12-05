@@ -346,6 +346,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CSha256.cpp \
   src/gucefCORE_CSha512.cpp \
   src/gucefCORE_CSimplisticPluginLoadLogic.cpp \
+  src/gucefCORE_CSingleInstance.cpp \
   src/gucefCORE_CSingleTaskDelegator.cpp \
   src/gucefCORE_CSlidingWindowThrottlePolicy.cpp \
   src/gucefCORE_CSoftwareCryptoCodecs.cpp \
@@ -409,6 +410,7 @@ LOCAL_SRC_FILES := \
   src/gucefCORE_CoreCodecTypes.cpp \
   src/gucefCORE_DataTableTypes.cpp \
   src/gucefCORE_EFileSystemAccessResult.cpp \
+  src/gucefCORE_FileManagerLauncher.cpp \
   src/gucefCORE_IFileSystemAccess.cpp \
   src/gucefCORE_IFileSystemIterator.cpp \
   src/gucefCORE_JobSchedulerTypes.cpp \

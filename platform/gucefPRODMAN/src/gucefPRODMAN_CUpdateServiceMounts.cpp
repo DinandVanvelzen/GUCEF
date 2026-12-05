@@ -526,8 +526,38 @@ CUpdateServiceMounts::TRefreshOutcome
 CUpdateServiceMounts::RefreshRepositoryArchive( const CUpdateRepositorySettings& repository, CORE::CString& detail )
 {GUCEF_TRACE;
 
-    detail = "the VFS has no refresh for an archive of the type \"" + repository.type + "\"";
-    return REFRESH_NOT_SUPPORTED;
+    // the archive of the mount says what its source did: only a change of the release is an event, and a type that has
+    // no source to follow is not asked again
+    if ( m_vfs.GetMountedArchive( repository.GetArchiveName() ).IsNULL() )
+    {
+        detail = "the mount \"" + repository.GetArchiveName() + "\" is not in the VFS";
+        return REFRESH_LOST;
+    }
+    CORE::CString reason;
+    const VFS::TRefreshResult result = m_vfs.RefreshArchiveWithResult( repository.GetArchiveName(), reason );
+    switch ( result )
+    {
+        case VFS::REFRESH_CHANGED:
+        {
+            detail = reason;
+            return REFRESH_SWITCHED;
+        }
+        case VFS::REFRESH_UNCHANGED:
+        {
+            detail = reason;
+            return REFRESH_UNCHANGED;
+        }
+        case VFS::REFRESH_UNSUPPORTED:
+        {
+            detail = "the archive of the type \"" + repository.type + "\" follows no source: it has no refresh";
+            return REFRESH_NOT_SUPPORTED;
+        }
+        default:
+        {
+            detail = reason;
+            return REFRESH_FAILED;
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

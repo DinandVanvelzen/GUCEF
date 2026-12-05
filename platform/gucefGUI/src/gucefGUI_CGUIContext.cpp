@@ -99,6 +99,11 @@
 #define GUCEF_GUI_CTABCONTROL_H
 #endif /* GUCEF_GUI_CTABCONTROL_H ? */
 
+#ifndef GUCEF_GUI_CCAROUSEL_H
+#include "gucefGUI_CCarousel.h"
+#define GUCEF_GUI_CCAROUSEL_H
+#endif /* GUCEF_GUI_CCAROUSEL_H ? */
+
 #ifndef GUCEF_GUI_CGROUPBOX_H
 #include "gucefGUI_CGroupBox.h"
 #define GUCEF_GUI_CGROUPBOX_H
@@ -2516,8 +2521,17 @@ CGUIContext::RenderFrame( UInt32 deltaInMs )
     // widgets with time based behaviour: animations, video, the caret
     TWidgetVector updating;
     for ( TWidgetSet::iterator i=m_widgets.begin(); i!=m_widgets.end(); ++i )
-        if ( (*i)->NeedsUpdate() )
+    {
+        if ( !(*i)->NeedsUpdate() )
+            continue;
+
+        // a widget in a part of another widget that is dormant (a slide that is not on screen) is not updated
+        bool allowed = true;
+        for ( const CWidget* ancestor=(*i)->m_parent; allowed && GUCEF_NULL != ancestor; ancestor=ancestor->m_parent )
+            allowed = ancestor->AllowsUpdateOf( **i );
+        if ( allowed )
             updating.push_back( *i );
+    }
     for ( UInt32 i=0; i<(UInt32)updating.size(); ++i )
         if ( m_widgets.find( updating[ i ] ) != m_widgets.end() )
             updating[ i ]->OnUpdate( deltaInMs );
@@ -2893,6 +2907,37 @@ CGUIContext::LayoutChildren( CWidget& widget )
         if ( GUCEF_NULL != scrollPanel )
         {
             LayoutScrollPanel( *scrollPanel );
+            return;
+        }
+    }
+
+    if ( registry.IsA( type, "Carousel" ) )
+    {
+        // the slides are in a widget of the carousel that cuts them off at the room they have; what else is below the carousel covers it
+        CCarousel* carousel = CWidget::As< CCarousel >( &widget );
+        if ( GUCEF_NULL != carousel )
+        {
+            carousel->OnLaidOut();
+            for ( UInt32 i=0; i<(UInt32)widget.m_children.size(); ++i )
+            {
+                CWidget& child = *widget.m_children[ i ];
+                if ( &child != carousel->GetViewportWidget() )
+                {
+                    PlaceWidget( child, widget.m_rect, false );
+                    continue;
+                }
+                const CRect view = carousel->GetViewportRect();
+                ApplyLayoutResult( child, CRect( widget.m_rect.left + view.left, widget.m_rect.top + view.top, view.width, view.height ) );
+                for ( UInt32 s=0; s<(UInt32)child.m_children.size(); ++s )
+                {
+                    CWidget& slide = *child.m_children[ s ];
+                    CRect slideArea;
+                    if ( carousel->GetSlideAreaInContext( &slide, slideArea ) )
+                        PlaceWidget( slide, slideArea, true );
+                    else
+                        PlaceWidget( slide, child.m_rect, false );
+                }
+            }
             return;
         }
     }

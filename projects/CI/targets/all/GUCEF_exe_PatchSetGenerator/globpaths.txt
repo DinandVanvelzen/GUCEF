@@ -2,13 +2,17 @@ common/include/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/monocypher/*
+platform/gucefAUTH/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
+platform/gucefDRNUTILS/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefMT/*
 platform/gucefPATCHER/*
+platform/gucefPRODMAN/*
 platform/gucefVFS/*
 platform/gucefWEB/*
 plugins/CORE/codecspluginMONOCYPHER/*

@@ -69,6 +69,7 @@ SHA-256, HMAC-SHA256 and HKDF-SHA256 are built into the GUCEF core codecs (`sha2
 | index file or single-file pack | `.guppack` | header, sections, and in the single-file layout the blocks |
 | volume | `.gupvol` (for example `game.000.gupvol`) | blocks of a split pack |
 | release catalog | `.gupcatalog` | signed list of the current generation of packs (section 4.18) |
+| delta pack | `.guppackdelta` | the difference between two versions of a pack, signed (section 14) |
 
 The extension `.gupvol` is deliberately not registered as an archive type, so that automatic mounting never treats a volume as an archive.
 
@@ -662,9 +663,35 @@ The VFS adds a leading `/` to the paths it uses; a reader strips that one leadin
 ### 5.2 Chunking into blocks
 
 * **Fixed chunking** (`chunkingMode` 0): the plain bytes of an entry are cut into pieces of the nominal block size (`1 << nominalBlockSizeLog2`, default 64 KiB; allowed range 16 KiB to 1 MiB). The last piece is shorter. No block has a plain size above 4 MiB.
-* **Content-defined chunking** (`chunkingMode` 1, the VARIABLE_BLOCKS bit): the writer cuts with the FastCDC algorithm, using the minimum, average and maximum sizes from the manifest item `cdcSizes`. This keeps block boundaries stable when bytes are inserted into a large entry. Maximum chunk size MUST NOT exceed 4 MiB.
+* **Content-defined chunking** (`chunkingMode` 1, the VARIABLE_BLOCKS bit): the writer cuts the plain bytes of an entry with the FastCDC algorithm as section 5.2.1 defines it, using the minimum, average and maximum sizes of the manifest item `cdcSizes` (the average is `1 << nominalBlockSizeLog2`). This keeps block boundaries stable when bytes are inserted into or removed from a large entry, so that only the blocks near the change differ. The minimum is at least 64, the maximum at most 4 MiB, and minimum < average < maximum. The entries of a pack that has VARIABLE_BLOCKS are cut like this, except stream-scope entries (below) and passthrough entries, which are opaque and are cut into pieces of the nominal block size; a reader does not depend on how a block was cut.
 * **Solid blocks**: a writer MAY pack several small entries (each at most a quarter of the nominal block size) into one solid block, in any deterministic order. Entries of unequal compression settings, or of data that an attacker controls and data that is secret, SHOULD NOT share a block.
 * **Stream-scope entries** are compressed first. The compressed stream is then cut into pieces of the nominal block size (the last piece is shorter); content-defined chunking does not apply to it. The pieces are stored raw (block `codecIdx` = `0xFFFF`).
+
+### 5.2.1 Content-defined chunking (FastCDC)
+
+The cut points depend on the bytes and on the three sizes only, never on how the bytes are delivered to the writer. For the plain bytes `d[0..n)` of an entry the writer repeatedly takes the length of the next chunk from the bytes that are left (`size` = the number of bytes left, at most the maximum are looked at):
+
+```
+gear[i] (i = 0..255): SplitMix64 from the state 0x47555050414B3031 ("GUPPAK01"):
+    state += 0x9E3779B97F4A7C15;  z = state;
+    z = (z xor (z >> 30)) * 0xBF58476D1CE4E5B9;  z = (z xor (z >> 27)) * 0x94D049BB133111EB;
+    gear[i] = z xor (z >> 31)                                   (all arithmetic modulo 2^64)
+bits      = floor(log2(average))
+maskSmall = the top (bits + 2) bits of a u64 set, the others zero
+maskLarge = the top (bits - 2) bits of a u64 set, the others zero
+
+next( d, size ):
+    if size <= minimum: return size
+    limit  = min( size, maximum );  normal = min( average, limit )
+    hash = 0;  i = minimum
+    while i < normal:  hash = (hash << 1) + gear[ d[i] ];  i += 1;  if (hash and maskSmall) == 0: return i
+    while i < limit:   hash = (hash << 1) + gear[ d[i] ];  i += 1;  if (hash and maskLarge) == 0: return i
+    return limit
+```
+
+The first `minimum` bytes of a chunk are not hashed. The last chunk of an entry is what is left and can be shorter than the minimum. An entry that is at most the minimum is one block.
+
+Test vector: the bytes `b[k]` of the stream of a 32-bit generator `x = seed * 2654435761 + 12345` (modulo 2^32, seed 5), `x = x * 1664525 + 1013904223` before each byte, `b[k] = x >> 24`, 1 000 000 bytes, cut with minimum 2048, average 8192, maximum 32768: 108 chunks, of which the first six have the lengths 10411, 4315, 2197, 10600, 8518 and 9574.
 
 ### 5.3 Key derivation
 
@@ -1083,7 +1110,11 @@ The names in this section describe the GUCEF implementation. They are not part o
 
 ### 12.1 Plugin and archive type
 
-The plugin `vfspluginGUPPACK` registers the VFS archive type `guppack` with the file extension `guppack`, and an archive writer for the same type. Load the plugin before mounting a pack. A mount names the index file (the `.guppack` file); volumes are found next to it by their derived names.
+The plugin `vfspluginGUPPACK` registers the VFS archive type `guppack` with the file extension `guppack`, and an archive writer for the same type. Load the plugin before mounting a pack. A mount names the index file (the `.guppack` file); volumes are found next to it by their derived names. The plugin is a thin adapter: the reference implementation of the format (parsing, reading, building, signatures, encryption) is the library `gucefGUPPACK` in `platform/gucefGUPPACK`, which tools and other plugins use directly without the VFS.
+
+The plugin also registers the read only archive type `guppackdelta` with the file extension `guppackdelta`, which shows a delta pack for inspection (the listing of what it adds, changes and deletes, the header as text); the settings, the policy and the key of the mount are those of a pack, `guppackdelta.base` names the base pack that the files that refer to it are read with, and a delta that the policy does not accept is not mounted.
+
+The archive type `guppack` with the setting `guppack.layers` (and the type `guppacklayers`, which always has layers) mounts a pack with an ordered chain of delta packs over it as one tree; section 14.14 rule 6 gives the rules of the chain and `GuppackPatchingGuide.md` section 4.5 the mount.
 
 Like other archive plugins, the archive supports mounting from a path and from an already opened resource (a pack inside another archive). When the application asks for automatic mounting of sub-archives, the archive mounts the entries described in section 8.6.
 
@@ -1097,6 +1128,7 @@ Settings are given as archive-specific settings of the mount. They may only make
 | `mapViewBytes` | size of a mapped view window; 0 disables mapping |
 | `verifyBlocks` | `always` switches on the `blockId` check of every fetch for a P0 pack (it is always on at P1 and above) |
 | `guppack.patches` | the patch packs of the mounted base, a comma separated list of file names in the directory of the index file, in the order of the chain (section 8.8). A name that is a path, a pack that does not extend the one before it, or a pack that the policy does not accept makes the whole mount fail |
+| `guppack.layers` | the delta packs that are laid over the mounted base, a comma separated list of file names in the directory of the index file, in the order of the versions that they make. They are listed and never looked for. A name that is a path, a layer that does not apply to the version below it (by its pack, its generation or its content), or a layer that the policy does not accept makes the whole mount fail, with the reason. A mount has patch packs or layers, not both |
 | `keyFile` | a key file for development; refused by a policy that forbids it |
 | `prefetchGroups` | names of load groups to prefetch after mounting |
 
@@ -1136,7 +1168,7 @@ The first matching rule decides. A `compression` of `null` stores the entry unco
 
 ### 12.5 Tools
 
-The `GucefArchiver` tool lists and extracts any mountable archive, including guppacks that its policy allows, and its `create=<file> input=<directory>` command builds an unsigned guppack (compression and scope as options). Signed packs, protected packs and patch packs are built through the builder interface of the plugin (`CGupPackBuilder`); a command that prints the header, the feature bits and the sections of a pack without decrypting anything is not part of the reference implementation yet. `GuppackPatchingGuide.md` describes the publishing of updates.
+The `GucefArchiver` tool lists and extracts any mountable archive, including guppacks that its policy allows, and its `create=<file> input=<directory>` command builds an unsigned guppack (compression and scope as options). Signed packs, protected packs and patch packs are built through the builder interface of the guppack library (`CGupPackBuilder` in `platform/gucefGUPPACK`). Its `delta=<file> base=<root> result=<root>` command makes a delta pack (section 14) with the keys and the trust that its options name, and its `inspect=<file>` command prints the header, the identity, the statistics and the entries of a pack or of a delta pack, never key material. Its `apply=<delta> target=<pack or directory>` command applies a delta (the block level update of section 14.14), its `compact=<output> base=<pack> layers=<delta,...>` command makes one pack of a pack and the delta packs over it, and its `recover=<path>` command completes or takes back an update that was cut. `GuppackPatchingGuide.md` describes the publishing of updates.
 
 ## 13. Test vectors
 
@@ -1150,8 +1182,283 @@ Test vectors make a reader or writer verifiable without access to the reference 
 | hidden P3 split pack | an index file and two volumes, hidden names |
 | negative packs | one pack per rule that MUST be refused: unknown incompat bit, duplicate section, flipped header feature bit, wrong section digest, swapped block through the location map, wrong key, decompression bomb, truncated volume, over-deep TLV nesting, rolled-back generation |
 | key derivation | input and output of `K(label)` for every label of section 5.3 |
+| chunking | the lengths of the chunks of a stream of bytes (section 5.2.1) |
+| delta pack | a signed delta pack between two small packs, with their content and the description of the instructions (section 14.15) |
 | path tags | canonical paths, lookup keys and tags for open and hidden packs |
 
 Test keys in the vectors are published test values and are never used in release builds.
 
-The directory `vectors/` next to this document holds the reference packs of the first four rows (an open pack, a signed pack, a protected pack and a split pack with hidden names), the test keys and the digest of the content of every entry. Its `README.md` describes how to use them. The negative cases and the key derivation are exercised by the tests of the reference implementation, which build the damaged packs themselves; they are not published as files.
+The directory `vectors/` next to this document holds the reference packs of the first four rows (an open pack, a signed pack, a protected pack and a split pack with hidden names), the test keys and the digest of the content of every entry, and the delta pack of section 14.15 with the two packs it is made from. Its `README.md` describes how to use them. The negative cases and the key derivation are exercised by the tests of the reference implementation, which build the damaged packs themselves; they are not published as files.
+
+## 14. Delta packs (`.guppackdelta`)
+
+This section is normative. It defines the delta pack: a file that holds the difference between two versions of a pack, so that the second version can be made from the first by a program that holds no content key. The format reuses the encodings of the pack (tables, TLV items, parameter blocks, the section table, the signed root and the sealing of sections). The reference implementation of the delta format is in the same library as that of the pack, `gucefGUPPACK`; the single-implementation rule of section 10.5 applies to both.
+
+### 14.1 Purpose and scope
+
+A delta pack:
+
+* names the **base**, the version of the pack that it applies to, and the **result**, the version that it makes, each by its **logical identity** (section 14.3) and not by the layout of any file;
+* lists, for each path that differs, an **instruction**: the path is added, deleted, has a changed content or has changed attributes, for files and for directories (sections 14.7 and 14.8);
+* gives, for each added or changed file, the **block level difference**: the blocks of the result content in order, of which the blocks that the base has are references and the others are carried by the delta, stored exactly as a pack stores them (compressed, and sealed when the pack is encrypted);
+* is **signed** with the pack key and **protected** like the pack: the same signature, trust policy, key and sealing rules apply (section 14.9);
+* can carry the **signed index of the result** (section 14.11), so that the result can be verified without any other input.
+
+A delta pack is a single file. A delta pack applies to one pack, which is a pack file with its volumes, and not to a chain of patch packs; a chain is brought to one pack (or to the files it serves) first. The extension of the file is `.guppackdelta`.
+
+### 14.2 File layout
+
+```
+offset 0                +-----------------------------------------------+
+                        | header (128 bytes)                            |
+dataOffset (128)        +-----------------------------------------------+
+                        | data region: the stored bytes of the blocks   |
+                        | that the delta carries                        |
+                        +-----------------------------------------------+
+                        | sections (stored bytes, each 8-byte aligned)  |
+sectionTableOffset      +-----------------------------------------------+
+                        | section table                                 |
+                        +-----------------------------------------------+
+```
+
+The order of the parts after the header is the order the reference writer uses; a reader MUST locate parts only through the offsets of the header and the section table. A delta can be written in one pass: the data region first, the sections and the header last.
+
+### 14.3 Logical identity of a version
+
+The identity of a version of a pack is the tuple **(packId, titleId, generation, kind, digest)**. It never depends on how the content is laid out in files, so a pack that was compacted, or built again with other volume sizes, is the same version as long as its signed content is the same.
+
+| `kind` | Name | `digest` |
+|---|---|---|
+| 1 | signed root | the **root digest** (section 4.3) of a pack that is signed and whose signature verified: SHA-256 of the `SignedRoot`. It covers every signed section and so the block table, the entries and the manifest, and not the volume layout |
+| 2 | content catalog | the **content catalog digest** of a root that is not a signed pack: a directory, a set of files, an archive of another format or a pack that is not signed |
+
+The content catalog digest is `SHA-256( "GUPPACK1/catalog" ‖ 0x00 ‖ u32 itemCount ‖ item* )`, where the items are in ascending bytewise order of their canonical path and each item is
+
+```
+u8 kind (0 file, 1 empty directory) ‖ LP(path) ‖ u64 size ‖ u8[32] contentDigest
+```
+
+`size` is that of the plain content of a file (0 for a directory). `contentDigest` is SHA-256 of the plain content of a file, and 32 zero bytes for a directory. The items are the files and the directories that have nothing below them; a directory that has entries follows from their paths. Two roots with the same files have the same digest whatever way they are stored, so a directory and a pack with equal content have the same one.
+
+The `packId` and `titleId` of a version that is not a signed pack are given by the person who makes the delta (they are those of the other root when that is a pack). The `generation` of the result MUST be greater than that of the base.
+
+### 14.4 Header
+
+The header is 128 bytes. All integers are little-endian.
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | u8[8] | `magic` = `GUPDELTA` |
+| 8 | u16 | `formatMajor` = 1 |
+| 10 | u16 | `formatMinor` = 0 |
+| 12 | u32 | `headerSize` = 128 |
+| 16 | u32 | `endianCheck` = `0x01020304` |
+| 20 | u32 | `headerCrc32`: CRC-32 of bytes `[0, 128)` with this field set to zero; detects damage only |
+| 24 | u64 | `compat`: bit 0 SIGNED, bit 1 RESULT_INDEX |
+| 32 | u64 | `incompat`: bit 0 PROTECTED_SECTIONS, bit 1 ENCRYPTED_BLOCKS, bit 2 VARIABLE_BLOCKS |
+| 40 | u8[16] | `packId` of the pack (the base and the result have the same) |
+| 56 | u8[16] | `titleId` |
+| 72 | u64 | `baseGeneration` |
+| 80 | u64 | `resultGeneration`, greater than `baseGeneration` |
+| 88 | u64 | `sectionTableOffset` |
+| 96 | u32 | `sectionCount`, 1 to 32 |
+| 100 | u32 | `sectionEntrySize`, 48 to 256 |
+| 104 | u64 | `dataOffset`, at least 128 |
+| 112 | u64 | `dataSize` |
+| 120 | u64 | reserved |
+
+**Versioning.** The delta has its own `formatMajor` and `formatMinor`, defined here as 1.0, and the rules of section 2 apply: a reader refuses a higher major version and accepts any minor within the major; a minor version only adds things that an older reader can skip (a new non-critical section or manifest item, bytes at the end of a record: a reader uses the `recordSize` of the table and ignores what it does not know) or that a feature bit announces. A writer writes the lowest version and the fewest feature bits that describe the delta. A header or section field that a later version gives a meaning to has a copy in the `Root`, as section 2.6 says.
+
+A reader MUST refuse a delta whose `formatMajor` is higher than it implements, whose `incompat` has a bit that it does not implement, whose header checksum does not match, or whose `dataOffset` and `dataSize` are not inside the file. The rules for `compat` bits that a reader does not know are those of section 2.2. SIGNED is set if and only if the sections `Root` and `SignatureTable` are present, RESULT_INDEX if and only if the section `ResultIndex` is present, ENCRYPTED_BLOCKS if the carried blocks are sealed, PROTECTED_SECTIONS if any section is protected, and VARIABLE_BLOCKS if and only if the manifest item `chunkingMode` is 1.
+
+### 14.5 Sections, signed root and signature
+
+The section table has the layout of section 3.3 (entries of at least 48 bytes) and the same rules for offsets, sizes, overlap and flags. The sections never use a codec (`codecIdx` = `0xFFFF`) and are not compressed in version 1.0. The type ids are not those of the pack sections, so that a sealed section of a pack cannot take the place of a section of a delta:
+
+| `typeId` | Name | Form | Critical | Signed | May be protected |
+|---|---|---|---|---|---|
+| `0x101` | `Root` | blob | yes | covered by the signature | no |
+| `0x102` | `SignatureTable` | table, 112-byte records (section 4.4) | yes | no | no |
+| `0x103` | `Manifest` | TLV blob | yes | yes | no |
+| `0x104` | `StringTable` | blob (section 4.6) | yes | yes | no |
+| `0x105` | `CodecTable` | table, 24-byte records (section 4.7) | yes | yes | no |
+| `0x106` | `CipherTable` | table, 24-byte records | yes | yes | no |
+| `0x107` | `KeyTable` | table, 48-byte records (section 4.8) | yes | yes | no |
+| `0x108` | `EntryTable` | table, 88-byte records (section 14.7) | yes | yes | yes |
+| `0x109` | `BlockRefTable` | table, 48-byte records (section 14.8) | yes | yes | no |
+| `0x10A` | `NewBlockTable` | table, 64-byte records (section 14.8) | yes | yes | no |
+| `0x10B` | `NameTable` | blob (section 14.7) | yes | yes | yes |
+| `0x10C` | `EntryExtensions` | TLV blob | yes | yes | yes |
+| `0x10D` | `ResultIndex` | blob (section 14.11) | no | yes | no |
+
+Every delta has the sections `0x103` to `0x10C` (a table may have no records). `Root` and `SignatureTable` are present in a signed delta, `ResultIndex` when the header says so. A section type that is not in this table is unknown: a reader skips it if it is not critical, and refuses the delta if it is. At most 1 GiB per section, `Root` and `SignatureTable` at most 1 MiB.
+
+**Root.** The `Root` is the only thing that the signature covers directly; it binds every other section by digest.
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | u8[16] | label = `GUPDELTA1/root` followed by two zero bytes |
+| 16 | u32 | `rootVersion` = 1 |
+| 20 | u32 | `rowCount` |
+| 24 | u16 | `formatMajor` (copy of the header) |
+| 26 | u16 | `formatMinor` (copy) |
+| 28 | u32 | `headerSize` (copy) |
+| 32 | u64 | `compat` (copy) |
+| 40 | u64 | `incompat` (copy) |
+| 48 | u8[16] | `packId` (copy) |
+| 64 | u8[16] | `titleId` (copy) |
+| 80 | u64 | `baseGeneration` (copy) |
+| 88 | u64 | `resultGeneration` (copy) |
+| 96 | u32 | `channel`: the release channel |
+| 100 | u32 | `claimedProfile`: 0 to 4, descriptive only |
+| 104 | 72 × `rowCount` | rows |
+
+A row is 72 bytes with the layout of a row of the signed root of a pack (section 4.3), one for every section other than `Root` and `SignatureTable`, in ascending order of `typeId`; every field of a row except `digest` equals the section table entry, and `digest` is the SHA-256 of the stored bytes of the section. The **root digest of the delta** is the SHA-256 of the `Root`. The **signature input** is the 14 bytes `"GUPDELTA1-SIG\0"` followed by the root digest (46 bytes). A signature is Ed25519 as in section 4.4.
+
+A reader of a signed delta verifies at least one signature of the signature table against a trust anchor of the policy for the channel of the root, and only then believes the root; it compares the copies in the root with the header, checks that every row agrees with the section table entry and that every section has a row, and verifies the digest of every section before it parses it. The rules of section 4.3 for the policy, the title, the pack and the generation apply: the policy accepts the delta only if it accepts the pack of the `packId` and `titleId` and a generation of `resultGeneration`.
+
+### 14.6 Manifest
+
+The manifest is a TLV blob (section 4.5). Items of version 1.0:
+
+| Type | Name | Value | Critical |
+|---|---|---|---|
+| 3 | `creatorTool` | string | no |
+| 4 | `chunkingMode` | u8: 0 fixed, 1 FastCDC. The chunking of the blocks of the result | yes |
+| 5 | `nominalBlockSizeLog2` | u8, 14 to 20 | no |
+| 6 | `cdcSizes` | u32 minimum, u32 average, u32 maximum block size; present with mode 1 | no |
+| 10 | `hashAlgorithm` | string `sha256` | yes |
+| 11 | `archiveType` | string; may repeat; `archiveTypeIdx` of an instruction is the 1-based ordinal | yes |
+| 20 | `baseVersion` | u32 `kind`, u8[32] `digest` of the identity of the base (section 14.3); the other fields of the identity are `packId`, `titleId` and `baseGeneration` of the header | yes |
+| 21 | `resultVersion` | the same for the result, with `resultGeneration` | yes |
+
+Items 20 and 21 are required. Because they are in the manifest, the binding is signed whenever the delta is signed.
+
+### 14.7 Instructions
+
+The `NameTable` is a blob of names, each `u16 length ‖ bytes` (a canonical path, section 5.1, at most 1024 bytes). The `EntryTable` has records of 88 bytes, in strictly ascending bytewise order of the name (no path twice):
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | u32 | `nameOffset` in the `NameTable` |
+| 4 | u8 | `operation`: 1 ADD, 2 DELETE, 3 CHANGE, 4 ATTRIBUTES |
+| 5 | u8 | `itemKind`: 0 file, 1 directory |
+| 6 | u16 | `flags`: bit 0 explicitDirectory (the result has an empty directory here), bit 1 hasContentDigest |
+| 8 | u32 | `resultEntryFlags`: the `flags` of the entry of the result in the `EntryTable` of the pack (section 4.11), 0 for a deletion |
+| 12 | u32 | `firstBlockRef` |
+| 16 | u32 | `blockRefCount` |
+| 20 | u32 | `offsetInFirstBlock`: where the entry starts in its first block, not zero only in a solid block |
+| 24 | u64 | `resultSize`: size of the content in the result, 0 for a deletion and a directory |
+| 32 | u64 | `baseSize`: size of the content in the base, 0 for an addition |
+| 40 | u32 | `extOffset`: offset in the `EntryExtensions` |
+| 44 | u32 | `extSize` |
+| 48 | u16 | `codecIdx`: the compression codec of the entry in the `CodecTable` of the delta, `0xFFFF` = none |
+| 50 | u16 | `archiveTypeIdx`: 1-based ordinal of the manifest items `archiveType`, `0xFFFF` = none |
+| 52 | u32 | reserved |
+| 56 | u8[32] | `contentDigest`: SHA-256 of the plain content of the entry in the result, valid with `hasContentDigest` |
+
+The operations:
+
+* **ADD**: the path exists in the result and not in the base. For a file the blocks of its content are given. For a directory, `explicitDirectory` is set when the directory has nothing below it in the result.
+* **DELETE**: the path exists in the base and not in the result. This is the **whiteout** of the path. The delta lists every deleted file and every deleted directory: a directory is deleted when no path of the result is the directory or below it, and the files below a deleted directory are deleted by instructions of their own. A patcher removes files before the directories that hold them.
+* **CHANGE**: a file whose content differs; its blocks are given.
+* **ATTRIBUTES**: a file whose content is the same and whose entry flags, archive type or extension items differ (for example the modification time). No blocks are given.
+
+A directory has the operations ADD and DELETE only and no blocks. A path is a file in both roots, or a directory in both: a path that is a file in the base and a directory in the result (or the other way round) cannot be expressed in one delta and is refused by the generator.
+
+`extOffset` and `extSize` address the extension items of the entry of the result (section 4.14) in the `EntryExtensions` section, a blob that is the concatenation of the TLV lists of the entries. `blockRefCount` blocks starting at `firstBlockRef` of the `BlockRefTable` are the blocks of the content of the entry in order; for an entry that is not stream compressed their plain sizes add up to `resultSize` (an entry in a solid block has one block, which holds at least `offsetInFirstBlock + resultSize` bytes; for a stream compressed entry the blocks hold the compressed stream).
+
+### 14.8 Blocks
+
+The `BlockRefTable` has records of 48 bytes, one for every block of the content of an added or changed file (the blocks of different entries are separate rows even where the block is the same):
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | u8[32] | `blockId`: SHA-256 of the stored bytes of the block (section 3.7) |
+| 32 | u32 | `plainSize` |
+| 36 | u32 | `flags`: bit 0 NEW: the delta carries the block |
+| 40 | u32 | `index`: with NEW the row of the `NewBlockTable`, whose `blockId` and `plainSize` MUST equal those of this row; without it the index of the block in the `BlockTable` of the base pack, or `0xFFFFFFFF` when the base is not a pack (a hint: the block is found by its `blockId`) |
+| 44 | u32 | reserved |
+
+The `NewBlockTable` has records of 64 bytes, one for every distinct block that the delta carries (a writer MUST NOT carry a block twice):
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | u8[32] | `blockId` |
+| 32 | u32 | `storedSize`, at most 8 MiB |
+| 36 | u32 | `plainSize`, at most 4 MiB |
+| 40 | u16 | `codecIdx`: row of the `CodecTable` of the delta, `0xFFFF` = stored raw |
+| 42 | u16 | `cipherIdx`: 0 (the one cipher of the delta) or `0xFFFF` |
+| 44 | u16 | `keyIdx`: 0 or `0xFFFF`, as `cipherIdx` |
+| 46 | u16 | `dictIdx`: `0xFFFF` |
+| 48 | u32 | `flags`: the block flags of the pack (section 4.10) |
+| 52 | u32 | reserved |
+| 56 | u64 | `dataOffset`: the position of the stored bytes in the data region |
+
+The stored bytes of a carried block are exactly the bytes that the pack stores for it, so a block id identifies the same bytes in the pack and in the delta, and a block of an encrypted pack is carried sealed, with no key involved. A reader MUST verify the SHA-256 of the stored bytes against the `blockId` whenever it reads a carried block. The `CodecTable` of the delta holds the compression codecs that the carried blocks and the instructions use, in the form of the pack table (section 4.7); the `CipherTable` and the `KeyTable` hold at most one row each: the cipher and the key (never its material) with which the carried blocks, and the sections that are protected, are sealed. A block that is sealed has its associated data from section 5.5 with the codec name and the parameter digest of its row in the `CodecTable` of the delta.
+
+**Reuse and the base.** A block of the result is a reference when the base has a block of the same `blockId`, and is carried otherwise. For a base that is not a pack the generator makes the blocks that the base content would have (14.12) to find what is the same.
+
+### 14.9 Protection
+
+A delta is protected like a pack (section 7):
+
+* **Signature.** A signed delta is accepted only when the policy has a trust anchor that verifies it (section 14.5). A policy that requires profile P1 or higher refuses an unsigned delta. The delta is signed with the pack key, not with a key of the release layer: it is authentic with respect to the pack it applies to, and the result is verified again against its own signed index.
+* **Sections.** With the incompat bit PROTECTED_SECTIONS the sections `EntryTable`, `NameTable` and `EntryExtensions` are sealed (section 5.10): `nonce ‖ ciphertext ‖ tag`, with the key `K_sec` and the nonce derived from `K_siv` of section 5.3, using the key row 0 and the title id of the header, and the section associated data of section 5.5 with `packId` of the header, `generation` = `resultGeneration`, the type id of the section in the delta (14.5), `sectionVersion` 1 and the `recordSize`. The names and the paths of the instructions are then visible only to the holder of the key.
+* **Blocks.** The carried blocks are sealed when the pack is (ENCRYPTED_BLOCKS), with the key of the pack.
+* **Profiles.** The profiles of section 7.2 apply: P2 and higher require every carried block to be sealed (a delta without blocks satisfies it), P3 requires the three sections to be protected. A policy decides whether a delta is good enough; nothing in the delta relaxes it.
+* **Keys.** The key provider of the policy gives the content key of the key row; a delta whose sections are protected and for which the provider has no key, or has another key, is refused.
+
+### 14.10 Limits
+
+A reader applies at least: 4 194 304 instructions, 16 777 216 block references, 16 777 216 carried blocks, 32 sections, 64 parameters per codec parameter block, name length 1024 bytes, block sizes of section 7.7, section sizes of section 14.5. A name must be a canonical path. A reader refuses a block reference whose `index` for a carried block is not a row of the `NewBlockTable` with the same id and size, a carried block whose stored bytes are not inside the data region, and instructions that are not in order.
+
+### 14.11 Result index
+
+With the compat bit RESULT_INDEX the section `ResultIndex` holds the signed index of the result, when the result is a signed pack: the header of that pack and the stored bytes of all its sections except `LocalState`. A patcher can write the index file of the new version from it, and has the signed `BlockTable` of the result against which it verifies the blocks it assembles (section 10.2).
+
+```
+u32 headerSize ‖ the header bytes of the pack ‖ u32 sectionCount ‖
+sectionCount × the section table entry of the pack (48 bytes), whose offset field is the offset of the stored bytes of the section inside this blob ‖
+the stored bytes of every section, each starting at a multiple of 8
+```
+
+A reader that uses the result index MUST verify it as section 4.3 says for a pack: a signature of the `SignatureTable` of the pack verifies against a trust anchor, the SHA-256 of the signed root equals the `digest` of the result version (which then has the kind 1), the `packId`, `titleId` and `generation` of the root and of the header equal those of the result, and the stored bytes of every section match their row of the signed root. The size of the section is at most 1 GiB.
+
+### 14.12 Generating a delta
+
+The generator takes two roots, each a directory, a set of files or a pack, and finds:
+
+1. **The entries of each root**: the files and the directories with their canonical paths. Directories that hold entries are derived from the paths; a directory that holds nothing is a directory of its own.
+2. **The identity of both** (section 14.3). The `packId` and the `titleId` of both MUST be equal, and the `resultGeneration` greater than the `baseGeneration`. A root that is not a pack takes its identity from the settings or from the other root.
+3. **The kind of change of every path**: a path in one root only is an ADD or a DELETE. For a file in both roots: when both roots are packs, the files are the same when their blocks have the same ids, sizes and the same start in the first block, and their attributes are the same when the entry flags, the archive type and the extension items are equal. Otherwise the files are the same when their sizes and the SHA-256 of their content are equal, and the attributes differ when the modification times are asked to be compared and differ. Unchanged files get no instruction.
+4. **The blocks of every added or changed file.** When the result is a pack, they are its blocks. When it is not, the content is cut and stored as a builder would store it, with the chunking, the block size, the codec and the key of the base pack when there is one (so that content that did not change gives the blocks that the base pack has), or those of the settings. A block of the result whose id is the id of a block of the base is a reference; the others are carried. Solid blocks are not made for a root that is not a pack.
+5. **The result index**, when the result is a pack that is signed and verified and the settings do not say otherwise.
+
+With **fixed blocks** a file that grows or shrinks in the middle changes the content of every block after the change, so all those blocks are carried: that is expected, and the statistics report it. With **content defined chunking** (section 5.2) only the blocks near the change differ, so a base pack built with VARIABLE_BLOCKS gives far fewer carried blocks for the same change.
+
+The output does not depend on the order in which the roots were listed or on the number of workers that made the blocks.
+
+### 14.13 Statistics
+
+A generator reports: the number of files added, deleted, changed with new content, changed in attributes only and unchanged; the number of directories added and deleted; the number of distinct blocks carried and their stored and plain bytes; the number of block references of added and changed files that refer to the base and their plain and stored bytes; the content of the files of the result and of the files that change; how many files were compared through the block tables of two packs and how many by content; the bytes of file content that were read; and the size of the delta pack. The **reuse ratio** is the share of the plain bytes of the blocks of added and changed files that is reused from the base, the **saving** is `1 − delta size / content of the result`.
+
+### 14.14 Applying a delta (informative)
+
+Applying a delta is the block level update of sections 10.2 to 10.5 with this file as the source of the blocks and of the new signed index. The rules that this format fixes for it:
+
+1. Before anything is written, compute the identity of the installed base (section 14.3) and refuse the delta unless `packId`, `titleId`, `baseGeneration`, `kind` and `digest` are all equal to the binding of the delta. A different pack, another generation and other content are three different refusals. A signed pack has two identities, the digest of its signed root and the content catalog digest of what it holds; a delta whose base is named by the content catalog applies to a signed pack whose content is that one.
+2. Verify the signature and the sections of the delta (14.5); with a result index, verify that too (14.11), which gives the signed `BlockTable`, `EntryTable` and the other sections of the new version. A delta whose result is a signed pack and that carries no result index cannot be applied to a pack.
+3. Carry out the instructions: the blocks of the new version are the blocks of the installed pack (found by `blockId`) and the carried blocks; no block is written before its stored bytes were verified against its `blockId`. A block id is the SHA-256 of the stored bytes, so every holder of an id has the same bytes and a reader may take the block from any of them.
+4. Verify the result against the signed index of the new version (or, for a result that is not a signed pack, recompute the content catalog digest and compare it to the digest of the result version) before the new version replaces the old one, and switch with the journal of section 10.2.
+5. **Writing the pack of a signed index.** The sections of the carried index are written as they are stored, so the signed root, the block table and the entry table are the ones that were signed; the unsigned parts are made again: the location map of `LocalState` (the blocks are placed in the order of the block table, each at a multiple of the block alignment, except the blocks after the first of a passthrough entry, which follow the one before without padding, which the entry table says), the offsets of the section table and of `LocalState`, and the header fields that carry them. A pack of the split layout gets the volumes of its `VolumeTable`, in which the blocks are placed in order and a block that does not fit below the size limit of the volume goes to the next volume. A pack whose entry table is protected cannot be written when it has passthrough blocks, because the places of the continuation blocks are in the entry table. No key is needed otherwise, sealed blocks are moved as stored bytes.
+6. **A chain of layers.** The deltas of a chain apply in order to one pack: the first to the logical identity of the pack, each of the others to the result version that the one below it declares. In the merged tree an ADD or a CHANGE gives the path the content of the instruction, a DELETE removes the path (the whiteout), an ATTRIBUTES instruction changes the modification time. An instruction on a path that is not in the tree below it, except an ADD, or an ADD of a path that is in it, or a path that is a file in one layer and a directory in another, makes the chain invalid. The blocks that an instruction refers to are looked for by `blockId` in the base pack and in the blocks that the deltas of the chain carry.
+7. **The identity of a compacted pack.** A compaction that reassembles the pack of the top layer from its result index has the signed root, and so the identity, of the top version. A compaction that builds the merged content again is a new pack: it has the `packId`, the `titleId` and the `generation` of the top version, the content catalog digest of the top version and a signed root of its own, so a delta that names the top version by its content applies to it and one that names it by the signed root of the publisher does not.
+
+The classes that implement this are `CGupPackDeltaApplier`, `CGupPackPackAssembler`, `CGupPackUpdateJournal`, `CGupPackLayerChain` and `CGupPackCompactor` of `gucefGUPPACK`, described in `GuppackPatchingGuide.md`.
+
+### 14.15 Test vectors
+
+`vectors/vec_delta.guppackdelta` is the delta between the packs `vectors/vec_delta_base.guppack` (generation 1) and `vectors/vec_delta_result.guppack` (generation 2). Both packs are signed (profile 1, channel 1), have 16 KiB blocks and hold their entries uncompressed; the delta is signed with the same key, has no protected sections, carries the result index, and has five instructions: `docs/readme.txt` CHANGE, `new` ADD (a directory), `new/added.txt` ADD, `old` DELETE (a directory) and `old/gone.txt` DELETE. `data/blob.bin` is the same in both and has no instruction. The signing seed and public key, the pack id, the title id, the SHA-256 and the size of the delta and the SHA-256 of the content of every entry of both packs are in `vectors/vec_delta_info.txt`. A reader of the format checks the instructions and the binding (the root digests of the two packs, section 4.3) against the delta, and a writer checks that it makes the same bytes from the same two packs, the same key and the same creator tool (`guppack reference`).
+
+The chunking vector of section 5.2.1 and these files are pinned by the tests of the reference implementation.

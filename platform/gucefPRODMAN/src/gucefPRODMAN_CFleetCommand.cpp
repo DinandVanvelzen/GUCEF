@@ -52,6 +52,7 @@ CFleetCommand::CFleetCommand( void )
     , sequence( 0 )
     , manifestSha256()
     , deadlineUtcMs( 0 )
+    , kind( FLEETORDERKIND_UPDATE )
 {GUCEF_TRACE;
 
 }
@@ -65,7 +66,8 @@ CFleetCommand::CFleetCommand( TFleetCommandType commandType               ,
                               const CORE::CString& commandChannel         ,
                               UInt64 commandSequence                      ,
                               const CORE::CString& commandManifestSha256  ,
-                              UInt64 commandDeadlineUtcMs                 )
+                              UInt64 commandDeadlineUtcMs                 ,
+                              TFleetOrderKind commandKind                 )
     : type( commandType )
     , machineId( commandMachineId )
     , orderId( commandOrderId )
@@ -74,6 +76,7 @@ CFleetCommand::CFleetCommand( TFleetCommandType commandType               ,
     , sequence( commandSequence )
     , manifestSha256( commandManifestSha256 )
     , deadlineUtcMs( commandDeadlineUtcMs )
+    , kind( commandKind )
 {GUCEF_TRACE;
 
 }
@@ -89,6 +92,7 @@ CFleetCommand::CFleetCommand( const CFleetCommand& src )
     , sequence( src.sequence )
     , manifestSha256( src.manifestSha256 )
     , deadlineUtcMs( src.deadlineUtcMs )
+    , kind( src.kind )
 {GUCEF_TRACE;
 
 }
@@ -116,6 +120,7 @@ CFleetCommand::operator=( const CFleetCommand& src )
         sequence = src.sequence;
         manifestSha256 = src.manifestSha256;
         deadlineUtcMs = src.deadlineUtcMs;
+        kind = src.kind;
     }
     return *this;
 }
@@ -133,7 +138,8 @@ CFleetCommand::operator==( const CFleetCommand& other ) const
            channel == other.channel                 &&
            sequence == other.sequence               &&
            manifestSha256 == other.manifestSha256   &&
-           deadlineUtcMs == other.deadlineUtcMs;
+           deadlineUtcMs == other.deadlineUtcMs     &&
+           kind == other.kind;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -162,6 +168,8 @@ CFleetCommand::ToString( void ) const
     text += channel;
     text += '#';
     text += CORE::UInt64ToString( sequence );
+    if ( FLEETORDERKIND_UPDATE != kind )
+        text += " (" + FleetOrderKindToString( kind ) + ")";
     return text;
 }
 

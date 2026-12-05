@@ -62,6 +62,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetNodeInfo : public CORE::CIDataNodeSerializa
     CORE::CString os;                       /**< for example "linux", "windows", "macos" */
     CORE::CString arch;                     /**< for example "x86_64", "arm64" */
     CORE::CString::StringVector capabilities;
+    UInt32 orderKindMask;                   /**< the kinds of order the node announced it carries out (FleetOrderKindBit()); 0 for a node that announced none: an older node, which knows updates only */
     bool approved;                          /**< the hub verified the machine: only approved nodes are eligible */
     bool connected;                         /**< a link to the node exists now */
     TFleetNodeTargetVector targets;
@@ -80,6 +81,9 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetNodeInfo : public CORE::CIDataNodeSerializa
 
     /** The target for the product (exact name), GUCEF_NULL when the node does not manage it */
     const CFleetNodeTarget* FindTarget( const CORE::CString& product ) const;
+
+    /** Whether the node carries out orders of the kind; an update always, as every node does, the other kinds when it announced them */
+    bool SupportsOrderKind( TFleetOrderKind kind ) const;
 
     /** Whether the node lists the capability, ignoring case */
     bool HasCapability( const CORE::CString& capability ) const;

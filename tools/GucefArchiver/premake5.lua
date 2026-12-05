@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefCORE", "gucefKAITAI", "gucefMT", "gucefVFS" } )
+links( { "gucefCORE", "gucefGUPPACK", "gucefKAITAI", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "gucefCORE", "gucefKAITAI", "gucefMT", "gucefVFS" } )
+links( { "gucefCORE", "gucefGUPPACK", "gucefKAITAI", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -48,7 +48,8 @@ defines( { "GUCEF_ARCHIVER_BUILD_MODULE", "MODULE_CONSENSUS_NAME=GucefArchiver",
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
-  "include/GucefArchiver.h"
+  "include/GucefArchiver.h",
+  "include/GucefArchiver_CVfsRootSource.h"
  } )
 
 
@@ -57,12 +58,14 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/GucefArchiver.cpp",
+  "src/GucefArchiver_CVfsRootSource.cpp",
+  "src/GucefArchiver_Delta.cpp",
   "src/main.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefKAITAI/includes", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "include" } )
+includedirs( { "../../common/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGUPPACK/include", "../../platform/gucefKAITAI/includes", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )
@@ -77,7 +80,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

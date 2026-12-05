@@ -112,6 +112,7 @@
 
 #ifndef GUCEF_PRODMAN_TESTAPP_TESTUPDATETARGET_H
 #include "TestUpdateTarget.h"
+#include "TestUpdateTargetPackDeltas.h"
 #define GUCEF_PRODMAN_TESTAPP_TESTUPDATETARGET_H
 #endif /* GUCEF_PRODMAN_TESTAPP_TESTUPDATETARGET_H ? */
 
@@ -149,6 +150,61 @@
 #include "TestFleetHubLink.h"
 #define GUCEF_PRODMAN_TESTAPP_TESTFLEETHUBLINK_H
 #endif /* GUCEF_PRODMAN_TESTAPP_TESTFLEETHUBLINK_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTPRODUCTLAUNCHER_H
+#include "TestProductLauncher.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTPRODUCTLAUNCHER_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTPRODUCTLAUNCHER_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTCATALOGUE_H
+#include "TestCatalogue.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTCATALOGUE_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTCATALOGUE_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTCATALOGUESIGNING_H
+#include "TestCatalogueSigning.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTCATALOGUESIGNING_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTCATALOGUESIGNING_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTINSTALLEDPRODUCTS_H
+#include "TestInstalledProducts.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTINSTALLEDPRODUCTS_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTINSTALLEDPRODUCTS_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTPRODUCTSTATE_H
+#include "TestProductState.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTPRODUCTSTATE_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTPRODUCTSTATE_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTSTOREINTEGRATION_H
+#include "TestStoreIntegration.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTSTOREINTEGRATION_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTSTOREINTEGRATION_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTCONTENTFEED_H
+#include "TestContentFeed.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTCONTENTFEED_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTCONTENTFEED_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTENTITLEMENT_H
+#include "TestEntitlement.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTENTITLEMENT_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTENTITLEMENT_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTPROVIDERREGISTRIES_H
+#include "TestProviderRegistries.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTPROVIDERREGISTRIES_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTPROVIDERREGISTRIES_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTSTEAMSTOREPLUGIN_H
+#include "TestSteamStorePlugin.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTSTEAMSTOREPLUGIN_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTSTEAMSTOREPLUGIN_H ? */
+
+#ifndef GUCEF_PRODMAN_TESTAPP_TESTEPICSTOREPLUGIN_H
+#include "TestEpicStorePlugin.h"
+#define GUCEF_PRODMAN_TESTAPP_TESTEPICSTOREPLUGIN_H
+#endif /* GUCEF_PRODMAN_TESTAPP_TESTEPICSTOREPLUGIN_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -188,6 +244,7 @@ GUCEF_OSMAIN_BEGIN
         PerformFleetContractTests();
         PerformFleetRpcTests();
         PerformUpdateTargetTests();
+        PerformUpdateTargetPackDeltaTests();
         PerformUpdateCoordinatorTests();
         PerformFleetNodeHandlerTests();
         PerformFleetNodeHandlerEndToEndTests();
@@ -195,6 +252,17 @@ GUCEF_OSMAIN_BEGIN
         PerformExternalInstallTests();
         PerformUpdateServiceMountsTests();
         PerformFleetHubLinkTests();
+        PerformProductLauncherTests();
+        PerformCatalogueTests();
+        PerformCatalogueSigningTests();
+        PerformInstalledProductsTests();
+        PerformProductStateTests();
+        PerformStoreIntegrationTests();
+        PerformContentFeedTests();
+        PerformEntitlementTests();
+        PerformProviderRegistryTests();
+        PerformSteamStorePluginTests();
+        PerformEpicStorePluginTests();
 
         CORE::CLogStreamScope::FlushLogs();
 

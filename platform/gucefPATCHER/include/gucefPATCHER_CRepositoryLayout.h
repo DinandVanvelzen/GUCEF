@@ -62,6 +62,10 @@ namespace PATCHER {
  *                                                    '.z' when the stored form is zlib encoded
  *    blobs/<first two hex digits>/<sha256>.tree      optional: the leaf hashes of the blob
  *    <product>/torrents/<sequence>.torrent           optional
+ *    keys/<keyId>.rotate.json(.sig)                  the statement of a key that introduces another key (CKeyStatement)
+ *    keys/<keyId>.revoke.json(.sig)                  the statement that revokes a key, signed by another key
+ *
+ *  The directories "blobs" and "keys" are the repository's own: no product has either name.
  *
  *  Functions that take names return false for a name that is no valid identifier or digest, so a path that leaves
  *  this layout cannot be made.
@@ -104,6 +108,18 @@ class GUCEF_PATCHER_EXPORT_CPP CRepositoryLayout
 
     /** The directory in which the blobs are */
     static CORE::CString GetBlobsDirectory( void );
+
+    /** The directory in which the key statements are */
+    static CORE::CString GetKeysDirectory( void );
+
+    /** Whether the name is one of the directories of the repository itself and so no product */
+    static bool IsReservedTopLevelName( const CORE::CString& name );
+
+    /**
+     *  The path of the key statement about a key: the statement by which the key introduces another one (action
+     *  "rotate", the key is the signer) or the one that revokes it (action "revoke", the key is the revoked one)
+     */
+    static bool GetKeyStatementPath( const CORE::CString& keyId, const CORE::CString& action, CORE::CString& path );
 
     /**
      *  Reads a blob path back: the digest and the encoding. False when the path is not one of a blob in this layout

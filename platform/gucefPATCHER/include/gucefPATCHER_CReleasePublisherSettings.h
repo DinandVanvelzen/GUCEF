@@ -34,6 +34,11 @@
 #define GUCEF_PATCHER_CRELEASEMANIFEST_H
 #endif /* GUCEF_PATCHER_CRELEASEMANIFEST_H ? */
 
+#ifndef GUCEF_PATCHER_CPACKDELTAPUBLISHSETTINGS_H
+#include "gucefPATCHER_CPackDeltaPublishSettings.h"
+#define GUCEF_PATCHER_CPACKDELTAPUBLISHSETTINGS_H
+#endif /* GUCEF_PATCHER_CPACKDELTAPUBLISHSETTINGS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -80,6 +85,14 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublisherSettings : public CORE::CIDataNo
     };
     typedef GUCEF::vector< SComponentRule > TComponentRuleVector;
 
+    /** What the publisher does with a symbolic link in the source tree */
+    enum TSymlinkPolicy
+    {
+        SYMLINKS_COPY = 0       ,   /**< the link is published as what it leads to: a file link as a file, a directory link as a copy of the tree below it */
+        SYMLINKS_SKIP           ,   /**< the link is left out, and named in the skipped entries of the result */
+        SYMLINKS_ERROR              /**< a link in the source stops the publish, the error names its path */
+    };
+
     static const CORE::CString DefaultComponentName;        /**< "base" */
     static const CORE::CString DefaultCpuThreadPoolName;    /**< "patcher.cpu": hashing and encoding */
     static const CORE::CString DefaultJobThreadPoolName;    /**< "patcher.io": the job of PublishAsync() */
@@ -89,6 +102,7 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublisherSettings : public CORE::CIDataNo
     static const UInt32 DefaultReadChunkBytes;              /**< 1 MiB */
     static const UInt32 DefaultLeavesPerTask;               /**< 256 leaves of 64 KiB: 16 MiB per hashing task */
     static const UInt64 NeverBytes;                         /**< a size threshold that no file reaches */
+    static const UInt32 DefaultMaxLinkDepth;                /**< 16 directory links one inside the other */
 
     // what
     CORE::CString sourcePath;                       /**< VFS directory of the tree to publish */
@@ -109,6 +123,12 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublisherSettings : public CORE::CIDataNo
     CORE::CString::StringVector excludes;
     bool caseSensitiveRules;                        /**< default false */
     TComponentRuleVector components;                /**< empty: one component DefaultComponentName, launcher owned, with every file */
+
+    // symbolic links of the source
+    TSymlinkPolicy symlinkPolicy;                   /**< default SYMLINKS_COPY */
+    UInt32 maxLinkDepth;                            /**< directory links followed one inside the other; a deeper one is skipped with a warning */
+    // packs
+    CPackDeltaPublishSettings packDelta;            /**< deltas of the packs of the source against the previous release (notes of the delta packs, section 12.7); the child "packDelta" */
 
     // blobs
     UInt64 zlibBelowBytes;                          /**< files smaller than this are zlib encoded (unless denied); 0: none */
@@ -131,6 +151,11 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublisherSettings : public CORE::CIDataNo
     virtual ~CReleasePublisherSettings();
 
     CReleasePublisherSettings& operator=( const CReleasePublisherSettings& src );
+
+    static const char* SymlinkPolicyToString( TSymlinkPolicy policy );
+
+    /** "copy", "skip" or "error" (case is ignored); false for anything else */
+    static bool SymlinkPolicyFromString( const CORE::CString& text, TSymlinkPolicy& policy );
 
     /** The deny list of the defaults: archive, image, audio and video formats that are compressed already */
     static void GetDefaultZlibDenyExtensions( CORE::CString::StringSet& extensions );

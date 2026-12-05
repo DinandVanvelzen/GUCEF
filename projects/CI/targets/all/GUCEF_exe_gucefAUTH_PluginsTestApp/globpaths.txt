@@ -19,5 +19,7 @@ plugins/CORE/codecspluginMONOCYPHER/*
 plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/SHARED/pluginglueEOS/*
+plugins/SHARED/pluginglueEPIC/*
+plugins/SHARED/pluginglueSTEAM/*
 plugins/WEB/httpclientpluginCURL/*
 tests/gucefAUTH_PluginsTestApp/*

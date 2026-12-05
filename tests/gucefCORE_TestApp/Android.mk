@@ -73,6 +73,7 @@ LOCAL_SRC_FILES := \
   src/TestExternalThreads.cpp \
   src/TestFileAccess.cpp \
   src/TestFileDataTable.cpp \
+  src/TestFileManagerLauncher.cpp \
   src/TestFileSystemAccess.cpp \
   src/TestFileSystemAccessResultC.c \
   src/TestFileUtils.cpp \
@@ -124,6 +125,7 @@ LOCAL_SRC_FILES := \
   src/TestSfinaeUtils.cpp \
   src/TestSha1.cpp \
   src/TestSharedPtr.cpp \
+  src/TestSingleInstance.cpp \
   src/TestStandardStreams.cpp \
   src/TestStopwatch.cpp \
   src/TestString.cpp \

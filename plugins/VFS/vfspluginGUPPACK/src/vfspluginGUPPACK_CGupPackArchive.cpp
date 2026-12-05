@@ -38,19 +38,10 @@
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
 
-#ifndef GUCEF_CORE_CFILEACCESS_H
-#include "CFileAccess.h"
-#define GUCEF_CORE_CFILEACCESS_H
-#endif /* GUCEF_CORE_CFILEACCESS_H ? */
-
 #ifndef GUCEF_CORE_CMFILEACCESS_H
 #include "CMFileAccess.h"
 #define GUCEF_CORE_CMFILEACCESS_H
 #endif /* GUCEF_CORE_CMFILEACCESS_H ? */
-
-#ifndef md5_INCLUDED
-#include "md5.h"
-#endif /* md5_INCLUDED ? */
 
 #ifndef GUCEF_CORE_CSHA256_H
 #include "gucefCORE_CSha256.h"
@@ -77,20 +68,25 @@
 #define GUCEF_VFS_CVFSHANDLE_H
 #endif /* GUCEF_VFS_CVFSHANDLE_H ? */
 
-#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKENTRYIOACCESS_H
-#include "vfspluginGUPPACK_CGupPackEntryIOAccess.h"
-#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKENTRYIOACCESS_H
-#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKENTRYIOACCESS_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKENTRYIOACCESS_H
+#include "gucefGUPPACK_CGupPackEntryIOAccess.h"
+#define GUCEF_GUPPACK_CGUPPACKENTRYIOACCESS_H
+#endif /* GUCEF_GUPPACK_CGUPPACKENTRYIOACCESS_H ? */
 
-#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKFILEVOLUMEOPENER_H
-#include "vfspluginGUPPACK_CGupPackFileVolumeOpener.h"
-#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKFILEVOLUMEOPENER_H
-#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKFILEVOLUMEOPENER_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKENTRYDIGEST_H
+#include "gucefGUPPACK_CGupPackEntryDigest.h"
+#define GUCEF_GUPPACK_CGUPPACKENTRYDIGEST_H
+#endif /* GUCEF_GUPPACK_CGUPPACKENTRYDIGEST_H ? */
 
-#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKPOLICYREGISTRY_H
-#include "vfspluginGUPPACK_CGupPackPolicyRegistry.h"
-#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKPOLICYREGISTRY_H
-#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKPOLICYREGISTRY_H ? */
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKTREELISTER_H
+#include "vfspluginGUPPACK_CGupPackTreeLister.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKTREELISTER_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKTREELISTER_H ? */
+
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKLAYEREDARCHIVE_H
+#include "vfspluginGUPPACK_CGupPackLayeredArchive.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKLAYEREDARCHIVE_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKLAYEREDARCHIVE_H ? */
 
 #ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKARCHIVE_H
 #include "vfspluginGUPPACK_CGupPackArchive.h"
@@ -120,6 +116,7 @@ static const char* SettingVerifyBlocks = "verifyBlocks";
 static const char* SettingDepth = "guppack.depth";
 static const char* SettingMounts = "guppack.mounts";
 static const char* SettingPatches = "guppack.patches";
+static const char* SettingLayers = "guppack.layers";
 
 /*-------------------------------------------------------------------------*/
 
@@ -129,7 +126,9 @@ CGupPackArchive::CGupPackArchive( void )
     , m_archivePath()
     , m_resource()
     , m_set()
-    , m_dirs()
+    , m_tree()
+    , m_layered( GUCEF_NULL )
+    , m_loadFailure()
 {GUCEF_TRACE;
 
 }
@@ -144,25 +143,13 @@ CGupPackArchive::~CGupPackArchive()
 
 /*-------------------------------------------------------------------------*/
 
-CORE::CString
-CGupPackArchive::NormalizeDir( const CORE::CString& path )
-{GUCEF_TRACE;
-
-    CORE::CString result = path.ReplaceChar( '\\', '/' );
-    while ( CGupPackFormat::ByteLength( result ) > 0 && result.C_String()[ 0 ] == '/' )
-        result = result.CutChars( 1, true );
-    while ( CGupPackFormat::ByteLength( result ) > 0 && result.C_String()[ CGupPackFormat::ByteLength( result ) - 1 ] == '/' )
-        result = result.CutChars( 1, false );
-    return result;
-}
-
-/*-------------------------------------------------------------------------*/
-
-TGupPackReaderPtr
+PACKLIB::TGupPackReaderPtr
 CGupPackArchive::GetReader( void ) const
 {GUCEF_TRACE;
 
-    return m_set.GetPackCount() > 0 ? m_set.GetReader( 0 ) : TGupPackReaderPtr();
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->GetChain().GetBase();
+    return m_set.GetPackCount() > 0 ? m_set.GetReader( 0 ) : PACKLIB::TGupPackReaderPtr();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -171,7 +158,29 @@ UInt32
 CGupPackArchive::GetEntryCount( void ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->GetChain().GetEntryCount();
     return m_set.GetTotalEntryCount();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGupPackArchive::ConfigureLoader( PACKLIB::CGupPackLoader& loader       ,
+                                  const VFS::CString& archiveName       ,
+                                  const VFS::CArchiveSettings* settings )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != settings )
+    {
+        const CORE::CValueList& specific = settings->GetArchiveSpecificSettings();
+        if ( specific.HasKey( SettingBlockCacheBytes ) )
+            loader.SetBlockCacheBytes( specific.GetValue( SettingBlockCacheBytes ).AsUInt64( 16 * 1024 * 1024 ) );
+        if ( specific.HasKey( SettingVerifyBlocks ) && specific.GetValue( SettingVerifyBlocks ).AsString().Lowercase() == "always" )
+            loader.SetVerifyBlocks( true );
+    }
+    // the application's policy is looked up by the mount path of the pack
+    loader.SetPolicyPath( GUCEF_NULL != settings && !settings->GetMountPath().IsNULLOrEmpty() ? settings->GetMountPath() : archiveName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -180,99 +189,19 @@ bool
 CGupPackArchive::LoadFromAccess( const VFS::CString& archiveName               ,
                                  const VFS::CString& archivePath               ,
                                  CORE::IOAccessPtr access                      ,
-                                 const VFS::CArchiveSettings* settings         ,
-                                 TGupPackVolumeOpenerPtr volumeOpener          )
+                                 const VFS::CArchiveSettings* settings         )
 {GUCEF_TRACE;
 
     UnloadArchive();
-    TGupPackReaderPtr reader = LoadReader( archiveName, access, settings, volumeOpener );
-    if ( reader.IsNULL() )
-        return false;
-    CORE::CString setError;
-    m_set.Clear();
-    if ( !m_set.Add( reader, setError ) )
+    PACKLIB::CGupPackLoader loader;
+    ConfigureLoader( loader, archiveName, settings );
+    if ( !loader.LoadBase( access, PACKLIB::TGupPackVolumeOpenerPtr(), m_set ) )
         return false;
     m_archiveName = archiveName;
     m_archivePath = archivePath;
-    BuildDirectories();
+    m_tree.Build( m_set );
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: Loaded pack \"" << m_archiveName << "\" with " << reader->GetIndex().GetEntryCount() << " entries" );
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-TGupPackReaderPtr
-CGupPackArchive::LoadReader( const VFS::CString& archiveName               ,
-                             CORE::IOAccessPtr access                      ,
-                             const VFS::CArchiveSettings* settings         ,
-                             TGupPackVolumeOpenerPtr volumeOpener          )
-{GUCEF_TRACE;
-
-    if ( access.IsNULL() )
-        return TGupPackReaderPtr();
-
-    TGupPackReaderPtr reader( GUCEF_NEW CGupPackReader() );
-    if ( GUCEF_NULL != settings )
-    {
-        const CORE::CValueList& specific = settings->GetArchiveSpecificSettings();
-        if ( specific.HasKey( SettingBlockCacheBytes ) )
-            reader->SetBlockCacheBytes( specific.GetValue( SettingBlockCacheBytes ).AsUInt64( 16 * 1024 * 1024 ) );
-        if ( specific.HasKey( SettingVerifyBlocks ) && specific.GetValue( SettingVerifyBlocks ).AsString().Lowercase() == "always" )
-            reader->SetVerifyBlocks( true );
-    }
-    // the application's policy for this mount path: without one a pack that is signed or protected is refused
-    CGupPackTrustPolicy policy;
-    const CORE::CString policyPath = GUCEF_NULL != settings && !settings->GetMountPath().IsNULLOrEmpty() ? settings->GetMountPath() : archiveName;
-    const bool havePolicy = CGupPackPolicyRegistry::Instance().FindPolicy( policyPath, policy );
-    if ( !reader->Load( access, SGupPackLimits(), havePolicy ? &policy : GUCEF_NULL, volumeOpener ) )
-        return TGupPackReaderPtr();
-    return reader;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CGupPackArchive::LoadPatches( const VFS::CArchiveSettings& settings )
-{GUCEF_TRACE;
-
-    // the patch packs of the base: files in the directory of the base, named in the order of the chain
-    const CORE::CValueList& specific = settings.GetArchiveSpecificSettings();
-    if ( !specific.HasKey( SettingPatches ) )
-        return true;
-    const CORE::CString list = specific.GetValue( SettingPatches ).AsString();
-    const CORE::CString directory = CORE::StripFilename( settings.GetActualArchivePath() );
-
-    CORE::CString::StringVector names = list.ParseElements( ',', false );
-    for ( size_t i = 0; i < names.size(); ++i )
-    {
-        const CORE::CString name = names[ i ].Trim( true ).Trim( false );
-        if ( name.IsNULLOrEmpty() )
-            continue;
-        // a name and not a path: a setting cannot make the pack set reach for files elsewhere
-        if ( name.HasChar( '/' ) >= 0 || name.HasChar( '\\' ) >= 0 || name.HasChar( ':' ) >= 0 || name == ".." || name == "." )
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: A patch pack is named as a file in the directory of the base: \"" + name + "\"" );
-            return false;
-        }
-        const CORE::CString path = CORE::CombinePath( directory, name );
-        CORE::IOAccessPtr access( GUCEF_NEW CORE::CFileAccess( path, "rb" ) );
-        if ( !access->Opened() )
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: A patch pack cannot be opened: " + path );
-            return false;
-        }
-        TGupPackVolumeOpenerPtr opener( GUCEF_NEW CGupPackFileVolumeOpener( path ) );
-        TGupPackReaderPtr reader = LoadReader( m_archiveName, access, &settings, opener );
-        CORE::CString setError;
-        if ( reader.IsNULL() || !m_set.Add( reader, setError ) )
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: The patch pack \"" + name + "\" is not accepted: " + ( reader.IsNULL() ? CORE::CString( "it cannot be loaded" ) : setError ) );
-            return false;
-        }
-    }
-    BuildDirectories();
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: Pack \"" << m_archiveName << "\" has " << m_set.GetPackCount() << " packs in its set" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: Loaded pack \"" << m_archiveName << "\" with " << m_set.GetReader( 0 )->GetIndex().GetEntryCount() << " entries" );
     return true;
 }
 
@@ -285,21 +214,50 @@ CGupPackArchive::LoadArchive( const VFS::CArchiveSettings& settings )
     if ( settings.GetWriteableRequested() )
         return false;
 
-    CORE::IOAccessPtr access( GUCEF_NEW CORE::CFileAccess( settings.GetActualArchivePath(), "rb" ) );
-    if ( !access->Opened() )
+    // a pack with delta packs laid over it is one tree through the layered archive, which holds the rules of the chain
+    UnloadArchive();
+    m_loadFailure.Clear();
+    if ( settings.GetArchiveSpecificSettings().HasKey( SettingLayers ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "GupPackArchive: Failed to open pack file: " + settings.GetActualArchivePath() );
+        if ( settings.GetArchiveSpecificSettings().HasKey( SettingPatches ) )
+        {
+            m_loadFailure = "A mount has layers or patch packs, not both";
+            return false;
+        }
+        m_layered = GUCEF_NEW CGupPackLayeredArchive();
+        if ( !m_layered->LoadArchive( settings ) )
+        {
+            m_loadFailure = m_layered->GetLastLoadFailureReason();
+            GUCEF_DELETE m_layered;
+            m_layered = GUCEF_NULL;
+            return false;
+        }
+        m_archiveName = settings.GetArchiveName();
+        m_archivePath = settings.GetArchivePath();
+        return true;
+    }
+
+    // the patch packs of the base: files in the directory of the base, named in the order of the chain
+    CORE::CString::StringVector patchNames;
+    const CORE::CValueList& specific = settings.GetArchiveSpecificSettings();
+    if ( specific.HasKey( SettingPatches ) )
+        patchNames = specific.GetValue( SettingPatches ).AsString().ParseElements( ',', false );
+
+    // the vfs hands over the actual path of the pack file: the volumes and the patch packs are files next to it
+    PACKLIB::CGupPackLoader loader;
+    ConfigureLoader( loader, settings.GetArchiveName(), &settings );
+    if ( !loader.LoadSet( settings.GetActualArchivePath(), patchNames, m_set ) )
+    {
+        m_loadFailure = loader.GetErrorMessage();
         return false;
     }
-    // the volumes of a pack in the split layout are files next to this one
-    TGupPackVolumeOpenerPtr volumeOpener( GUCEF_NEW CGupPackFileVolumeOpener( settings.GetActualArchivePath() ) );
-    if ( !LoadFromAccess( settings.GetArchiveName(), settings.GetArchivePath(), access, &settings, volumeOpener ) )
-        return false;
-    if ( !LoadPatches( settings ) )
-    {
-        UnloadArchive();
-        return false;
-    }
+    m_archiveName = settings.GetArchiveName();
+    m_archivePath = settings.GetArchivePath();
+    m_tree.Build( m_set );
+
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: Loaded pack \"" << m_archiveName << "\" with " << m_set.GetReader( 0 )->GetIndex().GetEntryCount() << " entries" );
+    if ( m_set.GetPackCount() > 1 )
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: Pack \"" << m_archiveName << "\" has " << m_set.GetPackCount() << " packs in its set" );
 
     if ( settings.GetAutoMountSubArchives() )
         MountSubArchives( settings );
@@ -346,7 +304,7 @@ void
 CGupPackArchive::MountSubArchives( const VFS::CArchiveSettings& settings )
 {GUCEF_TRACE;
 
-    const SGupPackLimits limits;
+    const PACKLIB::SGupPackLimits limits;
     const CORE::CValueList& specific = settings.GetArchiveSpecificSettings();
     const UInt32 depth = specific.HasKey( SettingDepth ) ? specific.GetValue( SettingDepth ).AsUInt32( 0 ) : 0;
     UInt32 budget = specific.HasKey( SettingMounts ) ? specific.GetValue( SettingMounts ).AsUInt32( 0 ) : limits.maxMountsPerTree;
@@ -363,9 +321,9 @@ CGupPackArchive::MountSubArchives( const VFS::CArchiveSettings& settings )
     for ( size_t v = 0; v < visible.size(); ++v )
     {
         // only what the set serves is mounted: an archive that a later pack replaced or hid is not
-        const CGupPackIndex& index = m_set.GetIndexOf( visible[ v ] );
-        const SGupPackEntry& entry = m_set.GetEntry( visible[ v ] );
-        if ( 0 == ( entry.flags & CGupPackFormat::EntryFlagIsArchive ) || 0 != ( entry.flags & CGupPackFormat::EntryFlagTombstone ) )
+        const PACKLIB::CGupPackIndex& index = m_set.GetIndexOf( visible[ v ] );
+        const PACKLIB::SGupPackEntry& entry = m_set.GetEntry( visible[ v ] );
+        if ( 0 == ( entry.flags & PACKLIB::CGupPackFormat::EntryFlagIsArchive ) || 0 != ( entry.flags & PACKLIB::CGupPackFormat::EntryFlagTombstone ) )
             continue;
         if ( budget == 0 )
         {
@@ -399,87 +357,12 @@ bool
 CGupPackArchive::UnloadArchive( void )
 {GUCEF_TRACE;
 
-    m_dirs.clear();
+    GUCEF_DELETE m_layered;
+    m_layered = GUCEF_NULL;
+    m_tree.Clear();
     m_set.Clear();
     m_resource.Unlink();
     return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CGupPackArchive::BuildDirectories( void )
-{GUCEF_TRACE;
-
-    m_dirs.clear();
-    m_dirs[ CORE::CString::Empty ] = TChildVector();
-
-    GUCEF::vector< UInt32 > visible;
-    m_set.GetVisibleEntries( visible );
-    for ( size_t v = 0; v < visible.size(); ++v )
-    {
-        // what a later pack of the set has replaced or hidden is not listed
-        const UInt32 i = visible[ v ];
-        const CGupPackIndex& index = m_set.GetIndexOf( i );
-        const SGupPackEntry& entry = m_set.GetEntry( i );
-        if ( 0 != ( entry.flags & CGupPackFormat::EntryFlagTombstone ) )
-            continue;
-        CORE::CString name;
-        if ( !index.GetEntryName( entry, name ) )
-            continue;
-
-        // register the directories on the way, then the file in the last of them (a directory entry is a directory itself)
-        const bool isDirectoryEntry = 0 != ( entry.flags & CGupPackFormat::EntryFlagDirectory );
-        CORE::CString dirPath;
-        UInt32 start = 0;
-        const UInt32 length = CGupPackFormat::ByteLength( name );
-        for ( UInt32 p = 0; p <= length; ++p )
-        {
-            if ( p < length && name.C_String()[ p ] != '/' )
-                continue;
-            const CORE::CString segment( name.C_String() + start, p - start );
-            start = p + 1;
-
-            if ( p == length && !isDirectoryEntry )
-            {
-                SChild child;
-                child.name = segment;
-                child.isDir = false;
-                child.entryIndex = i;
-                m_dirs[ dirPath ].push_back( child );
-            }
-            else
-            {
-                const CORE::CString subPath = dirPath.IsNULLOrEmpty() ? segment : dirPath + "/" + segment;
-                if ( m_dirs.find( subPath ) == m_dirs.end() )
-                {
-                    m_dirs[ subPath ] = TChildVector();
-                    SChild child;
-                    child.name = segment;
-                    child.isDir = true;
-                    m_dirs[ dirPath ].push_back( child );
-                }
-                dirPath = subPath;
-            }
-        }
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CGupPackArchive::FindEntry( const VFS::CString& path, UInt32& entryIndex ) const
-{GUCEF_TRACE;
-
-    if ( m_set.GetPackCount() == 0 )
-        return false;
-    CORE::CString canonical;
-    if ( !CGupPackFormat::ToCanonicalPath( path, canonical ) )
-        return false;
-    if ( !m_set.Resolve( canonical, entryIndex ) )
-        return false;
-    // tombstones and directories are entries, but not files
-    return 0 == ( m_set.GetEntry( entryIndex ).flags & ( CGupPackFormat::EntryFlagTombstone | CGupPackFormat::EntryFlagDirectory ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -491,21 +374,24 @@ CGupPackArchive::GetFile( const VFS::CString& file      ,
                           const bool overwrite          )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->GetFile( file, mode, memLoadSize, overwrite );
+
     // read only
     if ( GUCEF_NULL == mode || *mode != 'r' )
         return VFS::TBasicVfsResourcePtr();
 
     UInt32 entryIndex = 0;
-    if ( !FindEntry( file, entryIndex ) )
+    if ( !m_set.ResolveFile( file, entryIndex ) )
         return VFS::TBasicVfsResourcePtr();
 
-    const SGupPackEntry& entry = m_set.GetEntry( entryIndex );
+    const PACKLIB::SGupPackEntry& entry = m_set.GetEntry( entryIndex );
     CORE::CString name;
-    CGupPackFormat::ToCanonicalPath( file, name );          // the name of a pack with hidden names is the one it was asked for
+    PACKLIB::CGupPackFormat::ToCanonicalPath( file, name );          // the name of a pack with hidden names is the one it was asked for
 
     UInt32 localEntry = 0;
-    TGupPackReaderPtr entryReader = m_set.GetReaderOf( entryIndex, localEntry );
-    CORE::IOAccessPtr access( GUCEF_NEW CGupPackEntryIOAccess( entryReader, localEntry ) );
+    PACKLIB::TGupPackReaderPtr entryReader = m_set.GetReaderOf( entryIndex, localEntry );
+    CORE::IOAccessPtr access( GUCEF_NEW PACKLIB::CGupPackEntryIOAccess( entryReader, localEntry ) );
     if ( entry.size <= memLoadSize )
     {
         // small entries are read whole, which saves the user a stream. The handle owns the memory and gives read only access to it
@@ -543,53 +429,6 @@ CGupPackArchive::StoreAsFile( const CORE::CString& filepath    ,
 /*-------------------------------------------------------------------------*/
 
 void
-CGupPackArchive::AppendListing( TStringVector& outputList                    ,
-                                const CORE::CString& dirKey                  ,
-                                const CORE::CString& rootKey                 ,
-                                const CORE::CString& relativePrefix          ,
-                                const CORE::CString& mountLocation           ,
-                                bool wantDirs                                ,
-                                bool recursive                               ,
-                                bool includePathInName                       ,
-                                const CORE::CString::StringSet& nameFilters  ,
-                                UInt32 maxListEntries                        ) const
-{GUCEF_TRACE;
-
-    TDirMap::const_iterator d = m_dirs.find( dirKey );
-    if ( d == m_dirs.end() )
-        return;
-
-    const TChildVector& children = (*d).second;
-    for ( TChildVector::const_iterator c = children.begin(); c != children.end(); ++c )
-    {
-        if ( outputList.size() >= maxListEntries )
-            return;
-
-        const CORE::CString relativePath = relativePrefix.IsNULLOrEmpty() ? (*c).name : relativePrefix + "/" + (*c).name;
-        if ( (*c).isDir == wantDirs && VFS::CVFS::FilterValidation( (*c).name, nameFilters ) )
-        {
-            // below the location that is listed a directory is named relative to that location, a file by its own name
-            CORE::CString listed = wantDirs ? relativePath : (*c).name;
-            if ( includePathInName )
-            {
-                listed = CORE::CombinePath( mountLocation, rootKey.IsNULLOrEmpty() ? relativePath : rootKey + "/" + relativePath );
-                listed = listed.ReplaceChar( '\\', '/' );
-            }
-            if ( wantDirs )
-                listed += '/';
-            outputList.push_back( listed );
-        }
-        if ( recursive && (*c).isDir )
-        {
-            const CORE::CString subKey = dirKey.IsNULLOrEmpty() ? (*c).name : dirKey + "/" + (*c).name;
-            AppendListing( outputList, subKey, rootKey, relativePath, mountLocation, wantDirs, recursive, includePathInName, nameFilters, maxListEntries );
-        }
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
 CGupPackArchive::GetFileList( TStringVector& outputList                   ,
                               const CORE::CString& mountLocation          ,
                               const CORE::CString& archiveLocation        ,
@@ -599,10 +438,13 @@ CGupPackArchive::GetFileList( TStringVector& outputList                   ,
                               UInt32 maxListEntries                       ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        { m_layered->GetFileList( outputList, mountLocation, archiveLocation, recursive, includePathInFilename, nameFilters, maxListEntries ); return; }
+
     if ( m_set.GetPackCount() == 0 )
         return;
-    const CORE::CString dirKey = NormalizeDir( archiveLocation );
-    AppendListing( outputList, dirKey, dirKey, CORE::CString::Empty, mountLocation, false, recursive, includePathInFilename, nameFilters, maxListEntries );
+    const CORE::CString dirKey = PACKLIB::CGupPackDirectoryTree::NormalizeDirectoryPath( archiveLocation );
+    CGupPackTreeLister::Append( m_tree, outputList, dirKey, dirKey, CORE::CString::Empty, mountLocation, false, recursive, includePathInFilename, nameFilters, maxListEntries );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -617,10 +459,13 @@ CGupPackArchive::GetDirList( TStringVector& outputList                   ,
                              UInt32 maxListEntries                       ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        { m_layered->GetDirList( outputList, mountLocation, archiveLocation, recursive, includeParentDirInName, nameFilters, maxListEntries ); return; }
+
     if ( m_set.GetPackCount() == 0 )
         return;
-    const CORE::CString dirKey = NormalizeDir( archiveLocation );
-    AppendListing( outputList, dirKey, dirKey, CORE::CString::Empty, mountLocation, true, recursive, includeParentDirInName, nameFilters, maxListEntries );
+    const CORE::CString dirKey = PACKLIB::CGupPackDirectoryTree::NormalizeDirectoryPath( archiveLocation );
+    CGupPackTreeLister::Append( m_tree, outputList, dirKey, dirKey, CORE::CString::Empty, mountLocation, true, recursive, includeParentDirInName, nameFilters, maxListEntries );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -646,14 +491,13 @@ CGupPackArchive::MoveFile( const VFS::CString& oldFilePath ,
 /*-------------------------------------------------------------------------*/
 
 static CORE::CDateTime
-EntryModificationTime( const CGupPackIndex& index, const SGupPackEntry& entry )
+EntryModificationTime( const PACKLIB::CGupPackIndex& index, const PACKLIB::SGupPackEntry& entry )
 {GUCEF_TRACE;
 
-    const UInt8* value = GUCEF_NULL;
-    UInt32 size = 0;
+    UInt64 unixMs = 0;
     CORE::CDateTime time;
-    if ( index.GetEntryExtension( entry, CGupPackFormat::ExtModificationTime, value, size ) && size == 8 )
-        time.FromUnixEpochBasedTicksInMillisecs( CGupPackFormat::ReadU64( value ) );
+    if ( index.GetEntryModificationTimeMs( entry, unixMs ) )
+        time.FromUnixEpochBasedTicksInMillisecs( unixMs );
     return time;
 }
 
@@ -664,15 +508,18 @@ CGupPackArchive::GetFileMetaData( const VFS::CString& filePath      ,
                                   CORE::CResourceMetaData& metaData ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->GetFileMetaData( filePath, metaData );
+
     metaData.Clear();
     UInt32 entryIndex = 0;
-    if ( !FindEntry( filePath, entryIndex ) )
+    if ( !m_set.ResolveFile( filePath, entryIndex ) )
         return false;
 
-    const CGupPackIndex& index = m_set.GetIndexOf( entryIndex );
-    const SGupPackEntry& entry = m_set.GetEntry( entryIndex );
+    const PACKLIB::CGupPackIndex& index = m_set.GetIndexOf( entryIndex );
+    const PACKLIB::SGupPackEntry& entry = m_set.GetEntry( entryIndex );
     CORE::CString name;
-    CGupPackFormat::ToCanonicalPath( filePath, name );
+    PACKLIB::CGupPackFormat::ToCanonicalPath( filePath, name );
 
     metaData.resourceExists = true;
     metaData.name = name.SubstrToChar( '/', false );
@@ -682,9 +529,8 @@ CGupPackArchive::GetFileMetaData( const VFS::CString& filePath      ,
     metaData.isReadOnly = true;
     metaData.hasIsReadOnly = true;
 
-    const UInt8* value = GUCEF_NULL;
-    UInt32 size = 0;
-    if ( index.GetEntryExtension( entry, CGupPackFormat::ExtModificationTime, value, size ) && size == 8 )
+    UInt64 unixMs = 0;
+    if ( index.GetEntryModificationTimeMs( entry, unixMs ) )
     {
         metaData.modifiedDateTime = EntryModificationTime( index, entry );
         metaData.hasModifiedDateTime = true;
@@ -698,8 +544,11 @@ bool
 CGupPackArchive::FileExists( const VFS::CString& filePath ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->FileExists( filePath );
+
     UInt32 entryIndex = 0;
-    return FindEntry( filePath, entryIndex );
+    return m_set.ResolveFile( filePath, entryIndex );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -708,9 +557,12 @@ bool
 CGupPackArchive::DirExists( const VFS::CString& dirPath ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->DirExists( dirPath );
+
     if ( m_set.GetPackCount() == 0 )
         return false;
-    return m_dirs.find( NormalizeDir( dirPath ) ) != m_dirs.end();
+    return m_tree.DirectoryExists( dirPath );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -719,8 +571,11 @@ VFS::UInt64
 CGupPackArchive::GetFileSize( const VFS::CString& filePath ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->GetFileSize( filePath );
+
     UInt32 entryIndex = 0;
-    if ( !FindEntry( filePath, entryIndex ) )
+    if ( !m_set.ResolveFile( filePath, entryIndex ) )
         return 0;
     return m_set.GetEntry( entryIndex ).size;
 }
@@ -731,28 +586,18 @@ VFS::CString
 CGupPackArchive::GetFileHash( const VFS::CString& file ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->GetFileHash( file );
+
     UInt32 entryIndex = 0;
-    if ( !FindEntry( file, entryIndex ) )
+    if ( !m_set.ResolveFile( file, entryIndex ) )
         return VFS::CString::Empty;
 
     UInt32 localEntry = 0;
-    TGupPackReaderPtr entryReader = m_set.GetReaderOf( entryIndex, localEntry );
-    CGupPackEntryIOAccess access( entryReader, localEntry );
-    md5_state_t state;
-    md5_init( &state );
-    UInt8 buffer[ 16384 ];
-    for ( ;; )
-    {
-        const UInt32 got = access.Read( buffer, 1, sizeof( buffer ) );
-        if ( got == 0 )
-            break;
-        md5_append( &state, buffer, (int) got );
-    }
-    if ( !access.Eof() )
-        return VFS::CString::Empty;             // the content could not be read to its end
-
+    PACKLIB::TGupPackReaderPtr entryReader = m_set.GetReaderOf( entryIndex, localEntry );
     UInt8 digest[ 16 ];
-    md5_finish( &state, digest );
+    if ( !PACKLIB::CGupPackEntryDigest::Md5( entryReader, localEntry, digest ) )
+        return VFS::CString::Empty;             // the content could not be read to its end
     return CORE::MD5ToString( digest );
 }
 
@@ -762,27 +607,19 @@ VFS::CVfsDigest
 CGupPackArchive::GetFileDigest( const VFS::CString& file ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->GetFileDigest( file );
+
     UInt32 entryIndex = 0;
-    if ( !FindEntry( file, entryIndex ) )
+    if ( !m_set.ResolveFile( file, entryIndex ) )
         return VFS::CVfsDigest();
 
     UInt32 localEntry = 0;
-    TGupPackReaderPtr entryReader = m_set.GetReaderOf( entryIndex, localEntry );
-    CGupPackEntryIOAccess access( entryReader, localEntry );
-    CORE::CSha256 hasher;
-    UInt8 buffer[ 16384 ];
-    for ( ;; )
-    {
-        const UInt32 got = access.Read( buffer, 1, sizeof( buffer ) );
-        if ( got == 0 )
-            break;
-        hasher.Update( buffer, got );
-    }
-    if ( !access.Eof() )
+    PACKLIB::TGupPackReaderPtr entryReader = m_set.GetReaderOf( entryIndex, localEntry );
+    UInt8 digest[ CORE::CSha256::DigestSize ];
+    if ( !PACKLIB::CGupPackEntryDigest::Sha256( entryReader, localEntry, digest ) )
         return VFS::CVfsDigest();           // the content could not be read to its end
 
-    UInt8 digest[ CORE::CSha256::DigestSize ];
-    hasher.Final( digest );
     static const char* hex = "0123456789abcdef";
     char text[ CORE::CSha256::DigestSize * 2 + 1 ];
     for ( UInt32 i = 0; i < CORE::CSha256::DigestSize; ++i )
@@ -800,10 +637,22 @@ CORE::CDateTime
 CGupPackArchive::GetFileModificationTime( const VFS::CString& filePath ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_layered )
+        return m_layered->GetFileModificationTime( filePath );
+
     UInt32 entryIndex = 0;
-    if ( !FindEntry( filePath, entryIndex ) )
+    if ( !m_set.ResolveFile( filePath, entryIndex ) )
         return CORE::CDateTime();
     return EntryModificationTime( m_set.GetIndexOf( entryIndex ), m_set.GetEntry( entryIndex ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CGupPackArchive::GetLastLoadFailureReason( void ) const
+{GUCEF_TRACE;
+
+    return m_loadFailure;
 }
 
 /*-------------------------------------------------------------------------*/

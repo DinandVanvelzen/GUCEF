@@ -60,12 +60,13 @@ who can try, the token decides.
 | `ClientConfig` | the certificate authority of the MCP services, the MCP token, and the MCP endpoint of every node |
 | `Report(...)` | (contract minor 1) what a node tells the hub about itself, see below; answers the hub time, whether the node counts as verified and the report interval |
 | `CiConfig` | (contract minor 2) for an approved machine only: the CI registry, the URL of the CI gateway, the gateway token of the machine and the certificate authority of the gateway, see [CI configuration](#ci-configuration) |
+| `PatchEnrollment(paired, hubKeyFingerprint)` | (contract minor 3) for an approved machine only: the one-time pairing code of the update service of the machine at the patch endpoint, with the key of the endpoint, its ports and the name the device has to pair under, see [Enrollment of the update service](#enrollment-of-the-update-service) |
 
-The contract is `gucef.lab` 1.2. `Report` was added in 1.1 and `CiConfig` in 1.2; the other methods and their fields
+The contract is `gucef.lab` 1.3. `Report` was added in 1.1, `CiConfig` in 1.2 and `PatchEnrollment` in 1.3; the other methods and their fields
 are unchanged, so a machine and a cluster of different versions work together: a cluster of 1.0 answers `Report` as
 not implemented, and the machine then leaves reporting alone for an hour; a cluster of 1.1 or 1.0 answers `CiConfig`
-as not implemented, and the machine then does not ask for it for an hour. A cluster never needs a machine to call
-either.
+as not implemented, and the machine then does not ask for it for an hour; a cluster of 1.2 or older, or one started with `--no-enroll`, answers
+`PatchEnrollment` as not implemented and the machine asks again after an hour. A cluster never needs a machine to call any of them.
 
 ## Node reports and the hub
 
@@ -243,19 +244,27 @@ fields of `CFleetOrder`:
 | Field | | |
 |---|---|---|
 | `orderId` | optional | made when missing: `order-<UTC milliseconds>` |
-| `product`, `channel`, `sequence`, `manifestSha256` | required | the release; the digest is 64 lower case hex digits, the SHA-256 of the manifest bytes (what the publisher reports) |
+| `kind` | | `update` (the default), `verify` or `repair`: what the nodes do. An update brings them to the release; a verify checks the install of a node against the release it has and fails the node when files differ (the detail names them); a repair restores them, stopping and starting the target around it. For a verify or repair `sequence` and `manifestSha256` name the release the nodes are expected to have (a node with another one skips the order), or both are left out (sequence 0) for any installed release; the mode is `prepareAndApply` (there is nothing to stage) and the strategy, canary, abort threshold and deadline work as for an update. A node that does not know the kind (an older node) is recorded `refused` and is told nothing |
+| `product`, `channel`, `sequence`, `manifestSha256` | required for an update | the release; the digest is 64 lower case hex digits, the SHA-256 of the manifest bytes (what the publisher reports) |
 | `targets` | required | `machineIds`, `namePatterns` (`*`, `?`, `[abc]`, `{a,b}`), `os`, `arch`, `requiredCapabilities`, all lists; a node has to pass every criterion that is not empty, an empty selector addresses nothing |
 | `mode` | | `prepareOnly` or `prepareAndApply` |
 | `strategy` | | `{ "type": "allAtOnce" }` or `{ "type": "waves", "canary": [ name patterns ], "waveSizeCount": n, "waveSizePercent": n, "pauseBetweenWavesMs": n }` |
 | `abort` | | `{ "failureCount": n, "failurePercent": n }`: the order halts for good when that many nodes failed or rolled back |
 | `deadlineUtcMs` or `deadlineMinutes` | | when the order expires; `deadlineMinutes` counts from the moment the hub takes it on |
-| `version` | | 1, the default |
+| `version` | | 1 or 2, the current one (2) when missing; the hub writes 2 for a kind other than `update` (an older hub does not read such an order) and 1 for an update |
 
 ```json
 { "orderId": "lablink-42", "product": "gucef-lablink", "channel": "stable", "sequence": 42,
   "manifestSha256": "<64 hex digits>", "targets": { "namePatterns": [ "*" ], "os": [ "linux" ] },
   "mode": "prepareAndApply", "strategy": { "type": "waves", "canary": [ "lab-01" ], "waveSizeCount": 2, "pauseBetweenWavesMs": 60000 },
   "abort": { "failureCount": 1 }, "deadlineMinutes": 120 }
+```
+
+A repair order that restores the damaged files of a node, for example:
+
+```json
+{ "orderId": "repair-lab-03", "kind": "repair", "product": "gucef-lablink", "channel": "stable", "sequence": 0,
+  "targets": { "namePatterns": [ "lab-03" ] } }
 ```
 
 `--fleet-status[=ORDER]` shows every order or one, with the state of each node in it; `--fleet-halt ORDER` stops new
@@ -269,7 +278,7 @@ system, every target with its product, channel, installed sequence and version a
 and the state of the node in every order. The website serves the same as `GET /api/v1/fleet`: `hub`, `hubTimeUtcMs`,
 `served`, `sessionPort`, `pairingPort`, `keyFingerprint`, `repositoryShared`, `nodes` (`deviceId`, `deviceName`,
 `kind`, `status`, `roles`, `pairedUtcMs`, `lastSeenUtcMs`, `lastAddress`, `announced`, `connected`, `name`, `os`,
-`arch`, `capabilities`, `paired`, `labMachineId`, `targets`, `orders`: `orderId`, `orderStatus`, `state`, `detail`,
+`arch`, `capabilities`, `orderKinds`, `paired`, `labMachineId`, `targets`, `orders`: `orderId`, `kind`, `orderStatus`, `state`, `detail`,
 `wave`) and `orders` (the state of every order). The page of the website shows it read only beside the nodes of the lab:
 a Patch column with what each node runs and its state in the orders, and a list of the orders with the states of their
 nodes.
@@ -309,6 +318,40 @@ The address ranges of `--allow` apply to both listeners of the patch endpoint (t
 remote service host): a channel from outside them is refused before any handshake step and logged. IPv4 ranges only: with
 ranges, an address that is not an IPv4 address is refused too. Beyond that the key of a paired device decides, and the
 pairing listener listens only while a window is open.
+
+## Enrollment of the update service
+
+The update service (`GUPPatchingService`) of a machine pairs with the patch endpoint of the hub once. Entering a code per machine is what this removes: once the hub approved a machine
+(`--approve`), the machine role of `gucefLabLink` asks the hub, over the link it has, for a one-time pairing code and pairs the update service of its own machine with it. Nobody
+enters a code. The trust reasoning (why the hub may give the code to that machine and to no other) is section 8.6.1 of the design of `GUPPatchingService`.
+
+Hub (cluster role), on unless `--no-enroll`:
+
+- Only a machine that links with the token of its **approval** is answered. A token made with the lab secret is refused (`PERMISSION_DENIED`, logged with the address): the machine id in it is chosen by its maker. A machine that links with the lab secret
+  asks for access like one without the secret, so it appears in `--list`; once it is approved it is enrolled.
+- The hub opens one pairing window of the patch endpoint for the machine (single use, `--enroll-window` seconds, default 120, kind and roles of a fleet node), for the **name the hub has for the machine** (its approval). One window at a time: while
+  another is open, also one an operator opened with `--fleet-pair`, the machine is told `busy` and asks again. The code is in the answer to that machine only: not in the log, not on disk.
+- When the window closed, the device that paired is bound to the machine if it has the machine's name; a device with another name that paired through the window is revoked at once. The records are in `fleet/enrollments`.
+- A machine that is not approved any more has its device revoked within `reconcileIntervalMs` (5 seconds) and is answered no more; a new approval starts anew. A device that was revoked with `--fleet-revoke` is replaced at the next request of its machine.
+
+Machine, on unless `--no-enroll`, and only while the update service is installed on the machine (its program and its settings file are there):
+
+1. `GUPPatchingService status` (a task of a pool of the task manager, never on the main loop): is the service paired, and with which hub key.
+2. `PatchEnrollment`: `enrolled` (nothing to do, looked at again after `checkIntervalSecs`), `code`, `busy` or `unavailable` (asked again after the wait the hub names).
+3. On `code`: `GUPPatchingService pair --hub <address of the hub>:<pairing port> --code-env GUCEF_PAIRING_CODE --name <name> --hub-key <key of the endpoint> --save-hub <address>:<session port>`, again as a pool task. The code is in the
+   environment of that process, never on a command line (every user of the machine can read command lines). The program pins the key the hub gave (a pairing with another key is refused), keeps the credentials in its own store and
+   enables the section Hub of its settings file with the address and the key. The service does not link the lab link and the lab link does not read the credential store: the two meet at this command line.
+4. After a pairing the lab link runs `<--patch-systemctl> restart <--patch-unit>` so that the running service reads its section Hub.
+
+A failure is retried with a wait that doubles from 30 to 600 seconds; a hub that does not know the call is asked again after an hour; a machine without an approval asks for one.
+
+| Option | Default | |
+|---|---|---|
+| `--no-enroll` | | cluster: hand out no codes; machine: do not ask |
+| `--enroll-window SECONDS` | 120 | cluster: how long a code is valid |
+| `--patch-service PATH` | `/opt/gup-patching/current/bin/GUPPatchingService` (Windows: `%ProgramFiles%\gup-patching\current\GUPPatchingService.exe`) | machine |
+| `--patch-config FILE` | `/etc/gup-patching/GUPPatchingService.json` (Windows: `%ProgramData%\gup-patching\GUPPatchingService.json`) | machine |
+| `--patch-systemctl PATH`, `--patch-unit NAME` | `/usr/bin/systemctl`, `gup-patching.service` (Windows: not done) | machine: the restart after a pairing |
 
 ## What a machine does with it
 
@@ -492,6 +535,9 @@ On Windows the program is the Windows service `gucefLabLink`, installed by `infr
 | `/var/lib/gucef-lablink/fleet/keys/` | cluster | the keys of the patch endpoint (credential store of gucefAUTH) |
 | `/var/lib/gucef-lablink/fleet/devices/` | cluster | the devices paired with the patch endpoint (`devices.json`) and the bans (`bans.txt`) |
 | `/var/lib/gucef-lablink/fleet/orders.json` | cluster | the nodes and the orders of the fleet |
+| `/var/lib/gucef-lablink/fleet/enrollments` | cluster | the machines whose update service the hub enrolled: machine id, name, device id, state |
+| `/var/lib/gucef-lablink/releases/` | cluster | the release repository shared with the fleet (`--patch-repository`, made by `lablink/install.sh`), written by `lablink/update-lab.sh publish` |
+| `/var/lib/gucef-lablink/orders/` | cluster | the order documents `lablink/update-lab.sh` makes |
 | `/var/lib/gucef-lablink/fleet/requests/` | cluster | the requests of the fleet commands and their answers, for a moment |
 | `/var/lib/gucef-mcp/ci/` | machine | `ci.json`, `gateway.token` and `ca.crt` for `gucefMcpCi`, owned by the user of Claude Code |
 

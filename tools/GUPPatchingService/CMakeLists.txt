@@ -15,7 +15,6 @@ set( HEADER_FILES
   include/GUPPatchingService_CCommandLine.h
   include/GUPPatchingService_CHttpHealthProbe.h
   include/GUPPatchingService_CHttpHealthProbeFactory.h
-  include/GUPPatchingService_CPatcherServiceMounts.h
   include/GUPPatchingService_CPatchingServiceApp.h
   include/GUPPatchingService_CServiceHealthCheck.h
 )
@@ -24,7 +23,6 @@ set( SOURCE_FILES
   src/GUPPatchingService_CCommandLine.cpp
   src/GUPPatchingService_CHttpHealthProbe.cpp
   src/GUPPatchingService_CHttpHealthProbeFactory.cpp
-  src/GUPPatchingService_CPatcherServiceMounts.cpp
   src/GUPPatchingService_CPatchingServiceApp.cpp
   src/GUPPatchingService_CServiceHealthCheck.cpp
   src/GUPPatchingService_main.cpp
@@ -45,12 +43,12 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB vfspluginPATCHER )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB vfspluginPATCHER )
+add_dependencies( ${MODULE_NAME} gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefGUPPACK gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefGUPPACK gucefMT gucefPATCHER gucefPRODMAN gucefVFS gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUPPATCHINGSERVICE_BUILD_MODULE;MODULE_CONSENSUS_NAME=GUPPatchingService;MODULE_NAME=GUPPatchingService;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 
-include_directories( ../../common/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/VFS/vfspluginPATCHER/include include )
+include_directories( ../../common/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGUPPACK/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )

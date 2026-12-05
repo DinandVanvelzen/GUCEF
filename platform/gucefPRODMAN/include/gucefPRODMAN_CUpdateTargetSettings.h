@@ -34,6 +34,11 @@
 #define GUCEF_PATCHER_CPRODUCTUPDATERSETTINGS_H
 #endif /* GUCEF_PATCHER_CPRODUCTUPDATERSETTINGS_H ? */
 
+#ifndef GUCEF_PRODMAN_CLAUNCHDESCRIPTOR_H
+#include "gucefPRODMAN_CLaunchDescriptor.h"
+#define GUCEF_PRODMAN_CLAUNCHDESCRIPTOR_H
+#endif /* GUCEF_PRODMAN_CLAUNCHDESCRIPTOR_H ? */
+
 #ifndef GUCEF_PRODMAN_FLEETTYPES_H
 #include "gucefPRODMAN_FleetTypes.h"
 #define GUCEF_PRODMAN_FLEETTYPES_H
@@ -72,6 +77,11 @@ namespace PRODMAN {
  *  Times of day of the maintenance window are "HH:MM" in UTC; a window whose end is before its start wraps over
  *  midnight; no window (both empty) is always. The schedule is a cron expression in UTC (CORE::CCronSchedule), empty
  *  for none.
+ *
+ *  launch is the launch plan of the product (CLaunchDescriptor: executable relative to the content root of the install,
+ *  arguments, working directory, environment additions, wait for exit, detach, entries per platform); CProductLauncher
+ *  starts it. A target without one is not launched. It is part of the configuration as the child "launch", and
+ *  IsValid() judges it.
  *
  *  The configuration names (LoadConfig(), Deserialize()) are those of the members; the lists are lists of values, the
  *  health parameters the attributes of a child "healthParams", the advanced engine settings a child "engine" in the
@@ -143,6 +153,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateTargetSettings : public CORE::CIDataNodeSe
     UInt32 maxParallelFiles;                        /**< files transferred at once; 0 keeps the engine's default */
     CORE::CString installLockPath;                  /**< the advisory lock file of the install (a file system path, see CInstallUpdateLock); empty: none */
     bool selfUpdate;                                /**< the target is the update service itself: its apply is handed to a helper process (CSelfUpdateHelper) */
+    CLaunchDescriptor launch;                       /**< how the product is started; empty for none */
     PATCHER::CProductUpdaterSettings engine;        /**< the advanced engine settings; the members above take precedence */
 
     CUpdateTargetSettings( void );

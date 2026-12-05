@@ -36,6 +36,11 @@
 #define GUCEF_PATCHER_CRELEASEDOCUMENTRULES_H
 #endif /* GUCEF_PATCHER_CRELEASEDOCUMENTRULES_H ? */
 
+#ifndef GUCEF_PATCHER_CREPOSITORYLAYOUT_H
+#include "gucefPATCHER_CRepositoryLayout.h"
+#define GUCEF_PATCHER_CREPOSITORYLAYOUT_H
+#endif /* GUCEF_PATCHER_CREPOSITORYLAYOUT_H ? */
+
 #include "gucefPATCHER_CReleasePublisherSettings.h"
 
 /*-------------------------------------------------------------------------//
@@ -62,6 +67,7 @@ const UInt64 CReleasePublisherSettings::DefaultTreeSidecarFromBytes = 8 * 1024 *
 const UInt32 CReleasePublisherSettings::DefaultReadChunkBytes = 1024 * 1024;
 const UInt32 CReleasePublisherSettings::DefaultLeavesPerTask = 256;
 const UInt64 CReleasePublisherSettings::NeverBytes = GUCEF_UINT64MAX;
+const UInt32 CReleasePublisherSettings::DefaultMaxLinkDepth = 16;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -170,6 +176,9 @@ CReleasePublisherSettings::CReleasePublisherSettings( void )
     , excludes()
     , caseSensitiveRules( false )
     , components()
+    , symlinkPolicy( SYMLINKS_COPY )
+    , packDelta()
+    , maxLinkDepth( DefaultMaxLinkDepth )
     , zlibBelowBytes( DefaultZlibBelowBytes )
     , zlibDenyExtensions()
     , treeSidecarFromBytes( DefaultTreeSidecarFromBytes )
@@ -203,6 +212,9 @@ CReleasePublisherSettings::CReleasePublisherSettings( const CReleasePublisherSet
     , excludes( src.excludes )
     , caseSensitiveRules( src.caseSensitiveRules )
     , components( src.components )
+    , symlinkPolicy( src.symlinkPolicy )
+    , packDelta( src.packDelta )
+    , maxLinkDepth( src.maxLinkDepth )
     , zlibBelowBytes( src.zlibBelowBytes )
     , zlibDenyExtensions( src.zlibDenyExtensions )
     , treeSidecarFromBytes( src.treeSidecarFromBytes )
@@ -247,6 +259,9 @@ CReleasePublisherSettings::operator=( const CReleasePublisherSettings& src )
         excludes = src.excludes;
         caseSensitiveRules = src.caseSensitiveRules;
         components = src.components;
+        symlinkPolicy = src.symlinkPolicy;
+        packDelta = src.packDelta;
+        maxLinkDepth = src.maxLinkDepth;
         zlibBelowBytes = src.zlibBelowBytes;
         zlibDenyExtensions = src.zlibDenyExtensions;
         treeSidecarFromBytes = src.treeSidecarFromBytes;
@@ -263,6 +278,41 @@ CReleasePublisherSettings::operator=( const CReleasePublisherSettings& src )
 
 /*-------------------------------------------------------------------------*/
 
+const char*
+CReleasePublisherSettings::SymlinkPolicyToString( TSymlinkPolicy policy )
+{GUCEF_TRACE;
+
+    switch ( policy )
+    {
+        case SYMLINKS_COPY:     return "copy";
+        case SYMLINKS_SKIP:     return "skip";
+        case SYMLINKS_ERROR:    return "error";
+        default:                return "unknown";
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReleasePublisherSettings::SymlinkPolicyFromString( const CORE::CString& text, TSymlinkPolicy& policy )
+{GUCEF_TRACE;
+
+    const CORE::CString lower = text.Lowercase();
+    if ( "copy" == lower )
+        policy = SYMLINKS_COPY;
+    else
+    if ( "skip" == lower )
+        policy = SYMLINKS_SKIP;
+    else
+    if ( "error" == lower )
+        policy = SYMLINKS_ERROR;
+    else
+        return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CReleasePublisherSettings::GetDefaultZlibDenyExtensions( CORE::CString::StringSet& extensions )
 {GUCEF_TRACE;
@@ -272,7 +322,8 @@ CReleasePublisherSettings::GetDefaultZlibDenyExtensions( CORE::CString::StringSe
         "zip", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "7z", "rar", "zst", "lz4", "lzma", "cab", "jar", "apk", "msi",
         "png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "ktx2", "basis", "woff", "woff2",
         "mp3", "ogg", "oga", "opus", "flac", "aac", "m4a", "wma",
-        "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "bik", "bk2"
+        "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "bik", "bk2",
+        "guppack", "guppackdelta", "gupvol"
     };
     extensions.clear();
     for ( size_t i=0; i<sizeof( compressed ) / sizeof( compressed[ 0 ] ); ++i )
@@ -303,6 +354,8 @@ CReleasePublisherSettings::IsValid( CORE::CString& problem ) const
         problem = "no repository path is given";
     else if ( !CReleaseDocumentRules::IsIdentifier( product ) )
         problem = "the product \"" + product + "\" is not an identifier ([A-Za-z0-9._-], at most 128 characters)";
+    else if ( CRepositoryLayout::IsReservedTopLevelName( product ) )
+        problem = "the product \"" + product + "\" is the name of a directory of the repository itself";
     else if ( !CReleaseDocumentRules::IsIdentifier( channel ) )
         problem = "the channel \"" + channel + "\" is not an identifier ([A-Za-z0-9._-], at most 128 characters)";
     else if ( !CReleaseDocumentRules::IsDisplayText( version, CReleaseDocumentRules::MaxTextBytes, true ) )
@@ -311,6 +364,8 @@ CReleasePublisherSettings::IsValid( CORE::CString& problem ) const
         problem = "the minimum engine version is not valid display text";
     else if ( 0 != expiresUtc && 0 != createdUtc && expiresUtc <= createdUtc )
         problem = "the expiry is not after the creation time";
+    else if ( 0 == maxLinkDepth )
+        problem = "the link depth must be at least 1: use the policy skip to leave links out";
     else if ( 0 == readChunkBytes || 0 != readChunkBytes % ( 64 * 1024 ) || readChunkBytes > 64 * 1024 * 1024 )
         problem = "the read chunk size must be a multiple of 64 KiB, at most 64 MiB";
     else if ( 0 == leavesPerTask )
@@ -351,6 +406,8 @@ CReleasePublisherSettings::IsValid( CORE::CString& problem ) const
         if ( !problem.IsNULLOrEmpty() )
             return false;
     }
+    if ( !packDelta.IsValid( problem ) )
+        return false;
     return true;
 }
 
@@ -386,6 +443,13 @@ CReleasePublisherSettings::Serialize( CORE::CDataNode& domRootNode              
     if ( !domRootNode.SetValuesOfChildByName( "include", includes ) || !domRootNode.SetValuesOfChildByName( "exclude", excludes ) )
         return false;
     domRootNode.SetAttribute( "caseSensitiveRules", caseSensitiveRules ? "true" : "false" );
+    domRootNode.SetAttribute( "symlinks", SymlinkPolicyToString( symlinkPolicy ) );
+    CReleaseDocumentRules::WriteUInt64( domRootNode, "maxLinkDepth", maxLinkDepth );
+    {
+        CORE::CDataNode* packDeltaNode = domRootNode.AddChild( "packDelta", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == packDeltaNode || !packDelta.SaveConfig( *packDeltaNode ) )
+            return false;
+    }
 
     CORE::CDataNode* componentList = domRootNode.AddChild( "components", GUCEF_DATATYPE_ARRAY );
     if ( GUCEF_NULL == componentList )
@@ -443,11 +507,22 @@ CReleasePublisherSettings::Deserialize( const CORE::CDataNode& domRootNode      
          !ReadUInt32( domRootNode, "leavesPerTask", read.leavesPerTask )                                                              ||
          !ReadUInt32( domRootNode, "maxFilesInFlight", read.maxFilesInFlight )                                                        ||
          !ReadUInt32( domRootNode, "cpuThreads", read.cpuThreads )                                                                    ||
+         !ReadUInt32( domRootNode, "maxLinkDepth", read.maxLinkDepth )                                                                ||
          !CReleaseDocumentRules::ReadBool( domRootNode, "caseSensitiveRules", read.caseSensitiveRules, read.caseSensitiveRules )      )
         return false;
 
     ReadOptionalStringList( domRootNode, "include", read.includes );
     ReadOptionalStringList( domRootNode, "exclude", read.excludes );
+
+    if ( GUCEF_NULL != domRootNode.FindChild( "symlinks" ) || GUCEF_NULL != domRootNode.GetAttribute( "symlinks" ) )
+    {
+        if ( !SymlinkPolicyFromString( CReleaseDocumentRules::ReadString( domRootNode, "symlinks" ), read.symlinkPolicy ) )
+            return false;
+    }
+
+    const CORE::CDataNode* packDeltaNode = domRootNode.FindChild( "packDelta" );
+    if ( GUCEF_NULL != packDeltaNode && !read.packDelta.LoadConfig( *packDeltaNode ) )
+        return false;
 
     CORE::CString::StringVector deny;
     if ( domRootNode.GetStringListByName( "zlibDenyExtensions", deny, ',' ) )

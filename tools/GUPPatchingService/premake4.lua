@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "gucefWEB", "vfspluginPATCHER" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefGUPPACK", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "gucefWEB" } )
 
 configuration( {} )
-links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "gucefWEB", "vfspluginPATCHER" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefGUPPACK", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "gucefWEB" } )
 
 
 configuration( {} )
@@ -51,7 +51,6 @@ files( {
   "include/GUPPatchingService_CCommandLine.h",
   "include/GUPPatchingService_CHttpHealthProbe.h",
   "include/GUPPatchingService_CHttpHealthProbeFactory.h",
-  "include/GUPPatchingService_CPatcherServiceMounts.h",
   "include/GUPPatchingService_CPatchingServiceApp.h",
   "include/GUPPatchingService_CServiceHealthCheck.h"
  } )
@@ -64,7 +63,6 @@ files( {
   "src/GUPPatchingService_CCommandLine.cpp",
   "src/GUPPatchingService_CHttpHealthProbe.cpp",
   "src/GUPPatchingService_CHttpHealthProbeFactory.cpp",
-  "src/GUPPatchingService_CPatcherServiceMounts.cpp",
   "src/GUPPatchingService_CPatchingServiceApp.cpp",
   "src/GUPPatchingService_CServiceHealthCheck.cpp",
   "src/GUPPatchingService_main.cpp"
@@ -72,7 +70,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/VFS/vfspluginPATCHER/include", "include" } )
+includedirs( { "../../common/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )

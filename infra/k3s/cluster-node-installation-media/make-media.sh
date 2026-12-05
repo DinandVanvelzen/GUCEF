@@ -19,9 +19,10 @@
 #     tests on an amd64 machine run when QEMU runs arm64 programs
 #     (binfmt_misc, Ubuntu: sudo apt-get install qemu-user-static), otherwise
 #     they are skipped
-#   - packages (CPack, packaging/): gucef-k3s-scripts, and gucef-mcp and
-#     gucef-lablink per architecture, as DEB, and as RPM when rpmbuild is
-#     there (sudo apt-get install rpm)
+#   - packages (CPack, packaging/): gucef-k3s-scripts, and gucef-mcp,
+#     gucef-lablink and gucef-patching (the update service GUPPatchingService,
+#     with the public key of the releases of the lab) per architecture, as DEB,
+#     and as RPM when rpmbuild is there (sudo apt-get install rpm)
 #   - medium: TARGET/gucef-lab with linux/ (the packages), docs/ (the README
 #     of each service and its program), install.sh, README.txt, SHA256SUMS;
 #     lablink.env with the settings of lablink/config.env of this checkout
@@ -42,8 +43,13 @@
 #     in the channel <channel>-<architecture> (amd64, arm64). The directory is the
 #     one a lab hub shares to its nodes (gucefLabLink --patch-repository DIR), so
 #     GUPPatchingService on a node updates from it. The packages stay the way a
-#     node gets its first install; GUPPatchingService and the packages can both
-#     update an install afterwards (host-node/update-coexistence.sh). Without
+#     node gets its first install; the package gucef-patching sets up the update
+#     service on it, which then updates every product from the releases the hub
+#     pushes, the packages and GUPPatchingService both can update an install
+#     afterwards (host-node/update-coexistence.sh). The public key of the
+#     releases is taken from the key file (its .pub, or PatchSetGenerator
+#     public-key) and goes into the package gucef-patching as release-key.pub: the
+#     private key is never on the medium. Without
 #     PatchSetGenerator built (common/bin/CBNINJA_PatchSetGenerator*, or
 #     --patchsetgenerator PATH) the releases are skipped with a message
 #
@@ -61,16 +67,22 @@
 #   --skip-tests   make the medium without running the tests
 #   --windows-bin DIR  the directory with gucefLabLink.exe and its DLLs of a
 #                  Windows build: the medium gets the Windows setup program
+#   --windows-patching-bin DIR  the directory with GUPPatchingService.exe, its DLLs
+#                  and GUPPatchingService_bootstrap.ini of a Windows build: the
+#                  setup program also sets up the update service (with the public
+#                  key of --release-key), untested on Windows
 #   --release-repository DIR  publish signed releases of the products into this
 #                  repository directory (made when it is not there)
 #   --release-key FILE  the private key file of PatchSetGenerator keygen, which signs the
-#                  releases; keep it off the machines that serve the repository
+#                  releases; keep it off the machines that serve the repository. Its
+#                  public key goes into the package gucef-patching: without this
+#                  option the update service is installed but not started
 #   --release-channel NAME  the channel of the releases, default stable; the
 #                  architecture is added: stable-amd64, stable-arm64
 #   --patchsetgenerator PATH  the PatchSetGenerator program, default the one of a
 #                  build in common/bin or on the PATH
 #
-# Internal: --packages-for ARCH --work-dir DIR --version VERSION builds,
+# Internal: --packages-for ARCH --work-dir DIR --version VERSION [--public-key-file FILE] builds,
 # tests and packages the programs for ARCH in the current environment.
 # ---------------------------------------------------------------------------
 
@@ -85,10 +97,12 @@ ARCHES="amd64,arm64"
 WITH_SECRET=false
 SKIP_TESTS=false
 WINDOWS_BIN=""
+WINDOWS_PATCHING_BIN=""
 RELEASE_REPOSITORY=""
 RELEASE_KEY=""
 RELEASE_CHANNEL="stable"
 PATCHSETGENERATOR=""
+PUBLIC_KEY_FILE=""
 STAGE_RELEASES=false
 PACKAGES_FOR=""
 WORK_DIR=""
@@ -99,11 +113,13 @@ while [ $# -gt 0 ]; do
         --with-secret) WITH_SECRET=true ;;
         --skip-tests) SKIP_TESTS=true ;;
         --windows-bin) WINDOWS_BIN="$2"; shift ;;
+        --windows-patching-bin) WINDOWS_PATCHING_BIN="$2"; shift ;;
         --release-repository) RELEASE_REPOSITORY="$2"; shift ;;
         --release-key) RELEASE_KEY="$2"; shift ;;
         --release-channel) RELEASE_CHANNEL="$2"; shift ;;
         --patchsetgenerator) PATCHSETGENERATOR="$2"; shift ;;
         --stage-releases) STAGE_RELEASES=true ;;
+        --public-key-file) PUBLIC_KEY_FILE="$2"; shift ;;
         --packages-for) PACKAGES_FOR="$2"; shift ;;
         --work-dir) WORK_DIR="$2"; shift ;;
         --version) VERSION="$2"; shift ;;
@@ -203,23 +219,31 @@ PYEOF
         "${build_root}/gucef-lablink" "${dist_dir}/gucef-lablink" gucefLabLink libcodecspluginMONOCYPHER.so \
         libdstorepluginJSONPARSER.so libtablecodecpluginPARQUET.so libdbpluginVFSTABLES.so || exit 1
 
-    # the programs that only the releases carry: the CI MCP client (no package: a checkout installs it) and the update service
+    # the update service: in a package of its own (gucef-patching) and a release of its own (GUPPatchingService)
+    build gucef-patching GUCEF_exe_GUPPatchingService GUPPatchingService dstorepluginJSONPARSER codecspluginMONOCYPHER \
+        codecspluginZLIB vfspluginPATCHER vfspluginDRN
+    as_builder "${SCRIPT_DIR}/stage.sh" \
+        --doc "${GUCEF_ROOT}/tools/GUPPatchingService/README.md" \
+        "${build_root}/gucef-patching" "${dist_dir}/gucef-patching" GUPPatchingService libdstorepluginJSONPARSER.so \
+        libcodecspluginMONOCYPHER.so libcodecspluginZLIB.so libvfspluginPATCHER.so libvfspluginDRN.so || exit 1
+    # the plugin list and the settings the service starts with beside it, as it looks for them
+    as_builder install -m 644 "${GUCEF_ROOT}/tools/GUPPatchingService/config/GUPPatchingService_bootstrap.ini" "${dist_dir}/gucef-patching/bin/" || exit 1
+    as_builder install -d -m 755 "${dist_dir}/gucef-patching/config" || exit 1
+    as_builder install -m 644 "${GUCEF_ROOT}/tools/GUPPatchingService/config/GUPPatchingService.example.json" "${dist_dir}/gucef-patching/config/" || exit 1
+    as_builder install -m 644 "${GUCEF_ROOT}/tools/GUPPatchingService/config/gup-patching.service.example" "${dist_dir}/gucef-patching/config/" || exit 1
+    # the package is that release and the public key of the releases of this lab: the key is not part of the release
+    as_builder rm -rf "${dist_dir}/gucef-patching-package"
+    as_builder cp -a "${dist_dir}/gucef-patching" "${dist_dir}/gucef-patching-package" || exit 1
+    if [ -n "${PUBLIC_KEY_FILE}" ] && [ -f "${PUBLIC_KEY_FILE}" ]; then
+        as_builder install -m 644 "${PUBLIC_KEY_FILE}" "${dist_dir}/gucef-patching-package/release-key.pub" || exit 1
+    fi
+
+    # the programs that only the releases carry: the CI MCP client (no package: a checkout installs it)
     if [ "${STAGE_RELEASES}" = "true" ]; then
         build gucef-mcp-ci GUCEF_exe_gucefMcpCi gucefMcpCi dstorepluginJSONPARSER codecspluginZLIB
-        build gucef-patching GUCEF_exe_GUPPatchingService GUPPatchingService dstorepluginJSONPARSER codecspluginMONOCYPHER \
-            codecspluginZLIB vfspluginDRN
         as_builder "${SCRIPT_DIR}/stage.sh" \
             --doc "${K3S_DIR}/ci/mcp/README.md" --doc "${GUCEF_ROOT}/tools/gucefMcpCi/README.md:gucefMcpCi.md" \
             "${build_root}/gucef-mcp-ci" "${dist_dir}/gucef-mcp-ci" gucefMcpCi libdstorepluginJSONPARSER.so libcodecspluginZLIB.so || exit 1
-        as_builder "${SCRIPT_DIR}/stage.sh" \
-            --doc "${GUCEF_ROOT}/tools/GUPPatchingService/README.md" \
-            "${build_root}/gucef-patching" "${dist_dir}/gucef-patching" GUPPatchingService libdstorepluginJSONPARSER.so \
-            libcodecspluginMONOCYPHER.so libcodecspluginZLIB.so libvfspluginDRN.so || exit 1
-        # the plugin list and the settings the service starts with beside it, as it looks for them
-        as_builder install -m 644 "${GUCEF_ROOT}/tools/GUPPatchingService/config/GUPPatchingService_bootstrap.ini" "${dist_dir}/gucef-patching/bin/" || exit 1
-        as_builder install -d -m 755 "${dist_dir}/gucef-patching/config" || exit 1
-        as_builder install -m 644 "${GUCEF_ROOT}/tools/GUPPatchingService/config/GUPPatchingService.example.json" "${dist_dir}/gucef-patching/config/" || exit 1
-        as_builder install -m 644 "${GUCEF_ROOT}/tools/GUPPatchingService/config/gup-patching.service.example" "${dist_dir}/gucef-patching/config/" || exit 1
     fi
 
     # the newest glibc the programs need, for the package dependencies
@@ -256,12 +280,14 @@ PYEOF
         echo "${deb#, }|${rpm#, }"
     }
 
-    local name libraries
-    for name in gucef-mcp gucef-lablink; do
+    local name libraries source
+    for name in gucef-mcp gucef-lablink gucef-patching; do
         echo "Packaging ${name} ${VERSION} (${arch})"
-        libraries="$(system_dependencies "${dist_dir}/${name}")"
+        source="${dist_dir}/${name}"
+        [ "${name}" = "gucef-patching" ] && source="${dist_dir}/gucef-patching-package"
+        libraries="$(system_dependencies "${source}")"
         as_builder cmake -S "${SCRIPT_DIR}/packaging" -B "${WORK_DIR}/package/${arch}/${name}" \
-            -DGUCEF_PACKAGE="${name}" -DGUCEF_PACKAGE_VERSION="${VERSION}" -DGUCEF_PACKAGE_SOURCE="${dist_dir}/${name}" \
+            -DGUCEF_PACKAGE="${name}" -DGUCEF_PACKAGE_VERSION="${VERSION}" -DGUCEF_PACKAGE_SOURCE="${source}" \
             -DGUCEF_PACKAGE_ARCH="${arch}" \
             "-DGUCEF_PACKAGE_DEB_LIBRARIES=${libraries%%|*}" "-DGUCEF_PACKAGE_RPM_LIBRARIES=${libraries#*|}" \
             -DGUCEF_PACKAGE_OUTPUT="${PACKAGES_DIR}" > "${LOG_DIR}/package-${name}-${arch}.log" 2>&1 &&
@@ -347,6 +373,24 @@ if [ -n "${RELEASE_REPOSITORY}" ] || [ -n "${RELEASE_KEY}" ]; then
     fi
 fi
 
+# the public key of the releases, for the package gucef-patching: the file of keygen beside the key, else derived from the key
+PUBLIC_KEY_OPTION=()
+if [ -n "${RELEASE_KEY}" ]; then
+    PUBLIC_KEY_FILE="${WORK_DIR}/release-key.pub"
+    as_builder mkdir -p "${WORK_DIR}" || exit 1
+    if [ -f "${RELEASE_KEY}.pub" ] && grep -qE '^[0-9a-fA-F]{64}$' "${RELEASE_KEY}.pub"; then
+        as_builder cp "${RELEASE_KEY}.pub" "${PUBLIC_KEY_FILE}" || exit 1
+    elif [ -n "${PATCHSETGENERATOR}" ] && [ -x "${PATCHSETGENERATOR}" ]; then
+        as_builder rm -f "${PUBLIC_KEY_FILE}"
+        as_builder env GUCEF_CONSOLE_LOGGER=none "${PATCHSETGENERATOR}" public-key --private-key "${RELEASE_KEY}" --public-key "${PUBLIC_KEY_FILE}" > /dev/null 2>&1
+    fi
+    if [ ! -s "${PUBLIC_KEY_FILE}" ] || ! grep -qE '^[0-9a-fA-F]{64}$' "${PUBLIC_KEY_FILE}"; then
+        echo "ERROR: the public key of ${RELEASE_KEY} is not at hand (${RELEASE_KEY}.pub is missing and PatchSetGenerator public-key could not derive it)."
+        exit 1
+    fi
+    PUBLIC_KEY_OPTION=(--public-key-file "${PUBLIC_KEY_FILE}")
+fi
+
 LAB_SECRET=""
 if [ "${WITH_SECRET}" = "true" ]; then
     LAB_SECRET="$(as_root cat "${LAB_STATE_DIR}/secret" 2>/dev/null | tr -d '[:space:]')"
@@ -400,7 +444,7 @@ for arch in "${ARCH_LIST[@]}"; do
     # the checkout read-only and the work directory at the same paths as here
     as_builder docker run --rm -u "${BUILD_UID}:$(id -g "${BUILD_USER}")" -e HOME=/tmp \
         -v "${GUCEF_ROOT}:${GUCEF_ROOT}:ro" -v "${WORK_DIR}:${WORK_DIR}" "${image}" \
-        bash "${SCRIPT_DIR}/make-media.sh" --packages-for "${arch}" --work-dir "${WORK_DIR}" --version "${VERSION}" "${test_option[@]}" "${stage_option[@]}" \
+        bash "${SCRIPT_DIR}/make-media.sh" --packages-for "${arch}" --work-dir "${WORK_DIR}" --version "${VERSION}" "${test_option[@]}" "${stage_option[@]}" "${PUBLIC_KEY_OPTION[@]}" \
         || exit 1
 done
 
@@ -478,7 +522,10 @@ if [ -n "${WINDOWS_BIN}" ]; then
     echo "Packaging the Windows setup program from ${WINDOWS_BIN}"
     WINDOWS_WORK="${WORK_DIR}/package/windows"
     as_builder rm -rf "${WINDOWS_WORK}" "${WORK_DIR}/windows-installer"
-    as_builder cmake -S "${K3S_DIR}/lablink/windows-installer" -B "${WINDOWS_WORK}" -DLABLINK_BIN_DIR="${WINDOWS_BIN}" \
+    WINDOWS_PATCHING_OPTIONS=()
+    [ -n "${WINDOWS_PATCHING_BIN}" ] && WINDOWS_PATCHING_OPTIONS+=("-DPATCHING_BIN_DIR=${WINDOWS_PATCHING_BIN}")
+    [ -n "${WINDOWS_PATCHING_BIN}" ] && [ -n "${PUBLIC_KEY_FILE}" ] && WINDOWS_PATCHING_OPTIONS+=("-DRELEASE_PUBLIC_KEY=${PUBLIC_KEY_FILE}")
+    as_builder cmake -S "${K3S_DIR}/lablink/windows-installer" -B "${WINDOWS_WORK}" -DLABLINK_BIN_DIR="${WINDOWS_BIN}" "${WINDOWS_PATCHING_OPTIONS[@]}" \
         > "${LOG_DIR}/package-windows.log" 2>&1 &&
     as_builder cpack --config "${WINDOWS_WORK}/CPackConfig.cmake" -B "${WORK_DIR}/windows-installer" >> "${LOG_DIR}/package-windows.log" 2>&1
     if [ $? -ne 0 ]; then

@@ -99,6 +99,16 @@
 #define GUCEF_PRODMAN_CFLEETHUBSHAREMOUNTS_H
 #endif /* GUCEF_PRODMAN_CFLEETHUBSHAREMOUNTS_H ? */
 
+#ifndef GUCEF_PRODMAN_CUPDATESERVICEMOUNTS_H
+#include "gucefPRODMAN_CUpdateServiceMounts.h"
+#define GUCEF_PRODMAN_CUPDATESERVICEMOUNTS_H
+#endif /* GUCEF_PRODMAN_CUPDATESERVICEMOUNTS_H ? */
+
+#ifndef GUCEF_PRODMAN_CPRODUCTLAUNCHER_H
+#include "gucefPRODMAN_CProductLauncher.h"
+#define GUCEF_PRODMAN_CPRODUCTLAUNCHER_H
+#endif /* GUCEF_PRODMAN_CPRODUCTLAUNCHER_H ? */
+
 #ifndef GUCEF_AUTH_CFILECREDENTIALSTORE_H
 #include "gucefAUTH_CFileCredentialStore.h"
 #define GUCEF_AUTH_CFILECREDENTIALSTORE_H
@@ -106,8 +116,17 @@
 
 #include "GUPPatchingService_CCommandLine.h"
 #include "GUPPatchingService_CHttpHealthProbeFactory.h"
-#include "GUPPatchingService_CPatcherServiceMounts.h"
 #include "GUPPatchingService_CServiceHealthCheck.h"
+
+#ifndef GUCEF_PATCHER_CGUPPACKCONTENTUPDATESETTINGS_H
+#include "gucefPATCHER_CGupPackContentUpdateSettings.h"
+#define GUCEF_PATCHER_CGUPPACKCONTENTUPDATESETTINGS_H
+#endif /* GUCEF_PATCHER_CGUPPACKCONTENTUPDATESETTINGS_H ? */
+
+#ifndef GUCEF_PATCHER_CCONTENTUPDATEREGISTRY_H
+#include "gucefPATCHER_CContentUpdateRegistry.h"
+#define GUCEF_PATCHER_CCONTENTUPDATEREGISTRY_H
+#endif /* GUCEF_PATCHER_CCONTENTUPDATEREGISTRY_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -137,7 +156,7 @@ namespace GUPPATCHINGSERVICE {
  *    delivered by the config store as to every CGloballyConfigurable. They are checked as a whole when they arrive.
  *  - The work starts on a CORE::CEventAggregateTrigger of the application's first cycle and the end of the VFS
  *    initialisation: the directory of the settings file is mounted read only at "config" (a trustedKeysFile names a
- *    file there), the install directories and the repositories are mounted (CPatcherServiceMounts), the coordinator
+ *    file there), the install directories and the repositories are mounted (PRODMAN::CUpdateServiceMounts), the coordinator
  *    gets the targets.
  *  - A target with selfUpdate is the service itself: its apply is handed to the helper (PRODMAN::CSelfUpdateHelper),
  *    this executable as the verb apply-self-update outside the control group of the service, which stops the
@@ -158,8 +177,12 @@ namespace GUPPATCHINGSERVICE {
  *    Repositories of the source hubShare read the release repository the hub shares: its shares are mounted over the
  *    session of that link (PRODMAN::CFleetHubShareMounts, the share source of the mounts), so such a repository is
  *    available while the hub is there and its targets fail over to their other repositories while it is away.
- *  - A verb (check, update, verify, repair, status) runs once over the same coordinator, without schedules and
- *    without staying: its answers go to the console (GUCEF_CONSOLE_LOG) and its outcome is the exit code. The verb
+ *  - A verb (check, update, verify, repair, status, launch) runs once over the same coordinator, without schedules and
+ *    without staying: its answers go to the console (GUCEF_CONSOLE_LOG) and its outcome is the exit code. Check,
+ *    update, verify and repair are requests of the coordinator, as the orders of a fleet hub are, so they have the same
+ *    queue, the same caps, the same order of the stop and start of dependent targets and the same job ends. The verb
+ *    launch starts the product of a target with its launch plan (PRODMAN::CProductLauncher) and reports the process
+ *    id, and with a plan that waits for the exit, the exit code, which is the exit code of the verb. The verb
  *    pair pairs the node with a hub once (the one-time code of a pairing window of the hub, never logged) and keeps
  *    the device credentials in the credential store of the section Hub.
  *
@@ -260,10 +283,14 @@ class CPatchingServiceApp : public CORE::CObservingNotifier   ,
     void StartCheckOrUpdate( void );
     void UpdateCheckOrUpdate( void );
     void ReportCheckOrUpdate( void );
-    void StartNextVerifyOrRepair( void );
+    void StartVerifyOrRepair( void );
     void UpdateVerifyOrRepair( void );
+    void ReportVerifyOrRepair( void );
+    void StartLaunch( void );
+    void UpdateLaunch( void );
     void ReportStatus( void );
     void RunPair( void );
+    bool SaveHubSection( const CORE::CString& sessionAddress, const CORE::CString& keyHex, const CORE::CString& name, CORE::CString& error );
     bool StartVerbHubLink( CORE::CString& error );
     void UpdateVerbHubLink( void );
     bool IsVerbHubLinkSettled( void ) const;
@@ -294,8 +321,11 @@ class CPatchingServiceApp : public CORE::CObservingNotifier   ,
     CORE::CServiceLifecycle m_lifecycle;
     CORE::CSystemServiceControl m_serviceControl;
     CHttpHealthProbeFactory m_probeFactory;
+    PATCHER::CGupPackContentUpdateSettings m_contentUpdateSettings;      /**< the child "contentUpdate" of the settings: what the guppack strategy trusts */
+    PATCHER::CContentUpdateRegistry m_contentRegistry;          /**< the strategies that deliver packs by deltas; handed to the coordinator */
+    bool m_contentStrategyRegistered;
     PRODMAN::CSelfUpdateHelper m_selfUpdateHelper;
-    CPatcherServiceMounts m_mounts;
+    PRODMAN::CUpdateServiceMounts m_mounts;
     PRODMAN::CUpdateCoordinator* m_coordinator;
     PRODMAN::CUpdateCoordinatorFleetHandler* m_fleetHandler;
     PRODMAN::CFleetHubLink* m_hubLink;
@@ -325,10 +355,10 @@ class CPatchingServiceApp : public CORE::CObservingNotifier   ,
     bool m_verbLinkWaiting;                         /**< check, update, repair: waiting for the shares of the hub before the verb starts */
     UInt64 m_verbLinkDeadlineMs;
     CORE::CString::StringVector m_verbTargets;      /**< the targets the verb works on */
-    CORE::CString::StringVector m_verbQueued;       /**< of those, the ones with a request (check, update) */
-    size_t m_verbIndex;                             /**< verify, repair: the target that runs */
+    CORE::CString::StringVector m_verbQueued;       /**< of those, the ones with a request (check, update, verify, repair) */
     UInt64 m_verbSerial;
-    CORE::CFutureResult m_verbFuture;
+    PRODMAN::CProductLauncher m_launcher;           /**< the verb launch */
+    CORE::CFutureResult m_verbFuture;               /**< the launch of the verb launch */
     bool m_verbFutureActive;
     UInt32 m_verbFailures;
 };

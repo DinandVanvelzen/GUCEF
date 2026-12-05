@@ -82,6 +82,7 @@ const CORE::CString CUpdateCoordinatorFleetHandler::OrdersFileName = "fleet-orde
 const UInt32 CUpdateCoordinatorFleetHandler::CurrentVersion;
 const UInt32 CUpdateCoordinatorFleetHandler::MaxRecordsPerTarget;
 const UInt32 CUpdateCoordinatorFleetHandler::DefaultProgressIntervalMs;
+const UInt32 CUpdateCoordinatorFleetHandler::MaxFilesInDetail;
 
 typedef PATCHER::CProductUpdaterEvents TE;
 
@@ -338,6 +339,14 @@ CUpdateCoordinatorFleetHandler::OnPrepare( const CFleetCommand& command, CORE::C
         MT::CScopeMutex lock( m_lock );
         reason.Clear();
 
+        // a kind of a later minor of the contract: refused, not taken for an update
+        if ( (UInt32) command.kind >= (UInt32) FLEETORDERKIND_COUNT )
+        {
+            reason = "this node does not know the kind of the order " + command.orderId + ": it carries out update, verify and repair";
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "FleetNodeHandler: The order " << command.orderId << " is refused: " << reason );
+            return FLEETDECISION_REFUSED;
+        }
+
         CUpdateTarget* target = m_coordinator.FindTargetFor( command.product, command.channel );
         if ( GUCEF_NULL == target )
         {
@@ -381,6 +390,13 @@ CUpdateCoordinatorFleetHandler::OnPrepare( const CFleetCommand& command, CORE::C
                     break;
                 }
             }
+        }
+        else
+        if ( FLEETORDERKIND_UPDATE != command.kind )
+        {
+            decision = PrepareScan( command, *target, reason );
+            if ( FLEETDECISION_ACCEPTED != decision )
+                return decision;
         }
         else
         {
@@ -461,11 +477,16 @@ CUpdateCoordinatorFleetHandler::OnApply( const CFleetCommand& command, CORE::CSt
     {
         MT::CScopeMutex lock( m_lock );
         reason.Clear();
+        if ( (UInt32) command.kind >= (UInt32) FLEETORDERKIND_COUNT )
+        {
+            reason = "this node does not know the kind of the order " + command.orderId + ": it carries out update, verify and repair";
+            return FLEETDECISION_REFUSED;
+        }
         TOrderMap::iterator known = m_orders.find( command.orderId );
         if ( known == m_orders.end() )
         {
             CUpdateTarget* target = m_coordinator.FindTargetFor( command.product, command.channel );
-            if ( GUCEF_NULL != target && target->GetStatus().installedSequence >= command.sequence )
+            if ( FLEETORDERKIND_UPDATE == command.kind && GUCEF_NULL != target && target->GetStatus().installedSequence >= command.sequence )
             {
                 reason = "the installed sequence is at or above the sequence of the order";
                 return FLEETDECISION_ALREADY_DONE;
@@ -475,6 +496,11 @@ CUpdateCoordinatorFleetHandler::OnApply( const CFleetCommand& command, CORE::CSt
         }
 
         SOrder& order = (*known).second;
+        if ( order.record.kind != command.kind )
+        {
+            reason = "the order " + command.orderId + " is a " + FleetOrderKindToString( order.record.kind ) + " here, not a " + FleetOrderKindToString( command.kind );
+            return FLEETDECISION_REFUSED;
+        }
         switch ( order.record.state )
         {
             case FLEETNODESTATE_APPLYING:
@@ -496,6 +522,13 @@ CUpdateCoordinatorFleetHandler::OnApply( const CFleetCommand& command, CORE::CSt
             }
             case FLEETNODESTATE_PREPARED:
             {
+                if ( FLEETORDERKIND_UPDATE != order.record.kind )
+                {
+                    decision = ApplyScan( order, reason );
+                    if ( FLEETDECISION_ACCEPTED != decision )
+                        return decision;
+                    break;
+                }
                 CUpdateTarget* target = m_coordinator.FindTarget( order.record.targetId );
                 if ( GUCEF_NULL == target )
                 {
@@ -542,6 +575,101 @@ CUpdateCoordinatorFleetHandler::OnApply( const CFleetCommand& command, CORE::CSt
     }
     FlushReports();
     return decision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TFleetNodeDecision
+CUpdateCoordinatorFleetHandler::PrepareScan( const CFleetCommand& command, CUpdateTarget& target, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    const CUpdateTargetSettings& settings = target.GetSettings();
+    const CORE::CString kindName = FleetOrderKindToString( command.kind );
+    const CUpdateTarget::SStatus status = target.GetStatus();
+
+    // what the order names has to be what is installed: a verify or repair is of one release
+    if ( 0 == status.installedSequence )
+        reason = "nothing is installed in the target \"" + settings.id + "\" to " + kindName;
+    else
+    if ( 0 != command.sequence && status.installedSequence != command.sequence )
+        reason = "the installed sequence " + CORE::ToString( status.installedSequence ) + " is not the sequence " + CORE::ToString( command.sequence ) + " the order names";
+    else
+    if ( !command.manifestSha256.IsNULLOrEmpty() && status.installedManifestSha256 != command.manifestSha256 )
+        reason = "the installed manifest (" + ShortDigest( status.installedManifestSha256 ) + ") is not the one the order names (" + ShortDigest( command.manifestSha256 ) + ")";
+    if ( !reason.IsNULLOrEmpty() )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "FleetNodeHandler: The order " << command.orderId << " is refused: " << reason );
+        return FLEETDECISION_REFUSED;
+    }
+
+    SOrder* other = FindOpenOrderOfTarget( settings.id, command.orderId );
+    if ( GUCEF_NULL != other )
+    {
+        if ( FLEETNODESTATE_PREPARED == other->record.state )
+        {
+            // an older order that only waits for its apply gives way to the new one
+            SetOrderState( *other, FLEETNODESTATE_ABORTED, "superseded by the order " + command.orderId );
+        }
+        else
+        {
+            reason = "the target \"" + settings.id + "\" works on the order " + other->record.orderId;
+            return FLEETDECISION_BUSY;
+        }
+    }
+
+    SOrder& order = m_orders[ command.orderId ];
+    order = SOrder();
+    order.number = m_nextNumber++;
+    order.record.orderId = command.orderId;
+    order.record.targetId = settings.id;
+    order.record.product = command.product;
+    order.record.channel = command.channel;
+    order.record.kind = command.kind;
+    order.record.sequence = command.sequence;
+    order.record.manifestSha256 = command.manifestSha256;
+    order.record.verifiedSequence = status.installedSequence;
+    SetOrderState( order, FLEETNODESTATE_PREPARED, "nothing to stage: the " + kindName + " runs on the install of sequence " + CORE::ToString( status.installedSequence ) );
+    Prune( settings.id );
+    reason.Clear();
+    return FLEETDECISION_ACCEPTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TFleetNodeDecision
+CUpdateCoordinatorFleetHandler::ApplyScan( SOrder& order, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    CUpdateTarget* target = m_coordinator.FindTarget( order.record.targetId );
+    if ( GUCEF_NULL == target )
+    {
+        reason = "the target \"" + order.record.targetId + "\" of the order is gone";
+        return FLEETDECISION_REFUSED;
+    }
+    const bool repair = FLEETORDERKIND_REPAIR == order.record.kind;
+    if ( target->IsBusy() || m_coordinator.HasPendingRequest( order.record.targetId ) )
+    {
+        reason = "the target \"" + order.record.targetId + "\" runs a job";
+        return FLEETDECISION_BUSY;
+    }
+    // the sources are what a repair restores from: it waits for one rather than failing
+    CORE::CString unavailable;
+    if ( repair && GUCEF_NULL != m_sources && !m_sources->IsTargetSourceAvailable( order.record.targetId, unavailable ) )
+    {
+        reason = "waiting for a source: " + unavailable;
+        return FLEETDECISION_BUSY;
+    }
+    CORE::CString why;
+    const bool queued = repair ? m_coordinator.RequestRepair( order.record.targetId, order.record.orderId, &why ) :
+                                 m_coordinator.RequestVerify( order.record.targetId, order.record.orderId, &why );
+    if ( !queued )
+    {
+        reason = "the " + FleetOrderKindToString( order.record.kind ) + " cannot be queued: " + why;
+        return FLEETDECISION_BUSY;
+    }
+    SetOrderState( order, FLEETNODESTATE_APPLYING, repair ? "repairing the install of sequence " + CORE::ToString( order.record.verifiedSequence ) :
+                                                          "verifying the install of sequence " + CORE::ToString( order.record.verifiedSequence ) );
+    return FLEETDECISION_ACCEPTED;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -713,6 +841,36 @@ CUpdateCoordinatorFleetHandler::HandleJobEnd( const CUpdateTarget::SJobEnd& end 
             }
         }
         SetOrderState( order, FLEETNODESTATE_FAILED, end.error.IsNULLOrEmpty() ? CORE::CString( "the prepare failed" ) : "the prepare failed: " + end.error );
+        return;
+    }
+
+    if ( CUpdateTarget::TARGETJOB_VERIFY == end.job || CUpdateTarget::TARGETJOB_REPAIR == end.job )
+    {
+        if ( FLEETNODESTATE_APPLYING != order.record.state || FLEETORDERKIND_UPDATE == order.record.kind )
+            return;
+        const CORE::CString kindName = FleetOrderKindToString( order.record.kind );
+        CORE::CString files;
+        for ( size_t f=0; f<end.damagedFiles.size() && f<MaxFilesInDetail; ++f )
+            files += ( 0 == f ? "" : ", " ) + end.damagedFiles[ f ];
+        if ( end.damagedFileCount > MaxFilesInDetail )
+            files += ", ...";
+        if ( !end.success )
+        {
+            SetOrderState( order, FLEETNODESTATE_FAILED, end.cancelled ? "the " + kindName + " was cancelled" :
+                           ( end.error.IsNULLOrEmpty() ? "the " + kindName + " failed" : "the " + kindName + " failed: " + end.error ) );
+            return;
+        }
+        if ( TE::OUTCOME_VERIFIED_DAMAGED == end.outcome )
+        {
+            SetOrderState( order, FLEETNODESTATE_FAILED, "damaged: " + CORE::ToString( end.damagedFileCount ) + " files differ from the release: " + files );
+            return;
+        }
+        if ( TE::OUTCOME_REPAIRED == end.outcome )
+        {
+            SetOrderState( order, FLEETNODESTATE_DONE, "repaired " + CORE::ToString( end.damagedFileCount ) + " files: " + files );
+            return;
+        }
+        SetOrderState( order, FLEETNODESTATE_DONE, "intact: sequence " + CORE::ToString( end.installedSequence ) + " matches its release" );
         return;
     }
 
@@ -914,6 +1072,34 @@ CUpdateCoordinatorFleetHandler::LoadOrders( CORE::CString::StringVector* errors 
             CUpdateTarget* target = m_coordinator.FindTarget( order.record.targetId );
             if ( GUCEF_NULL == target )
                 continue;
+            // a verify or repair stages nothing: what was prepared stays prepared, what was under way is over with the process
+            if ( FLEETORDERKIND_UPDATE != order.record.kind )
+            {
+                switch ( order.record.state )
+                {
+                    case FLEETNODESTATE_PENDING:
+                    case FLEETNODESTATE_PREPARING:
+                    case FLEETNODESTATE_PREPARED:
+                    {
+                        order.record.state = FLEETNODESTATE_PREPARED;
+                        QueueReport( CFleetNodeOrderStatus( order.record.orderId, order.record.state, "resumed after a restart" ) );
+                        break;
+                    }
+                    case FLEETNODESTATE_APPLYING:
+                    case FLEETNODESTATE_VERIFYING:
+                    {
+                        SetOrderState( order, FLEETNODESTATE_FAILED, "the node restarted during the " + FleetOrderKindToString( order.record.kind ) + "; the hub orders it again" );
+                        break;
+                    }
+                    default:
+                    {
+                        if ( IsFleetNodeStateReportable( order.record.state ) )
+                            QueueReport( CFleetNodeOrderStatus( order.record.orderId, order.record.state, order.record.detail ) );
+                        break;
+                    }
+                }
+                continue;
+            }
             switch ( order.record.state )
             {
                 case FLEETNODESTATE_PENDING:

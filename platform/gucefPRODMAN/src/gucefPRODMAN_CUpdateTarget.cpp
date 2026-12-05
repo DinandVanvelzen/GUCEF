@@ -145,6 +145,19 @@ GetParam( const CORE::CString::StringMap& params, const char* name )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+CUpdateTarget::SPackDeltaSummary::SPackDeltaSummary( void )
+    : enabled( false )
+    , packsApplied( 0 )
+    , packsFellBack( 0 )
+    , bytesSaved( 0 )
+    , packsMaintained( 0 )
+    , lastFallbackDetail()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CUpdateTarget::SStatus::SStatus( void )
     : id()
     , product()
@@ -156,6 +169,7 @@ CUpdateTarget::SStatus::SStatus( void )
     , phase( TE::PHASE_IDLE )
     , installedSequence( 0 )
     , installedVersion()
+    , installedManifestSha256()
     , external( false )
     , handedOver( false )
     , preparedSequence( 0 )
@@ -166,6 +180,7 @@ CUpdateTarget::SStatus::SStatus( void )
     , bytesTotal( 0 )
     , jobsEnded( 0 )
     , forcePush( FLEETFORCEPUSH_REFUSE )
+    , packDeltas()
 {GUCEF_TRACE;
 
 }
@@ -187,6 +202,9 @@ CUpdateTarget::SJobEnd::SJobEnd( void )
     , manifestSha256()
     , installedSequence( 0 )
     , state( TARGETSTATE_NOT_INSTALLED )
+    , damagedFileCount( 0 )
+    , damagedFiles()
+    , packDeltas()
 {GUCEF_TRACE;
 
 }
@@ -243,6 +261,7 @@ CUpdateTarget::CUpdateTarget( const CUpdateTargetSettings& settings      ,
     m_status.product = settings.product;
     m_status.channel = settings.channel;
     m_status.forcePush = settings.forcePush;
+    m_status.packDeltas.enabled = settings.engine.packDelta.enabled;
     RefreshBaseState( GUCEF_NULL );
 }
 
@@ -301,6 +320,24 @@ CUpdateTarget::ApplyAsync( const CORE::CString& tag, CORE::CString* reason )
 {GUCEF_TRACE;
 
     return StartJob( TARGETJOB_APPLY, tag, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUpdateTarget::VerifyAsync( const CORE::CString& tag, CORE::CString* reason )
+{GUCEF_TRACE;
+
+    return StartJob( TARGETJOB_VERIFY, tag, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUpdateTarget::RepairAsync( const CORE::CString& tag, CORE::CString* reason )
+{GUCEF_TRACE;
+
+    return StartJob( TARGETJOB_REPAIR, tag, reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -396,6 +433,14 @@ CUpdateTarget::StartJob( TJob job, const CORE::CString& tag, CORE::CString* reas
     if ( TARGETJOB_APPLY == job && m_settings.selfUpdate )
         return StartSelfUpdate( tag, reason );
 
+    // the files of the running service are not replaced under it: a repair of the service itself is the verb, run beside it
+    if ( TARGETJOB_REPAIR == job && m_settings.selfUpdate )
+    {
+        if ( GUCEF_NULL != reason )
+            *reason = "the target \"" + m_settings.id + "\" is the update service itself: it is not repaired while it runs";
+        return false;
+    }
+
     if ( TARGETJOB_APPLY == job || TARGETJOB_RECOVER == job )
     {
         CORE::CString error;
@@ -415,9 +460,15 @@ CUpdateTarget::StartJob( TJob job, const CORE::CString& tag, CORE::CString* reas
         }
     }
 
+    // a repair changes the install as an apply does, without a health gate
+    if ( TARGETJOB_REPAIR == job && !TakeInstallLock( reason ) )
+        return false;
+
     CORE::CFutureResult future( CORE::TASKSTATUS_UNDEFINED );
     switch ( job )
     {
+        case TARGETJOB_VERIFY: future = m_updater.VerifyAsync(); break;
+        case TARGETJOB_REPAIR: future = m_updater.RepairAsync(); break;
         case TARGETJOB_CHECK: future = m_updater.CheckAsync(); break;
         case TARGETJOB_PREPARE: future = m_updater.PrepareAsync(); break;
         case TARGETJOB_APPLY: future = m_updater.ApplyAsync(); break;
@@ -447,7 +498,7 @@ CUpdateTarget::StartJob( TJob job, const CORE::CString& tag, CORE::CString* reas
             m_status.bytesTotal = 0;
         }
         else
-        if ( TARGETJOB_APPLY == job || TARGETJOB_RECOVER == job )
+        if ( TARGETJOB_APPLY == job || TARGETJOB_RECOVER == job || TARGETJOB_REPAIR == job )
         {
             m_status.state = TARGETSTATE_APPLYING;
         }
@@ -747,6 +798,15 @@ CUpdateTarget::Recover( CORE::CString* reason )
 /*-------------------------------------------------------------------------*/
 
 void
+CUpdateTarget::SetContentUpdateRegistry( const PATCHER::CContentUpdateRegistry* registry )
+{GUCEF_TRACE;
+
+    m_updater.SetContentUpdateRegistry( registry );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CUpdateTarget::RequestCancellation( void )
 {GUCEF_TRACE;
 
@@ -827,7 +887,7 @@ CUpdateTarget::Update( UInt64 nowUtcMs )
                     m_status.bytesTotal = progress.bytesTotal;
                     changed = true;
                 }
-                if ( TARGETJOB_APPLY == job || TARGETJOB_RECOVER == job )
+                if ( TARGETJOB_APPLY == job || TARGETJOB_RECOVER == job || TARGETJOB_REPAIR == job )
                 {
                     const TState state = TE::PHASE_HEALTH == progress.phase ? TARGETSTATE_VERIFYING : TARGETSTATE_APPLYING;
                     if ( state != m_status.state )
@@ -893,6 +953,11 @@ CUpdateTarget::FinishJob( const PATCHER::CProductUpdater::SJobResult& result )
         ReleaseHealthProbe();
         ReleaseInstallLock();
     }
+    else
+    if ( TARGETJOB_REPAIR == job )
+    {
+        ReleaseInstallLock();
+    }
 
     // what a prepare verified: the bytes of the manifest it staged for, as the engine keeps them
     CORE::CString manifestSha256;
@@ -937,10 +1002,42 @@ CUpdateTarget::FinishJob( const PATCHER::CProductUpdater::SJobResult& result )
         }
     }
 
-    RefreshBaseState( &result );
+    // what a verify or repair found says nothing of the release the sources hold: the state is read from the install
+    RefreshBaseState( TARGETJOB_VERIFY == job || TARGETJOB_REPAIR == job ? GUCEF_NULL : &result );
+
+    // the packs of the release: made from deltas, or fetched whole and why
+    SPackDeltaSummary packSummary;
+    packSummary.enabled = m_settings.engine.packDelta.enabled;
+    for ( size_t p=0; p<result.packs.size(); ++p )
+    {
+        if ( result.packs[ p ].applied )
+        {
+            ++packSummary.packsApplied;
+            packSummary.bytesSaved += result.packs[ p ].GetSavedBytes();
+        }
+        else
+        {
+            ++packSummary.packsFellBack;
+            packSummary.lastFallbackDetail = result.packs[ p ].detail;
+        }
+    }
+    packSummary.packsMaintained = result.packsMaintained;
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_status.packDeltas.packsApplied += packSummary.packsApplied;
+        m_status.packDeltas.packsFellBack += packSummary.packsFellBack;
+        m_status.packDeltas.bytesSaved += packSummary.bytesSaved;
+        m_status.packDeltas.packsMaintained += packSummary.packsMaintained;
+        if ( !packSummary.lastFallbackDetail.IsNULLOrEmpty() )
+            m_status.packDeltas.lastFallbackDetail = packSummary.lastFallbackDetail;
+    }
 
     SJobEnd end;
+    end.packDeltas = packSummary;
     end.targetId = m_settings.id;
+    end.damagedFileCount = (UInt32) result.damagedFiles.size();
+    for ( size_t d=0; d<result.damagedFiles.size() && d<MaxReportedDamagedFiles; ++d )
+        end.damagedFiles.push_back( result.damagedFiles[ d ] );
     end.job = job;
     end.tag = tag;
     end.success = result.success;
@@ -1013,6 +1110,7 @@ CUpdateTarget::RefreshBaseState( const PATCHER::CProductUpdater::SJobResult* res
     {
         m_status.installedSequence = installState.sequence;
         m_status.installedVersion = external ? CORE::CString( "external" ) : installState.version;
+        m_status.installedManifestSha256 = external ? CORE::CString::Empty : installState.manifestSha256;
         m_status.external = external;
     }
     m_status.preparedSequence = hasPrepared ? prepared : 0;
@@ -1288,6 +1386,8 @@ CUpdateTarget::JobToString( TJob job )
         case TARGETJOB_PREPARE: return "prepare";
         case TARGETJOB_APPLY: return "apply";
         case TARGETJOB_RECOVER: return "recover";
+        case TARGETJOB_VERIFY: return "verify";
+        case TARGETJOB_REPAIR: return "repair";
         case TARGETJOB_NONE:
         default: return "none";
     }

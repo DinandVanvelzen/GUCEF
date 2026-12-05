@@ -1,0 +1,20 @@
+guppack delta test vector: published test values, they protect nothing
+signing seed: 1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e
+signing public key: af3d20264f9c26ef085b5ce537f417d424037a0963a6386ff6d050e5bf773714
+channel: 1, claimed profile 1
+pack id: c8c9cacbcccdcecfd0d1d2d3d4d5d6d7
+title id: 6e6f707172737475767778797a7b7c7d
+base: vec_delta_base.guppack, generation 1, block size 16384, entries stored uncompressed
+result: vec_delta_result.guppack, generation 2
+delta: vec_delta.guppackdelta, 9584 bytes, sha256 7667e4910618d09c336e60a57acad5f240178a57155df33ff2a0dc656c7f9c72
+base entry: docs/readme.txt 3000 bytes, sha256 72ef7b407463bbac0a05b5fb9543ab0a65b29f6db366e4e88402fb343543baab
+base entry: data/blob.bin 40000 bytes, sha256 d23ea069c660eb4042728bed0d481e146b0e841e1451a741c456f567c63eca22
+base entry: old/gone.txt 500 bytes, sha256 f0d0003af7ca4e08cf5d7483d89824a6fd3f1ccada3fa0642e1355291962b211
+result entry: docs/readme.txt 3200 bytes, sha256 0b01b51d6c2cd8d850a908b0259a8ebb4e5479c90827286681594bd85a35627f
+result entry: data/blob.bin 40000 bytes, sha256 d23ea069c660eb4042728bed0d481e146b0e841e1451a741c456f567c63eca22
+result entry: new/added.txt 1500 bytes, sha256 bf0dbbac83cdaeda57b29ef6126d348efe5503b89e75878d7c045c5a91ed36ac
+instruction: change file docs/readme.txt
+instruction: add directory new
+instruction: add file new/added.txt
+instruction: delete directory old
+instruction: delete file old/gone.txt

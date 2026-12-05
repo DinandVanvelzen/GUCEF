@@ -12,7 +12,7 @@ cluster-node-installation-media/make-media.sh /media/$USER/<stick>              
 cluster-node-installation-media/make-media.sh /media/$USER/<stick> --with-secret # the machines link without approval
 ```
 
-It builds `gucefMcpLocalLlm` and `gucefLabLink` (Release, relocatable) for amd64 and arm64 in
+It builds `gucefMcpLocalLlm`, `gucefLabLink` and `GUPPatchingService` (Release, relocatable) for amd64 and arm64 in
 `~/.cache/gucef-cluster-node-installation-media`, runs the test applications of both, makes the packages with CPack
 ([packaging/](packaging/)) and writes `<target>/gucef-lab`. `--arch amd64` or `--arch arm64` builds one of them.
 
@@ -58,6 +58,7 @@ upgrades.
 | `gucef-k3s-scripts` | `/usr/share/gucef-k3s`: `agent-node`, `nvidia`, `host-node/set_inotify_limits.sh`, `host-node/open_firewall_ports.sh`, `llm/mcp`, `lablink` | |
 | `gucef-mcp` | `/usr/lib/gucef-mcp`: the MCP server, its libraries, `local-agent.sh`, `README.md`, `gucefMcpLocalLlm.md` | `gucef-mcp` |
 | `gucef-lablink` | `/usr/lib/gucef-lablink`: `gucefLabLink`, its libraries, `README.md`, `gucefLabLink.md` | `gucef-lablink` |
+| `gucef-patching` | `/usr/lib/gucef-patching`: `GUPPatchingService`, its libraries and plugin list, the public key of the releases (`release-key.pub`); the postinst sets the service up, enables and starts it ([../patching/README.md](../patching/README.md)) | `gup-patching` |
 
 The installed service has the same files in `/opt/<service>/current`, the READMEs included; the scripts and their
 READMEs are in `/usr/share/gucef-k3s`.
@@ -70,6 +71,13 @@ upgrade brings a service that is set up to the new files (`--upgrade`); removing
 (`uninstall.sh`); the state in `/var/lib` stays.
 
 Versions are `1.<commits of the checkout>.<UTC time of the build>`.
+
+## Signed releases and the update service
+
+`make-media.sh <target> --release-repository DIR --release-key FILE` also publishes, with `PatchSetGenerator`, a signed release of every product (`gucef-lablink`, `gucef-mcp`,
+`gucefMcpCi`, `GUPPatchingService`; channel `stable-<arch>`) into DIR, and puts the **public** key of FILE into the package `gucef-patching` (`release-key.pub`: the `.pub` file beside FILE, else
+`PatchSetGenerator public-key`). The private key is never on the medium or the machines. Without `--release-key` the update service is installed and not started. After the first install of a machine, nothing is
+installed by hand again: see "Updating the lab" in [../lablink/README.md](../lablink/README.md). `--windows-patching-bin DIR` adds the update service to the Windows setup program.
 
 `--windows-bin DIR` (the bin directory of a Windows build of gucefLabLink: `gucefLabLink.exe` and its DLLs) adds
 `windows/` with the setup program `gucefLabLink-<version>-setup.exe`, which installs the Windows service on a PC when run

@@ -100,6 +100,7 @@
 #include "TestServiceResident.h"
 #include "TestServiceHub.h"
 #include "TestServiceCoexistence.h"
+#include "TestPackDeltaDelivery.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -140,6 +141,7 @@ GUCEF_OSMAIN_BEGIN
             PerformServiceResidentTests();
             PerformServiceHubTests();
             PerformServiceCoexistenceTests();
+            PerformPackDeltaDeliveryTests();
         }
         else
         {

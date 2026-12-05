@@ -80,16 +80,46 @@ class GucefArchiver : public CORE::CObservingNotifier
      */
     bool CreateArchive( void );
 
+    /**
+     *  Makes a delta pack (a .guppackdelta file) from two roots: delta=<output file>, base=<root>, result=<root>. A root is a
+     *  directory, a guppack file or an archive of a type that the VFS has a plugin for. See PrintHelp() for the options:
+     *  the identity of roots that are not packs, how their content is cut and stored, the signature, the protection and the keys.
+     */
+    bool DeltaArchive( void );
+
+    /** Prints the header, the binding, the statistics and the entries of a pack or a delta pack, never key material: inspect=<file> */
+    bool InspectArchive( void );
+
+    /**
+     *  The block level update: apply=<delta pack>, target=<pack file or directory>, out=<path, or in place>. A delta that makes a
+     *  signed pack is applied to a pack, one that makes a directory to a directory or a pack. The trust is given as for inspect.
+     */
+    bool ApplyDelta( void );
+
+    /** Compacts a pack and the delta packs over it into one pack: compact=<output pack>, base=<pack>, layers=<delta packs, comma separated>, and the options of PrintHelp() */
+    bool CompactPack( void );
+
+    /** Completes or takes back an update that was cut: recover=<pack file or directory> */
+    bool RecoverUpdate( void );
+
+    void PrintHelp( void );
+
+    /** writes lines to the console and the log */
+    void Say( const CORE::CString& text );
+
     void SetConsoleAccess( CORE::CPlatformNativeConsoleLogger& console );
 
     void SetParams( const CORE::CValueList& keyValueList );
+
+    /** 0 when the work succeeded, 1 when it did not; the exit code of the tool */
+    int GetExitCode( void ) const;
 
     private:
 
     typedef CORE::CTEventHandlerFunctor< GucefArchiver > TEventCallback;
 
     void RegisterEventHandlers( void );
-    
+
     void OnWorkStartTrigger( CORE::CNotifier* notifier    ,
                              const CORE::CEvent& eventId  ,
                              CORE::CICloneable* eventData );
@@ -98,6 +128,7 @@ class GucefArchiver : public CORE::CObservingNotifier
     CORE::CEventAggregateTrigger m_workStartTrigger;
     CORE::CPlatformNativeConsoleLogger* m_console;
     CORE::CValueList m_params;
+    int m_exitCode;
 };
 
 /*-------------------------------------------------------------------------//

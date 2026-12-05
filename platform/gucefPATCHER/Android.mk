@@ -26,7 +26,11 @@ LOCAL_SRC_FILES := \
   src/gucefPATCHER_CApplyJournal.cpp \
   src/gucefPATCHER_CApplyTransaction.cpp \
   src/gucefPATCHER_CChannelPointer.cpp \
+  src/gucefPATCHER_CContentUpdateOutcome.cpp \
+  src/gucefPATCHER_CContentUpdateRegistry.cpp \
   src/gucefPATCHER_CExternalInstall.cpp \
+  src/gucefPATCHER_CGupPackContentUpdateSettings.cpp \
+  src/gucefPATCHER_CGupPackContentUpdateStrategy.cpp \
   src/gucefPATCHER_CHealthGate.cpp \
   src/gucefPATCHER_CHealthProbeAlways.cpp \
   src/gucefPATCHER_CHealthProbeFile.cpp \
@@ -34,7 +38,14 @@ LOCAL_SRC_FILES := \
   src/gucefPATCHER_CInstallScanner.cpp \
   src/gucefPATCHER_CInstallState.cpp \
   src/gucefPATCHER_CInstallStateStore.cpp \
+  src/gucefPATCHER_CKeyStatement.cpp \
+  src/gucefPATCHER_CKeyStatementResolver.cpp \
+  src/gucefPATCHER_CKeyStatementStore.cpp \
   src/gucefPATCHER_CModule.cpp \
+  src/gucefPATCHER_CPackDeltaPlanner.cpp \
+  src/gucefPATCHER_CPackDeltaPublishSettings.cpp \
+  src/gucefPATCHER_CPackDeltaSettings.cpp \
+  src/gucefPATCHER_CPackDeltaStage.cpp \
   src/gucefPATCHER_CProductUpdater.cpp \
   src/gucefPATCHER_CProductUpdaterEvents.cpp \
   src/gucefPATCHER_CProductUpdaterSettings.cpp \
@@ -43,7 +54,10 @@ LOCAL_SRC_FILES := \
   src/gucefPATCHER_CReleaseDocumentRules.cpp \
   src/gucefPATCHER_CReleaseFileEntry.cpp \
   src/gucefPATCHER_CReleaseManifest.cpp \
+  src/gucefPATCHER_CReleasePack.cpp \
+  src/gucefPATCHER_CReleasePackDelta.cpp \
   src/gucefPATCHER_CReleasePlanner.cpp \
+  src/gucefPATCHER_CReleasePromoter.cpp \
   src/gucefPATCHER_CReleasePublishJob.cpp \
   src/gucefPATCHER_CReleasePublishProgress.cpp \
   src/gucefPATCHER_CReleasePublishResult.cpp \
@@ -56,9 +70,12 @@ LOCAL_SRC_FILES := \
   src/gucefPATCHER_CRepositoryPruner.cpp \
   src/gucefPATCHER_CRepositoryVerifier.cpp \
   src/gucefPATCHER_CSignedDocument.cpp \
+  src/gucefPATCHER_CSourceTreeWalker.cpp \
   src/gucefPATCHER_CTransferStage.cpp \
   src/gucefPATCHER_CTrustedKeySet.cpp \
   src/gucefPATCHER_CVfsDocumentFile.cpp \
+  src/gucefPATCHER_IContentUpdateStrategy.cpp \
+  src/gucefPATCHER_IKeyStatementSource.cpp \
   src/gucefPATCHER_ITransferReadHook.cpp \
   src/gucefPATCHER_IUpdateHealthProbe.cpp \
   src/gucefPATCHER_IUpdateStageListener.cpp \
@@ -72,6 +89,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../gucefDRN/include \
+  $(MY_MODULE_PATH)/../gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../gucefIMAGE/include \
   $(MY_MODULE_PATH)/../gucefMT/include \
   $(MY_MODULE_PATH)/../gucefVFS/include \
@@ -83,6 +101,7 @@ LOCAL_CFLAGS := -DGUCEFPATCHER_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefPATCHER
 LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
   gucefDRN \
+  gucefGUPPACK \
   gucefMT \
   gucefVFS
 

@@ -21,10 +21,18 @@
     StrCpy $R2 " -Upgrade"
   ${EndIf}
 
+  ; the update service (gup-patching) with its public key of the releases, when this setup program carries it
+  StrCpy $R5 ""
+  !ifdef GUCEF_WITH_PATCHING
+    StrCpy $R5 ' -PatchingPrebuilt "$INSTDIR\patching\bin"'
+    IfFileExists "$INSTDIR\patching\release-key.pub" 0 +2
+    StrCpy $R5 '$R5 -ReleaseKey "$INSTDIR\patching\release-key.pub"'
+  !endif
+
   ; the 32-bit setup program starts the 64-bit PowerShell, so that %ProgramFiles% is the same for the script
   DetailPrint "Setting up the service gucefLabLink"
   ${DisableX64FSRedirection}
-  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\scripts\install.ps1" -Prebuilt "$INSTDIR\bin" -SkipTests$R2'
+  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\scripts\install.ps1" -Prebuilt "$INSTDIR\bin" -SkipTests$R2$R5'
   Pop $R4
   ${EnableX64FSRedirection}
   System::Call 'Kernel32::SetEnvironmentVariable(t "GUCEF_LAB_SECRET", n)i'

@@ -86,6 +86,15 @@ namespace PRODMAN {
  *  - Apply: ACCEPTED for an order whose release this node verified and staged: the coordinator applies it forced
  *    (the order decides when, not the policy or the maintenance window), still never at the same time as a related
  *    target. BUSY while the order prepares; REFUSED with the reason for an order that was not prepared here or ended.
+ *  - Orders of the kinds VERIFY and REPAIR (gucef.patch 1.1) work on what the target has installed and stage nothing:
+ *    Prepare checks that the target accepts force push, that something is installed, that it is the release the order
+ *    names (sequence, and manifest digest when the order has one; sequence 0 and no digest name any release) and
+ *    answers ACCEPTED, with the state PREPARED recorded and reported at once (REFUSED with the reason otherwise).
+ *    Apply queues the verify or repair with the coordinator under the order id, forced and never beside a related
+ *    target; the repair of a target that has no source now is BUSY until one is there. The end is DONE when the
+ *    install is intact (verify) or repaired (repair), FAILED when a verify found damage (the detail names the files),
+ *    when the work failed or when it was cancelled. A node that restarts during the work reports FAILED for it. An
+ *    order of a kind this node does not know is REFUSED.
  *  - Abort: an order that prepares is cancelled, one that waits for its apply is dropped (the stage stays), both are
  *    recorded ABORTED; an apply under way is not stopped (REFUSED with that reason, its outcome is reported);
  *    ALREADY_DONE when there is nothing to stop.
@@ -118,6 +127,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinatorFleetHandler : public CIFleetNo
     static const UInt32 MaxRecordsPerTarget = 32;       /**< the oldest ended orders go first */
     static const UInt32 DefaultProgressIntervalMs = 1000;
     static const UInt32 MaxSourceRetries = 16;          /**< prepares made again per order after a source went away */
+    static const UInt32 MaxFilesInDetail = 8;           /**< the damaged files a verify or repair names in the detail of its report; the count is complete */
 
     explicit CUpdateCoordinatorFleetHandler( CUpdateCoordinator& coordinator, CFleetNodeLink* link = GUCEF_NULL );
 
@@ -170,6 +180,12 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateCoordinatorFleetHandler : public CIFleetNo
         SOrder( void );
     };
     typedef GUCEF::map< CORE::CString, SOrder > TOrderMap;
+
+    /** The Prepare of a verify or repair: nothing to stage, only the checks; see the class description */
+    TFleetNodeDecision PrepareScan( const CFleetCommand& command, CUpdateTarget& target, CORE::CString& reason );
+
+    /** The Apply of a verify or repair of a prepared order */
+    TFleetNodeDecision ApplyScan( SOrder& order, CORE::CString& reason );
 
     SOrder* FindOpenOrderOfTarget( const CORE::CString& targetId, const CORE::CString& exceptOrderId );
     void SetOrderState( SOrder& order, TFleetNodeState state, const CORE::CString& detail, UInt64 bytesDone = 0, UInt64 bytesTotal = 0 );

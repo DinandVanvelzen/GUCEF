@@ -2,8 +2,8 @@
 # ---------------------------------------------------------------------------
 # Installs the home lab services on this machine from this medium (made by
 # infra/k3s/cluster-node-installation-media/make-media.sh) and sets them up: the packages
-# gucef-k3s-scripts, gucef-mcp and gucef-lablink, then the service
-# gucef-lablink. The machine then finds the cluster, joins it as a node and
+# gucef-k3s-scripts, gucef-mcp, gucef-lablink and gucef-patching (the update
+# service: its package sets it up and starts it), then the service gucef-lablink. The machine then finds the cluster, joins it as a node and
 # registers the MCP services of the nodes with Claude Code of the user that
 # ran sudo. Re-running it installs newer packages and changes only what
 # differs.
@@ -78,7 +78,7 @@ else
     EXTENSION=rpm
 fi
 # the packages of this medium's version; files of another medium in the same directory are left out
-for package in gucef-k3s-scripts gucef-mcp gucef-lablink; do
+for package in gucef-k3s-scripts gucef-mcp gucef-lablink gucef-patching; do
     if [ -n "${MEDIUM_VERSION}" ]; then
         candidates="$(ls -1 "${MEDIUM_DIR}"/linux/"${package}-${MEDIUM_VERSION}"-{"${ARCH}",all}."${EXTENSION}" 2>/dev/null)"
     else
@@ -93,7 +93,7 @@ if [ -n "${MEDIUM_VERSION}" ] && [ -n "${OTHERS// /}" ]; then
 fi
 KIND="${EXTENSION^^} (${ARCH})"
 chmod 644 "${PACKAGES}"/* 2> /dev/null
-if [ ${#FILES[@]} -lt 3 ]; then
+if [ ${#FILES[@]} -lt 4 ]; then
     echo "ERROR: this medium has no ${KIND} packages for this machine:"
     ls -1 "${MEDIUM_DIR}/linux" 2> /dev/null | sed 's/^/  /'
     exit 1
@@ -166,5 +166,15 @@ if [ -z "${SUDO_USER}" ] || [ "${SUDO_USER}" = "root" ]; then
     echo ""
     echo "NOTE: run as root, not with sudo from a user: no Claude Code is set up. Set LAB_CLAUDE_USER in ${SETTINGS_FILE}"
     echo "      and run sudo ${SCRIPTS_DIR}/lablink/install.sh again."
+fi
+# the update service: set up by its package; this says what to expect, and pairs it where this machine is the hub
+if [ -f /etc/gup-patching/GUPPatchingService.json ]; then
+    echo ""
+    if systemctl is-active --quiet gup-patching.service; then
+        echo "The update service (gup-patching) runs. Once this machine is approved on the cluster its update service is paired with the hub by itself,"
+        echo "and every later update of the lab products arrives from there; there is nothing more to do on this machine."
+    else
+        echo "NOTE: the update service (gup-patching) is installed but does not run: this medium holds no public key of the releases, or see: journalctl -u gup-patching"
+    fi
 fi
 exit 0

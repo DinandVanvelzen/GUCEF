@@ -529,6 +529,8 @@ CFleetHubLink::TryLoadCredentials( void )
     node.os = m_os;
     node.arch = m_arch;
     node.capabilities = m_capabilities;
+    // the handler of this node (CUpdateCoordinatorFleetHandler) carries out every kind of order this build knows
+    node.orderKindMask = GetAllFleetOrderKindsMask();
     m_coordinator.GetFleetTargets( node.targets );
     m_nodeLink.SetNodeInfo( node, m_agentVersion );
     return true;

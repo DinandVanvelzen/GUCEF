@@ -3,8 +3,9 @@
 The headless updater of the products of a machine. It runs the update coordinator of gucefPRODMAN over the targets of its
 settings, as a console program, a Windows service or a systemd unit, and offers one-shot verbs for scripts and operators.
 
-* The repositories are mounted as release views (`patcher` archives of vfspluginPATCHER, which the tool links): the channel
-  pointer and the manifest are fetched and verified against the trusted keys before anything is read from them.
+* The repositories are mounted as release views (`patcher` archives of vfspluginPATCHER, a VFS plugin the tool loads by name from
+  its bootstrap file like the others; the tool does not link it): the channel pointer and the manifest are fetched and verified
+  against the trusted keys before anything is read from them.
 * Every target has an install directory of the file system that is mounted writeable in the VFS; the engine of gucefPATCHER
   installs side by side (`<install>/current`, earlier releases in `<install>/versions/<sequence>`), journaled, with a rollback
   when the health check of a new release fails.
@@ -13,6 +14,12 @@ settings, as a console program, a Windows service or a systemd unit, and offers 
   an interval, so a newer release is noticed without a restart.
 * Services are stopped and started through systemd (`systemctl`, system or user scope) or the Windows service control
   manager; a target that depends on another stops after it and starts before it.
+
+## Environment
+
+`GUP_CONFIG_PATH` and `GUP_BOOTSTRAP_CONFIG_PATH` name the settings file and the plugin list when `configPath=` and `bootstrapConfigPath=` are not given
+(before the files beside the executable): a Windows service gets its environment from the service control manager (`patching/install.ps1` sets both), whether or not it
+gets arguments.
 
 ## Command line
 
@@ -25,8 +32,9 @@ GUPPatchingService repair [<target>|all] [options]           verify, then fetch 
 GUPPatchingService status [<target>|all] [options]           the targets as JSON
 GUPPatchingService validate [options]                        check the settings and stop
 GUPPatchingService apply-self-update <target> [options]      the helper of a self update (see Self update)
-GUPPatchingService launch <target> [options]                 not available in this version (see below)
-GUPPatchingService pair --hub <host:port|discover> --code <code> [--name <device name>] [options]
+GUPPatchingService launch <target> [options]                 start the product with its launch plan (see Launching)
+GUPPatchingService pair --hub <host:port|discover> (--code <code> | --code-env <variable>) [--name <device name>]
+                        [--hub-key <hex>] [--save-hub <host:port>] [options]
                                                              pair with a fleet hub once
 ```
 
@@ -41,13 +49,22 @@ GUPPatchingService pair --hub <host:port|discover> --code <code> [--name <device
 | `--help` | the usage |
 | `--hub <host:port>` | `pair`: the pairing listener of the hub (its host and pairing port), or `discover` to look for it on the local network |
 | `--code <code>` | `pair`: the one-time code of the pairing window the operator opened on the hub (`K7QM-3XRD-9HTV-W2PA`; case and dashes do not matter) |
+| `--code-env <variable>` | `pair`: the code is in this environment variable of the process, not on its command line (which every user of the machine can read): what `gucefLabLink` does when it pairs a machine by itself |
+| `--hub-key <hex>` | `pair`: the static key of the hub (64 hex digits) the pairing has to prove; another key refuses it, and nothing is kept. Without it the key of the settings (`Hub.key`) |
+| `--save-hub <host:port>` | `pair`: after the pairing the section Hub of the settings file is enabled with this session address, the key that was pinned and the device name; only that section of the file changes. A running service reads it at its next start |
 | `--name <device name>` | `pair`: the name of the device at the hub, 1 to 64 characters; default the `name` of the section Hub, else the host name |
 
 Exit codes: 0 done, 1 failed (settings refused, a repository unavailable, a job failed, a release rolled back, damage found by
-`verify`, a pairing the hub refused or did not answer), 2 usage (an unknown verb, option or target; `launch`; `pair` without
+`verify`, a pairing the hub refused or did not answer, a `launch` that did not start the product or whose product ended with a
+code other than 0), 2 usage (an unknown verb, option or target; `launch` of a target without a launch plan; `pair` without
 `--hub` and `--code` or with a code that is no pairing code).
 
-The verbs run the same coordinator as the service, without schedules and without staying: `update` applies at once, ignoring
+The verbs run the same coordinator as the service, without schedules and without staying. `check`, `update`, `verify` and
+`repair` are requests of that coordinator, the kind of request a hub orders too: they queue with the same caps (at most two
+`verify` or `repair` jobs at once), a `repair` never runs beside a target it depends on or that depends on it, it stops the target and
+its dependents before the files change and starts them after, in the order of the dependencies, and it takes the lock of the install
+like an apply; a target that is the update service itself (`selfUpdate`) is repaired by the verb, never by a request of the
+service that runs. A verb answers per target, in the start order, when all of them are done: `update` applies at once, ignoring
 the policy, the schedule and the maintenance window, but never the dependency rules; `update` and `repair` first finish or undo
 what an interrupted apply left. Their answers go to the console through the GUCEF console logging (on Linux the terminal, or
 standard error with `GUCEF_CONSOLE_LOGGER=stderr`); `status` writes one JSON object, of this content:
@@ -65,7 +82,37 @@ see [Packages and the update service side by side](#packages-and-the-update-serv
 apply of a self update is with its helper. The object `hub` tells the pairing as the credential store has it: `enabled`, `discovery`, `paired`, `deviceId`,
 `hubKeyFingerprint`, `state` (`off`, `unpaired` or `paired`; a verb has no link of its own) and `lastError`.
 
-`launch` is not available: the target settings of gucefPRODMAN have no launch plan yet.
+### Launching
+
+`launch <target>` starts the product of the target with the launch plan of its settings (the section `launch` of the target) and
+reports the process id; with a plan that waits for the exit it reports the exit code, which is the exit code of the verb (0 when
+the product ended with 0, else 1). A target without a plan answers that it has none (exit code 2). The plan is part of the
+target and is checked with the settings (`validate` says what it starts on this platform):
+
+```json
+"Targets": [ { "id": "lablink", "installPath": "/opt/gucef-lablink", "repositories": [ "hub" ],
+  "launch": { "executable": "bin/gucefLabLink", "arguments": [ "--role", "machine" ], "workingDirectory": "bin",
+              "environment": { "GUCEF_HOME": "/opt/gucef-lablink/current" }, "waitForExit": false, "detach": true,
+              "platforms": { "windows": { "executable": "bin/gucefLabLink.exe" }, "linux-arm64": { "arguments": [ "--role", "machine", "--arm" ] } } } } ]
+```
+
+* `executable` and `workingDirectory` are paths below the content root of the install, the directory of the active release (for
+  the side by side layout `<installPath>/current`), so the plan names the same file in every release; a path that is absolute,
+  has a drive or leaves the install with `..` is refused. The executable is made a native path from the file system mount of the
+  install (`CVFS::GetNativePath()`) and has to be a file there; the working directory defaults to the content root.
+* `arguments` are handed over one by one, `environment` is set on top of the environment of the tool.
+* `waitForExit` (default false) makes the launch last as long as the product runs and report its exit code; `exitTimeoutMs`
+  (default 0: no limit) ends the product when the wait takes longer. `detach` (default true) starts the product in a session of its own with
+  no terminal, standard streams or descriptors of the tool, so it outlives the tool; the verb starts a product it does not wait for
+  detached whatever the plan says, and a product that is not detached ends with the tool.
+* `platforms` are entries keyed by `CORE::GetPlatformName()` (`linux`, `windows`, `macos`, ...) or by that name, a dash and
+  `CORE::GetArchitectureName()` (`linux-arm64`). The entry of the platform and then the entry of the platform with the
+  architecture change the plan: they replace `executable`, `workingDirectory`, `arguments` (also an empty list), `waitForExit` and
+  `detach` where they give them and add to `environment`. A plan without an `executable` of its own is valid when the entries
+  give one for the platforms it is for.
+
+The launch is a task of a thread pool of the task manager (`PRODMAN::CProductLauncher`, over `CORE::CProcess`); launching is local
+only: a fleet hub cannot order it.
 
 ## The resident service
 
@@ -112,10 +159,25 @@ milliseconds (5000). It never blocks the update: the request runs on a thread po
 ## Plugins
 
 The bootstrap file loads `dstorepluginJSONPARSER` (the settings, the release documents), `codecspluginMONOCYPHER` (Ed25519),
-`codecspluginZLIB` (zlib blobs), `vfspluginPATCHER` (also linked), `vfspluginDRN` (the share of the hub; needed for a
-repository of the source `hubShare`, optional otherwise) and optionally `httpclientpluginCURL`. `http://` repositories and health URLs use the native HTTP client of gucefWEB, which the tool links;
+`codecspluginZLIB` (zlib blobs), `vfspluginPATCHER` (the archive type `patcher`: required, the tool refuses to start without it),
+`vfspluginDRN` (the share of the hub; needed for a repository of the source `hubShare`, optional otherwise) and optionally
+`httpclientpluginCURL`. A repository that cannot be mounted gives the reason of the archive: the VFS carries the failure of the
+plugin (for example a signature that does not verify) to `CVFS::GetLastMountFailureReason()`, and a refresh answers
+changed, unchanged, failed or unsupported (`CVFS::RefreshArchiveWithResult()`), so the tool and the mounts of gucefPRODMAN need
+none of the classes of the plugin. `http://` repositories and health URLs use the native HTTP client of gucefWEB, which the tool links;
 `https://` needs a TLS provider of the native client (Linux: the OpenSSL of the system), the curl plugin, or on Windows the
 WinHTTP backend.
+
+## Packs delivered by deltas
+
+A target that holds a guppack can be updated by the deltas of the release instead of the whole pack. The target turns it on in its `engine` settings, and the section `contentUpdate` names the keys that packs and deltas are accepted under:
+
+```
+"contentUpdate": { "trustedPackKeys": [ "<64 hex digits: the public pack key>" ], "channel": 1, "requiredProfile": 1 },
+"Targets": [ { "id": "game", ..., "engine": { "packDelta": { "enabled": true, "maxChainLength": 8, "maxChainPercentOfBase": 90, "minimumBaseBytes": 1048576 } } } ]
+```
+
+The strategy of the guppack kind is a class of gucefPATCHER (`CGupPackContentUpdateStrategy`), registered on the registry of the service with `CContentUpdateRegistry::RegisterGupPackStrategy()` and the keys of this section. The engine fetches the deltas of the chain (verified against the signed manifest), the pack library gucefGUPPACK applies them to a copy of the installed pack in the stage of the update, the result is verified against the manifest, and the normal journaled apply puts it in place. Whatever goes wrong with a delta (damaged, not trusted, not for this pack, no room) ends in the whole pack of the release being fetched. `update` says how many packs were made from deltas, the bytes saved and the packs fetched whole with the reason, `status` has `packDeltas` per target, and `repair` always fetches the base. A cut update of a pack by the library is recovered when the next job starts. A pack in volumes is fetched whole. The release key and the pack key are different keys.
 
 ## Packages and the update service side by side
 
@@ -141,8 +203,13 @@ applied twice. Design: section 11 of the GUPPatchingService design.
 * **The scripts** move a `current` directory of the service to `versions/package-<time>` before they put their link there,
   and prune only their own 12-hex version directories.
 
-The service as a unit is optional (`config/gup-patching.service.example`): the packages install and update the products
-without it. `make-media.sh --release-repository DIR --release-key FILE` publishes a signed release per product, so that
+The package `gucef-patching` (made by `make-media.sh`) installs the service: `patching/install.sh` makes the install in
+`/opt/gup-patching` (a version directory and the `current` link, as the other packages), the settings
+`/etc/gup-patching/GUPPatchingService.json` from what is installed on the machine (`patching/settings.sh`: a target per product, force push accepted, the
+policy `downloadOnly`, health by the running process, the section Hub on and waiting for its pairing), the public key of the releases in
+`/etc/gup-patching/release-keys.txt` (the file `release-key.pub` of the package), and the unit `gup-patching.service`, which it enables and starts; the
+hub node pairs its own service at once (`patching/enroll-local.sh`). The service stays optional: the packages install and update the products
+without it, and `config/gup-patching.service.example` is the unit as a file to adapt. `make-media.sh --release-repository DIR --release-key FILE` publishes a signed release per product, so that
 a hub (`gucefLabLink --patch-repository DIR`) shares them and the service on the nodes updates from it: the channels carry
 the architecture (`stable-amd64`, `stable-arm64`).
 
@@ -180,7 +247,9 @@ always, and carries the order out only when the manifest it verified is the one 
 `forcePush` `accept` (the default is `refuse`: such a target is left alone and reported `REFUSED`).
 
 1. Pairing, once: an operator opens a pairing window on the hub and gives the code to the node:
-   `GUPPatchingService pair --hub hub.lab:47831 --code K7QM-3XRD-9HTV-W2PA`. The node proves it knows the code, the hub proves
+   `GUPPatchingService pair --hub hub.lab:47831 --code K7QM-3XRD-9HTV-W2PA`. (A machine of the lab does not need an operator for this:
+   once the hub approved it, its `gucefLabLink` asks the hub for the code and runs this verb itself with `--code-env`, see "Enrollment
+   of the update service" in the README of `gucefLabLink`.) The node proves it knows the code, the hub proves
    its static key, and the device credentials (device id and key, the device token, the pinned key of the hub, its endpoints) go
    into the encrypted credential store of the section Hub. The code is a secret: it is never logged and not passed on to the
    environment; the process list shows it while `pair` runs, as for any argument, and it is good for one pairing only. Exit
@@ -194,8 +263,17 @@ always, and carries the order out only when the manifest it verified is the one 
    refuses the device (revoked) ends the link, logged once, tried again after `refusedRetryMs`; a hub without fleet support is
    tried again after `unsupportedRetryMs`. Updating by schedule goes on whatever the hub does.
 
+An order has a kind (contract `gucef.patch` 1.1, `kind` of the order document): `update` (the default, all of the above), `verify`
+and `repair`. They work on what the target has installed and stage nothing: the node checks that the target accepts force push and
+has the release the order names (the sequence and the digest of the manifest, or any release when the order names none), reports
+it prepared at once, and carries the work out as the apply step of the order, so waves, canary, the failure threshold and the
+deadline work as for an update. A `verify` ends `DONE` when the install is intact and `FAILED` when files differ (the detail names
+them, the install is not changed); a `repair` restores them with the target and its dependents stopped and started around it and
+ends `DONE` with the files it restored. A node that does not know a kind (a node of contract 1.0 announces none) is recorded
+`REFUSED` by the hub, with the reason, and is told nothing. Launching is not a kind of order.
+
 The records of the orders are kept per target in `<install>/.patch/fleet-orders.json`; an order that was under way when the service
-stopped is resumed at the next start.
+stopped is resumed at the next start (a `verify` or `repair` that was under way is reported `FAILED`: the hub orders it again).
 
 Seam: `CPatchingServiceApp::GetCoordinator()` is the coordinator of every target, `GetHubLink()` the link while the resident service
 runs with the section Hub enabled, `GetHubShares()` the shares of the hub it mounts, `GetMounts()` tells where the repositories stand.

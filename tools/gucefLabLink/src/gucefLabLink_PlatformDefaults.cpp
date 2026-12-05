@@ -97,6 +97,15 @@ ApplyPlatformDefaults( SSettings& settings )
     const SPlatformPaths paths = ThisPlatformPaths();
     settings.stateDir = paths.stateDir;
     settings.mcpDir = paths.mcpDir;
+    // the update service: its install and its settings, as the Windows installer puts them
+    const CORE::CString programFiles = CORE::GetEnv( "ProgramFiles" );
+    const CORE::CString programData = CORE::GetEnv( "ProgramData" );
+    // the service is restarted by the installer scripts, not by this program
+    settings.enroll.restartCommand.Clear();
+    if ( !programFiles.IsNULLOrEmpty() )
+        settings.enroll.serviceCommand = programFiles + "\\gup-patching\\current\\GUPPatchingService.exe";
+    if ( !programData.IsNULLOrEmpty() )
+        settings.enroll.serviceConfig = programData + "\\gup-patching\\GUPPatchingService.json";
     #endif
 }
 

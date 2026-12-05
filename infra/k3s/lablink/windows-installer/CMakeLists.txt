@@ -19,6 +19,10 @@
 #   LABLINK_BIN_DIR  directory with gucefLabLink.exe and its DLLs (required)
 #   LABLINK_VERSION  version of the package, default: that of the program
 #                    (AgentVersion of tools/gucefLabLink) or 1.0.0
+#   PATCHING_BIN_DIR directory with GUPPatchingService.exe, its DLLs and GUPPatchingService_bootstrap.ini of a Windows build
+#                    (optional): the setup program then also sets up the Windows service gup-patching (the update service)
+#   RELEASE_PUBLIC_KEY  file with the public key of the releases of the lab (64 hex digits), made by PatchSetGenerator
+#                    keygen (the .pub file) (optional; without it the update service is installed and not started)
 # ---------------------------------------------------------------------------
 
 cmake_minimum_required( VERSION 3.15 )
@@ -26,6 +30,8 @@ project( gucefLabLinkWindowsInstaller NONE )
 
 set( LABLINK_BIN_DIR "" CACHE PATH "Directory with gucefLabLink.exe and the DLLs of a Windows build" )
 set( LABLINK_VERSION "" CACHE STRING "Version of the package, default: that of the program" )
+set( PATCHING_BIN_DIR "" CACHE PATH "Directory with GUPPatchingService.exe and its DLLs of a Windows build (optional)" )
+set( RELEASE_PUBLIC_KEY "" CACHE FILEPATH "The public key of the releases of the lab (optional)" )
 
 if( NOT LABLINK_BIN_DIR OR NOT EXISTS "${LABLINK_BIN_DIR}/gucefLabLink.exe" )
     message( FATAL_ERROR "LABLINK_BIN_DIR must be the directory with gucefLabLink.exe of a Windows build: \"${LABLINK_BIN_DIR}\"" )
@@ -67,6 +73,28 @@ foreach( plugin codecspluginMONOCYPHER dstorepluginJSONPARSER tablecodecpluginPA
 endforeach()
 
 install( FILES "${LABLINK_BIN_DIR}/gucefLabLink.exe" ${lablinkDlls} DESTINATION bin )
+
+# the update service: its program and plugins, the scripts that set it up, the public key of the releases
+set( PATCHING_ENABLED OFF )
+if( PATCHING_BIN_DIR )
+    if( NOT EXISTS "${PATCHING_BIN_DIR}/GUPPatchingService.exe" )
+        message( FATAL_ERROR "PATCHING_BIN_DIR must be the directory with GUPPatchingService.exe of a Windows build: \"${PATCHING_BIN_DIR}\"" )
+    endif()
+    file( GLOB patchingDlls "${PATCHING_BIN_DIR}/*.dll" )
+    file( GLOB patchingIni "${PATCHING_BIN_DIR}/GUPPatchingService_bootstrap*.ini" )
+    if( NOT patchingIni )
+        message( FATAL_ERROR "${PATCHING_BIN_DIR}/GUPPatchingService_bootstrap.ini (the list of plugins) is missing" )
+    endif()
+    install( FILES "${PATCHING_BIN_DIR}/GUPPatchingService.exe" ${patchingDlls} ${patchingIni} DESTINATION patching/bin )
+    install( FILES "${K3S_LABLINK_DIR}/../patching/install.ps1" "${K3S_LABLINK_DIR}/../patching/uninstall.ps1" DESTINATION scripts/patching )
+    if( RELEASE_PUBLIC_KEY )
+        if( NOT EXISTS "${RELEASE_PUBLIC_KEY}" )
+            message( FATAL_ERROR "RELEASE_PUBLIC_KEY ${RELEASE_PUBLIC_KEY} is not there" )
+        endif()
+        install( FILES "${RELEASE_PUBLIC_KEY}" DESTINATION patching RENAME release-key.pub )
+    endif()
+    set( PATCHING_ENABLED ON )
+endif()
 install( FILES
     "${K3S_LABLINK_DIR}/install.ps1"
     "${K3S_LABLINK_DIR}/uninstall.ps1"
@@ -107,6 +135,7 @@ set( CPACK_NSIS_CONTACT "${CPACK_PACKAGE_CONTACT}" )
 set( CPACK_NSIS_INSTALL_ROOT "$PROGRAMFILES64" )
 set( CPACK_NSIS_MODIFY_PATH OFF )
 set( CPACK_NSIS_IGNORE_LICENSE_PAGE ON )
+
 set( CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL OFF )
 
 # The NSIS code is in files next to this one, so that it is read as NSIS and not as CMake strings. CPack writes the
@@ -122,5 +151,10 @@ foreach( part DEFINES:defines EXTRA_INSTALL_COMMANDS:install EXTRA_UNINSTALL_COM
     string( REPLACE "$" "\\$" nsisCode "${nsisCode}" )
     set( CPACK_NSIS_${partVariable} "${nsisCode}" )
 endforeach()
+
+# whether the update service is part of this setup program is told to the NSIS code with a definition
+if( PATCHING_ENABLED )
+    set( CPACK_NSIS_DEFINES "${CPACK_NSIS_DEFINES}\n  !define GUCEF_WITH_PATCHING" )
+endif()
 
 include( CPack )

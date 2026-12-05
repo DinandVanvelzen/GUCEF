@@ -24,7 +24,15 @@ LOCAL_MODULE_FILENAME := libgucefPRODMAN
 LOCAL_SRC_FILES := \
   src/gucefPRODMAN.cpp \
   src/gucefPRODMAN_CCodecBasedProductInfoListProvider.cpp \
+  src/gucefPRODMAN_CContentFeedRegistry.cpp \
+  src/gucefPRODMAN_CContentHeroImage.cpp \
+  src/gucefPRODMAN_CContentPack.cpp \
+  src/gucefPRODMAN_CContentProductArt.cpp \
+  src/gucefPRODMAN_CContentSelectionRequest.cpp \
+  src/gucefPRODMAN_CContentSelector.cpp \
+  src/gucefPRODMAN_CDirectStoreIntegration.cpp \
   src/gucefPRODMAN_CDownloadsManager.cpp \
+  src/gucefPRODMAN_CEntitlementProviderRegistry.cpp \
   src/gucefPRODMAN_CFleetCommand.cpp \
   src/gucefPRODMAN_CFleetContract.cpp \
   src/gucefPRODMAN_CFleetCoordinator.cpp \
@@ -43,31 +51,75 @@ LOCAL_SRC_FILES := \
   src/gucefPRODMAN_CFleetOrder.cpp \
   src/gucefPRODMAN_CFleetOrderState.cpp \
   src/gucefPRODMAN_CFleetTargetSelector.cpp \
+  src/gucefPRODMAN_CIContentFeed.cpp \
+  src/gucefPRODMAN_CIEntitlementProvider.cpp \
   src/gucefPRODMAN_CIFleetAccessPolicy.cpp \
   src/gucefPRODMAN_CIFleetHubVerifier.cpp \
   src/gucefPRODMAN_CIFleetNodeHandler.cpp \
+  src/gucefPRODMAN_CINewsTargetingProvider.cpp \
+  src/gucefPRODMAN_CIProductCatalogueProvider.cpp \
+  src/gucefPRODMAN_CIProductRunningProbe.cpp \
+  src/gucefPRODMAN_CIRepositorySelector.cpp \
   src/gucefPRODMAN_CIRepositoryShareSource.cpp \
+  src/gucefPRODMAN_CIStoreIntegration.cpp \
   src/gucefPRODMAN_CIUpdateSourceAvailability.cpp \
+  src/gucefPRODMAN_CIUpdateTelemetrySink.cpp \
   src/gucefPRODMAN_CInstallUpdateLock.cpp \
+  src/gucefPRODMAN_CInstalledProduct.cpp \
+  src/gucefPRODMAN_CInstalledProducts.cpp \
+  src/gucefPRODMAN_CLaunchDescriptor.cpp \
+  src/gucefPRODMAN_CLocalizedText.cpp \
+  src/gucefPRODMAN_CNewsAction.cpp \
+  src/gucefPRODMAN_CNewsItem.cpp \
+  src/gucefPRODMAN_CNullEntitlementProvider.cpp \
+  src/gucefPRODMAN_CNullNewsTargetingProvider.cpp \
+  src/gucefPRODMAN_CNullUpdateTelemetrySink.cpp \
+  src/gucefPRODMAN_CPackContentFeed.cpp \
   src/gucefPRODMAN_CProdManGlobal.cpp \
+  src/gucefPRODMAN_CProductCatalogue.cpp \
+  src/gucefPRODMAN_CProductCatalogueChannel.cpp \
+  src/gucefPRODMAN_CProductCatalogueComponent.cpp \
+  src/gucefPRODMAN_CProductContentRef.cpp \
+  src/gucefPRODMAN_CProductDefinition.cpp \
+  src/gucefPRODMAN_CProductDocumentLoader.cpp \
+  src/gucefPRODMAN_CProductDocumentRules.cpp \
+  src/gucefPRODMAN_CProductEntitlementHint.cpp \
   src/gucefPRODMAN_CProductInfo.cpp \
   src/gucefPRODMAN_CProductInfoList.cpp \
   src/gucefPRODMAN_CProductInfoListProvider.cpp \
   src/gucefPRODMAN_CProductInfoListProviderRegistry.cpp \
   src/gucefPRODMAN_CProductInfoListRetrievedEventData.cpp \
+  src/gucefPRODMAN_CProductLauncher.cpp \
   src/gucefPRODMAN_CProductManager.cpp \
+  src/gucefPRODMAN_CProductRepositoryRef.cpp \
+  src/gucefPRODMAN_CProductRequirements.cpp \
+  src/gucefPRODMAN_CProductState.cpp \
+  src/gucefPRODMAN_CProductStatus.cpp \
+  src/gucefPRODMAN_CProductStoreEntry.cpp \
   src/gucefPRODMAN_CReleaseShareDecision.cpp \
   src/gucefPRODMAN_CReleaseShareProvider.cpp \
+  src/gucefPRODMAN_CResolvedNewsItem.cpp \
   src/gucefPRODMAN_CSelfUpdateHelper.cpp \
   src/gucefPRODMAN_CServiceTargetControl.cpp \
+  src/gucefPRODMAN_CSignedCatalogueProvider.cpp \
+  src/gucefPRODMAN_CStaticRepositorySelector.cpp \
+  src/gucefPRODMAN_CStoreDetection.cpp \
+  src/gucefPRODMAN_CStoreInfo.cpp \
+  src/gucefPRODMAN_CStoreInstallContext.cpp \
+  src/gucefPRODMAN_CStoreIntegrationRegistry.cpp \
+  src/gucefPRODMAN_CStoreLaunchPlan.cpp \
+  src/gucefPRODMAN_CStorePurchaseAction.cpp \
+  src/gucefPRODMAN_CSystemProductRunningProbe.cpp \
   src/gucefPRODMAN_CUpdateCoordinator.cpp \
   src/gucefPRODMAN_CUpdateCoordinatorFleetHandler.cpp \
   src/gucefPRODMAN_CUpdateOrderRecord.cpp \
+  src/gucefPRODMAN_CUpdateOutcomeReport.cpp \
   src/gucefPRODMAN_CUpdateRepositorySettings.cpp \
   src/gucefPRODMAN_CUpdateServiceMounts.cpp \
   src/gucefPRODMAN_CUpdateServiceSettings.cpp \
   src/gucefPRODMAN_CUpdateServiceTargetSettings.cpp \
   src/gucefPRODMAN_CUpdateTarget.cpp \
+  src/gucefPRODMAN_CUpdateTargetBuilder.cpp \
   src/gucefPRODMAN_CUpdateTargetSettings.cpp \
   src/gucefPRODMAN_FleetTypes.cpp \
   src/gucefPRODMAN_IUpdateHealthProbeFactory.cpp
@@ -82,6 +134,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../gucefDRN/include \
   $(MY_MODULE_PATH)/../gucefDRNUTILS/include \
+  $(MY_MODULE_PATH)/../gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../gucefIMAGE/include \
   $(MY_MODULE_PATH)/../gucefMT/include \
   $(MY_MODULE_PATH)/../gucefPATCHER/include \

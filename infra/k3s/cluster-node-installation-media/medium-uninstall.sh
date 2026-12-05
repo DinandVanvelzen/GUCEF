@@ -5,10 +5,10 @@
 #   - the k3s agent, when the machine joined the cluster as a node
 #     (agent-node/leave.sh: its pods stop, k3s is uninstalled; the cluster sees
 #     the node as NotReady)
-#   - the services gucef-lablink and gucef-mcp, their registrations with
+#   - the services gucef-lablink, gucef-mcp and gup-patching (the update service), their registrations with
 #     Claude Code and the line in ~/.profile (removing the packages runs their
 #     uninstall scripts)
-#   - the packages gucef-lablink, gucef-mcp and gucef-k3s-scripts
+#   - the packages gucef-patching, gucef-lablink, gucef-mcp and gucef-k3s-scripts
 #   - the firewall rules of the lab (ufw, firewalld)
 #
 # The lab secret and identity (/var/lib/gucef-lablink) and the state of the MCP
@@ -21,7 +21,7 @@
 # ---------------------------------------------------------------------------
 
 SCRIPTS_DIR="/usr/share/gucef-k3s"
-PACKAGES=(gucef-lablink gucef-mcp gucef-k3s-scripts)
+PACKAGES=(gucef-patching gucef-lablink gucef-mcp gucef-k3s-scripts)
 
 PURGE=false
 ASSUME_YES=false
@@ -66,6 +66,7 @@ fi
 if [ "${PURGE}" = "true" ]; then
     [ -x "${SCRIPTS_DIR}/lablink/uninstall.sh" ] && "${SCRIPTS_DIR}/lablink/uninstall.sh" --purge
     [ -x "${SCRIPTS_DIR}/llm/mcp/uninstall.sh" ] && "${SCRIPTS_DIR}/llm/mcp/uninstall.sh" --purge
+    [ -x "${SCRIPTS_DIR}/patching/uninstall.sh" ] && "${SCRIPTS_DIR}/patching/uninstall.sh" --purge
 fi
 [ -x "${SCRIPTS_DIR}/host-node/open_firewall_ports.sh" ] && "${SCRIPTS_DIR}/host-node/open_firewall_ports.sh" close
 

@@ -50,8 +50,8 @@ namespace PATCHSETGENERATOR {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The commands of the PatchSetGenerator tool over PATCHER::CReleasePublisher: keygen, publish, verify-repo, prune and
- *  show (see README.md beside the tool). Directories of the operating system that a command names are mounted in the
+ *  The commands of the PatchSetGenerator tool over PATCHER::CReleasePublisher: keygen, publish, promote, rotate-key,
+ *  revoke-key, verify-repo, prune and show (see README.md beside the tool). Directories of the operating system that a command names are mounted in the
  *  VFS of CVfsGlobal for the run; the publisher sees only VFS paths. The private key file is read and written as a
  *  file of the operating system with owner-only access (PATCHER::CReleaseSigningKey).
  *
@@ -101,8 +101,14 @@ class CPatchSetGeneratorApp
     CPatchSetGeneratorApp& operator=( const CPatchSetGeneratorApp& src );   /**< not implemented */
 
     Int32 RunKeygen( void );
+    Int32 RunPublicKey( void );
     Int32 RunPublish( void );
+    Int32 RunPromote( void );
+    Int32 RunRotateKey( void );
+    Int32 RunRevokeKey( void );
     Int32 RunVerifyRepository( void );
+    Int32 RunSignDocument( const CORE::CString& kindName );
+    Int32 RunVerifyDocument( const CORE::CString& kindName );
     Int32 RunPrune( void );
     Int32 RunShow( void );
 
@@ -119,7 +125,13 @@ class CPatchSetGeneratorApp
     bool MountFileDirectory( const CORE::CString& file, bool writeable, CORE::CString& vfsPath );
 
     /** The trusted keys of --public-key files and --public-key-hex values */
-    bool LoadTrustedKeys( PATCHER::CTrustedKeySet& keys );
+    bool LoadTrustedKeys( PATCHER::CTrustedKeySet& keys, bool needOne = true );
+
+    /** The key id and the 64 hex digits of the public key of a key given as --<prefix>-public-key (file) or --<prefix>-public-key-hex */
+    bool LoadSingleKey( const CORE::CString& fileOption, const CORE::CString& hexOption, CORE::CString& publicKeyHex );
+
+    /** Splits "--name=value" arguments of the command line into name and value */
+    static bool SplitAssignment( const CORE::CString& argument, CORE::CString& name, CORE::CString& value );
 
     static CORE::CString MakeAbsolute( const CORE::CString& path );
 

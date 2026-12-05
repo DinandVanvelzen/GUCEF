@@ -1,10 +1,11 @@
 #!/bin/sh
 # @GUCEF_PACKAGE@ after install or upgrade (dpkg: configure; rpm: %post 1 or 2):
-# a service that is set up runs from the new files; one that is not set up stays so
+# a service that is set up runs from the new files; one that is not set up stays so. The update service (gucef-patching) is
+# set up by its package itself: its setup script is run without --upgrade, which installs, enables and starts it
 case "$1" in
     configure|[0-9]*)
         if [ -d /run/systemd/system ] && [ -x "@SETUP_SCRIPT@" ]; then
-            "@SETUP_SCRIPT@" --upgrade || echo "@GUCEF_PACKAGE@: @SETUP_SCRIPT@ --upgrade failed, run it again"
+            "@SETUP_SCRIPT@" @SETUP_ARGS@ || echo "@GUCEF_PACKAGE@: @SETUP_SCRIPT@ @SETUP_ARGS@ failed, run it again"
         fi
         ;;
 esac

@@ -72,7 +72,7 @@ CGupPackArchiveWriter::~CGupPackArchiveWriter()
 /*-------------------------------------------------------------------------*/
 
 void
-CGupPackArchiveWriter::SetBuilderSettings( const SGupPackBuilderSettings& settings )
+CGupPackArchiveWriter::SetBuilderSettings( const PACKLIB::CGupPackBuilderSettings& settings )
 {GUCEF_TRACE;
 
     m_builderSettings = settings;
@@ -86,7 +86,7 @@ CGupPackArchiveWriter::Open( CORE::CIOAccess& output )
 
     if ( GUCEF_NULL != m_builder )
         return false;
-    m_builder = GUCEF_NEW CGupPackBuilder( output, m_builderSettings );
+    m_builder = GUCEF_NEW PACKLIB::CGupPackBuilder( output, m_builderSettings );
     return m_builder->GetError().IsNULLOrEmpty();
 }
 
@@ -101,14 +101,14 @@ CGupPackArchiveWriter::AddFile( const CORE::CString& nameInArchive              
     if ( GUCEF_NULL == m_builder )
         return false;
 
-    SGupPackEntrySettings entry;
-    entry.scope = GUPPACK_SCOPE_NONE;
+    PACKLIB::CGupPackEntrySettings entry;
+    entry.SetScope( PACKLIB::GUPPACK_SCOPE_NONE );
 
     if ( settings.compression == VFS::CArchiveWriterEntrySettings::COMPRESSION_DEFLATE )
     {
-        entry.scope = GUPPACK_SCOPE_BLOCK;
+        entry.SetScope( PACKLIB::GUPPACK_SCOPE_BLOCK );
         if ( settings.compressionLevel >= 0 )
-            entry.codecParams[ "level" ] = CORE::ToString( settings.compressionLevel );
+            entry.SetCodecParamValue( "level", CORE::ToString( settings.compressionLevel ) );
     }
     if ( !settings.compressionCodecName.IsNULLOrEmpty() )
     {
@@ -118,9 +118,9 @@ CGupPackArchiveWriter::AddFile( const CORE::CString& nameInArchive              
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchiveWriter: The codec name must be family/type: " + settings.compressionCodecName );
             return false;
         }
-        entry.codecFamily = settings.compressionCodecName.SubstrToIndex( (UInt32) slash, true );
-        entry.codecType = settings.compressionCodecName.CutChars( (UInt32) slash + 1, true );
-        entry.scope = GUPPACK_SCOPE_BLOCK;
+        entry.SetCodecFamily( settings.compressionCodecName.SubstrToIndex( (UInt32) slash, true ) );
+        entry.SetCodecType( settings.compressionCodecName.CutChars( (UInt32) slash + 1, true ) );
+        entry.SetScope( PACKLIB::GUPPACK_SCOPE_BLOCK );
     }
 
     for ( CORE::CString::StringMap::const_iterator i = settings.compressionCodecParameters.begin(); i != settings.compressionCodecParameters.end(); ++i )
@@ -130,28 +130,28 @@ CGupPackArchiveWriter::AddFile( const CORE::CString& nameInArchive              
         {
             const CORE::CString value = (*i).second.Lowercase();
             if ( value == "stream" )
-                entry.scope = GUPPACK_SCOPE_STREAM;
+                entry.SetScope( PACKLIB::GUPPACK_SCOPE_STREAM );
             else if ( value == "none" )
-                entry.scope = GUPPACK_SCOPE_NONE;
+                entry.SetScope( PACKLIB::GUPPACK_SCOPE_NONE );
             else
-                entry.scope = GUPPACK_SCOPE_BLOCK;
+                entry.SetScope( PACKLIB::GUPPACK_SCOPE_BLOCK );
         }
         else if ( key == "guppack.passthrough" )
-            entry.passthrough = ( (*i).second.Lowercase() == "true" );
+            entry.SetPassthrough( ( (*i).second.Lowercase() == "true" ) );
         else if ( key == "guppack.archiveType" )
         {
-            entry.isArchive = true;
-            entry.archiveType = (*i).second;
+            entry.SetIsArchive( true );
+            entry.SetArchiveType( (*i).second );
         }
         else if ( key.StartsWith( "guppack." ) )
             continue;
         else
-            entry.codecParams[ key ] = (*i).second;
+            entry.SetCodecParamValue( key, (*i).second );
     }
 
-    if ( entry.passthrough )
-        entry.scope = GUPPACK_SCOPE_NONE;
-    entry.modificationTimeMs = settings.modificationTime.ToUnixEpochBasedTicksInMillisecs();
+    if ( entry.GetPassthrough() )
+        entry.SetScope( PACKLIB::GUPPACK_SCOPE_NONE );
+    entry.SetModificationTimeMs( settings.modificationTime.ToUnixEpochBasedTicksInMillisecs() );
     return m_builder->AddEntry( nameInArchive, source, entry );
 }
 

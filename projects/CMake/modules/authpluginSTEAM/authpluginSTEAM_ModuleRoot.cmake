@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules authpluginSTEAM depends on
-set( MODULE_DEPENDENCIES gucefAUTH gucefCOMCORE gucefCORE gucefHeaders gucefMT gucefWEB )
+set( MODULE_DEPENDENCIES gucefAUTH gucefCOMCORE gucefCORE gucefHeaders gucefMT gucefWEB pluginglueSTEAM )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

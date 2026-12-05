@@ -27,6 +27,11 @@
 #define GUCEF_GUI_CHELPMARKUPPARSER_H
 #endif /* GUCEF_GUI_CHELPMARKUPPARSER_H ? */
 
+#ifndef GUCEF_GUI_CRICHTEXTCONTENT_H
+#include "gucefGUI_CRichTextContent.h"
+#define GUCEF_GUI_CRICHTEXTCONTENT_H
+#endif /* GUCEF_GUI_CRICHTEXTCONTENT_H ? */
+
 #include "gucefGUI_CHelpDocument.h"
 
 /*-------------------------------------------------------------------------//
@@ -53,12 +58,6 @@ AddOnce( CHelpDocument::TStringVector& list, const CString& item )
         if ( list[ i ] == item )
             return;
     list.push_back( item );
-}
-
-bool
-IsListBlock( CHelpDocument::EBlockKind kind )
-{
-    return CHelpDocument::BLOCK_BULLET == kind || CHelpDocument::BLOCK_DEFINITION == kind || CHelpDocument::BLOCK_TABLE_ROW == kind;
 }
 
 }; /* anonymous namespace */
@@ -160,71 +159,10 @@ CString
 CHelpDocument::ToPlainText( const CIHelpSource* source ) const
 {GUCEF_TRACE;
 
-    CString out;
-    bool inList = false;            /**< the last block was a bullet, a definition or a table row */
-    bool blankLineEnded = true;     /**< the text so far ends with a blank line, or is empty */
-    for ( UInt32 b=0; b<(UInt32)blocks.size(); ++b )
-    {
-        const TBlock& block = blocks[ b ];
-        const bool listBlock = IsListBlock( block.kind );
-        if ( inList && !listBlock )
-        {
-            // a list ends with a blank line
-            out += "\n";
-            blankLineEnded = true;
-        }
-        inList = listBlock;
-        switch ( block.kind )
-        {
-            case BLOCK_HEADING:
-            {
-                if ( !blankLineEnded )
-                    out += "\n";
-                out += CHelpMarkupParser::ToPlainText( block.text, source ) + "\n";
-                blankLineEnded = false;
-                break;
-            }
-            case BLOCK_BULLET:
-            {
-                out += "- " + CHelpMarkupParser::ToPlainText( block.text, source ) + "\n";
-                blankLineEnded = false;
-                break;
-            }
-            case BLOCK_DEFINITION:
-            {
-                out += CHelpMarkupParser::ToPlainText( block.term, source ) + ": " + CHelpMarkupParser::ToPlainText( block.text, source ) + "\n";
-                blankLineEnded = false;
-                break;
-            }
-            case BLOCK_TABLE_ROW:
-            {
-                CString row;
-                for ( UInt32 c=0; c<(UInt32)block.cells.size(); ++c )
-                    row += ( 0 == c ? CString::Empty : CString( " | " ) ) + CHelpMarkupParser::ToPlainText( block.cells[ c ], source );
-                out += row + "\n";
-                blankLineEnded = false;
-                break;
-            }
-            case BLOCK_NOTE:
-            {
-                out += "Note: " + CHelpMarkupParser::ToPlainText( block.text, source ) + "\n\n";
-                blankLineEnded = true;
-                break;
-            }
-            case BLOCK_PARAGRAPH:
-            default:
-            {
-                out += CHelpMarkupParser::ToPlainText( block.text, source ) + "\n\n";
-                blankLineEnded = true;
-                break;
-            }
-        }
-    }
-    // no line ends after the last line
-    UInt32 length = out.Length();
-    while ( length > 0 && '\n' == out[ length - 1 ] )
-        --length;
-    return out.SubstrFromRange( 0, length );
+    // the one composition of blocks into the text a reader sees, the one a rich text view draws
+    CRichTextContent content;
+    content.SetBlocks( blocks, source );
+    return content.ToPlainText();
 }
 
 /*-------------------------------------------------------------------------//

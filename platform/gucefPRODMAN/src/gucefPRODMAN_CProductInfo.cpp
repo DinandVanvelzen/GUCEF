@@ -53,6 +53,7 @@ namespace PRODMAN {
 CProductInfo::CProductInfo( void )
     : CIConfigurable()                             ,
       m_name()                                     ,
+      m_parentName()                               ,
       m_description()                              ,
       m_infoURL()                                  ,
       m_patchListURL()                             ,
@@ -75,6 +76,7 @@ CProductInfo::~CProductInfo()
 CProductInfo::CProductInfo( const CProductInfo& src )
     : CIConfigurable()                           ,
       m_name( src.m_name )                       ,
+      m_parentName( src.m_parentName )           ,
       m_description( src.m_description )         ,
       m_infoURL( src.m_infoURL )                 ,
       m_patchListURL( src.m_patchListURL )       ,
@@ -94,6 +96,7 @@ CProductInfo::operator=( const CProductInfo& src )
     if ( &src != this )
     {
         m_name = src.m_name;
+        m_parentName = src.m_parentName;
         m_description = src.m_description;
         m_infoURL = src.m_infoURL;
         m_patchListURL = src.m_patchListURL;

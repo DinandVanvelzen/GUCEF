@@ -71,6 +71,10 @@
 #include "TestInstallScanner.h"
 #include "TestTransferStage.h"
 #include "TestProductUpdater.h"
+#include "TestKeyStatements.h"
+#include "TestReleasePromoter.h"
+#include "TestSourceTreeLinks.h"
+#include "TestPackDelta.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -139,6 +143,10 @@ GUCEF_OSMAIN_BEGIN
         if ( RunGroup( "InstallScanner" ) )     PerformInstallScannerTests();
         if ( RunGroup( "TransferStage" ) )      PerformTransferStageTests();
         if ( RunGroup( "ProductUpdater" ) )     PerformProductUpdaterTests();
+        if ( RunGroup( "KeyStatements" ) )      PerformKeyStatementTests();
+        if ( RunGroup( "ReleasePromoter" ) )    PerformReleasePromoterTests();
+        if ( RunGroup( "SourceTreeLinks" ) )    PerformSourceTreeLinksTests();
+        if ( RunGroup( "PackDelta" ) )          PerformPackDeltaTests();
 
         CORE::CLogStreamScope::FlushLogs();
 

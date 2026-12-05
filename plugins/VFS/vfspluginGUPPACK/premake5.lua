@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMT", "gucefVFS" } )
+links( { "gucefCORE", "gucefGUPPACK", "gucefMT", "gucefVFS" } )
 
 configuration( {} )
-links( { "gucefCORE", "gucefMT", "gucefVFS" } )
+links( { "gucefCORE", "gucefGUPPACK", "gucefMT", "gucefVFS" } )
 
 
 configuration( {} )
@@ -45,27 +45,10 @@ files( {
   "include/vfspluginGUPPACK.h",
   "include/vfspluginGUPPACK_CGupPackArchive.h",
   "include/vfspluginGUPPACK_CGupPackArchiveWriter.h",
-  "include/vfspluginGUPPACK_CGupPackBuildTask.h",
-  "include/vfspluginGUPPACK_CGupPackBuilder.h",
-  "include/vfspluginGUPPACK_CGupPackCatalog.h",
-  "include/vfspluginGUPPACK_CGupPackCipher.h",
-  "include/vfspluginGUPPACK_CGupPackCrypto.h",
-  "include/vfspluginGUPPACK_CGupPackDecoder.h",
-  "include/vfspluginGUPPACK_CGupPackEntryIOAccess.h",
-  "include/vfspluginGUPPACK_CGupPackFileVolumeOpener.h",
-  "include/vfspluginGUPPACK_CGupPackFormat.h",
-  "include/vfspluginGUPPACK_CGupPackIndex.h",
-  "include/vfspluginGUPPACK_CGupPackMemoryStateStore.h",
-  "include/vfspluginGUPPACK_CGupPackPolicyRegistry.h",
-  "include/vfspluginGUPPACK_CGupPackReader.h",
-  "include/vfspluginGUPPACK_CGupPackSet.h",
-  "include/vfspluginGUPPACK_CGupPackStaticKeyProvider.h",
-  "include/vfspluginGUPPACK_CGupPackTrustPolicy.h",
-  "include/vfspluginGUPPACK_CGupPackWorkers.h",
-  "include/vfspluginGUPPACK_IGupPackKeyProvider.h",
-  "include/vfspluginGUPPACK_IGupPackStateStore.h",
-  "include/vfspluginGUPPACK_IGupPackVolumeOpener.h",
-  "include/vfspluginGUPPACK_IGupPackVolumeSink.h",
+  "include/vfspluginGUPPACK_CGupPackDeltaArchive.h",
+  "include/vfspluginGUPPACK_CGupPackLayeredArchive.h",
+  "include/vfspluginGUPPACK_CGupPackTreeLister.h",
+  "include/vfspluginGUPPACK_CGupPackVfsFileAccess.h",
   "include/vfspluginGUPPACK_config.h",
   "include/vfspluginGUPPACK_macros.h"
  } )
@@ -78,28 +61,15 @@ files( {
   "src/vfspluginGUPPACK.cpp",
   "src/vfspluginGUPPACK_CGupPackArchive.cpp",
   "src/vfspluginGUPPACK_CGupPackArchiveWriter.cpp",
-  "src/vfspluginGUPPACK_CGupPackBuildTask.cpp",
-  "src/vfspluginGUPPACK_CGupPackBuilder.cpp",
-  "src/vfspluginGUPPACK_CGupPackCatalog.cpp",
-  "src/vfspluginGUPPACK_CGupPackCipher.cpp",
-  "src/vfspluginGUPPACK_CGupPackCrypto.cpp",
-  "src/vfspluginGUPPACK_CGupPackDecoder.cpp",
-  "src/vfspluginGUPPACK_CGupPackEntryIOAccess.cpp",
-  "src/vfspluginGUPPACK_CGupPackFileVolumeOpener.cpp",
-  "src/vfspluginGUPPACK_CGupPackFormat.cpp",
-  "src/vfspluginGUPPACK_CGupPackIndex.cpp",
-  "src/vfspluginGUPPACK_CGupPackMemoryStateStore.cpp",
-  "src/vfspluginGUPPACK_CGupPackPolicyRegistry.cpp",
-  "src/vfspluginGUPPACK_CGupPackReader.cpp",
-  "src/vfspluginGUPPACK_CGupPackSet.cpp",
-  "src/vfspluginGUPPACK_CGupPackStaticKeyProvider.cpp",
-  "src/vfspluginGUPPACK_CGupPackTrustPolicy.cpp",
-  "src/vfspluginGUPPACK_CGupPackWorkers.cpp"
+  "src/vfspluginGUPPACK_CGupPackDeltaArchive.cpp",
+  "src/vfspluginGUPPACK_CGupPackLayeredArchive.cpp",
+  "src/vfspluginGUPPACK_CGupPackTreeLister.cpp",
+  "src/vfspluginGUPPACK_CGupPackVfsFileAccess.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGUPPACK/include", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )

@@ -38,6 +38,11 @@
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
 
+#ifndef GUCEF_CORE_CFILEACCESS_H
+#include "CFileAccess.h"
+#define GUCEF_CORE_CFILEACCESS_H
+#endif /* GUCEF_CORE_CFILEACCESS_H ? */
+
 #ifndef GUCEF_CORE_CPROCESS_H
 #include "gucefCORE_CProcess.h"
 #define GUCEF_CORE_CPROCESS_H
@@ -67,6 +72,11 @@
 #include "gucefPATCHER_CReleaseSigningKey.h"
 #define GUCEF_PATCHER_CRELEASESIGNINGKEY_H
 #endif /* GUCEF_PATCHER_CRELEASESIGNINGKEY_H ? */
+
+#ifndef GUCEF_PATCHER_CKEYSTATEMENTSTORE_H
+#include "gucefPATCHER_CKeyStatementStore.h"
+#define GUCEF_PATCHER_CKEYSTATEMENTSTORE_H
+#endif /* GUCEF_PATCHER_CKEYSTATEMENTSTORE_H ? */
 
 #ifndef GUCEF_PATCHER_CREPOSITORYLAYOUT_H
 #include "gucefPATCHER_CRepositoryLayout.h"
@@ -515,6 +525,119 @@ PerformPublisherVerifyTests( void )
             ASSERT_TRUE( 2 == RunTool( tool, root, missing, 5 ) );
             const char* help[] = { "--help" };
             ASSERT_TRUE( 0 == RunTool( tool, root, help, 1 ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "the PatchSetGenerator tool: promote, rotate-key, revoke-key and the policy of symbolic links end to end" )
+    try
+    {
+        const CORE::CString tool = FindTool();
+        ASSERT_TRUE( !tool.IsNULLOrEmpty() );
+        if ( !tool.IsNULLOrEmpty() )
+        {
+            CPublisherFixture fixture( "patcher_tool_promote" );
+            ASSERT_TRUE( fixture.IsReady() );
+            const CORE::CString root = fixture.GetRootDir();
+            const CORE::CString source = fixture.GetSourceDir();
+            const CORE::CString repository = CORE::CombinePath( root, "tool_repository" );
+            const CORE::CString production = CORE::CombinePath( root, "tool_production" );
+            const CORE::CString oldKey = CORE::CombinePath( root, "keys/old.key" );
+            const CORE::CString oldPublic = CORE::CombinePath( root, "keys/old.pub" );
+            const CORE::CString newKey = CORE::CombinePath( root, "keys/new.key" );
+            const CORE::CString newPublic = CORE::CombinePath( root, "keys/new.pub" );
+            CORE::CreateDirs( CORE::CombinePath( root, "keys" ) );
+            const char* keygenOld[] = { "keygen", "--private-key", oldKey.C_String(), "--public-key", oldPublic.C_String() };
+            const char* keygenNew[] = { "keygen", "--private-key", newKey.C_String(), "--public-key", newPublic.C_String() };
+            ASSERT_TRUE( 0 == RunTool( tool, root, keygenOld, 5 ) && 0 == RunTool( tool, root, keygenNew, 5 ) );
+
+            ASSERT_TRUE( fixture.WriteSourceFile( "readme.txt", "beta one" ) && fixture.WritePseudoRandomFile( "bin/data.bin", 200 * 1024, 5 ) );
+            const char* publishOne[] = { "publish", "--source", source.C_String(), "--repository", repository.C_String(), "--product", "game", "--channel", "beta", "--private-key", oldKey.C_String() };
+            ASSERT_TRUE( 0 == RunTool( tool, root, publishOne, 11 ) );
+            ASSERT_TRUE( fixture.WriteSourceFile( "readme.txt", "beta two" ) );
+            ASSERT_TRUE( 0 == RunTool( tool, root, publishOne, 11 ) );
+
+            // promote: a dry run writes nothing, the promotion writes the pointer, a second one changes nothing
+            const char* dry[] = { "promote", "--repository", repository.C_String(), "--product", "game", "--from", "beta", "--to", "stable", "--private-key", oldKey.C_String(), "--dry-run" };
+            ASSERT_TRUE( 0 == RunTool( tool, root, dry, 12 ) );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( repository, "game/channels/stable.json" ) ) );
+            const char* promote[] = { "promote", "--repository", repository.C_String(), "--product", "game", "--from", "beta", "--to", "stable", "--private-key", oldKey.C_String() };
+            ASSERT_TRUE( 0 == RunTool( tool, root, promote, 11 ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( repository, "game/channels/stable.json" ) ) );
+            ASSERT_TRUE( 0 == RunTool( tool, root, promote, 11 ) );
+            const char* verifyOld[] = { "verify-repo", "--repository", repository.C_String(), "--public-key", oldPublic.C_String(), "--deep" };
+            ASSERT_TRUE( 0 == RunTool( tool, root, verifyOld, 6 ) );
+
+            // a channel without a release, a lower sequence and a command line that is not one
+            const char* noChannel[] = { "promote", "--repository", repository.C_String(), "--product", "game", "--from", "alpha", "--to", "stable", "--private-key", oldKey.C_String() };
+            ASSERT_TRUE( 1 == RunTool( tool, root, noChannel, 11 ) );
+            const char* lower[] = { "promote", "--repository", repository.C_String(), "--product", "game", "--from", "beta", "--to", "stable", "--private-key", oldKey.C_String(), "--sequence=1" };
+            ASSERT_TRUE( 1 == RunTool( tool, root, lower, 12 ) );
+            const char* sameChannel[] = { "promote", "--repository", repository.C_String(), "--product", "game", "--from", "beta", "--to", "beta", "--private-key", oldKey.C_String() };
+            ASSERT_TRUE( 2 == RunTool( tool, root, sameChannel, 11 ) );
+            const char* incomplete[] = { "promote", "--repository", repository.C_String(), "--product", "game" };
+            ASSERT_TRUE( 2 == RunTool( tool, root, incomplete, 5 ) );
+
+            // to another repository: the blobs come with it
+            const char* across[] = { "promote", "--repository", repository.C_String(), "--product", "game", "--from", "beta", "--to", "live", "--private-key", oldKey.C_String(), "--target-repository", production.C_String() };
+            ASSERT_TRUE( 0 == RunTool( tool, root, across, 13 ) );
+            const char* verifyProduction[] = { "verify-repo", "--repository", production.C_String(), "--public-key", oldPublic.C_String(), "--deep" };
+            ASSERT_TRUE( 0 == RunTool( tool, root, verifyProduction, 6 ) );
+            ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( production, "game/channels/live.json" ) ) && !CORE::FileExists( CORE::CombinePath( production, "game/channels/beta.json" ) ) );
+
+            // the old key introduces the new one; the release after it is signed by the new key alone, and a client of the old key verifies it
+            const char* rotate[] = { "rotate-key", "--repository", repository.C_String(), "--private-key", oldKey.C_String(), "--new-public-key", newPublic.C_String(), "--reason", "yearly" };
+            ASSERT_TRUE( 0 == RunTool( tool, root, rotate, 9 ) );
+            ASSERT_TRUE( 1 == RunTool( tool, root, rotate, 9 ) );                   // the statement of the old key is there: it is never replaced
+            const char* rotateNoKey[] = { "rotate-key", "--repository", repository.C_String(), "--private-key", oldKey.C_String() };
+            ASSERT_TRUE( 2 == RunTool( tool, root, rotateNoKey, 5 ) );
+            ASSERT_TRUE( fixture.WriteSourceFile( "readme.txt", "beta three" ) );
+            const char* publishThree[] = { "publish", "--source", source.C_String(), "--repository", repository.C_String(), "--product", "game", "--channel", "beta", "--private-key", newKey.C_String() };
+            ASSERT_TRUE( 0 == RunTool( tool, root, publishThree, 11 ) );
+            ASSERT_TRUE( 0 == RunTool( tool, root, verifyOld, 6 ) );
+            const char* verifyNewOnly[] = { "verify-repo", "--repository", repository.C_String(), "--public-key", newPublic.C_String() };
+            ASSERT_TRUE( 1 == RunTool( tool, root, verifyNewOnly, 5 ) );           // the releases the old key signed are not trusted by a client that has only the new one
+
+            // the new key revokes the old one for all time: what the old key signed does not verify any more
+            const char* revoke[] = { "revoke-key", "--repository", repository.C_String(), "--private-key", newKey.C_String(), "--revoke-public-key", oldPublic.C_String() };
+            ASSERT_TRUE( 0 == RunTool( tool, root, revoke, 7 ) );
+            ASSERT_TRUE( 1 == RunTool( tool, root, verifyOld, 6 ) );
+            const char* revokeNothing[] = { "revoke-key", "--repository", repository.C_String(), "--private-key", newKey.C_String() };
+            ASSERT_TRUE( 2 == RunTool( tool, root, revokeNothing, 5 ) );
+
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            const CORE::CString mount = TESTFW::UniqueTestName( "patcher_tool_statements" );
+            ASSERT_TRUE( vfs.AddRoot( repository, mount, false, false, mount ) );
+            CKeyStatementStore store( CReleaseRepository( vfs, mount ) );
+            CORE::CString::StringVector statements;
+            ASSERT_TRUE( store.ListStatementPaths( statements ) && 2 == statements.size() );
+            vfs.UnmountArchiveByName( mount );
+
+            // symbolic links: copy by default, skip, error, and a policy that is none of them
+            const CORE::CString linkSource = CORE::CombinePath( root, "link_source" );
+            const CORE::CString linkRepository = CORE::CombinePath( root, "link_repository" );
+            ASSERT_TRUE( CORE::CreateDirs( CORE::CombinePath( linkSource, "real" ) ) );
+            {
+                CORE::CFileAccess file( CORE::CombinePath( CORE::CombinePath( linkSource, "real" ), "a.txt" ), "wb" );
+                ASSERT_TRUE( file.IsValid() && 5 == file.Write( "hello", 1, 5 ) );
+            }
+            if ( CORE::CreateSymbolicLink( CORE::CombinePath( linkSource, "alias" ), "real", true ) )
+            {
+                const char* copy[] = { "publish", "--source", linkSource.C_String(), "--repository", linkRepository.C_String(), "--product", "linked", "--channel", "copy", "--private-key", oldKey.C_String(), "--symlinks=copy" };
+                ASSERT_TRUE( 0 == RunTool( tool, root, copy, 12 ) );
+                const char* skip[] = { "publish", "--source", linkSource.C_String(), "--repository", linkRepository.C_String(), "--product", "linked", "--channel", "skip", "--private-key", oldKey.C_String(), "--symlinks", "skip" };
+                ASSERT_TRUE( 0 == RunTool( tool, root, skip, 13 ) );
+                const char* strict[] = { "publish", "--source", linkSource.C_String(), "--repository", linkRepository.C_String(), "--product", "linked", "--channel", "strict", "--private-key", oldKey.C_String(), "--symlinks=error" };
+                ASSERT_TRUE( 1 == RunTool( tool, root, strict, 12 ) );
+                ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( linkRepository, "linked/channels/strict.json" ) ) );
+                ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( linkRepository, "linked/channels/copy.json" ) ) && CORE::FileExists( CORE::CombinePath( linkRepository, "linked/channels/skip.json" ) ) );
+                const char* bogus[] = { "publish", "--source", linkSource.C_String(), "--repository", linkRepository.C_String(), "--product", "linked", "--channel", "bogus", "--private-key", oldKey.C_String(), "--symlinks=follow" };
+                ASSERT_TRUE( 2 == RunTool( tool, root, bogus, 12 ) );
+            }
         }
     }
     catch ( ... )

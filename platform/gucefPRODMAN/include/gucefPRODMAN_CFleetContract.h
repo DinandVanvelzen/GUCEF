@@ -65,7 +65,7 @@ namespace PRODMAN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The wire contract of force push, gucef.patch 1.0, and the conversion between its messages and the fleet value
+ *  The wire contract of force push, gucef.patch 1.1, and the conversion between its messages and the fleet value
  *  types. A contract of its own beside gucef.lab, so its minors move independently: a hub or node without it simply
  *  does not bind, and a caller of a method its peer does not have gets UNIMPLEMENTED.
  *
@@ -82,9 +82,18 @@ namespace PRODMAN {
  *    GetStatus( GetStatusRequest{} ) -> GetStatusResponse{ 1 orders (repeated NodeOrderStatus), 2 targets (repeated FleetTarget) }
  *  with
  *    FleetTarget{ 1 product, 2 channel, 3 installedSequence, 4 installedVersion, 5 forcePush ("accept" or "refuse") }
- *    PendingAction{ 1 type, 2 orderId, 3 product, 4 channel, 5 sequence, 6 manifestSha256, 7 deadlineUtcMs }
- *    OrderRequest{ 1 orderId, 2 product, 3 channel, 4 sequence, 5 manifestSha256, 6 deadlineUtcMs }
+ *    PendingAction{ 1 type, 2 orderId, 3 product, 4 channel, 5 sequence, 6 manifestSha256, 7 deadlineUtcMs, 8 kind (minor 1) }
+ *    OrderRequest{ 1 orderId, 2 product, 3 channel, 4 sequence, 5 manifestSha256, 6 deadlineUtcMs, 7 kind (minor 1) }
  *    NodeOrderStatus{ 1 orderId, 2 state, 3 detail }
+ *
+ *  Minor 1 adds the kind of an order, in the field kind of OrderRequest and PendingAction and as the announced list
+ *  orderKinds (field 8, repeated, of AnnounceRequest). The kind is the text UPDATE, VERIFY or REPAIR; a message without
+ *  it is an UPDATE, and a writer leaves it out for an UPDATE, so what an update looks like on the wire is what it was in
+ *  minor 0. A reader that does not know the minor ignores fields it does not know, which would turn a VERIFY into an
+ *  UPDATE: the rule that prevents it is on the hub. A node announces the kinds it carries out in orderKinds; a node that
+ *  announces none (minor 0) is taken to know UPDATE only, and the hub records it REFUSED for an order of another kind
+ *  and tells it nothing. A node of minor 1 that reads a kind it does not know (a later minor) answers REFUSED with that
+ *  reason, over the push path and, as a report, over the pull path.
  *
  *  Enumerations travel as upper case text: a type PREPARE, APPLY, ABORT; a state PREPARING, PREPARED, APPLYING,
  *  VERIFYING, DONE, REFUSED, SKIPPED, FAILED, ROLLED_BACK; a result ACCEPTED, REFUSED, ALREADY_DONE, BUSY. Times are
@@ -96,7 +105,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetContract
 
     static const char* ContractName;            /**< "gucef.patch" */
     static const UInt32 ContractMajor = 1;
-    static const UInt32 ContractMinor = 0;      /**< the newest minor this code knows */
+    static const UInt32 ContractMinor = 1;      /**< the newest minor this code knows */
 
     static const char* FleetServiceName;        /**< "Fleet", within the contract */
     static const char* NodeServiceName;         /**< "Node", within the contract */
@@ -128,6 +137,13 @@ class GUCEF_PRODMAN_PUBLIC_CPP CFleetContract
     static bool TryParseWireCommandType( const CORE::CString& text, TFleetCommandType& type );
     static CORE::CString DecisionToWire( TFleetNodeDecision decision );
     static bool TryParseWireDecision( const CORE::CString& text, TFleetNodeDecision& decision );
+    static CORE::CString OrderKindToWire( TFleetOrderKind kind );
+
+    /**
+     *  The kind of the wire text: an empty text is an UPDATE (a minor 0 peer), a known text its kind, anything else
+     *  FLEETORDERKIND_COUNT, which no code carries out: the node refuses it
+     */
+    static TFleetOrderKind ParseWireOrderKind( const CORE::CString& text );
 
     /**
      *  The state the coordinator records for an answer of a node to a command, the same whether the command was pushed

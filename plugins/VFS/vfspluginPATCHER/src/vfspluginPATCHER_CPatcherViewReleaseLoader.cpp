@@ -110,6 +110,8 @@
 
 #ifndef GUCEF_VFSPLUGIN_PATCHER_CPATCHERVIEWURIREADER_H
 #include "vfspluginPATCHER_CPatcherViewUriReader.h"
+#include "vfspluginPATCHER_CPatcherViewKeyStatementSource.h"
+#include "gucefPATCHER_CKeyStatementResolver.h"
 #define GUCEF_VFSPLUGIN_PATCHER_CPATCHERVIEWURIREADER_H
 #endif /* GUCEF_VFSPLUGIN_PATCHER_CPATCHERVIEWURIREADER_H ? */
 
@@ -164,6 +166,31 @@ SameBytes( const CORE::CDynamicBuffer& a, const CORE::CDynamicBuffer& b )
 
     return a.GetDataSize() == b.GetDataSize() &&
            ( 0 == a.GetDataSize() || 0 == ::memcmp( a.GetConstBufferPtr(), b.GetConstBufferPtr(), a.GetDataSize() ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The root of the repository (ending with '/') of a pointer that has the place of the layout, <root>/<product>/channels/<channel>.json; empty when it has another place */
+CORE::CString
+RepositoryRootOfPointerUri( const CORE::CString& pointerUri )
+{GUCEF_TRACE;
+
+    const UInt32 bytes = VFS::CVfsRemotePath::GetByteCount( pointerUri );
+    const char* chars = pointerUri.C_String();
+    // from the end: <channel>.json, "channels", <product>, then the root with its '/'
+    Int32 slashes[ 3 ];
+    UInt32 found = 0;
+    for ( Int32 i = (Int32) bytes - 1; i >= 0 && found < 3; --i )
+    {
+        if ( '/' == chars[ i ] )
+            slashes[ found++ ] = i;
+    }
+    if ( found < 3 )
+        return CORE::CString::Empty;
+    // slashes[ 0 ] before the file name, slashes[ 1 ] before "channels", slashes[ 2 ] before the product
+    if ( 9 != slashes[ 0 ] - slashes[ 1 ] || 0 != ::memcmp( chars + slashes[ 1 ] + 1, "channels", 8 ) || slashes[ 2 ] + 1 >= slashes[ 1 ] )
+        return CORE::CString::Empty;
+    return CORE::CString( chars, (UInt32) slashes[ 2 ] + 1 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -401,6 +428,23 @@ CPatcherViewReleaseLoader::Load( const CPatcherViewSettings& settings     ,
         if ( GUCEF_NULL != current && SameBytes( pointerBytes, current->pointerBytes ) )
             return CPatcherViewLoadResult( CPatcherViewLoadResult::LOADRESULT_UNCHANGED, "the channel pointer is the one of the release served" );
 
+        // the key statements of the repository extend the trusted keys before anything is verified; the repository
+        // is known when the pointer has the place the layout gives it (<root>/<product>/channels/<channel>.json)
+        CORE::CString statementRoot = repositoryRoot;
+        if ( statementRoot.IsNULLOrEmpty() )
+            statementRoot = RepositoryRootOfPointerUri( pointerDocumentUri );
+        if ( !statementRoot.IsNULLOrEmpty() )
+        {
+            CPatcherViewKeyStatementSource statements( statementRoot, 64 * 1024 );
+            PATCHER::CKeyStatementResolver::SReport statementReport;
+            PATCHER::CKeyStatementResolver::Resolve( statements, keys, nowUtc, statementReport, settings.documentCodec );
+            if ( statementReport.statementsFound > 0 )
+            {
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CPatcherViewReleaseLoader: the key statements of \"" << statementRoot << "\": " << statementReport.statementsFound << " found, " <<
+                           statementReport.statementsApplied << " applied, " << statementReport.statementsRefused << " refused" );
+            }
+        }
+
         const CORE::CString pointerSignatureUri = settings.signatureUri.IsNULLOrEmpty() ? TRepositoryLayout::GetSignaturePath( pointerDocumentUri ) : settings.signatureUri;
         result = VerifyDocument( pointerBytes, pointerDocumentUri, pointerSignatureUri, TSignedDocument::DOCUMENTKIND_POINTER, keys, nowUtc, maxBytes, "channel pointer" );
         if ( !result.IsOk() )
@@ -520,6 +564,20 @@ CPatcherViewReleaseLoader::Load( const CPatcherViewSettings& settings     ,
         }
     }
 
+    // the delta files of the packs are served by the view too, below the reserved directory: the engine reads them as it reads any file
+    CORE::CString::StringSet deltaPaths;
+    for ( ::GUCEF::PATCHER::TReleaseComponentVector::const_iterator c = manifest.components.begin(); c != manifest.components.end(); ++c )
+    {
+        for ( ::GUCEF::PATCHER::TReleasePackVector::const_iterator p = (*c).packs.begin(); p != (*c).packs.end(); ++p )
+        {
+            for ( ::GUCEF::PATCHER::TReleasePackDeltaVector::const_iterator d = (*p).deltas.begin(); d != (*p).deltas.end(); ++d )
+            {
+                if ( deltaPaths.insert( (*d).file.path ).second )
+                    pathBytes += VFS::CVfsRemotePath::GetByteCount( (*d).file.path );
+            }
+        }
+    }
+
     // where the blobs are
     CORE::CString blobBase = settings.blobBase;
     if ( blobBase.IsNULLOrEmpty() && repositoryRoot.IsNULLOrEmpty() )
@@ -559,7 +617,7 @@ CPatcherViewReleaseLoader::Load( const CPatcherViewSettings& settings     ,
         return CPatcherViewLoadResult( CPatcherViewLoadResult::LOADRESULT_NO_CODEC, "the summary of the release cannot be written with the codec \"" + settings.documentCodec + "\"" );
 
     CPatcherViewIndex& index = target.index;
-    index.Reserve( fileCount + 3, pathBytes + 128 );
+    index.Reserve( fileCount + (UInt32) deltaPaths.size() + 3, pathBytes + 128 );
     for ( ::GUCEF::PATCHER::TReleaseComponentVector::const_iterator c = manifest.components.begin(); c != manifest.components.end(); ++c )
     {
         const UInt16 component = index.AddComponent( (*c).name );
@@ -573,6 +631,24 @@ CPatcherViewReleaseLoader::Load( const CPatcherViewSettings& settings     ,
     }
 
     const UInt16 viewComponent = index.AddComponent( CORE::CString::Empty );
+    {
+        CORE::CString::StringSet added;
+        for ( ::GUCEF::PATCHER::TReleaseComponentVector::const_iterator c = manifest.components.begin(); c != manifest.components.end(); ++c )
+        {
+            for ( ::GUCEF::PATCHER::TReleasePackVector::const_iterator p = (*c).packs.begin(); p != (*c).packs.end(); ++p )
+            {
+                for ( ::GUCEF::PATCHER::TReleasePackDeltaVector::const_iterator d = (*p).deltas.begin(); d != (*p).deltas.end(); ++d )
+                {
+                    const TReleaseFileEntry& file = (*d).file;
+                    if ( !added.insert( file.path ).second )
+                        continue;
+                    const CPatcherViewIndex::TEncoding encoding = file.encoding == TReleaseFileEntry::EncodingZlib ? CPatcherViewIndex::ENCODING_ZLIB : CPatcherViewIndex::ENCODING_IDENTITY;
+                    if ( !index.AddFile( file.path, file.size, file.storedSize, file.sha256, encoding, false, viewComponent, CPatcherViewIndex::SOURCE_BLOB ) )
+                        return CPatcherViewLoadResult( CPatcherViewLoadResult::LOADRESULT_INVALID_DOCUMENT, "the delta file \"" + file.path + "\" cannot be indexed" );
+                }
+            }
+        }
+    }
     index.AddFile( CPatcherViewIndex::ManifestDocumentPath, bytes.GetDataSize(), bytes.GetDataSize(), manifestSha256, CPatcherViewIndex::ENCODING_IDENTITY, false, viewComponent, CPatcherViewIndex::SOURCE_MANIFEST_DOCUMENT );
     if ( viaPointer )
         index.AddFile( CPatcherViewIndex::PointerDocumentPath, pointerBytes.GetDataSize(), pointerBytes.GetDataSize(), Sha256Hex( pointerBytes ), CPatcherViewIndex::ENCODING_IDENTITY, false, viewComponent, CPatcherViewIndex::SOURCE_POINTER_DOCUMENT );

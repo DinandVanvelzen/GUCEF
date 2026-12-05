@@ -9,6 +9,7 @@ platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
 platform/gucefDRNUTILS/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefMT/*
 platform/gucefPATCHER/*
@@ -22,3 +23,4 @@ plugins/VFS/vfspluginDRN/*
 plugins/VFS/vfspluginPATCHER/*
 tests/GUPPatchingService_TestApp/*
 tools/GUPPatchingService/*
+tools/PatchSetGenerator/*

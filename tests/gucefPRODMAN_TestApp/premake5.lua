@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "vfspluginDRN" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "pluginglueEPIC", "pluginglueSTEAM", "prodmanpluginEPIC", "prodmanpluginSTEAM", "vfspluginDRN" } )
 
 configuration( {} )
-links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "vfspluginDRN" } )
+links( { "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefMT", "gucefPATCHER", "gucefPRODMAN", "gucefVFS", "pluginglueEPIC", "pluginglueSTEAM", "prodmanpluginEPIC", "prodmanpluginSTEAM", "vfspluginDRN" } )
 
 
 configuration( {} )
@@ -48,6 +48,11 @@ defines( { "MODULE_CONSENSUS_NAME=gucefPRODMAN_TestApp", "MODULE_NAME=gucefPRODM
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
+  "include/TestCatalogue.h",
+  "include/TestCatalogueSigning.h",
+  "include/TestContentFeed.h",
+  "include/TestEntitlement.h",
+  "include/TestEpicStorePlugin.h",
   "include/TestExternalInstall.h",
   "include/TestFleetContract.h",
   "include/TestFleetCoordinator.h",
@@ -57,12 +62,23 @@ files( {
   "include/TestFleetNodeHandler.h",
   "include/TestFleetNodeHandlerEndToEnd.h",
   "include/TestFleetRpc.h",
+  "include/TestInstalledProducts.h",
+  "include/TestProductLauncher.h",
   "include/TestProductListRetrieval.h",
+  "include/TestProductRig.h",
+  "include/TestProductState.h",
+  "include/TestProviderRegistries.h",
+  "include/TestScratchEpicHost.h",
+  "include/TestScratchSteamHost.h",
+  "include/TestSteamStorePlugin.h",
+  "include/TestStoreIntegration.h",
+  "include/TestStorePluginCommon.h",
   "include/TestUpdateCoordinator.h",
   "include/TestUpdateServiceMounts.h",
   "include/TestUpdateServiceSettings.h",
   "include/TestUpdateTarget.h",
-  "include/TestUpdateTargetFixture.h"
+  "include/TestUpdateTargetFixture.h",
+  "include/TestUpdateTargetPackDeltas.h"
  } )
 
 
@@ -70,6 +86,11 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/TestCatalogue.cpp",
+  "src/TestCatalogueSigning.cpp",
+  "src/TestContentFeed.cpp",
+  "src/TestEntitlement.cpp",
+  "src/TestEpicStorePlugin.cpp",
   "src/TestExternalInstall.cpp",
   "src/TestFleetContract.cpp",
   "src/TestFleetCoordinator.cpp",
@@ -79,18 +100,25 @@ files( {
   "src/TestFleetNodeHandler.cpp",
   "src/TestFleetNodeHandlerEndToEnd.cpp",
   "src/TestFleetRpc.cpp",
+  "src/TestInstalledProducts.cpp",
+  "src/TestProductLauncher.cpp",
   "src/TestProductListRetrieval.cpp",
+  "src/TestProductState.cpp",
+  "src/TestProviderRegistries.cpp",
+  "src/TestSteamStorePlugin.cpp",
+  "src/TestStoreIntegration.cpp",
   "src/TestUpdateCoordinator.cpp",
   "src/TestUpdateServiceMounts.cpp",
   "src/TestUpdateServiceSettings.cpp",
   "src/TestUpdateTarget.cpp",
   "src/TestUpdateTargetFixture.cpp",
+  "src/TestUpdateTargetPackDeltas.cpp",
   "src/gucefPRODMAN_TestApp.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/VFS/vfspluginDRN/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMT/include", "../../platform/gucefPATCHER/include", "../../platform/gucefPRODMAN/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/PRODMAN/prodmanpluginEPIC/include", "../../plugins/PRODMAN/prodmanpluginSTEAM/include", "../../plugins/SHARED/pluginglueEPIC/include", "../../plugins/SHARED/pluginglueSTEAM/include", "../../plugins/VFS/vfspluginDRN/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )
@@ -105,7 +133,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCOMCORE/include/osx", "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCOMCORE/include/osx", "../../platform/gucefCOMCORE/src", "../../platform/gucefCOMCORE/src/osx", "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

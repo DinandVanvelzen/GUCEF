@@ -63,6 +63,7 @@ CReleaseComponent::CReleaseComponent( void )
     , ownership( OwnershipLauncher )
     , optional( false )
     , files()
+    , packs()
     , hasDeclaredSize( false )
     , declaredSize( 0 )
 {GUCEF_TRACE;
@@ -77,6 +78,7 @@ CReleaseComponent::CReleaseComponent( const CReleaseComponent& src )
     , ownership( src.ownership )
     , optional( src.optional )
     , files( src.files )
+    , packs( src.packs )
     , hasDeclaredSize( src.hasDeclaredSize )
     , declaredSize( src.declaredSize )
 {GUCEF_TRACE;
@@ -103,6 +105,7 @@ CReleaseComponent::operator=( const CReleaseComponent& src )
         ownership = src.ownership;
         optional = src.optional;
         files = src.files;
+        packs = src.packs;
         hasDeclaredSize = src.hasDeclaredSize;
         declaredSize = src.declaredSize;
     }
@@ -116,6 +119,20 @@ CReleaseComponent::IsStoreOwned( void ) const
 {GUCEF_TRACE;
 
     return OwnershipStore == ownership;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CReleasePack*
+CReleaseComponent::FindPack( const CORE::CString& target ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<packs.size(); ++i )
+    {
+        if ( packs[ i ].target == target )
+            return &packs[ i ];
+    }
+    return GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -192,6 +209,21 @@ CReleaseComponent::Validate( CReleaseValidationReport& report, const CReleaseDoc
 
     for ( size_t i=0; i<files.size(); ++i )
         files[ i ].Validate( report, limits );
+
+    if ( packs.size() > CReleasePack::MaxPacksPerComponent )
+    {
+        report.Add( CReleaseValidationReport::ISSUE_TOO_MANY_PACKS, name );
+        return;
+    }
+    for ( size_t i=0; i<packs.size(); ++i )
+    {
+        packs[ i ].Validate( report, files, limits );
+        for ( size_t j=0; j<i; ++j )
+        {
+            if ( packs[ j ].target == packs[ i ].target )
+                report.Add( CReleaseValidationReport::ISSUE_BAD_PACK, packs[ i ].target, "the same target twice" );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -213,6 +245,18 @@ CReleaseComponent::Serialize( CORE::CDataNode& domRootNode                      
         CORE::CDataNode* fileNode = fileList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         if ( GUCEF_NULL == fileNode || !files[ i ].Serialize( *fileNode, settings ) )
             return false;
+    }
+    if ( !packs.empty() )
+    {
+        CORE::CDataNode* packList = domRootNode.AddChild( "packs", GUCEF_DATATYPE_ARRAY );
+        if ( GUCEF_NULL == packList )
+            return false;
+        for ( size_t i=0; i<packs.size(); ++i )
+        {
+            CORE::CDataNode* packNode = packList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            if ( GUCEF_NULL == packNode || !packs[ i ].Serialize( *packNode, settings ) )
+                return false;
+        }
     }
     return true;
 }
@@ -253,6 +297,26 @@ CReleaseComponent::Deserialize( const CORE::CDataNode& domRootNode              
     if ( !domRootNode.GetAttributeValueOrChildValueByName( "files" ).IsNULLOrEmpty() )
     {
         // a value where the list of files belongs
+        return false;
+    }
+    const CORE::CDataNode* packList = domRootNode.FindChild( "packs" );
+    if ( GUCEF_NULL != packList )
+    {
+        if ( packList->GetNrOfDirectChildNodes() > CReleasePack::MaxPacksPerComponent )
+            return false;
+        CORE::CDataNode::const_iterator i = packList->ConstBegin();
+        while ( i != packList->ConstEnd() )
+        {
+            CReleasePack pack;
+            if ( GUCEF_NULL == (*i) || !pack.Deserialize( *(*i), settings ) )
+                return false;
+            component.packs.push_back( pack );
+            ++i;
+        }
+    }
+    else
+    if ( !domRootNode.GetAttributeValueOrChildValueByName( "packs" ).IsNULLOrEmpty() )
+    {
         return false;
     }
     *this = component;

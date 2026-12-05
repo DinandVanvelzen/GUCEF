@@ -285,6 +285,7 @@ CUpdateCoordinator::CUpdateCoordinator( CORE::CIServiceControl* serviceControl, 
     , m_serviceControl( serviceControl )
     , m_probeFactory( probeFactory )
     , m_selfUpdateLauncher( GUCEF_NULL )
+    , m_contentRegistry( GUCEF_NULL )
 {GUCEF_TRACE;
 
     Initialize();
@@ -300,6 +301,7 @@ CUpdateCoordinator::CUpdateCoordinator( CORE::PulseGeneratorPtr pulseGenerator  
     , m_serviceControl( serviceControl )
     , m_probeFactory( probeFactory )
     , m_selfUpdateLauncher( GUCEF_NULL )
+    , m_contentRegistry( GUCEF_NULL )
 {GUCEF_TRACE;
 
     Initialize();
@@ -316,6 +318,7 @@ CUpdateCoordinator::Initialize( void )
     m_nextRequestNumber = 1;
     m_nextSerial = 1;
     m_maxParallelPrepares = DefaultMaxParallelPrepares;
+    m_maxParallelScans = DefaultMaxParallelScans;
     m_applyLockWaitMs = 0;
     m_peakParallelPrepares = 0;
     m_relatedApplyOverlaps = 0;
@@ -476,6 +479,7 @@ CUpdateCoordinator::SetTargets( const TUpdateTargetSettingsVector& targets, CORE
         CUpdateTarget* target = GUCEF_NEW CUpdateTarget( *byId[ startOrder[ i ] ], m_serviceControl, m_probeFactory, m_pulseGenerator );
         target->SetAutoApply( false );
         target->SetSelfUpdateLauncher( m_selfUpdateLauncher );
+        target->SetContentUpdateRegistry( m_contentRegistry );
         m_targets.push_back( target );
         made[ startOrder[ i ] ] = target;
     }
@@ -518,6 +522,150 @@ CUpdateCoordinator::SetTargets( const TUpdateTargetSettingsVector& targets, CORE
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CUpdateCoordinator::AddTarget( const CUpdateTargetSettings& settings, CORE::CString& error )
+{GUCEF_TRACE;
+
+    if ( !settings.dependsOn.empty() )
+    {
+        error = "the target \"" + settings.id + "\" has dependencies: targets with dependencies are set with SetTargets()";
+        return false;
+    }
+
+    // the set as it would be: the checks of the whole set decide, as they do for SetTargets()
+    TUpdateTargetSettingsVector all;
+    {
+        MT::CScopeMutex lock( m_lock );
+        if ( m_shutDown )
+        {
+            error = "the coordinator is shut down";
+            return false;
+        }
+        for ( size_t i=0; i<m_targets.size(); ++i )
+            all.push_back( m_targets[ i ]->GetSettings() );
+    }
+    all.push_back( settings );
+    CORE::CString::StringVector stopOrder;
+    CORE::CString::StringVector startOrder;
+    if ( !ComputeOrders( all, stopOrder, startOrder, error ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "UpdateCoordinator: The target \"" << settings.id << "\" is refused: " << error );
+        return false;
+    }
+
+    MT::CScopeMutex lock( m_lock );
+    if ( m_shutDown )
+    {
+        error = "the coordinator is shut down";
+        return false;
+    }
+    for ( size_t i=0; i<m_targets.size(); ++i )
+    {
+        if ( m_targets[ i ]->GetId() == settings.id )
+        {
+            error = "the target \"" + settings.id + "\" is there already";
+            return false;
+        }
+    }
+    CUpdateTarget* target = GUCEF_NEW CUpdateTarget( settings, m_serviceControl, m_probeFactory, m_pulseGenerator );
+    target->SetAutoApply( false );
+    target->SetSelfUpdateLauncher( m_selfUpdateLauncher );
+    target->SetContentUpdateRegistry( m_contentRegistry );
+
+    // the targets in the new start order; the others are the same objects
+    TTargetVector ordered;
+    for ( size_t s=0; s<startOrder.size(); ++s )
+    {
+        if ( startOrder[ s ] == settings.id )
+        {
+            ordered.push_back( target );
+            continue;
+        }
+        for ( size_t i=0; i<m_targets.size(); ++i )
+        {
+            if ( m_targets[ i ]->GetId() == startOrder[ s ] )
+            {
+                ordered.push_back( m_targets[ i ] );
+                break;
+            }
+        }
+    }
+    m_targets = ordered;
+    m_stopOrder = stopOrder;
+    m_startOrder = startOrder;
+    m_related[ settings.id ];
+    if ( settings.HasSchedule() )
+    {
+        SScheduleEntry& entry = m_schedules[ settings.id ];
+        entry.schedule = CORE::CSchedule( CORE::CCronSchedule( settings.scheduleCron ) );
+        entry.info.hasSchedule = true;
+        entry.planned = false;
+    }
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "UpdateCoordinator: Added the target \"" << settings.id << "\", " << (UInt32) m_targets.size() << " targets now" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUpdateCoordinator::RemoveTarget( const CORE::CString& targetId, CORE::CString& error )
+{GUCEF_TRACE;
+
+    CUpdateTarget* removed = GUCEF_NULL;
+    {
+        MT::CScopeMutex lock( m_lock );
+        size_t index = m_targets.size();
+        for ( size_t i=0; i<m_targets.size(); ++i )
+        {
+            if ( m_targets[ i ]->GetId() == targetId )
+            {
+                index = i;
+                break;
+            }
+        }
+        if ( index == m_targets.size() )
+        {
+            error = "there is no target \"" + targetId + "\"";
+            return false;
+        }
+        if ( m_targets[ index ]->IsBusy() || HasRequestFor( targetId ) )
+        {
+            error = "the target \"" + targetId + "\" runs a job or has a request queued";
+            return false;
+        }
+        TRelationMap::const_iterator related = m_related.find( targetId );
+        if ( related != m_related.end() && !(*related).second.empty() )
+        {
+            error = "other targets depend on the target \"" + targetId + "\" or it on them";
+            return false;
+        }
+        removed = m_targets[ index ];
+        m_targets.erase( m_targets.begin() + index );
+        m_related.erase( targetId );
+        m_schedules.erase( targetId );
+        for ( CORE::CString::StringVector::iterator i = m_stopOrder.begin(); i != m_stopOrder.end(); ++i )
+        {
+            if ( (*i) == targetId )
+            {
+                m_stopOrder.erase( i );
+                break;
+            }
+        }
+        for ( CORE::CString::StringVector::iterator i = m_startOrder.begin(); i != m_startOrder.end(); ++i )
+        {
+            if ( (*i) == targetId )
+            {
+                m_startOrder.erase( i );
+                break;
+            }
+        }
+    }
+    GUCEF_DELETE removed;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CUpdateCoordinator::SetApplyLockWaitMs( UInt64 waitMs )
 {GUCEF_TRACE;
@@ -548,6 +696,26 @@ CUpdateCoordinator::GetMaxParallelPrepares( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CUpdateCoordinator::SetMaxParallelScans( UInt32 maxScans )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    m_maxParallelScans = maxScans > 0 ? maxScans : 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUpdateCoordinator::GetMaxParallelScans( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return m_maxParallelScans;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CUpdateCoordinator::GetTargetCount( void ) const
 {GUCEF_TRACE;
@@ -573,6 +741,17 @@ CUpdateCoordinator::SetSelfUpdateLauncher( ISelfUpdateLauncher* launcher )
     m_selfUpdateLauncher = launcher;
     for ( size_t i=0; i<m_targets.size(); ++i )
         m_targets[ i ]->SetSelfUpdateLauncher( launcher );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUpdateCoordinator::SetContentUpdateRegistry( const PATCHER::CContentUpdateRegistry* registry )
+{GUCEF_TRACE;
+
+    m_contentRegistry = registry;
+    for ( size_t i=0; i<m_targets.size(); ++i )
+        m_targets[ i ]->SetContentUpdateRegistry( registry );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -706,6 +885,24 @@ CUpdateCoordinator::RequestUpdate( const CORE::CString& targetId, const CORE::CS
 /*-------------------------------------------------------------------------*/
 
 bool
+CUpdateCoordinator::RequestVerify( const CORE::CString& targetId, const CORE::CString& tag, CORE::CString* reason )
+{GUCEF_TRACE;
+
+    return QueueRequest( REQUEST_VERIFY, targetId, tag, true, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUpdateCoordinator::RequestRepair( const CORE::CString& targetId, const CORE::CString& tag, CORE::CString* reason )
+{GUCEF_TRACE;
+
+    return QueueRequest( REQUEST_REPAIR, targetId, tag, true, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUpdateCoordinator::RequestPolicyRun( const CORE::CString& targetId, const CORE::CString& tag, CORE::CString* reason )
 {GUCEF_TRACE;
 
@@ -758,7 +955,8 @@ CUpdateCoordinator::CancelRequest( const CORE::CString& targetId, const CORE::CS
     if ( GUCEF_NULL != target )
     {
         const CUpdateTarget::SStatus status = target->GetStatus();
-        if ( status.busy && status.jobTag == tag && CUpdateTarget::TARGETJOB_APPLY != status.job && CUpdateTarget::TARGETJOB_RECOVER != status.job )
+        if ( status.busy && status.jobTag == tag && CUpdateTarget::TARGETJOB_APPLY != status.job && CUpdateTarget::TARGETJOB_RECOVER != status.job &&
+             CUpdateTarget::TARGETJOB_REPAIR != status.job )
         {
             target->RequestCancellation();
             done = true;
@@ -947,6 +1145,22 @@ CUpdateCoordinator::EvaluateSchedules( UInt64 nowUtcMs )
 /*-------------------------------------------------------------------------*/
 
 UInt32
+CUpdateCoordinator::CountRunningScans( void ) const
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( size_t i=0; i<m_targets.size(); ++i )
+    {
+        const CUpdateTarget::SStatus status = m_targets[ i ]->GetStatus();
+        if ( status.busy && ( CUpdateTarget::TARGETJOB_VERIFY == status.job || CUpdateTarget::TARGETJOB_REPAIR == status.job ) )
+            ++count;
+    }
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
 CUpdateCoordinator::CountRunningPrepares( void ) const
 {GUCEF_TRACE;
 
@@ -989,6 +1203,7 @@ CUpdateCoordinator::StartRequests( UInt64 nowUtcMs )
     {
     MT::CScopeMutex lock( m_lock );
     UInt32 runningPrepares = CountRunningPrepares();
+    UInt32 runningScans = CountRunningScans();
     TRequestVector::iterator i = m_requests.begin();
     while ( i != m_requests.end() )
     {
@@ -1015,10 +1230,45 @@ CUpdateCoordinator::StartRequests( UInt64 nowUtcMs )
         bool started = false;
         bool drop = false;
         CORE::CString reason;
+        const bool wantsScan = REQUEST_VERIFY == request.kind || REQUEST_REPAIR == request.kind;
         if ( REQUEST_CHECK == request.kind )
         {
             started = target->CheckAsync( request.tag, &reason );
             drop = true;
+        }
+        else
+        if ( wantsScan )
+        {
+            if ( runningScans >= m_maxParallelScans )
+            {
+                ++i;
+                continue;
+            }
+            const bool repair = REQUEST_REPAIR == request.kind;
+            // a repair stops and starts the target and its dependents as an apply does: never beside a related target
+            if ( repair && IsRelatedBusy( request.targetId ) )
+            {
+                ++i;
+                continue;
+            }
+            started = repair ? target->RepairAsync( request.tag, &reason ) : target->VerifyAsync( request.tag, &reason );
+            drop = true;
+            if ( started )
+            {
+                ++runningScans;
+            }
+            else
+            if ( repair && target->IsApplyHeldBackByLock() )
+            {
+                // an install script has the install: waited for within the time the owner gave, as for an apply
+                if ( 0 == request.heldBackSinceUtcMs )
+                    request.heldBackSinceUtcMs = nowUtcMs;
+                if ( nowUtcMs - request.heldBackSinceUtcMs < m_applyLockWaitMs )
+                {
+                    ++i;
+                    continue;
+                }
+            }
         }
         else
         if ( wantsPrepare )
@@ -1081,7 +1331,8 @@ CUpdateCoordinator::StartRequests( UInt64 nowUtcMs )
             {
                 SJobEnd end;
                 end.targetId = request.targetId;
-                end.job = wantsApply ? CUpdateTarget::TARGETJOB_APPLY : ( wantsPrepare ? CUpdateTarget::TARGETJOB_PREPARE : CUpdateTarget::TARGETJOB_CHECK );
+                end.job = wantsApply ? CUpdateTarget::TARGETJOB_APPLY : ( wantsPrepare ? CUpdateTarget::TARGETJOB_PREPARE :
+                          ( REQUEST_REPAIR == request.kind ? CUpdateTarget::TARGETJOB_REPAIR : ( REQUEST_VERIFY == request.kind ? CUpdateTarget::TARGETJOB_VERIFY : CUpdateTarget::TARGETJOB_CHECK ) ) );
                 end.tag = request.tag;
                 end.success = false;
                 end.error = reason;
@@ -1161,7 +1412,8 @@ CUpdateCoordinator::Shutdown( UInt32 applyWaitMs )
     for ( size_t i=0; i<m_targets.size(); ++i )
     {
         const CUpdateTarget::SStatus status = m_targets[ i ]->GetStatus();
-        if ( status.busy && CUpdateTarget::TARGETJOB_APPLY != status.job && CUpdateTarget::TARGETJOB_RECOVER != status.job )
+        if ( status.busy && CUpdateTarget::TARGETJOB_APPLY != status.job && CUpdateTarget::TARGETJOB_RECOVER != status.job &&
+             CUpdateTarget::TARGETJOB_REPAIR != status.job )
             m_targets[ i ]->RequestCancellation();
     }
 
@@ -1305,6 +1557,8 @@ CUpdateCoordinator::RequestKindToString( TRequestKind kind )
         case REQUEST_PREPARE: return "prepare";
         case REQUEST_APPLY: return "apply";
         case REQUEST_UPDATE: return "update";
+        case REQUEST_VERIFY: return "verify";
+        case REQUEST_REPAIR: return "repair";
         default: return "unknown";
     }
 }

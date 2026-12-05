@@ -65,6 +65,12 @@
 #include "gucefGUI_CDrawSurface.h"
 #include "gucefGUI_CTabControl.h"
 #include "gucefGUI_CTabControlPainter.h"
+#include "gucefGUI_CCarousel.h"
+#include "gucefGUI_CCarouselPainter.h"
+#include "gucefGUI_CRichTextView.h"
+#include "gucefGUI_CRichTextViewPainter.h"
+#include "gucefGUI_CTicker.h"
+#include "gucefGUI_CTickerPainter.h"
 #include "gucefGUI_CTreeview.h"
 #include "gucefGUI_CMenuBar.h"
 #include "gucefGUI_CPopupMenu.h"
@@ -1010,6 +1016,24 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     {
         // the tabs, their badges and the overflow button of TabSizing Content
         CTabControlPainter::Paint( *tabs, context, area, commands );
+        return;
+    }
+    if ( const CCarousel* carousel = AsType< CCarousel >( widget ) )
+    {
+        // the arrows and the dots; the slides are widgets below the carousel
+        CCarouselPainter::Paint( *carousel, context, area, commands );
+        return;
+    }
+    if ( const CRichTextView* richText = AsType< CRichTextView >( widget ) )
+    {
+        // the wrapped lines with their emphasis and links, and the scroll bar
+        CRichTextViewPainter::Paint( *richText, context, area, commands );
+        return;
+    }
+    if ( const CTicker* ticker = AsType< CTicker >( widget ) )
+    {
+        // the items that are on screen
+        CTickerPainter::Paint( *ticker, context, area, commands );
         return;
     }
     if ( const CMenuBar* bar = AsType< CMenuBar >( widget ) )

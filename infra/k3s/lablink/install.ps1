@@ -22,7 +22,7 @@
 # settings differ.
 #
 # Usage (an elevated PowerShell):
-#   .\install.ps1 [-Secret SECRET] [-SkipTests] [-Prebuilt DIR] [-Upgrade] [-NoFirewall]
+#   .\install.ps1 [-Secret SECRET] [-SkipTests] [-Prebuilt DIR] [-Upgrade] [-NoFirewall] [-PatchingPrebuilt DIR [-ReleaseKey FILE]]
 #   -Secret SECRET  the lab secret the cluster printed (or the environment
 #                   variable GUCEF_LAB_SECRET); without it the machine
 #                   asks the cluster for access and waits until it is approved
@@ -34,6 +34,11 @@
 #   -Upgrade        only when the service is installed already: install the new
 #                   files and keep lablink.conf
 #   -NoFirewall     leave the firewall as it is
+#   -PatchingPrebuilt DIR  also install the update service GUPPatchingService (GUPPatchingService.exe, its DLLs and
+#                   GUPPatchingService_bootstrap.ini as a Windows build puts them in its bin directory) as the Windows
+#                   service gup-patching, with the settings made from what is installed (patching\install.ps1): the
+#                   lab products are then updated from the signed releases the hub of the lab pushes
+#   -ReleaseKey FILE  the public key the releases are checked against (the file release-key.pub of the medium)
 # Settings: config.env next to this script, the same file as for install.sh
 # (see config.env.example). Building needs cmake, ninja and the compiler of
 # Visual Studio in the PATH (a Developer PowerShell).
@@ -44,7 +49,9 @@ param(
     [switch] $SkipTests,
     [string] $Prebuilt = "",
     [switch] $Upgrade,
-    [switch] $NoFirewall
+    [switch] $NoFirewall,
+    [string] $PatchingPrebuilt = "",
+    [string] $ReleaseKey = ""
 )
 
 Set-StrictMode -Version 2.0
@@ -460,6 +467,22 @@ try
 catch
 {
     Fail "$Service does not run. See $LogFile and the System event log (source Service Control Manager)."
+}
+
+# the update service: after the lab link, so that its settings find the lab link as a product to update
+if ( $PatchingPrebuilt -ne "" -or $Upgrade )
+{
+    $PatchingScript = Join-Path $ScriptDir "patching\install.ps1"
+    if ( -not ( Test-Path -LiteralPath $PatchingScript ) ) { $PatchingScript = Join-Path $K3sDir "patching\install.ps1" }
+    if ( $PatchingPrebuilt -ne "" -and -not ( Test-Path -LiteralPath $PatchingScript ) ) { Fail "patching\install.ps1 is not there." }
+    if ( $PatchingPrebuilt -ne "" )
+    {
+        $patchingArguments = @( "-Prebuilt", $PatchingPrebuilt )
+        if ( $ReleaseKey -ne "" ) { $patchingArguments += @( "-ReleaseKey", $ReleaseKey ) }
+        if ( $Upgrade ) { $patchingArguments += "-Upgrade" }
+        & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $PatchingScript @patchingArguments
+        if ( $LASTEXITCODE -ne 0 ) { Fail "the update service could not be set up (exit code $LASTEXITCODE)." }
+    }
 }
 
 Write-Host ""

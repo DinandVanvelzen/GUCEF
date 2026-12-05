@@ -24,6 +24,16 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_MACROS_H
+#include "vfspluginGUPPACK_macros.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_MACROS_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_MACROS_H ? */
+
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKLAYEREDARCHIVE_H
+#include "vfspluginGUPPACK_CGupPackLayeredArchive.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKLAYEREDARCHIVE_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKLAYEREDARCHIVE_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
@@ -34,15 +44,25 @@
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
 
-#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKREADER_H
-#include "vfspluginGUPPACK_CGupPackReader.h"
-#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKREADER_H
-#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKREADER_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKREADER_H
+#include "gucefGUPPACK_CGupPackReader.h"
+#define GUCEF_GUPPACK_CGUPPACKREADER_H
+#endif /* GUCEF_GUPPACK_CGUPPACKREADER_H ? */
 
-#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKSET_H
-#include "vfspluginGUPPACK_CGupPackSet.h"
-#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKSET_H
-#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKSET_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKSET_H
+#include "gucefGUPPACK_CGupPackSet.h"
+#define GUCEF_GUPPACK_CGUPPACKSET_H
+#endif /* GUCEF_GUPPACK_CGUPPACKSET_H ? */
+
+#ifndef GUCEF_GUPPACK_CGUPPACKLOADER_H
+#include "gucefGUPPACK_CGupPackLoader.h"
+#define GUCEF_GUPPACK_CGUPPACKLOADER_H
+#endif /* GUCEF_GUPPACK_CGUPPACKLOADER_H ? */
+
+#ifndef GUCEF_GUPPACK_CGUPPACKDIRECTORYTREE_H
+#include "gucefGUPPACK_CGupPackDirectoryTree.h"
+#define GUCEF_GUPPACK_CGUPPACKDIRECTORYTREE_H
+#endif /* GUCEF_GUPPACK_CGUPPACKDIRECTORYTREE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -54,6 +74,9 @@ namespace GUCEF {
 namespace VFSPLUGIN {
 namespace GUPPACK {
 
+/** the guppack library, which holds the format and everything that does not need the VFS */
+namespace PACKLIB = ::GUCEF::GUPPACK;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -61,7 +84,9 @@ namespace GUPPACK {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Read only archive for guppack packs (docs/GuppackFormatSpecification.md).
+ *  Read only VFS archive for guppack packs (docs/GuppackFormatSpecification.md). A thin adapter: the format, the
+ *  reading, the chain of patch packs and the tree of directories are the guppack library (gucefGUPPACK), this class
+ *  turns its results into the answers of the VFS archive interface and reads the settings of a mount.
  *
  *  The pack is read through an IO access object, so it can come from a file or from a resource inside another
  *  archive, including another guppack. Entries are served as streams that decode the blocks they need.
@@ -71,6 +96,9 @@ namespace GUPPACK {
  *  specific settings of a mount are
  *    blockCacheBytes   byte budget of the cache of decoded blocks
  *    verifyBlocks      "always" verifies the block id of every block that is fetched
+ *    guppack.patches   the patch packs of the base (files in the directory of the pack, in the order of the chain)
+ *    guppack.layers    the delta packs that are laid over the pack, as one tree (see CGupPackLayeredArchive): a file name each,
+ *                      comma separated, in the order of the versions; a mount has patch packs or layers, not both
  */
 class GUCEF_VFSPLUGIN_GUPPACK_EXPORT_CPP CGupPackArchive : public VFS::CArchive
 {
@@ -150,8 +178,11 @@ class GUCEF_VFSPLUGIN_GUPPACK_EXPORT_CPP CGupPackArchive : public VFS::CArchive
 
     virtual void DestroyObject( VFS::CVFSHandle* objectToBeDestroyed ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** why the last load failed: the reason of the library, or of the chain of layers */
+    virtual CORE::CString GetLastLoadFailureReason( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     /** the shared reader of the mounted pack, NULL when nothing is mounted */
-    TGupPackReaderPtr GetReader( void ) const;
+    PACKLIB::TGupPackReaderPtr GetReader( void ) const;
 
     UInt32 GetEntryCount( void ) const;
 
@@ -160,48 +191,26 @@ class GUCEF_VFSPLUGIN_GUPPACK_EXPORT_CPP CGupPackArchive : public VFS::CArchive
     CGupPackArchive( const CGupPackArchive& src );
     CGupPackArchive& operator=( const CGupPackArchive& src );
 
-    struct SChild
-    {
-        CORE::CString name;
-        bool isDir;
-        UInt32 entryIndex;
-        SChild( void ) : name(), isDir( false ), entryIndex( 0 ) {}
-    };
-    typedef GUCEF::vector< SChild >                 TChildVector;
-    typedef GUCEF::map< CORE::CString, TChildVector > TDirMap;
-
+    /** a loader that has the options of a mount: the cache and verification settings and the path of the policy */
+    static void ConfigureLoader( PACKLIB::CGupPackLoader& loader      ,
+                                 const VFS::CString& archiveName      ,
+                                 const VFS::CArchiveSettings* settings );
     bool LoadFromAccess( const VFS::CString& archiveName               ,
                          const VFS::CString& archivePath               ,
                          CORE::IOAccessPtr access                      ,
-                         const VFS::CArchiveSettings* settings         ,
-                         TGupPackVolumeOpenerPtr volumeOpener = TGupPackVolumeOpenerPtr() );
-    TGupPackReaderPtr LoadReader( const VFS::CString& archiveName               ,
-                                  CORE::IOAccessPtr access                      ,
-                                  const VFS::CArchiveSettings* settings         ,
-                                  TGupPackVolumeOpenerPtr volumeOpener          );
-    bool LoadPatches( const VFS::CArchiveSettings& settings );
-    void BuildDirectories( void );
-    bool FindEntry( const VFS::CString& path, UInt32& entryIndex ) const;
-    static CORE::CString NormalizeDir( const CORE::CString& path );
+                         const VFS::CArchiveSettings* settings         );
     void MountSubArchives( const VFS::CArchiveSettings& settings );
-    void AppendListing( TStringVector& outputList                     ,
-                        const CORE::CString& dirKey                   ,
-                        const CORE::CString& rootKey                  ,
-                        const CORE::CString& relativePrefix           ,
-                        const CORE::CString& mountLocation            ,
-                        bool wantDirs                                 ,
-                        bool recursive                                ,
-                        bool includePathInName                        ,
-                        const CORE::CString::StringSet& nameFilters   ,
-                        UInt32 maxListEntries                         ) const;
+
 
     private:
 
     VFS::CString m_archiveName;
     VFS::CString m_archivePath;
     VFS::TBasicVfsResourcePtr m_resource;
-    CGupPackSet m_set;
-    TDirMap m_dirs;
+    PACKLIB::CGupPackSet m_set;
+    PACKLIB::CGupPackDirectoryTree m_tree;
+    CGupPackLayeredArchive* m_layered;      /**< the mount with delta packs laid over the pack: the archive that serves it, NULL for a pack of its own */
+    CORE::CString m_loadFailure;
 };
 
 /*-------------------------------------------------------------------------//

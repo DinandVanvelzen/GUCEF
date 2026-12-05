@@ -309,6 +309,7 @@ class CScriptedFleetNode : public CIFleetNodeHandler
     {
         MT::CScopeMutex lock( m_lock );
         ++m_prepares;
+        m_commandKinds.push_back( "prepare:" + FleetOrderKindToString( command.kind ) + ":" + CORE::UInt64ToString( command.sequence ) );
         if ( throwOnPrepare > 0 )
         {
             --throwOnPrepare;
@@ -330,7 +331,7 @@ class CScriptedFleetNode : public CIFleetNodeHandler
             reason = "this target does not take force push";
             return FLEETDECISION_REFUSED;
         }
-        if ( alreadyDoneOnPrepare || installedSequence >= command.sequence )
+        if ( alreadyDoneOnPrepare || ( FLEETORDERKIND_UPDATE == command.kind && installedSequence >= command.sequence ) )
         {
             reason = "installed already";
             return FLEETDECISION_ALREADY_DONE;
@@ -353,6 +354,7 @@ class CScriptedFleetNode : public CIFleetNodeHandler
     {
         MT::CScopeMutex lock( m_lock );
         ++m_applies;
+        m_commandKinds.push_back( "apply:" + FleetOrderKindToString( command.kind ) + ":" + CORE::UInt64ToString( command.sequence ) );
         if ( busyAnswers > 0 )
         {
             --busyAnswers;
@@ -363,7 +365,7 @@ class CScriptedFleetNode : public CIFleetNodeHandler
             --forgetCommands;
             return FLEETDECISION_ACCEPTED;
         }
-        if ( alreadyDoneOnApply || installedSequence >= command.sequence )
+        if ( alreadyDoneOnApply || ( FLEETORDERKIND_UPDATE == command.kind && installedSequence >= command.sequence ) )
         {
             reason = "switched already";
             return FLEETDECISION_ALREADY_DONE;
@@ -378,7 +380,9 @@ class CScriptedFleetNode : public CIFleetNodeHandler
             m_firstApplyMs = now;
         Schedule( now, CFleetNodeOrderStatus( command.orderId, FLEETNODESTATE_APPLYING, "switching" ), false, 0 );
         Schedule( now + stepDelayMs, CFleetNodeOrderStatus( command.orderId, FLEETNODESTATE_VERIFYING, "health check" ), false, 0 );
-        Schedule( now + 2 * stepDelayMs, CFleetNodeOrderStatus( command.orderId, FLEETNODESTATE_DONE, "healthy" ), true, command.sequence );
+        // a verify or repair changes no release: the node ends where it was
+        Schedule( now + 2 * stepDelayMs, CFleetNodeOrderStatus( command.orderId, FLEETNODESTATE_DONE, FLEETORDERKIND_UPDATE == command.kind ? "healthy" : "intact" ),
+                  FLEETORDERKIND_UPDATE == command.kind, command.sequence );
         return FLEETDECISION_ACCEPTED;
     }
 
@@ -453,6 +457,9 @@ class CScriptedFleetNode : public CIFleetNodeHandler
         }
     }
 
+    /** What the commands carried: "prepare:repair:1", "apply:repair:1", in the order they came */
+    CORE::CString::StringVector GetCommandKinds( void ) const { MT::CScopeMutex lock( m_lock ); return m_commandKinds; }
+
     UInt32 GetPrepareCount( void ) const { MT::CScopeMutex lock( m_lock ); return m_prepares; }
     UInt32 GetApplyCount( void ) const { MT::CScopeMutex lock( m_lock ); return m_applies; }
     UInt32 GetAbortCount( void ) const { MT::CScopeMutex lock( m_lock ); return m_aborts; }
@@ -499,6 +506,7 @@ class CScriptedFleetNode : public CIFleetNodeHandler
     UInt32 m_works;
     UInt64 m_firstApplyMs;
     UInt64 m_doneMs;
+    CORE::CString::StringVector m_commandKinds;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -550,9 +558,10 @@ struct SNodeOptions
     CORE::CString hubSubject;           /**< empty: the node sees the plain loopback principal of the hub */
     const CIFleetHubVerifier* verifier;
     UInt32 pollIntervalMs;
+    bool announceKinds;                 /**< announces the kinds of order it carries out (contract 1.1); false: an older node, which knows updates only */
 
     SNodeOptions( void )
-        : withService( true ), verifiedPrincipal( true ), subjectMachineId(), hubSubject(), verifier( GUCEF_NULL ), pollIntervalMs( 60000 )
+        : withService( true ), verifiedPrincipal( true ), subjectMachineId(), hubSubject(), verifier( GUCEF_NULL ), pollIntervalMs( 60000 ), announceKinds( false )
     {}
 };
 
@@ -720,6 +729,7 @@ class CFleetRpcFixture
             return false;
         CFleetNodeInfo info = MakeFleetNode( node.machineId, node.name, node.handler.installedSequence, node.handler.policy );
         info.targets = node.handler.GetTargets();
+        info.orderKindMask = node.options.announceKinds ? GetAllFleetOrderKindsMask() : 0;
         node.link.SetNodeInfo( info, "GUPPatchingService test" );
         node.link.SetEndpoint( node.endpoint );
         return node.endpoint->Start( nodeSide, true );
@@ -1387,6 +1397,76 @@ PerformConvergenceTests( void )
 static void
 PerformCompatibilityTests( void )
 {GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "FleetRpc: The kind of an order travels with the commands, pushed and pulled; a node that did not announce the kind refuses the order on the hub and is told nothing" )
+    try
+    {
+        CFleetRpcFixture f;
+        SNodeOptions modern;
+        modern.announceKinds = true;
+        SNodeOptions pullOnly = modern;
+        pullOnly.withService = false;
+        pullOnly.pollIntervalMs = 100;
+        SNodeOptions legacy;                                    // contract 1.0: announces no kinds, knows updates only
+        CTestFleetNode* pushed = f.AddNode( 0, modern );
+        CTestFleetNode* pulled = f.AddNode( 1, pullOnly );
+        CTestFleetNode* old = f.AddNode( 2, legacy );
+        CAllReady ready;
+        ASSERT_TRUE( f.PumpUntil( ready, 10000 ) );
+
+        // what the hub knows of the nodes: the kinds they announced
+        CFleetNodeInfo info;
+        ASSERT_TRUE( f.GetNode( pushed->machineId, info ) && info.SupportsOrderKind( FLEETORDERKIND_REPAIR ) && info.SupportsOrderKind( FLEETORDERKIND_VERIFY ) );
+        ASSERT_TRUE( f.GetNode( old->machineId, info ) && info.SupportsOrderKind( FLEETORDERKIND_UPDATE ) && !info.SupportsOrderKind( FLEETORDERKIND_REPAIR ) );
+
+        // a repair of the release every node has: sequence 1, which they all run
+        CFleetOrder order = MakeLiveOrder( "repair", 1 );
+        order.kind = FLEETORDERKIND_REPAIR;
+        order.selector.namePatterns.clear();
+        order.selector.namePatterns.push_back( "*" );
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == f.AddOrder( order ) );
+        ASSERT_TRUE( FLEETNODESTATE_REFUSED == f.NodeState( "repair", old->machineId ) );
+        CFleetOrderState state;
+        ASSERT_TRUE( f.GetOrderState( "repair", state ) );
+        const CFleetNodeOrderState* oldState = state.FindNode( old->machineId );
+        ASSERT_TRUE( GUCEF_NULL != oldState && oldState->detail.HasSubstr( "does not know the order kind repair" ) >= 0 );
+
+        COrderStatusIs completed( "repair", FLEETORDERSTATUS_COMPLETED );
+        ASSERT_TRUE( f.PumpUntil( completed, 20000 ) );
+        ASSERT_TRUE( FLEETNODESTATE_DONE == f.NodeState( "repair", pushed->machineId ) && FLEETNODESTATE_DONE == f.NodeState( "repair", pulled->machineId ) );
+
+        // the commands carried the kind: both the pushed ones and the ones the other node pulled
+        const CORE::CString::StringVector pushedKinds = pushed->handler.GetCommandKinds();
+        ASSERT_TRUE( pushedKinds.size() >= 2 && "prepare:repair:1" == pushedKinds[ 0 ] );
+        bool applied = false;
+        for ( size_t i=0; i<pushedKinds.size(); ++i )
+            applied = applied || "apply:repair:1" == pushedKinds[ i ];
+        ASSERT_TRUE( applied );
+        const CORE::CString::StringVector pulledKinds = pulled->handler.GetCommandKinds();
+        ASSERT_TRUE( pulledKinds.size() >= 2 && "prepare:repair:1" == pulledKinds[ 0 ] );
+        for ( size_t i=0; i<pulledKinds.size(); ++i )
+            ASSERT_TRUE( pulledKinds[ i ].HasSubstr( ":repair:" ) >= 0 );
+
+        // the node that does not know the kind was told nothing, and runs what it ran
+        ASSERT_TRUE( 0 == old->handler.GetPrepareCount() && 0 == old->handler.GetApplyCount() );
+        ASSERT_TRUE( 1 == old->handler.GetInstalledSequence() && 1 == pushed->handler.GetInstalledSequence() );
+        ASSERT_TRUE( 0 == f.coordinator.GetIgnoredReportCount() );
+
+        // an update to the next release is the same wire as always: no kind in the commands, all three take it
+        CFleetOrder update = MakeLiveOrder( "update", 2 );
+        update.selector.namePatterns.clear();
+        update.selector.namePatterns.push_back( "*" );
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == f.AddOrder( update ) );
+        COrderStatusIs updated( "update", FLEETORDERSTATUS_COMPLETED );
+        ASSERT_TRUE( f.PumpUntil( updated, 20000 ) );
+        ASSERT_TRUE( 2 == old->handler.GetInstalledSequence() && 2 == pushed->handler.GetInstalledSequence() && 2 == pulled->handler.GetInstalledSequence() );
+        ASSERT_TRUE( old->handler.GetCommandKinds()[ 0 ] == "prepare:update:2" );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "FleetRpc: A hub that does not offer gucef.patch makes the node back off: the hub has no fleet support" )
     try

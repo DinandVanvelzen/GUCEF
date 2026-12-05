@@ -64,6 +64,11 @@
 #define GUCEF_PATCHER_IUPDATETARGETCONTROL_H
 #endif /* GUCEF_PATCHER_IUPDATETARGETCONTROL_H ? */
 
+#ifndef GUCEF_PATCHER_CPACKDELTASTAGE_H
+#include "gucefPATCHER_CPackDeltaStage.h"
+#define GUCEF_PATCHER_CPACKDELTASTAGE_H
+#endif /* GUCEF_PATCHER_CPACKDELTASTAGE_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -163,6 +168,8 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdater : public CORE::CTSGNotifier      
         CInstallScanner::SProgress scan;
         CTransferStage::SProgress transfer;
         CORE::CString::StringVector damagedFiles;       /**< verify and repair: the paths that differ from the release */
+        CPackDeltaStage::TPackResultVector packs;       /**< prepare, apply and update: what happened to each pack of the release that the plan fetches (notes of the delta packs, section 12.5) */
+        UInt32 packsMaintained;                         /**< after a commit: the packs that the strategy had maintained */
         CApplyTransaction::TRecoverResult recoverResult;
 
         SJobResult( void );
@@ -191,6 +198,14 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdater : public CORE::CTSGNotifier      
 
     /** A hook before every read from a source (CTransferStage::SetReadHook()), not owned */
     void SetReadHook( ITransferReadHook* readHook );
+
+    /**
+     *  The content update strategies by kind (notes of the delta packs, section 12.2), not owned; GUCEF_NULL, the
+     *  default, delivers every pack as the whole file of its entry. With a registry and CProductUpdaterSettings::packDelta
+     *  enabled, a pack that the plan fetches is made from a chain of deltas where the planner finds one cheaper than the
+     *  base; every failure of a delta falls back to the base. A repair never uses deltas
+     */
+    void SetContentUpdateRegistry( const CContentUpdateRegistry* registry );
 
     bool Check( SJobResult& result );
     bool Plan( SJobResult& result );
@@ -310,6 +325,9 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdater : public CORE::CTSGNotifier      
     bool StepCheck( SJob& job, bool& newerAvailable );
     bool StepScanAndPlan( SJob& job, bool verifyMode );
     bool StepTransfer( SJob& job );
+    bool StepPackDeltas( SJob& job );
+    void StepRecoverPacks( SJob& job );
+    void StepMaintainPacks( SJob& job );
     bool StepStoreTargetManifest( SJob& job );
     bool StepApply( SJob& job, bool withHealthGate );
     bool StepRecover( SJob& job, bool decide, bool keep );
@@ -340,6 +358,9 @@ class GUCEF_PATCHER_EXPORT_CPP CProductUpdater : public CORE::CTSGNotifier      
     IUpdateHealthProbe* m_healthProbe;
     const CORE::CIMonotonicClock* m_healthClock;
     ITransferReadHook* m_readHook;
+    const CContentUpdateRegistry* m_contentRegistry;
+    CORE::CString::StringSet m_excludedPackBlobs;
+    CPackDeltaStage* m_activePackStage;
     UInt32 m_testCrashAfterSteps;
     TPhase m_testCancelAtPhase;
     CTransferStage::TSourceHealthVector m_sourceHealth;

@@ -93,12 +93,14 @@ platform/gucefDRNUTILSGUI/*
 platform/gucefGAMEGUI/*
 platform/gucefGEOMETRY/include/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/*
 platform/gucefMATH/include/*
 platform/gucefMATH/src/*
 platform/gucefMT/include/*
 platform/gucefMULTIPLAY/include/*
+platform/gucefPRODMANGUI/*
 platform/gucefPUBSUB/include/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
@@ -154,6 +156,7 @@ plugins/VIDEO/videocodecpluginWEBM/*
 tests/AssetConverterLib_TestApp/*
 tests/AssetStoreConverterHook_TestApp/*
 tests/AssetWorkbenchLib_TestApp/*
+tests/Launcher_TestApp/*
 tests/OgreTools_TestApp/*
 tests/assetcookerOGRE_TestApp/*
 tests/assetpluginFBX_TestApp/*
@@ -177,6 +180,7 @@ tests/gucefGUI_WaylandTestApp/*
 tests/gucefIMAGE_TestApp/*
 tests/gucefINPUT_TestApp/*
 tests/gucefMULTIPLAY_DesktopNotifyTestApp/*
+tests/gucefPRODMANGUI_TestApp/*
 tests/gucefVFS_TestApp/src//*
 tests/gucefWEB_TestApp/src//*
 tests/guidriverImGuiOgre_TestApp/*
@@ -190,3 +194,4 @@ tests/vfspluginDRN_TestApp/*
 tools/AssetConverterLib/*
 tools/AssetStoreConverterHook/*
 tools/AssetWorkbenchLib/*
+tools/Launcher/*

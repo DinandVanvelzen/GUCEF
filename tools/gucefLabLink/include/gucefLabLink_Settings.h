@@ -28,6 +28,7 @@
 #include "gucefLabLink_Protocol.h"
 #include "gucefLabLink_WebSettings.h"
 #include "gucefLabLink_PatchSettings.h"
+#include "gucefLabLink_EnrollSettings.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -94,6 +95,8 @@ struct SSettings
     SWebSettings web;
     // the patch endpoint of the hub (cluster): force push to the fleet of GUPPatchingService nodes, on unless switched off
     SPatchSettings patch;
+    // the enrollment of the update service of a machine at that endpoint: the hub hands approved machines a one-time pairing code
+    CEnrollSettings enroll;
 
     // the CI configuration (gucefMcpCi): the hub hands it with a gateway token to approved machines
     GUCEF::CORE::CString ciRegistryFile;        /**< cluster: the CI registry (JSON); empty: ci.json in the state directory. No file: no CI */
@@ -142,6 +145,7 @@ struct SSettings
         , reportIntervalInSecs( 20 )
         , web()
         , patch()
+        , enroll()
         , ciRegistryFile()
         , ciGatewayUrl()
         , ciGatewayTokensFile()

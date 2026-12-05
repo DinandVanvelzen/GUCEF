@@ -1,0 +1,27 @@
+<ModuleInfoEntry>
+    <Module Name="gucefGUPPACK" Type="SharedLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>Guppack library: the guppack asset package format, its reader, builder and block level access, independent of the VFS</DescriptionHeadline>
+            <DescriptionDetails>Reads and writes guppack packs: the format structures, the index with its block table, entry table and catalog, volumes of the split layout, signature and encryption through the codec registry of gucefCORE, the block level reader with its cache and prefetching workers, entry streams, the chain of patch packs, the builder with its worker tasks, the loader, the policy registry and the directory tree of a pack set. Files are reached only through an injectable file access interface, with a native implementation for tools and tests. The format is specified in the docs of vfspluginGUPPACK. C++98, GUCEF only.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEFGUPPACK_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

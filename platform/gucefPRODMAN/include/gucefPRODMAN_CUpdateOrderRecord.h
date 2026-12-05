@@ -61,13 +61,14 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateOrderRecord : public CORE::CIDataNodeSeria
 {
     public:
 
-    static const UInt32 CurrentVersion = 1;
+    static const UInt32 CurrentVersion = 2;     /**< a record of a kind other than UPDATE is written as version 2: an older node that finds it does not read it as an update */
 
     CORE::CString orderId;
     CORE::CString targetId;
     CORE::CString product;
     CORE::CString channel;
-    UInt64 sequence;                    /**< the sequence the order names */
+    TFleetOrderKind kind;               /**< update, verify or repair */
+    UInt64 sequence;                    /**< the sequence the order names; 0 for a verify or repair of whatever is installed */
     CORE::CString manifestSha256;       /**< the digest the order names; empty when it names none */
     TFleetNodeState state;
     CORE::CString detail;

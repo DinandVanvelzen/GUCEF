@@ -277,6 +277,164 @@ PerformAddOrderTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "FleetCoordinator: A repair or verify addresses the nodes that have the release it names and carry the kind out; an older node is refused and told nothing" )
+    try
+    {
+        CFleetCoordinator coordinator;
+        const UInt32 all = GetAllFleetOrderKindsMask();
+        CFleetNodeInfo current = MakeFleetNode( "m-current", "lab-current", 5 );
+        current.orderKindMask = all;
+        CFleetNodeInfo other = MakeFleetNode( "m-other", "lab-other", 4 );              // another release than the one the order names
+        other.orderKindMask = all;
+        CFleetNodeInfo empty = MakeFleetNode( "m-empty", "lab-empty", 0 );              // nothing installed
+        empty.orderKindMask = all;
+        CFleetNodeInfo old = MakeFleetNode( "m-old", "lab-old", 5 );                    // announced no kinds: contract 1.0
+        CFleetNodeInfo verifyOnly = MakeFleetNode( "m-verify", "lab-verify", 5 );
+        verifyOnly.orderKindMask = FleetOrderKindBit( FLEETORDERKIND_VERIFY );
+        CFleetNodeInfo refusing = MakeFleetNode( "m-refuse", "lab-refuse", 5, FLEETFORCEPUSH_REFUSE );
+        refusing.orderKindMask = all;
+        coordinator.OnNodeAnnounced( current, 1000 );
+        coordinator.OnNodeAnnounced( other, 1000 );
+        coordinator.OnNodeAnnounced( empty, 1000 );
+        coordinator.OnNodeAnnounced( old, 1000 );
+        coordinator.OnNodeAnnounced( verifyOnly, 1000 );
+        coordinator.OnNodeAnnounced( refusing, 1000 );
+
+        CFleetOrder repair = MakeFleetOrder( "repair-5", 5 );
+        repair.kind = FLEETORDERKIND_REPAIR;
+        CFleetOrderState preview;
+        ASSERT_TRUE( coordinator.PreviewOrder( repair, 1000, preview ) && 6 == preview.nodes.size() );
+        ASSERT_TRUE( FLEETORDERKIND_REPAIR == preview.order.kind );
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == coordinator.AddOrder( repair, 1000 ) );
+
+        // a node that has the release and carries the kind out is prepared; the others are what they are, with the reason
+        TFleetCommandVector commands = Drain( coordinator );
+        ASSERT_TRUE( 1 == commands.size() && HasFleetCommand( commands, FLEETCOMMAND_PREPARE, "m-current" ) );
+        ASSERT_TRUE( FLEETORDERKIND_REPAIR == commands[ 0 ].kind && 5 == commands[ 0 ].sequence );
+        ASSERT_TRUE( FLEETNODESTATE_PREPARING == GetFleetNodeState( coordinator, "repair-5", "m-current" ) );
+        ASSERT_TRUE( FLEETNODESTATE_SKIPPED == GetFleetNodeState( coordinator, "repair-5", "m-other" ) );
+        ASSERT_TRUE( FLEETNODESTATE_SKIPPED == GetFleetNodeState( coordinator, "repair-5", "m-empty" ) );
+        ASSERT_TRUE( FLEETNODESTATE_REFUSED == GetFleetNodeState( coordinator, "repair-5", "m-old" ) );
+        ASSERT_TRUE( FLEETNODESTATE_REFUSED == GetFleetNodeState( coordinator, "repair-5", "m-verify" ) );
+        ASSERT_TRUE( FLEETNODESTATE_REFUSED == GetFleetNodeState( coordinator, "repair-5", "m-refuse" ) );
+        CFleetOrderState state;
+        ASSERT_TRUE( coordinator.GetOrderState( "repair-5", state ) );
+        ASSERT_TRUE( state.FindNode( "m-old" )->detail.HasSubstr( "does not know the order kind repair" ) >= 0 );
+        ASSERT_TRUE( state.FindNode( "m-verify" )->detail.HasSubstr( "does not know the order kind repair" ) >= 0 );
+
+        // the refused node is told nothing: not when it asks, not when it announces again
+        TFleetCommandVector pending;
+        ASSERT_TRUE( 0 == coordinator.GetPendingActions( "m-old", 1100, pending ) );
+        coordinator.OnNodeAnnounced( old, 1100 );
+        ASSERT_TRUE( Drain( coordinator ).empty() );
+
+        // nothing to stage: the node reports PREPARED, is told to apply (the repair) in the same kind, and ends the order
+        ASSERT_TRUE( Report( coordinator, "m-current", "repair-5", FLEETNODESTATE_PREPARED, 1200 ) );
+        commands = Drain( coordinator );
+        ASSERT_TRUE( 1 == commands.size() && HasFleetCommand( commands, FLEETCOMMAND_APPLY, "m-current" ) && FLEETORDERKIND_REPAIR == commands[ 0 ].kind );
+        ASSERT_TRUE( Report( coordinator, "m-current", "repair-5", FLEETNODESTATE_APPLYING, 1300 ) );
+        ASSERT_TRUE( Report( coordinator, "m-current", "repair-5", FLEETNODESTATE_DONE, 1400 ) );
+        ASSERT_TRUE( FLEETORDERSTATUS_COMPLETED == GetFleetOrderStatus( coordinator, "repair-5" ) );
+        ASSERT_TRUE( 0 == coordinator.GetIgnoredReportCount() );
+
+        // the sequence of the node does not finish a repair: only its report does; and a node whose release changed leaves the order
+        CFleetCoordinator second;
+        second.OnNodeAnnounced( current, 1000 );
+        CFleetOrder verify = MakeFleetOrder( "verify-any", 0 );
+        verify.kind = FLEETORDERKIND_VERIFY;
+        verify.manifestSha256.Clear();
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == second.AddOrder( verify, 1000 ) );
+        ASSERT_TRUE( HasFleetCommand( Drain( second ), FLEETCOMMAND_PREPARE, "m-current" ) );
+        CFleetNodeInfo grown = current;
+        grown.targets[ 0 ].installedSequence = 6;          // an update came in meanwhile: a verify of any release goes on with it
+        second.OnNodeAnnounced( grown, 1100 );
+        ASSERT_TRUE( FLEETNODESTATE_DONE != GetFleetNodeState( second, "verify-any", "m-current" ) && FLEETNODESTATE_SKIPPED != GetFleetNodeState( second, "verify-any", "m-current" ) );
+        ASSERT_TRUE( FLEETORDERSTATUS_ACTIVE == GetFleetOrderStatus( second, "verify-any" ) );
+
+        CFleetCoordinator third;
+        third.OnNodeAnnounced( current, 1000 );
+        CFleetOrder named = MakeFleetOrder( "verify-5", 5 );
+        named.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == third.AddOrder( named, 1000 ) );
+        Drain( third );
+        CFleetNodeInfo moved = current;
+        moved.targets[ 0 ].installedSequence = 6;
+        third.OnNodeAnnounced( moved, 1100 );
+        ASSERT_TRUE( FLEETNODESTATE_SKIPPED == GetFleetNodeState( third, "verify-5", "m-current" ) && FLEETORDERSTATUS_COMPLETED == GetFleetOrderStatus( third, "verify-5" ) );
+
+        // an update, a verify and a repair of one release are three orders, each its own; two orders of one kind are not
+        CFleetCoordinator many;
+        many.OnNodeAnnounced( current, 1000 );
+        CFleetOrder update = MakeFleetOrder( "update-6", 6 );
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == many.AddOrder( update, 1000 ) );
+        CFleetOrder verify5 = MakeFleetOrder( "verify-a", 5 );
+        verify5.kind = FLEETORDERKIND_VERIFY;
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == many.AddOrder( verify5, 1000 ) );
+        CFleetOrder repair5 = verify5;
+        repair5.orderId = "repair-a";
+        repair5.kind = FLEETORDERKIND_REPAIR;
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == many.AddOrder( repair5, 1000 ) );
+        CFleetOrder again = verify5;
+        again.orderId = "verify-b";
+        ASSERT_TRUE( FLEETADDORDER_REFUSED_ACTIVE_DUPLICATE == many.AddOrder( again, 1000 ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "FleetCoordinator: A repair runs in waves with a canary and halts at its failure threshold as an update does; the orders and the kinds of the nodes survive a restart" )
+    try
+    {
+        CFleetCoordinator coordinator;
+        CFleetSim sim( coordinator );
+        for ( UInt32 i=0; i<6; ++i )
+        {
+            CFleetNodeInfo node = MakeFleetNode( FleetMachineId( i ), FleetNodeName( i ), 3 );
+            node.orderKindMask = GetAllFleetOrderKindsMask();
+            coordinator.OnNodeAnnounced( node, 1000 );
+        }
+        CFleetOrder order = MakeFleetOrder( "repair-waves", 3 );
+        order.kind = FLEETORDERKIND_REPAIR;
+        order.strategy = FLEETORDERSTRATEGY_WAVES;
+        order.canaryNames.push_back( FleetNodeName( 5 ) );
+        order.waveSizeCount = 2;
+        order.pauseBetweenWavesMs = 100;
+        sim.outcomes[ FleetMachineId( 3 ) ] = FLEETSIM_FAIL_APPLY;
+        order.abortFailureCount = 1;
+        ASSERT_TRUE( FLEETADDORDER_ACCEPTED == coordinator.AddOrder( order, 1000 ) );
+        sim.RunUntilSettled( "repair-waves" );
+
+        // the canary repaired first; the wave with the node that failed halted the order; the nodes of the wave after it stayed untouched
+        ASSERT_TRUE( FLEETNODESTATE_DONE == GetFleetNodeState( coordinator, "repair-waves", FleetMachineId( 5 ) ) );
+        ASSERT_TRUE( FLEETNODESTATE_FAILED == GetFleetNodeState( coordinator, "repair-waves", FleetMachineId( 3 ) ) );
+        ASSERT_TRUE( FLEETORDERSTATUS_HALTED_BY_THRESHOLD == GetFleetOrderStatus( coordinator, "repair-waves" ) );
+        ASSERT_TRUE( 1 == sim.CountCommands( FLEETCOMMAND_APPLY, FleetMachineId( 5 ) ) );
+        for ( size_t i=0; i<sim.commands.size(); ++i )
+            ASSERT_TRUE( FLEETORDERKIND_REPAIR == sim.commands[ i ].kind );
+        UInt32 applied = 0;
+        for ( UInt32 i=0; i<6; ++i )
+            applied += sim.CountCommands( FLEETCOMMAND_APPLY, FleetMachineId( i ) ) > 0 ? 1 : 0;
+        ASSERT_TRUE( applied < 6 );
+
+        // a restart from what was stored: the kind of the order and of the nodes is there, and it is the same order
+        CORE::CDataNode document( "fleet", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( coordinator.Serialize( document, CORE::CDataNodeSerializableSettings() ) );
+        CFleetCoordinator restored;
+        ASSERT_TRUE( restored.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
+        CFleetOrderState state;
+        ASSERT_TRUE( restored.GetOrderState( "repair-waves", state ) && FLEETORDERKIND_REPAIR == state.order.kind );
+        CFleetNodeInfo restoredNode;
+        ASSERT_TRUE( restored.GetNodeInfo( FleetMachineId( 0 ), restoredNode ) && restoredNode.SupportsOrderKind( FLEETORDERKIND_REPAIR ) );
+        ASSERT_TRUE( OutcomeText( restored, "repair-waves" ) == OutcomeText( coordinator, "repair-waves" ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "FleetCoordinator: An order that addresses no node waits for one, and completes when every node was skipped" )
     try
     {

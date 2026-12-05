@@ -18,6 +18,8 @@ set( HEADER_FILES
   include/TestArchiveConformanceTree.h
   include/TestGupPack.h
   include/TestGupPackConformance.h
+  include/TestGupPackDeltaMount.h
+  include/TestGupPackLayeredMount.h
 )
 
 set( SOURCE_FILES 
@@ -27,6 +29,8 @@ set( SOURCE_FILES
   ../gucefVFS_TestApp/src/TestArchiveConformanceTree.cpp
   src/TestGupPack.cpp
   src/TestGupPackConformance.cpp
+  src/TestGupPackDeltaMount.cpp
+  src/TestGupPackLayeredMount.cpp
   src/vfspluginGUPPACK_TestApp.cpp
 )
 
@@ -354,11 +358,11 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefCORE gucefMT gucefVFS vfspluginGUPPACK )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefMT gucefVFS vfspluginGUPPACK )
+add_dependencies( ${MODULE_NAME} gucefCORE gucefGUPPACK gucefMT gucefVFS vfspluginGUPPACK )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefGUPPACK gucefMT gucefVFS vfspluginGUPPACK )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_VFSPLUGIN_GUPPACK_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=vfspluginGUPPACK_TestApp;MODULE_NAME=vfspluginGUPPACK_TestApp" )
 
-include_directories( ../../common/include ../../common/test/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../plugins/VFS/vfspluginGUPPACK/include include )
+include_directories( ../../common/include ../../common/test/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefGUPPACK/include ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../plugins/VFS/vfspluginGUPPACK/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCORE/include/android )

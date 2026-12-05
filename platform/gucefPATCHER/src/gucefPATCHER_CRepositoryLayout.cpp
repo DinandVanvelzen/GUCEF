@@ -33,6 +33,11 @@
 #define GUCEF_PATCHER_CRELEASEDOCUMENTRULES_H
 #endif /* GUCEF_PATCHER_CRELEASEDOCUMENTRULES_H ? */
 
+#ifndef GUCEF_PATCHER_CTRUSTEDKEYSET_H
+#include "gucefPATCHER_CTrustedKeySet.h"
+#define GUCEF_PATCHER_CTRUSTEDKEYSET_H
+#endif /* GUCEF_PATCHER_CTRUSTEDKEYSET_H ? */
+
 #include "gucefPATCHER_CRepositoryLayout.h"
 
 /*-------------------------------------------------------------------------//
@@ -55,6 +60,7 @@ const CORE::CString CRepositoryLayout::SignatureSuffix = ".sig";
 /*-------------------------------------------------------------------------*/
 
 static const char* const BlobsDirectory = "blobs";
+static const char* const KeysDirectory = "keys";
 static const char* const ZlibSuffix = ".z";
 static const char* const TreeSuffix = ".tree";
 
@@ -114,7 +120,7 @@ CRepositoryLayout::GetPointerPath( const CORE::CString& product, const CORE::CSt
 {GUCEF_TRACE;
 
     path.Clear();
-    if ( !CReleaseDocumentRules::IsIdentifier( product ) || !CReleaseDocumentRules::IsIdentifier( channel ) )
+    if ( !CReleaseDocumentRules::IsIdentifier( product ) || IsReservedTopLevelName( product ) || !CReleaseDocumentRules::IsIdentifier( channel ) )
         return false;
     path = product + "/channels/" + channel + ".json";
     return true;
@@ -140,7 +146,7 @@ CRepositoryLayout::GetManifestPath( const CORE::CString& product, const CORE::CS
 {GUCEF_TRACE;
 
     path.Clear();
-    if ( !CReleaseDocumentRules::IsIdentifier( product ) )
+    if ( !CReleaseDocumentRules::IsIdentifier( product ) || IsReservedTopLevelName( product ) )
         return false;
 
     // one name in the manifests directory: a safe relative path that has no directory part
@@ -189,7 +195,7 @@ CRepositoryLayout::GetTorrentPath( const CORE::CString& product, UInt64 sequence
 {GUCEF_TRACE;
 
     path.Clear();
-    if ( !CReleaseDocumentRules::IsIdentifier( product ) || 0 == sequence )
+    if ( !CReleaseDocumentRules::IsIdentifier( product ) || IsReservedTopLevelName( product ) || 0 == sequence )
         return false;
     path = product + "/torrents/" + CORE::ToString( sequence ) + ".torrent";
     return true;
@@ -202,6 +208,37 @@ CRepositoryLayout::GetBlobsDirectory( void )
 {GUCEF_TRACE;
 
     return BlobsDirectory;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CRepositoryLayout::GetKeysDirectory( void )
+{GUCEF_TRACE;
+
+    return KeysDirectory;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRepositoryLayout::IsReservedTopLevelName( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    return name == BlobsDirectory || name == KeysDirectory;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRepositoryLayout::GetKeyStatementPath( const CORE::CString& keyId, const CORE::CString& action, CORE::CString& path )
+{GUCEF_TRACE;
+
+    path.Clear();
+    if ( !CORE::IsLowerHexDigest( keyId, CTrustedKeySet::KeyIdSize * 2 ) || ( "rotate" != action && "revoke" != action ) )
+        return false;
+    path = CORE::CString( KeysDirectory ) + "/" + keyId + "." + action + ".json";
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

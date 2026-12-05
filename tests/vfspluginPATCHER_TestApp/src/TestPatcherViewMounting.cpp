@@ -23,6 +23,9 @@
 
 #ifndef GUCEF_PATCHER_CREPOSITORYLAYOUT_H
 #include "gucefPATCHER_CRepositoryLayout.h"
+#include "gucefPATCHER_CKeyStatement.h"
+#include "gucefPATCHER_CTrustedKeySet.h"
+#include "gucefDRN_CDRNCrypto.h"
 #define GUCEF_PATCHER_CREPOSITORYLAYOUT_H
 #endif /* GUCEF_PATCHER_CREPOSITORYLAYOUT_H ? */
 
@@ -181,6 +184,10 @@ TestMountForms( void )
         refusedSettings.GetArchiveSpecificSettings().Clear();
         wrong.SaveToArchiveSettings( refusedSettings );
         ASSERT_FALSE( vfs.MountArchive( refusedSettings ) );
+        // the VFS carries the reason of the archive: a caller that mounts through the generic call learns why
+        const CORE::CString refusedReason = vfs.GetLastMountFailureReason();
+        ASSERT_TRUE( refusedReason.HasSubstr( "LOADRESULT_SIGNATURE_REFUSED" ) >= 0 );
+        ASSERT_TRUE( refusedReason.HasSubstr( "patcherview_vfs_refused" ) >= 0 );
         ASSERT_TRUE( vfs.GetMountedArchive( "patcherview_vfs_refused" ).IsNULL() );
         ASSERT_FALSE( vfs.FileExists( "/patcherview_vfs_refused/a.txt" ) );
         ASSERT_FALSE( vfs.DirExists( "/patcherview_vfs_refused/dir" ) );
@@ -261,6 +268,47 @@ TestVerificationFailures( void )
         // both keys trusted: the release mounts
         settings.trustedKeys = repository.GetKey().publicKeyHex + "; " + repository.GetOtherKey().publicKeyHex;
         ASSERT_TRUE( MountsStandardRelease( settings, 2, repository ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Mount: a release signed by a later key mounts for a client that holds only the first key, through the key statement of the repository" )
+    try
+    {
+        CTestRepository repository( "patcherview_key_statement" );
+        AddStandardFiles( repository );
+        CTestRepository::SPublishOptions options;
+        options.signingKey = &repository.GetOtherKey();
+        ASSERT_TRUE( repository.Publish( 1, options ) );
+        CORE::CDynamicBuffer pointerBytes;
+        ASSERT_TRUE( repository.WritePointer( repository.GetLastPointer(), repository.GetOtherKey(), pointerBytes ) );
+
+        TViewSettings settings = repository.MakePointerSettings();
+        settings.trustedKeys = repository.GetKey().publicKeyHex;
+        ASSERT_TRUE( ExpectLoadFailure( settings, TLoadResult::LOADRESULT_SIGNATURE_REFUSED, "the later key without a statement" ) );
+
+        // the first key introduces the later key in the repository: keys/<first key id>.rotate.json
+        UInt8 firstPublic[ PATCHER::CTrustedKeySet::PublicKeySize ];
+        ASSERT_TRUE( DRN::CDRNCrypto::GetSignaturePublicKey( repository.GetKey().seed, firstPublic ) );
+        const CORE::CString firstId = PATCHER::CTrustedKeySet::ComputeKeyId( firstPublic );
+        const UInt64 now = CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
+        PATCHER::CKeyStatement rotate;
+        rotate.MakeRotate( firstId, 1, now - 3600000, repository.GetOtherKey().publicKeyHex );
+        rotate.newKeyValidFromUtc = now - 3600000;
+        CORE::CDynamicBuffer statementBytes;
+        ASSERT_TRUE( ToJsonBytes( rotate, statementBytes ) );
+        CORE::CString statementPath;
+        ASSERT_TRUE( PATCHER::CRepositoryLayout::GetKeyStatementPath( firstId, "rotate", statementPath ) );
+        const CORE::CString statementFile = CORE::CombinePath( repository.GetRootDir(), statementPath );
+        ASSERT_TRUE( CTestRepository::WriteSigned( statementFile, statementBytes, PATCHER::CSignedDocument::DOCUMENTKIND_KEYSTATEMENT, repository.GetKey() ) );
+        ASSERT_TRUE( MountsStandardRelease( settings, 1, repository ) );
+
+        // a statement that a key outside the trusted set signed does not count
+        ASSERT_TRUE( CTestRepository::WriteSigned( statementFile, statementBytes, PATCHER::CSignedDocument::DOCUMENTKIND_KEYSTATEMENT, repository.GetOtherKey() ) );
+        ASSERT_TRUE( ExpectLoadFailure( settings, TLoadResult::LOADRESULT_SIGNATURE_REFUSED, "a statement signed by a key that is not the introducing key" ) );
     }
     catch ( ... )
     {

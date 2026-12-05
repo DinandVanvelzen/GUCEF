@@ -12,6 +12,8 @@
             <Dependency Name="authpluginSTEAM" />
             <Dependency Name="authpluginEOS" />
             <Dependency Name="authpluginANDROID" />
+            <Dependency Name="pluginglueSTEAM" />
+            <Dependency Name="pluginglueEPIC" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -23,6 +25,8 @@
             <Dependency Name="authpluginSTEAM" />
             <Dependency Name="authpluginEOS" />
             <Dependency Name="authpluginANDROID" />
+            <Dependency Name="pluginglueSTEAM" />
+            <Dependency Name="pluginglueEPIC" />
         </Linker>
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginJSONPARSER" />

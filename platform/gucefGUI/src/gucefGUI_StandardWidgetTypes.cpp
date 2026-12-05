@@ -57,6 +57,9 @@
 #include "gucefGUI_CChartView.h"
 #include "gucefGUI_CChartPalette.h"
 #include "gucefGUI_CBreadcrumbBar.h"
+#include "gucefGUI_CCarousel.h"
+#include "gucefGUI_CRichTextView.h"
+#include "gucefGUI_CTicker.h"
 
 #include "gucefGUI_StandardWidgetTypes.h"
 
@@ -375,6 +378,72 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     progress.AddProperty( Prop( EWidgetProperty_BarColour, PD::VALUETYPE_COLOUR, "60,140,60,255", DEFAULTFLAGS, "Look", "Colour of the bar" ) );
     progress.AddProperty( Prop( EWidgetProperty_BarImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "Picture of the bar" ) );
     registry.RegisterType( progress );
+
+    CWidgetTypeInfo carousel = Type( "Carousel", "Widget", "Containers", &CCarousel::Create, "One slide at a time out of the slides of a model, with dots and arrows to go to the others; slides change by a timer, a swipe, the keys or the arrows" );
+    carousel.AddProperty( Prop( EWidgetProperty_ActiveSlide, PD::VALUETYPE_INT, "0", DEFAULTFLAGS, "Items", "The slide that is shown, or that is slid or faded to" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_AdvanceInterval, PD::VALUETYPE_INT, "0", DEFAULTFLAGS, "Motion", "Milliseconds before the carousel goes to the next slide by itself; 0 for not at all. It waits while the pointer or the focus is in the carousel" ) );
+    carousel.AddProperty( EnumProp( EWidgetProperty_Transition, "Slide", "Slide,Fade,None", DEFAULTFLAGS, "Motion", "How the carousel goes from one slide to another: the slides move (and follow a swipe), the slide fades into the next, or the next is there at once" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_TransitionDuration, PD::VALUETYPE_INT, "400", DEFAULTFLAGS, "Motion", "Milliseconds a transition takes" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_Loop, PD::VALUETYPE_BOOL, "true", LAYOUTFLAGS, "Items", "The first slide follows the last one, and the last the first" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_Peek, PD::VALUETYPE_INT, "0", LAYOUTFLAGS, "Layout", "Pixels of the slides next to the one shown that show on both sides of it; 0 for none" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_SlideGap, PD::VALUETYPE_INT, "8", LAYOUTFLAGS, "Layout", "Pixels between two slides" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_ShowArrows, PD::VALUETYPE_BOOL, "true", LAYOUTFLAGS, "Look", "The arrows left and right of the slides (with more than one slide)" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_ShowDots, PD::VALUETYPE_BOOL, "true", LAYOUTFLAGS, "Look", "The dots below the slides, one per slide, the one of the active slide lit (with more than one slide)" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_ArrowWidth, PD::VALUETYPE_INT, "36", LAYOUTFLAGS, "Look", "Width of the room of an arrow" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_DotsHeight, PD::VALUETYPE_INT, "24", LAYOUTFLAGS, "Look", "Height of the strip of dots" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_DragThreshold, PD::VALUETYPE_INT, "8", DEFAULTFLAGS, "Input", "Pixels the pointer moves before a press in the slides is a swipe" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_ReducedMotion, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Motion", "No automatic advance and no transitions: a slide changes at once and only when the user asks" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_Paused, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Motion", "Holds the automatic advance, as an application does while its window is hidden" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_ArrowColour, PD::VALUETYPE_COLOUR, "220,224,234,255", DEFAULTFLAGS, "Look", "Colour of the arrows" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_DotColour, PD::VALUETYPE_COLOUR, "120,126,142,255", DEFAULTFLAGS, "Look", "Colour of the dots" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_ActiveDotColour, PD::VALUETYPE_COLOUR, "255,255,255,255", DEFAULTFLAGS, "Look", "Colour of the dot of the active slide" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_Clip, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Layout", "Slides are cut off at the edge of the widget" ) );
+    carousel.AddProperty( Prop( EWidgetProperty_Focusable, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Input", "Whether the widget can get the keyboard focus: Left, Right, Home and End then change the slide" ) );
+    registry.RegisterType( carousel );
+
+    CWidgetTypeInfo richText = Type( "RichTextView", "Widget", "Common", &CRichTextView::Create, "Scrolling, wrapping text with emphasis and links, read from a markup string" );
+    richText.AddProperty( Prop( EWidgetProperty_Markup, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Text", "The text in the markup-light format: # headings, - bullets, Term :: definitions, | a | b | rows, > notes, **bold** and [[target|label]] links" ) );
+    richText.AddProperty( Prop( EWidgetProperty_Text, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Text", "The text the reader sees, without markup; setting it shows that text as it is" ) );
+    AddTextProperties( richText, "255,255,255,255" );
+    richText.AddProperty( Prop( EWidgetProperty_BoldFont, PD::VALUETYPE_FONT, "", LAYOUTFLAGS, "Text", "The font of bold text; empty draws the font twice, a pixel apart" ) );
+    richText.AddProperty( Prop( EWidgetProperty_HeadingFont, PD::VALUETYPE_FONT, "", LAYOUTFLAGS, "Text", "The font of headings; empty takes the bold font" ) );
+    richText.AddProperty( Prop( EWidgetProperty_TitleColour, PD::VALUETYPE_COLOUR, "235,238,246,255", DEFAULTFLAGS, "Text", "The colour of headings" ) );
+    richText.AddProperty( Prop( EWidgetProperty_LinkColour, PD::VALUETYPE_COLOUR, "110,170,255,255", DEFAULTFLAGS, "Text", "The colour of links" ) );
+    richText.AddProperty( Prop( EWidgetProperty_HoverColour, PD::VALUETYPE_COLOUR, "170,205,255,255", DEFAULTFLAGS, "Text", "The colour of the link under the pointer" ) );
+    richText.AddProperty( Prop( EWidgetProperty_SelectionColour, PD::VALUETYPE_COLOUR, "60,90,160,255", DEFAULTFLAGS, "Text", "Background of the selected text" ) );
+    richText.AddProperty( Prop( EWidgetProperty_Padding, PD::VALUETYPE_INT, "4", LAYOUTFLAGS, "Layout", "Pixels between the edge and the text" ) );
+    richText.AddProperty( Prop( EWidgetProperty_ScrollPosition, PD::VALUETYPE_INT, "0", DEFAULTFLAGS, "Scrolling", "How many pixels of the text are scrolled out at the top" ) );
+    richText.AddProperty( Prop( EWidgetProperty_ScrollStep, PD::VALUETYPE_INT, "48", DEFAULTFLAGS, "Scrolling", "Pixels the text moves for a notch of the mouse wheel" ) );
+    richText.AddProperty( Prop( EWidgetProperty_ScrollBarWidth, PD::VALUETYPE_INT, "16", LAYOUTFLAGS, "Scrolling", "Width of the scroll bar at the right edge, kept free of text also when everything fits" ) );
+    richText.AddProperty( Prop( EWidgetProperty_TrackColour, PD::VALUETYPE_COLOUR, "18,20,26,255", DEFAULTFLAGS, "Look", "The colour of the scroll bar track" ) );
+    richText.AddProperty( Prop( EWidgetProperty_TrackEdgeColour, PD::VALUETYPE_COLOUR, "58,64,78,255", DEFAULTFLAGS, "Look", "The colour of the line along the left edge of the scroll bar track" ) );
+    richText.AddProperty( Prop( EWidgetProperty_ThumbColour, PD::VALUETYPE_COLOUR, "96,106,134,255", DEFAULTFLAGS, "Look", "The colour of the scroll bar thumb" ) );
+    richText.AddProperty( Prop( EWidgetProperty_ThumbHoverColour, PD::VALUETYPE_COLOUR, "138,152,188,255", DEFAULTFLAGS, "Look", "The colour of the thumb while the pointer is on it" ) );
+    richText.AddProperty( Prop( EWidgetProperty_ThumbPressedColour, PD::VALUETYPE_COLOUR, "176,192,232,255", DEFAULTFLAGS, "Look", "The colour of the thumb while it is held" ) );
+    richText.AddProperty( Prop( EWidgetProperty_ThumbHovered, PD::VALUETYPE_BOOL, "false", RUNTIMEFLAGS, "State", "The pointer is on the thumb" ) );
+    richText.AddProperty( Prop( EWidgetProperty_HoverIndex, PD::VALUETYPE_INT, "-1", RUNTIMEFLAGS, "State", "The link under the pointer" ) );
+    richText.AddProperty( Prop( EWidgetProperty_FocusedLink, PD::VALUETYPE_INT, "-1", RUNTIMEFLAGS, "State", "The link the keyboard is on (Enter opens it); -1 for none" ) );
+    richText.AddProperty( Prop( EWidgetProperty_Clip, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Layout", "The text is cut off at the edge of the widget" ) );
+    richText.AddProperty( Prop( EWidgetProperty_Focusable, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Input", "Whether the widget can get the keyboard focus: the keys scroll, Tab goes through the links" ) );
+    registry.RegisterType( richText );
+
+    CWidgetTypeInfo ticker = Type( "Ticker", "Widget", "Common", &CTicker::Create, "A strip of items that scrolls by itself: prices, headlines, announcements" );
+    ticker.AddProperty( EnumProp( EWidgetProperty_Direction, "Left", "Left,Right,Up,Down", LAYOUTFLAGS, "Motion", "The way the items move" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_Speed, PD::VALUETYPE_FLOAT, "60", DEFAULTFLAGS, "Motion", "Pixels per second" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_PauseOnHover, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Motion", "The strip stands still while the pointer is on it" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_Loop, PD::VALUETYPE_BOOL, "true", LAYOUTFLAGS, "Motion", "The strip comes round again behind its last item; off: it scrolls through once" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_Spacing, PD::VALUETYPE_INT, "32", LAYOUTFLAGS, "Layout", "Pixels between two items" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_ReducedMotion, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Motion", "The strip does not move by itself; the wheel moves it" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_Paused, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Motion", "Holds the strip" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_ScrollStep, PD::VALUETYPE_INT, "48", DEFAULTFLAGS, "Motion", "Pixels the strip moves for a notch of the mouse wheel" ) );
+    AddTextProperties( ticker, "255,255,255,255" );
+    ticker.AddProperty( Prop( EWidgetProperty_BoldFont, PD::VALUETYPE_FONT, "", LAYOUTFLAGS, "Text", "The font of bold items; empty draws the font twice, a pixel apart" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_LinkColour, PD::VALUETYPE_COLOUR, "110,170,255,255", DEFAULTFLAGS, "Text", "The colour of items with a link and no colour of their own" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_HoverColour, PD::VALUETYPE_COLOUR, "170,205,255,255", DEFAULTFLAGS, "Text", "The colour of the item with a link under the pointer" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_Padding, PD::VALUETYPE_INT, "2", LAYOUTFLAGS, "Layout", "Pixels between the edge and the items" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_HoverIndex, PD::VALUETYPE_INT, "-1", RUNTIMEFLAGS, "State", "The item under the pointer" ) );
+    ticker.AddProperty( Prop( EWidgetProperty_Clip, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Layout", "The items are cut off at the edge of the widget" ) );
+    registry.RegisterType( ticker );
 
     CWidgetTypeInfo image = Type( "ImageFrame", "Widget", "Media", &CImageFrame::Create, "A picture, still or animated" );
     image.AddProperty( Prop( EWidgetProperty_Image, PD::VALUETYPE_IMAGE, "", LAYOUTFLAGS, "Look", "The picture: a name registered with the context or a VFS path" ) );

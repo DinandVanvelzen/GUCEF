@@ -6,12 +6,14 @@
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="vfspluginGUPPACK" />
+            <Dependency Name="gucefGUPPACK" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
             <Dependency Name="vfspluginGUPPACK" />
+            <Dependency Name="gucefGUPPACK" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_VFSPLUGIN_GUPPACK_TESTAPP_BUILD_MODULE" />

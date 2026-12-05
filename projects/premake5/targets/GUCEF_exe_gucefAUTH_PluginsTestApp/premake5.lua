@@ -40,6 +40,8 @@ filter "ALL"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -63,6 +65,8 @@ filter "ANDROID"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -86,6 +90,8 @@ filter "ANDROID32"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -109,6 +115,8 @@ filter "ANDROID64"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -132,6 +140,8 @@ filter "ARDUINO"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -155,6 +165,8 @@ filter "EMSCRIPTEN"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -179,6 +191,8 @@ filter "EMSCRIPTEN32"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -203,6 +217,8 @@ filter "EMSCRIPTEN64"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -226,6 +242,8 @@ filter "IOS"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -249,6 +267,8 @@ filter "IPHONE"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -272,6 +292,8 @@ filter "IPHONEOS"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -295,6 +317,8 @@ filter "LINUX"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -319,6 +343,8 @@ filter "LINUX32"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -343,6 +369,8 @@ filter "LINUX64"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -366,6 +394,8 @@ filter "MAC"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -389,6 +419,8 @@ filter "MACOS"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -412,6 +444,8 @@ filter "MACOSX"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -435,6 +469,8 @@ filter "MSWIN"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -459,6 +495,8 @@ filter "OSX"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -483,6 +521,8 @@ filter "WIN32"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -507,6 +547,8 @@ filter "WIN64"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )
 
@@ -530,5 +572,7 @@ filter "WINDOWS"
   include( "plugins/CORE/codecspluginZLIB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
   include( "plugins/SHARED/pluginglueEOS" )
+  include( "plugins/SHARED/pluginglueEPIC" )
+  include( "plugins/SHARED/pluginglueSTEAM" )
   include( "plugins/WEB/httpclientpluginCURL" )
   include( "tests/gucefAUTH_PluginsTestApp" )

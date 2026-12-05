@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "gucefAUTH", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefWEB" } )
+links( { "gucefAUTH", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefWEB", "pluginglueSTEAM" } )
 
 configuration( {} )
-links( { "gucefAUTH", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefWEB" } )
+links( { "gucefAUTH", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefWEB", "pluginglueSTEAM" } )
 
 
 configuration( {} )
@@ -45,12 +45,8 @@ files( {
   "include/authpluginSTEAM.h",
   "include/authpluginSTEAM_CSteamAuthProvider.h",
   "include/authpluginSTEAM_CSteamAuthSettings.h",
-  "include/authpluginSTEAM_CSteamKeyValues.h",
-  "include/authpluginSTEAM_CSteamLocalDetector.h",
   "include/authpluginSTEAM_CSteamOpenId2Profile.h",
   "include/authpluginSTEAM_CSteamRuntime.h",
-  "include/authpluginSTEAM_CSystemSteamHostView.h",
-  "include/authpluginSTEAM_ISteamHostView.h",
   "include/authpluginSTEAM_SteamShim.h",
   "include/authpluginSTEAM_config.h",
   "include/authpluginSTEAM_macros.h"
@@ -64,17 +60,13 @@ files( {
   "src/authpluginSTEAM.cpp",
   "src/authpluginSTEAM_CSteamAuthProvider.cpp",
   "src/authpluginSTEAM_CSteamAuthSettings.cpp",
-  "src/authpluginSTEAM_CSteamKeyValues.cpp",
-  "src/authpluginSTEAM_CSteamLocalDetector.cpp",
   "src/authpluginSTEAM_CSteamOpenId2Profile.cpp",
-  "src/authpluginSTEAM_CSteamRuntime.cpp",
-  "src/authpluginSTEAM_CSystemSteamHostView.cpp",
-  "src/authpluginSTEAM_ISteamHostView.cpp"
+  "src/authpluginSTEAM_CSteamRuntime.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefAUTH/include", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../platform/gucefWEB/include", "include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefAUTH/include", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../platform/gucefWEB/include", "../../SHARED/pluginglueSTEAM/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCOMCORE/include/android", "../../../platform/gucefCORE/include/android" } )
@@ -89,7 +81,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../../platform/gucefCOMCORE/include/linux", "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../../platform/gucefCOMCORE/include/osx", "../../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../../platform/gucefCOMCORE/include/osx", "../../../platform/gucefCOMCORE/src", "../../../platform/gucefCOMCORE/src/osx", "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../platform/gucefCOMCORE/include/mswin", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin", "../../../platform/gucefWEB/include/mswin" } )

@@ -1,0 +1,71 @@
+{
+    "Launcher": {
+        "guiDriver": "RmlUi",
+        "windowWidth": 1280,
+        "windowHeight": 720,
+        "fullscreen": false,
+        "frameCap": 60,
+        "language": "en",
+        "fallbackLanguage": "en",
+        "closeAfterLaunch": true,
+        "reducedMotion": false,
+        "reducedData": false,
+        "textScalePercent": 100,
+        "newsAdvanceMs": 8000,
+        "defaultUpdatePolicy": "manual",
+        "guiUpdate": true,
+        "dataDirectory": "$APPCONFIGDIR$/Launcher",
+        "installBase": "$APPCONFIGDIR$/Launcher/installs",
+        "langFolder": "Launcher/lang",
+        "checkIntervalMinutes": 15
+    },
+    "Catalogue": {
+        "provider": "signed",
+        "location": "",
+        "refreshIntervalMinutes": 60
+    },
+    "Content": {
+        "artMount": "art/launcher",
+        "artDirectory": "$MODULEDIR$/../data/Launcher/art",
+        "packFile": "launcher-content.json",
+        "bundledPackPath": "",
+        "refreshIntervalMinutes": 60
+    },
+    "Repositories": [],
+    "Products": {},
+    "TrustedKeys": {
+        "keysFile": "",
+        "keys": []
+    },
+    "Stores": {
+        "active": "direct",
+        "arguments": []
+    },
+    "Downloads": {
+        "downloadLimitKiB": 0,
+        "uploadLimitKiB": 0,
+        "parallelDownloads": 4,
+        "allowSeeding": false,
+        "sourceOrder": []
+    },
+    "ContentUpdate": {
+        "trustedPackKeys": [],
+        "channel": 1,
+        "requiredProfile": 1,
+        "useWorkers": true
+    },
+    "SelfUpdate": {
+        "enabled": true,
+        "installPath": "",
+        "repository": "",
+        "product": "",
+        "channel": "",
+        "launchExecutable": "",
+        "healthMinimumRunningMs": 10000,
+        "keepCopies": 1,
+        "launchCommand": "",
+        "launchOptions": []
+    },
+    "Hub": {},
+    "Plugins": {}
+}

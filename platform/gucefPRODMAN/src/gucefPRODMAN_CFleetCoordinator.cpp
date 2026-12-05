@@ -294,7 +294,7 @@ CFleetCoordinator::IsAddressed( const CFleetOrder& order, const CFleetNodeInfo& 
 /*-------------------------------------------------------------------------*/
 
 TFleetNodeState
-CFleetCoordinator::GetInitialState( const CFleetOrder& order, const CFleetNodeInfo& node )
+CFleetCoordinator::GetInitialState( const CFleetOrder& order, const CFleetNodeInfo& node, CORE::CString* detail )
 {GUCEF_TRACE;
 
     const CFleetNodeTarget* target = node.FindTarget( order.product );
@@ -302,7 +302,20 @@ CFleetCoordinator::GetInitialState( const CFleetOrder& order, const CFleetNodeIn
         return FLEETNODESTATE_PENDING;
     if ( FLEETFORCEPUSH_ACCEPT != target->forcePush )
         return FLEETNODESTATE_REFUSED;
-    if ( target->installedSequence >= order.sequence )
+    if ( !node.SupportsOrderKind( order.kind ) )
+    {
+        if ( GUCEF_NULL != detail )
+            *detail = "the node does not know the order kind " + FleetOrderKindToString( order.kind ) + " (an older node refuses what it does not know)";
+        return FLEETNODESTATE_REFUSED;
+    }
+    if ( FLEETORDERKIND_UPDATE == order.kind )
+    {
+        if ( target->installedSequence >= order.sequence )
+            return FLEETNODESTATE_SKIPPED;
+        return FLEETNODESTATE_PENDING;
+    }
+    // a verify or repair works on the release that is installed: nothing installed, or another release than the one named, is not for it
+    if ( 0 == target->installedSequence || ( 0 != order.sequence && target->installedSequence != order.sequence ) )
         return FLEETNODESTATE_SKIPPED;
     return FLEETNODESTATE_PENDING;
 }
@@ -338,7 +351,7 @@ CFleetCoordinator::BuildRecord( const CFleetOrder& order, UInt64 nowMs, COrderRe
             CMember member;
             member.state.machineId = node.machineId;
             member.state.name = node.name;
-            member.state.state = GetInitialState( order, node );
+            member.state.state = GetInitialState( order, node, &member.state.detail );
             member.state.lastChangeMs = nowMs;
             record.members[ node.machineId ] = member;
         }
@@ -651,7 +664,8 @@ CFleetCoordinator::IssueCommand( COrderRecord& record          ,
                            record.order.channel         ,
                            record.order.sequence        ,
                            record.order.manifestSha256  ,
-                           record.order.deadlineUtcMs   );
+                           record.order.deadlineUtcMs   ,
+                           record.order.kind            );
     if ( queue )
     {
         CQueuedCommand queued;
@@ -857,6 +871,7 @@ CFleetCoordinator::AddOrder( const CFleetOrder& order, UInt64 nowMs, CORE::CStri
             if ( IsFleetOrderStatusOpen( other.status )        &&
                  other.order.product == order.product         &&
                  other.order.channel == order.channel         &&
+                 other.order.kind == order.kind               &&
                  other.order.sequence == order.sequence       )
             {
                 result = FLEETADDORDER_REFUSED_ACTIVE_DUPLICATE;
@@ -881,7 +896,7 @@ CFleetCoordinator::AddOrder( const CFleetOrder& order, UInt64 nowMs, CORE::CStri
     record.index = index;
     m_orderIndexById[ order.orderId ] = index;
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "FleetCoordinator: Took on order \"" << order.orderId << "\" for " << order.product <<
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "FleetCoordinator: Took on the " << FleetOrderKindToString( order.kind ) << " order \"" << order.orderId << "\" for " << order.product <<
         "/" << order.channel << " sequence " << order.sequence << ", addressing " << record.members.size() << " nodes in " <<
         record.waveCount << " waves" );
 
@@ -1025,6 +1040,20 @@ CFleetCoordinator::SyncMember( COrderRecord& record, CMember& member, const CFle
     const CFleetNodeTarget* target = node.FindTarget( record.order.product );
     if ( GUCEF_NULL == target )
         return;
+    if ( FLEETORDERKIND_UPDATE != record.order.kind )
+    {
+        // a verify or repair is finished by the report of the node, never by the sequence it has: it leaves the order
+        // only when it no longer has the release the order names
+        if ( open && !applying )
+        {
+            if ( FLEETFORCEPUSH_ACCEPT != target->forcePush )
+                SetMemberState( record, member, FLEETNODESTATE_REFUSED, nowMs );
+            else
+            if ( 0 == target->installedSequence || ( 0 != record.order.sequence && target->installedSequence != record.order.sequence ) )
+                SetMemberState( record, member, FLEETNODESTATE_SKIPPED, nowMs );
+        }
+        return;
+    }
     if ( target->installedSequence >= record.order.sequence )
     {
         // a node the hub told to prepare was below the sequence then: at the ordered sequence it got there through the
@@ -1071,11 +1100,13 @@ CFleetCoordinator::OnNodeAnnounced( const CFleetNodeInfo& announced, UInt64 nowM
         else
         if ( IsFleetOrderStatusOpen( record.status ) && IsAddressed( record.order, node ) )
         {
-            TFleetNodeState initialState = GetInitialState( record.order, node );
+            CORE::CString initialDetail;
+            TFleetNodeState initialState = GetInitialState( record.order, node, &initialDetail );
             CMember& member = record.members[ node.machineId ];
             member.state.machineId = node.machineId;
             member.state.name = node.name;
             member.state.state = initialState;
+            member.state.detail = initialDetail;
             member.state.lastChangeMs = nowMs;
             member.state.wave = AssignLateWave( record, node, initialState );
 

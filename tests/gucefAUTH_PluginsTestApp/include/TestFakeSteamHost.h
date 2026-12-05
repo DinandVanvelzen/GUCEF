@@ -28,10 +28,10 @@
 
 #include <string.h>
 
-#ifndef GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H
-#include "authpluginSTEAM_ISteamHostView.h"
-#define GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H
-#endif /* GUCEF_AUTHPLUGIN_STEAM_ISTEAMHOSTVIEW_H ? */
+#ifndef GUCEF_PLUGINGLUE_STEAM_ISTEAMHOSTVIEW_H
+#include "pluginglueSTEAM_ISteamHostView.h"
+#define GUCEF_PLUGINGLUE_STEAM_ISTEAMHOSTVIEW_H
+#endif /* GUCEF_PLUGINGLUE_STEAM_ISTEAMHOSTVIEW_H ? */
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
@@ -57,10 +57,11 @@ class CFakeHostView : public GUCEF::AUTHPLUGIN::STEAM::ISteamHostView
     GUCEF::CORE::CString::StringMap processes;         /**< process id as text -> its name */
     GUCEF::CORE::CString::StringMap registryStrings;   /**< key|value -> text */
     GUCEF::CORE::CString::StringMap registryDwords;    /**< key|value -> number as text */
+    GUCEF::CORE::CString::StringMap machineRegistryStrings;    /**< key|value -> text, of the machine (HKLM) registry */
     mutable GUCEF::UInt32 reads;
 
     explicit CFakeHostView( GUCEF::AUTHPLUGIN::STEAM::TSteamHostPlatform hostPlatform = GUCEF::AUTHPLUGIN::STEAM::STEAMHOST_LINUX, const GUCEF::CORE::CString& homeDir = "/home/test" )
-        : GUCEF::AUTHPLUGIN::STEAM::ISteamHostView(), platform( hostPlatform ), home( homeDir ), env(), files(), dirs(), processes(), registryStrings(), registryDwords(), reads( 0 )
+        : GUCEF::AUTHPLUGIN::STEAM::ISteamHostView(), platform( hostPlatform ), home( homeDir ), env(), files(), dirs(), processes(), registryStrings(), registryDwords(), machineRegistryStrings(), reads( 0 )
     {}
 
     virtual GUCEF::AUTHPLUGIN::STEAM::TSteamHostPlatform GetPlatform( void ) const GUCEF_VIRTUAL_OVERRIDE { return platform; }
@@ -112,6 +113,30 @@ class CFakeHostView : public GUCEF::AUTHPLUGIN::STEAM::ISteamHostView
         return true;
     }
 
+    virtual bool ReadMachineRegistryString( const GUCEF::CORE::CString& key, const GUCEF::CORE::CString& valueName, GUCEF::CORE::CString& value ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        GUCEF::CORE::CString::StringMap::const_iterator i = machineRegistryStrings.find( key + "|" + valueName );
+        if ( i == machineRegistryStrings.end() )
+            return false;
+        value = (*i).second;
+        return true;
+    }
+
+    /** The files and folders directly in a folder, the way a directory listing gives them */
+    virtual bool ListDirectory( const GUCEF::CORE::CString& path, GUCEF::CORE::CString::StringVector& names ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        names.clear();
+        if ( dirs.find( path ) == dirs.end() )
+            return false;
+        const GUCEF::CORE::CString prefix = path + "/";
+        const size_t prefixBytes = strlen( prefix.C_String() );
+        for ( GUCEF::CORE::CString::StringSet::const_iterator d = dirs.begin(); d != dirs.end(); ++d )
+            AddIfDirectChild( prefix, prefixBytes, (*d), names );
+        for ( GUCEF::CORE::CString::StringMap::const_iterator f = files.begin(); f != files.end(); ++f )
+            AddIfDirectChild( prefix, prefixBytes, (*f).first, names );
+        return true;
+    }
+
     /** A folder and the folders above it */
     void AddDir( const GUCEF::CORE::CString& path )
     {
@@ -132,6 +157,13 @@ class CFakeHostView : public GUCEF::AUTHPLUGIN::STEAM::ISteamHostView
                 break;
             current = GUCEF::CORE::CString( current.C_String(), (GUCEF::UInt32) slash );
         }
+    }
+
+    static void AddIfDirectChild( const GUCEF::CORE::CString& prefix, size_t prefixBytes, const GUCEF::CORE::CString& candidate, GUCEF::CORE::CString::StringVector& names )
+    {
+        const char* chars = candidate.C_String();
+        if ( strlen( chars ) > prefixBytes && 0 == strncmp( chars, prefix.C_String(), prefixBytes ) && GUCEF_NULL == strchr( chars + prefixBytes, '/' ) )
+            names.push_back( GUCEF::CORE::CString( chars + prefixBytes ) );
     }
 
     void AddFile( const GUCEF::CORE::CString& path, const GUCEF::CORE::CString& content )

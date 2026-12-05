@@ -14,7 +14,15 @@
 set( HEADER_FILES 
   include/gucefPRODMAN.h
   include/gucefPRODMAN_CCodecBasedProductInfoListProvider.h
+  include/gucefPRODMAN_CContentFeedRegistry.h
+  include/gucefPRODMAN_CContentHeroImage.h
+  include/gucefPRODMAN_CContentPack.h
+  include/gucefPRODMAN_CContentProductArt.h
+  include/gucefPRODMAN_CContentSelectionRequest.h
+  include/gucefPRODMAN_CContentSelector.h
+  include/gucefPRODMAN_CDirectStoreIntegration.h
   include/gucefPRODMAN_CDownloadsManager.h
+  include/gucefPRODMAN_CEntitlementProviderRegistry.h
   include/gucefPRODMAN_CFleetCommand.h
   include/gucefPRODMAN_CFleetContract.h
   include/gucefPRODMAN_CFleetCoordinator.h
@@ -33,31 +41,76 @@ set( HEADER_FILES
   include/gucefPRODMAN_CFleetOrder.h
   include/gucefPRODMAN_CFleetOrderState.h
   include/gucefPRODMAN_CFleetTargetSelector.h
+  include/gucefPRODMAN_CIContentFeed.h
+  include/gucefPRODMAN_CIEntitlementProvider.h
   include/gucefPRODMAN_CIFleetAccessPolicy.h
   include/gucefPRODMAN_CIFleetHubVerifier.h
   include/gucefPRODMAN_CIFleetNodeHandler.h
+  include/gucefPRODMAN_CINewsTargetingProvider.h
+  include/gucefPRODMAN_CIProductCatalogueProvider.h
+  include/gucefPRODMAN_CIProductRunningProbe.h
+  include/gucefPRODMAN_CIRepositorySelector.h
   include/gucefPRODMAN_CIRepositoryShareSource.h
+  include/gucefPRODMAN_CIStoreIntegration.h
   include/gucefPRODMAN_CIUpdateSourceAvailability.h
+  include/gucefPRODMAN_CIUpdateTelemetrySink.h
   include/gucefPRODMAN_CInstallUpdateLock.h
+  include/gucefPRODMAN_CInstalledProduct.h
+  include/gucefPRODMAN_CInstalledProducts.h
+  include/gucefPRODMAN_CLaunchDescriptor.h
+  include/gucefPRODMAN_CLocalizedText.h
+  include/gucefPRODMAN_CNewsAction.h
+  include/gucefPRODMAN_CNewsItem.h
+  include/gucefPRODMAN_CNullEntitlementProvider.h
+  include/gucefPRODMAN_CNullNewsTargetingProvider.h
+  include/gucefPRODMAN_CNullUpdateTelemetrySink.h
+  include/gucefPRODMAN_CPackContentFeed.h
   include/gucefPRODMAN_CProdManGlobal.h
+  include/gucefPRODMAN_CProductCatalogue.h
+  include/gucefPRODMAN_CProductCatalogueChannel.h
+  include/gucefPRODMAN_CProductCatalogueComponent.h
+  include/gucefPRODMAN_CProductContentRef.h
+  include/gucefPRODMAN_CProductDefinition.h
+  include/gucefPRODMAN_CProductDocumentLoader.h
+  include/gucefPRODMAN_CProductDocumentRules.h
+  include/gucefPRODMAN_CProductEntitlementHint.h
   include/gucefPRODMAN_CProductInfo.h
   include/gucefPRODMAN_CProductInfoList.h
   include/gucefPRODMAN_CProductInfoListProvider.h
   include/gucefPRODMAN_CProductInfoListProviderRegistry.h
   include/gucefPRODMAN_CProductInfoListRetrievedEventData.h
+  include/gucefPRODMAN_CProductLauncher.h
   include/gucefPRODMAN_CProductManager.h
+  include/gucefPRODMAN_CProductRepositoryRef.h
+  include/gucefPRODMAN_CProductRequirements.h
+  include/gucefPRODMAN_CProductState.h
+  include/gucefPRODMAN_CProductStatus.h
+  include/gucefPRODMAN_CProductStoreEntry.h
   include/gucefPRODMAN_CReleaseShareDecision.h
   include/gucefPRODMAN_CReleaseShareProvider.h
+  include/gucefPRODMAN_CResolvedNewsItem.h
   include/gucefPRODMAN_CSelfUpdateHelper.h
   include/gucefPRODMAN_CServiceTargetControl.h
+  include/gucefPRODMAN_CSignedCatalogueProvider.h
+  include/gucefPRODMAN_CStaticRepositorySelector.h
+  include/gucefPRODMAN_CStoreDetection.h
+  include/gucefPRODMAN_CStoreInfo.h
+  include/gucefPRODMAN_CStoreInstallContext.h
+  include/gucefPRODMAN_CStoreIntegrationRegistry.h
+  include/gucefPRODMAN_CStoreLaunchPlan.h
+  include/gucefPRODMAN_CStorePurchaseAction.h
+  include/gucefPRODMAN_CSystemProductRunningProbe.h
+  include/gucefPRODMAN_CTProviderRegistry.h
   include/gucefPRODMAN_CUpdateCoordinator.h
   include/gucefPRODMAN_CUpdateCoordinatorFleetHandler.h
   include/gucefPRODMAN_CUpdateOrderRecord.h
+  include/gucefPRODMAN_CUpdateOutcomeReport.h
   include/gucefPRODMAN_CUpdateRepositorySettings.h
   include/gucefPRODMAN_CUpdateServiceMounts.h
   include/gucefPRODMAN_CUpdateServiceSettings.h
   include/gucefPRODMAN_CUpdateServiceTargetSettings.h
   include/gucefPRODMAN_CUpdateTarget.h
+  include/gucefPRODMAN_CUpdateTargetBuilder.h
   include/gucefPRODMAN_CUpdateTargetSettings.h
   include/gucefPRODMAN_ETypes.h
   include/gucefPRODMAN_FleetTypes.h
@@ -69,7 +122,15 @@ set( HEADER_FILES
 set( SOURCE_FILES 
   src/gucefPRODMAN.cpp
   src/gucefPRODMAN_CCodecBasedProductInfoListProvider.cpp
+  src/gucefPRODMAN_CContentFeedRegistry.cpp
+  src/gucefPRODMAN_CContentHeroImage.cpp
+  src/gucefPRODMAN_CContentPack.cpp
+  src/gucefPRODMAN_CContentProductArt.cpp
+  src/gucefPRODMAN_CContentSelectionRequest.cpp
+  src/gucefPRODMAN_CContentSelector.cpp
+  src/gucefPRODMAN_CDirectStoreIntegration.cpp
   src/gucefPRODMAN_CDownloadsManager.cpp
+  src/gucefPRODMAN_CEntitlementProviderRegistry.cpp
   src/gucefPRODMAN_CFleetCommand.cpp
   src/gucefPRODMAN_CFleetContract.cpp
   src/gucefPRODMAN_CFleetCoordinator.cpp
@@ -88,31 +149,75 @@ set( SOURCE_FILES
   src/gucefPRODMAN_CFleetOrder.cpp
   src/gucefPRODMAN_CFleetOrderState.cpp
   src/gucefPRODMAN_CFleetTargetSelector.cpp
+  src/gucefPRODMAN_CIContentFeed.cpp
+  src/gucefPRODMAN_CIEntitlementProvider.cpp
   src/gucefPRODMAN_CIFleetAccessPolicy.cpp
   src/gucefPRODMAN_CIFleetHubVerifier.cpp
   src/gucefPRODMAN_CIFleetNodeHandler.cpp
+  src/gucefPRODMAN_CINewsTargetingProvider.cpp
+  src/gucefPRODMAN_CIProductCatalogueProvider.cpp
+  src/gucefPRODMAN_CIProductRunningProbe.cpp
+  src/gucefPRODMAN_CIRepositorySelector.cpp
   src/gucefPRODMAN_CIRepositoryShareSource.cpp
+  src/gucefPRODMAN_CIStoreIntegration.cpp
   src/gucefPRODMAN_CIUpdateSourceAvailability.cpp
+  src/gucefPRODMAN_CIUpdateTelemetrySink.cpp
   src/gucefPRODMAN_CInstallUpdateLock.cpp
+  src/gucefPRODMAN_CInstalledProduct.cpp
+  src/gucefPRODMAN_CInstalledProducts.cpp
+  src/gucefPRODMAN_CLaunchDescriptor.cpp
+  src/gucefPRODMAN_CLocalizedText.cpp
+  src/gucefPRODMAN_CNewsAction.cpp
+  src/gucefPRODMAN_CNewsItem.cpp
+  src/gucefPRODMAN_CNullEntitlementProvider.cpp
+  src/gucefPRODMAN_CNullNewsTargetingProvider.cpp
+  src/gucefPRODMAN_CNullUpdateTelemetrySink.cpp
+  src/gucefPRODMAN_CPackContentFeed.cpp
   src/gucefPRODMAN_CProdManGlobal.cpp
+  src/gucefPRODMAN_CProductCatalogue.cpp
+  src/gucefPRODMAN_CProductCatalogueChannel.cpp
+  src/gucefPRODMAN_CProductCatalogueComponent.cpp
+  src/gucefPRODMAN_CProductContentRef.cpp
+  src/gucefPRODMAN_CProductDefinition.cpp
+  src/gucefPRODMAN_CProductDocumentLoader.cpp
+  src/gucefPRODMAN_CProductDocumentRules.cpp
+  src/gucefPRODMAN_CProductEntitlementHint.cpp
   src/gucefPRODMAN_CProductInfo.cpp
   src/gucefPRODMAN_CProductInfoList.cpp
   src/gucefPRODMAN_CProductInfoListProvider.cpp
   src/gucefPRODMAN_CProductInfoListProviderRegistry.cpp
   src/gucefPRODMAN_CProductInfoListRetrievedEventData.cpp
+  src/gucefPRODMAN_CProductLauncher.cpp
   src/gucefPRODMAN_CProductManager.cpp
+  src/gucefPRODMAN_CProductRepositoryRef.cpp
+  src/gucefPRODMAN_CProductRequirements.cpp
+  src/gucefPRODMAN_CProductState.cpp
+  src/gucefPRODMAN_CProductStatus.cpp
+  src/gucefPRODMAN_CProductStoreEntry.cpp
   src/gucefPRODMAN_CReleaseShareDecision.cpp
   src/gucefPRODMAN_CReleaseShareProvider.cpp
+  src/gucefPRODMAN_CResolvedNewsItem.cpp
   src/gucefPRODMAN_CSelfUpdateHelper.cpp
   src/gucefPRODMAN_CServiceTargetControl.cpp
+  src/gucefPRODMAN_CSignedCatalogueProvider.cpp
+  src/gucefPRODMAN_CStaticRepositorySelector.cpp
+  src/gucefPRODMAN_CStoreDetection.cpp
+  src/gucefPRODMAN_CStoreInfo.cpp
+  src/gucefPRODMAN_CStoreInstallContext.cpp
+  src/gucefPRODMAN_CStoreIntegrationRegistry.cpp
+  src/gucefPRODMAN_CStoreLaunchPlan.cpp
+  src/gucefPRODMAN_CStorePurchaseAction.cpp
+  src/gucefPRODMAN_CSystemProductRunningProbe.cpp
   src/gucefPRODMAN_CUpdateCoordinator.cpp
   src/gucefPRODMAN_CUpdateCoordinatorFleetHandler.cpp
   src/gucefPRODMAN_CUpdateOrderRecord.cpp
+  src/gucefPRODMAN_CUpdateOutcomeReport.cpp
   src/gucefPRODMAN_CUpdateRepositorySettings.cpp
   src/gucefPRODMAN_CUpdateServiceMounts.cpp
   src/gucefPRODMAN_CUpdateServiceSettings.cpp
   src/gucefPRODMAN_CUpdateServiceTargetSettings.cpp
   src/gucefPRODMAN_CUpdateTarget.cpp
+  src/gucefPRODMAN_CUpdateTargetBuilder.cpp
   src/gucefPRODMAN_CUpdateTargetSettings.cpp
   src/gucefPRODMAN_FleetTypes.cpp
   src/gucefPRODMAN_IUpdateHealthProbeFactory.cpp
@@ -135,7 +240,7 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../common/include ../gucefAUTH/include ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefDRN/include ../gucefDRNUTILS/include ../gucefIMAGE/include ../gucefMT/include ../gucefPATCHER/include ../gucefVFS/include ../gucefWEB/include include )
+include_directories( ../../common/include ../gucefAUTH/include ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefDRN/include ../gucefDRNUTILS/include ../gucefGUPPACK/include ../gucefIMAGE/include ../gucefMT/include ../gucefPATCHER/include ../gucefVFS/include ../gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../gucefCOMCORE/include/android ../gucefCORE/include/android )

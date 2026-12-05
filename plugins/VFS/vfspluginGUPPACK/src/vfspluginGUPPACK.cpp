@@ -46,20 +46,30 @@
 #define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKARCHIVE_H
 #endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKARCHIVE_H ? */
 
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKDELTAARCHIVE_H
+#include "vfspluginGUPPACK_CGupPackDeltaArchive.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKDELTAARCHIVE_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKDELTAARCHIVE_H ? */
+
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKLAYEREDARCHIVE_H
+#include "vfspluginGUPPACK_CGupPackLayeredArchive.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKLAYEREDARCHIVE_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKLAYEREDARCHIVE_H ? */
+
 #ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKARCHIVEWRITER_H
 #include "vfspluginGUPPACK_CGupPackArchiveWriter.h"
 #define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKARCHIVEWRITER_H
 #endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKARCHIVEWRITER_H ? */
 
-#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKWORKERS_H
-#include "vfspluginGUPPACK_CGupPackWorkers.h"
-#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKWORKERS_H
-#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKWORKERS_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKWORKERS_H
+#include "gucefGUPPACK_CGupPackWorkers.h"
+#define GUCEF_GUPPACK_CGUPPACKWORKERS_H
+#endif /* GUCEF_GUPPACK_CGUPPACKWORKERS_H ? */
 
-#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKPOLICYREGISTRY_H
-#include "vfspluginGUPPACK_CGupPackPolicyRegistry.h"
-#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKPOLICYREGISTRY_H
-#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKPOLICYREGISTRY_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKGLOBAL_H
+#include "gucefGUPPACK_CGupPackGlobal.h"
+#define GUCEF_GUPPACK_CGUPPACKGLOBAL_H
+#endif /* GUCEF_GUPPACK_CGUPPACKGLOBAL_H ? */
 
 #include "vfspluginGUPPACK.h"
 
@@ -81,6 +91,8 @@ namespace GUPPACK {
 
 typedef CORE::CTFactory< VFS::CArchive, CGupPackArchive, MT::CMutex >               TGupPackArchiveFactory;
 typedef CORE::CTFactory< VFS::CIArchiveWriter, CGupPackArchiveWriter, MT::CMutex >  TGupPackArchiveWriterFactory;
+typedef CORE::CTFactory< VFS::CArchive, CGupPackDeltaArchive, MT::CMutex >          TGupPackDeltaArchiveFactory;
+typedef CORE::CTFactory< VFS::CArchive, CGupPackLayeredArchive, MT::CMutex >        TGupPackLayeredArchiveFactory;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -92,6 +104,8 @@ typedef CORE::CTFactory< VFS::CIArchiveWriter, CGupPackArchiveWriter, MT::CMutex
 // at process exit while they are still registered with the VFS
 static TGupPackArchiveFactory* archiveFactory = GUCEF_NULL;
 static TGupPackArchiveWriterFactory* archiveWriterFactory = GUCEF_NULL;
+static TGupPackDeltaArchiveFactory* deltaArchiveFactory = GUCEF_NULL;
+static TGupPackLayeredArchiveFactory* layeredArchiveFactory = GUCEF_NULL;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -109,14 +123,21 @@ GUCEFPlugin_Load( CORE::UInt32 argc, const char** argv ) GUCEF_PLUGIN_CALLSPEC_S
         archiveFactory = GUCEF_NEW TGupPackArchiveFactory();
     if ( GUCEF_NULL == archiveWriterFactory )
         archiveWriterFactory = GUCEF_NEW TGupPackArchiveWriterFactory();
+    if ( GUCEF_NULL == deltaArchiveFactory )
+        deltaArchiveFactory = GUCEF_NEW TGupPackDeltaArchiveFactory();
+    if ( GUCEF_NULL == layeredArchiveFactory )
+        layeredArchiveFactory = GUCEF_NEW TGupPackLayeredArchiveFactory();
 
     // The type name is a literal and not a static object of this module: such an object can already be destroyed
     // by the time the plugin is unloaded at process exit.
-    CGupPackPolicyRegistry::Instance();         // made here, before any pack is mounted
+    PACKLIB::CGupPackGlobal::Instance();        // made here, before any pack is mounted
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     vfs.RegisterArchiveFactory( "guppack", *archiveFactory );
     vfs.SetArchiveTypeFileExtensions( "guppack", CORE::CString( "guppack" ).ParseUniqueElements( ';', false ) );
     vfs.RegisterArchiveWriterFactory( "guppack", *archiveWriterFactory );
+    vfs.RegisterArchiveFactory( "guppackdelta", *deltaArchiveFactory );
+    vfs.SetArchiveTypeFileExtensions( "guppackdelta", CORE::CString( "guppackdelta" ).ParseUniqueElements( ';', false ) );
+    vfs.RegisterArchiveFactory( "guppacklayers", *layeredArchiveFactory );
     return 1;
 }
 
@@ -131,14 +152,20 @@ GUCEFPlugin_Unload( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     vfs.UnregisterArchiveFactory( "guppack" );
     vfs.UnregisterArchiveWriterFactory( "guppack" );
+    vfs.UnregisterArchiveFactory( "guppackdelta" );
+    vfs.UnregisterArchiveFactory( "guppacklayers" );
 
     // the threads of the plugin end before the code that they run is unloaded
-    CGupPackWorkers::Deinstance();
+    PACKLIB::CGupPackWorkers::Deinstance();
 
     GUCEF_DELETE archiveFactory;
     archiveFactory = GUCEF_NULL;
     GUCEF_DELETE archiveWriterFactory;
     archiveWriterFactory = GUCEF_NULL;
+    GUCEF_DELETE deltaArchiveFactory;
+    deltaArchiveFactory = GUCEF_NULL;
+    GUCEF_DELETE layeredArchiveFactory;
+    layeredArchiveFactory = GUCEF_NULL;
 }
 
 /*--------------------------------------------------------------------------*/
@@ -177,7 +204,7 @@ const char* GUCEF_PLUGIN_CALLSPEC_PREFIX
 GUCEFPlugin_GetLinkBackModuleDependencies( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
-    return "gucefMT,gucefCORE,gucefVFS";
+    return "gucefMT,gucefCORE,gucefVFS,gucefGUPPACK";
 }
 
 /*-------------------------------------------------------------------------//

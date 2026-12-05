@@ -57,6 +57,22 @@ enum EFleetForcePushPolicy
 };
 typedef enum EFleetForcePushPolicy TFleetForcePushPolicy;
 
+/**
+ *  What kind of work an order is (contract gucef.patch 1.1): UPDATE brings the nodes to a release, the only kind of
+ *  contract 1.0 and the default; VERIFY checks the install of a node against the release it has installed and reports
+ *  whether it is intact; REPAIR does the same and restores what differs, stopping and starting the target around it.
+ *  A node that does not know a kind refuses an order of it.
+ */
+enum EFleetOrderKind
+{
+    FLEETORDERKIND_UPDATE = 0,
+    FLEETORDERKIND_VERIFY,
+    FLEETORDERKIND_REPAIR,
+
+    FLEETORDERKIND_COUNT
+};
+typedef enum EFleetOrderKind TFleetOrderKind;
+
 /** What an order asks of the nodes: only download and stage, or stage and then switch to the release */
 enum EFleetOrderMode
 {
@@ -162,6 +178,16 @@ typedef enum EFleetControlResult TFleetControlResult;
 /** The names used in documents: "refuse", "accept" */
 GUCEF_PRODMAN_PUBLIC_CPP CORE::CString FleetForcePushPolicyToString( TFleetForcePushPolicy policy );
 GUCEF_PRODMAN_PUBLIC_CPP bool TryParseFleetForcePushPolicy( const CORE::CString& text, TFleetForcePushPolicy& policy );
+
+/** "update", "verify", "repair" */
+GUCEF_PRODMAN_PUBLIC_CPP CORE::CString FleetOrderKindToString( TFleetOrderKind kind );
+GUCEF_PRODMAN_PUBLIC_CPP bool TryParseFleetOrderKind( const CORE::CString& text, TFleetOrderKind& kind );
+
+/** The bit of the kind in a mask of kinds, as CFleetNodeInfo::orderKindMask holds them */
+GUCEF_PRODMAN_PUBLIC_CPP UInt32 FleetOrderKindBit( TFleetOrderKind kind );
+
+/** The mask of every kind this code carries out: what a node of this build announces */
+GUCEF_PRODMAN_PUBLIC_CPP UInt32 GetAllFleetOrderKindsMask( void );
 
 /** "prepareOnly", "prepareAndApply" */
 GUCEF_PRODMAN_PUBLIC_CPP CORE::CString FleetOrderModeToString( TFleetOrderMode mode );

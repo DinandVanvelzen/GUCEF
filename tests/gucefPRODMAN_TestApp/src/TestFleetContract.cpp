@@ -121,7 +121,7 @@ static void
 PerformBuildTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "FleetContract: gucef.patch 1.0 builds with the services Fleet and Node and every method" )
+    GUCEF_TESTFW_TESTCASE( "FleetContract: gucef.patch 1.1 builds with the services Fleet and Node and every method" )
     try
     {
         COMCORE::CRpcContractPtr contract = Contract();
@@ -129,7 +129,7 @@ PerformBuildTests( void )
         if ( contract.IsNULL() )
             return;
         ASSERT_TRUE( contract->GetName() == "gucef.patch" );
-        ASSERT_TRUE( 1 == contract->GetMajor() && 0 == contract->GetMinor() );
+        ASSERT_TRUE( 1 == contract->GetMajor() && 1 == contract->GetMinor() );
         ASSERT_TRUE( CFleetContract::ContractMinor == contract->GetMinor() );
         ASSERT_TRUE( 2 == contract->GetServiceCount() );
         ASSERT_TRUE( GUCEF_NULL != contract->FindService( "Fleet" ) && GUCEF_NULL != contract->FindService( "Node" ) );
@@ -151,6 +151,61 @@ PerformBuildTests( void )
         CORE::CString error;
         COMCORE::CRpcContractPtr loaded = COMCORE::CRpcContract::LoadFromDataNode( document, error );
         ASSERT_TRUE( !loaded.IsNULL() && loaded->GetHash() == contract->GetHash() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "FleetContract: Minor 1 adds the kind of an order and the announced kinds, as fields; minor 0 is the contract it was: its peers ignore what they do not know" )
+    try
+    {
+        CORE::CString error;
+        COMCORE::CRpcContractPtr minor0 = CFleetContract::BuildFleetContract( 0, error );
+        if ( minor0.IsNULL() )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "FleetContract test: minor 0 does not build: " << error );
+        COMCORE::CRpcContractPtr minor1 = CFleetContract::BuildFleetContract( 1, error );
+        if ( minor1.IsNULL() )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "FleetContract test: minor 1 does not build: " << error );
+        ASSERT_TRUE( !minor0.IsNULL() && !minor1.IsNULL() );
+        if ( minor0.IsNULL() || minor1.IsNULL() )
+            return;
+        ASSERT_TRUE( 0 == minor0->GetMinor() && 1 == minor1->GetMinor() && minor0->GetHash() != minor1->GetHash() );
+
+        // the same services and methods, and a message of minor 0 is read by minor 1 as it was: the kind is simply not there
+        ASSERT_TRUE( minor0->GetServiceCount() == minor1->GetServiceCount() );
+        COMCORE::CRpcMessage old = minor0->NewMessage( "OrderRequest" );
+        CFleetCommand update = MakeCommand( FLEETCOMMAND_PREPARE );
+        update.machineId.Clear();
+        CFleetContract::WriteOrderRequest( update, old );
+        COMCORE::CRpcMessage read = minor1->NewMessage( "OrderRequest" );
+        CORE::CDynamicBuffer bytes;
+        ASSERT_TRUE( old.Encode( bytes ) );
+        COMCORE::CRpcStatus status;
+        ASSERT_TRUE( read.Decode( bytes.GetConstBufferPtr(), bytes.GetDataSize(), status ) );
+        CFleetCommand command;
+        ASSERT_TRUE( CFleetContract::ReadOrderRequest( read, FLEETCOMMAND_PREPARE, CORE::CString::Empty, command ) && FLEETORDERKIND_UPDATE == command.kind && command == update );
+
+        // a node of minor 1 that talks to a hub of minor 0 (the messages it makes are of minor 0): what it adds is dropped, what a hub of
+        // minor 0 reads is what it always read, and the node does not break
+        CFleetNodeInfo node = MakeFleetNode( "m1", "node-1", 3 );
+        node.orderKindMask = GetAllFleetOrderKindsMask();
+        COMCORE::CRpcMessage announce = minor0->NewMessage( "AnnounceRequest" );
+        CFleetContract::WriteAnnounceRequest( node, "GUPPatchingService", announce );
+        COMCORE::CRpcMessage announced = minor0->NewMessage( "AnnounceRequest" );
+        CORE::CDynamicBuffer announceBytes;
+        ASSERT_TRUE( announce.Encode( announceBytes ) );
+        ASSERT_TRUE( announced.Decode( announceBytes.GetConstBufferPtr(), announceBytes.GetDataSize(), status ) );
+        CFleetNodeInfo readNode;
+        CORE::CString agent;
+        ASSERT_TRUE( CFleetContract::ReadAnnounceRequest( announced, readNode, agent ) && "m1" == readNode.machineId && 1 == readNode.targets.size() );
+        COMCORE::CRpcMessage repairRequest = minor0->NewMessage( "OrderRequest" );
+        CFleetCommand repair = update;
+        repair.kind = FLEETORDERKIND_REPAIR;
+        CFleetContract::WriteOrderRequest( repair, repairRequest );
+        CORE::CDynamicBuffer repairBytes;
+        ASSERT_TRUE( repairRequest.Encode( repairBytes ) );
     }
     catch( ... )
     {
@@ -230,6 +285,24 @@ PerformEnumerationTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "FleetContract: The kind of an order has wire texts: none is an update, a text that is not known is not a kind this code carries out" )
+    try
+    {
+        ASSERT_TRUE( CFleetContract::OrderKindToWire( FLEETORDERKIND_UPDATE ) == "UPDATE" && CFleetContract::OrderKindToWire( FLEETORDERKIND_VERIFY ) == "VERIFY" &&
+                     CFleetContract::OrderKindToWire( FLEETORDERKIND_REPAIR ) == "REPAIR" );
+        for ( UInt32 k=0; k<(UInt32) FLEETORDERKIND_COUNT; ++k )
+            ASSERT_TRUE( (TFleetOrderKind) k == CFleetContract::ParseWireOrderKind( CFleetContract::OrderKindToWire( (TFleetOrderKind) k ) ) );
+        ASSERT_TRUE( FLEETORDERKIND_UPDATE == CFleetContract::ParseWireOrderKind( CORE::CString::Empty ) );
+        ASSERT_TRUE( FLEETORDERKIND_COUNT == CFleetContract::ParseWireOrderKind( "RESTART" ) );
+        ASSERT_TRUE( FLEETORDERKIND_COUNT == CFleetContract::ParseWireOrderKind( "repair" ) );
+        ASSERT_TRUE( CFleetContract::OrderKindToWire( FLEETORDERKIND_COUNT ).IsNULLOrEmpty() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "FleetContract: The answers of a node map to the states the coordinator records, the same for push and pull" )
     try
     {
@@ -271,6 +344,7 @@ PerformMessageTests( void )
         // Announce: a node with two targets, one that refuses force push
         CFleetNodeInfo node = MakeFleetNode( "m1", "node-1", 5, FLEETFORCEPUSH_ACCEPT );
         node.capabilities.push_back( "llm" );
+        node.orderKindMask = GetAllFleetOrderKindsMask();      // the kinds it carries out (minor 1)
         CFleetNodeTarget second;
         second.product = "gucef-mcp";
         second.channel = "beta";
@@ -325,12 +399,26 @@ PerformMessageTests( void )
         actions.push_back( MakeCommand( FLEETCOMMAND_APPLY ) );
         actions.push_back( MakeCommand( FLEETCOMMAND_ABORT ) );
         actions[ 2 ].orderId = "order-2";
+        actions.push_back( MakeCommand( FLEETCOMMAND_PREPARE ) );
+        actions.back().orderId = "order-3";
+        actions.back().kind = FLEETORDERKIND_REPAIR;
+        actions.push_back( MakeCommand( FLEETCOMMAND_APPLY ) );
+        actions.back().orderId = "order-3";
+        actions.back().kind = FLEETORDERKIND_REPAIR;
         answer = contract->NewMessage( "GetPendingOrdersResponse" );
         CFleetContract::WriteGetPendingOrdersResponse( actions, answer );
         ASSERT_TRUE( RoundTrip( contract, "GetPendingOrdersResponse", answer, received ) );
         TFleetCommandVector readActions;
         ASSERT_TRUE( CFleetContract::ReadGetPendingOrdersResponse( received, "m1", readActions ) );
-        ASSERT_TRUE( readActions == actions );
+        ASSERT_TRUE( readActions == actions && FLEETORDERKIND_UPDATE == readActions[ 0 ].kind && FLEETORDERKIND_REPAIR == readActions[ 4 ].kind );
+
+        // a node that announced no kinds writes no list: the hub reads that as updates only
+        CFleetNodeInfo legacyNode = MakeFleetNode( "m2", "node-2", 1 );
+        message = contract->NewMessage( "AnnounceRequest" );
+        CFleetContract::WriteAnnounceRequest( legacyNode, "old", message );
+        ASSERT_TRUE( 0 == message.GetCount( 8 ) );
+        ASSERT_TRUE( RoundTrip( contract, "AnnounceRequest", message, received ) );
+        ASSERT_TRUE( CFleetContract::ReadAnnounceRequest( received, readNode, agentVersion ) && 0 == readNode.orderKindMask && !readNode.SupportsOrderKind( FLEETORDERKIND_REPAIR ) );
 
         // an empty answer is no answer of an error
         answer = contract->NewMessage( "GetPendingOrdersResponse" );
@@ -366,6 +454,33 @@ PerformMessageTests( void )
             CFleetCommand read;
             ASSERT_TRUE( CFleetContract::ReadOrderRequest( received, types[ i ], CORE::CString::Empty, read ) );
             ASSERT_TRUE( read == command );
+        }
+
+        // the kind rides in the command: an update writes none, a repair and a verify do, a kind of a later minor reads as one no node carries out
+        for ( UInt32 k=1; k<(UInt32) FLEETORDERKIND_COUNT; ++k )
+        {
+            CFleetCommand command = MakeCommand( FLEETCOMMAND_APPLY );
+            command.machineId.Clear();
+            command.kind = (TFleetOrderKind) k;
+            COMCORE::CRpcMessage message = contract->NewMessage( "OrderRequest" );
+            CFleetContract::WriteOrderRequest( command, message );
+            COMCORE::CRpcMessage received;
+            ASSERT_TRUE( RoundTrip( contract, "OrderRequest", message, received ) );
+            CFleetCommand read;
+            ASSERT_TRUE( CFleetContract::ReadOrderRequest( received, FLEETCOMMAND_APPLY, CORE::CString::Empty, read ) && read == command && command.kind == read.kind );
+        }
+        {
+            CFleetCommand update = MakeCommand( FLEETCOMMAND_APPLY );
+            COMCORE::CRpcMessage message = contract->NewMessage( "OrderRequest" );
+            CFleetContract::WriteOrderRequest( update, message );
+            ASSERT_TRUE( message.GetString( 7 ).IsNULLOrEmpty() );
+            COMCORE::CRpcMessage future = contract->NewMessage( "OrderRequest" );
+            CFleetContract::WriteOrderRequest( update, future );
+            future.SetString( 7, "RESTART" );
+            COMCORE::CRpcMessage received;
+            ASSERT_TRUE( RoundTrip( contract, "OrderRequest", future, received ) );
+            CFleetCommand read;
+            ASSERT_TRUE( CFleetContract::ReadOrderRequest( received, FLEETCOMMAND_APPLY, "m1", read ) && FLEETORDERKIND_COUNT == read.kind );
         }
 
         COMCORE::CRpcMessage message = contract->NewMessage( "AbortRequest" );

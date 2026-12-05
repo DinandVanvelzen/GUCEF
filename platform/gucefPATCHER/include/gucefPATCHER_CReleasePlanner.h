@@ -138,9 +138,19 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePlanner
     {
         CORE::CString::StringSet protectedComponents;           /**< component names nothing of which may be changed */
         CORE::CString::StringSet deselectedOptionalComponents;  /**< optional components that are not to be installed */
+        CORE::CString::StringSet excludedComponents;            /**< components that are no part of this install: nothing of them is planned or protected; a file of one with a record in the install state is a file the target no longer has */
         bool caseInsensitiveTarget;                             /**< the install is on a case insensitive file system */
 
         SPolicy( void );
+
+        /**
+         *  Leaves out every component of the manifest the store owns: the policy of an install root that is a content root
+         *  next to a store-managed install, which holds the components of the launcher only
+         */
+        void ExcludeStoreOwnedComponents( const CReleaseManifest& manifest );
+
+        /** Whether the component is no part of the install: excluded, or optional and deselected */
+        bool IsComponentLeftOut( const CReleaseComponent& component ) const;
 
         /** Protects every component of the manifest the store owns: the policy of a store-managed install */
         void ProtectStoreOwnedComponents( const CReleaseManifest& manifest );

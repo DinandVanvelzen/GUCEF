@@ -2085,6 +2085,15 @@ CWidget::NeedsUpdate( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CWidget::AllowsUpdateOf( const CWidget& widget ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWidget::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventData )
 {GUCEF_TRACE;
 

@@ -25,6 +25,11 @@ again, leaving the cluster when the machine joined it:
 
 --purge also removes the lab secret, the identity and the state of the services.
 
+After this install nothing is ever installed by hand on the machine again: the update service pairs
+with the hub by itself once the machine is approved, and every new version of the lab link, the MCP
+server and the update service arrives as a signed release the hub pushes (see
+lablink/README.md, "Updating the lab").
+
 Follow what it does:
 
     journalctl -u gucef-lablink -f
@@ -40,6 +45,10 @@ Contents
                      gucef-k3s-scripts  scripts in /usr/share/gucef-k3s
                      gucef-mcp          the MCP server, service gucef-mcp
                      gucef-lablink      the lab link, service gucef-lablink
+                     gucef-patching     the update service, service gup-patching: it
+                                        updates the lab products, and itself, from
+                                        the signed releases the hub pushes; installed
+                                        and started by its package
     windows/       the setup program of the lab link for Windows (only on a medium
                    made with --windows-bin): run gucefLabLink-<version>-setup.exe as
                    an administrator; setup-with-lab-secret.cmd (only with the lab
@@ -52,6 +61,6 @@ Contents
     SHA256SUMS     checksums; install.sh checks them
 
 The packages need glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Raspberry Pi
-OS 12, Fedora 35 and later). Removing them (apt-get remove gucef-lablink gucef-mcp
-gucef-k3s-scripts, or dnf remove) removes the services; a node that joined
+OS 12, Fedora 35 and later). Removing them (apt-get remove gucef-patching gucef-lablink
+gucef-mcp gucef-k3s-scripts, or dnf remove) removes the services; a node that joined
 leaves the cluster with sudo /usr/share/gucef-k3s/agent-node/leave.sh.

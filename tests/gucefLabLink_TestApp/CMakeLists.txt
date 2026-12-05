@@ -27,6 +27,7 @@ set( SOURCE_FILES
   ../../tools/gucefLabLink/src/gucefLabLink_Cluster.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_ConfigFile.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_FleetCommands.cpp
+  ../../tools/gucefLabLink/src/gucefLabLink_FleetEnrollment.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_FleetHub.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_FleetRequests.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_HubStore.cpp
@@ -35,6 +36,7 @@ set( SOURCE_FILES
   ../../tools/gucefLabLink/src/gucefLabLink_Machine.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_NodeReport.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_PasswordHash.cpp
+  ../../tools/gucefLabLink/src/gucefLabLink_PatchEnroller.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_PlatformDefaults.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_Probes.cpp
   ../../tools/gucefLabLink/src/gucefLabLink_Protocol.cpp
@@ -102,7 +104,7 @@ if ( WIN64 )
   target_link_libraries( ${MODULE_NAME} PRIVATE Advapi32.lib )
 endif( WIN64 )
 
-include_directories( ../../common/include ../../common/test/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/VFS/vfspluginDRN/include ../../plugins/VFS/vfspluginPATCHER/include ../../tools/gucefLabLink/include include )
+include_directories( ../../common/include ../../common/test/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGUPPACK/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefPRODMAN/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/VFS/vfspluginDRN/include ../../plugins/VFS/vfspluginPATCHER/include ../../tools/gucefLabLink/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )

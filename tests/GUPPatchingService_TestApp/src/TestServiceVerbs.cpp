@@ -26,6 +26,16 @@
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
+#ifndef GUCEF_CORE_CRESOURCEMETADATA_H
+#include "gucefCORE_CResourceMetaData.h"
+#define GUCEF_CORE_CRESOURCEMETADATA_H
+#endif /* GUCEF_CORE_CRESOURCEMETADATA_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -320,6 +330,82 @@ PerformUpdateTests( void )
         ASSERT_TRUE( world.IsServiceRunning( "gup-svc" ) );
         ASSERT_TRUE( 0 == world.Run( "verify", "svc", run ) && run.Has( "intact" ) );
         ASSERT_TRUE( 0 == world.Run( "repair", "all", run ) && run.Has( "intact" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: launch starts the product of the install with its launch plan and reports the process, the exit code of a product it waits for is its own" )
+    try
+    {
+        CServiceWorld world( "Launch" );
+        SConfigSpec spec = OneServiceTarget();
+        // the script of the release (bin/service) runs and prints what release it is; the plan is not waited for here
+        spec.targets[ 0 ].launch = "{ \"executable\": \"bin/service\", \"arguments\": [ \"one\", \"two words\" ], \"workingDirectory\": \"data\" }";
+        ASSERT_TRUE( InstallFirstRelease( world, spec ) );
+        SToolRun run;
+        ASSERT_TRUE( 0 == world.Run( "launch", "svc", run ) );
+        ASSERT_TRUE( run.Has( "launch svc: started" ) && run.Has( "bin/service" ) && run.Has( "as the process" ) );
+        // an install that is intact: starting the product changed nothing
+        ASSERT_TRUE( world.HasInstalledRelease( "svc", Product, 1 ) );
+
+        // a plan that waits for the exit: the output of the product, and its exit code
+        spec.targets[ 0 ].launch = "{ \"executable\": \"bin/service\", \"waitForExit\": true, \"detach\": false, \"exitTimeoutMs\": 30000 }";
+        ASSERT_TRUE( world.WriteConfig( spec ) );
+        ASSERT_TRUE( 0 == world.Run( "launch", "svc", run ) );
+        ASSERT_TRUE( run.Has( "it ended with the exit code 0" ) && run.Has( "gup-svc 1" ) );
+
+        // a product that ends with an error ends the verb with an error
+        const CORE::CString failing = world.GetInstalledFile( "svc", "bin/fails" );
+        ASSERT_TRUE( WriteTextFile( failing, "#!/bin/sh\nexit 3\n" ) );
+        CORE::CResourceMetaData executable;
+        executable.hasIsExecutable = true;
+        executable.isExecutable = true;
+        ASSERT_TRUE( CORE::SetFileMetaData( failing, executable ) );
+        spec.targets[ 0 ].launch = "{ \"executable\": \"bin/fails\", \"waitForExit\": true }";
+        ASSERT_TRUE( world.WriteConfig( spec ) );
+        ASSERT_TRUE( 1 == world.Run( "launch", "svc", run ) && run.Has( "exit code 3" ) );
+
+        // the plan of the platform of this machine decides which file runs
+        spec.targets[ 0 ].launch = "{ \"executable\": \"bin/not-there\", \"waitForExit\": true, \"detach\": false, \"platforms\": { \"" + CORE::GetPlatformName() + "\": { \"executable\": \"bin/service\" } } }";
+        ASSERT_TRUE( world.WriteConfig( spec ) );
+        ASSERT_TRUE( 0 == world.Run( "launch", "svc", run ) && run.Has( "gup-svc 1" ) );
+
+        // no plan: not for this target; a plan that names a file that is not there: a failure with the reason
+        ASSERT_TRUE( world.WriteConfig( OneServiceTarget() ) );
+        ASSERT_TRUE( 2 == world.Run( "launch", "svc", run ) && run.Has( "no launch plan" ) );
+        spec.targets[ 0 ].launch = "{ \"executable\": \"bin/not-there\" }";
+        ASSERT_TRUE( world.WriteConfig( spec ) );
+        ASSERT_TRUE( 1 == world.Run( "launch", "svc", run ) && run.Has( "launch svc: failed" ) && run.Has( "not-there" ) );
+        ASSERT_TRUE( 2 == world.Run( "launch", "nobody", run ) && run.Has( "there is no target \"nobody\"" ) );
+
+        // a plan that leaves the install is no valid setting: validate and every other verb refuse it
+        spec.targets[ 0 ].launch = "{ \"executable\": \"../outside\" }";
+        ASSERT_TRUE( world.WriteConfig( spec ) );
+        ASSERT_TRUE( 1 == world.Run( "validate", CORE::CString::Empty, run ) && run.Has( "launch plan" ) && run.Has( "../outside" ) );
+        ASSERT_TRUE( 1 == world.Run( "status", CORE::CString::Empty, run ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: validate says what the launch plan starts on this platform" )
+    try
+    {
+        CServiceWorld world( "LaunchValidate" );
+        SConfigSpec spec = OneServiceTarget();
+        spec.targets[ 0 ].launch = "{ \"executable\": \"bin/service\", \"arguments\": [ \"-a\" ], \"waitForExit\": true }";
+        ASSERT_TRUE( world.IsReady() && world.WriteConfig( spec ) );
+        SToolRun run;
+        ASSERT_TRUE( 0 == world.Run( "validate", CORE::CString::Empty, run ) );
+        ASSERT_TRUE( run.Has( "launch plan: bin/service with 1 arguments, waits for the exit, detached" ) );
+        spec.targets[ 0 ].launch = "{ \"platforms\": { \"nosuchplatform\": { \"executable\": \"bin/other\" } } }";
+        ASSERT_TRUE( world.WriteConfig( spec ) );
+        ASSERT_TRUE( 0 == world.Run( "validate", CORE::CString::Empty, run ) && run.Has( "launch plan: none for this platform" ) );
     }
     catch ( ... )
     {

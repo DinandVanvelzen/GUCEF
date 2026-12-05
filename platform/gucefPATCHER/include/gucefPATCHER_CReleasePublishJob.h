@@ -79,6 +79,11 @@
 #define GUCEF_PATCHER_CSIGNEDDOCUMENT_H
 #endif /* GUCEF_PATCHER_CSIGNEDDOCUMENT_H ? */
 
+#ifndef GUCEF_PATCHER_CCONTENTUPDATEREGISTRY_H
+#include "gucefPATCHER_CContentUpdateRegistry.h"
+#define GUCEF_PATCHER_CCONTENTUPDATEREGISTRY_H
+#endif /* GUCEF_PATCHER_CCONTENTUPDATEREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -171,6 +176,8 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublishJob : public CORE::CTSharedObjCrea
         CORE::CString encoding;
         UInt64 storedSize;
         SFile* sameContentAs;                   /**< another file of the release with this content, which owns the blob */
+        bool isPackDelta;                       /**< not a file of the release: the delta file of a link of a pack, named in the manifest by its view path */
+        UInt32 packIndex;                       /**< isPackDelta: the pack (SPack) whose new link this is */
         TUnitVector units;
         CORE::CFutureResult::TFutureResultVector futures;
 
@@ -179,6 +186,22 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublishJob : public CORE::CTSharedObjCrea
         void ClearUnits( void );
     };
     typedef GUCEF::vector< SFile* > TFileVector;
+
+    /** A pack of the release: the file, its version and the links of its chain (notes of the delta packs, section 12.7) */
+    struct GUCEF_PATCHER_EXPORT_CPP SPack
+    {
+        UInt32 fileIndex;                       /**< the SFile of the pack */
+        CORE::CString target;
+        CORE::CString kind;
+        CORE::CString version;
+        TReleasePackDeltaVector carried;        /**< links of the previous release that lead to the previous version, oldest first */
+        bool hasNewLink;
+        CORE::CString newFromVersion;
+        CORE::CString newToVersion;
+        UInt32 newLinkFileIndex;                /**< the SFile of the delta file of the new link */
+        SPack( void );
+    };
+    typedef GUCEF::vector< SPack > TPackVector;
 
     CReleasePublishJob( void );
 
@@ -195,6 +218,9 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublishJob : public CORE::CTSharedObjCrea
 
     /** The future that RunAsync() completes; a cancellation requested on it stops the job */
     void SetFutureSource( const CORE::CFutureResultSource& source );
+
+    /** The strategies that make the deltas of packs, not owned; GUCEF_NULL, the default, publishes every file as it is */
+    void SetContentUpdateRegistry( const CContentUpdateRegistry* registry );
 
     /** The work of a pool task */
     bool RunUnit( SUnit* unit );
@@ -221,6 +247,11 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublishJob : public CORE::CTSharedObjCrea
     bool PrepareSettings( CReleasePublishResult& result );
     bool ReadCurrentPointer( const CReleaseRepository& repository, CReleasePublishResult& result );
     bool Scan( CReleasePublishResult& result );
+    bool PreparePacks( const CReleaseRepository& repository, CReleasePublishResult& result );
+    void PreparePack( const CReleaseRepository& repository, IContentUpdateStrategy& strategy, const CReleaseManifest* previous,
+                      UInt32 fileIndex, UInt32& packCounter, CReleasePublishResult& result );
+    bool LoadPreviousManifest( const CReleaseRepository& repository, CReleaseManifest& manifest );
+    bool ExtractBlob( const CReleaseRepository& repository, const CReleaseFileEntry& entry, const CORE::CString& targetVfsPath, CORE::CString& error );
     bool ProcessFiles( const CReleaseRepository& repository, CReleasePublishResult& result );
     bool StartHashing( SFile& file );
     bool FinishHashing( SFile& file, const CReleaseRepository& repository, CReleasePublishResult& result );
@@ -259,6 +290,11 @@ class GUCEF_PATCHER_EXPORT_CPP CReleasePublishJob : public CORE::CTSharedObjCrea
     UInt32 m_maxFilesInFlight;
     CORE::ThreadPoolPtr m_cpuPool;
     TFileVector m_files;
+    const CContentUpdateRegistry* m_contentRegistry;
+    TPackVector m_packs;
+    CORE::CString m_packScratch;
+    UInt32 m_packDeltasMade;
+    UInt64 m_packDeltaBytes;
     TBlobOwnerMap m_blobOwners;
     CORE::CFutureResultGroup m_inFlight;
     CReleasePublishProgress m_progress;
