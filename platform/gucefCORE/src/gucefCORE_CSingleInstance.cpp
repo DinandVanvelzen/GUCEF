@@ -210,6 +210,16 @@ LockNative( int fd, bool wait )
     }
 }
 
+#else
+
+/** The size of a file, -1 when it is not there: this platform has no single instance support, so there is no command file */
+static Int64
+SizeOfNative( const CString& path )
+{GUCEF_TRACE;
+
+    return -1;
+}
+
 #endif
 
 /*-------------------------------------------------------------------------*/
