@@ -9,8 +9,11 @@
 #   DISPLAY_NAME  what people see the bot as
 #   DAILY_TOKENS  tokens a person may use per day, 0: no limit
 #   MAX_TOKENS, EFFORT (anthropic)
+#   VOICE         Matrix: the voice of the speech synthesis service the bot talks with in a call; empty: it answers a
+#                 call in text. With it: VOICE_LANGUAGES, VOICE_ENGLISH (en-GB or en-US), CALL_PROMPT
 
 CHATHUB_LLM_NAMESPACE="llm"
+source "$(dirname "${BASH_SOURCE[0]}")/voice-defaults.sh"
 
 # The default of one setting of a bot, empty when there is none.
 #   chathub_bot_default <bot> <key> <daily tokens default of the bots of the cloud> <prefix of the names of the API keys: IRC, MATRIX>
@@ -23,6 +26,16 @@ chathub_bot_default()
         qwen:DISPLAY_NAME) value="Qwen, running on our own server" ;;
         qwen:DAILY_TOKENS) value="0" ;;
         qwen:MAX_TOKENS) value="2048" ;;
+        jarvis:VENDOR) value="llamacpp" ;;
+        jarvis:BASE_URL) value="http://llama-server.${CHATHUB_LLM_NAMESPACE}.svc.cluster.local:8080/v1" ;;
+        jarvis:DISPLAY_NAME) value="${CHATHUB_VOICE_NAME}, the voice assistant of this home" ;;
+        jarvis:DAILY_TOKENS) value="0" ;;
+        jarvis:MAX_TOKENS) value="${CHATHUB_VOICE_MAX_TOKENS}" ;;
+        jarvis:VOICE) value="${CHATHUB_VOICE_VOICE}" ;;
+        jarvis:VOICE_LANGUAGES) value="${CHATHUB_VOICE_LANGUAGES}" ;;
+        jarvis:VOICE_ENGLISH) [ "${CHATHUB_VOICE_ENGLISH}" = "en_us" ] && value="en-US" || value="en-GB" ;;
+        jarvis:CALL_PROMPT) value="${CHATHUB_VOICE_SYSTEM_PROMPT}" ;;
+        *:VOICE_ENGLISH) value="en-GB" ;;
         claude:VENDOR) value="anthropic" ;;
         claude:BASE_URL) value="https://api.anthropic.com/v1" ;;
         claude:MODEL) value="claude-opus-5-5" ;;

@@ -40,7 +40,6 @@ SChatAudio::SChatAudio( void )
     , durationInMs( 0 )
     , hasBytes( false )
     , bytes()
-    , quietWhenSilent( false )
 {
 }
 

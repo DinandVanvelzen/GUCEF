@@ -35,10 +35,10 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefAUDIO", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefVFS", "gucefWEB" } )
+links( { "gucefAUDIO", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefSPEECH", "gucefVFS", "gucefWEB" } )
 
 configuration( {} )
-links( { "gucefAUDIO", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefVFS", "gucefWEB" } )
+links( { "gucefAUDIO", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefMT", "gucefSPEECH", "gucefVFS", "gucefWEB" } )
 
 
 configuration( {} )
@@ -50,14 +50,13 @@ vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/gucefChatHub_BotSettings.h",
   "include/gucefChatHub_CBotCall.h",
+  "include/gucefChatHub_CCallMedia.h",
   "include/gucefChatHub_CIrcBackend.h",
   "include/gucefChatHub_CMatrixBackend.h",
-  "include/gucefChatHub_CUtteranceCollector.h",
   "include/gucefChatHub_HttpJson.h",
   "include/gucefChatHub_IChatBackend.h",
   "include/gucefChatHub_LlmBot.h",
   "include/gucefChatHub_LlmVendorClient.h",
-  "include/gucefChatHub_SpeechToText.h",
   "include/gucefChatHub_TextUtils.h"
  } )
 
@@ -67,21 +66,20 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/gucefChatHub_CBotCall.cpp",
+  "src/gucefChatHub_CCallMedia.cpp",
   "src/gucefChatHub_CIrcBackend.cpp",
   "src/gucefChatHub_CMatrixBackend.cpp",
-  "src/gucefChatHub_CUtteranceCollector.cpp",
   "src/gucefChatHub_HttpJson.cpp",
   "src/gucefChatHub_IChatBackend.cpp",
   "src/gucefChatHub_LlmBot.cpp",
   "src/gucefChatHub_LlmVendorClient.cpp",
-  "src/gucefChatHub_SpeechToText.cpp",
   "src/gucefChatHub_TextUtils.cpp",
   "src/gucefChatHub_main.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "include" } )
+includedirs( { "../../common/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSPEECH/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )

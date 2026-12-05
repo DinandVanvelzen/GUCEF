@@ -22,14 +22,13 @@ LOCAL_MODULE := gucefChatHub
 
 LOCAL_SRC_FILES := \
   src/gucefChatHub_CBotCall.cpp \
+  src/gucefChatHub_CCallMedia.cpp \
   src/gucefChatHub_CIrcBackend.cpp \
   src/gucefChatHub_CMatrixBackend.cpp \
-  src/gucefChatHub_CUtteranceCollector.cpp \
   src/gucefChatHub_HttpJson.cpp \
   src/gucefChatHub_IChatBackend.cpp \
   src/gucefChatHub_LlmBot.cpp \
   src/gucefChatHub_LlmVendorClient.cpp \
-  src/gucefChatHub_SpeechToText.cpp \
   src/gucefChatHub_TextUtils.cpp \
   src/gucefChatHub_main.cpp
 
@@ -46,6 +45,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefSPEECH/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../platform/gucefWEB/include
 
@@ -58,6 +58,7 @@ LOCAL_SHARED_LIBRARIES := \
   gucefCOMCORE \
   gucefCORE \
   gucefMT \
+  gucefSPEECH \
   gucefVFS \
   gucefWEB
 

@@ -14,27 +14,25 @@
 set( HEADER_FILES 
   include/gucefChatHub_BotSettings.h
   include/gucefChatHub_CBotCall.h
+  include/gucefChatHub_CCallMedia.h
   include/gucefChatHub_CIrcBackend.h
   include/gucefChatHub_CMatrixBackend.h
-  include/gucefChatHub_CUtteranceCollector.h
   include/gucefChatHub_HttpJson.h
   include/gucefChatHub_IChatBackend.h
   include/gucefChatHub_LlmBot.h
   include/gucefChatHub_LlmVendorClient.h
-  include/gucefChatHub_SpeechToText.h
   include/gucefChatHub_TextUtils.h
 )
 
 set( SOURCE_FILES 
   src/gucefChatHub_CBotCall.cpp
+  src/gucefChatHub_CCallMedia.cpp
   src/gucefChatHub_CIrcBackend.cpp
   src/gucefChatHub_CMatrixBackend.cpp
-  src/gucefChatHub_CUtteranceCollector.cpp
   src/gucefChatHub_HttpJson.cpp
   src/gucefChatHub_IChatBackend.cpp
   src/gucefChatHub_LlmBot.cpp
   src/gucefChatHub_LlmVendorClient.cpp
-  src/gucefChatHub_SpeechToText.cpp
   src/gucefChatHub_TextUtils.cpp
   src/gucefChatHub_main.cpp
 )
@@ -54,11 +52,11 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefAUDIO gucefCOM gucefCOMCORE gucefCORE gucefMT gucefVFS gucefWEB )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCOM gucefCOMCORE gucefCORE gucefMT gucefVFS gucefWEB )
+add_dependencies( ${MODULE_NAME} gucefAUDIO gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefVFS gucefWEB )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCOM gucefCOMCORE gucefCORE gucefMT gucefSPEECH gucefVFS gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=gucefChatHub;MODULE_NAME=gucefChatHub" )
 
-include_directories( ../../common/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include include )
+include_directories( ../../common/include ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefSPEECH/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )

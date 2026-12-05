@@ -62,3 +62,4 @@ gucefMT_TestApp_Log.txt
 
 gucefMT_TestApp_Results.xml
 infra/k3s/llm/models.local/
+infra/k3s/postgresql/sealed-secret.yaml

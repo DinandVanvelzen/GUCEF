@@ -90,8 +90,16 @@ account of its own. It is the program of the IRC server (`../irc`) with the Matr
 
 Call a bot from Element in a private chat with it (the phone or the call button of the chat). The hub answers the call
 itself (WebRTC, `CWebRtcEndpoint` of `gucefWEB`), cuts what you say out of the audio, has the speech to text service turn
-it into text and posts what it heard and the answer in the chat. The bot does not speak: its answers are text.
+it into text and posts what it heard and the answer in the chat.
 
+A bot with a voice answers aloud when the speech synthesis service (`../tts`) is installed: **jarvis** is the voice
+assistant of the voice page (`../voice`), with the same voice, languages and prompt (`../chathub/voice-defaults.sh`). It
+greets you when the call connects and speaks its answer while the model writes it. Speaking over it pauses it, and what
+you say then is the next question; `!stop` in the chat also stops it. The call and the private chat are one
+conversation, and the bot remembers of a spoken answer what you heard of it. Give another bot a voice with
+`MATRIX_BOT_<NAME>_VOICE`; without a voice or without `../tts` a bot answers calls in text.
+
+- `MATRIX_TTS=auto` (default) lets bots speak when `../tts` is there; `enabled` insists on it, `none` turns speaking off.
 - `MATRIX_CALLS=auto` (default) turns calls on when the speech to text service is there; `enabled` insists on it, `none` turns them off.
 - The media comes in on one UDP port of the node: `MATRIX_CALLS_PORT` (default 30510, a hostPort of the hub). The phone
   has to reach `MATRIX_CALLS_ADDRESS` (default the address of the node) on that port: on the home network, or over a VPN.

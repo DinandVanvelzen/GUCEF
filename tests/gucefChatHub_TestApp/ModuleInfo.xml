@@ -8,6 +8,7 @@
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefMT" />
+            <Dependency Name="gucefSPEECH" />
             <Dependency Name="gucefWEB" />
         </Dependencies>
         <Linker>
@@ -16,6 +17,7 @@
             <Dependency Name="gucefCOMCORE" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefMT" />
+            <Dependency Name="gucefSPEECH" />
             <Dependency Name="gucefWEB" />
         </Linker>
         <Preprocessor>
@@ -28,6 +30,8 @@
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
             <RuntimeDependency Name="audiovoicecodecOPUS" />
+            <RuntimeDependency Name="speechpluginOPENAI" />
+            <RuntimeDependency Name="speechpluginZONOS" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

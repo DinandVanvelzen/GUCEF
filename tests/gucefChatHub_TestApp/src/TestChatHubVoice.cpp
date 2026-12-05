@@ -85,8 +85,11 @@
 #define GUCEF_WEB_CSTUNMESSAGE_H
 #endif /* GUCEF_WEB_CSTUNMESSAGE_H ? */
 
-#include "gucefChatHub_SpeechToText.h"
-#include "gucefChatHub_CUtteranceCollector.h"
+#ifndef GUCEF_AUDIO_CVOICEDECODER_H
+#include "gucefAUDIO_CVoiceDecoder.h"
+#define GUCEF_AUDIO_CVOICEDECODER_H
+#endif /* GUCEF_AUDIO_CVOICEDECODER_H ? */
+
 #include "gucefChatHub_LlmBot.h"
 #include "TestChatHubSupport.h"
 #include "TestChatHub.h"
@@ -122,14 +125,16 @@ namespace {
 static const char* ThreadPoolName = "gucefChatHubVoiceTest";
 
 /**
- *  A model API (POST /v1/chat/completions, OpenAI style) and a speech to text service (POST /v1/audio/transcriptions),
- *  both on one server. The model answers "answer <n>"; the service hears "what is the weather" unless told otherwise.
+ *  A model API (POST /v1/chat/completions, OpenAI style, streamed when asked to), a speech to text service (POST
+ *  /v1/audio/transcriptions) and a speech synthesis service (POST /v1/audio/speech), all on one server. The model
+ *  answers "answer <n>"; the service hears "what is the weather" unless told otherwise; every text is spoken as one
+ *  second of a tone.
  */
 class CFakeServices : public IFakeHttpHandler
 {
     public:
 
-    CFakeServices( void ) : lock(), modelBodies(), speechBodies(), speechStatus( 200 ), speechText( " what is the weather " ), modelCalls( 0 ) {}
+    CFakeServices( void ) : lock(), modelBodies(), speechBodies(), speechStatus( 200 ), speechText( " what is the weather " ), modelCalls( 0 ), spokenBodies() {}
 
     virtual void OnHttpRequest( const WEB::CHttpRequestData& request, WEB::CHttpResponseData& response ) GUCEF_VIRTUAL_OVERRIDE
     {
@@ -138,8 +143,17 @@ class CFakeServices : public IFakeHttpHandler
         {
             ++modelCalls;
             modelBodies.push_back( BodyOf( request ) );
-            RespondJson( response, 200, "{\"model\":\"fake-model\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"answer " +
-                         CORE::UInt32ToString( modelCalls ) + "\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7}}" );
+            const CORE::CString answer = "answer " + CORE::UInt32ToString( modelCalls );
+            if ( Contains( modelBodies.back(), "stream_options" ) )
+            {
+                RespondBytes( response, 200, "text/event-stream",
+                              "data: {\"model\":\"fake-model\",\"choices\":[{\"delta\":{\"content\":\"" + answer + "\"}}]}\n\n"
+                              "data: {\"model\":\"fake-model\",\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7}}\n\n"
+                              "data: [DONE]\n\n" );
+                return;
+            }
+            RespondJson( response, 200, "{\"model\":\"fake-model\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"" + answer +
+                         "\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7}}" );
             return;
         }
         if ( Contains( request.requestUri, "/v1/audio/transcriptions" ) )
@@ -153,11 +167,26 @@ class CFakeServices : public IFakeHttpHandler
             RespondJson( response, 200, "{\"text\":\"" + speechText + "\",\"language\":\"en\"}" );
             return;
         }
+        if ( Contains( request.requestUri, "/v1/audio/speech" ) )
+        {
+            spokenBodies.push_back( BodyOf( request ) );
+            // one second of 16 bit mono at 24 kHz
+            std::vector< Int16 > pcm( 24000 );
+            for ( size_t i=0; i<pcm.size(); ++i )
+                pcm[ i ] = (Int16) ( 8000.0 * sin( 6.283185307179586 * 440.0 * i / 24000.0 ) );
+            response.statusCode = 200;
+            response.content.Clear( true );
+            response.contentType = "audio/pcm";
+            response.content.CopyFrom( (UInt32) ( pcm.size() * sizeof( Int16 ) ), &pcm[ 0 ] );
+            return;
+        }
         RespondJson( response, 404, "{\"error\":\"unknown\"}" );
     }
 
     CORE::CString LastModelBody( void ) { MT::CScopeMutex l( lock ); return modelBodies.empty() ? CORE::CString::Empty : modelBodies.back(); }
     CORE::CString LastSpeechBody( void ) { MT::CScopeMutex l( lock ); return speechBodies.empty() ? CORE::CString::Empty : speechBodies.back(); }
+    UInt32 SpokenCalls( void ) { MT::CScopeMutex l( lock ); return (UInt32) spokenBodies.size(); }
+    CORE::CString AllSpokenBodies( void ) { MT::CScopeMutex l( lock ); CORE::CString all; for ( size_t i=0; i<spokenBodies.size(); ++i ) all += spokenBodies[ i ]; return all; }
     UInt32 SpeechCalls( void ) { MT::CScopeMutex l( lock ); return (UInt32) speechBodies.size(); }
     void SetSpeech( int status, const CORE::CString& text ) { MT::CScopeMutex l( lock ); speechStatus = status; speechText = text; }
 
@@ -167,27 +196,7 @@ class CFakeServices : public IFakeHttpHandler
     int speechStatus;
     CORE::CString speechText;
     UInt32 modelCalls;
-};
-
-/*-------------------------------------------------------------------------*/
-
-/** Collects the utterances */
-class CCollectingUtterances : public IUtteranceSink
-{
-    public:
-
-    CCollectingUtterances( void ) : durations(), files() {}
-
-    virtual void OnUtterance( const CORE::CDynamicBuffer& wavFile, UInt32 durationInMs ) GUCEF_VIRTUAL_OVERRIDE
-    {
-        durations.push_back( durationInMs );
-        CORE::CDynamicBuffer copy;
-        copy.CopyFrom( wavFile, 0 );
-        files.push_back( copy );
-    }
-
-    std::vector< UInt32 > durations;
-    std::vector< CORE::CDynamicBuffer > files;
+    std::vector< CORE::CString > spokenBodies;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -223,18 +232,6 @@ class CTestStream
     double m_phase;
     UInt32 m_noise;
 };
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-ReadLE( const CORE::CDynamicBuffer& file, UInt32 offset, int bytes )
-{
-    UInt32 value = 0;
-    const unsigned char* data = (const unsigned char*) file.GetConstBufferPtr();
-    for ( int i=0; i<bytes; ++i )
-        value |= (UInt32) data[ offset + i ] << ( 8 * i );
-    return value;
-}
 
 
 /*-------------------------------------------------------------------------*/
@@ -292,6 +289,9 @@ class CTestCaller : public CORE::CObservingNotifier
     UInt32 timestamp;
     UInt16 endpointPort;
     UInt16 callerPort;
+    UInt32 rtpReceived;                 /**< packets of the bot that decrypted and authenticated */
+    Float32 loudestHeard;               /**< the peak of what they decode to */
+    AUDIO::TVoiceDecoderPtr decoder;
 
     CTestCaller( const COMCORE::COpenSslTlsProvider& provider, UInt16 endpointPort_, UInt16 callerPort_ )
         : CORE::CObservingNotifier()
@@ -299,7 +299,7 @@ class CTestCaller : public CORE::CObservingNotifier
         , dtlsContext( GUCEF_NULL ), dtls( GUCEF_NULL ), sending(), receiving()
         , endpoint( "127.0.0.1", endpointPort_ )
         , checksAnswered( 0 ), established( false ), sequence( 500 ), timestamp( 96000 )
-        , endpointPort( endpointPort_ ), callerPort( callerPort_ )
+        , endpointPort( endpointPort_ ), callerPort( callerPort_ ), rtpReceived( 0 ), loudestHeard( 0.0f ), decoder()
     {
         CORE::CString error;
         dtlsContext = WEB::CWebRtcDtlsContext::Create( provider, error );
@@ -382,9 +382,32 @@ class CTestCaller : public CORE::CObservingNotifier
             timestamp += frame;
             // the packets of a short stretch go out together, the pulse generator lets the receiver keep up
             if ( 0 == ( sequence % 10 ) )
+            {
                 CORE::CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
+                MT::ThreadDelay( 10 );
+            }
         }
         return true;
+    }
+
+    void Hear( const UInt8* payload, UInt32 size )
+    {
+        if ( decoder.IsNULL() )
+        {
+            AUDIO::CVoiceCodecConfig config;
+            config.SetCodec( "opus" );
+            config.SetSampleRate( 48000 );
+            config.SetChannels( 1 );
+            if ( !AUDIO::CAudioGlobal::Instance()->GetVoiceCodecRegistry().CreateDecoder( config, decoder ) || decoder.IsNULL() )
+                return;
+        }
+        std::vector< Float32 > pcm( 5760 );
+        const Int32 made = decoder->Decode( payload, size, &pcm[ 0 ], (UInt32) pcm.size() );
+        for ( Int32 n=0; n<made; ++n )
+        {
+            if ( fabsf( pcm[ n ] ) > loudestHeard )
+                loudestHeard = fabsf( pcm[ n ] );
+        }
     }
 
     protected:
@@ -406,6 +429,17 @@ class CTestCaller : public CORE::CObservingNotifier
                 WEB::CStunMessage response;
                 if ( response.Read( bytes, size ) && WEB::CStunMessage::BindingSuccessResponse == response.GetType() && response.HasValidIntegrity( answerPwd ) )
                     ++checksAnswered;
+            }
+            else
+            if ( bytes[ 0 ] >= 128 && bytes[ 0 ] <= 191 && established && size > 12 )
+            {
+                std::vector< UInt8 > packet( bytes, bytes + size );
+                UInt32 packetSize = size;
+                if ( receiving.Unprotect( &packet[ 0 ], packetSize ) && packetSize > 12 )
+                {
+                    ++rtpReceived;
+                    Hear( &packet[ 12 ], packetSize - 12 );
+                }
             }
             else
             if ( bytes[ 0 ] >= 20 && bytes[ 0 ] <= 63 && GUCEF_NULL != dtls )
@@ -469,6 +503,36 @@ Spoken( const CORE::CString& who, EChatScope scope )
 
 /*-------------------------------------------------------------------------*/
 
+/** The speech engines of the fake services; without the base url of one there is none */
+SSpeechSettings
+FakeSpeech( const CORE::CString& recognizerUrl, const CORE::CString& synthesizerUrl = CORE::CString::Empty )
+{
+    SSpeechSettings speech;
+    speech.stt.backend = "openai";
+    speech.stt.baseUrl = recognizerUrl;
+    speech.stt.model = "small";
+    speech.stt.timeoutInMs = 10000;
+    speech.tts.backend = "openai";
+    speech.tts.baseUrl = synthesizerUrl;
+    speech.tts.timeoutInMs = 10000;
+    return speech;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Lets the application pulse for a while */
+void
+Pump( UInt32 durationInMs )
+{
+    for ( UInt32 waitedInMs=0; waitedInMs<durationInMs; waitedInMs+=20 )
+    {
+        CORE::CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
+        MT::ThreadDelay( 20 );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 WaitForReplies( CFakeBackend* backend, UInt32 count, UInt32 timeoutInMs )
 {
@@ -498,178 +562,6 @@ PerformChatHubVoiceTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "ChatHubVoice" );
 
-    GUCEF_TESTFW_TESTCASE( "Test: a multipart body holds the text fields and the file with the boundaries around them" )
-        try
-        {
-            CORE::CString::StringMap fields;
-            fields[ "model" ] = "whisper-small";
-            fields[ "language" ] = "nl";
-            CORE::CDynamicBuffer file;
-            file.Append( "AB\0CD", 5 );
-            CORE::CDynamicBuffer body;
-            BuildMultipartBody( fields, "file", "voice \"1\".ogg", "audio/ogg", file, "XYZ", body );
-            const CORE::CString text( std::string( (const char*) body.GetConstBufferPtr(), body.GetDataSize() ) );
-            ASSERT_TRUE( Contains( text, "--XYZ\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nnl\r\n" ) );
-            ASSERT_TRUE( Contains( text, "name=\"model\"\r\n\r\nwhisper-small\r\n" ) );
-            ASSERT_TRUE( Contains( text, "name=\"file\"; filename=\"voice 1.ogg\"\r\nContent-Type: audio/ogg\r\n\r\nAB" ) );
-            ASSERT_TRUE( Contains( text, "\r\n--XYZ--\r\n" ) );
-            // the bytes of the file are in the body as they are, also the zero
-            bool found = false;
-            const char* data = (const char*) body.GetConstBufferPtr();
-            for ( UInt32 i=0; i+5<=body.GetDataSize(); ++i )
-            {
-                if ( 0 == memcmp( data + i, "AB\0CD", 5 ) )
-                    found = true;
-            }
-            ASSERT_TRUE( found );
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END
-
-    GUCEF_TESTFW_TESTCASE( "Test: a recording is sent to the speech to text service and what was said comes back trimmed; a failing service, an empty recording and a recording that is too large give a reason" )
-        try
-        {
-            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
-            CORE::CCoreGlobal::Instance();
-            WEB::CWebGlobal::Instance();
-            CFakeServices services;
-            CFakeHttpServer http( &services );
-            ASSERT_TRUE( http.Start() );
-
-            SSttSettings stt;
-            stt.baseUrl = http.GetUrl() + "/v1";
-            stt.model = "Systran/faster-whisper-small";
-            stt.language = "en";
-            stt.timeoutInMs = 10000;
-            stt.maxAudioBytes = 1000;
-            ASSERT_TRUE( stt.IsEnabled() );
-
-            CORE::CDynamicBuffer audio;
-            audio.Append( "OggS-voice-bytes", 16 );
-            SSttResult result;
-            ASSERT_TRUE( Transcribe( stt, audio, "voice.ogg", "audio/ogg", result ) );
-            ASSERT_TRUE( result.text == "what is the weather" && result.language == "en" );
-            const CORE::CString sent = services.LastSpeechBody();
-            ASSERT_TRUE( Contains( sent, "name=\"model\"\r\n\r\nSystran/faster-whisper-small" ) && Contains( sent, "name=\"language\"\r\n\r\nen" ) );
-            ASSERT_TRUE( Contains( sent, "filename=\"voice.ogg\"" ) && Contains( sent, "OggS-voice-bytes" ) );
-
-            services.SetSpeech( 500, "" );
-            SSttResult failed;
-            ASSERT_FALSE( Transcribe( stt, audio, "voice.ogg", "audio/ogg", failed ) );
-            ASSERT_TRUE( Contains( failed.error, "500" ) && Contains( failed.error, "the model is not loaded" ) );
-
-            services.SetSpeech( 200, " " );
-            SSttResult silent;
-            ASSERT_TRUE( Transcribe( stt, audio, "voice.ogg", "audio/ogg", silent ) && silent.text.IsNULLOrEmpty() );
-
-            CORE::CDynamicBuffer empty;
-            SSttResult none;
-            ASSERT_FALSE( Transcribe( stt, empty, "voice.ogg", "audio/ogg", none ) );
-            ASSERT_FALSE( none.error.IsNULLOrEmpty() );
-            CORE::CDynamicBuffer large;
-            for ( int i=0; i<200; ++i )
-                large.Append( "0123456789", 10 );
-            SSttResult tooLarge;
-            ASSERT_FALSE( Transcribe( stt, large, "voice.ogg", "audio/ogg", tooLarge ) );
-            ASSERT_TRUE( Contains( tooLarge.error, "too large" ) );
-            SSttSettings disabled;
-            SSttResult off;
-            ASSERT_FALSE( disabled.IsEnabled() || Transcribe( disabled, audio, "voice.ogg", "audio/ogg", off ) );
-            http.Stop();
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END
-
-    GUCEF_TESTFW_TESTCASE( "Test: a stream of speech is cut into utterances at the pauses, as WAV files; a click is dropped, long speech is cut at the maximum, the end of the stream ends an utterance" )
-        try
-        {
-            const UInt32 rate = 16000;
-            AUDIO::CVoiceActivitySettings settings;
-
-            // two phrases with a pause between them, and a click that is no speech
-            {
-                CTestStream stream( rate );
-                stream.Silence( 1.0f );
-                stream.Tone( 1.0f );
-                stream.Silence( 1.0f );
-                stream.Tone( 0.02f );
-                stream.Silence( 1.0f );
-                stream.Tone( 0.6f );
-                stream.Silence( 1.0f );
-
-                CCollectingUtterances sink;
-                CUtteranceCollector collector( &sink );
-                ASSERT_TRUE( collector.Initialize( rate, settings ) );
-                ASSERT_TRUE( rate == collector.GetSampleRate() );
-                // blocks of an awkward size
-                const std::vector< Float32 >& samples = stream.Samples();
-                for ( size_t offset=0; offset<samples.size(); offset+=333 )
-                {
-                    const UInt32 count = (UInt32) ( samples.size() - offset < 333 ? samples.size() - offset : 333 );
-                    collector.Process( &samples[ offset ], count );
-                }
-                collector.Flush();
-                ASSERT_TRUE( 2 == sink.durations.size() );
-                if ( 2 == sink.durations.size() )
-                {
-                    // the voice, the audio before it and the pause that ended it
-                    ASSERT_TRUE( sink.durations[ 0 ] > 1000 && sink.durations[ 0 ] < 1800 );
-                    ASSERT_TRUE( sink.durations[ 1 ] > 600 && sink.durations[ 1 ] < 1400 );
-                    const CORE::CDynamicBuffer& file = sink.files[ 0 ];
-                    ASSERT_TRUE( file.GetDataSize() > 44 && 0 == memcmp( file.GetConstBufferPtr(), "RIFF", 4 ) );
-                    ASSERT_TRUE( 0 == memcmp( (const char*) file.GetConstBufferPtr() + 8, "WAVEfmt ", 8 ) && 0 == memcmp( (const char*) file.GetConstBufferPtr() + 36, "data", 4 ) );
-                    ASSERT_TRUE( 1 == ReadLE( file, 22, 2 ) && rate == ReadLE( file, 24, 4 ) && 16 == ReadLE( file, 34, 2 ) );
-                    ASSERT_TRUE( ReadLE( file, 40, 4 ) == file.GetDataSize() - 44 && ReadLE( file, 4, 4 ) == file.GetDataSize() - 8 );
-                    // 16 bit samples: two bytes per frame, the frames the duration says
-                    const UInt32 frames = ( file.GetDataSize() - 44 ) / 2;
-                    ASSERT_TRUE( sink.durations[ 0 ] == (UInt32) ( ( (UInt64) frames * 1000 ) / rate ) );
-                }
-            }
-
-            // speech that goes on is cut at the maximum
-            {
-                CTestStream stream( rate );
-                stream.Silence( 0.5f );
-                stream.Tone( 5.0f );
-                CCollectingUtterances sink;
-                CUtteranceCollector collector( &sink );
-                ASSERT_TRUE( collector.Initialize( rate, settings, 2000, 300, 200 ) );
-                collector.Process( &stream.Samples()[ 0 ], (UInt32) stream.Samples().size() );
-                ASSERT_TRUE( collector.IsSpeaking() );
-                ASSERT_TRUE( sink.durations.size() >= 2 );
-                for ( size_t i=0; i<sink.durations.size(); ++i )
-                    ASSERT_TRUE( sink.durations[ i ] <= 2100 );
-                // the end of the stream passes on what is being said
-                const size_t before = sink.durations.size();
-                collector.Flush();
-                ASSERT_TRUE( sink.durations.size() >= before );
-                ASSERT_FALSE( collector.IsSpeaking() );
-            }
-
-            // 16 bit samples, a stream that is only silence, an unusable rate
-            {
-                CCollectingUtterances sink;
-                CUtteranceCollector collector( &sink );
-                ASSERT_TRUE( collector.Initialize( rate, settings ) );
-                std::vector< Int16 > quiet( rate, 0 );
-                collector.Process( &quiet[ 0 ], rate );
-                collector.Flush();
-                ASSERT_TRUE( sink.durations.empty() );
-                ASSERT_FALSE( collector.Initialize( 100, settings ) );
-            }
-        }
-        catch ( ... )
-        {
-            ERRORHERE;
-        }
-    GUCEF_TESTFW_TESTCASE_END
-
     GUCEF_TESTFW_TESTCASE( "Test: the bot answers what is typed; what is said in a voice message is transcribed, shown as heard and answered; it says why when it cannot listen" )
         try
         {
@@ -687,14 +579,11 @@ PerformChatHubVoiceTests( void )
 
             SBotSettings settings = VoiceBot( true );
             settings.llm.baseUrl = http.GetUrl() + "/v1";
-            SSttSettings stt;
-            stt.baseUrl = http.GetUrl() + "/v1";
-            stt.model = "small";
-            stt.timeoutInMs = 10000;
+            ASSERT_TRUE( EnsureSpeechPlugins() );
 
             CFakeBackend* backend = GUCEF_NEW CFakeBackend();
             backend->SetAudio( "OggS-voice-bytes", CORE::CString::Empty );
-            CLlmBot bot( settings, backend, stt, ThreadPoolName );
+            CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
             ASSERT_TRUE( bot.Start() );
             ASSERT_TRUE( GUCEF_NULL != backend->sink );
 
@@ -780,17 +669,17 @@ PerformChatHubVoiceTests( void )
             CFakeHttpServer http( &services );
             ASSERT_TRUE( http.Start() );
 
-            SSttSettings configured;
-            configured.baseUrl = http.GetUrl() + "/v1";
-            SSttSettings missing;
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+            const SSpeechSettings configured = FakeSpeech( http.GetUrl() + "/v1" );
+            const SSpeechSettings missing = FakeSpeech( CORE::CString::Empty );
             const bool hear[ 2 ] = { false, true };
-            const SSttSettings* stt[ 2 ] = { &configured, &missing };
+            const SSpeechSettings* speech[ 2 ] = { &configured, &missing };
             for ( int i=0; i<2; ++i )
             {
                 SBotSettings settings = VoiceBot( hear[ i ] );
                 settings.llm.baseUrl = http.GetUrl() + "/v1";
                 CFakeBackend* backend = GUCEF_NEW CFakeBackend();
-                CLlmBot bot( settings, backend, *stt[ i ], ThreadPoolName );
+                CLlmBot bot( settings, backend, *speech[ i ], ThreadPoolName );
                 ASSERT_TRUE( bot.Start() );
                 backend->sink->OnChatMessage( Spoken( "alice", CHATSCOPE_PRIVATE ) );
                 const std::vector< CFakeBackend::SReply > replies = backend->GetReplies();
@@ -830,18 +719,15 @@ PerformChatHubVoiceTests( void )
 
             SBotSettings settings = VoiceBot( true );
             settings.llm.baseUrl = http.GetUrl() + "/v1";
-            SSttSettings stt;
-            stt.baseUrl = http.GetUrl() + "/v1";
-            stt.model = "small";
-            stt.timeoutInMs = 10000;
+            ASSERT_TRUE( EnsureSpeechPlugins() );
 
-            WEB::CWebRtcEndpoint endpoint( tlsProvider, CORE::CCoreGlobal::Instance()->GetPulseGenerator() );
+            CCallMedia media( tlsProvider );
             CORE::CString error;
-            ASSERT_TRUE( endpoint.Open( 39880, "127.0.0.1", error ) );
+            ASSERT_TRUE( media.Open( 39880, "127.0.0.1", error ) );
 
             CFakeCallBackend* backend = GUCEF_NEW CFakeCallBackend();
-            CLlmBot bot( settings, backend, stt, ThreadPoolName );
-            bot.SetCallEndpoint( &endpoint );
+            CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1" ), ThreadPoolName );
+            bot.SetCallMedia( &media );
             ASSERT_TRUE( bot.Start() );
 
             CTestCaller caller( tlsProvider, 39880, 39881 );
@@ -888,14 +774,15 @@ PerformChatHubVoiceTests( void )
 
             // the caller hangs up
             backend->sink->OnChatCallEnded( "call1" );
-            ASSERT_TRUE( 0 == endpoint.GetSessionCount() );
+            ASSERT_TRUE( 0 == media.GetSessionCount() );
+            // a bot without a voice sends nothing
+            ASSERT_TRUE( 0 == caller.rtpReceived );
 
             // a call is refused when the bot cannot listen: no speech to text service
             {
                 CFakeCallBackend* deafBackend = GUCEF_NEW CFakeCallBackend();
-                SSttSettings noStt;
-                CLlmBot deafBot( settings, deafBackend, noStt, ThreadPoolName );
-                deafBot.SetCallEndpoint( &endpoint );
+                CLlmBot deafBot( settings, deafBackend, FakeSpeech( CORE::CString::Empty ), ThreadPoolName );
+                deafBot.SetCallMedia( &media );
                 ASSERT_TRUE( deafBot.Start() );
                 SChatCall second = call;
                 second.callId = "call2";
@@ -917,6 +804,109 @@ PerformChatHubVoiceTests( void )
             }
 
             bot.Stop( 5000 );
+            http.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: a bot with a voice greets the caller, answers aloud what is said and remembers the call in the chat" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );
+            GUCEF_TESTFW_SKIP_IF( !EnsureOpusCodec(), "the Opus voice codec plugin is not next to the test application" );
+            CORE::CCoreGlobal::Instance();
+            WEB::CWebGlobal::Instance();
+            COMCORE::COpenSslTlsProvider tlsProvider;
+            CORE::CString dtlsError;
+            WEB::CWebRtcDtlsContext* probe = WEB::CWebRtcDtlsContext::Create( tlsProvider, dtlsError );
+            GUCEF_TESTFW_SKIP_IF( GUCEF_NULL == probe, "WebRTC needs OpenSSL 3" );
+            GUCEF_DELETE probe;
+            ASSERT_TRUE( EnsureSpeechPlugins() );
+
+            CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( ThreadPoolName, true );
+            pool->SetDesiredMinNrOfWorkerThreads( 4 );
+            pool->SetDesiredMaxTotalNrOfThreads( 4 );
+
+            CFakeServices services;
+            CFakeHttpServer http( &services );
+            ASSERT_TRUE( http.Start() );
+
+            SBotSettings settings = VoiceBot( true );
+            settings.llm.baseUrl = http.GetUrl() + "/v1";
+            settings.voice.speak = true;
+
+            CCallMedia media( tlsProvider );
+            CORE::CString error;
+            ASSERT_TRUE( media.Open( 39882, "127.0.0.1", error ) );
+
+            CFakeCallBackend* backend = GUCEF_NEW CFakeCallBackend();
+            CLlmBot bot( settings, backend, FakeSpeech( http.GetUrl() + "/v1", http.GetUrl() + "/v1" ), ThreadPoolName );
+            bot.SetCallMedia( &media );
+            ASSERT_TRUE( bot.Start() );
+
+            CTestCaller caller( tlsProvider, 39882, 39883 );
+            ASSERT_TRUE( caller.Open() );
+
+            SChatCall call;
+            call.callId = "spoken1";
+            call.partyId = "caller-device";
+            call.callVersion = "1";
+            call.offerSdp = caller.BuildOffer();
+            call.senderName = "alice";
+            call.accountId = "alice";
+            call.conversationKey = "private:alice";
+            call.replyTarget = "!dm";
+            backend->sink->OnChatCall( call );
+            ASSERT_TRUE( 1 == backend->answered && 0 == backend->ended );
+            ASSERT_TRUE( Contains( backend->answerSdp, "a=sendrecv" ) && Contains( backend->answerSdp, "a=ssrc:" ) );
+            ASSERT_TRUE( caller.ApplyAnswer( backend->answerSdp ) );
+            caller.SendCheck();
+
+            // the greeting is heard by the caller
+            ASSERT_TRUE( WaitForReplies( backend, 1, 15000 ) );
+            ASSERT_TRUE( Contains( backend->GetReplies()[ 0 ].text, "I answer by voice" ) );
+            Pump( 2500 );
+            ASSERT_TRUE( Contains( services.AllSpokenBodies(), "Hello, this is Bot." ) );
+            const UInt32 greetingPackets = caller.rtpReceived;
+            // one second of speech in packets of 20 ms
+            ASSERT_TRUE( greetingPackets >= 40 && greetingPackets <= 90 );
+            ASSERT_TRUE( caller.loudestHeard > 0.1f );
+
+            // what is said is answered aloud and in the chat
+            CTestStream stream( 48000 );
+            stream.Silence( 0.5f );
+            stream.Tone( 1.5f );
+            stream.Silence( 1.5f );
+            ASSERT_TRUE( caller.SendSpeech( stream.Samples() ) );
+            ASSERT_TRUE( WaitForReplies( backend, 3, 15000 ) );
+            Pump( 3000 );
+            const std::vector< CFakeBackend::SReply > replies = backend->GetReplies();
+            ASSERT_TRUE( 3 == replies.size() );
+            if ( 3 == replies.size() )
+                ASSERT_TRUE( replies[ 1 ].text == "I heard: what is the weather" && replies[ 2 ].text == "answer 1" );
+            ASSERT_TRUE( Contains( services.AllSpokenBodies(), "answer 1" ) );
+            ASSERT_TRUE( caller.rtpReceived >= greetingPackets + 40 );
+            ASSERT_TRUE( Contains( services.LastModelBody(), "read aloud" ) && Contains( services.LastModelBody(), "phone call with alice" ) );
+
+            // the chat goes on where the call was
+            backend->sink->OnChatMessage( Typed( "alice", CHATSCOPE_PRIVATE, "and tomorrow?" ) );
+            ASSERT_TRUE( WaitForReplies( backend, 4, 15000 ) );
+            ASSERT_TRUE( Contains( services.LastModelBody(), "what is the weather" ) && Contains( services.LastModelBody(), "answer 1" ) &&
+                         Contains( services.LastModelBody(), "and tomorrow?" ) );
+
+            // the caller hangs up and nothing more is sent
+            backend->sink->OnChatCallEnded( "spoken1" );
+            ASSERT_TRUE( 0 == media.GetSessionCount() );
+            Pump( 200 );
+            const UInt32 afterHangUp = caller.rtpReceived;
+            Pump( 300 );
+            ASSERT_TRUE( afterHangUp == caller.rtpReceived );
+
+            bot.Stop( 5000 );
+            media.Close();
             http.Stop();
         }
         catch ( ... )

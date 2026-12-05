@@ -6,7 +6,7 @@
 # image, which is not built or imported again.
 #
 #   - build: Release, relocatable, in ~/.cache/gucef-irc-hub/build
-#   - image: the program, its libraries and the plugins (JSON, Opus voice codec) on the Ubuntu
+#   - image: the program, its libraries and the plugins (JSON, Opus voice codec, speech engines) on the Ubuntu
 #     release of this machine (the libraries of the build need its C++ runtime)
 #   - k3s: there is no registry, so the image is imported into the containerd
 #     of k3s on this machine (sudo k3s ctr images import). The hub runs on this
@@ -47,6 +47,11 @@ command -v k3s >/dev/null 2>&1 || fail "k3s is not installed on this machine." "
 [ -d "${TARGET_DIR}" ] || fail "The build target ${TARGET_DIR} does not exist."
 
 mkdir -p "${CACHE_DIR}"
+# CMake refuses a build folder that was configured for another source folder (another checkout or target)
+CACHED_SOURCE="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "${BUILD_DIR}/CMakeCache.txt" 2>/dev/null)"
+if [ -n "${CACHED_SOURCE}" ] && [ "$(realpath -m "${CACHED_SOURCE}")" != "$(realpath -m "${TARGET_DIR}")" ]; then
+    rm -rf "${BUILD_DIR}"
+fi
 echo "Building gucefChatHub from ${GUCEF_ROOT} (log: ${CACHE_DIR}/build.log)"
 # the generated CMake files of GUCEF ask for CMake 2.6; CMake 4 refuses that without a policy minimum
 cmake -S "${TARGET_DIR}" -B "${BUILD_DIR}" -G Ninja \
@@ -62,7 +67,7 @@ rm -rf "${CONTEXT_DIR}"
 mkdir -p "${CONTEXT_DIR}"
 "${GUCEF_ROOT}/infra/k3s/cluster-node-installation-media/stage.sh" \
     --doc "${GUCEF_ROOT}/tools/gucefChatHub/README.md:README.md" \
-    "${BUILD_DIR}" "${CONTEXT_DIR}/stage" gucefChatHub libdstorepluginJSONPARSER.so libaudiovoicecodecOPUS.so >/dev/null || fail "Staging the build failed."
+    "${BUILD_DIR}" "${CONTEXT_DIR}/stage" gucefChatHub libdstorepluginJSONPARSER.so libaudiovoicecodecOPUS.so libspeechpluginOPENAI.so libspeechpluginZONOS.so >/dev/null || fail "Staging the build failed."
 cp "${SCRIPT_DIR}/hub.dockerfile" "${CONTEXT_DIR}/Dockerfile"
 
 UBUNTU_VERSION="$(. /etc/os-release && echo "${VERSION_ID}")"

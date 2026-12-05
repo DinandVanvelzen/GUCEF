@@ -22,9 +22,20 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
+
+#ifndef GUCEF_CORE_COBSERVER_H
+#include "CObserver.h"
+#define GUCEF_CORE_COBSERVER_H
+#endif /* GUCEF_CORE_COBSERVER_H ? */
+
+#ifndef GUCEF_CORE_CTIMER_H
+#include "CTimer.h"
+#define GUCEF_CORE_CTIMER_H
+#endif /* GUCEF_CORE_CTIMER_H ? */
 
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
@@ -86,11 +97,6 @@
 #define GUCEF_WEB_CWEBGLOBAL_H
 #endif /* GUCEF_WEB_CWEBGLOBAL_H ? */
 
-#ifndef GUCEF_WEB_CWEBRTCENDPOINT_H
-#include "gucefWEB_CWebRtcEndpoint.h"
-#define GUCEF_WEB_CWEBRTCENDPOINT_H
-#endif /* GUCEF_WEB_CWEBRTCENDPOINT_H ? */
-
 #ifndef GUCEF_AUDIO_CAUDIOGLOBAL_H
 #include "gucefAUDIO_CAudioGlobal.h"
 #define GUCEF_AUDIO_CAUDIOGLOBAL_H
@@ -100,6 +106,11 @@
 #include "gucefAUDIO_CVoiceCodecRegistry.h"
 #define GUCEF_AUDIO_CVOICECODECREGISTRY_H
 #endif /* GUCEF_AUDIO_CVOICECODECREGISTRY_H ? */
+
+#ifndef GUCEF_SPEECH_CSPEECHGLOBAL_H
+#include "gucefSPEECH_CSpeechGlobal.h"
+#define GUCEF_SPEECH_CSPEECHGLOBAL_H
+#endif /* GUCEF_SPEECH_CSPEECHGLOBAL_H ? */
 
 #include "gucefChatHub_CIrcBackend.h"
 #include "gucefChatHub_CMatrixBackend.h"
@@ -172,6 +183,19 @@ EnsureOpusCodec( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The speech backends the configuration names come from plugins: "openai" and "zonos" from speechpluginOPENAI and -ZONOS */
+static void
+EnsureSpeechPlugin( const CORE::CString& backendName, bool synthesizer )
+{
+    SPEECH::CSpeechGlobal& speech = *SPEECH::CSpeechGlobal::Instance();
+    const bool known = synthesizer ? speech.GetSynthesizerBackendFactory().IsConstructible( backendName )
+                                   : speech.GetRecognizerBackendFactory().IsConstructible( backendName );
+    if ( !known )
+        LoadPluginFromModuleDir( "zonos" == backendName ? "speechpluginZONOS" : "speechpluginOPENAI" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 static CORE::CString
 Attribute( const CORE::CDataNode& node, const char* name, const CORE::CString& defaultValue = CORE::CString::Empty )
 {
@@ -215,6 +239,25 @@ SplitList( const CORE::CString& text, CORE::CString::StringVector& items )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+LoadVoiceSettings( const CORE::CDataNode& node, SBotVoiceSettings& voice )
+{
+    voice.speak = node.GetAttributeValue( "speak" ).AsBool( true );
+    voice.voice = Attribute( node, "voice", voice.voice );
+    voice.language = Attribute( node, "language", voice.language );
+    voice.english = Attribute( node, "english", voice.english );
+    SplitList( Attribute( node, "languages" ), voice.languages );
+    voice.greeting = Attribute( node, "greeting", voice.greeting );
+    voice.bargeIn = Attribute( node, "bargeIn", voice.bargeIn );
+    voice.bargeInInMs = node.GetAttributeValue( "bargeInMs" ).AsUInt32( voice.bargeInInMs );
+    voice.endOfTurnInMs = node.GetAttributeValue( "endOfTurnMs" ).AsUInt32( voice.endOfTurnInMs );
+    voice.callTranscript = node.GetAttributeValue( "callTranscript" ).AsBool( voice.callTranscript );
+    voice.maxCallMinutes = node.GetAttributeValue( "maxCallMinutes" ).AsUInt32( voice.maxCallMinutes );
+    voice.callSystemPrompt = Attribute( node, "callSystemPrompt", voice.callSystemPrompt );
+}
+
+/*-------------------------------------------------------------------------*/
+
 struct SHubConfig
 {
     CORE::CString backend;              /**< "irc" or "matrix" */
@@ -222,14 +265,14 @@ struct SHubConfig
     CORE::CString operName;             /**< irc */
     CORE::CString operPassword;         /**< irc */
     SMatrixSettings matrix;             /**< matrix */
-    SSttSettings stt;
+    SSpeechSettings speech;
     bool callsEnabled;                  /**< matrix: people can call the bots */
     UInt16 callsPort;                   /**< the UDP port of the media of every call */
     CORE::CString callsAddress;         /**< the IPv4 address people reach it at: the node, the router or a VPN address */
     UInt32 threads;
     std::vector< SBotSettings > bots;
 
-    SHubConfig( void ) : backend( "irc" ), server(), operName(), operPassword(), matrix(), stt(), callsEnabled( false ), callsPort( 0 ), callsAddress(), threads( 8 ), bots() {}
+    SHubConfig( void ) : backend( "irc" ), server(), operName(), operPassword(), matrix(), speech(), callsEnabled( false ), callsPort( 0 ), callsAddress(), threads( 8 ), bots() {}
 };
 
 /*-------------------------------------------------------------------------*/
@@ -243,13 +286,19 @@ struct SHubConfig
  *    "operName": "bot", "operPasswordEnv": "NAME_OF_ENV_VAR",
  *    "matrix": { "homeserverUrl": "http://synapse.matrix.svc.cluster.local:8008", "serverName": "chat.example.org",
  *                "syncTimeoutSecs": 10 },                                          matrix
- *    "stt": { "baseUrl": "http://speaches.stt.svc.cluster.local:8000/v1", "model": "Systran/faster-whisper-small",
- *             "apiKeyEnv": "NAME_OF_ENV_VAR", "language": "", "timeoutSecs": 120, "echoTranscript": true },
+ *    "stt": { "backend": "openai", "baseUrl": "http://speaches.stt.svc.cluster.local:8000/v1",
+ *             "model": "Systran/faster-whisper-small", "apiKeyEnv": "NAME_OF_ENV_VAR", "language": "",
+ *             "timeoutSecs": 120, "echoTranscript": true },
+ *    "tts": { "backend": "zonos", "baseUrl": "http://tts.tts.svc.cluster.local:8000/v1", "timeoutSecs": 60 },
+ *    "calls": { "enabled": true, "udpPort": 30510, "announcedAddress": "192.168.1.20" },             matrix
  *    "threads": 8,
  *    "bots": [ { "nick": "qwen", "passwordEnv": "NAME_OF_ENV_VAR", "displayName": "...", "room": "#qwen",
  *                "channels": "#family", "vendor": "llamacpp", "baseUrl": "http://...:8080/v1", "model": "",
  *                "apiKeyEnv": "NAME_OF_ENV_VAR", "effort": "", "maxTokens": 2048, "thinking": false,
- *                "dailyTokens": 0, "maxHistoryTurns": 20, "hearVoice": true, "systemPrompt": "" } ]
+ *                "dailyTokens": 0, "maxHistoryTurns": 20, "hearVoice": true, "systemPrompt": "",
+ *                "voice": { "speak": true, "voice": "Rupert", "language": "", "english": "en-GB", "languages": "en,nl",
+ *                           "greeting": "Hello, this is {name}.", "bargeIn": "pause", "bargeInMs": 300,
+ *                           "endOfTurnMs": 700, "callTranscript": true, "maxCallMinutes": 30, "callSystemPrompt": "" } } ]
  *  }
  *  On Matrix a room is the local part of an alias ("qwen" is #qwen:serverName) or a full alias.
  *  Secrets are not in the file: the attributes ending in Env name the environment variables that hold them.
@@ -322,12 +371,16 @@ LoadHubConfig( const CORE::CString& path, SHubConfig& config, CORE::CString& pro
     const CORE::CDataNode* stt = root.FindChild( "stt" );
     if ( GUCEF_NULL != stt )
     {
-        config.stt.baseUrl = Attribute( *stt, "baseUrl" );
-        config.stt.model = Attribute( *stt, "model" );
-        config.stt.apiKey = SecretFromEnv( *stt, "apiKeyEnv" );
-        config.stt.language = Attribute( *stt, "language" );
-        config.stt.timeoutInMs = stt->GetAttributeValue( "timeoutSecs" ).AsUInt32( config.stt.timeoutInMs / 1000 ) * 1000;
-        config.stt.echoTranscript = stt->GetAttributeValue( "echoTranscript" ).AsBool( true );
+        config.speech.stt.backend = "openai";
+        config.speech.stt.LoadConfig( *stt );
+        config.speech.language = Attribute( *stt, "language" );
+        config.speech.echoTranscript = stt->GetAttributeValue( "echoTranscript" ).AsBool( true );
+    }
+    const CORE::CDataNode* tts = root.FindChild( "tts" );
+    if ( GUCEF_NULL != tts )
+    {
+        config.speech.tts.backend = "openai";
+        config.speech.tts.LoadConfig( *tts );
     }
 
     const CORE::CDataNode* bots = root.FindChild( "bots" );
@@ -355,6 +408,9 @@ LoadHubConfig( const CORE::CString& path, SHubConfig& config, CORE::CString& pro
         bot.maxChannelReplyLines = botNode->GetAttributeValue( "maxChannelReplyLines" ).AsUInt32( bot.maxChannelReplyLines );
         bot.maxPrivateReplyLines = botNode->GetAttributeValue( "maxPrivateReplyLines" ).AsUInt32( bot.maxPrivateReplyLines );
         bot.hearVoice = botNode->GetAttributeValue( "hearVoice" ).AsBool( true );
+        const CORE::CDataNode* voice = botNode->FindChild( "voice" );
+        if ( GUCEF_NULL != voice )
+            LoadVoiceSettings( *voice, bot.voice );
         botNode = botNode->GetNext();
 
         if ( bot.nick.IsNULLOrEmpty() )
@@ -400,12 +456,85 @@ PrintUsage( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** SIGTERM and SIGINT, the way Kubernetes stops the container: only the async-signal-safe stop request */
+/** The signal that asked the hub to stop; 0: none */
+static volatile sig_atomic_t g_stopSignal = 0;
+
+/** SIGTERM and SIGINT, the way Kubernetes stops the container: only noted, the hub acts on it from its pulses */
 static void
 StopSignalHandler( int signal )
 {
-    CORE::CGUCEFApplication::RequestStopFromSignal( signal );
+    g_stopSignal = signal;
 }
+
+/*-------------------------------------------------------------------------*/
+
+/** The bots and the media of their calls */
+class CHub : public CORE::CObserver
+{
+    public:
+
+    explicit CHub( CCallMedia& callMedia )
+        : CORE::CObserver()
+        , bots()
+        , m_callMedia( callMedia )
+        , m_timer( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), 100 )
+    {
+        SubscribeTo( &m_timer );
+        m_timer.SetEnabled( true );
+    }
+
+    virtual ~CHub() GUCEF_VIRTUAL_OVERRIDE
+    {
+        UnsubscribeAllFromObserver();
+        Stop();
+    }
+
+    /**
+     *  Ends the calls and the bots. This has to happen while the application runs: its end stops the threads the bots
+     *  wait for and unloads the plugins their speech engines come from
+     */
+    void Stop( void )
+    {GUCEF_TRACE;
+
+        for ( size_t i=0; i<bots.size(); ++i )
+            bots[ i ]->Stop( StopWaitInMs );
+        for ( size_t i=0; i<bots.size(); ++i )
+            GUCEF_DELETE bots[ i ];
+        bots.clear();
+        m_callMedia.Close();
+    }
+
+    virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        static const CORE::CString classTypeName = "GUCEFChatHub::CHub";
+        return classTypeName;
+    }
+
+    std::vector< CLlmBot* > bots;
+
+    protected:
+
+    virtual void OnNotify( CORE::CNotifier* notifier                 ,
+                           const CORE::CEvent& eventId               ,
+                           CORE::CICloneable* eventData = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( notifier != &m_timer || CORE::CTimer::TimerUpdateEvent != eventId || 0 == g_stopSignal )
+            return;
+        m_timer.SetEnabled( false );
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Stopping" );
+        Stop();
+        CORE::CGUCEFApplication::RequestStopFromSignal( g_stopSignal );
+    }
+
+    private:
+
+    CHub( const CHub& src );
+    CHub& operator=( const CHub& src );
+
+    CCallMedia& m_callMedia;
+    CORE::CTimer m_timer;
+};
 
 /*-------------------------------------------------------------------------*/
 
@@ -480,9 +609,15 @@ GUCEF_OSMAIN_BEGIN
         for ( size_t i=0; i<config.bots.size(); ++i )
             botNicks.push_back( config.bots[ i ].nick );
 
+        // speech: voice messages and calls are heard through a recognizer, bots with a voice speak through a synthesizer
+        if ( !config.speech.stt.baseUrl.IsNULLOrEmpty() )
+            EnsureSpeechPlugin( config.speech.stt.backend, false );
+        if ( !config.speech.tts.baseUrl.IsNULLOrEmpty() )
+            EnsureSpeechPlugin( config.speech.tts.backend, true );
+
         // calls: one UDP port for the media of all of them
         COMCORE::COpenSslTlsProvider tlsProvider;
-        WEB::CWebRtcEndpoint* callEndpoint = GUCEF_NULL;
+        CCallMedia callMedia( tlsProvider );
         if ( config.callsEnabled && "matrix" == config.backend )
         {
             CORE::CString callError;
@@ -496,23 +631,18 @@ GUCEF_OSMAIN_BEGIN
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: The Opus voice codec plugin audiovoicecodecOPUS is not available: calls are off" );
             }
             else
+            if ( callMedia.Open( config.callsPort, config.callsAddress, callError ) )
             {
-                callEndpoint = GUCEF_NEW WEB::CWebRtcEndpoint( tlsProvider, CORE::CCoreGlobal::Instance()->GetPulseGenerator() );
-                if ( callEndpoint->Open( config.callsPort, config.callsAddress, callError ) )
-                {
-                    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Calls are taken on UDP port " + CORE::UInt32ToString( config.callsPort ) +
-                                      ", announced as " + config.callsAddress );
-                }
-                else
-                {
-                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Calls are off: " + callError );
-                    GUCEF_DELETE callEndpoint;
-                    callEndpoint = GUCEF_NULL;
-                }
+                GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Calls are taken on UDP port " + CORE::UInt32ToString( config.callsPort ) +
+                                  ", announced as " + config.callsAddress );
+            }
+            else
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Calls are off: " + callError );
             }
         }
 
-        std::vector< CLlmBot* > bots;
+        CHub hub( callMedia );
         for ( size_t i=0; i<config.bots.size(); ++i )
         {
             CORE::CString::StringVector otherBots;
@@ -526,20 +656,14 @@ GUCEF_OSMAIN_BEGIN
                 backend = GUCEF_NEW CMatrixBackend( config.bots[ i ], config.matrix, otherBots, ThreadPoolName );
             else
                 backend = GUCEF_NEW CIrcBackend( config.bots[ i ], config.server, config.operName, config.operPassword, otherBots );
-            CLlmBot* bot = GUCEF_NEW CLlmBot( config.bots[ i ], backend, config.stt, ThreadPoolName );
-            bot->SetCallEndpoint( callEndpoint );
-            bots.push_back( bot );
+            CLlmBot* bot = GUCEF_NEW CLlmBot( config.bots[ i ], backend, config.speech, ThreadPoolName );
+            bot->SetCallMedia( &callMedia );
+            hub.bots.push_back( bot );
             bot->Start();
         }
 
         exitCode = CORE::CCoreGlobal::Instance()->GetApplication().main( argc, argv, true );
-
-        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Stopping" );
-        for ( size_t i=0; i<bots.size(); ++i )
-            bots[ i ]->Stop( StopWaitInMs );
-        for ( size_t i=0; i<bots.size(); ++i )
-            GUCEF_DELETE bots[ i ];
-        GUCEF_DELETE callEndpoint;
+        hub.Stop();
     }
 
     CORE::CLogStreamScope::FlushLogs();

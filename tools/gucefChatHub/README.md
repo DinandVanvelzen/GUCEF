@@ -25,8 +25,9 @@ builds and deploys it. One hub serves one chat server; run two for both.
   that it cannot listen.
 
 - **Calls** (Matrix, a call of two): the bot answers a call that starts in a private chat with it, hears what is said, shows
-  it (`I heard: ...`) and answers in the chat in text. Needs the `calls` object of the configuration, the speech to text
-  service and the Opus voice codec plugin; without them a call is refused with a message that says so.
+  it (`I heard: ...`) and answers: aloud when the bot has a `voice` and there is a speech synthesis service, and in the
+  chat. Needs the `calls` object of the configuration, the speech to text service and the Opus voice codec plugin;
+  without them a call is refused with a message that says so. `!stop` in the chat stops it talking.
 
 What people write and what the models answer is not logged; the log has one line per answer: bot, person, whether it
 was in a room or a private chat, tokens.
@@ -61,29 +62,38 @@ For Anthropic the hub sends `anthropic-version: 2026-10-21`, the `effort` of the
 by a fallback model the API chooses. A request that is still declined gets the answer "Sorry, I can't help with
 that one."
 
-## Speech to text
+## Speech engines
 
-The `stt` object of the configuration names a service with the OpenAI transcription API (`POST {baseUrl}/audio/transcriptions`,
-multipart form with the fields `file`, `model` and, when set, `language`; the answer is `{"text": "..."}`): the
-Speaches service of `infra/k3s/stt` (faster-whisper in the cluster), whisper.cpp's server, or OpenAI.
+Speech goes through `gucefSPEECH`, whose engines are plugins next to the program. The `stt` object of the
+configuration names the recognizer and the `tts` object the synthesizer: `backend` (`openai`, the default:
+`speechpluginOPENAI`; `zonos`: `speechpluginZONOS`, synthesis only), `baseUrl` up to and including the API version,
+`model`, `apiKeyEnv`, `timeoutSecs` and `extra` (further request fields).
+
+- `openai` recognition: `POST {baseUrl}/audio/transcriptions` (multipart): the Speaches service of `infra/k3s/stt`
+  (faster-whisper in the cluster), whisper.cpp's server, or OpenAI.
+- `openai` synthesis: `POST {baseUrl}/audio/speech` with raw PCM back.
+- `zonos` synthesis: the service of `infra/k3s/tts`, with its list of voices (`/v2/speakers`).
 
 ## Calls and voice streams
 
-A call is WebRTC. `CWebRtcEndpoint` of `gucefWEB` is the receiving end, ICE lite: one UDP port for every call, the
-connectivity checks answered (STUN), the DTLS handshake done as the client and the SRTP of the audio decrypted, with the
-keys of the handshake. The peer is held to the fingerprint of its offer. The bot answers the offer (SDP) of a Matrix call
-(`m.call.invite`, version 0 or 1) with `m.call.answer`: audio only, `recvonly`, one host candidate that is the address
-and the UDP port of `calls`; video and data sections are refused. There is no relay: the peer has to reach that address.
+A call is WebRTC. `CWebRtcEndpoint` of `gucefWEB` is the receiving and sending end, ICE lite: one UDP port for every
+call, the connectivity checks answered (STUN), the DTLS handshake done as the client and the audio protected with SRTP
+under the keys of the handshake. The peer is held to the fingerprint of its offer. The bot answers the offer (SDP) of a
+Matrix call (`m.call.invite`, version 0 or 1) with `m.call.answer`: audio only (`sendrecv` for a bot that speaks, else
+`recvonly`), one host candidate that is the address and the UDP port of `calls`; video and data sections are refused.
+There is no relay: the peer has to reach that address.
 
-`CBotCall` takes the Opus frames of a call, decodes them (voice codec registry of `gucefAUDIO`, 16 kHz mono; up to three
-lost packets are concealed) and gives them to `CUtteranceCollector`, which is the foundation for any live stream of audio
-(a call, an intercom, a microphone): it takes mono PCM blocks of any size at the rate of the stream and cuts them into
-utterances with the voice activity detector of `gucefAUDIO` (with a little audio from before the voice, the pause that
-ends it, a maximum length and a minimum amount of voice, so a click is not an utterance). Each utterance is a 16 bit mono
-WAV file, which the speech to text client takes as it is (`Transcribe()`) and which goes through the same path as a voice
-message. Noise on a call that has no words in it gets no reply.
+`CCallMedia` runs the endpoint on a thread of its own. `CBotCall` decodes the Opus frames of a call (voice codec
+registry of `gucefAUDIO`, 16 kHz mono; up to three lost packets are concealed) into a
+`gucefSPEECH` `CSpokenConversation`, which cuts them into utterances, has them recognized, lets the bot answer,
+synthesizes the answer sentence by sentence while the model writes it, and lets the caller interrupt. Its speech is
+Opus encoded (48 kHz, 20 ms) and sent while there is something to say.
 
-Not there: audio from the bot to the person (no text to speech), video, group calls (LiveKit), a TURN relay, RTCP.
+What is said in a call is part of the private chat with the caller: both are written there
+(`voice.callTranscript`), and the bot remembers of a spoken answer what the caller heard of it. Each turn writes a
+log line with its times (no text).
+
+Not there: video, group calls (LiveKit), a TURN relay, RTCP.
 
 ## Configuration
 
@@ -94,15 +104,20 @@ in the file: the attributes ending in `Env` name the environment variables that 
 {
   "backend": "matrix",
   "matrix": { "homeserverUrl": "http://synapse.matrix.svc.cluster.local:8008", "serverName": "chat.example.org", "syncTimeoutSecs": 10 },
-  "stt": { "baseUrl": "http://speaches.stt.svc.cluster.local:8000/v1", "model": "Systran/faster-whisper-small",
-           "apiKeyEnv": "", "language": "", "timeoutSecs": 120, "echoTranscript": true },
+  "stt": { "backend": "openai", "baseUrl": "http://speaches.stt.svc.cluster.local:8000/v1",
+           "model": "Systran/faster-whisper-small", "apiKeyEnv": "", "language": "", "timeoutSecs": 120,
+           "echoTranscript": true },
+  "tts": { "backend": "zonos", "baseUrl": "http://tts.tts.svc.cluster.local:8000/v1", "timeoutSecs": 60 },
   "calls": { "enabled": true, "udpPort": 30510, "announcedAddress": "192.168.1.20" },
   "threads": 8,
   "bots": [
     { "nick": "qwen", "passwordEnv": "MATRIX_BOT_PASSWORD_qwen", "displayName": "Qwen, running on our own server",
       "room": "qwen", "channels": "family", "vendor": "llamacpp",
       "baseUrl": "http://llama-server.llm.svc.cluster.local:8080/v1", "model": "",
-      "maxTokens": 2048, "dailyTokens": 0, "hearVoice": true, "systemPrompt": "" }
+      "maxTokens": 2048, "dailyTokens": 0, "hearVoice": true, "systemPrompt": "",
+      "voice": { "speak": true, "voice": "Rupert", "language": "", "english": "en-GB", "languages": "en,nl",
+                 "greeting": "Hello, this is {name}.", "bargeIn": "pause", "bargeInMs": 300, "endOfTurnMs": 700,
+                 "callTranscript": true, "maxCallMinutes": 30, "callSystemPrompt": "" } }
   ]
 }
 ```
@@ -110,6 +125,14 @@ in the file: the attributes ending in `Env` name the environment variables that 
 `calls` (Matrix only): `udpPort` is the UDP port of the media of all calls and `announcedAddress` the IPv4 address the
 peers reach it at (the node, the router or a VPN address), both required; calls are off when the object is absent, when
 the Opus voice codec plugin `audiovoicecodecOPUS` (next to the program) cannot be loaded, or when OpenSSL 3 is not there.
+
+`voice` (per bot, Matrix calls): without it, or with `"speak": false`, or without a synthesizer, the bot answers calls
+in text. `language` is spoken when that of the caller is unknown (empty: `english`), `english` is how English is
+pronounced, `bargeIn` what speaking over the bot does (`pause`: real words stop it, noise or its own echo lets it go
+on; `stop`; `off`), `endOfTurnMs` the pause that ends what a person says, `maxCallMinutes` (0: no limit) when the bot
+says goodbye and hangs up. `{name}` in the greeting and the prompt is the name of the bot, `{date}` in the prompt the
+day (UTC); an empty `callSystemPrompt` is the system prompt of the bot with the rules for speech. A bot takes two calls
+at a time.
 
 For IRC (`"backend": "irc"`, the default) the server instead:
 
@@ -129,8 +152,8 @@ vendor, is left out.
 - IRC: each bot logs in with SASL PLAIN, sets user mode `+B` (bot) and, with `operName`, becomes an operator of a class
   without flood limits (Ergo capability `nofakelag`), so a long answer arrives at once. The certificate of the server is
   verified against `caFile`, by the name `tlsServerName`.
-- The requests to the models and to the speech to text service run on a thread pool of `threads` threads; each holds a
-  thread for as long as the service takes.
+- Typed and voice messages run on a thread pool of `threads` threads; each request holds a thread for as long as the
+  service takes. Calls have threads of their own.
 - A lost connection is made again after 5 s, then up to a minute between attempts (IRC).
 - Logging: lines on stderr (`GUCEF_CONSOLE_LOGGER=stderr` unless set otherwise).
 
@@ -142,13 +165,12 @@ vendor, is left out.
 | `gucefChatHub_CIrcBackend.*`, `gucefChatHub_CMatrixBackend.*` | the two backends |
 | `gucefChatHub_LlmBot.*` | the bot: conversations, memory, commands, usage limits, voice, jobs on the thread pool |
 | `gucefChatHub_LlmVendorClient.*` | the model APIs |
-| `gucefChatHub_SpeechToText.*` | the transcription client |
-| `gucefChatHub_CBotCall.*` | one call: the Opus audio of a WebRTC call decoded and cut into what was said |
-| `gucefChatHub_CUtteranceCollector.*` | a stream of speech into utterances |
+| `gucefChatHub_CCallMedia.*` | the thread of the WebRTC endpoint that calls come in on |
+| `gucefChatHub_CBotCall.*` | one call: its audio into a spoken conversation and the speech back |
 | `gucefChatHub_HttpJson.*` | the HTTP and JSON exchanges the clients share |
 
 The tests are in `tests/gucefChatHub_TestApp`: the addressing rules, the Matrix backend against a fake Matrix server (login,
-joins, invitations, sync, mentions, answers, typing, recordings, call events), speech to text against a fake service, the
-utterance collector on a synthetic stream, and the bot with voice messages and with a call (a simulated caller over UDP:
-checks, DTLS-SRTP handshake, Opus speech) against fake model and transcription services. The WebRTC building blocks have
-their tests in `tests/gucefWEB_TestApp` (`TestWebRtc.cpp`).
+joins, invitations, sync, mentions, answers, typing, recordings, call events), the model APIs, and the bot with voice
+messages and with calls (a simulated caller over UDP: checks, DTLS-SRTP handshake, Opus speech both ways) against fake
+model, recognition and synthesis services. The WebRTC building blocks are tested in `tests/gucefWEB_TestApp`, speech in
+`tests/gucefSPEECH_TestApp`.

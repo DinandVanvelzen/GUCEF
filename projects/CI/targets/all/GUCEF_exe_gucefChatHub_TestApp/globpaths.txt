@@ -9,9 +9,13 @@ platform/gucefCORE/*
 platform/gucefIMAGE/*
 platform/gucefMATH/*
 platform/gucefMT/*
+platform/gucefSPEECH/*
 platform/gucefVFS/*
 platform/gucefWEB/*
 plugins/CORE/dstorepluginJSONPARSER/*
+plugins/SHARED/pluginglueOPENAI/*
+plugins/SPEECH/speechpluginOPENAI/*
+plugins/SPEECH/speechpluginZONOS/*
 tests/gucefChatHub_TestApp/*
 tools/gucefChatHub/include/*
 tools/gucefChatHub/src//*

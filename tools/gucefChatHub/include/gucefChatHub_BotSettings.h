@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_SPEECH_SPEECHTYPES_H
+#include "gucefSPEECH_SpeechTypes.h"
+#define GUCEF_SPEECH_SPEECHTYPES_H
+#endif /* GUCEF_SPEECH_SPEECHTYPES_H ? */
+
 #include "gucefChatHub_LlmVendorClient.h"
 
 /*-------------------------------------------------------------------------//
@@ -41,6 +46,40 @@ namespace GUCEFChatHub {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The speech engines of the hub, which the bots share */
+struct SSpeechSettings
+{
+    GUCEF::SPEECH::CSpeechEngineSettings stt;           /**< without a baseUrl voice messages and calls are not understood */
+    GUCEF::SPEECH::CSpeechEngineSettings tts;           /**< without a baseUrl no bot speaks */
+    GUCEF::CORE::CString language;                      /**< ISO 639-1 of what people say; empty: the engine detects it */
+    bool echoTranscript;                                /**< a bot says what it heard before it answers */
+
+    SSpeechSettings( void );
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** How a bot talks in a call */
+struct SBotVoiceSettings
+{
+    bool speak;                                         /**< false: it hears calls and answers in text */
+    GUCEF::CORE::CString voice;                         /**< a voice of the speech engine; empty: its default */
+    GUCEF::CORE::CString language;                      /**< the language it speaks when that of the person is unknown; empty: english */
+    GUCEF::CORE::CString english;                       /**< how English is spoken: "en-GB" or "en-US" */
+    GUCEF::CORE::CString::StringVector languages;       /**< the languages people speak with it; empty: any */
+    GUCEF::CORE::CString greeting;                      /**< said when a call connects; {name} is the name of the bot; empty: none */
+    GUCEF::CORE::CString bargeIn;                       /**< what speaking over the bot does: "pause", "stop" or "off" */
+    GUCEF::UInt32 bargeInInMs;
+    GUCEF::UInt32 endOfTurnInMs;                        /**< the pause that ends what a person says */
+    bool callTranscript;                                /**< what is said in a call is also written in the chat */
+    GUCEF::UInt32 maxCallMinutes;                       /**< 0: no limit */
+    GUCEF::CORE::CString callSystemPrompt;              /**< empty: that of the bot with the rules for speech; {name} and {date} are filled in */
+
+    SBotVoiceSettings( void );
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** One bot: who it is on the chat server, where it answers and which model answers */
 struct SBotSettings
 {
@@ -56,6 +95,8 @@ struct SBotSettings
     GUCEF::UInt32 maxChannelReplyLines;                 /**< IRC: lines of an answer in a channel; the rest is cut off */
     GUCEF::UInt32 maxPrivateReplyLines;                 /**< IRC: lines of an answer in a private chat */
     bool hearVoice;                                     /**< voice messages are transcribed and answered, when the hub has a speech to text service */
+
+    SBotVoiceSettings voice;                            /**< calls */
 
     SBotSettings( void );
 };

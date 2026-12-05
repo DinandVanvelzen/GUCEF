@@ -16,7 +16,7 @@ FAILED=0
 
 mkdir -p "${WORK}/bin" "${WORK}/home"
 # a copy without the settings of this machine
-for part in tts stt voice nvidia; do
+for part in tts stt voice chathub nvidia; do
     cp -r "${K3S_DIR}/${part}" "${WORK}/${part}"
     rm -f "${WORK:?}/${part}/config.env"
 done

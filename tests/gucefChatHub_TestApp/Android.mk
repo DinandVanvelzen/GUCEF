@@ -22,14 +22,13 @@ LOCAL_MODULE := gucefChatHub_TestApp
 
 LOCAL_SRC_FILES := \
   ../../tools/gucefChatHub/src/gucefChatHub_CBotCall.cpp \
+  ../../tools/gucefChatHub/src/gucefChatHub_CCallMedia.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_CIrcBackend.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_CMatrixBackend.cpp \
-  ../../tools/gucefChatHub/src/gucefChatHub_CUtteranceCollector.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_HttpJson.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_IChatBackend.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_LlmBot.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_LlmVendorClient.cpp \
-  ../../tools/gucefChatHub/src/gucefChatHub_SpeechToText.cpp \
   ../../tools/gucefChatHub/src/gucefChatHub_TextUtils.cpp \
   src/TestChatHubMatrix.cpp \
   src/TestChatHubSupport.cpp \
@@ -51,6 +50,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefSPEECH/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../platform/gucefWEB/include \
   $(MY_MODULE_PATH)/../../tools/gucefChatHub/include
@@ -64,6 +64,7 @@ LOCAL_SHARED_LIBRARIES := \
   gucefCOMCORE \
   gucefCORE \
   gucefMT \
+  gucefSPEECH \
   gucefWEB
 
 include $(BUILD_EXECUTABLE)
