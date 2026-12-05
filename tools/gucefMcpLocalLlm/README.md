@@ -113,11 +113,17 @@ server's choice). It checks the whole profile with `mcpgate.py --check-profile` 
 TrueForge script; a profile it refuses is unavailable. Profile names are letters, digits, `.`, `_` and `-`, not starting
 with `.`.
 
+A profile may name `sources` instead of, or besides, an MCP server: names of git repositories of this machine, which
+the operator maps in the sources file (`--sources-file`, see [sources](#sources-of-a-task)). A profile with sources and
+no server (files only) gives the agent no tools besides its files.
+
 A run:
 
 1. The profile is resolved and the caller checked; a profile that cannot be used ends the call as `unavailable` with
    `profile unavailable: <reason>`.
-2. An empty scratch directory `<--log-dir>/agent-tasks/<task id>/work` is made for the owner only.
+2. A scratch directory `<--log-dir>/agent-tasks/<task id>/work` is made for the owner only, with a copy of each source
+   of the profile in `work/<source>` ([sources](#sources-of-a-task)); a source that cannot be copied ends the call as
+   `unavailable`. The task text starts with a note that names the copies and their commits.
 3. The run waits for a slot of an LLM server as `delegate_to_local_llm` does ([concurrency](#concurrency)).
 4. `trueforge-agent.sh -C <work> --profile <name> --task-file <task id dir>/task` runs with `LOCAL_LLM_PROFILES_DIR` set
    to `--profiles-dir` and `TRUEFORGE_TIME_LIMIT` and `TRUEFORGE_CALL_TIMEOUT` set to the time limit: `time_limit_seconds`,
@@ -127,7 +133,8 @@ A run:
 5. The report is `report.md` of the scratch directory when the script ended by itself and the file is a regular file of
    UTF-8 text, else the final answer of the agent; either is cut at `maxReportBytes` before a UTF-8 sequence that would
    not fit. The `MCP CALLS:` line of the script gives the calls per tool and the refused ones.
-6. The scratch directory is removed; `run.log` (the output of the script, never the task text) stays in the task
+6. What the run changed in the copies of the sources is kept as a patch per source ([sources](#sources-of-a-task)).
+   The scratch directory is removed; `run.log` (the output of the script, never the task text) stays in the task
    directory. The newest 50 task directories are kept, and scratch directories left by a stop of the server are removed.
 
 When the LLM server goes away, the run starts again on another server only when no tool call went through the gate,
@@ -143,6 +150,30 @@ The result has a text block and structured content:
 | `durationMs` | the time of the call |
 | `toolCalls`, `refusedCalls` | the calls the gate passed per tool, and those it refused |
 | `report`, `reportSource`, `reportTruncated` | the report, `file`, `answer` or `none`, and whether it was cut |
+| `changes` | per source of the profile: `source`, `commit`, `files`, `added`, `deleted`, `binaryFiles`, `patch` (the file name of the patch, empty when nothing changed or it was not kept) and `note` |
+
+### Sources of a task
+
+The sources file is a JSON file of the operator, never of a caller or a profile:
+
+```json
+{ "format": "GUCEF.AgentTaskSources", "version": 1,
+  "sources": [ { "name": "gucef", "repo": "/absolute/path/to/repository", "revision": "HEAD", "paths": [ "platform/gucefCORE" ], "maxMiB": 1024 } ] }
+```
+
+`revision` (default `HEAD`), `paths` (default: all) and `maxMiB` (default 1024) may be left out; an unknown key or a
+relative path makes the whole file invalid. It is read at every task.
+
+- The copy holds the committed files of the revision only (`git archive`): never the working tree, files git ignores
+  or `.git`. A revision larger than `maxMiB` is refused.
+- Before and after the run the copy is written as a tree into a repository of the task directory (`states.git`), which
+  the agent never sees, with no configuration of the system or the user and without hooks, so no filter, hook or diff
+  driver the agent wrote is run by git (a `.gitattributes` of the agent can only change line ending conversion). The diff of the two trees (`--binary --full-index`) is the change.
+- A change is kept, readable by the owner only, as `<--log-dir>/agent-reviews/<task id>-<source>.patch` (at most
+  64 MiB), with a header that names the task, the profile, the source and its commit. It is applied nowhere: the
+  operator reviews it and applies it in the repository with `git apply <file>`.
+- The result line `CHANGES <source> (commit <id>): N files, +a -d` names the patch; `changes` in the structured content
+  has the numbers.
 
 With `--token-set-dir` an HTTP client may present the caller token of a profile, `<dir>/<name>/caller-token`, besides
 the token of `--token-file`. Its principal is `bearer:profile/<name>`: it sees and calls `run_agent_task` only, for the
@@ -243,6 +274,7 @@ claude mcp add local-llm --scope user -- <build>/bin/gucefMcpLocalLlm \
 | `--allowed-host NAME` | | names clients of `--listen-tls` use for the machine (Host); `localhost` and `127.0.0.1` always |
 | `--token-set-dir PATH` | `LOCAL_LLM_TOKEN_SET_DIR` | none. The caller tokens of the [profiles](#agent-tasks-with-a-profile), `<name>/caller-token` |
 | `--profiles-dir PATH` | `LOCAL_LLM_PROFILES_DIR` | none: no `run_agent_task`. The [profiles](#agent-tasks-with-a-profile), `<name>/profile.json` |
+| `--sources-file PATH` | `LOCAL_LLM_SOURCES_FILE` | none: a profile with sources is unavailable. The [sources](#sources-of-a-task) profiles may name |
 | | `LOCAL_LLM_API_KEY` | API key for the LLM servers, when they require one |
 
 `run_and_digest` runs a command without a shell: pipes, redirection and `;` are passed to the program as arguments.

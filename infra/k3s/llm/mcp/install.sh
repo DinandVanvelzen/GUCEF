@@ -169,6 +169,7 @@ MCP_TRUEFORGE_UI_MCP_CI="${MCP_TRUEFORGE_UI_MCP_CI:-true}"
 MCP_TRUEFORGE_UI_MCP_ENABLE="${MCP_TRUEFORGE_UI_MCP_ENABLE:-}"
 MCP_TRUEFORGE_UI_MCP_DIRS="${MCP_TRUEFORGE_UI_MCP_DIRS:-}"
 MCP_TRUEFORGE_AGENT_MCP="${MCP_TRUEFORGE_AGENT_MCP:-false}"
+MCP_TASK_SOURCES="${MCP_TASK_SOURCES:-}"
 # where ci/mcp/install.sh says how its local HTTP server is reached
 CI_MCP_HTTP_ENV="/etc/gucef-ci/mcp-http.env"
 # the port of an LLM server on this machine, for the UI while the cluster has named no server yet
@@ -238,6 +239,31 @@ fi
 install -d -m 750 -o "${SERVICE_USER}" -g "${SERVICE_GROUP}" "${STATE_DIR}" "${STATE_DIR}/logs"
 # the MCP profiles of applications and the tokens of their callers, filled by the DaemonSet of cluster.sh
 install -d -m 700 -o "${SERVICE_USER}" -g "${SERVICE_GROUP}" "${STATE_DIR}/profiles"
+# the git repositories that profiles of run_agent_task may name as sources: a file of the service user only
+if [ -n "${MCP_TASK_SOURCES}" ]; then
+    SOURCES_JSON="$(python3 - ${MCP_TASK_SOURCES} <<'PYEOF'
+import json, re, sys
+sources = []
+for pair in sys.argv[1:]:
+    name, _, path = pair.partition("=")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", name) or not path.startswith("/") or "\n" in path:
+        sys.exit("MCP_TASK_SOURCES: '%s' is not name=/absolute/path with a name of [a-z0-9._-]" % pair)
+    if any(s["name"] == name for s in sources):
+        sys.exit("MCP_TASK_SOURCES: the name '%s' is there twice" % name)
+    sources.append({"name": name, "repo": path.rstrip("/") or "/"})
+print(json.dumps({"format": "GUCEF.AgentTaskSources", "version": 1, "sources": sources}, indent=2))
+PYEOF
+)" || exit 1
+    for pair in ${MCP_TASK_SOURCES}; do
+        if ! as_user git -C "${pair#*=}" rev-parse --verify --quiet HEAD^{commit} > /dev/null 2>&1; then
+            echo "ERROR: MCP_TASK_SOURCES: ${pair#*=} is not a git repository with a commit that ${SERVICE_USER} can read."
+            exit 1
+        fi
+    done
+    install -m 600 -o "${SERVICE_USER}" -g "${SERVICE_GROUP}" /dev/null "${STATE_DIR}/task-sources.json.new"
+    echo "${SOURCES_JSON}" > "${STATE_DIR}/task-sources.json.new"
+    mv -f "${STATE_DIR}/task-sources.json.new" "${STATE_DIR}/task-sources.json"
+fi
 install -d -m 755 "${INSTALL_ROOT}" "${CONFIG_DIR}"
 STAGE="$(mktemp -d "${INSTALL_ROOT}/.stage.XXXXXX")"
 trap 'rm -rf "${STAGE}"' EXIT
@@ -506,6 +532,8 @@ fi
 PROFILES_DIR="${STATE_DIR}/profiles"
 export LOCAL_LLM_PROFILES_DIR="${PROFILES_DIR}"
 ARGS+=(--profiles-dir "${PROFILES_DIR}" --token-set-dir "${PROFILES_DIR}")
+# the git repositories profiles may name as sources; read at every task, so a change needs no restart
+[ -f "${STATE_DIR}/task-sources.json" ] && ARGS+=(--sources-file "${STATE_DIR}/task-sources.json")
 # how long a delegated task or a question to the agent may take, in seconds
 export LOCAL_LLM_TIMEOUT="${MCP_AGENT_TIMEOUT}"
 

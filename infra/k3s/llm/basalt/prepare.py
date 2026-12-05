@@ -127,6 +127,7 @@ if convert_out:
         sys.exit("not enough room to convert: %.0f GB needed, %.0f GB free" % (need / 1e9, free / 1e9))
     partial = target + ".partial"
     run(python, os.path.join(home, "tools", "convert", "convert.py"),
-        "--gguf", first, "--sections-from", base, "--out", partial, "--force")
+        # --compat-bf16: a GGUF that quantizes small projections the engine reads as BF16 is refused without it
+        "--gguf", first, "--sections-from", base, "--out", partial, "--compat-bf16", "--force")
     os.replace(partial, target)
 print("Model file", target, "is ready.")

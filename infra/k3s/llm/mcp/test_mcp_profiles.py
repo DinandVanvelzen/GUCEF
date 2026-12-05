@@ -282,6 +282,35 @@ class ProfileProvisioning(unittest.TestCase):
         self.assertNotIn(LAB_TOKEN.encode(), b"".join(app.values()))
         self.assertNotIn(LAB_TOKEN.encode(), b"".join(mcp.values()))
 
+    def test_files_only_profile_has_no_service_and_no_certificate(self):
+        text = json.dumps({"name": "chat-tasks", "sources": ["gucef"], "timeLimitSeconds": 1800, "maxTurns": 60})
+        self.declare(namespace="matrix", name="chat-tasks-profile", text=text)
+        output = self.provision()
+        self.assertIn("status=0", output)
+        mcp = self.secret_data("gucef-mcp", "gucef-mcp-profile-chat-tasks")
+        app = self.secret_data("matrix", "gucef-mcp-profile-chat-tasks")
+        self.assertEqual(sorted(mcp), ["caller-token", "profile.json", "upstream-token"])
+        self.assertEqual(sorted(app), ["ca.crt", "caller-token", "mcp-urls"])
+        self.assertEqual(mcp["caller-token"], app["caller-token"])
+        self.assertEqual(app["mcp-urls"].decode(), CONTROL_PLANE_URLS)
+        profile = json.loads(mcp["profile.json"])
+        self.assertNotIn("upstream", profile)
+        self.assertEqual(profile["sources"], ["gucef"])
+        self.assertNotIn("certificate", output)
+        directory = os.path.join(self.root, "node", "chat-tasks")
+        os.makedirs(directory)
+        with open(os.path.join(directory, "profile.json"), "wb") as stream:
+            stream.write(mcp["profile.json"])
+        gate = os.path.join(HERE, "..", "clients", "sandbox", "mcpgate.py")
+        self.assertEqual(run(sys.executable, "-I", gate, "--check-profile", os.path.join(directory, "profile.json")).returncode, 0)
+        # half a service is no files-only profile, and tools need a service
+        for extra in ({"service": "research-mcp"}, {"tools": {"get_status": {"maxCalls": 1}}}):
+            document = {"name": "half", "sources": ["gucef"]}
+            document.update(extra)
+            self.declare(namespace="matrix", name="half-%d" % len(self.state["configmaps"]), text=json.dumps(document))
+        self.provision()
+        self.assertIsNone(self.secret("gucef-mcp", "gucef-mcp-profile-half"))
+
     def test_certificate(self):
         self.declare()
         self.provision()

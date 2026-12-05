@@ -44,6 +44,12 @@ files of the profile, all kept below `basalt/` of the model storage. Profile arg
 `LLM_EXTRA_ARGS`) do not apply to Basalt, which takes `PROFILE_BASALT_ENTRY`. Basalt is a young third party project that
 is compiled and run on the node; `LLM_ENGINE=llama.cpp` leaves it out.
 
+A profile without `PROFILE_BASALT_*` that serves a Qwen3.8 Flash-Next GGUF is converted for Basalt on such a node
+without further settings (`basalt-detect.py` reads the model type from the file). Other models are served by llama.cpp.
+A converted model is slower than an official `.basalt` file, so a profile that can name one should. A conversion needs
+a base pack (about 115 GB, downloaded once) and the same room again for its result. `--engine llama.cpp` serves the
+GGUF as it is.
+
 ## GPUs
 
 On a node with several GPUs the server uses those that drive no monitor, split by layers (`LLM_GPUS` chooses others,

@@ -650,6 +650,39 @@ class ProfileParsingTest(ProfileTestBase):
         self.refused(text='{"format": "GUCEF.McpAgentProfile", "format": "GUCEF.McpAgentProfile"}', contains="twice")
         self.refused(text="not json")
 
+    def files_only_values(self, **changes):
+        values = {"format": "GUCEF.McpAgentProfile", "version": 1, "name": "research", "sources": ["gucef", "docs.v2"],
+                  "timeLimitSeconds": 900}
+        values.update(changes)
+        return values
+
+    def test_sources_without_upstream(self):
+        profile = mcpgate.read_profile(self.write_profile(self.files_only_values()))
+        self.assertIsNone(profile.url)
+        self.assertEqual(profile.tools, {})
+        self.assertEqual(profile.sources, ["gucef", "docs.v2"])
+        self.assertEqual((profile.timeLimitSeconds, profile.maxCalls), (900, 1))
+        self.assertIsNone(mcpgate.Gate.from_profile(self.write_profile(self.files_only_values())))
+        # both kinds together
+        profile = mcpgate.read_profile(self.write_profile(self.profile_values(sources=["gucef"])))
+        self.assertEqual((profile.sources, profile.tools["make_note"]), (["gucef"], 2))
+        self.assertIsInstance(mcpgate.Gate.from_profile(self.write_profile(self.profile_values(sources=["gucef"]))),
+                              mcpgate.ProfileGate)
+
+    def test_sources_refusals(self):
+        for sources in ("gucef", [""], ["/home/x"], ["../x"], ["Gucef"], [".x"], ["a b"], ["x"] * 2, [1],
+                        ["s%d" % i for i in range(9)], ["a" * 65]):
+            self.refused(self.files_only_values(sources=sources), contains="sources")
+        self.refused(self.files_only_values(sources=[]), contains="neither an upstream with tools nor sources")
+        values = self.files_only_values()
+        del values["sources"]
+        self.refused(values, contains="neither")
+        self.refused(self.files_only_values(tools={"get_summary": {"maxCalls": 1}}), contains="both or neither")
+        values = self.profile_values()
+        del values["tools"]
+        self.refused(values, contains="both or neither")
+        self.refused(self.files_only_values(paths=["/home"]), contains="unknown key")
+
     def test_check_profile_command(self):
         valid = self.write_profile(self.profile_values())
         run = subprocess.run([sys.executable, "-I", "-B", os.path.join(HERE, "mcpgate.py"), "--check-profile", valid],
@@ -768,11 +801,33 @@ class HostTaskModeTest(ProfileTestBase):
         self.assertEqual(variables["TF_ALLOW_SHELL"], "false")
         self.assertEqual(variables["TF_MAX_TURNS"], "12")
         self.assertEqual(variables["TF_FINAL_CHARS"], "4096")
+        self.assertEqual(variables["TF_PROFILE_TOOLS"], "true")
         # the instructions of the profile reach the container as a file of the run, never as a variable
         self.assertEqual(variables["TF_TASK_INSTRUCTIONS_FILE"], "/run/llm/instructions")
         self.assertNotIn("TF_TASK_INSTRUCTIONS", variables)
         self.assertFalse(any("Be brief." in value for value in variables.values()))
         self.assertFalse(any(TOKEN in value for value in variables.values()))
+
+    def test_profile_without_upstream_has_no_gate_and_no_mcp_calls_line(self):
+        self.write_profile({"format": "GUCEF.McpAgentProfile", "version": 1, "name": "research", "sources": ["gucef"]})
+        profile = mcpgate.read_profile(os.path.join(self.profiles, "research", "profile.json"))
+        variables = self.host.task_environment(profile)("model", 32768, 600, "022")
+        self.assertEqual(variables["TF_PROFILE_TOOLS"], "false")
+        seen = {}
+
+        def fake_main(agent, arguments, environment, gate=None, files=None):
+            seen["gate"] = gate
+            return 0
+
+        original = sandbox.main
+        sandbox.main = fake_main
+        try:
+            code, output = self.run_host(["-C", self.work, "--profile", "research", "the task"])
+        finally:
+            sandbox.main = original
+        self.assertEqual(code, 0)
+        self.assertIsNone(seen["gate"])
+        self.assertNotIn("MCP CALLS", output)
 
     def test_mcp_calls_line_and_time_limit(self):
         self.write_profile(self.profile_values())

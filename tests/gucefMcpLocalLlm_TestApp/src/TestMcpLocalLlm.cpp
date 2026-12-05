@@ -1409,7 +1409,8 @@ GitAvailable( void )
 
 /**
  *  A stand-in for trueforge-agent.sh with --profile: it prints what the script prints (tool call lines, the final
- *  answer, the MCP CALLS line, PROFILE UNAVAILABLE) and exits with its exit codes, as the first word of the task says.
+ *  answer, the MCP CALLS line, PROFILE UNAVAILABLE) and exits with its exit codes, as the first word of the last line of
+ *  the task says (the lines before it are the note of the server about the copies of sources).
  *  Each run appends to "calls" next to it: the profile, TRUEFORGE_TIME_LIMIT, TRUEFORGE_CALL_TIMEOUT,
  *  LOCAL_LLM_PROFILES_DIR, the scratch directory, the number of entries it held at the start, the task file and its
  *  mode. The task comes as --task-file <path>, never as an argument
@@ -1425,7 +1426,7 @@ WriteProfileTrueForgeAgent( const CORE::CString& dir )
                      "[ \"$3\" = \"--profile\" ] || { echo 'not a profile task'; exit 1; }\n"
                      "[ \"$5\" = \"--task-file\" ] && [ $# -eq 6 ] || { echo 'no task file'; exit 1; }\n"
                      "echo \"$4|$TRUEFORGE_TIME_LIMIT|$TRUEFORGE_CALL_TIMEOUT|$LOCAL_LLM_PROFILES_DIR|$work|$(ls -A \"$work\" | wc -l)|$6|$(stat -c %a \"$6\")\" >> \"$here/calls\"\n"
-                     "read -r word rest < \"$6\"\n"
+                     "read -r word rest < <(tail -n 1 \"$6\")\n"
                      "calls() { echo \"MCP CALLS: $1\"; }\n"
                      "case \"$word\" in\n"
                      "    report)\n"
@@ -1454,6 +1455,11 @@ WriteProfileTrueForgeAgent( const CORE::CString& dir )
                      "        trap 'echo stopped >> \"$here/stopped\"; kill $!; exit 143' TERM\n"
                      "        sleep 60 > /dev/null 2>&1 &\n"
                      "        wait ;;\n"
+                     "    change)\n"
+                     "        ls -A \"$work/repo\" | tr '\\n' ' ' > \"$here/copied\"; head -c 300 \"$6\" > \"$here/task-start\"\n"
+                     "        echo changed > \"$work/repo/a.txt\"; echo fresh > \"$work/repo/new.txt\"\n"
+                     "        printf '* filter=evil diff=evil\\n' > \"$work/repo/.gitattributes\"; printf 'new.txt\\n' > \"$work/repo/.gitignore\"\n"
+                     "        echo 'what I did' > \"$work/report.md\"; exit 0 ;;\n"
                      "    big) { printf 'x%.0s' {1..63}; printf '\\xc3\\xa9tail'; } > \"$work/report.md\"; exit 0 ;;\n"
                      "    badutf8) printf 'bad \\xff\\xfe report' > \"$work/report.md\"; echo ''; echo 'answer instead of the file'; exit 0 ;;\n"
                      "    link) ln -s /etc/hostname \"$work/report.md\"; echo ''; echo 'answer instead of the link'; exit 0 ;;\n"
@@ -4460,6 +4466,95 @@ PerformMcpLocalLlmAgentTaskTests( void )
             ASSERT_TRUE( Contains( McpTestAttr( structured, "endedBy" ), "profile unavailable: unknown key(s) in the profile" ) );
             ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "research", "answer" ), text, isError, structured ) );
             ASSERT_TRUE( !isError && "done" == McpTestAttr( structured, "outcome" ) );
+            ASSERT_TRUE( server.Stop() );
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: run_agent_task with sources: a copy of the committed files only, the change kept as a patch that applies, an unknown source makes the profile unavailable" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_AgentTaskSources" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            // the repository: a.txt and b.txt committed, then an uncommitted change, an untracked and an ignored file
+            const CORE::CString repo = CORE::CombinePath( dir, "repo" );
+            CORE::CString::StringVector names;
+            CORE::CString::StringVector contents;
+            names.push_back( "a.txt" ); contents.push_back( "one\n" );
+            names.push_back( "b.txt" ); contents.push_back( "two\n" );
+            names.push_back( ".gitignore" ); contents.push_back( "secret.env\n" );
+            ASSERT_TRUE( MakeRepo( repo, names, contents ) && CommitAll( repo ) );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( repo, "a.txt" ), "UNCOMMITTED\n" ) );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( repo, "untracked.txt" ), "x\n" ) );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( repo, "secret.env" ), "TOKEN=1\n" ) );
+
+            const CORE::CString sourcesFile = CORE::CombinePath( dir, "sources.json" );
+            ASSERT_TRUE( WriteFile( sourcesFile, "{\"format\":\"GUCEF.AgentTaskSources\",\"version\":1,\"sources\":[{\"name\":\"repo\",\"repo\":" +
+                                                 Json( repo.C_String() ) + "}]}" ) );
+            const CORE::CString profiles = CORE::CombinePath( dir, "profiles" );
+            CORE::CreateDirs( CORE::CombinePath( profiles, "coding" ) );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( CORE::CombinePath( profiles, "coding" ), "profile.json" ),
+                                    "{\"format\":\"GUCEF.McpAgentProfile\",\"version\":1,\"name\":\"coding\",\"sources\":[\"repo\"],\"timeLimitSeconds\":60}" ) );
+            CORE::CreateDirs( CORE::CombinePath( profiles, "other" ) );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( CORE::CombinePath( profiles, "other" ), "profile.json" ),
+                                    "{\"format\":\"GUCEF.McpAgentProfile\",\"version\":1,\"name\":\"other\",\"sources\":[\"elsewhere\"]}" ) );
+
+            CFakeLlamaServer llm( "model-a" );
+            ASSERT_TRUE( llm.Start() );
+            CServer server;
+            CORE::CProcess::TStringVector args = AgentTaskServerArgs( dir, llm.GetUrl(), profiles );
+            args.push_back( "--sources-file" );
+            args.push_back( sourcesFile );
+            ASSERT_TRUE( server.Start( args ) );
+
+            CORE::CString text;
+            bool isError = true;
+            CORE::CDataNode structured;
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "coding", "change it" ), text, isError, structured ) );
+            ASSERT_FALSE( isError );
+            ASSERT_TRUE( "what I did\n" == McpTestAttr( structured, "report" ) );
+            // the copy held the committed files only; the agent was told about it in front of the task
+            CORE::CString copied;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "copied" ), copied ) );
+            ASSERT_TRUE( Contains( copied, ".gitignore " ) && Contains( copied, "a.txt " ) && Contains( copied, "b.txt " ) );
+            ASSERT_FALSE( Contains( copied, "untracked" ) || Contains( copied, "secret" ) || Contains( copied, ".git " ) );
+            CORE::CString taskStart;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( dir, "task-start" ), taskStart ) );
+            ASSERT_TRUE( taskStart.StartsWith( "Your working directory holds copies of these repositories" ) && Contains( taskStart, "repo/ (commit " ) );
+            ASSERT_FALSE( Contains( taskStart, repo ) );
+
+            // the change: a.txt, new.txt (despite the .gitignore of the agent), .gitattributes and .gitignore
+            const CORE::CDataNode* changes = structured.FindChild( "changes" );
+            ASSERT_TRUE( GUCEF_NULL != changes && 1 == changes->GetNrOfChildNodes() );
+            const CORE::CDataNode& change = *(*changes->ConstBegin());
+            ASSERT_TRUE( "repo" == McpTestAttr( change, "source" ) );
+            ASSERT_TRUE( "4" == McpTestAttr( change, "files" ) );
+            const CORE::CString patchName = McpTestAttr( change, "patch" );
+            ASSERT_TRUE( patchName.EndsWith( "-repo.patch" ) && Contains( text, "kept for review as " + patchName ) );
+            const CORE::CString patchFile = CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( dir, "logs" ), "agent-reviews" ), patchName );
+            CORE::CString patch;
+            ASSERT_TRUE( ReadFile( patchFile, patch ) && Contains( patch, "+changed" ) && Contains( patch, "+fresh" ) );
+
+            // the repository itself is untouched, and the patch applies to its commit
+            CORE::CString a;
+            ASSERT_TRUE( ReadFile( CORE::CombinePath( repo, "a.txt" ), a ) && a == "UNCOMMITTED\n" );
+            ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( repo, "new.txt" ) ) );
+            ASSERT_TRUE( 0 == Git( repo, "checkout", "-q", "--", "a.txt" ) );
+            ASSERT_TRUE( 0 == Git( repo, "apply", "--check", patchFile.C_String() ) );
+
+            // a profile with a source the server does not have is unavailable
+            ASSERT_TRUE( CallAgentTask( server, AgentTaskArgs( "other", "change it" ), text, isError, structured ) );
+            ASSERT_TRUE( isError && "unavailable" == McpTestAttr( structured, "outcome" ) );
+            ASSERT_TRUE( Contains( McpTestAttr( structured, "endedBy" ), "has no source elsewhere" ) );
             ASSERT_TRUE( server.Stop() );
         }
         catch ( const TESTFW::STestSkipRequest& )

@@ -218,6 +218,9 @@ static const GUCEF::UInt32 DefaultAgentSessions = 2;
  *    --profiles-dir PATH   the MCP profiles of run_agent_task: <name>/profile.json. With the TrueForge script it offers
  *                          run_agent_task; passed to the agent script as LOCAL_LLM_PROFILES_DIR. Environment:
  *                          LOCAL_LLM_PROFILES_DIR
+ *    --sources-file PATH   the sources profiles may name: repositories of this machine, of which a task gets a copy of
+ *                          a committed revision (see ReadTaskSources()). Read at every task. Environment:
+ *                          LOCAL_LLM_SOURCES_FILE
  *    --help
  *
  *  The API key of the servers, when they require one, is read from the environment: LOCAL_LLM_API_KEY.
@@ -251,6 +254,7 @@ struct SOptions
     CORE::CString::StringVector allowedHosts;
     CORE::CString tokenSetDir;
     CORE::CString profilesDir;
+    CORE::CString sourcesFile;
     CORE::CString catalogueFile;
     CORE::CString switchCommand;
     UInt32 switchTimeoutInSecs;
@@ -258,7 +262,7 @@ struct SOptions
 
     SOptions( void ) : endpoints(), ephemeralEndpoints(), agentScript(), openHarnessScript(), trueForgeScript(), defaultAgent(), agenticDefault(), agentSessions( 0 ), conventionsFile(), model(), timeoutInSecs( 0 ), minContextSize( 100000 ), maxDiffLines( 150 ), allowedCommands(),
                        commandTimeoutInSecs( 3600 ), logDir(), logFile(), endpointsFile(), listen(), listenTls(), tlsCert(), tlsKey(), tokenFile(), allowedHosts(),
-                       tokenSetDir(), profilesDir(), catalogueFile(), switchCommand(), switchTimeoutInSecs( 7800 ), help( false ) {}
+                       tokenSetDir(), profilesDir(), sourcesFile(), catalogueFile(), switchCommand(), switchTimeoutInSecs( 7800 ), help( false ) {}
 };
 
 /*-------------------------------------------------------------------------*/
@@ -282,7 +286,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
                                 arg == "--listen-tls" || arg == "--tls-cert" || arg == "--tls-key" || arg == "--token-file" || arg == "--allowed-host" ||
                                 arg == "--catalogue-file" || arg == "--switch-command" || arg == "--switch-timeout" || arg == "--openharness-script" || arg == "--trueforge-script" || arg == "--default-agent" ||
                                 arg == "--agentic-default" || arg == "--agent-sessions" ||
-                                arg == "--conventions" || arg == "--token-set-dir" || arg == "--profiles-dir";
+                                arg == "--conventions" || arg == "--token-set-dir" || arg == "--profiles-dir" || arg == "--sources-file";
         if ( needsValue && value.IsNULLOrEmpty() )
         {
             if ( i+1 >= argc )
@@ -381,6 +385,9 @@ ParseOptions( int argc, char* argv[], SOptions& options )
         else
         if ( arg == "--profiles-dir" )
             options.profilesDir = value;
+        else
+        if ( arg == "--sources-file" )
+            options.sourcesFile = value;
         else
         if ( arg == "--catalogue-file" )
             options.catalogueFile = value;
@@ -482,6 +489,8 @@ ApplyEnvironmentAndDefaults( SOptions& options )
         options.tokenSetDir = CORE::GetEnv( "LOCAL_LLM_TOKEN_SET_DIR" );
     if ( options.profilesDir.IsNULLOrEmpty() )
         options.profilesDir = CORE::GetEnv( "LOCAL_LLM_PROFILES_DIR" );
+    if ( options.sourcesFile.IsNULLOrEmpty() )
+        options.sourcesFile = CORE::GetEnv( "LOCAL_LLM_SOURCES_FILE" );
     if ( options.catalogueFile.IsNULLOrEmpty() )
         options.catalogueFile = CORE::GetEnv( "LOCAL_LLM_CATALOGUE_FILE" );
     if ( options.switchCommand.IsNULLOrEmpty() )
@@ -635,7 +644,7 @@ PrintUsage( void )
                                              "--tls-key PATH, --token-file PATH, --allowed-host NAME (repeatable), --mcp-config FILE, --mcp-transport TYPE[,KEY=VALUE] (repeatable), --token-set-dir PATH, --profiles-dir PATH, --catalogue-file PATH, --switch-command PATH, "
                                              "--switch-timeout SECONDS. Without --listen and --listen-tls it serves stdio. "
                                              "Environment: LOCAL_LLM_URLS, LOCAL_LLM_URL, LOCAL_LLM_EPHEMERAL_URLS, LOCAL_LLM_ENDPOINTS_FILE, LOCAL_LLM_API_KEY, "
-                                             "LOCAL_LLM_MODEL, LOCAL_LLM_TIMEOUT, LOCAL_AGENT_SCRIPT, LOCAL_OPENHARNESS_SCRIPT, LOCAL_TRUEFORGE_SCRIPT, LOCAL_AGENT_DEFAULT, LOCAL_LLM_AGENTIC_DEFAULT, LOCAL_LLM_AGENT_SESSIONS, LOCAL_LLM_CONVENTIONS, LOCAL_LLM_TOKEN_SET_DIR, LOCAL_LLM_PROFILES_DIR, LOCAL_LLM_CATALOGUE_FILE, LOCAL_LLM_SWITCH_COMMAND" );
+                                             "LOCAL_LLM_MODEL, LOCAL_LLM_TIMEOUT, LOCAL_AGENT_SCRIPT, LOCAL_OPENHARNESS_SCRIPT, LOCAL_TRUEFORGE_SCRIPT, LOCAL_AGENT_DEFAULT, LOCAL_LLM_AGENTIC_DEFAULT, LOCAL_LLM_AGENT_SESSIONS, LOCAL_LLM_CONVENTIONS, LOCAL_LLM_TOKEN_SET_DIR, LOCAL_LLM_PROFILES_DIR, LOCAL_LLM_SOURCES_FILE, LOCAL_LLM_CATALOGUE_FILE, LOCAL_LLM_SWITCH_COMMAND" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -790,6 +799,7 @@ GUCEF_OSMAIN_BEGIN
         toolSettings.commandTimeoutInSecs = options.commandTimeoutInSecs;
         toolSettings.logDir = options.logDir;
         toolSettings.profilesDir = options.profilesDir;
+        toolSettings.sourcesFile = options.sourcesFile;
         if ( !options.profilesDir.IsNULLOrEmpty() && !GUCEFMcpLocalLlm::HasAgentTasks( toolSettings ) )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpLocalLlm: --profiles-dir is given but TrueForge is not installed, so run_agent_task is not offered" );
         GUCEFMcpLocalLlm::RegisterTools( server, pool, toolSettings, &jobs );

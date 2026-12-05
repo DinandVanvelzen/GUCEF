@@ -9,7 +9,8 @@
  * for a task with the MCP tools of a profile in a scratch directory, without shell), TF_MAX_TURNS, TF_MAX_TOKENS
  * (optional), TF_TIME_LIMIT (seconds), TF_UMASK (octal), TF_WATCH_STDIN (true: end when standard input closes),
  * TF_MCP_SOCKET (optional: the gate to MCP servers of the host), TF_TASK_INSTRUCTIONS_FILE (task mode: a file whose
- * text is appended to the instructions), TF_FINAL_CHARS (task mode: the cap of the final answer).
+ * text is appended to the instructions), TF_PROFILE_TOOLS (task mode: false when the profile has no MCP tools, only
+ * files), TF_FINAL_CHARS (task mode: the cap of the final answer).
  * Arguments: --task-file <path>, a file that holds the task (the way host.py passes it, so that the task is no
  * argument of a process), or the task itself. --selftest checks the image; --ui runs ui.mjs
  */
@@ -39,11 +40,16 @@ function instructions(root, shell) {
         `End with a short summary of what you changed${shell ? ' and how you checked it' : ''}.`;
 }
 
-function taskInstructions(root, extra) {
-    return `You carry out a task with the tools you are given. Your working directory is ${root}, an empty scratch ` +
-        `directory: the ${TOOLS} tools read and write files there; their paths may be relative to it. The tools of ` +
-        `${hostServer('profile')} are your source of information and the only way to act; each of them may be called a ` +
-        'limited number of times, so plan your calls. You cannot run commands and have no network access. Do the task ' +
+function taskInstructions(root, extra, profileTools) {
+    return `You carry out a task with the tools you are given. Your working directory is ${root}, a scratch ` +
+        `directory: the ${TOOLS} tools read, search and write files there; their paths may be relative to it. ` +
+        (profileTools
+            ? `The tools of ${hostServer('profile')} are your source of information and the only way to act; each of ` +
+              'them may be called a limited number of times, so plan your calls. '
+            : '') +
+        'When the task says the directory holds copies of repositories, those copies are yours to read and change: ' +
+        'changes you make in them are kept for review by their owner, nothing is committed. ' +
+        'You cannot run commands and have no network access. Do the task ' +
         'completely, without asking questions: nobody can answer them. Write your result, complete and self-contained, ' +
         'to report.md in the working directory, and end with a short summary of it.' +
         (extra && extra.trim() ? `\n\n${extra.trim()}` : '');
@@ -205,7 +211,8 @@ async function runTask(task) {
         await configureTools(server, toolPort);
         const servers = env.TF_MCP_SOCKET ? await hostServers(server, env.TF_MCP_SOCKET) : [];
         const text = question ? questionInstructions(root)
-            : taskMode ? taskInstructions(root, readTextFile(env.TF_TASK_INSTRUCTIONS_FILE)) : instructions(root, shell);
+            : taskMode ? taskInstructions(root, readTextFile(env.TF_TASK_INSTRUCTIONS_FILE), env.TF_PROFILE_TOOLS !== 'false')
+                : instructions(root, shell);
         const spec = agentSpec({ instructions: text,
                                  context, maxTokens, turns: Math.min(Math.max(Number(env.TF_MAX_TURNS) || 50, 1), 1024),
                                  approvals: [], interactive: false, servers });

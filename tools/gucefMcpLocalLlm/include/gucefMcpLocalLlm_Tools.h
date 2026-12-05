@@ -78,6 +78,7 @@ struct SToolSettings
     GUCEF::UInt32 switchTimeoutInSecs;  /**< switch_local_model: the script running longer is stopped */
 
     GUCEF::CORE::CString profilesDir;   /**< run_agent_task: the directory of the MCP profiles, <name>/profile.json; empty: not offered */
+    GUCEF::CORE::CString sourcesFile;   /**< run_agent_task: the sources profiles may name (ReadTaskSources()); empty: none */
 
     SToolSettings( void );
 };

@@ -18,9 +18,10 @@
 # task with a profile should always use it. The container gets the task, and the instructions of a profile, as files of
 # the private directory of the run (mounted read-only), never as an argument or an environment variable.
 #
-# With --profile the task is no coding task: <dir> is an empty scratch directory, the agent has file tools there and no
-# shell (whatever TRUEFORGE_ALLOW_SHELL says), the MCP tools of the profile through the gate of sandbox/mcpgate.py and
-# none of TRUEFORGE_MCP, and writes its result to report.md in <dir>. The profile is
+# With --profile the task is no coding task: <dir> is a scratch directory, empty or holding the copies of the sources
+# of the profile that the caller put there, the agent has file tools there and no shell (whatever
+# TRUEFORGE_ALLOW_SHELL says), the MCP tools of the profile through the gate of sandbox/mcpgate.py (none for a profile
+# without upstream) and none of TRUEFORGE_MCP, and writes its result to report.md in <dir>. The profile is
 # $LOCAL_LLM_PROFILES_DIR/<name>/profile.json (<name>: letters, digits, '.', '_', '-'); its limits on calls, turns, time
 # and the size of the final answer apply. After the task a line "MCP CALLS: {"calls":{...},"refused":n,"limit":bool}"
 # gives the calls the gate passed per tool, the ones it refused and whether one was refused at a call limit. When the

@@ -8,6 +8,10 @@
 # gucef.org/mcp-profile=true, key profile.json: the keys of a profile file
 # (clients/sandbox/mcpgate.py) except "upstream", plus "service" (a Service of
 # the namespace of the ConfigMap), "port" (a port of that Service) and "path".
+# A profile without "tools" has no Service either: it names "sources" only,
+# copies of repositories the nodes configure (a files-only profile). It gets
+# no server certificate, and its application Secret holds caller-token, ca.crt
+# and mcp-urls only.
 #
 #   plan       validates every such ConfigMap and works out what to do. Per
 #              accepted profile a directory OUT/<name> with profile.json (the
@@ -180,6 +184,11 @@ def service_address(candidate, services):
     raise ValueError("there is no Service %s in namespace %s" % (service, candidate.namespace))
 
 
+def files_only(candidate):
+    """A profile without tools, and so without a Service: the agent gets the copies of its sources only"""
+    return not any(key in candidate.document for key in ("tools", "service", "port", "path"))
+
+
 def full_profile(candidate, address, ca_file):
     document = candidate.document
     for key in ("format", "version"):
@@ -188,10 +197,11 @@ def full_profile(candidate, address, ca_file):
             raise ValueError("%s is not %s" % (key, expected))
     if "upstream" in document:
         raise ValueError("upstream is set by the provisioning, not by the ConfigMap")
-    host = "[%s]" % address if ":" in address else address
-    profile = {"format": FORMAT, "version": VERSION, "name": candidate.name,
-               "upstream": {"url": "https://%s:%d%s" % (host, document["port"], document["path"]),
-                            "caFile": ca_file, "tokenFile": "upstream-token"}}
+    profile = {"format": FORMAT, "version": VERSION, "name": candidate.name}
+    if address is not None:
+        host = "[%s]" % address if ":" in address else address
+        profile["upstream"] = {"url": "https://%s:%d%s" % (host, document["port"], document["path"]),
+                               "caFile": ca_file, "tokenFile": "upstream-token"}
     for key, value in document.items():
         if key not in ("format", "version", "name", "service", "port", "path"):
             profile[key] = value
@@ -271,7 +281,7 @@ def plan(arguments):
                 (winner.source, SECRET_PREFIX + name))
             continue
         try:
-            address = service_address(winner, services)
+            address = None if files_only(winner) else service_address(winner, services)
             profile = full_profile(winner, address, arguments.ca_file)
         except ValueError as exc:
             log("Profile %s is skipped: %s" % (winner.source, exc))
@@ -290,11 +300,12 @@ def plan(arguments):
                 os.remove(os.path.join(directory, entry))
             os.rmdir(directory)
             continue
-        service = winner.document["service"]
-        hosts = [address, "%s.%s.svc" % (service, winner.namespace), "%s.%s.svc.cluster.local" % (service, winner.namespace)]
-        write_private(os.path.join(directory, "san.want"),
-                      ",".join(("IP:" if index == 0 else "DNS:") + host for index, host in enumerate(hosts)) + "\n")
-        write_private(os.path.join(directory, "hosts"), "\n".join(hosts) + "\n")
+        if address is not None:
+            service = winner.document["service"]
+            hosts = [address, "%s.%s.svc" % (service, winner.namespace), "%s.%s.svc.cluster.local" % (service, winner.namespace)]
+            write_private(os.path.join(directory, "san.want"),
+                          ",".join(("IP:" if index == 0 else "DNS:") + host for index, host in enumerate(hosts)) + "\n")
+            write_private(os.path.join(directory, "hosts"), "\n".join(hosts) + "\n")
         write_private(os.path.join(directory, "source"), winner.source + "\n")
         write_private(os.path.join(directory, "namespace"), winner.namespace + "\n")
         for key in ("tls.crt", "tls.key", "san"):
@@ -356,19 +367,26 @@ def manifests(arguments):
             continue
         name = parts[1]
         directory = os.path.join(out, name)
-        values = dict((key, read_private(os.path.join(directory, key))) for key in
-                      ("profile.json", "upstream-token", "caller-token", "tls.crt", "tls.key", "san", "hosts", "source",
-                       "namespace"))
+        # a files-only profile has no Service, so no certificate and no names of hosts
+        with_service = os.path.exists(os.path.join(directory, "san.want"))
+        keys = ["profile.json", "upstream-token", "caller-token", "source", "namespace"]
+        if with_service:
+            keys += ["tls.crt", "tls.key", "san", "hosts"]
+        values = dict((key, read_private(os.path.join(directory, key))) for key in keys)
         if ca_certificate is None or any(not values[key] for key in values):
             log("Profile %s: the certificate is not there, its Secrets stay as they are" % name)
             continue
         source = values["source"].decode().strip()
         app_namespace = values["namespace"].decode().strip()
         secret_name = SECRET_PREFIX + name
-        mcp_data = dict((key, values[key].strip() if key.endswith("token") else values[key]) for key in MCP_KEYS)
-        app_data = {"upstream-token": mcp_data["upstream-token"], "caller-token": mcp_data["caller-token"],
-                    "tls.crt": values["tls.crt"], "tls.key": values["tls.key"], "ca.crt": ca_certificate,
-                    "allowed-hosts": values["hosts"], "mcp-urls": mcp_urls}
+        mcp_data = dict((key, values[key].strip() if key.endswith("token") else values[key]) for key in MCP_KEYS
+                        if key in values)
+        if with_service:
+            app_data = {"upstream-token": mcp_data["upstream-token"], "caller-token": mcp_data["caller-token"],
+                        "tls.crt": values["tls.crt"], "tls.key": values["tls.key"], "ca.crt": ca_certificate,
+                        "allowed-hosts": values["hosts"], "mcp-urls": mcp_urls}
+        else:
+            app_data = {"caller-token": mcp_data["caller-token"], "ca.crt": ca_certificate, "mcp-urls": mcp_urls}
         for namespace, data in ((arguments.namespace, mcp_data), (app_namespace, app_data)):
             manifest = secret_manifest(namespace, secret_name, name, source, data)
             if differs(manifest, managed.get((namespace, secret_name))):

@@ -3,8 +3,9 @@ The part of trueforge-agent.sh outside the sandbox: it runs one task with TrueFo
 ../sandbox/sandbox.py.
 
 Usage: host.py -C <dir> <task>                   run a task
-       host.py -C <dir> --profile <name> <task>  run a task with the MCP tools of a profile: <dir> is an empty scratch
-                                                 directory, the result goes to report.md there
+       host.py -C <dir> --profile <name> <task>  run a task with the MCP tools of a profile: <dir> is a scratch
+                                                 directory, empty or with the copies of the sources of the profile; the
+                                                 result goes to report.md there
        host.py -C <dir> --question <question>    answer a question about the files, which cannot be changed
        host.py -C <dir> --run <command>          run a shell command in the sandbox
        host.py --check                           whether tasks can run: one line, exit 0 when they can
@@ -81,6 +82,7 @@ def task_environment(profile):
     def variables(model, context, limit, umask, question=False):
         result = environment(model, context, limit, umask)
         result.update({"TF_MODE": "task", "TF_ALLOW_SHELL": "false", "TF_MAX_TURNS": str(profile.maxTurns),
+                       "TF_PROFILE_TOOLS": "true" if profile.url else "false",
                        "TF_TASK_INSTRUCTIONS_FILE": "%s/%s" % (sandbox.RUN_DIR_IN_CONTAINER, INSTRUCTIONS_FILE),
                        "TF_FINAL_CHARS": str(profile.maxReportBytes)})
         return result
@@ -99,21 +101,24 @@ def run_profile_task(arguments):
         print("usage: host.py -C <dir> --profile <name> <task>|--task-file <path>")
         return sandbox.EXIT_FAILED
     try:
-        gate = mcpgate.Gate.from_profile(profile_path(arguments[3]))
+        profile = mcpgate.read_profile(profile_path(arguments[3]))
     except mcpgate.ConfigError as exc:
         print("PROFILE UNAVAILABLE: %s" % exc, flush=True)
         return sandbox.EXIT_UNAVAILABLE
-    profile = gate.profile
+    # a profile without upstream gives the agent the files of its directory only
+    gate = mcpgate.ProfileGate(profile) if profile.url else None
     # the time limit of the container: that of the profile, or the configured one when that is shorter
     configured = os.environ.get(AGENT.variable("TIME_LIMIT"), "")
     limit = profile.timeLimitSeconds
     if configured.isdigit() and int(configured) > 0:
         limit = min(limit, int(configured))
     os.environ[AGENT.variable("TIME_LIMIT")] = str(limit)
-    gate.started = False
+    if gate is not None:
+        gate.started = False
     code = sandbox.main(AGENT, [arguments[0], arguments[1], arguments[4]], task_environment(profile),
-                        gate=profile_gate(gate), files={INSTRUCTIONS_FILE: profile.instructions or ""})
-    if gate.started:
+                        gate=profile_gate(gate) if gate is not None else None,
+                        files={INSTRUCTIONS_FILE: profile.instructions or ""})
+    if gate is not None and gate.started:
         print("MCP CALLS: %s" % json.dumps(gate.accounting(), separators=(",", ":")), flush=True)
     return code
 

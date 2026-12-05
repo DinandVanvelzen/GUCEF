@@ -34,6 +34,11 @@ A profile (Gate.from_profile) is the other kind of gate: the MCP tools of one ap
     "maxCalls": 60, "maxArgumentBytes": 8192, "maxResultBytes": 262144, "maxReportBytes": 65536,
     "timeLimitSeconds": 1800, "maxTurns": 60, "agent": "", "model": "", "instructions": "" }
 
+"upstream" and "tools" go together and may be left out when the profile names "sources": [ "<source>", ... ], at most
+8 names of copies of repositories ([a-z0-9][a-z0-9._-]*) that gucefMcpLocalLlm puts in the scratch directory of the
+task from its own configuration (--sources-file); a profile names a source, never a path. A profile without upstream
+gives the agent its files only, and maxCalls may be left out.
+
 Its one server is named "profile"; llm and ci are not offered with it. The upstream is reached over HTTPS that trusts
 caFile only, with the bearer token of tokenFile (a file in the profile directory, read at every use). tools/list shows
 the tools of the upstream that "tools" names, as the upstream describes them; tools/call takes those only, with argument
@@ -94,6 +99,10 @@ PROFILE_NUMBERS = {
     "maxTurns": (1, 1024, 60),
 }
 PROFILE_TEXTS = {"agent": 64, "model": 256, "instructions": MAX_INSTRUCTIONS_CHARS}
+# the sources of a profile: names of copies of repositories that the server running the task resolves from its own
+# configuration (gucefMcpLocalLlm --sources-file); a profile names them, it never gives a path
+SOURCE_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}\Z")
+MAX_SOURCES = 8
 TOO_LARGE = object()
 # requests of a profile run that no call limit counts (initialize, ping, tools/list, the list of servers): at most this
 # many per run, so an agent in a loop cannot keep the upstream busy with them
@@ -137,15 +146,20 @@ RULES = {
     "ci": {
         "ci_resolve_repo": Rule(READ, {"repo_dir": "dir", "remotes": "list"}),
         "ci_describe": Rule(READ, {"ci_id": "str", "repo_dir": "dir"}),
-        "ci_status": Rule(READ, {"run_id": "str", "wait_seconds": "int"}),
+        "ci_status": Rule(READ, {"run_id": "str", "ci_id": "str", "wait_seconds": "int"}),
         "ci_report": Rule(READ, {"run_id": "str"}),
         "ci_job_details": Rule(READ, {"run_id": "str", "job_id": "str", "product": "str", "part": "str",
                                       "limit": "int", "offset": "int"}),
         "ci_images": Rule(READ, {"run_id": "str"}),
+        "ci_artifacts": Rule(READ, {"run_id": "str", "name": "str"}),
+        # writes files on this machine: only into an allowed directory, never into the default one of the server
+        "ci_fetch": Rule(CHANGE, {"run_id": "str", "names": "list", "with_dependencies": "bool", "dest_dir": "dir"},
+                         needs_dirs=True),
         "ci_release_status": Rule(READ, {"ci_id": "str", "target": "str"}),
         "ci_submit": Rule(CHANGE, {"ci_id": "str", "repo_dir": "dir", "toolchains": "list", "cpp_standards": "list",
                                    "products": "list", "mode": "str", "include_uncommitted": "bool",
-                                   "dry_run": "bool", "images": "list", "commit": "str"}),
+                                   "dry_run": "bool", "images": "list", "packages": "list",
+                                   "publish_failed_tests": "bool", "commit": "str"}),
         "ci_cancel": Rule(CHANGE, {"run_id": "str"}),
         "ci_cleanup": Rule(CHANGE, {"ci_id": "str", "older_than_days": "int"}),
         "ci_deploy": Rule(CHANGE, {"ci_id": "str", "image": "str", "target": "str", "run_id": "str", "commit": "str",
@@ -332,8 +346,12 @@ class Gate:
 
     @staticmethod
     def from_profile(path):
-        """@return the gate of the profile file 'path'. Raises ConfigError with the reason it is not valid"""
-        return ProfileGate(read_profile(path))
+        """
+        @return the gate of the profile file 'path', None for a profile without upstream. Raises ConfigError with the
+        reason it is not valid
+        """
+        profile = read_profile(path)
+        return ProfileGate(profile) if profile.url else None
 
     def server_names(self):
         return [server for server in SERVERS if server in self.upstreams]
@@ -484,7 +502,7 @@ class Gate:
                 checked[name] = self.allowed_files(arguments[name], checked.pop("base_dir", None))
             if kind == "agent" and name not in checked:
                 checked[name] = SANDBOXED_AGENTS[0]     # never the default of the server, which may be unsandboxed
-            if kind == "dir" and name in ("repo_dir", "working_dir") and rule.needs_dirs and name not in checked:
+            if kind == "dir" and name in ("repo_dir", "working_dir", "dest_dir") and rule.needs_dirs and name not in checked:
                 raise Rejected("%s is needed" % name)
         for name, value in rule.forced.items():      # the gate decides these, never the default of the server
             checked[name] = value
@@ -542,11 +560,12 @@ class Profile:
     def __init__(self, directory, values):
         self.directory = directory
         self.name = values["name"]
-        upstream = values["upstream"]
-        self.url = upstream["url"]
-        self.ca_file = upstream["caFile"]
-        self.token_file = upstream["tokenFile"]
-        self.tools = {name: entry["maxCalls"] for name, entry in values["tools"].items()}
+        upstream = values.get("upstream")
+        self.url = upstream["url"] if upstream else None
+        self.ca_file = upstream["caFile"] if upstream else None
+        self.token_file = upstream["tokenFile"] if upstream else None
+        self.tools = {name: entry["maxCalls"] for name, entry in values.get("tools", {}).items()}
+        self.sources = list(values.get("sources", []))
         for key in PROFILE_NUMBERS:
             setattr(self, key, values[key])
         for key in PROFILE_TEXTS:
@@ -590,9 +609,8 @@ def read_profile(path):
         raise profile_error(path, "larger than %d bytes" % PROFILE_FILE_BYTES)
     try:
         values = parse_json(data)
-        top = ["format", "version", "name", "upstream", "tools"] + list(PROFILE_NUMBERS) + list(PROFILE_TEXTS)
-        check_keys("the profile", values, top, ["format", "version", "name", "upstream", "tools"] +
-                   [key for key, (_, _, default) in PROFILE_NUMBERS.items() if default is None])
+        top = ["format", "version", "name", "upstream", "tools", "sources"] + list(PROFILE_NUMBERS) + list(PROFILE_TEXTS)
+        check_keys("the profile", values, top, ["format", "version", "name"])
         if values["format"] != PROFILE_FORMAT:
             raise ValueError("format is not %s" % PROFILE_FORMAT)
         if values["version"] != PROFILE_VERSION or isinstance(values["version"], bool):
@@ -604,30 +622,50 @@ def read_profile(path):
         if name != os.path.basename(directory):
             raise ValueError("name %s is not the name of its directory" % name)
 
-        upstream = values["upstream"]
-        check_keys("upstream", upstream, ("url", "caFile", "tokenFile"), ("url", "caFile", "tokenFile"))
-        for key in ("url", "caFile", "tokenFile"):
-            if not isinstance(upstream[key], str) or not upstream[key] or has_special(upstream[key], ""):
-                raise ValueError("upstream.%s is not a text" % key)
-        split_profile_url(upstream["url"])
-        if not os.path.isabs(upstream["caFile"]):
-            raise ValueError("upstream.caFile is not an absolute path")
-        real_directory = os.path.realpath(directory)
-        token_file = os.path.realpath(os.path.join(directory, upstream["tokenFile"]))
-        if token_file == real_directory or not is_inside(token_file, real_directory):
-            raise ValueError("upstream.tokenFile is not a file in the directory of the profile")
+        sources = values.get("sources", [])
+        if not isinstance(sources, list) or len(sources) > MAX_SOURCES or \
+                any(not isinstance(source, str) or not SOURCE_NAME.match(source) for source in sources) or \
+                len(set(sources)) != len(sources):
+            raise ValueError("sources is a list of at most %d different source names ([a-z0-9][a-z0-9._-]*)" %
+                             MAX_SOURCES)
+        values["sources"] = sources
+        # an upstream with its tools, sources, or both
+        has_upstream = "upstream" in values
+        if has_upstream != ("tools" in values):
+            raise ValueError("upstream and tools go together: both or neither")
+        if not has_upstream and not sources:
+            raise ValueError("the profile has neither an upstream with tools nor sources")
+        missing = [key for key, (_, _, default) in PROFILE_NUMBERS.items() if default is None and key not in values]
+        if has_upstream and missing:
+            raise ValueError("the profile lacks %s" % ", ".join(missing))
 
-        tools = values["tools"]
-        if not isinstance(tools, dict) or not tools:
-            raise ValueError("tools is an object that names at least one tool")
-        for tool, entry in tools.items():
-            if not TOOL_NAME.match(tool):
-                raise ValueError("tools: %s is not a tool name" % json.dumps(tool)[:64])
-            check_keys("tools.%s" % tool, entry, ("maxCalls",), ("maxCalls",))
-            whole_number("tools.%s.maxCalls" % tool, entry["maxCalls"], 1, MAX_CALLS)
+        if has_upstream:
+            upstream = values["upstream"]
+            check_keys("upstream", upstream, ("url", "caFile", "tokenFile"), ("url", "caFile", "tokenFile"))
+            for key in ("url", "caFile", "tokenFile"):
+                if not isinstance(upstream[key], str) or not upstream[key] or has_special(upstream[key], ""):
+                    raise ValueError("upstream.%s is not a text" % key)
+            split_profile_url(upstream["url"])
+            if not os.path.isabs(upstream["caFile"]):
+                raise ValueError("upstream.caFile is not an absolute path")
+            real_directory = os.path.realpath(directory)
+            token_file = os.path.realpath(os.path.join(directory, upstream["tokenFile"]))
+            if token_file == real_directory or not is_inside(token_file, real_directory):
+                raise ValueError("upstream.tokenFile is not a file in the directory of the profile")
+
+            tools = values["tools"]
+            if not isinstance(tools, dict) or not tools:
+                raise ValueError("tools is an object that names at least one tool")
+            for tool, entry in tools.items():
+                if not TOOL_NAME.match(tool):
+                    raise ValueError("tools: %s is not a tool name" % json.dumps(tool)[:64])
+                check_keys("tools.%s" % tool, entry, ("maxCalls",), ("maxCalls",))
+                whole_number("tools.%s.maxCalls" % tool, entry["maxCalls"], 1, MAX_CALLS)
+            values["upstream"] = dict(upstream, caFile=os.path.normpath(upstream["caFile"]), tokenFile=token_file)
 
         for key, (minimum, maximum, default) in PROFILE_NUMBERS.items():
-            values[key] = whole_number(key, values.get(key, default), minimum, maximum)
+            # maxCalls means nothing without an upstream: the smallest value stands in
+            values[key] = whole_number(key, values.get(key, minimum if default is None else default), minimum, maximum)
         for key, limit in PROFILE_TEXTS.items():
             text = values.get(key, "")
             if not isinstance(text, str) or len(text) > limit or "\0" in text:
@@ -635,8 +673,6 @@ def read_profile(path):
             values[key] = text
         if values["agent"] not in ("", "trueforge"):
             raise ValueError("agent is empty or trueforge")
-        upstream = dict(upstream, caFile=os.path.normpath(upstream["caFile"]), tokenFile=token_file)
-        values["upstream"] = upstream
     except ConfigError as exc:
         raise profile_error(path, str(exc))
     except (ValueError, UnicodeError, RecursionError, KeyError, TypeError) as exc:

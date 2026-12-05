@@ -3,13 +3,32 @@
 # The Basalt engine of the local LLM server, sourced by setup.sh.
 #
 # Basalt (https://github.com/jesdga95/basalt) is much faster than llama.cpp on
-# NVIDIA Blackwell GPUs. It is used for a model profile that names the same model
-# in Basalt's file format (PROFILE_BASALT_*), on a node whose GPUs can run it.
+# NVIDIA Blackwell GPUs. It is used, on a node whose GPUs can run it, for a model
+# profile that names the same model in Basalt's file format (PROFILE_BASALT_*), and
+# for a Qwen3.8 Flash-Next GGUF, which is converted (basalt_defaults).
 # The server keeps the name, address and APIs of the llama.cpp one.
 #
 # The pod builds Basalt from a pinned commit and fetches or converts the model
 # file in init containers, keeping both on the model storage (basalt/).
 # ---------------------------------------------------------------------------
+
+# On a node that can run Basalt, a profile that names no Basalt model but serves a GGUF Basalt can convert
+# (Qwen3.8 Flash-Next) gets the settings to convert it. Called after a profile is read.
+basalt_defaults() {
+    [ -z "${PROFILE_BASALT_PACK_FILE:-}" ] && [ -n "${PROFILE_HF:-}" ] || return 0
+    command -v python3 > /dev/null 2>&1 || return 0
+    # only ask about the model where the node could run it
+    [ -z "$(PROFILE_BASALT_PACK_FILE=any PROFILE_BASALT_MIN_VRAM_MIB=22000 basalt_blocker)" ] || return 0
+    local files
+    files="$(python3 "${SCRIPT_DIR}/basalt-detect.py" "${PROFILE_HF}" "${PROFILE_ARGS:-}")"
+    [ -n "${files}" ] || return 0
+    PROFILE_BASALT_PACK_REPO="jesdga/Qwen3.8-Flash-Next-Basalt"
+    PROFILE_BASALT_PACK_FILE="Qwen3.8-FN-UD-Q4_K_XL.basalt"
+    PROFILE_BASALT_CONVERT_REPO="${PROFILE_HF%%:*}"
+    PROFILE_BASALT_CONVERT_FILES="${files}"
+    PROFILE_BASALT_ENTRY="${PROFILE_BASALT_ENTRY:-\"kv\": \"int8\", \"reasoning-effort\": \"medium\"}"
+    PROFILE_BASALT_MIN_VRAM_MIB="${PROFILE_BASALT_MIN_VRAM_MIB:-22000}"
+}
 
 # Prints why Basalt cannot serve the profile read last on the target node, or nothing when it can
 basalt_blocker() {

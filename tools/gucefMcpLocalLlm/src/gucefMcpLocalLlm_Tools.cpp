@@ -84,6 +84,7 @@
 #include "gucefMcpLocalLlm_ProcessRun.h"
 #include "gucefMcpLocalLlm_BuildLogDigest.h"
 #include "gucefMcpLocalLlm_ChangeReport.h"
+#include "gucefMcpLocalLlm_TaskSources.h"
 #include "gucefCOM_CMcpToolJobs.h"
 #ifndef GUCEF_CORE_CUTF8STRING_H
 #include "gucefCORE_CUtf8String.h"
@@ -3430,9 +3431,12 @@ struct SAgentProfile
     UInt32 maxReportBytes;
     CORE::CString agent;            /**< empty: the server's choice */
     CORE::CString model;            /**< empty: the server's choice */
+    CORE::CString::StringVector sourceNames;    /**< the sources of the --sources-file the task gets copies of */
+    std::vector< STaskSource > sources;         /**< those sources, once resolved */
 
     SAgentProfile( void )
-        : name(), file(), timeLimitInSecs( DefaultProfileTimeLimitInSecs ), maxReportBytes( DefaultProfileReportBytes ), agent(), model()
+        : name(), file(), timeLimitInSecs( DefaultProfileTimeLimitInSecs ), maxReportBytes( DefaultProfileReportBytes ), agent(), model(),
+          sourceNames(), sources()
     {
     }
 };
@@ -3541,6 +3545,59 @@ ReadAgentProfile( const SToolSettings& settings, const CORE::CString& name, SAge
         reason = "agent is empty or trueforge";
         return false;
     }
+    const CORE::CDataNode* sources = root.FindChild( "sources" );
+    if ( GUCEF_NULL != sources )
+    {
+        const CORE::CDataNode::TVariantVector names = sources->GetChildrenValues();
+        if ( GUCEF_DATATYPE_ARRAY != sources->GetNodeType() || names.size() != sources->GetNrOfChildNodes() )
+        {
+            reason = "sources is not a list of source names";
+            return false;
+        }
+        for ( size_t i=0; i<names.size(); ++i )
+        {
+            if ( !names[ i ].IsString() || !IsValidTaskSourceName( names[ i ].AsString() ) )
+            {
+                reason = "sources is not a list of source names";
+                return false;
+            }
+            profile.sourceNames.push_back( names[ i ].AsString() );
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The sources a profile names, from the sources file of this server: read at every use, so a change of the file
+ *  needs no restart. @return false with the reason when one is not there
+ */
+static bool
+ResolveProfileSources( const SToolSettings& settings, SAgentProfile& profile, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    profile.sources.clear();
+    if ( profile.sourceNames.empty() )
+        return true;
+    if ( settings.sourcesFile.IsNULLOrEmpty() )
+    {
+        reason = "the profile names sources and this server has no sources file";
+        return false;
+    }
+    TTaskSourceMap known;
+    if ( !ReadTaskSources( settings.sourcesFile, known, reason ) )
+        return false;
+    for ( size_t i=0; i<profile.sourceNames.size(); ++i )
+    {
+        TTaskSourceMap::const_iterator source = known.find( profile.sourceNames[ i ] );
+        if ( source == known.end() )
+        {
+            reason = "the sources file of this server has no source " + profile.sourceNames[ i ];
+            return false;
+        }
+        profile.sources.push_back( (*source).second );
+    }
     return true;
 }
 
@@ -3593,7 +3650,8 @@ static bool
 ResolveAgentProfile( const SToolSettings& settings, const CORE::CString& name, SAgentProfile& profile, CORE::CString& reason )
 {GUCEF_TRACE;
 
-    return ReadAgentProfile( settings, name, profile, reason ) && CheckProfileWithGate( settings, profile.file, reason );
+    return ReadAgentProfile( settings, name, profile, reason ) && CheckProfileWithGate( settings, profile.file, reason ) &&
+           ResolveProfileSources( settings, profile, reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3967,6 +4025,120 @@ class CProfileCallerClaim
 
 /*-------------------------------------------------------------------------*/
 
+/** What a task changed in the copy of one source */
+struct SSourceChange
+{
+    CORE::CString source;
+    CORE::CString commit;           /**< the commit that was copied */
+    UInt32 files;
+    UInt32 added;                   /**< lines */
+    UInt32 deleted;                 /**< lines */
+    UInt32 binaryFiles;
+    CORE::CString patch;            /**< the file name of the patch in the review directory; empty: none was kept */
+    CORE::CString note;             /**< why no patch was kept, when there are changes */
+
+    SSourceChange( void ) : source(), commit(), files( 0 ), added( 0 ), deleted( 0 ), binaryFiles( 0 ), patch(), note() {}
+};
+
+/*-------------------------------------------------------------------------*/
+
+static const char* ReviewDirName = "agent-reviews";
+static const UInt32 MaxReviewPatchBytes = 64 * 1024 * 1024;
+
+/*-------------------------------------------------------------------------*/
+
+/** Copies the sources of a profile into the scratch directory. @return false with the reason */
+static bool
+MakeSourceCopies( const SAgentProfile& profile, const CORE::CString& workDir, const CORE::CString& taskDir,
+                  std::vector< CTaskSourceCopy >& copies, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    copies.clear();
+    copies.resize( profile.sources.size() );
+    for ( size_t i=0; i<profile.sources.size(); ++i )
+        if ( !copies[ i ].Make( profile.sources[ i ], workDir, taskDir, reason ) )
+            return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What the agent is told in front of the task about the copies in its directory; empty without sources */
+static CORE::CString
+SourcesNote( const std::vector< CTaskSourceCopy >& copies )
+{
+    if ( copies.empty() )
+        return CORE::CString::Empty;
+    CORE::CString list;
+    for ( size_t i=0; i<copies.size(); ++i )
+        list += ( list.IsNULLOrEmpty() ? "" : ", " ) + copies[ i ].GetName() + "/ (commit " + CORE::CString( copies[ i ].GetCommit().STL_String().substr( 0, 12 ) ) + ")";
+    return "Your working directory holds copies of these repositories, without their .git: " + list + ". You may read and "
+           "change their files; what you change is kept as a patch for review by their owner. Write report.md in the "
+           "working directory itself, not in a copy.\n\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  What the task changed in each copy; a change goes to the review directory as <task id>-<source>.patch, a file of
+ *  the owner only, for the owner to look at and apply with git apply
+ */
+static void
+CollectSourceChanges( const SToolSettings& settings, const CORE::CString& taskId, const CORE::CString& profileName,
+                      std::vector< CTaskSourceCopy >& copies, std::vector< SSourceChange >& changes )
+{GUCEF_TRACE;
+
+    const CORE::CString reviewDir = CORE::CombinePath( settings.logDir, ReviewDirName );
+    for ( size_t i=0; i<copies.size(); ++i )
+    {
+        SSourceChange change;
+        change.source = copies[ i ].GetName();
+        change.commit = copies[ i ].GetCommit();
+        TFileChangeVector files;
+        std::string patch;
+        CORE::CString reason;
+        if ( !copies[ i ].Compare( files, patch, reason ) )
+        {
+            change.note = reason;
+            changes.push_back( change );
+            continue;
+        }
+        for ( size_t f=0; f<files.size(); ++f )
+        {
+            ++change.files;
+            change.added += files[ f ].added;
+            change.deleted += files[ f ].deleted;
+            if ( files[ f ].binary )
+                ++change.binaryFiles;
+        }
+        if ( !patch.empty() )
+        {
+            const std::string header = "Changes of agent task " + taskId.STL_String() + " (profile " + profileName.STL_String() + ") to the source " +
+                                       change.source.STL_String() + ", made on its commit " + change.commit.STL_String() + ".\n"
+                                       "Review them; to take them, run in the repository of the source: git apply <this file>\n\n";
+            CORE::CString problem;
+            CORE::CreateDirs( reviewDir );
+            const CORE::CString name = taskId + "-" + change.source + ".patch";
+            if ( header.size() + patch.size() > MaxReviewPatchBytes )
+                change.note = "the patch is larger than " + CORE::UInt32ToString( MaxReviewPatchBytes / 1048576 ) + " MiB and was not kept";
+            else
+            if ( !CORE::DirExists( reviewDir ) || !CORE::SetOwnerOnlyAccess( reviewDir ) )
+                change.note = "the review directory cannot be made";
+            else
+            {
+                const std::string content = header + patch;
+                if ( CORE::CreateOwnerOnlyFile( CORE::CombinePath( reviewDir, name ), content.data(), (UInt32) content.size(), problem ) )
+                    change.patch = name;
+                else
+                    change.note = "the patch could not be kept: " + problem;
+            }
+        }
+        changes.push_back( change );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The outcome of a run of run_agent_task */
 struct SAgentTaskOutcome
 {
@@ -3983,10 +4155,11 @@ struct SAgentTaskOutcome
     bool reportTruncated;
     UInt32 maxReportBytes;
     CORE::CString notes;            /**< lines of the text content only */
+    std::vector< SSourceChange > changes;   /**< per source of the profile: what the task changed in its copy */
 
     SAgentTaskOutcome( void )
         : outcome(), endedBy(), profile(), agent( TrueForgeAgent ), model(), server(), durationMs( 0 ), calls(), report(),
-          reportSource( "none" ), reportTruncated( false ), maxReportBytes( 0 ), notes()
+          reportSource( "none" ), reportTruncated( false ), maxReportBytes( 0 ), notes(), changes()
     {
     }
 };
@@ -4012,6 +4185,18 @@ SetAgentTaskResult( const SAgentTaskOutcome& outcome, COM::CMcpToolResult& resul
     }
     text += "MCP CALLS: " + ( calls.IsNULLOrEmpty() ? CORE::CString( "none" ) : calls ) + "; refused: " + CORE::UInt64ToString( outcome.calls.refused ) +
             ( outcome.calls.limit ? CORE::CString( " (a call limit was reached)" ) : CORE::CString::Empty ) + "\n";
+    for ( size_t i=0; i<outcome.changes.size(); ++i )
+    {
+        const SSourceChange& change = outcome.changes[ i ];
+        text += "CHANGES " + change.source + " (commit " + CORE::CString( change.commit.STL_String().substr( 0, 12 ) ) + "): ";
+        if ( 0 == change.files )
+            text += change.note.IsNULLOrEmpty() ? CORE::CString( "none" ) : "unknown, " + change.note;
+        else
+            text += CORE::UInt32ToString( change.files ) + " files, +" + CORE::UInt32ToString( change.added ) + " -" + CORE::UInt32ToString( change.deleted ) +
+                    ( 0 == change.binaryFiles ? CORE::CString::Empty : ", " + CORE::UInt32ToString( change.binaryFiles ) + " binary" ) +
+                    ( change.patch.IsNULLOrEmpty() ? "; " + change.note : "; kept for review as " + change.patch );
+        text += "\n";
+    }
     if ( outcome.reportSource == "none" )
         text += "REPORT: none\n";
     else
@@ -4032,6 +4217,20 @@ SetAgentTaskResult( const SAgentTaskOutcome& outcome, COM::CMcpToolResult& resul
     structured.SetAttribute( "report", CORE::CString( outcome.report ) );
     structured.SetAttribute( "reportSource", outcome.reportSource );
     structured.SetAttribute( "reportTruncated", outcome.reportTruncated );
+    CORE::CDataNode* changes = structured.AddChild( "changes", GUCEF_DATATYPE_ARRAY );
+    for ( size_t i=0; i<outcome.changes.size(); ++i )
+    {
+        const SSourceChange& change = outcome.changes[ i ];
+        CORE::CDataNode* entry = changes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        entry->SetAttribute( "source", change.source );
+        entry->SetAttribute( "commit", change.commit );
+        entry->SetAttribute( "files", change.files );
+        entry->SetAttribute( "added", change.added );
+        entry->SetAttribute( "deleted", change.deleted );
+        entry->SetAttribute( "binaryFiles", change.binaryFiles );
+        entry->SetAttribute( "patch", change.patch );
+        entry->SetAttribute( "note", change.note );
+    }
 
     result.AddText( text );
     result.SetStructuredContent( structured, false );
@@ -4116,6 +4315,10 @@ class CAgentTaskTool : public COM::CIMcpTool, public GUCEF::COM::CIMcpJobTool
         sources->AddValueAsChild( CORE::CVariant( "answer" ) );
         sources->AddValueAsChild( CORE::CVariant( "none" ) );
         AddProperty( output, "reportTruncated", "boolean", "The report was cut at the report size of the profile", true );
+        CORE::CDataNode* changes = AddProperty( output, "changes", "array", "Per source of the profile: what the task changed in its copy, and "
+                                                "the file name of the patch kept for review in agent-reviews of the log directory", false );
+        CORE::CDataNode* change = changes->AddChild( "items", GUCEF_DATATYPE_OBJECT );
+        change->SetAttribute( "type", "object" );
         descriptor.outputSchema = output;
         descriptor.hasOutputSchema = true;
         return true;
@@ -4232,9 +4435,21 @@ class CAgentTaskTool : public COM::CIMcpTool, public GUCEF::COM::CIMcpJobTool
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefMcpLocalLlm: Agent task " << taskId << " of the profile " << profile.name << " for " <<
                           ( subject.IsNULLOrEmpty() ? CORE::CString( "the local client" ) : subject ) << " on " << endpoint.url << " (" << endpoint.model << ")" );
 
+        // the sources of the profile: copies of committed files, never the repositories themselves
+        std::vector< CTaskSourceCopy > copies;
+        if ( !MakeSourceCopies( profile, workDir, taskDir, copies, reason ) )
+        {
+            m_pool.ReleaseForAgent( endpoint.url );
+            RemoveWorkDir( workDir );
+            FinishAgentTaskDir( m_settings.logDir, taskDir );
+            Finish( outcome, "unavailable", "the sources of the profile cannot be copied: " + reason, progress, result );
+            return;
+        }
+        const CORE::CString taskText = SourcesNote( copies ) + task;
+
         // the task reaches the script as a file of the owner only, beside the scratch directory: never as an argument
         const CORE::CString taskFile = CORE::CombinePath( taskDir, TaskFileName );
-        if ( !CORE::CreateOwnerOnlyFile( taskFile, task.C_String(), task.ByteSize() - 1, reason ) )
+        if ( !CORE::CreateOwnerOnlyFile( taskFile, taskText.C_String(), taskText.ByteSize() - 1, reason ) )
         {
             m_pool.ReleaseForAgent( endpoint.url );
             RemoveWorkDir( workDir );
@@ -4296,7 +4511,8 @@ class CAgentTaskTool : public COM::CIMcpTool, public GUCEF::COM::CIMcpJobTool
             WriteRunLog( taskDir, header, run->GetOutput(), "the LLM server went away before a tool call went through the gate" );
             header = CORE::CString::Empty;
             const CORE::CString goneUrl = endpoint.url;
-            if ( !RemoveWorkDir( workDir ) || !CORE::CreateOwnerOnlyDirectory( workDir, reason ) )
+            if ( !RemoveWorkDir( workDir ) || !CORE::CreateOwnerOnlyDirectory( workDir, reason ) ||
+                 !MakeSourceCopies( profile, workDir, taskDir, copies, reason ) )
                 break;
             if ( !AcquireForAgent( m_pool, model, m_settings, host, progress, "run_agent_task (restarted)", endpoint, waitedMs, reason ) )
                 break;
@@ -4395,6 +4611,9 @@ class CAgentTaskTool : public COM::CIMcpTool, public GUCEF::COM::CIMcpJobTool
             }
         }
 
+        // the changes in the copies only when the script ended by itself: then its container is gone too
+        if ( started && !stopped && !cancelled )
+            CollectSourceChanges( m_settings, taskId, profile.name, copies, outcome.changes );
         if ( !RemoveWorkDir( workDir ) )
             outcome.notes += "The scratch directory could not be removed.\n";
         outcome.outcome = ended;
@@ -4475,6 +4694,7 @@ SToolSettings::SToolSettings( void )
     , switchCommand()
     , switchTimeoutInSecs( 7800 )
     , profilesDir()
+    , sourcesFile()
 {
 }
 

@@ -133,6 +133,8 @@ mcp_profiles_provision() (
 
     while read -r kind name; do
         [ "${kind}" = "provision" ] || continue
+        # a files-only profile has no Service, and so no certificate
+        [ -f "${work}/${name}/san.want" ] || continue
         if ! mcp_profiles_issue_certificate "${work}/${name}"; then
             echo "WARNING: cannot make the certificate of profile ${name}."
             status=1

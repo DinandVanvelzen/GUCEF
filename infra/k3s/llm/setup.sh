@@ -292,6 +292,7 @@ if [ "${LIST_MODELS}" = "true" ] && [ "${LIST_JSON}" = "true" ]; then
         ENTRY="$(
             # shellcheck disable=SC1090
             . "$(profile_file "${name}")"
+            basalt_defaults
             MISFIT="$(profile_misfit)"
             ALIAS="${PROFILE_ALIAS:-}"
             if [ -z "${ALIAS}" ]; then
@@ -320,6 +321,7 @@ if [ "${LIST_MODELS}" = "true" ]; then
         (
             # shellcheck disable=SC1090
             . "$(profile_file "${name}")"
+            basalt_defaults
             MISFIT="$(profile_misfit)"
             if [ -z "$(basalt_blocker)" ]; then ENGINE_NAME="Basalt"; else ENGINE_NAME="llama.cpp"; fi
             printf '  %-24s %s\n' "${name}" "${PROFILE_DESCRIPTION}"
@@ -338,6 +340,7 @@ if [ -n "${PROFILE}" ]; then
     fi
     # shellcheck disable=SC1090
     . "${PROFILE_PATH}"
+    basalt_defaults
     MISFIT="$(profile_misfit)"
     if [ -n "${MISFIT}" ]; then
         echo "ERROR: model profile '${PROFILE}' does not fit node ${TARGET_NODE}: ${MISFIT}."

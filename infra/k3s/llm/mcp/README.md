@@ -319,6 +319,31 @@ The one manual step for the owner: update the GUCEF checkout on the master that 
 `sudo llm/mcp/install.sh` on each node for the new service build (it also creates `/var/lib/gucef-mcp/profiles`). The timer
 does the rest, the move of the profiles to the profile nodes included.
 
+### Files-only profiles and sources
+
+A profile without `service`, `port`, `path` and `tools` names `sources` only: git repositories of the profile nodes that
+a task gets a copy of, and no MCP server (see "Sources of a task" in
+[tools/gucefMcpLocalLlm/README.md](../../../../tools/gucefMcpLocalLlm/README.md#sources-of-a-task)). It gets no server
+certificate, and the Secret of its application holds `caller-token`, `ca.crt` and `mcp-urls` only. The chat hub
+declares one, `chat-tasks` in namespace `matrix`, for `MATRIX_TASK_USERS` ([../../matrix/README.md](../../matrix/README.md)):
+
+```json
+{ "name": "chat-tasks", "sources": [ "gucef" ], "timeLimitSeconds": 1800, "maxTurns": 60 }
+```
+
+A source name means nothing until the gateway machine maps it to a repository, in `config.env` of this directory:
+
+```bash
+MCP_TASK_SOURCES="gucef=/absolute/path/to/repository"   # name=path pairs, separated by spaces
+```
+
+`install.sh` writes them to `/var/lib/gucef-mcp/task-sources.json` (service user only) and starts the service with
+`--sources-file`; it checks that the service user can read each repository. Without `MCP_TASK_SOURCES` an existing
+`task-sources.json` stays as it is, for a revision or paths other than the defaults. A task copies the committed files
+of `HEAD`, never the working tree; what it changes is kept as a patch in
+`/var/lib/gucef-mcp/logs/commands/agent-reviews/` and applied nowhere. To take a change: read the patch, then
+`git apply <patch>` in the repository.
+
 Tests (a stand-in `kubectl`, a throwaway CA, no cluster): `python3 -B -m unittest discover -s infra/k3s/llm/mcp -p 'test_*.py' -v`.
 
 ## Claude Code on another machine

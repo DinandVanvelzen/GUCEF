@@ -203,8 +203,8 @@ class GateCase(unittest.TestCase):
     def test_only_read_tools_are_offered_by_default(self):
         path = self.start()
         self.assertEqual(self.names(path, "llm"), ["ask_local_llm", "list_local_models", "local_llm_status"])
-        self.assertEqual(self.names(path, "ci"), ["ci_describe", "ci_images", "ci_job_details", "ci_release_status",
-                                                  "ci_report", "ci_resolve_repo", "ci_status"])
+        self.assertEqual(self.names(path, "ci"), ["ci_artifacts", "ci_describe", "ci_images", "ci_job_details",
+                                                  "ci_release_status", "ci_report", "ci_resolve_repo", "ci_status"])
         for server, fake in (("llm", self.llm), ("ci", self.ci)):
             for name, rule in mcpgate.RULES[server].items():
                 if rule.kind == mcpgate.CHANGE:
