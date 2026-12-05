@@ -119,6 +119,11 @@
 #define GUCEF_COM_CMCPCONFIGURABLEACCESSPOLICY_H
 #endif /* GUCEF_COM_CMCPCONFIGURABLEACCESSPOLICY_H ? */
 
+#ifndef GUCEF_COM_CMCPTRANSPORTSETUP_H
+#include "gucefCOM_CMcpTransportSetup.h"
+#define GUCEF_COM_CMCPTRANSPORTSETUP_H
+#endif /* GUCEF_COM_CMCPTRANSPORTSETUP_H ? */
+
 #ifndef GUCEF_WEB_CMCPHTTPSERVING_H
 #include "gucefWEB_CMcpHttpServing.h"
 #define GUCEF_WEB_CMCPHTTPSERVING_H
@@ -241,6 +246,7 @@ using namespace GUCEF;
  */
 struct SOptions
 {
+    COM::CMcpTransportSetup transportSetup;     /**< --mcp-config and --mcp-transport */
     CORE::CString mode;
     CORE::CString ciConfig;
     CORE::CString forgejoTokenFile;
@@ -292,7 +298,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
 {
     static const char* valueOptions[] = { "--mode", "--ci-config", "--forgejo-token-file", "--lablink-ci-dir", "--gateway-url", "--gateway-token-file",
                                           "--ca-file", "--reports-owner", "--log-dir", "--log-file", "--max-snapshot-mb", "--machine-name", "--max-wait-seconds",
-                                          "--poll-interval-ms", "--listen", "--listen-tls", "--tls-cert", "--tls-key", "--token-file", "--allowed-host",
+                                          "--poll-interval-ms", "--mcp-config", "--mcp-transport", "--listen", "--listen-tls", "--tls-cert", "--tls-key", "--token-file", "--allowed-host",
                                           "--gateway-tokens-file", "--work-dir", "--upload-chunk-kb", "--upload-idle-seconds", "--max-uploads",
                                           "--max-pending-requests", "--max-pending-polls", "--gateway-threads", "--max-requests-per-minute",
                                           "--kubeconfig", "--kubectl", "--deploy-timeout-seconds", "--registry-token-file" };
@@ -359,6 +365,16 @@ ParseOptions( int argc, char* argv[], SOptions& options )
         else
         if ( arg == "--poll-interval-ms" )
             options.pollIntervalInMs = CORE::StringToUInt32( value, 5000 );
+        else
+        if ( COM::CMcpTransportSetup::IsOption( arg ) )
+        {
+            CORE::CString problem;
+            if ( !options.transportSetup.ConsumeArgument( arg, value, problem ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpCi: " << problem );
+                return false;
+            }
+        }
         else
         if ( arg == "--stdio" )
             options.stdio = true;
@@ -787,7 +803,7 @@ PrintUsage( void )
                                              "--gateway-url URL, --gateway-token-file FILE, --ca-file FILE, --reports-owner NAME, "
                                              "--log-dir DIR, --log-file FILE, --max-snapshot-mb N, --machine-name NAME, --max-wait-seconds N, "
                                              "--poll-interval-ms N, --stdio, --listen ADDR:PORT, --listen-tls ADDR[:PORT], --tls-cert PATH, --tls-key PATH, "
-                                             "--token-file PATH, --allowed-host NAME (repeatable). Gateway: --gateway-tokens-file FILE, --work-dir DIR, "
+                                             "--token-file PATH, --allowed-host NAME (repeatable), --mcp-config FILE, --mcp-transport TYPE[,KEY=VALUE] (repeatable). Gateway: --gateway-tokens-file FILE, --work-dir DIR, "
                                              "--upload-chunk-kb N, --upload-idle-seconds N, --max-uploads N, --max-pending-requests N, --max-pending-polls N, "
                                              "--gateway-threads N, --max-requests-per-minute N. Deployments: --kubeconfig FILE, --kubectl PATH, --allow-deploy, "
                                              "--deploy-timeout-seconds N, --registry-token-file FILE. Without --listen and --listen-tls it serves stdio." );
@@ -1054,7 +1070,7 @@ RunMcpServer( const SOptions& options, const SConfiguration& config, const CORE:
     int exitCode = 0;
     GUCEF::vector< COM::CIMcpTransportPtr > transports;
     CORE::CString transportProblem;
-    if ( !servesHttp || options.stdio )
+    if ( ( !servesHttp && !options.transportSetup.HasAny() ) || options.stdio )
     {
         CORE::CDataNode transportConfig( GUCEF_DATATYPE_OBJECT );
         transportConfig.SetAttribute( "type", CORE::CVariant( "stdio" ) );
@@ -1083,6 +1099,11 @@ RunMcpServer( const SOptions& options, const SConfiguration& config, const CORE:
     }
     for ( size_t i=0; i<transports.size(); ++i )
         server.AddTransport( transports[ i ] );
+    if ( !options.transportSetup.Apply( server, transportProblem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpCi: " << transportProblem );
+        return 4;
+    }
     CShutdownListener shutdownListener( server );
     if ( server.Start() )
     {

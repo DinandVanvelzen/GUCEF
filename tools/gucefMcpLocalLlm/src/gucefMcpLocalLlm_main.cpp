@@ -109,6 +109,11 @@
 #define GUCEF_COM_CMCPCONFIGURABLEACCESSPOLICY_H
 #endif /* GUCEF_COM_CMCPCONFIGURABLEACCESSPOLICY_H ? */
 
+#ifndef GUCEF_COM_CMCPTRANSPORTSETUP_H
+#include "gucefCOM_CMcpTransportSetup.h"
+#define GUCEF_COM_CMCPTRANSPORTSETUP_H
+#endif /* GUCEF_COM_CMCPTRANSPORTSETUP_H ? */
+
 #ifndef GUCEF_WEB_CMCPHTTPSERVING_H
 #include "gucefWEB_CMcpHttpServing.h"
 #define GUCEF_WEB_CMCPHTTPSERVING_H
@@ -219,6 +224,7 @@ static const GUCEF::UInt32 DefaultAgentSessions = 2;
  */
 struct SOptions
 {
+    COM::CMcpTransportSetup transportSetup;     /**< --mcp-config and --mcp-transport */
     CORE::CString::StringVector endpoints;
     CORE::CString::StringVector ephemeralEndpoints;
     CORE::CString agentScript;
@@ -270,7 +276,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
             value = equals + 1;
             arg = CORE::CString( argv[ i ], (UInt32) ( equals - argv[ i ] ) );
         }
-        const bool needsValue = arg == "--endpoint" || arg == "--ephemeral-endpoint" || arg == "--agent-script" || arg == "--model" || arg == "--timeout" ||
+        const bool needsValue = COM::CMcpTransportSetup::IsOption( arg ) || arg == "--endpoint" || arg == "--ephemeral-endpoint" || arg == "--agent-script" || arg == "--model" || arg == "--timeout" ||
                                 arg == "--min-context" || arg == "--log-file" || arg == "--max-diff-lines" || arg == "--allow-command" ||
                                 arg == "--command-timeout" || arg == "--log-dir" || arg == "--endpoints-file" || arg == "--listen" ||
                                 arg == "--listen-tls" || arg == "--tls-cert" || arg == "--tls-key" || arg == "--token-file" || arg == "--allowed-host" ||
@@ -284,6 +290,16 @@ ParseOptions( int argc, char* argv[], SOptions& options )
             value = argv[ ++i ];
         }
 
+        if ( COM::CMcpTransportSetup::IsOption( arg ) )
+        {
+            CORE::CString problem;
+            if ( !options.transportSetup.ConsumeArgument( arg, value, problem ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpLocalLlm: " << problem );
+                return false;
+            }
+        }
+        else
         if ( arg == "--endpoint" )
             options.endpoints.push_back( value );
         else
@@ -616,7 +632,7 @@ PrintUsage( void )
                                              "--endpoint URL (repeatable), --ephemeral-endpoint URL (repeatable), --agent-script PATH, --openharness-script PATH, --trueforge-script PATH, --default-agent NAME, --agentic-default true|false, --agent-sessions N, --conventions FILE, --model NAME, --timeout SECONDS, "
                                              "--min-context N, --max-diff-lines N, --allow-command PATTERN (repeatable), --command-timeout SECONDS, "
                                              "--log-dir PATH, --log-file PATH, --endpoints-file PATH, --listen ADDR:PORT, --listen-tls ADDR:PORT, --tls-cert PATH, "
-                                             "--tls-key PATH, --token-file PATH, --allowed-host NAME (repeatable), --token-set-dir PATH, --profiles-dir PATH, --catalogue-file PATH, --switch-command PATH, "
+                                             "--tls-key PATH, --token-file PATH, --allowed-host NAME (repeatable), --mcp-config FILE, --mcp-transport TYPE[,KEY=VALUE] (repeatable), --token-set-dir PATH, --profiles-dir PATH, --catalogue-file PATH, --switch-command PATH, "
                                              "--switch-timeout SECONDS. Without --listen and --listen-tls it serves stdio. "
                                              "Environment: LOCAL_LLM_URLS, LOCAL_LLM_URL, LOCAL_LLM_EPHEMERAL_URLS, LOCAL_LLM_ENDPOINTS_FILE, LOCAL_LLM_API_KEY, "
                                              "LOCAL_LLM_MODEL, LOCAL_LLM_TIMEOUT, LOCAL_AGENT_SCRIPT, LOCAL_OPENHARNESS_SCRIPT, LOCAL_TRUEFORGE_SCRIPT, LOCAL_AGENT_DEFAULT, LOCAL_LLM_AGENTIC_DEFAULT, LOCAL_LLM_AGENT_SESSIONS, LOCAL_LLM_CONVENTIONS, LOCAL_LLM_TOKEN_SET_DIR, LOCAL_LLM_PROFILES_DIR, LOCAL_LLM_CATALOGUE_FILE, LOCAL_LLM_SWITCH_COMMAND" );
@@ -871,7 +887,7 @@ GUCEF_OSMAIN_BEGIN
         // tools edit files and run commands on this machine. Plain HTTP on loopback only, HTTPS for other machines
         std::vector< COM::CIMcpTransportPtr > transports;
         CORE::CString transportProblem;
-        if ( !servesHttp )
+        if ( !servesHttp && !options.transportSetup.HasAny() )
         {
             CORE::CDataNode transportConfig( GUCEF_DATATYPE_OBJECT );
             transportConfig.SetAttribute( "type", CORE::CVariant( "stdio" ) );
@@ -902,6 +918,11 @@ GUCEF_OSMAIN_BEGIN
         {
             for ( size_t i=0; i<transports.size(); ++i )
                 server.AddTransport( transports[ i ] );
+            if ( !options.transportSetup.Apply( server, transportProblem ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpLocalLlm: " << transportProblem );
+                return 4;
+            }
             CShutdownListener shutdownListener( server );
             // clients that take MCP tasks get the long calls as jobs; without jobs every call blocks
             if ( !pool.IsEmpty() )

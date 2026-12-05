@@ -102,6 +102,8 @@ using namespace GUCEF;
 //-------------------------------------------------------------------------*/
 
 static const UInt32 ProbeTimeoutInMs = 3000;
+static const UInt32 MaxErrorReasonBytes = 400;
+static const UInt32 MaxParsedErrorBodyBytes = 64 * 1024;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -113,6 +115,60 @@ static bool
 GetJsonCodec( CORE::CDStoreCodecRegistry::TDStoreCodecPtr& codec )
 {
     return CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( "json", codec, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  What a server says is wrong with a request: the "message" of a JSON error body ({"error":{"message":...}},
+ *  {"error":"..."} or {"message":...}), else the start of the body as it is. One line of at most MaxErrorReasonBytes
+ *  bytes, empty for an empty body
+ */
+static CORE::CString
+ErrorReasonOfBody( const CORE::CDynamicBuffer& content )
+{
+    if ( 0 == content.GetDataSize() )
+        return CORE::CString::Empty;
+
+    CORE::CString reason;
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    CORE::CDynamicBuffer copy( content );
+    CORE::CDynamicBufferAccess access( copy );
+    CORE::CDataNode root;
+    if ( content.GetDataSize() <= MaxParsedErrorBodyBytes && GetJsonCodec( codec ) && codec->BuildDataTree( &root, &access ) )
+    {
+        const CORE::CDataNode* node = root.FindChild( "error" );
+        reason = GUCEF_NULL != node ? node->GetAttributeValueOrChildValueByName( "message" ).AsString( CORE::CString::Empty, true ) : CORE::CString::Empty;
+        if ( reason.IsNULLOrEmpty() )
+            reason = root.GetAttributeValueOrChildValueByName( "error" ).AsString( CORE::CString::Empty, true );
+        if ( reason.IsNULLOrEmpty() )
+            reason = root.GetAttributeValueOrChildValueByName( "message" ).AsString( CORE::CString::Empty, true );
+    }
+
+    const char* text = reason.C_String();
+    UInt32 bytes = reason.ByteSize() > 0 ? reason.ByteSize() - 1 : 0;
+    if ( 0 == bytes )
+    {
+        text = static_cast< const char* >( content.GetConstBufferPtr() );
+        bytes = content.GetDataSize();
+    }
+    char line[ MaxErrorReasonBytes+1 ];
+    UInt32 used = 0;
+    for ( UInt32 i=0; i<bytes && used<MaxErrorReasonBytes; ++i )
+    {
+        const unsigned char c = (unsigned char) text[ i ];
+        line[ used++ ] = c < 32 || 127 == c ? ' ' : (char) c;
+    }
+    // a UTF-8 sequence that was cut off is left out as a whole
+    if ( used < bytes && used > 0 && 0x80 == ( (unsigned char) text[ used ] & 0xC0 ) )
+    {
+        while ( used > 0 && 0x80 == ( (unsigned char) line[ used-1 ] & 0xC0 ) )
+            --used;
+        if ( used > 0 )
+            --used;
+    }
+    line[ used ] = '\0';
+    return CORE::CString( line ).Trim( true ).Trim( false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -147,6 +203,9 @@ ExecuteForJson( WEB::CHttpRequestData& request ,
     if ( 200 != response.statusCode )
     {
         error = "HTTP status " + CORE::Int32ToString( response.statusCode );
+        const CORE::CString reason = ErrorReasonOfBody( response.content );
+        if ( !reason.IsNULLOrEmpty() )
+            error += ": " + reason;
         return false;
     }
 

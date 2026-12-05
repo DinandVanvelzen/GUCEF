@@ -99,6 +99,11 @@
 #define GUCEF_COM_CMCPJSONLINESAUDITLOG_H
 #endif /* GUCEF_COM_CMCPJSONLINESAUDITLOG_H ? */
 
+#ifndef GUCEF_COM_CMCPTRANSPORTSETUP_H
+#include "gucefCOM_CMcpTransportSetup.h"
+#define GUCEF_COM_CMCPTRANSPORTSETUP_H
+#endif /* GUCEF_COM_CMCPTRANSPORTSETUP_H ? */
+
 #ifndef GUCEF_WEB_CWEBGLOBAL_H
 #include "gucefWEB_CWebGlobal.h"
 #define GUCEF_WEB_CWEBGLOBAL_H
@@ -146,6 +151,7 @@ using namespace GUCEF;
  */
 struct SOptions
 {
+    COM::CMcpTransportSetup transportSetup;     /**< --mcp-config and --mcp-transport */
     CORE::CString transport;
     UInt16 port;
     CORE::CString tokenFile;
@@ -181,7 +187,7 @@ ParseOptions( int argc, char* argv[], SOptions& options )
             value = equals + 1;
             arg = CORE::CString( argv[ i ], (UInt32) ( equals - argv[ i ] ) );
         }
-        const bool needsValue = arg == "--transport" || arg == "--port" || arg == "--token-file" || arg == "--allow-tool" || arg == "--allow-origin" || arg == "--audit-log" || arg == "--log-file" ||
+        const bool needsValue = COM::CMcpTransportSetup::IsOption( arg ) || arg == "--transport" || arg == "--port" || arg == "--token-file" || arg == "--allow-tool" || arg == "--allow-origin" || arg == "--audit-log" || arg == "--log-file" ||
                                 arg == "--rate-limit" || arg == "--rate-burst" || arg == "--cycle-ms";
         if ( needsValue && value.IsNULLOrEmpty() )
         {
@@ -190,6 +196,13 @@ ParseOptions( int argc, char* argv[], SOptions& options )
             value = argv[ ++i ];
         }
 
+        if ( COM::CMcpTransportSetup::IsOption( arg ) )
+        {
+            CORE::CString problem;
+            if ( !options.transportSetup.ConsumeArgument( arg, value, problem ) )
+                return false;
+        }
+        else
         if ( arg == "--transport" )
             options.transport = value;
         else
@@ -299,6 +312,7 @@ PrintUsage( void )
 {
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefMcpEcho: A reference MCP server of GUCEF. Options: --transport stdio|tcp|http, --port N, --token-file PATH, --no-token, "
                                              "--allow-tool PATTERN, --allow-origin ORIGIN, --audit-log PATH, --log-file PATH, --ignore-sigpipe, --rate-limit N, --rate-burst N, --cycle-ms N" );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "In place of --transport:\n" + COM::CMcpTransportSetup::GetUsage() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -346,7 +360,7 @@ GUCEF_OSMAIN_BEGIN
         COM::CComGlobal::Instance();
 
         // gucefWEB registers the Streamable HTTP transport in the transport factory of gucefCOM
-        if ( options.transport == "http" )
+        if ( options.transport == "http" || options.transportSetup.HasAny() )
             WEB::CWebGlobal::Instance();
 
         COM::CMcpServer server;
@@ -416,18 +430,34 @@ GUCEF_OSMAIN_BEGIN
         {
             transportConfig.SetAttribute( "ignoreSigPipe", options.ignoreSigPipe );
         }
-        COM::CIMcpTransportPtr transport = COM::CComGlobal::Instance()->GetMcpTransportFactory().Create( transportType );
-        if ( transport.IsNULL() || !transport->LoadConfig( transportConfig ) )
+        COM::CIMcpTransportPtr transport;
+        CORE::CString setupProblem;
+        if ( options.transportSetup.HasAny() )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpEcho: The \"" << options.transport << "\" transport cannot be made" );
-            return 4;
+            if ( !options.transportSetup.Apply( server, setupProblem ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpEcho: " << setupProblem );
+                return 4;
+            }
         }
-        server.AddTransport( transport );
+        else
+        {
+            transport = COM::CComGlobal::Instance()->GetMcpTransportFactory().Create( transportType );
+            if ( transport.IsNULL() || !transport->LoadConfig( transportConfig ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefMcpEcho: The \"" << options.transport << "\" transport cannot be made" );
+                return 4;
+            }
+            server.AddTransport( transport );
+        }
 
         CShutdownListener shutdownListener( server );
         if ( server.Start() )
         {
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefMcpEcho: Serving on " << transport->GetEndpointDescription() );
+            CORE::CString::StringVector endpoints;
+            server.GetEndpointDescriptions( endpoints );
+            for ( size_t e=0; e<endpoints.size(); ++e )
+                GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefMcpEcho: Serving on " << endpoints[ e ] );
             exitCode = CORE::CCoreGlobal::Instance()->GetApplication().main( argc, argv, true );
             server.Stop( true );
         }

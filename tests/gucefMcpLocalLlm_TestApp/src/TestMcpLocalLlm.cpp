@@ -546,6 +546,9 @@ class CFakeLlamaHandlerFactory : public CORE::CTFactory< WEB::CIHttpServerReques
  *  /v1/chat/completions, which answers "answer from <model>". A streaming request is answered as an agent needs it:
  *  first a call of the tool write_file that makes made.txt, then, with the result of a tool in the messages, a final
  *  text. Records the model each completion request names.
+ *
+ *  A completion request is read as strictly as the Basalt engine reads it: bytes after the JSON object (a null
+ *  terminator included) are refused with 400.
  */
 class CFakeLlamaServer : public MT::CActiveObject
 {
@@ -561,6 +564,7 @@ class CFakeLlamaServer : public MT::CActiveObject
         , m_lock()
         , m_requestedModels()
         , m_busy( false )
+        , m_refusal()
     {
     }
 
@@ -609,6 +613,13 @@ class CFakeLlamaServer : public MT::CActiveObject
         return m_requestedModels;
     }
 
+    /** Every completion request is answered with 400 and this body from here on; empty: answered again */
+    void SetRefusal( const CORE::CString& body )
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_refusal = body;
+    }
+
     /** Whether /slots reports the slot as processing */
     void SetBusy( bool busy )
     {
@@ -636,6 +647,22 @@ class CFakeLlamaServer : public MT::CActiveObject
         if ( path == "/v1/chat/completions" )
         {
             const std::string content( (const char*) request.content.GetConstBufferPtr(), request.content.GetDataSize() );
+            std::string refusal;
+            {
+                MT::CScopeMutex lock( m_lock );
+                refusal = m_refusal.STL_String();
+            }
+            const size_t last = content.find_last_not_of( " \t\r\n" );
+            if ( refusal.empty() && ( std::string::npos != content.find( '\0' ) || std::string::npos == last || '}' != content[ last ] ) )
+                refusal = "{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Extra data after the JSON object\"}}";
+            if ( !refusal.empty() )
+            {
+                response.statusCode = 400;
+                response.contentType = "application/json";
+                response.content.Clear( true );
+                response.content.CopyFrom( (UInt32) refusal.size(), refusal.c_str() );
+                return;
+            }
             std::string model;
             const size_t key = content.find( "\"model\"" );
             if ( std::string::npos != key )
@@ -704,6 +731,7 @@ class CFakeLlamaServer : public MT::CActiveObject
     MT::CMutex m_lock;
     CORE::CString m_requestedModels;
     bool m_busy;
+    CORE::CString m_refusal;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -2068,6 +2096,52 @@ PerformMcpLocalLlmTests( void )
             ASSERT_FALSE( Contains( text, "model=Model-B" ) );
             ASSERT_TRUE( delegating.Stop() );
             #endif
+        }
+        catch ( const TESTFW::STestSkipRequest& )
+        {
+            throw;      // a skip, handled by the test case
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A direct question is sent as exactly one JSON object; a server that refuses a request is quoted with its reason" )
+        try
+        {
+            GUCEF_TESTFW_SKIP_IF( !hasServer, "tools/gucefMcpLocalLlm is not next to the test application" );
+            TESTFW::CScopedTestDir scratch( "gucefMcpLocalLlm_TestApp_Refusal" );
+            const CORE::CString dir = scratch.GetPath();
+            CORE::CreateDirs( dir );
+            ASSERT_TRUE( WriteFile( CORE::CombinePath( dir, "a.txt" ), "text\n" ) );
+            const CORE::CString ask = "{\"question\":\"q\",\"paths\":[\"a.txt\"],\"base_dir\":" + Json( dir ) + "}";
+
+            CFakeLlamaServer strict( "model-a" );
+            ASSERT_TRUE( strict.Start() );
+            CServer server;
+            CORE::CProcess::TStringVector args;
+            args.push_back( "--endpoint" );
+            args.push_back( strict.GetUrl() );
+            ASSERT_TRUE( server.Start( args ) );
+            CORE::CString text;
+            bool isError = true;
+            // the request holds a number with a fraction (temperature): the text ends with the object all the same
+            ASSERT_TRUE( server.Call( "ask_local_llm", ask, text, isError ) );
+            ASSERT_TRUE( !isError && Contains( text, "answer from model-a" ) );
+
+            strict.SetRefusal( "{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Extra data: line 1 column 606\\nmore\"}}" );
+            ASSERT_TRUE( server.Call( "ask_local_llm", ask, text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "(HTTP status 400: Extra data: line 1 column 606 more)" ) );
+
+            // a body that is not JSON is quoted as it is, a long one is cut
+            std::string longBody = "the request is refused ";
+            longBody.append( 2000, 'x' );
+            strict.SetRefusal( CORE::CString( longBody ) );
+            ASSERT_TRUE( server.Call( "ask_local_llm", ask, text, isError ) );
+            ASSERT_TRUE( isError && Contains( text, "HTTP status 400: the request is refused xxx" ) );
+            ASSERT_TRUE( text.Length() < 600 );
+            ASSERT_TRUE( server.Stop() );
         }
         catch ( const TESTFW::STestSkipRequest& )
         {
