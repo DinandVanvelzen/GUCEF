@@ -37,6 +37,8 @@
 #define GUCEF_CORE_DVCPPOSWRAP_H
 #endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
 
+#include "gucef_timeout_exception.h"
+
 #include "TestAssetConverterSupport.h"
 #include "TestAssetConverterRunModes.h"
 
@@ -154,6 +156,55 @@ WriteForeignLock( const CORE::CString& pack, UInt32 processId, const CORE::CStri
 {
     return WriteWorkFile( pack + "/intermediate/" + CIntermediateLock::LockFileName,
                           "pid=" + CORE::ToString( processId ) + "\nhost=" + host + "\nstarted=2026-01-01T00:00:00.000Z\ntoken=foreign-token\n" );
+}
+
+/**
+ *  The larger pack, every import of it taking 'delayMs'; 'crateMembers' are more members of the source of
+ *  props/crate.stub ("timeoutOnce", "throw")
+ */
+CORE::CString
+WriteSlowPack( const CORE::CString& name, UInt32 delayMs, const CORE::CString& crateMembers )
+{
+    const CORE::CString manifest = WriteLargerPack( name );
+    const char* assets[] = { "rock", "crate", "extra1", "extra2", "extra3", "extra4" };
+    for ( UInt32 i=0; i<6; ++i )
+    {
+        CORE::CString members = "\"delayMs\": " + CORE::ToString( delayMs ) + ", ";
+        if ( 1 == i && !crateMembers.IsNULLOrEmpty() )
+            members += crateMembers + ", ";
+        const CORE::CString source = "{ " + members + MakeStubSource( assets[ i ], "crate.png" ).CutChars( 2, true );
+        WriteWorkFile( name + "/src/props/" + assets[ i ] + ".stub", source );
+    }
+    return manifest;
+}
+
+/** An observer whose report of the first finished asset ends in an exception, as a progress report that fails */
+class CThrowingObserver : public CIAssetPipelineObserver
+{
+    public:
+
+    CThrowingObserver( void ) : CIAssetPipelineObserver() {}
+
+    virtual bool IsCancelRequested( void ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
+
+    virtual void OnAssetFinished( UInt32 done, UInt32 total, const CORE::CString& assetPath ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        throw std::runtime_error( "the observer of the test throws" );
+    }
+};
+
+/**
+ *  After a run that ended in an exception: no import of it is at work and none starts later. 'importsAtEnd' receives
+ *  the import count right after the run
+ */
+bool
+NothingOfTheRunWorksOn( UInt32& importsAtEnd )
+{
+    CStubImporter& importer = GetStubImporter();
+    const UInt32 active = importer.GetActiveImports();
+    importsAtEnd = importer.GetImportCount();
+    MT::PrecisionDelay( 300 );
+    return 0 == active && importsAtEnd == importer.GetImportCount() && 0 == importer.GetActiveImports();
 }
 
 /** An observer of the tests: stops after some assets, records the phases, the indexed count and the reports */
@@ -410,6 +461,115 @@ PerformAssetConverterRunModeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Teardown: an exception that leaves a run while tasks of its assets are queued and at work ends the run once they are done: the queued ones are cancelled, nothing of the run works after it; the lock is let go of, the next run converts" )
+    try
+    {
+        const CORE::CString manifest = WriteSlowPack( "teardown", 40, CORE::CString::Empty );
+        CThrowingObserver throwing;
+        CAssetPipelineOptions options;
+        options.observer = &throwing;
+        options.threads = 2;
+        options.threadPoolName = "AssetConverterTeardownTest";
+        const UInt32 importsBefore = GetStubImporter().GetImportCount();
+        bool thrown = false;
+        try
+        {
+            CAssetPipeline pipeline;
+            CConversionReport report;
+            Run( manifest, pipeline, report, options );
+        }
+        catch ( const std::runtime_error& )
+        {
+            thrown = true;
+        }
+        UInt32 importsAtEnd = 0;
+        ASSERT_TRUE( thrown && NothingOfTheRunWorksOn( importsAtEnd ) );
+        ASSERT_TRUE( importsAtEnd - importsBefore < 6 );
+        ASSERT_FALSE( VfsFileExists( "work/teardown/intermediate/" + CIntermediateLock::LockFileName ) );
+
+        CAssetPipeline again;
+        CConversionReport report;
+        ASSERT_TRUE( Run( manifest, again, report ) );
+        ASSERT_TRUE( 6 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) + report.GetAssetCount( ASSETSTATUS_CACHED ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Worker exception: an asset whose task ends in an exception that is no timeout fails, the run goes on with the others and ends; nothing of it works after it" )
+    try
+    {
+        const CORE::CString manifest = WriteSlowPack( "workerthrow", 40, "\"throw\": true" );
+        CAssetPipelineOptions options;
+        options.threads = 2;
+        options.threadPoolName = "AssetConverterWorkerThrowTest";
+        bool thrown = false;
+        bool ran = true;
+        CConversionReport report;
+        try
+        {
+            CAssetPipeline pipeline;
+            ran = Run( manifest, pipeline, report, options );
+        }
+        catch ( ... )
+        {
+            thrown = true;
+        }
+        UInt32 importsAtEnd = 0;
+        ASSERT_TRUE( !thrown && !ran && NothingOfTheRunWorksOn( importsAtEnd ) );
+        const CConversionReportEntry* crate = report.FindEntry( "props/crate.stub" );
+        ASSERT_TRUE( GUCEF_NULL != crate && ASSETSTATUS_FAILED == crate->GetStatus() && 5 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) );
+        ASSERT_FALSE( VfsFileExists( "work/workerthrow/intermediate/" + CIntermediateLock::LockFileName ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Worker lock timeout: a timeout_exception in the task of an asset reaches the caller of the run, once nothing of the run works any more; the run again converts" )
+    try
+    {
+        const CORE::CString manifest = WriteSlowPack( "workertimeout", 40, "\"timeoutOnce\": true" );
+        CAssetPipelineOptions options;
+        options.threads = 2;
+        options.threadPoolName = "AssetConverterWorkerTimeoutTest";
+        bool timedOut = false;
+        bool other = false;
+        bool returned = false;
+        try
+        {
+            CAssetPipeline pipeline;
+            CConversionReport report;
+            Run( manifest, pipeline, report, options );
+            returned = true;
+        }
+        catch ( const timeout_exception& )
+        {
+            timedOut = true;
+        }
+        catch ( ... )
+        {
+            other = true;
+        }
+        UInt32 importsAtEnd = 0;
+        ASSERT_TRUE( timedOut && !other && !returned );
+        ASSERT_TRUE( NothingOfTheRunWorksOn( importsAtEnd ) );
+        ASSERT_FALSE( VfsFileExists( "work/workertimeout/intermediate/" + CIntermediateLock::LockFileName ) );
+
+        CAssetPipeline again;
+        CConversionReport report;
+        ASSERT_TRUE( Run( manifest, again, report, options ) );
+        ASSERT_TRUE( 6 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) + report.GetAssetCount( ASSETSTATUS_CACHED ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Lock: a run while the intermediate is locked writes nothing and says who holds it; a stale lock is taken over; a lock of another host is not" )
     try
     {
@@ -607,7 +767,7 @@ PerformAssetConverterRunModeTests( void )
         CORE::CString reason;
         ASSERT_TRUE( loaded.AllowsConversion( reason ) );
 
-        // a record without flags is written as before: no "restrictions" member
+        // a record without flags is written without a "restrictions" member
         CLicenceRecord plain;
         plain.id = "plain";
         CORE::CDataNode plainNode( "licence", GUCEF_DATATYPE_OBJECT );

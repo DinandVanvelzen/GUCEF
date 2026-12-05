@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include <math.h>
 #include <algorithm>
@@ -186,39 +187,42 @@ CORE::CString
 CCanonicalJson::QuoteString( const CORE::CString& text )
 {GUCEF_TRACE;
 
-    CORE::CString result = "\"";
+    // one buffer for the whole text: appending to a string per character counts the string again every time, which is quadratic for the large
+    // values of a document (the base64 arrays of a weight set)
     const char* c = text.C_String();
     const UInt32 size = text.ByteSize() > 0 ? text.ByteSize()-1 : 0;
+    GUCEF::vector< char > result;
+    result.reserve( (size_t) size + size / 8 + 3 );
+    result.push_back( '"' );
     for ( UInt32 i=0; i<size; ++i )
     {
         const unsigned char ch = (unsigned char) c[ i ];
+        const char* escape = GUCEF_NULL;
         switch ( ch )
         {
-            case '"': result += "\\\""; break;
-            case '\\': result += "\\\\"; break;
-            case '\n': result += "\\n"; break;
-            case '\r': result += "\\r"; break;
-            case '\t': result += "\\t"; break;
-            case '\b': result += "\\b"; break;
-            case '\f': result += "\\f"; break;
-            default:
-            {
-                if ( ch < 0x20 )
-                {
-                    char escaped[ 8 ];
-                    snprintf( escaped, sizeof( escaped ), "\\u%04x", (unsigned int) ch );
-                    result += escaped;
-                }
-                else
-                {
-                    result += (char) ch;
-                }
-                break;
-            }
+            case '"': escape = "\\\""; break;
+            case '\\': escape = "\\\\"; break;
+            case '\n': escape = "\\n"; break;
+            case '\r': escape = "\\r"; break;
+            case '\t': escape = "\\t"; break;
+            case '\b': escape = "\\b"; break;
+            case '\f': escape = "\\f"; break;
+            default: break;
         }
+        char escaped[ 8 ];
+        if ( GUCEF_NULL == escape && ch < 0x20 )
+        {
+            snprintf( escaped, sizeof( escaped ), "\\u%04x", (unsigned int) ch );
+            escape = escaped;
+        }
+        if ( GUCEF_NULL != escape )
+            result.insert( result.end(), escape, escape + strlen( escape ) );
+        else
+            result.push_back( (char) ch );
     }
-    result += "\"";
-    return result;
+    result.push_back( '"' );
+    result.push_back( '\0' );
+    return CORE::CString( &result[ 0 ], (UInt32) result.size(), true );
 }
 
 /*-------------------------------------------------------------------------*/

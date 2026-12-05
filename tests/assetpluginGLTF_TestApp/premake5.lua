@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "cgltf", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "cgltf", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ASSETPLUGIN_GLTF_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginGLTF_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "cgltf", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "cgltf", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ASSETPLUGIN_GLTF_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginGLTF_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "cgltf", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "cgltf", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ASSETPLUGIN_GLTF_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetpluginGLTF_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "cgltf", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "cgltf", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "cgltf", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -110,6 +110,7 @@ defines( { "GUCEF_ASSETPLUGIN_GLTF_TESTAPP_BUILD_MODULE", "MODULE_NAME=assetplug
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestGltfAnimation.h",
       "include/TestGltfCli.h",
       "include/TestGltfImport.h",
       "include/TestGltfRoundTrip.h",
@@ -119,6 +120,7 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestGltfAnimation.cpp",
       "src/TestGltfCli.cpp",
       "src/TestGltfImport.cpp",
       "src/TestGltfRoundTrip.cpp",
@@ -132,6 +134,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestGltfAnimation.h",
       "include/TestGltfCli.h",
       "include/TestGltfImport.h",
       "include/TestGltfRoundTrip.h",
@@ -141,6 +144,7 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestGltfAnimation.cpp",
       "src/TestGltfCli.cpp",
       "src/TestGltfImport.cpp",
       "src/TestGltfRoundTrip.cpp",
@@ -154,6 +158,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestGltfAnimation.h",
       "include/TestGltfCli.h",
       "include/TestGltfImport.h",
       "include/TestGltfRoundTrip.h",
@@ -163,6 +168,7 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestGltfAnimation.cpp",
       "src/TestGltfCli.cpp",
       "src/TestGltfImport.cpp",
       "src/TestGltfRoundTrip.cpp",
@@ -176,6 +182,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestGltfAnimation.h",
       "include/TestGltfCli.h",
       "include/TestGltfImport.h",
       "include/TestGltfRoundTrip.h",
@@ -185,6 +192,7 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestGltfAnimation.cpp",
       "src/TestGltfCli.cpp",
       "src/TestGltfImport.cpp",
       "src/TestGltfRoundTrip.cpp",
@@ -195,7 +203,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

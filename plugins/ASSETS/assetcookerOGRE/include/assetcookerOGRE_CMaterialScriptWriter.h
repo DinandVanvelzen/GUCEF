@@ -110,7 +110,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     void AddHiddenMaterial( const CORE::CString& materialName, const CORE::CString& reason );
 
     /**
-     *  Adds the material a particle system draws with (design section 5.7.4): unlit, the particle colour as the vertex
+     *  Adds the material a particle system draws with: unlit, the particle colour as the vertex
      *  colour (when the system uses it) times the base colour texture, decoded as sRGB like every colour texture of the
      *  cooked materials (Ogre refuses one texture with and without the gamma flag; the particle colours are written
      *  linear to match), no depth writes for blended particles, both sides, and the blend mode of the system. Sprite

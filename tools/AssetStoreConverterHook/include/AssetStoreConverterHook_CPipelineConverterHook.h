@@ -45,6 +45,11 @@
 #define ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H
 #endif /* ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H ? */
 
+#ifndef ASSETSTORECONVERTERHOOK_CCLIPHARVESTOPERATIONS_H
+#include "AssetStoreConverterHook_CClipHarvestOperations.h"
+#define ASSETSTORECONVERTERHOOK_CCLIPHARVESTOPERATIONS_H
+#endif /* ASSETSTORECONVERTERHOOK_CCLIPHARVESTOPERATIONS_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CCONVERTERHOOKSETTINGS_H
 #include "AssetStoreConverterHook_CConverterHookSettings.h"
 #define ASSETSTORECONVERTERHOOK_CCONVERTERHOOKSETTINGS_H
@@ -66,8 +71,8 @@ namespace ASSETSTORECONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The conversion step of the primary asset store, on the pipeline of AssetConverterLib (section 7.4 and step L4 of
- *  gucefASSETSTORE_OnlineAssets_Design.md). It sits in a module of its own because gucefASSETSTORE must not depend on
+ *  The conversion step of the primary asset store, on the pipeline of AssetConverterLib.
+ *  It sits in a module of its own because gucefASSETSTORE must not depend on
  *  the tools, and AssetConverterLib has no business knowing the store: this module depends on both, and an application
  *  that has both gives the store an instance (CPrimaryAssetStore::SetConverterHook()).
  *
@@ -162,6 +167,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineConverterHook : public ASSETST
     CConverterHookSettings m_settings;
     mutable MT::CMutex m_lock;
     CPipelineOperationRunner m_operations;
+    CClipHarvestOperations m_harvest;
 };
 
 /*-------------------------------------------------------------------------//

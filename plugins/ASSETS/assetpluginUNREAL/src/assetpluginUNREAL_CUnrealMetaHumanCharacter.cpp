@@ -410,8 +410,8 @@ CUnrealMetaHumanCharacter::AssignPayloads( void )
 {GUCEF_TRACE;
 
     // The native data holds a few records of state data (the definition of face and body) and then the textures: the face textures
-    // in the order of the face enumeration, the body textures in the order of the body enumeration. Verified on seven packages of
-    // two engine releases: wherever a payload is a stored PNG file, its sizes are those of the texture information of that texture.
+    // in the order of the face enumeration, the body textures in the order of the body enumeration.
+    // Wherever a payload is a stored PNG file, its sizes are those of the texture information of that texture.
     // Only a complete set of known texture types is assigned, and only when every PNG payload has the sizes the properties state.
     static const UInt32 LeadingStateRecords = 4;
     GUCEF::vector< size_t > order;

@@ -72,6 +72,11 @@
 #define ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H
 #endif /* ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#include "AssetConverterLib_CRigEditPostProcessor.h"
+#define ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -304,6 +309,15 @@ CPipelineResourceOperations::ReadResource( CPipelineOperationCall& call, const C
         if ( "override" == which )
         {
             const CORE::CString path = ASSETCONVERTER::CImportSettingsBuilder::GetOverridePath( pack.manifest, assetPath );
+            CORE::CString text;
+            UInt64 size = 0;
+            if ( path.IsNULLOrEmpty() || !ReadFileText( path, text, size ) )
+                return Answer( call, uri, JsonMime, "{ \"exists\": false }" );
+            return Answer( call, uri, JsonMime, text );
+        }
+        if ( "rigedit" == which )
+        {
+            const CORE::CString path = ASSETCONVERTER::CRigEditPostProcessor::GetDocumentPath( pack.manifest.GetIntermediatePath(), assetPath );
             CORE::CString text;
             UInt64 size = 0;
             if ( path.IsNULLOrEmpty() || !ReadFileText( path, text, size ) )

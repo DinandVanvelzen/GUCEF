@@ -113,7 +113,7 @@ UInt32
 CGenerateTangentsPostProcessor::GetVersion( void ) const
 {GUCEF_TRACE;
 
-    return 1;
+    return 2;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -170,7 +170,9 @@ CGenerateTangentsPostProcessor::GenerateTangents( CAssetSubMesh& subMesh, UInt32
         Normalize3( t );
         const Float64 b[ 3 ] = { n[ 1 ] * t[ 2 ] - n[ 2 ] * t[ 1 ], n[ 2 ] * t[ 0 ] - n[ 0 ] * t[ 2 ], n[ 0 ] * t[ 1 ] - n[ 1 ] * t[ 0 ] };
         const Float64* v = &vDirections[ i*3 ];
-        const Float64 handedness = ( b[ 0 ] * v[ 0 ] + b[ 1 ] * v[ 1 ] + b[ 2 ] * v[ 2 ] ) < 0.0 ? -1.0 : 1.0;
+        // the UVs are those of glTF (v = 0 is the top of the texture) and the normal maps +Y (the green channel towards
+        // the top): the bitangent of the shaders, cross( normal, tangent ) * w, points against dP/dv
+        const Float64 handedness = ( b[ 0 ] * v[ 0 ] + b[ 1 ] * v[ 1 ] + b[ 2 ] * v[ 2 ] ) > 0.0 ? -1.0 : 1.0;
         subMesh.tangents[ i*4 ] = (Float32) t[ 0 ];
         subMesh.tangents[ i*4+1 ] = (Float32) t[ 1 ];
         subMesh.tangents[ i*4+2 ] = (Float32) t[ 2 ];

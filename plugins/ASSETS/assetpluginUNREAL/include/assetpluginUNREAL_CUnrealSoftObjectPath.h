@@ -47,7 +47,7 @@ namespace UNREAL {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The three stored forms (section 3.3 of the design): one name holding "/Game/Dir/Package.Asset" before UE5 version 1007,
+ *  The three stored forms: one name holding "/Game/Dir/Package.Asset" before UE5 version 1007,
  *  the top level asset path as two names from 1007, and from 1008 in editor packages an index into the soft object path
  *  list of the summary. Every form carries a sub object path string.
  */

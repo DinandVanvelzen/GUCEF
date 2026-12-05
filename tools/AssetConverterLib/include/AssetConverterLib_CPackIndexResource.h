@@ -66,7 +66,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A resource of a pack: the record of schema version 1 (section 2.4 of the pack index design). "Absent means unknown, never
+ *  A resource of a pack: the record of schema version 1. "Absent means unknown, never
  *  zero": a member that is empty or has hasBounds false is not written. The statistics are a map of scalars whose members
  *  depend on the kind (a model: triangles, vertices, subMeshes, bones, lods, animations, materials; a texture or image:
  *  width, height, channels, bitDepth; an animation: lengthS, frameRate; audio: lengthS, channels, sampleRate), so a reader

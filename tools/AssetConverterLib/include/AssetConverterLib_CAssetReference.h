@@ -56,7 +56,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One normalized relation of an asset (converter design section 5.8): what the importer resolved while it read the source.
+ *  One normalized relation of an asset: what the importer resolved while it read the source.
  *  'target' is the file the relation leads to: a VFS path while the importer fills CAssetScene::references, a path in the
  *  pack in the sidecar member "relations". An unresolved relation has no target and keeps the reference as the source
  *  wrote it in 'via' (a GUID, a res:// path, an object path, a file name).
@@ -76,7 +76,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetReference
     static const CORE::CString KindDependsOn;         /**< "dependsOn": another source the import read */
     static const CORE::CString KindUsesFile;          /**< "usesFile": a payload file without a meaning of its own (a buffer, a .meta file) */
 
-    /** The bounds of a closure over relations (converter design section 5.8.4) */
+    /** The bounds of a closure over relations */
     static const UInt32 MaxClosureDepth;              /**< 8 relation steps */
     static const UInt32 MaxClosureFiles;              /**< 4096 files */
 

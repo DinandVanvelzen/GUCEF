@@ -189,7 +189,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )
@@ -204,7 +204,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

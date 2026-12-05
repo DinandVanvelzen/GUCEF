@@ -67,7 +67,7 @@ CUnrealEditorBulkData::Read( CUnrealArchiveReader& reader, const CUnrealVersionC
 {GUCEF_TRACE;
 
     // the record has the same 48 byte layout from the first file version with the payload table of the package trailer
-    // (1002, verified on packages of version 1008 and 1009 to 1018)
+    // (1002)
     if ( !versions.IsAtLeast( UE5_PAYLOAD_TOC ) )
         return reader.SetError( "Editor bulk data records of UE5 file versions before 1002 are not supported" );
     flags = reader.ReadUInt32();

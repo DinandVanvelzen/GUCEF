@@ -68,7 +68,7 @@ namespace UNREAL {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** Limits against damaged files: nothing in the corpus comes near them */
+/** Limits against damaged files, far above what a valid file holds */
 static const Int32 MaxLods = 32;
 static const Int32 MaxSections = 4096;
 static const Int32 MaxVerticesPerSection = 8 * 1024 * 1024;

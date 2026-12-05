@@ -47,6 +47,9 @@
 #include "TestAssetConverterParticles.h"
 #include "TestAssetConverterRunModes.h"
 #include "TestAssetConverterPackIndex.h"
+#include "TestAssetConverterRigEdit.h"
+#include "TestAssetConverterSkinWeights.h"
+#include "TestAssetConverterAnimation.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -108,6 +111,9 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetConverterPipelineTests();
             PerformAssetConverterRunModeTests();
             PerformAssetConverterPackIndexTests();
+            PerformAssetConverterRigEditTests();
+            PerformAssetConverterSkinWeightTests();
+            PerformAssetConverterAnimationTests();
             PerformAssetConverterCliTests();
         }
         TearDownConverterTests();

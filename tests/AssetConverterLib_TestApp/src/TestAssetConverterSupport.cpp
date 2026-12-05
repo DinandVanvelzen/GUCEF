@@ -35,6 +35,13 @@
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
+#include "gucef_timeout_exception.h"
+
 #include "TestAssetConverterSupport.h"
 
 /*-------------------------------------------------------------------------//
@@ -62,6 +69,31 @@ CORE::CString g_workRoot;
 CStubImporter* g_stubImporter = GUCEF_NULL;
 CStubCooker* g_stubCooker = GUCEF_NULL;
 MT::CMutex g_stubLock;
+
+/** Counts an import of the stub as at work for as long as it lives */
+class CActiveStubImport
+{
+    public:
+
+    explicit CActiveStubImport( UInt32& activeImports ) : m_activeImports( activeImports )
+    {
+        MT::CScopeMutex lock( g_stubLock );
+        ++m_activeImports;
+    }
+
+    ~CActiveStubImport()
+    {
+        MT::CScopeMutex lock( g_stubLock );
+        --m_activeImports;
+    }
+
+    private:
+
+    CActiveStubImport( const CActiveStubImport& src );              /**< not implemented */
+    CActiveStubImport& operator=( const CActiveStubImport& src );   /**< not implemented */
+
+    UInt32& m_activeImports;
+};
 
 /*-------------------------------------------------------------------------*/
 
@@ -151,8 +183,30 @@ CStubImporter::CStubImporter( void )
     : CIAssetImporter()
     , version( 1 )
     , importCount( 0 )
+    , activeImports( 0 )
+    , timedOut()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CStubImporter::GetImportCount( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( g_stubLock );
+    return importCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CStubImporter::GetActiveImports( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( g_stubLock );
+    return activeImports;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -203,12 +257,28 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& /* conte
         MT::CScopeMutex lock( g_stubLock );
         ++importCount;
     }
+    CActiveStubImport atWork( activeImports );
     CORE::CDataNode source;
     if ( !CCanonicalJson::Load( vfsPath, source ) )
     {
         report.AddError( "stub", vfsPath, "not readable as JSON" );
         return false;
     }
+    const UInt32 delayMs = source.GetAttributeValueOrChildValueByName( "delayMs" ).AsUInt32( 0 );
+    if ( delayMs > 0 )
+        MT::PrecisionDelay( delayMs );
+    if ( source.GetAttributeValueOrChildValueByName( "timeoutOnce" ).AsBool( false ) )
+    {
+        bool first = false;
+        {
+            MT::CScopeMutex lock( g_stubLock );
+            first = timedOut.insert( vfsPath ).second;
+        }
+        if ( first )
+            throw timeout_exception();
+    }
+    if ( source.GetAttributeValueOrChildValueByName( "throw" ).AsBool( false ) )
+        throw std::runtime_error( "the stub source asks to throw" );
     if ( source.GetAttributeValueOrChildValueByName( "fail" ).AsBool( false ) )
     {
         report.AddError( "stub", vfsPath, "the source asks to fail" );

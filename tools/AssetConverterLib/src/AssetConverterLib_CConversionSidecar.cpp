@@ -214,6 +214,14 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
             entry.items[ i ].Serialize( *lossy->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
+    // the rig facts that are no glTF data: the roles of bones and what the rig edits did
+    if ( 0 != scene.rig.GetAttCount() || scene.rig.HasChildren() )
+    {
+        CORE::CDataNode* rig = sidecar.AddChild( scene.rig );
+        rig->SetName( "rig" );
+        rig->SetNodeType( GUCEF_DATATYPE_OBJECT );
+    }
+
     CAssetSceneSummary summary;
     summary.Compute( scene );
     summary.Serialize( *sidecar.AddChild( "summary", GUCEF_DATATYPE_OBJECT ) );

@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestGltfAnimation.h
     include/TestGltfCli.h
     include/TestGltfImport.h
     include/TestGltfRoundTrip.h
@@ -26,6 +27,7 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestGltfAnimation.cpp
     src/TestGltfCli.cpp
     src/TestGltfImport.cpp
     src/TestGltfRoundTrip.cpp
@@ -39,6 +41,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestGltfAnimation.h
     include/TestGltfCli.h
     include/TestGltfImport.h
     include/TestGltfRoundTrip.h
@@ -50,6 +53,7 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestGltfAnimation.cpp
     src/TestGltfCli.cpp
     src/TestGltfImport.cpp
     src/TestGltfRoundTrip.cpp
@@ -63,6 +67,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestGltfAnimation.h
     include/TestGltfCli.h
     include/TestGltfImport.h
     include/TestGltfRoundTrip.h
@@ -74,6 +79,7 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestGltfAnimation.cpp
     src/TestGltfCli.cpp
     src/TestGltfImport.cpp
     src/TestGltfRoundTrip.cpp
@@ -87,6 +93,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestGltfAnimation.h
     include/TestGltfCli.h
     include/TestGltfImport.h
     include/TestGltfRoundTrip.h
@@ -98,6 +105,7 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestGltfAnimation.cpp
     src/TestGltfCli.cpp
     src/TestGltfImport.cpp
     src/TestGltfRoundTrip.cpp
@@ -135,43 +143,43 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib cgltf gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib cgltf gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_GLTF_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginGLTF_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib cgltf gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib cgltf gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_GLTF_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginGLTF_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib cgltf gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib cgltf gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_GLTF_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginGLTF_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib cgltf gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib cgltf gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib cgltf gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ASSETPLUGIN_GLTF_TESTAPP_BUILD_MODULE;MODULE_NAME=assetpluginGLTF_TestApp" )
 endif( WIN64 )
 
 if ( LINUX32 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

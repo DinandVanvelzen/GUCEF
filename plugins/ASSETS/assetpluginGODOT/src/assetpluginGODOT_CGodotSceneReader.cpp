@@ -112,7 +112,7 @@ static const UInt32 MaxInstanceDepth = 16;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The kind of the normalized relation to an external resource of a Godot type (converter design 5.8.2) */
+/** The kind of the normalized relation to an external resource of a Godot type */
 static const CORE::CString&
 KindOfResourceType( const CORE::CString& type )
 {

@@ -35,6 +35,16 @@ namespace ASSETCONVERTER {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      GLOBAL VARS                                                        //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+const CORE::CString CIAssetPostProcessor::SettingIntermediateDir = "intermediateDir";
+const CORE::CString CIAssetPostProcessor::SettingAssetPath = "assetPath";
+const CORE::CString CIAssetPostProcessor::SettingSourceHash = "sourceHash";
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -55,6 +65,15 @@ CIAssetPostProcessor::~CIAssetPostProcessor()
 
 bool
 CIAssetPostProcessor::AppliesTo( const CORE::CString& /* sourceFormat */ ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIAssetPostProcessor::IsActiveFor( const CAssetScene& /* scene */, const CORE::CDataNode& /* settings */ ) const
 {GUCEF_TRACE;
 
     return true;

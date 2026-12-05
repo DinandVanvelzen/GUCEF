@@ -56,7 +56,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The stable ids, display names and the fixed order of the function groups of F17 (the first level of the resource view).
+ *  The stable ids, display names and the fixed order of the function groups (the first level of the resource view).
  *  The ids are part of the document format (schema version 1): they never change meaning.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CPackGroupVocabulary

@@ -53,7 +53,7 @@ namespace UNITY {
 
 /**
  *  Reads a ParticleSystem (class 198) with the ParticleSystemRenderer (class 199) of its GameObject into a
- *  CAssetParticleSystem of the scene of the project (the table of design section 5.7.3), in Unity's coordinates (the
+ *  CAssetParticleSystem of the scene of the project, in Unity's coordinates (the
  *  normalisation converts them). MinMaxCurve: minMaxState 0 constant (scalar), 1 curve (maxCurve times scalar), 2
  *  random between curves, 3 random between constants (minScalar, scalar). MinMaxGradient: minMaxState 0 colour, 1
  *  gradient, 2 random between colours, 3 random between gradients, 4 random colour from the gradient. Angles of the

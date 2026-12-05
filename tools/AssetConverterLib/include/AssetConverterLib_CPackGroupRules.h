@@ -61,7 +61,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The group assignment engine of the pack index (section 2.5 of the design). Every file of a pack goes through the stages:
+ *  The group assignment engine of the pack index. Every file of a pack goes through the stages:
  *
  *      N  noise: whether the file is listed at all (profile noise patterns, the kind registry's metadata files, hidden and OS files)
  *      P  the profile rules (CPackGroupRule), evaluated first because they are explicit: group and sub-group

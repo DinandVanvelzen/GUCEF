@@ -1077,7 +1077,7 @@ class CAdminHandler : public COM::CIServiceAdminHandler
     private:
 
     /**
-     *  The run-time settings of the service (section 18 of the remote service design): settings-describe answers every setting with its
+     *  The run-time settings of the service: settings-describe answers every setting with its
      *  value, where it comes from and how a change applies; settings-set --<key> <value> ... (the words key=value on the command line)
      *  changes them, all or none; settings-reset --keys a,b puts them back to the site value. The caller is the site administrator: the
      *  changes are allowed whatever allowSettingsChanges says, and they are audited as "admin".
@@ -1133,8 +1133,8 @@ class CAdminHandler : public COM::CIServiceAdminHandler
     }
 
     /**
-     *  The reprocessing of packs of the store (the pipeline jobs of CAssetPipelineOperations::IsReprocess(), section 17 of the
-     *  remote service design): reprocess, redownload, regen-intermediate, regen-target and reprocess-rollback start a job per pack
+     *  The reprocessing of packs of the store (the pipeline jobs of CAssetPipelineOperations::IsReprocess()):
+     *  reprocess, redownload, regen-intermediate, regen-target and reprocess-rollback start a job per pack
      *  (--pack P, or --packs A,B,C for several; the jobs wait for a slot of the service), reprocess-plan answers the plan of each
      *  pack and starts nothing (as does --dry-run true on the others), reprocess-status and reprocess-cancel take --job J (or
      *  --jobs A,B). Options: --assets a,b (paths below the original folder, or globs: the asset form), --store-asset-ids a,b,
@@ -1307,7 +1307,7 @@ class CAdminHandler : public COM::CIServiceAdminHandler
     }
 
     /**
-     *  The library sync (library sync design, section 7.5): sync-plan, sync-start, sync-status, sync-cancel, sync-retry, sync-pause,
+     *  The library sync: sync-plan, sync-start, sync-status, sync-cancel, sync-retry, sync-pause,
      *  sync-resume with --store S (or --job J for the last four and sync-status); sync-start also takes --max-items N, --item-ids A,B,
      *  --retry-failed true and --replan true (list afresh instead of using the stored plan); sync-plan and sync-start take
      *  --refresh-details true (ask the details of the items again instead of taking them from the cache); sync-marks, sync-ignore, sync-pin, sync-unmark with

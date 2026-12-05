@@ -110,12 +110,25 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
                 const Ogre::SkeletonPtr& skeleton               ,
                 const TUInt32Vector& animatedNodes              );
 
+    /**
+     *  The buffer manager the mesh makes its vertex and index buffers with (not owned; it must outlive the mesh), before Build(). NULL,
+     *  the default, is that of the render system. A cook into a file sets a software one: the mesh is only written, so its buffers need
+     *  no GPU, and a cook on a thread of a pool has no context of the render system to make GPU buffers in
+     */
+    void SetBufferManager( Ogre::HardwareBufferManagerBase* bufferManager );
+
     Ogre::MeshPtr& GetMesh( void );
 
     bool Save( const CORE::CString& vfsPath ) const;
 
     /** Takes the mesh and the materials made for it out of their managers */
     void Destroy( void );
+
+    /** The names of the materials Build() made because the resource group of the cooker had none of that name */
+    void GetMadeMaterials( CORE::CString::StringVector& names ) const;
+
+    /** Lets go of the mesh and the materials made for it without taking them out of their managers: their new owner removes them (an in-memory build) */
+    void Keep( void );
 
     /**
      *  The Ogre material of the triangles of a submesh that hidden face sets hide (CAssetSubMesh::hiddenBy): a variant of the
@@ -170,6 +183,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
     const ASSETCONVERTER::CAssetScene& m_scene;
     ASSETCONVERTER::CConversionReport& m_report;
     Ogre::MeshPtr m_mesh;
+    Ogre::HardwareBufferManagerBase* m_bufferManager;
     GUCEF::vector< Ogre::MaterialPtr > m_madeMaterials;
     CORE::CString m_name;
     SInfluenceReduction m_reduction;

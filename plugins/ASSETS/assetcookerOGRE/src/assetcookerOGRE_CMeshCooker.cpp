@@ -204,11 +204,21 @@ CMeshCooker::CMeshCooker( const ASSETCONVERTER::CAssetScene& scene, ASSETCONVERT
     : m_scene( scene )
     , m_report( report )
     , m_mesh()
+    , m_bufferManager( GUCEF_NULL )
     , m_madeMaterials()
     , m_name()
     , m_reduction()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshCooker::SetBufferManager( Ogre::HardwareBufferManagerBase* bufferManager )
+{GUCEF_TRACE;
+
+    m_bufferManager = bufferManager;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -240,6 +250,27 @@ CMeshCooker::Destroy( void )
     if ( GUCEF_NULL != Ogre::MaterialManager::getSingletonPtr() )
         for ( size_t i=0; i<m_madeMaterials.size(); ++i )
             Ogre::MaterialManager::getSingleton().remove( m_madeMaterials[ i ] );
+    m_madeMaterials.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshCooker::GetMadeMaterials( CORE::CString::StringVector& names ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_madeMaterials.size(); ++i )
+        if ( m_madeMaterials[ i ] )
+            names.push_back( m_madeMaterials[ i ]->getName() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshCooker::Keep( void )
+{GUCEF_TRACE;
+
+    m_mesh.reset();
     m_madeMaterials.clear();
 }
 
@@ -346,7 +377,9 @@ CMeshCooker::GenerateTangents( ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 uv
         if ( t.squaredLength() < 1e-12 )
             t = n.perpendicular();
         t.normalise();
-        const Ogre::Real w = n.crossProduct( t ).dotProduct( bitangents[ v ] ) < 0 ? -1.0f : 1.0f;
+        // the UVs are those of glTF (v = 0 is the top of the texture) and the normal maps +Y (the green channel towards
+        // the top): the bitangent of the shaders, cross( normal, tangent ) * w, points against dP/dv
+        const Ogre::Real w = n.crossProduct( t ).dotProduct( bitangents[ v ] ) > 0 ? -1.0f : 1.0f;
         subMesh.tangents.push_back( (Float32) t.x );
         subMesh.tangents.push_back( (Float32) t.y );
         subMesh.tangents.push_back( (Float32) t.z );
@@ -413,7 +446,8 @@ CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& sourceSubMesh, U
     UseMaterial( subMesh, materialName );
 
     // the vertex streams, interleaved in one buffer, then laid out as Ogre wants them for the animation of the mesh
-    Ogre::VertexData* data = OGRE_NEW Ogre::VertexData();
+    Ogre::HardwareBufferManagerBase& buffers = *m_mesh->getHardwareBufferManager();
+    Ogre::VertexData* data = OGRE_NEW Ogre::VertexData( &buffers );
     subMesh->vertexData = data;
     data->vertexCount = vertexCount;
     Ogre::VertexDeclaration* declaration = data->vertexDeclaration;
@@ -500,7 +534,6 @@ CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& sourceSubMesh, U
             f[ at++ ] = source.uvSets[ u ][ v*2+1 ];
         }
     }
-    Ogre::HardwareBufferManager& buffers = Ogre::HardwareBufferManager::getSingleton();
     Ogre::HardwareVertexBufferSharedPtr vertexBuffer = buffers.createVertexBuffer( vertexSize, vertexCount, Ogre::HBU_GPU_ONLY, true );
     vertexBuffer->writeData( 0, bytes.size(), &bytes[ 0 ], true );
     data->vertexBufferBinding->setBinding( 0, vertexBuffer );
@@ -509,7 +542,7 @@ CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& sourceSubMesh, U
     for ( size_t t=0; t<source.morphTargets.size(); ++t )
         hasPoseNormals = hasPoseNormals || source.morphTargets[ t ].normalDeltas.size() >= (size_t) vertexCount * 3;
     Ogre::VertexDeclaration* organised = declaration->getAutoOrganisedDeclaration( skinned, !source.morphTargets.empty(), hasPoseNormals && normals );
-    data->reorganiseBuffers( organised );
+    data->reorganiseBuffers( organised, &buffers );
 
     // the indices
     const bool wide = vertexCount > 65535;
@@ -702,6 +735,8 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
     try
     {
         m_mesh = Ogre::MeshManager::getSingleton().createManual( resourceName.STL_String(), COgreCookEnvironment::ResourceGroupName.STL_String() );
+        if ( GUCEF_NULL != m_bufferManager )
+            m_mesh->setHardwareBufferManager( m_bufferManager );
         Ogre::AxisAlignedBox bounds;
         ASSETCONVERTER::CAssetMesh built;
         built.name = mesh.name;

@@ -49,8 +49,9 @@ namespace OGRE {
 /**
  *  The local transform of one node in one clip of the intermediate: the translation, rotation and scale channels
  *  that target the node, sampled at any time. A path without a channel keeps the rest value of the node. Linear keys
- *  interpolate (rotations along the shortest arc), step keys hold, and cubic spline keys are read at their values
- *  (their tangents are not used, which HasNonLinearKeys() tells the caller to report).
+ *  interpolate (rotations along the shortest arc), step keys hold, and cubic spline keys follow the glTF curve with
+ *  their tangents (the keyed sampler of gucefANIMATION). Ogre plays keys linearly, so the cooked clips need the
+ *  times of GetKeyTimes() and those AddCurveTimes() puts between them.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CNodeAnimationSampler
 {
@@ -63,11 +64,19 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CNodeAnimationSampler
     /** Whether a translation, rotation or scale channel of the clip targets the node */
     bool IsAnimated( void ) const;
 
-    /** Whether a channel of the node has step or cubic spline keys */
-    bool HasNonLinearKeys( void ) const;
+    /** Whether a channel of the node has step keys */
+    bool HasStepKeys( void ) const;
 
     /** The key times of the channels of the node together, sorted, each once */
     void GetKeyTimes( TFloatVector& times ) const;
+
+    /**
+     *  Puts times between those of GetKeyTimes() where a cubic spline channel leaves the straight line between two
+     *  of them, so that linear playback of keys at all the times stays within 0.05 degrees, 0.0001 units of
+     *  translation and 0.001 of scale of the curve. Channels without cubic spline keys add nothing.
+     *  Returns the number of times added
+     */
+    UInt32 AddCurveTimes( TFloatVector& times ) const;
 
     CSceneMath::STrs Sample( Float32 time ) const;
 
@@ -82,6 +91,10 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CNodeAnimationSampler
     private:
 
     void SamplePath( UInt32 path, Float32 time, Float32* out ) const;
+
+    bool FollowsCurve( Float32 from, Float32 to ) const;
+
+    void SubdivideCurve( Float32 from, Float32 to, UInt32 depth, TFloatVector& times ) const;
 
     private:
 

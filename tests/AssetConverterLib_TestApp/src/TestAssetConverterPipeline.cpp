@@ -90,6 +90,38 @@ VfsFileExists( const CORE::CString& vfsPath )
     return VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath );
 }
 
+/** A second cook target with the cooker of the tests, so that two targets write files of the same names */
+class CSecondStubCooker : public CStubCooker
+{
+    public:
+
+    virtual CORE::CString GetTargetName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "stubcook2"; }
+};
+
+/** Whether the cache entry of the asset in the pack folder lists nothing outside that folder, and nothing that is not there */
+bool
+IsEntryWithin( const CORE::CString& packFolder, const CORE::CString& assetPath, CORE::UInt32& secondTargetFiles )
+{
+    secondTargetFiles = 0;
+    CAssetCacheEntry entry;
+    if ( !entry.Load( CAssetCacheEntry::GetEntryPath( packFolder + "/intermediate", assetPath ) ) || entry.files.empty() )
+        return false;
+    CORE::CString::StringVector paths;
+    for ( size_t f=0; f<entry.files.size(); ++f )
+    {
+        paths.push_back( entry.files[ f ].path );
+        paths.insert( paths.end(), entry.files[ f ].references.begin(), entry.files[ f ].references.end() );
+        if ( entry.files[ f ].path.HasSubstr( "/out/stubcook2/", true ) >= 0 )
+            ++secondTargetFiles;
+    }
+    for ( CAssetCacheEntry::THashMap::const_iterator d=entry.dependencies.begin(); d!=entry.dependencies.end(); ++d )
+        paths.push_back( (*d).first );
+    for ( size_t p=0; p<paths.size(); ++p )
+        if ( 0 != CVfsPaths::Normalize( paths[ p ] ).HasSubstr( packFolder + "/", true ) || !VfsFileExists( paths[ p ] ) )
+            return false;
+    return true;
+}
+
 /** The observer of a run of the tests: counts the assets that finish and asks to stop after some of them */
 class CCountingObserver : public CIAssetPipelineObserver
 {
@@ -650,6 +682,47 @@ PerformAssetConverterPipelineTests( void )
     }
     catch ( ... )
     {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Pipeline: the folders a run worked in are moved afterwards, source and all: the next run keeps every asset, records the files where they are, and still sees a change" )
+    try
+    {
+        CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
+        CSecondStubCooker* second = GUCEF_NEW CSecondStubCooker();
+        ASSERT_TRUE( plugins.RegisterCooker( TAssetCookerPtr( second ) ) );
+        const CORE::CString staged = WriteStandardPack( "movedrun", CORE::CString::Empty );
+        const CORE::CString text = ReadVfsText( staged ).ReplaceSubstr( "[ \"stubcook\" ]", "[ \"stubcook\", \"stubcook2\" ]" );
+        ASSERT_TRUE( WriteWorkFile( "movedrun/pack.assetpack.json", text ) );
+        MakeWorkFolder( "movedfinal" );
+        CORE::DeleteDir( WorkDiskPath( "movedfinal" ), true );
+        CAssetPipeline pipeline;
+        CConversionReport report;
+        ASSERT_TRUE( RunPack( staged, pipeline, report ) );
+        ASSERT_TRUE( 2 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) );
+
+        ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().MoveDir( "work/movedrun", "work/movedfinal" ) );
+        const UInt32 importsBefore = GetStubImporter().importCount;
+        CConversionReport after;
+        ASSERT_TRUE( RunPack( "work/movedfinal/pack.assetpack.json", pipeline, after ) );
+        ASSERT_TRUE( 2 == after.GetAssetCount( ASSETSTATUS_CACHED ) && importsBefore == GetStubImporter().importCount );
+        UInt32 rockSecond = 0;
+        UInt32 crateSecond = 0;
+        ASSERT_TRUE( IsEntryWithin( "work/movedfinal", "props/rock.stub", rockSecond ) && IsEntryWithin( "work/movedfinal", "props/crate.stub", crateSecond ) );
+        ASSERT_TRUE( rockSecond > 0 && crateSecond > 0 );
+
+        // a dependency of the source that changed after the move
+        ASSERT_TRUE( WriteWorkFile( "movedfinal/src/props/rock.notes.txt", "other notes" ) );
+        CConversionReport changed;
+        ASSERT_TRUE( RunPack( "work/movedfinal/pack.assetpack.json", pipeline, changed ) );
+        ASSERT_TRUE( ASSETSTATUS_CONVERTED == StatusOf( changed, "props/rock.stub" ) && ASSETSTATUS_CACHED == StatusOf( changed, "props/crate.stub" ) );
+        ASSERT_TRUE( HasActivity( pipeline, "props/rock.stub", ACTIVITYACTION_IMPORTED, ACTIVITYREASON_DEPENDENCY_CHANGED ) );
+        ASSERT_TRUE( plugins.UnregisterCooker( "stubcook2" ) );
+    }
+    catch ( ... )
+    {
+        CAssetConverterGlobal::Instance()->GetPluginRegistry().UnregisterCooker( "stubcook2" );
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END

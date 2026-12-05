@@ -339,7 +339,7 @@ ReadAttribute( CCursor& cursor, UInt32 slotCount, CUnrealMeshDescription::SAttri
                     values.assign( valueCount, table[ 0 ] );
                 else
                 {
-                    // the names of several different values are followed by the table index of every value (not seen in the samples)
+                    // the names of several different values are followed by the table index of every value (an inferred layout)
                     if ( (UInt64) valueCount * 4 > cursor.GetRemaining() )
                         return cursor.Fail( "The attribute " + attribute.name + " has more name indices than the payload can hold" );
                     for ( UInt32 v=0; v<valueCount; ++v )

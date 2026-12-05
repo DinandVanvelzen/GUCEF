@@ -145,7 +145,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityProject
     void AddDependency( const CORE::CString& vfsPath );
 
     /**
-     *  Records a normalized relation of the asset (converter design 5.8) to the file a GUID resolved to; the 'via' is "guid:<guid>".
+     *  Records a normalized relation of the asset to the file a GUID resolved to; the 'via' is "guid:<guid>".
      *  A relation to the asset itself is not recorded
      */
     void AddReference( const CORE::CString& kind, const CORE::CString& vfsPath, const CORE::CString& guid, bool optional = false );

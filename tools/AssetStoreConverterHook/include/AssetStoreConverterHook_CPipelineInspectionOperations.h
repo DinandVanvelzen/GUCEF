@@ -51,11 +51,11 @@ namespace ASSETSTORECONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The read-only operations of the pipeline that inspect converter packs (section 7.1 of the asset tools design):
+ *  The read-only operations of the pipeline that inspect converter packs:
  *  pack_list, pack_get, pack_assets, asset_report, pack_activity, asset_explain_reimport, pack_cook_outputs and
  *  pipeline_plugins. They read the manifests, the licence records, the report, the activity log, the sidecars, the cache
  *  entries and the reference and size reports of the cooked profiles, and write nothing. Each answers in the document
- *  of the call, see the members named in the design; paths are rooted, texts from the packs are untrusted objects.
+ *  of the call; paths are rooted, texts from the packs are untrusted objects.
  */
 class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineInspectionOperations
 {

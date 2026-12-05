@@ -507,6 +507,18 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
             for ( size_t a=0; a<assets.size(); ++a )
                 ASSERT_TRUE( assets[ a ].convertedPath.IsNULLOrEmpty() );
+
+            // the rig edit documents written into the intermediate are authored inputs: a failed run takes its own work away, not them
+            const CString intermediate = layout.GetIntermediateFolder( root, "desktop" );
+            const CString rigEdit = "{ \"format\": \"gucef.rigedit\", \"version\": 1, \"operations\": [] }";
+            ASSERT_TRUE( WriteVfsFile( intermediate + "/Models/SM_Tri_01.rigedit.json", rigEdit ) && WriteVfsFile( intermediate + "/Top.rigedit.json", rigEdit ) );
+            CFutureResult again = store.ConvertPackAsync( result.packId );
+            CAssetConversionOutcome outcome;
+            ASSERT_TRUE( GetFutureResult< CAssetConversionOutcome >( again, outcome ) && ASSETSTORE_STATUS_OK != outcome.status );
+            ASSERT_TRUE( rigEdit == ReadVfsText( intermediate + "/Models/SM_Tri_01.rigedit.json" ) && rigEdit == ReadVfsText( intermediate + "/Top.rigedit.json" ) );
+            VFS::CVFS::TStringVector leftFiles;
+            vfs.GetFileList( leftFiles, intermediate + "/Models", true, false, CString::Empty, GUCEF_UINT32MAX );
+            ASSERT_TRUE( 1 == leftFiles.size() );
         }
         catch ( ... )
         {
@@ -603,7 +615,7 @@ RunHookSuite( SHookFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": the setting that bypasses licence refusals converts a refused pack of a store and notes it, the licence data stays; a machine caller and content of the disk are refused as before" ).C_String() )
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": the setting that bypasses licence refusals converts a refused pack of a store and notes it, the licence data stays; a machine caller and content of the disk are refused" ).C_String() )
         try
         {
             CAssetIngestRequest ingest;
@@ -622,7 +634,7 @@ RunHookSuite( SHookFixture& fixture )
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
             ASSERT_TRUE( "teststore" == pack.sourceId && pack.licence.HasRestriction( "ueOnly" ) );
-            // off: refused as before
+            // off: refused
             ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.state && pack.formatsConverted.empty() );
             CAssetConversionOutcome outcome;
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == store.ConvertPack( result.packId, outcome ) );

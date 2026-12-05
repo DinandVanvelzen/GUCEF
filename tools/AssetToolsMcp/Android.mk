@@ -25,6 +25,7 @@ LOCAL_SRC_FILES := \
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../platform/gucefASSETSTORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUTH/include \
   $(MY_MODULE_PATH)/../../platform/gucefCOM/include \

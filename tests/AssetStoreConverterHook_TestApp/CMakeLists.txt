@@ -15,9 +15,11 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestHookClipHarvest.h
     include/TestHookConversion.h
     include/TestHookMembers.h
     include/TestHookPackIndex.h
+    include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
@@ -29,9 +31,11 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
+    src/TestHookClipHarvest.cpp
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
+    src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
@@ -43,9 +47,11 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestHookClipHarvest.h
     include/TestHookConversion.h
     include/TestHookMembers.h
     include/TestHookPackIndex.h
+    include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
@@ -57,9 +63,11 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
+    src/TestHookClipHarvest.cpp
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
+    src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
@@ -71,9 +79,11 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestHookClipHarvest.h
     include/TestHookConversion.h
     include/TestHookMembers.h
     include/TestHookPackIndex.h
+    include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
@@ -85,9 +95,11 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
+    src/TestHookClipHarvest.cpp
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
+    src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
@@ -99,9 +111,11 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestHookClipHarvest.h
     include/TestHookConversion.h
     include/TestHookMembers.h
     include/TestHookPackIndex.h
+    include/TestHookRigEditRealData.h
     include/TestHookSupport.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
@@ -113,9 +127,11 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
+    src/TestHookClipHarvest.cpp
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
     src/TestHookPackIndex.cpp
+    src/TestHookRigEditRealData.cpp
     src/TestHookSupport.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
@@ -175,19 +191,19 @@ if ( WIN64 )
 endif( WIN64 )
 
 if ( LINUX32 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/libpq/src/include ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/COMCORE/dbpluginPOSTGRESQL/include ../../tools/AssetConverterLib/include ../../tools/AssetStoreConverterHook/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/libpq/src/include ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port ../../platform/gucefANIMATION/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/COMCORE/dbpluginPOSTGRESQL/include ../../tools/AssetConverterLib/include ../../tools/AssetStoreConverterHook/include include )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/libpq/src/include ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/COMCORE/dbpluginPOSTGRESQL/include ../../tools/AssetConverterLib/include ../../tools/AssetStoreConverterHook/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/libpq/src/include ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port ../../platform/gucefANIMATION/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/COMCORE/dbpluginPOSTGRESQL/include ../../tools/AssetConverterLib/include ../../tools/AssetStoreConverterHook/include include )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/libpq/src/include ../../dependencies/libpq/src/include/port/win32 ../../dependencies/libpq/src/include/port/win32_msvc ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin ../../plugins/COMCORE/dbpluginPOSTGRESQL/include ../../tools/AssetConverterLib/include ../../tools/AssetStoreConverterHook/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/libpq/src/include ../../dependencies/libpq/src/include/port/win32 ../../dependencies/libpq/src/include/port/win32_msvc ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port ../../platform/gucefANIMATION/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin ../../plugins/COMCORE/dbpluginPOSTGRESQL/include ../../tools/AssetConverterLib/include ../../tools/AssetStoreConverterHook/include include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/libpq/src/include ../../dependencies/libpq/src/include/port/win32 ../../dependencies/libpq/src/include/port/win32_msvc ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin ../../plugins/COMCORE/dbpluginPOSTGRESQL/include ../../tools/AssetConverterLib/include ../../tools/AssetStoreConverterHook/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/libpq/src/include ../../dependencies/libpq/src/include/port/win32 ../../dependencies/libpq/src/include/port/win32_msvc ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port ../../platform/gucefANIMATION/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin ../../plugins/COMCORE/dbpluginPOSTGRESQL/include ../../tools/AssetConverterLib/include ../../tools/AssetStoreConverterHook/include include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

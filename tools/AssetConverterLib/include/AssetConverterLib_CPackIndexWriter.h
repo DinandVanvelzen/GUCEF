@@ -56,7 +56,7 @@ namespace ASSETCONVERTER {
  *  byte identical, and so is the same document built from the same records in another order.
  *
  *  Up to CPackIndexDocument::MaxInlineResources records go into the manifest. Above that the records go to shards in
- *  pack-index.d, cut at group boundaries first and at ShardSize records within a group (design 2.8); a shard file is named
+ *  pack-index.d, cut at group boundaries first and at ShardSize records within a group; a shard file is named
  *  shard-NNNN-<first 12 hex of its hash>.json, so a new shard never overwrites a file an older manifest points at and an
  *  unchanged shard is not written again. The manifest is written last, through a temporary file and an atomic rename where
  *  the VFS allows one, and the shard files of the previous manifest that the new one does not name are removed after it,

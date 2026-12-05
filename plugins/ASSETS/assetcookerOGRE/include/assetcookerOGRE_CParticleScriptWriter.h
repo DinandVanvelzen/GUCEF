@@ -58,7 +58,7 @@ namespace OGRE {
 
 /**
  *  Writes the particle systems of an asset as the particle_system templates of one Ogre particle script, for the
- *  ParticleFX plugin of Ogre 14.6.3 (design section 5.7.4): the system with its billboard renderer options, an emitter
+ *  ParticleFX plugin of Ogre 14.6.3: the system with its billboard renderer options, an emitter
  *  for the rate and one per burst, and the affectors (LinearForce, ColourInterpolator, Scaler, Rotator,
  *  DirectionRandomiser, DeflectorPlane, TextureAnimator). The simulation speed is baked into times, rates and speeds.
  *  Every property that Ogre cannot express is reported per system, as an approximation or as skipped.

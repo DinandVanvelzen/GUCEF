@@ -81,7 +81,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The whole of "work once" for the pack index (design 4): the converter pipeline, the command line and the workbench all call
+ *  The whole of "work once" for the pack index: the converter pipeline, the command line and the workbench all call
  *  EnsureIndex() and nothing else.
  *
  *    1. the inputs of now are computed (the listing and the sizes: the fingerprint), the stored document is read;
@@ -113,7 +113,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackIndexUpdater
     UInt32 RefreshOutputs( CPackIndexDocument& document, const CPackIndexUpdateOptions& updateOptions );
 
     /**
-     *  The references of a resource from the normalized relations of a sidecar (pack index design 2.12): per resolved relation kind,
+     *  The references of a resource from the normalized relations of a sidecar: per resolved relation kind,
      *  path, via, optional and the resource id of the path with 'idBase'; per unresolved one its via in unresolvedRefs. A sidecar
      *  without the member "relations" (written before converter version 2) leaves the references of the resource as they are; false then
      */

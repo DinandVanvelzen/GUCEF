@@ -35,6 +35,11 @@
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
 
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef ASSETCONVERTERLIB_MACROS_H
 #include "AssetConverterLib_macros.h"
 #define ASSETCONVERTERLIB_MACROS_H
@@ -56,6 +61,7 @@ namespace ASSETCONVERTER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CAssetScene;
 class CCookSettings;
 class CConversionReport;
 
@@ -85,6 +91,24 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIAssetCooker
     virtual UInt32 GetMaxBonesPerSubMesh( void ) const;
 
     virtual bool Cook( const CORE::CString& intermediateDir, const CORE::CString& outDir, const CCookSettings& settings, CConversionReport& report ) = 0;
+
+    /**
+     *  An optional capability: builds the runtime objects of a scene in memory, in the engine of the target, without writing
+     *  files, for a viewer that shows an edited scene as the cook would make it (the rig edit session of the workbench). The
+     *  objects are made by the same code as those of Cook(). Called on the thread the engine is used on (that of Cook()).
+     *
+     *  'options': "name" (a prefix that makes the names of the objects unique; required), "materials" (a child with one
+     *  value per material of the scene: the name of an engine material to use for it, empty for the default) and
+     *  "defaultMaterial" (for submeshes without a material, or whose material is not named).
+     *  'built' gets what was made, for ReleaseInMemory() and for the viewer: "resourceGroup", and per mesh a child "mesh"
+     *  with "name", "mesh" (its index in the scene), "skin" (-1 for none) and "skeleton" (the name of its skeleton, empty
+     *  for none), and per skin a child "skeleton" with "name" and "skin".
+     *  False when the cooker cannot (the default) or when nothing could be built; what was built is in 'built' either way.
+     */
+    virtual bool BuildInMemory( const CAssetScene& scene, const CORE::CDataNode& options, CORE::CDataNode& built, CConversionReport& report );
+
+    /** Takes what BuildInMemory() made out of the engine again; the default does nothing */
+    virtual void ReleaseInMemory( const CORE::CDataNode& built );
 
     private:
 

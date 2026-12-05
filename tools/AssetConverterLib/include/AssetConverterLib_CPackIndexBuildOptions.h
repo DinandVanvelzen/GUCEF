@@ -81,11 +81,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackIndexBuildOptions
     CORE::CString toolVersion;
     CORE::CString outputRoot;                           /**< "pack" or "intermediate" */
     bool useFileSystemSizes;                            /**< ask the VFS for the size of each file of the listing (true), or take the sizes given to the builder only (false) */
+    CORE::CString authoredInputsHash;                   /**< the hash of the authored inputs of the intermediate (rig edit documents and rig mapping files, CRigEditPostProcessor::HashDocuments()); empty when there are none. Part of the key, so an edit made outside a conversion makes the index stale */
     CIPackIndexObserver* observer;
 
     CPackIndexBuildOptions( void );
 
-    /** The hash of the settings that change the structure level (the depth of sub-groups): part of the index key */
+    /** The hash of the settings that change the structure level (the depth of sub-groups) and of the authored inputs when there are any: part of the index key */
     CORE::CString GetSettingsHash( void ) const;
 };
 

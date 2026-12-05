@@ -42,6 +42,7 @@
 #include "TestGltfRoundTrip.h"
 #include "TestGltfImport.h"
 #include "TestGltfCli.h"
+#include "TestGltfAnimation.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -99,6 +100,7 @@ GUCEF_OSMAIN_BEGIN
         {
             PerformGltfRoundTripTests();
             PerformGltfImportTests();
+            PerformGltfAnimationTests();
             PerformGltfCliTests();
         }
         TearDownGltfTests();

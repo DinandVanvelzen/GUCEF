@@ -96,6 +96,7 @@ CAssetScene::CAssetScene( void )
     , settings( "settings", GUCEF_DATATYPE_OBJECT )
     , extras( "extras", GUCEF_DATATYPE_OBJECT )
     , normalisation( "normalisation", GUCEF_DATATYPE_OBJECT )
+    , rig( "rig", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
 }
@@ -340,17 +341,24 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
     nodes = kept;
     RemapList( map, rootNodes );
 
+    GUCEF::vector< TIndexMap > jointMaps( skins.size() );
+    GUCEF::vector< bool > jointsRemoved( skins.size(), false );
     for ( size_t s=0; s<skins.size(); ++s )
     {
         // the joints keep their order; a removed joint leaves the skin together with its bind matrix
         CAssetSkin& skin = skins[ s ];
         CAssetSkin::TUInt32Vector joints;
         CAssetSkin::TMatrixVector matrices;
+        jointMaps[ s ].assign( skin.joints.size(), -1 );
         for ( size_t j=0; j<skin.joints.size(); ++j )
         {
             const Int32 index = Remap( map, (Int32) skin.joints[ j ] );
             if ( index < 0 )
+            {
+                jointsRemoved[ s ] = true;
                 continue;
+            }
+            jointMaps[ s ][ j ] = (Int32) joints.size();
             joints.push_back( (UInt32) index );
             if ( j < skin.inverseBindMatrices.size() )
                 matrices.push_back( skin.inverseBindMatrices[ j ] );
@@ -358,6 +366,57 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
         skin.joints = joints;
         skin.inverseBindMatrices = matrices;
         skin.skeletonRoot = Remap( map, skin.skeletonRoot );
+    }
+
+    // the joint indices of the submeshes of a skinned mesh follow the joints of its skin; an influence of a removed
+    // joint goes (joint 0, weight 0) and a vertex that lost weight that way is normalised again
+    GUCEF::vector< bool > meshDone( meshes.size(), false );
+    for ( size_t n=0; n<nodes.size(); ++n )
+    {
+        const Int32 meshIndex = nodes[ n ].mesh;
+        const Int32 skinIndex = nodes[ n ].skin;
+        if ( meshIndex < 0 || (size_t) meshIndex >= meshes.size() || skinIndex < 0 || (size_t) skinIndex >= skins.size() )
+            continue;
+        if ( meshDone[ meshIndex ] || !jointsRemoved[ skinIndex ] )
+            continue;
+        meshDone[ meshIndex ] = true;
+        const TIndexMap& jointMap = jointMaps[ skinIndex ];
+        CAssetMesh& mesh = meshes[ meshIndex ];
+        for ( size_t sm=0; sm<mesh.subMeshes.size(); ++sm )
+        {
+            CAssetSubMesh& subMesh = mesh.subMeshes[ sm ];
+            const UInt32 influences = subMesh.influencesPerVertex;
+            if ( 0 == influences || subMesh.joints.size() != subMesh.weights.size() )
+                continue;
+            const size_t vertexCount = subMesh.joints.size() / influences;
+            for ( size_t v=0; v<vertexCount; ++v )
+            {
+                bool lost = false;
+                Float32 sum = 0.0f;
+                for ( UInt32 k=0; k<influences; ++k )
+                {
+                    const size_t at = v * influences + k;
+                    const Int32 joint = Remap( jointMap, (Int32) subMesh.joints[ at ] );
+                    if ( joint < 0 )
+                    {
+                        if ( subMesh.weights[ at ] > 0.0f )
+                            lost = true;
+                        subMesh.joints[ at ] = 0;
+                        subMesh.weights[ at ] = 0.0f;
+                    }
+                    else
+                    {
+                        subMesh.joints[ at ] = (UInt32) joint;
+                    }
+                    sum += subMesh.weights[ at ];
+                }
+                if ( lost && sum > 0.0f )
+                {
+                    for ( UInt32 k=0; k<influences; ++k )
+                        subMesh.weights[ v * influences + k ] /= sum;
+                }
+            }
+        }
     }
 
     for ( size_t a=0; a<animations.size(); ++a )

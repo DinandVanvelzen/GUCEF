@@ -25,7 +25,9 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib.cpp \
   src/AssetConverterLib_CAssetAnimation.cpp \
   src/AssetConverterLib_CAssetAnimationChannel.cpp \
+  src/AssetConverterLib_CAssetAnimationExporter.cpp \
   src/AssetConverterLib_CAssetCacheEntry.cpp \
+  src/AssetConverterLib_CAssetClipBuilder.cpp \
   src/AssetConverterLib_CAssetCollider.cpp \
   src/AssetConverterLib_CAssetConversionJob.cpp \
   src/AssetConverterLib_CAssetConversionTaskConsumer.cpp \
@@ -39,6 +41,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetMaterial.cpp \
   src/AssetConverterLib_CAssetMesh.cpp \
   src/AssetConverterLib_CAssetMorphTarget.cpp \
+  src/AssetConverterLib_CAssetMuscleClipBuilder.cpp \
   src/AssetConverterLib_CAssetNode.cpp \
   src/AssetConverterLib_CAssetNormaliser.cpp \
   src/AssetConverterLib_CAssetPackContext.cpp \
@@ -58,14 +61,18 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetPreset.cpp \
   src/AssetConverterLib_CAssetProvenance.cpp \
   src/AssetConverterLib_CAssetReference.cpp \
+  src/AssetConverterLib_CAssetRootMotionExtractor.cpp \
   src/AssetConverterLib_CAssetScene.cpp \
   src/AssetConverterLib_CAssetSceneSummary.cpp \
+  src/AssetConverterLib_CAssetSkeletonBuilder.cpp \
   src/AssetConverterLib_CAssetSkin.cpp \
   src/AssetConverterLib_CAssetSubMesh.cpp \
   src/AssetConverterLib_CAssetTexture.cpp \
   src/AssetConverterLib_CAssetTextureReference.cpp \
   src/AssetConverterLib_CBoneLimitValidator.cpp \
+  src/AssetConverterLib_CBoneNameMirror.cpp \
   src/AssetConverterLib_CCanonicalJson.cpp \
+  src/AssetConverterLib_CClipHarvester.cpp \
   src/AssetConverterLib_CContentHash.cpp \
   src/AssetConverterLib_CConversionReport.cpp \
   src/AssetConverterLib_CConversionReportEntry.cpp \
@@ -74,7 +81,9 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CConversionSidecar.cpp \
   src/AssetConverterLib_CCookProfile.cpp \
   src/AssetConverterLib_CCookSettings.cpp \
+  src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp \
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp \
+  src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp \
   src/AssetConverterLib_CIAssetCooker.cpp \
   src/AssetConverterLib_CIAssetExporter.cpp \
   src/AssetConverterLib_CIAssetImporter.cpp \
@@ -82,6 +91,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CIAssetPostProcessor.cpp \
   src/AssetConverterLib_CIAssetValidator.cpp \
   src/AssetConverterLib_CIPackIndexObserver.cpp \
+  src/AssetConverterLib_CISkinWeightMethod.cpp \
   src/AssetConverterLib_CImportActivityEntry.cpp \
   src/AssetConverterLib_CImportActivityLog.cpp \
   src/AssetConverterLib_CImportSettingsBuilder.cpp \
@@ -100,6 +110,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CPackIndexAnalyser.cpp \
   src/AssetConverterLib_CPackIndexBuildOptions.cpp \
   src/AssetConverterLib_CPackIndexBuilder.cpp \
+  src/AssetConverterLib_CPackIndexClipRecords.cpp \
   src/AssetConverterLib_CPackIndexCounts.cpp \
   src/AssetConverterLib_CPackIndexDocument.cpp \
   src/AssetConverterLib_CPackIndexGroup.cpp \
@@ -130,17 +141,30 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CPluginStackEntry.cpp \
   src/AssetConverterLib_CPruneEmptyNodesPostProcessor.cpp \
   src/AssetConverterLib_CReferenceGraph.cpp \
+  src/AssetConverterLib_CRigEditApplier.cpp \
+  src/AssetConverterLib_CRigEditDocument.cpp \
+  src/AssetConverterLib_CRigEditPostProcessor.cpp \
+  src/AssetConverterLib_CRigEditTransfer.cpp \
+  src/AssetConverterLib_CRigEditWeightSet.cpp \
+  src/AssetConverterLib_CRigMappingLookup.cpp \
+  src/AssetConverterLib_CRigMirrorPlane.cpp \
   src/AssetConverterLib_CSizeReport.cpp \
+  src/AssetConverterLib_CSkinWeightMirror.cpp \
+  src/AssetConverterLib_CSkinWeightSolver.cpp \
+  src/AssetConverterLib_CSkinWeightTransfer.cpp \
   src/AssetConverterLib_CSourceMaterial.cpp \
   src/AssetConverterLib_CTextureBaker.cpp \
   src/AssetConverterLib_CTextureOperation.cpp \
   src/AssetConverterLib_CTextureSizeValidator.cpp \
   src/AssetConverterLib_CTriangleBudgetValidator.cpp \
-  src/AssetConverterLib_CVfsPaths.cpp
+  src/AssetConverterLib_CVfsPaths.cpp \
+  src/AssetConverterLib_SSkinWeightProblem.cpp \
+  src/AssetConverterLib_SSkinWeightResult.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefGEOMETRY/include \
@@ -154,6 +178,7 @@ LOCAL_CFLAGS := -DASSETCONVERTERLIB_BUILD_MODULE -DMODULE_CONSENSUS_NAME=AssetCo
 
 
 LOCAL_SHARED_LIBRARIES := \
+  gucefANIMATION \
   gucefCORE \
   gucefGEOMETRY \
   gucefIMAGE \

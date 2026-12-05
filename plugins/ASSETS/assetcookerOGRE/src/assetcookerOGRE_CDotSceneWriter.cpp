@@ -322,14 +322,15 @@ CDotSceneWriter::WriteAnimations( UInt32 node, UInt32 depth )
         return;
     CORE::CString::StringVector parts;
     const CSceneMath::STrs rest = CSceneMath::ToTrs( m_scene.nodes[ node ].transform );
-    bool nonLinear = false;
+    bool stepKeys = false;
+    UInt32 curveKeys = 0;
     for ( size_t c=0; c<m_scene.animations.size(); ++c )
     {
         const ASSETCONVERTER::CAssetAnimation& clip = m_scene.animations[ c ];
         CNodeAnimationSampler sampler( m_scene, clip, node );
         if ( !sampler.IsAnimated() )
             continue;
-        nonLinear = nonLinear || sampler.HasNonLinearKeys();
+        stepKeys = stepKeys || sampler.HasStepKeys();
         if ( parts.empty() )
             Line( depth, "<animations>" );
         const Float32 length = clip.GetDuration() > 0.0f ? clip.GetDuration() : 0.0f;
@@ -339,6 +340,7 @@ CDotSceneWriter::WriteAnimations( UInt32 node, UInt32 depth )
                        Attribute( "interpolationMode", "linear" ) + Attribute( "rotationInterpolationMode", "spherical" ) + Attribute( "length", Number( length ) ) + ">" );
         CNodeAnimationSampler::TFloatVector times;
         sampler.GetKeyTimes( times );
+        curveKeys += sampler.AddCurveTimes( times );
         for ( size_t k=0; k<times.size(); ++k )
         {
             const CSceneMath::STrs pose = sampler.Sample( times[ k ] );
@@ -355,8 +357,10 @@ CDotSceneWriter::WriteAnimations( UInt32 node, UInt32 depth )
     }
     if ( !parts.empty() )
         Line( depth, "</animations>" );
-    if ( nonLinear )
-        m_report.AddApproximation( SourceName, m_scene.nodes[ node ].name, "step or cubic spline keys of the node are played back linearly between their values" );
+    if ( stepKeys )
+        m_report.AddApproximation( SourceName, m_scene.nodes[ node ].name, "step keys of the node are played back linearly between their values" );
+    if ( curveKeys > 0 )
+        m_report.AddInfo( SourceName, m_scene.nodes[ node ].name, CORE::UInt32ToString( curveKeys ) + " key(s) added along the cubic splines of the node: Ogre plays keys linearly" );
 }
 
 /*-------------------------------------------------------------------------*/

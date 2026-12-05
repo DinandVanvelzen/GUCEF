@@ -85,6 +85,28 @@ namespace ASSETSTORECONVERTER {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The answer of a call that an exception ended */
+ASSETSTORE::TAssetStoreStatus
+FailEndedByException( CPipelineOperationCall& call, ASSETSTORE::CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPipelineOperationRunner: An exception ended the operation " << call.request.operation );
+    result.document.Clear();
+    result.document.SetName( "result" );
+    result.document.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    return call.Fail( CPipelineOperationCall::ErrorBackendUnavailable, "the operation " + call.request.operation + " ended in an exception" );
+}
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -145,6 +167,39 @@ CPipelineOperationRunner::GetPendingChangeCount( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CPipelineOperationRunner::IsRunAgainOnLockTimeout( const ASSETSTORE::CAssetPipelineRequest& request )
+{GUCEF_TRACE;
+
+    typedef ASSETSTORE::CAssetPipelineOperations TOps;
+
+    if ( TOps::ConvertPack == request.operation || TOps::CookPack == request.operation || TOps::ValidatePack == request.operation )
+        return true;
+    // without a jobKey every run of convert_file makes another scratch pack
+    return TOps::ConvertFile == request.operation && !request.arguments.GetAttributeValueOrChildValueByName( "jobKey" ).AsString( CORE::CString::Empty, true ).IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPipelineOperationRunner::ReportProgress( ASSETSTORE::CIAssetConversionObserver* observer, UInt32 done, UInt32 total, const CORE::CString& assetPath )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == observer )
+        return;
+    try
+    {
+        observer->OnConversionProgress( done, total, assetPath );
+    }
+    catch ( const timeout_exception& )
+    {
+        // progress is not worth a run of the pack again: the report is dropped and the run goes on
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CPipelineOperationRunner: A progress report met a busy lock and is dropped, " << done << " of " << total << " done" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 ASSETSTORE::TAssetStoreStatus
 CPipelineOperationRunner::Run( const ASSETSTORE::CAssetPipelineRequest& request   ,
                                ASSETSTORE::CIAssetConversionObserver* observer    ,
@@ -190,15 +245,20 @@ CPipelineOperationRunner::Run( const ASSETSTORE::CAssetPipelineRequest& request 
         if ( TOps::ManifestEdit == op )        return CPipelineAuthoringOperations::ManifestEdit( call, m_changes );
         if ( TOps::OverrideWrite == op )       return CPipelineAuthoringOperations::OverrideWrite( call, m_changes );
         if ( TOps::OverrideRemove == op )      return CPipelineAuthoringOperations::OverrideRemove( call, m_changes );
+        if ( TOps::RigEditWrite == op )        return CPipelineAuthoringOperations::RigEditWrite( call, m_changes );
+        if ( TOps::RigEditRemove == op )       return CPipelineAuthoringOperations::RigEditRemove( call, m_changes );
         if ( TOps::ReadResource == op )        return CPipelineResourceOperations::ReadResource( call, m_plans );
+    }
+    catch ( const timeout_exception& )
+    {
+        // a busy lock is a delay: where the service runs the operation again, it goes there
+        if ( IsRunAgainOnLockTimeout( request ) )
+            throw;
+        return FailEndedByException( call, result );
     }
     catch ( ... )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CPipelineOperationRunner: An exception ended the operation " << request.operation );
-        result.document.Clear();
-        result.document.SetName( "result" );
-        result.document.SetNodeType( GUCEF_DATATYPE_OBJECT );
-        return call.Fail( CPipelineOperationCall::ErrorBackendUnavailable, "the operation " + request.operation + " ended in an exception" );
+        return FailEndedByException( call, result );
     }
     return call.Fail( CPipelineOperationCall::ErrorUnsupported, "the converter has no operation \"" + request.operation + "\"" );
 }

@@ -88,7 +88,7 @@ namespace ASSETCONVERTER {
 /**
  *  The pack index of one pack: the manifest (identity, producer, profile, licence, counts, group summaries, shard list) and the
  *  resource records. In memory the records are always in 'resources'; whether they are written inline or in shards is the choice
- *  of CPackIndexWriter (up to MaxInlineResources inline). The members follow the schema of the pack index design, section 2.4:
+ *  of CPackIndexWriter (up to MaxInlineResources inline). The members follow the schema of the pack index document:
  *  the format id and version, the levels that are complete, the state of the build and the reasons for a state other than
  *  complete. The documentHash is the hash of the canonical bytes of the manifest without the produced block and without the
  *  hash itself, so a rebuild that gives the same result gives the same hash whoever ran it and when.

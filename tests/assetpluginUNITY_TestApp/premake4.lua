@@ -113,6 +113,7 @@ configuration( { "LINUX32" } )
       "include/TestUnityCli.h",
       "include/TestUnityContent.h",
       "include/TestUnityFbxWriter.h",
+      "include/TestUnityHumanoid.h",
       "include/TestUnityImport.h",
       "include/TestUnityPackIndexCorpus.h",
       "include/TestUnityParticles.h",
@@ -126,6 +127,7 @@ configuration( { "LINUX32" } )
       "src/TestUnityCli.cpp",
       "src/TestUnityContent.cpp",
       "src/TestUnityFbxWriter.cpp",
+      "src/TestUnityHumanoid.cpp",
       "src/TestUnityImport.cpp",
       "src/TestUnityPackIndexCorpus.cpp",
       "src/TestUnityParticles.cpp",
@@ -143,6 +145,7 @@ configuration( { "LINUX64" } )
       "include/TestUnityCli.h",
       "include/TestUnityContent.h",
       "include/TestUnityFbxWriter.h",
+      "include/TestUnityHumanoid.h",
       "include/TestUnityImport.h",
       "include/TestUnityPackIndexCorpus.h",
       "include/TestUnityParticles.h",
@@ -156,6 +159,7 @@ configuration( { "LINUX64" } )
       "src/TestUnityCli.cpp",
       "src/TestUnityContent.cpp",
       "src/TestUnityFbxWriter.cpp",
+      "src/TestUnityHumanoid.cpp",
       "src/TestUnityImport.cpp",
       "src/TestUnityPackIndexCorpus.cpp",
       "src/TestUnityParticles.cpp",
@@ -173,6 +177,7 @@ configuration( { "WIN32" } )
       "include/TestUnityCli.h",
       "include/TestUnityContent.h",
       "include/TestUnityFbxWriter.h",
+      "include/TestUnityHumanoid.h",
       "include/TestUnityImport.h",
       "include/TestUnityPackIndexCorpus.h",
       "include/TestUnityParticles.h",
@@ -186,6 +191,7 @@ configuration( { "WIN32" } )
       "src/TestUnityCli.cpp",
       "src/TestUnityContent.cpp",
       "src/TestUnityFbxWriter.cpp",
+      "src/TestUnityHumanoid.cpp",
       "src/TestUnityImport.cpp",
       "src/TestUnityPackIndexCorpus.cpp",
       "src/TestUnityParticles.cpp",
@@ -203,6 +209,7 @@ configuration( { "WIN64" } )
       "include/TestUnityCli.h",
       "include/TestUnityContent.h",
       "include/TestUnityFbxWriter.h",
+      "include/TestUnityHumanoid.h",
       "include/TestUnityImport.h",
       "include/TestUnityPackIndexCorpus.h",
       "include/TestUnityParticles.h",
@@ -216,6 +223,7 @@ configuration( { "WIN64" } )
       "src/TestUnityCli.cpp",
       "src/TestUnityContent.cpp",
       "src/TestUnityFbxWriter.cpp",
+      "src/TestUnityHumanoid.cpp",
       "src/TestUnityImport.cpp",
       "src/TestUnityPackIndexCorpus.cpp",
       "src/TestUnityParticles.cpp",
@@ -227,7 +235,7 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/ASSETS/assetpluginUNITY/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../platform/gucefANIMATION/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/ASSETS/assetpluginUNITY/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

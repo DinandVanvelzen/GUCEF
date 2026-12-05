@@ -30,6 +30,7 @@
  *  Loads the glTF of the test asset directly through the codec of OgreCodec_Assimp: MeshManager::load of the .gltf,
  *  from a directory that is mounted in the VFS and reached through the archive type GucefVFS of OgrePlugin_GucefVFS.
  *  Needs the environment of StartOgreToolsEnvironment() and the glTF files of PerformToolConversionTests().
+ *  Also loads small glTF quads with a normal map and checks the tangents and the NormalMap stage the codec makes.
  */
 void
 PerformAssimpCodecTests( void );

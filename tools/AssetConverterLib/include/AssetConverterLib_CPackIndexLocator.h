@@ -51,7 +51,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The places of the pack index (section 2.2 of the design). A pack with an intermediate keeps pack-index.json in the
+ *  The places of the pack index. A pack with an intermediate keeps pack-index.json in the
  *  intermediate folder (in a primary store that folder is <location>/intermediate/<pack folder>); a standalone pack folder with
  *  neither a store nor an intermediate gets its index in a user cache folder keyed by the pack key. The files of one index:
  *

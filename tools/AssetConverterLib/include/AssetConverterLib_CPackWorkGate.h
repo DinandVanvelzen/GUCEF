@@ -71,13 +71,13 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The work gate (design 4.3): every question "is the stored result of this step still valid" of the pack index goes through
+ *  The work gate: every question "is the stored result of this step still valid" of the pack index goes through
  *  here, and no other code compares keys. A stored result is valid when the key recorded with it equals the key the step computes
  *  now from its inputs, the scheme of the conversion cache. For the conversion steps the gate wraps CAssetCacheEntry::CompareWith()
  *  and does not repeat the comparison; for recognise, index, analyse and thumbnail it makes the same comparison on the parts of
  *  its key and names the first part that differs with a TActivityReason.
  *
- *  A redo request turns a fresh answer into a forced one for the steps it names (CPackRedoRequest, design 5.1).
+ *  A redo request turns a fresh answer into a forced one for the steps it names (CPackRedoRequest).
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CPackWorkGate
 {

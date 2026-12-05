@@ -487,7 +487,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
         if ( oodlePayloads > 0 && !state.provider->IsAvailable() )
             report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": " + CUnrealCapabilities::GetNeedsOodleText() + ": its data is in " + CORE::UInt32ToString( oodlePayloads ) + " payloads of the package trailer that are compressed with Oodle" );
         else if ( oodlePayloads > 0 && state.assemble )
-            report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": not part of the assembly of the character: its textures and meshes (the conformal head and body, their textures) belong to the later steps of the MetaHuman import" );
+            report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": not part of the assembly of the character: its textures and meshes (the conformal head and body, their textures) are not imported with the assembly" );
         else
             report.AddSkipped( "unreal", exports[ i ].objectName, "Class " + className + ": the asset kind is not yet supported by the Unreal importer; the properties can be read" );
     }

@@ -39,6 +39,11 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYYAMLREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYYAMLREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYHUMANOIDFACTS_H
+#include "assetpluginUNITY_CUnityHumanoidFacts.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYHUMANOIDFACTS_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYHUMANOIDFACTS_H ? */
+
 #include "assetpluginUNITY_CUnityAnimationClipReader.h"
 
 /*-------------------------------------------------------------------------//
@@ -336,7 +341,7 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
         group.has[ 3 ] = false;
     }
     CUnityYamlReader::GetItems( clipObject.FindChild( "m_FloatCurves" ), curves );
-    UInt32 humanoid = 0;
+    CUnityYamlReader::TNodeList humanoid;
     CORE::CString::StringSet others;
     for ( size_t c=0; c<curves.size(); ++c )
     {
@@ -346,7 +351,8 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
         const CORE::CString path = CUnityYamlReader::GetString( curve, "path" );
         if ( 95 == classId )
         {
-            ++humanoid;
+            // a muscle, the body position and rotation or an IK goal of the Animator: kept as a curve of the clip
+            humanoid.push_back( curves[ c ] );
             continue;
         }
         const Int32 dot = attribute.HasChar( '.', false );
@@ -382,8 +388,41 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
         ReadKeys( curve.FindChild( "curve" ), 1, perComponent[ index ] );
         group.has[ index ] = true;
     }
-    if ( humanoid > 0 )
-        m_project.Skip( subject, CORE::UInt32ToString( humanoid ) + " humanoid muscle curve(s) are not convertible: they need retargeting" );
+    CORE::CDataNode* humanoidClip = GUCEF_NULL;
+    if ( !humanoid.empty() )
+    {
+        // the muscle space curves go to the rig facts with their Hermite keys; the clip import decodes them
+        humanoidClip = CUnityHumanoidFacts::AddClip( m_project.GetScene(), animation.name );
+        humanoidClip->SetAttribute( "sampleRate", sampleRate );
+        humanoidClip->SetAttribute( "loop", animation.loop );
+        humanoidClip->SetAttribute( "start", sampleRate > 0.0f ? animation.firstFrame / sampleRate : 0.0f );
+        humanoidClip->SetAttribute( "stop", sampleRate > 0.0f ? animation.lastFrame / sampleRate : 0.0f );
+        UInt32 written = 0;
+        bool weightedAny = false;
+        for ( size_t h=0; h<humanoid.size(); ++h )
+        {
+            TKeyVector keys;
+            ReadKeys( humanoid[ h ]->FindChild( "curve" ), 1, keys );
+            CUnityHumanoidFacts::TFloatVector times, values, inSlopes, outSlopes;
+            bool weighted = false;
+            for ( size_t k=0; k<keys.size(); ++k )
+            {
+                if ( !times.empty() && keys[ k ].time <= times.back() )
+                    continue;
+                times.push_back( keys[ k ].time );
+                values.push_back( keys[ k ].value[ 0 ] );
+                inSlopes.push_back( keys[ k ].inSlope[ 0 ] );
+                outSlopes.push_back( keys[ k ].outSlope[ 0 ] );
+                weighted = weighted || keys[ k ].weighted;
+            }
+            if ( CUnityHumanoidFacts::AddCurve( *humanoidClip, CUnityYamlReader::GetString( *humanoid[ h ], "attribute" ), times, values, inSlopes, outSlopes, weighted ) )
+                ++written;
+            weightedAny = weightedAny || weighted;
+        }
+        m_project.Info( subject, CORE::UInt32ToString( written ) + " humanoid muscle curve(s) are kept in the rig facts for the clip import (muscle space)" );
+        if ( weightedAny )
+            m_project.Approximate( subject, "humanoid muscle curves with weighted tangents are kept with their slopes only" );
+    }
     if ( !others.empty() )
     {
         CORE::CString list;
@@ -456,9 +495,14 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
         animation.lastFrame = animation.firstFrame + animation.GetDuration() * sampleRate;
     if ( animation.channels.empty() )
     {
+        // a clip of muscle curves only is read: its curves are in the rig facts
+        if ( GUCEF_NULL != humanoidClip )
+            return true;
         m_project.Warn( subject, "the clip animates no transform" );
         return false;
     }
+    if ( GUCEF_NULL != humanoidClip )
+        humanoidClip->SetAttribute( "animation", animation.name );
     return true;
 }
 
@@ -484,7 +528,9 @@ CUnityAnimationClipReader::ReadAsset( const CORE::CString& vfsPath )
         return false;
     if ( animation.name.IsNULLOrEmpty() )
         animation.name = ASSETCONVERTER::CVfsPaths::StemOf( vfsPath );
-    scene.animations.push_back( animation );
+    // a clip of muscle curves only has no animation of transforms
+    if ( !animation.channels.empty() )
+        scene.animations.push_back( animation );
     return true;
 }
 

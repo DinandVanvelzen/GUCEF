@@ -29,6 +29,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_TIMEOUT_EXCEPTION_H
+#include "gucef_timeout_exception.h"
+#define GUCEF_TIMEOUT_EXCEPTION_H
+#endif /* GUCEF_TIMEOUT_EXCEPTION_H ? */
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
@@ -104,6 +109,11 @@
 #define ASSETSTORECONVERTERHOOK_CPIPELINELICENCEOPERATIONS_H
 #endif /* ASSETSTORECONVERTERHOOK_CPIPELINELICENCEOPERATIONS_H ? */
 
+#ifndef ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H
+#include "AssetStoreConverterHook_CPipelineOperationRunner.h"
+#define ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H
+#endif /* ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
 #include "AssetStoreConverterHook_CCookPhaseLock.h"
 #define ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
@@ -152,8 +162,7 @@ class CCallPipelineObserver : public ASSETCONVERTER::CIAssetPipelineObserver
 
     virtual void OnAssetFinished( UInt32 done, UInt32 total, const CORE::CString& assetPath ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
-        if ( GUCEF_NULL != m_observer )
-            m_observer->OnConversionProgress( done, total, assetPath );
+        CPipelineOperationRunner::ReportProgress( m_observer, done, total, assetPath );
     }
 
     virtual void OnPhase( ASSETCONVERTER::TPipelinePhase phase ) GUCEF_VIRTUAL_OVERRIDE
@@ -356,16 +365,9 @@ FinishRun( CPipelineOperationCall& call, const CORE::CString& packId, ASSETCONVE
         call.result.message = "the run was cancelled; the assets that were done are kept in the cache";
         return call.result.status;
     }
+    // an exception ended the run, early or late: the job failed, whatever the assets that were done before it
     if ( !ran )
-    {
-        CORE::CString first;
-        for ( size_t e=0; e<entries.size() && first.IsNULLOrEmpty(); ++e )
-            for ( size_t i=0; i<entries[ e ].items.size() && first.IsNULLOrEmpty(); ++i )
-                if ( ASSETCONVERTER::REPORTITEM_ERROR == entries[ e ].items[ i ].kind && entries[ e ].assetPath.IsNULLOrEmpty() )
-                    first = entries[ e ].items[ i ].message;
-        if ( !first.IsNULLOrEmpty() || report.GetEntries().empty() )
-            return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "the run could not start" + ( first.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + first ) );
-    }
+        return call.Fail( CPipelineOperationCall::ErrorBackendUnavailable, "an exception ended the run; the assets that were done before it are kept in the cache" );
     const UInt32 failed = report.GetAssetCount( ASSETCONVERTER::ASSETSTATUS_FAILED );
     return call.Succeed( failed > 0 ? CORE::ToString( failed ) + " asset(s) failed, see failureGroups" : CORE::CString( "the run is done" ) );
 }
@@ -438,8 +440,19 @@ RunManifest( CPipelineOperationCall& call, const CORE::CString& packId, const AS
         pipeline.RunPack( manifest, options, report );
         ran = true;
     }
+    catch ( const timeout_exception& )
+    {
+        // a busy lock is a delay: where the service runs the operation again, it goes there. The pipeline lets it leave
+        // only once no task of its assets is queued or at work, so a run again does not write the intermediate beside them
+        if ( CPipelineOperationRunner::IsRunAgainOnLockTimeout( call.request ) )
+            throw;
+        report.SelectAsset( CORE::CString::Empty );
+        report.AddError( "AssetStoreConverterHook", packId, "an exception ended the run" );
+    }
     catch ( ... )
     {
+        // about the run, not about the asset that the report had last
+        report.SelectAsset( CORE::CString::Empty );
         report.AddError( "AssetStoreConverterHook", packId, "an exception ended the run" );
     }
     const UInt64 durationMs = ( MT::PrecisionTickCount() - start ) * 1000 / MT::PrecisionTimerResolution();

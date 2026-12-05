@@ -1271,9 +1271,9 @@ PerformAssetConverterProcessingTests( void )
         const CAssetSubMesh& first = scene.meshes[ 0 ].subMeshes[ 0 ];
         ASSERT_TRUE( first.HasTangents() );
         for ( UInt32 v=0; v<4; ++v )
-            ASSERT_TRUE( Near( 1.0f, first.tangents[ v*4 ] ) && Near( 0.0f, first.tangents[ v*4+1 ] ) && Near( 0.0f, first.tangents[ v*4+2 ] ) && Near( 1.0f, first.tangents[ v*4+3 ] ) );
+            ASSERT_TRUE( Near( 1.0f, first.tangents[ v*4 ] ) && Near( 0.0f, first.tangents[ v*4+1 ] ) && Near( 0.0f, first.tangents[ v*4+2 ] ) && Near( -1.0f, first.tangents[ v*4+3 ] ) );
         const CAssetSubMesh& second = scene.meshes[ 0 ].subMeshes[ 1 ];
-        ASSERT_TRUE( second.HasTangents() && Near( -1.0f, second.tangents[ 0 ] ) && Near( -1.0f, second.tangents[ 3 ] ) );
+        ASSERT_TRUE( second.HasTangents() && Near( -1.0f, second.tangents[ 0 ] ) && Near( 1.0f, second.tangents[ 3 ] ) );
         ASSERT_FALSE( scene.meshes[ 0 ].subMeshes[ 2 ].HasTangents() );
         ASSERT_FALSE( scene.meshes[ 0 ].subMeshes[ 3 ].HasTangents() );
         ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_APPROXIMATION, "GenerateTangents" ) && 1 == CountItems( report, REPORTITEM_WARNING, "GenerateTangents" ) );

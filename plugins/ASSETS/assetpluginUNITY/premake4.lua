@@ -64,6 +64,7 @@ files( {
   "include/assetpluginUNITY_CUnityAnimationClipReader.h",
   "include/assetpluginUNITY_CUnityBuiltins.h",
   "include/assetpluginUNITY_CUnityClipAnimation.h",
+  "include/assetpluginUNITY_CUnityHumanoidFacts.h",
   "include/assetpluginUNITY_CUnityImporter.h",
   "include/assetpluginUNITY_CUnityMaterialReader.h",
   "include/assetpluginUNITY_CUnityMeshDecoder.h",
@@ -90,6 +91,7 @@ files( {
   "src/assetpluginUNITY_CUnityAnimationClipReader.cpp",
   "src/assetpluginUNITY_CUnityBuiltins.cpp",
   "src/assetpluginUNITY_CUnityClipAnimation.cpp",
+  "src/assetpluginUNITY_CUnityHumanoidFacts.cpp",
   "src/assetpluginUNITY_CUnityImporter.cpp",
   "src/assetpluginUNITY_CUnityMaterialReader.cpp",
   "src/assetpluginUNITY_CUnityMeshDecoder.cpp",
@@ -107,7 +109,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
+includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )
@@ -122,7 +124,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin" } )

@@ -27,6 +27,7 @@
 
 #include "Ogre.h"
 #include "OgreLodStrategy.h"
+#include "OgreCodec.h"
 
 #ifndef GUCEF_TESTFW_H
 #include "gucef_test_framework.h"
@@ -108,6 +109,349 @@ bool
 NearVector( const Ogre::Vector3& v, Float32 x, Float32 y, Float32 z )
 {
     return Near( (float) v.x, x ) && Near( (float) v.y, y ) && Near( (float) v.z, z );
+}
+
+const Ogre::String NormalMapGroup = "CookerNormalMap";
+
+/**
+ *  A quad of the normal map test: in the XY plane facing +Z, the top of its texture at 'top' (+Y or +X) and the u axis
+ *  of its UVs at +X, or mirrored at -X. The UVs follow glTF: v = 0 is the top of the texture. With 'tangent' the quad
+ *  has the TANGENT of a glTF file (x, y, z, w) on every vertex
+ */
+CAssetMesh
+MakeNormalMapQuad( const char* name, bool topAtX, bool mirroredU, const Float32* tangent )
+{
+    CAssetMesh mesh;
+    mesh.name = name;
+    CAssetSubMesh subMesh;
+    const Float32 corners[ 4 ][ 2 ] = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } };
+    for ( UInt32 v=0; v<4; ++v )
+    {
+        const Float32 x = corners[ v ][ 0 ], y = corners[ v ][ 1 ];
+        subMesh.positions.push_back( x ); subMesh.positions.push_back( y ); subMesh.positions.push_back( 0.0f );
+        subMesh.normals.push_back( 0.0f ); subMesh.normals.push_back( 0.0f ); subMesh.normals.push_back( 1.0f );
+        // top at +Y: u along +X (or -X); top at +X: u along +Y
+        const Float32 along = topAtX ? y : ( mirroredU ? -x : x );
+        const Float32 up = topAtX ? x : y;
+        subMesh.uvSets[ 0 ].push_back( 0.5f + 0.5f * along );
+        subMesh.uvSets[ 0 ].push_back( 0.5f - 0.5f * up );
+        if ( GUCEF_NULL != tangent )
+            subMesh.tangents.insert( subMesh.tangents.end(), tangent, tangent + 4 );
+    }
+    const UInt32 indices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
+    subMesh.indices.assign( indices, indices + 6 );
+    subMesh.materialIndex = 0;
+    mesh.subMeshes.push_back( subMesh );
+    return mesh;
+}
+
+/** Reads the floats of an element of one vertex of a sub mesh */
+bool
+ReadVertexFloats( const Ogre::SubMesh* subMesh, Ogre::VertexElementSemantic semantic, size_t vertex, float* values, size_t count )
+{
+    const Ogre::VertexElement* element = subMesh->vertexData->vertexDeclaration->findElementBySemantic( semantic );
+    if ( GUCEF_NULL == element || Ogre::VertexElement::getTypeCount( element->getType() ) < count )
+        return false;
+    Ogre::HardwareVertexBufferSharedPtr buffer = subMesh->vertexData->vertexBufferBinding->getBuffer( element->getSource() );
+    unsigned char* base = static_cast< unsigned char* >( buffer->lock( Ogre::HardwareBuffer::HBL_READ_ONLY ) );
+    float* source = GUCEF_NULL;
+    element->baseVertexPointerToElement( base + vertex * buffer->getVertexSize(), &source );
+    memcpy( values, source, count * sizeof( float ) );
+    buffer->unlock();
+    return true;
+}
+
+/**
+ *  Shades every vertex of the first submesh of the mesh as the NormalMap stage of the RTSS does (SGX_CalculateTBN:
+ *  binormal = cross( normal, tangent.xyz ) * tangent.w, TBN = ( tangent, binormal, normal )) with a texel of a +Y
+ *  (OpenGL, glTF) normal map tilted towards the top of the texture, towards its bottom, and towards +u. The result must
+ *  be the normal of the same surface without a normal map whose geometry is tilted that way: towards 'top', away from
+ *  it, and towards 'uAxis'. Returns the number of vertices that do not match, or -1 without the streams
+ */
+Int32
+CountWrongShadedVertices( const Ogre::MeshPtr& mesh, const Ogre::Vector3& top, const Ogre::Vector3& uAxis )
+{
+    if ( !mesh || 0 == mesh->getNumSubMeshes() )
+        return -1;
+    const Ogre::SubMesh* subMesh = mesh->getSubMesh( 0 );
+    const Ogre::Real s = 0.6f, c = 0.8f;
+    const Ogre::Vector3 texels[ 3 ] = { Ogre::Vector3( 0, s, c ), Ogre::Vector3( 0, -s, c ), Ogre::Vector3( s, 0, c ) };
+    Int32 wrong = 0;
+    for ( size_t v=0; v<subMesh->vertexData->vertexCount; ++v )
+    {
+        float n[ 3 ], t[ 4 ];
+        if ( !ReadVertexFloats( subMesh, Ogre::VES_NORMAL, v, n, 3 ) || !ReadVertexFloats( subMesh, Ogre::VES_TANGENT, v, t, 4 ) )
+            return -1;
+        const Ogre::Vector3 normal( n[ 0 ], n[ 1 ], n[ 2 ] );
+        const Ogre::Vector3 tangent( t[ 0 ], t[ 1 ], t[ 2 ] );
+        const Ogre::Vector3 binormal = normal.crossProduct( tangent ) * t[ 3 ];
+        const Ogre::Vector3 geometry[ 3 ] = { top * s + normal * c, -top * s + normal * c, uAxis * s + normal * c };
+        bool ok = true;
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            const Ogre::Vector3 shaded = tangent * texels[ i ].x + binormal * texels[ i ].y + normal * texels[ i ].z;
+            ok = ok && shaded.positionEquals( geometry[ i ], 0.001f );
+        }
+        if ( !ok )
+            ++wrong;
+    }
+    return wrong;
+}
+
+const Ogre::String PlaybackGroup = "CookerPlayback";
+
+/** A turn of the playback tests: the keys of a channel as angles in degrees about one axis */
+struct STurnKeys
+{
+    UInt32 count;
+    Float32 times[ 3 ];
+    Float32 degrees[ 3 ];
+};
+
+const STurnKeys GestureBoneTurn = { 3, { 0.5f, 1.0f, 1.25f }, { 10.0f, 30.0f, 20.0f } };
+const STurnKeys GestureNodeTurn = { 2, { 0.5f, 1.2f, 0.0f }, { 10.0f, 30.0f, 0.0f } };
+const STurnKeys SwingTurn = { 2, { 0.0f, 1.0f, 0.0f }, { 0.0f, 170.0f, 0.0f } };
+
+/** The value at a time of keys as glTF plays them: linear between two keys, held before the first and after the last */
+Float32
+SampleAsGltf( const Float32* times, const Float32* values, UInt32 count, Float32 time )
+{
+    if ( time <= times[ 0 ] )
+        return values[ 0 ];
+    for ( UInt32 k=1; k<count; ++k )
+        if ( time <= times[ k ] )
+            return values[ k-1 ] + ( values[ k ] - values[ k-1 ] ) * ( time - times[ k-1 ] ) / ( times[ k ] - times[ k-1 ] );
+    return values[ count-1 ];
+}
+
+/** The angle in degrees between two orientations; accurate for small angles too */
+Float32
+DegreesBetween( const Ogre::Quaternion& a, const Ogre::Quaternion& b )
+{
+    const Ogre::Quaternion d = a.Inverse() * b;
+    return (Float32) ( 2.0 * atan2( sqrt( (double) d.x * d.x + (double) d.y * d.y + (double) d.z * d.z ), fabs( (double) d.w ) ) * 57.29577951308232 );
+}
+
+void
+AddTurnChannel( CAssetAnimation& clip, UInt32 node, const STurnKeys& keys, const Ogre::Vector3& axis )
+{
+    CAssetAnimationChannel channel;
+    channel.targetNode = node;
+    channel.path = ANIMATIONPATH_ROTATION;
+    for ( UInt32 k=0; k<keys.count; ++k )
+    {
+        const Ogre::Quaternion q( Ogre::Degree( keys.degrees[ k ] ), axis );
+        channel.times.push_back( keys.times[ k ] );
+        channel.values.push_back( (Float32) q.x ); channel.values.push_back( (Float32) q.y ); channel.values.push_back( (Float32) q.z ); channel.values.push_back( (Float32) q.w );
+    }
+    clip.channels.push_back( channel );
+}
+
+void
+AddMoveChannel( CAssetAnimation& clip, UInt32 node, const Float32* times, const Float32 (*positions)[ 3 ], UInt32 count )
+{
+    CAssetAnimationChannel channel;
+    channel.targetNode = node;
+    channel.path = ANIMATIONPATH_TRANSLATION;
+    for ( UInt32 k=0; k<count; ++k )
+    {
+        channel.times.push_back( times[ k ] );
+        for ( UInt32 i=0; i<3; ++i )
+            channel.values.push_back( positions[ k ][ i ] );
+    }
+    clip.channels.push_back( channel );
+}
+
+const Float32 RootMoveTimes[ 2 ] = { 0.0f, 2.0f };
+const Float32 RootMoves[ 2 ][ 3 ] = { { 0.1f, 0.0f, 0.0f }, { 0.1f, 1.0f, 0.0f } };
+const Float32 TipMoveTimes[ 2 ] = { 0.75f, 1.5f };
+const Float32 TipMoves[ 2 ][ 3 ] = { { 0.1f, 0.0f, 0.2f }, { 0.1f, 0.0f, 0.6f } };
+
+/**
+ *  A rig of the joints J0 and J1 and the node Lever, that is no joint. The clip Gesture lasts the 2 s of the movement
+ *  of J0, while the turn and the movement of J1 and the turn of Lever begin later and end earlier, each at their own
+ *  times. The clip Swing turns J1 and Lever through 170 degrees with two keys
+ */
+bool
+CookPlayback( CConversionReport& report )
+{
+    MakeWorkFolder( "playback" );
+    CAssetScene scene;
+    BuildManyBonesScene( scene, 2 );
+    const UInt32 lever = scene.AddNode( "Lever", 0 );
+    UInt32 joint[ 2 ] = { scene.skins[ 0 ].joints[ 0 ], scene.skins[ 0 ].joints[ 1 ] };
+
+    CAssetAnimation gesture;
+    gesture.name = "Gesture";
+    AddMoveChannel( gesture, joint[ 0 ], RootMoveTimes, RootMoves, 2 );
+    AddTurnChannel( gesture, joint[ 1 ], GestureBoneTurn, Ogre::Vector3::UNIT_Z );
+    AddMoveChannel( gesture, joint[ 1 ], TipMoveTimes, TipMoves, 2 );
+    AddTurnChannel( gesture, lever, GestureNodeTurn, Ogre::Vector3::UNIT_Y );
+    scene.animations.push_back( gesture );
+
+    CAssetAnimation swing;
+    swing.name = "Swing";
+    AddTurnChannel( swing, joint[ 1 ], SwingTurn, Ogre::Vector3::UNIT_Z );
+    AddTurnChannel( swing, lever, SwingTurn, Ogre::Vector3::UNIT_Y );
+    scene.animations.push_back( swing );
+
+    CCookSettings settings;
+    CCookSettings::SAsset asset;
+    if ( !MakeIntermediate( scene, "playback", "Characters/Chain.fbx", asset ) )
+        return false;
+    settings.assets.push_back( asset );
+    return CookIntermediate( "playback", settings, report );
+}
+
+const Ogre::String SplineGroup = "CookerSpline";
+
+/** A cubic spline channel of the playback tests: per key the incoming tangent, the value and the outgoing tangent */
+struct SSplineKeys
+{
+    UInt32 components;
+    UInt32 count;
+    Float32 times[ 3 ];
+    Float32 data[ 3 ][ 3 ][ 4 ];
+};
+
+/** Quaternions about Z: 0, 40 and 40 degrees, with tangents that swing past the last two keys */
+const SSplineKeys CurveBoneTurn =
+{
+    4, 3, { 0.0f, 1.0f, 2.0f },
+    { { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f },                 { 0.0f, 0.0f, 0.0f, 0.0f } },
+      { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.34202014f, 0.93969262f },   { 0.0f, 0.0f, 1.0f, 0.0f } },
+      { { 0.0f, 0.0f, -1.0f, 0.0f }, { 0.0f, 0.0f, 0.34202014f, 0.93969262f },  { 0.0f, 0.0f, 0.0f, 0.0f } } }
+};
+
+/** Quaternions about Y: 0 to 90 degrees, easing in and out */
+const SSplineKeys CurveNodeTurn =
+{
+    4, 2, { 0.0f, 2.0f, 0.0f },
+    { { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f },                 { 0.0f, 0.0f, 0.0f, 0.0f } },
+      { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.70710678f, 0.0f, 0.70710678f },   { 0.0f, 0.0f, 0.0f, 0.0f } } }
+};
+
+/** Keys at times of their own: the turn of J1 has a key half way through the curve */
+const SSplineKeys CurveBoneMove =
+{
+    3, 2, { 0.5f, 1.5f, 0.0f },
+    { { { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.0f, 0.2f }, { 0.0f, 0.0f, 1.6f } },
+      { { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.0f, 0.6f }, { 0.0f, 0.0f, 0.0f } } }
+};
+
+/** Both ends the same: only the tangents move the node */
+const SSplineKeys CurveNodeMove =
+{
+    3, 2, { 0.0f, 2.0f, 0.0f },
+    { { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0.0f } },
+      { { 0.0f, -2.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } } }
+};
+
+/** A cubic spline that is a straight line: its tangents are the slope between its values */
+const SSplineKeys StraightBoneMove =
+{
+    3, 2, { 0.0f, 2.0f, 0.0f },
+    { { { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.0f, 0.0f }, { 0.0f, 0.5f, 0.0f } },
+      { { 0.0f, 0.5f, 0.0f }, { 0.1f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } } }
+};
+
+/** The value at a time of cubic spline keys as glTF defines it, rotations normalised; held outside the keys */
+void
+SampleSplineAsGltf( const SSplineKeys& keys, Float32 time, double* out )
+{
+    UInt32 k = 0;
+    while ( k+2 < keys.count && time >= keys.times[ k+1 ] )
+        ++k;
+    const double span = (double) keys.times[ k+1 ] - (double) keys.times[ k ];
+    double u = ( (double) time - (double) keys.times[ k ] ) / span;
+    u = u < 0.0 ? 0.0 : ( u > 1.0 ? 1.0 : u );
+    const double u2 = u * u;
+    const double u3 = u2 * u;
+    double squared = 0.0;
+    for ( UInt32 i=0; i<keys.components; ++i )
+    {
+        out[ i ] = ( 2*u3 - 3*u2 + 1 ) * keys.data[ k ][ 1 ][ i ] + span * ( u3 - 2*u2 + u ) * keys.data[ k ][ 2 ][ i ] +
+                   ( -2*u3 + 3*u2 ) * keys.data[ k+1 ][ 1 ][ i ] + span * ( u3 - u2 ) * keys.data[ k+1 ][ 0 ][ i ];
+        squared += out[ i ] * out[ i ];
+    }
+    if ( 4 == keys.components )
+        for ( UInt32 i=0; i<4; ++i )
+            out[ i ] /= sqrt( squared );
+}
+
+Ogre::Quaternion
+SplineTurnAsGltf( const SSplineKeys& keys, Float32 time )
+{
+    double q[ 4 ];
+    SampleSplineAsGltf( keys, time, q );
+    return Ogre::Quaternion( (Ogre::Real) q[ 3 ], (Ogre::Real) q[ 0 ], (Ogre::Real) q[ 1 ], (Ogre::Real) q[ 2 ] );
+}
+
+Float32
+SplineDistance( const SSplineKeys& keys, Float32 time, const Ogre::Vector3& position )
+{
+    double v[ 3 ];
+    SampleSplineAsGltf( keys, time, v );
+    return (Float32) position.distance( Ogre::Vector3( (Ogre::Real) v[ 0 ], (Ogre::Real) v[ 1 ], (Ogre::Real) v[ 2 ] ) );
+}
+
+void
+AddSplineChannel( CAssetAnimation& clip, UInt32 node, const SSplineKeys& keys )
+{
+    CAssetAnimationChannel channel;
+    channel.targetNode = node;
+    channel.path = 4 == keys.components ? ANIMATIONPATH_ROTATION : ANIMATIONPATH_TRANSLATION;
+    channel.interpolation = ANIMATIONINTERPOLATION_CUBICSPLINE;
+    for ( UInt32 k=0; k<keys.count; ++k )
+    {
+        channel.times.push_back( keys.times[ k ] );
+        for ( UInt32 part=0; part<3; ++part )
+            for ( UInt32 i=0; i<keys.components; ++i )
+                channel.values.push_back( keys.data[ k ][ part ][ i ] );
+    }
+    clip.channels.push_back( channel );
+}
+
+/** The rig of CookPlayback() with the cubic spline clips Curve and Straight */
+bool
+CookSpline( CConversionReport& report )
+{
+    MakeWorkFolder( "spline" );
+    CAssetScene scene;
+    BuildManyBonesScene( scene, 2 );
+    const UInt32 lever = scene.AddNode( "Lever", 0 );
+    const UInt32 joint[ 2 ] = { scene.skins[ 0 ].joints[ 0 ], scene.skins[ 0 ].joints[ 1 ] };
+
+    CAssetAnimation curve;
+    curve.name = "Curve";
+    AddSplineChannel( curve, joint[ 1 ], CurveBoneTurn );
+    AddSplineChannel( curve, joint[ 1 ], CurveBoneMove );
+    AddSplineChannel( curve, lever, CurveNodeTurn );
+    AddSplineChannel( curve, lever, CurveNodeMove );
+    scene.animations.push_back( curve );
+
+    CAssetAnimation straight;
+    straight.name = "Straight";
+    AddSplineChannel( straight, joint[ 0 ], StraightBoneMove );
+    scene.animations.push_back( straight );
+
+    CCookSettings settings;
+    CCookSettings::SAsset asset;
+    if ( !MakeIntermediate( scene, "spline", "Characters/Chain.fbx", asset ) )
+        return false;
+    settings.assets.push_back( asset );
+    return CookIntermediate( "spline", settings, report );
+}
+
+/** Loads the cooked DotScene file of a rig of the playback tests into a new scene manager */
+Ogre::SceneManager*
+LoadPlaybackScene( const Ogre::String& group = PlaybackGroup )
+{
+    Ogre::ResourceGroupManager::getSingleton().setWorldResourceGroupName( group );
+    Ogre::SceneManager* sceneManager = Ogre::Root::getSingleton().createSceneManager();
+    Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource( "pack/Characters/Chain/Chain.scene", group );
+    Ogre::Codec::getCodec( "scene" )->decode( stream, Ogre::Any( sceneManager->getRootSceneNode() ) );
+    return sceneManager;
 }
 
 }
@@ -389,9 +733,13 @@ PerformCookerMeshesTests( void )
                         ASSERT_TRUE( NearVector( hip->getNodeKeyFrame( 2 )->getTranslate(), 0.0f, 0.0f, 0.6f ) );
                     }
                 }
-                if ( walk->hasNodeTrack( 1 ) && 3 == walk->getNodeTrack( 1 )->getNumKeyFrames() )
+                // the Spine turns 45 degrees between its keys: a key half way through each turn is added
+                ASSERT_TRUE( walk->hasNodeTrack( 1 ) && 5 == walk->getNodeTrack( 1 )->getNumKeyFrames() );
+                if ( walk->hasNodeTrack( 1 ) && 5 == walk->getNodeTrack( 1 )->getNumKeyFrames() )
                 {
-                    const Ogre::Quaternion rotation = walk->getNodeTrack( 1 )->getNodeKeyFrame( 1 )->getRotation();
+                    ASSERT_TRUE( Near( (float) walk->getNodeTrack( 1 )->getNodeKeyFrame( 1 )->getTime(), 0.5f ) );
+                    ASSERT_TRUE( Near( (float) walk->getNodeTrack( 1 )->getNodeKeyFrame( 2 )->getTime(), 1.0f ) );
+                    const Ogre::Quaternion rotation = walk->getNodeTrack( 1 )->getNodeKeyFrame( 2 )->getRotation();
                     ASSERT_TRUE( Near( (float) rotation.y, 0.38268343f ) && Near( (float) rotation.w, 0.92387953f ) );
                 }
                 if ( walk->hasNodeTrack( 2 ) && 2 == walk->getNodeTrack( 2 )->getNumKeyFrames() )
@@ -545,6 +893,276 @@ PerformCookerMeshesTests( void )
         ASSERT_FALSE( VfsFileExists( GetProfileDir( "lodnone" ) + "/pack/Props/Crate/CrateMid.mesh" ) );
         ASSERT_TRUE( ReportHas( noneReport, REPORTITEM_SKIPPED, "LOD policy none" ) );
         DropOgreGroup( LodGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Mesh: a +Y normal map shades a cooked quad like geometry tilted the same way, with generated tangents (also mirrored UVs) and with the tangents of the source" )
+    try
+    {
+        MakeWorkFolder( "normalmap" );
+        ASSERT_TRUE( WriteTestPng( "work/normalmap/src/tex/normal.png", 4, 4, 128, 128, 255, 255 ) );
+        CAssetScene scene;
+        CAssetTexture normalTexture;
+        normalTexture.name = "normal.png";
+        normalTexture.sources.push_back( "work/normalmap/src/tex/normal.png" );
+        normalTexture.usage = TEXTUREUSAGE_NORMAL;
+        scene.textures.push_back( normalTexture );
+        const UInt32 normal = (UInt32) scene.textures.size() - 1;
+        CAssetMaterial bumpy;
+        bumpy.name = "Bumpy";
+        bumpy.normalTexture = CAssetTextureReference( (Int32) normal );
+        scene.materials.push_back( bumpy );
+        // the tangent of a glTF file for a quad with the top of its texture at +X and u along +Y: cross( +Z, +Y ) * -1 = +X
+        const Float32 fileTangent[ 4 ] = { 0.0f, 1.0f, 0.0f, -1.0f };
+        scene.meshes.push_back( MakeNormalMapQuad( "Generated", false, false, GUCEF_NULL ) );
+        scene.meshes.push_back( MakeNormalMapQuad( "Mirrored", false, true, GUCEF_NULL ) );
+        scene.meshes.push_back( MakeNormalMapQuad( "Turned", true, false, GUCEF_NULL ) );
+        scene.meshes.push_back( MakeNormalMapQuad( "FromSource", true, false, fileTangent ) );
+        const char* const nodes[ 4 ] = { "GeneratedNode", "MirroredNode", "TurnedNode", "FromSourceNode" };
+        for ( UInt32 m=0; m<4; ++m )
+            scene.nodes[ scene.AddNode( nodes[ m ] ) ].mesh = (Int32) m;
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "normalmap", "Props/Tile.fbx", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "normalmap", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "tangents of submesh" ) );
+        ASSERT_TRUE( UseOgreGroup( NormalMapGroup, GetProfileDir( "normalmap" ) ) );
+
+        Ogre::MeshManager& meshes = Ogre::MeshManager::getSingleton();
+        ASSERT_TRUE( 0 == CountWrongShadedVertices( meshes.load( "pack/Props/Tile/Generated.mesh", NormalMapGroup ), Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_X ) );
+        ASSERT_TRUE( 0 == CountWrongShadedVertices( meshes.load( "pack/Props/Tile/Mirrored.mesh", NormalMapGroup ), Ogre::Vector3::UNIT_Y, Ogre::Vector3::NEGATIVE_UNIT_X ) );
+        ASSERT_TRUE( 0 == CountWrongShadedVertices( meshes.load( "pack/Props/Tile/Turned.mesh", NormalMapGroup ), Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y ) );
+        // the tangents of the source are kept as they are, w included
+        Ogre::MeshPtr fromSource = meshes.load( "pack/Props/Tile/FromSource.mesh", NormalMapGroup );
+        ASSERT_TRUE( 0 == CountWrongShadedVertices( fromSource, Ogre::Vector3::UNIT_X, Ogre::Vector3::UNIT_Y ) );
+        float t[ 4 ] = { 0, 0, 0, 0 };
+        ASSERT_TRUE( fromSource && ReadVertexFloats( fromSource->getSubMesh( 0 ), Ogre::VES_TANGENT, 0, t, 4 ) && Near( t[ 1 ], 1.0f ) && Near( t[ 3 ], -1.0f ) );
+        DropOgreGroup( NormalMapGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Mesh: a +Y normal map shades a cooked quad like tilted geometry when the tangents come from the GenerateTangents post-processor of the import" )
+    try
+    {
+        MakeWorkFolder( "normalmappost" );
+        ASSERT_TRUE( WriteTestPng( "work/normalmappost/src/tex/normal.png", 4, 4, 128, 128, 255, 255 ) );
+        CAssetScene scene;
+        CAssetTexture normalTexture;
+        normalTexture.name = "normal.png";
+        normalTexture.sources.push_back( "work/normalmappost/src/tex/normal.png" );
+        normalTexture.usage = TEXTUREUSAGE_NORMAL;
+        scene.textures.push_back( normalTexture );
+        CAssetMaterial bumpy;
+        bumpy.name = "Bumpy";
+        bumpy.normalTexture = CAssetTextureReference( 0 );
+        scene.materials.push_back( bumpy );
+        scene.meshes.push_back( MakeNormalMapQuad( "PostProcessed", false, false, GUCEF_NULL ) );
+        scene.nodes[ scene.AddNode( "PostProcessedNode" ) ].mesh = 0;
+        // what the pipeline does by default (CIAssetImporter::GetDefaultPostProcessors()) before the intermediate is written
+        CGenerateTangentsPostProcessor processor;
+        CConversionReport importReport;
+        ASSERT_TRUE( processor.Process( scene, CORE::CDataNode(), importReport ) && scene.meshes[ 0 ].subMeshes[ 0 ].HasTangents() );
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "normalmappost", "Props/Tile.fbx", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "normalmappost", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_FALSE( ReportHas( report, REPORTITEM_APPROXIMATION, "tangents of submesh" ) );
+        ASSERT_TRUE( UseOgreGroup( NormalMapGroup, GetProfileDir( "normalmappost" ) ) );
+        ASSERT_TRUE( 0 == CountWrongShadedVertices( Ogre::MeshManager::getSingleton().load( "pack/Props/Tile/PostProcessed.mesh", NormalMapGroup ), Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_X ) );
+        DropOgreGroup( NormalMapGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    CConversionReport playbackReport;
+    bool playbackCooked = false;
+    Ogre::SkeletonPtr playbackSkeleton;
+
+    GUCEF_TESTFW_TESTCASE( "Animation: a bone and a node whose keys begin after the clip and end before it are held at their first and last key by Ogre's playback, as glTF plays them" )
+    try
+    {
+        playbackCooked = CookPlayback( playbackReport );
+        ASSERT_TRUE( playbackCooked );
+        ASSERT_FALSE( playbackReport.HasFailures() );
+        ASSERT_TRUE( UseOgreGroup( PlaybackGroup, GetProfileDir( "playback" ), false ) );
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "pack/Characters/Chain/RibbonMesh.mesh", PlaybackGroup );
+        playbackSkeleton = mesh ? mesh->getSkeleton() : Ogre::SkeletonPtr();
+        ASSERT_TRUE( (bool) playbackSkeleton );
+        if ( playbackSkeleton )
+            playbackSkeleton->load();
+        Ogre::SceneManager* sceneManager = LoadPlaybackScene();
+        ASSERT_TRUE( playbackSkeleton && playbackSkeleton->hasAnimation( "Gesture" ) );
+        ASSERT_TRUE( sceneManager->hasSceneNode( "Lever" ) && sceneManager->hasAnimation( "Gesture/Lever" ) );
+        if ( playbackSkeleton && playbackSkeleton->hasAnimation( "Gesture" ) && sceneManager->hasSceneNode( "Lever" ) && sceneManager->hasAnimation( "Gesture/Lever" ) )
+        {
+            Ogre::Animation* gesture = playbackSkeleton->getAnimation( "Gesture" );
+            Ogre::Animation* leverGesture = sceneManager->getAnimation( "Gesture/Lever" );
+            Ogre::SceneNode* lever = sceneManager->getSceneNode( "Lever" );
+            ASSERT_TRUE( Near( (float) gesture->getLength(), 2.0f ) && Near( (float) leverGesture->getLength(), 2.0f ) );
+            const Float32 times[ 17 ] = { 0.0f, 0.1f, 0.25f, 0.49f, 0.5f, 0.6f, 0.75f, 0.9f, 1.0f, 1.1f, 1.25f, 1.4f, 1.5f, 1.6f, 1.8f, 1.99f, 2.0f };
+            UInt32 wrongBone = 0, wrongNode = 0;
+            Float32 worstBone = 0.0f, worstNode = 0.0f, worstMove = 0.0f;
+            for ( UInt32 i=0; i<17; ++i )
+            {
+                playbackSkeleton->reset( true );
+                gesture->apply( playbackSkeleton.get(), times[ i ] );
+                const Ogre::Bone* tip = playbackSkeleton->getBone( "J1" );
+                const Ogre::Quaternion expected( Ogre::Degree( SampleAsGltf( GestureBoneTurn.times, GestureBoneTurn.degrees, GestureBoneTurn.count, times[ i ] ) ), Ogre::Vector3::UNIT_Z );
+                const Float32 turn = DegreesBetween( expected, tip->getOrientation() );
+                const Float32 depths[ 2 ] = { TipMoves[ 0 ][ 2 ], TipMoves[ 1 ][ 2 ] };
+                const Float32 move = fabsf( (Float32) tip->getPosition().z - SampleAsGltf( TipMoveTimes, depths, 2, times[ i ] ) );
+                worstBone = turn > worstBone ? turn : worstBone;
+                worstMove = move > worstMove ? move : worstMove;
+                if ( turn > 0.1f || move > 1.0e-4f )
+                    ++wrongBone;
+
+                lever->resetToInitialState();
+                leverGesture->apply( times[ i ] );
+                const Ogre::Quaternion expectedLever( Ogre::Degree( SampleAsGltf( GestureNodeTurn.times, GestureNodeTurn.degrees, GestureNodeTurn.count, times[ i ] ) ), Ogre::Vector3::UNIT_Y );
+                const Float32 leverTurn = DegreesBetween( expectedLever, lever->getOrientation() );
+                worstNode = leverTurn > worstNode ? leverTurn : worstNode;
+                if ( leverTurn > 0.1f )
+                    ++wrongNode;
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Playback test: partial key ranges: worst bone turn " << worstBone << " deg, bone move " << worstMove << ", node turn " << worstNode << " deg" );
+            ASSERT_TRUE( 0 == wrongBone );
+            ASSERT_TRUE( 0 == wrongNode );
+            playbackSkeleton->reset( true );
+        }
+        Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Animation: a wide turn between two keys plays back within 0.1 degree of the spherical interpolation of glTF, for a bone and for a node" )
+    try
+    {
+        ASSERT_TRUE( playbackCooked && (bool) playbackSkeleton );
+        Ogre::SceneManager* sceneManager = LoadPlaybackScene();
+        ASSERT_TRUE( playbackSkeleton && playbackSkeleton->hasAnimation( "Swing" ) );
+        ASSERT_TRUE( sceneManager->hasSceneNode( "Lever" ) && sceneManager->hasAnimation( "Swing/Lever" ) );
+        if ( playbackSkeleton && playbackSkeleton->hasAnimation( "Swing" ) && sceneManager->hasSceneNode( "Lever" ) && sceneManager->hasAnimation( "Swing/Lever" ) )
+        {
+            Ogre::Animation* swing = playbackSkeleton->getAnimation( "Swing" );
+            Ogre::Animation* leverSwing = sceneManager->getAnimation( "Swing/Lever" );
+            Ogre::SceneNode* lever = sceneManager->getSceneNode( "Lever" );
+            // a .skeleton file keeps no interpolation mode, a .scene file does
+            ASSERT_TRUE( Ogre::Animation::RIM_LINEAR == swing->getRotationInterpolationMode() );
+            ASSERT_TRUE( Ogre::Animation::RIM_SPHERICAL == leverSwing->getRotationInterpolationMode() );
+            Float32 worstBone = 0.0f, worstNode = 0.0f;
+            for ( UInt32 i=0; i<=1000; ++i )
+            {
+                const Float32 time = (Float32) i * 0.001f;
+                const Float32 angle = SampleAsGltf( SwingTurn.times, SwingTurn.degrees, SwingTurn.count, time );
+                playbackSkeleton->reset( true );
+                swing->apply( playbackSkeleton.get(), time );
+                const Float32 turn = DegreesBetween( Ogre::Quaternion( Ogre::Degree( angle ), Ogre::Vector3::UNIT_Z ), playbackSkeleton->getBone( "J1" )->getOrientation() );
+                worstBone = turn > worstBone ? turn : worstBone;
+                lever->resetToInitialState();
+                leverSwing->apply( time );
+                const Float32 leverTurn = DegreesBetween( Ogre::Quaternion( Ogre::Degree( angle ), Ogre::Vector3::UNIT_Y ), lever->getOrientation() );
+                worstNode = leverTurn > worstNode ? leverTurn : worstNode;
+            }
+            const unsigned short boneKeys = swing->getNodeTrack( 1 )->getNumKeyFrames();
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Playback test: 170 degrees between two keys: worst bone error " << worstBone << " deg with " << boneKeys << " keys, node error " << worstNode << " deg" );
+            ASSERT_TRUE( worstBone <= 0.1f );
+            ASSERT_TRUE( worstNode <= 0.1f );
+            // the cost: three keys on the arc of the bone, none in the scene file and none for the narrow turns of Gesture
+            ASSERT_TRUE( 5 == boneKeys && 2 == leverSwing->getNodeTrack( 0 )->getNumKeyFrames() );
+            ASSERT_TRUE( playbackSkeleton->hasAnimation( "Gesture" ) && 5 == playbackSkeleton->getAnimation( "Gesture" )->getNodeTrack( 1 )->getNumKeyFrames() );
+            ASSERT_TRUE( ReportHas( playbackReport, REPORTITEM_INFO, "3 key(s) added between joint keys" ) );
+            playbackSkeleton->reset( true );
+        }
+        Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+    playbackSkeleton.reset();
+    DropOgreGroup( PlaybackGroup );
+
+    GUCEF_TESTFW_TESTCASE( "Animation: cubic spline keys play back as the glTF curves with their tangents, for a bone and for a node" )
+    try
+    {
+        CConversionReport report;
+        ASSERT_TRUE( CookSpline( report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( UseOgreGroup( SplineGroup, GetProfileDir( "spline" ), false ) );
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "pack/Characters/Chain/RibbonMesh.mesh", SplineGroup );
+        Ogre::SkeletonPtr skeleton = mesh ? mesh->getSkeleton() : Ogre::SkeletonPtr();
+        ASSERT_TRUE( (bool) skeleton );
+        if ( skeleton )
+            skeleton->load();
+        Ogre::SceneManager* sceneManager = LoadPlaybackScene( SplineGroup );
+        ASSERT_TRUE( skeleton && skeleton->hasAnimation( "Curve" ) && skeleton->hasAnimation( "Straight" ) );
+        ASSERT_TRUE( sceneManager->hasSceneNode( "Lever" ) && sceneManager->hasAnimation( "Curve/Lever" ) );
+        if ( skeleton && skeleton->hasAnimation( "Curve" ) && skeleton->hasAnimation( "Straight" ) && sceneManager->hasSceneNode( "Lever" ) && sceneManager->hasAnimation( "Curve/Lever" ) )
+        {
+            Ogre::Animation* curve = skeleton->getAnimation( "Curve" );
+            Ogre::Animation* leverCurve = sceneManager->getAnimation( "Curve/Lever" );
+            Ogre::SceneNode* lever = sceneManager->getSceneNode( "Lever" );
+            Float32 boneTurn = 0.0f, boneMove = 0.0f, nodeTurn = 0.0f, nodeMove = 0.0f;
+            for ( UInt32 i=0; i<=2000; ++i )
+            {
+                const Float32 time = (Float32) i * 0.001f;
+                skeleton->reset( true );
+                curve->apply( skeleton.get(), time );
+                const Ogre::Bone* tip = skeleton->getBone( "J1" );
+                const Float32 turn = DegreesBetween( SplineTurnAsGltf( CurveBoneTurn, time ), tip->getOrientation() );
+                const Float32 move = SplineDistance( CurveBoneMove, time, tip->getPosition() );
+                lever->resetToInitialState();
+                leverCurve->apply( time );
+                const Float32 leverTurn = DegreesBetween( SplineTurnAsGltf( CurveNodeTurn, time ), lever->getOrientation() );
+                const Float32 leverMove = SplineDistance( CurveNodeMove, time, lever->getPosition() );
+                boneTurn = turn > boneTurn ? turn : boneTurn;
+                boneMove = move > boneMove ? move : boneMove;
+                nodeTurn = leverTurn > nodeTurn ? leverTurn : nodeTurn;
+                nodeMove = leverMove > nodeMove ? leverMove : nodeMove;
+            }
+            const unsigned short boneKeys = curve->getNodeTrack( 1 )->getNumKeyFrames();
+            const unsigned short nodeKeys = leverCurve->getNodeTrack( 0 )->getNumKeyFrames();
+            const unsigned short straightKeys = skeleton->getAnimation( "Straight" )->getNodeTrack( 0 )->getNumKeyFrames();
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Playback test: cubic splines: worst bone turn " << boneTurn << " deg, bone move " << boneMove << " m, node turn " << nodeTurn <<
+                                              " deg, node move " << nodeMove << " m; keys: bone " << boneKeys << ", node " << nodeKeys << ", straight " << straightKeys );
+            ASSERT_TRUE( boneTurn <= 0.1f );
+            ASSERT_TRUE( nodeTurn <= 0.1f );
+            ASSERT_TRUE( boneMove <= 2.0e-4f );
+            ASSERT_TRUE( nodeMove <= 2.0e-4f );
+            ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "added along the cubic splines of joint keys" ) );
+            ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "added along the cubic splines of the node" ) );
+            // keys are only added where the curve leaves the straight line
+            ASSERT_TRUE( 2 == straightKeys );
+            ASSERT_TRUE( boneKeys > 5 && boneKeys <= 200 && nodeKeys > 2 && nodeKeys <= 200 );
+            skeleton->reset( true );
+        }
+        Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+        skeleton.reset();
+        mesh.reset();
+        DropOgreGroup( SplineGroup );
     }
     catch ( ... )
     {

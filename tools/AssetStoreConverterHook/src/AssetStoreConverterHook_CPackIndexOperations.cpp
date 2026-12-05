@@ -25,6 +25,11 @@
 
 #include <algorithm>
 
+#ifndef GUCEF_TIMEOUT_EXCEPTION_H
+#include "gucef_timeout_exception.h"
+#define GUCEF_TIMEOUT_EXCEPTION_H
+#endif /* GUCEF_TIMEOUT_EXCEPTION_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -105,6 +110,14 @@
 #define ASSETCONVERTERLIB_CASSETPACKLISTING_H
 #endif /* ASSETCONVERTERLIB_CASSETPACKLISTING_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H
+#include "AssetConverterLib_CPackIndexClipRecords.h"
+#define ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H
+#endif /* ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H ? */
+#ifndef ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#include "AssetConverterLib_CConversionSidecar.h"
+#define ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#endif /* ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H ? */
 #ifndef ASSETCONVERTERLIB_CPACKINDEXUPDATER_H
 #include "AssetConverterLib_CPackIndexUpdater.h"
 #define ASSETCONVERTERLIB_CPACKINDEXUPDATER_H
@@ -119,6 +132,11 @@
 #include "AssetStoreConverterHook_CPipelineConverterHook.h"
 #define ASSETSTORECONVERTERHOOK_CPIPELINECONVERTERHOOK_H
 #endif /* ASSETSTORECONVERTERHOOK_CPIPELINECONVERTERHOOK_H ? */
+
+#ifndef ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H
+#include "AssetStoreConverterHook_CPipelineOperationRunner.h"
+#define ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H
+#endif /* ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H ? */
 
 #ifndef ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
 #include "AssetStoreConverterHook_CCookPhaseLock.h"
@@ -166,8 +184,7 @@ class CIndexRequestObserver : public ASSETCONVERTER::CIAssetPipelineObserver
     virtual void OnAssetFinished( UInt32 done, UInt32 total, const CORE::CString& assetPath ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
-        if ( GUCEF_NULL != m_observer )
-            m_observer->OnConversionProgress( done, total, assetPath );
+        CPipelineOperationRunner::ReportProgress( m_observer, done, total, assetPath );
     }
 
     virtual void OnPhase( ASSETCONVERTER::TPipelinePhase phase ) GUCEF_VIRTUAL_OVERRIDE
@@ -282,6 +299,11 @@ CPackIndexOperations::Build( const CPipelineConverterHook& hook, const ASSETSTOR
     try
     {
         clean = pipeline.RunPack( manifest, options, report );
+    }
+    catch ( const timeout_exception& )
+    {
+        // a busy lock is a delay: the store passes it to the job that runs again, an index run queues no tasks of assets
+        throw;
     }
     catch ( ... )
     {
@@ -426,7 +448,7 @@ CPackIndexOperations::Derive( const ASSETSTORE::CAssetPackIndexRequest& request,
             resource.status.SetStep( ASSETCONVERTER::CPackIndexStatus::StepAnalyse, ASSETCONVERTER::CPackIndexStepStatus( ASSETCONVERTER::CPackIndexStepStatus::Fresh ) );
     }
     // the references: the relations of the catalogue, replaced per resource by the normalized relations of its sidecar where the
-    // intermediate folder has one (pack index design 2.12); no file of the pack is read
+    // intermediate folder has one; no file of the pack is read
     GUCEF::map< CORE::CString, CORE::CString > pathOfAsset;
     for ( GUCEF::map< CORE::CString, size_t >::const_iterator p = assetOfPath.begin(); p != assetOfPath.end(); ++p )
         pathOfAsset[ request.assets[ (*p).second ].assetId ] = (*p).first;
@@ -450,12 +472,20 @@ CPackIndexOperations::Derive( const ASSETSTORE::CAssetPackIndexRequest& request,
         document.resources[ (*resource).second ].refs.push_back( ref );
     }
     UInt32 fromSidecars = 0;
+    // the animation clips of the conversions are no files of the pack and so no assets of the catalogue: the sidecars list them
+    ASSETCONVERTER::CPackIndexResource::TResourceVector clips;
     for ( size_t r=0; r<document.resources.size(); ++r )
     {
-        if ( ASSETCONVERTER::CPackIndexUpdater::ReadSidecarRelations( indexFolder, request.pack.packId, document.resources[ r ] ) )
+        ASSETCONVERTER::CPackIndexResource& resource = document.resources[ r ];
+        if ( ASSETCONVERTER::CPackIndexUpdater::ReadSidecarRelations( indexFolder, request.pack.packId, resource ) )
             ++fromSidecars;
-        std::sort( document.resources[ r ].refs.begin(), document.resources[ r ].refs.end() );
+        std::sort( resource.refs.begin(), resource.refs.end() );
+        const CORE::CString sidecarPath = ASSETCONVERTER::CConversionSidecar::GetPath( indexFolder, resource.path );
+        CORE::CDataNode sidecar;
+        if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( sidecarPath ) && ASSETCONVERTER::CCanonicalJson::Load( sidecarPath, sidecar ) )
+            ASSETCONVERTER::CPackIndexClipRecords::FromSidecar( sidecar, resource, indexFolder, request.pack.packId, clips );
     }
+    ASSETCONVERTER::CPackIndexClipRecords::Replace( document, CORE::CString::StringSet(), clips );
     if ( fromSidecars > 0 )
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.packId << ": the relations of " << fromSidecars << " resource(s) come from their sidecars" );
 

@@ -22,6 +22,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
+#include "gucef_timeout_exception.h"
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
@@ -92,6 +96,11 @@
 #define ASSETCONVERTERLIB_CASSETNORMALISER_H
 #endif /* ASSETCONVERTERLIB_CASSETNORMALISER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#include "AssetConverterLib_CRigEditPostProcessor.h"
+#define ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
 #include "AssetConverterLib_CCanonicalJson.h"
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
@@ -157,6 +166,16 @@
 #define ASSETCONVERTERLIB_CPACKINDEXLOCATOR_H
 #endif /* ASSETCONVERTERLIB_CPACKINDEXLOCATOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETANIMATIONEXPORTER_H
+#include "AssetConverterLib_CAssetAnimationExporter.h"
+#define ASSETCONVERTERLIB_CASSETANIMATIONEXPORTER_H
+#endif /* ASSETCONVERTERLIB_CASSETANIMATIONEXPORTER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
+#include "AssetConverterLib_CRigMappingLookup.h"
+#define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
+#endif /* ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H ? */
+
 #include "AssetConverterLib_CAssetPipeline.h"
 
 /*-------------------------------------------------------------------------//
@@ -194,6 +213,68 @@ RequestCancellationOfRest( GUCEF::vector< CORE::CFutureResult >& futures, size_t
             futures[ f ].RequestCancellation();
 }
 
+/**
+ *  The tasks of the assets of a run, for as long as the run has what they use (the manifest, the context of the pack,
+ *  the texture baker): however the run ends, an exception included, the tasks that are not done are asked to stop and
+ *  are awaited before those are destroyed. A task that has not started then does nothing. While it waits, the thread
+ *  carries out queued tasks of the pool itself, so that the wait ends also where it is a thread of that pool or the
+ *  pool has no thread free. Declare it after what the tasks use, so that it ends before that
+ */
+class CAssetTaskScope
+{
+    public:
+
+    CAssetTaskScope( GUCEF::vector< CORE::CFutureResult >& futures, const CORE::ThreadPoolPtr& pool )
+        : m_futures( futures )
+        , m_pool( pool )
+    {GUCEF_TRACE;
+    }
+
+    ~CAssetTaskScope()
+    {GUCEF_TRACE;
+
+        CancelAndAwait();
+    }
+
+    /** Asks every task that is not done to stop and waits until all are; throws nothing */
+    void CancelAndAwait( void )
+    {GUCEF_TRACE;
+
+        bool asked = false;
+        for ( size_t f=0; f<m_futures.size(); ++f )
+        {
+            for ( ;; )
+            {
+                try
+                {
+                    if ( !asked )
+                    {
+                        RequestCancellationOfRest( m_futures, 0 );
+                        asked = true;
+                    }
+                    if ( m_futures[ f ].IsReady() )
+                        break;
+                    if ( m_pool.IsNULL() || 0 == m_pool->CarryOutQueuedTasksIfAny( 1 ) )
+                        MT::PrecisionDelay( 1 );
+                }
+                catch ( ... )
+                {
+                    // a queued task carried out here that threw, or a lock of the pool: the wait goes on, it is what keeps the run safe
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: An exception while the tasks of a run that ends are awaited; the wait goes on" );
+                }
+            }
+        }
+    }
+
+    private:
+
+    CAssetTaskScope( const CAssetTaskScope& src );              /**< not implemented */
+    CAssetTaskScope& operator=( const CAssetTaskScope& src );   /**< not implemented */
+
+    GUCEF::vector< CORE::CFutureResult >& m_futures;
+    CORE::ThreadPoolPtr m_pool;
+};
+
 /** The hashes of the files, by VFS path; a file that cannot be read has an empty hash */
 void
 HashFiles( const CORE::CString::StringVector& paths, CAssetCacheEntry::THashMap& hashes )
@@ -201,6 +282,31 @@ HashFiles( const CORE::CString::StringVector& paths, CAssetCacheEntry::THashMap&
     hashes.clear();
     for ( size_t i=0; i<paths.size(); ++i )
         hashes[ paths[ i ] ] = CContentHash::HashFile( paths[ i ] );
+}
+
+/**
+ *  Puts the rig edit post-processor first in the stack, with its settings when the stack names it, or adds it when it
+ *  does not (and it is registered): it is active only for assets that have a rig edit document
+ */
+void
+PutRigEditFirst( CPluginStackEntry::TEntryVector& stack )
+{
+    CPluginStackEntry entry( CRigEditPostProcessor::TypeName );
+    bool named = false;
+    for ( size_t i=0; i<stack.size(); ++i )
+    {
+        if ( stack[ i ].name == CRigEditPostProcessor::TypeName )
+        {
+            entry = stack[ i ];
+            stack.erase( stack.begin() + i );
+            named = true;
+            break;
+        }
+    }
+    TAssetPostProcessorPtr processor;
+    if ( !named && !CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetPostProcessor( CRigEditPostProcessor::TypeName, processor ) )
+        return;
+    stack.insert( stack.begin(), entry );
 }
 
 UInt32
@@ -530,25 +636,117 @@ MovePath( CORE::CString& path, const CORE::CString& from, const CORE::CString& t
         path = CVfsPaths::Join( to, relative );
 }
 
+/** The intermediate folder the files of an entry were written in: the one of the sidecar the entry lists; empty when it lists none */
+CORE::CString
+GetRecordedIntermediateDir( const CAssetCacheEntry& entry )
+{
+    const CORE::CString sidecar = "/" + CVfsPaths::WithoutExtension( entry.assetPath ) + ".conversion.json";
+    for ( size_t f=0; f<entry.files.size(); ++f )
+    {
+        const CORE::CString path = CVfsPaths::Normalize( entry.files[ f ].path );
+        if ( !entry.files[ f ].IsCooked() && path.Length() > sidecar.Length() && path.EndsWith( sidecar ) )
+            return path.CutChars( sidecar.Length(), false );
+    }
+    return CORE::CString::Empty;
+}
+
+/**
+ *  Puts the rig edit document of the asset of a stored entry into the current state of that entry, so it is judged as a
+ *  conversion judges it: one that came since the conversion, that differs or that is gone is a changed dependency. The
+ *  folder that counts is the one the entry was read from, else the one its files name. A document the conversion read
+ *  keeps the path it was recorded with, which can be that of a staging folder. A document that is not there is only
+ *  taken as gone when the sidecar of the asset shows that the folder is the intermediate.
+ */
+void
+CheckRigEditDocument( const CAssetCacheEntry& stored, CAssetCacheEntry& now )
+{
+    const CORE::CString recordedDir = GetRecordedIntermediateDir( stored );
+    const CORE::CString intermediateDir = stored.intermediateDir.IsNULLOrEmpty() ? recordedDir : stored.intermediateDir;
+    const CORE::CString documentPath = CRigEditPostProcessor::GetDocumentPath( intermediateDir, stored.assetPath );
+    if ( documentPath.IsNULLOrEmpty() )
+        return;
+    CORE::CString key = CRigEditPostProcessor::GetDocumentPath( recordedDir, stored.assetPath );
+    if ( stored.dependencies.end() == stored.dependencies.find( key ) )
+        key = documentPath;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    if ( vfs.FileExists( documentPath ) )
+        now.dependencies[ key ] = CContentHash::HashFile( documentPath );
+    else
+    if ( stored.dependencies.end() != stored.dependencies.find( key ) && vfs.FileExists( CConversionSidecar::GetPath( intermediateDir, stored.assetPath ) ) )
+        now.dependencies[ key ] = CORE::CString::Empty;
+}
+
+/**
+ *  The rig mapping files that can matter to the stored entry of an asset: all of an asset whose conversion made skeletons
+ *  (it can have one per skeleton), else only the one named after the asset, which spares a folder listing per asset.
+ */
+void
+ListRigMappingDocuments( const CAssetCacheEntry& stored, const CORE::CString& intermediateDir, const CORE::CString& assetPath, CORE::CString::StringVector& documents )
+{
+    documents.clear();
+    if ( stored.plugins.end() != stored.plugins.find( CAssetAnimationExporter::SettingsName ) )
+    {
+        CRigMappingLookup::ListDocuments( intermediateDir, assetPath, documents );
+        return;
+    }
+    const CORE::CString own = CRigMappingLookup::GetMappingPath( intermediateDir, assetPath );
+    if ( !own.IsNULLOrEmpty() && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( own ) )
+        documents.push_back( own );
+}
+
+/**
+ *  Puts the rig mapping files of the asset of a stored entry into the current state of that entry, as
+ *  CheckRigEditDocument() does for the rig edit document: one that came since the conversion, that differs or that is
+ *  gone is a changed dependency.
+ */
+void
+CheckRigMappingDocuments( const CAssetCacheEntry& stored, CAssetCacheEntry& now )
+{
+    const CORE::CString recordedDir = GetRecordedIntermediateDir( stored );
+    const CORE::CString intermediateDir = stored.intermediateDir.IsNULLOrEmpty() ? recordedDir : stored.intermediateDir;
+    if ( intermediateDir.IsNULLOrEmpty() )
+        return;
+    CORE::CString::StringVector documents;
+    ListRigMappingDocuments( stored, intermediateDir, stored.assetPath, documents );
+    for ( size_t i=0; i<documents.size(); ++i )
+    {
+        // a file the conversion read keeps the path it was recorded with, which can be that of a staging folder
+        CORE::CString key = documents[ i ];
+        CORE::CString relative;
+        if ( !recordedDir.IsNULLOrEmpty() && CVfsPaths::MakeRelative( intermediateDir, documents[ i ], relative ) )
+        {
+            const CORE::CString recorded = CVfsPaths::Join( recordedDir, relative );
+            if ( stored.dependencies.end() != stored.dependencies.find( recorded ) )
+                key = recorded;
+        }
+        now.dependencies[ key ] = CContentHash::HashFile( documents[ i ] );
+    }
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    if ( !vfs.FileExists( CConversionSidecar::GetPath( intermediateDir, stored.assetPath ) ) )
+        return;
+    for ( CAssetCacheEntry::THashMap::const_iterator d = stored.dependencies.begin(); d != stored.dependencies.end(); ++d )
+        if ( (*d).first.EndsWith( CRigMappingLookup::FileSuffix ) && !vfs.FileExists( (*d).first ) && documents.end() == std::find( documents.begin(), documents.end(), (*d).first ) )
+            now.dependencies[ (*d).first ] = CORE::CString::Empty;
+}
+
 /**
  *  The recorded paths of a cache entry as they are now, for outputs that were made in other folders than the ones they are
  *  in (a run into a staging folder that was put in place afterwards). The folder the intermediate files were made in is the
- *  one of the sidecar the entry lists; the cooked files of a profile are below "<profile folder>/<pack id>". With an empty
- *  'profileDir' the intermediate files alone are moved.
+ *  one of the sidecar the entry lists; the cooked files of a profile are below "<profile folder>/<pack id>", where the
+ *  profile folder is below one of the cook target 'target' when a run has several (empty else). With an empty 'profileDir'
+ *  the intermediate files alone are moved. True when a path changed.
  */
-void
-RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, const CORE::CString& profile, const CORE::CString& profileDir, const CORE::CString& packId )
+bool
+RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, const CORE::CString& profile, const CORE::CString& profileDir,
+               const CORE::CString& packId, const CORE::CString& target )
 {
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    const CORE::CString sidecar = "/" + CVfsPaths::WithoutExtension( entry.assetPath ) + ".conversion.json";
-    CORE::CString madeIn;
-    for ( size_t f=0; f<entry.files.size() && madeIn.IsNULLOrEmpty(); ++f )
-    {
-        const CORE::CString path = CVfsPaths::Normalize( entry.files[ f ].path );
-        if ( !entry.files[ f ].IsCooked() && path.Length() > sidecar.Length() && path.EndsWith( sidecar ) && !vfs.FileExists( path ) )
-            madeIn = path.CutChars( sidecar.Length(), false );
-    }
-    const CORE::CString marker = "/" + profile + "/" + packId + "/";
+    CORE::CString madeIn = GetRecordedIntermediateDir( entry );
+    if ( !madeIn.IsNULLOrEmpty() && vfs.FileExists( CConversionSidecar::GetPath( madeIn, entry.assetPath ) ) )
+        madeIn.Clear();
+    const CORE::CString marker = "/" + ( target.IsNULLOrEmpty() ? CORE::CString::Empty : target + "/" ) + profile + "/" + packId + "/";
+    bool changed = false;
     for ( size_t f=0; f<entry.files.size(); ++f )
     {
         CConversionReportFile& file = entry.files[ f ];
@@ -556,22 +754,114 @@ RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, co
         paths.push_back( file.path );
         for ( size_t p=0; p<paths.size(); ++p )
         {
+            const CORE::CString recorded = paths[ p ];
             if ( !madeIn.IsNULLOrEmpty() )
                 MovePath( paths[ p ], madeIn, intermediateDir );
-            if ( profileDir.IsNULLOrEmpty() || file.profile != profile )
-                continue;
-            const CORE::CString path = CVfsPaths::Normalize( paths[ p ] );
-            const Int32 at = path.HasSubstr( marker, true );
-            if ( at < 0 )
-                continue;
-            const CORE::CString there = CVfsPaths::Join( profileDir, path.CutChars( (UInt32) at + profile.Length() + 2, true ) );
-            if ( there != path && vfs.FileExists( there ) )
-                paths[ p ] = there;
+            if ( !profileDir.IsNULLOrEmpty() && file.profile == profile )
+            {
+                const CORE::CString path = CVfsPaths::Normalize( paths[ p ] );
+                const Int32 at = path.HasSubstr( marker, true );
+                if ( at >= 0 )
+                {
+                    const CORE::CString there = CVfsPaths::Join( profileDir, path.CutChars( (UInt32) at + marker.Length() - packId.Length() - 1, true ) );
+                    if ( there != path && vfs.FileExists( there ) )
+                        paths[ p ] = there;
+                }
+            }
+            changed = changed || recorded != paths[ p ];
         }
         file.path = paths.back();
         paths.pop_back();
         file.references = paths;
     }
+    return changed;
+}
+
+/**
+ *  The dependencies of a stored entry that are not where they are recorded because the folders the run read them from are
+ *  gone: those below the intermediate folder the files were made in ('madeIn', empty when that folder is still there; the
+ *  rig edit document) go below the present one, those of the source (an ingest reads the content in a staging folder) are
+ *  found by the path in the pack the sidecar of the asset names them by. True when a path changed.
+ */
+bool
+RelocateDependencies( CAssetCacheEntry& entry, const CAssetPackContext& context, const CORE::CString& madeIn, const CORE::CString& intermediateDir )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CORE::CString::StringVector named;
+    bool sidecarRead = false;
+    bool changed = false;
+    CAssetCacheEntry::THashMap moved;
+    for ( CAssetCacheEntry::THashMap::const_iterator d=entry.dependencies.begin(); d!=entry.dependencies.end(); ++d )
+    {
+        CORE::CString path = (*d).first;
+        if ( !vfs.FileExists( path ) )
+        {
+            CORE::CString relative;
+            if ( !madeIn.IsNULLOrEmpty() && CVfsPaths::MakeRelative( madeIn, path, relative ) )
+            {
+                path = CVfsPaths::Join( intermediateDir, relative );
+            }
+            else
+            {
+                if ( !sidecarRead )
+                {
+                    CORE::CDataNode sidecar;
+                    const CORE::CString sidecarPath = CConversionSidecar::GetPath( intermediateDir, entry.assetPath );
+                    if ( vfs.FileExists( sidecarPath ) && CCanonicalJson::Load( sidecarPath, sidecar ) )
+                        sidecar.GetValuesOfChildByName( "dependencies", named );
+                    sidecarRead = true;
+                }
+                const CORE::CString recorded = CVfsPaths::Normalize( path );
+                CORE::CString inPack;
+                for ( size_t n=0; n<named.size(); ++n )
+                    if ( named[ n ].Length() > inPack.Length() && recorded.EndsWith( "/" + named[ n ] ) )
+                        inPack = named[ n ];
+                if ( !inPack.IsNULLOrEmpty() && vfs.FileExists( context.ToVfsPath( inPack ) ) )
+                    path = context.ToVfsPath( inPack );
+            }
+            changed = changed || path != (*d).first;
+        }
+        moved[ path ] = (*d).second;
+    }
+    entry.dependencies = moved;
+    return changed;
+}
+
+/** Moves the recorded paths of the stored entry of a job to the folders of the job; true when a path changed */
+bool
+RelocateStoredEntry( const CAssetConversionJob& job, CAssetCacheEntry& stored )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CAssetPackManifest& manifest = *job.manifest;
+    const CORE::CString intermediateDir = manifest.GetIntermediatePath();
+    const CORE::CString outputDir = job.outputDir.IsNULLOrEmpty() ? manifest.GetOutputPath() : job.outputDir;
+
+    // the dependencies first: the folder the entry was made in is read from the files before they move
+    CORE::CString madeIn = GetRecordedIntermediateDir( stored );
+    if ( !madeIn.IsNULLOrEmpty() && vfs.FileExists( CConversionSidecar::GetPath( madeIn, stored.assetPath ) ) )
+        madeIn.Clear();
+    bool changed = RelocateDependencies( stored, *job.context, madeIn, intermediateDir );
+    changed = RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id, CORE::CString::Empty ) || changed;
+
+    CORE::CString::StringSet profiles;
+    for ( size_t f=0; f<stored.files.size(); ++f )
+        if ( stored.files[ f ].IsCooked() )
+            profiles.insert( stored.files[ f ].profile );
+    for ( CORE::CString::StringSet::const_iterator p=profiles.begin(); p!=profiles.end(); ++p )
+    {
+        if ( job.cookerVersions.size() <= 1 )
+        {
+            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( outputDir, (*p) ), manifest.id, CORE::CString::Empty ) || changed;
+            continue;
+        }
+        for ( CAssetCacheEntry::TPluginVersionMap::const_iterator c=job.cookerVersions.begin(); c!=job.cookerVersions.end(); ++c )
+        {
+            // "cooker:<target>"
+            const CORE::CString target = (*c).first.CutChars( (UInt32) (*c).first.HasChar( ':', true ) + 1, true );
+            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( CVfsPaths::Join( outputDir, target ), (*p) ), manifest.id, target ) || changed;
+        }
+    }
+    return changed;
 }
 
 /** The cache entries of assets inside archive files of the source that are not among the jobs and the files the filter left out */
@@ -676,7 +966,8 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
                     if ( GUCEF_NULL != graphReport.FindEntry( otherEntries[ o ].assetPath ) )
                         continue;
                     CAssetCacheEntry moved = otherEntries[ o ];
-                    RelocateEntry( moved, intermediateDir, setup.profiles[ p ].name, profileDir, manifest.id );
+                    RelocateEntry( moved, intermediateDir, setup.profiles[ p ].name, profileDir, manifest.id,
+                                   setup.cookers.size() > 1 ? setup.cookers[ c ]->GetTargetName() : CORE::CString::Empty );
                     CConversionReportEntry& other = graphReport.SelectAsset( moved.assetPath );
                     other.cached = true;
                     for ( size_t f=0; f<moved.files.size(); ++f )
@@ -686,7 +977,7 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
             }
             CReferenceGraph graph;
             graph.Build( *graphSource, setup.profiles[ p ].name, profileDir );
-            // the normalized relations of every asset with cooked files in the profile, from its sidecar (converter design 5.8.5)
+            // the normalized relations of every asset with cooked files in the profile, from its sidecar
             const CConversionReport::TEntryVector& graphEntries = graphSource->GetEntries();
             for ( size_t e=0; e<graphEntries.size(); ++e )
             {
@@ -731,7 +1022,7 @@ CookOnlyRun( const CAssetPackManifest& manifest, const CAssetPipelineOptions& op
         if ( !vfs.FileExists( entryPath ) || !stored.Load( entryPath ) )
             missing = "there is no cache entry of the asset in the intermediate";
         else
-            RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id );
+            RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id, CORE::CString::Empty );
         for ( size_t f=0; missing.IsNULLOrEmpty() && f<stored.files.size(); ++f )
             if ( !stored.files[ f ].IsCooked() && !vfs.FileExists( stored.files[ f ].path ) )
                 missing = "the intermediate file " + stored.files[ f ].path + " is gone";
@@ -829,6 +1120,11 @@ CAssetPipeline::GetCurrentPluginVersion( const CORE::CString& pluginKey, UInt32&
         version = CAssetConverterGlobal::GetConverterVersion();
         return true;
     }
+    if ( CAssetAnimationExporter::SettingsName == pluginKey )
+    {
+        version = CAssetAnimationExporter::Version;
+        return true;
+    }
     const Int32 colon = pluginKey.HasChar( ':', true );
     if ( colon <= 0 )
         return false;
@@ -916,6 +1212,10 @@ CAssetPipeline::CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CS
             now.dependencies[ (*d).first ] = hash;
         ++d;
     }
+
+    // the authored input of the asset in the intermediate
+    CheckRigEditDocument( stored, now );
+    CheckRigMappingDocuments( stored, now );
     return stored.CompareWith( now, detail );
 }
 
@@ -974,6 +1274,8 @@ CAssetPipeline::EvaluateCache( const CAssetConversionJob& job        ,
     if ( job.reimport || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( entryPath ) || !stored.Load( entryPath ) )
         return false;
     hasStored = true;
+    // a run into staging folders that were put in place afterwards recorded the paths of those
+    stored.relocated = RelocateStoredEntry( job, stored );
     CAssetCacheEntry now = current;
     CAssetCacheEntry::TPluginVersionMap::const_iterator p = stored.plugins.begin();
     while ( p != stored.plugins.end() )
@@ -996,6 +1298,16 @@ CAssetPipeline::EvaluateCache( const CAssetConversionJob& job        ,
         dependencyPaths.push_back( (*d).first );
         ++d;
     }
+    // an authored input of the asset in the intermediate (its rig edit document) that came since the last run is a changed dependency
+    const CORE::CString rigEditPath = CRigEditPostProcessor::GetDocumentPath( intermediateDir, job.assetPath );
+    if ( stored.dependencies.end() == stored.dependencies.find( rigEditPath ) && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( rigEditPath ) )
+        dependencyPaths.push_back( rigEditPath );
+    // so are its rig mapping files
+    CORE::CString::StringVector mappingPaths;
+    ListRigMappingDocuments( stored, intermediateDir, job.assetPath, mappingPaths );
+    for ( size_t i=0; i<mappingPaths.size(); ++i )
+        if ( stored.dependencies.end() == stored.dependencies.find( mappingPaths[ i ] ) )
+            dependencyPaths.push_back( mappingPaths[ i ] );
     HashFiles( dependencyPaths, now.dependencies );
     reason = stored.CompareWith( now, detail );
     if ( ACTIVITYREASON_UNCHANGED == reason )
@@ -1058,6 +1370,13 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         entry.cached = true;
         for ( size_t f=0; f<stored.files.size(); ++f )
             entry.AddFile( stored.files[ f ] );
+        if ( stored.relocated )
+        {
+            // other readers of the entry find the files where they are
+            stored.ComputeKey();
+            if ( !stored.Save( CAssetCacheEntry::GetEntryPath( intermediateDir, job.assetPath ) ) )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry of " << job.assetPath << " cannot be written" );
+        }
         job.cacheEntry = stored;
         job.cached = true;
         if ( stored.cookPending )
@@ -1122,6 +1441,8 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         for ( size_t i=0; i<names.size(); ++i )
             stack.push_back( CPluginStackEntry( names[ i ] ) );
     }
+    // the rig edits run first, on the normalised scene their coordinates are in; they are only active for an asset with a document
+    PutRigEditFirst( stack );
     for ( size_t i=0; i<stack.size(); ++i )
     {
         TAssetPostProcessorPtr processor;
@@ -1134,6 +1455,11 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
             continue;
         CORE::CDataNode pluginSettings;
         CImportSettingsBuilder::GetPluginSettings( scene.settings, stack[ i ].settings, processor->GetName(), pluginSettings );
+        pluginSettings.SetAttribute( CIAssetPostProcessor::SettingIntermediateDir, intermediateDir );
+        pluginSettings.SetAttribute( CIAssetPostProcessor::SettingAssetPath, job.assetPath );
+        pluginSettings.SetAttribute( CIAssetPostProcessor::SettingSourceHash, current.sourceHash );
+        if ( !processor->IsActiveFor( scene, pluginSettings ) )
+            continue;
         if ( !processor->Process( scene, pluginSettings, report ) )
             report.AddError( processor->GetName(), job.assetPath, "the post-processor failed" );
         current.plugins[ "postProcessor:" + processor->GetName() ] = processor->GetVersion();
@@ -1205,6 +1531,18 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     {
         current.plugins[ (*c).first ] = (*c).second;
         ++c;
+    }
+
+    // the skeletons, rig mapping proposals and clips of a skinned asset; their facts go into the sidecar
+    if ( CAssetAnimationExporter::AppliesTo( scene ) )
+    {
+        CAssetAnimationExporter::Export( scene, intermediateDir, job.assetPath, manifest.licenceRecord, report );
+        current.plugins[ CAssetAnimationExporter::SettingsName ] = CAssetAnimationExporter::Version;
+        if ( entry.HasErrors() && !validationErrors )
+        {
+            Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
+            return false;
+        }
     }
 
     const CORE::CString sidecarPath = CConversionSidecar::GetPath( intermediateDir, job.assetPath );
@@ -1331,6 +1669,7 @@ MakeIndexInputs( const CAssetPackManifest& manifest, const CAssetPackContext& co
     buildOptions.tool = "AssetConverterLib";
     buildOptions.toolVersion = CORE::UInt32ToString( CAssetConverterGlobal::GetConverterVersion() );
     buildOptions.outputRoot = "intermediate";
+    buildOptions.authoredInputsHash = CRigEditPostProcessor::HashDocuments( manifest.GetIntermediatePath() );
     GUCEF::vector< TAssetImporterPtr > importers;
     registry.GetImporters( importers );
     for ( size_t i=0; i<importers.size(); ++i )
@@ -1510,6 +1849,7 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
         job.reimport = options.reimport && PIPELINEMODE_COOK_ONLY != options.mode;
         job.validateOnly = PIPELINEMODE_VALIDATE_ONLY == options.mode;
         job.assetPath = selected[ s ].assetPath;
+        job.outputDir = options.outputDir;
 
         CAssetCacheEntry current;
         CAssetCacheEntry stored;
@@ -1719,6 +2059,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
         job.reimport = options.reimport;
         job.validateOnly = validateOnly;
         job.assetPath = selected[ s ].assetPath;
+        job.outputDir = options.outputDir;
         jobs.push_back( job );
     }
     const CORE::CString::StringVector& files = context.GetFiles();
@@ -1760,6 +2101,9 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
     const bool oneAtATime = 1 == options.threads;
     GUCEF::vector< CORE::CFutureResult > futures;
     futures.reserve( jobs.size() );
+    // from here on every way out of the run, an exception included, first stops and awaits the tasks of the assets:
+    // they use the manifest, the context and the baker
+    CAssetTaskScope taskScope( futures, pool );
     for ( size_t j=0; j<jobs.size(); ++j )
         futures.push_back( cancelled || oneAtATime ? CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED ) : ConvertAssetAsync( jobs[ j ], poolName ) );
     UInt32 finishedAssets = 0;
@@ -1790,6 +2134,15 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
                     cancelled = true;
                     RequestCancellationOfRest( futures, j + 1 );
                 }
+            }
+            if ( CAssetConversionTaskConsumer::EndedInLockTimeout( futures[ j ] ) )
+            {
+                // a busy lock on the thread of the task: a delay for the caller (who may run the pack again), once
+                // nothing of this run is at work any more
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << manifest.id << ": the task of " << jobs[ j ].assetPath
+                                   << " met a busy lock; the run ends in a timeout once its other tasks are done" );
+                taskScope.CancelAndAwait();
+                throw timeout_exception();
             }
             CAssetConversionJob* result = GUCEF_NULL;
             if ( TryGetResult( futures[ j ], result ) )

@@ -56,7 +56,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A particle system in engine-neutral terms (design section 5.7.2), attached to a node of the scene
+ *  A particle system in engine-neutral terms, attached to a node of the scene
  *  (CAssetNode::particleSystem) and written to the "particles" list of the sidecar.
  *
  *  Conventions after the normalisation: metres, seconds, +Y up, right handed, angles in degrees; vectors in the space of

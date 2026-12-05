@@ -18,6 +18,7 @@ if (LINUX32)
     include/TestUnityCli.h
     include/TestUnityContent.h
     include/TestUnityFbxWriter.h
+    include/TestUnityHumanoid.h
     include/TestUnityImport.h
     include/TestUnityPackIndexCorpus.h
     include/TestUnityParticles.h
@@ -33,6 +34,7 @@ if (LINUX32)
     src/TestUnityCli.cpp
     src/TestUnityContent.cpp
     src/TestUnityFbxWriter.cpp
+    src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
     src/TestUnityPackIndexCorpus.cpp
     src/TestUnityParticles.cpp
@@ -50,6 +52,7 @@ elseif (LINUX64)
     include/TestUnityCli.h
     include/TestUnityContent.h
     include/TestUnityFbxWriter.h
+    include/TestUnityHumanoid.h
     include/TestUnityImport.h
     include/TestUnityPackIndexCorpus.h
     include/TestUnityParticles.h
@@ -65,6 +68,7 @@ elseif (LINUX64)
     src/TestUnityCli.cpp
     src/TestUnityContent.cpp
     src/TestUnityFbxWriter.cpp
+    src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
     src/TestUnityPackIndexCorpus.cpp
     src/TestUnityParticles.cpp
@@ -82,6 +86,7 @@ elseif (WIN32)
     include/TestUnityCli.h
     include/TestUnityContent.h
     include/TestUnityFbxWriter.h
+    include/TestUnityHumanoid.h
     include/TestUnityImport.h
     include/TestUnityPackIndexCorpus.h
     include/TestUnityParticles.h
@@ -97,6 +102,7 @@ elseif (WIN32)
     src/TestUnityCli.cpp
     src/TestUnityContent.cpp
     src/TestUnityFbxWriter.cpp
+    src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
     src/TestUnityPackIndexCorpus.cpp
     src/TestUnityParticles.cpp
@@ -114,6 +120,7 @@ elseif (WIN64)
     include/TestUnityCli.h
     include/TestUnityContent.h
     include/TestUnityFbxWriter.h
+    include/TestUnityHumanoid.h
     include/TestUnityImport.h
     include/TestUnityPackIndexCorpus.h
     include/TestUnityParticles.h
@@ -129,6 +136,7 @@ elseif (WIN64)
     src/TestUnityCli.cpp
     src/TestUnityContent.cpp
     src/TestUnityFbxWriter.cpp
+    src/TestUnityHumanoid.cpp
     src/TestUnityImport.cpp
     src/TestUnityPackIndexCorpus.cpp
     src/TestUnityParticles.cpp
@@ -191,19 +199,19 @@ if ( WIN64 )
 endif( WIN64 )
 
 if ( LINUX32 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../plugins/ASSETS/assetpluginUNITY/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../plugins/ASSETS/assetpluginUNITY/include ../../tools/AssetConverterLib/include include )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../plugins/ASSETS/assetpluginUNITY/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../plugins/ASSETS/assetpluginUNITY/include ../../tools/AssetConverterLib/include include )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../plugins/ASSETS/assetpluginUNITY/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../plugins/ASSETS/assetpluginUNITY/include ../../tools/AssetConverterLib/include include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../plugins/ASSETS/assetpluginUNITY/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../dependencies/cgltf/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../plugins/ASSETS/assetpluginUNITY/include ../../tools/AssetConverterLib/include include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

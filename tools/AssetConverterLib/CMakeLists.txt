@@ -15,7 +15,9 @@ set( HEADER_FILES
   include/AssetConverterLib.h
   include/AssetConverterLib_CAssetAnimation.h
   include/AssetConverterLib_CAssetAnimationChannel.h
+  include/AssetConverterLib_CAssetAnimationExporter.h
   include/AssetConverterLib_CAssetCacheEntry.h
+  include/AssetConverterLib_CAssetClipBuilder.h
   include/AssetConverterLib_CAssetCollider.h
   include/AssetConverterLib_CAssetConversionJob.h
   include/AssetConverterLib_CAssetConversionTaskConsumer.h
@@ -29,6 +31,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetMaterial.h
   include/AssetConverterLib_CAssetMesh.h
   include/AssetConverterLib_CAssetMorphTarget.h
+  include/AssetConverterLib_CAssetMuscleClipBuilder.h
   include/AssetConverterLib_CAssetNode.h
   include/AssetConverterLib_CAssetNormaliser.h
   include/AssetConverterLib_CAssetPackContext.h
@@ -48,14 +51,18 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetPreset.h
   include/AssetConverterLib_CAssetProvenance.h
   include/AssetConverterLib_CAssetReference.h
+  include/AssetConverterLib_CAssetRootMotionExtractor.h
   include/AssetConverterLib_CAssetScene.h
   include/AssetConverterLib_CAssetSceneSummary.h
+  include/AssetConverterLib_CAssetSkeletonBuilder.h
   include/AssetConverterLib_CAssetSkin.h
   include/AssetConverterLib_CAssetSubMesh.h
   include/AssetConverterLib_CAssetTexture.h
   include/AssetConverterLib_CAssetTextureReference.h
   include/AssetConverterLib_CBoneLimitValidator.h
+  include/AssetConverterLib_CBoneNameMirror.h
   include/AssetConverterLib_CCanonicalJson.h
+  include/AssetConverterLib_CClipHarvester.h
   include/AssetConverterLib_CContentHash.h
   include/AssetConverterLib_CConversionReport.h
   include/AssetConverterLib_CConversionReportEntry.h
@@ -64,7 +71,9 @@ set( HEADER_FILES
   include/AssetConverterLib_CConversionSidecar.h
   include/AssetConverterLib_CCookProfile.h
   include/AssetConverterLib_CCookSettings.h
+  include/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.h
   include/AssetConverterLib_CGenerateTangentsPostProcessor.h
+  include/AssetConverterLib_CGeodesicSkinWeightMethod.h
   include/AssetConverterLib_CIAssetCooker.h
   include/AssetConverterLib_CIAssetExporter.h
   include/AssetConverterLib_CIAssetImporter.h
@@ -72,6 +81,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CIAssetPostProcessor.h
   include/AssetConverterLib_CIAssetValidator.h
   include/AssetConverterLib_CIPackIndexObserver.h
+  include/AssetConverterLib_CISkinWeightMethod.h
   include/AssetConverterLib_CImportActivityEntry.h
   include/AssetConverterLib_CImportActivityLog.h
   include/AssetConverterLib_CImportSettingsBuilder.h
@@ -90,6 +100,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CPackIndexAnalyser.h
   include/AssetConverterLib_CPackIndexBuildOptions.h
   include/AssetConverterLib_CPackIndexBuilder.h
+  include/AssetConverterLib_CPackIndexClipRecords.h
   include/AssetConverterLib_CPackIndexCounts.h
   include/AssetConverterLib_CPackIndexDocument.h
   include/AssetConverterLib_CPackIndexGroup.h
@@ -120,7 +131,17 @@ set( HEADER_FILES
   include/AssetConverterLib_CPluginStackEntry.h
   include/AssetConverterLib_CPruneEmptyNodesPostProcessor.h
   include/AssetConverterLib_CReferenceGraph.h
+  include/AssetConverterLib_CRigEditApplier.h
+  include/AssetConverterLib_CRigEditDocument.h
+  include/AssetConverterLib_CRigEditPostProcessor.h
+  include/AssetConverterLib_CRigEditTransfer.h
+  include/AssetConverterLib_CRigEditWeightSet.h
+  include/AssetConverterLib_CRigMappingLookup.h
+  include/AssetConverterLib_CRigMirrorPlane.h
   include/AssetConverterLib_CSizeReport.h
+  include/AssetConverterLib_CSkinWeightMirror.h
+  include/AssetConverterLib_CSkinWeightSolver.h
+  include/AssetConverterLib_CSkinWeightTransfer.h
   include/AssetConverterLib_CSourceMaterial.h
   include/AssetConverterLib_CTextureBaker.h
   include/AssetConverterLib_CTextureOperation.h
@@ -128,6 +149,8 @@ set( HEADER_FILES
   include/AssetConverterLib_CTriangleBudgetValidator.h
   include/AssetConverterLib_CVfsPaths.h
   include/AssetConverterLib_ETypes.h
+  include/AssetConverterLib_SSkinWeightProblem.h
+  include/AssetConverterLib_SSkinWeightResult.h
   include/AssetConverterLib_config.h
   include/AssetConverterLib_macros.h
 )
@@ -136,7 +159,9 @@ set( SOURCE_FILES
   src/AssetConverterLib.cpp
   src/AssetConverterLib_CAssetAnimation.cpp
   src/AssetConverterLib_CAssetAnimationChannel.cpp
+  src/AssetConverterLib_CAssetAnimationExporter.cpp
   src/AssetConverterLib_CAssetCacheEntry.cpp
+  src/AssetConverterLib_CAssetClipBuilder.cpp
   src/AssetConverterLib_CAssetCollider.cpp
   src/AssetConverterLib_CAssetConversionJob.cpp
   src/AssetConverterLib_CAssetConversionTaskConsumer.cpp
@@ -150,6 +175,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetMaterial.cpp
   src/AssetConverterLib_CAssetMesh.cpp
   src/AssetConverterLib_CAssetMorphTarget.cpp
+  src/AssetConverterLib_CAssetMuscleClipBuilder.cpp
   src/AssetConverterLib_CAssetNode.cpp
   src/AssetConverterLib_CAssetNormaliser.cpp
   src/AssetConverterLib_CAssetPackContext.cpp
@@ -169,14 +195,18 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetPreset.cpp
   src/AssetConverterLib_CAssetProvenance.cpp
   src/AssetConverterLib_CAssetReference.cpp
+  src/AssetConverterLib_CAssetRootMotionExtractor.cpp
   src/AssetConverterLib_CAssetScene.cpp
   src/AssetConverterLib_CAssetSceneSummary.cpp
+  src/AssetConverterLib_CAssetSkeletonBuilder.cpp
   src/AssetConverterLib_CAssetSkin.cpp
   src/AssetConverterLib_CAssetSubMesh.cpp
   src/AssetConverterLib_CAssetTexture.cpp
   src/AssetConverterLib_CAssetTextureReference.cpp
   src/AssetConverterLib_CBoneLimitValidator.cpp
+  src/AssetConverterLib_CBoneNameMirror.cpp
   src/AssetConverterLib_CCanonicalJson.cpp
+  src/AssetConverterLib_CClipHarvester.cpp
   src/AssetConverterLib_CContentHash.cpp
   src/AssetConverterLib_CConversionReport.cpp
   src/AssetConverterLib_CConversionReportEntry.cpp
@@ -185,7 +215,9 @@ set( SOURCE_FILES
   src/AssetConverterLib_CConversionSidecar.cpp
   src/AssetConverterLib_CCookProfile.cpp
   src/AssetConverterLib_CCookSettings.cpp
+  src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp
+  src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp
   src/AssetConverterLib_CIAssetCooker.cpp
   src/AssetConverterLib_CIAssetExporter.cpp
   src/AssetConverterLib_CIAssetImporter.cpp
@@ -193,6 +225,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CIAssetPostProcessor.cpp
   src/AssetConverterLib_CIAssetValidator.cpp
   src/AssetConverterLib_CIPackIndexObserver.cpp
+  src/AssetConverterLib_CISkinWeightMethod.cpp
   src/AssetConverterLib_CImportActivityEntry.cpp
   src/AssetConverterLib_CImportActivityLog.cpp
   src/AssetConverterLib_CImportSettingsBuilder.cpp
@@ -211,6 +244,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CPackIndexAnalyser.cpp
   src/AssetConverterLib_CPackIndexBuildOptions.cpp
   src/AssetConverterLib_CPackIndexBuilder.cpp
+  src/AssetConverterLib_CPackIndexClipRecords.cpp
   src/AssetConverterLib_CPackIndexCounts.cpp
   src/AssetConverterLib_CPackIndexDocument.cpp
   src/AssetConverterLib_CPackIndexGroup.cpp
@@ -241,13 +275,25 @@ set( SOURCE_FILES
   src/AssetConverterLib_CPluginStackEntry.cpp
   src/AssetConverterLib_CPruneEmptyNodesPostProcessor.cpp
   src/AssetConverterLib_CReferenceGraph.cpp
+  src/AssetConverterLib_CRigEditApplier.cpp
+  src/AssetConverterLib_CRigEditDocument.cpp
+  src/AssetConverterLib_CRigEditPostProcessor.cpp
+  src/AssetConverterLib_CRigEditTransfer.cpp
+  src/AssetConverterLib_CRigEditWeightSet.cpp
+  src/AssetConverterLib_CRigMappingLookup.cpp
+  src/AssetConverterLib_CRigMirrorPlane.cpp
   src/AssetConverterLib_CSizeReport.cpp
+  src/AssetConverterLib_CSkinWeightMirror.cpp
+  src/AssetConverterLib_CSkinWeightSolver.cpp
+  src/AssetConverterLib_CSkinWeightTransfer.cpp
   src/AssetConverterLib_CSourceMaterial.cpp
   src/AssetConverterLib_CTextureBaker.cpp
   src/AssetConverterLib_CTextureOperation.cpp
   src/AssetConverterLib_CTextureSizeValidator.cpp
   src/AssetConverterLib_CTriangleBudgetValidator.cpp
   src/AssetConverterLib_CVfsPaths.cpp
+  src/AssetConverterLib_SSkinWeightProblem.cpp
+  src/AssetConverterLib_SSkinWeightResult.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
@@ -261,13 +307,13 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "AssetConverterLib" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+add_dependencies( ${MODULE_NAME} gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_BUILD_MODULE;MODULE_CONSENSUS_NAME=AssetConverterLib;MODULE_NAME=AssetConverterLib;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../common/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include include )
+include_directories( ../../common/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCORE/include/android )
@@ -286,7 +332,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

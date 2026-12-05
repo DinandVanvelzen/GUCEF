@@ -80,7 +80,7 @@ namespace UNREAL {
  *   - Four 8 bit channels whose colour channels are equal in every pixel and whose alpha is opaque (masks stored as BGRA8, such
  *     as the hidden face map of an outfit) are written as one grey channel; this is lossless and the report says so.
  *
- *   - Legacy bulk data compressed with zlib in blocks (the engines before UE 5.0, flag 0x2; the 4.14 project of the corpus): not supported, reported as such.
+ *   - Legacy bulk data compressed with zlib in blocks (the engines before UE 5.0, flag 0x2): not supported, reported as such.
  *
  *  A payload that is compressed with Oodle is read through the provider. Without the tool the texture carries the reason
  *  "needs the oodle provider: tool not found at ..." in its report and nothing fails.

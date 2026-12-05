@@ -83,6 +83,11 @@
 #define GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
 #endif /* GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
+#include "gucefASSETSTORE_CPackStorageLayout.h"
+#define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
+#endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CPACKINDEXOPERATIONS_H
 #include "AssetStoreConverterHook_CPackIndexOperations.h"
 #define ASSETSTORECONVERTERHOOK_CPACKINDEXOPERATIONS_H
@@ -136,8 +141,7 @@ class CRequestPipelineObserver : public ASSETCONVERTER::CIAssetPipelineObserver
     virtual void OnAssetFinished( UInt32 done, UInt32 total, const CORE::CString& assetPath ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
-        if ( GUCEF_NULL != m_observer )
-            m_observer->OnConversionProgress( done, total, assetPath );
+        CPipelineOperationRunner::ReportProgress( m_observer, done, total, assetPath );
     }
 
     virtual void OnPhase( ASSETCONVERTER::TPipelinePhase phase ) GUCEF_VIRTUAL_OVERRIDE
@@ -203,15 +207,30 @@ RemoveWorkOfFailedRun( const CORE::CString& folder )
     for ( size_t n=0; n<names.size(); ++n )
     {
         const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( names[ n ] );
-        if ( "licence" != name )
-            vfs.DeleteDir( ASSETCONVERTER::CVfsPaths::Join( folder, name ), true );
+        if ( "licence" == name )
+            continue;
+        // the authored inputs (rig edit documents) are no work of a run: the folders that hold them keep them
+        const CORE::CString subFolder = ASSETCONVERTER::CVfsPaths::Join( folder, name );
+        VFS::CVFS::TStringVector files;
+        vfs.GetFileList( files, subFolder, true, true, CORE::CString::Empty, GUCEF_UINT32MAX );
+        bool authored = false;
+        for ( size_t f=0; f<files.size() && !authored; ++f )
+            authored = ASSETSTORE::CPackStorageLayout::IsAuthoredInput( files[ f ] );
+        if ( !authored )
+        {
+            vfs.DeleteDir( subFolder, true );
+            continue;
+        }
+        for ( size_t f=0; f<files.size(); ++f )
+            if ( !ASSETSTORE::CPackStorageLayout::IsAuthoredInput( files[ f ] ) )
+                vfs.DeleteFile( files[ f ], true );
     }
     names.clear();
     vfs.GetFileList( names, folder, false, false, CORE::CString::Empty, GUCEF_UINT32MAX );
     for ( size_t n=0; n<names.size(); ++n )
     {
         const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( names[ n ] );
-        if ( "pack.assetpack.json" != name && "report.json" != name && "report.txt" != name )
+        if ( "pack.assetpack.json" != name && "report.json" != name && "report.txt" != name && !ASSETSTORE::CPackStorageLayout::IsAuthoredInput( name ) )
             vfs.DeleteFile( ASSETCONVERTER::CVfsPaths::Join( folder, name ), true );
     }
 }
@@ -261,6 +280,7 @@ CPipelineConverterHook::CPipelineConverterHook( void )
     , m_settings()
     , m_lock()
     , m_operations()
+    , m_harvest()
 {GUCEF_TRACE;
 
 }
@@ -272,6 +292,7 @@ CPipelineConverterHook::CPipelineConverterHook( const CConverterHookSettings& se
     , m_settings( settings )
     , m_lock()
     , m_operations()
+    , m_harvest()
 {GUCEF_TRACE;
 
 }
@@ -450,7 +471,7 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
             return outcome.status;
         }
         // the owner takes the responsibility: the record says what the licence says, and no record is made up for a pack that
-        // has none, so what others are given of it is decided as before
+        // has none, so what others are given of it is not affected
         outcome.licenceBypass = ASSETSTORE::CAssetLicenceSettings::MakeBypassNote( reason );
         outcome.record.reason = outcome.licenceBypass;
         outcome.problems.push_back( outcome.licenceBypass );
@@ -740,7 +761,7 @@ bool
 CPipelineConverterHook::SupportsPipelineOperation( const CORE::CString& operation ) const
 {GUCEF_TRACE;
 
-    return m_operations.IsSupported( operation );
+    return CClipHarvestOperations::IsHarvestOperation( operation ) || m_operations.IsSupported( operation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -751,6 +772,9 @@ CPipelineConverterHook::RunPipelineOperation( const ASSETSTORE::CAssetPipelineRe
                                               ASSETSTORE::CAssetServiceDocument& result           )
 {GUCEF_TRACE;
 
+    // the clip harvest needs no converter pack and no settings of the pipeline operations
+    if ( CClipHarvestOperations::IsHarvestOperation( request.operation ) )
+        return m_harvest.Run( request, observer, result );
     const CConverterHookSettings settings = GetSettings();
     return m_operations.Run( request, observer, result, settings.threadPoolName, settings.threads );
 }

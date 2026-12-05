@@ -67,40 +67,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATH", "gucefMT", "gucefVFS" } )
 
 
 configuration( { "WIN64" } )
@@ -110,26 +110,32 @@ defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESY
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestAssetConverterAnimation.h",
       "include/TestAssetConverterCli.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
       "include/TestAssetConverterParticles.h",
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
+      "include/TestAssetConverterRigEdit.h",
       "include/TestAssetConverterRunModes.h",
+      "include/TestAssetConverterSkinWeights.h",
       "include/TestAssetConverterSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestAssetConverterAnimation.cpp",
       "src/TestAssetConverterCli.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
       "src/TestAssetConverterParticles.cpp",
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
       "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
       "src/TestAssetConverterSupport.cpp"
     } )
 
@@ -138,26 +144,32 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestAssetConverterAnimation.h",
       "include/TestAssetConverterCli.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
       "include/TestAssetConverterParticles.h",
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
+      "include/TestAssetConverterRigEdit.h",
       "include/TestAssetConverterRunModes.h",
+      "include/TestAssetConverterSkinWeights.h",
       "include/TestAssetConverterSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestAssetConverterAnimation.cpp",
       "src/TestAssetConverterCli.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
       "src/TestAssetConverterParticles.cpp",
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
       "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
       "src/TestAssetConverterSupport.cpp"
     } )
 
@@ -166,26 +178,32 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestAssetConverterAnimation.h",
       "include/TestAssetConverterCli.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
       "include/TestAssetConverterParticles.h",
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
+      "include/TestAssetConverterRigEdit.h",
       "include/TestAssetConverterRunModes.h",
+      "include/TestAssetConverterSkinWeights.h",
       "include/TestAssetConverterSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestAssetConverterAnimation.cpp",
       "src/TestAssetConverterCli.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
       "src/TestAssetConverterParticles.cpp",
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
       "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
       "src/TestAssetConverterSupport.cpp"
     } )
 
@@ -194,32 +212,38 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestAssetConverterAnimation.h",
       "include/TestAssetConverterCli.h",
       "include/TestAssetConverterModel.h",
       "include/TestAssetConverterPackIndex.h",
       "include/TestAssetConverterParticles.h",
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
+      "include/TestAssetConverterRigEdit.h",
       "include/TestAssetConverterRunModes.h",
+      "include/TestAssetConverterSkinWeights.h",
       "include/TestAssetConverterSupport.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestAssetConverterAnimation.cpp",
       "src/TestAssetConverterCli.cpp",
       "src/TestAssetConverterModel.cpp",
       "src/TestAssetConverterPackIndex.cpp",
       "src/TestAssetConverterParticles.cpp",
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
       "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
       "src/TestAssetConverterSupport.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefANIMATION/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCORE/include/linux", "include" } )

@@ -74,8 +74,8 @@ namespace ASSETSTORECONVERTER {
  *  One call of a pipeline operation (CPipelineConverterHook::RunPipelineOperation()): the request, the observer of a
  *  job, the result being written and a copy of the settings, with what every operation does the same way: the error
  *  answer ("errorCode" and "message" in the document, the status that goes with the code), untrusted text, rooted
- *  paths, paging, the lookup of a pack and of a rooted path. The error codes are those of section 5.6 of the asset
- *  tools design, which the tool set maps onto its tool errors.
+ *  paths, paging, the lookup of a pack and of a rooted path. The error codes are those of the asset
+ *  tools, which the tool set maps onto its tool errors.
  */
 class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationCall
 {
@@ -120,7 +120,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationCall
     /** The status that goes with an error code */
     static ASSETSTORE::TAssetStoreStatus StatusOfError( const CORE::CString& errorCode );
 
-    /** An untrusted text object of section 5.4 with the name, capped at maxUntrustedTextChars */
+    /** An untrusted text object with the name, capped at maxUntrustedTextChars */
     CORE::CDataNode Untrusted( const CORE::CString& name, const CORE::CString& source, const CORE::CString& text ) const;
 
     /** Sets the member to the rooted path of the VFS path, or to null when no root holds it */

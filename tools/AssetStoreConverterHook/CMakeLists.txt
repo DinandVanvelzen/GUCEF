@@ -13,6 +13,7 @@
 
 set( HEADER_FILES 
   include/AssetStoreConverterHook.h
+  include/AssetStoreConverterHook_CClipHarvestOperations.h
   include/AssetStoreConverterHook_CConverterHookSettings.h
   include/AssetStoreConverterHook_CConverterLicenceDecision.h
   include/AssetStoreConverterHook_CConverterPack.h
@@ -40,6 +41,7 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/AssetStoreConverterHook.cpp
+  src/AssetStoreConverterHook_CClipHarvestOperations.cpp
   src/AssetStoreConverterHook_CConverterHookSettings.cpp
   src/AssetStoreConverterHook_CConverterLicenceDecision.cpp
   src/AssetStoreConverterHook_CConverterPack.cpp
@@ -80,7 +82,7 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../common/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../AssetConverterLib/include include )
+include_directories( ../../common/include ../../platform/gucefANIMATION/include ../../platform/gucefASSETSTORE/include ../../platform/gucefAUTH/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefDRNUTILS/include ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../AssetConverterLib/include include )
 
 if ( ANDROID32 )
   include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )
@@ -99,7 +101,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCOMCORE/src ../../platform/gucefCOMCORE/src/osx ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

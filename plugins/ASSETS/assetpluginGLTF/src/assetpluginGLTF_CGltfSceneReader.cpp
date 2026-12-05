@@ -1295,7 +1295,7 @@ CGltfSceneReader::ReadDependencies( void )
             if ( m_embedded.find( m_scene.textures[ t ].sources[ s ] ) == m_embedded.end() && vfs.FileExists( m_scene.textures[ t ].sources[ s ] ) )
                 m_scene.AddDependency( m_scene.textures[ t ].sources[ s ] );
 
-    // the normalized relations (converter design 5.8): every external image, with its uri as the source wrote it
+    // the normalized relations: every external image, with its uri as the source wrote it
     for ( cgltf_size i=0; i<data->images_count; ++i )
     {
         const char* uri = data->images[ i ].uri;

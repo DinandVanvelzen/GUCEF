@@ -219,7 +219,7 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     for ( size_t l=0; l<scene.lights.size(); ++l )
         scene.lights[ l ].range *= conversion.scale;
 
-    // particle systems: their vectors, shape and distances (design section 5.7.2)
+    // particle systems: their vectors, shape and distances
     for ( size_t p=0; p<scene.particleSystems.size(); ++p )
         scene.particleSystems[ p ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
 }

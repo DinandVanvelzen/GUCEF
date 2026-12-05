@@ -46,10 +46,10 @@ namespace ASSETSTORECONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The licence operations of the pipeline (section 7.1 of the asset tools design): licence_check, the decision of the
+ *  The licence operations of the pipeline: licence_check, the decision of the
  *  record of a pack or of a source, and licence_draft_record, a draft of a record for the owner to complete and save.
- *  Neither writes: no tool writes licence records (decision D7), and a draft leaves every flag that decides what the
- *  pipeline may do unset, listed as a decision of the owner.
+ *  Neither writes: no tool writes licence records, and a draft leaves every flag that decides what the
+ *  pipeline may do unset, listed for the owner to decide.
  */
 class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineLicenceOperations
 {

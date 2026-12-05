@@ -71,7 +71,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The structure level of the pack index (design 2.7): a file listing, the sizes of the files, the kind registry and the rules,
+ *  The structure level of the pack index: a file listing, the sizes of the files, the kind registry and the rules,
  *  and no file contents. The recogniser has run already (the caller gives its profile), so the listing is read once.
  *
  *  Two steps, so that the work gate can decide before the grouping is paid for:

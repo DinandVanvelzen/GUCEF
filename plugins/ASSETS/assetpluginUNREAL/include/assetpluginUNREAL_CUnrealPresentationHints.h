@@ -55,7 +55,7 @@ namespace UNREAL {
  *  What a viewer needs to open a character on its portrait. The numbers are in the convention of the intermediate (metres, +Y
  *  up, right-handed, the same as glTF), whatever the source units were, so that they stay valid after the normalisation, which
  *  does not touch extras. The hints are a tree for the key "gucefPresentation" of the extras of the scene; the schema is
- *  documented in the design of the Unreal reader (section "U8h1 as built").
+ *  that of the members written by this class.
  *
  *  The head: the joint "head" of the skeleton gives the position; the head bounds are those of the vertices of the body whose
  *  strongest influence is that joint or a joint below it. Without the joint or without such vertices the top 15 percent of the

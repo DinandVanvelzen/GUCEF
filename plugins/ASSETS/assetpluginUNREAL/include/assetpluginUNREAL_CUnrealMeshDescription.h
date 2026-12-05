@@ -56,7 +56,7 @@ namespace UNREAL {
  *  VertexInstances, UVs, Edges, Triangles, Polygons, PolygonGroups), each with one or more channels (the UV element has one per UV
  *  set), each channel a sparse set of ids (a bit per slot) and a list of named attributes with their values per id.
  *
- *  The layout was derived from the payloads of the owned packages (UE 5.3, 5.6 and 5.8), which describe themselves: every attribute
+ *  The layout was derived from the payloads of UE 5.3, 5.6 and 5.8 packages, which describe themselves: every attribute
  *  carries its name, a type (0 vec4, 1 vec3, 2 vec2, 3 float, 4 int32, 5 bool, 6 name), the number of values per id and one block per
  *  attribute index (for example per UV set), then a default value and flags. All numbers are little endian:
  *

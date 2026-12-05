@@ -45,6 +45,7 @@
 #include "TestUnityParticles.h"
 #include "TestUnityScenes.h"
 #include "TestUnityPackIndexCorpus.h"
+#include "TestUnityHumanoid.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -102,6 +103,7 @@ GUCEF_OSMAIN_BEGIN
         {
             PerformUnityYamlTests();
             PerformUnityImportTests();
+            PerformUnityHumanoidTests();
             PerformUnityParticleTests();
             PerformUnitySceneTests();
             PerformUnityPackIndexCorpusTests();

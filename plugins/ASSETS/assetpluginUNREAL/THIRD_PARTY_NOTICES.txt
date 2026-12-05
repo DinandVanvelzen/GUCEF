@@ -41,7 +41,7 @@ What follows it (field order, version conditions and flag values; the C++ is wri
   * assetpluginUNREAL_UnrealVersions.h            the names of the file version values (the values are those of the engine file
                                                   version history as used by the readers)
 
-Verified on the samples of the local corpus (editor packages of engine releases 4.14, 5.3, 5.6 and 5.8: 43 skeletal meshes of 5.3, the
+Verified on sample packages (editor packages of engine releases 4.14, 5.3, 5.6 and 5.8: 43 skeletal meshes of 5.3, the
 skeletal meshes of the MetaHuman packages of 5.6 and 5.8, and the material instances and master materials of the three).
 
 
@@ -53,7 +53,7 @@ Licence:   MIT (text below)
 Copyright: Copyright (c) 2020 - 2026 atenfyr
 
 What follows it: the names of the custom versions in assetpluginUNREAL_CUnrealCustomVersionIds.cpp are the names of its custom
-version table (consulted for the design survey). No source code of UAssetAPI was read for the implementation.
+version table. No source code of UAssetAPI was read for the implementation.
 
 
 3. Written from the samples
@@ -61,8 +61,8 @@ version table (consulted for the design survey). No source code of UAssetAPI was
 
 The package trailer (assetpluginUNREAL_CUnrealPackageTrailer.cpp), the 48 byte editor bulk data record
 (assetpluginUNREAL_CUnrealEditorBulkData.cpp), the compressed buffer header (assetpluginUNREAL_CUnrealCompressedBufferHeader.cpp),
-the legacy bulk data header and the decoders of the binary structs were written from measurements of the sample packages and
-the description in the design document; the tests check them against those packages. The layout of the data resource table is
+the legacy bulk data header and the decoders of the binary structs were written from measurements of the sample packages;
+the tests check them against those packages. The layout of the data resource table is
 not decoded (only its size is read): no sample holds one.
 
 

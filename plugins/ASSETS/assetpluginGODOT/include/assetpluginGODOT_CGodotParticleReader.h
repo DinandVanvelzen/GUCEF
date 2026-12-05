@@ -58,8 +58,8 @@ namespace GODOT {
 
 /**
  *  Reads a GPUParticles3D node with its ParticleProcessMaterial, or a CPUParticles3D node (the same properties on the
- *  node, curves and gradients without their textures), into a CAssetParticleSystem of the scene (the table of design
- *  section 5.7.3). Values the file does not write are the class defaults of Godot 4. Curves are the points of a Curve
+ *  node, curves and gradients without their textures), into a CAssetParticleSystem of the scene.
+ *  Values the file does not write are the class defaults of Godot 4. Curves are the points of a Curve
  *  (directly or through a CurveTexture), gradients the offsets and colours of a Gradient (directly or through a
  *  GradientTexture1D). The draw pass gives the renderer: a QuadMesh is a billboard of its size, its centre offset the
  *  pivot; a RibbonTrailMesh or TubeTrailMesh a streak along the velocity; another mesh a mesh particle. The material of

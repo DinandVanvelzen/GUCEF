@@ -65,8 +65,8 @@ class CUnityModel;
  *    built-in ids of CUnityBuiltins, the URP Lit shader by its GUID, a .shader or .shadergraph of the package by its
  *    GUID; a shader outside the package is "missing", and with the HDRP Lit property set (_BaseColorMap, _MaskMap) it
  *    is taken as HDRP Lit (inferred);
- *  - Standard, Standard specular, legacy diffuse, URP Lit and HDRP Lit are mapped by their tables (design section
- *    6.1): smoothness to roughness, the metallic-gloss map repacked (B = R, G = 1 - A * _GlossMapScale), occlusion
+ *  - Standard, Standard specular, legacy diffuse, URP Lit and HDRP Lit are mapped by their tables:
+ *    smoothness to roughness, the metallic-gloss map repacked (B = R, G = 1 - A * _GlossMapScale), occlusion
  *    from G, emission only with the _EMISSION keyword (its HDR intensity as KHR_materials_emissive_strength), the
  *    alpha modes, tiling and offset as KHR_texture_transform;
  *  - custom shaders and shader graphs (and unknown built-ins) by a heuristic on the property names, limited to the

@@ -73,7 +73,7 @@ namespace ASSETSTORECONVERTER {
 /**
  *  A converter pack as the pipeline operations see it: a manifest (<pack>.assetpack.json) below a root of the kind
  *  "manifests", the licence decision of its record, and whether the tools may run and edit it. A pack is runnable
- *  when every folder its manifest names lies in a root of the matching kind (section 11.1 of the asset tools design):
+ *  when every folder its manifest names lies in a root of the matching kind:
  *  the source in a source or staging root, the intermediate in an intermediate root, the output in an output root, the
  *  overrides in an overrides root and the licence record in a licences root, none of them with a ".." segment and none
  *  leading out of its root through a symbolic link. A manifest that the owner wrote with folders elsewhere stays usable

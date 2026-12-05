@@ -30,6 +30,11 @@
 #define GUCEF_CORE_CTASKCONSUMER_H
 #endif /* GUCEF_CORE_CTASKCONSUMER_H ? */
 
+#ifndef GUCEF_CORE_CFUTURERESULT_H
+#include "gucefCORE_CFutureResult.h"
+#define GUCEF_CORE_CFUTURERESULT_H
+#endif /* GUCEF_CORE_CFUTURERESULT_H ? */
+
 #ifndef GUCEF_CORE_CTFACTORY_H
 #include "CTFactory.h"
 #define GUCEF_CORE_CTFACTORY_H
@@ -70,6 +75,15 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConversionTaskConsumer : public CORE::C
     public:
 
     static const CORE::CString TaskType;    /**< "AssetConversion" */
+
+    /**
+     *  The status extra info of a task whose conversion met a busy lock (a timeout_exception on the thread of the
+     *  task): the task ends instead of being carried out again by its delegator, the run passes the timeout on
+     */
+    static const CORE::CString LockTimeoutInfo;
+
+    /** Whether the task of the future ended in a busy lock; false while it is not done */
+    static bool EndedInLockTimeout( const CORE::CFutureResult& future );
 
     CAssetConversionTaskConsumer( void );
 

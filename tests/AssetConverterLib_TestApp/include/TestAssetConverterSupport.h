@@ -63,10 +63,14 @@
  *    "nodes": [ { "name": "Box", "parent": -1, "mesh": true, "skinned": false, "size": 1, "position": [ 0, 0, 0 ], "material": 0 } ],
  *    "materials": [ { "name": "M", "baseColor": "tex.png", "normal": "normal.png" } ],
  *    "animations": [ "Walk" ], "dependencies": [ "notes.txt" ], "approximation": "what", "fail": false, "skip": "why", "unmarked": false,
+ *    "delayMs": 0, "timeoutOnce": false, "throw": false,
  *    "references": [ { "kind": "usesFile", "path": "data.bin", "via": "data.bin", "optional": false }, { "kind": "usesMesh", "via": "missing" } ] }
  *
  *  The textures of the materials are recorded as usesTexture relations (unresolved by their name when the file is not
  *  there), as a real importer does; "references" adds relations of any kind (no "path": unresolved).
+ *
+ *  "delayMs" makes the import take that long, "timeoutOnce" makes the first import of the source end in a timeout_exception
+ *  (as a lock wait that runs out; the imports after it work) and "throw" makes every import of it end in a std::runtime_error.
  *
  *  "skip" makes the import report the reason as skipped and declare the asset skipped (CConversionReport::SetCurrentAssetSkipped());
  *  with "unmarked" it reports the reason only, as an import that fails without an error.
@@ -81,8 +85,14 @@ class CStubImporter : public GUCEF::ASSETCONVERTER::CIAssetImporter
 
     GUCEF::UInt32 version;
     GUCEF::UInt32 importCount;
+    GUCEF::UInt32 activeImports;                            /**< imports at work now, under the lock of the stub (GetActiveImports()) */
+    GUCEF::CORE::CString::StringSet timedOut;               /**< the sources that "timeoutOnce" made throw already */
 
     CStubImporter( void );
+
+    /** The import count and the imports at work, read under the lock of the stub: they change on the threads of the tasks */
+    GUCEF::UInt32 GetImportCount( void ) const;
+    GUCEF::UInt32 GetActiveImports( void ) const;
 
     virtual GUCEF::CORE::CString GetName( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE;

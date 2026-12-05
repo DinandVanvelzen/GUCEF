@@ -104,6 +104,21 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#include "AssetConverterLib_CRigEditPostProcessor.h"
+#define ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CRIGEDITDOCUMENT_H
+#include "AssetConverterLib_CRigEditDocument.h"
+#define ASSETCONVERTERLIB_CRIGEDITDOCUMENT_H
+#endif /* ASSETCONVERTERLIB_CRIGEDITDOCUMENT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H
+#include "AssetConverterLib_CPackIndexClipRecords.h"
+#define ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H
+#endif /* ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H ? */
+
 #include "AssetConverterLib_CPackIndexUpdater.h"
 
 /*-------------------------------------------------------------------------//
@@ -366,6 +381,29 @@ RelativeTo( const CORE::CString& folder, const CORE::CString& path )
     return path;
 }
 
+/** The rig edit document of the resource among its metadata files and the tag "rig/edited" when the intermediate has one, neither when not */
+void
+UpdateRigEditMetadata( CPackIndexResource& resource, const CORE::CString::StringSet& documents )
+{
+    const CORE::CString document = CRigEditDocument::GetDocumentPath( resource.path );
+    const bool edited = documents.end() != documents.find( document );
+    CORE::CString::StringVector::iterator m = std::find( resource.metadataFiles.begin(), resource.metadataFiles.end(), document );
+    if ( edited && m == resource.metadataFiles.end() )
+    {
+        resource.metadataFiles.push_back( document );
+        std::sort( resource.metadataFiles.begin(), resource.metadataFiles.end() );
+    }
+    else
+    if ( !edited && m != resource.metadataFiles.end() )
+        resource.metadataFiles.erase( m );
+    CORE::CString::StringVector::iterator t = std::find( resource.tags.begin(), resource.tags.end(), CRigEditPostProcessor::IndexTag );
+    if ( edited && t == resource.tags.end() )
+        resource.tags.push_back( CRigEditPostProcessor::IndexTag );
+    else
+    if ( !edited && t != resource.tags.end() )
+        resource.tags.erase( t );
+}
+
 void
 ReadSummary( const CORE::CDataNode& sidecar, CPackIndexResource& resource )
 {
@@ -463,15 +501,26 @@ CPackIndexUpdater::RefreshOutputs( CPackIndexDocument& document, const CPackInde
     UInt32 refreshed = 0;
     // the id base of the document, as the builder makes the ids of the resources
     const CORE::CString idBase = !document.identity.storePackId.IsNULLOrEmpty() ? document.identity.storePackId : document.identity.name;
+    // the authored inputs of the intermediate (rig edit documents): metadata of their asset, which carries the tag of an edited rig
+    CORE::CString::StringVector documentList;
+    CRigEditPostProcessor::ListDocuments( intermediate, documentList );
+    const CORE::CString::StringSet documents( documentList.begin(), documentList.end() );
+    // the animation clips of the conversions: records of their own, made anew for every asset whose outputs are read
+    CORE::CString::StringSet clipSources;
+    CPackIndexResource::TResourceVector clips;
     for ( size_t i=0; i<document.resources.size(); ++i )
     {
         CPackIndexResource& resource = document.resources[ i ];
+        if ( CPackIndexClipRecords::IsClip( resource ) )
+            continue;
+        UpdateRigEditMetadata( resource, documents );
         const CConversionReportEntry* entry = GUCEF_NULL != updateOptions.report ? updateOptions.report->FindEntry( resource.path ) : GUCEF_NULL;
         if ( updateOptions.licenceRefused )
         {
             CPackIndexStepStatus refused( CPackIndexStepStatus::Refused );
             refused.reasons.push_back( ASSETCONVERTER::ToString( ACTIVITYREASON_LICENCE ) );
             resource.status.SetStep( CPackIndexStatus::StepImport, refused );
+            clipSources.insert( resource.path );
             continue;
         }
         if ( GUCEF_NULL != entry && ASSETSTATUS_FAILED == entry->GetStatus() )
@@ -518,6 +567,9 @@ CPackIndexUpdater::RefreshOutputs( CPackIndexDocument& document, const CPackInde
             {
                 ReadSummary( sidecar, resource );
                 ReadRelations( sidecar, idBase, resource );
+                resource.outputs = outputs;
+                clipSources.insert( resource.path );
+                CPackIndexClipRecords::FromSidecar( sidecar, resource, intermediate, idBase, clips );
             }
         }
         resource.outputs = outputs;
@@ -532,6 +584,7 @@ CPackIndexUpdater::RefreshOutputs( CPackIndexDocument& document, const CPackInde
         resource.status.state = CPackIndexStatus::Converted;
         ++refreshed;
     }
+    CPackIndexClipRecords::Replace( document, clipSources, clips );
     return refreshed;
 }
 

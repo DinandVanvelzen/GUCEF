@@ -37,6 +37,11 @@
 #define ASSETCONVERTERLIB_CPRUNEEMPTYNODESPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CPRUNEEMPTYNODESPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#include "AssetConverterLib_CRigEditPostProcessor.h"
+#define ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CMERGEIDENTICALMATERIALSPOSTPROCESSOR_H
 #include "AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.h"
 #define ASSETCONVERTERLIB_CMERGEIDENTICALMATERIALSPOSTPROCESSOR_H
@@ -135,7 +140,8 @@ void
 CAssetPluginRegistry::RegisterBuiltIns( void )
 {GUCEF_TRACE;
 
-    TAssetPostProcessorPtr processors[] = { TAssetPostProcessorPtr( GUCEF_NEW CNameHintsPostProcessor() ),
+    TAssetPostProcessorPtr processors[] = { TAssetPostProcessorPtr( GUCEF_NEW CRigEditPostProcessor() ),
+                                            TAssetPostProcessorPtr( GUCEF_NEW CNameHintsPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CGenerateTangentsPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CPruneEmptyNodesPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CMergeIdenticalMaterialsPostProcessor() ) };

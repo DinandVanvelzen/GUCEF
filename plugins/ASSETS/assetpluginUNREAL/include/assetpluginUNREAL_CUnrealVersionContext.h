@@ -54,7 +54,7 @@ namespace UNREAL {
 /**
  *  What a package says about itself: legacy, UE4, UE5 and licensee file versions and the custom version container. Every
  *  reader receives the context of the package it reads; there is no global version. The context also decides whether the
- *  package may be read at all (section 3.1 of the design): a version that is newer than the newest supported is refused
+ *  package may be read at all: a version that is newer than the newest supported is refused
  *  with the value found and the supported maximum.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealVersionContext

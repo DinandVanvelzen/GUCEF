@@ -68,6 +68,10 @@ namespace OGRE {
  *    multiplied). A joint whose rest transform differs from its binding pose and that the clip does not animate gets a
  *    track with one key at its rest transform, as glTF leaves such joints at rest. Nodes between a joint and its parent
  *    joint, and above the root joints, contribute their rest transforms.
+ *  - Playback: Ogre 14 holds the first key of a track before it and the last one after it, as glTF does, so a track
+ *    needs no keys at the start and the end of the clip. A .skeleton file stores no interpolation modes and Ogre plays
+ *    its rotations with nlerp: keys on the spherical arc are added where two keys turn a joint so far that nlerp would
+ *    leave the arc by 0.1 degrees or more.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSkeletonCooker
 {
@@ -86,6 +90,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSkeletonCooker
 
     /** Takes the skeleton out of the skeleton manager */
     void Destroy( void );
+
+    /** Lets go of the skeleton without taking it out of the manager: its new owner removes it (an in-memory build) */
+    void Keep( void );
 
     private:
 

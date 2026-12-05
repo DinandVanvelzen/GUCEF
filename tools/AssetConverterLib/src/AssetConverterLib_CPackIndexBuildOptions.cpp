@@ -61,6 +61,7 @@ CPackIndexBuildOptions::CPackIndexBuildOptions( void )
     , toolVersion()
     , outputRoot( "intermediate" )
     , useFileSystemSizes( true )
+    , authoredInputsHash()
     , observer( GUCEF_NULL )
 {GUCEF_TRACE;
 
@@ -75,6 +76,9 @@ CPackIndexBuildOptions::GetSettingsHash( void ) const
     CORE::CDataNode settings;
     settings.SetNodeType( GUCEF_DATATYPE_OBJECT );
     settings.SetAttribute( "subGroupDepth", CPackGroupRules::MaxSubGroupDepth );
+    // only when there are authored inputs: the key of a pack without them stays what it was
+    if ( !authoredInputsHash.IsNULLOrEmpty() )
+        settings.SetAttribute( "authoredInputs", authoredInputsHash );
     return CCanonicalJson::Hash( settings );
 }
 

@@ -102,6 +102,16 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef ASSETCONVERTERLIB_CRIGEDITDOCUMENT_H
+#include "AssetConverterLib_CRigEditDocument.h"
+#define ASSETCONVERTERLIB_CRIGEDITDOCUMENT_H
+#endif /* ASSETCONVERTERLIB_CRIGEDITDOCUMENT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#include "AssetConverterLib_CRigEditPostProcessor.h"
+#define ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CTEXTLINEDIFF_H
 #include "AssetStoreConverterHook_CTextLineDiff.h"
 #define ASSETSTORECONVERTERHOOK_CTEXTLINEDIFF_H
@@ -513,6 +523,22 @@ ResolveOverride( CPipelineOperationCall& call, const CConverterPack& pack, CORE:
     return ResolveVfsTarget( call, vfsPath, ASSETSTORE::CAssetToolRoot::KindOverrides, rooted );
 }
 
+/** The rig edit document of the asset of the request in the intermediate of the pack, with its rooted path */
+bool
+ResolveRigEdit( CPipelineOperationCall& call, const CConverterPack& pack, CORE::CString& vfsPath, CORE::CString& rooted )
+{GUCEF_TRACE;
+
+    if ( !call.CheckAssetPath( call.request.assetPath ) )
+        return false;
+    vfsPath = ASSETCONVERTER::CRigEditPostProcessor::GetDocumentPath( pack.manifest.GetIntermediatePath(), call.request.assetPath );
+    if ( vfsPath.IsNULLOrEmpty() )
+    {
+        call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "the pack has no intermediate folder for the rig edit document" );
+        return false;
+    }
+    return ResolveVfsTarget( call, vfsPath, ASSETSTORE::CAssetToolRoot::KindIntermediate, rooted );
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -793,6 +819,87 @@ CPipelineAuthoringOperations::OverrideWrite( CPipelineOperationCall& call, CPend
     after->SetNodeType( GUCEF_DATATYPE_OBJECT );
     document.SetAttribute( "wouldReimport", ASSETCONVERTER::CCanonicalJson::Hash( effective ) != ASSETCONVERTER::CCanonicalJson::Hash( entry->settings ) );
     return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+ASSETSTORE::TAssetStoreStatus
+CPipelineAuthoringOperations::RigEditWrite( CPipelineOperationCall& call, CPendingChangeStore& changes )
+{GUCEF_TRACE;
+
+    CConverterPack pack;
+    if ( !call.FindRequestPack( pack, true ) )
+        return call.result.status;
+    CORE::CString targetVfs;
+    CORE::CString rooted;
+    if ( !ResolveRigEdit( call, pack, targetVfs, rooted ) )
+        return call.result.status;
+    if ( call.request.apply )
+        return Apply( call, changes, targetVfs );
+
+    const CORE::CDataNode* given = call.GetNodeArgument( "document" );
+    if ( GUCEF_NULL == given || GUCEF_DATATYPE_ARRAY == given->GetNodeType() )
+        return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "rigedit_write needs the document (an object)" );
+    CORE::CDataNode tree( *given );
+    tree.SetName( CORE::CString::Empty );
+    tree.SetNodeType( GUCEF_DATATYPE_OBJECT );
+
+    // the document as the converter reads it: an older version is upgraded, a newer one or an unknown operation refused
+    ASSETCONVERTER::CRigEditDocument document;
+    CORE::CString problem;
+    if ( !document.SetTree( tree, problem ) )
+        return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "the rig edit document cannot be used: " + problem );
+    const CORE::CString content = ASSETCONVERTER::CCanonicalJson::ToJson( document.GetTree() );
+    if ( content.ByteSize() > (UInt32) MaxRigEditDocumentBytes + 1 )
+        return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "the rig edit document has more than " + CORE::ToString( (UInt32) MaxRigEditDocumentBytes ) +
+                          " bytes: weight sets that large need the binary sidecar, which this converter does not read yet" );
+
+    // the asset must be one the pack converts
+    ASSETCONVERTER::CAssetPipelineOptions options;
+    options.assetGlobs.push_back( call.request.assetPath );
+    ASSETCONVERTER::CAssetPipeline pipeline;
+    ASSETCONVERTER::CAssetPackPlan plan;
+    pipeline.PlanPack( pack.manifest, options, plan );
+    if ( GUCEF_NULL == plan.FindEntry( call.request.assetPath ) )
+        return call.Fail( CPipelineOperationCall::ErrorNotFound, "the asset " + call.request.assetPath + " is not one the pack converts" );
+
+    CORE::CString::StringVector warnings;
+    const CORE::CString named = document.GetAsset();
+    if ( !named.IsNULLOrEmpty() && named != call.request.assetPath )
+        warnings.push_back( "the document names the asset " + named + ", it is written for " + call.request.assetPath );
+    if ( GUCEF_NULL == document.GetBase() )
+        warnings.push_back( "the document has no base: a change of the source is not noticed" );
+    const ASSETSTORE::TAssetStoreStatus status = Preview( call, changes, targetVfs, rooted, content, false, warnings );
+    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != status )
+        return status;
+    CORE::CDataNode& answer = call.Document();
+    answer.SetAttribute( "version", document.GetVersion() );
+    answer.SetAttribute( "operations", document.GetOperationCount() );
+    // the document is a dependency of the asset: other bytes convert it again
+    answer.SetAttribute( "wouldReimport", answer.GetAttributeValueOrChildValueByName( "newDigest" ).AsString( CORE::CString::Empty, true ) !=
+                                          answer.GetAttributeValueOrChildValueByName( "baseDigest" ).AsString( CORE::CString::Empty, true ) );
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+ASSETSTORE::TAssetStoreStatus
+CPipelineAuthoringOperations::RigEditRemove( CPipelineOperationCall& call, CPendingChangeStore& changes )
+{GUCEF_TRACE;
+
+    CConverterPack pack;
+    if ( !call.FindRequestPack( pack, true ) )
+        return call.result.status;
+    CORE::CString targetVfs;
+    CORE::CString rooted;
+    if ( !ResolveRigEdit( call, pack, targetVfs, rooted ) )
+        return call.result.status;
+    if ( call.request.apply )
+        return Apply( call, changes, targetVfs );
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( targetVfs ) )
+        return call.Fail( CPipelineOperationCall::ErrorNotFound, "the asset " + call.request.assetPath + " has no rig edit document" );
+    CORE::CString::StringVector warnings;
+    return Preview( call, changes, targetVfs, rooted, CORE::CString::Empty, true, warnings );
 }
 
 /*-------------------------------------------------------------------------*/

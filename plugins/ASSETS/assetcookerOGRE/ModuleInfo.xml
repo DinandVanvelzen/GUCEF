@@ -20,6 +20,7 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRE" />
@@ -34,6 +35,7 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefANIMATION" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="pluginglueOGRE" />
             <Dependency Name="Ogre" />

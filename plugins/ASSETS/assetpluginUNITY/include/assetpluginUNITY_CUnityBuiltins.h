@@ -103,7 +103,7 @@ class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityBuiltins
      *  Whether the ID is one of the objects of the root of a model in the later ID scheme, in which the IDs of the
      *  objects of a model file are computed from their names, so that the root ("//RootNode") of every model has the
      *  same IDs: GameObject 919132149155446097, Transform -8679921383154817045, MeshRenderer -7511558181221131132
-     *  (observed in packages; the IDs of other objects of such models are not known without their table)
+     *  (the IDs of other objects of such models are not known without their table)
      */
     static bool IsModelRootObjectId( Int64 fileId );
 

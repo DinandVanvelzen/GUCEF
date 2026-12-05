@@ -60,7 +60,7 @@ namespace ASSETCONVERTER {
  *  references.json of a cook profile: every cooked file with the asset it was cooked for and the files it references
  *  (a scene its meshes, a mesh its materials and skeleton, a material its textures). Paths are relative to the folder
  *  of the profile, sorted. Built from the cooked files of a report (CConversionReportFile with the profile). The member
- *  "assets" holds the normalized relations of the converted assets translated to cooked files (converter design 5.8.5).
+ *  "assets" holds the normalized relations of the converted assets translated to cooked files.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CReferenceGraph
 {
@@ -73,7 +73,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CReferenceGraph
     };
     typedef GUCEF::map< CORE::CString, SFile > TFileMap;
 
-    /** A normalized relation of an asset (converter design 5.8) with the cooked files of its target in the profile */
+    /** A normalized relation of an asset with the cooked files of its target in the profile */
     struct SRelation
     {
         CAssetReference relation;                   /**< target as a path in the pack */

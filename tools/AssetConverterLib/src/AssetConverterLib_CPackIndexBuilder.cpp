@@ -59,6 +59,11 @@
 #define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
 #endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H
+#include "AssetConverterLib_CPackIndexClipRecords.h"
+#define ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H
+#endif /* ASSETCONVERTERLIB_CPACKINDEXCLIPRECORDS_H ? */
+
 #include "AssetConverterLib_CPackIndexBuilder.h"
 
 /*-------------------------------------------------------------------------//
@@ -353,11 +358,30 @@ CPackIndexBuilder::BuildStructure( const CAssetPackListing& listing, const CAsse
     for ( size_t i=0; i<document.resources.size(); ++i )
         std::sort( document.resources[ i ].metadataFiles.begin(), document.resources[ i ].metadataFiles.end() );
 
+    // the clip records are no files of the listing: they stay while the asset they came from is unchanged
+    size_t keptClips = 0;
+    if ( GUCEF_NULL != previous )
+    {
+        for ( size_t i=0; i<previous->resources.size(); ++i )
+        {
+            const CPackIndexResource& record = previous->resources[ i ];
+            if ( !CPackIndexClipRecords::IsClip( record ) )
+                continue;
+            const CORE::CString source = CPackIndexClipRecords::GetSourcePath( record );
+            TIndexMap::const_iterator found = indexByPath.find( source );
+            TPreviousMap::const_iterator before = previousByPath.find( source );
+            if ( found == indexByPath.end() || before == previousByPath.end() || (*before).second->size != document.resources[ (*found).second ].size )
+                continue;
+            document.resources.push_back( record );
+            ++keptClips;
+        }
+    }
+
     document.counts.noise = noise;
     document.counts.metadata = (UInt32) metadataPaths.size();
     document.levels.clear();
     document.AddLevel( CPackIndexDocument::LevelStructure );
-    if ( GUCEF_NULL != previous && m_keptCount == document.resources.size() && previous->resources.size() == document.resources.size() )
+    if ( GUCEF_NULL != previous && m_keptCount + keptClips == document.resources.size() && previous->resources.size() == document.resources.size() )
         for ( size_t l=0; l<previous->levels.size(); ++l )
             document.AddLevel( previous->levels[ l ] );
     document.UpdateSummaries();

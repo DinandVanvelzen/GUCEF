@@ -415,7 +415,7 @@ CGltfSceneWriter::WriteNodes( void )
         }
         if ( IsLowerLodLevel( (UInt32) n ) )
             extras.SetAttribute( "gucefParent", (Int32) node.parent );
-        // glTF has no particles: the system is in the "particles" list of the sidecar (design section 5.7.1)
+        // glTF has no particles: the system is in the "particles" list of the sidecar
         if ( node.particleSystem >= 0 )
             extras.SetAttribute( "gucefParticleSystem", node.particleSystem );
         if ( extras.GetAttCount() > 0 || extras.HasChildren() )

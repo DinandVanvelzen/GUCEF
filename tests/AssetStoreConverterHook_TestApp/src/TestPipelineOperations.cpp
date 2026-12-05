@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <stdlib.h>
+#include <algorithm>
 
 #ifndef GUCEF_PLATFORM_H
 #include "gucef_platform.h"
@@ -132,6 +133,11 @@
 #include "AssetStoreConverterHook.h"
 #define ASSETSTORECONVERTERHOOK_H
 #endif /* ASSETSTORECONVERTERHOOK_H ? */
+
+#ifndef ASSETCONVERTERLIB_CIMPORTACTIVITYLOG_H
+#include "AssetConverterLib_CImportActivityLog.h"
+#define ASSETCONVERTERLIB_CIMPORTACTIVITYLOG_H
+#endif /* ASSETCONVERTERLIB_CIMPORTACTIVITYLOG_H ? */
 
 #ifndef TESTHOOKSUPPORT_H
 #include "TestHookSupport.h"
@@ -425,6 +431,416 @@ WritePacks( void )
     const CString crlf = ManifestJson( "crlf", "plain", "crlf" ).ReplaceSubstr( ", \"", ",\r\n  \"" );
     ok = WriteVfsFile( base + "/manifests/crlf.assetpack.json", crlf + "\r\n" ) && ok;
     return ok;
+}
+
+/**
+ *  A deterministic lock stall inside a run of the converter: the test thread holds 'lock', a plugin that passes it on the
+ *  thread of a job waits a short time and ends in a timeout_exception, as any lock wait that runs out
+ */
+struct SConverterStall
+{
+    MT::CMutex lock;
+    UInt32 passes;
+
+    SConverterStall( void ) : lock(), passes( 0 ) {}
+
+    void Pass( void )
+    {
+        ++passes;
+        MT::CScopeMutex pass( lock, 100 );
+    }
+};
+
+/** The cooker of the tests as the target "teststall": every cook passes the stall first, on the thread of the run */
+class CStallingCooker : public CPipelineTestCooker
+{
+    public:
+
+    explicit CStallingCooker( SConverterStall& stall ) : CPipelineTestCooker(), m_stall( stall ) {}
+
+    virtual CString GetTargetName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "teststall"; }
+
+    virtual bool Cook( const CString& intermediateDir, const CString& outDir,
+                       const ASSETCONVERTER::CCookSettings& settings, ASSETCONVERTER::CConversionReport& report ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        m_stall.Pass();
+        return CPipelineTestCooker::Cook( intermediateDir, outDir, settings, report );
+    }
+
+    private:
+
+    SConverterStall& m_stall;
+};
+
+/** A validator, "teststallvalidator": every validation passes the stall first, on the thread of the task of the asset */
+class CStallingValidator : public ASSETCONVERTER::CIAssetValidator
+{
+    public:
+
+    explicit CStallingValidator( SConverterStall& stall ) : ASSETCONVERTER::CIAssetValidator(), m_stall( &stall ) {}
+
+    virtual CString GetName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "teststallvalidator"; }
+    virtual UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE { return 1; }
+
+    virtual bool Validate( const ASSETCONVERTER::CAssetScene& scene, const CDataNode& settings, ASSETCONVERTER::CConversionReport& report ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        m_stall->Pass();
+        return true;
+    }
+
+    private:
+
+    SConverterStall* m_stall;
+};
+
+/** The cooker of the tests as the target "testthrow": every cook ends in an exception that is no timeout */
+class CThrowingCooker : public CPipelineTestCooker
+{
+    public:
+
+    CThrowingCooker( void ) : CPipelineTestCooker() {}
+
+    virtual CString GetTargetName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "testthrow"; }
+
+    virtual bool Cook( const CString& intermediateDir, const CString& outDir,
+                       const ASSETCONVERTER::CCookSettings& settings, ASSETCONVERTER::CConversionReport& report ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        throw std::runtime_error( "the cooker of the test throws" );
+    }
+};
+
+/** An importer that imports nothing: the index of a pack and the recognition of a pack pass the stall, both on the thread of the run */
+class CStallingImporter : public ASSETCONVERTER::CIAssetImporter
+{
+    public:
+
+    explicit CStallingImporter( SConverterStall& stall ) : ASSETCONVERTER::CIAssetImporter(), m_stall( &stall ) {}
+
+    virtual CString GetName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "teststall"; }
+    virtual UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE { return 1; }
+    virtual bool CanImport( const CString& vfsPath, ASSETCONVERTER::CAssetPackContext& context ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
+    virtual bool Import( const CString& vfsPath, ASSETCONVERTER::CAssetPackContext& context, ASSETCONVERTER::CAssetScene& out, ASSETCONVERTER::CConversionReport& report ) GUCEF_VIRTUAL_OVERRIDE { return false; }
+
+    virtual bool IndexPack( ASSETCONVERTER::CAssetPackContext& context ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        m_stall->Pass();
+        return true;
+    }
+
+    virtual bool RecognisePack( const ASSETCONVERTER::CAssetPackListing& listing, ASSETCONVERTER::CAssetPackProfile& profile ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        m_stall->Pass();
+        return false;
+    }
+
+    private:
+
+    SConverterStall* m_stall;
+};
+
+/** An observer whose progress report meets a busy lock every time */
+class CBusyProgressObserver : public CIAssetConversionObserver
+{
+    public:
+
+    UInt32 progress;
+
+    CBusyProgressObserver( void ) : CIAssetConversionObserver(), progress( 0 ) {}
+
+    virtual bool IsCancelRequested( void ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
+
+    virtual void OnConversionProgress( UInt32 done, UInt32 total, const CString& assetPath ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++progress;
+        throw timeout_exception();
+    }
+};
+
+/** Waits until the job has ended, or says the text when one is given */
+bool
+WaitForStallJob( CIAssetStoreService& service, const CString& jobId, CAssetJobEntry& job, const char* message = GUCEF_NULL )
+{
+    for ( UInt32 waited=0; waited<60000; waited+=5 )
+    {
+        if ( ASSETSTORE_STATUS_OK == service.GetJob( jobId, job ) && ( job.IsEnded() || ( GUCEF_NULL != message && job.message.HasSubstr( message ) >= 0 ) ) )
+            return true;
+        PumpFor( 5 );
+    }
+    return false;
+}
+
+/** Starts the job while the stall is held, lets go once the job says that it runs again ('ranAgain') or has ended, and waits for its end */
+bool
+RunThroughStall( CIAssetStoreService& service, const CAssetPipelineRequest& request, SConverterStall& stall, bool& ranAgain, CAssetJobEntry& job )
+{
+    ranAgain = false;
+    CAssetServiceResult started;
+    bool ok = false;
+    {
+        MT::CScopeMutex held( stall.lock );
+        ok = ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, request, started ) && WaitForStallJob( service, started.id, job, "runs again" );
+        ranAgain = ok && !job.IsEnded();
+    }
+    ok = ok && WaitForStallJob( service, started.id, job );
+    if ( !ok || ASSETJOB_STATE_DONE != job.state )
+        GUCEF_LOG( LOGLEVEL_NORMAL, "PipelineOperations: stalled " << request.operation << " ended " << ( ok ? job.message : CString( "not at all" ) ) );
+    return ok;
+}
+
+/** Starts the job while the stall is held and keeps holding it until the job has ended */
+bool
+RunIntoStall( CIAssetStoreService& service, const CAssetPipelineRequest& request, SConverterStall& stall, CAssetJobEntry& job )
+{
+    MT::CScopeMutex held( stall.lock );
+    CAssetServiceResult started;
+    return ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, request, started ) && WaitForStallJob( service, started.id, job );
+}
+
+/** Busy locks inside the converter, for the jobs of the service: a run that may be repeated runs again, any other is not repeated */
+void
+RunConverterLockStallTests( CPipelineConverterHook& hook )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    ASSETCONVERTER::CAssetPluginRegistry& plugins = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry();
+    SConverterStall cookStall;
+    SConverterStall importStall;
+    SConverterStall validateStall;
+    plugins.RegisterCooker( ASSETCONVERTER::TAssetCookerPtr( GUCEF_NEW CStallingCooker( cookStall ) ) );
+    plugins.RegisterCooker( ASSETCONVERTER::TAssetCookerPtr( GUCEF_NEW CThrowingCooker() ) );
+    plugins.RegisterValidator( ASSETCONVERTER::TAssetValidatorPtr( GUCEF_NEW CStallingValidator( validateStall ) ) );
+    plugins.RegisterImporter( ASSETCONVERTER::TAssetImporterPtr( GUCEF_NEW CStallingImporter( importStall ) ) );
+    MountFreshDirectory( "pstall", "pstall" );
+
+    const CString base = Base;
+    const CString intermediate = base + "/intermediate/stall";
+    const CString rigEdit = "{ \"format\": \"gucef.rigedit\", \"version\": 1, \"operations\": [] }";
+    const bool written = WriteGltfPack( base + "/packs/stall", "Stall", CString::Empty, 2 ) &&
+                         WriteVfsFile( base + "/manifests/stall.assetpack.json", ManifestJson( "stall", "plain", "stall" ).ReplaceSubstr( "\"testcook\"", "\"teststall\"" ) ) &&
+                         WriteVfsFile( base + "/manifests/stallvalidate.assetpack.json", ManifestJson( "stallvalidate", "plain", "stall", "\"validators\": [ { \"name\": \"teststallvalidator\" } ]" ) ) &&
+                         WriteVfsFile( base + "/manifests/throwcook.assetpack.json", ManifestJson( "throwcook", "plain", "stall" ).ReplaceSubstr( "\"testcook\"", "\"testthrow\"" ) );
+
+    CAssetStoreServiceConfig config;
+    config.implementationId = CAssetStoreServiceConfig::LocalImplementationId;
+    config.primaryStore.locations.clear();
+    CAssetStorageLocation main;
+    main.locationId = "main";
+    main.name = "Main";
+    main.vfsRoot = "pstall/main";
+    config.primaryStore.locations.push_back( main );
+    config.primaryStore.defaultLocationId = "main";
+    config.primaryStore.database.backendName = "vfstables";
+    config.primaryStore.database.database = "pstall/catalogue/db";
+    config.primaryStore.database.backendOptions.SetAllowMultipleValues( false );
+    config.primaryStore.database.backendOptions.Set( "syncWrites", CVariant( "false" ) );
+    config.loadDownloadQueue = false;
+    config.startDownloads = false;
+    config.converterHook = &hook;
+    CLocalAssetStoreService service( config );
+    const bool opened = ASSETSTORE_STATUS_OK == service.Open() && GUCEF_NULL != service.GetPrimaryStore();
+    if ( opened )
+    {
+        CAssetStorageScanSettings scan = service.GetPrimaryStore()->GetStorageScanSettings();
+        scan.settleSeconds = 0;
+        scan.lockRetries = 3;
+        scan.lockRetryDelayMs = 200;
+        service.GetPrimaryStore()->SetStorageScanSettings( scan );
+    }
+
+    CAssetPipelineRequest convert = Request( CAssetPipelineOperations::ConvertPack, "stall" );
+    convert.reimport = true;            // every job converts and cooks, whatever the cache has
+    CAssetPipelineRequest cook = Request( CAssetPipelineOperations::CookPack, "stall" );
+    cook.force = true;
+    CAssetPipelineRequest file = Request( CAssetPipelineOperations::ConvertFile );
+    file.sourcePath = "packs:stall/Models/SM_Tri_01.gltf";
+    file.cookTargets.push_back( "teststall" );
+    file.force = true;
+    file.arguments.SetAttribute( "licenceRecordId", "plain" );
+
+    GUCEF_TESTFW_TESTCASE( "Lock stall: convert_pack, cook_pack, validate_pack and convert_file with a jobKey that meet a busy lock inside the converter run again and finish; no lock of the intermediate stays, the rig edit document and the activity log are there" )
+        try
+        {
+            ASSERT_TRUE( written && opened );
+            ASSERT_TRUE( WriteVfsFile( intermediate + "/authored/keep.rigedit.json", rigEdit ) );
+            bool ranAgain = false;
+            CAssetJobEntry job;
+            CAssetServiceDocument result;
+
+            UInt32 passes = cookStall.passes;
+            ASSERT_TRUE( RunThroughStall( service, convert, cookStall, ranAgain, job ) );
+            ASSERT_TRUE( ranAgain && ASSETJOB_STATE_DONE == job.state && cookStall.passes >= passes + 2 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetJobResult( job.jobId, CString::Empty, CString::Empty, 0, result ) && BAttr( &result.document, "clean" ) );
+
+            passes = cookStall.passes;
+            ASSERT_TRUE( RunThroughStall( service, cook, cookStall, ranAgain, job ) );
+            ASSERT_TRUE( ranAgain && ASSETJOB_STATE_DONE == job.state && cookStall.passes >= passes + 2 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetJobResult( job.jobId, CString::Empty, CString::Empty, 0, result ) && BAttr( &result.document, "clean" ) );
+
+            ASSERT_TRUE( RunThroughStall( service, Request( CAssetPipelineOperations::ValidatePack, "stall" ), importStall, ranAgain, job ) );
+            ASSERT_TRUE( ranAgain && ASSETJOB_STATE_DONE == job.state );
+
+            CAssetPipelineRequest keyed = file;
+            keyed.arguments.SetAttribute( "jobKey", "stalljob" );
+            ASSERT_TRUE( RunThroughStall( service, keyed, cookStall, ranAgain, job ) );
+            ASSERT_TRUE( ranAgain && ASSETJOB_STATE_DONE == job.state );
+
+            ASSERT_FALSE( vfs.FileExists( intermediate + "/.lock" ) );
+            ASSERT_FALSE( vfs.FileExists( base + "/work/adhoc/stalljob/intermediate/.lock" ) );
+            ASSERT_TRUE( vfs.FileExists( ASSETCONVERTER::CImportActivityLog::GetLogPath( intermediate ) ) );
+            ASSERT_TRUE( rigEdit == ReadVfsText( intermediate + "/authored/keep.rigedit.json" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Lock stall: a busy lock in the tasks of the assets (the conversion phase) reaches the job, which runs again and finishes; no lock of the intermediate stays" )
+        try
+        {
+            ASSERT_TRUE( written && opened );
+            CAssetPipelineRequest validating = Request( CAssetPipelineOperations::ConvertPack, "stallvalidate" );
+            validating.reimport = true;
+            bool ranAgain = false;
+            CAssetJobEntry job;
+            CAssetServiceDocument result;
+            ASSERT_TRUE( RunThroughStall( service, validating, validateStall, ranAgain, job ) );
+            ASSERT_TRUE( ranAgain && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetJobResult( job.jobId, CString::Empty, CString::Empty, 0, result ) && BAttr( &result.document, "clean" ) );
+            ASSERT_FALSE( vfs.FileExists( base + "/intermediate/stallvalidate/.lock" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Exception: an exception that is no timeout and ends a run late (in the cooking) fails the operation, for convert_pack and for cook_pack, and the run is not clean" )
+        try
+        {
+            ASSERT_TRUE( written );
+            CAssetServiceDocument result;
+            CAssetPipelineRequest converting = Request( CAssetPipelineOperations::ConvertPack, "throwcook" );
+            converting.reimport = true;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK != Run( hook, converting, result ) && !BAttr( &result.document, "clean" ) );
+            CAssetPipelineRequest cooking = Request( CAssetPipelineOperations::CookPack, "throwcook" );
+            cooking.force = true;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK != Run( hook, cooking, result ) && !BAttr( &result.document, "clean" ) );
+            ASSERT_FALSE( vfs.FileExists( base + "/intermediate/throwcook/.lock" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Lock stall: a lock inside the converter that stays busy ends the job after the bounded runs; a cancel ends the wait; convert_file without a jobKey is not run again; the locks of the run are let go of" )
+        try
+        {
+            bool ranAgain = false;
+            CAssetJobEntry job;
+            UInt32 passes = cookStall.passes;
+            ASSERT_TRUE( RunIntoStall( service, convert, cookStall, job ) );
+            ASSERT_TRUE( ASSETJOB_STATE_FAILED == job.state && job.message.HasSubstr( "stayed busy" ) >= 0 && cookStall.passes == passes + 4 );
+
+            {
+                MT::CScopeMutex held( cookStall.lock );
+                CAssetServiceResult started;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, convert, started ) );
+                ASSERT_TRUE( WaitForStallJob( service, started.id, job, "runs again" ) && !job.IsEnded() );
+                CAssetServiceResult control;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.ControlJob( CString::Empty, started.id, ASSETJOB_ACTION_CANCEL, control ) );
+                ASSERT_TRUE( WaitForStallJob( service, started.id, job ) && ASSETJOB_STATE_CANCELLED == job.state );
+            }
+
+            passes = cookStall.passes;
+            ASSERT_TRUE( RunIntoStall( service, file, cookStall, job ) );
+            ASSERT_TRUE( ASSETJOB_STATE_FAILED == job.state && cookStall.passes == passes + 1 );
+
+            // the cook lock of the process and the lock of the intermediate are free: the next run cooks
+            ASSERT_TRUE( RunThroughStall( service, cook, importStall, ranAgain, job ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_FALSE( vfs.FileExists( intermediate + "/.lock" ) );
+            ASSERT_TRUE( rigEdit == ReadVfsText( intermediate + "/authored/keep.rigedit.json" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Lock stall: a progress report that meets a busy lock is dropped, the run it is about goes on and ends clean" )
+        const CConverterHookSettings original = hook.GetSettings();
+        try
+        {
+            CConverterHookSettings one = original;
+            one.threads = 1;
+            hook.SetSettings( one );
+            CBusyProgressObserver observer;
+            CAssetServiceDocument result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, convert, result, &observer ) );
+            ASSERT_TRUE( BAttr( &result.document, "clean" ) && 2 == observer.progress );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        hook.SetSettings( original );
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Lock stall: an index job whose converter meets a busy lock runs again, for the packs without an index, those of the storage and one pack; a storage scan lists the index it could not make and goes on" )
+        try
+        {
+            ASSERT_TRUE( opened );
+            CPrimaryAssetStore& store = *service.GetPrimaryStore();
+            ASSERT_TRUE( WriteGltfPack( "pstall/main/original/SelfVendor/Stall One", "Stall One", "{ \"name\": \"CC BY 4.0\" }", 1 ) );
+            ASSERT_TRUE( WriteGltfPack( "pstall/main/original/SelfVendor/Stall Two", "Stall Two", "{ \"name\": \"CC BY 4.0\" }", 2 ) );
+
+            // the scan makes no run again for the index of a pack: its next run would not make that index
+            CAssetJobEntry job;
+            UInt32 passes = importStall.passes;
+            ASSERT_TRUE( RunIntoStall( service, Request( CAssetPipelineOperations::ScanStorage ), importStall, job ) );
+            ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state && importStall.passes == passes + 2 );
+            CAssetPackRecord pack;
+            CString assetPath;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.FindPackOfVfsPath( "pstall/main/original/SelfVendor/Stall One/Models/SM_Tri_01.gltf", pack, assetPath ) );
+            CAssetPackIndexInfo info;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK != store.GetPackIndexInfo( pack.packId, false, info ) || info.documentPath.IsNULLOrEmpty() );
+
+            bool ranAgain = false;
+            CAssetServiceDocument result;
+            CAssetPipelineRequest missing = Request( CAssetPipelineOperations::IndexPack );
+            missing.arguments.SetAttribute( "missing", "true" );
+            ASSERT_TRUE( RunThroughStall( service, missing, importStall, ranAgain, job ) );
+            ASSERT_TRUE( ranAgain && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetJobResult( job.jobId, CString::Empty, CString::Empty, 0, result ) );
+            ASSERT_TRUE( 2 == UAttr( &result.document, "packsBuilt" ) && 0 == UAttr( &result.document, "packsFailed" ) );
+
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPackIndexInfo( pack.packId, false, info ) && !info.documentPath.IsNULLOrEmpty() );
+            ASSERT_TRUE( vfs.DeleteFile( info.documentPath, true ) );
+            CAssetPipelineRequest fromStorage = Request( CAssetPipelineOperations::IndexPack );
+            fromStorage.arguments.SetAttribute( "fromStorage", "true" );
+            ASSERT_TRUE( RunThroughStall( service, fromStorage, importStall, ranAgain, job ) );
+            ASSERT_TRUE( ranAgain && ASSETJOB_STATE_DONE == job.state && vfs.FileExists( info.documentPath ) );
+
+            CAssetPipelineRequest one = Request( CAssetPipelineOperations::IndexPack, pack.packId );
+            one.arguments.SetAttribute( "reindex", "true" );
+            ASSERT_TRUE( RunThroughStall( service, one, importStall, ranAgain, job ) );
+            ASSERT_TRUE( ranAgain && ASSETJOB_STATE_DONE == job.state );
+
+            ASSERT_TRUE( RunIntoStall( service, one, importStall, job ) );
+            ASSERT_TRUE( ASSETJOB_STATE_FAILED == job.state && job.message.HasSubstr( "stayed busy" ) >= 0 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    service.Close();
+    plugins.UnregisterImporter( "teststall" );
+    plugins.UnregisterCooker( "teststall" );
+    plugins.UnregisterCooker( "testthrow" );
+    plugins.UnregisterValidator( "teststallvalidator" );
+    UnmountDirectory( "pstall" );
 }
 
 }
@@ -993,6 +1409,69 @@ PerformPipelineOperationTests( void )
             remove.apply = false;
             remove.changeToken.Clear();
             ASSERT_TRUE( "not-found" == ( Run( hook, remove, result ), ErrorCode( result ) ) );
+
+            // the rig edits of an asset: a document beside its sidecar in the intermediate, checked as the converter reads it
+            const CString rigPath = CString( Base ) + "/intermediate/plain/Models/SM_Tri_01.rigedit.json";
+            CAssetPipelineRequest rigWrite = Request( CAssetPipelineOperations::RigEditWrite, "plain" );
+            rigWrite.assetPath = "Models/SM_Tri_01.gltf";
+            SetJsonArgument( rigWrite, "document", "{ \"format\": \"gucef.rigedit\", \"version\": 99, \"operations\": [] }" );
+            ASSERT_TRUE( "invalid-arguments" == ( Run( hook, rigWrite, result ), ErrorCode( result ) ) );
+            SetJsonArgument( rigWrite, "document", "{ \"format\": \"gucef.rigedit\", \"version\": 1, \"operations\": [ { \"id\": 1, \"op\": \"teleportBone\" } ] }" );
+            ASSERT_TRUE( "invalid-arguments" == ( Run( hook, rigWrite, result ), ErrorCode( result ) ) );
+            const CString rigDocument = "{ \"format\": \"gucef.rigedit\", \"version\": 1, \"asset\": \"Models/SM_Tri_01.gltf\", \"operations\": [ "
+                "{ \"id\": 1, \"op\": \"addBone\", \"name\": \"Spine\", \"role\": \"body.spine\", \"bindWorld\": { \"t\": [ 0, 0.5, 0 ] } }, "
+                "{ \"id\": 2, \"op\": \"addChain\", \"attach\": \"Spine\", \"role\": \"serpent.chain\", \"joints\": [ "
+                "{ \"name\": \"Tail_01\", \"bindWorld\": { \"t\": [ 0, 0.5, -0.5 ] } }, { \"name\": \"Tail_02\", \"bindWorld\": { \"t\": [ 0, 0.5, -1 ] } } ] } ] }";
+            SetJsonArgument( rigWrite, "document", rigDocument );
+            CAssetPipelineRequest notInPack = rigWrite;
+            notInPack.assetPath = "Models/NoSuchModel.gltf";
+            ASSERT_TRUE( "not-found" == ( Run( hook, notInPack, result ), ErrorCode( result ) ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, rigWrite, result ) && !BAttr( &result.document, "exists" ) && BAttr( &result.document, "wouldReimport" ) );
+            ASSERT_TRUE( "intermediate:plain/Models/SM_Tri_01.rigedit.json" == Attr( &result.document, "target" ) && 2 == UAttr( &result.document, "operations" ) );
+            ASSERT_TRUE( 1 == Count( &result.document, "warnings" ) && !vfs.FileExists( rigPath ) );
+            rigWrite.apply = true;
+            rigWrite.changeToken = result.changeToken;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, rigWrite, result ) && BAttr( &result.document, "written" ) && vfs.FileExists( rigPath ) );
+
+            // convert_pack of that asset applies them: the sidecar has the roles, the pack index the document, the tag and the bones
+            CAssetPipelineRequest convertOne = Request( CAssetPipelineOperations::ConvertPack, "plain" );
+            convertOne.assets.push_back( "Models/SM_Tri_01.gltf" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, convertOne, result ) );
+            CDataNode sidecar;
+            ASSERT_TRUE( ASSETCONVERTER::CCanonicalJson::Load( CString( Base ) + "/intermediate/plain/Models/SM_Tri_01.conversion.json", sidecar ) );
+            const CDataNode* roles = Child( Child( &sidecar, "rig" ), "roles" );
+            ASSERT_TRUE( "body.spine" == Attr( roles, "Spine" ) && "serpent.chain" == Attr( roles, "Tail_01" ) );
+            ASSERT_TRUE( 2 == UAttr( Child( Child( &sidecar, "rig" ), "edits" ), "applied" ) && 4 == UAttr( Child( &sidecar, "summary" ), "bones" ) );
+            ASSETCONVERTER::CPackIndexReader indexReader;
+            ASSETCONVERTER::CPackIndexDocument index;
+            ASSERT_TRUE( ASSETCONVERTER::CPackIndexReader::RESULT_OK == indexReader.Read( CString( Base ) + "/intermediate/plain", index ) );
+            const ASSETCONVERTER::CPackIndexResource* record = index.FindResourceByPath( "Models/SM_Tri_01.gltf" );
+            UInt64 bones = 0;
+            ASSERT_TRUE( GUCEF_NULL != record && record->GetStat( "bones", bones ) && 4 == bones );
+            ASSERT_TRUE( GUCEF_NULL != record && record->metadataFiles.end() != std::find( record->metadataFiles.begin(), record->metadataFiles.end(), CString( "Models/SM_Tri_01.rigedit.json" ) ) );
+            ASSERT_TRUE( GUCEF_NULL != record && record->tags.end() != std::find( record->tags.begin(), record->tags.end(), ASSETCONVERTER::CRigEditPostProcessor::IndexTag ) );
+            CAssetPipelineRequest readRig = Request( CAssetPipelineOperations::ReadResource, "plain" );
+            readRig.arguments.SetAttribute( "uri", "assettools://packs/plain/assets/Models/SM_Tri_01.gltf/rigedit" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, readRig, result ) );
+
+            CAssetPipelineRequest rigRemove = Request( CAssetPipelineOperations::RigEditRemove, "plain" );
+            rigRemove.assetPath = "Models/SM_Tri_01.gltf";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, rigRemove, result ) && vfs.FileExists( rigPath ) );
+            rigRemove.apply = true;
+            rigRemove.changeToken = result.changeToken;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, rigRemove, result ) && BAttr( &result.document, "removed" ) && !vfs.FileExists( rigPath ) );
+            ASSERT_TRUE( 0 == Attr( &result.document, "history" ).HasSubstr( "history:intermediate/plain/Models/SM_Tri_01.rigedit.json/", true ) );
+            rigRemove.apply = false;
+            rigRemove.changeToken.Clear();
+            ASSERT_TRUE( "not-found" == ( Run( hook, rigRemove, result ), ErrorCode( result ) ) );
+            // the next conversion of the asset is without the rig edits, and the index record loses the document and the tag
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, convertOne, result ) );
+            ASSERT_TRUE( ASSETCONVERTER::CCanonicalJson::Load( CString( Base ) + "/intermediate/plain/Models/SM_Tri_01.conversion.json", sidecar ) && GUCEF_NULL == Child( &sidecar, "rig" ) );
+            ASSERT_TRUE( ASSETCONVERTER::CPackIndexReader::RESULT_OK == indexReader.Read( CString( Base ) + "/intermediate/plain", index ) );
+            record = index.FindResourceByPath( "Models/SM_Tri_01.gltf" );
+            ASSERT_TRUE( GUCEF_NULL != record && record->tags.end() == std::find( record->tags.begin(), record->tags.end(), ASSETCONVERTER::CRigEditPostProcessor::IndexTag ) );
+            ASSERT_TRUE( GUCEF_NULL != record && record->metadataFiles.end() == std::find( record->metadataFiles.begin(), record->metadataFiles.end(), CString( "Models/SM_Tri_01.rigedit.json" ) ) );
+
             // licence records are never written: there is no operation for them and the licences root refuses writes
             ASSERT_FALSE( settings.roots[ 2 ].AllowsWrites() );
         }
@@ -1414,6 +1893,8 @@ PerformPipelineOperationTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END;
+
+    RunConverterLockStallTests( hook );
 
     plugins.UnregisterCooker( "testcook" );
     plugins.UnregisterValidator( "testslow" );

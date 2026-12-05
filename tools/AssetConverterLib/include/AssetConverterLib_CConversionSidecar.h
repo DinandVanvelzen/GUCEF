@@ -76,9 +76,12 @@ class CAssetPackContext;
  *  - "particles" (only when the asset has particle systems): every CAssetParticleSystem with "node" and "nodeIndex",
  *    the node it is attached to (the glTF node has "gucefParticleSystem" with the index into this list in its extras);
  *  - "lossySteps": every approximation and skipped item of the report of the asset;
+ *  - "rig" (only when the asset has rig facts, CAssetScene::rig): "roles" (bone name to role) and "edits" (the rig edit
+ *    document that was applied and the outcome of each operation, CRigEditPostProcessor) and "animation" (the
+ *    skeletons, rig mappings and clips written for a skinned asset, CAssetAnimationExporter);
  *  - "summary": counts, bounds, bones and clips (CAssetSceneSummary), for the fidelity tests;
  *  - "dependencies": the files the import read besides the source (paths in the pack);
- *  - "relations": the normalized relations of the asset (converter design section 5.8, CAssetReference), targets as paths
+ *  - "relations": the normalized relations of the asset (CAssetReference), targets as paths
  *    in the pack, in the canonical order.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar

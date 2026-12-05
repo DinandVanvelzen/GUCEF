@@ -50,7 +50,7 @@ namespace ASSETCONVERTER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The redo flags of section 5 of the design: nothing is the default, and each flag names the step it invalidates */
+/** The redo flags of the pack index: nothing is the default, and each flag names the step it invalidates */
 class ASSETCONVERTERLIB_PUBLIC_CPP CPackRedoRequest
 {
     public:

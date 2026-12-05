@@ -51,7 +51,7 @@ namespace ASSETSTORECONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A previewed write of the authoring operations (section 7.4 of the asset tools design), waiting for its apply: the
+ *  A previewed write of the authoring operations, waiting for its apply: the
  *  single use change token, who may apply it (the principal of the preview), what it writes (the operation, the
  *  target, the arguments it was made from), the digest of the target when it was previewed and the digest and content
  *  it will have, and when the token expires.

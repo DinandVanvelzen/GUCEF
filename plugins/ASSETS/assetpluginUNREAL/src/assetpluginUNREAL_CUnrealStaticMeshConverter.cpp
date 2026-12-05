@@ -51,8 +51,8 @@ MATH::CCoordinateSystem
 CUnrealStaticMeshConverter::GetCoordinateSystem( void )
 {GUCEF_TRACE;
 
-    // The models of the packs in the owned corpus (the POLYGON Shops project) are the same models as the Godot and FBX forms of the pack, and
-    // coincide with those after the swap of Y and Z: X to the right, Z up, the front of a model toward -Y. This is the form in which the
+    // The models of Unreal packs coincide with the Godot and FBX forms of the same models after the swap of Y and Z:
+    // X to the right, Z up, the front of a model toward -Y. This is the form in which the
     // engine receives models that were modelled with a +Z front (the Unity and Godot habit), not the +X forward axis of the engine itself.
     return MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_NEGATIVE_Y, 100.0 );
 }

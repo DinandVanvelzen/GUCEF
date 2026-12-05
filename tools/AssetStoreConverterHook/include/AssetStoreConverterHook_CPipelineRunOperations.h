@@ -51,13 +51,14 @@ namespace ASSETSTORECONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The operations of the pipeline that run it, the jobs of the tools (section 6.3 of the asset tools design):
+ *  The operations of the pipeline that run it, the jobs of the tools:
  *  convert_pack, convert_file (a scratch pack below the first work root), cook_pack (cook only, from the intermediate)
  *  and validate_pack (validate only: nothing is written). Each runs CAssetPipeline::RunPack() on the calling thread, the
  *  thread of the job, with the observer of the call for progress and cancellation, after the checks that refuse a run
  *  before it starts: the folders of the manifest (path-refused), the licence record (licence-refused) and the lock of
  *  the intermediate (busy, with its holder). A cancelled run answers CANCELLED; the cache entries of the assets that
  *  were done make the next run resume. A run whose assets failed is not a failed job: its document groups the failures.
+ *  A run that an exception ended is a failed job (a busy lock: a delay, see CPipelineOperationRunner::IsRunAgainOnLockTimeout()).
  */
 class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineRunOperations
 {

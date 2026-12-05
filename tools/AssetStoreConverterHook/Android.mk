@@ -23,6 +23,7 @@ LOCAL_MODULE_FILENAME := libAssetStoreConverterHook
 
 LOCAL_SRC_FILES := \
   src/AssetStoreConverterHook.cpp \
+  src/AssetStoreConverterHook_CClipHarvestOperations.cpp \
   src/AssetStoreConverterHook_CConverterHookSettings.cpp \
   src/AssetStoreConverterHook_CConverterLicenceDecision.cpp \
   src/AssetStoreConverterHook_CConverterPack.cpp \
@@ -48,6 +49,7 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../platform/gucefASSETSTORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUTH/include \
   $(MY_MODULE_PATH)/../../platform/gucefCOM/include \

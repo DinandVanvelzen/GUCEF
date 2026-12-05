@@ -103,6 +103,11 @@
 #define TESTHOOKSUPPORT_H
 #endif /* TESTHOOKSUPPORT_H ? */
 
+#ifndef TESTPIPELINECOOKER_H
+#include "TestPipelineCooker.h"
+#define TESTPIPELINECOOKER_H
+#endif /* TESTPIPELINECOOKER_H ? */
+
 #include "TestHookMembers.h"
 
 using namespace GUCEF;
@@ -321,6 +326,79 @@ UInt32
 LeaseCount( const CString& file )
 {
     return VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().GetLeaseCount( "/" + file, CString::Empty );
+}
+
+const char* const FirstModel = "Models/SM_Tri_01.gltf";
+const char* const SecondModel = "Models/SM_Tri_02.gltf";
+
+/** What a plain conversion of the pack did with each of its two models: "cached", "converted", ... */
+bool
+ConvertPlain( CPrimaryAssetStore& store, const CString& packId, const CString& intermediate, CString& first, CString& second )
+{
+    first.Clear();
+    second.Clear();
+    CAssetConversionOutcome outcome;
+    ASSETCONVERTER::CConversionReport report;
+    if ( ASSETSTORE_STATUS_OK != store.ConvertPack( packId, outcome ) || !report.LoadJson( intermediate + "/report.json" ) )
+    {
+        GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "RegenerationCache: " << outcome.message );
+        return false;
+    }
+    const ASSETCONVERTER::CConversionReportEntry* one = report.FindEntry( FirstModel );
+    const ASSETCONVERTER::CConversionReportEntry* two = report.FindEntry( SecondModel );
+    if ( GUCEF_NULL == one || GUCEF_NULL == two )
+        return false;
+    first = ASSETCONVERTER::ToString( one->GetStatus() );
+    second = ASSETCONVERTER::ToString( two->GetStatus() );
+    GUCEF_LOG( LOGLEVEL_NORMAL, "RegenerationCache: plain conversion: " << FirstModel << " " << first << ", " << SecondModel << " " << second );
+    return true;
+}
+
+/** Both models kept; their cache entries name no staging folder and the converted files of the catalogue are there */
+bool
+IsBothCached( CPrimaryAssetStore& store, const CString& packId, const CString& intermediate )
+{
+    CString first;
+    CString second;
+    if ( !ConvertPlain( store, packId, intermediate, first, second ) || "cached" != first || "cached" != second )
+        return false;
+    const char* const models[] = { FirstModel, SecondModel };
+    for ( UInt32 m=0; m<2; ++m )
+    {
+        const CString entry = ReadVfsText( ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( intermediate, models[ m ] ) );
+        if ( entry.IsNULLOrEmpty() || entry.HasSubstr( "/staging/" ) >= 0 )
+        {
+            GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "RegenerationCache: the cache entry of " << models[ m ] << " names a staging folder: " << entry );
+            return false;
+        }
+    }
+    TAssetRecordVector assets;
+    if ( ASSETSTORE_STATUS_OK != store.GetAssets( packId, assets ) )
+        return false;
+    UInt32 converted = 0;
+    for ( size_t a=0; a<assets.size(); ++a )
+    {
+        if ( assets[ a ].convertedPath.IsNULLOrEmpty() )
+            continue;
+        CString vfsPath;
+        CString message;
+        if ( ASSETSTORE_STATUS_OK != store.GetAssetConvertedVfsPath( assets[ a ].assetId, vfsPath, message ) || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) )
+            return false;
+        ++converted;
+    }
+    return 2 == converted;
+}
+
+bool
+RegenerateStored( CIAssetStoreService& service, const CString& operation, const CString& packId, const CString& asset = CString::Empty )
+{
+    CAssetJobEntry job;
+    CAssetServiceDocument result;
+    if ( ASSETSTORE_STATUS_OK != RunStoreJob( service, Regenerate( operation, packId, asset ), job, result ) )
+        return false;
+    if ( ASSETJOB_STATE_DONE != job.state )
+        GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "RegenerationCache: " << job.message );
+    return ASSETJOB_STATE_DONE == job.state;
 }
 
 }
@@ -764,3 +842,160 @@ PerformHookArchiveMemberTests( void )
     UnmountDirectory( "members" );
     CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( MemberPluginGroup );
 }
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformHookRegenerationCacheTests( void )
+{
+    GUCEF_TESTFW_SUITE_SCOPE( "ConverterHook.RegenerationCache" );
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CString dir = MountFreshDirectory( "regencache", "regencachetest" );
+    CreateDirs( CombinePath( dir, "main" ) );
+
+    ASSETCONVERTER::CAssetPluginRegistry& plugins = ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry();
+    ASSETCONVERTER::TAssetCookerPtr cooker( GUCEF_NEW CPipelineTestCooker() );
+    const bool registered = plugins.RegisterCooker( cooker );
+
+    {
+        CPipelineConverterHook hook;
+        CConverterHookSettings hookSettings = hook.GetSettings();
+        hookSettings.cookTarget = "testcook";
+        hook.SetSettings( hookSettings );
+        CAssetStoreServiceConfig config;
+        config.implementationId = CAssetStoreServiceConfig::LocalImplementationId;
+        config.primaryStore.locations.clear();
+        CAssetStorageLocation main;
+        main.locationId = "main";
+        main.name = "Main";
+        main.vfsRoot = "regencachetest/main";
+        config.primaryStore.locations.push_back( main );
+        config.primaryStore.defaultLocationId = "main";
+        config.primaryStore.database.backendName = "vfstables";
+        config.primaryStore.database.database = "regencachetest/catalogue/db";
+        config.primaryStore.database.backendOptions.SetAllowMultipleValues( false );
+        config.primaryStore.database.backendOptions.Set( "syncWrites", CVariant( "false" ) );
+        config.loadDownloadQueue = false;
+        config.startDownloads = false;
+        config.converterHook = &hook;
+        CLocalAssetStoreService service( config );
+        CString packId;
+        CString intermediate;
+
+        GUCEF_TESTFW_TESTCASE( "A plain conversion of a pack that did not change keeps every asset" )
+            try
+            {
+                ASSERT_TRUE( WriteGltfPack( "regencachetest/source/Regen", "Regen Pack", "{ \"name\": \"CC BY 4.0\" }", 2 ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Open() );
+                CPrimaryAssetStore* store = service.GetPrimaryStore();
+                ASSERT_TRUE( GUCEF_NULL != store );
+                CAssetIngestRequest request;
+                request.sourceId = "disk";
+                request.contentPath = "regencachetest/source/Regen";
+                request.keep = "both";
+                CAssetIngestResult result;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store->Ingest( request, result ) && ASSETPACK_STATE_INGESTED == result.state );
+                packId = result.packId;
+                CAssetPackRecord pack;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store->GetPack( packId, pack ) );
+                intermediate = CPackStorageLayout( pack.rootPath ).GetIntermediateFolder( "regencachetest/main", CString::Empty );
+                ASSERT_TRUE( IsBothCached( *store, packId, intermediate ) );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END;
+
+        GUCEF_TESTFW_TESTCASE( "After a regeneration of the intermediate, put in place from its staging folder, a plain conversion keeps every asset" )
+            try
+            {
+                ASSERT_TRUE( RegenerateStored( service, CAssetPipelineOperations::PackRegenerateIntermediate, packId ) );
+                ASSERT_TRUE( IsBothCached( *service.GetPrimaryStore(), packId, intermediate ) );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END;
+
+        GUCEF_TESTFW_TESTCASE( "After a regeneration of the cooked files alone a plain conversion keeps every asset" )
+            try
+            {
+                ASSERT_TRUE( RegenerateStored( service, CAssetPipelineOperations::PackRegenerateTarget, packId ) );
+                ASSERT_TRUE( IsBothCached( *service.GetPrimaryStore(), packId, intermediate ) );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END;
+
+        GUCEF_TESTFW_TESTCASE( "After a regeneration of a rig edited asset a plain conversion keeps it, and a later change or removal of its document is seen" )
+            try
+            {
+                CPrimaryAssetStore& store = *service.GetPrimaryStore();
+                const CString document = intermediate + "/Models/SM_Tri_01.rigedit.json";
+                ASSERT_TRUE( WriteVfsFile( document, CString( "{ \"format\": \"gucef.rigedit\", \"version\": 1, \"operations\": [] }" ) ) );
+                CString first;
+                CString second;
+                ASSERT_TRUE( ConvertPlain( store, packId, intermediate, first, second ) && "cached" != first && "cached" == second );
+                ASSERT_TRUE( RegenerateStored( service, CAssetPipelineOperations::PackRegenerateIntermediate, packId ) );
+                ASSERT_TRUE( vfs.FileExists( document ) );
+                ASSERT_TRUE( IsBothCached( store, packId, intermediate ) );
+
+                // a regeneration of the one asset, then of the cooked files alone
+                ASSERT_TRUE( RegenerateStored( service, CAssetPipelineOperations::AssetRegenerateIntermediate, packId, FirstModel ) );
+                ASSERT_TRUE( IsBothCached( store, packId, intermediate ) );
+                ASSERT_TRUE( RegenerateStored( service, CAssetPipelineOperations::AssetRegenerateTarget, packId, FirstModel ) );
+                ASSERT_TRUE( IsBothCached( store, packId, intermediate ) );
+
+                // changed after a regeneration
+                ASSERT_TRUE( RegenerateStored( service, CAssetPipelineOperations::PackRegenerateIntermediate, packId ) );
+                ASSERT_TRUE( WriteVfsFile( document, CString( "{ \"format\": \"gucef.rigedit\", \"version\": 1, \"operations\": [ ] }\n" ) ) );
+                ASSERT_TRUE( ConvertPlain( store, packId, intermediate, first, second ) && "cached" != first && "cached" == second );
+                ASSERT_TRUE( IsBothCached( store, packId, intermediate ) );
+
+                // removed after a regeneration
+                ASSERT_TRUE( RegenerateStored( service, CAssetPipelineOperations::PackRegenerateIntermediate, packId ) );
+                ASSERT_TRUE( vfs.DeleteFile( document, true ) );
+                ASSERT_TRUE( ConvertPlain( store, packId, intermediate, first, second ) && "cached" != first && "cached" == second );
+                ASSERT_TRUE( IsBothCached( store, packId, intermediate ) );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END;
+
+        GUCEF_TESTFW_TESTCASE( "After a regeneration an output that is gone is made again, of that asset alone" )
+            try
+            {
+                CPrimaryAssetStore& store = *service.GetPrimaryStore();
+                ASSERT_TRUE( RegenerateStored( service, CAssetPipelineOperations::PackRegenerateIntermediate, packId ) );
+                CAssetPackRecord pack;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
+                const CString cooked = CPackStorageLayout( pack.rootPath ).GetCookedFolder( "regencachetest/main", CString::Empty );
+                const CString mesh = cooked + "/desktop/" + packId + "/SM_Tri_01.mesh";
+                ASSERT_TRUE( vfs.FileExists( mesh ) && vfs.DeleteFile( mesh, true ) );
+                CString first;
+                CString second;
+                ASSERT_TRUE( ConvertPlain( store, packId, intermediate, first, second ) && "cached" != first && "cached" == second );
+                ASSERT_TRUE( vfs.FileExists( mesh ) );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END;
+
+        service.Close();
+    }
+
+    if ( registered )
+        plugins.UnregisterCooker( cooker->GetTargetName() );
+    UnmountDirectory( "regencache" );
+}
+
+/*-------------------------------------------------------------------------*/

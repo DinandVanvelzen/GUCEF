@@ -59,7 +59,7 @@ namespace ASSETSTORECONVERTER {
 class CPipelineConverterHook;
 
 /**
- *  The hook operation BuildPackIndex of the pack index design (section 2.11): the pack index of a pack of the store, made
+ *  The hook operation BuildPackIndex: the pack index of a pack of the store, made
  *  with AssetConverterLib, which the store cannot link.
  *
  *  Build() runs the pipeline of the converter with "index only" (CAssetPipeline::RunPack() with indexOnly) on the original

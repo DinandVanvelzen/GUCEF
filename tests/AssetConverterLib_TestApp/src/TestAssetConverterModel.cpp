@@ -23,7 +23,10 @@
 //-------------------------------------------------------------------------*/
 
 #ifndef GUCEF_TESTFW_H
+#include <string.h>
+
 #include "gucef_test_framework.h"
+#include "gucefMT_dvmtoswrap.h"
 #define GUCEF_TESTFW_H
 #endif /* GUCEF_TESTFW_H ? */
 
@@ -183,6 +186,23 @@ PerformAssetConverterModelTests( void )
         volatile Float32 zero = 0.0f;
         ASSERT_TRUE( "null" == CCanonicalJson::FormatFloat32( zero / zero ) );
         ASSERT_TRUE( "\"\\u0001x\"" == CCanonicalJson::QuoteString( CORE::CString( "\x01x" ) ) );
+        // a large value (the base64 array of a weight set of a few thousand vertices) is quoted in time that grows with its size
+        {
+            GUCEF::vector< char > large( 400000, 'A' );
+            large[ 1000 ] = '"';
+            large[ 200000 ] = '\n';
+            large.push_back( '\0' );
+            const CORE::CString value( &large[ 0 ], (UInt32) large.size(), true );
+            const UInt64 start = MT::PrecisionTickCount();
+            const CORE::CString quoted = CCanonicalJson::QuoteString( value );
+            const UInt64 resolution = MT::PrecisionTimerResolution();
+            const UInt64 elapsedInMs = 0 == resolution ? 0 : ( MT::PrecisionTickCount() - start ) * 1000 / resolution;
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Canonical JSON: a value of 400000 characters was quoted in " << elapsedInMs << " ms" );
+            ASSERT_TRUE( elapsedInMs < 2000 );
+            ASSERT_TRUE( 400000 + 2 + 2 == quoted.ByteSize() - 1 );
+            ASSERT_TRUE( '"' == quoted.C_String()[ 0 ] && '"' == quoted.C_String()[ quoted.ByteSize() - 2 ] );
+            ASSERT_TRUE( 0 == strncmp( quoted.C_String() + 1001, "\\\"", 2 ) && 0 == strncmp( quoted.C_String() + 200002, "\\n", 2 ) );
+        }
 
         // read through the codec and written again: the same text
         CORE::CDataNode parsed;
@@ -763,7 +783,7 @@ PerformAssetConverterModelTests( void )
         again.GetFilesOfAsset( "props/crate.stub", crateFiles );
         ASSERT_TRUE( 2 == crateFiles.size() );
 
-        // a graph without relations is written as before: no member "assets"
+        // a graph without relations is written without the member "assets"
         CReferenceGraph plain;
         plain.Build( report, "desktop", "out/desktop" );
         ASSERT_TRUE( plain.Save( "work/relations_graph/plain.json" ) && ReadVfsText( "work/relations_graph/plain.json" ).HasSubstr( "\"assets\"" ) < 0 );

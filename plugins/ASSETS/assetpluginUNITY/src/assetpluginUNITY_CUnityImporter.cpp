@@ -79,6 +79,11 @@
 #define GUCEF_ASSETPLUGIN_UNITY_CUNITYANIMATIONCLIPREADER_H
 #endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYANIMATIONCLIPREADER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNITY_CUNITYHUMANOIDFACTS_H
+#include "assetpluginUNITY_CUnityHumanoidFacts.h"
+#define GUCEF_ASSETPLUGIN_UNITY_CUNITYHUMANOIDFACTS_H
+#endif /* GUCEF_ASSETPLUGIN_UNITY_CUNITYHUMANOIDFACTS_H ? */
+
 #include "assetpluginUNITY_CUnityImporter.h"
 
 /*-------------------------------------------------------------------------//
@@ -159,7 +164,8 @@ CUnityImporter::GetVersion( void ) const
 
     // 3: records the normalized relations of the GUIDs it resolves (materials, textures, meshes, nested prefabs, clips, shaders,
     //    scripts, audio clips), the GUIDs that are not in the package kept unresolved
-    return 3;
+    // 4: keeps the muscle space curves of humanoid clips and the avatar description of humanoid models in the rig facts
+    return 4;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -413,6 +419,14 @@ CUnityImporter::ImportModel( CUnityProject& project, CUnityMaterialReader& mater
     {
         CORE::CDataNode* clips = facts->AddChild( clipIds );
         clips->SetName( "clips" );
+    }
+
+    // a humanoid model: its avatar gives the role hints of the bones and the description its muscle-space clips need
+    if ( model->hasMeta && 3 == model->meta.animationType )
+    {
+        const CORE::CDataNode* importer = model->meta.root.FindChild( model->meta.importerType );
+        if ( GUCEF_NULL == importer || 0 == CUnityHumanoidFacts::ReadHumanDescription( *importer, out, &project, subject ) )
+            project.Info( subject, "the model is a humanoid rig but its .meta has no human description: no role hints from the avatar" );
     }
     project.Info( subject, "imported as Unity imports it: scale " + CORE::DoubleToString( model->scale ) + " (globalScale times the file unit where the .meta applies it; inferred from real packs)" );
 

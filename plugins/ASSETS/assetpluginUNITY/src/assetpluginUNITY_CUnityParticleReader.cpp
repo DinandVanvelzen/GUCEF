@@ -280,8 +280,7 @@ CUnityParticleReader::ReadMain( const CORE::CDataNode& system, TSystem& out )
     out.startDelay = Curve( system, "startDelay" );
     out.simulationSpeed = CUnityYamlReader::GetFloat( system, "simulationSpeed", 1.0f );
 
-    // moveWithTransform holds ParticleSystemSimulationSpace: 0 local, 1 world, 2 custom (inferred from the corpus, see
-    // design section 5.7.3)
+    // moveWithTransform holds ParticleSystemSimulationSpace: 0 local, 1 world, 2 custom (inferred)
     const Int32 space = CUnityYamlReader::GetInt32( system, "moveWithTransform", 0 );
     out.simulationSpace = 0 == space ? ASSETCONVERTER::PARTICLESPACE_LOCAL : ASSETCONVERTER::PARTICLESPACE_WORLD;
     if ( 2 == space )

@@ -26,6 +26,7 @@ LOCAL_SRC_FILES := \
   src/assetpluginUNITY_CUnityAnimationClipReader.cpp \
   src/assetpluginUNITY_CUnityBuiltins.cpp \
   src/assetpluginUNITY_CUnityClipAnimation.cpp \
+  src/assetpluginUNITY_CUnityHumanoidFacts.cpp \
   src/assetpluginUNITY_CUnityImporter.cpp \
   src/assetpluginUNITY_CUnityMaterialReader.cpp \
   src/assetpluginUNITY_CUnityMeshDecoder.cpp \
@@ -43,6 +44,7 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \

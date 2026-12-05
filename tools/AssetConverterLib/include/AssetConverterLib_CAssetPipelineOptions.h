@@ -85,7 +85,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPipelineOptions
     TPipelineMode mode;
     CORE::CString::StringVector assetGlobs;
 
-    // the pack index (design sections 4 and 5): done once, redone on request
+    // the pack index: done once, redone on request
     bool noIndex;           /**< do not write the pack index */
     bool indexOnly;         /**< build the pack index and stop: no conversion, no cooking */
     bool reindex;           /**< build the structure and the grouping of the pack index again */

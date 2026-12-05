@@ -25,4 +25,16 @@ void PerformHookPackIndexVfsTablesTests( void );
 /** The same on PostgreSQL, when GUCEF_TEST_POSTGRESQL names a test database; skipped with a notice otherwise */
 void PerformHookPackIndexPostgreSqlTests( void );
 
+namespace HOOKTEST {
+
+/**
+ *  A skinned humanoid in metres with the bone names of the Unity humanoid (each with 'bonePrefix' before it; "*" names them "j<index>") and one animation
+ *  'animationName' that swings the left leg by 'swing' radians and carries the hips forward, as a glTF file with its buffer
+ *  beside it, and the descriptor of the pack with the licence. Synthetic: made here, no content of anybody
+ */
+bool WriteSkinnedGltfPack( const GUCEF::CORE::CString& folder, const GUCEF::CORE::CString& title, const GUCEF::CORE::CString& licenceJson,
+                           const GUCEF::CORE::CString& bonePrefix, const GUCEF::CORE::CString& animationName, GUCEF::Float32 swing );
+
+}; /* namespace HOOKTEST */
+
 #endif /* TESTHOOKPACKINDEX_H ? */

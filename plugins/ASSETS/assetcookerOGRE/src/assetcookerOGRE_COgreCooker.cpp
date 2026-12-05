@@ -73,7 +73,14 @@
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
 #include "assetcookerOGRE_CTextureCooker.h"
+#include <OgreMeshManager.h>
+#include <OgreSkeletonManager.h>
+#include <OgreMaterialManager.h>
+
 #include "assetcookerOGRE_CAssetCook.h"
+#include "assetcookerOGRE_CMeshCooker.h"
+#include "assetcookerOGRE_CSkeletonCooker.h"
+#include "assetcookerOGRE_COgreCookEnvironment.h"
 #include "assetcookerOGRE_COgreCooker.h"
 
 /*-------------------------------------------------------------------------//
@@ -94,7 +101,7 @@ namespace OGRE {
 
 const CORE::CString COgreCooker::TargetName = "ogre";
 const CORE::CString COgreCooker::CookedAreaName = "gucef-ogre3d";
-const UInt32 COgreCooker::Version = 4;     /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants) */
+const UInt32 COgreCooker::Version = 5;     /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants); 5: the handedness (w) of generated tangents for +Y normal maps, keys on the arc of wide joint turns and along cubic splines */
 
 static const char* const IntermediateImporter = "gltf";
 
@@ -132,6 +139,146 @@ COgreCooker::Release( void )
 {GUCEF_TRACE;
 
     m_environment.Release();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreCooker::BuildInMemory( const ASSETCONVERTER::CAssetScene& scene    ,
+                            const CORE::CDataNode& options              ,
+                            CORE::CDataNode& built                      ,
+                            ASSETCONVERTER::CConversionReport& report   )
+{GUCEF_TRACE;
+
+    built.Clear();
+    built.SetName( "built" );
+    const CORE::CString prefix = options.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+    if ( prefix.IsNULLOrEmpty() )
+    {
+        report.AddError( TargetName, scene.name, "an in-memory build needs a name" );
+        return false;
+    }
+    CORE::CString problem;
+    if ( !m_environment.Prepare( problem ) )
+    {
+        report.AddError( TargetName, prefix, problem );
+        return false;
+    }
+    built.SetAttribute( "resourceGroup", COgreCookEnvironment::ResourceGroupName );
+
+    // the materials as the options name them: what a mesh of the cook would use, by index of the material of the scene
+    CORE::CString::StringVector materialNames;
+    const CORE::CDataNode* materials = options.FindChild( "materials" );
+    const CORE::CDataNode* named = GUCEF_NULL != materials ? materials->GetFirstChild() : GUCEF_NULL;
+    for ( size_t m=0; m<scene.materials.size(); ++m )
+    {
+        CORE::CString name;
+        if ( GUCEF_NULL != named )
+        {
+            name = named->GetValue().AsString( CORE::CString::Empty, true );
+            named = named->GetNext();
+        }
+        if ( name.IsNULLOrEmpty() )
+            name = prefix + "/material" + CORE::UInt32ToString( (UInt32) m );
+        materialNames.push_back( name );
+    }
+    CORE::CString defaultMaterial = options.GetAttributeValueOrChildValueByName( "defaultMaterial" ).AsString( CORE::CString::Empty, true );
+    if ( defaultMaterial.IsNULLOrEmpty() )
+        defaultMaterial = prefix + "/default";
+
+    bool ok = true;
+    GUCEF::vector< Ogre::SkeletonPtr > skeletons( scene.skins.size() );
+    for ( size_t s=0; s<scene.skins.size(); ++s )
+    {
+        CSkeletonCooker cooker( scene, report );
+        const CORE::CString name = prefix + "/skeleton" + CORE::UInt32ToString( (UInt32) s );
+        if ( !cooker.Build( (UInt32) s, name ) )
+        {
+            ok = false;
+            continue;
+        }
+        skeletons[ s ] = cooker.GetSkeleton();
+        cooker.Keep();
+        CORE::CDataNode* entry = built.AddChild( "skeleton" );
+        entry->SetAttribute( "name", name );
+        entry->SetAttribute( "skin", CORE::UInt32ToString( (UInt32) s ) );
+    }
+
+    // a mesh per mesh and skin that a node shows, as the cook makes them
+    GUCEF::set< std::pair< Int32, Int32 > > done;
+    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    {
+        const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
+        if ( node.mesh < 0 || (size_t) node.mesh >= scene.meshes.size() )
+            continue;
+        bool skinnedMesh = false;
+        for ( size_t s=0; s<scene.meshes[ node.mesh ].subMeshes.size(); ++s )
+            skinnedMesh = skinnedMesh || scene.meshes[ node.mesh ].subMeshes[ s ].IsSkinned();
+        const Int32 skin = ( skinnedMesh && node.skin >= 0 && (size_t) node.skin < scene.skins.size() && skeletons[ node.skin ] ) ? node.skin : -1;
+        if ( !done.insert( std::pair< Int32, Int32 >( node.mesh, skin ) ).second )
+            continue;
+        CORE::CString::StringVector users;
+        CMeshCooker::TUInt32Vector animatedNodes;
+        for ( size_t u=0; u<scene.nodes.size(); ++u )
+            if ( scene.nodes[ u ].mesh == node.mesh )
+                animatedNodes.push_back( (UInt32) u );
+        const CORE::CString name = prefix + "/mesh" + CORE::Int32ToString( node.mesh ) + ( skin >= 0 ? "_skin" + CORE::Int32ToString( skin ) : CORE::CString::Empty );
+        CMeshCooker cooker( scene, report );
+        const Ogre::SkeletonPtr skeleton = skin >= 0 ? skeletons[ skin ] : Ogre::SkeletonPtr();
+        if ( !cooker.Build( (UInt32) node.mesh, name, materialNames, defaultMaterial, skin, skeleton, animatedNodes ) )
+        {
+            ok = false;
+            continue;
+        }
+        CORE::CString::StringVector made;
+        cooker.GetMadeMaterials( made );
+        cooker.Keep();
+        CORE::CDataNode* entry = built.AddChild( "mesh" );
+        entry->SetAttribute( "name", name );
+        entry->SetAttribute( "mesh", CORE::Int32ToString( node.mesh ) );
+        entry->SetAttribute( "skin", CORE::Int32ToString( skin ) );
+        entry->SetAttribute( "skeleton", skin >= 0 ? prefix + "/skeleton" + CORE::Int32ToString( skin ) : CORE::CString::Empty );
+        for ( size_t m=0; m<made.size(); ++m )
+            built.AddChild( "material" )->SetValue( made[ m ] );
+    }
+    return ok && GUCEF_NULL != built.FindChild( "mesh" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreCooker::ReleaseInMemory( const CORE::CDataNode& built )
+{GUCEF_TRACE;
+
+    const Ogre::String group = built.GetAttributeValueOrChildValueByName( "resourceGroup" ).AsString( COgreCookEnvironment::ResourceGroupName, true ).STL_String();
+    // the meshes first: they hold on to their skeletons
+    for ( UInt32 pass=0; pass<3; ++pass )
+    {
+        for ( const CORE::CDataNode* child = built.GetFirstChild(); GUCEF_NULL != child; child = child->GetNext() )
+        {
+            const CORE::CDataNode& entry = *child;
+            if ( 0 == pass && "mesh" == entry.GetName() && GUCEF_NULL != Ogre::MeshManager::getSingletonPtr() )
+            {
+                const Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName( entry.GetAttributeValue( "name" ).AsString().STL_String(), group );
+                if ( mesh )
+                    Ogre::MeshManager::getSingleton().remove( mesh );
+            }
+            else
+            if ( 1 == pass && "skeleton" == entry.GetName() && GUCEF_NULL != Ogre::SkeletonManager::getSingletonPtr() )
+            {
+                const Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().getByName( entry.GetAttributeValue( "name" ).AsString().STL_String(), group );
+                if ( skeleton )
+                    Ogre::SkeletonManager::getSingleton().remove( skeleton );
+            }
+            else
+            if ( 2 == pass && "material" == entry.GetName() && GUCEF_NULL != Ogre::MaterialManager::getSingletonPtr() )
+            {
+                const Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName( entry.GetValue().AsString().STL_String(), group );
+                if ( material )
+                    Ogre::MaterialManager::getSingleton().remove( material );
+            }
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

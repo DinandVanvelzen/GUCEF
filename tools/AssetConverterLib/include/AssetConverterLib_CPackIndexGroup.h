@@ -79,7 +79,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackIndexGroup
     UInt64 bytes;
     TSubGroupVector subGroups;
     bool subGroupsTruncated;
-    CORE::CString presentation;     /**< the default presentation id of the group (F17 item 4) */
+    CORE::CString presentation;     /**< the default presentation id of the group */
 
     CPackIndexGroup( void );
 

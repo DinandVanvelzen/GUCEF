@@ -105,6 +105,16 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationRunner
     /** The previews that wait for their apply (tests) */
     UInt32 GetPendingChangeCount( void ) const;
 
+    /**
+     *  Whether a timeout_exception (a busy lock) of the operation of the request is let out of Run(), as the service runs
+     *  the operation again from its start: convert_pack, cook_pack, validate_pack, and convert_file with the argument
+     *  jobKey. For every other operation it is an exception like any other
+     */
+    static bool IsRunAgainOnLockTimeout( const ASSETSTORE::CAssetPipelineRequest& request );
+
+    /** Gives the progress of a run to the observer (may be GUCEF_NULL); a report that meets a busy lock is dropped, the run goes on */
+    static void ReportProgress( ASSETSTORE::CIAssetConversionObserver* observer, UInt32 done, UInt32 total, const CORE::CString& assetPath );
+
     private:
 
     CPipelineOperationRunner( const CPipelineOperationRunner& src );              /**< not implemented */

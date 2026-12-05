@@ -26,4 +26,11 @@
  */
 void PerformHookArchiveMemberTests( void );
 
+/**
+ *  The cache of a stored pack after regenerations, which write into a staging folder that is put in place afterwards: the
+ *  next plain conversion keeps every asset that did not change, with and without rig edits and cooked files, and still sees
+ *  the changes that were made
+ */
+void PerformHookRegenerationCacheTests( void );
+
 #endif /* TESTHOOKMEMBERS_H ? */

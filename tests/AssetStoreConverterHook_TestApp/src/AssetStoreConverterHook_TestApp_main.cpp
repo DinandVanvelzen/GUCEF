@@ -47,12 +47,18 @@
 #include "TestHookMembers.h"
 #define TESTHOOKMEMBERS_H
 #endif /* TESTHOOKMEMBERS_H ? */
+
+#ifndef TESTHOOKRIGEDITREALDATA_H
+#include "TestHookRigEditRealData.h"
+#define TESTHOOKRIGEDITREALDATA_H
+#endif /* TESTHOOKRIGEDITREALDATA_H ? */
 #ifndef TESTHOOKSUPPORT_H
 #include "TestHookSupport.h"
 #define TESTHOOKSUPPORT_H
 #endif /* TESTHOOKSUPPORT_H ? */
 #include "TestHookConversion.h"
 #include "TestHookPackIndex.h"
+#include "TestHookClipHarvest.h"
 #include "TestPipelineOperations.h"
 
 /*-------------------------------------------------------------------------//
@@ -108,7 +114,11 @@ GUCEF_OSMAIN_BEGIN
             PerformHookPrimaryStorePostgreSqlTests();
             PerformHookPackIndexVfsTablesTests();
             PerformHookPackIndexPostgreSqlTests();
+            PerformHookClipHarvestTests();
+            PerformHookClipHarvestRealDataTests();
             PerformHookArchiveMemberTests();
+            PerformHookRegenerationCacheTests();
+            PerformHookRigEditRealDataTests();
         }
 
         CORE::CLogStreamScope::FlushLogs();

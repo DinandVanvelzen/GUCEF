@@ -51,8 +51,8 @@ namespace ASSETSTORECONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The read-only operations of the pipeline that work out something about packs (sections 7.2 and 7.4 of the asset
- *  tools design): convert_plan (a dry run: what a conversion would do per asset and why, kept for the plan resource),
+ *  The read-only operations of the pipeline that work out something about packs:
+ *  convert_plan (a dry run: what a conversion would do per asset and why, kept for the plan resource),
  *  compare_routes (the summaries of the same asset converted through other routes, from the sidecars; converts
  *  nothing), material_map_suggest (the source materials of a shader and a proposal of a property mapping) and
  *  manifest_propose (a manifest for a source that has none yet). None of them writes a file.

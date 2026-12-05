@@ -33,6 +33,7 @@
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "assetpluginUNITY_CUnityImporter.h"
 #include "assetpluginUNITY_CUnityProject.h"
+#include "assetpluginUNITY_CUnityHumanoidFacts.h"
 
 #include "TestUnitySupport.h"
 #include "TestUnityContent.h"
@@ -702,7 +703,7 @@ PerformUnityImportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Animation clips (.anim): exact Hermite rotations as cubic splines, stepped positions, sampled float curves, muscle curves reported" )
+    GUCEF_TESTFW_TESTCASE( "Animation clips (.anim): exact Hermite rotations as cubic splines, stepped positions, sampled float curves, muscle curves kept in the rig facts" )
     try
     {
         CAssetScene scene;
@@ -738,7 +739,17 @@ PerformUnityImportTests( void )
             }
             ASSERT_TRUE( 3 == checked );
         }
-        ASSERT_TRUE( CountItems( report, REPORTITEM_SKIPPED, "humanoid muscle" ) >= 1 );
+        ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_SKIPPED, "humanoid muscle" ) );
+        const CORE::CDataNode* humanoidClips = CUnityHumanoidFacts::FindClips( scene );
+        ASSERT_TRUE( GUCEF_NULL != humanoidClips && 1 == humanoidClips->GetNrOfDirectChildNodes() );
+        if ( GUCEF_NULL != humanoidClips && 1 == humanoidClips->GetNrOfDirectChildNodes() )
+        {
+            const CORE::CDataNode& humanoidClip = *(*humanoidClips->ConstBegin());
+            ASSERT_TRUE( "Spin" == humanoidClip.GetAttributeValueOrChildValueByName( "animation" ).AsString() );
+            const CORE::CDataNode* curves = humanoidClip.FindChild( "curves" );
+            ASSERT_TRUE( GUCEF_NULL != curves && 1 == curves->GetNrOfDirectChildNodes() &&
+                         "RootT.x" == (*curves->ConstBegin())->GetAttributeValueOrChildValueByName( "name" ).AsString() );
+        }
     }
     catch ( ... )
     {

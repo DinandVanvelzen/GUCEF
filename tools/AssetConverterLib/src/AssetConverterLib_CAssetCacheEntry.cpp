@@ -73,6 +73,8 @@ CAssetCacheEntry::CAssetCacheEntry( void )
     , dependencies()
     , files()
     , cookPending( false )
+    , intermediateDir()
+    , relocated( false )
 {GUCEF_TRACE;
 
 }
@@ -263,9 +265,15 @@ CAssetCacheEntry::Load( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
     CORE::CDataNode node;
-    if ( !CCanonicalJson::Load( vfsPath, node ) )
+    if ( !CCanonicalJson::Load( vfsPath, node ) || !Deserialize( node ) )
         return false;
-    return Deserialize( node );
+
+    // an entry read from its place (GetEntryPath()) tells which intermediate folder it is in
+    const CORE::CString tail = "/.cache/" + assetPath + ".cache.json";
+    const CORE::CString path = CVfsPaths::Normalize( vfsPath );
+    if ( path.Length() > tail.Length() && path.EndsWith( tail ) )
+        intermediateDir = path.CutChars( tail.Length(), false );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

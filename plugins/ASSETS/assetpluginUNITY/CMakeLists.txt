@@ -16,6 +16,7 @@ set( HEADER_FILES
   include/assetpluginUNITY_CUnityAnimationClipReader.h
   include/assetpluginUNITY_CUnityBuiltins.h
   include/assetpluginUNITY_CUnityClipAnimation.h
+  include/assetpluginUNITY_CUnityHumanoidFacts.h
   include/assetpluginUNITY_CUnityImporter.h
   include/assetpluginUNITY_CUnityMaterialReader.h
   include/assetpluginUNITY_CUnityMeshDecoder.h
@@ -38,6 +39,7 @@ set( SOURCE_FILES
   src/assetpluginUNITY_CUnityAnimationClipReader.cpp
   src/assetpluginUNITY_CUnityBuiltins.cpp
   src/assetpluginUNITY_CUnityClipAnimation.cpp
+  src/assetpluginUNITY_CUnityHumanoidFacts.cpp
   src/assetpluginUNITY_CUnityImporter.cpp
   src/assetpluginUNITY_CUnityMaterialReader.cpp
   src/assetpluginUNITY_CUnityMeshDecoder.cpp
@@ -84,7 +86,7 @@ if ( EMSCRIPTEN64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_API_PREFIX=assetpluginUNITY" )
 endif( EMSCRIPTEN64 )
 
-include_directories( ../../../common/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefGEOMETRY/include ../../../platform/gucefIMAGE/include ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src ../../../platform/gucefMT/include ../../../platform/gucefVFS/include ../../../tools/AssetConverterLib/include include )
+include_directories( ../../../common/include ../../../platform/gucefANIMATION/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefGEOMETRY/include ../../../platform/gucefIMAGE/include ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src ../../../platform/gucefMT/include ../../../platform/gucefVFS/include ../../../tools/AssetConverterLib/include include )
 
 if ( ANDROID32 )
   include_directories( ../../../platform/gucefCORE/include/android )
@@ -103,7 +105,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../../platform/gucefCORE/include/osx )
+  include_directories( ../../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

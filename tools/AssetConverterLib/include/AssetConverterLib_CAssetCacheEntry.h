@@ -72,6 +72,10 @@ namespace ASSETCONVERTER {
  *  The pipeline writes the entry of an asset as soon as its export finished, with cookPending set when cookers are to
  *  run, and again without it once the cooked files are known: a run that was cancelled or interrupted between the two
  *  leaves entries that let the next run keep the intermediate and only cook. cookPending is no part of the key.
+ *  The recorded paths are those of the run that made the entry, which can have worked in staging folders that were put in
+ *  place afterwards (an ingest or a regeneration of the asset store). CAssetPipeline::EvaluateCache() moves them to the
+ *  folders of the job, and an entry that stands is saved with the paths as they are then.
+ *
  *  Save() writes atomically (a temporary file, then a rename), so a reader never sees half an entry.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCacheEntry
@@ -90,6 +94,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCacheEntry
     THashMap dependencies;
     TFileVector files;
     bool cookPending;
+    CORE::CString intermediateDir;      /**< the intermediate folder Load() read the entry from (the recorded paths can name another one, a staging folder); empty else. Not saved, no part of the key */
+    bool relocated;                     /**< CAssetPipeline::EvaluateCache() moved recorded paths to the folders the files are in now. Not saved, no part of the key */
 
     CAssetCacheEntry( void );
 

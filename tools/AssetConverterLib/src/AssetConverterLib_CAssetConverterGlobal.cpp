@@ -62,6 +62,11 @@
 #define GUCEF_GEOMETRY_CGEOMETRYGLOBAL_H
 #endif /* GUCEF_GEOMETRY_CGEOMETRYGLOBAL_H ? */
 
+#ifndef GUCEF_ANIMATION_CANIMATIONGLOBAL_H
+#include "gucefANIMATION_CAnimationGlobal.h"
+#define GUCEF_ANIMATION_CANIMATIONGLOBAL_H
+#endif /* GUCEF_ANIMATION_CANIMATIONGLOBAL_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 #define ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
@@ -113,6 +118,7 @@ CAssetConverterGlobal::Instance( void )
         IMAGE::CImageGlobal::Instance();
         MATH::CMathGlobal::Instance();
         GEOMETRY::CGeometryGlobal::Instance();
+        ANIMATION::CAnimationGlobal::Instance();
 
         g_instance = GUCEF_NEW CAssetConverterGlobal();
         g_instance->Initialize();
@@ -165,6 +171,9 @@ CAssetConverterGlobal::GetConverterVersion( void )
 CAssetConverterGlobal::CAssetConverterGlobal( void )
     : m_pluginRegistry( GUCEF_NULL )
     , m_taskFactory( GUCEF_NULL )
+    , m_skinWeightMethodFactory( GUCEF_NULL )
+    , m_envelopeVisibilityFactory( GUCEF_NULL )
+    , m_geodesicFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -179,6 +188,12 @@ CAssetConverterGlobal::Initialize( void )
 
     m_pluginRegistry = GUCEF_NEW CAssetPluginRegistry();
     m_pluginRegistry->RegisterBuiltIns();
+
+    m_skinWeightMethodFactory = GUCEF_NEW TSkinWeightMethodFactory();
+    m_envelopeVisibilityFactory = GUCEF_NEW TEnvelopeVisibilitySkinWeightMethodFactory();
+    m_skinWeightMethodFactory->RegisterConcreteFactory( CEnvelopeVisibilitySkinWeightMethod::TypeName, m_envelopeVisibilityFactory );
+    m_geodesicFactory = GUCEF_NEW TGeodesicSkinWeightMethodFactory();
+    m_skinWeightMethodFactory->RegisterConcreteFactory( CGeodesicSkinWeightMethod::TypeName, m_geodesicFactory );
 
     m_taskFactory = GUCEF_NEW TAssetConversionTaskConsumerFactory();
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAssetConversionTaskConsumer::TaskType, m_taskFactory );
@@ -200,6 +215,15 @@ CAssetConverterGlobal::~CAssetConverterGlobal()
     GUCEF_DELETE m_taskFactory;
     m_taskFactory = GUCEF_NULL;
 
+    m_skinWeightMethodFactory->UnregisterConcreteFactory( CGeodesicSkinWeightMethod::TypeName );
+    m_skinWeightMethodFactory->UnregisterConcreteFactory( CEnvelopeVisibilitySkinWeightMethod::TypeName );
+    GUCEF_DELETE m_skinWeightMethodFactory;
+    m_skinWeightMethodFactory = GUCEF_NULL;
+    GUCEF_DELETE m_envelopeVisibilityFactory;
+    m_envelopeVisibilityFactory = GUCEF_NULL;
+    GUCEF_DELETE m_geodesicFactory;
+    m_geodesicFactory = GUCEF_NULL;
+
     GUCEF_DELETE m_pluginRegistry;
     m_pluginRegistry = GUCEF_NULL;
 }
@@ -211,6 +235,15 @@ CAssetConverterGlobal::GetPluginRegistry( void )
 {GUCEF_TRACE;
 
     return *m_pluginRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TSkinWeightMethodFactory&
+CAssetConverterGlobal::GetSkinWeightMethodFactory( void )
+{GUCEF_TRACE;
+
+    return *m_skinWeightMethodFactory;
 }
 
 /*-------------------------------------------------------------------------//

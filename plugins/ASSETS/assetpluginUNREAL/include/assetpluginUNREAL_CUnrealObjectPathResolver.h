@@ -88,7 +88,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealObjectPathResolver
      */
     static CORE::CString PackageNameOfFile( const CORE::CString& summaryPackageName, const CORE::CString& path );
 
-    /** The scene that ResolveReference() records the normalized relations of the import in (converter design 5.8), not owned; may be NULL */
+    /** The scene that ResolveReference() records the normalized relations of the import in, not owned; may be NULL */
     void SetRecorder( ASSETCONVERTER::CAssetScene* scene );
 
     /**

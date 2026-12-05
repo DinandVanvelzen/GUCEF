@@ -60,6 +60,23 @@ CIAssetCooker::GetMaxBonesPerSubMesh( void ) const
     return 0;
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CIAssetCooker::BuildInMemory( const CAssetScene& scene, const CORE::CDataNode& options, CORE::CDataNode& built, CConversionReport& report )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIAssetCooker::ReleaseInMemory( const CORE::CDataNode& built )
+{GUCEF_TRACE;
+
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

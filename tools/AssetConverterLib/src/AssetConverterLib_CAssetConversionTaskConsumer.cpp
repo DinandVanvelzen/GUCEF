@@ -23,6 +23,8 @@
 //-------------------------------------------------------------------------*/
 
 #ifndef GUCEF_CORE_LOGGING_H
+#include "gucef_timeout_exception.h"
+
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
@@ -60,6 +62,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 const CORE::CString CAssetConversionTaskConsumer::TaskType = "AssetConversion";
+const CORE::CString CAssetConversionTaskConsumer::LockTimeoutInfo = "lock timeout";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -106,9 +109,38 @@ CAssetConversionTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
     if ( task->IsCancellationRequested() )
         return true;
     job->report.SetCancellationSource( task.GetPointerAlways() );
-    CAssetPipeline::ConvertAsset( *job );
+    try
+    {
+        CAssetPipeline::ConvertAsset( *job );
+    }
+    catch ( const timeout_exception& )
+    {
+        // the task ends: the delegator would carry out the cycle again, on the job as the first attempt left it and
+        // for as long as the lock stays busy. The run sees it (EndedInLockTimeout()) and passes it to its caller
+        job->report.SetCancellationSource( GUCEF_NULL );
+        task->SetTaskStatusExtraInfo( LockTimeoutInfo );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetConversionTaskConsumer: The conversion of " << job->assetPath << " met a busy lock" );
+        return true;
+    }
+    catch ( ... )
+    {
+        job->report.SetCancellationSource( GUCEF_NULL );
+        throw;
+    }
     job->report.SetCancellationSource( GUCEF_NULL );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetConversionTaskConsumer::EndedInLockTimeout( const CORE::CFutureResult& future )
+{GUCEF_TRACE;
+
+    if ( future.HasNoFuture() || !future.IsReady() )
+        return false;
+    CORE::CTaskPtr task = future.GetResult();
+    return !task.IsNULL() && LockTimeoutInfo == task->GetTaskStatusExtraInfo();
 }
 
 /*-------------------------------------------------------------------------*/

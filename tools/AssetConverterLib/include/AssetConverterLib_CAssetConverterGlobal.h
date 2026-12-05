@@ -30,6 +30,16 @@
 #define ASSETCONVERTERLIB_CASSETCONVERSIONTASKCONSUMER_H
 #endif /* ASSETCONVERTERLIB_CASSETCONVERSIONTASKCONSUMER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CENVELOPEVISIBILITYSKINWEIGHTMETHOD_H
+#include "AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.h"
+#define ASSETCONVERTERLIB_CENVELOPEVISIBILITYSKINWEIGHTMETHOD_H
+#endif /* ASSETCONVERTERLIB_CENVELOPEVISIBILITYSKINWEIGHTMETHOD_H ? */
+
+#ifndef ASSETCONVERTERLIB_CGEODESICSKINWEIGHTMETHOD_H
+#include "AssetConverterLib_CGeodesicSkinWeightMethod.h"
+#define ASSETCONVERTERLIB_CGEODESICSKINWEIGHTMETHOD_H
+#endif /* ASSETCONVERTERLIB_CGEODESICSKINWEIGHTMETHOD_H ? */
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -69,6 +79,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterGlobal
 
     CAssetPluginRegistry& GetPluginRegistry( void );
 
+    /** The factory of the methods of CSkinWeightSolver, by type name; holds the built-in "envelopeVisibility" and "geodesic" */
+    TSkinWeightMethodFactory& GetSkinWeightMethodFactory( void );
+
     /** The version of the converter library: raised whenever its output for the same input changes; part of every cache key */
     static UInt32 GetConverterVersion( void );
 
@@ -92,6 +105,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterGlobal
 
     CAssetPluginRegistry* m_pluginRegistry;
     TAssetConversionTaskConsumerFactory* m_taskFactory;
+    TSkinWeightMethodFactory* m_skinWeightMethodFactory;
+    TEnvelopeVisibilitySkinWeightMethodFactory* m_envelopeVisibilityFactory;
+    TGeodesicSkinWeightMethodFactory* m_geodesicFactory;
 };
 
 /*-------------------------------------------------------------------------//

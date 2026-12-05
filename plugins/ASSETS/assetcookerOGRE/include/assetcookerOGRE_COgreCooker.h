@@ -87,6 +87,19 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP COgreCooker : public ASSETCONVERTER::CIA
                        const ASSETCONVERTER::CCookSettings& settings        ,
                        ASSETCONVERTER::CConversionReport& report            ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  The skeletons of the skins and the meshes the nodes show (a mesh per mesh and skin, linked to its skeleton), made by the
+     *  builders of Cook() in the resource group of the cooker, without levels of detail, poses of other nodes or files.
+     *  A material named in the options that does not exist in that group is a placeholder of that name: a viewer gives the
+     *  submeshes its own material of the name. See CIAssetCooker::BuildInMemory()
+     */
+    virtual bool BuildInMemory( const ASSETCONVERTER::CAssetScene& scene    ,
+                                const CORE::CDataNode& options              ,
+                                CORE::CDataNode& built                      ,
+                                ASSETCONVERTER::CConversionReport& report   ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void ReleaseInMemory( const CORE::CDataNode& built ) GUCEF_VIRTUAL_OVERRIDE;
+
     /** Takes down what the cooker made of Ogre, before the plugin unloads */
     void Release( void );
 

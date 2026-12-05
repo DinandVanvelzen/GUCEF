@@ -56,7 +56,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The data of CAssetPackProfile plus what the index adds: explicit group rules, the default presentation of the pack (F2) and the
+ *  The data of CAssetPackProfile plus what the index adds: explicit group rules, the default presentation of the pack and the
  *  recognition key (the hash of the listing paths and of the files the recogniser read). Written as
  *  { packType, packTypeName, engine, engineVersion?, recognisedBy, confidence, showcaseCandidates, groupingHints, noisePatterns,
  *    groupRules, presentation: { default }, recognitionKey }.

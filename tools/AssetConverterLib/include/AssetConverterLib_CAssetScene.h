@@ -167,10 +167,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     TParticleSystemVector particleSystems;     /**< attached to nodes by CAssetNode::particleSystem */
     CAssetHiddenFaceSet::THiddenFaceSetVector hiddenFaceSets;  /**< the outfits whose faces of a body CAssetSubMesh::hiddenBy names, at most 32 */
     CORE::CString::StringVector dependencies;
-    CAssetReference::TReferenceVector references;    /**< the relations the import resolved (converter design 5.8), targets as VFS paths */
+    CAssetReference::TReferenceVector references;    /**< the relations the import resolved, targets as VFS paths */
     CORE::CDataNode settings;
     CORE::CDataNode extras;
     CORE::CDataNode normalisation;
+    CORE::CDataNode rig;                            /**< the facts of the rig that only the sidecar carries ("rig"): the roles of bones and the outcome of rig edits (CRigEditPostProcessor); not exported */
 
     CAssetScene( void );
 
@@ -187,7 +188,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     void AddDependency( const CORE::CString& vfsPath );
 
     /**
-     *  Records a resolved relation of the asset to the file 'vfsPath' (converter design 5.8), once. 'via' is the reference as the
+     *  Records a resolved relation of the asset to the file 'vfsPath', once. 'via' is the reference as the
      *  source wrote it. It does not add a dependency: the importer adds those where it reads the file. The sidecar leaves out a
      *  relation of the asset to its own source.
      */
@@ -209,8 +210,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
 
     /**
      *  Removes the nodes and everything below them. Every reference to a node is updated: parents, children, the root
-     *  nodes, the joints and roots of skins (a removed joint leaves its skin), animation channels (the channels of a
-     *  removed node go), LOD levels and prefabs (those of a removed node go). The number of nodes removed.
+     *  nodes, the joints and roots of skins (a removed joint leaves its skin), the joint indices of the submeshes of a
+     *  skinned mesh (an influence of a removed joint becomes joint 0 with weight 0, and a vertex that lost weight that
+     *  way is normalised again), animation channels (the channels of a removed node go), LOD levels and prefabs (those
+     *  of a removed node go). The number of nodes removed.
      */
     UInt32 RemoveNodes( const TUInt32Set& nodesToRemove );
 

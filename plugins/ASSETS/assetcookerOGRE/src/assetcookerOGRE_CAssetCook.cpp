@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include "OgreDefaultHardwareBufferManager.h"
+
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
 #define GUCEF_VFS_CVFSGLOBAL_H
@@ -205,7 +207,11 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
     if ( skin >= 0 && (size_t) skin < m_skeletons.size() && GUCEF_NULL != m_skeletons[ skin ] )
         skeleton = m_skeletons[ skin ]->GetSkeleton();
 
+    // the mesh is only written: its buffers are in memory, whatever render system there is and whichever thread this is (declared before
+    // the cooker, so that it outlives the mesh)
+    Ogre::DefaultHardwareBufferManagerBase buffers;
     CMeshCooker cooker( scene, m_report );
+    cooker.SetBufferManager( &buffers );
     if ( !cooker.Build( mesh, name, m_materialNames, m_defaultMaterialName, skeleton ? skin : -1, skeleton, users ) )
     {
         m_ok = false;

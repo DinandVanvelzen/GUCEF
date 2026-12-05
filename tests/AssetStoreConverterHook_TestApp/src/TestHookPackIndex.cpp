@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <stdlib.h>
+#include <string.h>
 #include <algorithm>
 
 #ifndef GUCEF_CORE_CDATANODE_H
@@ -57,9 +58,11 @@
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
+#include <math.h>
 #include "gucefASSETSTORE.h"
 #include "gucefASSETSTORE_CPrimaryAssetStore.h"
 #include "gucefASSETSTORE_CAssetPackIndexLoader.h"
+#include "gucefASSETSTORE_CAssetClipRecords.h"
 #include "AssetConverterLib.h"
 #include "AssetConverterLib_CPackIndexReader.h"
 #include "AssetConverterLib_CPackIndexDocument.h"
@@ -159,6 +162,162 @@ FolderOfManifest( const CString& manifestPath )
 {
     const Int32 slash = manifestPath.HasChar( '/', false );
     return slash < 0 ? CString::Empty : manifestPath.SubstrToIndex( (UInt32) slash, true );
+}
+
+}
+
+namespace HOOKTEST {
+
+/** Appends the values to a little endian buffer */
+void
+AddValues( GUCEF::vector< UInt8 >& binary, const Float32* values, UInt32 count )
+{
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        UInt32 bits = 0;
+        memcpy( &bits, &values[ i ], 4 );
+        for ( UInt32 b=0; b<4; ++b )
+            binary.push_back( static_cast< UInt8 >( ( bits >> ( 8 * b ) ) & 0xFF ) );
+    }
+}
+
+void
+AddJoint( CString& nodes, CString::StringVector& children, GUCEF::vector< Float32 >& world, const char* prefix, const char* name, Int32 parent, Float32 x, Float32 y, Float32 z )
+{
+    const UInt32 node = static_cast< UInt32 >( children.size() );
+    Float32 at[ 3 ] = { x, y, z };
+    if ( parent >= 0 )
+    {
+        for ( UInt32 a=0; a<3; ++a )
+            at[ a ] += world[ 3 * parent + a ];
+        CString& list = children[ parent ];
+        list += ( list.IsNULLOrEmpty() ? CString::Empty : CString( ", " ) ) + CORE::ToString( node );
+    }
+    world.insert( world.end(), at, at + 3 );
+    children.push_back( CString::Empty );
+    // the prefix "*" names the joints without any word a rig profile knows: "j<index>"
+    const CString jointName = 0 == strncmp( prefix, "*", 1 ) ? "j" + CORE::ToString( node ) : CString( prefix ) + name;
+    nodes += CString( node > 0 ? "\n" : "" ) + "\"name\": \"" + jointName + "\", \"translation\": [ " + CORE::ToString( x ) + ", " + CORE::ToString( y ) + ", " + CORE::ToString( z ) + " ]";
+}
+
+/**
+ *  A skinned humanoid in metres with the bone names of the Unity humanoid and one animation "Run_Forward" that swings a leg
+ *  and carries the hips forward, as a glTF file with its buffer beside it. Synthetic: made here, no content of anybody
+ */
+bool
+WriteSkinnedGltfPack( const CString& folder, const CString& title, const CString& licenceJson, const CString& bonePrefix, const CString& animationName, Float32 swing )
+{
+    CString nodes;
+    CString::StringVector children;
+    GUCEF::vector< Float32 > world;
+    AddJoint( nodes, children, world, bonePrefix.C_String(), "Hips", -1, 0.0f, 1.0f, 0.0f );
+    AddJoint( nodes, children, world, bonePrefix.C_String(), "Spine", 0, 0.0f, 0.1f, 0.0f );
+    AddJoint( nodes, children, world, bonePrefix.C_String(), "Chest", 1, 0.0f, 0.15f, 0.0f );
+    AddJoint( nodes, children, world, bonePrefix.C_String(), "Neck", 2, 0.0f, 0.25f, 0.0f );
+    AddJoint( nodes, children, world, bonePrefix.C_String(), "Head", 3, 0.0f, 0.1f, 0.0f );
+    UInt32 leftLeg = 0;
+    for ( Int32 side=1; side>=-1; side-=2 )
+    {
+        const CString sidePrefix = bonePrefix + ( side > 0 ? "Left" : "Right" );
+        const char* prefix = sidePrefix.C_String();
+        Int32 at = static_cast< Int32 >( children.size() );
+        AddJoint( nodes, children, world, prefix, "Shoulder", 2, 0.05f * side, 0.2f, 0.0f );
+        AddJoint( nodes, children, world, prefix, "UpperArm", at, 0.1f * side, 0.0f, 0.0f );
+        AddJoint( nodes, children, world, prefix, "LowerArm", at + 1, 0.28f * side, 0.0f, 0.0f );
+        AddJoint( nodes, children, world, prefix, "Hand", at + 2, 0.26f * side, 0.0f, 0.0f );
+        at = static_cast< Int32 >( children.size() );
+        if ( side > 0 )
+            leftLeg = static_cast< UInt32 >( at );
+        AddJoint( nodes, children, world, prefix, "UpperLeg", 0, 0.09f * side, -0.05f, 0.0f );
+        AddJoint( nodes, children, world, prefix, "LowerLeg", at, 0.0f, -0.45f, 0.0f );
+        AddJoint( nodes, children, world, prefix, "Foot", at + 1, 0.0f, -0.45f, 0.0f );
+        AddJoint( nodes, children, world, prefix, "Toes", at + 2, 0.0f, -0.05f, 0.12f );
+    }
+    const UInt32 joints = static_cast< UInt32 >( children.size() );
+
+    GUCEF::vector< UInt8 > binary;
+    const Float32 positions[ 9 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+    AddValues( binary, positions, 9 );                      // 0, 36 bytes
+    for ( UInt32 v=0; v<12; ++v )
+        binary.push_back( 0 );                              // 36, 12 bytes: every vertex on the first joint
+    for ( UInt32 v=0; v<3; ++v )
+    {
+        const Float32 weights[ 4 ] = { 1.0f, 0.0f, 0.0f, 0.0f };
+        AddValues( binary, weights, 4 );                    // 48, 48 bytes
+    }
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        binary.push_back( static_cast< UInt8 >( i ) );
+        binary.push_back( 0 );                              // 96, 6 bytes
+    }
+    binary.push_back( 0 );
+    binary.push_back( 0 );
+    for ( UInt32 j=0; j<joints; ++j )                       // 104: the inverse binding matrices, column major
+    {
+        Float32 matrix[ 16 ] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+        for ( UInt32 a=0; a<3; ++a )
+            matrix[ 12 + a ] = -world[ 3 * j + a ];
+        AddValues( binary, matrix, 16 );
+    }
+    const UInt32 timesAt = static_cast< UInt32 >( binary.size() );
+    const Float32 times[ 2 ] = { 0.0f, 1.0f };
+    AddValues( binary, times, 2 );
+    const Float32 rotations[ 8 ] = { 0.0f, 0.0f, 0.0f, 1.0f, (Float32) sin( swing * 0.5f ), 0.0f, 0.0f, (Float32) cos( swing * 0.5f ) };
+    AddValues( binary, rotations, 8 );
+    const Float32 moves[ 6 ] = { 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.5f };
+    AddValues( binary, moves, 6 );
+
+    CString json = "{ \"asset\": { \"version\": \"2.0\" }, \"scene\": 0, \"scenes\": [ { \"nodes\": [ 0, " + CORE::ToString( joints ) + " ] } ], \"nodes\": [ ";
+    const CString::StringVector described = nodes.ParseElements( '\n', false );
+    CString jointList;
+    for ( UInt32 j=0; j<joints; ++j )
+    {
+        json += "{ " + described[ j ] + ( children[ j ].IsNULLOrEmpty() ? CString::Empty : ", \"children\": [ " + children[ j ] + " ]" ) + " }, ";
+        jointList += ( j > 0 ? CString( ", " ) : CString::Empty ) + CORE::ToString( j );
+    }
+    const UInt32 matrixBytes = joints * 64;
+    json += "{ \"name\": \"Body\", \"mesh\": 0, \"skin\": 0 } ],"
+            " \"meshes\": [ { \"primitives\": [ { \"attributes\": { \"POSITION\": 0, \"JOINTS_0\": 1, \"WEIGHTS_0\": 2 }, \"indices\": 3 } ] } ],"
+            " \"skins\": [ { \"name\": \"Rig\", \"joints\": [ " + jointList + " ], \"inverseBindMatrices\": 4 } ],"
+            " \"animations\": [ { \"name\": \"" + animationName + "\", \"samplers\": [ { \"input\": 5, \"output\": 6 }, { \"input\": 5, \"output\": 7 } ],"
+            " \"channels\": [ { \"sampler\": 0, \"target\": { \"node\": " + CORE::ToString( leftLeg ) + ", \"path\": \"rotation\" } }, { \"sampler\": 1, \"target\": { \"node\": 0, \"path\": \"translation\" } } ] } ],"
+            " \"buffers\": [ { \"byteLength\": " + CORE::ToString( (UInt32) binary.size() ) + ", \"uri\": \"hero.bin\" } ],"
+            " \"bufferViews\": [ { \"buffer\": 0, \"byteOffset\": 0, \"byteLength\": 36 }, { \"buffer\": 0, \"byteOffset\": 36, \"byteLength\": 12 },"
+            " { \"buffer\": 0, \"byteOffset\": 48, \"byteLength\": 48 }, { \"buffer\": 0, \"byteOffset\": 96, \"byteLength\": 6 },"
+            " { \"buffer\": 0, \"byteOffset\": 104, \"byteLength\": " + CORE::ToString( matrixBytes ) + " }, { \"buffer\": 0, \"byteOffset\": " + CORE::ToString( timesAt ) + ", \"byteLength\": 8 },"
+            " { \"buffer\": 0, \"byteOffset\": " + CORE::ToString( timesAt + 8 ) + ", \"byteLength\": 32 }, { \"buffer\": 0, \"byteOffset\": " + CORE::ToString( timesAt + 40 ) + ", \"byteLength\": 24 } ],"
+            " \"accessors\": [ { \"bufferView\": 0, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC3\", \"min\": [ 0, 0, 0 ], \"max\": [ 1, 1, 0 ] },"
+            " { \"bufferView\": 1, \"componentType\": 5121, \"count\": 3, \"type\": \"VEC4\" }, { \"bufferView\": 2, \"componentType\": 5126, \"count\": 3, \"type\": \"VEC4\" },"
+            " { \"bufferView\": 3, \"componentType\": 5123, \"count\": 3, \"type\": \"SCALAR\" }, { \"bufferView\": 4, \"componentType\": 5126, \"count\": " + CORE::ToString( joints ) + ", \"type\": \"MAT4\" },"
+            " { \"bufferView\": 5, \"componentType\": 5126, \"count\": 2, \"type\": \"SCALAR\", \"min\": [ 0 ], \"max\": [ 1 ] },"
+            " { \"bufferView\": 6, \"componentType\": 5126, \"count\": 2, \"type\": \"VEC4\" }, { \"bufferView\": 7, \"componentType\": 5126, \"count\": 2, \"type\": \"VEC3\" } ] }";
+
+    CDynamicBuffer buffer;
+    buffer.CopyFrom( (UInt32) binary.size(), &binary[ 0 ] );
+    return WriteVfsFile( folder + "/pack.json", "{ \"title\": \"" + title + "\", \"author\": \"Forge Works\", \"licence\": " + licenceJson + " }" ) &&
+           WriteVfsFile( folder + "/Models/hero.bin", buffer ) && WriteVfsFile( folder + "/Models/hero.gltf", json );
+}
+
+}
+
+namespace {
+
+/** The one clip of a pack in the catalogue, found by a search for the kind with the text; false unless there is exactly one */
+bool
+FindClip( CPrimaryAssetStore& store, const CString& packId, const CString& text, CAssetSearchHit& hit )
+{
+    CAssetSearchQuery query;
+    query.packIds.insert( packId );
+    query.kinds.insert( CAssetClipRecords::Kind );
+    query.text = text;
+    CAssetSearchResultPage page;
+    if ( ASSETSTORE_STATUS_OK != store.Search( query, page ) || 1 != page.hits.size() )
+    {
+        GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "TestHookPackIndex: " << page.hits.size() << " clips of pack " << packId );
+        return false;
+    }
+    hit = page.hits[ 0 ];
+    return true;
 }
 
 void
@@ -466,6 +625,72 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
             query.groups.clear();
             query.groups.insert( "textures" );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.hits.size() && "tex" == page.hits[ 0 ].name );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": the animation clips the converter makes of a skinned glTF are resources of its pack index: searched, with their properties and files, kept by a rebuilt and a derived index" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( WriteSkinnedGltfPack( base + "/source/Idx_Animated", "Idx Animated", "{ \"name\": \"CC BY 4.0\", \"restrictions\": [ \"noMachineLearning\" ] }", CString::Empty, "Run_Forward", 0.78539816f ) );
+            CAssetIngestResult result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Ingest( store, base + "/source/Idx_Animated", "both", result ) );
+            const CString packId = result.packId;
+            CAssetPackIndexInfo info;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPackIndexInfo( packId, false, info ) && CAssetPackIndexInfo::StateLoaded == info.state );
+
+            CAssetSearchHit hit;
+            ASSERT_TRUE( FindClip( store, packId, "run", hit ) );
+            ASSERT_TRUE( CAssetClipRecords::Kind == hit.kind && "Run_Forward" == hit.name && vfs.FileExists( hit.vfsPath ) && hit.vfsPath.EndsWith( ".gucanim" ) );
+            ASSERT_TRUE( hit.vfsPath.HasSubstr( "/intermediate/disk/Idx_Animated/Models/hero.clips/" ) >= 0 && (UInt64) hit.sizeBytes == vfs.GetFileSize( hit.vfsPath ) );
+
+            CAssetRecord record;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), hit.assetId, record ) );
+            ASSERT_TRUE( record.animation.isSet && "role" == record.animation.clipSpace && "humanoid" == record.animation.rigProfile );
+            // the tag the converter suggested for the take "Run_Forward": among the properties and found by a search
+            ASSERT_TRUE( 1 == record.animation.tags.size() && "humanoid/locomotion/run" == record.animation.tags[ 0 ] );
+            CAssetSearchHit tagged;
+            ASSERT_TRUE( FindClip( store, packId, "locomotion", tagged ) && tagged.assetId == hit.assetId );
+            ASSERT_TRUE( record.animation.lengthSeconds > 0.99 && record.animation.lengthSeconds < 1.01 && record.animation.frameRate >= 30.0 );
+            ASSERT_TRUE( record.animation.rootMotion.HasSubstr( "xz" ) >= 0 && "none" == record.animation.additive );
+            ASSERT_TRUE( CAssetPackIndexLoader::MakeResourceId( packId, "Models/hero.gltf" ) == record.animation.sourceAssetId );
+            ASSERT_TRUE( 64 == record.digest.Length() && !record.animation.skeleton.IsNULLOrEmpty() );
+            TAssetFileRecordVector companions;
+            UInt32 followed = 0;
+            bool truncated = false;
+            bool source = false;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCompanionFiles( hit.assetId, companions, followed, truncated ) );
+            for ( size_t f=0; f<companions.size(); ++f )
+                source = source || companions[ f ].path.EndsWith( "/Models/hero.gltf" );
+            ASSERT_TRUE( source );
+            CString::StringSet flags;
+            ASSERT_TRUE( store.GetRestrictionsOfVfsPath( hit.vfsPath, flags ) && flags.end() != flags.find( CAssetLicence::NoMachineLearning ) );
+
+            // the index built again from the intermediate
+            CAssetPackIndexOptions rebuild;
+            rebuild.force = true;
+            rebuild.reindex = true;
+            CAssetPackIndexOutcome outcome;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IndexPack( packId, rebuild, outcome ) );
+            CAssetSearchHit again;
+            ASSERT_TRUE( FindClip( store, packId, CString::Empty, again ) && again.assetId == hit.assetId );
+
+            // and derived from the catalogue where the document is gone: the clips come from the sidecars of the intermediate
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPackIndexInfo( packId, false, info ) );
+            ASSERT_TRUE( vfs.DeleteFile( info.documentPath, true ) );
+            CAssetPackIndexOptions derive;
+            derive.derive = true;
+            derive.force = true;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IndexPack( packId, derive, outcome ) && outcome.derived );
+            ASSERT_TRUE( FindClip( store, packId, CString::Empty, again ) && again.assetId == hit.assetId && vfs.FileExists( again.vfsPath ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), again.assetId, record ) && "role" == record.animation.clipSpace );
+            ASSERT_TRUE( 1 == record.animation.tags.size() && "humanoid/locomotion/run" == record.animation.tags[ 0 ] );
+
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RemovePack( packId, true ) );
+            ASSERT_TRUE( 0 == CountRows( store, "asset_clip_props" ) && !vfs.FileExists( hit.vfsPath ) );
         }
         catch ( ... )
         {

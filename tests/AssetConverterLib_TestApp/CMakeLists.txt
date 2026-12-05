@@ -15,13 +15,16 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetConverterAnimation.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
     include/TestAssetConverterPipeline.h
     include/TestAssetConverterProcessing.h
+    include/TestAssetConverterRigEdit.h
     include/TestAssetConverterRunModes.h
+    include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
   )
 
@@ -30,13 +33,16 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
     src/TestAssetConverterPipeline.cpp
     src/TestAssetConverterProcessing.cpp
+    src/TestAssetConverterRigEdit.cpp
     src/TestAssetConverterRunModes.cpp
+    src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
   )
 
@@ -45,13 +51,16 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetConverterAnimation.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
     include/TestAssetConverterPipeline.h
     include/TestAssetConverterProcessing.h
+    include/TestAssetConverterRigEdit.h
     include/TestAssetConverterRunModes.h
+    include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
   )
 
@@ -60,13 +69,16 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
     src/TestAssetConverterPipeline.cpp
     src/TestAssetConverterProcessing.cpp
+    src/TestAssetConverterRigEdit.cpp
     src/TestAssetConverterRunModes.cpp
+    src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
   )
 
@@ -75,13 +87,16 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetConverterAnimation.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
     include/TestAssetConverterPipeline.h
     include/TestAssetConverterProcessing.h
+    include/TestAssetConverterRigEdit.h
     include/TestAssetConverterRunModes.h
+    include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
   )
 
@@ -90,13 +105,16 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
     src/TestAssetConverterPipeline.cpp
     src/TestAssetConverterProcessing.cpp
+    src/TestAssetConverterRigEdit.cpp
     src/TestAssetConverterRunModes.cpp
+    src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
   )
 
@@ -105,13 +123,16 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestAssetConverterAnimation.h
     include/TestAssetConverterCli.h
     include/TestAssetConverterModel.h
     include/TestAssetConverterPackIndex.h
     include/TestAssetConverterParticles.h
     include/TestAssetConverterPipeline.h
     include/TestAssetConverterProcessing.h
+    include/TestAssetConverterRigEdit.h
     include/TestAssetConverterRunModes.h
+    include/TestAssetConverterSkinWeights.h
     include/TestAssetConverterSupport.h
   )
 
@@ -120,13 +141,16 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestAssetConverterAnimation.cpp
     src/TestAssetConverterCli.cpp
     src/TestAssetConverterModel.cpp
     src/TestAssetConverterPackIndex.cpp
     src/TestAssetConverterParticles.cpp
     src/TestAssetConverterPipeline.cpp
     src/TestAssetConverterProcessing.cpp
+    src/TestAssetConverterRigEdit.cpp
     src/TestAssetConverterRunModes.cpp
+    src/TestAssetConverterSkinWeights.cpp
     src/TestAssetConverterSupport.cpp
   )
 
@@ -159,43 +183,43 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetConverterLib_TestApp" )
 endif( WIN64 )
 
 if ( LINUX32 )
-  include_directories( ../../common/include ../../common/test/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../common/include ../../common/test/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../../common/include ../../common/test/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../common/include ../../common/test/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
+  include_directories( ../../common/include ../../common/test/include ../../platform/gucefANIMATION/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefGEOMETRY/include ../../platform/gucefIMAGE/include ../../platform/gucefMATH/include ../../platform/gucefMATH/src ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../platform/gucefVFS/include ../../tools/AssetConverterLib/include include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

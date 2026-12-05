@@ -53,6 +53,7 @@ CAssetConversionJob::CAssetConversionJob( void )
     , reimport( false )
     , validateOnly( false )
     , assetPath()
+    , outputDir()
     , report()
     , activity()
     , cacheEntry()
@@ -80,6 +81,7 @@ CAssetConversionJob::CAssetConversionJob( const CAssetConversionJob& src )
     , reimport( src.reimport )
     , validateOnly( src.validateOnly )
     , assetPath( src.assetPath )
+    , outputDir( src.outputDir )
     , report( src.report )
     , activity( src.activity )
     , cacheEntry( src.cacheEntry )
@@ -118,6 +120,7 @@ CAssetConversionJob::operator=( const CAssetConversionJob& src )
         reimport = src.reimport;
         validateOnly = src.validateOnly;
         assetPath = src.assetPath;
+        outputDir = src.outputDir;
         report = src.report;
         activity = src.activity;
         cacheEntry = src.cacheEntry;

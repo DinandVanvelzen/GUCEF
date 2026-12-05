@@ -62,7 +62,7 @@ namespace UNREAL {
  *  fails. A request that takes longer than the timeout kills the child and fails. A request for cancellation (the report that
  *  SetCancellationSource() names) is polled while waiting; it kills the child and fails the request.
  *
- *  Windows: the same code is used with the pipes of CProcess; it is compiled but not run on that platform yet.
+ *  Windows: the same code is used with the pipes of CProcess.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP COodleToolProvider : public CIUnrealOodleProvider
 {

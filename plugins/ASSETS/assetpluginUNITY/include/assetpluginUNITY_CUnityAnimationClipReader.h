@@ -54,7 +54,10 @@ namespace UNITY {
  *    second: without weighted tangents they are exactly glTF cubic splines; keys with infinite slopes are steps;
  *  - m_EulerCurves and the float curves of the Transform (m_LocalPosition.x, localEulerAnglesRaw.y, ...) are combined
  *    per property and sampled at the sample rate of the clip, as are curves with weighted tangents (reported);
- *  - humanoid muscle curves (Animator) and curves of other components are reported as not convertible;
+ *  - humanoid curves of the Animator (muscles, body position and rotation, IK goals) are kept with their Hermite keys
+ *    in the rig facts of the scene (CUnityHumanoidFacts) for the clip import, which decodes the muscle space; a clip of
+ *    such curves only adds no animation to the scene;
+ *  - curves of other components are reported as not convertible;
  *  - m_AnimationClipSettings gives the time range and the loop flag.
  */
 class GUCEF_ASSETPLUGIN_UNITY_EXPORT_CPP CUnityAnimationClipReader

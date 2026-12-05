@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
+
 #include "OgreSkeletonManager.h"
 #include "OgreSkeletonSerializer.h"
 #include "OgreBone.h"
@@ -56,6 +58,65 @@ namespace OGRE {
 //-------------------------------------------------------------------------*/
 
 static const char* const SourceName = "ogre";
+
+/*
+ *  A .skeleton file stores no interpolation modes: Ogre plays a loaded skeleton with linear keys and nlerp, whatever
+ *  was set before it was saved, where glTF turns spherically. Between two keys that turn a bone by an angle the two
+ *  differ at most by 0.002 degrees at 12 degrees, 0.08 at 40, 0.92 at 90 and 8.1 at 180. Keys on the spherical arc are
+ *  added so that no two keys turn a bone by more than this, which keeps the difference below 0.1 degrees.
+ */
+static const Float32 MaxKeyTurnDegrees = 43.0f;
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+static void
+SetBoneKey( Ogre::NodeAnimationTrack& track, Float32 time, const Ogre::Vector3& translate, const Ogre::Quaternion& rotation, const Ogre::Vector3& scale )
+{GUCEF_TRACE;
+
+    Ogre::TransformKeyFrame* key = track.createNodeKeyFrame( time );
+    key->setTranslate( translate );
+    key->setRotation( rotation );
+    key->setScale( scale );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Adds the keys that go between the last key of the track and a key at 'time' with the given values, for the turn
+ *  between the two not to exceed MaxKeyTurnDegrees per step. Translation and scale stay on their straight lines.
+ *  Returns the number of keys added
+ */
+static UInt32
+AddTurnKeys( Ogre::NodeAnimationTrack& track, Float32 time, const Ogre::Vector3& translate, const Ogre::Quaternion& rotation, const Ogre::Vector3& scale )
+{GUCEF_TRACE;
+
+    if ( 0 == track.getNumKeyFrames() )
+        return 0;
+    const Ogre::TransformKeyFrame* previous = track.getNodeKeyFrame( (unsigned short) ( track.getNumKeyFrames() - 1 ) );
+    const Float32 previousTime = (Float32) previous->getTime();
+    if ( !( time > previousTime ) )
+        return 0;
+    const Ogre::Vector3 previousTranslate = previous->getTranslate();
+    const Ogre::Quaternion previousRotation = previous->getRotation();
+    const Ogre::Vector3 previousScale = previous->getScale();
+
+    const Ogre::Quaternion turn = previousRotation.Inverse() * rotation;
+    const double sine = sqrt( (double) turn.x * turn.x + (double) turn.y * turn.y + (double) turn.z * turn.z );
+    const Float32 degrees = (Float32) Ogre::Radian( (Ogre::Real) ( 2.0 * atan2( sine, fabs( (double) turn.w ) ) ) ).valueDegrees();
+    const UInt32 steps = (UInt32) ceilf( degrees / MaxKeyTurnDegrees );
+    for ( UInt32 s=1; s<steps; ++s )
+    {
+        const Float32 t = (Float32) s / (Float32) steps;
+        Ogre::Quaternion between = Ogre::Quaternion::Slerp( t, previousRotation, rotation, true );
+        between.normalise();
+        SetBoneKey( track, previousTime + ( time - previousTime ) * t, Ogre::Math::lerp( previousTranslate, translate, t ), between, Ogre::Math::lerp( previousScale, scale, t ) );
+    }
+    return steps > 1 ? steps - 1 : 0;
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -96,6 +157,15 @@ CSkeletonCooker::Destroy( void )
 
     if ( m_skeleton && GUCEF_NULL != Ogre::SkeletonManager::getSingletonPtr() )
         Ogre::SkeletonManager::getSingleton().remove( m_skeleton );
+    m_skeleton.reset();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSkeletonCooker::Keep( void )
+{GUCEF_TRACE;
+
     m_skeleton.reset();
 }
 
@@ -200,18 +270,20 @@ CSkeletonCooker::Build( UInt32 skinIndex, const CORE::CString& resourceName )
         }
 
         // the clips
+        UInt32 turnKeys = 0;
+        UInt32 curveKeys = 0;
         CORE::CString::StringSet animationNames;
         for ( size_t a=0; a<m_scene.animations.size(); ++a )
         {
             const ASSETCONVERTER::CAssetAnimation& clip = m_scene.animations[ a ];
             GUCEF::vector< CNodeAnimationSampler > samplers;
             bool animatesJoint = false;
-            bool nonLinear = false;
+            bool stepKeys = false;
             for ( size_t j=0; j<jointCount; ++j )
             {
                 samplers.push_back( CNodeAnimationSampler( m_scene, clip, skin.joints[ j ] ) );
                 animatesJoint = animatesJoint || samplers.back().IsAnimated();
-                nonLinear = nonLinear || samplers.back().HasNonLinearKeys();
+                stepKeys = stepKeys || samplers.back().HasStepKeys();
             }
             if ( !animatesJoint )
                 continue;
@@ -222,7 +294,6 @@ CSkeletonCooker::Build( UInt32 skinIndex, const CORE::CString& resourceName )
             const CORE::CString name = COutputNames::MakeUnique( clip.name.IsNULLOrEmpty() ? "clip" + CORE::UInt32ToString( (UInt32) a ) : clip.name, CORE::CString::Empty, animationNames );
             Ogre::Animation* animation = m_skeleton->createAnimation( name.STL_String(), length );
             animation->setInterpolationMode( Ogre::Animation::IM_LINEAR );
-            animation->setRotationInterpolationMode( Ogre::Animation::RIM_SPHERICAL );
             for ( size_t j=0; j<jointCount; ++j )
             {
                 const bool animated = samplers[ j ].IsAnimated();
@@ -230,7 +301,10 @@ CSkeletonCooker::Build( UInt32 skinIndex, const CORE::CString& resourceName )
                     continue;
                 CNodeAnimationSampler::TFloatVector times;
                 if ( animated )
+                {
                     samplers[ j ].GetKeyTimes( times );
+                    curveKeys += samplers[ j ].AddCurveTimes( times );
+                }
                 if ( times.empty() )
                     times.push_back( 0.0f );
                 Ogre::Bone* bone = m_skeleton->getBone( (unsigned short) j );
@@ -239,18 +313,22 @@ CSkeletonCooker::Build( UInt32 skinIndex, const CORE::CString& resourceName )
                 {
                     const Float32 time = times[ k ] < 0.0f ? 0.0f : ( times[ k ] > length ? length : times[ k ] );
                     const CSceneMath::STrs pose = CSceneMath::Decompose( parentOffset[ j ] * CSceneMath::ToAffine( samplers[ j ].Sample( times[ k ] ) ) );
-                    Ogre::TransformKeyFrame* key = track->createNodeKeyFrame( time );
-                    key->setTranslate( pose.position - bindLocal[ j ].position );
+                    const Ogre::Vector3 translate = pose.position - bindLocal[ j ].position;
                     Ogre::Quaternion rotation = bindLocal[ j ].rotation.Inverse() * pose.rotation;
                     rotation.normalise();
-                    key->setRotation( rotation );
                     const Ogre::Vector3& bindScale = bindLocal[ j ].scale;
-                    key->setScale( Ogre::Vector3( 0 != bindScale.x ? pose.scale.x / bindScale.x : 1, 0 != bindScale.y ? pose.scale.y / bindScale.y : 1, 0 != bindScale.z ? pose.scale.z / bindScale.z : 1 ) );
+                    const Ogre::Vector3 scale( 0 != bindScale.x ? pose.scale.x / bindScale.x : 1, 0 != bindScale.y ? pose.scale.y / bindScale.y : 1, 0 != bindScale.z ? pose.scale.z / bindScale.z : 1 );
+                    turnKeys += AddTurnKeys( *track, time, translate, rotation, scale );
+                    SetBoneKey( *track, time, translate, rotation, scale );
                 }
             }
-            if ( nonLinear )
-                m_report.AddApproximation( SourceName, clip.name, "step or cubic spline keys of joints are played back linearly between their values" );
+            if ( stepKeys )
+                m_report.AddApproximation( SourceName, clip.name, "step keys of joints are played back linearly between their values" );
         }
+        if ( turnKeys > 0 )
+            m_report.AddInfo( SourceName, skin.name, CORE::UInt32ToString( turnKeys ) + " key(s) added between joint keys that turn far apart: Ogre plays skeleton rotations with nlerp" );
+        if ( curveKeys > 0 )
+            m_report.AddInfo( SourceName, skin.name, CORE::UInt32ToString( curveKeys ) + " key(s) added along the cubic splines of joint keys: Ogre plays keys linearly" );
         if ( restDiffersCount > 0 )
             m_report.AddInfo( SourceName, skin.name, CORE::UInt32ToString( restDiffersCount ) + " joint(s) rest away from the binding pose: the clips hold them at rest" );
     }

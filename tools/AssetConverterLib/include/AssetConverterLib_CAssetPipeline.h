@@ -155,8 +155,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPipeline
      *  can be known without one are compared with the current state. The SHA-256 of the source (the VFS path of the file the
      *  asset was imported from), the version of every plugin of the entry that is registered now (a plugin that is not
      *  registered cannot be judged and is left as it was), the hashes of its dependencies (a dependency that cannot be read
-     *  is left as it was), and, when 'expectedSettingsHash' is not empty, the hash of the effective settings. The entry of a
-     *  source that cannot be read is not judged on its source: 'sourceVerified' is false then.
+     *  is left as it was), the rig edit document of the asset in the intermediate folder the entry was loaded from, else the
+     *  one its files name (a document added, changed or removed is a changed dependency, as for a conversion), and, when
+     *  'expectedSettingsHash' is not empty, the hash of the effective settings. The entry of a source that cannot be read is
+     *  not judged on its source: 'sourceVerified' is false then.
      *  @return ACTIVITYREASON_UNCHANGED when the entry stands, else the first part that differs, 'detail' names the plugin or dependency
      */
     static TActivityReason CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CString& sourceVfsPath, const CORE::CString& expectedSettingsHash, CORE::CString& detail, bool& sourceVerified );
@@ -164,7 +166,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPipeline
     /**
      *  The cache comparison of an asset without importing it: the effective settings (with their layers), the parts of
      *  the key known before the import, and the stored entry (when there is one and the job is no reimport) compared
-     *  with the current plugin versions and dependency hashes, and the existence of the files it lists.
+     *  with the current plugin versions and dependency hashes, and the existence of the files it lists. Paths the stored
+     *  entry records in staging folders that are gone are first moved to the folders of the job (stored.relocated says so);
+     *  nothing is written.
      *  @param reason   ACTIVITYREASON_UNCHANGED when the stored entry stands, else the first part that differs (as the
      *                  activity log of a run says it), with 'detail'
      *  @param sourceProblem    set when the source cannot be read (the asset cannot be converted)

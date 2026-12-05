@@ -144,6 +144,172 @@ PerformGltfRoundTripTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Round trip: a scene edited by a rig edit document keeps its bones, bind matrices and weights through glTF" )
+    try
+    {
+        MakeWorkFolder( "rtrig" );
+        CAssetScene source;
+        BuildFullScene( source, "rigged" );
+
+        CRigEditDocument document;
+        CORE::CDataNode* op = document.AddOperation( CRigEditDocument::OpAddChain );
+        op->SetAttribute( "attach", "Head" );
+        op->SetAttribute( "role", "serpent.chain" );
+        CORE::CDataNode* joints = op->AddChild( "joints", GUCEF_DATATYPE_ARRAY );
+        const Float32 positions[ 2 ][ 3 ] = { { 0.1f, 2.4f, 0.2f }, { 0.2f, 2.9f, 0.5f } };
+        const char* const names[ 2 ] = { "Tail_01", "Tail_02" };
+        for ( UInt32 j=0; j<2; ++j )
+        {
+            CORE::CDataNode* joint = joints->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            joint->SetAttribute( "name", names[ j ] );
+            MATH::TFloat32Transform3D bind;
+            bind.position = MATH::TFloat32Transform3D::TPositionVector( positions[ j ][ 0 ], positions[ j ][ 1 ], positions[ j ][ 2 ] );
+            bind.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.0f, 0.70710678f, 0.0f, 0.70710678f );
+            CRigEditDocument::WriteTransform( bind, *joint->AddChild( "bindWorld", GUCEF_DATATYPE_OBJECT ) );
+        }
+        op = document.AddOperation( CRigEditDocument::OpInsertBone );
+        op->SetAttribute( "bone", "Spine" );
+        op->SetAttribute( "at", 0.5f );
+        op->SetAttribute( "name", "SpineMid" );
+        op = document.AddOperation( CRigEditDocument::OpDeleteBone );
+        op->SetAttribute( "bone", "Head" );
+        op->SetAttribute( "weightsTo", "parent" );
+        CRigEditWeightSet set;
+        set.mesh = 0;
+        set.subMesh = 0;
+        set.influences = 2;
+        set.boneTable.push_back( "Tail_01" );
+        set.boneTable.push_back( "Hip" );
+        set.vertices.push_back( 1 );
+        set.joints.push_back( 0 );
+        set.joints.push_back( 1 );
+        set.weights.push_back( 0.6f );
+        set.weights.push_back( 0.4f );
+        document.SetWeightSet( "w4", set );
+        document.AddOperation( CRigEditDocument::OpSetWeights )->SetAttribute( "result", "w4" );
+
+        CConversionReport applyReport;
+        CRigEditApplier applier;
+        ASSERT_TRUE( applier.Apply( document, source, applyReport ) );
+        ASSERT_TRUE( 4 == applier.GetAppliedCount() && 0 == applier.GetSkippedCount() );
+        ASSERT_TRUE( source.FindNode( "Head" ) < 0 && source.FindNode( "SpineMid" ) >= 0 && 5 == source.skins[ 0 ].joints.size() );
+
+        CConversionReport report;
+        CAssetScene result;
+        ASSERT_TRUE( RoundTrip( source, "work/rtrig/out", result, report ) );
+        ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+        CORE::CString problem;
+        ASSERT_TRUE( ValidateWithCgltf( WorkDiskPath( "rtrig/out/rigged.gltf" ), problem ) );
+
+        CORE::CString difference;
+        const bool same = CompareScenes( source, result, difference );
+        if ( !same )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Round trip of the rig edited scene differs: " << difference );
+        ASSERT_TRUE( same );
+
+        // bones by name, bind matrices and weights within 1e-6
+        ASSERT_TRUE( 1 == result.skins.size() && result.skins[ 0 ].joints.size() == source.skins[ 0 ].joints.size() );
+        for ( size_t j=0; j<source.skins[ 0 ].joints.size(); ++j )
+        {
+            ASSERT_TRUE( source.nodes[ source.skins[ 0 ].joints[ j ] ].name == result.nodes[ result.skins[ 0 ].joints[ j ] ].name );
+            for ( UInt32 e=0; e<16; ++e )
+                ASSERT_TRUE( Near( source.skins[ 0 ].inverseBindMatrices[ j ].GetData()[ e ], result.skins[ 0 ].inverseBindMatrices[ j ].GetData()[ e ], 1e-6f ) );
+        }
+        const CAssetSubMesh& a = source.meshes[ 0 ].subMeshes[ 0 ];
+        const CAssetSubMesh& b = result.meshes[ 0 ].subMeshes[ 0 ];
+        ASSERT_TRUE( a.influencesPerVertex == b.influencesPerVertex && a.joints == b.joints && a.weights.size() == b.weights.size() );
+        for ( size_t i=0; i<a.weights.size(); ++i )
+            ASSERT_TRUE( Near( a.weights[ i ], b.weights[ i ], 1e-6f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Round trip: bones mirrored by a rig edit document keep their bind matrices and weights through glTF" )
+    try
+    {
+        MakeWorkFolder( "rtmirror" );
+        CAssetScene source;
+        BuildFullScene( source, "mirrored" );
+
+        CRigEditDocument document;
+        CORE::CDataNode* op = document.AddOperation( CRigEditDocument::OpAddChain );
+        op->SetAttribute( "attach", "Spine" );
+        CORE::CDataNode* joints = op->AddChild( "joints", GUCEF_DATATYPE_ARRAY );
+        const Float32 positions[ 2 ][ 3 ] = { { 0.4f, 1.2f, 0.1f }, { 0.9f, 1.3f, 0.2f } };
+        const char* const names[ 2 ] = { "Arm_L", "Hand_L" };
+        for ( UInt32 j=0; j<2; ++j )
+        {
+            CORE::CDataNode* joint = joints->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            joint->SetAttribute( "name", names[ j ] );
+            MATH::TFloat32Transform3D bind;
+            bind.position = MATH::TFloat32Transform3D::TPositionVector( positions[ j ][ 0 ], positions[ j ][ 1 ], positions[ j ][ 2 ] );
+            bind.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.18301270f, 0.18301270f, -0.68301270f, 0.68301270f );
+            CRigEditDocument::WriteTransform( bind, *joint->AddChild( "bindWorld", GUCEF_DATATYPE_OBJECT ) );
+        }
+        op = document.AddOperation( CRigEditDocument::OpMirrorBones );
+        CORE::CDataNode* bones = op->AddChild( "bones", GUCEF_DATATYPE_ARRAY );
+        bones->AddValueAsChild( CORE::CVariant( CORE::CString( "Arm_L" ) ) );
+        bones->AddValueAsChild( CORE::CVariant( CORE::CString( "Hand_L" ) ) );
+        op->SetAttribute( "weights", false );
+
+        CConversionReport applyReport;
+        CRigEditApplier applier;
+        ASSERT_TRUE( applier.Apply( document, source, applyReport ) );
+        ASSERT_TRUE( 2 == applier.GetAppliedCount() && 0 == applier.GetSkippedCount() );
+        ASSERT_TRUE( source.FindNode( "Arm_R" ) >= 0 && source.FindNode( "Hand_R" ) >= 0 );
+
+        // weights on the mirrored bones, written by name, and mirrored back and forth through the file
+        CRigEditDocument weights;
+        CRigEditWeightSet set;
+        set.mesh = 0;
+        set.subMesh = 0;
+        set.influences = 2;
+        set.boneTable.push_back( "Hand_R" );
+        set.boneTable.push_back( "Arm_R" );
+        set.vertices.push_back( 1 );
+        set.joints.push_back( 0 );
+        set.joints.push_back( 1 );
+        set.weights.push_back( 0.7f );
+        set.weights.push_back( 0.3f );
+        weights.SetWeightSet( "w1", set );
+        weights.AddOperation( CRigEditDocument::OpSetWeights )->SetAttribute( "result", "w1" );
+        CRigEditApplier second;
+        ASSERT_TRUE( second.Apply( weights, source, applyReport ) && 1 == second.GetAppliedCount() );
+
+        CConversionReport report;
+        CAssetScene result;
+        ASSERT_TRUE( RoundTrip( source, "work/rtmirror/out", result, report ) );
+        ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+        CORE::CString problem;
+        ASSERT_TRUE( ValidateWithCgltf( WorkDiskPath( "rtmirror/out/mirrored.gltf" ), problem ) );
+        CORE::CString difference;
+        const bool same = CompareScenes( source, result, difference );
+        if ( !same )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Round trip of the mirrored scene differs: " << difference );
+        ASSERT_TRUE( same );
+        ASSERT_TRUE( 1 == result.skins.size() && result.skins[ 0 ].joints.size() == source.skins[ 0 ].joints.size() );
+        for ( size_t j=0; j<source.skins[ 0 ].joints.size(); ++j )
+        {
+            ASSERT_TRUE( source.nodes[ source.skins[ 0 ].joints[ j ] ].name == result.nodes[ result.skins[ 0 ].joints[ j ] ].name );
+            ASSERT_TRUE( result.nodes[ result.skins[ 0 ].joints[ j ] ].transform.scale.x > 0.0f );
+            for ( UInt32 e=0; e<16; ++e )
+                ASSERT_TRUE( Near( source.skins[ 0 ].inverseBindMatrices[ j ].GetData()[ e ], result.skins[ 0 ].inverseBindMatrices[ j ].GetData()[ e ], 1e-6f ) );
+        }
+        const CAssetSubMesh& a = source.meshes[ 0 ].subMeshes[ 0 ];
+        const CAssetSubMesh& b = result.meshes[ 0 ].subMeshes[ 0 ];
+        ASSERT_TRUE( a.influencesPerVertex == b.influencesPerVertex && a.joints == b.joints && a.weights.size() == b.weights.size() );
+        for ( size_t i=0; i<a.weights.size(); ++i )
+            ASSERT_TRUE( Near( a.weights[ i ], b.weights[ i ], 1e-6f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Round trip: the masks of the vertices travel as the attribute _MASK_0, apart from the colours, and cgltf validates the file" )
     try
     {
