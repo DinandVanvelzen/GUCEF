@@ -25,6 +25,7 @@ LOCAL_SRC_FILES := \
   src/vfspluginLIBARCHIVE.cpp \
   src/vfspluginLIBARCHIVE_CLibArchiveArchive.cpp \
   src/vfspluginLIBARCHIVE_CLibArchiveEntryIOAccess.cpp \
+  src/vfspluginLIBARCHIVE_CLibArchiveResourceReader.cpp \
   src/vfspluginLIBARCHIVE_CLibArchiveStoredEntryIOAccess.cpp \
   src/vfspluginLIBARCHIVE_CLibArchiveWriter.cpp \
   src/vfspluginLIBARCHIVE_CUtf8LocaleScope.cpp \

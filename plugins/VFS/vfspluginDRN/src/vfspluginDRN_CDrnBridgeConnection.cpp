@@ -104,6 +104,7 @@ CDrnBridgeConnection::CDrnBridgeConnection( DRN::CDRNSession& session, UInt32 pe
     , m_statCalls( 0 )
     , m_listCalls( 0 )
     , m_openCalls( 0 )
+    , m_archiveCalls( 0 )
     , m_busyRetries( 0 )
 {GUCEF_TRACE;
 
@@ -129,6 +130,7 @@ CDrnBridgeConnection::CDrnBridgeConnection( DRN::CDRNSession& session, const COR
     , m_statCalls( 0 )
     , m_listCalls( 0 )
     , m_openCalls( 0 )
+    , m_archiveCalls( 0 )
     , m_busyRetries( 0 )
 {GUCEF_TRACE;
 
@@ -154,6 +156,7 @@ CDrnBridgeConnection::CDrnBridgeConnection( const CORE::CString& sessionName, co
     , m_statCalls( 0 )
     , m_listCalls( 0 )
     , m_openCalls( 0 )
+    , m_archiveCalls( 0 )
     , m_busyRetries( 0 )
 {GUCEF_TRACE;
 
@@ -607,6 +610,85 @@ CDrnBridgeConnection::ListAll( const CORE::CString& share, const CORE::CString& 
 /*-------------------------------------------------------------------------*/
 
 CDrnBridgeResult
+CDrnBridgeConnection::OpenArchive( const CORE::CString& share, const CORE::CString& path, const CORE::CString& expectedRevision,
+                                   DRN::CDRNNamespaceEntry& entry, UInt32 timeoutInMs, UInt32 busyRetries, UInt32 busyBackoffMs )
+{GUCEF_TRACE;
+
+    entry.Clear();
+    DRN::CDRNSession* session = GUCEF_NULL;
+    UInt32 peerId = 0;
+    CDrnBridgeResult result;
+    if ( !Prepare( session, peerId, result ) )
+        return result;
+
+    m_archiveCalls.FetchAdd( 1 );
+    for ( UInt32 attempt=0; ; ++attempt )
+    {
+        TClientPtr client = ObtainClient( *session, peerId, timeoutInMs );
+        if ( client.IsNULL() )
+            return Unreachable( "the session no longer exists" );
+        result = CDrnBridgeResult::FromNamespaceResult( client->OpenArchive( share, path, expectedRevision, entry, timeoutInMs ) );
+        if ( !IsBusy( result ) || attempt >= busyRetries )
+            return result;
+        m_busyRetries.FetchAdd( 1 );
+        BackOff( attempt, busyBackoffMs );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDrnBridgeResult
+CDrnBridgeConnection::CloseArchive( const CORE::CString& share, const CORE::CString& path,
+                                    DRN::CDRNNamespaceEntry& entry, UInt32 timeoutInMs, UInt32 busyRetries, UInt32 busyBackoffMs )
+{GUCEF_TRACE;
+
+    entry.Clear();
+    DRN::CDRNSession* session = GUCEF_NULL;
+    UInt32 peerId = 0;
+    CDrnBridgeResult result;
+    if ( !Prepare( session, peerId, result ) )
+        return result;
+
+    m_archiveCalls.FetchAdd( 1 );
+    for ( UInt32 attempt=0; ; ++attempt )
+    {
+        TClientPtr client = ObtainClient( *session, peerId, timeoutInMs );
+        if ( client.IsNULL() )
+            return Unreachable( "the session no longer exists" );
+        result = CDrnBridgeResult::FromNamespaceResult( client->CloseArchive( share, path, entry, timeoutInMs ) );
+        if ( !IsBusy( result ) || attempt >= busyRetries )
+            return result;
+        m_busyRetries.FetchAdd( 1 );
+        BackOff( attempt, busyBackoffMs );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDrnBridgeConnection::CloseArchiveNoWait( const CORE::CString& share, const CORE::CString& path, UInt32 timeoutInMs )
+{GUCEF_TRACE;
+
+    DRN::CDRNSession* session = GUCEF_NULL;
+    UInt32 peerId = 0;
+    CDrnBridgeResult result;
+    if ( !Prepare( session, peerId, result ) )
+        return false;
+
+    TClientPtr client = ObtainClient( *session, peerId, timeoutInMs );
+    if ( client.IsNULL() )
+        return false;
+
+    // the job holds the state of the client and the response, nothing else: both are dropped here and when the answer arrives
+    m_archiveCalls.FetchAdd( 1 );
+    DRN::CDRNNamespaceResponsePtr response;
+    const CORE::CFutureResult future = client->CloseArchiveAsync( share, path, response, timeoutInMs );
+    return !future.HasNoFuture();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDrnBridgeResult
 CDrnBridgeConnection::OpenHandle( const CORE::CString& share, const CORE::CString& path, const DRN::CDRNResourceTransferOptions& options,
                                   UInt32 timeoutInMs, DRN::CDRNResourceHandlePtr& handle, UInt32 busyRetries, UInt32 busyBackoffMs )
 {GUCEF_TRACE;
@@ -736,6 +818,15 @@ CDrnBridgeConnection::GetOpenCallCount( void ) const
 {GUCEF_TRACE;
 
     return m_openCalls.Load();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CDrnBridgeConnection::GetArchiveCallCount( void ) const
+{GUCEF_TRACE;
+
+    return m_archiveCalls.Load();
 }
 
 /*-------------------------------------------------------------------------*/

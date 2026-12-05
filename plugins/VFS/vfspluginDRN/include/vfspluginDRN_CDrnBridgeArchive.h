@@ -295,6 +295,9 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeArchive : public VFS::CVfsRemoteA
     /** The path as the archive uses it: '/' separated, no leading, trailing or repeated separators, "." parts gone; false when it has a ".." part */
     static bool NormalizePath( const CORE::CString& path, CORE::CString& normalized );
 
+    /** Puts the separator at the end back on a normalized path when the path as written had one: it asks for the content */
+    static void KeepContentNamed( const CORE::CString& written, CORE::CString& normalized );
+
     /**
      *  Takes the form drn://<session name>/<member>/<share> apart (also the form drn:/<session name>/... that the path handling of
      *  the archive settings leaves); false, with the reason in 'why', when it is not of that form or a part is empty

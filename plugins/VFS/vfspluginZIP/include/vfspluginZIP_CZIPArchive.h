@@ -139,6 +139,18 @@ class CZIPArchive : public VFS::CArchive
     virtual bool LoadArchive( const VFS::CString& archiveName       ,
                               VFS::TBasicVfsResourcePtr vfsResource ,
                               const bool writeableRequest           ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  Loads the archive from the resource with the settings of the mount: the zip is read through the resource, which is
+     *  what a zip inside another archive needs. The archive holds the resource until it is unloaded.
+     */
+    virtual bool LoadArchive( const VFS::CArchiveSettings& settings ,
+                              VFS::TBasicVfsResourcePtr vfsResource ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool CanLoadFromResource( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Set when the data of a resource is not a zip archive that can be read, empty when the resource could not be used at all */
+    virtual CORE::CString GetLastLoadFailureReason( void ) const GUCEF_VIRTUAL_OVERRIDE;
     
     virtual bool UnloadArchive( void ) GUCEF_VIRTUAL_OVERRIDE;
     
@@ -166,6 +178,14 @@ class CZIPArchive : public VFS::CArchive
     CORE::IOAccessPtr
     LoadFile( const VFS::CString& file      ,
               const VFS::UInt32 memLoadSize ) const;
+
+    /** Reads the entries of the opened zip into the lists that the listing calls answer from */
+    void CacheEntries( void );
+
+    bool LoadFromResource( const VFS::CString& archiveName       ,
+                           const VFS::CString& archivePath       ,
+                           VFS::TBasicVfsResourcePtr vfsResource ,
+                           const bool writeableRequest           );
     
     private:
     
@@ -179,6 +199,9 @@ class CZIPArchive : public VFS::CArchive
     TZipEntryVector m_fileList; 
     TDirSet m_dirs;                 /**< every folder: those with an entry of their own and those only in the paths of files */
     TDirSet m_lowercaseDirs;        /**< the same in lower case, as names are matched ignoring case */
+    VFS::TBasicVfsResourcePtr m_resource;   /**< the resource the zip is read from, when it was loaded from one: it lives as long as the archive */
+    CORE::UInt32 m_resourceKey;             /**< the key of the resource in the table of the zip reads, 0 when the zip was loaded from a path */
+    CORE::CString m_loadFailureReason;
 };
 
 /*-------------------------------------------------------------------------//

@@ -72,6 +72,10 @@
 #define _ZZIP_ZZIP_H
 #endif /* _ZZIP_ZZIP_H ? */
 
+#ifndef _ZZIP_PLUGIN_H
+#include "zzip/plugin.h"
+#endif /* _ZZIP_PLUGIN_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -120,6 +124,15 @@ getZzipErrorDescription( zzip_error_t zzipError )
         break;
     case ZZIP_CORRUPTED:
         errorMsg = "Corrupted archive.";
+        break;
+    case ZZIP_DIR_TOO_SHORT:
+        errorMsg = "The data is too short to be a zip file.";
+        break;
+    case ZZIP_DIR_EDH_MISSING:
+        errorMsg = "The end of the central directory of the zip file is missing.";
+        break;
+    case ZZIP_DIRSIZE:
+        errorMsg = "The central directory of the zip file has an impossible size.";
         break;
     default:
         errorMsg = "Unknown error.";
@@ -170,18 +183,234 @@ ParentPath( const CORE::CString& path )
     return path.SubstrFromRange( 0, (UInt32) separator );
 }
 
+
 /*-------------------------------------------------------------------------*/
-
-CZIPArchive::CZIPArchive( void )
-    : CArchive()        ,
+/**
+ *  The resources that zip archives are read from, for the IO functions that zziplib calls. The name that is handed to
+ *  zziplib is the key of a resource in this table, the number that zziplib gets as the handle of the file is the
+ *  position in it plus one: zziplib takes a handle of 0 for none. A read looks the position up under the lock of the table and reads outside of it: the resource of a
+ *  position is held by the table until zziplib closes the handle, and zziplib is only called with the lock of the archive.
+ *  The table only grows when an archive is loaded, never when something is read.
+ */
+class CZipResourceTable
+{
+    public:
+    CZipResourceTable( void )
+        : m_lock()
+        , m_slots()
+        , m_nextKey( 1 )
+    {GUCEF_TRACE;
+
+    }
+
+    /** Adds a resource, returns its key (never 0) */
+    CORE::UInt32 Add( const VFS::TBasicVfsResourcePtr& resource, CORE::CIOAccess* access )
+    {GUCEF_TRACE;
+
+        MT::CScopeMutex lock( m_lock );
+
+        size_t index = 0;
+        while ( index < m_slots.size() && m_slots[ index ].inUse )
+            ++index;
+        if ( index == m_slots.size() )
+            m_slots.push_back( TSlot() );
+
+        TSlot& slot = m_slots[ index ];
+        slot.inUse = true;
+        slot.opened = false;
+        slot.key = m_nextKey++;
+        if ( 0 == m_nextKey )
+            m_nextKey = 1;
+        slot.access = access;
+        slot.resource = resource;
+        return slot.key;
+    }
+
+    /** Hands out the handle of the resource with the key: once per key */
+    int Open( CORE::UInt32 key )
+    {GUCEF_TRACE;
+
+        MT::CScopeMutex lock( m_lock );
+        for ( size_t i=0; i<m_slots.size(); ++i )
+        {
+            TSlot& slot = m_slots[ i ];
+            if ( slot.inUse && slot.key == key && !slot.opened )
+            {
+                slot.opened = true;
+                return (int) i + 1;
+            }
+        }
+        return -1;
+    }
+
+    CORE::CIOAccess* Get( int handle ) const
+    {GUCEF_TRACE;
+
+        MT::CScopeMutex lock( m_lock );
+        if ( handle < 1 || (size_t) handle > m_slots.size() || !m_slots[ handle-1 ].inUse )
+            return GUCEF_NULL;
+        return m_slots[ handle-1 ].access;
+    }
+
+    /** Lets go of the resource of a handle that zziplib closed */
+    void CloseHandle( int handle )
+    {GUCEF_TRACE;
+
+        VFS::TBasicVfsResourcePtr released;
+        {
+            MT::CScopeMutex lock( m_lock );
+            if ( handle < 1 || (size_t) handle > m_slots.size() )
+                return;
+            TSlot& slot = m_slots[ handle-1 ];
+            released = slot.resource;
+            slot.Clear();
+        }
+        // the resource goes outside of the lock: it may take locks of its own
+    }
+
+    /** Lets go of the resource with the key when zziplib never opened it, as it does when it did not get to open the file */
+    void Remove( CORE::UInt32 key )
+    {GUCEF_TRACE;
+
+        VFS::TBasicVfsResourcePtr released;
+        {
+            MT::CScopeMutex lock( m_lock );
+            for ( size_t i=0; i<m_slots.size(); ++i )
+            {
+                TSlot& slot = m_slots[ i ];
+                if ( slot.inUse && slot.key == key && !slot.opened )
+                {
+                    released = slot.resource;
+                    slot.Clear();
+                    return;
+                }
+            }
+        }
+    }
+
+    private:
+
+    struct SSlot
+    {
+        bool inUse;
+        bool opened;
+        CORE::UInt32 key;
+        CORE::CIOAccess* access;
+        VFS::TBasicVfsResourcePtr resource;
+
+        SSlot( void ) : inUse( false ), opened( false ), key( 0 ), access( GUCEF_NULL ), resource() {}
+        void Clear( void ) { inUse = false; opened = false; key = 0; access = GUCEF_NULL; resource.Unlink(); }
+    };
+    typedef struct SSlot TSlot;
+
+    CZipResourceTable( const CZipResourceTable& src );
+    CZipResourceTable& operator=( const CZipResourceTable& src );
+
+    private:
+
+    mutable MT::CMutex m_lock;
+    GUCEF::vector< TSlot > m_slots;
+    CORE::UInt32 m_nextKey;
+};
+
+static CZipResourceTable zipResourceTable;
+
+/*-------------------------------------------------------------------------*/
+
+/** The names that are handed to zziplib for a resource start with this, followed by the key in the table */
+static const char* ZipResourceKeyPrefix = "gucef-zip-resource:";
+
+static int
+ZipResourceOpen( zzip_char_t* name, int flags, ... )
+{GUCEF_TRACE;
+
+    // only the exact key of a resource that was added is opened: zziplib also tries the name with its extensions
+    const size_t prefixLength = strlen( ZipResourceKeyPrefix );
+    if ( GUCEF_NULL == name || 0 != strncmp( name, ZipResourceKeyPrefix, prefixLength ) )
+        return -1;
+
+    const char* digits = name + prefixLength;
+    if ( 0 == *digits )
+        return -1;
+    CORE::UInt64 key = 0;
+    while ( *digits >= '0' && *digits <= '9' )
+    {
+        key = key * 10 + (CORE::UInt64) ( *digits - '0' );
+        if ( key > 0xFFFFFFFFULL )
+            return -1;
+        ++digits;
+    }
+    if ( 0 != *digits )
+        return -1;
+    return zipResourceTable.Open( (CORE::UInt32) key );
+}
+
+static int
+ZipResourceClose( int handle )
+{GUCEF_TRACE;
+
+    zipResourceTable.CloseHandle( handle );
+    return 0;
+}
+
+static zzip_ssize_t
+ZipResourceRead( int handle, void* buffer, zzip_size_t length )
+{GUCEF_TRACE;
+
+    CORE::CIOAccess* access = zipResourceTable.Get( handle );
+    if ( GUCEF_NULL == access )
+        return -1;
+    if ( 0 == length )
+        return 0;
+    if ( length > 0x7FFFFFFF )
+        length = 0x7FFFFFFF;
+
+    // the elements are single bytes, the number of elements is the number of bytes
+    return (zzip_ssize_t) access->Read( buffer, 1, (CORE::UInt32) length );
+}
+
+static zzip_off_t
+ZipResourceSeek( int handle, zzip_off_t offset, int whence )
+{GUCEF_TRACE;
+
+    CORE::CIOAccess* access = zipResourceTable.Get( handle );
+    if ( GUCEF_NULL == access )
+        return -1;
+
+    // zziplib asks for the position with a seek of nothing from the current one
+    if ( SEEK_CUR == whence && 0 == offset )
+        return (zzip_off_t) access->Tell();
+
+    if ( 0 != access->Seek( (CORE::Int64) offset, whence ) )
+        return -1;
+    return (zzip_off_t) access->Tell();
+}
+
+static zzip_off_t
+ZipResourceFileSize( int handle )
+{GUCEF_TRACE;
+
+    CORE::CIOAccess* access = zipResourceTable.Get( handle );
+    if ( GUCEF_NULL == access )
+        return -1;
+    return (zzip_off_t) access->GetSize();
+}
+
+/** The IO functions of zziplib for a zip that is read from a resource: no mapping of memory (sys is 0), nothing is written */
+static zzip_plugin_io_handlers zipResourceIo = { { &ZipResourceOpen, &ZipResourceClose, &ZipResourceRead, &ZipResourceSeek, &ZipResourceFileSize, 0, 1, GUCEF_NULL } };
+
+/*-------------------------------------------------------------------------*/
+
+CZIPArchive::CZIPArchive( void )    : CArchive()        ,
       m_archiveName()   ,
       m_archivePath()   ,
       m_zipRoot( GUCEF_NULL ) ,
       m_fileList()      ,
-      m_dirs()          ,
-      m_lowercaseDirs()
+      m_dirs()          ,      m_lowercaseDirs() ,
+      m_resource()      ,
+      m_resourceKey( 0 ) ,
+      m_loadFailureReason()
 {GUCEF_TRACE;
-
 }
 
 /*-------------------------------------------------------------------------*/
@@ -388,6 +617,10 @@ bool
 CZIPArchive::DirExists( const VFS::CString& dirPath ) const
 {GUCEF_TRACE;
 
+    // the root of the archive is a folder of it
+    if ( GUCEF_NULL != m_zipRoot && NormalizeZipPath( dirPath ).IsNULLOrEmpty() )
+        return true;
+
     // also the folders that only exist in the paths of files, which have no entry of their own
     if ( m_lowercaseDirs.find( NormalizeZipPath( dirPath ).Lowercase() ) != m_lowercaseDirs.end() )
         return true;
@@ -459,7 +692,7 @@ CZIPArchive::LoadFile( const VFS::CString& file      ,
     ZZIP_STAT zstat;
     zzip_dir_stat( zipRoot, file.C_String(), &zstat, ZZIP_CASEINSENSITIVE );
 
-    CORE::IOAccessPtr fileAccess( GUCEF_NEW CZipIOAccess( zipFile, zstat.st_size, zipLock ) );
+    CORE::IOAccessPtr fileAccess( GUCEF_NEW CZipIOAccess( zipFile, zstat.st_size, zipLock, zipRoot, file ) );
 
     // We will not load anything in memory for now (ignore memLoadSize)
     return fileAccess;
@@ -526,6 +759,52 @@ CZIPArchive::CheckZzipError( int zzipError                 ,
 
 /*-------------------------------------------------------------------------*/
 
+void
+CZIPArchive::CacheEntries( void )
+{GUCEF_TRACE;
+
+    // Cache names
+    ZZIP_DIRENT zzipEntry;
+    while ( zzip_dir_read( m_zipRoot, &zzipEntry ) )
+    {
+        TZipEntry info;
+
+        // Get the entry name
+        info.path = zzipEntry.d_name;
+
+        // Get sizes
+        info.compressedSize = static_cast<size_t>(zzipEntry.d_csize);
+        info.uncompressedSize = static_cast<size_t>(zzipEntry.st_size);
+
+        // Check for folder entries
+        VFS::CString filename = CORE::ExtractFilename( info.path );
+        if ( filename.Length() == 0 )
+        {
+            info.compressedSize = 0;
+            info.isDir = true;
+        }
+        else
+        {
+            info.isDir = false;
+        }
+
+        m_fileList.push_back( info );
+
+        // the folders of the entry: those above it, and itself when it is one
+        CORE::CString folder = NormalizeZipPath( info.path );
+        if ( !info.isDir )
+            folder = ParentPath( folder );
+        while ( !folder.IsNULLOrEmpty() && m_dirs.find( folder ) == m_dirs.end() )
+        {
+            m_dirs.insert( folder );
+            m_lowercaseDirs.insert( folder.Lowercase() );
+            folder = ParentPath( folder );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CZIPArchive::LoadArchive( const VFS::CArchiveSettings& settings )
 {GUCEF_TRACE;
@@ -548,57 +827,104 @@ CZIPArchive::LoadArchive( const VFS::CArchiveSettings& settings )
         m_archiveName = settings.GetArchiveName();
         m_archivePath = settings.GetArchivePath();
 
-        // Cache names
-        ZZIP_DIRENT zzipEntry;
-        while ( zzip_dir_read( m_zipRoot, &zzipEntry ) )
-        {
-            TZipEntry info;
-
-            // Get the entry name
-            info.path = zzipEntry.d_name;
-
-            // Get sizes
-            info.compressedSize = static_cast<size_t>(zzipEntry.d_csize);
-            info.uncompressedSize = static_cast<size_t>(zzipEntry.st_size);
-
-            // Check for folder entries
-            VFS::CString filename = CORE::ExtractFilename( info.path );
-            if ( filename.Length() == 0 )
-            {
-                info.compressedSize = 0;
-                info.isDir = true;
-            }
-            else
-            {
-                info.isDir = false;
-            }
-
-            m_fileList.push_back( info );
-
-            // the folders of the entry: those above it, and itself when it is one
-            CORE::CString folder = NormalizeZipPath( info.path );
-            if ( !info.isDir )
-                folder = ParentPath( folder );
-            while ( !folder.IsNULLOrEmpty() && m_dirs.find( folder ) == m_dirs.end() )
-            {
-                m_dirs.insert( folder );
-                m_lowercaseDirs.insert( folder.Lowercase() );
-                folder = ParentPath( folder );
-            }
-        }
+        CacheEntries();
     }
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
-bool 
+bool
+CZIPArchive::LoadFromResource( const VFS::CString& archiveName       ,
+                               const VFS::CString& archivePath       ,
+                               VFS::TBasicVfsResourcePtr vfsResource ,
+                               const bool writeableRequest           )
+{GUCEF_TRACE;
+
+    m_loadFailureReason.Clear();
+
+    // We do not support writable ZIP archives
+    if ( writeableRequest )
+        return false;
+
+    if ( GUCEF_NULL != m_zipRoot )
+        return true;
+
+    // no reason is given when the resource cannot be used at all: only a zip that is read and found wrong is damaged
+    if ( vfsResource.IsNULL() )
+        return false;
+    CORE::IOAccessPtr access = vfsResource->GetAccess();
+    if ( access.IsNULL() || !access->IsValid() )
+        return false;
+
+    const CORE::UInt32 key = zipResourceTable.Add( vfsResource, access.GetPointerAlways() );
+    const CORE::CString resourceName = CORE::CString( ZipResourceKeyPrefix ) + CORE::UInt32ToString( key );
+
+    // from here the table holds the resource, and gives it up when zziplib closes the zip
+    zzip_error_t zzipError = ZZIP_NO_ERROR;
+    {
+        MT::CScopeMutex lock( m_zipLock );
+        m_zipRoot = zzip_dir_open_ext_io( resourceName.C_String(), &zzipError, GUCEF_NULL, &zipResourceIo );
+    }
+    if ( GUCEF_NULL == m_zipRoot )
+    {
+        // when zziplib did not get to open the zip the table still has the resource
+        zipResourceTable.Remove( key );
+
+        if ( ZZIP_DIR_OPEN != zzipError )
+        {
+            m_loadFailureReason = "\"" + archiveName + "\" is not a zip archive that can be read: " + getZzipErrorDescription( zzipError ) +
+                                  " (zziplib error " + CORE::Int32ToString( (CORE::Int32) zzipError ) + ")";
+        }
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CZIPArchive: Failed to load \"" << archiveName << "\" from a resource, zziplib error: " << (CORE::Int32) zzipError );
+        return false;
+    }
+
+    m_resource = vfsResource;
+    m_resourceKey = key;
+    m_archiveName = archiveName;
+    m_archivePath = archivePath;
+    CacheEntries();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CZIPArchive::LoadArchive( const VFS::CString& archiveName       ,
                           VFS::TBasicVfsResourcePtr vfsResource ,
                           const bool writeableRequest           )
 {GUCEF_TRACE;
 
-    return false;
+    return LoadFromResource( archiveName, archiveName, vfsResource, writeableRequest );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CZIPArchive::LoadArchive( const VFS::CArchiveSettings& settings ,
+                          VFS::TBasicVfsResourcePtr vfsResource )
+{GUCEF_TRACE;
+
+    return LoadFromResource( settings.GetArchiveName(), settings.GetArchivePath(), vfsResource, settings.GetWriteableRequested() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CZIPArchive::CanLoadFromResource( void ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CZIPArchive::GetLastLoadFailureReason( void ) const
+{GUCEF_TRACE;
+
+    return m_loadFailureReason;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -613,9 +939,10 @@ CZIPArchive::UnloadArchive( void )
         zzip_dir_close( m_zipRoot );
         m_zipRoot = GUCEF_NULL;
 
-        m_fileList.clear();
-        m_dirs.clear();
-        m_lowercaseDirs.clear();
+        m_fileList.clear();        m_dirs.clear();        m_lowercaseDirs.clear();
+        // the table lets go of the resource when zziplib closed the zip, which is at the last member that was open when the zip has one
+        m_resource.Unlink();
+        m_resourceKey = 0;
     }
     return true;
 }

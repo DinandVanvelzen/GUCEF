@@ -45,6 +45,16 @@
 #define GUCEF_CORE_CSUBFILEACCESS_H
 #endif /* GUCEF_CORE_CSUBFILEACCESS_H ? */
 
+#ifndef GUCEF_CORE_CSUBIOACCESS_H
+#include "gucefCORE_CSubIOAccess.h"
+#define GUCEF_CORE_CSUBIOACCESS_H
+#endif /* GUCEF_CORE_CSUBIOACCESS_H ? */
+
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -100,12 +110,44 @@ const VFS::CString CVPArchive::VPArchiveTypeName = "vp";
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** A location as the index of an archive has its paths: lower case, '\\' as the separator, and without a separator at either end */
+static VFS::CString
+NormalizeLocation( const VFS::CString& location )
+{GUCEF_TRACE;
+
+    VFS::CString normalized = location.Lowercase().ReplaceChar( '/', '\\' );
+    while ( normalized.Length() > 0 && '\\' == normalized[ 0 ] )
+        normalized = normalized.CutChars( 1, true );
+    while ( normalized.Length() > 0 && '\\' == normalized[ normalized.Length()-1 ] )
+        normalized = normalized.CutChars( 1, false );
+    return normalized;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The last segment of a path of the index */
+static VFS::CString
+LastSegment( const VFS::CString& path )
+{GUCEF_TRACE;
+
+    const Int32 lastSeparator = path.HasChar( '\\', false );
+    if ( lastSeparator < 0 )
+        return path;
+    return path.CutChars( (UInt32) lastSeparator + 1, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CVPArchive::CVPArchive( void )
     : CArchive()      ,
       m_header()      ,
       m_index()       ,
       m_archiveName() ,
-      m_archivePath()
+      m_archivePath() ,
+      m_actualArchivePath() ,
+      m_resource()    ,
+      m_resourceAccess() ,
+      m_loadFailureReason()
 {GUCEF_TRACE;
 
 }
@@ -203,55 +245,37 @@ CVPArchive::GetFileList( TStringVector& outputList                   ,
                          UInt32 maxListEntries                       ) const
 {GUCEF_TRACE;
 
+    // the index has its paths in lower case with '\\' as the separator, the location is given as the VFS has it, which also is
+    // empty for the root of the archive
+    const VFS::CString location = NormalizeLocation( archiveLocation );
+    const VFS::CString prefix = location.IsNULLOrEmpty() ? VFS::CString() : location + '\\';
+
     TFileIndexMap::const_iterator i = m_index.begin();
-    while ( i != m_index.end() )
+    while ( i != m_index.end() && outputList.size() < maxListEntries )
     {
-        // Check if the starting path matches
         const VFS::CString& filePath = (*i).first;
-
-        if ( filePath == archiveLocation )
-        {
-            // Don't add the location itself to the list
-            ++i;
-            continue;
-        }
-
-        if ( 0 == filePath.HasSubstr( archiveLocation, true ) )
-        {
-            const TVPIndexEntry& indexEntry = (*i).second;
-
-            // Check if the entry is a file
-            if ( indexEntry.size != 0 && indexEntry.offset != 0 )
-            {
-                if ( !recursive )
-                {
-                    // Check if we have multiple subdirs beyond the "location" to get to
-                    // the archive. If so then we cannot add this archive because recursive
-                    // searching is not allowed.
-                    if ( !CORE::IsFileInDir( archiveLocation, filePath ) )
-                    {
-                        // The directory seperator was not the last character so we have multiple
-                        // sub-dirs which is not allowed, we cannot add this item
-                        ++i;
-                        continue;
-                    }
-                }
-
-                VFS::CString filename = CORE::ExtractFilename( filePath );
-                if ( filename != ".." )
-                {
-                    if ( includePathInFilename )
-                    {
-                        outputList.push_back( filePath );
-                    }
-                    else
-                    {
-                        outputList.push_back( filename );
-                    }
-                }
-            }
-        }
+        const TVPIndexEntry& indexEntry = (*i).second;
         ++i;
+
+        // Check if the entry is a file below the location
+        if ( filePath.IsNULLOrEmpty() || indexEntry.size == 0 || indexEntry.offset == 0 )
+            continue;
+        if ( !prefix.IsNULLOrEmpty() && 0 != filePath.HasSubstr( prefix, true ) )
+            continue;
+
+        // Without recursion only the files directly in the location are wanted, not those in the directories below it
+        const VFS::CString remainder = filePath.CutChars( prefix.Length(), true );
+        if ( remainder.IsNULLOrEmpty() || ( !recursive && remainder.HasChar( '\\' ) >= 0 ) )
+            continue;
+
+        // the name filters are matched with the name of the file, as for the other archives
+        if ( !VFS::CVFS::FilterValidation( LastSegment( filePath ), nameFilters ) )
+            continue;
+
+        if ( includePathInFilename )
+            outputList.push_back( filePath );
+        else
+            outputList.push_back( LastSegment( filePath ) );
     }
 }
 
@@ -267,55 +291,33 @@ CVPArchive::GetDirList( TStringVector& outputList                   ,
                         UInt32 maxListEntries                       ) const
 {GUCEF_TRACE;
 
+    const VFS::CString location = NormalizeLocation( archiveLocation );
+    const VFS::CString prefix = location.IsNULLOrEmpty() ? VFS::CString() : location + '\\';
+
     TFileIndexMap::const_iterator i = m_index.begin();
-    while ( i != m_index.end() )
+    while ( i != m_index.end() && outputList.size() < maxListEntries )
     {
-        // Check if the starting path matches
-        const VFS::CString& filePath = (*i).first;
-
-        if ( filePath == archiveLocation )
-        {
-            // Don't add the location itself to the list
-            ++i;
-            continue;
-        }
-
-        if ( 0 == filePath.HasSubstr( archiveLocation, true ) )
-        {
-            const TVPIndexEntry& indexEntry = (*i).second;
-
-            // Check if the entry is a directory
-            if ( indexEntry.size == 0 || indexEntry.offset == 0 )
-            {
-                if ( !recursive )
-                {
-                    // Check if we have multiple subdirs beyond the "location" to get to
-                    // the archive. If so then we cannot add this archive because recursive
-                    // searching is not allowed.
-                    if ( !CORE::IsFileInDir( archiveLocation, filePath ) )
-                    {
-                        // The directory seperator was not the last character so we have multiple
-                        // sub-dirs which is not allowed, we cannot add this item
-                        ++i;
-                        continue;
-                    }
-                }
-
-                VFS::CString filename = CORE::ExtractFilename( filePath );
-                if ( filename != ".." )
-                {
-                    if ( includeParentDirInName )
-                    {
-                        outputList.push_back( filePath );
-                    }
-                    else
-                    {
-                        outputList.push_back( filename );
-                    }
-                }
-            }
-        }
+        const VFS::CString& dirPath = (*i).first;
+        const TVPIndexEntry& indexEntry = (*i).second;
         ++i;
+
+        // Check if the entry is a directory below the location, the location itself is not part of the list
+        if ( dirPath.IsNULLOrEmpty() || ( indexEntry.size != 0 && indexEntry.offset != 0 ) )
+            continue;
+        if ( !prefix.IsNULLOrEmpty() && 0 != dirPath.HasSubstr( prefix, true ) )
+            continue;
+
+        const VFS::CString remainder = dirPath.CutChars( prefix.Length(), true );
+        if ( remainder.IsNULLOrEmpty() || ( !recursive && remainder.HasChar( '\\' ) >= 0 ) )
+            continue;
+
+        if ( !VFS::CVFS::FilterValidation( LastSegment( dirPath ), nameFilters ) )
+            continue;
+
+        if ( includeParentDirInName )
+            outputList.push_back( dirPath );
+        else
+            outputList.push_back( LastSegment( dirPath ) );
     }
 }
 
@@ -398,9 +400,18 @@ CVPArchive::LoadFile( const VFS::CString& file      ,
     {
         const TVPIndexEntry& entry = (*i).second;
 
+        if ( !m_resourceAccess.IsNULL() )
+        {
+            // a window on the stream with a position of its own: members that are open at the same time do not disturb each other
+            CORE::SubIOAccessPtr window( GUCEF_NEW CORE::CSubIOAccess() );
+            if ( window->Load( m_resourceAccess, entry.offset, entry.size ) )
+                return window;
+            return CORE::IOAccessPtr();
+        }
+
         if ( memLoadSize >= entry.size )
         {
-            FILE* fptr = fopen( m_archivePath.C_String(), "rb" );
+            FILE* fptr = fopen( m_actualArchivePath.C_String(), "rb" );
             if ( GUCEF_NULL == fptr ) 
                 return CORE::IOAccessPtr();
 
@@ -426,7 +437,7 @@ CVPArchive::LoadFile( const VFS::CString& file      ,
         else
         {
             CORE::CSubFileAccess* fileAccess = new CORE::CSubFileAccess();
-            if ( fileAccess->Load( m_archivePath ,
+            if ( fileAccess->Load( m_actualArchivePath ,
                                    entry.offset  ,
                                    entry.size    ) )
             {
@@ -499,6 +510,61 @@ CVPArchive::IsWriteable( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CVPArchive::AddIndexEntry( VFS::CString& path       ,
+                           const char* name         ,
+                           const VFS::UInt32 offset ,
+                           const VFS::UInt32 size   ,
+                           const VFS::Int32 timestamp )
+{GUCEF_TRACE;
+
+    if ( offset == 0 || size == 0 )
+    {
+        // directory entry
+        VFS::CString dirName;
+        dirName.Scan( name, 32 );
+
+        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Found directory entry: " +  dirName);
+        if ( dirName == ".." )
+        {
+            path = CORE::StripLastSubDir( path );
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Going up to directory: " + path );
+        }
+        else
+        {
+            CORE::AppendToPath( path, dirName );
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Entering directory: " + dirName );
+        }
+
+        // Add the entry for the directory to our index
+        TVPIndexEntry entry;
+        entry.offset = 0;
+        entry.size = 0;
+        entry.timestamp = 0;
+        m_index[ path.Lowercase().ReplaceChar( '/', '\\' ) ] = entry;
+    }
+    else
+    {
+        // file entry
+        TVPIndexEntry entry;
+        entry.offset = offset;
+        entry.size = size;
+        entry.timestamp = timestamp;
+
+        VFS::CString filenameBuffer;
+        filenameBuffer.Scan( name, 32 );
+
+        VFS::CString filename = path;
+        CORE::AppendToPath( filename, filenameBuffer );
+
+        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Found file entry: " +  filenameBuffer );
+
+        m_index[ filename.Lowercase().ReplaceChar( '/', '\\' ) ] = entry;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CVPArchive::LoadArchive( const VFS::CArchiveSettings& settings )
 {GUCEF_TRACE;
@@ -538,55 +604,14 @@ CVPArchive::LoadArchive( const VFS::CArchiveSettings& settings )
                     break;
                 }
 
-                if ( fileEntry.offset == 0 || fileEntry.size == 0 )
-                {
-                    // directory entry
-                    VFS::CString dirName;
-                    dirName.Scan( fileEntry.filename, 32 );
-
-                    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Found directory entry: " +  dirName);
-                    if ( dirName == ".." )
-                    {
-                        path = CORE::StripLastSubDir( path );
-                        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Going up to directory: " + path );
-                    }
-                    else
-                    {
-                        CORE::AppendToPath( path, dirName );
-                        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Entering directory: " + dirName );
-                    }
-
-                    // Add the entry for the directory to our index
-                    TVPIndexEntry entry;
-                    entry.offset = 0;
-                    entry.size = 0;
-                    entry.timestamp = 0;
-                    m_index[ path.Lowercase().ReplaceChar( '/', '\\' ) ] = entry;
-                }
-                else
-                {
-                    // file entry
-                    TVPIndexEntry entry;
-                    entry.offset = fileEntry.offset;
-                    entry.size = fileEntry.size;
-                    entry.timestamp = fileEntry.timestamp;
-
-                    VFS::CString filenameBuffer;
-                    filenameBuffer.Scan( fileEntry.filename, 32 );
-
-                    VFS::CString filename = path;
-                    CORE::AppendToPath( filename, filenameBuffer );
-
-                    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Found file entry: " +  filenameBuffer );
-
-                    m_index[ filename.Lowercase().ReplaceChar( '/', '\\' ) ] = entry;
-                }
+                AddIndexEntry( path, fileEntry.filename, fileEntry.offset, fileEntry.size, fileEntry.timestamp );
             }
 
             fclose( fptr );
 
             m_archiveName = settings.GetArchiveName();
             m_archivePath = settings.GetArchivePath();
+            m_actualArchivePath = settings.GetActualArchivePath();
 
             GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Successfully finished reading the index" );
             return true;
@@ -602,13 +627,116 @@ CVPArchive::LoadArchive( const VFS::CArchiveSettings& settings )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CVPArchive::LoadFromResource( const VFS::CString& archiveName       ,
+                              const VFS::CString& archivePath       ,
+                              VFS::TBasicVfsResourcePtr vfsResource ,
+                              const bool writeableRequest           )
+{GUCEF_TRACE;
+
+    UnloadArchive();
+    m_loadFailureReason.Clear();
+
+    // We do not support writable VP archives
+    if ( writeableRequest )
+        return false;
+
+    CORE::IOAccessPtr access;
+    if ( !vfsResource.IsNULL() )
+        access = vfsResource->GetAccess();
+    if ( access.IsNULL() || !access->IsValid() )
+    {
+        m_loadFailureReason = "\"" + archiveName + "\": the resource to read the archive from cannot be read";
+        return false;
+    }
+
+    // the index is read through a window of its own on the stream, as every member is
+    CORE::CSubIOAccess stream;
+    if ( !stream.Load( access, 0, access->GetSize() ) )
+    {
+        m_loadFailureReason = "\"" + archiveName + "\": the resource to read the archive from cannot be read";
+        return false;
+    }
+
+    TVPHeader header;
+    if ( stream.Read( &header, VP_HEADER_SIZE, 1 ) != 1 || memcmp( header.sig, "VPVP", 4 ) != 0 || header.version != 2 )
+    {
+        m_loadFailureReason = "\"" + archiveName + "\" is not a VP archive: the header is not recognized";
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Error: Archive header of \"" << archiveName << "\" not recognized" );
+        return false;
+    }
+
+    // the index is at the end of the stream: it has to lie within it
+    const VFS::UInt64 streamSize = stream.GetSize();
+    if ( header.indexoffset > streamSize || (VFS::UInt64) header.idxentries * VP_INDEX_ENTRY_SIZE > streamSize - header.indexoffset )
+    {
+        m_loadFailureReason = "\"" + archiveName + "\" is a damaged VP archive: the index is not inside the archive";
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Error: the index of \"" << archiveName << "\" is not inside the archive" );
+        return false;
+    }
+    stream.Setpos( header.indexoffset );
+
+    VFS::CString path;
+    TVPFileIndexEntry fileEntry;
+    for ( VFS::UInt32 i=0; i<header.idxentries; ++i )
+    {
+        if ( stream.Read( &fileEntry, VP_INDEX_ENTRY_SIZE, 1 ) != 1 )
+        {
+            m_loadFailureReason = "\"" + archiveName + "\" is a damaged VP archive: the index ends early";
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Error: unable to read index entry of \"" << archiveName << "\"" );
+            m_index.clear();
+            return false;
+        }
+        AddIndexEntry( path, fileEntry.filename, fileEntry.offset, fileEntry.size, fileEntry.timestamp );
+    }
+
+    m_header = header;
+    m_resource = vfsResource;
+    m_resourceAccess = access;
+    m_archiveName = archiveName;
+    m_archivePath = archivePath;
+    m_actualArchivePath.Clear();
+    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFSPLUGIN VP: Successfully finished reading the index of \"" << archiveName << "\" from a resource" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool 
 CVPArchive::LoadArchive( const VFS::CString& archiveName       ,
                          VFS::TBasicVfsResourcePtr vfsResource ,
                          const bool writeableRequest           )
 {GUCEF_TRACE;
 
-    return false;
+    return LoadFromResource( archiveName, archiveName, vfsResource, writeableRequest );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVPArchive::LoadArchive( const VFS::CArchiveSettings& settings ,
+                         VFS::TBasicVfsResourcePtr vfsResource )
+{GUCEF_TRACE;
+
+    return LoadFromResource( settings.GetArchiveName(), settings.GetArchivePath(), vfsResource, settings.GetWriteableRequested() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVPArchive::CanLoadFromResource( void ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CVPArchive::GetLastLoadFailureReason( void ) const
+{GUCEF_TRACE;
+
+    return m_loadFailureReason;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -618,8 +746,11 @@ CVPArchive::UnloadArchive( void )
 {GUCEF_TRACE;
 
     m_index.clear();
+    m_resourceAccess.Unlink();
+    m_resource.Unlink();
     m_archiveName = GUCEF_NULL;
     m_archivePath = GUCEF_NULL;
+    m_actualArchivePath = GUCEF_NULL;
     return true;
 }
 

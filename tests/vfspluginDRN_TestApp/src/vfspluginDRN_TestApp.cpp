@@ -63,6 +63,7 @@
 #include "TestDrnBridgeMounting.h"
 #include "TestDrnBridgeRemote.h"
 #include "TestDrnBridgeRemoteCases.h"
+#include "TestDrnBridgeSubArchive.h"
 #include "TestDrnBridgeBaseline.h"
 
 /*-------------------------------------------------------------------------//
@@ -119,10 +120,10 @@ GUCEF_OSMAIN_BEGIN
         GUCEF_TESTFW_INIT( "vfspluginDRN_TestApp" );
         GUCEF_TESTFW_SET_CALLBACK( DrnBridgeTestEventCallback, GUCEF_NULL );
 
-        // the suites to run can be named on the command line: conformance, conformance-cache, conformance-nocache, conformance-pumped, behaviour, limits, mounting, remote, remote-loopback, remote-proxied, remotecases (default all), baseline (measurements, only when named)
+        // the suites to run can be named on the command line: conformance, conformance-cache, conformance-nocache, conformance-pumped, behaviour, limits, mounting, remote, remote-loopback, remote-proxied, remotecases, subarchive (default all), baseline (measurements, only when named)
         bool runAll = argc < 2;
         bool runConformanceCache = runAll, runConformanceNoCache = runAll, runConformancePumped = runAll, runBehaviour = runAll, runLimits = runAll, runMounting = runAll;
-        bool runRemoteLoopback = runAll, runRemoteProxied = runAll, runRemoteCases = runAll;
+        bool runRemoteLoopback = runAll, runRemoteProxied = runAll, runRemoteCases = runAll, runSubArchive = runAll;
         bool runBaseline = false;
         for ( int i=1; i<argc; ++i )
         {
@@ -136,6 +137,7 @@ GUCEF_OSMAIN_BEGIN
             runRemoteLoopback = runRemoteLoopback || arg == "remote" || arg == "remote-loopback";
             runRemoteProxied = runRemoteProxied || arg == "remote" || arg == "remote-proxied";
             runRemoteCases = runRemoteCases || arg == "remotecases";
+            runSubArchive = runSubArchive || arg == "subarchive";
             runBaseline = runBaseline || arg == "baseline";
         }
 
@@ -151,6 +153,8 @@ GUCEF_OSMAIN_BEGIN
             PerformDrnBridgeRemoteTests( runRemoteLoopback, runRemoteProxied );
         if ( runRemoteCases )
             PerformDrnBridgeRemoteCases();
+        if ( runSubArchive )
+            PerformDrnBridgeSubArchiveTests();
         if ( runBaseline )
             PerformDrnBridgeBaseline();
 

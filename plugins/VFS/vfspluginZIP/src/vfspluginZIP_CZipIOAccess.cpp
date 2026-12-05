@@ -60,11 +60,15 @@ namespace ZIP {
 
 CZipIOAccess::CZipIOAccess( ZZIP_FILE* zzipFile     , 
                             size_t uncompressedSize ,
-                            MT::CMutex& zipLock     )
+                            MT::CMutex& zipLock     ,
+                            ZZIP_DIR* zipDir        ,
+                            const CORE::CString& entryName )
     : CORE::CIOAccess()          ,
       m_zzipFile( zzipFile )     ,
       m_size( uncompressedSize ) ,
-      m_zipLock( zipLock )
+      m_zipLock( zipLock )       ,
+      m_zipDir( zipDir )         ,
+      m_entryName( entryName )
 {GUCEF_TRACE;
 
 }
@@ -238,7 +242,15 @@ CORE::CICloneable*
 CZipIOAccess::Clone( void ) const
 {GUCEF_TRACE;
 
-    return GUCEF_NULL;
+    if ( GUCEF_NULL == m_zzipFile || GUCEF_NULL == m_zipDir )
+        return GUCEF_NULL;
+
+    // the entry is opened again from the dir: the zziplib files of a dir keep their own position, the lock is the one of the archive
+    MT::CScopeMutex lock( m_zipLock );
+    ZZIP_FILE* zzipFile = zzip_file_open( m_zipDir, m_entryName.C_String(), ZZIP_ONLYZIP | ZZIP_CASELESS );
+    if ( GUCEF_NULL == zzipFile )
+        return GUCEF_NULL;
+    return GUCEF_NEW CZipIOAccess( zzipFile, m_size, m_zipLock, m_zipDir, m_entryName );
 }
     
 /*-------------------------------------------------------------------------//

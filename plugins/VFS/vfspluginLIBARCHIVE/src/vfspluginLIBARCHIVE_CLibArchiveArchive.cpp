@@ -43,6 +43,7 @@
 #define GUCEF_VFS_CVFSHANDLE_H
 #endif /* GUCEF_VFS_CVFSHANDLE_H ? */
 
+#include "vfspluginLIBARCHIVE_CLibArchiveResourceReader.h"
 #include "vfspluginLIBARCHIVE_CLibArchiveEntryIOAccess.h"
 #include "vfspluginLIBARCHIVE_CLibArchiveStoredEntryIOAccess.h"
 #include "vfspluginLIBARCHIVE_CZipStoredEntryIndex.h"
@@ -101,6 +102,8 @@ CLibArchiveArchive::CLibArchiveArchive( void )
     , m_archiveName()
     , m_archivePath()
     , m_actualArchivePath()
+    , m_resource()
+    , m_loadFailureReason()
     , m_type()
     , m_loaded( false )
 {GUCEF_TRACE;
@@ -125,6 +128,8 @@ CLibArchiveArchive::OpenForReading( const CORE::CString& path )
     if ( GUCEF_NULL == reader )
         return GUCEF_NULL;
 
+    // The format is detected from the content: libarchive tries the formats in turn and the one with the best claim on the content is used.
+    // Note that an ISO image whose last bytes are a zip archive is read as that zip, since the end record of a zip is found first.
     archive_read_support_filter_all( reader );
     archive_read_support_format_all( reader );
 
@@ -163,6 +168,10 @@ CLibArchiveArchive::NormalizePath( const CORE::CString& path )
     }
     while ( normalized.Length() > 0 && '/' == normalized[ normalized.Length()-1 ] )
         normalized = normalized.CutChars( 1, false );
+
+    // some formats (disc images) name the root directory of the archive "." which is the archive itself and not a directory in it
+    if ( 1 == normalized.Length() && '.' == normalized[ 0 ] )
+        normalized.Clear();
     return normalized;
 }
 
@@ -186,24 +195,14 @@ CLibArchiveArchive::AddParentDirs( const CORE::CString& path )
 /*-------------------------------------------------------------------------*/
 
 bool
-CLibArchiveArchive::LoadArchive( const VFS::CArchiveSettings& settings )
+CLibArchiveArchive::IndexArchive( struct archive* reader       ,
+                                  const CORE::CString& name    ,
+                                  bool& isZip                  ,
+                                  CORE::CString& failureReason )
 {GUCEF_TRACE;
-
-    CUtf8LocaleScope utf8Locale;
-
-    // We only support reading
-    if ( settings.GetWriteableRequested() )
-        return false;
-
-    UnloadArchive();
-
-    struct archive* reader = OpenForReading( settings.GetActualArchivePath() );
-    if ( GUCEF_NULL == reader )
-        return false;
 
     // Index all entries, for regular files we remember their position for reading them later
     bool success = true;
-    bool isZip = false;
     UInt32 index = 0;
     struct archive_entry* entry = GUCEF_NULL;
     while ( true )
@@ -213,8 +212,9 @@ CLibArchiveArchive::LoadArchive( const VFS::CArchiveSettings& settings )
             break;
         if ( ARCHIVE_OK != result && ARCHIVE_WARN != result )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "LibArchiveArchive: Error reading archive \"" + settings.GetActualArchivePath() + "\": " +
-                CORE::CString( archive_error_string( reader ) ? archive_error_string( reader ) : "" ) );
+            const CORE::CString error( archive_error_string( reader ) ? archive_error_string( reader ) : "" );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "LibArchiveArchive: Error reading archive \"" << name << "\": " << error );
+            failureReason = "\"" + name + "\" is not an archive that can be read: " + error;
             success = false;
             break;
         }
@@ -249,6 +249,30 @@ CLibArchiveArchive::LoadArchive( const VFS::CArchiveSettings& settings )
         ++index;
     }
     isZip = ARCHIVE_FORMAT_ZIP == ( archive_format( reader ) & ARCHIVE_FORMAT_BASE_MASK );
+    return success;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLibArchiveArchive::LoadArchive( const VFS::CArchiveSettings& settings )
+{GUCEF_TRACE;
+
+    CUtf8LocaleScope utf8Locale;
+
+    // We only support reading
+    if ( settings.GetWriteableRequested() )
+        return false;
+
+    UnloadArchive();
+
+    struct archive* reader = OpenForReading( settings.GetActualArchivePath() );
+    if ( GUCEF_NULL == reader )
+        return false;
+
+    bool isZip = false;
+    CORE::CString failureReason;
+    bool success = IndexArchive( reader, settings.GetActualArchivePath(), isZip, failureReason );
     archive_read_free( reader );
 
     // libarchive reads entry data as a stream. Stored entries of a zip archive are read directly instead,
@@ -295,13 +319,90 @@ CLibArchiveArchive::LoadArchive( const VFS::CArchiveSettings& settings )
 /*-------------------------------------------------------------------------*/
 
 bool
+CLibArchiveArchive::LoadFromResource( const VFS::CString& archiveName       ,
+                                      const VFS::CString& archivePath       ,
+                                      VFS::TBasicVfsResourcePtr vfsResource ,
+                                      const bool writeableRequest           )
+{GUCEF_TRACE;
+
+    CUtf8LocaleScope utf8Locale;
+
+    UnloadArchive();
+    m_loadFailureReason.Clear();
+
+    // We only support reading
+    if ( writeableRequest )
+        return false;
+
+    CLibArchiveResourceReader reader;
+    if ( !reader.Open( vfsResource, m_loadFailureReason ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "LibArchiveArchive: Unable to load \"" << archiveName << "\" from a resource: " << m_loadFailureReason );
+        m_loadFailureReason = "\"" + archiveName + "\": " + m_loadFailureReason;
+        return false;
+    }
+
+    // The members are read through readers of their own: the stored entry shortcut of a zip needs a file and is not used
+    bool isZip = false;
+    if ( !IndexArchive( reader.GetArchive(), archiveName, isZip, m_loadFailureReason ) )
+    {
+        UnloadArchive();
+        return false;
+    }
+    reader.Close();
+
+    m_archiveName = archiveName;
+    m_archivePath = archivePath;
+    m_actualArchivePath.Clear();
+    m_resource = vfsResource;
+    m_loaded = true;
+
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "LibArchiveArchive: Loaded archive \"" << archiveName << "\" from a resource with " <<
+        (UInt32) m_files.size() << " files and " << (UInt32) m_dirs.size() << " directories" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CLibArchiveArchive::LoadArchive( const VFS::CString& archiveName       ,
                                  VFS::TBasicVfsResourcePtr vfsResource ,
                                  const bool writeableRequest           )
 {GUCEF_TRACE;
 
-    // Archives inside other archives are not supported at this time
-    return false;
+    return LoadFromResource( archiveName, archiveName, vfsResource, writeableRequest );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLibArchiveArchive::LoadArchive( const VFS::CArchiveSettings& settings ,
+                                 VFS::TBasicVfsResourcePtr vfsResource )
+{GUCEF_TRACE;
+
+    if ( !LoadFromResource( settings.GetArchiveName(), settings.GetArchivePath(), vfsResource, settings.GetWriteableRequested() ) )
+        return false;
+
+    m_type = settings.GetArchiveType();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLibArchiveArchive::CanLoadFromResource( void ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CLibArchiveArchive::GetLastLoadFailureReason( void ) const
+{GUCEF_TRACE;
+
+    return m_loadFailureReason;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -312,8 +413,22 @@ CLibArchiveArchive::UnloadArchive( void )
 
     m_files.clear();
     m_dirs.clear();
+    m_resource.Unlink();
     m_loaded = false;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CIOAccess*
+CLibArchiveArchive::CreateEntryAccess( const SEntry& entry ) const
+{GUCEF_TRACE;
+
+    if ( !m_resource.IsNULL() )
+        return GUCEF_NEW CLibArchiveEntryIOAccess( m_resource, entry.index, entry.size );
+    if ( entry.isStored )
+        return GUCEF_NEW CLibArchiveStoredEntryIOAccess( m_actualArchivePath, entry.dataOffset, entry.size );
+    return GUCEF_NEW CLibArchiveEntryIOAccess( m_actualArchivePath, entry.index, entry.size );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -345,11 +460,7 @@ CLibArchiveArchive::GetFile( const VFS::CString& file      ,
     if ( GUCEF_NULL == entry )
         return VFS::TBasicVfsResourcePtr();
 
-    CORE::CIOAccess* access = GUCEF_NULL;
-    if ( entry->isStored )
-        access = GUCEF_NEW CLibArchiveStoredEntryIOAccess( m_actualArchivePath, entry->dataOffset, entry->size );
-    else
-        access = GUCEF_NEW CLibArchiveEntryIOAccess( m_actualArchivePath, entry->index, entry->size );
+    CORE::CIOAccess* access = CreateEntryAccess( *entry );
     if ( !access->IsValid() )
     {
         GUCEF_DELETE access;
@@ -550,12 +661,19 @@ CLibArchiveArchive::GetFileHash( const VFS::CString& file ) const
     if ( GUCEF_NULL == entry )
         return VFS::CString();
 
-    CLibArchiveEntryIOAccess access( m_actualArchivePath, entry->index, entry->size );
-    if ( !access.IsValid() )
+    // the data is read as a stream of the archive here, also for entries that can be read directly
+    CORE::CIOAccess* access = m_resource.IsNULL() ? GUCEF_NEW CLibArchiveEntryIOAccess( m_actualArchivePath, entry->index, entry->size ) :
+                                                    GUCEF_NEW CLibArchiveEntryIOAccess( m_resource, entry->index, entry->size );
+    if ( !access->IsValid() )
+    {
+        GUCEF_DELETE access;
         return VFS::CString();
+    }
 
     UInt8 digest[ 16 ];
-    if ( 0 != CORE::md5fromfile( access.CStyleAccess(), digest ) )
+    const bool hashed = 0 != CORE::md5fromfile( access->CStyleAccess(), digest );
+    GUCEF_DELETE access;
+    if ( hashed )
     {
         char md5Str[ 48 ];
         CORE::md5tostring( digest, md5Str );

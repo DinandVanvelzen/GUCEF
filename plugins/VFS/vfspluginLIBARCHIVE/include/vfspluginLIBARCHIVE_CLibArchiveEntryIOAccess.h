@@ -31,6 +31,13 @@
 #define GUCEF_CORE_CIOACCESS_H
 #endif /* GUCEF_CORE_CIOACCESS_H ? */
 
+#ifndef GUCEF_VFS_CVFSHANDLE_H
+#include "gucefVFS_CVFSHandle.h"
+#define GUCEF_VFS_CVFSHANDLE_H
+#endif /* GUCEF_VFS_CVFSHANDLE_H ? */
+
+#include "vfspluginLIBARCHIVE_CLibArchiveResourceReader.h"
+
 #ifndef GUCEF_VFSPLUGIN_LIBARCHIVE_MACROS_H
 #include "vfspluginLIBARCHIVE_macros.h"
 #define GUCEF_VFSPLUGIN_LIBARCHIVE_MACROS_H
@@ -70,6 +77,15 @@ class CLibArchiveEntryIOAccess : public CORE::CIOAccess
                               UInt32 entryIndex                ,
                               UInt64 entrySize                 );
 
+    /**
+     *  Positions a new reader of the archive in the stream of the resource at the entry with the given index.
+     *  The reader has its own position in the stream. The access keeps the resource alive.
+     *  Check IsValid() afterwards
+     */
+    CLibArchiveEntryIOAccess( const VFS::TBasicVfsResourcePtr& archiveResource ,
+                              UInt32 entryIndex                                ,
+                              UInt64 entrySize                                 );
+
     virtual ~CLibArchiveEntryIOAccess() GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void Open( void ) GUCEF_VIRTUAL_OVERRIDE;
@@ -97,10 +113,12 @@ class CLibArchiveEntryIOAccess : public CORE::CIOAccess
     bool SkipForward( UInt64 bytes );
 
     CORE::CString m_archivePath;
+    VFS::TBasicVfsResourcePtr m_archiveResource;    /**< the stream the archive is read from, when it is not read from a path */
     UInt32 m_entryIndex;
     UInt64 m_size;
     UInt64 m_pos;
     struct archive* m_archive;
+    CLibArchiveResourceReader* m_resourceReader;    /**< owns m_archive when the archive is read from a resource */
 };
 
 /*-------------------------------------------------------------------------//

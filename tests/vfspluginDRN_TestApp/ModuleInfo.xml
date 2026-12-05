@@ -26,6 +26,7 @@
         </Preprocessor>
         <RuntimeDependencies>
             <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="vfspluginZIP" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

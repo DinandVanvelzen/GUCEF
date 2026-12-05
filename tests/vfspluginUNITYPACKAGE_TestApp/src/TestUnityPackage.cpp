@@ -589,6 +589,52 @@ PerformUnityPackageTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: A package inside a zip opens in place as a folder from a stored and from a deflated member of the zip, and closes again" )
+        try
+        {
+            // the zip holds the package twice: stored, and deflated
+            const CORE::CString zipPath = CORE::CombinePath( dir, "unity.zip" );
+            {
+                CORE::CFileAccess output( zipPath, "wb" );
+                VFS::CVFS::TArchiveWriterPtr writer = vfs.CreateArchiveWriter( "zip" );
+                ASSERT_FALSE( writer.IsNULL() );
+                if ( !writer.IsNULL() )
+                {
+                    ASSERT_TRUE( writer->Open( output ) );
+                    VFS::CArchiveWriterEntrySettings stored;
+                    ASSERT_TRUE( writer->AddFileFromPath( "stored.unitypackage", packagePath, stored ) );
+                    VFS::CArchiveWriterEntrySettings deflated;
+                    deflated.compression = VFS::CArchiveWriterEntrySettings::COMPRESSION_DEFLATE;
+                    ASSERT_TRUE( writer->AddFileFromPath( "deflated.unitypackage", packagePath, deflated ) );
+                    ASSERT_TRUE( writer->Close() );
+                }
+            }
+
+            CORE::CString folder;
+            ASSERT_TRUE( vfs.OpenSubArchive( "/upkgtemp/unity.zip", "unitytest", CORE::CString::Empty, folder ).IsSuccess() );
+            const char* packages[] = { "stored.unitypackage", "deflated.unitypackage" };
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                const CORE::CString inner = CORE::CString( "/upkgtemp/unity.zip/" ) + packages[ i ];
+                const VFS::CVfsCallResult opened = vfs.OpenSubArchive( inner, "unitytest", CORE::CString::Empty, folder );
+                ASSERT_TRUE( opened.IsSuccess() );
+                if ( !opened.IsSuccess() )
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "The Unity package " << packages[ i ] << " in a zip does not open: " << opened.ToString() );
+                ASSERT_TRUE( vfs.DirExists( inner + "/Assets/Models/" ) && ReadEquals( vfs, inner + "/Assets/Models/Hero.fbx", HeroAsset ) );
+                ASSERT_TRUE( ReadEquals( vfs, inner + "/Assets/Models/Textures/Skin.png", SkinAsset ) );
+            }
+            // closing ends the leases; the host lets the packs go
+            for ( UInt32 i=0; i<2; ++i )
+                ASSERT_TRUE( vfs.CloseSubArchive( CORE::CString( "/upkgtemp/unity.zip/" ) + packages[ i ], "unitytest" ).IsSuccess() );
+            ASSERT_TRUE( vfs.CloseSubArchive( "/upkgtemp/unity.zip", "unitytest" ).IsSuccess() );
+            CORE::DeleteFile( zipPath );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: An entry too large for memory is streamed with seeking" )
         try
         {

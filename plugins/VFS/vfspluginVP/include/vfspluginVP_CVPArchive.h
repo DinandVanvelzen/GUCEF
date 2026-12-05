@@ -116,6 +116,19 @@ class CVPArchive : public VFS::CArchive
                               VFS::TBasicVfsResourcePtr vfsResource ,
                               const bool writeableRequest           ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  Loads the archive from the stream of a resource, a file of the native file system or a member of another
+     *  mounted archive: the archive does not tell them apart. Every member that is opened is a window on the stream
+     *  with a position of its own.
+     */
+    virtual bool LoadArchive( const VFS::CArchiveSettings& settings ,
+                              VFS::TBasicVfsResourcePtr vfsResource ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Archives are read from a stream: an archive inside another archive can be opened */
+    virtual bool CanLoadFromResource( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual CORE::CString GetLastLoadFailureReason( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual bool UnloadArchive( void ) GUCEF_VIRTUAL_OVERRIDE;
     
     virtual const VFS::CString& GetType( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -129,6 +142,18 @@ class CVPArchive : public VFS::CArchive
 
     CORE::IOAccessPtr LoadFile( const VFS::CString& file      ,
                                 const VFS::UInt32 memLoadSize ) const;
+
+    bool LoadFromResource( const VFS::CString& archiveName       ,
+                           const VFS::CString& archivePath       ,
+                           VFS::TBasicVfsResourcePtr vfsResource ,
+                           const bool writeableRequest           );
+
+    /** Adds the file or directory that an entry of the index describes, 'path' is the directory the entry is in and is updated for directory entries */
+    void AddIndexEntry( VFS::CString& path       ,
+                        const char* name         ,
+                        const VFS::UInt32 offset ,
+                        const VFS::UInt32 size   ,
+                        const VFS::Int32 timestamp );
     
     private:
     
@@ -156,6 +181,10 @@ class CVPArchive : public VFS::CArchive
     TFileIndexMap m_index;
     VFS::CString m_archiveName;
     VFS::CString m_archivePath;
+    VFS::CString m_actualArchivePath;       /**< the path of the file of the file system that the archive is read from when it is loaded from a path, which is not the archive path of a mount */
+    VFS::TBasicVfsResourcePtr m_resource;   /**< the resource the archive is read from, when it was loaded from one */
+    CORE::IOAccessPtr m_resourceAccess;     /**< the stream of the resource, the members are windows on it */
+    CORE::CString m_loadFailureReason;
 };
 
 /*-------------------------------------------------------------------------//

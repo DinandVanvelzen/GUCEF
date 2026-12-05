@@ -506,7 +506,8 @@ CDrnBridgeBackend::GetListing( const CORE::CString& normalizedDir, CDrnBridgeRes
             result = CDrnBridgeResult( DRN::DRN_NSRESULT_NOT_FOUND, DRN::DRN_RESSTATUS_NOT_FOUND, "\"" + normalizedDir + "\" is not there" );
             return CDrnBridgeMetadataCache::TEntryVectorPtr();
         }
-        if ( !known.IsDirectory() )
+        // a file that is open as a folder lists the content of the archive, and the share opens one it can open when it is listed
+        if ( !known.IsDirectory() && !( known.IsFile() && 0 != ( known.flags & ( DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE | DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN ) ) ) )
         {
             result = CDrnBridgeResult( DRN::DRN_NSRESULT_NOT_A_DIRECTORY, DRN::DRN_RESSTATUS_NOT_A_DIRECTORY, "\"" + normalizedDir + "\" is not a directory" );
             return CDrnBridgeMetadataCache::TEntryVectorPtr();
@@ -615,6 +616,16 @@ CDrnBridgeBackend::ToRemoteEntry( const CORE::CString& name, const DRN::CDRNName
     entry.modifiedUtcMs = source.modifiedUtcMs;
     if ( !entry.isDirectory && source.hasSha256 )
         entry.digest = VFS::CVfsDigest::FromBytes( VFS::CVfsDigest::ALGORITHM_SHA256, source.sha256, 32 );
+    if ( source.IsFile() )
+    {
+        if ( 0 != ( source.flags & DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN ) )
+            entry.subArchiveState = CORE::SUBARCHIVESTATE_OPEN;
+        else
+        if ( 0 != ( source.flags & DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE ) )
+            entry.subArchiveState = CORE::SUBARCHIVESTATE_CAN_OPEN;
+        else
+            entry.subArchiveState = CORE::SUBARCHIVESTATE_NOT_ARCHIVE;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -674,6 +685,93 @@ CDrnBridgeBackend::List( const CORE::CString& dirPath, VFS::CVfsRemoteEntry::TVe
         entries.push_back( entry );
     }
     return VFS::CVfsCallResult();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDrnBridgeResult
+CDrnBridgeBackend::ArchiveResult( const CDrnBridgeResult& result )
+{GUCEF_TRACE;
+
+    if ( result.IsOk() )
+        return result;
+
+    CDrnBridgeResult converted( result );
+    if ( DRN::DRN_NSRESULT_UNSUPPORTED == result.code )
+    {
+        // the member, its protocol version or the share cannot open archives (the namespace client says so without asking): the serving side is to be updated.
+        // Any other refusal of this kind is the serving side's own, and its words are kept
+        converted.fileSystemResult = CORE::FILESYSTEMACCESS_ARCHIVE_TYPE_UNSUPPORTED;
+        if ( 0 <= result.message.HasSubstr( "cannot open archives as folders", true ) )
+            converted.message = "the server cannot open packs; update the server";
+    }
+    return converted;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDrnBridgeBackend::NoteArchiveEntry( const CORE::CString& path, const DRN::CDRNNamespaceEntry& answer, VFS::CVfsRemoteEntry& entry ) const
+{GUCEF_TRACE;
+
+    // what was known below the file is not what the share has now; the file and its place in the listing of its directory are the answer, nothing is fetched
+    m_metadata->InvalidateBelow( path );
+    m_metadata->ReplaceEntry( path, answer );
+    ToRemoteEntry( CDrnBridgeMetadataCache::LeafOf( path ), answer, true, entry );
+}
+
+/*-------------------------------------------------------------------------*/
+
+VFS::CVfsCallResult
+CDrnBridgeBackend::OpenSubArchive( const CORE::CString& path, const CORE::CString& expectedRevision, VFS::CVfsRemoteEntry& entry )
+{GUCEF_TRACE;
+
+    entry = VFS::CVfsRemoteEntry();
+    if ( m_shutdown.Load() )
+        return VFS::CVfsCallResult( CORE::FILESYSTEMACCESS_FAILED, "the archive is unloaded" );
+
+    DRN::CDRNNamespaceEntry answer;
+    const CDrnBridgeResult result = ArchiveResult( m_connection->OpenArchive( m_share, path, expectedRevision, answer, m_settings.callTimeoutMs, m_settings.busyRetries, m_settings.busyBackoffMs ) );
+    m_lastResults->Set( result );
+    if ( !result.IsOk() )
+    {
+        // the revision the caller saw is not the current one: what the plugin knows of the file is old
+        if ( result.IsChanged() )
+            InvalidateMetadata( path );
+        return result.ToCallResult();
+    }
+
+    NoteArchiveEntry( path, answer, entry );
+    return VFS::CVfsCallResult();
+}
+
+/*-------------------------------------------------------------------------*/
+
+VFS::CVfsCallResult
+CDrnBridgeBackend::CloseSubArchive( const CORE::CString& path, VFS::CVfsRemoteEntry& entry )
+{GUCEF_TRACE;
+
+    entry = VFS::CVfsRemoteEntry();
+    if ( m_shutdown.Load() )
+        return VFS::CVfsCallResult( CORE::FILESYSTEMACCESS_FAILED, "the archive is unloaded" );
+
+    DRN::CDRNNamespaceEntry answer;
+    const CDrnBridgeResult result = ArchiveResult( m_connection->CloseArchive( m_share, path, answer, m_settings.callTimeoutMs, m_settings.busyRetries, m_settings.busyBackoffMs ) );
+    m_lastResults->Set( result );
+    if ( !result.IsOk() )
+        return result.ToCallResult();
+
+    NoteArchiveEntry( path, answer, entry );
+    return VFS::CVfsCallResult();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDrnBridgeBackend::CloseSubArchiveNoWait( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    m_connection->CloseArchiveNoWait( m_share, path, m_settings.callTimeoutMs );
 }
 
 /*-------------------------------------------------------------------------*/

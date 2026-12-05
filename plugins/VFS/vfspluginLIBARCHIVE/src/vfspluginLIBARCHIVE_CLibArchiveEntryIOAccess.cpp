@@ -29,6 +29,11 @@
 #include "archive.h"
 #include "archive_entry.h"
 
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
 #include "vfspluginLIBARCHIVE_CUtf8LocaleScope.h"
 
 #include "vfspluginLIBARCHIVE_CLibArchiveArchive.h"
@@ -55,10 +60,30 @@ CLibArchiveEntryIOAccess::CLibArchiveEntryIOAccess( const CORE::CString& archive
                                                     UInt64 entrySize                 )
     : CORE::CIOAccess()
     , m_archivePath( archivePath )
+    , m_archiveResource()
     , m_entryIndex( entryIndex )
     , m_size( entrySize )
     , m_pos( 0 )
     , m_archive( GUCEF_NULL )
+    , m_resourceReader( GUCEF_NULL )
+{GUCEF_TRACE;
+
+    PositionAtEntry();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CLibArchiveEntryIOAccess::CLibArchiveEntryIOAccess( const VFS::TBasicVfsResourcePtr& archiveResource ,
+                                                    UInt32 entryIndex                                ,
+                                                    UInt64 entrySize                                 )
+    : CORE::CIOAccess()
+    , m_archivePath()
+    , m_archiveResource( archiveResource )
+    , m_entryIndex( entryIndex )
+    , m_size( entrySize )
+    , m_pos( 0 )
+    , m_archive( GUCEF_NULL )
+    , m_resourceReader( GUCEF_NULL )
 {GUCEF_TRACE;
 
     PositionAtEntry();
@@ -78,6 +103,13 @@ void
 CLibArchiveEntryIOAccess::Release( void )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL != m_resourceReader )
+    {
+        // frees the libarchive reader it owns
+        GUCEF_DELETE m_resourceReader;
+        m_resourceReader = GUCEF_NULL;
+        m_archive = GUCEF_NULL;
+    }
     if ( GUCEF_NULL != m_archive )
     {
         archive_read_free( m_archive );
@@ -96,7 +128,22 @@ CLibArchiveEntryIOAccess::PositionAtEntry( void )
     Release();
     m_pos = 0;
 
-    m_archive = CLibArchiveArchive::OpenForReading( m_archivePath );
+    if ( !m_archiveResource.IsNULL() )
+    {
+        m_resourceReader = GUCEF_NEW CLibArchiveResourceReader();
+        CORE::CString failure;
+        if ( !m_resourceReader->Open( m_archiveResource, failure ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "LibArchiveEntryIOAccess: Unable to open archive from a resource: " << failure );
+            Release();
+            return false;
+        }
+        m_archive = m_resourceReader->GetArchive();
+    }
+    else
+    {
+        m_archive = CLibArchiveArchive::OpenForReading( m_archivePath );
+    }
     if ( GUCEF_NULL == m_archive )
         return false;
 
@@ -297,6 +344,8 @@ MT::CICloneable*
 CLibArchiveEntryIOAccess::Clone( void ) const
 {GUCEF_TRACE;
 
+    if ( !m_archiveResource.IsNULL() )
+        return GUCEF_NEW CLibArchiveEntryIOAccess( m_archiveResource, m_entryIndex, m_size );
     return GUCEF_NEW CLibArchiveEntryIOAccess( m_archivePath, m_entryIndex, m_size );
 }
 

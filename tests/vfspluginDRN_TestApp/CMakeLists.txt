@@ -29,6 +29,7 @@ if (LINUX32)
     include/TestDrnBridgeMounting.h
     include/TestDrnBridgeRemote.h
     include/TestDrnBridgeRemoteCases.h
+    include/TestDrnBridgeSubArchive.h
     include/TestDrnRemoteEnv.h
     include/TestDrnUtilsTcpProxy.h
     include/TestFileSystemArchiveConformance.h
@@ -60,6 +61,7 @@ if (LINUX32)
     src/TestDrnBridgeMounting.cpp
     src/TestDrnBridgeRemote.cpp
     src/TestDrnBridgeRemoteCases.cpp
+    src/TestDrnBridgeSubArchive.cpp
     src/TestDrnRemoteEnv.cpp
     src/vfspluginDRN_TestApp.cpp
   )
@@ -83,6 +85,7 @@ elseif (LINUX64)
     include/TestDrnBridgeMounting.h
     include/TestDrnBridgeRemote.h
     include/TestDrnBridgeRemoteCases.h
+    include/TestDrnBridgeSubArchive.h
     include/TestDrnRemoteEnv.h
     include/TestDrnUtilsTcpProxy.h
     include/TestFileSystemArchiveConformance.h
@@ -114,6 +117,7 @@ elseif (LINUX64)
     src/TestDrnBridgeMounting.cpp
     src/TestDrnBridgeRemote.cpp
     src/TestDrnBridgeRemoteCases.cpp
+    src/TestDrnBridgeSubArchive.cpp
     src/TestDrnRemoteEnv.cpp
     src/vfspluginDRN_TestApp.cpp
   )
@@ -137,6 +141,7 @@ elseif (WIN32)
     include/TestDrnBridgeMounting.h
     include/TestDrnBridgeRemote.h
     include/TestDrnBridgeRemoteCases.h
+    include/TestDrnBridgeSubArchive.h
     include/TestDrnRemoteEnv.h
     include/TestDrnUtilsTcpProxy.h
     include/TestFileSystemArchiveConformance.h
@@ -168,6 +173,7 @@ elseif (WIN32)
     src/TestDrnBridgeMounting.cpp
     src/TestDrnBridgeRemote.cpp
     src/TestDrnBridgeRemoteCases.cpp
+    src/TestDrnBridgeSubArchive.cpp
     src/TestDrnRemoteEnv.cpp
     src/vfspluginDRN_TestApp.cpp
   )
@@ -191,6 +197,7 @@ elseif (WIN64)
     include/TestDrnBridgeMounting.h
     include/TestDrnBridgeRemote.h
     include/TestDrnBridgeRemoteCases.h
+    include/TestDrnBridgeSubArchive.h
     include/TestDrnRemoteEnv.h
     include/TestDrnUtilsTcpProxy.h
     include/TestFileSystemArchiveConformance.h
@@ -222,6 +229,7 @@ elseif (WIN64)
     src/TestDrnBridgeMounting.cpp
     src/TestDrnBridgeRemote.cpp
     src/TestDrnBridgeRemoteCases.cpp
+    src/TestDrnBridgeSubArchive.cpp
     src/TestDrnRemoteEnv.cpp
     src/vfspluginDRN_TestApp.cpp
   )

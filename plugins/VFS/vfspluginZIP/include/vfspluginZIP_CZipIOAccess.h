@@ -74,10 +74,13 @@ class CZipIOAccess : public CORE::CIOAccess
     /**
      *  @param zipLock the lock of the archive, which the zziplib calls of all its files take: they share its file handle.
      *                 The archive outlives its open files, as its zziplib dir does
+     *  @param zipDir the zziplib dir the file was opened from, and entryName the name it was opened by: Clone() opens the entry again from them
      */
     CZipIOAccess( ZZIP_FILE* zzipFile     , 
                   size_t uncompressedSize ,
-                  MT::CMutex& zipLock     );
+                  MT::CMutex& zipLock     ,
+                  ZZIP_DIR* zipDir        ,
+                  const CORE::CString& entryName );
 
     virtual ~CZipIOAccess();   
 
@@ -162,6 +165,10 @@ class CZipIOAccess : public CORE::CIOAccess
      */
     virtual void Flush( void ) GUCEF_VIRTUAL_OVERRIDE;
     
+    /**
+     *  A second stream of the same entry, at the start and independent of this one: a reader that needs its own position
+     *  (a nested archive that is read through a stream) asks for one. NULL when the entry cannot be opened again
+     */
     virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE;
     
     private:
@@ -175,6 +182,8 @@ class CZipIOAccess : public CORE::CIOAccess
     ZZIP_FILE* m_zzipFile;
     size_t m_size;
     MT::CMutex& m_zipLock;
+    ZZIP_DIR* m_zipDir;
+    CORE::CString m_entryName;
 };
 
 /*-------------------------------------------------------------------------//

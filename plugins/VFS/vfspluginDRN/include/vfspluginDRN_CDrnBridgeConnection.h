@@ -186,10 +186,29 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeConnection : public CORE::CObserv
     CDrnBridgeResult OpenHandle( const CORE::CString& share, const CORE::CString& path, const DRN::CDRNResourceTransferOptions& options,
                                  UInt32 timeoutInMs, DRN::CDRNResourceHandlePtr& handle, UInt32 busyRetries = 0, UInt32 busyBackoffMs = 0 );
 
+    /**
+     *  Opens an archive file of a share as a folder on the member, or closes the lease of this client on it (CDRNNamespaceClient::OpenArchive() and
+     *  CloseArchive()): 'entry' is the file as the member has it now. A call the member refuses as BUSY is tried again as the others are.
+     */
+    CDrnBridgeResult OpenArchive( const CORE::CString& share, const CORE::CString& path, const CORE::CString& expectedRevision,
+                                  DRN::CDRNNamespaceEntry& entry, UInt32 timeoutInMs, UInt32 busyRetries = 0, UInt32 busyBackoffMs = 0 );
+
+    CDrnBridgeResult CloseArchive( const CORE::CString& share, const CORE::CString& path,
+                                   DRN::CDRNNamespaceEntry& entry, UInt32 timeoutInMs, UInt32 busyRetries = 0, UInt32 busyBackoffMs = 0 );
+
+    /**
+     *  Sends the close of an archive file to the member and returns at once (CDRNNamespaceClient::CloseArchiveAsync()): the answer, when it comes, is
+     *  dropped. False when the request could not be sent (no link); the member then lets go of the lease with the link or when the pack idles.
+     */
+    bool CloseArchiveNoWait( const CORE::CString& share, const CORE::CString& path, UInt32 timeoutInMs );
+
     /** Calls made through this connection since it was made */
     UInt64 GetStatCallCount( void ) const;
     UInt64 GetListCallCount( void ) const;
     UInt64 GetOpenCallCount( void ) const;
+
+    /** Calls that opened or closed an archive file as a folder (counted apart from the stats) */
+    UInt64 GetArchiveCallCount( void ) const;
 
     /** Times a call of this connection that the serving side refused as BUSY was tried again */
     UInt64 GetBusyRetryCount( void ) const;
@@ -263,6 +282,7 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeConnection : public CORE::CObserv
     MT::CTAtomic< UInt64 > m_statCalls;
     MT::CTAtomic< UInt64 > m_listCalls;
     MT::CTAtomic< UInt64 > m_openCalls;
+    MT::CTAtomic< UInt64 > m_archiveCalls;
     MT::CTAtomic< UInt64 > m_busyRetries;
 };
 

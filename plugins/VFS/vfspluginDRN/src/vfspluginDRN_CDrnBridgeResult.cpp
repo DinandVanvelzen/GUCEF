@@ -166,6 +166,10 @@ CDrnBridgeResult::FromCallResult( const VFS::CVfsCallResult& result )
         case CORE::FILESYSTEMACCESS_TIMEOUT:                        converted = CDrnBridgeResult( DRN::DRN_NSRESULT_TIMEOUT, DRN::DRN_RESSTATUS_TIMEOUT, result.message ); break;
         case CORE::FILESYSTEMACCESS_NOT_SUPPORTED:                  converted = CDrnBridgeResult( DRN::DRN_NSRESULT_UNSUPPORTED, DRN::DRN_RESSTATUS_UNSUPPORTED, result.message ); break;
         case CORE::FILESYSTEMACCESS_TOO_LONG:                       converted = CDrnBridgeResult( DRN::DRN_NSRESULT_TOO_LARGE, DRN::DRN_RESSTATUS_TOO_LARGE, result.message ); break;
+        case CORE::FILESYSTEMACCESS_NOT_AN_ARCHIVE:                 converted = CDrnBridgeResult( DRN::DRN_NSRESULT_NOT_AN_ARCHIVE, DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE, result.message ); break;
+        case CORE::FILESYSTEMACCESS_ARCHIVE_DAMAGED:                converted = CDrnBridgeResult( DRN::DRN_NSRESULT_ARCHIVE_DAMAGED, DRN::DRN_RESSTATUS_ARCHIVE_DAMAGED, result.message ); break;
+        case CORE::FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED:          converted = CDrnBridgeResult( DRN::DRN_NSRESULT_LIMIT_REACHED, DRN::DRN_RESSTATUS_LIMIT_REACHED, result.message ); break;
+        case CORE::FILESYSTEMACCESS_ARCHIVE_TYPE_UNSUPPORTED:       converted = CDrnBridgeResult( DRN::DRN_NSRESULT_UNSUPPORTED, DRN::DRN_RESSTATUS_UNSUPPORTED, result.message ); break;
         default:                                                    converted = CDrnBridgeResult( DRN::DRN_NSRESULT_IO_ERROR, DRN::DRN_RESSTATUS_IO_ERROR, result.message ); break;
     }
 
@@ -206,6 +210,9 @@ CDrnBridgeResult::MapToFileSystemResult( DRN::TDRNNamespaceResultCode code, DRN:
         case DRN::DRN_NSRESULT_TIMEOUT:         return CORE::FILESYSTEMACCESS_TIMEOUT;
         case DRN::DRN_NSRESULT_UNSUPPORTED:     return CORE::FILESYSTEMACCESS_NOT_SUPPORTED;
         case DRN::DRN_NSRESULT_TOO_LARGE:       return CORE::FILESYSTEMACCESS_TOO_LONG;
+        case DRN::DRN_NSRESULT_NOT_AN_ARCHIVE:  return CORE::FILESYSTEMACCESS_NOT_AN_ARCHIVE;
+        case DRN::DRN_NSRESULT_ARCHIVE_DAMAGED: return CORE::FILESYSTEMACCESS_ARCHIVE_DAMAGED;
+        case DRN::DRN_NSRESULT_LIMIT_REACHED:   return CORE::FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED;
         default:                                return CORE::FILESYSTEMACCESS_FAILED;
     }
 }

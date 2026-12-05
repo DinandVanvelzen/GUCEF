@@ -156,6 +156,19 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeBackend : public VFS::CIVfsRemote
     virtual VFS::CIVfsBlockSourcePtr OpenBlockSource( const CORE::CString& path, const CORE::CString& revision, VFS::CVfsCallResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void GetBackendStatistics( VFS::CVfsRemoteStatistics& statistics ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  Opens an archive file of the share as a folder on the serving side (OPEN_ARCHIVE of the namespace client) and gives it up again. The results are those of the
+     *  file system access layer: NOT_AN_ARCHIVE, ARCHIVE_DAMAGED, ARCHIVE_LIMIT_REACHED (the serving side has as many open as it allows), REMOTE_RESOURCE_CHANGED (the
+     *  expected revision is not the current one), REMOTE_CAPLIMIT_RETRY_LATER (busy), ACCESS_DENIED, and ARCHIVE_TYPE_UNSUPPORTED, with the text "the server cannot
+     *  open packs; update the server" when the serving side lacks the capability or the protocol version for it. The lease on the serving side is one per member;
+     *  the generic layer counts the owners. What the plugin's metadata cache holds below the file goes, and the answer replaces the file's record and its place in the listing.
+     */
+    virtual VFS::CVfsCallResult OpenSubArchive( const CORE::CString& path, const CORE::CString& expectedRevision, VFS::CVfsRemoteEntry& entry ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual VFS::CVfsCallResult CloseSubArchive( const CORE::CString& path, VFS::CVfsRemoteEntry& entry ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Sends the close of the archive file to the serving side and returns: the answer is dropped when it arrives, it refers to nothing of this backend */
+    virtual void CloseSubArchiveNoWait( const CORE::CString& path ) GUCEF_VIRTUAL_OVERRIDE;
+
     /** What the metadata cache of the plugin holds of a path now, fresh or not; false when it holds nothing (flags of the share that the generic layer does not carry, like "hidden") */
     bool PeekEntry( const CORE::CString& path, DRN::CDRNNamespaceEntry& entry ) const;
 
@@ -214,6 +227,12 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeBackend : public VFS::CIVfsRemote
 
     /** The layer is told 'up'; when the link went down and the settings do not want expired metadata served while it is, the layer and the plugin forget what they hold in memory */
     void TellLayer( bool up ) const;
+
+    /** The result of an open or close of an archive in the terms of the file system access layer, with the text for a serving side that cannot open archives */
+    static CDrnBridgeResult ArchiveResult( const CDrnBridgeResult& result );
+
+    /** What an answer that changed the state of the file means for the metadata cache of the plugin; 'entry' is the file in the form of the generic layer */
+    void NoteArchiveEntry( const CORE::CString& path, const DRN::CDRNNamespaceEntry& answer, VFS::CVfsRemoteEntry& entry ) const;
 
     static void ToRemoteEntry( const CORE::CString& name, const DRN::CDRNNamespaceEntry& source, bool attributesKnown, VFS::CVfsRemoteEntry& entry );
 

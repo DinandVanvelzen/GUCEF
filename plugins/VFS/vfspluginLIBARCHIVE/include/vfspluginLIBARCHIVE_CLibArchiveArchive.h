@@ -133,6 +133,19 @@ class CLibArchiveArchive : public VFS::CArchive
                               VFS::TBasicVfsResourcePtr vfsResource ,
                               const bool writeableRequest           ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  Loads the archive from the stream of a resource, a file of the native file system or a member of another
+     *  mounted archive: the archive does not tell them apart. The index is read through a reader of its own and
+     *  every member that is opened gets a reader of its own, so members can be read interleaved.
+     */
+    virtual bool LoadArchive( const VFS::CArchiveSettings& settings ,
+                              VFS::TBasicVfsResourcePtr vfsResource ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Archives are read from a stream: an archive inside another archive can be opened */
+    virtual bool CanLoadFromResource( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual CORE::CString GetLastLoadFailureReason( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual bool UnloadArchive( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const VFS::CString& GetType( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -169,6 +182,20 @@ class CLibArchiveArchive : public VFS::CArchive
 
     const SEntry* FindEntry( const VFS::CString& filePath ) const;
 
+    /** Reads all headers of an open libarchive reader into the index. On failure the reason is set */
+    bool IndexArchive( struct archive* reader         ,
+                       const CORE::CString& name      ,
+                       bool& isZip                    ,
+                       CORE::CString& failureReason   );
+
+    bool LoadFromResource( const VFS::CString& archiveName       ,
+                           const VFS::CString& archivePath       ,
+                           VFS::TBasicVfsResourcePtr vfsResource ,
+                           const bool writeableRequest           );
+
+    /** A reader of the data of an entry: reads from the resource when the archive was loaded from one, else from the path */
+    CORE::CIOAccess* CreateEntryAccess( const SEntry& entry ) const;
+
     void AddParentDirs( const CORE::CString& path );
 
     TEntryMap m_files;
@@ -176,6 +203,8 @@ class CLibArchiveArchive : public VFS::CArchive
     VFS::CString m_archiveName;
     VFS::CString m_archivePath;
     CORE::CString m_actualArchivePath;
+    VFS::TBasicVfsResourcePtr m_resource;   /**< the resource the archive is read from, when it was loaded from one: it lives as long as the archive */
+    CORE::CString m_loadFailureReason;
     VFS::CString m_type;
     bool m_loaded;
 };

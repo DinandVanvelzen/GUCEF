@@ -417,6 +417,7 @@ configuration( { "LINUX32" } )
       "include/TestDrnBridgeMounting.h",
       "include/TestDrnBridgeRemote.h",
       "include/TestDrnBridgeRemoteCases.h",
+      "include/TestDrnBridgeSubArchive.h",
       "include/TestDrnRemoteEnv.h",
       "include/TestDrnUtilsTcpProxy.h",
       "include/TestFileSystemArchiveConformance.h",
@@ -446,6 +447,7 @@ configuration( { "LINUX32" } )
       "src/TestDrnBridgeMounting.cpp",
       "src/TestDrnBridgeRemote.cpp",
       "src/TestDrnBridgeRemoteCases.cpp",
+      "src/TestDrnBridgeSubArchive.cpp",
       "src/TestDrnRemoteEnv.cpp",
       "src/vfspluginDRN_TestApp.cpp"
     } )
@@ -469,6 +471,7 @@ configuration( { "LINUX64" } )
       "include/TestDrnBridgeMounting.h",
       "include/TestDrnBridgeRemote.h",
       "include/TestDrnBridgeRemoteCases.h",
+      "include/TestDrnBridgeSubArchive.h",
       "include/TestDrnRemoteEnv.h",
       "include/TestDrnUtilsTcpProxy.h",
       "include/TestFileSystemArchiveConformance.h",
@@ -498,6 +501,7 @@ configuration( { "LINUX64" } )
       "src/TestDrnBridgeMounting.cpp",
       "src/TestDrnBridgeRemote.cpp",
       "src/TestDrnBridgeRemoteCases.cpp",
+      "src/TestDrnBridgeSubArchive.cpp",
       "src/TestDrnRemoteEnv.cpp",
       "src/vfspluginDRN_TestApp.cpp"
     } )
@@ -691,6 +695,7 @@ configuration( { "WIN32" } )
       "include/TestDrnBridgeMounting.h",
       "include/TestDrnBridgeRemote.h",
       "include/TestDrnBridgeRemoteCases.h",
+      "include/TestDrnBridgeSubArchive.h",
       "include/TestDrnRemoteEnv.h",
       "include/TestDrnUtilsTcpProxy.h",
       "include/TestFileSystemArchiveConformance.h",
@@ -720,6 +725,7 @@ configuration( { "WIN32" } )
       "src/TestDrnBridgeMounting.cpp",
       "src/TestDrnBridgeRemote.cpp",
       "src/TestDrnBridgeRemoteCases.cpp",
+      "src/TestDrnBridgeSubArchive.cpp",
       "src/TestDrnRemoteEnv.cpp",
       "src/vfspluginDRN_TestApp.cpp"
     } )
@@ -743,6 +749,7 @@ configuration( { "WIN64" } )
       "include/TestDrnBridgeMounting.h",
       "include/TestDrnBridgeRemote.h",
       "include/TestDrnBridgeRemoteCases.h",
+      "include/TestDrnBridgeSubArchive.h",
       "include/TestDrnRemoteEnv.h",
       "include/TestDrnUtilsTcpProxy.h",
       "include/TestFileSystemArchiveConformance.h",
@@ -772,6 +779,7 @@ configuration( { "WIN64" } )
       "src/TestDrnBridgeMounting.cpp",
       "src/TestDrnBridgeRemote.cpp",
       "src/TestDrnBridgeRemoteCases.cpp",
+      "src/TestDrnBridgeSubArchive.cpp",
       "src/TestDrnRemoteEnv.cpp",
       "src/vfspluginDRN_TestApp.cpp"
     } )

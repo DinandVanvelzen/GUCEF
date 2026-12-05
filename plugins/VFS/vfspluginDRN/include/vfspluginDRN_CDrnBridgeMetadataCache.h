@@ -150,6 +150,12 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeMetadataCache
     /** The names of a directory are not what the listing says: the listing goes */
     void InvalidateDirectory( const CORE::CString& dir );
 
+    /** Everything below a path is not what the cache says: the records and listings of the paths below it and the listing of the path itself go (what an archive file holds when it is opened or closed) */
+    void InvalidateBelow( const CORE::CString& path );
+
+    /** What a call that changed the state of a file answered: the record of the path, and its place in the listing of its directory, which keeps its age and its revision (no refetch) */
+    void ReplaceEntry( const CORE::CString& path, const DRN::CDRNNamespaceEntry& entry );
+
     void InvalidateAll( void );
 
     /** Records held (entries in listings plus entry records) */

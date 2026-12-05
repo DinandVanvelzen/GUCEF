@@ -240,6 +240,19 @@ CDrnBridgeArchive::GetLastResult( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CDrnBridgeArchive::KeepContentNamed( const CORE::CString& written, CORE::CString& normalized )
+{GUCEF_TRACE;
+
+    if ( written.IsNULLOrEmpty() || normalized.IsNULLOrEmpty() )
+        return;
+    const char last = written[ written.Length()-1 ];
+    if ( '/' == last || '\\' == last )
+        normalized += "/";
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDrnBridgeArchive::NormalizePath( const CORE::CString& path, CORE::CString& normalized )
 {GUCEF_TRACE;
@@ -804,6 +817,7 @@ CDrnBridgeArchive::GetFileList( TStringVector& outputList                   ,
         Record( CDrnBridgeResult( DRN::DRN_NSRESULT_INVALID_NAME, DRN::DRN_RESSTATUS_INVALID_NAME, "\"" + archiveLocation + "\" leads out of the share" ) );
         return;
     }
+    KeepContentNamed( archiveLocation, location );
     Record( CDrnBridgeResult() );
     VFS::CVfsRemoteArchive::GetFileList( outputList, mountLocation, location, recursive, includePathInFilename, nameFilters, maxListEntries );
     Settle();
@@ -832,6 +846,7 @@ CDrnBridgeArchive::GetDirList( TStringVector& outputList                   ,
         Record( CDrnBridgeResult( DRN::DRN_NSRESULT_INVALID_NAME, DRN::DRN_RESSTATUS_INVALID_NAME, "\"" + archiveLocation + "\" leads out of the share" ) );
         return;
     }
+    KeepContentNamed( archiveLocation, location );
     Record( CDrnBridgeResult() );
     VFS::CVfsRemoteArchive::GetDirList( outputList, mountLocation, location, recursive, includeParentDirInName, nameFilters, maxListEntries );
     Settle();
@@ -891,6 +906,31 @@ CDrnBridgeArchive::DirExists( const VFS::CString& dirPath ) const
         {
             Record( CDrnBridgeResult() );
             return true;
+        }
+    }
+    if ( KIND_FILE == kind )
+    {
+        // the folder of an archive file that is open on the serving side is the twin of the file
+        VFS::CVfsRemoteArchiveCorePtr core = GetCore();
+        CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_UNKNOWN;
+        if ( !core.IsNULL() && core->GetSubArchiveState( path, state ).IsSuccess() )
+        {
+            if ( CORE::SUBARCHIVESTATE_OPEN == state )
+            {
+                Record( CDrnBridgeResult() );
+                return true;
+            }
+
+            // the content of one that can be opened is asked for (the separator at the end): the share opens it to list it
+            CORE::CString content = path;
+            KeepContentNamed( dirPath, content );
+            if ( CORE::SUBARCHIVESTATE_CAN_OPEN == state && content != path )
+            {
+                Record( CDrnBridgeResult() );
+                const bool exists = core->DirExists( content );
+                Settle();
+                return exists;
+            }
         }
     }
     return KIND_DIRECTORY == kind;

@@ -438,6 +438,71 @@ CDrnBridgeMetadataCache::InvalidateDirectory( const CORE::CString& dir )
 /*-------------------------------------------------------------------------*/
 
 void
+CDrnBridgeMetadataCache::InvalidateBelow( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+
+    const CORE::CString prefix = path + '/';
+    TEntryMap::iterator e = m_entries.begin();
+    while ( e != m_entries.end() )
+    {
+        if ( (*e).first.StartsWith( prefix ) )
+        {
+            m_entries.erase( e++ );
+            --m_entryCount;
+        }
+        else
+            ++e;
+    }
+    TListingMap::iterator l = m_listings.begin();
+    while ( l != m_listings.end() )
+    {
+        if ( (*l).first == path || (*l).first.StartsWith( prefix ) )
+        {
+            TListingMap::iterator gone = l;
+            ++l;
+            RemoveListing( gone );
+        }
+        else
+            ++l;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDrnBridgeMetadataCache::ReplaceEntry( const CORE::CString& path, const DRN::CDRNNamespaceEntry& entry )
+{GUCEF_TRACE;
+
+    PutEntry( path, entry );
+    if ( !IsEnabled() || path.IsNULLOrEmpty() )
+        return;
+
+    MT::CScopeMutex lock( m_lock );
+    TListingMap::iterator l = m_listings.find( ParentOf( path ) );
+    if ( l == m_listings.end() )
+        return;
+
+    // the listing that was handed out is a snapshot that is never changed: the one with the entry replaced is a new one
+    const CORE::CString leaf = LeafOf( path );
+    const TEntryVector& entries = *(*l).second.entries;
+    DRN::CDRNNamespaceEntry probe;
+    probe.name = leaf;
+    TEntryVector::const_iterator found = std::lower_bound( entries.begin(), entries.end(), probe, EntryNameLess );
+    if ( found == entries.end() || (*found).name != leaf )
+        return;
+
+    TEntryVector* patched = GUCEF_NEW TEntryVector( entries );
+    DRN::CDRNNamespaceEntry& target = (*patched)[ (size_t) ( found - entries.begin() ) ];
+    target = entry;
+    target.name = leaf;
+    (*l).second.entries = TEntryVectorPtr( patched );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CDrnBridgeMetadataCache::InvalidateAll( void )
 {GUCEF_TRACE;
 
