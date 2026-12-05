@@ -47,6 +47,7 @@ set( HEADER_FILES
   include/gucefWEB_CHttpEncodingTypes.h
   include/gucefWEB_CHttpLogRedaction.h
   include/gucefWEB_CHttpMimeTypes.h
+  include/gucefWEB_CHttpMultipartFormData.h
   include/gucefWEB_CHttpProxyEnvironment.h
   include/gucefWEB_CHttpRequestData.h
   include/gucefWEB_CHttpResponseData.h
@@ -91,6 +92,7 @@ set( HEADER_FILES
   include/gucefWEB_CSiteDiscoverySettings.h
   include/gucefWEB_CSiteEndpointCatalog.h
   include/gucefWEB_CSrtpContext.h
+  include/gucefWEB_CSseEventReader.h
   include/gucefWEB_CSseEventWriter.h
   include/gucefWEB_CStdParamParser.h
   include/gucefWEB_CStunMessage.h
@@ -210,6 +212,7 @@ set( SOURCE_FILES
   src/gucefWEB_CHttpEncodingTypes.cpp
   src/gucefWEB_CHttpLogRedaction.cpp
   src/gucefWEB_CHttpMimeTypes.cpp
+  src/gucefWEB_CHttpMultipartFormData.cpp
   src/gucefWEB_CHttpProxyEnvironment.cpp
   src/gucefWEB_CHttpRequestData.cpp
   src/gucefWEB_CHttpResponseData.cpp
@@ -252,6 +255,7 @@ set( SOURCE_FILES
   src/gucefWEB_CSiteDiscoverySettings.cpp
   src/gucefWEB_CSiteEndpointCatalog.cpp
   src/gucefWEB_CSrtpContext.cpp
+  src/gucefWEB_CSseEventReader.cpp
   src/gucefWEB_CSseEventWriter.cpp
   src/gucefWEB_CStdParamParser.cpp
   src/gucefWEB_CStunMessage.cpp

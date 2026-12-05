@@ -48,6 +48,7 @@ set( HEADER_FILES
   include/TestAudioMixer.h
   include/TestAudioNoiseGate.h
   include/TestAudioNoiseSuppressor.h
+  include/TestAudioPcmStreamConverter.h
   include/TestAudioRealFft.h
   include/TestAudioRealtime.h
   include/TestAudioReferenceScenarios.h
@@ -62,6 +63,7 @@ set( HEADER_FILES
   include/TestAudioStreaming.h
   include/TestAudioTestEffect.h
   include/TestAudioTestSignals.h
+  include/TestAudioUtteranceCollector.h
   include/TestAudioVoiceActivity.h
   include/TestAudioVoiceCodec.h
   include/TestAudioVoiceCodecOpus.h
@@ -108,6 +110,7 @@ set( SOURCE_FILES
   src/TestAudioMixer.cpp
   src/TestAudioNoiseGate.cpp
   src/TestAudioNoiseSuppressor.cpp
+  src/TestAudioPcmStreamConverter.cpp
   src/TestAudioRealFft.cpp
   src/TestAudioRealtime.cpp
   src/TestAudioReverb.cpp
@@ -119,6 +122,7 @@ set( SOURCE_FILES
   src/TestAudioStream.cpp
   src/TestAudioStreaming.cpp
   src/TestAudioTestSignals.cpp
+  src/TestAudioUtteranceCollector.cpp
   src/TestAudioVoiceActivity.cpp
   src/TestAudioVoiceCodec.cpp
   src/TestAudioVoiceCodecOpus.cpp
@@ -188,7 +192,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

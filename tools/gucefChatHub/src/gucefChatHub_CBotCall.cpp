@@ -37,6 +37,21 @@
 #define GUCEF_AUDIO_CVOICECODECCONFIG_H
 #endif /* GUCEF_AUDIO_CVOICECODECCONFIG_H ? */
 
+#ifndef GUCEF_AUDIO_CVOICESENDERCONFIG_H
+#include "gucefAUDIO_CVoiceSenderConfig.h"
+#define GUCEF_AUDIO_CVOICESENDERCONFIG_H
+#endif /* GUCEF_AUDIO_CVOICESENDERCONFIG_H ? */
+
+#ifndef GUCEF_MT_CSCOPEMUTEX_H
+#include "gucefMT_CScopeMutex.h"
+#define GUCEF_MT_CSCOPEMUTEX_H
+#endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -62,18 +77,27 @@ using namespace GUCEF;
 
 CBotCall::CBotCall( const SChatCall& call, ICallListener* listener )
     : GUCEF::WEB::IWebRtcAudioSink()
-    , IUtteranceSink()
     , m_call( call )
     , m_listener( listener )
-    , m_sessionId( 0 )
+    , m_conversation( GUCEF_NULL )
+    , m_speaks( false )
     , m_decoder()
-    , m_collector( this )
     , m_pcm()
     , m_lastSequence( 0 )
     , m_lastFrameSamples( 0 )
     , m_hasSequence( false )
+    , m_sender( GUCEF_NULL )
+    , m_packetCodec()
+    , m_clockStartTicks( 0 )
+    , m_framesMade( 0 )
+    , m_sessionId( 0 )
     , m_connected( false )
+    , m_stateLock()
+    , m_wasConnected( false )
     , m_over( false )
+    , m_overDetail()
+    , m_connectedReported( false )
+    , m_overReported( false )
 {GUCEF_TRACE;
 }
 
@@ -81,12 +105,20 @@ CBotCall::CBotCall( const SChatCall& call, ICallListener* listener )
 
 CBotCall::~CBotCall()
 {GUCEF_TRACE;
+
+    Close();
+    GUCEF_DELETE m_sender;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CBotCall::Initialize( CORE::CString& error )
+CBotCall::Initialize( const SPEECH::CSpokenConversationSettings& settings   ,
+                      const SPEECH::CISpeechRecognizerBackendPtr& recognizer   ,
+                      const SPEECH::CISpeechSynthesizerBackendPtr& synthesizer ,
+                      SPEECH::ISpokenConversationResponder* responder          ,
+                      SPEECH::ISpokenConversationListener* conversationListener ,
+                      CORE::CString& error                                     )
 {GUCEF_TRACE;
 
     AUDIO::CVoiceCodecConfig config;
@@ -98,22 +130,174 @@ CBotCall::Initialize( CORE::CString& error )
         error = "the Opus voice codec is not available";
         return false;
     }
-    if ( !m_collector.Initialize( m_decoder->GetOutputRate(), AUDIO::CVoiceActivitySettings() ) )
+    m_pcm.resize( m_decoder->GetOutputRate() / 1000 * 120 );
+
+    SPEECH::CSpokenConversationSettings conversationSettings( settings );
+    conversationSettings.inputRate = m_decoder->GetOutputRate();
+    conversationSettings.outputRate = SendRate;
+    m_speaks = !synthesizer.IsNULL();
+    m_conversation = GUCEF_NEW SPEECH::CSpokenConversation( conversationSettings, recognizer, synthesizer, responder, conversationListener );
+    if ( !m_conversation->Start( error ) )
     {
-        error = "cannot prepare the speech detector";
+        Close();
         return false;
     }
-    m_pcm.resize( m_decoder->GetOutputRate() / 1000 * 120 );
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
+void
+CBotCall::Pulse( void )
+{GUCEF_TRACE;
+
+    bool wasConnected = false;
+    bool over = false;
+    CORE::CString detail;
+    {
+        MT::CScopeMutex lock( m_stateLock );
+        wasConnected = m_wasConnected;
+        over = m_over;
+        detail = m_overDetail;
+    }
+    if ( wasConnected && !m_connectedReported )
+    {
+        m_connectedReported = true;
+        if ( GUCEF_NULL != m_listener )
+            m_listener->OnCallConnected( m_call );
+    }
+    if ( GUCEF_NULL != m_conversation )
+        m_conversation->Pulse();
+    if ( over && !m_overReported )
+    {
+        m_overReported = true;
+        if ( GUCEF_NULL != m_listener )
+            m_listener->OnCallOver( m_call, wasConnected, detail );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBotCall::Say( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    if ( m_speaks && GUCEF_NULL != m_conversation )
+        m_conversation->Say( text );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBotCall::Interrupt( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_conversation )
+        m_conversation->Interrupt();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBotCall::Close( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_conversation )
+        return;
+    m_conversation->Stop();
+    GUCEF_DELETE m_conversation;
+    m_conversation = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 const SChatCall& CBotCall::GetCall( void ) const { return m_call; }
-void CBotCall::SetSessionId( UInt32 sessionId ) { m_sessionId = sessionId; }
-UInt32 CBotCall::GetSessionId( void ) const { return m_sessionId; }
-bool CBotCall::IsConnected( void ) const { return m_connected; }
-bool CBotCall::IsOver( void ) const { return m_over; }
+bool CBotCall::Speaks( void ) const { return m_speaks; }
+bool CBotCall::IsConnected( void ) const { return m_connected.Load(); }
+UInt32 CBotCall::GetSessionId( void ) const { return m_sessionId.Load(); }
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBotCall::OnMediaStarted( WEB::CWebRtcEndpoint& endpoint, UInt32 sessionId )
+{GUCEF_TRACE;
+
+    m_sessionId.Store( sessionId );
+    const UInt32 ssrc = endpoint.GetSendSsrc( sessionId );
+    if ( !m_speaks || 0 == ssrc )
+        return;
+
+    AUDIO::CVoiceSenderConfig config;
+    AUDIO::CVoiceCodecConfig& codec = config.GetCodecConfig();
+    codec.SetCodec( "opus" );
+    codec.SetSampleRate( SendRate );
+    codec.SetChannels( 1 );
+    codec.SetFrameDurationInUs( 20000 );
+    codec.SetBitrate( 24000 );
+    codec.SetInbandFec( true );
+    codec.SetExpectedLossPercentage( 5 );
+    codec.SetPayloadType( endpoint.GetSendPayloadType( sessionId ) );
+    config.SetTransmitMode( AUDIO::VOICETRANSMITMODE_VOICE_ACTIVATED );
+    // what is voice is known: the frames that hold speech of the conversation, so nothing before them is needed
+    config.SetPreRollFrames( 0 );
+    config.SetRedundancy( 0 );
+    config.SetStreamId( ssrc );
+
+    m_sender = GUCEF_NEW AUDIO::CVoiceSender( config );
+    if ( !m_sender->PrepareForCapture( AUDIO::CAudioFormat( SendRate, 1, AUDIO::SAMPLETYPE_FLOAT32 ), SendFrameSamples ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Cannot encode speech for a call: the bot stays silent in it" );
+        GUCEF_DELETE m_sender;
+        m_sender = GUCEF_NULL;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CBotCall::OnMediaTick( WEB::CWebRtcEndpoint& endpoint )
+{GUCEF_TRACE;
+
+    if ( !m_connected.Load() || GUCEF_NULL == m_sender || GUCEF_NULL == m_conversation )
+        return;
+
+    const UInt64 now = MT::PrecisionTickCount();
+    if ( 0 == m_clockStartTicks )
+    {
+        m_clockStartTicks = now;
+        m_framesMade = 0;
+    }
+    const UInt64 due = (UInt64) ( MT::PrecisionTimerTicksToMs( now - m_clockStartTicks ) * ( SendRate / 1000 ) );
+    bool skipped = false;
+    if ( due > m_framesMade + (UInt64) MaxCatchUpFrames * SendFrameSamples )
+    {
+        m_framesMade = ( ( due - (UInt64) MaxCatchUpFrames * SendFrameSamples ) / SendFrameSamples ) * SendFrameSamples;
+        skipped = true;
+    }
+
+    Float32 speech[ SendFrameSamples ];
+    UInt8 packet[ AUDIO::CRtpVoicePacketCodec::MaxPacketSize ];
+    while ( m_framesMade + SendFrameSamples <= due )
+    {
+        const UInt32 spoken = m_conversation->ReadOutput( speech, SendFrameSamples );
+        AUDIO::IAudioCaptureConsumer::SCaptureBlockInfo info;
+        info.firstFrame = m_framesMade;
+        info.tickCount = now;
+        info.discontinuity = skipped;
+        info.voiceActive = spoken > 0;
+        skipped = false;
+        m_sender->OnCapturedAudio( speech, SendFrameSamples, info );
+        m_framesMade += SendFrameSamples;
+
+        AUDIO::CVoiceFrame frame;
+        while ( m_sender->PopFrame( frame ) )
+        {
+            const Int32 size = m_packetCodec.Write( frame, packet, (UInt32) sizeof( packet ) );
+            if ( size > 0 )
+                endpoint.SendRtp( m_sessionId.Load(), packet, (UInt32) size );
+        }
+    }
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -121,24 +305,20 @@ void
 CBotCall::OnWebRtcState( UInt32 sessionId, EState state, const CORE::CString& detail )
 {GUCEF_TRACE;
 
+    MT::CScopeMutex lock( m_stateLock );
     if ( m_over )
         return;
     if ( STATE_CONNECTED == state )
     {
-        m_connected = true;
-        if ( GUCEF_NULL != m_listener )
-            m_listener->OnCallConnected( m_call );
+        m_wasConnected = true;
+        m_connected.Store( true );
     }
     else
     if ( STATE_FAILED == state || STATE_CLOSED == state )
     {
-        const bool wasConnected = m_connected;
-        m_connected = false;
         m_over = true;
-        // what was being said when the call ended still counts
-        m_collector.Flush();
-        if ( GUCEF_NULL != m_listener )
-            m_listener->OnCallOver( m_call, wasConnected, detail );
+        m_overDetail = detail;
+        m_connected.Store( false );
     }
 }
 
@@ -148,7 +328,7 @@ void
 CBotCall::OnWebRtcAudio( UInt32 sessionId, UInt8 payloadType, UInt16 sequence, UInt32 timestamp, const UInt8* payload, UInt32 size )
 {GUCEF_TRACE;
 
-    if ( m_over || m_decoder.IsNULL() )
+    if ( !m_connected.Load() || m_decoder.IsNULL() || GUCEF_NULL == m_conversation )
         return;
 
     // a few lost frames are concealed so the speech keeps its pace; more than that is a gap
@@ -163,7 +343,7 @@ CBotCall::OnWebRtcAudio( UInt32 sessionId, UInt8 payloadType, UInt16 sequence, U
             {
                 Int32 made = m_decoder->Conceal( &m_pcm[ 0 ], m_lastFrameSamples );
                 if ( made > 0 )
-                    m_collector.Process( &m_pcm[ 0 ], (UInt32) made );
+                    m_conversation->ProcessInput( &m_pcm[ 0 ], (UInt32) made );
             }
         }
     }
@@ -174,18 +354,10 @@ CBotCall::OnWebRtcAudio( UInt32 sessionId, UInt8 payloadType, UInt16 sequence, U
     if ( decoded <= 0 )
         return;
     m_lastFrameSamples = (UInt32) decoded;
-    m_collector.Process( &m_pcm[ 0 ], (UInt32) decoded );
+    m_conversation->ProcessInput( &m_pcm[ 0 ], (UInt32) decoded );
 }
 
 /*-------------------------------------------------------------------------*/
-
-void
-CBotCall::OnUtterance( const CORE::CDynamicBuffer& wavFile, UInt32 durationInMs )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL != m_listener )
-        m_listener->OnCallSpeech( m_call, wavFile, durationInMs );
-}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

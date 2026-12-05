@@ -88,6 +88,8 @@
 #include "TestAudioSettings.h"
 #include "TestAudioBusLayout.h"
 #include "TestAudioSincResampler.h"
+#include "TestAudioPcmStreamConverter.h"
+#include "TestAudioUtteranceCollector.h"
 #include "TestAudioRealFft.h"
 #include "TestAudioRealtime.h"
 #include "TestAudioVoiceEffects.h"
@@ -179,6 +181,8 @@ GUCEF_OSMAIN_BEGIN
         PerformAudioSpatialVoiceTests();
         PerformAudioGeoSpaceTests();
         PerformAudioSincResamplerTests();
+        PerformAudioPcmStreamConverterTests();
+        PerformAudioUtteranceCollectorTests();
         PerformAudioRealFftTests();
         PerformAudioStreamTests();
         PerformAudioTestSignalTests();

@@ -1,5 +1,5 @@
 /*
- *  gucefChatHub: chat hub with LLM bots for the family chat servers (IRC, Matrix)
+ *  gucefAUDIO: GUCEF module providing audio functionality
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -24,7 +24,27 @@
 
 #include <string.h>
 
-#include "gucefChatHub_CUtteranceCollector.h"
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_AUDIO_CAUDIOBUFFER_H
+#include "gucefAUDIO_CAudioBuffer.h"
+#define GUCEF_AUDIO_CAUDIOBUFFER_H
+#endif /* GUCEF_AUDIO_CAUDIOBUFFER_H ? */
+
+#ifndef GUCEF_AUDIO_CWAVAUDIOCODEC_H
+#include "gucefAUDIO_CWavAudioCodec.h"
+#define GUCEF_AUDIO_CWAVAUDIOCODEC_H
+#endif /* GUCEF_AUDIO_CWAVAUDIOCODEC_H ? */
+
+#include "gucefAUDIO_CUtteranceCollector.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -32,9 +52,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace GUCEFChatHub {
-
-using namespace GUCEF;
+namespace GUCEF {
+namespace AUDIO {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -53,15 +72,6 @@ ToInt16( Float32 sample )
     return (Int16) ( sample * 32767.0f );
 }
 
-/*-------------------------------------------------------------------------*/
-
-static void
-AppendLittleEndian( std::string& out, UInt32 value, int bytes )
-{
-    for ( int i=0; i<bytes; ++i )
-        out += (char) ( ( value >> ( 8 * i ) ) & 0xFF );
-}
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -76,11 +86,15 @@ CUtteranceCollector::CUtteranceCollector( IUtteranceSink* sink )
     , m_maxUtteranceFrames( 0 )
     , m_minVoicedFrames( 0 )
     , m_preRollFrames( 0 )
+    , m_pauseFrames( 0 )
+    , m_silentFrames( 0 )
     , m_slice()
     , m_preRoll()
     , m_utterance()
     , m_voicedFrames( 0 )
     , m_speaking( false )
+    , m_streamPosition( 0 )
+    , m_utteranceStart( 0 )
 {
 }
 
@@ -93,15 +107,18 @@ CUtteranceCollector::~CUtteranceCollector()
 /*-------------------------------------------------------------------------*/
 
 bool
-CUtteranceCollector::Initialize( UInt32 sampleRate                                  ,
-                                 const AUDIO::CVoiceActivitySettings& settings      ,
-                                 UInt32 maxUtteranceInMs                            ,
-                                 UInt32 minUtteranceInMs                            ,
-                                 UInt32 preRollInMs                                 )
+CUtteranceCollector::Initialize( UInt32 sampleRate                          ,
+                                 const CVoiceActivitySettings& settings     ,
+                                 UInt32 maxUtteranceInMs                    ,
+                                 UInt32 minUtteranceInMs                    ,
+                                 UInt32 preRollInMs                         )
 {GUCEF_TRACE;
 
+    // the pause that ends an utterance is timed here: the detector says for every frame whether there is voice in it
+    CVoiceActivitySettings perFrame( settings );
+    perFrame.SetHangoverInMs( 0.0f );
     m_detector.Release();
-    m_detector.SetSettings( settings );
+    m_detector.SetSettings( perFrame );
     if ( !m_detector.Prepare( sampleRate ) )
         return false;
     m_sampleRate = sampleRate;
@@ -109,11 +126,15 @@ CUtteranceCollector::Initialize( UInt32 sampleRate                              
     m_maxUtteranceFrames = (UInt32) ( ( (UInt64) sampleRate * maxUtteranceInMs ) / 1000 );
     m_minVoicedFrames = (UInt32) ( ( (UInt64) sampleRate * minUtteranceInMs ) / 1000 );
     m_preRollFrames = (UInt32) ( ( (UInt64) sampleRate * preRollInMs ) / 1000 );
+    m_pauseFrames = (UInt32) ( ( (Float64) sampleRate * settings.GetHangoverInMs() ) / 1000.0 );
+    m_silentFrames = 0;
     m_slice.clear();
     m_preRoll.clear();
     m_utterance.clear();
     m_voicedFrames = 0;
     m_speaking = false;
+    m_streamPosition = 0;
+    m_utteranceStart = 0;
     return m_sliceFrames > 0 && m_maxUtteranceFrames > 0;
 }
 
@@ -135,9 +156,28 @@ CUtteranceCollector::IsSpeaking( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CUtteranceCollector::GetVoicedFrames( void ) const
+{
+    return m_speaking ? m_voicedFrames : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CUtteranceCollector::GetStreamPosition( void ) const
+{
+    return m_streamPosition;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CUtteranceCollector::Process( const Int16* mono, UInt32 frameCount )
 {GUCEF_TRACE;
+
+    if ( 0 == frameCount )
+        return;
 
     std::vector< Float32 > converted( frameCount );
     for ( UInt32 i=0; i<frameCount; ++i )
@@ -177,6 +217,11 @@ CUtteranceCollector::ProcessSlice( const Float32* mono, UInt32 frameCount )
 {GUCEF_TRACE;
 
     const bool active = m_detector.Process( mono, frameCount );
+
+    // where this slice is in the stream: the audio of the utterance started before it, the pre-roll included
+    const UInt64 sliceStart = m_streamPosition;
+    m_streamPosition += frameCount;
+
     std::vector< Int16 > samples( frameCount );
     for ( UInt32 i=0; i<frameCount; ++i )
         samples[ i ] = ToInt16( mono[ i ] );
@@ -189,8 +234,10 @@ CUtteranceCollector::ProcessSlice( const Float32* mono, UInt32 frameCount )
             m_speaking = true;
             m_utterance.assign( m_preRoll.begin(), m_preRoll.end() );
             m_preRoll.clear();
+            m_utteranceStart = sliceStart - (UInt64) m_utterance.size();
             m_voicedFrames = 0;
         }
+        m_silentFrames = 0;
         m_voicedFrames += frameCount;
         m_utterance.insert( m_utterance.end(), samples.begin(), samples.end() );
         if ( m_utterance.size() >= m_maxUtteranceFrames )
@@ -200,9 +247,11 @@ CUtteranceCollector::ProcessSlice( const Float32* mono, UInt32 frameCount )
 
     if ( m_speaking )
     {
-        // the voice stopped (the detector held on for its hangover): the pause belongs to the utterance as its end
+        // a pause belongs to the utterance; one as long as the hangover of the settings ends it
         m_utterance.insert( m_utterance.end(), samples.begin(), samples.end() );
-        EndUtterance();
+        m_silentFrames += frameCount;
+        if ( m_silentFrames >= m_pauseFrames || m_utterance.size() >= m_maxUtteranceFrames )
+            EndUtterance();
         return;
     }
 
@@ -221,11 +270,12 @@ CUtteranceCollector::EndUtterance( void )
     if ( m_voicedFrames >= m_minVoicedFrames && GUCEF_NULL != m_sink )
     {
         CORE::CDynamicBuffer wavFile;
-        MakeWavFile( m_utterance, m_sampleRate, wavFile );
-        m_sink->OnUtterance( wavFile, (UInt32) ( ( (UInt64) m_utterance.size() * 1000 ) / m_sampleRate ) );
+        if ( MakeWavFile( wavFile ) )
+            m_sink->OnUtterance( wavFile, (UInt32) ( ( (UInt64) m_utterance.size() * 1000 ) / m_sampleRate ), m_utteranceStart );
     }
     m_utterance.clear();
     m_voicedFrames = 0;
+    m_silentFrames = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -242,36 +292,31 @@ CUtteranceCollector::Flush( void )
 
 /*-------------------------------------------------------------------------*/
 
-void
-CUtteranceCollector::MakeWavFile( const std::vector< Int16 >& samples, UInt32 sampleRate, CORE::CDynamicBuffer& wavFile )
+bool
+CUtteranceCollector::MakeWavFile( CORE::CDynamicBuffer& wavFile ) const
 {GUCEF_TRACE;
 
-    const UInt32 dataBytes = (UInt32) ( samples.size() * 2 );
-    std::string header = "RIFF";
-    AppendLittleEndian( header, 36 + dataBytes, 4 );
-    header += "WAVEfmt ";
-    AppendLittleEndian( header, 16, 4 );                // size of the format chunk
-    AppendLittleEndian( header, 1, 2 );                 // PCM
-    AppendLittleEndian( header, 1, 2 );                 // mono
-    AppendLittleEndian( header, sampleRate, 4 );
-    AppendLittleEndian( header, sampleRate * 2, 4 );    // bytes per second
-    AppendLittleEndian( header, 2, 2 );                 // bytes per frame
-    AppendLittleEndian( header, 16, 2 );                // bits per sample
-    header += "data";
-    AppendLittleEndian( header, dataBytes, 4 );
+    const CAudioFormat format( m_sampleRate, 1, SAMPLETYPE_INT16 );
+    CAudioBuffer audio( format, m_utterance.empty() ? GUCEF_NULL : &m_utterance[ 0 ], (UInt32) m_utterance.size() );
 
-    wavFile.Clear( false );
-    wavFile.Append( header.data(), (UInt32) header.size() );
-    for ( size_t i=0; i<samples.size(); ++i )
+    CORE::CDynamicBufferAccess output( wavFile );
+    CWavAudioCodec codec;
+    if ( !codec.Encode( audio, output ) )
     {
-        const UInt16 sample = (UInt16) samples[ i ];
-        const char bytes[ 2 ] = { (char) ( sample & 0xFF ), (char) ( ( sample >> 8 ) & 0xFF ) };
-        wavFile.Append( bytes, 2 );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UtteranceCollector: could not encode an utterance as a mono 16 bit WAV file at " <<
+                         m_sampleRate << " Hz" );
+        return false;
     }
+    return true;
 }
 
-/*-------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEFChatHub */
+}; /* namespace AUDIO */
+}; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/

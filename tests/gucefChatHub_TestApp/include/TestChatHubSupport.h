@@ -129,6 +129,9 @@ bool EnsureJsonCodec( void );
 /** Loads the Opus voice codec plugin; false when it is not next to the test application */
 bool EnsureOpusCodec( void );
 
+/** Loads the speech engine plugins; false when the "openai" recognizer and synthesizer are not available */
+bool EnsureSpeechPlugins( void );
+
 /** Lets the application pulse (timers of the bots) and waits; true when 'done' became true before the timeout */
 bool PumpUntil( bool* done, GUCEF::UInt32 timeoutInMs );
 

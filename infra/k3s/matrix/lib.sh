@@ -34,13 +34,14 @@ matrix_load_config()
     MATRIX_SYNAPSE_IMAGE="${MATRIX_SYNAPSE_IMAGE_DEFAULT}"
     MATRIX_ELEMENT_IMAGE="${MATRIX_ELEMENT_IMAGE_DEFAULT}"
     MATRIX_DEFAULT_ENCRYPTION="off"
-    MATRIX_BOTS="qwen claude gpt gemini grok"
+    MATRIX_BOTS="qwen jarvis claude gpt gemini grok"
     MATRIX_BOT_ROOMS=""
     MATRIX_BOT_DAILY_TOKENS="200000"
     MATRIX_HUB="enabled"
     MATRIX_STT="auto"
     MATRIX_STT_MODEL=""
     MATRIX_STT_LANGUAGE=""
+    MATRIX_TTS="auto"
     MATRIX_CALLS="auto"
     MATRIX_CALLS_PORT="30510"
     MATRIX_CALLS_ADDRESS=""
@@ -82,6 +83,10 @@ matrix_load_config()
         auto|enabled|none) ;;
         *) matrix_fail "MATRIX_STT must be auto, enabled or none, not '${MATRIX_STT}'." ;;
     esac
+    case "${MATRIX_TTS}" in
+        auto|enabled|none) ;;
+        *) matrix_fail "MATRIX_TTS must be auto, enabled or none, not '${MATRIX_TTS}'." ;;
+    esac
     case "${MATRIX_CALLS}" in
         auto|enabled|none) ;;
         *) matrix_fail "MATRIX_CALLS must be auto, enabled or none, not '${MATRIX_CALLS}'." ;;
@@ -112,7 +117,7 @@ matrix_load_config()
 # The settings are those of IRC, see there; the room of a bot is the local part of its alias: "claude" is #claude:<server name>.
 #   ROOM          its own room (answers everything), default: the name of the bot
 #   CHANNELS      the shared rooms (answers when addressed), default MATRIX_BOT_ROOMS
-#   SYSTEM_PROMPT, EFFORT, HEAR_VOICE (true by default)
+#   SYSTEM_PROMPT, EFFORT, HEAR_VOICE (true by default), VOICE, VOICE_LANGUAGES, VOICE_ENGLISH, CALL_PROMPT
 matrix_bot_setting()
 {
     local bot="$1" key="$2" var
@@ -148,6 +153,18 @@ matrix_stt_settings()
     [ -n "${model}" ] || model="${stt_model:-Systran/faster-whisper-small}"
     [ -n "${language}" ] || language="${stt_language}"
     echo "http://speaches.stt.svc.cluster.local:8000/v1 ${model} ${language}"
+}
+
+# The speech synthesis service the hub is given: prints its base url, nothing when there is none.
+# MATRIX_TTS=auto uses the service of ../tts when it is installed, enabled insists on it, none is without.
+matrix_tts_settings()
+{
+    [ "${MATRIX_TTS}" != "none" ] || return 0
+    if ! ${KC} -n tts get svc tts >/dev/null 2>&1; then
+        [ "${MATRIX_TTS}" != "enabled" ] || echo "WARNING: MATRIX_TTS=enabled, but the speech synthesis service is not installed (../tts/setup.sh); the bots do not speak." >&2
+        return 0
+    fi
+    echo "http://tts.tts.svc.cluster.local:8000/v1"
 }
 
 matrix_find_kubeseal()

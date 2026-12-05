@@ -51,6 +51,7 @@ LOCAL_SRC_FILES := \
   src/TestAudioMixer.cpp \
   src/TestAudioNoiseGate.cpp \
   src/TestAudioNoiseSuppressor.cpp \
+  src/TestAudioPcmStreamConverter.cpp \
   src/TestAudioRealFft.cpp \
   src/TestAudioRealtime.cpp \
   src/TestAudioReverb.cpp \
@@ -62,6 +63,7 @@ LOCAL_SRC_FILES := \
   src/TestAudioStream.cpp \
   src/TestAudioStreaming.cpp \
   src/TestAudioTestSignals.cpp \
+  src/TestAudioUtteranceCollector.cpp \
   src/TestAudioVoiceActivity.cpp \
   src/TestAudioVoiceCodec.cpp \
   src/TestAudioVoiceCodecOpus.cpp \

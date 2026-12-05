@@ -45,9 +45,9 @@
 
 #include "gucefChatHub_IChatBackend.h"
 #include "gucefChatHub_BotSettings.h"
-#include "gucefChatHub_SpeechToText.h"
 #include "gucefChatHub_LlmVendorClient.h"
 #include "gucefChatHub_CBotCall.h"
+#include "gucefChatHub_CCallMedia.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -71,11 +71,16 @@ namespace GUCEFChatHub {
  *  memory of the last maxHistoryTurns messages. A message that arrives while the model works on an answer in the same
  *  conversation is answered after it, together with any others that arrived meanwhile.
  *
- *  Voice: a recording that comes with a message (a voice message) is sent to the speech to text service, and what was
- *  said is handled as if it had been typed. The bot says what it heard before it answers (SSttSettings::echoTranscript).
+ *  Voice: a recording that comes with a message (a voice message) is transcribed by the speech recognizer, and what was
+ *  said is handled as if it had been typed. The bot says what it heard before it answers (SSpeechSettings::echoTranscript).
+ *
+ *  Calls (SetCallMedia()): a call is a spoken conversation (SPEECH::CSpokenConversation) that continues the private
+ *  chat with the caller: what is said and answered is remembered with what is typed, and written in the chat when
+ *  SBotVoiceSettings::callTranscript is set. A bot with voice.speak and a speech synthesizer answers aloud; what it
+ *  remembers of its answer is what the caller heard of it. Without them it answers in the chat.
  *
  *  Commands, as a message of their own (in a shared room addressed to it): !help, !reset (forget the conversation),
- *  !model, !usage.
+ *  !model, !usage, and !stop (stop talking in a call).
  *
  *  The requests to the speech to text service and to the model run on the thread pool given; their answers are sent
  *  from the thread that pulses the application.
@@ -89,21 +94,21 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     /**
      *  @param settings        the bot
      *  @param backend         the connection to the chat server; the bot owns it and deletes it
-     *  @param stt             the speech to text service; without a baseUrl voice messages are not understood
-     *  @param threadPoolName  the thread pool the requests to the speech to text service and the model run on
+     *  @param speech          the speech engines, whose backends (plugins) the bot makes here
+     *  @param threadPoolName  the thread pool the requests for voice messages and typed messages run on
      */
     CLlmBot( const SBotSettings& settings                  ,
              IChatBackend* backend                         ,
-             const SSttSettings& stt                       ,
+             const SSpeechSettings& speech                 ,
              const GUCEF::CORE::CString& threadPoolName    );
 
     virtual ~CLlmBot() GUCEF_VIRTUAL_OVERRIDE;
 
     /**
-     *  Lets people call the bot: calls are answered through this endpoint, which is shared by the bots of the hub and
-     *  has to outlive the bot. Without it, or without speech to text, a call is refused politely.
+     *  Lets people call the bot: calls are answered through this, which is shared by the bots of the hub and has to
+     *  outlive the bot. Without it, or without a speech recognizer, a call is refused politely.
      */
-    void SetCallEndpoint( GUCEF::WEB::CWebRtcEndpoint* endpoint );
+    void SetCallMedia( CCallMedia* media );
 
     bool Start( void );
 
@@ -126,7 +131,6 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
 
     virtual void OnCallConnected( const SChatCall& call ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnCallOver( const SChatCall& call, bool wasConnected, const GUCEF::CORE::CString& detail ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual void OnCallSpeech( const SChatCall& call, const GUCEF::CORE::CDynamicBuffer& wavFile, GUCEF::UInt32 durationInMs ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const GUCEF::CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -137,6 +141,9 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
                            GUCEF::CORE::CICloneable* eventData = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
+
+    class CCallDialog;                          /**< one call: the conversation of it with the chat and the model */
+    friend class CCallDialog;
 
     struct SConversation
     {
@@ -165,12 +172,11 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
         SChatAudio audio;
         GUCEF::CORE::CString turnPrefix;        /**< in front of the transcript in the turn: the name of who spoke in a room */
         GUCEF::CORE::CString transcript;        /**< what was heard */
-        bool heardNothing;                      /**< the recording had no speech in it */
         SLlmResult result;
         bool done;
 
         SJob( void ) : id( 0 ), conversationKey(), replyTarget(), replyNick(), account(), system(), scope( CHATSCOPE_PRIVATE ), turns(),
-                       hasAudio( false ), audio(), turnPrefix(), transcript(), heardNothing( false ), result(), done( false ) {}
+                       hasAudio( false ), audio(), turnPrefix(), transcript(), result(), done( false ) {}
     };
     typedef std::map< GUCEF::UInt32, SJob > TJobMap;
     typedef std::map< GUCEF::CORE::CString, GUCEF::UInt64 > TUsageMap;
@@ -180,6 +186,13 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
 
     void OnTimer( void );
     bool CanTakeCalls( void ) const;
+    bool CanSpeak( void ) const;
+    void PulseCalls( void );
+    void CountCallUsage( CCallDialog& dialog );
+    void ReplyToCaller( const SChatCall& call, const GUCEF::CORE::CString& text );
+    GUCEF::CORE::CString SpokenName( void ) const;
+    GUCEF::CORE::CString CallSystemPrompt( const SChatCall& call, bool speaks ) const;
+    GUCEF::SPEECH::CSpokenConversationSettings CallSettings( void ) const;
     void CloseCall( const GUCEF::CORE::CString& callId, bool tellTheOtherSide, const GUCEF::CORE::CString& reason );
     void CloseAllCalls( void );
     bool HandleCommand( const SChatMessage& message );
@@ -192,16 +205,20 @@ class CLlmBot : public GUCEF::CORE::CObserver ,
     GUCEF::CORE::CString SystemPromptFor( const SChatMessage& message ) const;
     GUCEF::UInt64 UsageToday( const GUCEF::CORE::CString& account );
 
-    typedef std::map< GUCEF::CORE::CString, CBotCall* > TCallMap;
+    typedef std::map< GUCEF::CORE::CString, CCallDialog* > TCallMap;
 
     SBotSettings m_settings;
     IChatBackend* m_backend;
-    GUCEF::WEB::CWebRtcEndpoint* m_calls;
+    CCallMedia* m_calls;
     TCallMap m_activeCalls;                     /**< by the id of the call */
     std::vector< GUCEF::CORE::CString > m_overCalls;    /**< calls that ended inside a callback: closed from the timer */
-    SSttSettings m_stt;
+    SSpeechSettings m_speech;
+    GUCEF::SPEECH::CISpeechRecognizerBackendPtr m_recognizer;       /**< NULL: nothing is heard */
+    GUCEF::SPEECH::CISpeechSynthesizerBackendPtr m_synthesizer;     /**< NULL: nothing is spoken */
+    GUCEF::SPEECH::TSpeechCancelTokenPtr m_stopping;                /**< cancelled when the bot stops */
     GUCEF::CORE::CString m_threadPoolName;
     GUCEF::CORE::CTimer m_timer;
+    GUCEF::CORE::CTimer m_callTimer;            /**< runs while there are calls: their conversations move on its pace */
     bool m_started;
     TConversationMap m_conversations;
     TUsageMap m_usage;                          /**< tokens per account today */

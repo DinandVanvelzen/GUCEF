@@ -8,12 +8,13 @@ if [ -f "${VOICE_DIR}/config.env" ]; then
     source <(sed 's/\r//' "${VOICE_DIR}/config.env")
     set +a
 fi
-VOICE_NAME="${VOICE_NAME:-Jarvis}"
-VOICE_VOICE="${VOICE_VOICE:-Rupert}"
-VOICE_LANGUAGES="${VOICE_LANGUAGES-en,nl}"
-VOICE_ENGLISH="${VOICE_ENGLISH:-en_gb}"
-VOICE_SYSTEM_PROMPT="${VOICE_SYSTEM_PROMPT:-You are {name\}, the voice assistant of this home. Everything you write is read aloud: plain spoken sentences, never Markdown, lists, emojis or code. Be brief, one to three short sentences unless asked for more. Answer in the language the user speaks, English or Dutch. You cannot control devices or look things up yet; say so when asked. Today is {date\}.}"
-VOICE_MAX_TOKENS="${VOICE_MAX_TOKENS:-600}"
+source "${VOICE_DIR}/../chathub/voice-defaults.sh"
+VOICE_NAME="${VOICE_NAME:-${CHATHUB_VOICE_NAME}}"
+VOICE_VOICE="${VOICE_VOICE:-${CHATHUB_VOICE_VOICE}}"
+VOICE_LANGUAGES="${VOICE_LANGUAGES-${CHATHUB_VOICE_LANGUAGES}}"
+VOICE_ENGLISH="${VOICE_ENGLISH:-${CHATHUB_VOICE_ENGLISH}}"
+VOICE_SYSTEM_PROMPT="${VOICE_SYSTEM_PROMPT:-${CHATHUB_VOICE_SYSTEM_PROMPT}}"
+VOICE_MAX_TOKENS="${VOICE_MAX_TOKENS:-${CHATHUB_VOICE_MAX_TOKENS}}"
 VOICE_HISTORY_MESSAGES="${VOICE_HISTORY_MESSAGES:-20}"
 VOICE_LLM_URL="${VOICE_LLM_URL:-}"
 VOICE_LLM_API_KEY="${VOICE_LLM_API_KEY:-}"

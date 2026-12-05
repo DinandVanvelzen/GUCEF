@@ -134,6 +134,7 @@ CORE::CString SWebRtcSdp::EffectiveSetup( const SWebRtcSdpMedia& m ) const { ret
 
 SWebRtcAnswerSettings::SWebRtcAnswerSettings( void )
     : iceUfrag(), icePwd(), fingerprint(), address(), port( 0 ), setup( "active" ), sessionId( 1 )
+    , sendSsrc( 0 ), cname(), streamId(), trackId()
 {GUCEF_TRACE;
 }
 
@@ -266,6 +267,13 @@ CWebRtcSdp::BuildAnswer( const SWebRtcSdp& offer, const SWebRtcAnswerSettings& l
             continue;
         }
 
+        // what the peer takes and what it gives
+        const bool peerReceives = m.direction == "sendrecv" || m.direction == "recvonly";
+        const bool peerSends = m.direction == "sendrecv" || m.direction == "sendonly";
+        const bool sends = 0 != local.sendSsrc && peerReceives;
+        const char* direction = sends ? ( peerSends ? "sendrecv" : "sendonly" )
+                                      : ( peerSends ? "recvonly" : "inactive" );
+
         out << "m=audio " << local.port << " UDP/TLS/RTP/SAVPF " << m.opusPayloadType << "\r\n"
             << "c=IN IP4 " << local.address.C_String() << "\r\n"
             << "a=rtcp:" << local.port << "\r\n"
@@ -275,10 +283,17 @@ CWebRtcSdp::BuildAnswer( const SWebRtcSdp& offer, const SWebRtcAnswerSettings& l
             << "a=fingerprint:sha-256 " << local.fingerprint.C_String() << "\r\n"
             << "a=setup:" << local.setup.C_String() << "\r\n"
             << "a=mid:" << m.mid.C_String() << "\r\n"
-            << "a=recvonly\r\n"
+            << "a=" << direction << "\r\n"
             << "a=rtcp-mux\r\n"
             << "a=rtpmap:" << m.opusPayloadType << " opus/48000/2\r\n"
-            << "a=fmtp:" << m.opusPayloadType << " minptime=10;useinbandfec=1\r\n";
+            << "a=fmtp:" << m.opusPayloadType << " minptime=10;useinbandfec=1" << ( sends ? ";stereo=0;sprop-stereo=0" : "" ) << "\r\n";
+        if ( sends )
+        {
+            out << "a=ptime:20\r\n"
+                << "a=msid:" << local.streamId.C_String() << " " << local.trackId.C_String() << "\r\n"
+                << "a=ssrc:" << local.sendSsrc << " cname:" << local.cname.C_String() << "\r\n"
+                << "a=ssrc:" << local.sendSsrc << " msid:" << local.streamId.C_String() << " " << local.trackId.C_String() << "\r\n";
+        }
     }
     answer = out.str().c_str();
     return true;

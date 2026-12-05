@@ -57,6 +57,7 @@ LOCAL_SRC_FILES := \
   src/gucefWEB_CHttpEncodingTypes.cpp \
   src/gucefWEB_CHttpLogRedaction.cpp \
   src/gucefWEB_CHttpMimeTypes.cpp \
+  src/gucefWEB_CHttpMultipartFormData.cpp \
   src/gucefWEB_CHttpProxyEnvironment.cpp \
   src/gucefWEB_CHttpRequestData.cpp \
   src/gucefWEB_CHttpResponseData.cpp \
@@ -99,6 +100,7 @@ LOCAL_SRC_FILES := \
   src/gucefWEB_CSiteDiscoverySettings.cpp \
   src/gucefWEB_CSiteEndpointCatalog.cpp \
   src/gucefWEB_CSrtpContext.cpp \
+  src/gucefWEB_CSseEventReader.cpp \
   src/gucefWEB_CSseEventWriter.cpp \
   src/gucefWEB_CStdParamParser.cpp \
   src/gucefWEB_CStunMessage.cpp \

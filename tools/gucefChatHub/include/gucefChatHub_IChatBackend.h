@@ -69,7 +69,6 @@ struct SChatAudio
     GUCEF::UInt32 durationInMs;         /**< 0: not known */
     bool hasBytes;                      /**< the recording is in bytes already (a call): FetchAudio() is not needed */
     GUCEF::CORE::CDynamicBuffer bytes;
-    bool quietWhenSilent;               /**< nothing heard is not worth an answer (speech cut from a call) */
 
     SChatAudio( void );
 };

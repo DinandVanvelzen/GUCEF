@@ -56,6 +56,19 @@ namespace WEB {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** Asked while a request is carried out whether it has to stop, see CHttpClientRequestOptions::cancelQuery */
+class GUCEF_WEB_PUBLIC_CPP CIHttpClientCancelQuery
+{
+    public:
+
+    virtual ~CIHttpClientCancelQuery() {}
+
+    /** Called from the thread that carries out the request, every few milliseconds */
+    virtual bool IsCancelRequested( void ) const = 0;
+};
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  Client side settings for performing a single HTTP request, complementing the CHttpRequestData describing
  *  the request message itself.
@@ -73,6 +86,12 @@ class GUCEF_WEB_PUBLIC_CPP CHttpClientRequestOptions : public CORE::CICloneable
 
     /** the response body is written here instead of into the response content when set */
     CORE::IOAccessPtr responseBodySink;
+
+    /**
+     *  When set, true from it ends the request as cancelled (CHttpClientTransferInfo::wasCancelled), also while nothing
+     *  is sent or received. It outlives the request. NULL, the default: none.
+     */
+    const CIHttpClientCancelQuery* cancelQuery;
     /**
      *  The largest response body that is accepted, in bytes; 0 for no limit, which is the default.
      *  A response whose Content-Length announces a larger body is refused as soon as its header has arrived, and a body

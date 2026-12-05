@@ -88,17 +88,23 @@ class GUCEF_WEB_PUBLIC_CPP IWebRtcAudioSink
 };
 
 /**
- *  The receiving end of WebRTC audio calls, ICE lite: one UDP port for every call, any number of calls at a time.
+ *  WebRTC audio calls, ICE lite: one UDP port for every call, any number of calls at a time.
  *  A call is made from the offer of the peer (AcceptOffer), which gives the answer to send back through the signaling
  *  (for Matrix an m.call.answer). The endpoint then answers the connectivity checks of the peer, does the DTLS
- *  handshake as the client, and hands decrypted RTP to the sink. The peer has to reach the announced address and
- *  port directly (a LAN, a published port or a VPN): there is no relay.
+ *  handshake as the client, and hands decrypted RTP to the sink. A call accepted for sending also carries audio to
+ *  the peer: the user hands RTP packets to SendRtp(), which protects them (SRTP) and sends them to the address the
+ *  peer proved with an integrity checked connectivity check, as long as the peer keeps confirming it wants them
+ *  (consent, RFC 7675). No RTCP is sent. The peer has to reach the announced address and port directly (a LAN, a
+ *  published port or a VPN): there is no relay.
  *
  *  Everything runs from the pulse generator the endpoint is made with.
  */
 class GUCEF_WEB_PUBLIC_CPP CWebRtcEndpoint : public CORE::CObservingNotifier
 {
     public:
+
+    static const UInt32 MaxRtpSendSize = 1200;          /**< bytes of an RTP packet given to SendRtp() */
+    static const UInt32 MaxRtpSendPerSecond = 100;      /**< packets per call and second SendRtp() lets through */
 
     /** @param provider the OpenSSL provider, which has to outlive the endpoint */
     CWebRtcEndpoint( const COMCORE::COpenSslTlsProvider& provider, const CORE::PulseGeneratorPtr& pulseGenerator );
@@ -122,8 +128,31 @@ class GUCEF_WEB_PUBLIC_CPP CWebRtcEndpoint : public CORE::CObservingNotifier
     /**
      *  Makes a call from an offer. @return the id of the call (not 0) with the answer filled in, or 0 with the reason
      *  in error: no audio section with Opus, a description that is not valid, or no DTLS
+     *  @param send  the local side sends audio on this call too, when the offer takes it: see GetSendSsrc()
      */
-    UInt32 AcceptOffer( const CORE::CString& offerSdp, IWebRtcAudioSink* sink, CORE::CString& answerSdp, CORE::CString& error );
+    UInt32 AcceptOffer( const CORE::CString& offerSdp, IWebRtcAudioSink* sink, CORE::CString& answerSdp, CORE::CString& error, bool send = false );
+
+    /** The RTP SSRC the answer of the call announced for what is sent to the peer; 0 when the call does not send */
+    UInt32 GetSendSsrc( UInt32 sessionId ) const;
+
+    /** The Opus payload type of the call: what the packets given to SendRtp() carry */
+    UInt8 GetSendPayloadType( UInt32 sessionId ) const;
+
+    /**
+     *  Sends one RTP packet to the peer of a call, protected. Only from the thread of the pulse generator of the
+     *  endpoint. The packet has the fixed header of 12 bytes (no contributing sources, extension or padding), the SSRC
+     *  and payload type of the call, and a sequence number ahead of the previous one sent (by less than 32768), as a
+     *  sequence number used twice would reuse the key stream.
+     *  @return false, with nothing sent, when that does not hold, the packet is larger than MaxRtpSendSize, the call is
+     *  unknown, not connected or does not send, the consent of the peer has expired, or the call is at its rate limit
+     */
+    bool SendRtp( UInt32 sessionId, const UInt8* packet, UInt32 size );
+
+    /**
+     *  Seconds without a valid connectivity check of the peer after which nothing is sent anymore and a call that sends
+     *  is closed (default 30)
+     */
+    void SetConsentTimeoutInSecs( UInt32 secs );
 
     /** Ends a call; the sink is not called for it anymore */
     void CloseSession( UInt32 sessionId );
@@ -155,6 +184,12 @@ class GUCEF_WEB_PUBLIC_CPP CWebRtcEndpoint : public CORE::CObservingNotifier
         bool dtlsStarted;
         bool connected;
         UInt32 idleTicks;
+        UInt32 consentTicks;            /**< since the latest valid connectivity check */
+        UInt32 sendSsrc;                /**< 0: the call does not send */
+        UInt8 sendPayloadType;
+        UInt16 lastSentSequence;
+        bool hasSent;
+        UInt32 sendTokens;              /**< packets that may be sent now */
 
         SSession( void );
     };
@@ -172,6 +207,7 @@ class GUCEF_WEB_PUBLIC_CPP CWebRtcEndpoint : public CORE::CObservingNotifier
     void FlushDtls( SSession& session );
     void SetState( SSession& session, IWebRtcAudioSink::EState state, const char* detail );
     SSession* FindById( UInt32 id );
+    const SSession* FindById( UInt32 id ) const;
     SSession* FindByUfrag( const CORE::CString& localUfrag );
     SSession* FindByAddress( const COMCORE::CIPv4Address& address );
     void Remove( SSession* session );
@@ -187,6 +223,7 @@ class GUCEF_WEB_PUBLIC_CPP CWebRtcEndpoint : public CORE::CObservingNotifier
     TSessionVector m_sessions;
     UInt32 m_nextId;
     UInt32 m_idleTimeoutTicks;
+    UInt32 m_consentTimeoutTicks;
     UInt16 m_port;
     CORE::PulseGeneratorPtr m_pulseGenerator;
 };

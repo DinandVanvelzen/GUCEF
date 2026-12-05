@@ -32,6 +32,11 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_WEB_CHTTPCLIENTREQUESTOPTIONS_H
+#include "gucefWEB_CHttpClientRequestOptions.h"
+#define GUCEF_WEB_CHTTPCLIENTREQUESTOPTIONS_H
+#endif /* GUCEF_WEB_CHTTPCLIENTREQUESTOPTIONS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -92,6 +97,19 @@ struct SLlmResult
     SLlmResult( void );
 };
 
+/*-------------------------------------------------------------------------*/
+
+/** Takes an answer while the model writes it */
+class ILlmDeltaSink
+{
+    public:
+
+    virtual ~ILlmDeltaSink() {}
+
+    /** The next piece of the answer. False: stop, nothing more is wanted */
+    virtual bool OnLlmDelta( const GUCEF::CORE::CString& text ) = 0;
+};
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -110,6 +128,19 @@ bool Chat( const SLlmSettings& settings            ,
            const GUCEF::CORE::CString& system      ,
            const TChatTurnVector& turns            ,
            SLlmResult& result                      );
+
+/**
+ *  Chat() with the answer handed to the sink piece by piece as the model writes it (server-sent events).
+ *  @param cancel  asked while the request runs; NULL: none
+ *  @return false with the reason in result.error when there is no complete answer: also when the sink said stop or the
+ *          request was cancelled. result.answer holds what arrived
+ */
+bool ChatStream( const SLlmSettings& settings                  ,
+                 const GUCEF::CORE::CString& system            ,
+                 const TChatTurnVector& turns                  ,
+                 ILlmDeltaSink& sink                           ,
+                 const GUCEF::WEB::CIHttpClientCancelQuery* cancel ,
+                 SLlmResult& result                            );
 
 /*-------------------------------------------------------------------------*/
 

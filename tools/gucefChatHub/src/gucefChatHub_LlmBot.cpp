@@ -57,6 +57,13 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_SPEECH_CSPEECHGLOBAL_H
+#include "gucefSPEECH_CSpeechGlobal.h"
+#define GUCEF_SPEECH_CSPEECHGLOBAL_H
+#endif /* GUCEF_SPEECH_CSPEECHGLOBAL_H ? */
+
+#include <set>
+
 #include "gucefChatHub_TextUtils.h"
 #include "gucefChatHub_LlmBot.h"
 
@@ -80,6 +87,13 @@ static const UInt32 TimerIntervalInMs = 200;
 static const UInt32 TicksPerSecond = 1000 / TimerIntervalInMs;
 /** clients drop a typing indicator that is not repeated within a few seconds */
 static const UInt32 TypingRepeatInTicks = 3 * TicksPerSecond;
+static const UInt32 MaxCallsPerBot = 2;
+static const UInt32 CallTimerIntervalInMs = 20;
+/** how long the goodbye of a call that reached its limit gets before the bot hangs up */
+static const UInt32 GoodbyeTimeInMs = 8000;
+static const char* SpokenRules =
+    "Everything you write is read aloud: plain spoken sentences, no Markdown, lists, emojis or code; one to three short "
+    "sentences unless asked for more. Answer in the language the person speaks.";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -100,6 +114,35 @@ SBotSettings::SBotSettings( void )
     , maxChannelReplyLines( 15 )
     , maxPrivateReplyLines( 60 )
     , hearVoice( true )
+    , voice()
+{
+}
+
+/*-------------------------------------------------------------------------*/
+
+SSpeechSettings::SSpeechSettings( void )
+    : stt()
+    , tts()
+    , language()
+    , echoTranscript( true )
+{
+}
+
+/*-------------------------------------------------------------------------*/
+
+SBotVoiceSettings::SBotVoiceSettings( void )
+    : speak( false )
+    , voice()
+    , language()
+    , english( "en-GB" )
+    , languages()
+    , greeting( "Hello, this is {name}." )
+    , bargeIn( "pause" )
+    , bargeInInMs( 300 )
+    , endOfTurnInMs( 700 )
+    , callTranscript( true )
+    , maxCallMinutes( 30 )
+    , callSystemPrompt()
 {
 }
 
@@ -117,6 +160,349 @@ LowerCase( const CORE::CString& text )
     return CORE::CString( result );
 }
 
+/** The user turn a conversation ends with takes the text; else the text is a new one */
+static void
+AppendUserText( TChatTurnVector& history, const CORE::CString& text )
+{
+    if ( !history.empty() && "user" == history.back().role )
+    {
+        history.back().content += "\n" + text;
+        return;
+    }
+    SChatTurn turn;
+    turn.role = "user";
+    turn.content = text;
+    history.push_back( turn );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The turns with those of one side that follow each other as one: some models insist that the sides take turns */
+static TChatTurnVector
+AlternatingTurns( const TChatTurnVector& turns )
+{
+    TChatTurnVector result;
+    for ( size_t i=0; i<turns.size(); ++i )
+    {
+        if ( !result.empty() && result.back().role == turns[ i ].role )
+            result.back().content += "\n" + turns[ i ].content;
+        else
+            result.push_back( turns[ i ] );
+    }
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static CORE::CString
+FillIn( const CORE::CString& text, const char* placeholder, const CORE::CString& value )
+{
+    std::string result = text.STL_String();
+    const std::string mark( placeholder );
+    const std::string with = value.STL_String();
+    size_t at = result.find( mark );
+    while ( std::string::npos != at )
+    {
+        result.replace( at, mark.size(), with );
+        at = result.find( mark, at + with.size() );
+    }
+    return CORE::CString( result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static CORE::CString
+TodayUtc( void )
+{
+    const std::string now = CORE::CDateTime::NowUTCDateTime().ToIso8601DateTimeString( false, false ).STL_String();
+    return CORE::CString( now.substr( 0, 4 ) + "-" + now.substr( 4, 2 ) + "-" + now.substr( 6, 2 ) );
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CALLS                                                              //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/** Passes the pieces of the model on to the conversation */
+class CSpokenDeltaSink : public ILlmDeltaSink
+{
+    public:
+
+    explicit CSpokenDeltaSink( SPEECH::ISpokenAnswerSink& sink ) : m_sink( sink ) {}
+
+    virtual bool OnLlmDelta( const CORE::CString& text ) GUCEF_VIRTUAL_OVERRIDE { return m_sink.OnAnswerText( text ); }
+
+    private:
+
+    SPEECH::ISpokenAnswerSink& m_sink;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Ends a request to the model when the turn it is for is over */
+class CTurnCancelQuery : public WEB::CIHttpClientCancelQuery
+{
+    public:
+
+    explicit CTurnCancelQuery( const SPEECH::TSpeechCancelTokenPtr& token ) : m_token( token ) {}
+
+    virtual bool IsCancelRequested( void ) const GUCEF_VIRTUAL_OVERRIDE { return !m_token.IsNULL() && m_token->IsCancelled(); }
+
+    private:
+
+    SPEECH::TSpeechCancelTokenPtr m_token;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  What a call is to the bot: the answerer and the viewer of its spoken conversation. Respond() runs on a thread of
+ *  the conversation and takes only what OnHeard() left for its turn; everything else runs on the thread of the bot.
+ */
+class CLlmBot::CCallDialog : public SPEECH::ISpokenConversationResponder ,
+                             public SPEECH::ISpokenConversationListener
+{
+    public:
+
+    /** What the model is asked for a turn */
+    struct SRequest
+    {
+        CORE::CString system;
+        TChatTurnVector turns;
+        CORE::CString refusal;          /**< not empty: this is said instead of asking the model */
+    };
+
+    struct SUsage
+    {
+        UInt64 tokens;
+        CORE::CString model;
+    };
+
+    struct STurn
+    {
+        CORE::CString written;          /**< the whole answer, once it is written */
+        bool failed;                    /**< there is no answer */
+        bool unspoken;                  /**< it could not be spoken */
+
+        STurn( void ) : written(), failed( false ), unspoken( false ) {}
+    };
+
+    CCallDialog( CLlmBot& bot, const SChatCall& chatCall )
+        : call( GUCEF_NEW CBotCall( chatCall, &bot ) )
+        , connectedAtTicks( 0 )
+        , goodbyeAtTicks( 0 )
+        , m_bot( bot )
+        , m_llm( bot.m_settings.llm )
+        , m_lock()
+        , m_requests()
+        , m_usage()
+        , m_turns()
+    {
+    }
+
+    virtual ~CCallDialog() GUCEF_VIRTUAL_OVERRIDE
+    {
+        // ends the conversation, which uses this object until then
+        GUCEF_DELETE call;
+    }
+
+    /** A call that speaks asks a model that does not think first: silence is what a caller hears of thinking */
+    void SetSpeaks( bool speaks )
+    {
+        if ( speaks )
+            m_llm.thinking = false;
+    }
+
+    void TakeUsage( std::vector< SUsage >& usage )
+    {
+        MT::CScopeMutex lock( m_lock );
+        usage.swap( m_usage );
+    }
+
+    virtual bool Respond( const SPEECH::CSpokenTurn& turn, SPEECH::ISpokenAnswerSink& sink, const SPEECH::TSpeechCancelTokenPtr& cancel, CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        SRequest request;
+        {
+            MT::CScopeMutex lock( m_lock );
+            std::map< UInt64, SRequest >::iterator i = m_requests.find( turn.id );
+            if ( i == m_requests.end() )
+            {
+                error = "the turn is over";
+                return false;
+            }
+            request = (*i).second;
+            m_requests.erase( i );
+        }
+        if ( !request.refusal.IsNULLOrEmpty() )
+        {
+            sink.OnAnswerText( request.refusal );
+            return true;
+        }
+
+        CSpokenDeltaSink delta( sink );
+        CTurnCancelQuery cancelQuery( cancel );
+        SLlmResult result;
+        const bool complete = ChatStream( m_llm, request.system, request.turns, delta, &cancelQuery, result );
+        {
+            MT::CScopeMutex lock( m_lock );
+            SUsage usage;
+            usage.tokens = (UInt64) result.inputTokens + result.outputTokens;
+            usage.model = result.model;
+            m_usage.push_back( usage );
+        }
+        if ( result.refused && result.answer.IsNULLOrEmpty() )
+        {
+            sink.OnAnswerText( "Sorry, I can't help with that one." );
+            return true;
+        }
+        if ( !complete || result.answer.IsNULLOrEmpty() )
+        {
+            error = result.error.IsNULLOrEmpty() ? CORE::CString( "the model gave no answer" ) : result.error;
+            return false;
+        }
+        return true;
+    }
+
+    virtual void OnHeard( UInt64 turnId, const CORE::CString& text, const CORE::CString& language ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        const SChatCall& chatCall = call->GetCall();
+        const SBotSettings& settings = m_bot.m_settings;
+        if ( m_bot.m_speech.echoTranscript && ( !call->Speaks() || settings.voice.callTranscript ) )
+            m_bot.ReplyToCaller( chatCall, "I heard: " + text );
+
+        SRequest request;
+        if ( settings.dailyTokensPerAccount > 0 && m_bot.UsageToday( chatCall.accountId ) >= settings.dailyTokensPerAccount )
+        {
+            request.refusal = "You reached your limit for today. It starts again at midnight.";
+            // neither the question nor this is remembered
+            m_turns[ turnId ].failed = true;
+        }
+        else
+        {
+            SConversation& conversation = m_bot.m_conversations[ chatCall.conversationKey ];
+            AppendUserText( conversation.history, text );
+            m_bot.TrimHistory( conversation.history );
+            request.system = m_bot.CallSystemPrompt( chatCall, call->Speaks() );
+            request.turns = AlternatingTurns( conversation.history );
+        }
+        MT::CScopeMutex lock( m_lock );
+        m_requests[ turnId ] = request;
+    }
+
+    virtual void OnAnswerWritten( UInt64 turnId, const CORE::CString& fullText ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        STurn& turn = m_turns[ turnId ];
+        turn.written = fullText;
+        if ( !call->Speaks() || m_bot.m_settings.voice.callTranscript || turn.unspoken )
+            m_bot.ReplyToCaller( call->GetCall(), turn.unspoken ? fullText + " (I could not speak this)" : fullText );
+    }
+
+    virtual void OnAnswerHeard( UInt64 turnId, const CORE::CString& heardText, bool interrupted ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        const STurn turn = m_turns[ turnId ];
+        Forget( turnId );
+        if ( turn.failed )
+            return;
+        // an answer that could not be spoken is read instead
+        CORE::CString content = turn.unspoken && !turn.written.IsNULLOrEmpty() ? turn.written : heardText;
+        if ( content.IsNULLOrEmpty() )
+            return;
+        if ( interrupted && !turn.unspoken )
+            content += " ... (interrupted)";
+        SChatTurn answer;
+        answer.role = "assistant";
+        answer.content = content;
+        m_bot.m_conversations[ call->GetCall().conversationKey ].history.push_back( answer );
+    }
+
+    virtual void OnTurnDropped( UInt64 turnId ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        // what the person said stays in the memory, and what they say next is added to it
+        Forget( turnId );
+    }
+
+    virtual void OnConversationState( EState state ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( m_bot.m_backend->IsReady() )
+            m_bot.m_backend->SendTyping( call->GetCall().replyTarget, STATE_THINKING == state );
+    }
+
+    virtual void OnConversationError( UInt64 turnId, EStage stage, const CORE::CString& detail, bool /* spokenNotice */ ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        const SChatCall& chatCall = call->GetCall();
+        const SBotSettings& settings = m_bot.m_settings;
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + settings.nick + " in a call: " +
+                           ( STAGE_RECOGNITION == stage ? "recognition" : ( STAGE_ANSWER == stage ? "the answer" : "speech synthesis" ) ) + " failed: " + detail );
+        if ( STAGE_RECOGNITION == stage )
+        {
+            m_bot.ReplyToCaller( chatCall, "Sorry, I could not understand that: " + detail );
+        }
+        else
+        if ( STAGE_ANSWER == stage )
+        {
+            m_turns[ turnId ].failed = true;
+            // the question stays out of the memory, so a conversation keeps taking turns
+            TChatTurnVector& history = m_bot.m_conversations[ chatCall.conversationKey ].history;
+            if ( !history.empty() && "user" == history.back().role )
+                history.pop_back();
+            m_bot.ReplyToCaller( chatCall, "Sorry, I could not get an answer from " + settings.displayName + ": " + detail );
+        }
+        else
+        if ( 0 != turnId )
+        {
+            STurn& turn = m_turns[ turnId ];
+            turn.unspoken = true;
+            if ( !turn.written.IsNULLOrEmpty() )
+                m_bot.ReplyToCaller( chatCall, settings.voice.callTranscript ? CORE::CString( "(I could not speak this)" ) : turn.written + " (I could not speak this)" );
+        }
+    }
+
+    virtual void OnTurnMetrics( const SPEECH::CSpokenTurnMetrics& metrics ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        // times only: what was said stays out of the log
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_bot.m_settings.nick + " call turn " + CORE::UInt64ToString( metrics.turnId ) +
+                          " (ms after the person stopped): utterance " + CORE::UInt32ToString( metrics.utteranceMs ) +
+                          " long, transcript " + CORE::UInt32ToString( metrics.transcriptMs ) +
+                          ", first token " + CORE::UInt32ToString( metrics.firstTokenMs ) +
+                          ", first sentence " + CORE::UInt32ToString( metrics.firstSentenceMs ) +
+                          ", first speech " + CORE::UInt32ToString( metrics.firstSpeechByteMs ) +
+                          ", done " + CORE::UInt32ToString( metrics.doneMs ) +
+                          ( metrics.interrupted ? CORE::CString( ", interrupted" ) : CORE::CString::Empty ) );
+    }
+
+    CBotCall* call;
+    UInt64 connectedAtTicks;            /**< 0 until the call connected */
+    UInt64 goodbyeAtTicks;               /**< 0 until the call reached its limit and the goodbye started */
+
+    private:
+
+    void Forget( UInt64 turnId )
+    {
+        m_turns.erase( turnId );
+        MT::CScopeMutex lock( m_lock );
+        m_requests.erase( turnId );
+    }
+
+    CCallDialog( const CCallDialog& src );
+    CCallDialog& operator=( const CCallDialog& src );
+
+    CLlmBot& m_bot;
+    SLlmSettings m_llm;                             /**< set before the first turn */
+    MT::CMutex m_lock;                              /**< what Respond() shares */
+    std::map< UInt64, SRequest > m_requests;
+    std::vector< SUsage > m_usage;
+    std::map< UInt64, STurn > m_turns;
+};
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -125,7 +511,7 @@ LowerCase( const CORE::CString& text )
 
 CLlmBot::CLlmBot( const SBotSettings& settings                ,
                   IChatBackend* backend                       ,
-                  const SSttSettings& stt                     ,
+                  const SSpeechSettings& speech               ,
                   const CORE::CString& threadPoolName         )
     : CORE::CObserver()
     , IChatBackendSink()
@@ -134,9 +520,13 @@ CLlmBot::CLlmBot( const SBotSettings& settings                ,
     , m_calls( GUCEF_NULL )
     , m_activeCalls()
     , m_overCalls()
-    , m_stt( stt )
+    , m_speech( speech )
+    , m_recognizer()
+    , m_synthesizer()
+    , m_stopping( SPEECH::MakeSpeechCancelToken() )
     , m_threadPoolName( threadPoolName )
     , m_timer( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), TimerIntervalInMs )
+    , m_callTimer( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), CallTimerIntervalInMs )
     , m_started( false )
     , m_conversations()
     , m_usage()
@@ -149,8 +539,20 @@ CLlmBot::CLlmBot( const SBotSettings& settings                ,
     , m_jobLock()
 {GUCEF_TRACE;
 
+    CORE::CString error;
+    if ( m_settings.hearVoice && !m_speech.stt.baseUrl.IsNULLOrEmpty() &&
+         !SPEECH::CSpeechGlobal::Instance()->CreateRecognizer( m_speech.stt, m_recognizer, error ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Bot " + m_settings.nick + " cannot listen: " + error );
+    }
+    if ( m_settings.voice.speak && !m_speech.tts.baseUrl.IsNULLOrEmpty() &&
+         !SPEECH::CSpeechGlobal::Instance()->CreateSynthesizer( m_speech.tts, m_synthesizer, error ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "gucefChatHub: Bot " + m_settings.nick + " cannot speak: " + error );
+    }
     m_backend->SetSink( this );
     SubscribeTo( &m_timer );
+    SubscribeTo( &m_callTimer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -188,6 +590,7 @@ CLlmBot::Start( void )
 {GUCEF_TRACE;
 
     m_started = true;
+    m_stopping = SPEECH::MakeSpeechCancelToken();
     m_timer.SetEnabled( true );
     return m_backend->Connect();
 }
@@ -203,6 +606,7 @@ CLlmBot::Stop( UInt32 waitInMs )
     m_started = false;
     m_timer.SetEnabled( false );
     CloseAllCalls();
+    m_stopping->Cancel();
     m_backend->Disconnect( "Going offline" );
 
     // requests that run hold a pointer to this bot
@@ -270,8 +674,13 @@ CLlmBot::OnNotify( CORE::CNotifier* notifier    ,
                    CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    if ( notifier == &m_timer && CORE::CTimer::TimerUpdateEvent == eventId )
+    if ( CORE::CTimer::TimerUpdateEvent != eventId )
+        return;
+    if ( notifier == &m_timer )
         OnTimer();
+    else
+    if ( notifier == &m_callTimer )
+        PulseCalls();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -305,12 +714,6 @@ CLlmBot::OnTimer( void )
 {GUCEF_TRACE;
 
     m_backend->Pulse();
-
-    // calls that ended while the endpoint was running them are closed here
-    std::vector< CORE::CString > over;
-    over.swap( m_overCalls );
-    for ( size_t i=0; i<over.size(); ++i )
-        CloseCall( over[ i ], true, "user_hangup" );
 
     // the answers of the model, sent from this thread
     std::vector< SJob > finished;
@@ -359,7 +762,7 @@ CLlmBot::OnChatMessage( const SChatMessage& message )
 
     if ( message.hasAudio )
     {
-        if ( !m_settings.hearVoice || !m_stt.IsEnabled() )
+        if ( m_recognizer.IsNULL() )
         {
             // in a shared room a recording is not for the bot unless it is addressed, and then the answer tells why it is not heard
             Reply( message, "Sorry, I can't listen to voice messages yet. Type your message and I will answer." );
@@ -380,10 +783,10 @@ CLlmBot::OnChatMessage( const SChatMessage& message )
 /*-------------------------------------------------------------------------*/
 
 void
-CLlmBot::SetCallEndpoint( WEB::CWebRtcEndpoint* endpoint )
+CLlmBot::SetCallMedia( CCallMedia* media )
 {GUCEF_TRACE;
 
-    m_calls = endpoint;
+    m_calls = media;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -392,7 +795,81 @@ bool
 CLlmBot::CanTakeCalls( void ) const
 {GUCEF_TRACE;
 
-    return GUCEF_NULL != m_calls && m_calls->IsOpen() && m_backend->SupportsCalls() && m_settings.hearVoice && m_stt.IsEnabled();
+    return GUCEF_NULL != m_calls && m_calls->IsOpen() && m_backend->SupportsCalls() && !m_recognizer.IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLlmBot::CanSpeak( void ) const
+{GUCEF_TRACE;
+
+    return m_settings.voice.speak && !m_synthesizer.IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CLlmBot::SpokenName( void ) const
+{GUCEF_TRACE;
+
+    std::string name = m_settings.nick.STL_String();
+    if ( !name.empty() && name[ 0 ] >= 'a' && name[ 0 ] <= 'z' )
+        name[ 0 ] = (char) ( name[ 0 ] - 'a' + 'A' );
+    return CORE::CString( name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CLlmBot::CallSystemPrompt( const SChatCall& call, bool speaks ) const
+{GUCEF_TRACE;
+
+    CORE::CString prompt = speaks ? m_settings.voice.callSystemPrompt : CORE::CString::Empty;
+    if ( prompt.IsNULLOrEmpty() )
+    {
+        prompt = m_settings.systemPrompt.IsNULLOrEmpty() ? DefaultSystemPrompt( m_settings, m_backend->GetSystemName() ) : m_settings.systemPrompt;
+        if ( speaks )
+            prompt += CORE::CString( "\n\n" ) + SpokenRules;
+    }
+    prompt = FillIn( FillIn( prompt, "{name}", SpokenName() ), "{date}", TodayUtc() );
+    return prompt + "\n\nThis is a phone call with " + call.accountId + ".";
+}
+
+/*-------------------------------------------------------------------------*/
+
+SPEECH::CSpokenConversationSettings
+CLlmBot::CallSettings( void ) const
+{GUCEF_TRACE;
+
+    const SBotVoiceSettings& voice = m_settings.voice;
+    SPEECH::CSpokenConversationSettings settings;
+    settings.endOfTurnSilenceInMs = voice.endOfTurnInMs;
+    settings.bargeInInMs = voice.bargeInInMs;
+    if ( "stop" == voice.bargeIn )
+        settings.bargeInMode = SPEECH::CSpokenConversationSettings::BARGEIN_STOP;
+    else
+    if ( "off" == voice.bargeIn )
+        settings.bargeInMode = SPEECH::CSpokenConversationSettings::BARGEIN_OFF;
+    settings.voice = voice.voice;
+    settings.language = voice.language.IsNULLOrEmpty() ? voice.english : voice.language;
+    settings.recognitionLanguage = m_speech.language;
+    settings.expectedLanguages = voice.languages;
+    if ( CanSpeak() )
+    {
+        settings.notHeardNotice = "Sorry, I did not catch that.";
+        settings.noAnswerNotice = "Sorry, I could not get an answer.";
+    }
+    return settings;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLlmBot::ReplyToCaller( const SChatCall& call, const CORE::CString& text )
+{GUCEF_TRACE;
+
+    Reply( call.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, text );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -401,11 +878,10 @@ void
 CLlmBot::OnChatCall( const SChatCall& call )
 {GUCEF_TRACE;
 
-    static const UInt32 MaxCallsPerBot = 2;
     if ( !CanTakeCalls() )
     {
         m_backend->EndCall( call, false, "user_busy" );
-        Reply( call.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, "Sorry, I can't take calls. Type or send me a voice message and I will answer." );
+        ReplyToCaller( call, "Sorry, I can't take calls. Type or send me a voice message and I will answer." );
         return;
     }
     if ( m_activeCalls.size() >= MaxCallsPerBot || m_activeCalls.find( call.callId ) != m_activeCalls.end() )
@@ -414,22 +890,22 @@ CLlmBot::OnChatCall( const SChatCall& call )
         return;
     }
 
-    CBotCall* botCall = GUCEF_NEW CBotCall( call, this );
+    CCallDialog* dialog = GUCEF_NEW CCallDialog( *this, call );
+    dialog->SetSpeaks( CanSpeak() );
     CORE::CString error;
     CORE::CString answer;
-    UInt32 sessionId = 0;
-    if ( botCall->Initialize( error ) )
-        sessionId = m_calls->AcceptOffer( call.offerSdp, botCall, answer, error );
-    if ( 0 == sessionId )
+    const SPEECH::CISpeechSynthesizerBackendPtr synthesizer = CanSpeak() ? m_synthesizer : SPEECH::CISpeechSynthesizerBackendPtr();
+    if ( !dialog->call->Initialize( CallSettings(), m_recognizer, synthesizer, dialog, dialog, error ) ||
+         !m_calls->StartCall( dialog->call, call.offerSdp, answer, error ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_settings.nick + " cannot take a call: " + error );
-        GUCEF_DELETE botCall;
+        GUCEF_DELETE dialog;
         m_backend->EndCall( call, false, "user_busy" );
-        Reply( call.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, "Sorry, I could not take that call: " + error + "." );
+        ReplyToCaller( call, "Sorry, I could not take that call: " + error + "." );
         return;
     }
-    botCall->SetSessionId( sessionId );
-    m_activeCalls[ call.callId ] = botCall;
+    m_activeCalls[ call.callId ] = dialog;
+    m_callTimer.SetEnabled( true );
     m_backend->AnswerCall( call, answer );
 }
 
@@ -445,19 +921,84 @@ CLlmBot::OnChatCallEnded( const CORE::CString& callId )
 /*-------------------------------------------------------------------------*/
 
 void
+CLlmBot::PulseCalls( void )
+{GUCEF_TRACE;
+
+    TCallMap::iterator i = m_activeCalls.begin();
+    while ( i != m_activeCalls.end() )
+    {
+        CCallDialog& dialog = *(*i).second;
+        dialog.call->Pulse();
+        CountCallUsage( dialog );
+        // read after the pulse, which is what notes when the call connected
+        const UInt64 now = MT::PrecisionTickCount();
+        if ( 0 != dialog.goodbyeAtTicks )
+        {
+            if ( MT::PrecisionTimerTicksToMs( now - dialog.goodbyeAtTicks ) >= GoodbyeTimeInMs )
+                m_overCalls.push_back( (*i).first );
+        }
+        else
+        if ( 0 != dialog.connectedAtTicks && m_settings.voice.maxCallMinutes > 0 &&
+             MT::PrecisionTimerTicksToMs( now - dialog.connectedAtTicks ) >= m_settings.voice.maxCallMinutes * 60000.0 )
+        {
+            const CORE::CString goodbye = "We have been talking for a long time, so I am hanging up now. Goodbye.";
+            dialog.call->Interrupt();
+            dialog.call->Pulse();
+            dialog.call->Say( goodbye );
+            ReplyToCaller( dialog.call->GetCall(), goodbye );
+            dialog.goodbyeAtTicks = now;
+        }
+        ++i;
+    }
+
+    // calls that ended while they were pulsed
+    std::vector< CORE::CString > over;
+    over.swap( m_overCalls );
+    for ( size_t n=0; n<over.size(); ++n )
+        CloseCall( over[ n ], true, "user_hangup" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLlmBot::CountCallUsage( CCallDialog& dialog )
+{GUCEF_TRACE;
+
+    std::vector< CCallDialog::SUsage > usage;
+    dialog.TakeUsage( usage );
+    const CORE::CString& account = dialog.call->GetCall().accountId;
+    for ( size_t i=0; i<usage.size(); ++i )
+    {
+        UsageToday( account );
+        m_usage[ account ] += usage[ i ].tokens;
+        if ( !usage[ i ].model.IsNULLOrEmpty() )
+            m_reportedModel = usage[ i ].model;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CLlmBot::CloseCall( const CORE::CString& callId, bool tellTheOtherSide, const CORE::CString& reason )
 {GUCEF_TRACE;
 
     TCallMap::iterator i = m_activeCalls.find( callId );
     if ( i == m_activeCalls.end() )
         return;
-    CBotCall* botCall = (*i).second;
+    CCallDialog* dialog = (*i).second;
     m_activeCalls.erase( i );
+    if ( m_activeCalls.empty() )
+        m_callTimer.SetEnabled( false );
     if ( GUCEF_NULL != m_calls )
-        m_calls->CloseSession( botCall->GetSessionId() );
+        m_calls->EndCall( dialog->call );
+    // returns once the requests of the conversation ended
+    dialog->call->Close();
+    CountCallUsage( *dialog );
+    if ( m_backend->IsReady() )
+        m_backend->SendTyping( dialog->call->GetCall().replyTarget, false );
     if ( tellTheOtherSide )
-        m_backend->EndCall( botCall->GetCall(), true, reason );
-    GUCEF_DELETE botCall;
+        m_backend->EndCall( dialog->call->GetCall(), true, reason );
+    GUCEF_DELETE dialog;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -478,7 +1019,20 @@ CLlmBot::OnCallConnected( const SChatCall& call )
 {GUCEF_TRACE;
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_settings.nick + " is in a call with " + call.accountId );
-    Reply( call.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, "I'm listening. Say something, and I will answer here in the chat." );
+    TCallMap::iterator i = m_activeCalls.find( call.callId );
+    if ( i == m_activeCalls.end() )
+        return;
+    CCallDialog& dialog = *(*i).second;
+    dialog.connectedAtTicks = MT::PrecisionTickCount();
+    if ( dialog.call->Speaks() )
+    {
+        dialog.call->Say( FillIn( m_settings.voice.greeting, "{name}", SpokenName() ) );
+        ReplyToCaller( call, "I'm listening; I answer by voice and write it here too." );
+    }
+    else
+    {
+        ReplyToCaller( call, "I'm listening. Say something, and I will answer here in the chat." );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -487,34 +1041,11 @@ void
 CLlmBot::OnCallOver( const SChatCall& call, bool wasConnected, const CORE::CString& detail )
 {GUCEF_TRACE;
 
-    // called from inside the endpoint: the call is closed from the timer
+    // called while the call is pulsed: it is closed afterwards
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefChatHub: Bot " + m_settings.nick + ( wasConnected ? " ended a call: " : " could not set up a call: " ) + detail );
     if ( !wasConnected )
-        Reply( call.replyTarget, CHATSCOPE_PRIVATE, CORE::CString::Empty, "Sorry, the call did not connect: " + detail + "." );
+        ReplyToCaller( call, "Sorry, the call did not connect: " + detail + "." );
     m_overCalls.push_back( call.callId );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CLlmBot::OnCallSpeech( const SChatCall& call, const CORE::CDynamicBuffer& wavFile, UInt32 durationInMs )
-{GUCEF_TRACE;
-
-    SChatMessage message;
-    message.scope = CHATSCOPE_PRIVATE;
-    message.senderName = call.senderName;
-    message.accountId = call.accountId;
-    message.conversationKey = call.conversationKey;
-    message.replyTarget = call.replyTarget;
-    message.hasAudio = true;
-    message.audio.hasBytes = true;
-    message.audio.bytes = wavFile;
-    message.audio.quietWhenSilent = true;
-    message.audio.durationInMs = durationInMs;
-    message.audio.sizeInBytes = wavFile.GetDataSize();
-    message.audio.mimeType = "audio/wav";
-    message.audio.fileName = "speech.wav";
-    Ask( message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -536,10 +1067,31 @@ CLlmBot::HandleCommand( const SChatMessage& message )
         if ( !m_settings.channels.empty() )
             help += "; in the other rooms only what starts with \"" + m_settings.nick + ":\"";
         help += ". !reset makes me forget this conversation, !model tells which model I am, !usage how much you used today.";
-        if ( m_settings.hearVoice && m_stt.IsEnabled() )
+        if ( !m_recognizer.IsNULL() )
             help += " You can also send me a voice message.";
+        if ( CanTakeCalls() )
+            help += CanSpeak() ? " Or call me and we talk; !stop makes me stop talking." : " Or call me and say it.";
         Reply( message, help );
         return true;
+    }
+    if ( "!stop" == name )
+    {
+        bool stopped = false;
+        TCallMap::iterator c = m_activeCalls.begin();
+        while ( c != m_activeCalls.end() )
+        {
+            if ( (*c).second->call->GetCall().conversationKey == message.conversationKey )
+            {
+                (*c).second->call->Interrupt();
+                stopped = true;
+            }
+            ++c;
+        }
+        if ( stopped )
+        {
+            Reply( message, "Okay." );
+            return true;
+        }
     }
     if ( "!reset" == name )
     {
@@ -656,7 +1208,7 @@ CLlmBot::StartJob( const CORE::CString& conversationKey ,
         job.scope = message.scope;
         job.account = message.accountId;
         job.system = SystemPromptFor( message );
-        job.turns = conversation.history;
+        job.turns = AlternatingTurns( conversation.history );
         job.hasAudio = message.hasAudio;
         job.audio = message.audio;
         job.turnPrefix = CHATSCOPE_PRIVATE == message.scope ? CORE::CString::Empty : message.senderName + ": ";
@@ -698,41 +1250,45 @@ CLlmBot::RunJob( UInt32 jobId )
     SLlmResult result;
     CORE::CString transcript;
     bool heard = true;
-    bool heardNothing = false;
     if ( hasAudio )
     {
         // what was said, as text, instead of the (empty) text of the message
-        CORE::CDynamicBuffer bytes;
-        SSttResult stt;
+        SPEECH::CSpeechRecognitionRequest request;
+        SPEECH::CSpeechRecognitionResult recognized;
         heard = false;
         if ( audio.hasBytes )
-            bytes = audio.bytes;
-        if ( !audio.hasBytes && !m_backend->FetchAudio( audio, bytes, result.error ) )
+            request.audio = audio.bytes;
+        if ( !audio.hasBytes && !m_backend->FetchAudio( audio, request.audio, result.error ) )
         {
             result.error = "I could not get the recording: " + result.error;
         }
         else
-        if ( !Transcribe( m_stt, bytes, audio.fileName, audio.mimeType, stt ) )
         {
-            result.error = "I could not understand the recording: " + stt.error;
-        }
-        else
-        if ( stt.text.IsNULLOrEmpty() )
-        {
-            result.error = "I could not hear anything in the recording";
-            heardNothing = true;
-        }
-        else
-        {
-            heard = true;
-            transcript = stt.text;
-            if ( turns.empty() )
+            request.fileName = audio.fileName.IsNULLOrEmpty() ? CORE::CString( "audio.ogg" ) : audio.fileName;
+            request.mimeType = audio.mimeType;
+            request.language = m_speech.language;
+            request.expectedLanguages = m_settings.voice.languages;
+            if ( !m_recognizer->Transcribe( request, m_stopping, recognized ) )
             {
-                SChatTurn turn;
-                turn.role = "user";
-                turns.push_back( turn );
+                result.error = "I could not understand the recording: " + recognized.error;
             }
-            turns.back().content = turnPrefix + transcript;
+            else
+            if ( recognized.text.IsNULLOrEmpty() )
+            {
+                result.error = "I could not hear anything in the recording";
+            }
+            else
+            {
+                heard = true;
+                transcript = recognized.text;
+                if ( turns.empty() )
+                {
+                    SChatTurn turn;
+                    turn.role = "user";
+                    turns.push_back( turn );
+                }
+                turns.back().content = turnPrefix + transcript;
+            }
         }
     }
     if ( heard )
@@ -744,7 +1300,6 @@ CLlmBot::RunJob( UInt32 jobId )
     {
         (*i).second.result = result;
         (*i).second.transcript = transcript;
-        (*i).second.heardNothing = heardNothing;
         (*i).second.done = true;
     }
     --m_jobsRunning;
@@ -782,7 +1337,7 @@ CLlmBot::FinishJob( SJob& job )
         turn.role = "assistant";
         turn.content = job.result.answer;
         conversation.history.push_back( turn );
-        if ( job.hasAudio && m_stt.echoTranscript && !job.transcript.IsNULLOrEmpty() )
+        if ( job.hasAudio && m_speech.echoTranscript && !job.transcript.IsNULLOrEmpty() )
             Reply( job.replyTarget, job.scope, job.replyNick, "I heard: " + job.transcript );
         Reply( job.replyTarget, job.scope, job.replyNick, job.result.answer );
     }
@@ -794,9 +1349,6 @@ CLlmBot::FinishJob( SJob& job )
             conversation.history.pop_back();
         if ( job.result.refused )
             Reply( job.replyTarget, job.scope, job.replyNick, "Sorry, I can't help with that one." );
-        else
-        if ( job.heardNothing && job.audio.quietWhenSilent )
-            ;   // noise on a call is not worth a message
         else
         if ( job.hasAudio && job.transcript.IsNULLOrEmpty() )
             Reply( job.replyTarget, job.scope, job.replyNick, "Sorry, " + job.result.error + "." );

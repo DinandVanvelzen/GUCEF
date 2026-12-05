@@ -31,6 +31,7 @@ LOCAL_SRC_FILES := \
   src/TestFakeWebViewEngine.cpp \
   src/TestHtmlTextExtractor.cpp \
   src/TestHttpClient.cpp \
+  src/TestHttpFormAndEvents.cpp \
   src/TestHttpHeaderParsing.cpp \
   src/TestHttpLogRedaction.cpp \
   src/TestHttpRedaction.cpp \
@@ -46,6 +47,7 @@ LOCAL_SRC_FILES := \
   src/TestSiteDiscovery.cpp \
   src/TestWebLoginScript.cpp \
   src/TestWebRtc.cpp \
+  src/TestWebRtcSend.cpp \
   src/TestWebSocket.cpp \
   src/TestWebSocketCodec.cpp \
   src/TestWebViewConformance.cpp \

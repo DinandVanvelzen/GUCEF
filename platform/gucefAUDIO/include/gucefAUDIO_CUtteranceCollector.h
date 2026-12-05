@@ -1,5 +1,5 @@
 /*
- *  gucefChatHub: chat hub with LLM bots for the family chat servers (IRC, Matrix)
+ *  gucefAUDIO: GUCEF module providing audio functionality
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef GUCEF_CHATHUB_CUTTERANCECOLLECTOR_H
-#define GUCEF_CHATHUB_CUTTERANCECOLLECTOR_H
+#ifndef GUCEF_AUDIO_CUTTERANCECOLLECTOR_H
+#define GUCEF_AUDIO_CUTTERANCECOLLECTOR_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -48,7 +48,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace GUCEFChatHub {
+namespace GUCEF {
+namespace AUDIO {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -57,7 +58,7 @@ namespace GUCEFChatHub {
 //-------------------------------------------------------------------------*/
 
 /** Receives the utterances a CUtteranceCollector cuts out of a stream of speech */
-class IUtteranceSink
+class GUCEF_AUDIO_PUBLIC_CPP IUtteranceSink
 {
     public:
 
@@ -65,9 +66,10 @@ class IUtteranceSink
 
     /**
      *  One utterance: a stretch of speech between pauses, as a mono 16 bit WAV file at the sample rate of the stream, which
-     *  is what a speech to text service takes (Transcribe()).
+     *  is what a speech to text service takes.
+     *  @param startFrame  the position in the stream, in frames since Initialize(), of the first frame of the utterance
      */
-    virtual void OnUtterance( const GUCEF::CORE::CDynamicBuffer& wavFile, GUCEF::UInt32 durationInMs ) = 0;
+    virtual void OnUtterance( const CORE::CDynamicBuffer& wavFile, UInt32 durationInMs, UInt64 startFrame ) = 0;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -85,7 +87,7 @@ class IUtteranceSink
  *  Not thread safe: feed it from one thread. The sink is called from that thread; hand the utterance to a worker for
  *  the call to the service.
  */
-class CUtteranceCollector
+class GUCEF_AUDIO_PUBLIC_CPP CUtteranceCollector
 {
     public:
 
@@ -95,59 +97,74 @@ class CUtteranceCollector
 
     /**
      *  Prepares for a stream at sampleRate (8000 to 192000 Hz); forgets whatever was being collected.
+     *  @param settings          how voice is told from silence; its hangover is the pause that ends an utterance, however
+     *                           quiet that pause is
      *  @param maxUtteranceInMs  longer speech is cut into utterances of this length
      *  @param minUtteranceInMs  an utterance with less voice than this (the pause around it does not count) is dropped
      *  @param preRollInMs       audio from before the start of the voice that goes into the utterance
      */
-    bool Initialize( GUCEF::UInt32 sampleRate                                          ,
-                     const GUCEF::AUDIO::CVoiceActivitySettings& settings              ,
-                     GUCEF::UInt32 maxUtteranceInMs = 30000                            ,
-                     GUCEF::UInt32 minUtteranceInMs = 300                              ,
-                     GUCEF::UInt32 preRollInMs = 200                                   );
+    bool Initialize( UInt32 sampleRate                                          ,
+                     const CVoiceActivitySettings& settings              ,
+                     UInt32 maxUtteranceInMs = 30000                            ,
+                     UInt32 minUtteranceInMs = 300                              ,
+                     UInt32 preRollInMs = 200                                   );
 
     /** The next block of the stream: samples from -1.0 to 1.0 */
-    void Process( const GUCEF::Float32* mono, GUCEF::UInt32 frameCount );
+    void Process( const Float32* mono, UInt32 frameCount );
 
     /** The next block of the stream as 16 bit samples */
-    void Process( const GUCEF::Int16* mono, GUCEF::UInt32 frameCount );
+    void Process( const Int16* mono, UInt32 frameCount );
 
     /** The stream ends: speech that is being collected is passed on as an utterance */
     void Flush( void );
 
-    /** Whether voice is heard now */
+    /** Whether an utterance is being collected: voice is heard, or the pause after it has not yet ended it */
     bool IsSpeaking( void ) const;
 
-    GUCEF::UInt32 GetSampleRate( void ) const;
+    UInt32 GetSampleRate( void ) const;
 
-    /** The WAV file of mono 16 bit samples; public for the tests and for others who make files for the service */
-    static void MakeWavFile( const std::vector< GUCEF::Int16 >& samples, GUCEF::UInt32 sampleRate, GUCEF::CORE::CDynamicBuffer& wavFile );
+    /** The frames of the utterance being collected in which voice was heard so far; 0 while no voice is heard */
+    UInt32 GetVoicedFrames( void ) const;
+
+    /** The frames of the stream handed to the detector since Initialize() (whole 10 ms slices) */
+    UInt64 GetStreamPosition( void ) const;
 
     private:
 
     CUtteranceCollector( const CUtteranceCollector& src );
     CUtteranceCollector& operator=( const CUtteranceCollector& src );
 
-    void ProcessSlice( const GUCEF::Float32* mono, GUCEF::UInt32 frameCount );
+    void ProcessSlice( const Float32* mono, UInt32 frameCount );
     void EndUtterance( void );
+    bool MakeWavFile( CORE::CDynamicBuffer& wavFile ) const;
 
     IUtteranceSink* m_sink;
-    GUCEF::AUDIO::CVoiceActivityDetector m_detector;
-    GUCEF::UInt32 m_sampleRate;
-    GUCEF::UInt32 m_sliceFrames;                    /**< one analysis frame of the detector: 10 ms */
-    GUCEF::UInt32 m_maxUtteranceFrames;
-    GUCEF::UInt32 m_minVoicedFrames;
-    GUCEF::UInt32 m_preRollFrames;
-    std::vector< GUCEF::Float32 > m_slice;          /**< audio that waits for a full slice */
-    std::vector< GUCEF::Int16 > m_preRoll;          /**< the latest audio while no voice is heard, at most m_preRollFrames */
-    std::vector< GUCEF::Int16 > m_utterance;
-    GUCEF::UInt32 m_voicedFrames;                   /**< the frames of the utterance in which voice was heard */
+    CVoiceActivityDetector m_detector;
+    UInt32 m_sampleRate;
+    UInt32 m_sliceFrames;                    /**< one analysis frame of the detector: 10 ms */
+    UInt32 m_maxUtteranceFrames;
+    UInt32 m_minVoicedFrames;
+    UInt32 m_preRollFrames;
+    UInt32 m_pauseFrames;                    /**< the silence that ends an utterance */
+    UInt32 m_silentFrames;                   /**< the silence since the latest voice of the utterance */
+    std::vector< Float32 > m_slice;          /**< audio that waits for a full slice */
+    std::vector< Int16 > m_preRoll;          /**< the latest audio while no voice is heard, at most m_preRollFrames */
+    std::vector< Int16 > m_utterance;
+    UInt32 m_voicedFrames;                   /**< the frames of the utterance in which voice was heard */
     bool m_speaking;
+    UInt64 m_streamPosition;
+    UInt64 m_utteranceStart;                       /**< stream position of the first frame of m_utterance */
 };
 
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace AUDIO */
+}; /* namespace GUCEF */
+
 /*-------------------------------------------------------------------------*/
 
-}; /* namespace GUCEFChatHub */
-
-/*-------------------------------------------------------------------------*/
-
-#endif /* GUCEF_CHATHUB_CUTTERANCECOLLECTOR_H ? */
+#endif /* GUCEF_AUDIO_CUTTERANCECOLLECTOR_H ? */

@@ -32,7 +32,14 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_MT_CSCOPEMUTEX_H
+#include "gucefMT_CScopeMutex.h"
+#define GUCEF_MT_CSCOPEMUTEX_H
+#endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
 #include "gucefChatHub_TextUtils.h"
+#include "gucefChatHub_LlmVendorClient.h"
+#include "TestChatHubSupport.h"
 #include "TestChatHub.h"
 
 /*-------------------------------------------------------------------------//
@@ -56,6 +63,57 @@ using namespace GUCEFChatHub;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** A model API that answers every request with one prepared response */
+class CFakeStreamingModel : public CHATHUBTEST::IFakeHttpHandler
+{
+    public:
+
+    CFakeStreamingModel( void ) : lock(), status( 200 ), answer(), lastBody() {}
+
+    virtual void OnHttpRequest( const WEB::CHttpRequestData& request, WEB::CHttpResponseData& response ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex scope( lock );
+        lastBody = CHATHUBTEST::BodyOf( request );
+        CHATHUBTEST::RespondBytes( response, status, 200 == status ? "text/event-stream" : "application/json", answer );
+    }
+
+    void Answer( int newStatus, const CORE::CString& body ) { MT::CScopeMutex scope( lock ); status = newStatus; answer = body; }
+    CORE::CString LastBody( void ) { MT::CScopeMutex scope( lock ); return lastBody; }
+
+    MT::CMutex lock;
+    int status;
+    CORE::CString answer;
+    CORE::CString lastBody;
+};
+
+/*-------------------------------------------------------------------------*/
+
+class CCollectingDeltas : public ILlmDeltaSink
+{
+    public:
+
+    CCollectingDeltas( void ) : pieces(), stopAfter( 0 ) {}
+
+    virtual bool OnLlmDelta( const CORE::CString& text ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        pieces.push_back( text );
+        return 0 == stopAfter || pieces.size() < stopAfter;
+    }
+
+    std::vector< CORE::CString > pieces;
+    size_t stopAfter;
+};
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      TESTS                                                              //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -65,6 +123,76 @@ PerformChatHubTextTests( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_SUITE_SCOPE( "ChatHubText" );
+
+    GUCEF_TESTFW_TESTCASE( "Test: a streamed answer arrives piece by piece, of the OpenAI style and of the Anthropic API" )
+        try
+        {
+            ASSERT_TRUE( CHATHUBTEST::EnsureJsonCodec() );
+            CFakeStreamingModel model;
+            CHATHUBTEST::CFakeHttpServer server( &model );
+            ASSERT_TRUE( server.Start() );
+
+            SLlmSettings settings;
+            settings.vendor = "llamacpp";
+            settings.baseUrl = server.GetUrl() + "/v1";
+            TChatTurnVector turns( 1 );
+            turns[ 0 ].role = "user";
+            turns[ 0 ].content = "hello";
+
+            model.Answer( 200, ": comment\n\n"
+                               "data: {\"model\":\"m1\",\"choices\":[{\"delta\":{\"role\":\"assistant\",\"content\":null},\"finish_reason\":null}]}\n\n"
+                               "data: {\"model\":\"m1\",\"choices\":[{\"delta\":{\"content\":\"Good \"}}]}\n\n"
+                               "data: {\"model\":\"m1\",\"choices\":[{\"delta\":{\"content\":\"morning.\"},\"finish_reason\":\"stop\"}]}\n\n"
+                               "data: {\"model\":\"m1\",\"choices\":[],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":3}}\n\n"
+                               "data: [DONE]\n\n" );
+            CCollectingDeltas sink;
+            SLlmResult result;
+            ASSERT_TRUE( ChatStream( settings, "be brief", turns, sink, GUCEF_NULL, result ) );
+            ASSERT_TRUE( result.answer == "Good morning." && result.model == "m1" );
+            ASSERT_TRUE( 2 == sink.pieces.size() && sink.pieces[ 0 ] == "Good " );
+            ASSERT_TRUE( 7 == result.inputTokens && 3 == result.outputTokens );
+            ASSERT_TRUE( CHATHUBTEST::Contains( model.LastBody(), "\"stream\"" ) && CHATHUBTEST::Contains( model.LastBody(), "include_usage" ) );
+
+            // the sink says stop
+            CCollectingDeltas stopping;
+            stopping.stopAfter = 1;
+            ASSERT_FALSE( ChatStream( settings, "", turns, stopping, GUCEF_NULL, result ) );
+            ASSERT_TRUE( 1 == stopping.pieces.size() && result.answer == "Good " );
+
+            // a stream that breaks off, an error in the stream and an error status
+            model.Answer( 200, "data: {\"choices\":[{\"delta\":{\"content\":\"Good\"}}]}\n\n" );
+            CCollectingDeltas broken;
+            ASSERT_FALSE( ChatStream( settings, "", turns, broken, GUCEF_NULL, result ) );
+            ASSERT_TRUE( result.answer == "Good" && !result.error.IsNULLOrEmpty() );
+            model.Answer( 200, "data: {\"error\":{\"message\":\"out of memory\"}}\n\n" );
+            ASSERT_FALSE( ChatStream( settings, "", turns, broken, GUCEF_NULL, result ) );
+            ASSERT_TRUE( CHATHUBTEST::Contains( result.error, "out of memory" ) );
+            model.Answer( 503, "{\"error\":{\"message\":\"loading\"}}" );
+            CCollectingDeltas none;
+            ASSERT_FALSE( ChatStream( settings, "", turns, none, GUCEF_NULL, result ) );
+            ASSERT_TRUE( CHATHUBTEST::Contains( result.error, "503" ) && CHATHUBTEST::Contains( result.error, "loading" ) && none.pieces.empty() );
+
+            settings.vendor = "anthropic";
+            model.Answer( 200, "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude\",\"usage\":{\"input_tokens\":11,\"output_tokens\":1}}}\n\n"
+                               "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"hmm\"}}\n\n"
+                               "event: ping\ndata: {\"type\":\"ping\"}\n\n"
+                               "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"Hello.\"}}\n\n"
+                               "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":4}}\n\n"
+                               "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n" );
+            CCollectingDeltas claude;
+            ASSERT_TRUE( ChatStream( settings, "", turns, claude, GUCEF_NULL, result ) );
+            ASSERT_TRUE( result.answer == "Hello." && result.model == "claude" && 1 == claude.pieces.size() );
+            ASSERT_TRUE( 11 == result.inputTokens && 4 == result.outputTokens );
+
+            model.Answer( 200, "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"refusal\"}}\n\ndata: {\"type\":\"message_stop\"}\n\n" );
+            ASSERT_FALSE( ChatStream( settings, "", turns, claude, GUCEF_NULL, result ) );
+            ASSERT_TRUE( result.refused );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Test: a line is addressed to a bot by its name with a colon or comma, with an @, or by an @name further on; not by a sentence that starts with the name" )
         try

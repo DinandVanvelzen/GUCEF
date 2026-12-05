@@ -30,9 +30,13 @@ filter "ALL"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "ANDROID"
@@ -45,9 +49,13 @@ filter "ANDROID"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "ANDROID32"
@@ -61,10 +69,14 @@ filter "ANDROID32"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "ANDROID64"
@@ -78,10 +90,14 @@ filter "ANDROID64"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "ARDUINO"
@@ -94,9 +110,13 @@ filter "ARDUINO"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "EMSCRIPTEN"
@@ -109,9 +129,13 @@ filter "EMSCRIPTEN"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "EMSCRIPTEN32"
@@ -124,9 +148,13 @@ filter "EMSCRIPTEN32"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "EMSCRIPTEN64"
@@ -139,9 +167,13 @@ filter "EMSCRIPTEN64"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "IOS"
@@ -154,9 +186,13 @@ filter "IOS"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "IPHONE"
@@ -169,9 +205,13 @@ filter "IPHONE"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "IPHONEOS"
@@ -184,9 +224,13 @@ filter "IPHONEOS"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "LINUX"
@@ -199,9 +243,13 @@ filter "LINUX"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "LINUX32"
@@ -215,10 +263,14 @@ filter "LINUX32"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "LINUX64"
@@ -232,10 +284,14 @@ filter "LINUX64"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "MAC"
@@ -248,9 +304,13 @@ filter "MAC"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "MACOS"
@@ -263,9 +323,13 @@ filter "MACOS"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "MACOSX"
@@ -278,9 +342,13 @@ filter "MACOSX"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "MSWIN"
@@ -293,9 +361,13 @@ filter "MSWIN"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "OSX"
@@ -308,9 +380,13 @@ filter "OSX"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "WIN32"
@@ -324,10 +400,14 @@ filter "WIN32"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "WIN64"
@@ -341,10 +421,14 @@ filter "WIN64"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/AUDIO/audiovoicecodecOPUS" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )
 
 filter "WINDOWS"
@@ -357,7 +441,11 @@ filter "WINDOWS"
   include( "platform/gucefIMAGE" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
+  include( "platform/gucefSPEECH" )
   include( "platform/gucefVFS" )
   include( "platform/gucefWEB" )
   include( "plugins/CORE/dstorepluginJSONPARSER" )
+  include( "plugins/SHARED/pluginglueOPENAI" )
+  include( "plugins/SPEECH/speechpluginOPENAI" )
+  include( "plugins/SPEECH/speechpluginZONOS" )
   include( "tests/gucefChatHub_TestApp" )

@@ -60,6 +60,8 @@ namespace WEB {
 
 static const UInt32 TickIntervalInMs = 50;
 static const UInt32 MaxDatagramSize = 1500;
+static const UInt32 RtpHeaderSize = 12;
+static const UInt32 SendTokensPerTick = CWebRtcEndpoint::MaxRtpSendPerSecond * TickIntervalInMs / 1000;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -70,6 +72,8 @@ static const UInt32 MaxDatagramSize = 1500;
 CWebRtcEndpoint::SSession::SSession( void )
     : id( 0 ), sink( GUCEF_NULL ), localUfrag(), localPwd(), remoteUfrag(), dtls( GUCEF_NULL ), sending(), receiving()
     , remote(), hasRemote( false ), dtlsStarted( false ), connected( false ), idleTicks( 0 )
+    , consentTicks( 0 ), sendSsrc( 0 ), sendPayloadType( 0 ), lastSentSequence( 0 ), hasSent( false )
+    , sendTokens( CWebRtcEndpoint::MaxRtpSendPerSecond )
 {GUCEF_TRACE;
 }
 
@@ -85,6 +89,7 @@ CWebRtcEndpoint::CWebRtcEndpoint( const COMCORE::COpenSslTlsProvider& provider, 
     , m_sessions()
     , m_nextId( 1 )
     , m_idleTimeoutTicks( 30 * 1000 / TickIntervalInMs )
+    , m_consentTimeoutTicks( 30 * 1000 / TickIntervalInMs )
     , m_port( 0 )
     , m_pulseGenerator( pulseGenerator )
 {GUCEF_TRACE;
@@ -204,6 +209,18 @@ CWebRtcEndpoint::FindById( UInt32 id )
 
 /*-------------------------------------------------------------------------*/
 
+const CWebRtcEndpoint::SSession*
+CWebRtcEndpoint::FindById( UInt32 id ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_sessions.size(); ++i )
+        if ( m_sessions[ i ]->id == id )
+            return m_sessions[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CWebRtcEndpoint::SSession*
 CWebRtcEndpoint::FindByUfrag( const CORE::CString& localUfrag )
 {GUCEF_TRACE;
@@ -264,7 +281,7 @@ CWebRtcEndpoint::CloseSession( UInt32 sessionId )
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CWebRtcEndpoint::AcceptOffer( const CORE::CString& offerSdp, IWebRtcAudioSink* sink, CORE::CString& answerSdp, CORE::CString& error )
+CWebRtcEndpoint::AcceptOffer( const CORE::CString& offerSdp, IWebRtcAudioSink* sink, CORE::CString& answerSdp, CORE::CString& error, bool send )
 {GUCEF_TRACE;
 
     if ( !IsOpen() )
@@ -288,6 +305,13 @@ CWebRtcEndpoint::AcceptOffer( const CORE::CString& offerSdp, IWebRtcAudioSink* s
     local.port = m_port;
     local.setup = "active";
     local.sessionId = (UInt64) CORE::CRandom::GetRandomUInt32( 1, 0x7FFFFFFF );
+    if ( send )
+    {
+        local.sendSsrc = CORE::CRandom::GetRandomUInt32( 1, 0xFFFFFFFE );
+        local.cname = RandomToken( 16 );
+        local.streamId = RandomToken( 24 );
+        local.trackId = RandomToken( 24 );
+    }
     if ( !CWebRtcSdp::BuildAnswer( offer, local, answerSdp, audioIndex ) )
     {
         error = "the offer has no audio with Opus";
@@ -314,10 +338,81 @@ CWebRtcEndpoint::AcceptOffer( const CORE::CString& offerSdp, IWebRtcAudioSink* s
     session->localUfrag = local.iceUfrag;
     session->localPwd = local.icePwd;
     session->remoteUfrag = offer.EffectiveUfrag( media );
+    session->sendPayloadType = (UInt8) media.opusPayloadType;
+    if ( send && ( media.direction == "sendrecv" || media.direction == "recvonly" ) )
+        session->sendSsrc = local.sendSsrc;
     session->dtls = GUCEF_NEW CWebRtcDtlsTransport( *m_dtlsContext, true );
     session->dtls->SetExpectedRemoteFingerprint( offer.EffectiveFingerprint( media ) );
     m_sessions.push_back( session );
     return session->id;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CWebRtcEndpoint::GetSendSsrc( UInt32 sessionId ) const
+{GUCEF_TRACE;
+
+    const SSession* session = FindById( sessionId );
+    return GUCEF_NULL != session ? session->sendSsrc : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt8
+CWebRtcEndpoint::GetSendPayloadType( UInt32 sessionId ) const
+{GUCEF_TRACE;
+
+    const SSession* session = FindById( sessionId );
+    return GUCEF_NULL != session ? session->sendPayloadType : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWebRtcEndpoint::SetConsentTimeoutInSecs( UInt32 secs )
+{GUCEF_TRACE;
+
+    m_consentTimeoutTicks = secs * 1000 / TickIntervalInMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWebRtcEndpoint::SendRtp( UInt32 sessionId, const UInt8* packet, UInt32 size )
+{GUCEF_TRACE;
+
+    SSession* session = FindById( sessionId );
+    if ( GUCEF_NULL == session || GUCEF_NULL == m_socket || GUCEF_NULL == packet )
+        return false;
+    if ( !session->connected || !session->hasRemote || 0 == session->sendSsrc || !session->sending.IsKeyed() )
+        return false;
+    if ( session->consentTicks > m_consentTimeoutTicks || 0 == session->sendTokens )
+        return false;
+
+    // version 2 without padding, extension or contributing sources
+    if ( size <= RtpHeaderSize || size > MaxRtpSendSize || 0x80 != packet[ 0 ] )
+        return false;
+    const UInt32 ssrc = ( (UInt32) packet[ 8 ] << 24 ) | ( (UInt32) packet[ 9 ] << 16 ) | ( (UInt32) packet[ 10 ] << 8 ) | packet[ 11 ];
+    if ( ssrc != session->sendSsrc || ( packet[ 1 ] & 0x7F ) != session->sendPayloadType )
+        return false;
+    const UInt16 sequence = (UInt16) ( ( packet[ 2 ] << 8 ) | packet[ 3 ] );
+    if ( session->hasSent )
+    {
+        const UInt16 ahead = (UInt16) ( sequence - session->lastSentSequence );
+        if ( 0 == ahead || ahead >= 0x8000 )
+            return false;
+    }
+
+    UInt8 out[ MaxRtpSendSize + CSrtpContext::AuthTagSize ];
+    memcpy( out, packet, size );
+    UInt32 outSize = size;
+    if ( !session->sending.Protect( out, outSize ) )
+        return false;
+    session->hasSent = true;
+    session->lastSentSequence = sequence;
+    --session->sendTokens;
+    return m_socket->SendPacketTo( session->remote, out, (UInt16) outSize ) > 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -370,6 +465,7 @@ CWebRtcEndpoint::OnStun( const COMCORE::CIPv4Address& source, const UInt8* data,
     }
 
     session->idleTicks = 0;
+    session->consentTicks = 0;
     if ( !session->hasRemote || !( session->remote == source ) )
     {
         // the peer checks from the address it will use; the latest valid check wins
@@ -519,6 +615,22 @@ CWebRtcEndpoint::OnTick( void )
         {
             session->connected = false;
             SetState( *session, IWebRtcAudioSink::STATE_CLOSED, session->dtls->GetError().C_String() );
+        }
+
+        session = FindById( ids[ i ] );
+        if ( GUCEF_NULL != session )
+        {
+            session->sendTokens += SendTokensPerTick;
+            if ( session->sendTokens > MaxRtpSendPerSecond )
+                session->sendTokens = MaxRtpSendPerSecond;
+
+            // consent counts from the first check on; a call that sends does not outlive it
+            if ( session->hasRemote && ++session->consentTicks > m_consentTimeoutTicks && 0 != session->sendSsrc && session->connected )
+            {
+                session->connected = false;
+                session->idleTicks = 0;
+                SetState( *session, IWebRtcAudioSink::STATE_CLOSED, "the peer stopped confirming" );
+            }
         }
 
         session = FindById( ids[ i ] );

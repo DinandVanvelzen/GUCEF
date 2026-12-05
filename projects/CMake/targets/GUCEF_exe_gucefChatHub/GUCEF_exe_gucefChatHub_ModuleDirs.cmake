@@ -17,9 +17,13 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefCORE ${C
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefIMAGE ${CMAKE_BINARY_DIR}/gucefIMAGE )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefMATH ${CMAKE_BINARY_DIR}/gucefMATH )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefMT ${CMAKE_BINARY_DIR}/gucefMT )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefSPEECH ${CMAKE_BINARY_DIR}/gucefSPEECH )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefVFS ${CMAKE_BINARY_DIR}/gucefVFS )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefWEB ${CMAKE_BINARY_DIR}/gucefWEB )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/CORE/dstorepluginJSONPARSER ${CMAKE_BINARY_DIR}/dstorepluginJSONPARSER )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/SHARED/pluginglueOPENAI ${CMAKE_BINARY_DIR}/pluginglueOPENAI )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/SPEECH/speechpluginOPENAI ${CMAKE_BINARY_DIR}/speechpluginOPENAI )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/SPEECH/speechpluginZONOS ${CMAKE_BINARY_DIR}/speechpluginZONOS )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/gucefChatHub ${CMAKE_BINARY_DIR}/gucefChatHub )
 
 

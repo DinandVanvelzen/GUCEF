@@ -368,6 +368,7 @@ curl -s -m 10 -X POST "${API}/_matrix/client/v3/logout" -H "Authorization: Beare
 HUB_STATUS=""
 if [ -n "${ACTIVE_BOTS}" ]; then
     read -r STT_URL STT_MODEL STT_LANGUAGE <<< "$(matrix_stt_settings)"
+    TTS_URL="$(matrix_tts_settings)"
     # calls need the speech to text service: what is said in a call goes through it
     CALLS_ADDRESS=""
     if [ "${MATRIX_CALLS}" != "none" ]; then
@@ -390,6 +391,9 @@ if [ -n "${ACTIVE_BOTS}" ]; then
         if [ -n "${STT_URL}" ]; then
             echo "  \"stt\": { \"baseUrl\": $(matrix_json_str "${STT_URL}"), \"model\": $(matrix_json_str "${STT_MODEL}"), \"language\": $(matrix_json_str "${STT_LANGUAGE}"), \"echoTranscript\": true },"
         fi
+        if [ -n "${TTS_URL}" ]; then
+            echo "  \"tts\": { \"backend\": \"zonos\", \"baseUrl\": $(matrix_json_str "${TTS_URL}"), \"timeoutSecs\": 60 },"
+        fi
         if [ -n "${CALLS_ADDRESS}" ]; then
             echo "  \"calls\": { \"enabled\": true, \"udpPort\": ${MATRIX_CALLS_PORT}, \"announcedAddress\": $(matrix_json_str "${CALLS_ADDRESS}") },"
         fi
@@ -409,6 +413,11 @@ if [ -n "${ACTIVE_BOTS}" ]; then
             echo "      \"effort\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" EFFORT)"),"
             echo "      \"maxTokens\": $(matrix_bot_setting "${BOT}" MAX_TOKENS), \"dailyTokens\": $(matrix_bot_setting "${BOT}" DAILY_TOKENS),"
             echo "      \"hearVoice\": $(matrix_bot_setting "${BOT}" HEAR_VOICE),"
+            VOICE=$(matrix_bot_setting "${BOT}" VOICE)
+            if [ -n "${TTS_URL}" ] && [ -n "${VOICE}" ]; then
+                echo "      \"voice\": { \"speak\": true, \"voice\": $(matrix_json_str "${VOICE}"), \"languages\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" VOICE_LANGUAGES)"),"
+                echo "                 \"english\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" VOICE_ENGLISH)"), \"callSystemPrompt\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" CALL_PROMPT)") },"
+            fi
             echo "      \"systemPrompt\": $(matrix_json_str "$(matrix_bot_setting "${BOT}" SYSTEM_PROMPT)") }"
         done
         echo "  ]"
@@ -476,6 +485,7 @@ if [ -n "${ACTIVE_BOTS}" ]; then
     if [ -n "${STT_URL}" ]; then
         HUB_STATUS="${HUB_STATUS}; voice messages: ${STT_MODEL}"
         [ -z "${CALLS_ADDRESS}" ] || HUB_STATUS="${HUB_STATUS}; calls: UDP ${MATRIX_CALLS_PORT} on ${CALLS_ADDRESS} (open it in the firewall of the node)"
+        [ -z "${CALLS_ADDRESS}" ] || [ -n "${TTS_URL}" ] || HUB_STATUS="${HUB_STATUS} (the bots answer calls in text: no speech synthesis, ../tts/setup.sh)"
     else
         HUB_STATUS="${HUB_STATUS}; voice messages are not understood (no speech to text service: ../stt/setup.sh)"
     fi

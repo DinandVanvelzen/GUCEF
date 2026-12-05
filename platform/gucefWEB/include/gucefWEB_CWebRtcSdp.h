@@ -72,7 +72,7 @@ struct GUCEF_WEB_PUBLIC_CPP SWebRtcSdpMedia
     SWebRtcSdpMedia( void );
 };
 
-/** A session description as far as an endpoint that only receives audio needs it */
+/** A session description as far as an endpoint for audio needs it */
 struct GUCEF_WEB_PUBLIC_CPP SWebRtcSdp
 {
     CORE::CString iceUfrag;             /**< session level, used by sections that have none of their own */
@@ -103,14 +103,20 @@ struct GUCEF_WEB_PUBLIC_CPP SWebRtcAnswerSettings
     UInt16 port;
     CORE::CString setup;                /**< active: the local side starts the DTLS handshake */
     UInt64 sessionId;
+    UInt32 sendSsrc;                    /**< 0: the local side sends no audio; else the RTP SSRC it sends with */
+    CORE::CString cname;                /**< with sendSsrc: the canonical name of the source */
+    CORE::CString streamId;             /**< with sendSsrc: the media stream id (a=msid) */
+    CORE::CString trackId;              /**< with sendSsrc: the track id (a=msid) */
 
     SWebRtcAnswerSettings( void );
 };
 
 /**
  *  Reading and writing the session descriptions (RFC 8866 with the WebRTC attributes of RFC 8839 and 8842) of an
- *  endpoint that is an ICE lite receiver of audio: it accepts the first audio section that offers Opus, rejects the
- *  rest (video, data) and answers recvonly.
+ *  ICE lite audio endpoint: it accepts the first audio section that offers Opus and rejects the rest (video, data).
+ *  The direction of the answer follows from the offer and from whether the local side sends (sendSsrc): sendrecv,
+ *  recvonly, sendonly or inactive. A sending answer names its media stream (a=msid) and source (a=ssrc), without
+ *  which a browser has no stream to play.
  */
 class GUCEF_WEB_PUBLIC_CPP CWebRtcSdp
 {

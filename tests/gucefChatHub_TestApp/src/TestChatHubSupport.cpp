@@ -67,6 +67,11 @@
 #define GUCEF_AUDIO_CVOICECODECREGISTRY_H
 #endif /* GUCEF_AUDIO_CVOICECODECREGISTRY_H ? */
 
+#ifndef GUCEF_SPEECH_CSPEECHGLOBAL_H
+#include "gucefSPEECH_CSpeechGlobal.h"
+#define GUCEF_SPEECH_CSPEECHGLOBAL_H
+#endif /* GUCEF_SPEECH_CSPEECHGLOBAL_H ? */
+
 #include "TestChatHubSupport.h"
 
 /*-------------------------------------------------------------------------//
@@ -328,6 +333,28 @@ EnsureOpusCodec( void )
     if ( !pluginControl.AddPluginFromDir( firstPluginPath, "gucefChatHub_TestApp", true ) )
         pluginControl.AddPluginFromDir( secondPluginPath, "gucefChatHub_TestApp", true );
     return GUCEF::AUDIO::CAudioGlobal::Instance()->GetVoiceCodecRegistry().TryFindFactory( "opus", factory );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+EnsureSpeechPlugins( void )
+{
+    GUCEF::SPEECH::CSpeechGlobal* speech = GUCEF::SPEECH::CSpeechGlobal::Instance();
+    if ( !speech->GetRecognizerBackendFactory().IsConstructible( "openai" ) )
+    {
+        #ifdef GUCEF_DEBUG_MODE
+        const CORE::CString first = "$MODULEDIR$/speechpluginOPENAI_d";
+        const CORE::CString second = "$MODULEDIR$/speechpluginOPENAI";
+        #else
+        const CORE::CString first = "$MODULEDIR$/speechpluginOPENAI";
+        const CORE::CString second = "$MODULEDIR$/speechpluginOPENAI_d";
+        #endif
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        if ( !pluginControl.AddPluginFromDir( first, "gucefChatHub_TestApp", true ) )
+            pluginControl.AddPluginFromDir( second, "gucefChatHub_TestApp", true );
+    }
+    return speech->GetRecognizerBackendFactory().IsConstructible( "openai" ) && speech->GetSynthesizerBackendFactory().IsConstructible( "openai" );
 }
 
 /*-------------------------------------------------------------------------*/
