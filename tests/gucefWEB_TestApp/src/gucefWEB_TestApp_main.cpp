@@ -189,6 +189,15 @@
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      PROTOTYPES                                                         //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/** the multipart form building and event stream reading tests, which have no header of their own */
+void PerformHttpFormAndEventsTests( void );
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -283,6 +292,8 @@ GUCEF_OSMAIN_BEGIN
         PerformReactFlightPayloadTests();
         PerformHtmlTextExtractorTests();
         PerformWebRtcTests();
+        PerformWebRtcSendTests();
+        PerformHttpFormAndEventsTests();
 
         // the web views: the engines of the bootstrap of a real application, each allowed to be absent
         WEB::CWebViewGlobal::Instance()->SetApplicationName( "gucefWEB_TestApp" );

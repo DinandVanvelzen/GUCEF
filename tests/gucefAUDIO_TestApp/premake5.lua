@@ -96,6 +96,7 @@ files( {
   "include/TestAudioMixer.h",
   "include/TestAudioNoiseGate.h",
   "include/TestAudioNoiseSuppressor.h",
+  "include/TestAudioPcmStreamConverter.h",
   "include/TestAudioRealFft.h",
   "include/TestAudioRealtime.h",
   "include/TestAudioReferenceScenarios.h",
@@ -110,6 +111,7 @@ files( {
   "include/TestAudioStreaming.h",
   "include/TestAudioTestEffect.h",
   "include/TestAudioTestSignals.h",
+  "include/TestAudioUtteranceCollector.h",
   "include/TestAudioVoiceActivity.h",
   "include/TestAudioVoiceCodec.h",
   "include/TestAudioVoiceCodecOpus.h",
@@ -160,6 +162,7 @@ files( {
   "src/TestAudioMixer.cpp",
   "src/TestAudioNoiseGate.cpp",
   "src/TestAudioNoiseSuppressor.cpp",
+  "src/TestAudioPcmStreamConverter.cpp",
   "src/TestAudioRealFft.cpp",
   "src/TestAudioRealtime.cpp",
   "src/TestAudioReverb.cpp",
@@ -171,6 +174,7 @@ files( {
   "src/TestAudioStream.cpp",
   "src/TestAudioStreaming.cpp",
   "src/TestAudioTestSignals.cpp",
+  "src/TestAudioUtteranceCollector.cpp",
   "src/TestAudioVoiceActivity.cpp",
   "src/TestAudioVoiceCodec.cpp",
   "src/TestAudioVoiceCodecOpus.cpp",
@@ -207,7 +211,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

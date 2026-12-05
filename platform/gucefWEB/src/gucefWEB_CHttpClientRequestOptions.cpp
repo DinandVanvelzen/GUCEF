@@ -52,6 +52,7 @@ CHttpClientRequestOptions::CHttpClientRequestOptions( void )
     : CORE::CICloneable()
     , requestBody()
     , responseBodySink()
+    , cancelQuery( GUCEF_NULL )
     , maxResponseBodySize( 0 )
     , hasRange( false )
     , rangeStart( 0 )
@@ -77,6 +78,7 @@ CHttpClientRequestOptions::CHttpClientRequestOptions( const CHttpClientRequestOp
     : CORE::CICloneable( src )
     , requestBody( src.requestBody )
     , responseBodySink( src.responseBodySink )
+    , cancelQuery( src.cancelQuery )
     , maxResponseBodySize( src.maxResponseBodySize )
     , hasRange( src.hasRange )
     , rangeStart( src.rangeStart )
@@ -113,6 +115,7 @@ CHttpClientRequestOptions::operator=( const CHttpClientRequestOptions& src )
     {
         requestBody = src.requestBody;
         responseBodySink = src.responseBodySink;
+        cancelQuery = src.cancelQuery;
         maxResponseBodySize = src.maxResponseBodySize;
         hasRange = src.hasRange;
         rangeStart = src.rangeStart;

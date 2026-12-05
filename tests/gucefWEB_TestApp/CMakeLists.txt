@@ -59,6 +59,7 @@ set( SOURCE_FILES
   src/TestFakeWebViewEngine.cpp
   src/TestHtmlTextExtractor.cpp
   src/TestHttpClient.cpp
+  src/TestHttpFormAndEvents.cpp
   src/TestHttpHeaderParsing.cpp
   src/TestHttpLogRedaction.cpp
   src/TestHttpRedaction.cpp
@@ -74,6 +75,7 @@ set( SOURCE_FILES
   src/TestSiteDiscovery.cpp
   src/TestWebLoginScript.cpp
   src/TestWebRtc.cpp
+  src/TestWebRtcSend.cpp
   src/TestWebSocket.cpp
   src/TestWebSocketCodec.cpp
   src/TestWebViewConformance.cpp
@@ -122,7 +124,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCOMCORE/src ../../platform/gucefCOMCORE/src/osx ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

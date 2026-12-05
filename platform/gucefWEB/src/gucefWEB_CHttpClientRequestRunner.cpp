@@ -352,6 +352,12 @@ CHttpClientRequestRunner::Update( void )
         return true;
     }
 
+    if ( GUCEF_NULL != m_options.cancelQuery && !m_backendRequest->IsFinished() && m_options.cancelQuery->IsCancelRequested() )
+    {
+        Cancel();
+        return true;
+    }
+
     if ( m_backendRequest->IsFinished() )
     {
         if ( m_transferInfo.success && m_options.followRedirects && IsRedirectStatusCode( m_response.statusCode ) && !m_response.location.IsNULLOrEmpty() )

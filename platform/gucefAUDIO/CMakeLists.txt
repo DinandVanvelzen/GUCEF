@@ -81,6 +81,7 @@ set( HEADER_FILES
   include/gucefAUDIO_CNullAudioDriver.h
   include/gucefAUDIO_CPacketLossConcealer.h
   include/gucefAUDIO_CPanningSpatializer.h
+  include/gucefAUDIO_CPcmStreamConverter.h
   include/gucefAUDIO_CPcmStreamSource.h
   include/gucefAUDIO_CPcmVoiceCodecFactory.h
   include/gucefAUDIO_CPcmVoiceDecoder.h
@@ -98,6 +99,7 @@ set( HEADER_FILES
   include/gucefAUDIO_CTAudioEffectFactory.h
   include/gucefAUDIO_CTAudioSpatializerFactory.h
   include/gucefAUDIO_CToneSequenceSource.h
+  include/gucefAUDIO_CUtteranceCollector.h
   include/gucefAUDIO_CVoiceActivityDetector.h
   include/gucefAUDIO_CVoiceActivitySettings.h
   include/gucefAUDIO_CVoiceClock.h
@@ -199,6 +201,7 @@ set( SOURCE_FILES
   src/gucefAUDIO_CNullAudioDriver.cpp
   src/gucefAUDIO_CPacketLossConcealer.cpp
   src/gucefAUDIO_CPanningSpatializer.cpp
+  src/gucefAUDIO_CPcmStreamConverter.cpp
   src/gucefAUDIO_CPcmStreamSource.cpp
   src/gucefAUDIO_CPcmVoiceCodecFactory.cpp
   src/gucefAUDIO_CPcmVoiceDecoder.cpp
@@ -214,6 +217,7 @@ set( SOURCE_FILES
   src/gucefAUDIO_CSpectralSuppressor.cpp
   src/gucefAUDIO_CSvfFilter.cpp
   src/gucefAUDIO_CToneSequenceSource.cpp
+  src/gucefAUDIO_CUtteranceCollector.cpp
   src/gucefAUDIO_CVoiceActivityDetector.cpp
   src/gucefAUDIO_CVoiceActivitySettings.cpp
   src/gucefAUDIO_CVoiceClock.cpp

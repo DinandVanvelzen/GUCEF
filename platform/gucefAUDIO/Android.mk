@@ -90,6 +90,7 @@ LOCAL_SRC_FILES := \
   src/gucefAUDIO_CNullAudioDriver.cpp \
   src/gucefAUDIO_CPacketLossConcealer.cpp \
   src/gucefAUDIO_CPanningSpatializer.cpp \
+  src/gucefAUDIO_CPcmStreamConverter.cpp \
   src/gucefAUDIO_CPcmStreamSource.cpp \
   src/gucefAUDIO_CPcmVoiceCodecFactory.cpp \
   src/gucefAUDIO_CPcmVoiceDecoder.cpp \
@@ -105,6 +106,7 @@ LOCAL_SRC_FILES := \
   src/gucefAUDIO_CSpectralSuppressor.cpp \
   src/gucefAUDIO_CSvfFilter.cpp \
   src/gucefAUDIO_CToneSequenceSource.cpp \
+  src/gucefAUDIO_CUtteranceCollector.cpp \
   src/gucefAUDIO_CVoiceActivityDetector.cpp \
   src/gucefAUDIO_CVoiceActivitySettings.cpp \
   src/gucefAUDIO_CVoiceClock.cpp \
