@@ -81,7 +81,7 @@ bool
 CDRNNamespaceResult::IsRetryable( void ) const
 {GUCEF_TRACE;
 
-    return DRN_NSRESULT_BUSY == code || DRN_NSRESULT_TIMEOUT == code || DRN_NSRESULT_UNAVAILABLE == code;
+    return DRN_NSRESULT_BUSY == code || DRN_NSRESULT_LIMIT_REACHED == code || DRN_NSRESULT_TIMEOUT == code || DRN_NSRESULT_UNAVAILABLE == code;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -112,6 +112,9 @@ CDRNNamespaceResult::CodeFromStatus( TDRNResourceStatus status )
         case DRN_RESSTATUS_PROTOCOL_ERROR:      return DRN_NSRESULT_INTEGRITY;
         case DRN_RESSTATUS_DIGEST_MISMATCH:     return DRN_NSRESULT_INTEGRITY;
         case DRN_RESSTATUS_READ_ONLY:           return DRN_NSRESULT_READ_ONLY;
+        case DRN_RESSTATUS_NOT_AN_ARCHIVE:      return DRN_NSRESULT_NOT_AN_ARCHIVE;
+        case DRN_RESSTATUS_ARCHIVE_DAMAGED:     return DRN_NSRESULT_ARCHIVE_DAMAGED;
+        case DRN_RESSTATUS_LIMIT_REACHED:       return DRN_NSRESULT_LIMIT_REACHED;
         default:                                return DRN_NSRESULT_IO_ERROR;
     }
 }
@@ -142,6 +145,9 @@ CDRNNamespaceResult::CodeToString( TDRNNamespaceResultCode code )
         case DRN_NSRESULT_WRONG_THREAD:     return "WRONG_THREAD";
         case DRN_NSRESULT_READ_ONLY:        return "READ_ONLY";
         case DRN_NSRESULT_IO_ERROR:         return "IO_ERROR";
+        case DRN_NSRESULT_NOT_AN_ARCHIVE:   return "NOT_AN_ARCHIVE";
+        case DRN_NSRESULT_ARCHIVE_DAMAGED:  return "ARCHIVE_DAMAGED";
+        case DRN_NSRESULT_LIMIT_REACHED:    return "LIMIT_REACHED";
         default:                            return "UNKNOWN";
     }
 }

@@ -115,7 +115,10 @@ class GUCEF_DRN_EXPORT_CPP CIDRNResourceProvider
     /** For logs: "filesystem:/srv/packs", "uri:vfs://packs" */
     virtual CORE::CString GetDescription( void ) const = 0;
 
-    /** What the provider offers beyond bytes: DRN_NS_CAP_LIST and DRN_NS_CAP_STAT when it overrides Stat() and OpenEnumerator(). Default 0 */
+    /**
+     *  What the provider offers beyond bytes: DRN_NS_CAP_LIST and DRN_NS_CAP_STAT when it overrides Stat() and OpenEnumerator(),
+     *  DRN_NS_CAP_OPEN_ARCHIVE when it overrides OpenSubArchive() and CloseSubArchive() and can open archive files as folders. Default 0
+     */
     virtual UInt32 GetNamespaceCapabilities( void ) const;
 
     /** DRN_NS_SHAREFLAG_*: whether the share can be changed (never, in this version) and whether its revisions hold no times. Default read-only */
@@ -137,6 +140,32 @@ class GUCEF_DRN_EXPORT_CPP CIDRNResourceProvider
      *  directory, NOT_A_DIRECTORY for a file. Default UNSUPPORTED.
      */
     virtual TDRNResourceStatus OpenEnumerator( const CORE::CString& dirName, CIDRNNamespaceEnumeratorPtr& enumerator );
+
+    /**
+     *  Opens the archive file as a folder in place, or adds the lease of 'leaseOwner' when it is open already (an archive
+     *  whose owners all closed it may be closed by its file system later). 'expectedRevision' is the revision of the file
+     *  the caller saw, empty when it has none: CHANGED when the file is another revision now. On OK 'entry' is the file as
+     *  it is now (DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN set). NOT_FOUND, NOT_AN_ARCHIVE (no archive type claims the file, or it is
+     *  not a file), ARCHIVE_DAMAGED, UNSUPPORTED (no archive type can open it here), LIMIT_REACHED (the limit of open archives)
+     *  and BUSY (a transient limit) are the refusals a provider gives. Not a change of the share: allowed on read-only shares.
+     *  The name is validated and relative. Called from several threads of the pool. Default UNSUPPORTED.
+     */
+    virtual TDRNResourceStatus OpenSubArchive( const CORE::CString& name, const CORE::CString& leaseOwner, const CORE::CString& expectedRevision, CDRNNamespaceEntry& entry );
+
+    /** Removes the lease of 'leaseOwner' from the archive file; OK also when the owner held none. On OK 'entry' is the file as it is now. Default UNSUPPORTED */
+    virtual TDRNResourceStatus CloseSubArchive( const CORE::CString& name, const CORE::CString& leaseOwner, CDRNNamespaceEntry& entry );
+
+    /**
+     *  For a provider that opens archive files by itself when a name passes through them ("a/b.zip/c.txt"): opens them ahead
+     *  of the call that uses the name and counts them for 'onBehalfOf', without a lease. With 'includeName' the name itself is
+     *  passed through too (it is going to be listed). The serving side calls this on a thread of the pool, after the share
+     *  rules and the access policy admitted the name. OK also when there is nothing to open; ARCHIVE_DAMAGED, NOT_AN_ARCHIVE,
+     *  LIMIT_REACHED and BUSY are the refusals. Default OK: nothing is opened
+     */
+    virtual TDRNResourceStatus OpenSubArchivesOnPath( const CORE::CString& name, bool includeName, const CORE::CString& onBehalfOf );
+
+    /** Stops counting the archives opened by OpenSubArchivesOnPath() for the party. Default nothing */
+    virtual void ReleaseSubArchivesOnPath( const CORE::CString& onBehalfOf );
 
     private:
 

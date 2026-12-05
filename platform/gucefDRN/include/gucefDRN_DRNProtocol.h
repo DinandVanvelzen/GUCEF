@@ -62,7 +62,7 @@ static const UInt8 DRN_PROTOCOL_ID_MAC_1            = 0xD7;
 static const UInt8 DRN_PROTOCOL_ID_PUBLIC_PLAIN     = 0xD8;
 
 static const UInt8 DRN_PROTOCOL_VERSION_MAJOR       = 2;
-static const UInt8 DRN_PROTOCOL_VERSION_MINOR       = 3;   /**< 1: the RPC message class (DRN_MSGCLASS_RPC); 2: resource transfers (DRN_MSGCLASS_RESOURCE); 3: namespace operations of the resource class (DRN_RES_NS_*) */
+static const UInt8 DRN_PROTOCOL_VERSION_MINOR       = 4;   /**< 1: the RPC message class (DRN_MSGCLASS_RPC); 2: resource transfers (DRN_MSGCLASS_RESOURCE); 3: namespace operations of the resource class (DRN_RES_NS_*); 4: opening an archive file as a folder (DRN_RES_NS_OPEN_ARCHIVE, DRN_RES_NS_CLOSE_ARCHIVE) */
 
 /** The first minor of protocol 2 whose nodes take DRN_MSGCLASS_RPC */
 static const UInt8 DRN_PROTOCOL_MINOR_RPC           = 1;
@@ -72,6 +72,9 @@ static const UInt8 DRN_PROTOCOL_MINOR_RESOURCE      = 2;
 
 /** The first minor of protocol 2 whose nodes take the namespace opcodes (DRN_RES_NS_*) of DRN_MSGCLASS_RESOURCE */
 static const UInt8 DRN_PROTOCOL_MINOR_NAMESPACE     = 3;
+
+/** The first minor of protocol 2 whose nodes take DRN_RES_NS_OPEN_ARCHIVE and DRN_RES_NS_CLOSE_ARCHIVE */
+static const UInt8 DRN_PROTOCOL_MINOR_OPEN_ARCHIVE  = 4;
 
 /** Feature bits announced in HELLO, none are defined for protocol 2.0 */
 static const UInt32 DRN_FEATURE_NONE                = 0;
@@ -301,7 +304,8 @@ enum TDRNResourceOpcode
  *  request carries a varint requestId chosen by R, unique per member and run, which the answer repeats.
  *
  *  The numbers 16 to 63 belong to the namespace operations: 16 to 23 requests that read, 24 to 31 their answers, 32 to 47
- *  requests that change (reserved, a serving side answers them READ_ONLY), 48 to 63 for later (watches, versions).
+ *  requests that change (reserved, a serving side answers them READ_ONLY), 48 and 49 open and close an archive file as a
+ *  folder (protocol 2.4), 50 to 63 for later (watches, versions).
  */
 enum TDRNResourceNamespaceOpcode
 {
@@ -313,7 +317,9 @@ enum TDRNResourceNamespaceOpcode
 
     DRN_RES_NS_MUTATION_FIRST   = 32,   /**< first opcode of the range reserved for requests that change a share (create, write, delete, rename, make directory) */
     DRN_RES_NS_MUTATION_LAST    = 47,
-    DRN_RES_NS_RESERVED_FIRST   = 48,   /**< reserved: watch, unwatch, changes, list versions */
+    DRN_RES_NS_OPEN_ARCHIVE     = 48,   /**< R to S (protocol 2.4): { varint requestId, string share, string path, string expectedRevision }: opens the archive file as a folder, answered with the updated entry of the file; not a change of the share, allowed on read-only shares */
+    DRN_RES_NS_CLOSE_ARCHIVE    = 49,   /**< R to S (protocol 2.4): { varint requestId, string share, string path }: gives up the lease on an opened archive file, answered with the updated entry of the file */
+    DRN_RES_NS_RESERVED_FIRST   = 50,   /**< reserved: watch, unwatch, changes, list versions */
     DRN_RES_NS_RESERVED_LAST    = 63
 };
 
@@ -329,6 +335,7 @@ static const UInt32 DRN_NS_CAP_LIST                 = 0x0002;
 static const UInt32 DRN_NS_CAP_STAT                 = 0x0004;
 static const UInt32 DRN_NS_CAP_WATCH                = 0x0008;   /**< reserved: changes are pushed */
 static const UInt32 DRN_NS_CAP_VERSIONS             = 0x0010;   /**< reserved: older revisions are kept and can be read */
+static const UInt32 DRN_NS_CAP_OPEN_ARCHIVE         = 0x0020;   /**< archive files can be opened as folders in place (DRN_RES_NS_OPEN_ARCHIVE, DRN_RES_NS_CLOSE_ARCHIVE); in NS_HELLO: the node implements it, per share: the share can */
 static const UInt32 DRN_NS_CAP_WRITE                = 0x0100;   /**< reserved */
 static const UInt32 DRN_NS_CAP_CREATE               = 0x0200;   /**< reserved */
 static const UInt32 DRN_NS_CAP_DELETE               = 0x0400;   /**< reserved */
@@ -351,7 +358,8 @@ static const UInt32 DRN_NS_ENTRYFLAG_SHA256         = 0x01;     /**< the provide
 static const UInt32 DRN_NS_ENTRYFLAG_READ_ONLY      = 0x02;     /**< the entry itself is marked read-only */
 static const UInt32 DRN_NS_ENTRYFLAG_HIDDEN         = 0x04;     /**< the file system marks the entry hidden */
 static const UInt32 DRN_NS_ENTRYFLAG_WEAK_REVISION  = 0x08;     /**< the revision of the entry holds no modification time */
-static const UInt32 DRN_NS_ENTRYFLAG_SUB_ARCHIVE    = 0x10;     /**< reserved: a file that is also a directory (an archive the serving side walks into) */
+static const UInt32 DRN_NS_ENTRYFLAG_SUB_ARCHIVE    = 0x10;     /**< the serving side can open this file as a folder (a file that is also a directory once it is opened) */
+static const UInt32 DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN = 0x20;   /**< the file is open as a folder now: a listing of its path lists the content of the archive and STAT of paths below it succeeds; always together with SUB_ARCHIVE */
 
 /** Flags of OPEN */
 static const UInt32 DRN_RES_OPEN_FLAG_TREE      = 0x01;     /**< the requester wants the hash tree root in INFO and an audit path with every chunk */
@@ -398,6 +406,11 @@ enum TDRNResourceStatus
     DRN_RESSTATUS_ALREADY_EXISTS    = 25,   /**< reserved */
     DRN_RESSTATUS_NOT_EMPTY         = 26,   /**< reserved */
     DRN_RESSTATUS_NO_SPACE          = 27,   /**< reserved */
+
+    // opening an archive file as a folder (protocol 2.4)
+    DRN_RESSTATUS_NOT_AN_ARCHIVE    = 28,   /**< no archive type of the serving side claims the file */
+    DRN_RESSTATUS_ARCHIVE_DAMAGED   = 29,   /**< an archive type claims the file but could not load it */
+    DRN_RESSTATUS_LIMIT_REACHED     = 30,   /**< the serving side has as many archives open as it allows and cannot close one to make room: try again later */
 
     DRN_RESSTATUS_COUNT
 };

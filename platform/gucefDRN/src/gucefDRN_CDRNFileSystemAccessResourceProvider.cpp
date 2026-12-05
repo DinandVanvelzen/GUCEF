@@ -124,6 +124,13 @@ class CDRNFileSystemAccessEnumerator : public CIDRNNamespaceEnumerator
         if ( name.IsNULLOrEmpty() )
             return;
         CORE::CString path = m_dirPath.IsNULLOrEmpty() ? name : m_dirPath + "/" + name;
+        if ( isDirectory && m_provider.CanOpenArchives() && m_iterator->GetResourcePath().EndsWith( "/" ) )
+        {
+            // the folder of an archive file that is open: a listing has the file alone, whatever is open, and the requester makes the folder from its flags
+            CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_UNKNOWN;
+            if ( CORE::FILESYSTEMACCESS_SUCCESS == m_provider.m_fileSystem->TryGetSubArchiveState( path, state ) && CORE::SUBARCHIVESTATE_OPEN == state )
+                return;
+        }
         CORE::CResourceMetaData metaData;
         bool haveMetaData = false;
         if ( isSymlink )
@@ -189,6 +196,7 @@ CDRNFileSystemAccessResourceProvider::CDRNFileSystemAccessResourceProvider( cons
     , m_lock()
     , m_skippedSymlinks( 0 )
     , m_skippedHidden( 0 )
+    , m_archiveSupport( -1 )
 {GUCEF_TRACE;
 
 }
@@ -233,7 +241,28 @@ UInt32
 CDRNFileSystemAccessResourceProvider::GetNamespaceCapabilities( void ) const
 {GUCEF_TRACE;
 
-    return DRN_NS_CAP_READ | DRN_NS_CAP_LIST | DRN_NS_CAP_STAT;
+    return DRN_NS_CAP_READ | DRN_NS_CAP_LIST | DRN_NS_CAP_STAT | ( CanOpenArchives() ? DRN_NS_CAP_OPEN_ARCHIVE : 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNFileSystemAccessResourceProvider::CanOpenArchives( void ) const
+{GUCEF_TRACE;
+
+    {
+        MT::CScopeMutex lock( m_lock );
+        if ( m_archiveSupport >= 0 )
+            return 1 == m_archiveSupport;
+    }
+
+    // asked outside the lock, once: any answer but NOT_SUPPORTED means the file system access takes part in opening archives
+    CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_UNKNOWN;
+    const bool supported = CORE::FILESYSTEMACCESS_NOT_SUPPORTED != m_fileSystem->TryGetSubArchiveState( m_rootPath, state );
+    MT::CScopeMutex lock( m_lock );
+    if ( m_archiveSupport < 0 )
+        m_archiveSupport = supported ? 1 : 0;
+    return 1 == m_archiveSupport;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -333,6 +362,27 @@ CDRNFileSystemAccessResourceProvider::StatusOf( CORE::TFileSystemAccessResult re
 
 /*-------------------------------------------------------------------------*/
 
+TDRNResourceStatus
+CDRNFileSystemAccessResourceProvider::ArchiveStatusOf( CORE::TFileSystemAccessResult result )
+{GUCEF_TRACE;
+
+    switch ( result )
+    {
+        case CORE::FILESYSTEMACCESS_NOT_AN_ARCHIVE:
+        case CORE::FILESYSTEMACCESS_NOT_A_FILE:                     return DRN_RESSTATUS_NOT_AN_ARCHIVE;
+        case CORE::FILESYSTEMACCESS_ARCHIVE_DAMAGED:                return DRN_RESSTATUS_ARCHIVE_DAMAGED;
+        case CORE::FILESYSTEMACCESS_ARCHIVE_TYPE_UNSUPPORTED:
+        case CORE::FILESYSTEMACCESS_NOT_SUPPORTED:                  return DRN_RESSTATUS_UNSUPPORTED;
+        case CORE::FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED:          return DRN_RESSTATUS_LIMIT_REACHED;
+        case CORE::FILESYSTEMACCESS_REMOTE_RESOURCE_CHANGED:        return DRN_RESSTATUS_CHANGED;
+        case CORE::FILESYSTEMACCESS_REMOTE_CAPLIMIT_RETRY_LATER:    return DRN_RESSTATUS_BUSY;
+        case CORE::FILESYSTEMACCESS_ACCESS_DENIED:                  return DRN_RESSTATUS_FORBIDDEN;
+        default:                                                    return StatusOf( result );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNFileSystemAccessResourceProvider::Describe( const CORE::CString& name, bool isDirectory, const CORE::CResourceMetaData& metaData, CDRNNamespaceEntry& entry ) const
 {GUCEF_TRACE;
@@ -353,11 +403,28 @@ CDRNFileSystemAccessResourceProvider::Describe( const CORE::CString& name, bool 
     if ( isDirectory )
         entry.revision = 0 != entry.modifiedUtcMs ? CDRNResourceInfo::MakeRevision( 0, entry.modifiedUtcMs ) : CORE::CString::Empty;
     else
+    if ( metaData.hasVersion && !metaData.version.IsNULLOrEmpty() )
+        entry.revision = metaData.version + "/" + CDRNResourceInfo::MakeRevision( entry.size, entry.modifiedUtcMs );    // a member of a pack: the revision of the pack is part of it
+    else
         entry.revision = CDRNResourceInfo::MakeRevision( entry.size, entry.modifiedUtcMs );
 
     entry.hasSha256 = false;
     if ( !isDirectory )
         entry.hasSha256 = GetKnownSha256( name, entry, entry.sha256 );
+
+    // a file that can be opened as a folder, or is open as one: the state is the file system access's, answered from memory
+    if ( !isDirectory && CanOpenArchives() )
+    {
+        CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_UNKNOWN;
+        if ( CORE::FILESYSTEMACCESS_SUCCESS == m_fileSystem->TryGetSubArchiveState( PathOf( name ), state ) )
+        {
+            if ( CORE::SUBARCHIVESTATE_CAN_OPEN == state )
+                entry.flags |= DRN_NS_ENTRYFLAG_SUB_ARCHIVE;
+            else
+            if ( CORE::SUBARCHIVESTATE_OPEN == state )
+                entry.flags |= DRN_NS_ENTRYFLAG_SUB_ARCHIVE | DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN;
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -412,14 +479,99 @@ CDRNFileSystemAccessResourceProvider::OpenEnumerator( const CORE::CString& dirNa
     if ( !dirName.IsNULLOrEmpty() && !CDRNResourceName::IsValidResourceName( dirName ) )
         return DRN_RESSTATUS_INVALID_NAME;
     CORE::CString path = PathOf( dirName );
+
+    // an archive file lists its content: the folder is the twin of the file, and the trailing separator names it. A file system
+    // that opens archives on demand opens one that is not open yet for it
+    CORE::CString folderPath = path;
+    if ( !dirName.IsNULLOrEmpty() && CanOpenArchives() )
+    {
+        CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_UNKNOWN;
+        if ( CORE::FILESYSTEMACCESS_SUCCESS == m_fileSystem->TryGetSubArchiveState( path, state ) &&
+             ( CORE::SUBARCHIVESTATE_OPEN == state || CORE::SUBARCHIVESTATE_CAN_OPEN == state ) )
+            folderPath += "/";
+    }
     CORE::TFileSystemIteratorPtr iterator;
-    TDRNResourceStatus status = StatusOf( m_fileSystem->TryGetFileSystemIterator( path, iterator ) );
+    TDRNResourceStatus status = ArchiveStatusOf( m_fileSystem->TryGetFileSystemIterator( folderPath, iterator ) );
     if ( DRN_RESSTATUS_OK != status )
         return status;
     if ( iterator.IsNULL() )
         return DRN_RESSTATUS_IO_ERROR;
     enumerator = CIDRNNamespaceEnumeratorPtr( GUCEF_NEW CDRNFileSystemAccessEnumerator( *this, iterator, path, dirName ) );
     return DRN_RESSTATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TDRNResourceStatus
+CDRNFileSystemAccessResourceProvider::OpenSubArchive( const CORE::CString& name, const CORE::CString& leaseOwner, const CORE::CString& expectedRevision, CDRNNamespaceEntry& entry )
+{GUCEF_TRACE;
+
+    entry.Clear();
+    if ( name.IsNULLOrEmpty() || !CDRNResourceName::IsValidResourceName( name ) )
+        return DRN_RESSTATUS_INVALID_NAME;
+    if ( !CanOpenArchives() )
+        return DRN_RESSTATUS_UNSUPPORTED;
+
+    // the revision the member saw is the one this class put on the wire: compared here, before anything is opened
+    TDRNResourceStatus status = Inspect( name, entry );
+    if ( DRN_RESSTATUS_OK != status )
+        return status;
+    if ( !entry.IsFile() )
+        return DRN_RESSTATUS_NOT_AN_ARCHIVE;
+    if ( !expectedRevision.IsNULLOrEmpty() && expectedRevision != entry.revision )
+        return DRN_RESSTATUS_CHANGED;
+
+    CORE::CString folderPath;
+    status = ArchiveStatusOf( m_fileSystem->TryOpenSubArchive( PathOf( name ), leaseOwner, CORE::CString::Empty, folderPath ) );
+    if ( DRN_RESSTATUS_OK != status )
+        return status;
+    return Inspect( name, entry );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TDRNResourceStatus
+CDRNFileSystemAccessResourceProvider::CloseSubArchive( const CORE::CString& name, const CORE::CString& leaseOwner, CDRNNamespaceEntry& entry )
+{GUCEF_TRACE;
+
+    entry.Clear();
+    if ( name.IsNULLOrEmpty() || !CDRNResourceName::IsValidResourceName( name ) )
+        return DRN_RESSTATUS_INVALID_NAME;
+    if ( !CanOpenArchives() )
+        return DRN_RESSTATUS_UNSUPPORTED;
+    TDRNResourceStatus status = ArchiveStatusOf( m_fileSystem->TryCloseSubArchive( PathOf( name ), leaseOwner ) );
+    if ( DRN_RESSTATUS_OK != status )
+        return status;
+    return Inspect( name, entry );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TDRNResourceStatus
+CDRNFileSystemAccessResourceProvider::OpenSubArchivesOnPath( const CORE::CString& name, bool includeName, const CORE::CString& onBehalfOf )
+{GUCEF_TRACE;
+
+    if ( name.IsNULLOrEmpty() || !CDRNResourceName::IsValidResourceName( name ) || !CanOpenArchives() )
+        return DRN_RESSTATUS_OK;
+    const CORE::CString path = includeName ? PathOf( name ) + "/" : PathOf( name );
+    switch ( m_fileSystem->TryOpenSubArchivesOnPath( path, onBehalfOf ) )
+    {
+        case CORE::FILESYSTEMACCESS_ARCHIVE_DAMAGED:                return DRN_RESSTATUS_ARCHIVE_DAMAGED;
+        case CORE::FILESYSTEMACCESS_ARCHIVE_TYPE_UNSUPPORTED:       return DRN_RESSTATUS_NOT_AN_ARCHIVE;
+        case CORE::FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED:          return DRN_RESSTATUS_LIMIT_REACHED;
+        case CORE::FILESYSTEMACCESS_REMOTE_CAPLIMIT_RETRY_LATER:    return DRN_RESSTATUS_BUSY;
+        default:                                                    return DRN_RESSTATUS_OK;     // what is there or not is the call's to say
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNFileSystemAccessResourceProvider::ReleaseSubArchivesOnPath( const CORE::CString& onBehalfOf )
+{GUCEF_TRACE;
+
+    if ( CanOpenArchives() )
+        m_fileSystem->TryReleaseSubArchivesOnPath( onBehalfOf );
 }
 
 /*-------------------------------------------------------------------------*/

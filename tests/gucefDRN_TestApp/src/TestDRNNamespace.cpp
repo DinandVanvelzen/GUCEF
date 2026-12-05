@@ -451,6 +451,202 @@ class CSlowProvider : public DRN::CDRNFileSystemAccessResourceProvider
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  A file system access that opens archives in place: the files whose names end in ".pak" can be opened, and what happens
+ *  depends on the name of the file (broken.pak, full.pak, changed.pak, busy.pak, nested.pak, slow.pak). It keeps the leases.
+ */
+class CArchiveFileSystem : public CORE::CNativeFileSystemAccess
+{
+    public:
+
+    mutable MT::CMutex m_lock;
+    GUCEF::vector< CORE::CString > m_leasePaths;
+    GUCEF::vector< CORE::CString > m_leaseOwners;
+    UInt32 m_opens;
+    UInt32 m_closes;
+    mutable UInt32 m_stateCalls;
+    CORE::CString m_lastExpected;
+    UInt32 m_slowMs;
+
+    CArchiveFileSystem( void )
+        : CORE::CNativeFileSystemAccess(), m_lock(), m_leasePaths(), m_leaseOwners(), m_opens( 0 ), m_closes( 0 ), m_stateCalls( 0 ), m_lastExpected(), m_slowMs( 400 ) {}
+
+    static CORE::CString NameOf( const CORE::CString& path )
+    {
+        const char* text = path.C_String();
+        UInt32 size = path.ByteSize() > 0 ? path.ByteSize() - 1 : 0;
+        UInt32 start = 0;
+        for ( UInt32 i=0; i<size; ++i )
+            if ( '/' == text[ i ] )
+                start = i + 1;
+        CORE::CString name;
+        name.Set( text + start, size - start );
+        return name;
+    }
+
+    virtual CORE::TFileSystemAccessResult TryGetSubArchiveState( const CORE::CString& filePath, CORE::TSubArchiveState& state ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex lock( m_lock );
+        ++m_stateCalls;
+        state = CORE::SUBARCHIVESTATE_NOT_ARCHIVE;
+        if ( !NameOf( filePath ).EndsWith( ".pak" ) )
+            return CORE::FILESYSTEMACCESS_SUCCESS;
+        state = FindLease( filePath, CORE::CString::Empty ) >= 0 ? CORE::SUBARCHIVESTATE_OPEN : CORE::SUBARCHIVESTATE_CAN_OPEN;
+        return CORE::FILESYSTEMACCESS_SUCCESS;
+    }
+
+    virtual CORE::TFileSystemAccessResult TryOpenSubArchive( const CORE::CString& filePath, const CORE::CString& leaseOwner,
+                                                             const CORE::CString& expectedRevision, CORE::CString& folderPath ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        CORE::CString name = NameOf( filePath );
+        if ( "slow.pak" == name )
+            MT::PrecisionDelay( m_slowMs );
+        MT::CScopeMutex lock( m_lock );
+        ++m_opens;
+        m_lastExpected = expectedRevision;
+        if ( !name.EndsWith( ".pak" ) )                 return CORE::FILESYSTEMACCESS_NOT_AN_ARCHIVE;
+        if ( "broken.pak" == name )                     return CORE::FILESYSTEMACCESS_ARCHIVE_DAMAGED;
+        if ( "full.pak" == name )                       return CORE::FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED;
+        if ( "changed.pak" == name )                    return CORE::FILESYSTEMACCESS_REMOTE_RESOURCE_CHANGED;
+        if ( "busy.pak" == name )                       return CORE::FILESYSTEMACCESS_REMOTE_CAPLIMIT_RETRY_LATER;
+        if ( "nested.pak" == name )                     return CORE::FILESYSTEMACCESS_ARCHIVE_TYPE_UNSUPPORTED;
+        if ( FindLease( filePath, leaseOwner ) < 0 )
+        {
+            m_leasePaths.push_back( filePath );
+            m_leaseOwners.push_back( leaseOwner );
+        }
+        folderPath = filePath + "/";
+        return CORE::FILESYSTEMACCESS_SUCCESS;
+    }
+
+    virtual CORE::TFileSystemAccessResult TryCloseSubArchive( const CORE::CString& filePath, const CORE::CString& leaseOwner ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex lock( m_lock );
+        ++m_closes;
+        Int32 index = FindLease( filePath, leaseOwner );
+        if ( index >= 0 )
+        {
+            m_leasePaths.erase( m_leasePaths.begin() + index );
+            m_leaseOwners.erase( m_leaseOwners.begin() + index );
+        }
+        return CORE::FILESYSTEMACCESS_SUCCESS;
+    }
+
+    UInt32 GetLeaseCount( void ) const
+    {
+        MT::CScopeMutex lock( m_lock );
+        return (UInt32) m_leasePaths.size();
+    }
+
+    UInt32 GetOpens( void ) const
+    {
+        MT::CScopeMutex lock( m_lock );
+        return m_opens;
+    }
+
+    UInt32 GetCloses( void ) const
+    {
+        MT::CScopeMutex lock( m_lock );
+        return m_closes;
+    }
+
+    bool HasLease( const CORE::CString& name, const CORE::CString& owner ) const
+    {
+        MT::CScopeMutex lock( m_lock );
+        for ( UInt32 i=0; i<m_leasePaths.size(); ++i )
+            if ( NameOf( m_leasePaths[ i ] ) == name && m_leaseOwners[ i ] == owner )
+                return true;
+        return false;
+    }
+
+    CORE::CString GetLastExpected( void ) const
+    {
+        MT::CScopeMutex lock( m_lock );
+        return m_lastExpected;
+    }
+
+    private:
+
+    /** The lease of the owner (any owner when empty) on the path, under the lock */
+    Int32 FindLease( const CORE::CString& path, const CORE::CString& owner ) const
+    {
+        for ( UInt32 i=0; i<m_leasePaths.size(); ++i )
+            if ( m_leasePaths[ i ] == path && ( owner.IsNULLOrEmpty() || m_leaseOwners[ i ] == owner ) )
+                return (Int32) i;
+        return -1;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A share over the files of a directory with a file system access that opens archives */
+DRN::CIDRNResourceProviderPtr
+ArchiveProvider( const CORE::CString& root, const CORE::TFileSystemAccessPtr& fileSystem )
+{
+    return DRN::CIDRNResourceProviderPtr( GUCEF_NEW DRN::CDRNFileSystemAccessResourceProvider( fileSystem, root, CORE::CUri( "file://" + root ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A policy that hides one directory from listings and says nothing of a file of that name */
+class CDirHidingPolicy : public DRN::CDRNDefaultAccessPolicy
+{
+    public:
+
+    CORE::CString hiddenDirectory;
+
+    CDirHidingPolicy( void ) : DRN::CDRNDefaultAccessPolicy(), hiddenDirectory() {}
+
+    virtual bool MayListEntryAs( UInt32 /* peerId */, const DRN::CDRNAuthResult& /* auth */, const CORE::CString& /* providerName */,
+                                 const CORE::CString& entryName, bool isDirectory ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        return !( isDirectory && hiddenDirectory == entryName );
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Met when the file system access has been asked to give up a lease at least once */
+class CLeaseGivenUp : public CTestCondition
+{
+    public:
+
+    const CArchiveFileSystem& m_fileSystem;
+    UInt32 m_closesBefore;
+    CLeaseGivenUp( const CArchiveFileSystem& fileSystem, UInt32 closesBefore ) : m_fileSystem( fileSystem ), m_closesBefore( closesBefore ) {}
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return m_fileSystem.GetCloses() > m_closesBefore; }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Met when the file system access holds no leases any more */
+class CLeasesGone : public CTestCondition
+{
+    public:
+
+    const CArchiveFileSystem& m_fileSystem;
+    explicit CLeasesGone( const CArchiveFileSystem& fileSystem ) : m_fileSystem( fileSystem ) {}
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return 0 == m_fileSystem.GetLeaseCount(); }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** The files of the tests of archives: packs that behave by their names, a plain file and a directory */
+void
+MakeArchiveTree( const CORE::CString& root )
+{
+    const char* packs[] = { "a.pak", "b.pak", "broken.pak", "full.pak", "changed.pak", "busy.pak", "nested.pak", "slow.pak", "hid.pak", "deny.pak", "sub/c.pak", "pub/p.pak", "hiddendir/x.pak" };
+    CORE::CreateDirs( Join( root, "sub" ) );
+    CORE::CreateDirs( Join( root, "pub" ) );
+    CORE::CreateDirs( Join( root, "hiddendir" ) );
+    CORE::CreateDirs( Join( root, "dir.pak" ) );
+    for ( UInt32 i=0; i<sizeof( packs ) / sizeof( packs[ 0 ] ); ++i )
+        REQUIRE_TRUE( WriteFile( Join( root, packs[ i ] ), 100 + i, (UInt8) i ) );
+    REQUIRE_TRUE( WriteFile( Join( root, "plain.bin" ), 50 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** A pair of nodes of a session with their own threads, where the host serves and the member browses */
 class CNsFixture
 {
@@ -2164,7 +2360,7 @@ PerformDRNNamespaceTests( void )
         ASSERT_TRUE( CORE::FileExists( Join( root, "a.bin" ) ) && 1000 == CORE::FileSize( Join( root, "a.bin" ) ) );
 
         // the numbers that are kept for later are answered, not dropped
-        const UInt32 reserved[] = { 20, 21, 22, 23, 48, 55, 63 };
+        const UInt32 reserved[] = { 20, 21, 22, 23, 50, 55, 63 };
         for ( UInt32 i=0; i<sizeof( reserved ) / sizeof( reserved[ 0 ] ); ++i )
             ASSERT_TRUE( DRN::DRN_RESSTATUS_UNSUPPORTED == Forge( fixture, reserved[ i ], CORE::CDynamicBuffer() ).status );
     }
@@ -2480,7 +2676,7 @@ PerformDRNNamespaceTests( void )
 
         UInt32 state = 0x2545F491;
         UInt32 answered = 0;
-        const UInt32 opcodes[] = { 16, 17, 18, 19, 20, 21, 23, 32, 33, 40, 47, 48, 55, 63 };
+        const UInt32 opcodes[] = { 16, 17, 18, 19, 20, 21, 23, 32, 33, 40, 47, 48, 49, 50, 55, 63 };
         for ( UInt32 o=0; o<sizeof( opcodes ) / sizeof( opcodes[ 0 ] ); ++o )
         {
             for ( UInt32 round=0; round<120; ++round )
@@ -3369,6 +3565,548 @@ PerformDRNNamespaceTests( void )
         ASSERT_TRUE( requestedMs < plainMs / 3.0 );
         ASSERT_TRUE( insideMs >= (Float64) rounds * 0.9 );
         ASSERT_TRUE( requester.requests.Load() >= rounds );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Archives: the protocol numbers, flags, statuses and result codes are as specified, and the codec writes and reads both requests and the entry of an answer, refusing anything cut short" )
+    try
+    {
+        ASSERT_TRUE( 48 == DRN::DRN_RES_NS_OPEN_ARCHIVE && 49 == DRN::DRN_RES_NS_CLOSE_ARCHIVE && 50 == DRN::DRN_RES_NS_RESERVED_FIRST && 63 == DRN::DRN_RES_NS_RESERVED_LAST );
+        ASSERT_TRUE( 0x20 == DRN::DRN_NS_CAP_OPEN_ARCHIVE && 0x10 == DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE && 0x20 == DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN );
+        ASSERT_TRUE( 28 == (UInt32) DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE && 29 == (UInt32) DRN::DRN_RESSTATUS_ARCHIVE_DAMAGED && 30 == (UInt32) DRN::DRN_RESSTATUS_LIMIT_REACHED );
+        ASSERT_TRUE( 4 == DRN::DRN_PROTOCOL_VERSION_MINOR && 4 == DRN::DRN_PROTOCOL_MINOR_OPEN_ARCHIVE && 3 == DRN::DRN_PROTOCOL_MINOR_NAMESPACE );
+        ASSERT_TRUE( 0 == strcmp( "NOT_AN_ARCHIVE", DRN::CDRNResourceTransferResult::StatusToString( DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE ) ) );
+        ASSERT_TRUE( 0 == strcmp( "ARCHIVE_DAMAGED", DRN::CDRNResourceTransferResult::StatusToString( DRN::DRN_RESSTATUS_ARCHIVE_DAMAGED ) ) );
+        ASSERT_TRUE( 0 == strcmp( "LIMIT_REACHED", DRN::CDRNResourceTransferResult::StatusToString( DRN::DRN_RESSTATUS_LIMIT_REACHED ) ) );
+
+        // the results a client hands out, and which of them may work later
+        ASSERT_TRUE( DRN::DRN_NSRESULT_NOT_AN_ARCHIVE == DRN::CDRNNamespaceResult::CodeFromStatus( DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE ) );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_ARCHIVE_DAMAGED == DRN::CDRNNamespaceResult::CodeFromStatus( DRN::DRN_RESSTATUS_ARCHIVE_DAMAGED ) );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_LIMIT_REACHED == DRN::CDRNNamespaceResult::CodeFromStatus( DRN::DRN_RESSTATUS_LIMIT_REACHED ) );
+        ASSERT_TRUE( DRN::CDRNNamespaceResult( DRN::DRN_NSRESULT_LIMIT_REACHED, DRN::DRN_RESSTATUS_LIMIT_REACHED, "" ).IsRetryable() );
+        ASSERT_TRUE( DRN::CDRNNamespaceResult( DRN::DRN_NSRESULT_BUSY, DRN::DRN_RESSTATUS_BUSY, "" ).IsRetryable() );
+        ASSERT_FALSE( DRN::CDRNNamespaceResult( DRN::DRN_NSRESULT_NOT_AN_ARCHIVE, DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE, "" ).IsRetryable() );
+        ASSERT_FALSE( DRN::CDRNNamespaceResult( DRN::DRN_NSRESULT_ARCHIVE_DAMAGED, DRN::DRN_RESSTATUS_ARCHIVE_DAMAGED, "" ).IsRetryable() );
+        ASSERT_TRUE( 0 == strcmp( "LIMIT_REACHED", DRN::CDRNNamespaceResult::CodeToString( DRN::DRN_NSRESULT_LIMIT_REACHED ) ) );
+        ASSERT_TRUE( 0 == strcmp( "NOT_AN_ARCHIVE", DRN::CDRNNamespaceResult::CodeToString( DRN::DRN_NSRESULT_NOT_AN_ARCHIVE ) ) );
+        ASSERT_TRUE( 0 == strcmp( "ARCHIVE_DAMAGED", DRN::CDRNNamespaceResult::CodeToString( DRN::DRN_NSRESULT_ARCHIVE_DAMAGED ) ) );
+
+        {
+            CORE::CDynamicBuffer buffer;
+            DRN::CDRNWireWriter writer( buffer );
+            DRN::CDRNNamespaceCodec::WriteOpenArchiveRequest( writer, 91, "packs", "sub/a.pak", "1000-123" );
+            UInt32 id = 0;
+            CORE::CString share, path, revision;
+            DRN::CDRNWireReader reader( buffer );
+            REQUIRE_TRUE( DRN::CDRNNamespaceCodec::ReadOpenArchiveRequest( reader, id, share, path, revision ) );
+            ASSERT_TRUE( 91 == id && "packs" == share && "sub/a.pak" == path && "1000-123" == revision && 0 == reader.GetRemaining() );
+            for ( UInt32 cut=0; cut<buffer.GetDataSize(); ++cut )
+            {
+                DRN::CDRNWireReader shortReader( buffer.GetConstBufferPtr(), cut );
+                ASSERT_FALSE( DRN::CDRNNamespaceCodec::ReadOpenArchiveRequest( shortReader, id, share, path, revision ) );
+            }
+        }
+        {
+            CORE::CDynamicBuffer buffer;
+            DRN::CDRNWireWriter writer( buffer );
+            DRN::CDRNNamespaceCodec::WriteCloseArchiveRequest( writer, 92, "packs", "a.pak" );
+            UInt32 id = 0;
+            CORE::CString share, path;
+            DRN::CDRNWireReader reader( buffer );
+            REQUIRE_TRUE( DRN::CDRNNamespaceCodec::ReadCloseArchiveRequest( reader, id, share, path ) );
+            ASSERT_TRUE( 92 == id && "packs" == share && "a.pak" == path && 0 == reader.GetRemaining() );
+            for ( UInt32 cut=0; cut<buffer.GetDataSize(); ++cut )
+            {
+                DRN::CDRNWireReader shortReader( buffer.GetConstBufferPtr(), cut );
+                ASSERT_FALSE( DRN::CDRNNamespaceCodec::ReadCloseArchiveRequest( shortReader, id, share, path ) );
+            }
+            UInt32 peeked = 0;
+            ASSERT_TRUE( DRN::CDRNNamespaceCodec::PeekRequestId( buffer.GetConstBufferPtr(), buffer.GetDataSize(), peeked ) && 92 == peeked );
+        }
+        {
+            // the entry of an answer: the flags of the file survive, the name is not part of it
+            DRN::CDRNNamespaceEntry entry;
+            entry.name = "ignored.pak";
+            entry.kind = DRN::DRN_NS_KIND_FILE;
+            entry.size = 4096;
+            entry.modifiedUtcMs = 1700000000123ULL;
+            entry.flags = DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE | DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN;
+            entry.revision = "4096-1700000000123";
+            CORE::CDynamicBuffer buffer;
+            DRN::CDRNWireWriter writer( buffer );
+            DRN::CDRNNamespaceCodec::WriteArchiveBody( writer, entry );
+            DRN::CDRNWireReader reader( buffer );
+            DRN::CDRNNamespaceEntry read;
+            REQUIRE_TRUE( DRN::CDRNNamespaceCodec::ReadArchiveBody( reader, read ) );
+            ASSERT_TRUE( read.name.IsNULLOrEmpty() && read.IsFile() && 4096 == read.size && 1700000000123ULL == read.modifiedUtcMs && entry.revision == read.revision && 0 == reader.GetRemaining() );
+            ASSERT_TRUE( 0x30 == ( read.flags & 0x30 ) && DRN::DRN_RESSTATUS_OK == read.status );
+            for ( UInt32 cut=0; cut<buffer.GetDataSize(); ++cut )
+            {
+                DRN::CDRNWireReader shortReader( buffer.GetConstBufferPtr(), cut );
+                DRN::CDRNNamespaceEntry cutEntry;
+                ASSERT_FALSE( DRN::CDRNNamespaceCodec::ReadArchiveBody( shortReader, cutEntry ) );
+            }
+
+            // a status of a later version in an answer header is an error of the serving side, not a crash
+            CORE::CDynamicBuffer answer;
+            DRN::CDRNWireWriter answerWriter( answer );
+            DRN::CDRNNamespaceCodec::WriteAnswerHeader( answerWriter, 5, DRN::DRN_RES_NS_OPEN_ARCHIVE, DRN::DRN_RESSTATUS_LIMIT_REACHED, "full" );
+            DRN::CDRNWireReader answerReader( answer );
+            UInt32 answerId = 0, kind = 0;
+            DRN::TDRNResourceStatus status = DRN::DRN_RESSTATUS_OK;
+            CORE::CString message;
+            REQUIRE_TRUE( DRN::CDRNNamespaceCodec::ReadAnswerHeader( answerReader, answerId, kind, status, message ) );
+            ASSERT_TRUE( 5 == answerId && DRN::DRN_RES_NS_OPEN_ARCHIVE == kind && DRN::DRN_RESSTATUS_LIMIT_REACHED == status && "full" == message );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Archives: a share over a file system access that opens archives announces it, shows the state in the flags of STAT and LIST, opens and closes a file as a folder with the lease of the member, and tells every refusal of the file system access apart" )
+    try
+    {
+        CORE::CString root = TestDirectory( "archives" );
+        MakeArchiveTree( root );
+        CArchiveFileSystem* fileSystem = GUCEF_NEW CArchiveFileSystem();
+        CORE::TFileSystemAccessPtr fileSystemPtr = fileSystem->CreateSharedPtr();
+        CNsFixture fixture( "ns_arch1" );
+        REQUIRE_TRUE( fixture.Start() );
+        REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+        DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+        const CORE::CString owner = "peer:" + CORE::ToString( LocalPeerOf( fixture.group[ 1 ] ) );
+        const UInt32 stateMask = DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE | DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN;
+
+        DRN::CDRNNamespaceInfo info;
+        REQUIRE_TRUE( client.Negotiate( info ).IsOk() );
+        ASSERT_TRUE( 0 != ( info.capabilities & DRN::DRN_NS_CAP_OPEN_ARCHIVE ) );
+        GUCEF::vector< DRN::CDRNNamespaceShareInfo > shares;
+        REQUIRE_TRUE( client.Shares( shares ).IsOk() && 1 == shares.size() );
+        ASSERT_TRUE( shares[ 0 ].CanOpenArchives() && shares[ 0 ].CanList() && shares[ 0 ].CanStat() && shares[ 0 ].IsReadOnly() );
+
+        // what STAT and LIST say before anything is open
+        TStrings paths;
+        paths.push_back( "a.pak" ); paths.push_back( "plain.bin" ); paths.push_back( "dir.pak" ); paths.push_back( "sub" );
+        TEntries stats;
+        REQUIRE_TRUE( client.Stat( "packs", paths, TStrings(), stats ).IsOk() && 4 == stats.size() );
+        ASSERT_TRUE( DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE == ( stats[ 0 ].flags & stateMask ) );
+        ASSERT_TRUE( 0 == ( stats[ 1 ].flags & stateMask ) && 0 == ( stats[ 2 ].flags & stateMask ) && 0 == ( stats[ 3 ].flags & stateMask ) );
+        TEntries entries;
+        CORE::CString dirRevision;
+        bool changed = false;
+        REQUIRE_TRUE( client.ListAll( "packs", "", entries, dirRevision, changed ).IsOk() );
+        const DRN::CDRNNamespaceEntry* listed = FindEntry( entries, "a.pak" );
+        REQUIRE_TRUE( GUCEF_NULL != listed );
+        ASSERT_TRUE( DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE == ( listed->flags & stateMask ) && listed->revision == stats[ 0 ].revision );
+        ASSERT_TRUE( GUCEF_NULL != FindEntry( entries, "plain.bin" ) && 0 == ( FindEntry( entries, "plain.bin" )->flags & stateMask ) );
+        ASSERT_TRUE( GUCEF_NULL != FindEntry( entries, "dir.pak" ) && 0 == ( FindEntry( entries, "dir.pak" )->flags & stateMask ) );
+        ASSERT_TRUE( GUCEF_NULL != FindEntry( entries, "sub" ) && 0 == ( FindEntry( entries, "sub" )->flags & stateMask ) );
+        const CORE::CString revision = stats[ 0 ].revision;
+
+        // open it: the entry says so, the member holds a lease
+        DRN::CDRNNamespaceEntry entry;
+        DRN::CDRNNamespaceResult result = client.OpenArchive( "packs", "a.pak", revision, entry );
+        REQUIRE_TRUE( result.IsOk() && DRN::DRN_NSRESULT_OK == result.code );
+        ASSERT_TRUE( entry.IsFile() && "a.pak" == entry.name && revision == entry.revision && stateMask == ( entry.flags & stateMask ) );
+        ASSERT_TRUE( fileSystem->HasLease( "a.pak", owner ) && 1 == fileSystem->GetLeaseCount() && 1 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+
+        // and STAT and LIST show it open, the revision is the same
+        REQUIRE_TRUE( client.Stat( "packs", Strings1( "a.pak" ), TStrings(), stats ).IsOk() );
+        ASSERT_TRUE( stateMask == ( stats[ 0 ].flags & stateMask ) && revision == stats[ 0 ].revision );
+        entries.clear();
+        REQUIRE_TRUE( client.ListAll( "packs", "", entries, dirRevision, changed ).IsOk() );
+        ASSERT_TRUE( GUCEF_NULL != FindEntry( entries, "a.pak" ) && stateMask == ( FindEntry( entries, "a.pak" )->flags & stateMask ) );
+        ASSERT_TRUE( DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE == ( FindEntry( entries, "b.pak" )->flags & stateMask ) );
+
+        // the same member opening it again holds one lease still
+        REQUIRE_TRUE( client.OpenArchive( "packs", "a.pak", CORE::CString::Empty, entry ).IsOk() );
+        ASSERT_TRUE( 1 == fileSystem->GetLeaseCount() && 1 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+
+        // another revision than the one the member saw is refused before anything is asked of the file system access
+        const UInt32 opensBefore = fileSystem->GetOpens();
+        result = client.OpenArchive( "packs", "b.pak", "1-1", entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_CHANGED == result.code && DRN::DRN_RESSTATUS_CHANGED == result.status );
+        ASSERT_TRUE( opensBefore == fileSystem->GetOpens() );
+
+        // close it: the lease is gone, the entry says it is closed
+        result = client.CloseArchive( "packs", "a.pak", entry );
+        REQUIRE_TRUE( result.IsOk() );
+        ASSERT_TRUE( DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE == ( entry.flags & stateMask ) && "a.pak" == entry.name );
+        ASSERT_TRUE( 0 == fileSystem->GetLeaseCount() && 0 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+        REQUIRE_TRUE( client.CloseArchive( "packs", "a.pak", entry ).IsOk() );    // closing what is not open is not an error
+
+        // every refusal of the file system access has a result of its own
+        struct SRefusal { const char* path; DRN::TDRNNamespaceResultCode code; DRN::TDRNResourceStatus status; bool retryable; };
+        const SRefusal refusals[] =
+        {
+            { "plain.bin",   DRN::DRN_NSRESULT_NOT_AN_ARCHIVE,  DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE,  false },
+            { "dir.pak",     DRN::DRN_NSRESULT_NOT_AN_ARCHIVE,  DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE,  false },
+            { "sub",         DRN::DRN_NSRESULT_NOT_AN_ARCHIVE,  DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE,  false },
+            { "broken.pak",  DRN::DRN_NSRESULT_ARCHIVE_DAMAGED, DRN::DRN_RESSTATUS_ARCHIVE_DAMAGED, false },
+            { "full.pak",    DRN::DRN_NSRESULT_LIMIT_REACHED,   DRN::DRN_RESSTATUS_LIMIT_REACHED,   true },
+            { "changed.pak", DRN::DRN_NSRESULT_CHANGED,         DRN::DRN_RESSTATUS_CHANGED,         false },
+            { "busy.pak",    DRN::DRN_NSRESULT_BUSY,            DRN::DRN_RESSTATUS_BUSY,            true },
+            { "nested.pak",  DRN::DRN_NSRESULT_UNSUPPORTED,     DRN::DRN_RESSTATUS_UNSUPPORTED,     false },
+            { "missing.pak", DRN::DRN_NSRESULT_NOT_FOUND,       DRN::DRN_RESSTATUS_NOT_FOUND,       false }
+        };
+        for ( UInt32 i=0; i<sizeof( refusals ) / sizeof( refusals[ 0 ] ); ++i )
+        {
+            result = client.OpenArchive( "packs", refusals[ i ].path, CORE::CString::Empty, entry );
+            ASSERT_TRUE( refusals[ i ].code == result.code && refusals[ i ].status == result.status && refusals[ i ].retryable == result.IsRetryable() && !result.IsOk() );
+        }
+        ASSERT_TRUE( 0 == fileSystem->GetLeaseCount() && 0 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+        ASSERT_TRUE( 0 == client.GetRequestsInFlight() );
+
+        // asynchronous, as STAT is
+        DRN::CDRNNamespaceResponsePtr response;
+        CORE::CFutureResult future = client.OpenArchiveAsync( "packs", "sub/c.pak", CORE::CString::Empty, response );
+        future.Await( 15000 ); REQUIRE_TRUE( future.IsReady() );
+        ASSERT_TRUE( response->result.IsOk() && 1 == response->entries.size() && "sub/c.pak" == response->entries[ 0 ].name && stateMask == ( response->entries[ 0 ].flags & stateMask ) );
+        ASSERT_TRUE( fileSystem->HasLease( "c.pak", owner ) );
+        future = client.CloseArchiveAsync( "packs", "sub/c.pak", response );
+        future.Await( 15000 ); REQUIRE_TRUE( future.IsReady() );
+        ASSERT_TRUE( response->result.IsOk() && 1 == response->entries.size() && DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE == ( response->entries[ 0 ].flags & stateMask ) );
+        ASSERT_TRUE( 0 == fileSystem->GetLeaseCount() );
+        future = client.OpenArchiveAsync( "packs", "broken.pak", CORE::CString::Empty, response );
+        future.Await( 15000 ); REQUIRE_TRUE( future.IsReady() );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_ARCHIVE_DAMAGED == response->result.code && response->entries.empty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Archives: a member opens what the share rules and the listing filter let it see: other files are forbidden, hidden ones are not there, and a member can still close what it opened" )
+    try
+    {
+        CORE::CString root = TestDirectory( "archivepolicy" );
+        MakeArchiveTree( root );
+        CArchiveFileSystem* fileSystem = GUCEF_NEW CArchiveFileSystem();
+        CORE::TFileSystemAccessPtr fileSystemPtr = fileSystem->CreateSharedPtr();
+        CNsFixture fixture( "ns_arch2" );
+        REQUIRE_TRUE( fixture.Start() );
+        REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+        REQUIRE_TRUE( fixture.Server().RegisterProvider( "pubonly", ArchiveProvider( root, fileSystemPtr ), DRN::CDRNResourceShareRules( "pub", DRN::CDRNResourceShareRules::AnyRole ) ) );
+        DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+        CNsPolicy policy;
+        policy.hidden.insert( "hid.pak" );
+        policy.hidden.insert( "hiddendir" );
+        policy.browseDenied.insert( "deny.pak" );
+        fixture.group.nodes[ 0 ]->SetAccessPolicy( &policy );
+        DRN::CDRNNamespaceEntry entry;
+
+        // the share rules: only what lies in the shared subtree
+        DRN::CDRNNamespaceResult result = client.OpenArchive( "pubonly", "a.pak", CORE::CString::Empty, entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_ACCESS_DENIED == result.code && DRN::DRN_RESSTATUS_FORBIDDEN == result.status );
+        result = client.OpenArchive( "pubonly", "pub/p.pak", CORE::CString::Empty, entry );
+        ASSERT_TRUE( result.IsOk() && "pub/p.pak" == entry.name );
+        REQUIRE_TRUE( client.CloseArchive( "pubonly", "pub/p.pak", entry ).IsOk() );
+
+        // the listing filter and the browse decision of the policy, before the file system access is asked
+        const UInt32 opensBefore = fileSystem->GetOpens();
+        result = client.OpenArchive( "packs", "hid.pak", CORE::CString::Empty, entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_NOT_FOUND == result.code );
+        result = client.OpenArchive( "packs", "hiddendir/x.pak", CORE::CString::Empty, entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_NOT_FOUND == result.code );
+        result = client.OpenArchive( "packs", "hiddendir", CORE::CString::Empty, entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_NOT_FOUND == result.code );
+        result = client.OpenArchive( "packs", "deny.pak", CORE::CString::Empty, entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_ACCESS_DENIED == result.code );
+        ASSERT_TRUE( opensBefore == fileSystem->GetOpens() && 0 == fileSystem->GetLeaseCount() );
+
+        // what the member opened it can close, also when the file was hidden since
+        REQUIRE_TRUE( client.OpenArchive( "packs", "a.pak", CORE::CString::Empty, entry ).IsOk() );
+        REQUIRE_TRUE( 1 == fileSystem->GetLeaseCount() );
+        policy.hidden.insert( "a.pak" );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_NOT_FOUND == client.OpenArchive( "packs", "a.pak", CORE::CString::Empty, entry ).code );
+        ASSERT_TRUE( client.CloseArchive( "packs", "a.pak", entry ).IsOk() );
+        ASSERT_TRUE( 0 == fileSystem->GetLeaseCount() && 0 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_NOT_FOUND == client.CloseArchive( "packs", "hid.pak", entry ).code );
+
+        // a directory that the policy hides is not told apart from one that does not exist, though the file system access says what it is
+        CDirHidingPolicy dirPolicy;
+        dirPolicy.hiddenDirectory = "dir.pak";
+        fixture.group.nodes[ 0 ]->SetAccessPolicy( &dirPolicy );
+        result = client.OpenArchive( "packs", "dir.pak", CORE::CString::Empty, entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_NOT_FOUND == result.code && DRN::DRN_RESSTATUS_NOT_FOUND == result.status );
+        result = client.OpenArchive( "packs", "sub", CORE::CString::Empty, entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_NOT_AN_ARCHIVE == result.code );
+        fixture.group.nodes[ 0 ]->SetAccessPolicy( GUCEF_NULL );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Archives: a share without the capability is UNSUPPORTED at once with nothing on the wire, the serving side refuses what a client would not send, and an unknown share is NO_SUCH_SHARE" )
+    try
+    {
+        CORE::CString root = TestDirectory( "archivecaps" );
+        MakeArchiveTree( root );
+        CArchiveFileSystem* fileSystem = GUCEF_NEW CArchiveFileSystem();
+        CORE::TFileSystemAccessPtr fileSystemPtr = fileSystem->CreateSharedPtr();
+        CNsFixture fixture( "ns_arch3" );
+        REQUIRE_TRUE( fixture.Start() );
+        REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+        REQUIRE_TRUE( fixture.Server().RegisterProvider( "plainshare", NsProvider( root ), ShareAll() ) );
+        DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+        GUCEF::vector< DRN::CDRNNamespaceShareInfo > shares;
+        REQUIRE_TRUE( client.Shares( shares ).IsOk() && 2 == shares.size() );
+        for ( UInt32 i=0; i<shares.size(); ++i )
+            ASSERT_TRUE( ( "packs" == shares[ i ].name ) == shares[ i ].CanOpenArchives() );
+
+        // a share on a file system access that does not open archives: no flags, no capability, nothing sent
+        TEntries stats;
+        REQUIRE_TRUE( client.Stat( "plainshare", Strings1( "a.pak" ), TStrings(), stats ).IsOk() );
+        ASSERT_TRUE( 0 == ( stats[ 0 ].flags & ( DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE | DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN ) ) );
+        const UInt64 madeBefore = fixture.Member().GetStats().namespaceRequestsMade;
+        DRN::CDRNNamespaceEntry entry;
+        DRN::CDRNNamespaceResult result = client.OpenArchive( "plainshare", "a.pak", CORE::CString::Empty, entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_UNSUPPORTED == result.code && DRN::DRN_RESSTATUS_UNSUPPORTED == result.status && !result.message.IsNULLOrEmpty() );
+        result = client.CloseArchive( "plainshare", "a.pak", entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_UNSUPPORTED == result.code );
+        ASSERT_TRUE( madeBefore == fixture.Member().GetStats().namespaceRequestsMade );
+        DRN::CDRNNamespaceResponsePtr response;
+        CORE::CFutureResult future = client.OpenArchiveAsync( "plainshare", "a.pak", CORE::CString::Empty, response );
+        future.Await( 15000 ); REQUIRE_TRUE( future.IsReady() );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_UNSUPPORTED == response->result.code && madeBefore == fixture.Member().GetStats().namespaceRequestsMade );
+
+        // a share that does not exist: the member asks, the serving side answers
+        result = client.OpenArchive( "nosuchshare", "a.pak", CORE::CString::Empty, entry );
+        ASSERT_TRUE( DRN::DRN_NSRESULT_NO_SUCH_SHARE == result.code );
+
+        // requests as a client that does not follow the rules would send them
+        struct SForged { const char* share; const char* path; const char* revision; DRN::TDRNResourceStatus status; };
+        CORE::CString longRevision;
+        for ( UInt32 i=0; i<300; ++i )
+            longRevision += "r";
+        const SForged forged[] =
+        {
+            { "plainshare", "a.pak",    "",                       DRN::DRN_RESSTATUS_UNSUPPORTED },
+            { "nosuchshare", "a.pak",   "",                       DRN::DRN_RESSTATUS_NO_SUCH_PROVIDER },
+            { "packs",      "",         "",                       DRN::DRN_RESSTATUS_INVALID_NAME },
+            { "packs",      "../a.pak", "",                       DRN::DRN_RESSTATUS_INVALID_NAME },
+            { "packs",      "/a.pak",   "",                       DRN::DRN_RESSTATUS_INVALID_NAME },
+            { "packs",      "a.pak",    longRevision.C_String(),  DRN::DRN_RESSTATUS_PROTOCOL_ERROR },
+            { "packs",      "a.pak",    "",                       DRN::DRN_RESSTATUS_OK }
+        };
+        const UInt64 malformedBefore = fixture.Server().GetStats().namespaceMalformed;
+        for ( UInt32 i=0; i<sizeof( forged ) / sizeof( forged[ 0 ] ); ++i )
+        {
+            UInt32 id = fixture.Member().GetNextNamespaceRequestId();
+            CORE::CDynamicBuffer body;
+            DRN::CDRNWireWriter writer( body );
+            DRN::CDRNNamespaceCodec::WriteOpenArchiveRequest( writer, id, forged[ i ].share, forged[ i ].path, forged[ i ].revision );
+            CORE::CString message;
+            CORE::CDynamicBuffer answer;
+            ASSERT_TRUE( forged[ i ].status == fixture.Member().CallNamespace( fixture.serverPeer, DRN::DRN_RES_NS_OPEN_ARCHIVE, id, body, 10000, message, answer ) );
+        }
+        {
+            UInt32 id = fixture.Member().GetNextNamespaceRequestId();
+            CORE::CDynamicBuffer body;
+            DRN::CDRNWireWriter writer( body );
+            DRN::CDRNNamespaceCodec::WriteCloseArchiveRequest( writer, id, "plainshare", "a.pak" );
+            CORE::CString message;
+            CORE::CDynamicBuffer answer;
+            ASSERT_TRUE( DRN::DRN_RESSTATUS_UNSUPPORTED == fixture.Member().CallNamespace( fixture.serverPeer, DRN::DRN_RES_NS_CLOSE_ARCHIVE, id, body, 10000, message, answer ) );
+        }
+        {
+            UInt32 id = fixture.Member().GetNextNamespaceRequestId();
+            CORE::CDynamicBuffer body;
+            DRN::CDRNWireWriter writer( body );
+            writer.WriteVarUInt32( id );
+            CORE::CString message;
+            CORE::CDynamicBuffer answer;
+            ASSERT_TRUE( DRN::DRN_RESSTATUS_PROTOCOL_ERROR == fixture.Member().CallNamespace( fixture.serverPeer, DRN::DRN_RES_NS_OPEN_ARCHIVE, id, body, 10000, message, answer ) );
+            ASSERT_TRUE( fixture.Server().GetStats().namespaceMalformed == malformedBefore + 2 );
+        }
+        // the one that was fine holds a lease, which goes with the member
+        ASSERT_TRUE( 1 == fileSystem->GetLeaseCount() );
+        REQUIRE_TRUE( client.CloseArchive( "packs", "a.pak", entry ).IsOk() );
+        ASSERT_TRUE( 0 == fileSystem->GetLeaseCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Archives: a node below protocol 2.4 gets nothing on the wire from a requester, answers a request that arrives anyway UNSUPPORTED without closing the link, and announces no capability" )
+    try
+    {
+        CORE::CString root = TestDirectory( "archiveold" );
+        MakeArchiveTree( root );
+        CArchiveFileSystem* fileSystem = GUCEF_NEW CArchiveFileSystem();
+        CORE::TFileSystemAccessPtr fileSystemPtr = fileSystem->CreateSharedPtr();
+        {
+            // both nodes speak 2.3: the namespace works, the archives are not part of it
+            CNsFixture fixture( "ns_arch_old" );
+            fixture.group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_MINOR_NAMESPACE;
+            REQUIRE_TRUE( fixture.Start() );
+            REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+            DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+            DRN::CDRNNamespaceInfo info;
+            REQUIRE_TRUE( client.Negotiate( info ).IsOk() );
+            ASSERT_TRUE( 0 == ( info.capabilities & DRN::DRN_NS_CAP_OPEN_ARCHIVE ) );
+            GUCEF::vector< DRN::CDRNNamespaceShareInfo > shares;
+            REQUIRE_TRUE( client.Shares( shares ).IsOk() && 1 == shares.size() );
+            ASSERT_FALSE( shares[ 0 ].CanOpenArchives() );
+
+            const UInt64 madeBefore = fixture.Member().GetStats().namespaceRequestsMade;
+            const UInt64 servedBefore = fixture.Server().GetStats().namespaceRequestsServed + fixture.Server().GetStats().namespaceRequestsRefused;
+            DRN::CDRNNamespaceEntry entry;
+            DRN::CDRNNamespaceResult result = client.OpenArchive( "packs", "a.pak", CORE::CString::Empty, entry );
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNSUPPORTED == result.code && DRN::DRN_RESSTATUS_UNSUPPORTED == result.status );
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNSUPPORTED == client.CloseArchive( "packs", "a.pak", entry ).code );
+            ASSERT_TRUE( madeBefore == fixture.Member().GetStats().namespaceRequestsMade );
+            PumpFor( 100 );
+            ASSERT_TRUE( servedBefore == fixture.Server().GetStats().namespaceRequestsServed + fixture.Server().GetStats().namespaceRequestsRefused );
+
+            // a node that sends without asking: answered, nothing opened, nothing closed
+            UInt32 id = fixture.Member().GetNextNamespaceRequestId();
+            CORE::CDynamicBuffer body;
+            DRN::CDRNWireWriter writer( body );
+            DRN::CDRNNamespaceCodec::WriteOpenArchiveRequest( writer, id, "packs", "a.pak", CORE::CString::Empty );
+            {
+                MT::CScopeMutex lock( fixture.group[ 1 ].GetNode().GetLock() );
+                DRN::CDRNPeerLinkPtr link = fixture.group[ 1 ].GetLinkToMember( fixture.serverPeer );
+                REQUIRE_TRUE( !link.IsNULL() );
+                REQUIRE_TRUE( link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_RESOURCE, DRN::DRN_RES_NS_OPEN_ARCHIVE, body.GetConstBufferPtr(), writer.GetOffset() ) );
+            }
+            PumpFor( 300 );
+            ASSERT_TRUE( fixture.Server().GetStats().namespaceRequestsRefused >= 1 );
+            ASSERT_TRUE( 0 == fileSystem->GetOpens() && 0 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+            ASSERT_TRUE( 0 == fixture.group[ 0 ].GetNode().GetUnhandledMessageCount() && 0 == fixture.group[ 1 ].GetNode().GetUnhandledMessageCount() );
+            MT::CScopeMutex lock( fixture.group[ 1 ].GetNode().GetLock() );
+            DRN::CDRNPeerLinkPtr link = fixture.group[ 1 ].GetLinkToMember( fixture.serverPeer );
+            ASSERT_TRUE( !link.IsNULL() && link->IsOperational() );
+        }
+        {
+            // the server is on 2.3, the requester on 2.4: it learns that from the link and sends nothing, not even a hello
+            CNsFixture fixture( "ns_arch_mixed" );
+            fixture.group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_MINOR_NAMESPACE;
+            REQUIRE_TRUE( fixture.group.Start( 1 ) );
+            fixture.group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_VERSION_MINOR;
+            REQUIRE_TRUE( fixture.group.AddMember() );
+            fixture.serverPeer = LocalPeerOf( fixture.group[ 0 ] );
+            REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+            DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+            DRN::CDRNNamespaceEntry entry;
+            DRN::CDRNNamespaceResult result = client.OpenArchive( "packs", "a.pak", CORE::CString::Empty, entry );
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNSUPPORTED == result.code && DRN::DRN_RESSTATUS_UNSUPPORTED == result.status && !result.message.IsNULLOrEmpty() );
+            DRN::CDRNNamespaceResponsePtr response;
+            CORE::CFutureResult future = client.CloseArchiveAsync( "packs", "a.pak", response );
+            future.Await( 15000 ); REQUIRE_TRUE( future.IsReady() );
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNSUPPORTED == response->result.code );
+            ASSERT_TRUE( 0 == fixture.Member().GetStats().namespaceRequestsMade && 0 == fileSystem->GetOpens() );
+
+            // the same requester still browses: the namespace of 2.3 is intact
+            DRN::CDRNNamespaceInfo info;
+            ASSERT_TRUE( client.Negotiate( info ).IsOk() && 0 == ( info.capabilities & DRN::DRN_NS_CAP_OPEN_ARCHIVE ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Archives: the archives a member opened are given up when its link drops, when the session closes, and when it goes while its open is still under way" )
+    try
+    {
+        CORE::CString root = TestDirectory( "archivedrop" );
+        MakeArchiveTree( root );
+        CArchiveFileSystem* fileSystem = GUCEF_NEW CArchiveFileSystem();
+        CORE::TFileSystemAccessPtr fileSystemPtr = fileSystem->CreateSharedPtr();
+        const CORE::CString namesToHold[] = { "a.pak", "b.pak" };
+        {
+            // the member's link drops
+            CNsFixture fixture( "ns_drop1" );
+            REQUIRE_TRUE( fixture.Start() );
+            REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+            DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+            const CORE::CString owner = "peer:" + CORE::ToString( LocalPeerOf( fixture.group[ 1 ] ) );
+            DRN::CDRNNamespaceEntry entry;
+            for ( UInt32 i=0; i<2; ++i )
+                REQUIRE_TRUE( client.OpenArchive( "packs", namesToHold[ i ], CORE::CString::Empty, entry ).IsOk() );
+            ASSERT_TRUE( 2 == fileSystem->GetLeaseCount() && 2 == fixture.Server().GetArchiveLeaseCount( 0 ) && 2 == fixture.Server().GetArchiveLeaseCount( LocalPeerOf( fixture.group[ 1 ] ) ) );
+            ASSERT_TRUE( fileSystem->HasLease( "a.pak", owner ) && fileSystem->HasLease( "b.pak", owner ) );
+            fixture.group.nodes[ 1 ]->Stop();
+            CLeasesGone gone( *fileSystem );
+            ASSERT_TRUE( PumpUntil( gone, 15000 ) );
+            ASSERT_TRUE( 0 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+        }
+        {
+            // the serving node's session closes
+            CNsFixture fixture( "ns_drop2" );
+            REQUIRE_TRUE( fixture.Start() );
+            REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+            DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+            DRN::CDRNNamespaceEntry entry;
+            REQUIRE_TRUE( client.OpenArchive( "packs", "a.pak", CORE::CString::Empty, entry ).IsOk() );
+            ASSERT_TRUE( 1 == fileSystem->GetLeaseCount() );
+            fixture.group.nodes[ 0 ]->Stop();
+            CLeasesGone gone( *fileSystem );
+            ASSERT_TRUE( PumpUntil( gone, 15000 ) );
+        }
+        {
+            // the share goes while an open is under way: what the open makes is given up, nobody is left to release it
+            fileSystem->m_slowMs = 1500;
+            CNsFixture fixture( "ns_drop3" );
+            REQUIRE_TRUE( fixture.Start() );
+            REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+            DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+            DRN::CDRNNamespaceInfo info;
+            REQUIRE_TRUE( client.Negotiate( info ).IsOk() );
+            GUCEF::vector< DRN::CDRNNamespaceShareInfo > shares;
+            REQUIRE_TRUE( client.Shares( shares ).IsOk() );
+            DRN::CDRNNamespaceResponsePtr response;
+            const UInt32 closesBefore = fileSystem->GetCloses();
+            CORE::CFutureResult future = client.OpenArchiveAsync( "packs", "slow.pak", CORE::CString::Empty, response, 20000 );
+            PumpFor( 300 );
+            ASSERT_TRUE( 1 == fixture.Server().GetNamespaceServingCount( 0 ) );
+            REQUIRE_TRUE( fixture.Server().UnregisterProvider( "packs" ) );
+            future.Await( 20000 );
+            ASSERT_FALSE( response->result.IsOk() );
+            CLeaseGivenUp givenUp( *fileSystem, closesBefore );
+            ASSERT_TRUE( PumpUntil( givenUp, 15000 ) );
+            PumpFor( 500 );
+            ASSERT_TRUE( 0 == fileSystem->GetLeaseCount() && 0 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+            ASSERT_TRUE( fileSystem->GetOpens() >= 1 );
+        }
+        {
+            // the member goes while the open is under way: what is opened is given up, whether before or after its answer was ready
+            fileSystem->m_slowMs = 1500;
+            CNsFixture fixture( "ns_drop4" );
+            REQUIRE_TRUE( fixture.Start() );
+            REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+            DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+            DRN::CDRNNamespaceInfo info;
+            REQUIRE_TRUE( client.Negotiate( info ).IsOk() );
+            GUCEF::vector< DRN::CDRNNamespaceShareInfo > shares;
+            REQUIRE_TRUE( client.Shares( shares ).IsOk() );
+            DRN::CDRNNamespaceResponsePtr response;
+            const UInt32 closesBefore = fileSystem->GetCloses();
+            CORE::CFutureResult future = client.OpenArchiveAsync( "packs", "slow.pak", CORE::CString::Empty, response, 20000 );
+            PumpFor( 300 );
+            ASSERT_TRUE( 1 == fixture.Server().GetNamespaceServingCount( 0 ) );
+            fixture.group.nodes[ 1 ]->Stop();
+            future.Await( 20000 );
+            ASSERT_FALSE( response->result.IsOk() );
+            CLeaseGivenUp givenUp( *fileSystem, closesBefore );
+            ASSERT_TRUE( PumpUntil( givenUp, 15000 ) );
+            PumpFor( 500 );
+            ASSERT_TRUE( 0 == fileSystem->GetLeaseCount() && 0 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+            ASSERT_TRUE( fileSystem->GetOpens() >= 1 );
+        }
     }
     catch ( ... )
     {

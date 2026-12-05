@@ -291,13 +291,16 @@ class CDRNResourceSessionComponent::CResolveJob : public CIDRNResourceIoJob
     CDRNResourceInfo info;
     bool hasTree;
     TTreePtr tree;
+    CORE::CString onBehalfOf;       /**< the member that archives on the way to the name are opened for */
 
-    CResolveJob( void ) : CIDRNResourceIoJob(), provider(), name(), wantTree( false ), status( DRN_RESSTATUS_IO_ERROR ), info(), hasTree( false ), tree() {}
+    CResolveJob( void ) : CIDRNResourceIoJob(), provider(), name(), wantTree( false ), status( DRN_RESSTATUS_IO_ERROR ), info(), hasTree( false ), tree(), onBehalfOf() {}
 
     virtual void Execute( void ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
-        status = provider->Resolve( name, info );
+        status = provider->OpenSubArchivesOnPath( name, false, onBehalfOf );
+        if ( DRN_RESSTATUS_OK == status )
+            status = provider->Resolve( name, info );
         info.name = name;
         if ( DRN_RESSTATUS_OK != status || !wantTree )
             return;
@@ -526,8 +529,9 @@ class CDRNResourceSessionComponent::CNsStatJob : public CIDRNResourceIoJob
     GUCEF::vector< CORE::CString > paths;
     GUCEF::vector< UInt8 > todo;                        /**< 1: ask the provider; 0: the answer is already known */
     GUCEF::vector< CDRNNamespaceEntry > results;
+    CORE::CString onBehalfOf;                           /**< the member that archives on the way to the paths are opened for */
 
-    CNsStatJob( void ) : CIDRNResourceIoJob(), provider(), paths(), todo(), results() {}
+    CNsStatJob( void ) : CIDRNResourceIoJob(), provider(), paths(), todo(), results(), onBehalfOf() {}
 
     virtual void Execute( void ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
@@ -540,7 +544,9 @@ class CDRNResourceSessionComponent::CNsStatJob : public CIDRNResourceIoJob
                 return;
             CDRNNamespaceEntry& entry = results[ i ];
             entry.Clear();
-            TDRNResourceStatus status = provider->Stat( paths[ i ], entry );
+            TDRNResourceStatus status = provider->OpenSubArchivesOnPath( paths[ i ], false, onBehalfOf );
+            if ( DRN_RESSTATUS_OK == status )
+                status = provider->Stat( paths[ i ], entry );
             entry.status = status;
             entry.name = paths[ i ];
         }
@@ -564,22 +570,30 @@ class CDRNResourceSessionComponent::CNsListJob : public CIDRNResourceIoJob
     GUCEF::vector< CDRNNamespaceEntry > entries;
     bool atEnd;
 
-    CNsListJob( void ) : CIDRNResourceIoJob(), provider(), dirName(), ifRevisionNot(), enumerator(), want( 0 ), status( DRN_RESSTATUS_IO_ERROR ), dirEntry(), entries(), atEnd( false ) {}
+    CORE::CString onBehalfOf;                           /**< the member that archives on the way to the directory are opened for */
+
+    CNsListJob( void ) : CIDRNResourceIoJob(), provider(), dirName(), ifRevisionNot(), enumerator(), want( 0 ), status( DRN_RESSTATUS_IO_ERROR ), dirEntry(), entries(), atEnd( false ), onBehalfOf() {}
 
     virtual void Execute( void ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
         if ( enumerator.IsNULL() )
         {
+            status = provider->OpenSubArchivesOnPath( dirName, true, onBehalfOf );
+            if ( DRN_RESSTATUS_OK != status )
+                return;
             status = provider->Stat( dirName, dirEntry );
             if ( DRN_RESSTATUS_OK != status )
                 return;
-            if ( !dirEntry.IsDirectory() )
+            // an archive file lists the content of the archive: its folder is the twin of the file. One that is not open and cannot
+            // be opened on demand is refused by the enumerator
+            if ( !dirEntry.IsDirectory() && !( dirEntry.IsFile() && 0 != ( dirEntry.flags & ( DRN_NS_ENTRYFLAG_SUB_ARCHIVE | DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN ) ) ) )
             {
                 status = DRN_RESSTATUS_NOT_A_DIRECTORY;
                 return;
             }
-            if ( !ifRevisionNot.IsNULLOrEmpty() && ifRevisionNot == dirEntry.revision )
+            // unchanged only for what can be listed as it is: an archive file that is not open is left to the enumerator
+            if ( !ifRevisionNot.IsNULLOrEmpty() && ifRevisionNot == dirEntry.revision && ( dirEntry.IsDirectory() || 0 != ( dirEntry.flags & DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN ) ) )
             {
                 status = DRN_RESSTATUS_UNCHANGED;
                 return;
@@ -602,6 +616,152 @@ class CDRNResourceSessionComponent::CNsListJob : public CIDRNResourceIoJob
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Opens or closes (gives up the lease on) an archive file with a provider. A request whose member is gone before the job
+ *  ended is abandoned: what the job opened is then given up again, by the job when it is still running, by Abandon() when
+ *  it has ended, so that no lease stays behind that nobody can release.
+ */
+class CDRNResourceSessionComponent::CNsArchiveJob : public CIDRNResourceIoJob
+{
+    public:
+
+    CIDRNResourceProviderPtr provider;
+    CORE::CString name;
+    CORE::CString leaseOwner;
+    CORE::CString expectedRevision;
+    CORE::CString threadPoolName;
+    bool open;                                          /**< open the archive, else give up the lease */
+    bool releaseOnPath;                                 /**< not a request of one archive: what was opened on demand for the owner is not counted any more */
+    TDRNResourceStatus status;
+    CDRNNamespaceEntry entry;
+
+    CNsArchiveJob( void )
+        : CIDRNResourceIoJob(), provider(), name(), leaseOwner(), expectedRevision(), threadPoolName(), open( true ), releaseOnPath( false ), status( DRN_RESSTATUS_IO_ERROR ), entry()
+        , m_lock(), m_ended( false ), m_abandoned( false )
+    {GUCEF_TRACE;
+    }
+
+    virtual void Execute( void ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( releaseOnPath )
+        {
+            provider->ReleaseSubArchivesOnPath( leaseOwner );
+            status = DRN_RESSTATUS_OK;
+        }
+        else
+        if ( open )
+        {
+            status = provider->OpenSubArchivesOnPath( name, false, leaseOwner );
+            if ( DRN_RESSTATUS_OK == status )
+                status = provider->OpenSubArchive( name, leaseOwner, expectedRevision, entry );
+        }
+        else
+            status = provider->CloseSubArchive( name, leaseOwner, entry );
+        bool giveUp = false;
+        {
+            MT::CScopeMutex lock( m_lock );
+            m_ended = true;
+            giveUp = m_abandoned && open && DRN_RESSTATUS_OK == status;
+        }
+        if ( giveUp )
+        {
+            CDRNNamespaceEntry ignored;
+            provider->CloseSubArchive( name, leaseOwner, ignored );
+        }
+    }
+
+    /** The member is gone: what the job opened is given up, now when it ended already (on the pool unless 'onThisThread') */
+    void Abandon( bool onThisThread )
+    {GUCEF_TRACE;
+
+        bool giveUp = false;
+        {
+            MT::CScopeMutex lock( m_lock );
+            if ( m_ended )
+                giveUp = open && DRN_RESSTATUS_OK == status;
+            else
+                m_abandoned = true;
+        }
+        if ( giveUp )
+            GiveUpLease( provider, name, leaseOwner, threadPoolName, onThisThread );
+    }
+
+    /** Gives up the lease of an owner on an archive file without waiting for anything: on the pool, or on this thread */
+    static void GiveUpLease( CIDRNResourceProviderPtr provider, const CORE::CString& name, const CORE::CString& leaseOwner,
+                             const CORE::CString& threadPoolName, bool onThisThread )
+    {GUCEF_TRACE;
+
+        if ( !onThisThread )
+        {
+            CNsArchiveJob* job = GUCEF_NEW CNsArchiveJob();
+            CIDRNResourceIoJobPtr jobPtr( job );
+            job->provider = provider;
+            job->name = name;
+            job->leaseOwner = leaseOwner;
+            job->open = false;
+            if ( !CDRNResourceIoTaskConsumer::Queue( threadPoolName, jobPtr ).HasNoFuture() )
+                return;
+        }
+        CDRNNamespaceEntry ignored;
+        provider->CloseSubArchive( name, leaseOwner, ignored );
+    }
+
+    /** Stops counting what was opened on demand for the owner, without waiting for anything: on the pool, or on this thread */
+    static void GiveUpOnPath( CIDRNResourceProviderPtr provider, const CORE::CString& leaseOwner, const CORE::CString& threadPoolName, bool onThisThread )
+    {GUCEF_TRACE;
+
+        if ( !onThisThread )
+        {
+            CNsArchiveJob* job = GUCEF_NEW CNsArchiveJob();
+            CIDRNResourceIoJobPtr jobPtr( job );
+            job->provider = provider;
+            job->leaseOwner = leaseOwner;
+            job->open = false;
+            job->releaseOnPath = true;
+            if ( !CDRNResourceIoTaskConsumer::Queue( threadPoolName, jobPtr ).HasNoFuture() )
+                return;
+        }
+        provider->ReleaseSubArchivesOnPath( leaseOwner );
+    }
+
+    private:
+
+    MT::CMutex m_lock;
+    bool m_ended;
+    bool m_abandoned;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A provider that archives may have been opened on demand with for a member, until its link drops */
+class CDRNResourceSessionComponent::COnDemandUse
+{
+    public:
+
+    UInt32 peerId;
+    CIDRNResourceProviderPtr provider;
+
+    COnDemandUse( void ) : peerId( 0 ), provider() {}
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** An archive file a member opened here, until it closes it or its link drops */
+class CDRNResourceSessionComponent::CArchiveLease
+{
+    public:
+
+    UInt32 peerId;
+    CORE::CString share;
+    CORE::CString path;
+    CIDRNResourceProviderPtr provider;      /**< kept, so that the lease can be given up after the share was unregistered */
+
+    CArchiveLease( void ) : peerId( 0 ), share(), path(), provider() {}
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** A namespace request of a member that a pool job works on */
 class CDRNResourceSessionComponent::CNsServe
 {
@@ -620,10 +780,12 @@ class CDRNResourceSessionComponent::CNsServe
     CORE::CString dir;
     GUCEF::vector< CORE::CString > ifRevisions;                 /**< STAT: per path */
     GUCEF::vector< CDRNNamespaceEntry > presets;                /**< STAT: the paths that were answered without the provider */
+    CNsArchiveJob* archive;                                     /**< OPEN_ARCHIVE, CLOSE_ARCHIVE: the job (held by 'job'), until its answer was taken */
+    CORE::CString path;                                         /**< OPEN_ARCHIVE, CLOSE_ARCHIVE: the file */
 
     CNsServe( void )
         : peerId( 0 ), requestId( 0 ), kind( 0 ), share(), provider(), job(), future( CORE::TASKSTATUS_UNDEFINED ), listing( GUCEF_NULL )
-        , newListing( false ), maxEntries( 0 ), dir(), ifRevisions(), presets()
+        , newListing( false ), maxEntries( 0 ), dir(), ifRevisions(), presets(), archive( GUCEF_NULL ), path()
     {GUCEF_TRACE;
     }
 
@@ -632,6 +794,10 @@ class CDRNResourceSessionComponent::CNsServe
 
         if ( !job.IsNULL() )
             job->RequestStop();
+
+        // the request goes before its answer was taken (the member left): an archive it opened meanwhile is given up
+        if ( GUCEF_NULL != archive )
+            archive->Abandon( false );
     }
 };
 
@@ -666,6 +832,8 @@ CDRNResourceSessionComponent::CDRNResourceSessionComponent( CDRNSession& session
     , m_nsBuffer()
     , m_nsListings()
     , m_nsServing()
+    , m_archiveLeases()
+    , m_onDemandUses()
     , m_nsPending()
     , m_nextNsListingId( 1 )
     , m_nextNsRequestId( 1 )
@@ -694,6 +862,7 @@ CDRNResourceSessionComponent::~CDRNResourceSessionComponent()
         GUCEF_DELETE m_handles[ i ];
     m_handles.clear();
     DropNamespaceOf( 0, true );
+    ReleaseArchiveLeasesOf( 0, true, true );
     FailNamespaceRequestsOf( 0, true, DRN_RESSTATUS_LINK_LOST, "the session is gone" );
     m_treeQueue.clear();
     for ( TProviderMap::iterator i=m_providers.begin(); i!=m_providers.end(); ++i )
@@ -1023,8 +1192,13 @@ CDRNResourceSessionComponent::GetUsableLink( UInt32 peerId, TDRNResourceStatus& 
     if ( link->GetRemoteProtocolMinor() < minimumMinor )
     {
         status = DRN_RESSTATUS_UNSUPPORTED;
-        why = DRN_PROTOCOL_MINOR_RESOURCE == minimumMinor ? "the member's node has no resource transfers (protocol 2." + CORE::ToString( (UInt32) link->GetRemoteProtocolMinor() ) + ")"
-                                                          : "the member's node has no namespace operations (protocol 2." + CORE::ToString( (UInt32) link->GetRemoteProtocolMinor() ) + ")";
+        if ( DRN_PROTOCOL_MINOR_RESOURCE == minimumMinor )
+            why = "the member's node has no resource transfers (protocol 2." + CORE::ToString( (UInt32) link->GetRemoteProtocolMinor() ) + ")";
+        else
+        if ( DRN_PROTOCOL_MINOR_OPEN_ARCHIVE == minimumMinor )
+            why = "the member's node cannot open archives as folders (protocol 2." + CORE::ToString( (UInt32) link->GetRemoteProtocolMinor() ) + ")";
+        else
+            why = "the member's node has no namespace operations (protocol 2." + CORE::ToString( (UInt32) link->GetRemoteProtocolMinor() ) + ")";
         return CDRNPeerLinkPtr();
     }
     if ( !link->IsProtected() && !m_settings.allowUnprotectedLinks )
@@ -1262,6 +1436,7 @@ CDRNResourceSessionComponent::Reset( void )
     // under the node lock, as the bulk transfers: the transfers of an earlier run go with the component
     DropHandlesOf( 0, true );
     DropNamespaceOf( 0, true );
+    ReleaseArchiveLeasesOf( 0, true, false );
     FailNamespaceRequestsOf( 0, true, DRN_RESSTATUS_LINK_LOST, "a new run of the session" );
     FailTransfersOf( 0, true, DRN_RESSTATUS_LINK_LOST, "a new run of the session" );
     LoseClientHandles( 0, true, DRN_RESSTATUS_LINK_LOST, "a new run of the session" );
@@ -1281,6 +1456,7 @@ CDRNResourceSessionComponent::OnMemberLeft( CDRNSession& /* session */, UInt32 p
 
     DropHandlesOf( peerId, false );
     DropNamespaceOf( peerId, false );
+    ReleaseArchiveLeasesOf( peerId, false, false );
     FailNamespaceRequestsOf( peerId, false, DRN_RESSTATUS_LINK_LOST, "the member left" );
     FailTransfersOf( peerId, false, DRN_RESSTATUS_LINK_LOST, "the member left" );
     LoseClientHandles( peerId, false, DRN_RESSTATUS_LINK_LOST, "the member left" );
@@ -1301,6 +1477,7 @@ CDRNResourceSessionComponent::OnSessionClosed( CDRNSession& /* session */ )
 
     DropHandlesOf( 0, true );
     DropNamespaceOf( 0, true );
+    ReleaseArchiveLeasesOf( 0, true, false );
     FailNamespaceRequestsOf( 0, true, DRN_RESSTATUS_LINK_LOST, "the session closed" );
     FailTransfersOf( 0, true, DRN_RESSTATUS_LINK_LOST, "the session closed" );
     LoseClientHandles( 0, true, DRN_RESSTATUS_LINK_LOST, "the session closed" );
@@ -1639,7 +1816,7 @@ CDRNResourceSessionComponent::OnOpen( UInt32 peerId, CDRNPeerLink& link, CDRNWir
         SendInfo( peerId, handleId, DRN_RESSTATUS_FORBIDDEN, refusal.IsNULLOrEmpty() ? CORE::CString( "not shared with this member" ) : refusal, GUCEF_NULL );
         return;
     }
-    if ( IsHiddenByPolicy( peerId, auth, providerName, name, false ) )
+    if ( IsHiddenByPolicy( peerId, auth, providerName, name, false ) || !MayPassThroughArchives( peerId, auth, entry.rules, providerName, name, false ) )
     {
         // an entry the policy hides does not exist for this member
         SendInfo( peerId, handleId, DRN_RESSTATUS_NOT_FOUND, "no such resource", GUCEF_NULL );
@@ -1660,6 +1837,7 @@ CDRNResourceSessionComponent::OnOpen( UInt32 peerId, CDRNPeerLink& link, CDRNWir
     job->provider = entry.provider;
     job->name = name;
     job->wantTree = handle->wantTree;
+    job->onBehalfOf = NoteOnDemandUse( peerId, entry.provider );
     handle->job = CIDRNResourceIoJobPtr( job );
     handle->future = CDRNResourceIoTaskConsumer::Queue( m_settings.threadPoolName, handle->job, m_session->GetNode().GetWorkPulseGenerator() );
     if ( handle->future.HasNoFuture() )
@@ -2927,7 +3105,8 @@ CDRNResourceSessionComponent::OnNamespaceMessage( UInt32 peerId, CDRNPeerLink& l
     }
     bool isMutation = opcode >= DRN_RES_NS_MUTATION_FIRST && opcode <= DRN_RES_NS_MUTATION_LAST;
     bool isRead = DRN_RES_NS_HELLO == opcode || DRN_RES_NS_SHARES == opcode || DRN_RES_NS_STAT == opcode || DRN_RES_NS_LIST == opcode;
-    if ( !isMutation && !isRead && !( opcode >= DRN_RES_NS_HELLO && opcode < DRN_RES_NS_ANSWER ) && !( opcode >= DRN_RES_NS_RESERVED_FIRST && opcode <= DRN_RES_NS_RESERVED_LAST ) )
+    bool isArchive = DRN_RES_NS_OPEN_ARCHIVE == opcode || DRN_RES_NS_CLOSE_ARCHIVE == opcode;
+    if ( !isMutation && !isRead && !isArchive && !( opcode >= DRN_RES_NS_HELLO && opcode < DRN_RES_NS_ANSWER ) && !( opcode >= DRN_RES_NS_RESERVED_FIRST && opcode <= DRN_RES_NS_RESERVED_LAST ) )
     {
         ++m_stats.droppedMessages;      // the numbers of answers that no side sends to a serving side
         return;
@@ -2944,9 +3123,20 @@ CDRNResourceSessionComponent::OnNamespaceMessage( UInt32 peerId, CDRNPeerLink& l
         RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_UNSUPPORTED, "this node has no namespace operations (protocol below 2.3)" );
         return;
     }
+    if ( isArchive && m_session->GetNode().GetSettings().protocolMinor < DRN_PROTOCOL_MINOR_OPEN_ARCHIVE )
+    {
+        RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_UNSUPPORTED, "this node cannot open archives as folders (protocol below 2.4)" );
+        return;
+    }
     if ( isMutation )
     {
         RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_READ_ONLY, "shares are read-only" );
+        return;
+    }
+    if ( isArchive )
+    {
+        CDRNWireReader archiveReader( message.payload );
+        OnNsArchive( peerId, requestId, opcode, archiveReader );
         return;
     }
     if ( !isRead )
@@ -2988,6 +3178,8 @@ CDRNResourceSessionComponent::OnNsHello( UInt32 peerId, UInt32 requestId, CDRNWi
     CDRNNamespaceInfo info;
     info.version = maxVersion < DRN_NS_VERSION ? maxVersion : DRN_NS_VERSION;
     info.capabilities = DRN_NS_CAP_READ | DRN_NS_CAP_LIST | DRN_NS_CAP_STAT;
+    if ( m_session->GetNode().GetSettings().protocolMinor >= DRN_PROTOCOL_MINOR_OPEN_ARCHIVE )
+        info.capabilities |= DRN_NS_CAP_OPEN_ARCHIVE;
     info.maxStatPaths = 0 != m_settings.maxNamespaceStatPaths ? m_settings.maxNamespaceStatPaths : 256;
     UInt32 fits = ( GetNsAnswerBytes() - NsAnswerHeaderReserve ) / NsStatItemBytes;
     if ( info.maxStatPaths > fits )
@@ -3046,7 +3238,10 @@ CDRNResourceSessionComponent::OnNsShares( UInt32 peerId, UInt32 requestId )
         }
         CDRNNamespaceShareInfo share;
         share.name = entry.name;
-        share.capabilities = DRN_NS_CAP_READ | ( entry.provider->GetNamespaceCapabilities() & ( DRN_NS_CAP_LIST | DRN_NS_CAP_STAT ) );
+        UInt32 shareCaps = DRN_NS_CAP_LIST | DRN_NS_CAP_STAT;
+        if ( m_session->GetNode().GetSettings().protocolMinor >= DRN_PROTOCOL_MINOR_OPEN_ARCHIVE )
+            shareCaps |= DRN_NS_CAP_OPEN_ARCHIVE;
+        share.capabilities = DRN_NS_CAP_READ | ( entry.provider->GetNamespaceCapabilities() & shareCaps );
         share.flags = entry.provider->GetNamespaceFlags() | DRN_NS_SHAREFLAG_READ_ONLY;
         UInt32 shareStat = 0;
         UInt32 sharePage = 0;
@@ -3118,6 +3313,7 @@ CDRNResourceSessionComponent::OnNsStat( UInt32 peerId, UInt32 requestId, CDRNWir
     CNsStatJob* job = GUCEF_NEW CNsStatJob();
     CIDRNResourceIoJobPtr jobPtr( job );
     job->provider = entry.provider;
+    job->onBehalfOf = NoteOnDemandUse( peerId, entry.provider );
     job->paths.resize( count );
     job->todo.resize( count, 0 );
     job->results.resize( count );
@@ -3152,7 +3348,7 @@ CDRNResourceSessionComponent::OnNsStat( UInt32 peerId, UInt32 requestId, CDRNWir
             preset.status = DRN_RESSTATUS_FORBIDDEN;
             continue;
         }
-        if ( IsHiddenByPolicy( peerId, auth, share, path, true ) )
+        if ( IsHiddenByPolicy( peerId, auth, share, path, true ) || !MayPassThroughArchives( peerId, auth, entry.rules, share, path, false ) )
         {
             preset.status = DRN_RESSTATUS_NOT_FOUND;
             continue;
@@ -3298,7 +3494,7 @@ CDRNResourceSessionComponent::OnNsList( UInt32 peerId, UInt32 requestId, CDRNWir
         RefuseNs( peerId, requestId, DRN_RES_NS_LIST, DRN_RESSTATUS_FORBIDDEN, "not shared with this member" );
         return;
     }
-    if ( IsHiddenByPolicy( peerId, auth, share, dir, true ) )
+    if ( IsHiddenByPolicy( peerId, auth, share, dir, true ) || !MayPassThroughArchives( peerId, auth, entry.rules, share, dir, true ) )
     {
         RefuseNs( peerId, requestId, DRN_RES_NS_LIST, DRN_RESSTATUS_NOT_FOUND, "no such directory" );
         return;
@@ -3403,6 +3599,7 @@ CDRNResourceSessionComponent::OnNsList( UInt32 peerId, UInt32 requestId, CDRNWir
     job->provider = entry.provider;
     job->dirName = dir;
     job->ifRevisionNot = ifRevisionNot;
+    job->onBehalfOf = NoteOnDemandUse( peerId, entry.provider );
     job->enumerator = listing->enumerator;
     job->want = want;
     serve->job = CIDRNResourceIoJobPtr( job );
@@ -3460,7 +3657,8 @@ CDRNResourceSessionComponent::CompleteNsList( CNsServe& serve )
     }
     if ( DRN_RESSTATUS_OK != status )
     {
-        const char* text = DRN_RESSTATUS_NOT_FOUND == status ? "no such directory" : DRN_RESSTATUS_NOT_A_DIRECTORY == status ? "not a directory" : "the directory cannot be read";
+        const char* text = DRN_RESSTATUS_NOT_FOUND == status ? "no such directory" : DRN_RESSTATUS_NOT_A_DIRECTORY == status ? "not a directory" :
+                           DRN_RESSTATUS_ARCHIVE_DAMAGED == status ? "the archive is damaged" : DRN_RESSTATUS_LIMIT_REACHED == status ? "too many archives are open" : "the directory cannot be read";
         FinishNsList( serve, status, text, false );
         return;
     }
@@ -3568,6 +3766,287 @@ CDRNResourceSessionComponent::CompleteNsList( CNsServe& serve )
 
 /*-------------------------------------------------------------------------*/
 
+CDRNResourceSessionComponent::CArchiveLease*
+CDRNResourceSessionComponent::FindArchiveLease( UInt32 peerId, const CORE::CString& share, const CORE::CString& path ) const
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_archiveLeases.size(); ++i )
+    {
+        CArchiveLease* lease = m_archiveLeases[ i ];
+        if ( lease->peerId == peerId && lease->share == share && lease->path == path )
+            return lease;
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNResourceSessionComponent::ForgetArchiveLease( UInt32 peerId, const CORE::CString& share, const CORE::CString& path )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_archiveLeases.size(); ++i )
+    {
+        CArchiveLease* lease = m_archiveLeases[ i ];
+        if ( lease->peerId == peerId && lease->share == share && lease->path == path )
+        {
+            m_archiveLeases.erase( m_archiveLeases.begin() + i );
+            GUCEF_DELETE lease;
+            return;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNResourceSessionComponent::ReleaseArchiveLeasesOf( UInt32 peerId, bool allPeers, bool onThisThread )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_archiveLeases.size(); )
+    {
+        CArchiveLease* lease = m_archiveLeases[ i ];
+        if ( !allPeers && lease->peerId != peerId )
+        {
+            ++i;
+            continue;
+        }
+        m_archiveLeases.erase( m_archiveLeases.begin() + i );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNResourceSessionComponent: Member " << lease->peerId << " is gone, giving up the archive \"" << lease->path << "\" of share \"" << lease->share << "\" it had open" );
+        CNsArchiveJob::GiveUpLease( lease->provider, lease->path, CORE::CString( "peer:" ) + CORE::ToString( lease->peerId ), m_settings.threadPoolName, onThisThread );
+        GUCEF_DELETE lease;
+    }
+    for ( UInt32 i=0; i<m_onDemandUses.size(); )
+    {
+        COnDemandUse* use = m_onDemandUses[ i ];
+        if ( !allPeers && use->peerId != peerId )
+        {
+            ++i;
+            continue;
+        }
+        m_onDemandUses.erase( m_onDemandUses.begin() + i );
+        CNsArchiveJob::GiveUpOnPath( use->provider, CORE::CString( "peer:" ) + CORE::ToString( use->peerId ), m_settings.threadPoolName, onThisThread );
+        GUCEF_DELETE use;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDRNResourceSessionComponent::NoteOnDemandUse( UInt32 peerId, const CIDRNResourceProviderPtr& provider )
+{GUCEF_TRACE;
+
+    const CORE::CString owner = CORE::CString( "peer:" ) + CORE::ToString( peerId );
+    CIDRNResourceProviderPtr used( provider );
+    if ( 0 == ( used->GetNamespaceCapabilities() & DRN_NS_CAP_OPEN_ARCHIVE ) )
+        return owner;
+    for ( UInt32 i=0; i<m_onDemandUses.size(); ++i )
+        if ( m_onDemandUses[ i ]->peerId == peerId && m_onDemandUses[ i ]->provider.GetPointerAlways() == used.GetPointerAlways() )
+            return owner;
+    COnDemandUse* use = GUCEF_NEW COnDemandUse();
+    use->peerId = peerId;
+    use->provider = used;
+    m_onDemandUses.push_back( use );
+    return owner;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNResourceSessionComponent::MayPassThroughArchives( UInt32 peerId, const CDRNAuthResult& auth, const CDRNResourceShareRules& rules,
+                                                     const CORE::CString& providerName, const CORE::CString& name, bool includeName )
+{GUCEF_TRACE;
+
+    if ( name.IsNULLOrEmpty() )
+        return true;
+    CIDRNAccessPolicy& policy = m_session->GetNode().GetAccessPolicy();
+
+    // a name on the way that can be that of an archive file (it has a dot) may be opened for the member: it has to be one the member
+    // may open itself, as a file. Asked here, before anything is looked at, so that a refused member causes no open
+    const UInt32 size = NsTextBytes( name );
+    const char* text = name.C_String();
+    bool dot = false;
+    for ( UInt32 i=0; i<=size; ++i )
+    {
+        if ( i < size && '/' != text[ i ] )
+        {
+            dot = dot || '.' == text[ i ];
+            continue;
+        }
+        if ( dot && ( i < size || includeName ) )
+        {
+            CORE::CString passed;
+            passed.Set( text, i );
+            const bool shared = rules.AllowsBrowsing( auth.role, passed );
+            if ( !shared || !policy.MayBrowseResourceAs( peerId, auth, providerName, passed, shared ) ||
+                 !policy.MayListEntryAs( peerId, auth, providerName, passed, false ) )
+                return false;
+        }
+        dot = false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNResourceSessionComponent::OnNsArchive( UInt32 peerId, UInt32 requestId, UInt32 opcode, CDRNWireReader& reader )
+{GUCEF_TRACE;
+
+    const bool open = DRN_RES_NS_OPEN_ARCHIVE == opcode;
+    UInt32 id = 0;
+    CORE::CString share;
+    CORE::CString path;
+    CORE::CString expectedRevision;
+    bool read = open ? CDRNNamespaceCodec::ReadOpenArchiveRequest( reader, id, share, path, expectedRevision )
+                     : CDRNNamespaceCodec::ReadCloseArchiveRequest( reader, id, share, path );
+    if ( !read )
+    {
+        ++m_stats.namespaceMalformed;
+        RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_PROTOCOL_ERROR, "malformed request" );
+        return;
+    }
+    CORE::CString busyWhy;
+    CDRNPeerLimits peerLimits = GetPeerLimits( peerId );
+    if ( IsLimitReached( (UInt32) m_nsServing.size(), m_settings.maxNamespaceRequests, 0 != peerLimits.maxNamespaceRequests ? CountNsServing( peerId ) : 0,
+                         peerLimits.maxNamespaceRequests, "requests under way", busyWhy ) )
+    {
+        RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_BUSY, busyWhy );
+        return;
+    }
+    TProviderMap::iterator p = m_providers.find( share );
+    if ( p == m_providers.end() )
+    {
+        RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_NO_SUCH_PROVIDER, "no such share" );
+        return;
+    }
+    CProviderEntry& entry = *(*p).second;
+    if ( 0 == ( entry.provider->GetNamespaceCapabilities() & DRN_NS_CAP_OPEN_ARCHIVE ) )
+    {
+        RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_UNSUPPORTED, "the share cannot open archives as folders" );
+        return;
+    }
+    if ( path.IsNULLOrEmpty() || !CDRNResourceName::IsValidResourceName( path ) )
+    {
+        RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_INVALID_NAME, "not a valid file name" );
+        return;
+    }
+    if ( NsTextBytes( expectedRevision ) > CDRNNamespaceEntry::MaxRevisionBytes )
+    {
+        ++m_stats.namespaceMalformed;
+        RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_PROTOCOL_ERROR, "malformed request" );
+        return;
+    }
+
+    // what a member may open is what it may see in a listing; a member can always give up what it opened
+    if ( open || GUCEF_NULL == FindArchiveLease( peerId, share, path ) )
+    {
+        const CDRNAuthResult& auth = m_session->GetMemberAuthResult( peerId );
+        bool shared = entry.rules.AllowsBrowsing( auth.role, path );
+        if ( !shared || !m_session->GetNode().GetAccessPolicy().MayBrowseResourceAs( peerId, auth, share, path, shared ) )
+        {
+            RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_FORBIDDEN, "not shared with this member" );
+            return;
+        }
+        if ( IsHiddenByPolicy( peerId, auth, share, path, false ) || ( open && !MayPassThroughArchives( peerId, auth, entry.rules, share, path, false ) ) )
+        {
+            RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_NOT_FOUND, "no such file" );
+            return;
+        }
+    }
+    if ( open )
+        NoteOnDemandUse( peerId, entry.provider );
+
+    CNsArchiveJob* job = GUCEF_NEW CNsArchiveJob();
+    CIDRNResourceIoJobPtr jobPtr( job );
+    job->provider = entry.provider;
+    job->name = path;
+    job->leaseOwner = CORE::CString( "peer:" ) + CORE::ToString( peerId );
+    job->expectedRevision = expectedRevision;
+    job->threadPoolName = m_settings.threadPoolName;
+    job->open = open;
+    CNsServe* serve = GUCEF_NEW CNsServe();
+    serve->peerId = peerId;
+    serve->requestId = requestId;
+    serve->kind = opcode;
+    serve->share = share;
+    serve->path = path;
+    serve->provider = entry.provider;
+    serve->job = jobPtr;
+    serve->archive = job;
+    serve->future = CDRNResourceIoTaskConsumer::Queue( m_settings.threadPoolName, serve->job, m_session->GetNode().GetWorkPulseGenerator() );
+    if ( serve->future.HasNoFuture() )
+    {
+        serve->archive = GUCEF_NULL;
+        GUCEF_DELETE serve;
+        RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_BUSY, "no thread pool to work on" );
+        return;
+    }
+    m_nsServing.push_back( serve );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNResourceSessionComponent::CompleteNsArchive( CNsServe& serve )
+{GUCEF_TRACE;
+
+    CNsArchiveJob* job = serve.archive;
+    serve.archive = GUCEF_NULL;                 // the answer is taken: nothing to give up on the way out
+    const bool open = DRN_RES_NS_OPEN_ARCHIVE == serve.kind;
+    TDRNResourceStatus status = job->status;
+    CDRNNamespaceEntry& entry = job->entry;
+
+    // the lease is the member's from here: kept until it closes it, its link drops or it leaves
+    if ( open && DRN_RESSTATUS_OK == status && GUCEF_NULL == FindArchiveLease( serve.peerId, serve.share, serve.path ) )
+    {
+        CArchiveLease* lease = GUCEF_NEW CArchiveLease();
+        lease->peerId = serve.peerId;
+        lease->share = serve.share;
+        lease->path = serve.path;
+        lease->provider = serve.provider;
+        m_archiveLeases.push_back( lease );
+    }
+    else
+    if ( !open && DRN_RESSTATUS_OK == status )
+    {
+        ForgetArchiveLease( serve.peerId, serve.share, serve.path );
+    }
+
+    if ( DRN_RESSTATUS_OK == status )
+    {
+        if ( NsTextBytes( entry.revision ) > CDRNNamespaceEntry::MaxRevisionBytes || DRN_NS_KIND_FILE != entry.kind )
+            status = DRN_RESSTATUS_IO_ERROR;
+    }
+    else
+    if ( DRN_RESSTATUS_NOT_FOUND != status )
+    {
+        // a refusal that tells what the file is must not tell it of a directory the policy hides
+        const CDRNAuthResult& auth = m_session->GetMemberAuthResult( serve.peerId );
+        if ( IsHiddenByPolicy( serve.peerId, auth, serve.share, serve.path, true ) )
+            status = DRN_RESSTATUS_NOT_FOUND;
+    }
+    if ( DRN_RESSTATUS_OK != status )
+    {
+        CORE::CString why = open ? "the archive could not be opened as a folder" : "the archive could not be closed";
+        if ( DRN_RESSTATUS_NOT_FOUND == status )
+            why = "no such file";
+        RefuseNs( serve.peerId, serve.requestId, serve.kind, status, why );
+        DropNsServe( &serve );
+        return;
+    }
+    ++m_stats.namespaceEntriesServed;
+    m_txBuffer.SetDataSize( 0 );
+    CDRNWireWriter writer( m_txBuffer );
+    CDRNNamespaceCodec::WriteAnswerHeader( writer, serve.requestId, serve.kind, DRN_RESSTATUS_OK, CORE::CString::Empty );
+    CDRNNamespaceCodec::WriteArchiveBody( writer, entry );
+    ++m_stats.namespaceRequestsServed;
+    Send( serve.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_RES_NS_ANSWER, m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
+    DropNsServe( &serve );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNResourceSessionComponent::TickNamespace( UInt64 nowMs )
 {GUCEF_TRACE;
@@ -3580,6 +4059,9 @@ CDRNResourceSessionComponent::TickNamespace( UInt64 nowMs )
             UInt32 before = (UInt32) m_nsServing.size();
             if ( DRN_RES_NS_STAT == serve->kind )
                 CompleteNsStat( *serve );
+            else
+            if ( DRN_RES_NS_OPEN_ARCHIVE == serve->kind || DRN_RES_NS_CLOSE_ARCHIVE == serve->kind )
+                CompleteNsArchive( *serve );
             else
                 CompleteNsList( *serve );
             if ( m_nsServing.size() != before )
@@ -3658,6 +4140,32 @@ class CNamespaceAnswerCondition : public CIDRNWaitCondition
 /*-------------------------------------------------------------------------*/
 
 TDRNResourceStatus
+CDRNResourceSessionComponent::CheckNamespaceCall( UInt32 peerId, UInt8 minimumMinor, CORE::CString& why )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_session->GetNode().GetLock() );
+    TDRNResourceStatus status = DRN_RESSTATUS_OK;
+    GetUsableLink( peerId, status, why, minimumMinor );
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNResourceSessionComponent::GetArchiveLeaseCount( UInt32 peerId ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_session->GetNode().GetLock() );
+    UInt32 count = 0;
+    for ( UInt32 i=0; i<m_archiveLeases.size(); ++i )
+        if ( 0 == peerId || m_archiveLeases[ i ]->peerId == peerId )
+            ++count;
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TDRNResourceStatus
 CDRNResourceSessionComponent::CallNamespace( UInt32 peerId, UInt32 opcode, UInt32 requestId, const CORE::CDynamicBuffer& requestBody,
                                              UInt32 timeoutInMs, CORE::CString& message, CORE::CDynamicBuffer& answerBody )
 {GUCEF_TRACE;
@@ -3674,7 +4182,8 @@ CDRNResourceSessionComponent::CallNamespace( UInt32 peerId, UInt32 opcode, UInt3
     {
         MT::CScopeMutex lock( m_session->GetNode().GetLock() );
         TDRNResourceStatus status = DRN_RESSTATUS_OK;
-        if ( GetUsableLink( peerId, status, message, DRN_PROTOCOL_MINOR_NAMESPACE ).IsNULL() )
+        const UInt8 minimumMinor = DRN_RES_NS_OPEN_ARCHIVE == opcode || DRN_RES_NS_CLOSE_ARCHIVE == opcode ? DRN_PROTOCOL_MINOR_OPEN_ARCHIVE : DRN_PROTOCOL_MINOR_NAMESPACE;
+        if ( GetUsableLink( peerId, status, message, minimumMinor ).IsNULL() )
             return status;
         request = CDRNNamespaceRequestPtr( GUCEF_NEW CDRNNamespaceRequest( peerId, requestId, opcode ) );
         m_nsPending.push_back( request );

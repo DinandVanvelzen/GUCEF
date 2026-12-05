@@ -93,6 +93,14 @@ namespace DRN {
  *  whether a part of a path is a link, so this class cannot refuse such a path (CDRNFileSystemResourceProvider can, for a
  *  directory of the operating system).
  *
+ *  Archive files as folders: when the file system access opens archives in place (IFileSystemAccess::TryOpenSubArchive(); the
+ *  share asks once, with the state of its root, whether the file system access answers anything but NOT_SUPPORTED) the share
+ *  has the capability DRN_NS_CAP_OPEN_ARCHIVE and the entries of its files say, with DRN_NS_ENTRYFLAG_SUB_ARCHIVE and
+ *  DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN, whether the file can be opened as a folder and whether it is open now, from
+ *  TryGetSubArchiveState(), which a file system access answers from memory (one call per file entry of a listing). The lease
+ *  owner of a member is "peer:<member id>", given by the serving side. The revision a member expects is compared with the
+ *  one this class gives its entries (the one on the wire) before the file system access is asked to open anything.
+ *
  *  Thread safe as the provider interface asks: the file system access is called from several pool threads at once.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNFileSystemAccessResourceProvider : public CIDRNResourceProvider
@@ -130,6 +138,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNFileSystemAccessResourceProvider : public CIDRNRe
     virtual void GetNamespaceLimits( UInt32& maxStatPaths, UInt32& maxPageEntries ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual TDRNResourceStatus Stat( const CORE::CString& name, CDRNNamespaceEntry& entry ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TDRNResourceStatus OpenEnumerator( const CORE::CString& dirName, CIDRNNamespaceEnumeratorPtr& enumerator ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TDRNResourceStatus OpenSubArchive( const CORE::CString& name, const CORE::CString& leaseOwner, const CORE::CString& expectedRevision, CDRNNamespaceEntry& entry ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TDRNResourceStatus CloseSubArchive( const CORE::CString& name, const CORE::CString& leaseOwner, CDRNNamespaceEntry& entry ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual TDRNResourceStatus OpenSubArchivesOnPath( const CORE::CString& name, bool includeName, const CORE::CString& onBehalfOf ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void ReleaseSubArchivesOnPath( const CORE::CString& onBehalfOf ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** Entries left out of listings because they are links, or hidden, since this provider was made */
     UInt64 GetSkippedSymlinkCount( void ) const;
@@ -160,6 +174,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNFileSystemAccessResourceProvider : public CIDRNRe
 
     static TDRNResourceStatus StatusOf( CORE::TFileSystemAccessResult result );
 
+    /** The status of an open or close of an archive: the results of the archive operations first, StatusOf() for the rest */
+    static TDRNResourceStatus ArchiveStatusOf( CORE::TFileSystemAccessResult result );
+
+    /** Whether the file system access opens archives as folders: asked once, with the state of the root of the share */
+    bool CanOpenArchives( void ) const;
+
     void CountSkipped( bool symlink ) const;
 
     CORE::TFileSystemAccessPtr m_fileSystem;
@@ -169,6 +189,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNFileSystemAccessResourceProvider : public CIDRNRe
     mutable MT::CMutex m_lock;
     mutable UInt64 m_skippedSymlinks;
     mutable UInt64 m_skippedHidden;
+    mutable Int32 m_archiveSupport;     /**< -1 not asked yet, 0 the file system access has none, 1 it has */
 };
 
 /*-------------------------------------------------------------------------//

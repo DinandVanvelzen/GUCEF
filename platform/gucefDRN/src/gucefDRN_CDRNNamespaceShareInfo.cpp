@@ -70,6 +70,15 @@ CDRNNamespaceShareInfo::CanStat( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CDRNNamespaceShareInfo::CanOpenArchives( void ) const
+{GUCEF_TRACE;
+
+    return 0 != ( capabilities & DRN_NS_CAP_OPEN_ARCHIVE );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDRNNamespaceShareInfo::IsReadOnly( void ) const
 {GUCEF_TRACE;
 

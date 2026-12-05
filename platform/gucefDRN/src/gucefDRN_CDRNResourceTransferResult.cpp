@@ -100,6 +100,9 @@ CDRNResourceTransferResult::StatusToString( TDRNResourceStatus status )
         case DRN_RESSTATUS_ALREADY_EXISTS:      return "ALREADY_EXISTS";
         case DRN_RESSTATUS_NOT_EMPTY:           return "NOT_EMPTY";
         case DRN_RESSTATUS_NO_SPACE:            return "NO_SPACE";
+        case DRN_RESSTATUS_NOT_AN_ARCHIVE:      return "NOT_AN_ARCHIVE";
+        case DRN_RESSTATUS_ARCHIVE_DAMAGED:     return "ARCHIVE_DAMAGED";
+        case DRN_RESSTATUS_LIMIT_REACHED:       return "LIMIT_REACHED";
         default:                                return "UNKNOWN";
     }
 }

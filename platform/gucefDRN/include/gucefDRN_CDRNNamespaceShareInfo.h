@@ -73,6 +73,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNNamespaceShareInfo
 
     bool CanList( void ) const;
     bool CanStat( void ) const;
+    bool CanOpenArchives( void ) const;
     bool IsReadOnly( void ) const;
 };
 

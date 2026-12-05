@@ -106,6 +106,41 @@ CIDRNResourceProvider::OpenEnumerator( const CORE::CString& /* dirName */, CIDRN
     return DRN_RESSTATUS_UNSUPPORTED;
 }
 
+/*-------------------------------------------------------------------------*/
+
+TDRNResourceStatus
+CIDRNResourceProvider::OpenSubArchive( const CORE::CString& /* name */, const CORE::CString& /* leaseOwner */, const CORE::CString& /* expectedRevision */, CDRNNamespaceEntry& /* entry */ )
+{GUCEF_TRACE;
+
+    return DRN_RESSTATUS_UNSUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TDRNResourceStatus
+CIDRNResourceProvider::CloseSubArchive( const CORE::CString& /* name */, const CORE::CString& /* leaseOwner */, CDRNNamespaceEntry& /* entry */ )
+{GUCEF_TRACE;
+
+    return DRN_RESSTATUS_UNSUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TDRNResourceStatus
+CIDRNResourceProvider::OpenSubArchivesOnPath( const CORE::CString& /* name */, bool /* includeName */, const CORE::CString& /* onBehalfOf */ )
+{GUCEF_TRACE;
+
+    return DRN_RESSTATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIDRNResourceProvider::ReleaseSubArchivesOnPath( const CORE::CString& /* onBehalfOf */ )
+{GUCEF_TRACE;
+
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

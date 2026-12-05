@@ -69,6 +69,9 @@ namespace DRN {
  *    TIMEOUT               TIMEOUT
  *    UNSUPPORTED           NOT_SUPPORTED
  *    TOO_LARGE             TOO_LONG
+ *    NOT_AN_ARCHIVE        NOT_AN_ARCHIVE
+ *    ARCHIVE_DAMAGED       ARCHIVE_DAMAGED
+ *    LIMIT_REACHED         REMOTE_CAPLIMIT_RETRY_LATER (like BUSY, but the limit is a count of opened archives)
  *    UNAVAILABLE, CHANGED, INTEGRITY, CURSOR_EXPIRED, WRONG_THREAD, IO_ERROR   FAILED (the proposed UNAVAILABLE, CHANGED,
  *                          INTEGRITY values when the VFS gets them)
  */
@@ -91,7 +94,10 @@ enum TDRNNamespaceResultCode
     DRN_NSRESULT_INTEGRITY          = 14,   /**< the serving side did not follow the protocol, or an answer did not make sense */
     DRN_NSRESULT_WRONG_THREAD       = 15,   /**< a blocking call on a thread that works on the node: it would never be answered */
     DRN_NSRESULT_READ_ONLY          = 16,
-    DRN_NSRESULT_IO_ERROR           = 17    /**< the serving side could not read its file system */
+    DRN_NSRESULT_IO_ERROR           = 17,   /**< the serving side could not read its file system */
+    DRN_NSRESULT_NOT_AN_ARCHIVE     = 18,   /**< OpenArchive(): no archive type of the serving side claims the file */
+    DRN_NSRESULT_ARCHIVE_DAMAGED    = 19,   /**< OpenArchive(): an archive type claims the file but could not load it */
+    DRN_NSRESULT_LIMIT_REACHED      = 20    /**< OpenArchive(): the serving side has as many archives open as it allows: try again later */
 };
 
 /*-------------------------------------------------------------------------//
@@ -117,7 +123,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNNamespaceResult
 
     bool IsUnchanged( void ) const;
 
-    /** BUSY, TIMEOUT and UNAVAILABLE may work later */
+    /** BUSY, LIMIT_REACHED, TIMEOUT and UNAVAILABLE may work later */
     bool IsRetryable( void ) const;
 
     static TDRNNamespaceResultCode CodeFromStatus( TDRNResourceStatus status );

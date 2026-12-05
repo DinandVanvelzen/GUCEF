@@ -126,6 +126,13 @@ class CIDRNPeerLimitPolicy;
  *  member has at most a few listings under way (cursors with a lifetime), and a request that would change a share is
  *  answered READ_ONLY. Provider work runs on the pool. The requesting side is CDRNNamespaceClient.
  *
+ *  Archive files as folders (protocol 2.4): a member can ask for an archive file of a share to be opened as a folder
+ *  (DRN_RES_NS_OPEN_ARCHIVE, CIDRNResourceProvider::OpenSubArchive()) and to give it up again (DRN_RES_NS_CLOSE_ARCHIVE). The
+ *  requests are answered as STAT is: from the pool, in the order of refusals of the other namespace requests, for what the
+ *  share rules and the listing filter let the member see (hidden: NOT_FOUND), on read-only shares too. The component keeps
+ *  which archives each member opened and gives them up when its link drops, when it leaves or when the session closes. The lease
+ *  owner a provider is given is "peer:<member id>".
+ *
  *  Limits (CDRNResourceTransferSettings): the open handles, active reads, namespace requests being worked on and listings under
  *  way each have a server-wide limit (all members together) and a per-member limit, set independently; a request is refused BUSY
  *  when either is reached, and the message names which. Upload rate and read ahead have both tiers too. The per-member values can
@@ -240,8 +247,18 @@ class GUCEF_DRN_EXPORT_CPP CDRNResourceSessionComponent : public CIDRNSessionCom
     TDRNResourceStatus CallNamespace( UInt32 peerId, UInt32 opcode, UInt32 requestId, const CORE::CDynamicBuffer& requestBody,
                                       UInt32 timeoutInMs, CORE::CString& message, CORE::CDynamicBuffer& answerBody );
 
+    /**
+     *  Whether a namespace request that needs the protocol minor 'minimumMinor' (DRN_PROTOCOL_MINOR_NAMESPACE, DRN_PROTOCOL_MINOR_OPEN_ARCHIVE)
+     *  can be sent to the member now: OK, or the status CallNamespace() would answer without sending anything (UNSUPPORTED for
+     *  a node below that minor, LINK_LOST, INSECURE_LINK) with 'why' telling.
+     */
+    TDRNResourceStatus CheckNamespaceCall( UInt32 peerId, UInt8 minimumMinor, CORE::CString& why );
+
     /** Namespace requests of this side waiting for their answer */
     UInt32 GetNamespaceRequestCount( void ) const;
+
+    /** Archive files members hold open as folders on this serving side (a lease each), of one member or of all (peerId 0) */
+    UInt32 GetArchiveLeaseCount( UInt32 peerId ) const;
 
     /** Listings members have under way here (serving side), of one member or of all (peerId 0) */
     UInt32 GetNamespaceListingCount( UInt32 peerId ) const;
@@ -269,6 +286,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNResourceSessionComponent : public CIDRNSessionCom
     class CNsServe;
     class CNsStatJob;
     class CNsListJob;
+    class CNsArchiveJob;
+    class CArchiveLease;
+    class COnDemandUse;
     class CPeerLimitEntry;
 
     typedef CORE::CTSharedPtr< CDRNResourceHashTree, MT::CMutex > TTreePtr;
@@ -280,6 +300,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNResourceSessionComponent : public CIDRNSessionCom
     typedef GUCEF::vector< CDRNResourceHandle* > TClientHandleVector;
     typedef GUCEF::vector< CNsListing* > TNsListingVector;
     typedef GUCEF::vector< CNsServe* > TNsServeVector;
+    typedef GUCEF::vector< CArchiveLease* > TArchiveLeaseVector;
     typedef GUCEF::vector< CDRNNamespaceRequestPtr > TNsPendingVector;
     typedef GUCEF::map< UInt32, CPeerLimitEntry* > TPeerLimitMap;
 
@@ -331,6 +352,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNResourceSessionComponent : public CIDRNSessionCom
     void OnNsShares( UInt32 peerId, UInt32 requestId );
     void OnNsStat( UInt32 peerId, UInt32 requestId, CDRNWireReader& reader );
     void OnNsList( UInt32 peerId, UInt32 requestId, CDRNWireReader& reader );
+    void OnNsArchive( UInt32 peerId, UInt32 requestId, UInt32 opcode, CDRNWireReader& reader );
     void SendNsAnswer( UInt32 peerId, UInt32 requestId, UInt32 kind, TDRNResourceStatus status, const CORE::CString& message );
     void RefuseNs( UInt32 peerId, UInt32 requestId, UInt32 kind, TDRNResourceStatus status, const CORE::CString& message );
     UInt32 GetNsAnswerBytes( void ) const;
@@ -342,6 +364,19 @@ class GUCEF_DRN_EXPORT_CPP CDRNResourceSessionComponent : public CIDRNSessionCom
     void TickNamespace( UInt64 nowMs );
     void CompleteNsStat( CNsServe& serve );
     void CompleteNsList( CNsServe& serve );
+    void CompleteNsArchive( CNsServe& serve );
+    CArchiveLease* FindArchiveLease( UInt32 peerId, const CORE::CString& share, const CORE::CString& path ) const;
+    void ForgetArchiveLease( UInt32 peerId, const CORE::CString& share, const CORE::CString& path );
+
+    /** Gives up the leases of a member (or all): on the pool, or on the calling thread when the component goes away */
+    void ReleaseArchiveLeasesOf( UInt32 peerId, bool allPeers, bool onThisThread );
+
+    /** The name archives opened on demand are counted under for the member, noted so that they stop being counted when its link drops */
+    CORE::CString NoteOnDemandUse( UInt32 peerId, const CIDRNResourceProviderPtr& provider );
+
+    /** Whether every name on the way that can be an archive file is one the member may open; the name itself with 'includeName' */
+    bool MayPassThroughArchives( UInt32 peerId, const CDRNAuthResult& auth, const CDRNResourceShareRules& rules,
+                                 const CORE::CString& providerName, const CORE::CString& name, bool includeName );
     void FinishNsList( CNsServe& serve, TDRNResourceStatus status, const CORE::CString& message, bool unchanged );
     void DropNsServe( CNsServe* serve );
     void DropNsListing( CNsListing* listing );
@@ -392,6 +427,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNResourceSessionComponent : public CIDRNSessionCom
     CORE::CDynamicBuffer m_nsBuffer;        /**< the entries of a page, while the answer is built */
     TNsListingVector m_nsListings;
     TNsServeVector m_nsServing;
+    TArchiveLeaseVector m_archiveLeases;    /**< archive files members opened here: given up when their link drops */
+    GUCEF::vector< COnDemandUse* > m_onDemandUses;  /**< providers that may have opened archives on demand for a member */
     TNsPendingVector m_nsPending;
     UInt32 m_nextNsListingId;
     UInt32 m_nextNsRequestId;

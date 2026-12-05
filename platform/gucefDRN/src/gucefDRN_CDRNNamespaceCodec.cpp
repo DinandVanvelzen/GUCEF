@@ -185,6 +185,47 @@ CDRNNamespaceCodec::ReadListRequest( CDRNWireReader& reader, UInt32& requestId, 
 
 /*-------------------------------------------------------------------------*/
 
+void
+CDRNNamespaceCodec::WriteOpenArchiveRequest( CDRNWireWriter& writer, UInt32 requestId, const CORE::CString& share, const CORE::CString& path, const CORE::CString& expectedRevision )
+{GUCEF_TRACE;
+
+    writer.WriteVarUInt32( requestId );
+    WriteText( writer, share );
+    WriteText( writer, path );
+    WriteText( writer, expectedRevision );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNamespaceCodec::ReadOpenArchiveRequest( CDRNWireReader& reader, UInt32& requestId, CORE::CString& share, CORE::CString& path, CORE::CString& expectedRevision )
+{GUCEF_TRACE;
+
+    return reader.ReadVarUInt32( requestId ) && ReadText( reader, share ) && ReadText( reader, path ) && ReadText( reader, expectedRevision );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNNamespaceCodec::WriteCloseArchiveRequest( CDRNWireWriter& writer, UInt32 requestId, const CORE::CString& share, const CORE::CString& path )
+{GUCEF_TRACE;
+
+    writer.WriteVarUInt32( requestId );
+    WriteText( writer, share );
+    WriteText( writer, path );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNamespaceCodec::ReadCloseArchiveRequest( CDRNWireReader& reader, UInt32& requestId, CORE::CString& share, CORE::CString& path )
+{GUCEF_TRACE;
+
+    return reader.ReadVarUInt32( requestId ) && ReadText( reader, share ) && ReadText( reader, path );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDRNNamespaceCodec::PeekRequestId( const void* body, UInt32 size, UInt32& requestId )
 {GUCEF_TRACE;
@@ -390,6 +431,25 @@ CDRNNamespaceCodec::ReadStatItem( CDRNWireReader& reader, CDRNNamespaceEntry& en
     if ( DRN_RESSTATUS_OK == entry.status )
         return ReadEntryBody( reader, entry );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNNamespaceCodec::WriteArchiveBody( CDRNWireWriter& writer, const CDRNNamespaceEntry& entry )
+{GUCEF_TRACE;
+
+    WriteEntryBody( writer, entry );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNamespaceCodec::ReadArchiveBody( CDRNWireReader& reader, CDRNNamespaceEntry& entry )
+{GUCEF_TRACE;
+
+    entry.status = DRN_RESSTATUS_OK;
+    return ReadEntryBody( reader, entry );
 }
 
 /*-------------------------------------------------------------------------*/

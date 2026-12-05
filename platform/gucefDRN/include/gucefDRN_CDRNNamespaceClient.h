@@ -188,6 +188,21 @@ class GUCEF_DRN_EXPORT_CPP CDRNNamespaceClient
                                  bool& changedDuringListing, UInt32 maxTotalEntries = 1000000, UInt32 pageEntries = 0, UInt32 maxRestarts = 2,
                                  UInt32 timeoutInMs = 0 );
 
+    /**
+     *  Opens the archive file 'path' of a share as a folder on the member (OPEN_ARCHIVE): the member keeps it open for as long
+     *  as this client's member holds it, until CloseArchive() or until its link drops. 'expectedRevision' is empty, or the revision
+     *  of the file the caller saw (an entry's): CHANGED when the file is another revision now. 'entry' is the file as it is now,
+     *  its flags DRN_NS_ENTRYFLAG_SUB_ARCHIVE and DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN say it is open. The results include
+     *  NOT_AN_ARCHIVE, ARCHIVE_DAMAGED, LIMIT_REACHED (retryable), BUSY, NOT_FOUND, ACCESS_DENIED, UNSUPPORTED; nothing is sent to
+     *  a member whose node is below protocol 2.4 or whose share does not announce DRN_NS_CAP_OPEN_ARCHIVE: UNSUPPORTED at once.
+     *  Counts as a STAT for the member's request budget. The first call may ask the member for its limits and its shares.
+     */
+    CDRNNamespaceResult OpenArchive( const CORE::CString& share, const CORE::CString& path, const CORE::CString& expectedRevision,
+                                     CDRNNamespaceEntry& entry, UInt32 timeoutInMs = 0 );
+
+    /** Gives up what OpenArchive() opened (CLOSE_ARCHIVE); OK also when nothing was held. 'entry' is the file as it is now */
+    CDRNNamespaceResult CloseArchive( const CORE::CString& share, const CORE::CString& path, CDRNNamespaceEntry& entry, UInt32 timeoutInMs = 0 );
+
     // asynchronous
 
     CORE::CFutureResult NegotiateAsync( CDRNNamespaceResponsePtr& response, UInt32 timeoutInMs = 0 );
@@ -199,6 +214,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNNamespaceClient
 
     CORE::CFutureResult ListAsync( const CORE::CString& share, const CORE::CString& dir, const CORE::CString& cursor, UInt32 maxEntries,
                                    const CORE::CString& ifRevisionNot, CDRNNamespaceResponsePtr& response, UInt32 timeoutInMs = 0 );
+
+    /** OpenArchive() and CloseArchive() on a pool thread: the response holds the entry as its only 'entries' item when the result is OK */
+    CORE::CFutureResult OpenArchiveAsync( const CORE::CString& share, const CORE::CString& path, const CORE::CString& expectedRevision,
+                                          CDRNNamespaceResponsePtr& response, UInt32 timeoutInMs = 0 );
+
+    CORE::CFutureResult CloseArchiveAsync( const CORE::CString& share, const CORE::CString& path, CDRNNamespaceResponsePtr& response, UInt32 timeoutInMs = 0 );
 
     CORE::CFutureResult ListAllAsync( const CORE::CString& share, const CORE::CString& dir, CDRNNamespaceResponsePtr& response,
                                       UInt32 maxTotalEntries = 1000000, UInt32 pageEntries = 0, UInt32 maxRestarts = 2, UInt32 timeoutInMs = 0 );

@@ -114,9 +114,11 @@ class CDRNNamespaceClient::CState
     CDRNRequestGate requestGate;        /**< STAT and LIST requests under way, within what the member announced */
     CDRNRequestGate listingGate;        /**< ListAll() listings under way, within what the member announced */
     bool selfThrottle;
+    bool haveShares;
+    GUCEF::vector< CDRNNamespaceShareInfo > knownShares;    /**< what the last SHARES answered: the capabilities a share announced */
 
     CState( CDRNSession& s, UInt32 peer ) : session( &s ), peerId( peer ), defaultTimeoutMs( 15000 ), lock(), haveInfo( false ), info(), threadPoolName( CDRNNamespaceClient::DefaultThreadPoolName )
-        , requestGate( 0 ), listingGate( 0 ), selfThrottle( true ) {}
+        , requestGate( 0 ), listingGate( 0 ), selfThrottle( true ), haveShares( false ), knownShares() {}
 
     /** A place among the listings the member allows, kept for as long as the object lives */
     class CListingTurn
@@ -277,6 +279,82 @@ class CDRNNamespaceClient::CState
             }
             shares.push_back( share );
         }
+        MT::CScopeMutex scopeLock( lock );
+        knownShares = shares;
+        haveShares = true;
+        return outcome;
+    }
+
+    /** Whether the member announced the share without the capability to open archives: false when the share is not known (the member answers then) */
+    bool ShareLacksCapability( const CORE::CString& share, UInt32 capability ) const
+    {GUCEF_TRACE;
+
+        MT::CScopeMutex scopeLock( lock );
+        for ( UInt32 i=0; i<knownShares.size(); ++i )
+            if ( knownShares[ i ].name == share )
+                return 0 == ( knownShares[ i ].capabilities & capability );
+        return false;
+    }
+
+    bool IsShareKnown( const CORE::CString& share ) const
+    {GUCEF_TRACE;
+
+        MT::CScopeMutex scopeLock( lock );
+        for ( UInt32 i=0; i<knownShares.size(); ++i )
+            if ( knownShares[ i ].name == share )
+                return true;
+        return false;
+    }
+
+    /**
+     *  OPEN_ARCHIVE or CLOSE_ARCHIVE of a file of a share. Nothing goes on the wire to a member whose node is below protocol 2.4,
+     *  that does not announce the capability, or whose share does not (UNSUPPORTED at once); 'entry' is the file as it is now
+     */
+    CDRNNamespaceResult Archive( bool open, const CORE::CString& share, const CORE::CString& path, const CORE::CString& expectedRevision,
+                                 CDRNNamespaceEntry& entry, UInt32 timeoutInMs )
+    {GUCEF_TRACE;
+
+        entry.Clear();
+        if ( session->GetNode().IsWorkingOnThisThread() )
+            return CDRNNamespaceResult( DRN_NSRESULT_WRONG_THREAD, DRN_RESSTATUS_TIMEOUT, "a blocking call on a thread that works on the node would never be answered" );
+        CORE::CString why;
+        TDRNResourceStatus linkStatus = session->GetResources().CheckNamespaceCall( peerId, DRN_PROTOCOL_MINOR_OPEN_ARCHIVE, why );
+        if ( DRN_RESSTATUS_OK != linkStatus )
+            return MakeResult( linkStatus, why );
+        CDRNNamespaceInfo negotiated;
+        CDRNNamespaceResult outcome = EnsureInfo( negotiated, timeoutInMs );
+        if ( !outcome.IsOk() )
+            return outcome;
+        if ( 0 == ( negotiated.capabilities & DRN_NS_CAP_OPEN_ARCHIVE ) )
+            return CDRNNamespaceResult( DRN_NSRESULT_UNSUPPORTED, DRN_RESSTATUS_UNSUPPORTED, "the member cannot open archives as folders" );
+        if ( !IsShareKnown( share ) )
+        {
+            GUCEF::vector< CDRNNamespaceShareInfo > shares;
+            outcome = Shares( shares, timeoutInMs );
+            if ( !outcome.IsOk() )
+                return outcome;
+        }
+        if ( ShareLacksCapability( share, DRN_NS_CAP_OPEN_ARCHIVE ) )
+            return CDRNNamespaceResult( DRN_NSRESULT_UNSUPPORTED, DRN_RESSTATUS_UNSUPPORTED, "the share cannot open archives as folders" );
+
+        UInt32 id = session->GetResources().GetNextNamespaceRequestId();
+        CORE::CDynamicBuffer body;
+        CDRNWireWriter writer( body );
+        if ( open )
+            CDRNNamespaceCodec::WriteOpenArchiveRequest( writer, id, share, path, expectedRevision );
+        else
+            CDRNNamespaceCodec::WriteCloseArchiveRequest( writer, id, share, path );
+        CORE::CDynamicBuffer answer;
+        outcome = Roundtrip( open ? DRN_RES_NS_OPEN_ARCHIVE : DRN_RES_NS_CLOSE_ARCHIVE, id, body, timeoutInMs, answer, true );
+        if ( !outcome.IsOk() )
+            return outcome;
+        CDRNWireReader reader( answer );
+        if ( !CDRNNamespaceCodec::ReadArchiveBody( reader, entry ) )
+        {
+            entry.Clear();
+            return Malformed( open ? "open archive" : "close archive" );
+        }
+        entry.name = path;
         return outcome;
     }
 
@@ -468,7 +546,7 @@ class CDRNNamespaceClient::CCallJob : public CIDRNResourceIoJob
 {
     public:
 
-    enum TOperation { OP_NEGOTIATE, OP_SHARES, OP_STAT, OP_LIST, OP_LISTALL };
+    enum TOperation { OP_NEGOTIATE, OP_SHARES, OP_STAT, OP_LIST, OP_LISTALL, OP_OPENARCHIVE, OP_CLOSEARCHIVE };
 
     TStatePtr state;
     CDRNNamespaceResponsePtr response;
@@ -501,6 +579,15 @@ class CDRNNamespaceClient::CCallJob : public CIDRNResourceIoJob
             case OP_STAT:       { out.result = state->Stat( share, paths, known, out.entries, timeoutInMs ); break; }
             case OP_LIST:       { out.result = state->List( share, dir, cursor, maxEntries, ifRevisionNot, out.page, timeoutInMs ); break; }
             case OP_LISTALL:    { out.result = state->ListAll( share, dir, out.entries, out.dirRevision, out.changedDuringListing, maxTotalEntries, maxEntries, maxRestarts, timeoutInMs ); break; }
+            case OP_OPENARCHIVE:
+            case OP_CLOSEARCHIVE:
+            {
+                CDRNNamespaceEntry entry;
+                out.result = state->Archive( OP_OPENARCHIVE == operation, share, dir, ifRevisionNot, entry, timeoutInMs );
+                if ( out.result.IsOk() )
+                    out.entries.push_back( entry );
+                break;
+            }
             default:            { break; }
         }
     }
@@ -765,6 +852,25 @@ CDRNNamespaceClient::ListAll( const CORE::CString& share, const CORE::CString& d
 
 /*-------------------------------------------------------------------------*/
 
+CDRNNamespaceResult
+CDRNNamespaceClient::OpenArchive( const CORE::CString& share, const CORE::CString& path, const CORE::CString& expectedRevision,
+                                  CDRNNamespaceEntry& entry, UInt32 timeoutInMs )
+{GUCEF_TRACE;
+
+    return m_state->Archive( true, share, path, expectedRevision, entry, timeoutInMs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNNamespaceResult
+CDRNNamespaceClient::CloseArchive( const CORE::CString& share, const CORE::CString& path, CDRNNamespaceEntry& entry, UInt32 timeoutInMs )
+{GUCEF_TRACE;
+
+    return m_state->Archive( false, share, path, CORE::CString::Empty, entry, timeoutInMs );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CFutureResult
 CDRNNamespaceClient::Queue( CCallJob* job, CDRNNamespaceResponsePtr& response )
 {GUCEF_TRACE;
@@ -837,6 +943,34 @@ CDRNNamespaceClient::ListAsync( const CORE::CString& share, const CORE::CString&
     job->cursor = cursor;
     job->maxEntries = maxEntries;
     job->ifRevisionNot = ifRevisionNot;
+    job->timeoutInMs = timeoutInMs;
+    return Queue( job, response );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CDRNNamespaceClient::OpenArchiveAsync( const CORE::CString& share, const CORE::CString& path, const CORE::CString& expectedRevision,
+                                       CDRNNamespaceResponsePtr& response, UInt32 timeoutInMs )
+{GUCEF_TRACE;
+
+    CCallJob* job = GUCEF_NEW CCallJob( m_state, CCallJob::OP_OPENARCHIVE );
+    job->share = share;
+    job->dir = path;
+    job->ifRevisionNot = expectedRevision;
+    job->timeoutInMs = timeoutInMs;
+    return Queue( job, response );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CDRNNamespaceClient::CloseArchiveAsync( const CORE::CString& share, const CORE::CString& path, CDRNNamespaceResponsePtr& response, UInt32 timeoutInMs )
+{GUCEF_TRACE;
+
+    CCallJob* job = GUCEF_NEW CCallJob( m_state, CCallJob::OP_CLOSEARCHIVE );
+    job->share = share;
+    job->dir = path;
     job->timeoutInMs = timeoutInMs;
     return Queue( job, response );
 }
