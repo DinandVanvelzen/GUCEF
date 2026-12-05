@@ -387,8 +387,9 @@ CNativeHttpClientRequest::Start( void )
         bool isName = false;
         for ( UInt32 i=0; i<host.Length(); ++i )
         {
-            char c = host[ i ];
-            if ( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) )
+            // a code point: any character outside ASCII is part of a name, not of an address
+            const UInt32 c = host[ i ];
+            if ( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || c >= 0x80 )
                 isName = true;
         }
         m_transferInfo.errorClass = isName ? HTTPERRORCLASS_DNS : HTTPERRORCLASS_CONNECT;

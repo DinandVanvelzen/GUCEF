@@ -419,6 +419,29 @@ PerformMcpClientHttpTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "McpClientHttp: a server that has the handshake only is used through it, over HTTP" )
+        try
+        {
+            CHttpClientRig rig;
+            ASSERT_TRUE( rig.Start() );
+            COM::CMcpServerSettings serverSettings = rig.server->GetSettings();
+            serverSettings.protocolRevisions[ "2026-07-28" ] = false;
+            ASSERT_TRUE( rig.server->SetSettings( serverSettings ) );
+
+            COM::CMcpClientPtr client = COM::CMcpClient::Create();
+            ASSERT_TRUE( client->SetSettings( ClientSettings( rig.Url(), ClientTokenFile() ) ) );
+            CORE::CDataNode tools;
+            COM::CMcpClientToolResult result;
+            ASSERT_TRUE( ListTools( client, tools, result ) );
+            ASSERT_TRUE( "2025-11-25" == client->GetProtocolVersion() );
+            ASSERT_TRUE( tools.ConstBegin() != tools.ConstEnd() );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "McpClientHttp: a task over HTTP: working, then completed through tasks/get; a second one cancelled" )
         try
         {

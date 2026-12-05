@@ -514,19 +514,20 @@ CMcpHttpExchangeChannel::ValidateRequestHeaders( const COM::SJsonRpcRequest& req
 {GUCEF_TRACE;
 
     m_headerChecksDone = true;
-    m_legacy = ( COM::MCP_ERA_LEGACY == era );
+    const COM::CMcpHeaderRules& rules = GetHeaderRules();
+    m_legacy = !rules.errorsSetStatus;
 
     // a stream of change notifications needs a client that takes a stream
-    if ( request.method == COM::CMcpMethods::SubscriptionsListen && !m_acceptsSse )
+    if ( rules.answersWithEventStream && !m_acceptsSse )
     {
         m_forcedStatus = 406;
         errorCode = COM::MCP_ERROR_INVALID_REQUEST;
-        errorMessage = "Not acceptable: subscriptions/listen answers with text/event-stream, which the Accept header does not list";
+        errorMessage = "Not acceptable: " + request.method + " answers with text/event-stream, which the Accept header does not list";
         return false;
     }
 
-    // 2025-11-25 did not define the Mcp-* headers
-    if ( m_legacy || GUCEF_NULL == meta )
+    // only revisions that mirror the request in headers have them checked
+    if ( !rules.requireRoutingHeaders || GUCEF_NULL == meta )
         return true;
 
     errorCode = COM::MCP_ERROR_HEADER_MISMATCH;

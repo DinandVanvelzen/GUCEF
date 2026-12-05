@@ -287,11 +287,16 @@ CMcpStreamableHttpClientTransport::SendRequest( const SRequest& request, SRespon
     if ( !request.bearerToken.IsNULLOrEmpty() )
         httpRequest.otherHeaders[ "Authorization" ] = "Bearer " + request.bearerToken;
     httpRequest.otherHeaders[ "MCP-Protocol-Version" ] = request.protocolVersion;
-    httpRequest.otherHeaders[ "Mcp-Method" ] = request.method;
-    if ( request.hasName )
-        httpRequest.otherHeaders[ "Mcp-Name" ] = EncodeHeaderValue( request.name );
-    for ( CORE::CString::StringMap::const_iterator i = request.paramHeaders.begin(); i != request.paramHeaders.end(); ++i )
-        httpRequest.otherHeaders[ "Mcp-Param-" + (*i).first ] = EncodeHeaderValue( (*i).second );
+    if ( request.routingHeaders )
+    {
+        httpRequest.otherHeaders[ "Mcp-Method" ] = request.method;
+        if ( request.hasName )
+            httpRequest.otherHeaders[ "Mcp-Name" ] = EncodeHeaderValue( request.name );
+        for ( CORE::CString::StringMap::const_iterator i = request.paramHeaders.begin(); i != request.paramHeaders.end(); ++i )
+            httpRequest.otherHeaders[ "Mcp-Param-" + (*i).first ] = EncodeHeaderValue( (*i).second );
+    }
+    if ( !request.sessionId.IsNULLOrEmpty() )
+        httpRequest.otherHeaders[ "Mcp-Session-Id" ] = request.sessionId;
     const UInt32 bodySize = request.messageText.ByteSize() > 0 ? request.messageText.ByteSize() - 1 : 0;
     httpRequest.content.CopyFrom( bodySize, request.messageText.C_String() );
 
@@ -335,6 +340,20 @@ CMcpStreamableHttpClientTransport::SendRequest( const SRequest& request, SRespon
     response.outcome = SEND_RESPONSE;
     response.httpStatus = httpResponse.statusCode;
     response.contentType = httpResponse.contentType;
+    for ( CHttpResponseData::TStringMap::const_iterator i = httpResponse.otherHeaders.begin(); i != httpResponse.otherHeaders.end(); ++i )
+        if ( (*i).first.Lowercase() == "mcp-session-id" )
+            response.sessionId = (*i).second;
+    if ( request.isNotification )
+    {
+        // a notification is accepted without an answer
+        if ( httpResponse.statusCode < 200 || httpResponse.statusCode >= 300 )
+        {
+            response.outcome = SEND_FAILED;
+            response.problem = "the notification was refused with HTTP " + CORE::ToString( httpResponse.statusCode );
+            return false;
+        }
+        return true;
+    }
     const char* body = static_cast< const char* >( httpResponse.content.GetConstBufferPtr() );
     const UInt32 size = httpResponse.content.GetDataSize();
     if ( httpResponse.contentType.Lowercase().StartsWith( "text/event-stream" ) )
