@@ -265,6 +265,16 @@ CAssetCatalogue::GetTableDefinitions( UInt32 schemaVersion, TDefinitionVector& d
                   "source_id:utf8!,item_id:utf8!,entry_fingerprint:utf8,fetched_ms:int64,details:utf8",
                   "source_id,item_id", "sync_item_details_source=source_id" );
     }
+    if ( schemaVersion >= 7 )
+    {
+        // the storage scan: where the licence of a pack came from, and the size and modification time of its files once they were recorded (baseline)
+        AddTable( definitions, "pack_scans",
+                  "pack_id:utf8!,licence_origin:utf8,licence_files:utf8,licence_settings:utf8,state_before:utf8,adopting:bool,baseline:bool,scanned_ms:int64",
+                  "pack_id", "" );
+        AddTable( definitions, "pack_scan_files",
+                  "pack_id:utf8!,path:utf8!,size_bytes:int64,modified_ms:int64,digest:utf8,missing:bool",
+                  "pack_id,path", "pack_scan_files_pack=pack_id" );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -310,6 +320,17 @@ CAssetCatalogue::GetPackSourceTables( CORE::CString::StringVector& tableNames )
 
     tableNames.clear();
     tableNames.push_back( "pack_sources" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetCatalogue::GetPackScanTables( CORE::CString::StringVector& tableNames )
+{GUCEF_TRACE;
+
+    tableNames.clear();
+    tableNames.push_back( "pack_scan_files" );
+    tableNames.push_back( "pack_scans" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -523,6 +544,12 @@ CAssetCatalogue::RunMigration( UInt32 version, CAssetVocabulary* seedSource )
         {
             description = "the cache of the details of the items of the library sync";
             status = EnsureTables( 6 );
+            break;
+        }
+        case 7:
+        {
+            description = "the tables of the storage scan";
+            status = EnsureTables( 7 );
             break;
         }
         default:

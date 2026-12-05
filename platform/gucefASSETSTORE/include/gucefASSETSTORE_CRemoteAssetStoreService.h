@@ -158,6 +158,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
     virtual TAssetStoreStatus GetAssetFileSet( const CORE::CString& assetId, CAssetFileSet& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetLicence( const CORE::CString& licenceOrPackId, CAssetLicence& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetPackIndex( const CORE::CString& packId, bool forLearning, CAssetPackIndexInfo& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus FindPackOfPath( const CORE::CString& vfsPath, CAssetPackRecord& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetResourceGroups( const CORE::CString& packId, bool forLearning, CAssetPackGroupPage& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetResources( const CORE::CString& packId, const CORE::CString& groupId, const CORE::CString& subGroup, const CORE::CString& pageToken, UInt32 maxEntries, bool forLearning, CAssetPackResourcePage& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus UpdatePackMetadata( const CORE::CString& commandId, const CAssetPackRecord& pack, UInt64 expectedRevision, CAssetServiceResult& result ) GUCEF_VIRTUAL_OVERRIDE;

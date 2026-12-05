@@ -486,6 +486,27 @@ CIAssetStoreService::GetPackIndexAsync( const CORE::CString& packId, bool forLea
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
+CIAssetStoreService::FindPackOfPath( const CORE::CString& vfsPath, CAssetPackRecord& result )
+{GUCEF_TRACE;
+
+    result = CAssetPackRecord();
+    return ASSETSTORE_STATUS_UNSUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CIAssetStoreService::FindPackOfPathAsync( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::FindPackOfPath );
+    call.SetText( "vfsPath", vfsPath );
+    return ExecuteAsync( call );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
 CIAssetStoreService::GetResourceGroups( const CORE::CString& packId, bool forLearning, CAssetPackGroupPage& result )
 {GUCEF_TRACE;
 
@@ -1467,6 +1488,13 @@ CIAssetStoreService::Dispatch( const CAssetServiceCall& call, CORE::CICloneable*
         const CORE::CString licenceOrPackId = call.GetText( "licenceOrPackId" );
         CAssetLicence* answer = GUCEF_NEW CAssetLicence();
         status = GetLicence( licenceOrPackId, *answer );
+        result = answer;
+    }
+    else
+    if ( CAssetServiceOperations::FindPackOfPath == operation )
+    {
+        CAssetPackRecord* answer = GUCEF_NEW CAssetPackRecord();
+        status = FindPackOfPath( call.GetText( "vfsPath" ), *answer );
         result = answer;
     }
     else

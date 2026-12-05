@@ -62,6 +62,19 @@ using namespace GUCEF::ASSETSTORE;
 
 namespace ASSETSTORETEST {
 
+namespace {
+
+/** The path without the extension of its last part */
+CORE::CString
+StripExtension( const CORE::CString& path )
+{
+    const Int32 dot = path.HasChar( '.', false );
+    const Int32 slash = path.HasChar( '/', false );
+    return dot > 0 && dot > slash ? path.SubstrToIndex( (UInt32) dot, true ) : path;
+}
+
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -79,6 +92,7 @@ CTestConverterHook::CTestConverterHook( void )
     , m_indexBuilds( 0 )
     , m_failingAssets()
     , m_lastRequest()
+    , m_keepAssetPaths( false )
     , m_hold( false )
     , m_active( 0 )
     , m_maxActive( 0 )
@@ -355,6 +369,7 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
     // cooks the intermediate files that are there. The report lists the assets of the run with their status, as the converter does
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     CORE::CString::StringSet failing;
+    bool keepPaths = false;
     {
         MT::CScopeMutex lock( m_lock );
         failing = m_failingAssets;
@@ -365,6 +380,20 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
         m_lastRequest.convertedVfsFolder = request.convertedVfsFolder;
         m_lastRequest.cookedVfsFolder = request.cookedVfsFolder;
         m_lastRequest.keepPartialResult = request.keepPartialResult;
+        m_lastRequest.bypassLicence = request.bypassLicence;
+        m_lastRequest.sourceVfsPath = request.sourceVfsPath;
+        m_lastRequest.sourceDigests.clear();
+        for ( size_t g=0; g<request.assetGlobs.size(); ++g )
+        {
+            CORE::CDynamicBuffer sourceBytes;
+            if ( request.assetGlobs[ g ].HasChar( '*' ) < 0 && request.assetGlobs[ g ].HasChar( '?' ) < 0 && ReadVfsFile( request.sourceVfsPath + "/" + request.assetGlobs[ g ], sourceBytes ) )
+                m_lastRequest.sourceDigests.push_back( Sha256Of( sourceBytes ) );
+            else
+                m_lastRequest.sourceDigests.push_back( CORE::CString::Empty );
+        }
+        // after the reads: reading a member opens the archive files it is in
+        m_lastRequest.openSubArchives = vfs.GetSubArchiveHost().GetOpenCount();
+        keepPaths = m_keepAssetPaths;
     }
     const bool cook = !request.noCook && !request.cookedVfsFolder.IsNULLOrEmpty();
     if ( request.cookOnly && !vfs.DirExists( request.convertedVfsFolder ) )
@@ -423,7 +452,8 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
             outcome.message = "the test converter stopped half way: the storage refused a write";
             return outcome.status;
         }
-        const CORE::CString file = assets[ a ].name + ".gltf";
+        const CORE::CString file = keepPaths ? StripExtension( relative ) + ".gltf" : assets[ a ].name + ".gltf";
+        const CORE::CString cookedFile = keepPaths ? StripExtension( relative ) + ".mesh" : assets[ a ].name + ".mesh";
         CORE::CString status = request.cookOnly ? CORE::CString( "cached" ) : CORE::CString( "converted" );
         if ( failing.end() != failing.find( assets[ a ].name ) )
         {
@@ -434,13 +464,20 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
         {
             if ( request.cookOnly && !vfs.FileExists( request.convertedVfsFolder + "/" + file ) )
                 status = "failed";
+            if ( keepPaths && !request.cookOnly )
+            {
+                // the entry of the converter: the digest of the bytes of the source as the VFS gives them (a member of an archive file included)
+                CORE::CDynamicBuffer sourceBytes;
+                const CORE::CString digest = ReadVfsFile( request.sourceVfsPath + "/" + relative, sourceBytes ) ? Sha256Of( sourceBytes ) : CORE::CString::Empty;
+                WriteVfsFile( request.convertedVfsFolder + "/.cache/" + relative + ".cache.json", "{ \"assetPath\": \"" + relative + "\", \"sourceHash\": \"" + digest + "\" }" );
+            }
             if ( !request.cookOnly && !WriteVfsFile( request.convertedVfsFolder + "/" + file, "converted " + assets[ a ].name + " v" + CORE::ToString( version ) ) )
             {
                 outcome.status = ASSETSTORE_STATUS_IO_ERROR;
                 outcome.message = "the file " + file + " cannot be written";
                 return outcome.status;
             }
-            if ( "failed" != status && cook && !WriteVfsFile( request.cookedVfsFolder + "/" + assets[ a ].name + ".mesh", "cooked " + assets[ a ].name + " v" + CORE::ToString( version ) ) )
+            if ( "failed" != status && cook && !WriteVfsFile( request.cookedVfsFolder + "/" + cookedFile, "cooked " + assets[ a ].name + " v" + CORE::ToString( version ) ) )
             {
                 outcome.status = ASSETSTORE_STATUS_IO_ERROR;
                 outcome.message = "the cooked file of " + file + " cannot be written";
@@ -459,6 +496,33 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
         reportAssets += CORE::CString( reportAssets.IsNULLOrEmpty() ? "" : ", " ) + "{ \"asset\": \"" + relative + "\", \"status\": \"" + status + "\" }";
         if ( GUCEF_NULL != request.observer )
             request.observer->OnConversionProgress( done, total, assets[ a ].originalPath );
+    }
+    if ( keepPaths && !request.cookOnly )
+    {
+        // the files of the source folder that the request names and the catalogue does not know (a member of an archive file inside an archive file):
+        // the converter finds its sources by the names, so does this one
+        for ( size_t g=0; g<request.assetGlobs.size(); ++g )
+        {
+            const CORE::CString& relative = request.assetGlobs[ g ];
+            if ( relative.HasChar( '*' ) >= 0 || relative.HasChar( '?' ) >= 0 )
+                continue;
+            bool known = false;
+            for ( size_t a=0; a<assets.size() && !known; ++a )
+                known = CanConvert( assets[ a ] ) && request.GetSourceRelativePath( assets[ a ] ) == relative;
+            CORE::CDynamicBuffer sourceBytes;
+            if ( known || !ReadVfsFile( request.sourceVfsPath + "/" + relative, sourceBytes ) )
+                continue;
+            if ( !WriteVfsFile( request.convertedVfsFolder + "/.cache/" + relative + ".cache.json", "{ \"assetPath\": \"" + relative + "\", \"sourceHash\": \"" + Sha256Of( sourceBytes ) + "\" }" ) ||
+                 !WriteVfsFile( request.convertedVfsFolder + "/" + StripExtension( relative ) + ".gltf", "converted " + relative + " v" + CORE::ToString( version ) ) ||
+                 ( cook && !WriteVfsFile( request.cookedVfsFolder + "/" + StripExtension( relative ) + ".mesh", "cooked " + relative + " v" + CORE::ToString( version ) ) ) )
+            {
+                outcome.status = ASSETSTORE_STATUS_IO_ERROR;
+                outcome.message = "the files of " + relative + " cannot be written";
+                return outcome.status;
+            }
+            ++done;
+            reportAssets += CORE::CString( reportAssets.IsNULLOrEmpty() ? "" : ", " ) + "{ \"asset\": \"" + relative + "\", \"status\": \"converted\" }";
+        }
     }
     const CORE::CString reportPath = request.reportVfsPath.IsNULLOrEmpty() ? request.convertedVfsFolder + "/report.json" : request.reportVfsPath;
     WriteVfsFile( reportPath, "{ \"converted\": " + CORE::ToString( request.cookOnly ? 0 : done ) + ", \"counts\": { \"" + ( request.cookOnly ? "cached" : "converted" ) + "\": " +
@@ -495,6 +559,15 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
     outcome.status = ASSETSTORE_STATUS_OK;
     outcome.message = CORE::ToString( done ) + " asset(s) converted";
     return outcome.status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestConverterHook::SetKeepAssetPaths( bool keep )
+{
+    MT::CScopeMutex lock( m_lock );
+    m_keepAssetPaths = keep;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -59,6 +59,7 @@ CAssetIngestRequest::CAssetIngestRequest( void )
     , syncJobId()
     , verifyPackId()
     , repairOriginals( false )
+    , machineCaller( false )
     , conversionThreads( 0 )
     , conversionThreadPoolName()
 {GUCEF_TRACE;
@@ -94,6 +95,8 @@ CAssetIngestRequest::Serialize( CORE::CDataNode& domRootNode                    
         success = domRootNode.SetAttribute( "expectedRevision", expectedRevision ) && success;
     if ( !syncJobId.IsNULLOrEmpty() )
         success = domRootNode.SetAttribute( "syncJobId", syncJobId ) && success;
+    if ( machineCaller )
+        success = domRootNode.SetAttribute( "machineCaller", machineCaller ) && success;
     if ( !verifyPackId.IsNULLOrEmpty() )
     {
         success = domRootNode.SetAttribute( "verifyPackId", verifyPackId ) && success;
@@ -125,6 +128,7 @@ CAssetIngestRequest::Deserialize( const CORE::CDataNode& domRootNode            
     syncJobId = domRootNode.GetAttributeValueOrChildValueByName( "syncJobId" ).AsString();
     verifyPackId = domRootNode.GetAttributeValueOrChildValueByName( "verifyPackId" ).AsString();
     repairOriginals = domRootNode.GetAttributeValueOrChildValueByName( "repairOriginals" ).AsBool( false, true );
+    machineCaller = domRootNode.GetAttributeValueOrChildValueByName( "machineCaller" ).AsBool( false, true );
     return true;
 }
 

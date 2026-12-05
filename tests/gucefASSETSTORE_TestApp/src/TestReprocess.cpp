@@ -316,6 +316,27 @@ WaitForJob( CIAssetStoreService& service, const CString& jobId, CAssetJobEntry& 
     return false;
 }
 
+bool
+WaitForActive( CTestConverterHook& hook, UInt32 count, UInt32 timeoutInMs = 20000 )
+{
+    for ( UInt32 waited=0; waited<timeoutInMs; waited+=10 )
+    {
+        if ( hook.GetActiveCount() == count )
+            return true;
+        PumpFor( 10 );
+    }
+    return false;
+}
+
+CString
+StateTextOf( CIAssetStoreService& service, const CString& jobId )
+{
+    CAssetJobEntry job;
+    if ( ASSETSTORE_STATUS_OK != service.GetJob( jobId, job ) )
+        return "unknown";
+    return job.stateText;
+}
+
 /** A reprocessing request of the operation for the pack; machine: as the MCP tools ask */
 CAssetPipelineRequest
 MakeReprocess( const CString& operation, const CString& packId, bool machine = false )
@@ -660,7 +681,7 @@ RunReprocessSuite( SReprocessFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": one reprocessing of a pack at a time: a second one is refused as busy while the first runs, a cancel ends it" ).C_String() )
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": one reprocessing of a pack at a time: a second one waits for the pack while the first runs (not refused), a cancel ends the first and the second goes on" ).C_String() )
         try
         {
             hook.SetMode( CTestConverterHook::MODE_WAIT_FOR_CANCEL );
@@ -670,12 +691,20 @@ RunReprocessSuite( SReprocessFixture& fixture )
             for ( UInt32 w=0; w<10000 && hook.GetStartedWaitCount() == waits; w+=10 )
                 PumpFor( 10 );
             CAssetServiceResult second;
-            ASSERT_TRUE( ASSETSTORE_STATUS_ALREADY_EXISTS == service.StartPipelineJob( CString::Empty, MakeReprocess( CAssetPipelineOperations::PackRegenerateIntermediate, packId ), second ) );
-            ASSERT_TRUE( second.id == first.id && second.message.HasSubstr( "busy" ) >= 0 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, MakeReprocess( CAssetPipelineOperations::PackRegenerateIntermediate, packId ), second ) );
+            ASSERT_TRUE( second.id != first.id );
+            PumpFor( 100 );
+            ASSERT_TRUE( "waiting for pack" == StateTextOf( service, second.id ) && hook.GetStartedWaitCount() == waits + 1 );
             CAssetServiceResult cancelled;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.ControlJob( CString::Empty, first.id, ASSETJOB_ACTION_CANCEL, cancelled ) );
             CAssetJobEntry job;
             ASSERT_TRUE( WaitForJob( service, first.id, job ) && ASSETJOB_STATE_CANCELLED == job.state );
+            // the second job of the pack starts when the first has ended, and waits for its own cancel in the converter
+            for ( UInt32 w=0; w<10000 && hook.GetStartedWaitCount() == waits + 1; w+=10 )
+                PumpFor( 10 );
+            ASSERT_TRUE( hook.GetStartedWaitCount() == waits + 2 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.ControlJob( CString::Empty, second.id, ASSETJOB_ACTION_CANCEL, cancelled ) );
+            ASSERT_TRUE( WaitForJob( service, second.id, job ) && ASSETJOB_STATE_CANCELLED == job.state );
             hook.SetMode( CTestConverterHook::MODE_CONVERT );
             ASSERT_TRUE( "converted SM_Rock_01 v4" == ReadText( intermediate + "/SM_Rock_01.gltf" ) );
         }
@@ -816,6 +845,362 @@ RunReprocessSuite( SReprocessFixture& fixture )
             ASSERT_TRUE( "sign-in-needed" == Text( result.document, "redownload/outcome" ) );
             CAssetStoreGlobal::Instance()->GetRegistry().RemoveProvider( "reprosignin" );
             CAssetStoreGlobal::Instance()->GetProviderFactory().UnregisterConcreteFactory( "reprosignin" );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    // the members of a pack that is a zip file (also a zip inside it) are converted without anybody having opened the zip
+    CString memberPackId;
+    CString memberOriginal;
+    CString memberIntermediate;
+    CString memberCooked;
+    CDynamicBuffer treeBytes;
+    CDynamicBuffer innerBytes;
+    const CString treeMember = "Species/Critter.zip/SM_Tree_01.fbx";
+    const CString innerMember = "Species/Critter.zip/inner.zip/SM_Inner_01.fbx";
+    const CString archiveFile = "Species/Critter.zip";
+    const CString nestedFile = "Species/Critter.zip/inner.zip";
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": member pack: a pack with a zip file that holds a zip is ingested; its folder is closed (no client has it open)" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( LoadZipPlugin() );
+            treeBytes.CopyFrom( CString( "the tree model inside the zip" ), 0, false );
+            innerBytes.CopyFrom( CString( "the inner model inside the zip inside the zip" ), 0, false );
+            const CString incoming = TestDirectory( fixture.label + "_incoming" ) + "/Zoo";
+            CString::StringVector innerNames;
+            innerNames.push_back( "SM_Inner_01.fbx" );
+            GUCEF::vector< CDynamicBuffer > innerContents;
+            innerContents.push_back( innerBytes );
+            const CString innerPath = TestDirectory( fixture.label + "_innerzip" ) + "/inner.zip";
+            ASSERT_TRUE( WriteZipFile( innerPath, innerNames, innerContents ) );
+            CDynamicBuffer innerZip;
+            ASSERT_TRUE( innerZip.LoadContentFromFile( innerPath ) );
+            CString::StringVector outerNames;
+            outerNames.push_back( "SM_Tree_01.fbx" );
+            outerNames.push_back( "inner.zip" );
+            GUCEF::vector< CDynamicBuffer > outerContents;
+            outerContents.push_back( treeBytes );
+            outerContents.push_back( innerZip );
+            ASSERT_TRUE( WriteZipFile( incoming + "/Species/Critter.zip", outerNames, outerContents ) );
+            ASSERT_TRUE( WriteVfsFile( fixture.base + "/incoming/Zoo/SM_Plain_01.fbx", "a model next to the zip" ) );
+            CAssetIngestRequest ingest;
+            ingest.sourceId = "disk";
+            ingest.contentPath = fixture.base + "/incoming/Zoo";
+            CAssetIngestResult ingested;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Ingest( CString::Empty, ingest, ingested ) );
+            memberPackId = ingested.packId;
+            CAssetPackRecord pack;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( memberPackId, pack ) );
+            const CPackStorageLayout layout( pack.rootPath );
+            const CString root = store.GetLocationRoot( pack.locationId );
+            memberOriginal = layout.GetOriginalFolder( root );
+            memberIntermediate = layout.GetIntermediateFolder( root, CString::Empty );
+            memberCooked = layout.GetCookedFolder( root, CString::Empty );
+            ASSERT_TRUE( vfs.FileExists( memberOriginal + "/" + archiveFile ) );
+            CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_UNKNOWN;
+            ASSERT_TRUE( vfs.GetSubArchiveState( memberOriginal + "/" + archiveFile, state ).IsSuccess() && CORE::SUBARCHIVESTATE_OPEN != state );
+            ASSERT_TRUE( 0 == vfs.GetSubArchiveHost().GetOpenCount() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": member pack: a reprocessing of a member reads the member bytes out of the zip, the outputs keep the twin folder, the entry holds the digest, and no lease of the job stays" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( !memberPackId.IsNULLOrEmpty() );
+            hook.SetKeepAssetPaths( true );
+            hook.SetVersion( 11 );
+            const CString members[] = { treeMember, innerMember };
+            const CString files[] = { archiveFile, nestedFile };
+            const CDynamicBuffer* bytes[] = { &treeBytes, &innerBytes };
+            for ( UInt32 m=0; m<2; ++m )
+            {
+                CAssetReprocessRequest spec;
+                spec.operation = CAssetPipelineOperations::AssetRegenerateIntermediate;
+                spec.packId = memberPackId;
+                spec.assets.push_back( members[ m ] );
+                spec.caller = "test-owner";
+                CAssetJobEntry job;
+                CAssetServiceDocument result;
+                CString jobId;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( spec ), job, result, &jobId ) );
+                ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
+                const CTestConverterHook::SLastRequest last = hook.GetLastRequest();
+                ASSERT_TRUE( 1 == last.assetGlobs.size() && members[ m ] == last.assetGlobs[ 0 ] && 1 == last.sourceDigests.size() );
+                ASSERT_TRUE( Sha256Of( *bytes[ m ] ) == last.sourceDigests[ 0 ] && last.openSubArchives >= 1 + m );
+                const CString stem = members[ m ].SubstrToIndex( (UInt32) members[ m ].HasChar( '.', false ), true );
+                ASSERT_TRUE( vfs.FileExists( memberCooked + "/" + stem + ".mesh" ) && vfs.FileExists( memberIntermediate + "/" + stem + ".gltf" ) );
+                const CString entry = ReadText( memberIntermediate + "/.cache/" + members[ m ] + ".cache.json" );
+                ASSERT_TRUE( entry.HasSubstr( "\"sourceHash\": \"" + Sha256Of( *bytes[ m ] ) + "\"" ) >= 0 );
+                ASSERT_TRUE( 0 == vfs.GetSubArchiveHost().GetLeaseCount( "/" + memberOriginal + "/" + files[ m ], "job:" + jobId ) );
+                ASSERT_TRUE( 0 == vfs.GetSubArchiveHost().GetLeaseCount( "/" + memberOriginal + "/" + archiveFile, "job:" + jobId ) );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": member pack: convert_file of a path inside the zip is the conversion of that one asset; a path that is in no pack is refused with the reason" ).C_String() )
+        try
+        {
+            CAssetPipelineRequest request;
+            request.operation = CAssetPipelineOperations::ConvertFile;
+            request.sourcePath = memberOriginal + "/" + innerMember;
+            CAssetServiceDocument result;
+            CAssetJobEntry job;
+            CString jobId;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, request, job, result, &jobId ) );
+            ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
+            const CTestConverterHook::SLastRequest last = hook.GetLastRequest();
+            ASSERT_TRUE( 1 == last.assetGlobs.size() && innerMember == last.assetGlobs[ 0 ] && Sha256Of( innerBytes ) == last.sourceDigests[ 0 ] );
+            ASSERT_TRUE( 0 == vfs.GetSubArchiveHost().GetLeaseCount( "/" + memberOriginal + "/" + nestedFile, "job:" + jobId ) );
+            ASSERT_TRUE( vfs.FileExists( memberCooked + "/Species/Critter.zip/inner.zip/SM_Inner_01.mesh" ) );
+
+            // the zip as a file of the pack
+            CAssetPipelineRequest plain;
+            plain.operation = CAssetPipelineOperations::ConvertFile;
+            plain.sourcePath = fixture.base + "/incoming/Zoo/SM_Plain_01.fbx";
+            CAssetServiceResult started;
+            ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == service.StartPipelineJob( CString::Empty, plain, started ) );
+            ASSERT_TRUE( started.message.HasSubstr( "not inside a pack" ) >= 0 );
+            plain.sourcePath = fixture.base + "/main/notes/readme.txt";
+            ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == service.StartPipelineJob( CString::Empty, plain, started ) && started.message.HasSubstr( "not inside a pack" ) >= 0 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": member pack: convert_file of two members of one zip started together where nothing is opened on demand: one converts with its lease, the other waits for the pack without a lease, both end done and no lease stays" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( !memberPackId.IsNULLOrEmpty() );
+            vfs.GetSubArchiveHost().SetOnDemandEnabled( false );
+            CDataNode more( "reprocess", GUCEF_DATATYPE_OBJECT );
+            more.SetAttribute( "maxConcurrentJobs", "4" );
+            CString::StringMap errors;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == local.SetReprocessSettings( more, errors ) );
+            hook.SetKeepAssetPaths( true );
+            hook.SetHold( true );
+            hook.ResetConcurrency();
+            const CString members[] = { treeMember, innerMember };
+            CString ids[ 2 ];
+            for ( UInt32 m=0; m<2; ++m )
+            {
+                CAssetPipelineRequest request;
+                request.operation = CAssetPipelineOperations::ConvertFile;
+                request.sourcePath = memberOriginal + "/" + members[ m ];
+                CAssetServiceResult started;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, request, started ) );
+                ids[ m ] = started.id;
+            }
+            ASSERT_TRUE( WaitForActive( hook, 1 ) );
+            PumpFor( 150 );
+            ASSERT_TRUE( 1 == hook.GetActiveCount() && "waiting for pack" == StateTextOf( service, ids[ 1 ] ) );
+            const CString archivePath = "/" + memberOriginal + "/" + archiveFile;
+            ASSERT_TRUE( 1 == vfs.GetSubArchiveHost().GetLeaseCount( archivePath, "job:" + ids[ 0 ] ) && 0 == vfs.GetSubArchiveHost().GetLeaseCount( archivePath, "job:" + ids[ 1 ] ) );
+            hook.SetHold( false );
+            CAssetJobEntry job;
+            ASSERT_TRUE( WaitForJob( service, ids[ 0 ], job ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( WaitForJob( service, ids[ 1 ], job ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( 1 == hook.GetMaxActiveCount() );
+            for ( UInt32 m=0; m<2; ++m )
+            {
+                ASSERT_TRUE( 0 == vfs.GetSubArchiveHost().GetLeaseCount( archivePath, "job:" + ids[ m ] ) );
+                const CString stem = members[ m ].SubstrToIndex( (UInt32) members[ m ].HasChar( '.', false ), true );
+                ASSERT_TRUE( vfs.FileExists( memberCooked + "/" + stem + ".mesh" ) && vfs.FileExists( memberIntermediate + "/" + stem + ".gltf" ) );
+            }
+            more.SetAttribute( "maxConcurrentJobs", "1" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == local.SetReprocessSettings( more, errors ) );
+        }
+        catch ( ... )
+        {
+            hook.SetHold( false );
+            ERRORHERE;
+        }
+        vfs.GetSubArchiveHost().SetOnDemandEnabled( true );
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": member pack: a job takes no lease while archives are opened on demand; where they are not, its lease is released when the converter fails and when the job is cancelled; a pack that a client holds open stays open" ).C_String() )
+        try
+        {
+            const CString file = memberOriginal + "/" + archiveFile;
+            CString folder;
+            {
+                CAssetReprocessRequest running;
+                running.operation = CAssetPipelineOperations::AssetRegenerateIntermediate;
+                running.packId = memberPackId;
+                running.assets.push_back( treeMember );
+                running.caller = "test-owner";
+                hook.SetMode( CTestConverterHook::MODE_WAIT_FOR_CANCEL );
+                const UInt32 waiting = hook.GetStartedWaitCount();
+                CAssetServiceResult onDemand;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, MakeReprocess( running ), onDemand ) );
+                for ( UInt32 w=0; w<10000 && hook.GetStartedWaitCount() == waiting; w+=10 )
+                    PumpFor( 10 );
+                ASSERT_TRUE( hook.GetStartedWaitCount() > waiting );
+                ASSERT_TRUE( 0 == vfs.GetSubArchiveHost().GetLeaseCount( "/" + file, "job:" + onDemand.id ) );
+                CAssetServiceResult stopped;
+                CAssetJobEntry ended;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.ControlJob( CString::Empty, onDemand.id, ASSETJOB_ACTION_CANCEL, stopped ) );
+                ASSERT_TRUE( WaitForJob( service, onDemand.id, ended ) );
+            }
+            vfs.GetSubArchiveHost().SetOnDemandEnabled( false );
+            ASSERT_TRUE( vfs.OpenSubArchive( file, "peer:client", CString::Empty, folder ).IsSuccess() );
+            CAssetReprocessRequest spec;
+            spec.operation = CAssetPipelineOperations::AssetRegenerateIntermediate;
+            spec.packId = memberPackId;
+            spec.assets.push_back( treeMember );
+            spec.caller = "test-owner";
+            CAssetJobEntry job;
+            CAssetServiceDocument result;
+            CString jobId;
+            hook.SetMode( CTestConverterHook::MODE_FAIL );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( spec ), job, result, &jobId ) );
+            ASSERT_TRUE( ASSETJOB_STATE_FAILED == job.state );
+            ASSERT_TRUE( 0 == vfs.GetSubArchiveHost().GetLeaseCount( "/" + file, "job:" + jobId ) && 1 == vfs.GetSubArchiveHost().GetLeaseCount( "/" + file, "peer:client" ) );
+            ASSERT_TRUE( vfs.CloseSubArchive( file, "peer:client" ).IsSuccess() );
+
+            hook.SetMode( CTestConverterHook::MODE_WAIT_FOR_CANCEL );
+            const UInt32 waits = hook.GetStartedWaitCount();
+            CAssetServiceResult started;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, MakeReprocess( spec ), started ) );
+            for ( UInt32 w=0; w<10000 && hook.GetStartedWaitCount() == waits; w+=10 )
+                PumpFor( 10 );
+            ASSERT_TRUE( hook.GetStartedWaitCount() > waits );
+            ASSERT_TRUE( 1 == vfs.GetSubArchiveHost().GetLeaseCount( "/" + file, "job:" + started.id ) );
+            CAssetServiceResult control;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.ControlJob( CString::Empty, started.id, ASSETJOB_ACTION_CANCEL, control ) );
+            ASSERT_TRUE( WaitForJob( service, started.id, job ) );
+            ASSERT_TRUE( 0 == vfs.GetSubArchiveHost().GetLeaseCount( "/" + file, "job:" + started.id ) );
+            hook.SetMode( CTestConverterHook::MODE_CONVERT );
+            hook.SetKeepAssetPaths( false );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        vfs.GetSubArchiveHost().SetOnDemandEnabled( true );
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": member pack: a job that names members of 30 zips ends done, within fewer places for open archives than it has zips and fewer than one owner may hold" ).C_String() )
+        VFS::CVfsSubArchiveHost& host = vfs.GetSubArchiveHost();
+        const UInt32 maxOpen = host.GetMaxOpenSubArchives();
+        try
+        {
+            ASSERT_TRUE( LoadZipPlugin() );
+            const UInt32 zips = 30;
+            ASSERT_TRUE( zips > host.GetMaxOpenSubArchivesPerOwner() );
+            const CString incoming = TestDirectory( fixture.label + "_incoming" ) + "/Herd";
+            CString::StringVector members;
+            GUCEF::vector< CDynamicBuffer > memberBytes;
+            for ( UInt32 z=0; z<zips; ++z )
+            {
+                CDynamicBuffer bytes;
+                bytes.CopyFrom( "the model of zip " + ToString( z ), 0, false );
+                CString::StringVector names;
+                names.push_back( "SM_Herd_" + ToString( z ) + ".fbx" );
+                GUCEF::vector< CDynamicBuffer > contents;
+                contents.push_back( bytes );
+                ASSERT_TRUE( WriteZipFile( incoming + "/Species/part" + ToString( z ) + ".zip", names, contents ) );
+                members.push_back( "Species/part" + ToString( z ) + ".zip/" + names[ 0 ] );
+                memberBytes.push_back( bytes );
+            }
+            CAssetIngestRequest ingest;
+            ingest.sourceId = "disk";
+            ingest.contentPath = fixture.base + "/incoming/Herd";
+            CAssetIngestResult ingested;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Ingest( CString::Empty, ingest, ingested ) );
+            host.UnmountAll();
+            host.SetMaxOpenSubArchives( 8 );
+            hook.SetKeepAssetPaths( true );
+            hook.SetVersion( 12 );
+            CAssetReprocessRequest spec;
+            spec.operation = CAssetPipelineOperations::AssetRegenerateIntermediate;
+            spec.packId = ingested.packId;
+            spec.assets = members;
+            spec.caller = "test-owner";
+            CAssetJobEntry job;
+            CAssetServiceDocument result;
+            CString jobId;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( spec ), job, result, &jobId ) );
+            if ( ASSETJOB_STATE_DONE != job.state )
+                GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "Reprocess: " << job.message );
+            ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
+            const CTestConverterHook::SLastRequest last = hook.GetLastRequest();
+            ASSERT_TRUE( zips == last.assetGlobs.size() && zips == last.sourceDigests.size() );
+            bool read = zips == last.sourceDigests.size();
+            for ( UInt32 z=0; read && z<zips; ++z )
+                read = Sha256Of( memberBytes[ z ] ) == last.sourceDigests[ z ] && read;
+            ASSERT_TRUE( read && host.GetOpenCount() <= 8 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        host.SetMaxOpenSubArchives( maxOpen );
+        host.UnmountAll();
+        hook.SetKeepAssetPaths( false );
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": member pack: a reindex adds the assets of members of inner archives that the catalogue does not have, from the storage and for one pack, and leaves the rest as it is" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( !memberPackId.IsNULLOrEmpty() );
+            TAssetRecordVector before;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( memberPackId, before ) );
+            CString innerId;
+            for ( size_t a=0; a<before.size(); ++a )
+                if ( before[ a ].originalPath.EndsWith( innerMember ) )
+                    innerId = before[ a ].assetId;
+            ASSERT_TRUE( !innerId.IsNULLOrEmpty() );
+            CAssetPackRecord packBefore;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( memberPackId, packBefore ) );
+            for ( UInt32 way=0; way<2; ++way )
+            {
+                // a catalogue from before the member was taken in
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCatalogue().DeleteWhereEquals( "assets", "asset_id", CVariant( innerId ) ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCatalogue().DeleteWhereEquals( "asset_files", "asset_id", CVariant( innerId ) ) );
+                TAssetRecordVector without;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( memberPackId, without ) && without.size() + 1 == before.size() );
+                CAssetJobEntry job;
+                CAssetServiceDocument result;
+                if ( 0 == way )
+                {
+                    CAssetServiceResult started;
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.ReindexFromStorage( CString::Empty, started ) );
+                    ASSERT_TRUE( WaitForJob( service, started.id, job ) && ASSETJOB_STATE_DONE == job.state );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetJobResult( started.id, CString::Empty, CString::Empty, 0, result ) );
+                }
+                else
+                {
+                    CAssetPipelineRequest request;
+                    request.operation = CAssetPipelineOperations::IndexPack;
+                    request.packId = memberPackId;
+                    request.arguments.SetName( "arguments" );
+                    request.arguments.SetAttribute( "reindex", true );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, request, job, result ) );
+                }
+                ASSERT_TRUE( "1" == Text( result.document, "assetsAdded" ) );
+                TAssetRecordVector after;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( memberPackId, after ) && after.size() == before.size() );
+                innerId.Clear();
+                for ( size_t a=0; a<after.size(); ++a )
+                    if ( after[ a ].originalPath.EndsWith( innerMember ) && after[ a ].sizeBytes == (Int64) innerBytes.GetDataSize() )
+                        innerId = after[ a ].assetId;
+                ASSERT_TRUE( !innerId.IsNULLOrEmpty() );
+                CAssetPackRecord packAfter;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( memberPackId, packAfter ) && packAfter.state == packBefore.state && packAfter.stateReason == packBefore.stateReason );
+            }
         }
         catch ( ... )
         {
@@ -1075,27 +1460,6 @@ IngestDiskPack( CIAssetStoreService& service, const SReprocessFixture& fixture, 
     return ingested.packId;
 }
 
-bool
-WaitForActive( CTestConverterHook& hook, UInt32 count, UInt32 timeoutInMs = 20000 )
-{
-    for ( UInt32 waited=0; waited<timeoutInMs; waited+=10 )
-    {
-        if ( hook.GetActiveCount() == count )
-            return true;
-        PumpFor( 10 );
-    }
-    return false;
-}
-
-CString
-StateTextOf( CIAssetStoreService& service, const CString& jobId )
-{
-    CAssetJobEntry job;
-    if ( ASSETSTORE_STATUS_OK != service.GetJob( jobId, job ) )
-        return "unknown";
-    return job.stateText;
-}
-
 CString
 StartRegeneration( CIAssetStoreService& service, const CString& packId )
 {
@@ -1174,7 +1538,7 @@ RunReprocessParallelSuite( SReprocessFixture& fixture )
     // a machine of 16 logical cores with much memory: 4 jobs at a time with 3 threads each
     local.GetReprocessGuard().SetMachineFacts( 16, 65536 * mb );
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": parallel: jobs of different packs run at the same time, each with its share of the threads on its own pool; the fifth waits for a slot; the same pack is busy" ).C_String() )
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": parallel: jobs of different packs run at the same time, each with its share of the threads on its own pool; the fifth waits for a slot; a second job of a running pack waits for the pack" ).C_String() )
         try
         {
             const CAssetReprocessBudget budget = local.GetReprocessGuard().GetBudget();
@@ -1196,11 +1560,86 @@ RunReprocessParallelSuite( SReprocessFixture& fixture )
             CDataNode status;
             local.DescribeReprocessing( status );
             ASSERT_TRUE( 4 == status.GetAttributeValueOrChildValueByName( "runningJobs" ).AsUInt32( 0, true ) && 1 == status.GetAttributeValueOrChildValueByName( "waitingJobs" ).AsUInt32( 0, true ) );
-            CAssetServiceResult busy;
-            ASSERT_TRUE( ASSETSTORE_STATUS_ALREADY_EXISTS == service.StartPipelineJob( CString::Empty, MakeReprocess( CAssetPipelineOperations::PackRegenerateTarget, packs[ 0 ] ), busy ) && busy.id == jobIds[ 0 ] );
+            CAssetServiceResult samePack;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, MakeReprocess( CAssetPipelineOperations::PackRegenerateTarget, packs[ 0 ] ), samePack ) && samePack.id != jobIds[ 0 ] );
+            PumpFor( 100 );
+            ASSERT_TRUE( "waiting for pack" == StateTextOf( service, samePack.id ) );
+            jobIds.push_back( samePack.id );
             hook.SetHold( false );
             ASSERT_TRUE( WaitForAllDone( service, jobIds ) );
             ASSERT_TRUE( 4 == hook.GetMaxActiveCount() && 0 == local.GetReprocessGuard().GetRunning() );
+        }
+        catch ( ... )
+        {
+            hook.SetHold( false );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": same pack: two jobs started together run one after the other, none fails; a job of another pack runs beside them" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( ChangeReprocessSetting( local, "maxConcurrentJobs", "4" ) );
+            hook.SetHold( true );
+            hook.ResetConcurrency();
+            CAssetServiceResult first;
+            CAssetServiceResult second;
+            CAssetServiceResult other;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, MakeReprocess( CAssetPipelineOperations::PackRegenerateIntermediate, packs[ 0 ] ), first ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, MakeReprocess( CAssetPipelineOperations::PackRegenerateIntermediate, packs[ 0 ] ), second ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, MakeReprocess( CAssetPipelineOperations::PackRegenerateIntermediate, packs[ 1 ] ), other ) );
+            ASSERT_TRUE( WaitForActive( hook, 2 ) );
+            PumpFor( 150 );
+            ASSERT_TRUE( 2 == hook.GetActiveCount() );
+            ASSERT_TRUE( StateTextOf( service, first.id ).HasSubstr( "running" ) == 0 && StateTextOf( service, other.id ).HasSubstr( "running" ) == 0 );
+            ASSERT_TRUE( "waiting for pack" == StateTextOf( service, second.id ) );
+            CAssetJobEntry waiting;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetJob( second.id, waiting ) && !waiting.IsEnded() && waiting.IsActionAvailable( ASSETJOB_ACTION_CANCEL ) );
+            hook.SetHold( false );
+            CString::StringVector all;
+            all.push_back( first.id );
+            all.push_back( second.id );
+            all.push_back( other.id );
+            ASSERT_TRUE( WaitForAllDone( service, all ) );
+            // never two runs on the pack at the same time: the most at once were the two packs
+            ASSERT_TRUE( 2 == hook.GetMaxActiveCount() && 0 == local.GetReprocessGuard().GetRunning() );
+        }
+        catch ( ... )
+        {
+            hook.SetHold( false );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": same pack: a cancel of a job that waits for the pack ends it at once, the job behind it still starts when the first ends; a cancel of the running one starts the next" ).C_String() )
+        try
+        {
+            hook.SetHold( true );
+            hook.ResetConcurrency();
+            CString::StringVector ids;
+            for ( UInt32 j=0; j<3; ++j )
+            {
+                CAssetServiceResult started;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, MakeReprocess( CAssetPipelineOperations::PackRegenerateIntermediate, packs[ 2 ] ), started ) );
+                ids.push_back( started.id );
+            }
+            ASSERT_TRUE( WaitForActive( hook, 1 ) );
+            PumpFor( 100 );
+            ASSERT_TRUE( 1 == hook.GetActiveCount() && "waiting for pack" == StateTextOf( service, ids[ 1 ] ) && "waiting for pack" == StateTextOf( service, ids[ 2 ] ) );
+            CAssetServiceResult control;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.ControlJob( CString::Empty, ids[ 1 ], ASSETJOB_ACTION_CANCEL, control ) );
+            CAssetJobEntry job;
+            ASSERT_TRUE( WaitForJob( service, ids[ 1 ], job ) && ASSETJOB_STATE_CANCELLED == job.state );
+            ASSERT_TRUE( "waiting for pack" == StateTextOf( service, ids[ 2 ] ) && 1 == hook.GetActiveCount() );
+            // the running one is cancelled: the job behind the cancelled one runs now
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.ControlJob( CString::Empty, ids[ 0 ], ASSETJOB_ACTION_CANCEL, control ) );
+            ASSERT_TRUE( WaitForJob( service, ids[ 0 ], job ) && ASSETJOB_STATE_CANCELLED == job.state );
+            ASSERT_TRUE( WaitForActive( hook, 1 ) );
+            PumpFor( 100 );
+            ASSERT_TRUE( StateTextOf( service, ids[ 2 ] ).HasSubstr( "running" ) == 0 );
+            hook.SetHold( false );
+            ASSERT_TRUE( WaitForJob( service, ids[ 2 ], job ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( 1 == hook.GetMaxActiveCount() && 0 == local.GetReprocessGuard().GetRunning() );
         }
         catch ( ... )
         {

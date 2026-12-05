@@ -151,7 +151,8 @@ enum EAssetPackState
     ASSETPACK_STATE_INGESTED            ,
     ASSETPACK_STATE_CONVERSION_PENDING  ,   /**< ingested, the conversion that the keep policy asks for has not been done */
     ASSETPACK_STATE_FAILED              ,   /**< an ingest step failed: the pack stays staged with the reason */
-    ASSETPACK_STATE_CONVERSION_REFUSED      /**< ingested, the converter refused to convert it (its licence record does not allow it): kept as original, the reason is in the state reason */
+    ASSETPACK_STATE_CONVERSION_REFUSED  ,   /**< ingested, the converter refused to convert it (its licence record does not allow it): kept as original, the reason is in the state reason */
+    ASSETPACK_STATE_MISSING                 /**< the files of the pack are gone from the storage: its rows are kept, a storage scan restores its state when the files return */
 };
 typedef enum EAssetPackState TAssetPackState;
 

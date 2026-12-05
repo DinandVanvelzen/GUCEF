@@ -87,7 +87,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetReprocessGuard
         START_OK = 0            ,   /**< the job runs: it holds a slot until Finish() */
         START_WAIT_SLOT         ,   /**< all slots of the jobs at a time are taken */
         START_WAIT_MEMORY       ,   /**< its estimated memory does not fit the budget now */
-        START_WAIT_LOCATION         /**< maxConcurrentWritesPerLocation jobs write to its storage location */
+        START_WAIT_LOCATION     ,   /**< maxConcurrentWritesPerLocation jobs write to its storage location */
+        START_WAIT_PACK             /**< another job of the same pack runs or is ahead of it: decided by the service before TryStart(), TryStart() never answers it */
     };
 
     CAssetReprocessGuard( void );
@@ -132,7 +133,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetReprocessGuard
     /** The budget and what the running jobs use of it, as attributes of 'node' */
     void Describe( CORE::CDataNode& node ) const;
 
-    /** "waiting for slot", "waiting for memory", "waiting for location" */
+    /** "waiting for slot", "waiting for memory", "waiting for location", "waiting for pack" */
     static const char* WaitText( EStartOutcome outcome );
 
     private:

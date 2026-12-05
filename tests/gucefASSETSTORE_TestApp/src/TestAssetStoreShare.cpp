@@ -810,6 +810,138 @@ PerformAssetStoreShareTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    // a zip file in each pack that holds a text and a zip with a text: opened as a folder over the share, the licence gate decides on the members as on the other files of the pack
+    CString zipRel[ 3 ];
+    CString zipPacks[ 3 ];
+    zipPacks[ 0 ] = f.plainPath;
+    zipPacks[ 1 ] = f.restrictedPath;
+    zipPacks[ 2 ] = f.learningPath;
+    GUCEF_TESTFW_TESTCASE( "Share, members: a zip file with a zip inside is put in each pack, the owner opens it over the share and reads the members and the members of the zip inside" )
+        try
+        {
+            ASSERT_TRUE( ready && LoadZipPlugin() );
+            CShareSession s( f );
+            ASSERT_TRUE( s.Open( "ownerzip", GUCEF_NULL, true ) );
+            for ( UInt32 p=0; p<3; ++p )
+            {
+                const CString rel = f.Rel( zipPacks[ p ] );
+                const CString packRel = rel.SubstrToIndex( (UInt32) rel.HasSubstr( "/Textures/", true ), true );
+                zipRel[ p ] = packRel + "/Species/Critter.zip";
+                CString::StringVector innerNames;
+                innerNames.push_back( "deep.txt" );
+                GUCEF::vector< CDynamicBuffer > innerContents;
+                CDynamicBuffer deep;
+                deep.CopyFrom( CString( "deep member of pack " ) + CString( 0 == p ? "plain" : ( 1 == p ? "restricted" : "learning" ) ), 0, false );
+                innerContents.push_back( deep );
+                const CString innerPath = TestDirectory( "sh_" + f.name + "_zipwork" ) + "/inner" + CString( ToString( p ) ) + ".zip";
+                ASSERT_TRUE( WriteZipFile( innerPath, innerNames, innerContents ) );
+                CDynamicBuffer innerZip;
+                ASSERT_TRUE( innerZip.LoadContentFromFile( innerPath ) );
+                CString::StringVector outerNames;
+                outerNames.push_back( "a.txt" );
+                outerNames.push_back( "inner.zip" );
+                GUCEF::vector< CDynamicBuffer > outerContents;
+                CDynamicBuffer shallow;
+                shallow.CopyFrom( CString( "member of pack " ) + CString( 0 == p ? "plain" : ( 1 == p ? "restricted" : "learning" ) ), 0, false );
+                outerContents.push_back( shallow );
+                outerContents.push_back( innerZip );
+                ASSERT_TRUE( WriteZipFile( TestDirectory( "sh_" + f.name + "_main" ) + "/" + zipRel[ p ], outerNames, outerContents ) );
+            }
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            for ( UInt32 p=0; p<3; ++p )
+            {
+                CString folder;
+                ASSERT_TRUE( vfs.OpenSubArchive( s.mountPoint + "/" + zipRel[ p ], "test:ownerzip", CString::Empty, folder ).IsSuccess() );
+                CString innerFolder;
+                ASSERT_TRUE( vfs.OpenSubArchive( s.mountPoint + "/" + zipRel[ p ] + "/inner.zip", "test:ownerzip", CString::Empty, innerFolder ).IsSuccess() );
+                CDynamicBuffer content;
+                VFSPLUGIN::DRNBRIDGE::CDrnBridgeResult result;
+                ASSERT_TRUE( s.ReadAfterStat( zipRel[ p ] + "/a.txt", content, &result ) && content.GetDataSize() > 10 );
+                ASSERT_TRUE( s.ReadAfterStat( zipRel[ p ] + "/inner.zip/deep.txt", content, &result ) && content.GetDataSize() > 10 );
+                ASSERT_TRUE( 0 == memcmp( content.GetConstBufferPtr(), "deep member of pack ", 20 ) );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Share, members, machine role (mcp): may open the zip and sees the names, is refused the bytes of the members and of the members of the zip inside in the words of the gate" )
+        try
+        {
+            ASSERT_TRUE( ready && !zipRel[ 0 ].IsNULLOrEmpty() );
+            CShareSession s( f );
+            ASSERT_TRUE( s.Open( "mcpzip", &mcpRoles, false ) );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            CString folder;
+            ASSERT_TRUE( vfs.OpenSubArchive( s.mountPoint + "/" + zipRel[ 0 ], "test:mcpzip", CString::Empty, folder ).IsSuccess() );
+            CString innerFolder;
+            ASSERT_TRUE( vfs.OpenSubArchive( s.mountPoint + "/" + zipRel[ 0 ] + "/inner.zip", "test:mcpzip", CString::Empty, innerFolder ).IsSuccess() );
+            VFS::CArchive::TStringVector names;
+            ASSERT_TRUE( s.List( zipRel[ 0 ] + "/", names ) && HasName( names, "a.txt" ) && HasName( names, "inner.zip" ) );
+            UInt64 size = 0;
+            ASSERT_TRUE( s.Size( zipRel[ 0 ] + "/a.txt", size ) && size > 0 );
+            ASSERT_TRUE( s.Size( zipRel[ 0 ] + "/inner.zip/deep.txt", size ) && size > 0 );
+            CDynamicBuffer content;
+            VFSPLUGIN::DRNBRIDGE::CDrnBridgeResult result;
+            ASSERT_FALSE( s.ReadAfterStat( zipRel[ 0 ] + "/a.txt", content, &result ) );
+            ASSERT_TRUE( 0 == content.GetDataSize() && FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult && result.message.HasSubstr( "withheld from the machine role" ) >= 0 );
+            ASSERT_FALSE( s.ReadAfterStat( zipRel[ 0 ] + "/inner.zip/deep.txt", content, &result ) );
+            ASSERT_TRUE( 0 == content.GetDataSize() && FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult && result.message.HasSubstr( "withheld from the machine role" ) >= 0 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Share, members, viewer and learning role: the members of a noRedistribution pack are refused for the viewer and those of a noMachineLearning pack are not there for the learning role, nested too; the other members read" )
+        try
+        {
+            ASSERT_TRUE( ready && !zipRel[ 0 ].IsNULLOrEmpty() );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            CDynamicBuffer content;
+            VFSPLUGIN::DRNBRIDGE::CDrnBridgeResult result;
+            {
+                CShareSession s( f );
+                ASSERT_TRUE( s.Open( "viewerzip", &viewerRoles, false ) );
+                for ( UInt32 p=0; p<3; ++p )
+                {
+                    CString folder;
+                    ASSERT_TRUE( vfs.OpenSubArchive( s.mountPoint + "/" + zipRel[ p ], "test:viewerzip", CString::Empty, folder ).IsSuccess() );
+                    ASSERT_TRUE( vfs.OpenSubArchive( s.mountPoint + "/" + zipRel[ p ] + "/inner.zip", "test:viewerzip", CString::Empty, folder ).IsSuccess() );
+                }
+                ASSERT_TRUE( s.ReadAfterStat( zipRel[ 0 ] + "/a.txt", content, &result ) && s.ReadAfterStat( zipRel[ 0 ] + "/inner.zip/deep.txt", content, &result ) );
+                ASSERT_TRUE( s.ReadAfterStat( zipRel[ 2 ] + "/a.txt", content, &result ) && s.ReadAfterStat( zipRel[ 2 ] + "/inner.zip/deep.txt", content, &result ) );
+                ASSERT_FALSE( s.ReadAfterStat( zipRel[ 1 ] + "/a.txt", content, &result ) );
+                ASSERT_TRUE( FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult );
+                ASSERT_FALSE( s.ReadAfterStat( zipRel[ 1 ] + "/inner.zip/deep.txt", content, &result ) );
+                ASSERT_TRUE( FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult );
+            }
+            {
+                CShareSession s( f );
+                ASSERT_TRUE( s.Open( "learnerzip", &learnerRoles, true ) );
+                for ( UInt32 p=0; p<3; ++p )
+                {
+                    CString folder;
+                    ASSERT_TRUE( vfs.OpenSubArchive( s.mountPoint + "/" + zipRel[ p ], "test:learnerzip", CString::Empty, folder ).IsSuccess() );
+                    ASSERT_TRUE( vfs.OpenSubArchive( s.mountPoint + "/" + zipRel[ p ] + "/inner.zip", "test:learnerzip", CString::Empty, folder ).IsSuccess() );
+                }
+                ASSERT_TRUE( s.ReadAfterStat( zipRel[ 0 ] + "/a.txt", content, &result ) && s.ReadAfterStat( zipRel[ 0 ] + "/inner.zip/deep.txt", content, &result ) );
+                ASSERT_TRUE( s.ReadAfterStat( zipRel[ 1 ] + "/a.txt", content, &result ) );
+                ASSERT_FALSE( s.ReadAfterStat( zipRel[ 2 ] + "/a.txt", content, &result ) );
+                ASSERT_TRUE( FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult && result.message.HasSubstr( "There is no such file" ) >= 0 );
+                ASSERT_FALSE( s.ReadAfterStat( zipRel[ 2 ] + "/inner.zip/deep.txt", content, &result ) );
+                ASSERT_TRUE( FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult && result.message.HasSubstr( "There is no such file" ) >= 0 );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
     GUCEF_TESTFW_TESTCASE( "Share, pictures: a device reads the picture it was given by the service (GetThumbnails) and is refused the others in the thumbnail folder; the owner reads them all" )
         try
         {

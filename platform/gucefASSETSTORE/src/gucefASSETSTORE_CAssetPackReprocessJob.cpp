@@ -197,6 +197,8 @@ CountsText( const CORE::CDataNode* counts )
     return text.IsNULLOrEmpty() ? CORE::CString( "no assets" ) : text;
 }
 
+const size_t MaxNamedUnmatched = 20;
+
 /** The summary of a regeneration report in words */
 CORE::CString
 DescribeRegeneration( const char* what, const CORE::CDataNode& node )
@@ -213,6 +215,12 @@ DescribeRegeneration( const char* what, const CORE::CDataNode& node )
                 changes->GetAttributeValueOrChildValueByName( "regressedCount" ).AsString( "0", true ) + " regressed, " +
                 changes->GetAttributeValueOrChildValueByName( "stillFailingCount" ).AsString( "0", true ) + " still failing";
     text += node.GetAttributeValueOrChildValueByName( "replaced" ).AsBool( false, true ) ? CORE::CString( "; put in place" ) : CORE::CString( "; nothing put in place" );
+    CORE::CString::StringVector unmatched;
+    node.GetValuesOfChildByName( "unmatched", unmatched );
+    for ( size_t u=0; u<unmatched.size() && u<MaxNamedUnmatched; ++u )
+        text += ( 0 == u ? CORE::CString( "; asked for and not answered: " ) : CORE::CString( ", " ) ) + unmatched[ u ];
+    if ( unmatched.size() > MaxNamedUnmatched )
+        text += " and " + CORE::ToString( (UInt32) ( unmatched.size() - MaxNamedUnmatched ) ) + " more";
     return text;
 }
 
@@ -703,6 +711,7 @@ CAssetPackReprocessJob::Redownload( const CAssetPackRecord& pack, CORE::CDataNod
         ingest.repairOriginals = m_request.repairOriginals;
         ingest.conversionThreads = m_threads;
         ingest.conversionThreadPoolName = m_threadPoolName;
+        ingest.machineCaller = m_request.machine;
         const TAssetStoreStatus ingestStatus = store->Ingest( ingest, ingested );
         if ( ASSETSTORE_STATUS_DUPLICATE == ingestStatus && ingested.duplicateOfPackId == pack.packId )
         {
@@ -782,6 +791,7 @@ CAssetPackReprocessJob::Regenerate( const CORE::CString& packId, bool target, co
     CAssetPackRegeneration regeneration( *store, GUCEF_NULL, m_observer );
     regeneration.SetJob( m_jobId, "reprocess:" + step, m_request.DescribeForAudit() );
     regeneration.SetThreadShare( m_threads, m_threadPoolName );
+    regeneration.SetMachineCaller( m_request.machine );
     CAssetConversionOutcome outcome;
     const TAssetStoreStatus status = regeneration.Regenerate( packId, target ? CAssetPackRegeneration::MODE_TARGET : CAssetPackRegeneration::MODE_INTERMEDIATE,
                                                               globs, cook, m_request.targets, m_request.acceptErrors, MakeMade( step ), outcome );
@@ -1039,16 +1049,19 @@ CAssetPackReprocessJob::Plan( CAssetServiceDocument& result )
     // the limits: the queue and the hourly limits of a machine
     CORE::CString reason;
     UInt32 queued = 0;
+    CORE::CString::StringVector ofPack;
     {
         MT::CScopeMutex lock( m_service.m_lock );
         for ( size_t i=0; i<m_service.m_pipelineJobs.size(); ++i )
             if ( CAssetPipelineOperations::IsReprocess( m_service.m_pipelineJobs[ i ].request.operation ) && !AssetJobStateIsFinal( m_service.m_pipelineJobs[ i ].state ) )
             {
                 ++queued;
-                if ( CAssetReprocessRequest::FromRequest( m_service.m_pipelineJobs[ i ].request ).packId == pack.packId )
-                    refusals.push_back( "busy: a reprocessing job of the pack runs: " + CLocalAssetStoreService::PipelineJobPrefix + m_service.m_pipelineJobs[ i ].key );
+                if ( m_service.m_pipelineJobs[ i ].packId == pack.packId )
+                    ofPack.push_back( CLocalAssetStoreService::PipelineJobPrefix + m_service.m_pipelineJobs[ i ].key );
             }
     }
+    // a job of the pack that runs or waits does not stop this one: the jobs of a pack run one at a time, this one waits for them
+    document.SetValuesOfChildByName( "waitsForJobs", ofPack );
     if ( !m_service.m_reprocessGuard.WouldAdmit( pack.packId, m_request.machine, !m_request.machine, queued, NowUtcMs(), reason ) )
         refusals.push_back( reason );
     document.SetAttribute( "queuedJobs", queued );
@@ -1148,7 +1161,7 @@ CAssetPackReprocessJob::Plan( CAssetServiceDocument& result )
     }
     document.SetValuesOfChildByName( "refusals", refusals );
     document.SetAttribute( "wouldRun", refusals.empty() );
-    CORE::CString text = m_request.operation + " of pack " + pack.packId + ": " + ( refusals.empty() ? CORE::CString( "would run" ) : "would not run: " + refusals[ 0 ] );
+    CORE::CString text = m_request.operation + " of pack " + pack.packId + ": " + ( refusals.empty() ? ( ofPack.empty() ? CORE::CString( "would run" ) : "would run after the " + CORE::ToString( (UInt32) ofPack.size() ) + " job(s) of the pack that run or wait" ) : "would not run: " + refusals[ 0 ] );
     document.SetAttribute( "summary", text );
     result.status = ASSETSTORE_STATUS_OK;
     result.message = text;

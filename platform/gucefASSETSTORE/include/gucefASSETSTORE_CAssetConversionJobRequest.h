@@ -63,6 +63,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionJobRequest : public CORE::CIDa
     CORE::CString cookProfile;               /**< empty: the profile of the converter */
     CORE::CString keep;                      /**< a keep policy name; empty: the policy of the pack */
     bool force;                              /**< convert again, also what is up to date */
+    bool machineCaller;                      /**< asked by a machine or another caller that is not the owner: set by the host of the service, only ever to true */
 
     CAssetConversionJobRequest( void );
     virtual ~CAssetConversionJobRequest() GUCEF_VIRTUAL_OVERRIDE;

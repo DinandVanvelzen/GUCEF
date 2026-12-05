@@ -87,6 +87,15 @@ CIAssetConverterHook::BuildPackIndex( const CAssetPackIndexRequest& request, CAs
     return outcome.status;
 }
 
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CIAssetConverterHook::UpdateLicenceRecord( const CAssetPackRecord& pack, const CORE::CString& intermediateVfsFolder )
+{GUCEF_TRACE;
+
+    return ASSETSTORE_STATUS_UNSUPPORTED;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

@@ -57,6 +57,8 @@ CAssetStoreServiceConfig::CAssetStoreServiceConfig( void )
     , primaryStore()
     , downloads()
     , reprocess()
+    , scan()
+    , licence()
     , imageCacheFolder()
     , threadPoolName( "AssetStoreService" )
     , loadDownloadQueue( true )
@@ -66,6 +68,11 @@ CAssetStoreServiceConfig::CAssetStoreServiceConfig( void )
     , resumeIngestsOnStart( true )
     , ingestResumeAttempts( 3 )
     , downloadStagingKeepHours( 48 )
+    , subArchivesEnabled( true )
+    , onDemandSubArchives( true )
+    , maxOpenSubArchives( 64 )
+    , maxOpenSubArchivesPerOwner( 16 )
+    , subArchiveIdleSeconds( 600 )
     , implementationSettings( "implementationSettings", GUCEF_DATATYPE_OBJECT )
     , pulseGenerator()
     , credentialStore( GUCEF_NULL )
@@ -104,6 +111,11 @@ CAssetStoreServiceConfig::Serialize( CORE::CDataNode& domRootNode               
     success = domRootNode.SetAttribute( "downloadStagingKeepHours", downloadStagingKeepHours ) && success;
     success = domRootNode.SetAttribute( "signInPromptSeconds", signInPromptSeconds ) && success;
     success = domRootNode.SetAttribute( "allowSettingsChanges", allowSettingsChanges ) && success;
+    success = domRootNode.SetAttribute( "subArchivesEnabled", subArchivesEnabled ) && success;
+    success = domRootNode.SetAttribute( "onDemandSubArchives", onDemandSubArchives ) && success;
+    success = domRootNode.SetAttribute( "maxOpenSubArchives", maxOpenSubArchives ) && success;
+    success = domRootNode.SetAttribute( "maxOpenSubArchivesPerOwner", maxOpenSubArchivesPerOwner ) && success;
+    success = domRootNode.SetAttribute( "subArchiveIdleSeconds", subArchiveIdleSeconds ) && success;
     CORE::CDataNode* store = domRootNode.AddChild( "primaryStore", GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* downloadNode = domRootNode.AddChild( "downloads", GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL == store || GUCEF_NULL == downloadNode )
@@ -113,6 +125,12 @@ CAssetStoreServiceConfig::Serialize( CORE::CDataNode& domRootNode               
     CORE::CDataNode* reprocessNode = domRootNode.AddChild( "reprocess", GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL != reprocessNode )
         success = reprocess.Serialize( *reprocessNode, settings ) && success;
+    CORE::CDataNode* scanNode = domRootNode.AddChild( "scan", GUCEF_DATATYPE_OBJECT );
+    if ( GUCEF_NULL != scanNode )
+        success = scan.Serialize( *scanNode, settings ) && success;
+    CORE::CDataNode* licenceNode = domRootNode.AddChild( "licence", GUCEF_DATATYPE_OBJECT );
+    if ( GUCEF_NULL != licenceNode )
+        success = licence.Serialize( *licenceNode, settings ) && success;
     CORE::CDataNode* implementation = domRootNode.AddChild( implementationSettings );
     if ( GUCEF_NULL != implementation )
         implementation->SetName( "implementationSettings" );
@@ -138,6 +156,11 @@ CAssetStoreServiceConfig::Deserialize( const CORE::CDataNode& domRootNode       
     downloadStagingKeepHours = domRootNode.GetAttributeValueOrChildValueByName( "downloadStagingKeepHours" ).AsUInt32( downloadStagingKeepHours, true );
     signInPromptSeconds = domRootNode.GetAttributeValueOrChildValueByName( "signInPromptSeconds" ).AsUInt32( signInPromptSeconds, true );
     allowSettingsChanges = domRootNode.GetAttributeValueOrChildValueByName( "allowSettingsChanges" ).AsBool( allowSettingsChanges, true );
+    subArchivesEnabled = domRootNode.GetAttributeValueOrChildValueByName( "subArchivesEnabled" ).AsBool( subArchivesEnabled, true );
+    onDemandSubArchives = domRootNode.GetAttributeValueOrChildValueByName( "onDemandSubArchives" ).AsBool( onDemandSubArchives, true );
+    maxOpenSubArchives = domRootNode.GetAttributeValueOrChildValueByName( "maxOpenSubArchives" ).AsUInt32( maxOpenSubArchives, true );
+    maxOpenSubArchivesPerOwner = domRootNode.GetAttributeValueOrChildValueByName( "maxOpenSubArchivesPerOwner" ).AsUInt32( maxOpenSubArchivesPerOwner, true );
+    subArchiveIdleSeconds = domRootNode.GetAttributeValueOrChildValueByName( "subArchiveIdleSeconds" ).AsUInt32( subArchiveIdleSeconds, true );
     bool success = true;
     const CORE::CDataNode* store = domRootNode.FindChild( "primaryStore" );
     if ( GUCEF_NULL != store )
@@ -148,6 +171,12 @@ CAssetStoreServiceConfig::Deserialize( const CORE::CDataNode& domRootNode       
     const CORE::CDataNode* reprocessNode = domRootNode.FindChild( "reprocess" );
     if ( GUCEF_NULL != reprocessNode )
         success = reprocess.Deserialize( *reprocessNode, settings ) && success;
+    const CORE::CDataNode* scanNode = domRootNode.FindChild( "scan" );
+    if ( GUCEF_NULL != scanNode )
+        success = scan.Deserialize( *scanNode, settings ) && success;
+    const CORE::CDataNode* licenceNode = domRootNode.FindChild( "licence" );
+    if ( GUCEF_NULL != licenceNode )
+        success = licence.Deserialize( *licenceNode, settings ) && success;
     const CORE::CDataNode* implementation = domRootNode.FindChild( "implementationSettings" );
     if ( GUCEF_NULL != implementation )
     {

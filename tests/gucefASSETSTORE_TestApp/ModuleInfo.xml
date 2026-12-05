@@ -43,6 +43,7 @@
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="codecspluginMONOCYPHER" />
             <RuntimeDependency Name="codecspluginSTBRUMMEHASH" />
+            <RuntimeDependency Name="vfspluginZIP" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="mswin" >

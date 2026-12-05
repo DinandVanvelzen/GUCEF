@@ -130,7 +130,8 @@ const SNamedValue g_packStateNames[] =
     { ASSETPACK_STATE_INGESTED, "ingested" },
     { ASSETPACK_STATE_CONVERSION_PENDING, "conversionPending" },
     { ASSETPACK_STATE_FAILED, "failed" },
-    { ASSETPACK_STATE_CONVERSION_REFUSED, "conversionRefused" }
+    { ASSETPACK_STATE_CONVERSION_REFUSED, "conversionRefused" },
+    { ASSETPACK_STATE_MISSING, "missing" }
 };
 
 const SNamedValue g_signInKindNames[] =

@@ -62,6 +62,7 @@ CAssetConversionRequest::CAssetConversionRequest( void )
     , reportVfsPath()
     , maxThreads( 0 )
     , threadPoolName()
+    , bypassLicence( false )
 {GUCEF_TRACE;
 
 }

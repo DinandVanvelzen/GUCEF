@@ -75,7 +75,11 @@ class CTestConverterHook : public GUCEF::ASSETSTORE::CIAssetConverterHook
         GUCEF::CORE::CString cookedVfsFolder;
         GUCEF::UInt32 maxThreads;
         GUCEF::CORE::CString threadPoolName;
-        SLastRequest( void ) : cookOnly( false ), noCook( false ), reconvert( false ), keepPartialResult( false ), assetGlobs(), convertedVfsFolder(), cookedVfsFolder(), maxThreads( 0 ), threadPoolName() {}
+        GUCEF::CORE::CString sourceVfsPath;                         /**< the original folder of the pack */
+        GUCEF::CORE::CString::StringVector sourceDigests;           /**< per asset glob without a wildcard: the SHA-256 of what the VFS gave of the source file while the run was on, empty when it was not readable */
+        GUCEF::UInt32 openSubArchives;                              /**< the packs that were open as folders in the VFS while the run was on */
+        bool bypassLicence;                                         /**< a licence refusal was not to stop the run */
+        SLastRequest( void ) : cookOnly( false ), noCook( false ), reconvert( false ), keepPartialResult( false ), assetGlobs(), convertedVfsFolder(), cookedVfsFolder(), maxThreads( 0 ), threadPoolName(), sourceVfsPath(), sourceDigests(), openSubArchives( 0 ), bypassLicence( false ) {}
     };
 
     /** The models (asset names) that fail in a conversion: no output, the status failed in the report, the run FAILED */
@@ -87,6 +91,13 @@ class CTestConverterHook : public GUCEF::ASSETSTORE::CIAssetConverterHook
     virtual ~CTestConverterHook();
 
     void SetMode( EMode mode );
+
+    /**
+     *  The converter names its outputs by the path of the asset below the original folder (the twin folders of the archive files of the
+     *  pack included) and writes the entry "<converted folder>/.cache/<asset path>.cache.json" with the digest of the source bytes it read;
+     *  off (the default): flat files named by the asset
+     */
+    void SetKeepAssetPaths( bool keep );
     void SetVersion( GUCEF::UInt32 version );
 
     /** What BuildPackIndex() does: not carried out (the default, as a hook without the operation), builds a document, or fails */
@@ -147,6 +158,7 @@ class CTestConverterHook : public GUCEF::ASSETSTORE::CIAssetConverterHook
     GUCEF::UInt32 m_indexBuilds;
     GUCEF::CORE::CString::StringSet m_failingAssets;
     SLastRequest m_lastRequest;
+    bool m_keepAssetPaths;
     bool m_hold;
     GUCEF::UInt32 m_active;
     GUCEF::UInt32 m_maxActive;

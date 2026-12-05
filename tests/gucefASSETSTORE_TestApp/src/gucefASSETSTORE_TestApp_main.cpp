@@ -51,6 +51,10 @@
 #endif /* TESTASSETSTORESUPPORT_H ? */
 #include "TestPackStorageLayout.h"
 #include "TestPackIndex.h"
+#ifndef TESTSTORAGESCAN_H
+#include "TestStorageScan.h"
+#define TESTSTORAGESCAN_H
+#endif /* TESTSTORAGESCAN_H ? */
 #ifndef TESTREPROCESS_H
 #include "TestReprocess.h"
 #define TESTREPROCESS_H
@@ -114,6 +118,8 @@ GUCEF_OSMAIN_BEGIN
         const char* syncOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_SYNC_ONLY" );
         // GUCEF_TEST_ASSETSTORE_REPROCESS_ONLY=1 runs the suites of the reprocessing of packs only
         const char* reprocessOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_REPROCESS_ONLY" );
+        // GUCEF_TEST_ASSETSTORE_SCAN_ONLY=1 runs the suites of the storage scan only
+        const char* scanOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_SCAN_ONLY" );
         // GUCEF_TEST_ASSETSTORE_SETTINGS_ONLY=1 runs the suites of the run-time settings of the service only
         const char* settingsOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_SETTINGS_ONLY" );
         const CORE::CString remoteSelection = GUCEF_NULL != remoteOnly ? CORE::CString( remoteOnly ) : CORE::CString::Empty;
@@ -122,6 +128,12 @@ GUCEF_OSMAIN_BEGIN
             PerformServiceSettingsUnitTests();
             PerformServiceSettingsVfsTablesTests();
             PerformServiceSettingsPostgreSqlTests();
+        }
+        else
+        if ( GUCEF_NULL != scanOnly && '1' == scanOnly[ 0 ] )
+        {
+            PerformStorageScanVfsTablesTests();
+            PerformStorageScanPostgreSqlTests();
         }
         else
         if ( GUCEF_NULL != reprocessOnly && '1' == reprocessOnly[ 0 ] )
@@ -195,6 +207,8 @@ GUCEF_OSMAIN_BEGIN
             PerformPackIndexPostgreSqlTests();
             PerformReprocessVfsTablesTests();
             PerformReprocessPostgreSqlTests();
+            PerformStorageScanVfsTablesTests();
+            PerformStorageScanPostgreSqlTests();
             PerformConversionVfsTablesTests();
             PerformConversionPostgreSqlTests();
             PerformWebSignInTests();

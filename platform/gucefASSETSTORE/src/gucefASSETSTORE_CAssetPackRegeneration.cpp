@@ -489,6 +489,8 @@ CAssetPackRegeneration::FinishReport( void )
     UInt32 regressed = 0;
     if ( m_after.found )
         CAssetConversionReportSummary::Compare( m_before, m_after, MaxListedChanges, *m_report.AddChild( "changes", GUCEF_DATATYPE_OBJECT ), improved, regressed );
+    if ( m_after.found && !m_after.unmatched.empty() )
+        m_report.SetValuesOfChildByName( "unmatched", m_after.unmatched );
     m_report.SetAttribute( "ran", m_ran );
     m_report.SetAttribute( "replaced", m_replaced && m_committed );
     m_report.SetValuesOfChildByName( "areas", m_areas );

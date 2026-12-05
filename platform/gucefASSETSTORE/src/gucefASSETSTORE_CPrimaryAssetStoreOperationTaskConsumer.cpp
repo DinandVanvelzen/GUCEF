@@ -128,9 +128,9 @@ CPrimaryAssetStoreOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
             {
                 CAssetConversionOutcome outcome;
                 if ( CPrimaryAssetStoreOperationData::OPERATION_CONVERT_PACK == data->operation )
-                    store->RunConvertPack( data->packId, outcome, &data->source );
+                    store->RunConvertPack( data->packId, outcome, &data->source, data->machineCaller );
                 else
-                    store->RunConvertPending( outcome, &data->source );
+                    store->RunConvertPending( outcome, &data->source, data->machineCaller );
 
                 // a refusal, and a conversion that ended with errors, are outcomes and not failures of the operation: the outcome tells
                 if ( ASSETSTORE_STATUS_OK == outcome.status || ASSETSTORE_STATUS_REFUSED == outcome.status || ASSETSTORE_STATUS_FAILED == outcome.status )

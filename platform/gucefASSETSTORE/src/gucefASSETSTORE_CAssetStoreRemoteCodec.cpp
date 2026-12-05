@@ -79,6 +79,8 @@ CAssetStoreRemoteCodec::NewResult( const CORE::CString& operation )
         return GUCEF_NEW CAssetFileSet();
     if ( Op::GetLicence == operation )
         return GUCEF_NEW CAssetLicence();
+    if ( Op::FindPackOfPath == operation )
+        return GUCEF_NEW CAssetPackRecord();
     if ( Op::GetPackIndex == operation )
         return GUCEF_NEW CAssetPackIndexInfo();
     if ( Op::GetResourceGroups == operation )

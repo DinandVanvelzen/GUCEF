@@ -500,6 +500,14 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreService : public CORE::CTSGNotifie
     virtual TAssetStoreStatus GetPackIndex( const CORE::CString& packId, bool forLearning, CAssetPackIndexInfo& result );
     CORE::CFutureResult GetPackIndexAsync( const CORE::CString& packId, bool forLearning );
 
+    /**
+     *  The pack that holds a VFS path of the storage locations of the service (a path in the original area of a pack, or below an archive file
+     *  of it), as the catalogue knows it. NOT_FOUND when the path is in no pack of the catalogue. Implementations that cannot tell answer
+     *  UNSUPPORTED (the default)
+     */
+    virtual TAssetStoreStatus FindPackOfPath( const CORE::CString& vfsPath, CAssetPackRecord& result );
+    CORE::CFutureResult FindPackOfPathAsync( const CORE::CString& vfsPath );
+
     /** The group summaries of the pack index of a pack: the function groups in their fixed order, each followed by its sub-groups; the revision is that of the catalogue */
     virtual TAssetStoreStatus GetResourceGroups( const CORE::CString& packId, bool forLearning, CAssetPackGroupPage& result );
     CORE::CFutureResult GetResourceGroupsAsync( const CORE::CString& packId, bool forLearning );

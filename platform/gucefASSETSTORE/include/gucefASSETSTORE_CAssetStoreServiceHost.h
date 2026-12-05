@@ -271,6 +271,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHost : public CORE::CObservi
     bool IsLearningPrincipal( const DRNUTILS::CRemoteServicePrincipal& principal ) const;
     /** The caller as the licence gate of the files and thumbnails sees it */
     CAssetFileServingGate::SCaller MakeGateCaller( const DRNUTILS::CRemoteServicePrincipal& principal ) const;
+    /** Marks what the call asks the pipeline, a conversion or an ingest to do as asked by a caller that is not the owner */
+    static void MarkMachineCaller( CAssetServiceCall& call );
     TAssetStoreStatus QueryUpload( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetFileStatPage& result, CORE::CString& message );
     TAssetStoreStatus CommitUpload( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetServiceResult& result );
     TAssetStoreStatus AbortUpload( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetServiceResult& result );

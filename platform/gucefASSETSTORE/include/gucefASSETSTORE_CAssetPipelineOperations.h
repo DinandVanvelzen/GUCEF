@@ -77,6 +77,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineOperations
     static const CORE::CString ValidatePack;         /**< "validate_pack": a job */
     static const CORE::CString IndexPack;            /**< "index-pack": a job of the service itself (not of the converter): loads or builds the pack index of a pack, or of every pack with the argument "fromStorage" or "missing" */
     static const CORE::CString SyncLibrary;          /**< "sync-library": a job of the service itself (not of the converter): the library sync of a store, its spec (CAssetLibrarySyncSpec) in the arguments */
+    static const CORE::CString ScanStorage;          /**< "scan-storage": a job of the service itself (not of the converter): the storage scan (CAssetStorageScan), its report as the result */
     static const CORE::CString CompareRoutes;        /**< "compare_routes" */
     static const CORE::CString ManifestPropose;      /**< "manifest_propose" */
     static const CORE::CString ManifestCreate;       /**< "manifest_create": a write */

@@ -56,6 +56,7 @@ const CORE::CString CAssetPipelineOperations::CookPack = "cook_pack";
 const CORE::CString CAssetPipelineOperations::ValidatePack = "validate_pack";
 const CORE::CString CAssetPipelineOperations::IndexPack = "index-pack";
 const CORE::CString CAssetPipelineOperations::SyncLibrary = "sync-library";
+const CORE::CString CAssetPipelineOperations::ScanStorage = "scan-storage";
 const CORE::CString CAssetPipelineOperations::CompareRoutes = "compare_routes";
 const CORE::CString CAssetPipelineOperations::ManifestPropose = "manifest_propose";
 const CORE::CString CAssetPipelineOperations::ManifestCreate = "manifest_create";
@@ -85,7 +86,7 @@ CAssetPipelineOperations::IsJob( const CORE::CString& operation )
 {GUCEF_TRACE;
 
     return ConvertPack == operation || ConvertFile == operation || CookPack == operation || ValidatePack == operation || IndexPack == operation || SyncLibrary == operation ||
-           IsReprocess( operation );
+           ScanStorage == operation || IsReprocess( operation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -104,7 +105,7 @@ bool
 CAssetPipelineOperations::IsServiceJob( const CORE::CString& operation )
 {GUCEF_TRACE;
 
-    return IndexPack == operation || SyncLibrary == operation || IsReprocess( operation );
+    return IndexPack == operation || SyncLibrary == operation || ScanStorage == operation || IsReprocess( operation );
 }
 
 /*-------------------------------------------------------------------------*/

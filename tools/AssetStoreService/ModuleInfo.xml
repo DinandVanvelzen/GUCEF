@@ -56,7 +56,9 @@
             <RuntimeDependency Name="dbpluginPOSTGRESQL" />
             <RuntimeDependency Name="dbpluginVFSTABLES" />
             <RuntimeDependency Name="tablecodecpluginPARQUET" />
+            <RuntimeDependency Name="vfspluginISO9660" />
             <RuntimeDependency Name="vfspluginLIBARCHIVE" />
+            <RuntimeDependency Name="vfspluginZIP" />
             <RuntimeDependency Name="vfspluginUNITYPACKAGE" />
             <RuntimeDependency Name="imgpluginFreeImage" />
             <RuntimeDependency Name="assetpluginGLTF" />

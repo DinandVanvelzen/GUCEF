@@ -125,7 +125,7 @@ using namespace ASSETSTORETEST;
 namespace {
 
 /** The settings of the configuration of CAssetStoreServiceConfigSettings: 14 of the reprocessing, 8 of the downloads, 4 of the service */
-const UInt32 RegisteredSettingCount = 26;
+const UInt32 RegisteredSettingCount = 37;
 
 struct SSettingsFixture
 {
@@ -360,7 +360,7 @@ RunServiceSettingsUnitTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Settings: the registry keeps one descriptor per key and refuses a key twice; the binding to the configuration registers 26 settings, reads and writes them, and leaves paths, pools and allowSettingsChanges out" )
+    GUCEF_TESTFW_TESTCASE( "Settings: the registry keeps one descriptor per key and refuses a key twice; the binding to the configuration registers 37 settings, reads and writes them, and leaves paths, pools and allowSettingsChanges out" )
         try
         {
             CAssetSettingsRegistry registry;
@@ -880,6 +880,31 @@ RunServiceSettingsRemoteSuite( SSettingsFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->SetSettings( CString::Empty, WithValue( asked, "signInPromptSeconds", "700" ), result ) && "700" == result.Find( "signInPromptSeconds" )->newValue );
             ASSERT_TRUE( seen.WaitFor( 2 ) && !seen.changes[ 1 ].Find( "signInPromptSeconds" )->valuesShown && seen.changes[ 1 ].Find( "signInPromptSeconds" )->newValue.IsNULLOrEmpty() );
 
+            // the limits of the packs that are open as folders go to the VFS at once, and back
+            VFS::CVfsSubArchiveHost& packHost = VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost();
+            CAssetSettingsRequest packLimits( asked );
+            packLimits.values[ "maxOpenSubArchives" ] = "7";
+            packLimits.values[ "maxOpenSubArchivesPerOwner" ] = "3";
+            packLimits.values[ "subArchiveIdleSeconds" ] = "90";
+            packLimits.values[ "subArchivesEnabled" ] = "false";
+            packLimits.values[ "onDemandSubArchives" ] = "false";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->SetSettings( CString::Empty, packLimits, result ) );
+            ASSERT_TRUE( CAssetSettingChange::AppliedLive == result.Find( "maxOpenSubArchives" )->applied );
+            ASSERT_TRUE( 7 == packHost.GetMaxOpenSubArchives() && 3 == packHost.GetMaxOpenSubArchivesPerOwner() && 90 == packHost.GetSubArchiveIdleSeconds() && !packHost.IsEnabled() );
+            ASSERT_TRUE( !packHost.IsOnDemandEnabled() );
+            CAssetSettingsRequest tooMany( asked );
+            tooMany.values[ "maxOpenSubArchives" ] = "0";
+            ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == owner->SetSettings( CString::Empty, tooMany, result ) && 7 == packHost.GetMaxOpenSubArchives() );
+            CAssetSettingsRequest packDefaults( asked );
+            packDefaults.values[ "maxOpenSubArchives" ] = "64";
+            packDefaults.values[ "maxOpenSubArchivesPerOwner" ] = "16";
+            packDefaults.values[ "subArchiveIdleSeconds" ] = "600";
+            packDefaults.values[ "subArchivesEnabled" ] = "true";
+            packDefaults.values[ "onDemandSubArchives" ] = "true";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->SetSettings( CString::Empty, packDefaults, result ) );
+            ASSERT_TRUE( 64 == packHost.GetMaxOpenSubArchives() && 16 == packHost.GetMaxOpenSubArchivesPerOwner() && 600 == packHost.GetSubArchiveIdleSeconds() && packHost.IsEnabled() );
+            ASSERT_TRUE( packHost.IsOnDemandEnabled() );
+
             CAssetSettingsRequest invalid( asked );
             invalid.values[ "reprocess.maxConcurrentJobs" ] = "300";
             invalid.values[ "no.such.key" ] = "x";
@@ -910,6 +935,9 @@ RunServiceSettingsRemoteSuite( SSettingsFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == viewer->SetSettings( CString::Empty, WithValue( asked, "reprocess.maxConcurrentJobs", "1" ), result ) );
             ASSERT_TRUE( result.message.HasSubstr( "owner role" ) >= 0 );
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == machine->SetSettings( CString::Empty, WithValue( asked, "reprocess.maxConcurrentJobs", "1" ), result ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == viewer->SetSettings( CString::Empty, WithValue( asked, "maxOpenSubArchives", "1" ), result ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == machine->SetSettings( CString::Empty, WithValue( asked, "subArchivesEnabled", "false" ), result ) );
+            ASSERT_TRUE( 64 == VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().GetMaxOpenSubArchives() && VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().IsEnabled() );
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == machine->ResetSettings( CString::Empty, WithKey( asked, "reprocess.maxConcurrentJobs" ), result ) );
             ASSERT_TRUE( 5 == local->GetReprocessSettings().maxConcurrentJobs );
             CDataNode last;

@@ -63,6 +63,8 @@ CAssetPipelineRequest::CAssetPipelineRequest( void )
     , pageToken()
     , maxEntries( 0 )
     , arguments()
+    , machineCaller( false )
+    , bypassLicence( false )
 {GUCEF_TRACE;
 
 }
@@ -108,6 +110,8 @@ CAssetPipelineRequest::Serialize( CORE::CDataNode& domRootNode                  
     success = domRootNode.SetAttribute( "changeToken", changeToken ) && success;
     success = domRootNode.SetAttribute( "pageToken", pageToken ) && success;
     success = domRootNode.SetAttribute( "maxEntries", maxEntries ) && success;
+    if ( machineCaller )
+        success = domRootNode.SetAttribute( "machineCaller", machineCaller ) && success;
     CORE::CDataNode* argumentsNode = domRootNode.AddChild( "arguments", GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL != argumentsNode )
     {
@@ -144,6 +148,7 @@ CAssetPipelineRequest::Deserialize( const CORE::CDataNode& domRootNode          
     changeToken = domRootNode.GetAttributeValueOrChildValueByName( "changeToken" ).AsString( changeToken );
     pageToken = domRootNode.GetAttributeValueOrChildValueByName( "pageToken" ).AsString( pageToken );
     maxEntries = domRootNode.GetAttributeValueOrChildValueByName( "maxEntries" ).AsUInt32( maxEntries, true );
+    machineCaller = domRootNode.GetAttributeValueOrChildValueByName( "machineCaller" ).AsBool( false, true );
     const CORE::CDataNode* argumentsNode = domRootNode.FindChild( "arguments" );
     if ( GUCEF_NULL != argumentsNode )
         arguments.Copy( *argumentsNode );

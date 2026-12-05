@@ -109,6 +109,7 @@ CAssetConversionReportSummary::CAssetConversionReportSummary( void )
     , reportPath()
     , assets()
     , counts()
+    , unmatched()
 {GUCEF_TRACE;
 
 }
@@ -123,6 +124,7 @@ CAssetConversionReportSummary::Clear( void )
     reportPath.Clear();
     assets.clear();
     counts.clear();
+    unmatched.clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -148,6 +150,13 @@ CAssetConversionReportSummary::Load( const CORE::CString& reportVfsPath )
     if ( !LoadJson( reportVfsPath, root ) )
         return false;
     found = true;
+    const CORE::CDataNode* notAnswered = root.FindChild( "unmatched" );
+    if ( GUCEF_NULL != notAnswered )
+    {
+        CORE::CDataNode::const_iterator u = notAnswered->ConstBegin();
+        for ( ; u != notAnswered->ConstEnd(); ++u )
+            unmatched.push_back( (*u)->GetAttributeValueOrChildValueByName( "request" ).AsString( CORE::CString::Empty, true ) );
+    }
     const CORE::CDataNode* list = root.FindChild( "assets" );
     if ( GUCEF_NULL != list && list->GetNrOfChildNodes() > 0 )
     {

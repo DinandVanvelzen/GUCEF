@@ -96,7 +96,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetCatalogue
 {
     public:
 
-    static const UInt32 CurrentSchemaVersion = 6;
+    static const UInt32 CurrentSchemaVersion = 7;
 
     typedef GUCEF::map< CORE::CString, CORE::CVariant > TRow;
     typedef GUCEF::vector< TRow > TRowVector;
@@ -160,6 +160,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetCatalogue
      *  record step of the ingest, not by the rows of its index; a removed pack takes its row with it
      */
     static void GetPackSourceTables( CORE::CString::StringVector& tableNames );
+
+    /** The tables of the storage scan (schema version 7: pack_scans, pack_scan_files), which belong to a pack and are written by the scan; a removed pack takes its rows with it */
+    static void GetPackScanTables( CORE::CString::StringVector& tableNames );
 
     /** The row of the table pack_conversions for a pack, and the record back from such a row */
     static void MakeConversionRow( const CORE::CString& packId, const CAssetConversionRecord& record, TRow& row );

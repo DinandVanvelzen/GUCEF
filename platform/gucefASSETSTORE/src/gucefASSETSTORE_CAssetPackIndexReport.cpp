@@ -57,6 +57,8 @@ CAssetPackIndexReport::CAssetPackIndexReport( void )
     , packsSkipped( 0 )
     , packsFailed( 0 )
     , documentsWithoutPack( 0 )
+    , assetsAdded( 0 )
+    , packsWithAddedAssets()
     , problems()
 {GUCEF_TRACE;
 
@@ -77,7 +79,8 @@ CAssetPackIndexReport::ToSummaryText( void ) const
 
     return CORE::ToString( packsSeen ) + " pack(s): " + CORE::ToString( packsLoaded ) + " loaded, " + CORE::ToString( packsUnchanged ) + " unchanged, " +
            CORE::ToString( packsBuilt ) + " built, " + CORE::ToString( packsDerived ) + " derived, " + CORE::ToString( packsSkipped ) + " skipped, " +
-           CORE::ToString( packsFailed ) + " failed, " + CORE::ToString( documentsWithoutPack ) + " document(s) without a pack";
+           CORE::ToString( packsFailed ) + " failed, " + CORE::ToString( documentsWithoutPack ) + " document(s) without a pack" +
+           ( assetsAdded > 0 ? ", " + CORE::ToString( assetsAdded ) + " asset(s) of archive files added" : CORE::CString::Empty );
 }
 
 /*-------------------------------------------------------------------------*/

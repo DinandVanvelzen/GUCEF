@@ -51,6 +51,7 @@ CPrimaryAssetStoreOperationData::CPrimaryAssetStoreOperationData( void )
     , dryRun( false )
     , indexOptions()
     , buildMissing( false )
+    , machineCaller( false )
     , source()
 {GUCEF_TRACE;
 

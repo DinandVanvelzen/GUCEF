@@ -66,6 +66,14 @@
 #include "gucefASSETSTORE_CAssetSyncMarkStore.h"
 #define GUCEF_ASSETSTORE_CASSETSYNCMARKSTORE_H
 #endif /* GUCEF_ASSETSTORE_CASSETSYNCMARKSTORE_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
+#include "gucefASSETSTORE_CAssetLicenceSettings.h"
+#define GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
+#endif /* GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCANSETTINGS_H
+#include "gucefASSETSTORE_CAssetStorageScanSettings.h"
+#define GUCEF_ASSETSTORE_CASSETSTORAGESCANSETTINGS_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCANSETTINGS_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETVOCABULARY_H
 #include "gucefASSETSTORE_CAssetVocabulary.h"
@@ -325,11 +333,30 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
 
     /** Converts a pack that is placed in the store ("conversion pending", or again); see the class description. The status is the one of the outcome */
     TAssetStoreStatus ConvertPack( const CORE::CString& packId, CAssetConversionOutcome& outcome );
-    CORE::CFutureResult ConvertPackAsync( const CORE::CString& packId );
+    CORE::CFutureResult ConvertPackAsync( const CORE::CString& packId, bool machineCaller = false );
 
     /** Converts every pack that is "conversion pending", one after the other; the outcome has the counts of the packs */
     TAssetStoreStatus ConvertPendingPacks( CAssetConversionOutcome& outcome );
-    CORE::CFutureResult ConvertPendingPacksAsync( void );
+    CORE::CFutureResult ConvertPendingPacksAsync( bool machineCaller = false );
+
+    // the licence settings and the storage
+
+    /** The licence settings (CAssetLicenceSettings): the licence of content placed by hand, the bypass of licence refusals for the owner */
+    void SetLicenceSettings( const CAssetLicenceSettings& settings );
+    CAssetLicenceSettings GetLicenceSettings( void ) const;
+
+    /** The settings of the storage scan (CAssetStorageScan): the settle time and the licences of vendor folders, which ingests from disk use too */
+    void SetStorageScanSettings( const CAssetStorageScanSettings& settings );
+    CAssetStorageScanSettings GetStorageScanSettings( void ) const;
+
+    /** Whether a licence refusal of a pack of the source does not stop what the owner asks for: the setting is on and the source is an online store */
+    bool IsLicenceBypassed( const CORE::CString& sourceId ) const;
+
+    /**
+     *  Makes the area folders of a location that are not there (CPackStorageLayout: original, intermediate, gucef-ogre3d,
+     *  staging, generations). Nothing is made when the location is not writeable or its root cannot be reached
+     */
+    void EnsureAreaFolders( const CORE::CString& locationId );
 
     /**
      *  Raises ConversionProgressEvent, ConversionFinishedEvent or ConversionFailedEvent (CAssetConversionEventData) on the thread
@@ -377,6 +404,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     TAssetStoreStatus RunIndexPack( const CORE::CString& packId, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel );
     TAssetStoreStatus RunIndexPacksWithoutIndex( const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel );
     TAssetStoreStatus RunReindexFromStorage( bool buildMissing, const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel );
+
+    /**
+     *  Adds the assets of members of the archive files of a pack that the catalogue does not have (CAssetIngestPipeline::
+     *  AddMissingArchiveMembers()); a pack that is not ingested or whose location is offline is left alone. Part of a reindex
+     */
+    TAssetStoreStatus RunAddMissingArchiveMembers( const CORE::CString& packId, UInt32& added, CORE::CString& message, const CORE::CFutureResultSource* cancel );
 
     /** The pack index of a pack as the catalogue holds it (see CAssetPackIndexLoader) */
     TAssetStoreStatus GetPackIndexInfo( const CORE::CString& packId, bool withManifest, CAssetPackIndexInfo& info );
@@ -468,6 +501,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
      */
     bool GetFilesOfPackFolder( const CORE::CString& packFolder, GUCEF::vector< CAssetFileRecord >& files ) const;
 
+    /**
+     *  The pack of a VFS path in the original area of a pack (also a path below an archive file of the pack, "<pack folder>/Species/x.zip/inner.zip/a.fbx"),
+     *  and the path of the asset below the original folder of the pack ("Species/x.zip/inner.zip/a.fbx"; empty for the pack folder itself).
+     *  NOT_FOUND when the path is in no pack of the catalogue or not in its original area
+     */
+    TAssetStoreStatus FindPackOfVfsPath( const CORE::CString& vfsPath, CAssetPackRecord& pack, CORE::CString& assetPath ) const;
+
     /** Adds the exclusion of packs with the flag to a search query */
     static void ExcludeRestricted( CAssetSearchQuery& query, const CORE::CString& restrictionFlag );
 
@@ -494,6 +534,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     friend class CAssetPackConversion;
     friend class CAssetPackRegeneration;
     friend class CAssetPackReprocessJob;
+    friend class CAssetStorageScan;
     friend class CPrimaryAssetStoreOperationTaskConsumer;
 
     typedef CORE::CTEventHandlerFunctor< CPrimaryAssetStore > TEventCallback;
@@ -501,8 +542,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     TAssetStoreStatus Fail( TAssetStoreStatus status, const CORE::CString& message ) const;
     TAssetStoreStatus RunIngest( const CAssetIngestRequest& request, CAssetIngestResult& result, const CORE::CFutureResultSource* cancel );
     TAssetStoreStatus RunResumeIngest( const CORE::CString& ingestId, CAssetIngestResult& result, const CORE::CFutureResultSource* cancel );
-    TAssetStoreStatus RunConvertPack( const CORE::CString& packId, CAssetConversionOutcome& outcome, const CORE::CFutureResultSource* cancel );
-    TAssetStoreStatus RunConvertPending( CAssetConversionOutcome& outcome, const CORE::CFutureResultSource* cancel );
+    TAssetStoreStatus RunConvertPack( const CORE::CString& packId, CAssetConversionOutcome& outcome, const CORE::CFutureResultSource* cancel, bool machineCaller = false );
+    TAssetStoreStatus RunConvertPending( CAssetConversionOutcome& outcome, const CORE::CFutureResultSource* cancel, bool machineCaller = false );
     TAssetStoreStatus FindPackIndexPath( const CAssetPackRecord& pack, CORE::CString& indexPath ) const;
     TAssetStoreStatus IndexPackRecord( const CAssetPackRecord& pack, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel );
     void NotifyPackIndexUpdated( const CORE::CString& packId );
@@ -531,6 +572,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     /** Reserves the folder an earlier attempt of the ingest of the pack chose, until its row is written */
     void ReservePackFolder( const CORE::CString& locationId, const CORE::CString& packId, const CORE::CString& packFolder );
     void ReleasePackFolder( const CORE::CString& packId );
+    /** The pack folders of a location (in lower case) that an ingest works on: reserved ones and those of the manifests of staged ingests */
+    void GetClaimedPackFolders( const CORE::CString& locationId, CORE::CString::StringSet& folders ) const;
+    /** Whether the root of a location holds nothing at all while ingested packs are registered there: a share that is not mounted */
+    bool IsLocationStorageGone( const CORE::CString& locationId );
     CORE::CString FindLocationOfVfsPath( const CORE::CString& vfsPath ) const;
     static CAssetPackRecord PackFromRow( const CAssetCatalogue::TRow& row );
     static CAssetRecord AssetFromRow( const CAssetCatalogue::TRow& row );
@@ -543,6 +588,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     private:
 
     CPrimaryAssetStoreSettings m_settings;
+    CAssetLicenceSettings m_licenceSettings;
+    CAssetStorageScanSettings m_scanSettings;
     AUTH::ICredentialStore* m_credentialStore;
     CIAssetConverterHook* m_converterHook;
     CAssetStoreDownloadManager* m_downloadManager;
@@ -558,7 +605,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     bool m_scratchWarned;
     mutable MT::CMutex m_lock;
     MT::CMutex m_indexLock;
-    MT::CMutex m_folderLock;
+    mutable MT::CMutex m_folderLock;
     GUCEF::map< CORE::CString, CORE::CString > m_reservedFolders;     /**< pack id to "location id\nfolder in lower case" */
 };
 

@@ -44,6 +44,7 @@ if (LINUX32)
     include/TestRemoteAssetShares.h
     include/TestReprocess.h
     include/TestServiceSettings.h
+    include/TestStorageScan.h
     include/TestToolsConverterHook.h
     include/TestToolsFakeService.h
     include/TestToolsFixture.h
@@ -81,6 +82,7 @@ if (LINUX32)
     src/TestRemoteAssetShares.cpp
     src/TestReprocess.cpp
     src/TestServiceSettings.cpp
+    src/TestStorageScan.cpp
     src/TestToolsConverterHook.cpp
     src/TestToolsFakeService.cpp
     src/TestToolsFixture.cpp
@@ -122,6 +124,7 @@ elseif (LINUX64)
     include/TestRemoteAssetShares.h
     include/TestReprocess.h
     include/TestServiceSettings.h
+    include/TestStorageScan.h
     include/TestToolsConverterHook.h
     include/TestToolsFakeService.h
     include/TestToolsFixture.h
@@ -159,6 +162,7 @@ elseif (LINUX64)
     src/TestRemoteAssetShares.cpp
     src/TestReprocess.cpp
     src/TestServiceSettings.cpp
+    src/TestStorageScan.cpp
     src/TestToolsConverterHook.cpp
     src/TestToolsFakeService.cpp
     src/TestToolsFixture.cpp
@@ -200,6 +204,7 @@ elseif (WIN32)
     include/TestRemoteAssetShares.h
     include/TestReprocess.h
     include/TestServiceSettings.h
+    include/TestStorageScan.h
     include/TestToolsConverterHook.h
     include/TestToolsFakeService.h
     include/TestToolsFixture.h
@@ -237,6 +242,7 @@ elseif (WIN32)
     src/TestRemoteAssetShares.cpp
     src/TestReprocess.cpp
     src/TestServiceSettings.cpp
+    src/TestStorageScan.cpp
     src/TestToolsConverterHook.cpp
     src/TestToolsFakeService.cpp
     src/TestToolsFixture.cpp
@@ -278,6 +284,7 @@ elseif (WIN64)
     include/TestRemoteAssetShares.h
     include/TestReprocess.h
     include/TestServiceSettings.h
+    include/TestStorageScan.h
     include/TestToolsConverterHook.h
     include/TestToolsFakeService.h
     include/TestToolsFixture.h
@@ -315,6 +322,7 @@ elseif (WIN64)
     src/TestRemoteAssetShares.cpp
     src/TestReprocess.cpp
     src/TestServiceSettings.cpp
+    src/TestStorageScan.cpp
     src/TestToolsConverterHook.cpp
     src/TestToolsFakeService.cpp
     src/TestToolsFixture.cpp

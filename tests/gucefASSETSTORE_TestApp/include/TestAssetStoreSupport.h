@@ -113,6 +113,12 @@ bool WriteVfsFile( const GUCEF::CORE::CString& path, const GUCEF::CORE::CDynamic
 bool WriteVfsFile( const GUCEF::CORE::CString& path, const GUCEF::CORE::CString& content );
 bool ReadVfsFile( const GUCEF::CORE::CString& path, GUCEF::CORE::CDynamicBuffer& content );
 
+/** Loads the zip plugin of the VFS next to the program (once): true when a zip can be written and read from here on */
+bool LoadZipPlugin( void );
+
+/** A zip file on the file system at 'path' with the members (names, contents of the same index); the VFS must have the zip plugin */
+bool WriteZipFile( const GUCEF::CORE::CString& path, const GUCEF::CORE::CString::StringVector& names, const GUCEF::vector< GUCEF::CORE::CDynamicBuffer >& contents );
+
 /** Bytes of a pseudo random pattern */
 void MakePattern( GUCEF::UInt32 size, GUCEF::UInt32 seed, GUCEF::CORE::CDynamicBuffer& content );
 

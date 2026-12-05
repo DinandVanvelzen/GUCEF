@@ -61,6 +61,7 @@ const CORE::CString CAssetServiceOperations::GetLicence = "Catalogue/GetLicence"
 const CORE::CString CAssetServiceOperations::GetPackIndex = "Catalogue/GetPackIndex";
 const CORE::CString CAssetServiceOperations::GetResourceGroups = "Catalogue/GetResourceGroups";
 const CORE::CString CAssetServiceOperations::GetResources = "Catalogue/GetResources";
+const CORE::CString CAssetServiceOperations::FindPackOfPath = "Catalogue/FindPackOfPath";
 const CORE::CString CAssetServiceOperations::UpdatePackMetadata = "Curation/UpdatePackMetadata";
 const CORE::CString CAssetServiceOperations::SetClassification = "Curation/SetClassification";
 const CORE::CString CAssetServiceOperations::SetCategoryMapping = "Curation/SetCategoryMapping";
@@ -201,6 +202,7 @@ CAssetServiceOperations::IsKnown( const CORE::CString& operation )
            operation == GetAssetFileSet ||
            operation == GetLicence ||
            operation == GetPackIndex ||
+           operation == FindPackOfPath ||
            operation == GetResourceGroups ||
            operation == GetResources ||
            operation == UpdatePackMetadata ||

@@ -1284,7 +1284,7 @@ RunLibrarySyncStoreSuite( SSyncFixture& fixture )
 
             store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
-            ASSERT_TRUE( 6 == store.GetCatalogue().GetSchemaVersion() && 6 == CAssetCatalogue::CurrentSchemaVersion && 6 == CountSyncRows( store, "schema_version" ) );
+            ASSERT_TRUE( CAssetCatalogue::CurrentSchemaVersion == store.GetCatalogue().GetSchemaVersion() && 7 == CAssetCatalogue::CurrentSchemaVersion && CAssetCatalogue::CurrentSchemaVersion == CountSyncRows( store, "schema_version" ) );
             ASSERT_TRUE( sync.IsAvailable() && sync.IsDetailsCacheAvailable() && 0 == CountSyncRows( store, "sync_item_details" ) );
             TAssetSyncMarkVector marks;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == sync.GetMarks( "libstore", marks ) && 1 == marks.size() && CAssetSyncMark::Pin == marks[ 0 ].mark && 11 == marks[ 0 ].markedMs );
@@ -3617,7 +3617,7 @@ RunLibrarySyncPlanReuseSuite( SSyncFixture& fixture )
         GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a start without a kept plan plans first and says so; a plan is kept, and a start then uses it: no listing and no details are asked, it goes straight to the downloads" ).C_String() )
             try
             {
-                ASSERT_TRUE( started && profiled && 6 == process.store->GetCatalogue().GetSchemaVersion() );
+                ASSERT_TRUE( started && profiled && CAssetCatalogue::CurrentSchemaVersion == process.store->GetCatalogue().GetSchemaVersion() );
                 if ( started && profiled )
                 {
                     CDataNode stored;

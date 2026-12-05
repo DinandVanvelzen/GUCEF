@@ -429,6 +429,7 @@ CAssetReprocessGuard::WaitText( EStartOutcome outcome )
         case START_WAIT_SLOT: return "waiting for slot";
         case START_WAIT_MEMORY: return "waiting for memory";
         case START_WAIT_LOCATION: return "waiting for location";
+        case START_WAIT_PACK: return "waiting for pack";
         default: return "running";
     }
 }

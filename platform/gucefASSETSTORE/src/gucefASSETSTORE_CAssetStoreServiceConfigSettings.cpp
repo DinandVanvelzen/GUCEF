@@ -52,6 +52,10 @@ const CORE::CString CAssetStoreServiceConfigSettings::GroupDownloads = "Download
 const CORE::CString CAssetStoreServiceConfigSettings::GroupService = "Service";
 const CORE::CString CAssetStoreServiceConfigSettings::ReprocessPrefix = "reprocess.";
 const CORE::CString CAssetStoreServiceConfigSettings::DownloadsPrefix = "downloads.";
+const CORE::CString CAssetStoreServiceConfigSettings::GroupStorageScan = "Storage scan";
+const CORE::CString CAssetStoreServiceConfigSettings::GroupLicences = "Licences";
+const CORE::CString CAssetStoreServiceConfigSettings::ScanPrefix = "scan.";
+const CORE::CString CAssetStoreServiceConfigSettings::LicencePrefix = "licence.";
 
 /*-------------------------------------------------------------------------*/
 
@@ -93,7 +97,12 @@ const SServiceKey ServiceKeys[] =
     { "downloadStagingKeepHours", &CAssetStoreServiceConfig::downloadStagingKeepHours, GUCEF_NULL },
     { "signInPromptSeconds", &CAssetStoreServiceConfig::signInPromptSeconds, GUCEF_NULL },
     { "resumeIngestsOnStart", GUCEF_NULL, &CAssetStoreServiceConfig::resumeIngestsOnStart },
-    { "ingestResumeAttempts", &CAssetStoreServiceConfig::ingestResumeAttempts, GUCEF_NULL }
+    { "ingestResumeAttempts", &CAssetStoreServiceConfig::ingestResumeAttempts, GUCEF_NULL },
+    { "subArchivesEnabled", GUCEF_NULL, &CAssetStoreServiceConfig::subArchivesEnabled },
+    { "onDemandSubArchives", GUCEF_NULL, &CAssetStoreServiceConfig::onDemandSubArchives },
+    { "maxOpenSubArchives", &CAssetStoreServiceConfig::maxOpenSubArchives, GUCEF_NULL },
+    { "maxOpenSubArchivesPerOwner", &CAssetStoreServiceConfig::maxOpenSubArchivesPerOwner, GUCEF_NULL },
+    { "subArchiveIdleSeconds", &CAssetStoreServiceConfig::subArchiveIdleSeconds, GUCEF_NULL }
 };
 const UInt32 ServiceKeyCount = (UInt32) ( sizeof( ServiceKeys ) / sizeof( ServiceKeys[ 0 ] ) );
 
@@ -177,6 +186,34 @@ CAssetStoreServiceConfigSettings::RegisterDescriptors( CAssetSettingsRegistry& r
                                            "At a start, the ingests that were left staged are resumed" ).AppliedAtRestart(), reason );
     ok = ok && Add( registry, D::MakeUInt( "ingestResumeAttempts", S, 0, 100, service.ingestResumeAttempts, "starts",
                                            "How many starts resume the same staged ingest" ).AppliedAtRestart(), reason );
+    ok = ok && Add( registry, D::MakeBool( "subArchivesEnabled", S, service.subArchivesEnabled,
+                                           "Packs (an archive file such as a zip) can be opened as a folder in place; a pack that is open stays open until it is closed" ), reason );
+    ok = ok && Add( registry, D::MakeBool( "onDemandSubArchives", S, service.onDemandSubArchives,
+                                           "A path that passes through a pack opens it on the way, without a lease; such a pack is closed when idle or first to make room" ), reason );
+    ok = ok && Add( registry, D::MakeUInt( "maxOpenSubArchives", S, 1, 100000, service.maxOpenSubArchives, "packs",
+                                           "Packs that are open at a time; beyond it the least recently used pack without a lease is closed, and when every pack has a lease the open is refused" ), reason );
+    ok = ok && Add( registry, D::MakeUInt( "maxOpenSubArchivesPerOwner", S, 1, 100000, service.maxOpenSubArchivesPerOwner, "packs",
+                                           "Packs one device or job holds open at a time" ), reason );
+    ok = ok && Add( registry, D::MakeUInt( "subArchiveIdleSeconds", S, 1, 86400, service.subArchiveIdleSeconds, "s",
+                                           "A pack that nobody holds open is closed after this long" ), reason );
+
+    // the storage scan, applied by CLocalAssetStoreService::ApplyStorageScanSettings()
+    const CORE::CString& C = GroupStorageScan;
+    ok = ok && Add( registry, D::MakeUInt( ScanPrefix + "settleSeconds", C, 0, 86400, service.scan.settleSeconds, "s",
+                                           "A pack with a file that changed within this time (content that is still being copied) is left for the next scan" ), reason );
+    ok = ok && Add( registry, D::MakeString( ScanPrefix + "schedule", C, 200, service.scan.schedule,
+                                             "When the service scans the storage by itself: a cron expression in UTC; empty: never" ), reason );
+    ok = ok && Add( registry, D::MakeBool( ScanPrefix + "atStart", C, service.scan.atStart,
+                                           "A storage scan runs shortly after the service starts" ).AppliedAtRestart(), reason );
+    ok = ok && Add( registry, D::MakeString( ScanPrefix + "vendorLicences", C, 4000, service.scan.vendorLicences,
+                                             "The licence of content placed by hand below a vendor folder without a licence file: vendor=class or vendor=class:restriction,restriction, separated by ';'" ), reason );
+
+    // the licences
+    const CORE::CString& I = GroupLicences;
+    ok = ok && Add( registry, D::MakeString( LicencePrefix + "manualDefaultClass", I, 100, service.licence.manualDefaultClass,
+                                             "The licence class of content placed by hand or ingested from disk when nothing states one" ), reason );
+    ok = ok && Add( registry, D::MakeBool( LicencePrefix + "bypassStoreRestrictions", I, service.licence.bypassStoreRestrictions,
+                                           "What the owner asks for (a conversion, reprocessing) is not refused for the licence of content from an online store; the owner takes the responsibility. Each case is logged and noted. Other callers are served as before" ), reason );
     return ok;
 }
 
@@ -190,6 +227,10 @@ CAssetStoreServiceConfigSettings::ReadValues( const CAssetSettingsRegistry& regi
     CORE::CDataNode reprocess( "reprocess", GUCEF_DATATYPE_OBJECT );
     CORE::CDataNodeSerializableSettings serializerSettings;
     config.reprocess.Serialize( reprocess, serializerSettings );
+    CORE::CDataNode scan( "scan", GUCEF_DATATYPE_OBJECT );
+    config.scan.Serialize( scan, serializerSettings );
+    CORE::CDataNode licence( "licence", GUCEF_DATATYPE_OBJECT );
+    config.licence.Serialize( licence, serializerSettings );
     const CAssetSettingsRegistry::TDescriptorVector& descriptors = registry.GetDescriptors();
     for ( size_t d=0; d<descriptors.size(); ++d )
     {
@@ -201,6 +242,14 @@ CAssetStoreServiceConfigSettings::ReadValues( const CAssetSettingsRegistry& regi
             const CORE::CVariant value = reprocess.GetAttributeValueOrChildValueByName( descriptor.key.CutChars( ReprocessPrefix.Length(), true ) );
             found = value.IsInitialized();
             text = value.AsString( CORE::CString::Empty, true );
+        }
+        else
+        if ( 0 == descriptor.key.HasSubstr( ScanPrefix ) || 0 == descriptor.key.HasSubstr( LicencePrefix ) )
+        {
+            const bool ofScan = 0 == descriptor.key.HasSubstr( ScanPrefix );
+            const CORE::CVariant value = ( ofScan ? scan : licence ).GetAttributeValueOrChildValueByName( descriptor.key.CutChars( ( ofScan ? ScanPrefix : LicencePrefix ).Length(), true ) );
+            found = true;               // an empty text is a value of the texts of these
+            text = value.IsInitialized() ? value.AsString( CORE::CString::Empty, true ) : CORE::CString::Empty;
         }
         else
         if ( 0 == descriptor.key.HasSubstr( DownloadsPrefix ) )
@@ -247,6 +296,36 @@ CAssetStoreServiceConfigSettings::WriteValue( CAssetStoreServiceConfig& config, 
         change.SetAttribute( key.CutChars( ReprocessPrefix.Length(), true ), value );
         CORE::CString::StringMap errors;
         return config.reprocess.ApplyChanges( change, errors );
+    }
+    if ( key == ScanPrefix + "settleSeconds" )
+    {
+        config.scan.settleSeconds = CORE::StringToUInt32( value, config.scan.settleSeconds );
+        return true;
+    }
+    if ( key == ScanPrefix + "schedule" )
+    {
+        config.scan.schedule = value;
+        return true;
+    }
+    if ( key == ScanPrefix + "atStart" )
+    {
+        config.scan.atStart = "true" == value;
+        return true;
+    }
+    if ( key == ScanPrefix + "vendorLicences" )
+    {
+        config.scan.vendorLicences = value;
+        return true;
+    }
+    if ( key == LicencePrefix + "manualDefaultClass" )
+    {
+        config.licence.manualDefaultClass = value;
+        return true;
+    }
+    if ( key == LicencePrefix + "bypassStoreRestrictions" )
+    {
+        config.licence.bypassStoreRestrictions = "true" == value;
+        return true;
     }
     if ( 0 == key.HasSubstr( DownloadsPrefix ) )
     {

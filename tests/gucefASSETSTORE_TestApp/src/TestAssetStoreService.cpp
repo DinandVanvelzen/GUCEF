@@ -245,6 +245,7 @@ PerformAssetStoreServiceUnitTests( void )
             ASSERT_TRUE( CIAssetStoreService::IsOutcomeStatus( CAssetServiceOperations::Ingest, ASSETSTORE_STATUS_DUPLICATE ) );
             ASSERT_FALSE( CIAssetStoreService::IsOutcomeStatus( CAssetServiceOperations::Search, ASSETSTORE_STATUS_DUPLICATE ) );
             ASSERT_TRUE( CAssetServiceOperations::IsKnown( "Catalogue/Search" ) && !CAssetServiceOperations::IsKnown( "Catalogue/Nothing" ) );
+            ASSERT_TRUE( CAssetServiceOperations::IsKnown( "Catalogue/FindPackOfPath" ) && CAssetServiceOperations::FindPackOfPath == "Catalogue/FindPackOfPath" && !CAssetServiceOperations::IsMutation( CAssetServiceOperations::FindPackOfPath ) );
             ASSERT_TRUE( CAssetServiceOperations::IsMutation( CAssetServiceOperations::ControlJob ) && !CAssetServiceOperations::IsMutation( CAssetServiceOperations::ListJobs ) );
             ASSERT_TRUE( CAssetPipelineOperations::IsJob( "convert_pack" ) && CAssetPipelineOperations::IsWrite( "manifest_edit" ) && CAssetPipelineOperations::IsKnown( "pack_list" ) );
             TAssetJobAction action = ASSETJOB_ACTION_PAUSE;

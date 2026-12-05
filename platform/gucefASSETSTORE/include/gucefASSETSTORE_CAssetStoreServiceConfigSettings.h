@@ -53,7 +53,8 @@ namespace ASSETSTORE {
  *  The settings of CAssetStoreServiceConfig that a client may read and an administrator may change while the service runs
  *  (gucefASSETSTORE_RemoteService_Design.md 18.1): their descriptors, and the values of a configuration as text by key. The keys
  *  are the dotted paths below the section of the service in the site settings: "reprocess.<member>" (CAssetReprocessSettings),
- *  "downloads.<member>" (the limits of CAssetStoreDownloadSettings), and the members of the service itself. Paths, folders, pool
+ *  "downloads.<member>" (the limits of CAssetStoreDownloadSettings), "scan.<member>" (CAssetStorageScanSettings),
+ *  "licence.<member>" (CAssetLicenceSettings), and the members of the service itself. Paths, folders, pool
  *  names, the catalogue, secrets and allowSettingsChanges are not among them: they stay in the site settings file.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceConfigSettings
@@ -63,8 +64,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceConfigSettings
     static const CORE::CString GroupReprocessing;   /**< "Reprocessing" */
     static const CORE::CString GroupDownloads;      /**< "Downloads" */
     static const CORE::CString GroupService;        /**< "Service" */
+    static const CORE::CString GroupStorageScan;    /**< "Storage scan" */
+    static const CORE::CString GroupLicences;       /**< "Licences" */
     static const CORE::CString ReprocessPrefix;     /**< "reprocess." */
     static const CORE::CString DownloadsPrefix;     /**< "downloads." */
+    static const CORE::CString ScanPrefix;          /**< "scan." */
+    static const CORE::CString LicencePrefix;       /**< "licence." */
 
     /** Registers the descriptors; false with the reason when one could not be registered */
     static bool RegisterDescriptors( CAssetSettingsRegistry& registry, CORE::CString& reason );

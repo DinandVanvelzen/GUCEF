@@ -43,6 +43,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetDigest.cpp \
   src/gucefASSETSTORE_CAssetDiskPackNormalizer.cpp \
   src/gucefASSETSTORE_CAssetDownloadRequest.cpp \
+  src/gucefASSETSTORE_CAssetEarlierDocuments.cpp \
   src/gucefASSETSTORE_CAssetFileRecord.cpp \
   src/gucefASSETSTORE_CAssetFileServingGate.cpp \
   src/gucefASSETSTORE_CAssetFileSet.cpp \
@@ -72,8 +73,10 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetLibrarySyncScheduleTaskData.cpp \
   src/gucefASSETSTORE_CAssetLibrarySyncSpec.cpp \
   src/gucefASSETSTORE_CAssetLicence.cpp \
+  src/gucefASSETSTORE_CAssetLicenceSettings.cpp \
   src/gucefASSETSTORE_CAssetLocalCopyRequest.cpp \
   src/gucefASSETSTORE_CAssetLocationInfo.cpp \
+  src/gucefASSETSTORE_CAssetManualLicenceResolver.cpp \
   src/gucefASSETSTORE_CAssetMaterialProps.cpp \
   src/gucefASSETSTORE_CAssetModelProps.cpp \
   src/gucefASSETSTORE_CAssetNameHints.cpp \
@@ -131,6 +134,12 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetSignInPrompt.cpp \
   src/gucefASSETSTORE_CAssetSourcePolicy.cpp \
   src/gucefASSETSTORE_CAssetStorageLocation.cpp \
+  src/gucefASSETSTORE_CAssetStorageScan.cpp \
+  src/gucefASSETSTORE_CAssetStorageScanEntry.cpp \
+  src/gucefASSETSTORE_CAssetStorageScanReport.cpp \
+  src/gucefASSETSTORE_CAssetStorageScanScheduleTaskConsumer.cpp \
+  src/gucefASSETSTORE_CAssetStorageScanScheduleTaskData.cpp \
+  src/gucefASSETSTORE_CAssetStorageScanSettings.cpp \
   src/gucefASSETSTORE_CAssetStoreDownloadJob.cpp \
   src/gucefASSETSTORE_CAssetStoreDownloadJobEventData.cpp \
   src/gucefASSETSTORE_CAssetStoreDownloadManager.cpp \
@@ -170,6 +179,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetStoreTransferSink.cpp \
   src/gucefASSETSTORE_CAssetStoreWriteTool.cpp \
   src/gucefASSETSTORE_CAssetStrictConfigReader.cpp \
+  src/gucefASSETSTORE_CAssetSubArchiveLease.cpp \
   src/gucefASSETSTORE_CAssetSyncItemDetails.cpp \
   src/gucefASSETSTORE_CAssetSyncItemRecord.cpp \
   src/gucefASSETSTORE_CAssetSyncMark.cpp \
@@ -205,6 +215,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CIAssetConverterHook.cpp \
   src/gucefASSETSTORE_CIAssetMetadataNormalizer.cpp \
   src/gucefASSETSTORE_CIAssetRenderHook.cpp \
+  src/gucefASSETSTORE_CIAssetStorageScanObserver.cpp \
   src/gucefASSETSTORE_CIAssetStoreInteractiveSignIn.cpp \
   src/gucefASSETSTORE_CIAssetStorePluginHost.cpp \
   src/gucefASSETSTORE_CIAssetStoreProbe.cpp \

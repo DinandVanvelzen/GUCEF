@@ -991,6 +991,11 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
     if ( !scoped.commandId.IsNULLOrEmpty() )
         scoped.commandId = principal.deviceId + ":" + call.commandId;
 
+    // a caller that is not the owner is said to be one in what it asks the pipeline or a conversion to do: the setting that lets
+    // the owner pass a licence refusal is not for it. The host only ever adds this, what the client said stays
+    if ( !principal.HasRole( "owner" ) || principal.HasRole( "mcp" ) || IsLearningPrincipal( principal ) )
+        MarkMachineCaller( scoped );
+
     // the licence gate (pack index design 6.6, remote design 7.3): a caller of a learning role never sees a pack with noMachineLearning. The host sets
     // the flag itself, whatever the client sent; a caller that is not of a learning role keeps what it asked for
     if ( IsLearningPrincipal( principal ) )
@@ -1095,6 +1100,12 @@ CAssetStoreServiceHost::GetSyncRefusal( const DRNUTILS::CRemoteServicePrincipal&
     {
         CAssetPipelineRequest request;
         call.GetRecord( "request", request );
+        if ( CAssetPipelineOperations::ScanStorage == request.operation )
+        {
+            if ( !owner || machine )
+                return "a storage scan is started by the devices with the owner role only";
+            return CORE::CString::Empty;
+        }
         if ( CAssetPipelineOperations::SyncLibrary != request.operation )
             return CORE::CString::Empty;
         const CAssetLibrarySyncSpec spec = CAssetLibrarySyncSpec::FromRequest( request );
@@ -1112,7 +1123,11 @@ CAssetStoreServiceHost::GetSyncRefusal( const DRNUTILS::CRemoteServicePrincipal&
     {
         // a library sync is controlled by the owner devices; the machine role may stop one (a dry run it started)
         CAssetJobEntry job;
-        if ( ASSETSTORE_STATUS_OK != m_service->GetJob( call.GetText( "jobId" ), job ) || "sync" != job.subKind )
+        if ( ASSETSTORE_STATUS_OK != m_service->GetJob( call.GetText( "jobId" ), job ) )
+            return CORE::CString::Empty;
+        if ( "scan" == job.subKind )
+            return "a storage scan is controlled by the devices with the owner role";
+        if ( "sync" != job.subKind )
             return CORE::CString::Empty;
         TAssetJobAction action = ASSETJOB_ACTION_RETRY;
         const bool parsed = AssetJobActionFromString( call.GetText( "action" ), action );
@@ -1173,6 +1188,42 @@ CAssetStoreServiceHost::PrepareSettingsCall( const DRNUTILS::CRemoteServicePrinc
     const CORE::CString refusal = "the settings of the service are changed by the devices with the owner role";
     m_service->AuditSettingsRefusal( request, operation, refusal );
     return refusal;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetStoreServiceHost::MarkMachineCaller( CAssetServiceCall& call )
+{GUCEF_TRACE;
+
+    typedef CAssetServiceOperations Op;
+    const CORE::CString& operation = call.operation;
+    if ( Op::StartPipelineJob == operation || Op::RunPipelineQuery == operation || Op::ApplyPipelineChange == operation )
+    {
+        CAssetPipelineRequest request;
+        if ( !call.GetRecord( "request", request ) )
+            return;
+        request.machineCaller = true;
+        call.SetRecord( "request", request );
+    }
+    else
+    if ( Op::RequestConversion == operation )
+    {
+        CAssetConversionJobRequest request;
+        if ( !call.GetRecord( "request", request ) )
+            return;
+        request.machineCaller = true;
+        call.SetRecord( "request", request );
+    }
+    else
+    if ( Op::Ingest == operation )
+    {
+        CAssetIngestRequest request;
+        if ( !call.GetRecord( "request", request ) )
+            return;
+        request.machineCaller = true;
+        call.SetRecord( "request", request );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1481,6 +1532,7 @@ CAssetStoreServiceHost::CommitUpload( const DRNUTILS::CRemoteServicePrincipal& p
     // the digests are right: the files are ingested from the VFS mount of the staging, copied into the store
     CAssetIngestRequest request;
     call.GetRecord( "ingest", request );
+    request.machineCaller = request.machineCaller || !principal.HasRole( "owner" ) || principal.HasRole( "mcp" ) || IsLearningPrincipal( principal );
     if ( hasUploadInfo && request.item.title.IsNULLOrEmpty() )
         request.item.title = uploadInfo.name;
     if ( request.sourceId.IsNULLOrEmpty() )

@@ -75,6 +75,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionReportSummary
     CORE::CString reportPath;           /**< the VFS path it was read from */
     TStatusMap assets;
     TCountMap counts;                   /**< from the assets, or from the member "counts" of a report without assets */
+    CORE::CString::StringVector unmatched;  /**< the assets and globs the run was asked for that nothing in it answers ("unmatched") */
 
     CAssetConversionReportSummary( void );
 

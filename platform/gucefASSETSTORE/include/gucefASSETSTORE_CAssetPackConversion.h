@@ -109,6 +109,9 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackConversion
     /** Makes an id for a conversion job: "cv" and 19 hexadecimal characters */
     static CORE::CString MakeJobId( void );
 
+    /** The conversion is asked by a machine or another caller that is not the owner: the licence settings do not make a refusal of the licence go away */
+    void SetMachineCaller( bool machineCaller );
+
     /** The converter threads and the thread pool of the run (CAssetConversionRequest::maxThreads, threadPoolName); 0 and empty: those of the converter */
     void SetThreadShare( UInt32 threads, const CORE::CString& threadPoolName );
 
@@ -164,6 +167,7 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackConversion
 
     CPrimaryAssetStore& m_store;
     const CORE::CFutureResultSource* m_cancel;
+    bool m_machineCaller;
 };
 
 /*-------------------------------------------------------------------------//

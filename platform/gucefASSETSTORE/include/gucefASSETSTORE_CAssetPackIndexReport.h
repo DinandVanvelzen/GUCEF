@@ -79,6 +79,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackIndexReport : public CORE::CICloneab
     UInt32 packsSkipped;
     UInt32 packsFailed;
     UInt32 documentsWithoutPack;
+    UInt32 assetsAdded;                         /**< assets of members of archive files that a reindex added to the catalogue */
+    CORE::CString::StringVector packsWithAddedAssets;
     CORE::CString::StringVector problems;
 
     CAssetPackIndexReport( void );

@@ -81,6 +81,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineRequest : public CORE::CIDataNod
     CORE::CString pageToken;
     UInt32 maxEntries;                          /**< 0: the default */
     CORE::CDataNode arguments;                  /**< what is specific to the operation */
+    bool machineCaller;                         /**< the operation is asked by a machine or another caller that is not the owner: set by the host of the service and by the tools, only ever to true */
+    bool bypassLicence;                         /**< set by the service when it hands the request to the converter hook, never serialised: a refusal for a licence reason does not stop this operation (the setting "licence.bypassStoreRestrictions") */
 
     CAssetPipelineRequest( void );
     virtual ~CAssetPipelineRequest() GUCEF_VIRTUAL_OVERRIDE;

@@ -48,6 +48,14 @@
 #include "CPluginControl.h"
 #define GUCEF_CORE_CPLUGINCONTROL_H
 #endif /* GUCEF_CORE_CPLUGINCONTROL_H ? */
+#ifndef GUCEF_CORE_CFILEACCESS_H
+#include "CFileAccess.h"
+#define GUCEF_CORE_CFILEACCESS_H
+#endif /* GUCEF_CORE_CFILEACCESS_H ? */
+#ifndef GUCEF_VFS_CIARCHIVEWRITER_H
+#include "gucefVFS_CIArchiveWriter.h"
+#define GUCEF_VFS_CIARCHIVEWRITER_H
+#endif /* GUCEF_VFS_CIARCHIVEWRITER_H ? */
 #ifndef GUCEF_CORE_CPULSEGENERATOR_H
 #include "gucefCORE_CPulseGenerator.h"
 #define GUCEF_CORE_CPULSEGENERATOR_H
@@ -274,6 +282,50 @@ ReadVfsFile( const CString& path, CDynamicBuffer& content )
 {
     content.Clear();
     return VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( content, path, "rb" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+LoadZipPlugin( void )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    if ( !vfs.CreateArchiveWriter( "zip" ).IsNULL() )
+        return true;
+    #ifdef GUCEF_DEBUG_MODE
+    const CString firstPluginPath = "$MODULEDIR$/vfspluginZIP_d";
+    const CString secondPluginPath = "$MODULEDIR$/vfspluginZIP";
+    #else
+    const CString firstPluginPath = "$MODULEDIR$/vfspluginZIP";
+    const CString secondPluginPath = "$MODULEDIR$/vfspluginZIP_d";
+    #endif
+    CPluginControl& pluginControl = CCoreGlobal::Instance()->GetPluginControl();
+    if ( !pluginControl.AddPluginFromDir( firstPluginPath, "test", true ) )
+        pluginControl.AddPluginFromDir( secondPluginPath, "test", true );
+    return !vfs.CreateArchiveWriter( "zip" ).IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+WriteZipFile( const CString& path, const CString::StringVector& names, const GUCEF::vector< CDynamicBuffer >& contents )
+{
+    VFS::CVFS::TArchiveWriterPtr writer = VFS::CVfsGlobal::Instance()->GetVfs().CreateArchiveWriter( "zip" );
+    if ( writer.IsNULL() || names.size() != contents.size() )
+        return false;
+    CreateDirs( StripFilename( path ) );
+    CFileAccess output( path, "wb" );
+    if ( !output.IsValid() || !writer->Open( output ) )
+        return false;
+    VFS::CArchiveWriterEntrySettings settings;
+    for ( size_t i=0; i<names.size(); ++i )
+    {
+        CDynamicBuffer copy( contents[ i ] );
+        CDynamicBufferAccess access( copy );
+        if ( !writer->AddFile( names[ i ], access, settings ) )
+            return false;
+    }
+    return writer->Close();
 }
 
 /*-------------------------------------------------------------------------*/

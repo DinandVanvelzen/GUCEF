@@ -34,6 +34,7 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetDigest.h
   include/gucefASSETSTORE_CAssetDiskPackNormalizer.h
   include/gucefASSETSTORE_CAssetDownloadRequest.h
+  include/gucefASSETSTORE_CAssetEarlierDocuments.h
   include/gucefASSETSTORE_CAssetFileRecord.h
   include/gucefASSETSTORE_CAssetFileServingGate.h
   include/gucefASSETSTORE_CAssetFileSet.h
@@ -63,8 +64,10 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetLibrarySyncScheduleTaskData.h
   include/gucefASSETSTORE_CAssetLibrarySyncSpec.h
   include/gucefASSETSTORE_CAssetLicence.h
+  include/gucefASSETSTORE_CAssetLicenceSettings.h
   include/gucefASSETSTORE_CAssetLocalCopyRequest.h
   include/gucefASSETSTORE_CAssetLocationInfo.h
+  include/gucefASSETSTORE_CAssetManualLicenceResolver.h
   include/gucefASSETSTORE_CAssetMaterialProps.h
   include/gucefASSETSTORE_CAssetModelProps.h
   include/gucefASSETSTORE_CAssetNameHints.h
@@ -122,6 +125,12 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetSignInPrompt.h
   include/gucefASSETSTORE_CAssetSourcePolicy.h
   include/gucefASSETSTORE_CAssetStorageLocation.h
+  include/gucefASSETSTORE_CAssetStorageScan.h
+  include/gucefASSETSTORE_CAssetStorageScanEntry.h
+  include/gucefASSETSTORE_CAssetStorageScanReport.h
+  include/gucefASSETSTORE_CAssetStorageScanScheduleTaskConsumer.h
+  include/gucefASSETSTORE_CAssetStorageScanScheduleTaskData.h
+  include/gucefASSETSTORE_CAssetStorageScanSettings.h
   include/gucefASSETSTORE_CAssetStoreDownloadJob.h
   include/gucefASSETSTORE_CAssetStoreDownloadJobEventData.h
   include/gucefASSETSTORE_CAssetStoreDownloadManager.h
@@ -161,6 +170,7 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetStoreTransferSink.h
   include/gucefASSETSTORE_CAssetStoreWriteTool.h
   include/gucefASSETSTORE_CAssetStrictConfigReader.h
+  include/gucefASSETSTORE_CAssetSubArchiveLease.h
   include/gucefASSETSTORE_CAssetSyncItemDetails.h
   include/gucefASSETSTORE_CAssetSyncItemRecord.h
   include/gucefASSETSTORE_CAssetSyncMark.h
@@ -198,6 +208,7 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CIAssetConverterHook.h
   include/gucefASSETSTORE_CIAssetMetadataNormalizer.h
   include/gucefASSETSTORE_CIAssetRenderHook.h
+  include/gucefASSETSTORE_CIAssetStorageScanObserver.h
   include/gucefASSETSTORE_CIAssetStoreInteractiveSignIn.h
   include/gucefASSETSTORE_CIAssetStorePluginHost.h
   include/gucefASSETSTORE_CIAssetStoreProbe.h
@@ -269,6 +280,7 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetDigest.cpp
   src/gucefASSETSTORE_CAssetDiskPackNormalizer.cpp
   src/gucefASSETSTORE_CAssetDownloadRequest.cpp
+  src/gucefASSETSTORE_CAssetEarlierDocuments.cpp
   src/gucefASSETSTORE_CAssetFileRecord.cpp
   src/gucefASSETSTORE_CAssetFileServingGate.cpp
   src/gucefASSETSTORE_CAssetFileSet.cpp
@@ -298,8 +310,10 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetLibrarySyncScheduleTaskData.cpp
   src/gucefASSETSTORE_CAssetLibrarySyncSpec.cpp
   src/gucefASSETSTORE_CAssetLicence.cpp
+  src/gucefASSETSTORE_CAssetLicenceSettings.cpp
   src/gucefASSETSTORE_CAssetLocalCopyRequest.cpp
   src/gucefASSETSTORE_CAssetLocationInfo.cpp
+  src/gucefASSETSTORE_CAssetManualLicenceResolver.cpp
   src/gucefASSETSTORE_CAssetMaterialProps.cpp
   src/gucefASSETSTORE_CAssetModelProps.cpp
   src/gucefASSETSTORE_CAssetNameHints.cpp
@@ -357,6 +371,12 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetSignInPrompt.cpp
   src/gucefASSETSTORE_CAssetSourcePolicy.cpp
   src/gucefASSETSTORE_CAssetStorageLocation.cpp
+  src/gucefASSETSTORE_CAssetStorageScan.cpp
+  src/gucefASSETSTORE_CAssetStorageScanEntry.cpp
+  src/gucefASSETSTORE_CAssetStorageScanReport.cpp
+  src/gucefASSETSTORE_CAssetStorageScanScheduleTaskConsumer.cpp
+  src/gucefASSETSTORE_CAssetStorageScanScheduleTaskData.cpp
+  src/gucefASSETSTORE_CAssetStorageScanSettings.cpp
   src/gucefASSETSTORE_CAssetStoreDownloadJob.cpp
   src/gucefASSETSTORE_CAssetStoreDownloadJobEventData.cpp
   src/gucefASSETSTORE_CAssetStoreDownloadManager.cpp
@@ -396,6 +416,7 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetStoreTransferSink.cpp
   src/gucefASSETSTORE_CAssetStoreWriteTool.cpp
   src/gucefASSETSTORE_CAssetStrictConfigReader.cpp
+  src/gucefASSETSTORE_CAssetSubArchiveLease.cpp
   src/gucefASSETSTORE_CAssetSyncItemDetails.cpp
   src/gucefASSETSTORE_CAssetSyncItemRecord.cpp
   src/gucefASSETSTORE_CAssetSyncMark.cpp
@@ -431,6 +452,7 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CIAssetConverterHook.cpp
   src/gucefASSETSTORE_CIAssetMetadataNormalizer.cpp
   src/gucefASSETSTORE_CIAssetRenderHook.cpp
+  src/gucefASSETSTORE_CIAssetStorageScanObserver.cpp
   src/gucefASSETSTORE_CIAssetStoreInteractiveSignIn.cpp
   src/gucefASSETSTORE_CIAssetStorePluginHost.cpp
   src/gucefASSETSTORE_CIAssetStoreProbe.cpp

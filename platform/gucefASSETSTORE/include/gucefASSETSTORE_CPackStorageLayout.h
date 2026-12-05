@@ -121,6 +121,18 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
      */
     static bool SplitAreaPath( const CORE::CString& relativePath, CORE::CString& area, CORE::CString& packFolder, CORE::CString& rest );
 
+    /**
+     *  The archive files a path below the original folder of a pack passes through, the outermost first ("Species/Critter.zip/inner.zip/a.fbx"
+     *  gives "Species/Critter.zip" and "Species/Critter.zip/inner.zip"). A part is an archive file when an archive type of the VFS claims
+     *  its name; the last part is the asset itself and never counts, and the parts from the first wildcard on are not looked at. Empty for
+     *  a path that is not below an archive file.
+     *
+     *  The asset path of a member keeps the twin folder of its archive files: it is the name of the asset in the pack, so the intermediate
+     *  and the cooked files of a member are named by it below the intermediate and the cooked folder of the pack, and so is the entry
+     *  "<intermediate>/.cache/<asset path>.cache.json" that holds the digest of the member bytes the output was made from.
+     */
+    static void GetArchiveFilesOfAssetPath( const CORE::CString& assetPath, CORE::CString::StringVector& archiveFiles );
+
     /** The root path to store in the pack record for a folder of version 2 */
     static CORE::CString MakeRootPath( const CORE::CString& packFolder );
 

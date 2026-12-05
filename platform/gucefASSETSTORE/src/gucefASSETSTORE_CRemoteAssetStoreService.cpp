@@ -1225,6 +1225,15 @@ CRemoteAssetStoreService::GetPackIndex( const CORE::CString& packId, bool forLea
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
+CRemoteAssetStoreService::FindPackOfPath( const CORE::CString& vfsPath, CAssetPackRecord& result )
+{GUCEF_TRACE;
+
+    return Await( FindPackOfPathAsync( vfsPath ), result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
 CRemoteAssetStoreService::GetResourceGroups( const CORE::CString& packId, bool forLearning, CAssetPackGroupPage& result )
 {GUCEF_TRACE;
 

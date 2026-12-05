@@ -44,6 +44,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 const CORE::CString CAssetIngestJob::ManifestFileName = "ingest.json";
+const CORE::CString CAssetIngestJob::PlaceCopying = "copying";
+const CORE::CString CAssetIngestJob::PlaceCopied = "copied";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -71,6 +73,8 @@ CAssetIngestJob::CAssetIngestJob( void )
     , relations()
     , problems()
     , startedAtMs( 0 )
+    , licenceOrigin()
+    , placeState()
 {GUCEF_TRACE;
 
 }
@@ -109,6 +113,8 @@ CAssetIngestJob::Serialize( CORE::CDataNode& domRootNode                        
     success = domRootNode.SetAttribute( "contentRoot", contentRoot ) && success;
     success = domRootNode.SetAttribute( "contentPrefix", contentPrefix ) && success;
     success = domRootNode.SetAttribute( "inPlace", inPlace ) && success;
+    success = domRootNode.SetAttribute( "licenceOrigin", licenceOrigin ) && success;
+    success = domRootNode.SetAttribute( "placeState", placeState ) && success;
     success = domRootNode.SetAttribute( "contentInStaging", contentInStaging ) && success;
     success = domRootNode.SetValuesOfChildByName( "archives", archives ) && success;
     success = domRootNode.SetValuesOfChildByName( "problems", problems ) && success;
@@ -144,6 +150,8 @@ CAssetIngestJob::Deserialize( const CORE::CDataNode& domRootNode                
     contentRoot = domRootNode.GetAttributeValueOrChildValueByName( "contentRoot" ).AsString();
     contentPrefix = domRootNode.GetAttributeValueOrChildValueByName( "contentPrefix" ).AsString();
     inPlace = domRootNode.GetAttributeValueOrChildValueByName( "inPlace" ).AsBool( false, true );
+    licenceOrigin = domRootNode.GetAttributeValueOrChildValueByName( "licenceOrigin" ).AsString();
+    placeState = domRootNode.GetAttributeValueOrChildValueByName( "placeState" ).AsString();
     contentInStaging = domRootNode.GetAttributeValueOrChildValueByName( "contentInStaging" ).AsBool( false, true );
     domRootNode.GetValuesOfChildByName( "archives", archives );
     domRootNode.GetValuesOfChildByName( "problems", problems );

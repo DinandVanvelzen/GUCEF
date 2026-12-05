@@ -151,6 +151,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetConverterHook
      */
     virtual TAssetStoreStatus BuildPackIndex( const CAssetPackIndexRequest& request, CAssetPackIndexOutcome& outcome );
 
+    /**
+     *  The licence of a pack changed: the licence record that the converter wrote with what it converted of the pack, in
+     *  'intermediateVfsFolder', is made again from the licence of the pack. OK also when the folder holds nothing of the
+     *  converter. ASSETSTORE_STATUS_UNSUPPORTED by default: a hook without such records
+     */
+    virtual TAssetStoreStatus UpdateLicenceRecord( const CAssetPackRecord& pack, const CORE::CString& intermediateVfsFolder );
+
     private:
 
     CIAssetConverterHook( const CIAssetConverterHook& src );              /**< not implemented */

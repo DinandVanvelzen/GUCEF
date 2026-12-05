@@ -113,6 +113,15 @@
 #define GUCEF_ASSETSTORE_CASSETITEMREVISION_H
 #endif /* GUCEF_ASSETSTORE_CASSETITEMREVISION_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETMANUALLICENCERESOLVER_H
+#include "gucefASSETSTORE_CAssetManualLicenceResolver.h"
+#define GUCEF_ASSETSTORE_CASSETMANUALLICENCERESOLVER_H
+#endif /* GUCEF_ASSETSTORE_CASSETMANUALLICENCERESOLVER_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETEARLIERDOCUMENTS_H
+#include "gucefASSETSTORE_CAssetEarlierDocuments.h"
+#define GUCEF_ASSETSTORE_CASSETEARLIERDOCUMENTS_H
+#endif /* GUCEF_ASSETSTORE_CASSETEARLIERDOCUMENTS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
 #include "gucefASSETSTORE_CPrimaryAssetStore.h"
 #define GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H
@@ -248,6 +257,39 @@ class CIngestConversionObserver : public CIAssetConversionObserver
     const CORE::CFutureResultSource* m_cancel;
 };
 
+
+/** Whether a file below the original folder of a pack is one of the scope, or is inside an archive file that is one */
+bool
+IsInScope( const CORE::CString::StringSet& scope, const CORE::CString& path )
+{
+    if ( scope.end() != scope.find( path ) )
+        return true;
+    const CORE::CString::StringVector parts = path.ParseElements( '/', false );
+    CORE::CString above;
+    for ( size_t p=0; p+1<parts.size(); ++p )
+    {
+        above = above.IsNULLOrEmpty() ? parts[ p ] : above + "/" + parts[ p ];
+        if ( scope.end() != scope.find( above ) )
+            return true;
+    }
+    return false;
+}
+
+/** Whether a path of an asset is that of a member: a part of it is the path of a file */
+bool
+IsBelowFile( const GUCEF::map< CORE::CString, size_t >& files, const CORE::CString& path )
+{
+    const CORE::CString::StringVector parts = path.ParseElements( '/', false );
+    CORE::CString above;
+    for ( size_t p=0; p+1<parts.size(); ++p )
+    {
+        above = above.IsNULLOrEmpty() ? parts[ p ] : above + "/" + parts[ p ];
+        if ( files.end() != files.find( above ) )
+            return true;
+    }
+    return false;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -255,6 +297,12 @@ class CIngestConversionObserver : public CIAssetConversionObserver
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+const CORE::CString CAssetIngestPipeline::MissingRole = "missing";
+const UInt32 CAssetIngestPipeline::MaxArchiveDepth = 8;
+const UInt32 CAssetIngestPipeline::MaxNestedArchives = 1024;
+
+/*-------------------------------------------------------------------------*/
 
 CAssetIngestPipeline::CAssetIngestPipeline( CPrimaryAssetStore& store, const CORE::CFutureResultSource* cancel )
     : m_store( store )
@@ -384,15 +432,23 @@ CAssetIngestPipeline::ResolveAssetPath( const CAssetIngestJob& job, const CAsset
     if ( !job.contentPrefix.IsNULLOrEmpty() && 0 == relative.HasSubstr( job.contentPrefix, true ) )
         relative = relative.CutChars( job.contentPrefix.Length(), true );
 
-    // a file inside an archive: through the mount of the archive
-    CORE::CString::StringMap::const_iterator m = m_archiveMounts.begin();
-    while ( m != m_archiveMounts.end() )
-    {
-        if ( 0 == relative.HasSubstr( (*m).first + "/", true ) )
-            return JoinVfs( (*m).second, relative.CutChars( (*m).first.Length() + 1, true ) );
-        ++m;
-    }
-    return JoinVfs( job.contentRoot, relative );
+    return ResolveContentPath( job, relative );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetIngestPipeline::ResolveContentPath( const CAssetIngestJob& job, const CORE::CString& relativePath ) const
+{GUCEF_TRACE;
+
+    // a file inside an archive: through the mount of the archive, the innermost of those it is in
+    CORE::CString::StringMap::const_iterator innermost = m_archiveMounts.end();
+    for ( CORE::CString::StringMap::const_iterator m=m_archiveMounts.begin(); m!=m_archiveMounts.end(); ++m )
+        if ( 0 == relativePath.HasSubstr( (*m).first + "/", true ) && ( innermost == m_archiveMounts.end() || (*m).first.Length() > (*innermost).first.Length() ) )
+            innermost = m;
+    if ( innermost != m_archiveMounts.end() )
+        return JoinVfs( (*innermost).second, relativePath.CutChars( (*innermost).first.Length() + 1, true ) );
+    return JoinVfs( job.contentRoot, relativePath );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -402,17 +458,80 @@ CAssetIngestPipeline::MountArchives( CAssetIngestJob& job )
 {GUCEF_TRACE;
 
     UnmountArchives();
+    // the list has an archive file before those inside it
+    for ( size_t a=0; a<job.archives.size(); ++a )
+        MountArchive( job, a );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetIngestPipeline::MountArchive( const CAssetIngestJob& job, size_t index )
+{GUCEF_TRACE;
+
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString archivePath = ResolveContentPath( job, job.archives[ index ] );
+    CORE::CString archiveType;
+    if ( !vfs.TryGetArchiveTypeForFile( archivePath, archiveType ) )
+        return false;
+    const CORE::CString mountName = "assetstore-ingest-" + job.ingestId + "-" + CORE::ToString( (UInt32) index );
+    const CORE::CString mountPoint = "assetstore-ingest/" + job.ingestId + "/" + CORE::ToString( (UInt32) index );
+    // by its path, which every archive type supports; else from the opened file, which works for archives in archives
+    bool mounted = vfs.MountArchive( mountName, archivePath, archiveType, mountPoint, false, false );
+    if ( !mounted )
+    {
+        VFS::TBasicVfsResourcePtr resource = vfs.GetFile( archivePath, "rb", false );
+        mounted = !resource.IsNULL() && vfs.MountArchive( mountName, resource, archiveType, mountPoint, false );
+    }
+    if ( mounted )
+        m_archiveMounts[ job.archives[ index ] ] = mountPoint;
+    return mounted;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetIngestPipeline::ListArchiveMembers( CAssetIngestJob& job, CORE::CString::StringVector& members, CORE::CString::StringVector& vfsPaths, CORE::CString::StringVector& problems )
+{GUCEF_TRACE;
+
+    MountArchives( job );
+    const size_t outerArchives = job.archives.size();
+    GUCEF::vector< UInt32 > depths( outerArchives, 1 );
     for ( size_t a=0; a<job.archives.size(); ++a )
     {
-        const CORE::CString archivePath = JoinVfs( job.contentRoot, job.archives[ a ] );
-        CORE::CString archiveType;
-        if ( !vfs.TryGetArchiveTypeForFile( archivePath, archiveType ) )
+        CORE::CString::StringMap::const_iterator mount = m_archiveMounts.find( job.archives[ a ] );
+        if ( mount == m_archiveMounts.end() )
             continue;
-        const CORE::CString mountName = "assetstore-ingest-" + job.ingestId + "-" + CORE::ToString( (UInt32) a );
-        const CORE::CString mountPoint = "assetstore-ingest/" + job.ingestId + "/" + CORE::ToString( (UInt32) a );
-        if ( vfs.MountArchive( mountName, archivePath, archiveType, mountPoint, false, false ) )
-            m_archiveMounts[ job.archives[ a ] ] = mountPoint;
+        const CORE::CString archive = job.archives[ a ];
+        const CORE::CString mountPoint = (*mount).second;
+        CORE::CString::StringVector inner;
+        ListFiles( mountPoint, inner );
+        for ( size_t i=0; i<inner.size(); ++i )
+        {
+            CORE::CString reason;
+            if ( !CAssetStoreSafeNames::IsSafeRelativeName( inner[ i ], reason ) )
+            {
+                problems.push_back( "skipped the file \"" + inner[ i ] + "\" of the archive " + archive + ": " + reason );
+                continue;
+            }
+            const CORE::CString member = archive + "/" + inner[ i ];
+            members.push_back( member );
+            vfsPaths.push_back( JoinVfs( mountPoint, inner[ i ] ) );
+            if ( !CAssetNameHints::IsArchiveExtension( CAssetNameHints::GetExtension( member ) ) )
+                continue;
+            if ( depths[ a ] >= MaxArchiveDepth )
+                problems.push_back( "the archive " + member + " is not opened: archives are opened to a depth of " + CORE::ToString( MaxArchiveDepth ) + " inside each other" );
+            else
+            if ( job.archives.size() - outerArchives >= (size_t) MaxNestedArchives )
+                problems.push_back( "the archive " + member + " is not opened: " + CORE::ToString( MaxNestedArchives ) + " archives inside archives of the pack are open" );
+            else
+            {
+                job.archives.push_back( member );
+                depths.push_back( depths[ a ] + 1 );
+                if ( !MountArchive( job, job.archives.size() - 1 ) )
+                    problems.push_back( "the archive " + member + " cannot be opened: its members are not taken in" );
+            }
+        }
     }
 }
 
@@ -423,13 +542,15 @@ CAssetIngestPipeline::UnmountArchives( void )
 {GUCEF_TRACE;
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    CORE::CString::StringMap::const_iterator m = m_archiveMounts.begin();
-    while ( m != m_archiveMounts.end() )
+    // from the last path to the first: an archive inside another goes before the one around it
+    GUCEF::vector< CORE::CString > mountPoints;
+    for ( CORE::CString::StringMap::const_iterator m=m_archiveMounts.begin(); m!=m_archiveMounts.end(); ++m )
+        mountPoints.push_back( (*m).second );
+    for ( size_t p=mountPoints.size(); p>0; --p )
     {
-        CORE::CString::StringVector parts = (*m).second.ParseElements( '/', false );
+        const CORE::CString::StringVector parts = mountPoints[ p - 1 ].ParseElements( '/', false );
         if ( parts.size() >= 3 )
             vfs.UnmountArchiveByName( "assetstore-ingest-" + parts[ 1 ] + "-" + parts[ 2 ] );
-        ++m;
     }
     m_archiveMounts.clear();
 }
@@ -757,14 +878,11 @@ CAssetIngestPipeline::Identify( CAssetIngestJob& job, CAssetIngestResult& result
     for ( size_t f=0; f<files.size(); ++f )
     {
         const CORE::CString& relative = files[ f ];
-        const CORE::CString lastPart = LastPartOf( relative );
-        if ( lastPart == CAssetIngestJob::ManifestFileName || lastPart.Lowercase() == "pack.json" || '.' == lastPart.C_String()[ 0 ] ||
-             CAssetNameHints::GetExtension( lastPart ) == "part" )
-            continue;
         CORE::CString reason;
-        if ( !CAssetStoreSafeNames::IsSafeRelativeName( relative, reason ) )
+        if ( !IsPackFile( relative, reason ) )
         {
-            job.problems.push_back( "skipped the file \"" + relative + "\": " + reason );
+            if ( !reason.IsNULLOrEmpty() )
+                job.problems.push_back( "skipped the file \"" + relative + "\": " + reason );
             continue;
         }
         const CORE::CString path = JoinVfs( job.contentRoot, relative );
@@ -782,32 +900,20 @@ CAssetIngestPipeline::Identify( CAssetIngestJob& job, CAssetIngestResult& result
             job.archives.push_back( relative );
     }
 
-    // the content of the archives the VFS can mount
-    MountArchives( job );
-    CORE::CString::StringMap::const_iterator m = m_archiveMounts.begin();
-    while ( m != m_archiveMounts.end() )
+    // the content of the archives the VFS can mount, that of archives inside them included
+    CORE::CString::StringVector members;
+    CORE::CString::StringVector memberPaths;
+    ListArchiveMembers( job, members, memberPaths, job.problems );
+    for ( size_t i=0; i<members.size(); ++i )
     {
-        CORE::CString::StringVector inner;
-        ListFiles( (*m).second, inner );
-        for ( size_t i=0; i<inner.size(); ++i )
+        CORE::CString digest;
+        UInt64 size = 0;
+        if ( !CAssetDigest::ComputeVfsFileDigest( memberPaths[ i ], CAssetDigest::Sha256, digest, &size ) )
         {
-            CORE::CString reason;
-            if ( !CAssetStoreSafeNames::IsSafeRelativeName( inner[ i ], reason ) )
-            {
-                job.problems.push_back( "skipped the file \"" + inner[ i ] + "\" of the archive " + (*m).first + ": " + reason );
-                continue;
-            }
-            CORE::CString digest;
-            UInt64 size = 0;
-            const CORE::CString path = JoinVfs( (*m).second, inner[ i ] );
-            if ( !CAssetDigest::ComputeVfsFileDigest( path, CAssetDigest::Sha256, digest, &size ) )
-            {
-                job.problems.push_back( "the file \"" + inner[ i ] + "\" of the archive " + (*m).first + " cannot be read" );
-                continue;
-            }
-            AddAsset( job, (*m).first + "/" + inner[ i ], path, (Int64) size, digest );
+            job.problems.push_back( "the file \"" + members[ i ] + "\" of an archive cannot be read" );
+            continue;
         }
-        ++m;
+        AddAsset( job, members[ i ], memberPaths[ i ], (Int64) size, digest );
     }
     if ( job.assets.empty() )
     {
@@ -1011,6 +1117,42 @@ CAssetIngestPipeline::Normalise( CAssetIngestJob& job, CORE::CString& message )
     if ( pack.title.IsNULLOrEmpty() )
         pack.title = job.pack.title;
     job.pack = pack;
+    if ( job.pack.sourceId == CPrimaryAssetStoreSettings::DiskSourceId )
+        ResolveManualLicence( job );
+    NormaliseAssetNames( job );
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetIngestPipeline::ResolveManualLicence( CAssetIngestJob& job ) const
+{GUCEF_TRACE;
+
+    const CPackStorageLayout layout( job.pack.rootPath );
+    const CORE::CString vendor = layout.IsAreaLayout() ? layout.GetSiteFolder() : CPrimaryAssetStore::GetSiteFolderOfSource( CPrimaryAssetStoreSettings::DiskSourceId );
+    CAssetLicence licence;
+    CORE::CString origin;
+    CAssetManualLicenceResolver::Resolve( job.contentRoot, vendor, m_store.GetVocabulary(), m_store.GetLicenceSettings(), m_store.GetStorageScanSettings(), licence, origin );
+    const CAssetStoreItem& item = job.request.item;
+    const bool statedByCaller = !item.licenceName.IsNULLOrEmpty() || !item.licenceUrl.IsNULLOrEmpty() || !item.licenceText.IsNULLOrEmpty() || !item.licenceRestrictions.empty();
+    if ( statedByCaller && ( CAssetManualLicenceResolver::OriginVendorSetting == origin || CAssetManualLicenceResolver::OriginDefault == origin ) )
+    {
+        // the request states the licence itself: what the normaliser made of it stays
+        job.licenceOrigin = "stated";
+        return;
+    }
+    job.pack.licence = licence;
+    job.licenceOrigin = origin;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetIngestPipeline::NormaliseAssetNames( CAssetIngestJob& job ) const
+{GUCEF_TRACE;
+
+    const CAssetVocabulary& vocabulary = m_store.GetVocabulary();
 
     // the assets: keywords of their names, their category by the rules on their names, the pack's otherwise
     const CAssetKeywordNormalizer& keywords = vocabulary.GetKeywordNormalizer();
@@ -1034,7 +1176,6 @@ CAssetIngestPipeline::Normalise( CAssetIngestJob& job, CORE::CString& message )
             asset.kind = classification.kind;
         job.pack.kinds.insert( asset.kind );
     }
-    return ASSETSTORE_STATUS_OK;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1158,6 +1299,7 @@ CAssetIngestPipeline::Convert( CAssetIngestJob& job, CORE::CString& message )
     request.reconvert = false;
     request.maxThreads = job.request.conversionThreads;
     request.threadPoolName = job.request.conversionThreadPoolName;
+    request.bypassLicence = !job.request.machineCaller && m_store.IsLicenceBypassed( job.pack.sourceId );
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << " converts the pack with " << hook->GetName() << " for the profile " << profile );
     m_store.NotifyConversionEvent( CPrimaryAssetStore::ConversionProgressEvent, job.ingestId, job.pack.packId, true, 0, (UInt32) job.assets.size(), CORE::CString::Empty,
@@ -1212,24 +1354,43 @@ CAssetIngestPipeline::Place( CAssetIngestJob& job, CORE::CString& message )
 
     UnmountArchives();
     const bool staged = !job.contentRoot.IsNULLOrEmpty() && vfs.DirExists( job.contentRoot );
-    if ( staged && vfs.DirExists( originalFolder ) )
+    if ( staged && CAssetIngestJob::PlaceCopying == job.placeState && vfs.DirExists( originalFolder ) )
     {
-        // the staged files are still there, so an earlier attempt did not finish its copy (a move is one rename): its part goes
+        // an earlier attempt of this ingest was copying into the folder and did not finish: what it wrote goes
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: " << job.ingestId << ": " << originalFolder << " holds an unfinished copy of an earlier attempt; it is made again" );
         vfs.DeleteDir( originalFolder, true );
     }
+    if ( CAssetIngestJob::PlaceCopied == job.placeState && vfs.DirExists( originalFolder ) )
+    {
+        // the copy was complete: only what is left in the staging area goes
+        if ( staged )
+            vfs.DeleteDir( job.contentRoot, true );
+    }
+    else
+    if ( staged && vfs.DirExists( originalFolder ) )
+    {
+        // not a folder this ingest made: somebody put it there, it is not touched
+        message = "the folder " + originalFolder + " holds files that this ingest did not put there: the pack was not placed";
+        return ASSETSTORE_STATUS_ALREADY_EXISTS;
+    }
+    else
     if ( !vfs.DirExists( originalFolder ) )
     {
         if ( !vfs.MoveDir( job.contentRoot, originalFolder ) )
         {
             // another file system (a scratch staging area): copied, then the staged files go
+            job.placeState = CAssetIngestJob::PlaceCopying;
+            SaveManifest( job );
             if ( !CopyTree( job.contentRoot, originalFolder ) )
             {
                 // nothing half copied stays behind to be taken for the pack later
                 vfs.DeleteDir( originalFolder, true );
+                job.placeState.Clear();
                 message = "the pack could not be placed in " + originalFolder;
                 return ASSETSTORE_STATUS_IO_ERROR;
             }
+            job.placeState = CAssetIngestJob::PlaceCopied;
+            SaveManifest( job );
             vfs.DeleteDir( job.contentRoot, true );
         }
     }
@@ -1241,8 +1402,19 @@ CAssetIngestPipeline::Place( CAssetIngestJob& job, CORE::CString& message )
         job.problems.push_back( "the cooked files could not be placed" );
 
     job.contentRoot = originalFolder;
-    job.contentPrefix = CPackStorageLayout::OriginalArea + "/";
     job.pack.rootPath = layout.GetStoredRootPath();
+    ApplyOriginalPrefix( job );
+    MountArchives( job );
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetIngestPipeline::ApplyOriginalPrefix( CAssetIngestJob& job ) const
+{GUCEF_TRACE;
+
+    job.contentPrefix = CPackStorageLayout::OriginalArea + "/";
     for ( size_t a=0; a<job.assets.size(); ++a )
     {
         CAssetRecord& asset = job.assets[ a ];
@@ -1252,8 +1424,6 @@ CAssetIngestPipeline::Place( CAssetIngestJob& job, CORE::CString& message )
             if ( 0 != asset.files[ f ].path.HasSubstr( job.contentPrefix, true ) )
                 asset.files[ f ].path = job.contentPrefix + asset.files[ f ].path;
     }
-    MountArchives( job );
-    return ASSETSTORE_STATUS_OK;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1539,7 +1709,10 @@ CAssetIngestPipeline::Index( CAssetIngestJob& job, CORE::CString& message )
 
     const TAssetStoreStatus status = IndexRows( job, rowsJob, message );
     if ( ASSETSTORE_STATUS_OK == status )
+    {
+        WriteScanRow( job );
         m_store.ReleasePackFolder( job.pack.packId );
+    }
     if ( ASSETSTORE_STATUS_OK == status )
     {
         // the pack index: the document that the conversion wrote is loaded (work once); nothing is built here, the job index-pack
@@ -1571,6 +1744,8 @@ CAssetIngestPipeline::Index( CAssetIngestJob& job, CORE::CString& message )
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << " removed the originals of " << (UInt32) removals.size() << " converted file(s): keep is \"converted\"" );
         MountArchives( job );
     }
+    if ( ASSETSTORE_STATUS_OK == status )
+        WriteScanFiles( rowsJob );
     return status;
 }
 
@@ -1680,7 +1855,7 @@ CAssetIngestPipeline::Record( CAssetIngestJob& job, const CORE::CString& outcome
     if ( outcome != "failed" )
     {
         VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        if ( vfs.DirExists( job.stagingFolder ) )
+        if ( !job.stagingFolder.IsNULLOrEmpty() && vfs.DirExists( job.stagingFolder ) )
             vfs.DeleteDir( job.stagingFolder, true );
         if ( outcome == "ingested" && job.request.sourceId != CPrimaryAssetStoreSettings::DiskSourceId && vfs.DirExists( job.request.contentPath ) )
         {
@@ -1850,6 +2025,588 @@ CAssetIngestPipeline::RevalidateDuplicate( CAssetIngestJob& job, const CORE::CSt
     facts.syncedMs = NowUtcMs();
     facts.syncJobId = job.request.syncJobId;
     syncStore.WritePackSource( facts );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetIngestPipeline::IsPackFile( const CORE::CString& relativePath, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    reason.Clear();
+    const CORE::CString lastPart = LastPartOf( relativePath );
+    if ( lastPart.IsNULLOrEmpty() || lastPart == CAssetIngestJob::ManifestFileName || lastPart.Lowercase() == "pack.json" || '.' == lastPart.C_String()[ 0 ] ||
+         CAssetNameHints::GetExtension( lastPart ) == "part" )
+        return false;
+    return CAssetStoreSafeNames::IsSafeRelativeName( relativePath, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetIngestPipeline::MarkAdopting( const CORE::CString& packId, CORE::CString& message )
+{GUCEF_TRACE;
+
+    CAssetCatalogue& catalogue = m_store.GetCatalogue();
+    CAssetCatalogue::TRowVector rows( 1 );
+    rows[ 0 ][ "pack_id" ] = CORE::CVariant( packId );
+    rows[ 0 ][ "adopting" ] = CORE::CVariant( true );
+    rows[ 0 ][ "baseline" ] = CORE::CVariant( false );
+    rows[ 0 ][ "scanned_ms" ] = CORE::CVariant( NowUtcMs() );
+    MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+    const TAssetStoreStatus status = catalogue.Write( "pack_scans", rows );
+    if ( ASSETSTORE_STATUS_OK != status )
+        message = "the adoption cannot be recorded: " + catalogue.GetLastErrorMessage();
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetIngestPipeline::WriteScanFiles( const CAssetIngestJob& job )
+{GUCEF_TRACE;
+
+    const CPackStorageLayout layout( job.pack.rootPath );
+    CAssetCatalogue& catalogue = m_store.GetCatalogue();
+    if ( !layout.IsAreaLayout() || catalogue.GetSchemaVersion() < 7 )
+        return;
+    const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
+    GUCEF::map< CORE::CString, size_t > assets;
+    for ( size_t a=0; a<job.assets.size(); ++a )
+        if ( !job.assets[ a ].files.empty() && 0 == job.assets[ a ].originalPath.HasSubstr( prefix, true ) && !IsInsideArchive( job, job.assets[ a ] ) )
+            assets[ job.assets[ a ].originalPath.CutChars( prefix.Length(), true ) ] = a;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString originalFolder = layout.GetOriginalFolder( m_store.GetLocationRoot( job.locationId ) );
+    CORE::CString::StringVector names;
+    ListFiles( originalFolder, names );
+    CAssetCatalogue::TRowVector rows;
+    for ( size_t n=0; n<names.size(); ++n )
+    {
+        GUCEF::map< CORE::CString, size_t >::const_iterator asset = assets.find( names[ n ] );
+        if ( asset == assets.end() )
+            continue;
+        const CORE::CString path = CPackStorageLayout::Join( originalFolder, names[ n ] );
+        const Int64 size = (Int64) vfs.GetFileSize( path );
+        if ( size != job.assets[ (*asset).second ].sizeBytes )
+            continue;       // changed already: the next scan finds it
+        CAssetCatalogue::TRow row;
+        row[ "pack_id" ] = CORE::CVariant( job.pack.packId );
+        row[ "path" ] = CORE::CVariant( names[ n ] );
+        row[ "size_bytes" ] = CORE::CVariant( size );
+        row[ "modified_ms" ] = CORE::CVariant( (Int64) vfs.GetFileModificationTime( path ).ToUnixEpochBasedTicksInMillisecs() );
+        row[ "digest" ] = CORE::CVariant( job.assets[ (*asset).second ].digest );
+        row[ "missing" ] = CORE::CVariant( false );
+        rows.push_back( row );
+    }
+
+    MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+    TAssetStoreStatus status = catalogue.DeleteWhereEquals( "pack_scan_files", "pack_id", CORE::CVariant( job.pack.packId ) );
+    if ( ASSETSTORE_STATUS_OK == status && !rows.empty() )
+        status = catalogue.Write( "pack_scan_files", rows );
+    CORE::CDataTableQuery query;
+    query.WhereEquals( "pack_id", CORE::CVariant( job.pack.packId ) );
+    CAssetCatalogue::TRowVector scans;
+    if ( ASSETSTORE_STATUS_OK == status )
+        status = catalogue.Select( "pack_scans", query, scans );
+    if ( ASSETSTORE_STATUS_OK == status )
+    {
+        if ( scans.empty() )
+        {
+            scans.resize( 1 );
+            scans[ 0 ][ "pack_id" ] = CORE::CVariant( job.pack.packId );
+            scans[ 0 ][ "adopting" ] = CORE::CVariant( false );
+        }
+        scans[ 0 ][ "baseline" ] = CORE::CVariant( true );
+        scans[ 0 ][ "scanned_ms" ] = CORE::CVariant( NowUtcMs() );
+        status = catalogue.Write( "pack_scans", scans );
+    }
+    if ( ASSETSTORE_STATUS_OK != status )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The files of pack " << job.pack.packId << " cannot be recorded for the storage scan: " << catalogue.GetLastErrorMessage() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetIngestPipeline::WriteScanRow( const CAssetIngestJob& job )
+{GUCEF_TRACE;
+
+    const CPackStorageLayout layout( job.pack.rootPath );
+    CAssetCatalogue& catalogue = m_store.GetCatalogue();
+    if ( job.licenceOrigin.IsNULLOrEmpty() || !layout.IsAreaLayout() || catalogue.GetSchemaVersion() < 7 )
+        return;
+    const bool bySettings = "documents" != job.licenceOrigin && "stated" != job.licenceOrigin;
+    CAssetCatalogue::TRowVector rows( 1 );
+    CAssetCatalogue::TRow& row = rows[ 0 ];
+    row[ "pack_id" ] = CORE::CVariant( job.pack.packId );
+    row[ "licence_origin" ] = CORE::CVariant( job.licenceOrigin );
+    row[ "licence_files" ] = CORE::CVariant( CAssetManualLicenceResolver::MakeFileBasis( layout.GetOriginalFolder( m_store.GetLocationRoot( job.locationId ) ) ) );
+    row[ "licence_settings" ] = CORE::CVariant( bySettings ? CAssetManualLicenceResolver::MakeSettingsBasis( layout.GetSiteFolder(), m_store.GetLicenceSettings(), m_store.GetStorageScanSettings() ) : CORE::CString::Empty );
+    row[ "state_before" ] = CORE::CVariant( CORE::CString::Empty );
+    row[ "adopting" ] = CORE::CVariant( false );
+    row[ "baseline" ] = CORE::CVariant( false );
+    row[ "scanned_ms" ] = CORE::CVariant( NowUtcMs() );
+    MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+    if ( ASSETSTORE_STATUS_OK != catalogue.Write( "pack_scans", rows ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The scan facts of pack " << job.pack.packId << " cannot be written: " << catalogue.GetLastErrorMessage() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetIngestPipeline::Adopt( const CORE::CString& locationId, const CORE::CString& packFolder, const CORE::CString& packId,
+                             const CAssetEarlierDocuments* documents, CAssetIngestResult& result )
+{GUCEF_TRACE;
+
+    result = CAssetIngestResult();
+    const CORE::CString locationRoot = m_store.GetLocationRoot( locationId );
+    const CPackStorageLayout layout( CPackStorageLayout::MakeRootPath( packFolder ) );
+    if ( locationRoot.IsNULLOrEmpty() || !layout.IsAreaLayout() )
+    {
+        result.status = ASSETSTORE_STATUS_INVALID_ARGUMENT;
+        result.message = "there is no pack folder " + packFolder + " in a location " + locationId;
+        return result.status;
+    }
+
+    CAssetIngestJob job;
+    job.ingestId = MakeId( "ig" );
+    job.startedAtMs = NowUtcMs();
+    job.locationId = locationId;
+    job.stagingFolder = JoinVfs( locationRoot, "staging/" + job.ingestId );       // never made: an adoption keeps no manifest
+    job.contentRoot = layout.GetOriginalFolder( locationRoot );
+    job.inPlace = true;
+    job.contentInStaging = false;
+
+    const CORE::CString sourceId = GUCEF_NULL != documents && !documents->sourceId.IsNULLOrEmpty() ? documents->sourceId.Lowercase() : CPrimaryAssetStoreSettings::DiskSourceId;
+    job.request.sourceId = sourceId;
+    job.request.contentPath = job.contentRoot;
+    job.request.copyContent = 0;
+    job.request.locationId = locationId;
+    job.request.duplicatePolicy = AssetDuplicatePolicyToString( ASSETDUPLICATE_KEEP );
+    job.request.item.providerId = sourceId;
+    if ( GUCEF_NULL != documents )
+    {
+        job.request.itemId = documents->sourceItemId;
+        job.request.item.itemId = documents->sourceItemId;
+        job.request.item.version = documents->sourceVersion;
+        job.request.item.url = documents->sourceUrl;
+        job.request.item.title = documents->title;
+    }
+
+    job.pack.packId = packId.IsNULLOrEmpty() ? MakeId( "pk" ) : packId;
+    job.pack.sourceId = sourceId;
+    job.pack.locationId = locationId;
+    job.pack.rootPath = layout.GetStoredRootPath();
+    job.pack.keep = ASSETKEEP_BOTH;            // the originals are where the owner put them: they are never removed
+    job.pack.state = ASSETPACK_STATE_STAGED;
+    job.pack.sourceItemId = job.request.item.itemId;
+    job.pack.title = job.request.item.title.IsNULLOrEmpty() ? CAssetDiskPackNormalizer::TitleFromName( layout.GetPackName() ) : job.request.item.title;
+
+    result.ingestId = job.ingestId;
+    result.packId = job.pack.packId;
+    m_store.ReservePackFolder( locationId, job.pack.packId, packFolder );
+
+    CORE::CString message;
+    TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
+    TAssetIngestStep step = ASSETINGEST_STEP_IDENTIFY;
+    try
+    {
+        status = IsCancelRequested() ? ASSETSTORE_STATUS_CANCELLED : Identify( job, result, message );
+        if ( ASSETSTORE_STATUS_OK == status )
+        {
+            step = ASSETINGEST_STEP_NORMALISE;
+            status = IsCancelRequested() ? ASSETSTORE_STATUS_CANCELLED : Normalise( job, message );
+        }
+        if ( ASSETSTORE_STATUS_OK == status )
+        {
+            if ( GUCEF_NULL != documents && documents->hasLicence )
+            {
+                job.pack.licence = documents->licence;
+                job.licenceOrigin = "documents";
+            }
+            if ( job.pack.seller.IsNULLOrEmpty() && sourceId == CPrimaryAssetStoreSettings::DiskSourceId )
+            {
+                // content placed by hand: the folder it is in names its vendor
+                job.pack.seller = layout.GetSiteFolder();
+                m_store.GetVocabulary().GetKeywordNormalizer().Normalize( job.pack.seller, "seller", CIAssetMetadataNormalizer::SellerWeight, job.pack.keywords );
+            }
+            step = ASSETINGEST_STEP_ANALYSE;
+            status = IsCancelRequested() ? ASSETSTORE_STATUS_CANCELLED : Analyse( job, message );
+        }
+        if ( ASSETSTORE_STATUS_OK == status )
+        {
+            ApplyOriginalPrefix( job );
+            job.pack.state = ASSETPACK_STATE_CONVERSION_PENDING;
+            step = ASSETINGEST_STEP_INDEX;
+            status = IsCancelRequested() ? ASSETSTORE_STATUS_CANCELLED : MarkAdopting( job.pack.packId, message );
+            if ( ASSETSTORE_STATUS_OK == status )
+                status = Index( job, message );
+        }
+    }
+    catch ( ... )
+    {
+        status = ASSETSTORE_STATUS_FAILED;
+        message = "an exception ended the step";
+    }
+
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        // only the rows go: what is on the storage stays as it is, and the next run takes the folder up again
+        UnmountArchives();
+        {
+            MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+            m_store.RemovePackRows( job.pack.packId );
+        }
+        m_store.ReleasePackFolder( job.pack.packId );
+        result.status = status;
+        result.failedStep = step;
+        result.message = ASSETSTORE_STATUS_CANCELLED == status ? CORE::CString( "cancelled" ) : "step " + CORE::CString( AssetIngestStepToString( step ) ) + ": " + message;
+        result.problems = job.problems;
+        return status;
+    }
+
+    // the pack index: the document that is there is loaded already, else the converter hook builds it
+    CAssetPackIndexInfo indexInfo;
+    if ( ASSETSTORE_STATUS_OK != m_store.GetPackIndexInfo( job.pack.packId, false, indexInfo ) || indexInfo.documentPath.IsNULLOrEmpty() )
+    {
+        CAssetPackIndexOptions indexOptions;
+        CAssetPackIndexOutcome indexOutcome;
+        const TAssetStoreStatus indexed = m_store.RunIndexPack( job.pack.packId, indexOptions, indexOutcome, m_cancel );
+        if ( ASSETSTORE_STATUS_OK != indexed && ASSETSTORE_STATUS_UNSUPPORTED != indexed )
+            job.problems.push_back( "the pack index could not be made: " + indexOutcome.message );
+    }
+    UnmountArchives();
+    CORE::CString recordMessage;
+    Record( job, "adopted", ASSETINGEST_STEP_RECORD, recordMessage );
+
+    result.status = ASSETSTORE_STATUS_OK;
+    result.state = job.pack.state;
+    result.assetCount = (UInt32) job.assets.size();
+    result.problems = job.problems;
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Adopted the folder " << packFolder << " of location " << locationId << " as pack " << job.pack.packId << " with " << job.assets.size() << " asset(s)" );
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetIngestPipeline::AddMissingArchiveMembers( const CAssetPackRecord& pack, UInt32& added, CORE::CString& message )
+{GUCEF_TRACE;
+
+    added = 0;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CPackStorageLayout layout( pack.rootPath );
+    TAssetRecordVector stored;
+    const TAssetStoreStatus status = m_store.GetAssets( pack.packId, stored );
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        message = "the assets of the pack cannot be read";
+        return status;
+    }
+    const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
+    GUCEF::map< CORE::CString, size_t > storedByPath;
+    for ( size_t a=0; a<stored.size(); ++a )
+        if ( 0 == stored[ a ].originalPath.HasSubstr( prefix, true ) )
+            storedByPath[ stored[ a ].originalPath.CutChars( prefix.Length(), true ) ] = a;
+
+    // the files of the folder as the catalogue has them; the archive files among them that are there are looked into
+    const CORE::CString originalFolder = layout.GetOriginalFolder( m_store.GetLocationRoot( pack.locationId ) );
+    TFileMap files;
+    CORE::CString::StringSet archives;
+    for ( GUCEF::map< CORE::CString, size_t >::const_iterator s=storedByPath.begin(); s!=storedByPath.end(); ++s )
+    {
+        const CAssetRecord& asset = stored[ (*s).second ];
+        if ( asset.files.empty() || asset.files[ 0 ].role == MissingRole || IsBelowFile( storedByPath, (*s).first ) )
+            continue;
+        CAssetFileRecord record = asset.files[ 0 ];
+        record.digest = asset.digest;
+        record.sizeBytes = asset.sizeBytes;
+        files[ (*s).first ] = record;
+        if ( CAssetNameHints::IsArchiveExtension( CAssetNameHints::GetExtension( (*s).first ) ) && vfs.FileExists( JoinVfs( originalFolder, (*s).first ) ) )
+            archives.insert( (*s).first );
+    }
+    if ( archives.empty() )
+        return ASSETSTORE_STATUS_OK;
+
+    UInt32 updated = 0;
+    UInt32 vanished = 0;
+    UInt32 returned = 0;
+    UInt32 hashed = 0;
+    return Refresh( pack, files, archives, archives, added, updated, vanished, returned, hashed, message, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& files, const CORE::CString::StringSet& changed,
+                               const CORE::CString::StringSet& scope, UInt32& added, UInt32& updated, UInt32& vanished, UInt32& returned, UInt32& hashed, CORE::CString& message,
+                               bool addOnly )
+{GUCEF_TRACE;
+
+    added = updated = vanished = returned = hashed = 0;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CPackStorageLayout layout( pack.rootPath );
+    const CORE::CString locationRoot = m_store.GetLocationRoot( pack.locationId );
+
+    TAssetRecordVector stored;
+    TAssetStoreStatus status = m_store.GetAssets( pack.packId, stored );
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        message = "the assets of the pack cannot be read";
+        return status;
+    }
+    const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
+    GUCEF::map< CORE::CString, size_t > storedByPath;
+    for ( size_t a=0; a<stored.size(); ++a )
+        if ( 0 == stored[ a ].originalPath.HasSubstr( prefix, true ) )
+            storedByPath[ stored[ a ].originalPath.CutChars( prefix.Length(), true ) ] = a;
+
+    CAssetIngestJob job;
+    job.ingestId = MakeId( "ig" );
+    job.pack = pack;
+    job.locationId = pack.locationId;
+    job.contentRoot = layout.GetOriginalFolder( locationRoot );
+    job.inPlace = true;
+
+    // what is there now: the files, and what is in the archive files; an archive that did not change keeps its members
+    TFileMap present;
+    for ( TFileMap::const_iterator f=files.begin(); f!=files.end(); ++f )
+    {
+        present[ (*f).first ] = (*f).second;
+        if ( !CAssetNameHints::IsArchiveExtension( CAssetNameHints::GetExtension( (*f).first ) ) )
+            continue;
+        if ( changed.end() != changed.find( (*f).first ) )
+        {
+            job.archives.push_back( (*f).first );
+            continue;
+        }
+        const CORE::CString inside = (*f).first + "/";
+        for ( GUCEF::map< CORE::CString, size_t >::const_iterator s=storedByPath.lower_bound( inside ); s!=storedByPath.end() && 0 == (*s).first.HasSubstr( inside, true ); ++s )
+        {
+            const CAssetRecord& member = stored[ (*s).second ];
+            if ( member.files.empty() || member.files[ 0 ].role == MissingRole )
+                continue;
+            CAssetFileRecord record = member.files[ 0 ];
+            record.digest = member.digest;
+            record.sizeBytes = member.sizeBytes;
+            present[ (*s).first ] = record;
+        }
+    }
+    CORE::CString::StringVector members;
+    CORE::CString::StringVector memberPaths;
+    CORE::CString::StringVector memberProblems;
+    ListArchiveMembers( job, members, memberPaths, memberProblems );
+    for ( size_t i=0; i<memberProblems.size(); ++i )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Pack " << pack.packId << ": " << memberProblems[ i ] );
+    for ( size_t i=0; i<members.size(); ++i )
+    {
+        CAssetFileRecord record;
+        UInt64 size = 0;
+        if ( !CAssetDigest::ComputeVfsFileDigest( memberPaths[ i ], CAssetDigest::Sha256, record.digest, &size ) )
+            continue;
+        ++hashed;
+        record.sizeBytes = (Int64) size;
+        present[ members[ i ] ] = record;
+    }
+
+    // the assets that are new or have other content, those that came back and those that are gone
+    CAssetIngestJob delta( job );
+    delta.assets.clear();
+    CORE::CString::StringSet newIds;
+    CORE::CString::StringSet changedIds;
+    CORE::CString::StringSet returnedIds;
+    CORE::CString::StringSet vanishedIds;
+    UInt32 missingAfter = 0;
+    for ( TFileMap::const_iterator f=present.begin(); f!=present.end(); ++f )
+    {
+        GUCEF::map< CORE::CString, size_t >::const_iterator s = storedByPath.find( (*f).first );
+        const bool known = s != storedByPath.end();
+        if ( !IsInScope( scope, (*f).first ) )
+        {
+            if ( known && !stored[ (*s).second ].files.empty() && stored[ (*s).second ].files[ 0 ].role == MissingRole )
+                ++missingAfter;
+            continue;
+        }
+        if ( known && addOnly )
+            continue;
+        if ( known )
+        {
+            const CAssetRecord& before = stored[ (*s).second ];
+            const bool wasMissing = !before.files.empty() && before.files[ 0 ].role == MissingRole;
+            if ( before.digest == (*f).second.digest && before.sizeBytes == (*f).second.sizeBytes )
+            {
+                if ( wasMissing )
+                    returnedIds.insert( before.assetId );
+                continue;
+            }
+        }
+        AddAsset( delta, (*f).first, CORE::CString::Empty, (*f).second.sizeBytes, (*f).second.digest );
+        CAssetRecord& asset = delta.assets.back();
+        if ( known )
+        {
+            asset.assetId = stored[ (*s).second ].assetId;
+            asset.kind = stored[ (*s).second ].kind;
+            asset.categoryId = stored[ (*s).second ].categoryId;
+            changedIds.insert( asset.assetId );
+        }
+        else
+            newIds.insert( asset.assetId );
+    }
+    for ( GUCEF::map< CORE::CString, size_t >::const_iterator s=storedByPath.begin(); !addOnly && s!=storedByPath.end(); ++s )
+    {
+        if ( present.end() != present.find( (*s).first ) )
+            continue;
+        const CAssetRecord& before = stored[ (*s).second ];
+        if ( !before.files.empty() && before.files[ 0 ].role == MissingRole )
+            ++missingAfter;
+        else
+        if ( !before.files.empty() && IsInScope( scope, (*s).first ) )
+        {
+            ++missingAfter;
+            vanishedIds.insert( before.assetId );
+        }
+    }
+    added = (UInt32) newIds.size();
+    updated = (UInt32) changedIds.size();
+    vanished = (UInt32) vanishedIds.size();
+    returned = (UInt32) returnedIds.size();
+    if ( addOnly && newIds.empty() )
+    {
+        UnmountArchives();
+        return ASSETSTORE_STATUS_OK;
+    }
+
+    // keywords and category by the name for the new ones, then what is in the files
+    CAssetIngestJob named( delta );
+    NormaliseAssetNames( named );
+    for ( size_t a=0; a<delta.assets.size() && a<named.assets.size(); ++a )
+        if ( newIds.end() != newIds.find( delta.assets[ a ].assetId ) )
+            delta.assets[ a ] = named.assets[ a ];
+    if ( !delta.assets.empty() )
+    {
+        status = Analyse( delta, message );
+        if ( ASSETSTORE_STATUS_OK != status )
+        {
+            UnmountArchives();
+            return status;
+        }
+    }
+    ApplyOriginalPrefix( delta );
+    GUCEF::map< CORE::CString, CAssetCatalogue::TRowVector > rows;
+    BuildRows( delta, rows );
+    UnmountArchives();
+
+    // the rows
+    CAssetCatalogue& catalogue = m_store.GetCatalogue();
+    MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+    COMCORE::CDatabaseTransaction* transaction = catalogue.HasTransactions() ? GUCEF_NEW COMCORE::CDatabaseTransaction( catalogue.GetClient() ) : GUCEF_NULL;
+    static const char* const assetTables[] = { "assets", "asset_model_props", "asset_texture_props", "asset_material_props", "asset_animation_props", "asset_audio_props", "asset_files" };
+    for ( UInt32 t=0; t<sizeof( assetTables ) / sizeof( assetTables[ 0 ] ) && ASSETSTORE_STATUS_OK == status; ++t )
+    {
+        for ( CORE::CString::StringSet::const_iterator id=changedIds.begin(); id!=changedIds.end() && ASSETSTORE_STATUS_OK == status; ++id )
+            status = catalogue.DeleteWhereEquals( assetTables[ t ], "asset_id", CORE::CVariant( (*id) ) );
+        if ( ASSETSTORE_STATUS_OK == status )
+            status = catalogue.Write( assetTables[ t ], rows[ assetTables[ t ] ] );
+    }
+    if ( ASSETSTORE_STATUS_OK == status )
+    {
+        CAssetCatalogue::TRowVector keywords;
+        const CAssetCatalogue::TRowVector& all = rows[ "keywords" ];
+        for ( size_t k=0; k<all.size(); ++k )
+            if ( newIds.end() != newIds.find( CAssetCatalogue::GetText( all[ k ], "object_id" ) ) )
+                keywords.push_back( all[ k ] );
+        status = catalogue.Write( "keywords", keywords );
+    }
+    CORE::CString::StringSet roleIds( vanishedIds );
+    roleIds.insert( returnedIds.begin(), returnedIds.end() );
+    for ( CORE::CString::StringSet::const_iterator id=roleIds.begin(); id!=roleIds.end() && ASSETSTORE_STATUS_OK == status; ++id )
+    {
+        CORE::CDataTableQuery query;
+        query.WhereEquals( "asset_id", CORE::CVariant( (*id) ) );
+        CAssetCatalogue::TRowVector fileRows;
+        status = catalogue.Select( "asset_files", query, fileRows );
+        for ( size_t r=0; r<fileRows.size(); ++r )
+            fileRows[ r ][ "role" ] = CORE::CVariant( vanishedIds.end() != vanishedIds.find( (*id) ) ? MissingRole : CORE::CString( "main" ) );
+        if ( ASSETSTORE_STATUS_OK == status )
+            status = catalogue.Write( "asset_files", fileRows );
+    }
+    if ( ASSETSTORE_STATUS_OK == status )
+    {
+        CORE::CDataTableQuery query;
+        query.WhereEquals( "pack_id", CORE::CVariant( pack.packId ) );
+        CAssetCatalogue::TRowVector packRows;
+        status = catalogue.Select( "packs", query, packRows );
+        if ( ASSETSTORE_STATUS_OK == status && !packRows.empty() )
+        {
+            CAssetCatalogue::TRow& row = packRows[ 0 ];
+            // the files of the folder as the catalogue has them after this change
+            GUCEF::map< CORE::CString, Int64 > held;
+            for ( GUCEF::map< CORE::CString, size_t >::const_iterator s=storedByPath.begin(); s!=storedByPath.end(); ++s )
+            {
+                const CAssetRecord& before = stored[ (*s).second ];
+                if ( before.files.empty() || before.files[ 0 ].role == MissingRole || vanishedIds.end() != vanishedIds.find( before.assetId ) || IsBelowFile( storedByPath, (*s).first ) )
+                    continue;
+                held[ (*s).first ] = before.sizeBytes;
+            }
+            for ( TFileMap::const_iterator f=files.begin(); f!=files.end(); ++f )
+                if ( IsInScope( scope, (*f).first ) )
+                    held[ (*f).first ] = (*f).second.sizeBytes;
+            Int64 bytes = 0;
+            for ( GUCEF::map< CORE::CString, Int64 >::const_iterator h=held.begin(); h!=held.end(); ++h )
+                bytes += (*h).second;
+            row[ "size_bytes" ] = CORE::CVariant( bytes );
+            row[ "file_count" ] = CORE::CVariant( (Int64) held.size() );
+            row[ "asset_count" ] = CORE::CVariant( (Int64) ( stored.size() + newIds.size() ) );
+            CORE::CString::StringSet kinds = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "kinds" ) );
+            CORE::CString::StringSet formats = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "formats_original" ) );
+            CAssetCatalogue::TRowVector facets;
+            for ( size_t a=0; a<delta.assets.size(); ++a )
+            {
+                const CAssetRecord& asset = delta.assets[ a ];
+                kinds.insert( asset.kind );
+                if ( ( !IsHeldFormatKind( asset.kind ) && asset.sourceFormat != "unreal" && asset.sourceFormat != "unity" ) || !formats.insert( asset.sourceFormat ).second )
+                    continue;
+                CAssetCatalogue::TRow facet;
+                facet[ "object_id" ] = CORE::CVariant( pack.packId );
+                facet[ "facet" ] = CORE::CVariant( CORE::CString( "format" ) );
+                facet[ "value" ] = CORE::CVariant( asset.sourceFormat );
+                facet[ "object_type" ] = CORE::CVariant( CORE::CString( "pack" ) );
+                facet[ "pack_id" ] = CORE::CVariant( pack.packId );
+                facets.push_back( facet );
+            }
+            row[ "kinds" ] = CORE::CVariant( CAssetCatalogue::JoinSet( kinds ) );
+            row[ "formats_original" ] = CORE::CVariant( CAssetCatalogue::JoinSet( formats ) );
+
+            TAssetPackState state = AssetPackStateFromString( CAssetCatalogue::GetText( row, "state" ) );
+            CORE::CString reason = CAssetCatalogue::GetText( row, "state_reason" );
+            static const CORE::CString changedReason = "the files changed since the pack was converted";
+            if ( !addOnly && ( added > 0 || updated > 0 ) && ASSETPACK_STATE_INGESTED == state && CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome )
+            {
+                state = ASSETPACK_STATE_CONVERSION_PENDING;
+                reason = changedReason;
+            }
+            const bool missingReason = reason.HasSubstr( " of the pack are missing", true ) >= 0;
+            if ( !addOnly && missingAfter > 0 && ( reason.IsNULLOrEmpty() || missingReason ) )
+                reason = CORE::ToString( missingAfter ) + " file(s) of the pack are missing";
+            else
+            if ( !addOnly && 0 == missingAfter && missingReason )
+                reason.Clear();
+            row[ "state" ] = CORE::CVariant( CORE::CString( AssetPackStateToString( state ) ) );
+            row[ "state_reason" ] = CORE::CVariant( reason );
+            status = catalogue.Write( "facets", facets );
+            if ( ASSETSTORE_STATUS_OK == status )
+                status = catalogue.Write( "packs", packRows );
+        }
+    }
+    if ( GUCEF_NULL != transaction )
+    {
+        if ( ASSETSTORE_STATUS_OK == status && ( !transaction->IsActive() || CORE::DATATABLE_STATUS_OK != transaction->Commit() ) )
+            status = ASSETSTORE_STATUS_DATABASE_ERROR;
+        GUCEF_DELETE transaction;
+    }
+    if ( ASSETSTORE_STATUS_OK != status )
+        message = "the rows of the pack cannot be written: " + catalogue.GetLastErrorMessage();
+    return status;
 }
 
 /*-------------------------------------------------------------------------//

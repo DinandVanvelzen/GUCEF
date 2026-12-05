@@ -89,6 +89,10 @@
 #include "gucefASSETSTORE_CAssetReprocessGuard.h"
 #define GUCEF_ASSETSTORE_CASSETREPROCESSGUARD_H
 #endif /* GUCEF_ASSETSTORE_CASSETREPROCESSGUARD_H ? */
+#ifndef GUCEF_ASSETSTORE_CIASSETSTORAGESCANOBSERVER_H
+#include "gucefASSETSTORE_CIAssetStorageScanObserver.h"
+#define GUCEF_ASSETSTORE_CIASSETSTORAGESCANOBSERVER_H
+#endif /* GUCEF_ASSETSTORE_CIASSETSTORAGESCANOBSERVER_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETLIBRARYSYNCADMISSION_H
 #include "gucefASSETSTORE_CAssetLibrarySyncAdmission.h"
@@ -123,6 +127,7 @@ namespace ASSETSTORE {
 class CLocalAssetStoreServiceOperationTaskConsumer;
 class CSignInWakeup;
 class CAssetLibrarySyncJob;
+class CAssetSubArchiveLease;
 
 /**
  *  The asset store service in this process (section 4.4 of the service design): the primary store of the settings, the
@@ -314,6 +319,34 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     /** A run of a schedule: starts the scheduled sync of the store on the open service of the key */
     static TAssetStoreStatus StartScheduledSync( const CORE::CString& serviceKey, const CORE::CString& storeId, CORE::CString& jobId, CORE::CString& message );
 
+    /*
+     *  The storage scan (CAssetStorageScan) as a job of the service: the pipeline job "scan-storage" (StartPipelineJob()),
+     *  one at a time. It is started by hand, by the setting "scan.schedule" (a cron expression in UTC, the job
+     *  "scan-storage" of the scheduler of the scans) and shortly after the service starts when "scan.atStart" is on (the
+     *  job "scan-storage-at-start"). The scan works on one pack at a time and takes its place in the queue of the jobs of a
+     *  pack: it waits for a job of the pack that runs, and a reprocessing job of the pack waits for the scan.
+     */
+
+    static const CORE::CString ScanScheduleJobId;       /**< "scan-storage" */
+    static const CORE::CString ScanAtStartJobId;        /**< "scan-storage-at-start" */
+    static const UInt32 ScanAtStartDelayMs = 5000;      /**< how long after the start the scan of "scan.atStart" runs */
+
+    /** The job scheduler of the scans; null while there is neither a schedule nor a scan at the start */
+    CORE::JobSchedulerPtr GetScanScheduler( void ) const;
+
+    /** A run of the scheduler: starts a storage scan on the open service of the key (GetScheduleKey()) */
+    static TAssetStoreStatus StartScheduledScan( const CORE::CString& serviceKey, CORE::CString& jobId, CORE::CString& message );
+
+    /** The scan asks to work on a pack; while it holds it no reprocessing job of the pack starts */
+    CIAssetStorageScanObserver::EPackHold TryHoldPackForScan( const CORE::CString& packId );
+    void ReleasePackFromScan( const CORE::CString& packId );
+
+    /** The scan changed the rows of a pack: the journal of the catalogue says so */
+    void NoteScannedPack( const CORE::CString& packId, bool added );
+
+    /** The progress of the pipeline job of a scan */
+    void NoteScanProgress( const CORE::CString& key, UInt32 done, UInt32 total, const CORE::CString& packFolder );
+
     /** Another converter hook (not owned, must outlive the service); GUCEF_NULL takes the converter away */
     void SetConverterHook( CIAssetConverterHook* converterHook );
     CIAssetConverterHook* GetConverterHook( void ) const;
@@ -368,6 +401,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     virtual TAssetStoreStatus GetAssetFileSet( const CORE::CString& assetId, CAssetFileSet& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetLicence( const CORE::CString& licenceOrPackId, CAssetLicence& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetPackIndex( const CORE::CString& packId, bool forLearning, CAssetPackIndexInfo& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus FindPackOfPath( const CORE::CString& vfsPath, CAssetPackRecord& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetResourceGroups( const CORE::CString& packId, bool forLearning, CAssetPackGroupPage& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetResources( const CORE::CString& packId, const CORE::CString& groupId, const CORE::CString& subGroup, const CORE::CString& pageToken, UInt32 maxEntries, bool forLearning, CAssetPackResourcePage& result ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -538,7 +572,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
         UInt32 threads;             /**< a running reprocessing job: its share of the converter threads */
         UInt64 memoryMB;            /**< a reprocessing job: its estimated memory */
         CORE::CString locationId;   /**< a reprocessing job: the storage location of its pack */
-        CORE::CString waitText;     /**< a reprocessing job that waits: "waiting for slot", "waiting for memory", "waiting for location" */
+        CORE::CString packId;       /**< a reprocessing job: the pack it works on (also when the request names assets by their store ids); the jobs of one pack run one at a time, in the order they were started */
+        CORE::CString waitText;     /**< a reprocessing job that waits: "waiting for slot", "waiting for memory", "waiting for location", "waiting for pack" */
         bool interrupted;           /**< a reprocessing job that the close of the service ended: it is kept for the next start */
         SPipelineJob( void );
     };
@@ -633,14 +668,29 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     void OnPackIndexUpdated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     TAssetStoreStatus RunIndexPackJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, const CORE::CFutureResultSource& source, CAssetServiceDocument& document );
     TAssetStoreStatus StartSyncJob( const CORE::CString& commandId, const CAssetPipelineRequest& request, CAssetServiceResult& result );
-    TAssetStoreStatus AdmitReprocessJob( const CAssetPipelineRequest& request, CORE::CString& name, UInt64& memoryMB, CORE::CString& locationId, CAssetServiceResult& result );
+    TAssetStoreStatus StartStorageScanJob( const CORE::CString& commandId, const CAssetPipelineRequest& request, CAssetServiceResult& result );
+    TAssetStoreStatus RunStorageScanJob( const CORE::CString& key, const CORE::CFutureResultSource& source, CAssetServiceDocument& document );
+    /** Gives the licence and scan settings of the configuration to the store */
+    void ApplyStorageScanSettings( void );
+    /** Brings the job of the scheduler in line with "scan.schedule"; 'atStart' also adds the one scan shortly after the start */
+    void UpdateScanSchedule( bool atStart );
+    void StopScanSchedule( void );
+    /** The request as the converter hook gets it: whether a licence refusal stops it is decided here, whatever the request said */
+    CAssetPipelineRequest StampLicenceBypass( const CAssetPipelineRequest& request ) const;
+    TAssetStoreStatus AdmitReprocessJob( const CAssetPipelineRequest& request, CORE::CString& name, UInt64& memoryMB, CORE::CString& locationId, CORE::CString& packId, CAssetServiceResult& result );
     TAssetStoreStatus RunReprocessJob( const CORE::CString& key, const CAssetPipelineRequest& request, UInt32 slot, UInt32 threads, CIAssetConversionObserver* observer, CAssetServiceDocument& document );
     /**
      *  Starts the reprocessing jobs that wait, in the order they came, as CAssetReprocessGuard::TryStart() admits them: a job that
      *  waits for a slot or for memory holds up the ones after it (a large job is not passed by smaller ones for ever), one that
-     *  waits for its storage location lets the others go first. A job that waits holds no thread of the pool.
+     *  waits for its storage location lets the others go first. The jobs of one pack run one at a time in the order they were started:
+     *  a job that waits for its pack ("waiting for pack") holds nobody up. A job that waits holds no thread of the pool.
      */
     void DispatchReprocessJobs( void );
+    /**
+     *  Whether the reprocessing job at 'index' of the list has to wait for its pack: another job of the same pack has been dispatched
+     *  and has not ended, or waits ahead of it in the list. The caller holds m_lock.
+     */
+    bool IsPackHeldLocked( size_t index ) const;
     /** The thread pool of the converter run of the reprocessing job in a slot */
     CORE::CString GetReprocessThreadPoolName( UInt32 slot ) const;
     /** Makes the reprocessing jobs of the state file again: they wait for their turn, one that ran starts from the beginning */
@@ -668,7 +718,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     void NoteIngest( CORE::CICloneable* eventData, TAssetJobState state );
     void NoteConversion( CORE::CICloneable* eventData, TAssetJobState state );
     SConversion* FindConversionOfEventLocked( const CORE::CString& jobId, const CORE::CString& packId );
-    TAssetStoreStatus StartConversionJob( const CORE::CString& packId, CORE::CString& jobId );
+    TAssetStoreStatus StartConversionJob( const CORE::CString& packId, CORE::CString& jobId, bool machineCaller = false );
     void IngestFinishedDownload( const CAssetStoreDownloadJob& job, bool atStart = false );
 
     /** The state folder of the settings: mounted in the VFS, true when the service keeps its restart state */
@@ -734,8 +784,21 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     TAssetStoreStatus ChangeSettings( bool reset, const CORE::CString& commandId, const CAssetSettingsRequest& request, CAssetSettingsChangeResult& result );
     /** Why a change of the caller would be refused (allowSettingsChanges, the role), empty when it would not */
     CORE::CString GetSettingsRefusal( const CAssetSettingsRequest& request ) const;
+    /** Whether a value that the registry takes also means something (a cron expression, a licence class); the reason when not */
+    bool CheckSettingMeaning( const CORE::CString& key, const CORE::CString& value, CORE::CString& problem ) const;
     /** Takes the values (checked already) into the configuration and applies them through the live apply methods of their parts */
     void ApplySettingValues( const CORE::CString::StringMap& values );
+    /** convert_file of a path of the VFS of the store as the reprocessing of the one asset (a member of an archive file of the pack included); refuses with a message a path that is in no pack */
+    TAssetStoreStatus MakeFileConversionRequest( const CAssetPipelineRequest& request, CAssetPipelineRequest& reprocessRequest, CAssetServiceResult& result );
+    /**
+     *  Where the VFS does not open archives on demand: opens, with the lease of the job, the archive files that the assets of a
+     *  reprocessing job are in; false with the reason when one cannot be opened. Else nothing is opened or leased up front
+     */
+    bool OpenMembersForJob( const CAssetPipelineRequest& request, CAssetSubArchiveLease& lease, CORE::CString& problem );
+    /** Gives the sub-archive limits of the configuration to the VFS that opens packs as folders (a limit that is lower than the number of open packs closes none) */
+    void ApplySubArchiveSettings( void );
+    /** Logs a warning when the archive type "zip" is not there or cannot load from a stream (a zip inside a pack then cannot be opened); the zip plugin of the VFS is to be loaded after the one of libarchive, it reads members by random access through the central directory where libarchive scans */
+    void CheckZipArchiveType( void ) const;
     /** At Open(): the site values, then the overrides of the state folder that are still valid */
     void LoadSettingOverrides( void );
     void WriteSettingsAudit( const CORE::CString& event, const CAssetSettingsRequest& request, const CORE::CString& key,
@@ -793,6 +856,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     CORE::CString m_scheduleKey;
     CORE::JobSchedulerPtr m_syncScheduler;
     GUCEF::map< CORE::CString, CORE::CString > m_syncSchedules;          /**< the stores with a schedule job and its cron expression */
+    CORE::JobSchedulerPtr m_scanScheduler;
+    CORE::CString m_scanSchedule;                                        /**< the cron expression of the scan job of the scheduler, empty while there is none */
+    CORE::CString::StringSet m_scanHeldPacks;                            /**< the pack the storage scan works on */
+    MT::CMutex m_scanScheduleLock;                                       /**< one change of the jobs of the scan scheduler at a time */
     CORE::CString::StringSet m_syncNoticesRaised;                       /**< "<jobId>|<code>" of the notices raised, once each */
     CORE::CFutureResult m_pendingConversions;
     TRateMap m_rates;

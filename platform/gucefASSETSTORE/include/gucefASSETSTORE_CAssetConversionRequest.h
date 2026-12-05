@@ -82,6 +82,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionRequest
     CORE::CString reportVfsPath;                    /**< where the report of the run goes; empty: "<convertedVfsFolder>/report.json" */
     UInt32 maxThreads;                              /**< the converter threads of this run (the share of a reprocessing job); 0: the converter's own setting */
     CORE::CString threadPoolName;                   /**< the thread pool of this run, used by this run alone while it runs; empty: the converter's own pool */
+    bool bypassLicence;                             /**< a refusal for a licence reason does not stop this run: the hook converts, and says so in the outcome (CAssetConversionOutcome::licenceBypass). The licence data of the pack stays as it is */
 
     CAssetConversionRequest( void );
     ~CAssetConversionRequest();

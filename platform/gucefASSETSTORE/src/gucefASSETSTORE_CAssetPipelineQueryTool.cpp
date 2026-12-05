@@ -118,6 +118,7 @@ CAssetPipelineQueryTool::BuildRequest( CAssetToolContext& context               
 
     request.Clear();
     request.operation = operation;
+    request.machineCaller = true;      // the tools act for a machine, never for the owner
     request.packId = GetStringArgument( arguments, "packId" );
     request.assetPath = GetStringArgument( arguments, "assetPath" );
     request.sourcePath = GetStringArgument( arguments, "sourcePath" );

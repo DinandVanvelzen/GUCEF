@@ -76,6 +76,14 @@
 #include "gucefASSETSTORE_CAssetLibrarySyncScheduleTaskData.h"
 #define GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICEOPERATIONTASKCONSUMER_H
 #endif /* GUCEF_ASSETSTORE_CLOCALASSETSTORESERVICEOPERATIONTASKCONSUMER_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKCONSUMER_H
+#include "gucefASSETSTORE_CAssetStorageScanScheduleTaskConsumer.h"
+#define GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKCONSUMER_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKCONSUMER_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKDATA_H
+#include "gucefASSETSTORE_CAssetStorageScanScheduleTaskData.h"
+#define GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKDATA_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKDATA_H ? */
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -168,6 +176,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreGlobal
     TRemoteFileTransferTaskConsumerFactory m_remoteFileTransferFactory;
     TAssetLibrarySyncScheduleTaskConsumerFactory m_syncScheduleTaskFactory;
     TAssetLibrarySyncScheduleTaskDataFactory m_syncScheduleTaskDataFactory;
+    TAssetStorageScanScheduleTaskConsumerFactory m_scanScheduleTaskFactory;
+    TAssetStorageScanScheduleTaskDataFactory m_scanScheduleTaskDataFactory;
     CAssetStoreServiceFactory* m_serviceFactory;
     TLocalAssetStoreServiceFactory m_localServiceFactory;
     TRemoteAssetStoreServiceFactory m_remoteServiceFactory;

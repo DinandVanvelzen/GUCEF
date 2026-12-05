@@ -136,6 +136,8 @@ CAssetStoreGlobal::CAssetStoreGlobal( void )
     , m_remoteFileTransferFactory()
     , m_syncScheduleTaskFactory()
     , m_syncScheduleTaskDataFactory()
+    , m_scanScheduleTaskFactory()
+    , m_scanScheduleTaskDataFactory()
     , m_serviceFactory( GUCEF_NULL )
     , m_localServiceFactory()
     , m_remoteServiceFactory()
@@ -185,6 +187,8 @@ CAssetStoreGlobal::Initialize( void )
     taskManager.RegisterTaskConsumerFactory( CRemoteFileTransferTaskConsumer::TaskType, &m_remoteFileTransferFactory );
     taskManager.RegisterTaskConsumerFactory( CAssetLibrarySyncScheduleTaskConsumer::TaskType, &m_syncScheduleTaskFactory );
     taskManager.RegisterTaskDataFactory( CAssetLibrarySyncScheduleTaskConsumer::TaskType, &m_syncScheduleTaskDataFactory );
+    taskManager.RegisterTaskConsumerFactory( CAssetStorageScanScheduleTaskConsumer::TaskType, &m_scanScheduleTaskFactory );
+    taskManager.RegisterTaskDataFactory( CAssetStorageScanScheduleTaskConsumer::TaskType, &m_scanScheduleTaskDataFactory );
 
     // the implementations of the service: the one in this process; another registers itself under its own id
     m_serviceFactory = GUCEF_NEW CAssetStoreServiceFactory();
@@ -206,6 +210,8 @@ CAssetStoreGlobal::~CAssetStoreGlobal()
     CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
     taskManager.UnregisterTaskDataFactory( CAssetLibrarySyncScheduleTaskConsumer::TaskType );
     taskManager.UnregisterTaskConsumerFactory( CAssetLibrarySyncScheduleTaskConsumer::TaskType );
+    taskManager.UnregisterTaskDataFactory( CAssetStorageScanScheduleTaskConsumer::TaskType );
+    taskManager.UnregisterTaskConsumerFactory( CAssetStorageScanScheduleTaskConsumer::TaskType );
     taskManager.UnregisterTaskConsumerFactory( CRemoteFileTransferTaskConsumer::TaskType );
     taskManager.UnregisterTaskConsumerFactory( CLocalAssetStoreServiceOperationTaskConsumer::TaskType );
     taskManager.UnregisterTaskConsumerFactory( CAssetAnalysisTaskConsumer::TaskType );

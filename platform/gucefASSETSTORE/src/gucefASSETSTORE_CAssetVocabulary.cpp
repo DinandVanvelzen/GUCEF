@@ -614,6 +614,50 @@ CAssetVocabulary::ApplyRules( const CORE::CString::StringSet& keywords, const CO
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CAssetVocabulary::IsLicenceClass( const CORE::CString& licenceClass ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return m_classRestrictions.end() != m_classRestrictions.find( licenceClass );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetVocabulary::AddMissingLicenceClasses( CAssetCatalogue& catalogue, bool& added )
+{GUCEF_TRACE;
+
+    added = false;
+    CAssetCatalogue::TRowVector seed;
+    {
+        MT::CScopeMutex lock( m_lock );
+        TSeedRowMap::const_iterator rows = m_seedRows.find( "licence_map" );
+        if ( rows != m_seedRows.end() )
+            seed = (*rows).second;
+    }
+    if ( seed.empty() )
+        return ASSETSTORE_STATUS_OK;
+    CAssetCatalogue::TRowVector stored;
+    const TAssetStoreStatus status = catalogue.SelectAll( "licence_map", stored );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    CORE::CString::StringSet known;
+    for ( size_t r=0; r<stored.size(); ++r )
+        known.insert( CAssetCatalogue::GetText( stored[ r ], "rule_id" ) );
+    CAssetCatalogue::TRowVector missing;
+    for ( size_t r=0; r<seed.size(); ++r )
+        if ( CAssetCatalogue::GetText( seed[ r ], "match_on" ) == "class" && known.end() == known.find( CAssetCatalogue::GetText( seed[ r ], "rule_id" ) ) )
+            missing.push_back( seed[ r ] );
+    if ( missing.empty() )
+        return ASSETSTORE_STATUS_OK;
+    added = true;
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetVocabulary: " << (UInt32) missing.size() << " licence class(es) of the seed data are added to the catalogue" );
+    return catalogue.Write( "licence_map", missing );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString::StringSet
 CAssetVocabulary::GetClassRestrictions( const CORE::CString& licenceClass ) const
 {GUCEF_TRACE;

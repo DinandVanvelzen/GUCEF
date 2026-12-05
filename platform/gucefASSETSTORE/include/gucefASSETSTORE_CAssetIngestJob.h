@@ -85,6 +85,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetIngestJob : public CORE::CIDataNodeSeria
     TAssetRelationRecordVector relations;
     CORE::CString::StringVector problems;
     Int64 startedAtMs;
+    CORE::CString licenceOrigin;                    /**< what stated the licence of content placed by hand or ingested from disk (an origin of CAssetManualLicenceResolver, "documents", "stated"); empty for a pack whose store states it */
+    CORE::CString placeState;                       /**< of the place step: empty before it moves anything, PlaceCopying while the files are copied into the original folder, PlaceCopied once the copy is complete */
+
+    static const CORE::CString PlaceCopying;        /**< "copying" */
+    static const CORE::CString PlaceCopied;         /**< "copied" */
 
     CAssetIngestJob( void );
     virtual ~CAssetIngestJob() GUCEF_VIRTUAL_OVERRIDE;

@@ -98,6 +98,7 @@
         { "id": "royalty-free", "name": "Royalty free (store licence)", "restrictions": [ "noRedistribution" ] },
         { "id": "editorial", "name": "Editorial use only", "restrictions": [ "editorialOnly", "noRedistribution" ] },
         { "id": "proprietary", "name": "Proprietary", "restrictions": [ "noRedistribution" ] },
+        { "id": "owned", "name": "Owned (all rights)" },
         { "id": "unknown", "name": "Unknown" }
     ],
     "licenceMap": [

@@ -27,6 +27,21 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
+#ifndef GUCEF_VFS_CVFSSUBARCHIVELEASE_H
+#include "gucefVFS_CVfsSubArchiveLease.h"
+#define GUCEF_VFS_CVFSSUBARCHIVELEASE_H
+#endif /* GUCEF_VFS_CVFSSUBARCHIVELEASE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
 #include "gucefASSETSTORE_CAssetStoreSafeNames.h"
 #define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
@@ -276,6 +291,15 @@ CPackStorageLayout::SplitAreaPath( const CORE::CString& relativePath, CORE::CStr
     for ( size_t i=1+PackFolderParts; i<parts.size(); ++i )
         rest = Join( rest, parts[ i ] );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackStorageLayout::GetArchiveFilesOfAssetPath( const CORE::CString& assetPath, CORE::CString::StringVector& archiveFiles )
+{GUCEF_TRACE;
+
+    VFS::CVfsSubArchiveLease::GetArchiveFilesOfPath( assetPath, archiveFiles );
 }
 
 /*-------------------------------------------------------------------------*/

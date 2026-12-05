@@ -117,6 +117,16 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetVocabulary
      */
     void ClassifyLicence( CAssetLicence& licence ) const;
 
+    /** Whether the licence map knows the class */
+    bool IsLicenceClass( const CORE::CString& licenceClass ) const;
+
+    /**
+     *  Gives the catalogue the licence classes of the seed data that it does not have (a class that came with a later
+     *  version of the seed), with their restriction flags; classes the catalogue has stay as they are. 'added' is set when
+     *  one was written
+     */
+    TAssetStoreStatus AddMissingLicenceClasses( CAssetCatalogue& catalogue, bool& added );
+
     /** The restriction flags of a licence class */
     CORE::CString::StringSet GetClassRestrictions( const CORE::CString& licenceClass ) const;
 

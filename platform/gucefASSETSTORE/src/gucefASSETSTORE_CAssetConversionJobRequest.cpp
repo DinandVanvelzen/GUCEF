@@ -51,6 +51,7 @@ CAssetConversionJobRequest::CAssetConversionJobRequest( void )
     , cookProfile()
     , keep()
     , force( false )
+    , machineCaller( false )
 {GUCEF_TRACE;
 
 }
@@ -85,6 +86,8 @@ CAssetConversionJobRequest::Serialize( CORE::CDataNode& domRootNode             
     success = domRootNode.SetAttribute( "cookProfile", cookProfile ) && success;
     success = domRootNode.SetAttribute( "keep", keep ) && success;
     success = domRootNode.SetAttribute( "force", force ) && success;
+    if ( machineCaller )
+        success = domRootNode.SetAttribute( "machineCaller", machineCaller ) && success;
     return success;
 }
 
@@ -102,6 +105,7 @@ CAssetConversionJobRequest::Deserialize( const CORE::CDataNode& domRootNode     
     cookProfile = domRootNode.GetAttributeValueOrChildValueByName( "cookProfile" ).AsString( cookProfile );
     keep = domRootNode.GetAttributeValueOrChildValueByName( "keep" ).AsString( keep );
     force = domRootNode.GetAttributeValueOrChildValueByName( "force" ).AsBool( force, true );
+    machineCaller = domRootNode.GetAttributeValueOrChildValueByName( "machineCaller" ).AsBool( false, true );
     return true;
 }
 

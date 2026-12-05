@@ -87,6 +87,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStoreOperationData : public CORE:
     bool dryRun;
     CAssetPackIndexOptions indexOptions;
     bool buildMissing;
+    bool machineCaller;
     CORE::CFutureResultSource source;
 
     CPrimaryAssetStoreOperationData( void );

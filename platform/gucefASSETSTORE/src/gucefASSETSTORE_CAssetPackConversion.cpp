@@ -231,6 +231,7 @@ CAssetPackConversion::CAssetPackConversion( CPrimaryAssetStore& store, const COR
     , m_threadPoolName()
     , m_store( store )
     , m_cancel( cancel )
+    , m_machineCaller( false )
 {GUCEF_TRACE;
 
 }
@@ -321,6 +322,15 @@ CAssetPackConversion::IsCancelRequested( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
+CAssetPackConversion::SetMachineCaller( bool machineCaller )
+{GUCEF_TRACE;
+
+    m_machineCaller = machineCaller;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CAssetPackConversion::SetThreadShare( UInt32 threads, const CORE::CString& threadPoolName )
 {GUCEF_TRACE;
 
@@ -369,7 +379,8 @@ CAssetPackConversion::ApplyOutcome( TAssetStoreStatus hookStatus, const CAssetCo
             assets = converted;
             CollectConvertedFormats( assets, pack.formatsConverted );
             record.outcome = CAssetConversionRecord::OutcomeConverted;
-            record.reason.Clear();
+            // a converted pack has no reason, but what the setting let pass is part of its record
+            record.reason = hookOutcome.licenceBypass;
             pack.conversion = record;
             pack.stateReason.Clear();
             if ( ASSETPACK_STATE_CONVERSION_PENDING == pack.state || ASSETPACK_STATE_CONVERSION_REFUSED == pack.state )
@@ -392,7 +403,7 @@ CAssetPackConversion::ApplyOutcome( TAssetStoreStatus hookStatus, const CAssetCo
             const CORE::CString reason = "conversion failed: " + hookOutcome.message;
             problems.push_back( reason + "; the pack is kept as original" );
             record.outcome = CAssetConversionRecord::OutcomeFailed;
-            record.reason = hookOutcome.message;
+            record.reason = hookOutcome.message + ( hookOutcome.licenceBypass.IsNULLOrEmpty() ? CORE::CString::Empty : "; " + hookOutcome.licenceBypass );
             pack.conversion = record;
             pack.state = ASSETPACK_STATE_CONVERSION_PENDING;
             pack.stateReason = reason;
@@ -606,6 +617,7 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
     request.reconvert = false;
     request.maxThreads = m_threads;
     request.threadPoolName = m_threadPoolName;
+    request.bypassLicence = !m_machineCaller && m_store.IsLicenceBypassed( pack.sourceId );
     {
         CORE::CString prepareMessage;
         const TAssetStoreStatus prepared = OnPrepare( pack, assets, locationRoot, request, prepareMessage );
@@ -682,6 +694,7 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
     outcome.status = hookStatus;
     outcome.state = updated.state;
     outcome.message = hookOutcome.message;
+    outcome.licenceBypass = hookOutcome.licenceBypass;
     outcome.record = updated.conversion;
 
     // the originals of what converted go when the keep policy is "converted", after the catalogue says so

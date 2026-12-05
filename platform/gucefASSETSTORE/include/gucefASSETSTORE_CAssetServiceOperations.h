@@ -82,6 +82,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetServiceOperations
     static const CORE::CString GetPackIndex;                /**< "Catalogue/GetPackIndex": the pack index of a pack (identity, profile, licence flags, counts, groups, index key, state) */
     static const CORE::CString GetResourceGroups;           /**< "Catalogue/GetResourceGroups": the group summaries of the pack index of a pack */
     static const CORE::CString GetResources;                /**< "Catalogue/GetResources": a page of the resources of a pack index, of a group or sub-group */
+    static const CORE::CString FindPackOfPath;              /**< "Catalogue/FindPackOfPath": the pack that holds a VFS path of the storage locations of the service */
 
     // Curation
     static const CORE::CString UpdatePackMetadata;          /**< "Curation/UpdatePackMetadata" */

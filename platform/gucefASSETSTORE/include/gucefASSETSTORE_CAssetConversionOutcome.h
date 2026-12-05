@@ -70,6 +70,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionOutcome : public CORE::CIClone
     TAssetPackState state;
     CORE::CString message;
     CORE::CString::StringVector problems;
+    CORE::CString licenceBypass;                    /**< the note of a licence refusal that the setting made no refusal (CAssetLicenceSettings::MakeBypassNote()), empty when there was none */
     CAssetConversionRecord record;
     UInt32 packsConverted;                          /**< of a run over several packs */
     UInt32 packsRefused;

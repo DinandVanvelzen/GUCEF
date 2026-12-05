@@ -132,6 +132,11 @@
 #define GUCEF_CORE_CJOBSCHEDULERSETTINGS_H
 #endif /* GUCEF_CORE_CJOBSCHEDULERSETTINGS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSUBARCHIVELEASE_H
+#include "gucefASSETSTORE_CAssetSubArchiveLease.h"
+#define GUCEF_ASSETSTORE_CASSETSUBARCHIVELEASE_H
+#endif /* GUCEF_ASSETSTORE_CASSETSUBARCHIVELEASE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETREPROCESSREQUEST_H
 #include "gucefASSETSTORE_CAssetReprocessRequest.h"
 #define GUCEF_ASSETSTORE_CASSETREPROCESSREQUEST_H
@@ -156,6 +161,18 @@
 #include "gucefASSETSTORE_CAssetLibrarySyncScheduleTaskConsumer.h"
 #define GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSCHEDULETASKCONSUMER_H
 #endif /* GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSCHEDULETASKCONSUMER_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCAN_H
+#include "gucefASSETSTORE_CAssetStorageScan.h"
+#define GUCEF_ASSETSTORE_CASSETSTORAGESCAN_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCAN_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKDATA_H
+#include "gucefASSETSTORE_CAssetStorageScanScheduleTaskData.h"
+#define GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKDATA_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKDATA_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKCONSUMER_H
+#include "gucefASSETSTORE_CAssetStorageScanScheduleTaskConsumer.h"
+#define GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKCONSUMER_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORAGESCANSCHEDULETASKCONSUMER_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETSERVICENOTICE_H
 #include "gucefASSETSTORE_CAssetServiceNotice.h"
@@ -190,6 +207,8 @@ namespace ASSETSTORE {
 const CORE::CString CLocalAssetStoreService::IngestJobPrefix = "ingest:";
 const CORE::CString CLocalAssetStoreService::ConversionJobPrefix = "convert:";
 const CORE::CString CLocalAssetStoreService::PipelineJobPrefix = "pipeline:";
+const CORE::CString CLocalAssetStoreService::ScanScheduleJobId = "scan-storage";
+const CORE::CString CLocalAssetStoreService::ScanAtStartJobId = "scan-storage-at-start";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -357,6 +376,44 @@ class CPipelineJobObserver : public CIAssetConversionObserver
     CORE::CString m_key;
 };
 
+/** Brings what a storage scan of a job tells and asks to the service */
+class CStorageScanJobObserver : public CIAssetStorageScanObserver
+{
+    public:
+
+    CStorageScanJobObserver( CLocalAssetStoreService& service, const CORE::CString& key )
+        : CIAssetStorageScanObserver()
+        , m_service( service )
+        , m_key( key )
+    {
+    }
+
+    virtual void OnScanProgress( UInt32 done, UInt32 total, const CORE::CString& packFolder ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        m_service.NoteScanProgress( m_key, done, total, packFolder );
+    }
+
+    virtual EPackHold TryHoldPack( const CORE::CString& packId ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        return m_service.TryHoldPackForScan( packId );
+    }
+
+    virtual void ReleasePack( const CORE::CString& packId ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        m_service.ReleasePackFromScan( packId );
+    }
+
+    virtual void OnPackChanged( const CORE::CString& packId, bool added ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        m_service.NoteScannedPack( packId, added );
+    }
+
+    private:
+
+    CLocalAssetStoreService& m_service;
+    CORE::CString m_key;
+};
+
 /** The scope of a pipeline job in words: the pack and, when the run is limited, how many assets filters it has */
 CORE::CString
 DescribePipelineScope( const CAssetPipelineRequest& request )
@@ -388,6 +445,8 @@ DescribePipelineSubKind( const CAssetPipelineRequest& request )
     }
     if ( CAssetPipelineOperations::IsReprocess( request.operation ) )
         return request.operation;
+    if ( CAssetPipelineOperations::ScanStorage == request.operation )
+        return "scan";
     if ( CAssetPipelineOperations::CookPack == request.operation )
         return "cook";
     if ( CAssetPipelineOperations::ValidatePack == request.operation )
@@ -483,6 +542,7 @@ CLocalAssetStoreService::SPipelineJob::SPipelineJob( void )
     , threads( 0 )
     , memoryMB( 0 )
     , locationId()
+    , packId()
     , waitText()
     , interrupted( false )
 {GUCEF_TRACE;
@@ -550,6 +610,10 @@ CLocalAssetStoreService::CLocalAssetStoreService( const CAssetStoreServiceConfig
     , m_scheduleKey()
     , m_syncScheduler()
     , m_syncSchedules()
+    , m_scanScheduler()
+    , m_scanSchedule()
+    , m_scanHeldPacks()
+    , m_scanScheduleLock()
     , m_syncNoticesRaised()
     , m_pendingConversions( CORE::TASKSTATUS_QUEUEING_FAILED )
     , m_rates()
@@ -732,6 +796,7 @@ CLocalAssetStoreService::Open( void )
         LoadServiceState();
     // the overrides of the run-time settings apply over the site settings before the parts are made with them
     LoadSettingOverrides();
+    CheckZipArchiveType();
 
     CPrimaryAssetStore* store = GUCEF_NEW CPrimaryAssetStore();
     m_storePtr = TPrimaryAssetStorePtr( store );
@@ -739,6 +804,7 @@ CLocalAssetStoreService::Open( void )
     m_store->SetSettings( m_config.primaryStore );
     m_store->SetCredentialStore( m_config.credentialStore );
     m_store->SetConverterHook( m_config.converterHook );
+    ApplyStorageScanSettings();
     const TAssetStoreStatus status = m_store->Open();
     m_catalogueOpen = ASSETSTORE_STATUS_OK == status;
     if ( !m_catalogueOpen )
@@ -823,6 +889,7 @@ CLocalAssetStoreService::Open( void )
         ScheduleRegistry()[ m_scheduleKey ] = this;
     }
     UpdateSyncSchedules();
+    UpdateScanSchedule( true );
     return m_catalogueOpen ? ASSETSTORE_STATUS_OK : status;
 }
 
@@ -841,6 +908,7 @@ CLocalAssetStoreService::Close( void )
         m_scheduleKey.Clear();
     }
     StopSyncSchedules();
+    StopScanSchedule();
     {
         // no reprocessing job starts any more; the ones that run stop and stay in the state file, the next start runs them again
         // from the beginning (their outputs are swapped in at the end only, so a stopped job left nothing half done)
@@ -849,6 +917,8 @@ CLocalAssetStoreService::Close( void )
         for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
         {
             SPipelineJob& job = m_pipelineJobs[ i ];
+            if ( CAssetPipelineOperations::ScanStorage == job.request.operation && !AssetJobStateIsFinal( job.state ) )
+                job.source.GetFuture().RequestCancellation();     // the next scan goes over what this one did not
             if ( CAssetPipelineOperations::IsReprocess( job.request.operation ) && job.dispatched && !AssetJobStateIsFinal( job.state ) )
             {
                 job.interrupted = true;
@@ -1385,6 +1455,22 @@ CLocalAssetStoreService::GetPack( const CORE::CString& packId, CAssetPackRecord&
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
+CLocalAssetStoreService::FindPackOfPath( const CORE::CString& vfsPath, CAssetPackRecord& result )
+{GUCEF_TRACE;
+
+    CORE::CString message;
+    const TAssetStoreStatus available = NeedCatalogue( message );
+    if ( ASSETSTORE_STATUS_OK != available )
+        return available;
+    if ( vfsPath.IsNULLOrEmpty() )
+        return ASSETSTORE_STATUS_INVALID_ARGUMENT;
+    CORE::CString assetPath;
+    return m_store->FindPackOfVfsPath( vfsPath.ReplaceChar( '\\', '/' ), result, assetPath );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
 CLocalAssetStoreService::GetAssets( const CORE::CString& packId, const CORE::CString& pageToken, UInt32 maxEntries, CAssetRecordPage& result )
 {GUCEF_TRACE;
 
@@ -1849,6 +1935,9 @@ CLocalAssetStoreService::RunIndexPackJob( const CAssetPipelineRequest& request, 
         document.document.SetAttribute( "packsDerived", report.packsDerived );
         document.document.SetAttribute( "packsSkipped", report.packsSkipped );
         document.document.SetAttribute( "documentsWithoutPack", report.documentsWithoutPack );
+        document.document.SetAttribute( "assetsAdded", report.assetsAdded );
+        for ( size_t p=0; p<report.packsWithAddedAssets.size(); ++p )
+            NoteScannedPack( report.packsWithAddedAssets[ p ], false );
         CORE::CDataNode* counts = document.document.AddChild( "counts", GUCEF_DATATYPE_OBJECT );
         if ( GUCEF_NULL != counts )
             counts->SetAttribute( "failed", report.packsFailed );
@@ -1863,8 +1952,19 @@ CLocalAssetStoreService::RunIndexPackJob( const CAssetPipelineRequest& request, 
         document.message = "The job index-pack needs a pack, or the argument fromStorage or missing";
         return document.status;
     }
+    // a reindex of a pack also takes in the members of its archive files that the catalogue does not have
+    UInt32 assetsAdded = 0;
+    if ( options.reindex )
+    {
+        CORE::CString memberProblem;
+        if ( ASSETSTORE_STATUS_OK != m_store->RunAddMissingArchiveMembers( request.packId, assetsAdded, memberProblem, &source ) )
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: The archive files of pack " << request.packId << " were not looked into: " << memberProblem );
+        if ( assetsAdded > 0 )
+            NoteScannedPack( request.packId, false );
+    }
     CAssetPackIndexOutcome outcome;
     status = m_store->RunIndexPack( request.packId, options, outcome, &source );
+    document.document.SetAttribute( "assetsAdded", assetsAdded );
     document.document.SetAttribute( "packId", request.packId );
     document.document.SetAttribute( "reused", outcome.reused );
     document.document.SetAttribute( "built", outcome.built );
@@ -3175,6 +3275,7 @@ CLocalAssetStoreService::SaveServiceState( void )
             entry->SetAttribute( "createdAtMs", job.createdAtMs );
             entry->SetAttribute( "memoryMB", job.memoryMB );
             entry->SetAttribute( "locationId", job.locationId );
+            entry->SetAttribute( "packId", job.packId );
             entry->SetAttribute( "wasRunning", job.dispatched );
             job.request.Serialize( *entry->AddChild( "request", GUCEF_DATATYPE_OBJECT ), serializerSettings );
         }
@@ -3484,7 +3585,7 @@ CLocalAssetStoreService::OnConversionFailed( CORE::CNotifier* notifier, const CO
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
-CLocalAssetStoreService::StartConversionJob( const CORE::CString& packId, CORE::CString& jobId )
+CLocalAssetStoreService::StartConversionJob( const CORE::CString& packId, CORE::CString& jobId, bool machineCaller )
 {GUCEF_TRACE;
 
     SConversion conversion;
@@ -3500,7 +3601,7 @@ CLocalAssetStoreService::StartConversionJob( const CORE::CString& packId, CORE::
         // registered before the task runs, so its first event finds it
         m_conversions.push_back( conversion );
     }
-    CORE::CFutureResult future = m_store->ConvertPackAsync( packId );
+    CORE::CFutureResult future = m_store->ConvertPackAsync( packId, machineCaller );
     {
         MT::CScopeMutex lock( m_lock );
         for ( size_t i=0; i<m_conversions.size(); ++i )
@@ -3540,7 +3641,7 @@ CLocalAssetStoreService::RequestConversion( const CORE::CString& commandId, cons
         return Refuse( ASSETSTORE_STATUS_UNSUPPORTED, "The conversion of a part of a pack, with another profile or another keep policy is not available in this version", result );
     if ( request.allPending )
     {
-        CORE::CFutureResult future = m_store->ConvertPendingPacksAsync();
+        CORE::CFutureResult future = m_store->ConvertPendingPacksAsync( request.machineCaller );
         if ( future.HasNoFuture() )
             return Refuse( ASSETSTORE_STATUS_FAILED, "The conversion could not be started", result );
         MT::CScopeMutex lock( m_lock );
@@ -3551,7 +3652,7 @@ CLocalAssetStoreService::RequestConversion( const CORE::CString& commandId, cons
     {
         if ( request.packId.IsNULLOrEmpty() )
             return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, "No pack is given", result );
-        result.status = StartConversionJob( request.packId, result.id );
+        result.status = StartConversionJob( request.packId, result.id, request.machineCaller );
         if ( ASSETSTORE_STATUS_OK != result.status )
             result.message = "The conversion could not be started";
         result.relatedId = request.packId;
@@ -3602,7 +3703,7 @@ CLocalAssetStoreService::RunPipelineQuery( const CAssetPipelineRequest& request,
         result.message = "The store has no converter";
         return result.status;
     }
-    return hook->RunPipelineOperation( request, GUCEF_NULL, result );
+    return hook->RunPipelineOperation( StampLicenceBypass( request ), GUCEF_NULL, result );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3632,7 +3733,7 @@ CLocalAssetStoreService::ApplyPipelineChange( const CORE::CString& commandId, co
         result.message = "The store has no converter";
         return result.status;
     }
-    CAssetPipelineRequest apply = request;
+    CAssetPipelineRequest apply = StampLicenceBypass( request );
     apply.apply = true;
     const TAssetStoreStatus status = hook->RunPipelineOperation( apply, GUCEF_NULL, result );
     CAssetServiceResult outcome;
@@ -3655,15 +3756,32 @@ CLocalAssetStoreService::StartPipelineJob( const CORE::CString& commandId, const
         return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, "The operation " + request.operation + " is not a job", result );
     if ( CAssetPipelineOperations::SyncLibrary == request.operation )
         return StartSyncJob( commandId, request, result );
+    if ( CAssetPipelineOperations::ScanStorage == request.operation )
+        return StartStorageScanJob( commandId, request, result );
+    if ( CAssetPipelineOperations::ConvertFile == request.operation && request.sourcePath.HasChar( ':' ) < 0 )
+    {
+        // a path of the VFS of the store (not a rooted path of the tools): the file is an asset of a pack, a member of an archive file
+        // of the pack included, and its conversion is the reprocessing of that one asset
+        CAssetPipelineRequest reprocessRequest;
+        const TAssetStoreStatus resolved = MakeFileConversionRequest( request, reprocessRequest, result );
+        reprocessRequest.machineCaller = request.machineCaller;
+        if ( ASSETSTORE_STATUS_OK != resolved )
+        {
+            RememberCommand( commandId, CAssetServiceOperations::StartPipelineJob, result );
+            return resolved;
+        }
+        return StartPipelineJob( commandId, reprocessRequest, result );
+    }
     CIAssetConverterHook* hook = GetConverterHook();
     const bool serviceJob = CAssetPipelineOperations::IsServiceJob( request.operation );
     const bool reprocess = CAssetPipelineOperations::IsReprocess( request.operation );
     CORE::CString reprocessName;
     UInt64 reprocessMemoryMB = 0;
     CORE::CString reprocessLocationId;
+    CORE::CString reprocessPackId;
     if ( reprocess )
     {
-        const TAssetStoreStatus admitted = AdmitReprocessJob( request, reprocessName, reprocessMemoryMB, reprocessLocationId, result );
+        const TAssetStoreStatus admitted = AdmitReprocessJob( request, reprocessName, reprocessMemoryMB, reprocessLocationId, reprocessPackId, result );
         if ( ASSETSTORE_STATUS_OK != admitted )
         {
             RememberCommand( commandId, CAssetServiceOperations::StartPipelineJob, result );
@@ -3694,7 +3812,9 @@ CLocalAssetStoreService::StartPipelineJob( const CORE::CString& commandId, const
     {
         // the caller as the request says it (the host and the tools set it), and the steps it resolves to
         CAssetReprocessRequest spec = CAssetReprocessRequest::FromRequest( request );
+        spec.machine = spec.machine || request.machineCaller;
         spec.ToRequest( job.request );
+        job.request.machineCaller = request.machineCaller;
         job.name = reprocessName;
     }
     job.message = "Waiting for its turn";
@@ -3707,6 +3827,7 @@ CLocalAssetStoreService::StartPipelineJob( const CORE::CString& commandId, const
     {
         job.memoryMB = reprocessMemoryMB;
         job.locationId = reprocessLocationId;
+        job.packId = reprocessPackId;
         job.waitText = CAssetReprocessGuard::WaitText( CAssetReprocessGuard::START_WAIT_SLOT );
     }
     {
@@ -3773,7 +3894,37 @@ CLocalAssetStoreService::StartPipelineJob( const CORE::CString& commandId, const
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
-CLocalAssetStoreService::AdmitReprocessJob( const CAssetPipelineRequest& request, CORE::CString& name, UInt64& memoryMB, CORE::CString& locationId, CAssetServiceResult& result )
+CLocalAssetStoreService::MakeFileConversionRequest( const CAssetPipelineRequest& request, CAssetPipelineRequest& reprocessRequest, CAssetServiceResult& result )
+{GUCEF_TRACE;
+
+    CORE::CString problem;
+    const TAssetStoreStatus available = NeedCatalogue( problem );
+    if ( ASSETSTORE_STATUS_OK != available )
+        return Refuse( available, problem, result );
+    if ( GUCEF_NULL == GetConverterHook() )
+        return Refuse( ASSETSTORE_STATUS_UNSUPPORTED, "The store has no converter", result );
+    CAssetPackRecord pack;
+    CORE::CString assetPath;
+    if ( ASSETSTORE_STATUS_OK != m_store->FindPackOfVfsPath( request.sourcePath.ReplaceChar( '\\', '/' ), pack, assetPath ) || assetPath.IsNULLOrEmpty() )
+        return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, "The file " + request.sourcePath + " is not inside a pack of the store: only a file of a pack, or a file inside an archive file of a pack, can be converted", result );
+    CAssetReprocessRequest spec = CAssetReprocessRequest::FromRequest( request );
+    spec.operation = CAssetPipelineOperations::AssetRegenerateIntermediate;
+    spec.packId = pack.packId;
+    spec.assets.clear();
+    spec.assets.push_back( assetPath );
+    spec.cook = true;
+    reprocessRequest = request;
+    spec.ToRequest( reprocessRequest );
+    reprocessRequest.operation = spec.operation;
+    reprocessRequest.packId = pack.packId;
+    reprocessRequest.sourcePath = request.sourcePath;
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CLocalAssetStoreService::AdmitReprocessJob( const CAssetPipelineRequest& request, CORE::CString& name, UInt64& memoryMB, CORE::CString& locationId, CORE::CString& packId, CAssetServiceResult& result )
 {GUCEF_TRACE;
 
     CORE::CString problem;
@@ -3796,24 +3947,16 @@ CLocalAssetStoreService::AdmitReprocessJob( const CAssetPipelineRequest& request
     if ( needsConverter && GUCEF_NULL == GetConverterHook() )
         return Refuse( ASSETSTORE_STATUS_UNSUPPORTED, "The store has no converter", result );
 
-    // one reprocessing of a pack at a time: the one that waits or runs is the answer
+    // the jobs of one pack run one at a time: another job of the pack that waits or runs does not refuse this one, it waits for the
+    // pack in the list of the jobs (DispatchReprocessJobs())
     UInt32 queued = 0;
     {
         MT::CScopeMutex lock( m_lock );
         for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
         {
             const SPipelineJob& other = m_pipelineJobs[ i ];
-            if ( !CAssetPipelineOperations::IsReprocess( other.request.operation ) || AssetJobStateIsFinal( other.state ) )
-                continue;
-            ++queued;
-            if ( CAssetReprocessRequest::FromRequest( other.request ).packId == spec.packId )
-            {
-                result.id = PipelineJobPrefix + other.key;
-                result.relatedId = result.id;
-                result.status = ASSETSTORE_STATUS_ALREADY_EXISTS;
-                result.message = "busy: the pack " + spec.packId + " is being reprocessed already by job " + result.id + "; wait for it to end";
-                return result.status;
-            }
+            if ( CAssetPipelineOperations::IsReprocess( other.request.operation ) && !AssetJobStateIsFinal( other.state ) )
+                ++queued;
         }
     }
     TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
@@ -3841,6 +3984,7 @@ CLocalAssetStoreService::AdmitReprocessJob( const CAssetPipelineRequest& request
     }
     memoryMB = CAssetReprocessBudget::EstimateJobMemoryMB( m_reprocessGuard.GetSettings(), converts, largest );
     locationId = pack.locationId;
+    packId = spec.packId;
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -3865,6 +4009,28 @@ CLocalAssetStoreService::GetReprocessThreadPoolName( UInt32 slot ) const
 {GUCEF_TRACE;
 
     return m_config.threadPoolName + ".reprocess" + CORE::ToString( slot );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLocalAssetStoreService::IsPackHeldLocked( size_t index ) const
+{GUCEF_TRACE;
+
+    const SPipelineJob& job = m_pipelineJobs[ index ];
+    if ( job.packId.IsNULLOrEmpty() )
+        return false;
+    if ( m_scanHeldPacks.end() != m_scanHeldPacks.find( job.packId ) )
+        return true;
+    for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
+    {
+        const SPipelineJob& other = m_pipelineJobs[ i ];
+        if ( i == index || other.packId != job.packId || AssetJobStateIsFinal( other.state ) || !CAssetPipelineOperations::IsReprocess( other.request.operation ) )
+            continue;
+        if ( other.dispatched || i < index )
+            return true;
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3899,6 +4065,14 @@ CLocalAssetStoreService::DispatchReprocessJobs( void )
                 changed.push_back( job.key );
                 continue;
             }
+            if ( IsPackHeldLocked( i ) )
+            {
+                // a job of the same pack runs or is ahead of this one: the jobs of a pack run one at a time in the order they were
+                // started. It waits for the pack only, it holds nobody else up, and the jobs of other packs start beside it
+                job.waitText = CAssetReprocessGuard::WaitText( CAssetReprocessGuard::START_WAIT_PACK );
+                job.message = "Another job of the pack " + job.packId + " runs or is ahead of it: it starts when that one has ended";
+            }
+            else
             if ( heldUp )
             {
                 // an earlier job waits for a slot or for memory: this one waits behind it
@@ -4579,10 +4753,13 @@ CLocalAssetStoreService::ChangeSettings( bool reset, const CORE::CString& comman
             {
                 CORE::CString value;
                 CORE::CString problem;
-                if ( m_settingsRegistry.Normalize( (*v).first, (*v).second, value, problem ) )
-                    normalized[ (*v).first ] = value;
-                else
+                if ( !m_settingsRegistry.Normalize( (*v).first, (*v).second, value, problem ) )
                     result.errors[ (*v).first ] = problem;
+                else
+                if ( !CheckSettingMeaning( (*v).first, value, problem ) )
+                    result.errors[ (*v).first ] = problem;
+                else
+                    normalized[ (*v).first ] = value;
             }
         }
         if ( normalized.empty() && result.errors.empty() )
@@ -4752,6 +4929,114 @@ CLocalAssetStoreService::ApplySettingValues( const CORE::CString::StringMap& val
         ApplyReprocessSettings( reprocessSettings );
     if ( downloads && GUCEF_NULL != m_manager )
         m_manager->SetSettings( downloadSettings );
+    for ( CORE::CString::StringMap::const_iterator v = values.begin(); v != values.end(); ++v )
+    {
+        if ( 0 == (*v).first.HasSubstr( CAssetStoreServiceConfigSettings::ScanPrefix ) || 0 == (*v).first.HasSubstr( CAssetStoreServiceConfigSettings::LicencePrefix ) )
+        {
+            ApplyStorageScanSettings();
+            UpdateScanSchedule( false );
+            break;
+        }
+    }
+    for ( CORE::CString::StringMap::const_iterator v = values.begin(); v != values.end(); ++v )
+    {
+        if ( (*v).first == "subArchivesEnabled" || (*v).first == "onDemandSubArchives" || (*v).first == "maxOpenSubArchives" ||
+             (*v).first == "maxOpenSubArchivesPerOwner" || (*v).first == "subArchiveIdleSeconds" )
+        {
+            ApplySubArchiveSettings();
+            break;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLocalAssetStoreService::OpenMembersForJob( const CAssetPipelineRequest& request, CAssetSubArchiveLease& lease, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    problem.Clear();
+    // a VFS that opens what a path passes through needs nothing up front: the job reads its members one after the other and an
+    // archive file is open while it is read, however many the job names. A lease on each for the whole job would take the places
+    // of open archives for as long as it runs
+    if ( VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().IsOnDemandEnabled() )
+        return true;
+    const CAssetReprocessRequest spec = CAssetReprocessRequest::FromRequest( request );
+    if ( spec.assets.empty() || GUCEF_NULL == m_store )
+        return true;
+    CAssetPackRecord pack;
+    if ( ASSETSTORE_STATUS_OK != m_store->GetPack( spec.packId, pack ) )
+        return true;
+    const CPackStorageLayout layout( pack.rootPath );
+    const CORE::CString originalFolder = layout.GetOriginalFolder( m_store->GetLocationRoot( pack.locationId ) );
+    CORE::CString::StringVector paths;
+    for ( size_t a=0; a<spec.assets.size(); ++a )
+    {
+        const CORE::CString original = CPackStorageLayout::OriginalArea + "/";
+        paths.push_back( 0 == spec.assets[ a ].HasSubstr( original, true ) ? spec.assets[ a ].CutChars( original.Length(), true ) : spec.assets[ a ] );
+    }
+    return lease.OpenFor( originalFolder, paths, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::CheckZipArchiveType( void ) const
+{GUCEF_TRACE;
+
+    // which archive type answers for a zip and for an iso: the factory registered last for zip, the type declared first for iso
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        CORE::CString zipType;
+        CORE::CString isoType;
+        vfs.TryGetArchiveTypeForFile( "x.zip", zipType );
+        vfs.TryGetArchiveTypeForFile( "x.iso", isoType );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: The archive type for .zip is \"" << zipType << "\", for .iso \"" << isoType << "\"" );
+        if ( !isoType.IsNULLOrEmpty() && "iso9660" != isoType )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CLocalAssetStoreService: An .iso is read by the archive type \"" << isoType << "\" and not by \"iso9660\": load the plugin vfspluginISO9660 before the plugin of libarchive" );
+        }
+    }
+    VFS::CVFS::TArchivePtr zip = VFS::CVfsGlobal::Instance()->GetVfs().CreateArchive( "zip" );
+    if ( zip.IsNULL() )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CLocalAssetStoreService: There is no archive type \"zip\" in the VFS: packs that are zip files cannot be opened" );
+    }
+    else
+    if ( !zip->CanLoadFromResource() )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CLocalAssetStoreService: The archive type \"zip\" cannot load from a stream: a zip inside a pack cannot be opened. "
+                           "Load the plugin vfspluginZIP after vfspluginLIBARCHIVE (of two plugins for one archive type the one loaded last is used; the zip plugin reads members by random access through the central directory, libarchive by scanning)" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::ApplySubArchiveSettings( void )
+{GUCEF_TRACE;
+
+    bool enabled = true;
+    bool onDemand = true;
+    UInt32 maxOpen = 0;
+    UInt32 maxPerOwner = 0;
+    UInt32 idleSeconds = 0;
+    {
+        MT::CScopeMutex lock( m_lock );
+        enabled = m_config.subArchivesEnabled;
+        onDemand = m_config.onDemandSubArchives;
+        maxOpen = m_config.maxOpenSubArchives;
+        maxPerOwner = m_config.maxOpenSubArchivesPerOwner;
+        idleSeconds = m_config.subArchiveIdleSeconds;
+    }
+    VFS::CVfsSubArchiveHost& host = VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost();
+    host.SetEnabled( enabled );
+    host.SetOnDemandEnabled( onDemand );
+    host.SetMaxOpenSubArchives( maxOpen );
+    host.SetMaxOpenSubArchivesPerOwner( maxPerOwner );
+    host.SetSubArchiveIdleSeconds( idleSeconds );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: Packs can " << ( enabled ? "" : "not " ) << "be opened as folders, " << ( enabled && onDemand ? "also" : "not" ) << " on demand; at most " << maxOpen
+               << " open, " << maxPerOwner << " per owner, closed when idle for " << idleSeconds << " s" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4792,6 +5077,7 @@ CLocalAssetStoreService::LoadSettingOverrides( void )
             CAssetStoreServiceConfigSettings::WriteValue( m_config, (*v).first, (*v).second );
         m_reprocessGuard.Configure( m_config.reprocess );
     }
+    ApplySubArchiveSettings();
     if ( !kept.empty() )
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: " << (UInt32) kept.size() << " setting override(s) apply over the site settings: " << applied );
 }
@@ -5272,20 +5558,18 @@ CLocalAssetStoreService::RestoreReprocessJobs( void )
         job.updatedAtMs = NowMs();
         job.memoryMB = checkpoint.GetAttributeValueOrChildValueByName( "memoryMB" ).AsUInt64( 0, true );
         job.locationId = checkpoint.GetAttributeValueOrChildValueByName( "locationId" ).AsString();
+        job.packId = checkpoint.GetAttributeValueOrChildValueByName( "packId" ).AsString();
+        if ( job.packId.IsNULLOrEmpty() )
+            job.packId = CAssetReprocessRequest::FromRequest( job.request ).packId;
         job.dispatched = false;
         job.waitText = CAssetReprocessGuard::WaitText( CAssetReprocessGuard::START_WAIT_SLOT );
         job.message = wasRunning ? "The restart of the service stopped it: it runs again from the beginning" : "Waiting for its turn after a restart of the service";
-        const CORE::CString packId = CAssetReprocessRequest::FromRequest( job.request ).packId;
         {
+            // the jobs of one pack wait for each other, so a second one of the same pack is restored like any other
             MT::CScopeMutex lock( m_lock );
             bool known = false;
             for ( size_t i=0; i<m_pipelineJobs.size() && !known; ++i )
-            {
-                const SPipelineJob& other = m_pipelineJobs[ i ];
-                known = other.key == job.key ||
-                        ( CAssetPipelineOperations::IsReprocess( other.request.operation ) && !AssetJobStateIsFinal( other.state ) &&
-                          CAssetReprocessRequest::FromRequest( other.request ).packId == packId );
-            }
+                known = m_pipelineJobs[ i ].key == job.key;
             if ( known )
                 continue;
             // later jobs get keys after the restored ones
@@ -5457,11 +5741,36 @@ CLocalAssetStoreService::RunPipelineJob( const CORE::CString& key )
     CIAssetConverterHook* hook = GetConverterHook();
     CPipelineJobObserver observer( source, this, &CLocalAssetStoreService::NotePipelineProgress, key );
     const bool reprocess = CAssetPipelineOperations::IsReprocess( request.operation );
+
+    // the archive files that the assets of the job are in are opened by the VFS as the job reads them. Where that is switched off
+    // they are open for the job while it runs (a lease of its own, so that it works when no client has them open), and released
+    // when it ends, however it ends
+    CAssetSubArchiveLease lease( "job:" + PipelineJobPrefix + key );
+    CORE::CString leaseProblem;
+    if ( reprocess && !OpenMembersForJob( request, lease, leaseProblem ) )
+    {
+        status = ASSETSTORE_STATUS_UNAVAILABLE;
+        document.message = leaseProblem;
+    }
+    else
     if ( reprocess )
     {
         try
         {
             status = RunReprocessJob( key, request, slot, threads, &observer, document );
+        }
+        catch ( ... )
+        {
+            status = ASSETSTORE_STATUS_FAILED;
+            document.message = "An exception ended the job";
+        }
+    }
+    else
+    if ( CAssetPipelineOperations::ScanStorage == request.operation )
+    {
+        try
+        {
+            status = RunStorageScanJob( key, source, document );
         }
         catch ( ... )
         {
@@ -5487,7 +5796,7 @@ CLocalAssetStoreService::RunPipelineJob( const CORE::CString& key )
     {
         try
         {
-            status = hook->RunPipelineOperation( request, &observer, document );
+            status = hook->RunPipelineOperation( StampLicenceBypass( request ), &observer, document );
         }
         catch ( ... )
         {
@@ -5495,6 +5804,7 @@ CLocalAssetStoreService::RunPipelineJob( const CORE::CString& key )
             document.message = "An exception ended the job";
         }
     }
+    lease.Close();
     {
         MT::CScopeMutex lock( m_lock );
         for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
@@ -5607,6 +5917,394 @@ CLocalAssetStoreService::RestartPipelineJob( const CORE::CString& key, bool fail
     newJobId = started.id;
     problem = started.message;
     return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::NoteScanProgress( const CORE::CString& key, UInt32 done, UInt32 total, const CORE::CString& packFolder )
+{GUCEF_TRACE;
+
+    NotePipelineProgress( key, done, total, packFolder );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLocalAssetStoreService::CheckSettingMeaning( const CORE::CString& key, const CORE::CString& value, CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    if ( key == CAssetStoreServiceConfigSettings::ScanPrefix + "schedule" && !value.IsNULLOrEmpty() )
+    {
+        CORE::CCronSchedule cron;
+        if ( !cron.FromCronString( value ) )
+        {
+            problem = "not a cron expression";
+            return false;
+        }
+    }
+    if ( key == CAssetStoreServiceConfigSettings::ScanPrefix + "vendorLicences" )
+    {
+        CAssetStorageScanSettings::TVendorLicenceMap entries;
+        if ( !CAssetStorageScanSettings::ParseVendorLicences( value, entries, problem ) )
+            return false;
+        for ( CAssetStorageScanSettings::TVendorLicenceMap::const_iterator e=entries.begin(); GUCEF_NULL != m_store && m_catalogueOpen && e!=entries.end(); ++e )
+        {
+            if ( !m_store->GetVocabulary().IsLicenceClass( (*e).second.licenceClass ) )
+            {
+                problem = "there is no licence class \"" + (*e).second.licenceClass + "\"";
+                return false;
+            }
+        }
+    }
+    if ( key == CAssetStoreServiceConfigSettings::LicencePrefix + "manualDefaultClass" && GUCEF_NULL != m_store && m_catalogueOpen && !m_store->GetVocabulary().IsLicenceClass( value ) )
+    {
+        problem = "there is no licence class \"" + value + "\"";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CAssetPipelineRequest
+CLocalAssetStoreService::StampLicenceBypass( const CAssetPipelineRequest& request ) const
+{GUCEF_TRACE;
+
+    CAssetPipelineRequest stamped( request );
+    MT::CScopeMutex lock( m_lock );
+    stamped.bypassLicence = m_config.licence.bypassStoreRestrictions && !request.machineCaller;
+    return stamped;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::ApplyStorageScanSettings( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_store )
+        return;
+    CAssetLicenceSettings licence;
+    CAssetStorageScanSettings scan;
+    {
+        MT::CScopeMutex lock( m_lock );
+        licence = m_config.licence;
+        scan = m_config.scan;
+    }
+    CAssetStorageScanSettings::TVendorLicenceMap entries;
+    CORE::CString problem;
+    if ( !CAssetStorageScanSettings::ParseVendorLicences( scan.vendorLicences, entries, problem ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CLocalAssetStoreService: " << problem );
+    m_store->SetLicenceSettings( licence );
+    m_store->SetStorageScanSettings( scan );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::JobSchedulerPtr
+CLocalAssetStoreService::GetScanScheduler( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    return m_scanScheduler;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::UpdateScanSchedule( bool atStart )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex changeLock( m_scanScheduleLock );
+    CORE::CString key;
+    CORE::CString wanted;
+    CORE::CString current;
+    bool once = false;
+    {
+        MT::CScopeMutex lock( m_lock );
+        key = m_scheduleKey;
+        wanted = m_config.scan.schedule;
+        once = atStart && m_config.scan.atStart;
+        current = m_scanSchedule;
+    }
+    if ( key.IsNULLOrEmpty() || !m_catalogueOpen )
+        return;
+    CORE::CCronSchedule cron;
+    if ( !wanted.IsNULLOrEmpty() && !cron.FromCronString( wanted ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CLocalAssetStoreService: The schedule \"" << wanted << "\" of the storage scan is not a cron expression: the storage is not scanned by schedule" );
+        wanted.Clear();
+    }
+    if ( wanted == current && !once )
+        return;
+    CORE::JobSchedulerPtr scheduler = GetScanScheduler();
+    if ( scheduler.IsNULL() )
+    {
+        CORE::CJobSchedulerSettings settings;
+        settings.SetHostName( "assetstore-scan-" + key );
+        scheduler = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateJobScheduler( settings, GetPulseGenerator() );
+        CORE::CString error;
+        if ( scheduler.IsNULL() || !scheduler->Start( error ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CLocalAssetStoreService: The scheduler of the storage scan cannot start: " << error );
+            return;
+        }
+        MT::CScopeMutex lock( m_lock );
+        m_scanScheduler = scheduler;
+    }
+    CAssetStorageScanScheduleTaskData data;
+    data.serviceKey = key;
+    CORE::CDataNode payload;
+    data.ToPayload( payload );
+    if ( wanted != current )
+    {
+        if ( !current.IsNULLOrEmpty() )
+            scheduler->RemoveJob( ScanScheduleJobId );
+        bool added = false;
+        if ( !wanted.IsNULLOrEmpty() )
+        {
+            CORE::CJobDefinition job;
+            job.SetId( ScanScheduleJobId );
+            job.SetTitle( "Storage scan" );
+            job.SetTaskTypeName( CAssetStorageScanScheduleTaskConsumer::TaskType );
+            job.SetPayload( payload );
+            job.SetTrigger( CORE::CJobTrigger::Schedule( CORE::CSchedule( cron ) ) );
+            CORE::CString error;
+            added = scheduler->AddJob( job, error );
+            if ( !added )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: The schedule of the storage scan cannot be added: " << error );
+            }
+        }
+        {
+            MT::CScopeMutex lock( m_lock );
+            m_scanSchedule = added ? wanted : CORE::CString::Empty;
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: The storage scan " << ( added ? "is scheduled at \"" + wanted + "\" (UTC)" : CORE::CString( "has no schedule" ) ) );
+    }
+    if ( once )
+    {
+        CORE::CJobDefinition job;
+        job.SetId( ScanAtStartJobId );
+        job.SetTitle( "Storage scan at the start" );
+        job.SetTaskTypeName( CAssetStorageScanScheduleTaskConsumer::TaskType );
+        job.SetPayload( payload );
+        job.SetTrigger( CORE::CJobTrigger::OnceAt( NowMs() + ScanAtStartDelayMs ) );
+        job.SetMissedRunPolicy( CORE::JOBMISSEDRUNPOLICY_RUN_ONCE );
+        CORE::CString error;
+        if ( !scheduler->AddJob( job, error ) )
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: The storage scan at the start cannot be added: " << error );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::StopScanSchedule( void )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex changeLock( m_scanScheduleLock );
+    CORE::JobSchedulerPtr scheduler;
+    {
+        MT::CScopeMutex lock( m_lock );
+        scheduler = m_scanScheduler;
+        m_scanScheduler.Unlink();
+        m_scanSchedule.Clear();
+    }
+    if ( scheduler.IsNULL() )
+        return;
+    const CORE::CString hostName = scheduler->GetName();
+    scheduler.Unlink();
+    CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterJobScheduler( hostName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CLocalAssetStoreService::StartScheduledScan( const CORE::CString& serviceKey, CORE::CString& jobId, CORE::CString& message )
+{GUCEF_TRACE;
+
+    // as StartScheduledSync(): the start counts as a call of the service
+    CLocalAssetStoreService* service = GUCEF_NULL;
+    {
+        MT::CScopeMutex registryLock( ScheduleRegistryLock() );
+        TScheduleRegistry::iterator i = ScheduleRegistry().find( serviceKey );
+        if ( i != ScheduleRegistry().end() )
+        {
+            service = (*i).second;
+            ++service->m_pendingCalls;
+        }
+    }
+    if ( GUCEF_NULL == service )
+    {
+        message = "the service of the schedule is not open";
+        return ASSETSTORE_STATUS_UNAVAILABLE;
+    }
+    CAssetPipelineRequest request;
+    request.operation = CAssetPipelineOperations::ScanStorage;
+    CAssetServiceResult started;
+    TAssetStoreStatus status = ASSETSTORE_STATUS_FAILED;
+    try
+    {
+        status = service->StartPipelineJob( CORE::CString::Empty, request, started );
+        message = started.message;
+    }
+    catch ( const std::exception& e )
+    {
+        message = CORE::CString( "an exception ended the start: " ) + e.what();
+    }
+    jobId = started.id;
+    service->CallEnded();
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CLocalAssetStoreService::StartStorageScanJob( const CORE::CString& commandId, const CAssetPipelineRequest& request, CAssetServiceResult& result )
+{GUCEF_TRACE;
+
+    CORE::CString unavailable;
+    const TAssetStoreStatus available = NeedCatalogue( unavailable );
+    if ( ASSETSTORE_STATUS_OK != available )
+        return Refuse( available, unavailable, result );
+    if ( request.machineCaller )
+        return Refuse( ASSETSTORE_STATUS_REFUSED, "A storage scan is started by the owner", result );
+
+    SPipelineJob job;
+    job.request = request;
+    job.name = "Storage scan";
+    job.message = "Waiting for its turn";
+    job.createdAtMs = NowMs();
+    job.updatedAtMs = job.createdAtMs;
+    job.dispatched = true;
+    CORE::CString runningKey;
+    {
+        MT::CScopeMutex lock( m_lock );
+        // one scan at a time: the key of the one that runs is the answer
+        for ( size_t i=0; i<m_pipelineJobs.size() && runningKey.IsNULLOrEmpty(); ++i )
+            if ( CAssetPipelineOperations::ScanStorage == m_pipelineJobs[ i ].request.operation && !AssetJobStateIsFinal( m_pipelineJobs[ i ].state ) )
+                runningKey = m_pipelineJobs[ i ].key;
+        if ( runningKey.IsNULLOrEmpty() )
+        {
+            job.key = "pj" + CORE::ToString( ++m_pipelineCounter );
+            m_pipelineJobs.push_back( job );
+        }
+    }
+    if ( !runningKey.IsNULLOrEmpty() )
+    {
+        result.id = PipelineJobPrefix + runningKey;
+        result.relatedId = result.id;
+        result.status = ASSETSTORE_STATUS_ALREADY_EXISTS;
+        result.message = "A storage scan runs already: " + result.id;
+        RememberCommand( commandId, CAssetServiceOperations::StartPipelineJob, result );
+        return result.status;
+    }
+    result.id = PipelineJobPrefix + job.key;
+    // the scan holds a thread of the pool for as long as it runs: the other calls and the jobs it waits for keep theirs
+    CORE::ThreadPoolPtr threadPool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( m_config.threadPoolName );
+    const UInt32 workers = m_reprocessGuard.GetRunning() + 2;
+    if ( !threadPool.IsNULL() && threadPool->GetDesiredMinNrOfWorkerThreads() < workers )
+        threadPool->SetDesiredMinNrOfWorkerThreads( workers );
+    CAssetServiceCall call( CAssetServiceOperations::StartPipelineJob, commandId );
+    if ( QueueCall( call, job.key ).HasNoFuture() )
+    {
+        MT::CScopeMutex lock( m_lock );
+        for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
+            if ( m_pipelineJobs[ i ].key == job.key )
+            {
+                m_pipelineJobs[ i ].state = ASSETJOB_STATE_FAILED;
+                m_pipelineJobs[ i ].status = ASSETSTORE_STATUS_FAILED;
+                m_pipelineJobs[ i ].message = "The job could not be queued";
+            }
+        result.status = ASSETSTORE_STATUS_FAILED;
+        result.message = "The job could not be queued";
+    }
+    else
+        result.status = ASSETSTORE_STATUS_OK;
+    NotifyJobChanged( result.id );
+    RememberCommand( commandId, CAssetServiceOperations::StartPipelineJob, result );
+    return result.status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CLocalAssetStoreService::RunStorageScanJob( const CORE::CString& key, const CORE::CFutureResultSource& source, CAssetServiceDocument& document )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_store )
+    {
+        document.message = "The primary store is not open";
+        return ASSETSTORE_STATUS_UNAVAILABLE;
+    }
+    CStorageScanJobObserver observer( *this, key );
+    CAssetStorageScan scan( *m_store, &observer, &source );
+    CAssetStorageScanReport report;
+    const TAssetStoreStatus status = scan.Run( report );
+    document.document.SetName( "result" );
+    document.document.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNodeSerializableSettings settings;
+    report.Serialize( document.document, settings );
+    document.document.SetAttribute( "summary", report.message );
+    document.message = report.message;
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIAssetStorageScanObserver::EPackHold
+CLocalAssetStoreService::TryHoldPackForScan( const CORE::CString& packId )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    CIAssetStorageScanObserver::EPackHold hold = CIAssetStorageScanObserver::PACK_HELD;
+    for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
+    {
+        const SPipelineJob& job = m_pipelineJobs[ i ];
+        // a reprocessing job that was not dispatched waits behind the scan; every other job of the pack goes first
+        if ( ( job.packId != packId && job.request.packId != packId ) || AssetJobStateIsFinal( job.state ) || !job.dispatched )
+            continue;
+        if ( ASSETJOB_STATE_RUNNING == job.state )
+            return CIAssetStorageScanObserver::PACK_BUSY_RUNNING;
+        hold = CIAssetStorageScanObserver::PACK_BUSY_QUEUED;
+    }
+    for ( size_t i=0; i<m_conversions.size(); ++i )
+    {
+        if ( m_conversions[ i ].packId != packId )
+            continue;
+        if ( ASSETJOB_STATE_RUNNING == m_conversions[ i ].state )
+            return CIAssetStorageScanObserver::PACK_BUSY_RUNNING;
+        if ( ASSETJOB_STATE_QUEUED == m_conversions[ i ].state )
+            hold = CIAssetStorageScanObserver::PACK_BUSY_QUEUED;
+    }
+    if ( CIAssetStorageScanObserver::PACK_HELD == hold )
+        m_scanHeldPacks.insert( packId );
+    return hold;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::ReleasePackFromScan( const CORE::CString& packId )
+{GUCEF_TRACE;
+
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_scanHeldPacks.erase( packId );
+    }
+    // a reprocessing job of the pack that waited for the scan may start
+    DispatchReprocessJobs();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::NoteScannedPack( const CORE::CString& packId, bool added )
+{GUCEF_TRACE;
+
+    RecordChange( added ? ASSETCHANGE_PACK_ADDED : ASSETCHANGE_PACK_UPDATED, packId );
 }
 
 /*-------------------------------------------------------------------------*/
