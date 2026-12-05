@@ -17,6 +17,10 @@
 #            machine  a machine that is no node: discovery 5353/udp and 47812/udp
 #            web      the website of the hub, 47813/tcp (a cluster with LAB_WEB=true)
 #            ci-gateway  the CI gateway of gucefMcpCi, 8792/tcp (ci/mcp/install.sh --role gateway)
+#            ci-readonly the read-only CI MCP server for the pods of the cluster, 38793/tcp
+#                     (ci/mcp/install.sh, with the pod network as CIDR)
+#            homeassistant  Home Assistant on the network of its node (homeassistant/setup.sh):
+#                     HA_PORT/tcp (default 38123) and device discovery, 5353/udp and 1900/udp
 #   CIDR     the networks the ports are open to; default: the networks of the
 #            interfaces of this machine (not those of containers and VMs)
 # ---------------------------------------------------------------------------
@@ -31,8 +35,10 @@ case "${ROLE}" in
     machine) TCP_PORTS="";                            UDP_PORTS="5353 47812" ;;
     web)     TCP_PORTS="47813";                       UDP_PORTS="" ;;
     ci-gateway) TCP_PORTS="8792";                     UDP_PORTS="" ;;
+    ci-readonly) TCP_PORTS="38793";                   UDP_PORTS="" ;;
+    homeassistant) TCP_PORTS="${HA_PORT:-38123}";     UDP_PORTS="5353 1900" ;;
     close) ;;
-    *) echo "Usage: open_firewall_ports.sh cluster|node|machine|web|ci-gateway [CIDR ...] | close"; exit 1 ;;
+    *) echo "Usage: open_firewall_ports.sh cluster|node|machine|web|ci-gateway|ci-readonly|homeassistant [CIDR ...] | close"; exit 1 ;;
 esac
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -49,7 +55,7 @@ if [ "${ROLE}" = "close" ]; then
         echo "Firewall (ufw): the ports of the lab are closed again"
     elif command -v firewall-cmd > /dev/null 2>&1 && firewall-cmd --state > /dev/null 2>&1; then
         firewall-cmd --permanent --list-rich-rules 2>/dev/null | \
-            grep -E 'port port="?(6443|10250|47810|47811|47813|47814|47815|8791|8792|8472|5353|47812)"? protocol="?(tcp|udp)"? accept' | \
+            grep -E 'port port="?(6443|10250|47810|47811|47813|47814|47815|8791|8792|38793|8472|5353|47812|1900|'"${HA_PORT:-38123}"')"? protocol="?(tcp|udp)"? accept' | \
             while read -r rule; do firewall-cmd --permanent --quiet --remove-rich-rule="${rule}"; done
         firewall-cmd --reload --quiet
         echo "Firewall (firewalld): the ports of the lab are closed again"

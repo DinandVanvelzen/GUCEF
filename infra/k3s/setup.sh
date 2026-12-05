@@ -37,6 +37,7 @@ done
 #   MATRIX=enabled|none                  Matrix server with Element Web (default none), next to or instead of IRC
 #   STT=auto|enabled|none                speech to text service (default auto: with MATRIX=enabled or VOICE=enabled)
 #   VOICE=enabled|none                   voice assistant to talk to, with a cloned voice (default none)
+#   HOMEASSISTANT=enabled|none           Home Assistant, home automation (default none)
 if [ -f ./config.env ]; then
     set -a
     source <(sed 's/\r//' ./config.env)
@@ -78,6 +79,11 @@ VOICE="${VOICE:-none}"
 case "${VOICE}" in
     enabled|none) ;;
     *) echo "Unknown VOICE: ${VOICE} (use enabled or none)"; exit 1 ;;
+esac
+HOMEASSISTANT="${HOMEASSISTANT:-none}"
+case "${HOMEASSISTANT}" in
+    enabled|none) ;;
+    *) echo "Unknown HOMEASSISTANT: ${HOMEASSISTANT} (use enabled or none)"; exit 1 ;;
 esac
 if [ "${VOICE}" = "enabled" ] && [ "${STT}" = "none" ]; then
     echo "VOICE=enabled needs speech to text (STT=auto or enabled)"
@@ -263,11 +269,6 @@ cd ./github
 ./setup.sh
 cd ..
 
-# setup Nexus for storing build artifacts and deployment, CICD
-cd ./nexus
-./setup.sh
-cd ..
-
 # setup Jenkins for CICD (CI_ENGINE=jenkins or all)
 if [ "${CI_ENGINE}" = "jenkins" ] || [ "${CI_ENGINE}" = "all" ]; then
     cd ./jenkins
@@ -341,6 +342,15 @@ if [ "${MATRIX}" = "enabled" ]; then
     cd ..
 else
     echo "Skipping the Matrix server (MATRIX=${MATRIX})"
+fi
+
+# setup Home Assistant (home automation), on the network of the node
+# Requires: storage (above); a failure does not stop the rest of the setup
+if [ "${HOMEASSISTANT}" = "enabled" ]; then
+    ./homeassistant/setup.sh || \
+        echo "WARNING: Home Assistant was not installed, see above. Run later: infra/k3s/homeassistant/setup.sh"
+else
+    echo "Skipping Home Assistant (HOMEASSISTANT=${HOMEASSISTANT})"
 fi
 
 # The CI gateway of gucefMcpCi (ci/mcp/install.sh --role gateway): the lab machines hand the build matrix of their
