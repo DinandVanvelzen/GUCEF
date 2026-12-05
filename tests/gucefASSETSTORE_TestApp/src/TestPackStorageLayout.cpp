@@ -334,6 +334,11 @@ PerformPackStorageLayoutTests( void )
             ASSERT_TRUE( !CPackStorageLayout::SplitAreaPath( "original/fab.com", area, packFolder, rest ) );
             ASSERT_TRUE( !CPackStorageLayout::SplitAreaPath( "staging/fab.com/My Pack", area, packFolder, rest ) );
             ASSERT_TRUE( !CPackStorageLayout::SplitAreaPath( "fab.com/My Pack/original", area, packFolder, rest ) );
+
+            // the authored inputs of the intermediate area: rig edit documents, not their temporary files nor what a conversion makes
+            ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "Species/Sirchan.zip/worm/Meshy_AI_Character_output.rigedit.json" ) );
+            ASSERT_TRUE( CPackStorageLayout::IsAuthoredInput( "a.rigedit.json" ) && !CPackStorageLayout::IsAuthoredInput( ".rigedit.json" ) );
+            ASSERT_TRUE( !CPackStorageLayout::IsAuthoredInput( "a/.a.rigedit.json.tmp-1234abcd" ) && !CPackStorageLayout::IsAuthoredInput( "a/b.conversion.json" ) && !CPackStorageLayout::IsAuthoredInput( "a/b.gltf" ) );
         }
         catch ( ... )
         {

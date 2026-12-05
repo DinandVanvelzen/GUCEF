@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One keyword of the keyword index (section 9.4, table keywords): the normalised keyword, the word it came
+ *  One keyword of the keyword index (table keywords): the normalised keyword, the word it came
  *  from, the field it came from and the weight of that field for the ranking.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetKeyword : public CORE::CIDataNodeSerializable

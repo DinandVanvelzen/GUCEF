@@ -57,7 +57,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The normalised record of a pack (section 7.1): where it came from, what it is in the vocabulary of the primary
+ *  The normalised record of a pack: where it came from, what it is in the vocabulary of the primary
  *  store (categories, themes, art styles, keywords), its licence with its restriction flags, the formats it holds,
  *  where it is stored, its sizes and the state of its ingest. The categories and tags as the source had them are kept;
  *  source categories that the mapping does not know are listed in 'unmappedCategories' for the owner to map.

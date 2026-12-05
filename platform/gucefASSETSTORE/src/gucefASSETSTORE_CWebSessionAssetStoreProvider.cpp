@@ -51,6 +51,26 @@ namespace ASSETSTORE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  The jar gets the cookies of the session when the session is there and the jar has none. A sign in that ran on another
+ *  thread sets the session before its event reaches the jar through the mailbox of the pulse generator: a request in
+ *  between would go without cookies, the store answers that the session ended and the new session is thrown away.
+ *  Every end of a session clears the jar, so an empty jar next to a session is one the jar did not get yet
+ */
+static void
+ApplySessionWhenMissing( const AUTH::CWebSessionSignIn& signIn, WEB::CHttpCookieJarPtr jar )
+{GUCEF_TRACE;
+
+    if ( !jar.IsNULL() && 0 == jar->GetCookieCount() && signIn.HasSession() )
+        signIn.ApplySessionTo( *jar );
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -224,6 +244,7 @@ WEB::CHttpCookieJarPtr
 CWebSessionAssetStoreProvider::GetCookieJar( void ) const
 {GUCEF_TRACE;
 
+    ApplySessionWhenMissing( m_signIn, m_cookieJar );
     return m_cookieJar;
 }
 
@@ -235,6 +256,7 @@ CWebSessionAssetStoreProvider::AddSessionCookies( WEB::CHttpRequestData& request
 
     const CORE::CString host = request.GetHostName().Lowercase();
     const CORE::CString path = request.requestUri.IsNULLOrEmpty() ? CORE::CString( "/" ) : request.requestUri;
+    ApplySessionWhenMissing( m_signIn, m_cookieJar );
     const CORE::CString cookieHeader = m_cookieJar->GetCookieHeaderValue( host, path, request.requestProtocol.Lowercase() == "https" );
     if ( cookieHeader.IsNULLOrEmpty() )
         return false;

@@ -47,7 +47,7 @@ namespace ASSETSTORE {
 class CAssetStoreGlobal;
 
 /**
- *  The stores the application works with, by provider id (section 4.1): the providers made from the concrete
+ *  The stores the application works with, by provider id: the providers made from the concrete
  *  factories that store plugins registered in the provider factory (RefreshProviders()), and providers the
  *  application adds itself, such as the primary store (AddProvider()). Reach it through CAssetStoreGlobal.
  *

@@ -29,6 +29,10 @@
 #include "gucefCORE_CIDataNodeSerializable.h"
 #define GUCEF_CORE_CIDATANODESERIALIZABLE_H
 #endif /* GUCEF_CORE_CIDATANODESERIALIZABLE_H ? */
+#ifndef GUCEF_CORE_CSTRING_H
+#include "gucefCORE_CString.h"
+#define GUCEF_CORE_CSTRING_H
+#endif /* GUCEF_CORE_CSTRING_H ? */
 #ifndef GUCEF_ASSETSTORE_MACROS_H
 #include "gucefASSETSTORE_macros.h"
 #define GUCEF_ASSETSTORE_MACROS_H
@@ -49,7 +53,10 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The typed properties of an animation asset (section 7.1). Columns of the table asset_animation_props.
+ *  The typed properties of an animation asset: columns of the table asset_animation_props. An asset of the kind
+ *  "animation-clip" (a clip that a conversion made) has the members from 'clipSpace' on as well; its columns are those
+ *  of the table asset_clip_props. An ordinary animation leaves them empty
+ *  and does not serialize them.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetAnimationProps : public CORE::CIDataNodeSerializable
 {
@@ -58,7 +65,14 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetAnimationProps : public CORE::CIDataNode
     bool isSet;
     Float64 lengthSeconds;
     Float64 frameRate;
-    CORE::CString skeleton;                      /**< the name of the skeleton it fits, when known */
+    CORE::CString skeleton;                      /**< the name of the skeleton it fits, when known; of a clip the skeleton file it was made from */
+    CORE::CString clipSpace;                     /**< "role" or "skeleton"; empty for an animation that is no clip */
+    CORE::CString rigProfile;                    /**< the rig profile of a role space clip */
+    CORE::CString::StringVector tags;            /**< tag paths such as "humanoid/locomotion/run", in the order of the clip: the first one is the primary one */
+    bool loop;
+    CORE::CString rootMotion;                    /**< "none", "xz", "xz+yaw", "full", ... as the converter describes it */
+    CORE::CString additive;                      /**< "none", or the kind of reference of an additive clip */
+    CORE::CString sourceAssetId;                 /**< the asset of the same pack that the clip was converted from */
 
     CAssetAnimationProps( void );
     virtual ~CAssetAnimationProps() GUCEF_VIRTUAL_OVERRIDE;

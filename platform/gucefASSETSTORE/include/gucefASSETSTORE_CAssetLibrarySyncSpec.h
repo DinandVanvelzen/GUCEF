@@ -60,8 +60,8 @@ namespace ASSETSTORE {
 class CAssetPipelineRequest;
 
 /**
- *  The request of a library sync (library sync design, section 5.1): the store, the mode ("run" downloads, "plan" is the
- *  dry run of section 6.3 that writes nothing but the observations of the items), the profile, the retry of the items
+ *  The request of a library sync: the store, the mode ("run" downloads, "plan" is the
+ *  dry run that writes nothing but the observations of the items), the profile, the retry of the items
  *  that failed before, a limit and an explicit list of items (the manual multi-download). It travels as the 'arguments' of
  *  the CAssetPipelineRequest of the job "sync-library" (StartPipelineJob()), so the start of a sync needs no new operation
  *  on the wire.

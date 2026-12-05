@@ -56,7 +56,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The task data of a job of the asset tools on the job scheduler (section 6.3 of the asset tools design): the kind
+ *  The task data of a job of the asset tools on the job scheduler: the kind
  *  (the name of the tool that started it), the command id the service gets, and the request of the service operation
  *  (a CAssetPipelineRequest, a CAssetIngestRequest or an ingest id) as the payload of the job definition. The task type
  *  name is that of the tool set the job belongs to ("GUCEF::ASSETSTORE::AssetToolJob.<tool set name>").

@@ -51,8 +51,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The RPC contracts of the asset store as a remote service (gucefASSETSTORE_RemoteService_Design.md 6, the generic call
- *  surface of step R2): every operation of CIAssetStoreService travels as its CAssetServiceCall (the operation name of
+ *  The RPC contracts of the asset store as a remote service, the generic call
+ *  surface: every operation of CIAssetStoreService travels as its CAssetServiceCall (the operation name of
  *  CAssetServiceOperations, the command id and the arguments as a DataNode) and is answered with the status name of
  *  AssetStoreStatusToString(), a message and the result record in its DataNode form, so a new operation of the
  *  interface needs no new contract. Only the hot path is typed: the blocks of an upload travel as bytes.

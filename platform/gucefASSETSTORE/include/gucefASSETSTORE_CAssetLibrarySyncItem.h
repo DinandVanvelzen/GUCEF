@@ -54,7 +54,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One line of the plan of a library sync (library sync design, sections 4.1 and 5.3): a listed item with its state, the
+ *  One line of the plan of a library sync: a listed item with its state, the
  *  reason of the state, the formats it has in the order they are wanted, the formats that are queued, the estimate of
  *  their size, the stored and the listed revision and the licence class. The state names are the constants below.
  */

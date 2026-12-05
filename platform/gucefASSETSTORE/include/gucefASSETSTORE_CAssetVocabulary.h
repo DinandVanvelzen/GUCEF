@@ -65,7 +65,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The vocabulary of the primary store (sections 7.2 and 9.5) and what normalisation looks up in it: the kinds, the
+ *  The vocabulary of the primary store and what normalisation looks up in it: the kinds, the
  *  category tree, the themes and the art styles; the mapping of store categories onto them (category_map); the rules
  *  for items without a mappable store category (category_rules); the licence classes with their restriction flags
  *  and the rules that give a licence its class and flags (licence_map); the stop words and synonyms of the keywords

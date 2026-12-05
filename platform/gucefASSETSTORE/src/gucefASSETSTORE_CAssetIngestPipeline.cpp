@@ -308,8 +308,18 @@ CAssetIngestPipeline::CAssetIngestPipeline( CPrimaryAssetStore& store, const COR
     : m_store( store )
     , m_cancel( cancel )
     , m_archiveMounts()
+    , m_indexLockWaitMs( GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetIngestPipeline::SetIndexLockWaitMs( UInt32 waitMs )
+{GUCEF_TRACE;
+
+    m_indexLockWaitMs = waitMs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2332,7 +2342,16 @@ CAssetIngestPipeline::AddMissingArchiveMembers( const CAssetPackRecord& pack, UI
     UInt32 vanished = 0;
     UInt32 returned = 0;
     UInt32 hashed = 0;
-    return Refresh( pack, files, archives, archives, added, updated, vanished, returned, hashed, message, true );
+    try
+    {
+        return Refresh( pack, files, archives, archives, added, updated, vanished, returned, hashed, message, true );
+    }
+    catch ( ... )
+    {
+        // a run that stops half way (a busy lock) lets go of the archive files it opened: it may run again
+        UnmountArchives();
+        throw;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2498,7 +2517,7 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
 
     // the rows
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
-    MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+    MT::CScopeMutex indexLock( m_store.GetIndexLock(), m_indexLockWaitMs );
     COMCORE::CDatabaseTransaction* transaction = catalogue.HasTransactions() ? GUCEF_NEW COMCORE::CDatabaseTransaction( catalogue.GetClient() ) : GUCEF_NULL;
     static const char* const assetTables[] = { "assets", "asset_model_props", "asset_texture_props", "asset_material_props", "asset_animation_props", "asset_audio_props", "asset_files" };
     for ( UInt32 t=0; t<sizeof( assetTables ) / sizeof( assetTables[ 0 ] ) && ASSETSTORE_STATUS_OK == status; ++t )

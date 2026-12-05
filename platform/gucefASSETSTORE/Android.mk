@@ -32,6 +32,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetCatalogueChange.cpp \
   src/gucefASSETSTORE_CAssetCategoryRule.cpp \
   src/gucefASSETSTORE_CAssetClassification.cpp \
+  src/gucefASSETSTORE_CAssetClipRecords.cpp \
   src/gucefASSETSTORE_CAssetContentAnalyzerRegistry.cpp \
   src/gucefASSETSTORE_CAssetContentExposureGate.cpp \
   src/gucefASSETSTORE_CAssetConversionEventData.cpp \
@@ -76,6 +77,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetLicenceSettings.cpp \
   src/gucefASSETSTORE_CAssetLocalCopyRequest.cpp \
   src/gucefASSETSTORE_CAssetLocationInfo.cpp \
+  src/gucefASSETSTORE_CAssetLockRetry.cpp \
   src/gucefASSETSTORE_CAssetManualLicenceResolver.cpp \
   src/gucefASSETSTORE_CAssetMaterialProps.cpp \
   src/gucefASSETSTORE_CAssetModelProps.cpp \

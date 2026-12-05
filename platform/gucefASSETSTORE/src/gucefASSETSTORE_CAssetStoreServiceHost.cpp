@@ -996,7 +996,7 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
     if ( !principal.HasRole( "owner" ) || principal.HasRole( "mcp" ) || IsLearningPrincipal( principal ) )
         MarkMachineCaller( scoped );
 
-    // the licence gate (pack index design 6.6, remote design 7.3): a caller of a learning role never sees a pack with noMachineLearning. The host sets
+    // the licence gate: a caller of a learning role never sees a pack with noMachineLearning. The host sets
     // the flag itself, whatever the client sent; a caller that is not of a learning role keeps what it asked for
     if ( IsLearningPrincipal( principal ) )
     {
@@ -1009,6 +1009,17 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
             scoped.GetRecord( "query", query );
             CPrimaryAssetStore::ExcludeRestricted( query, CAssetLicence::NoMachineLearning );
             scoped.SetRecord( "query", query );
+        }
+        else
+        if ( Op::RunPipelineQuery == operation )
+        {
+            // the rig templates of the clip harvest: the sources with noMachineLearning are left out of the answer
+            CAssetPipelineRequest request;
+            if ( scoped.GetRecord( "request", request ) && CAssetPipelineOperations::HarvestTemplates == request.operation )
+            {
+                request.arguments.SetAttribute( "forLearning", true );
+                scoped.SetRecord( "request", request );
+            }
         }
     }
     TAssetStoreStatus status = m_service->Dispatch( scoped, result, message );

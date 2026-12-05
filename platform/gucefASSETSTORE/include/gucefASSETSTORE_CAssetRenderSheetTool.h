@@ -46,7 +46,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  render_sheet (section 7.3), and the renders of compare_routes and material_map_suggest: every target passes the
+ *  render_sheet, and the renders of compare_routes and material_map_suggest: every target passes the
  *  content gate on its own BEFORE anything is asked of the service, so nothing of a withheld pack is even rendered;
  *  the targets that may be shown go to CIAssetStoreService::RenderSheet() (the render hook of the service). A service
  *  without a renderer answers UNSUPPORTED, which the result says per target ("supported": false). The pictures that

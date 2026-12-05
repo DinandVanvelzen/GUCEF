@@ -71,22 +71,23 @@ namespace ASSETSTORE {
 class CAssetVocabulary;
 
 /**
- *  The catalogue of the primary store in a database (section 9): the tables of section 9.2 through a
+ *  The catalogue of the primary store in a database: its tables through a
  *  COMCORE::CIDatabaseClient, made and migrated when the catalogue opens, and the reading and writing of their rows.
  *
  *  Tables, all with a primary key and index hints for the backends that keep indexes: store_locations, sources,
  *  packs, assets, asset_model_props, asset_texture_props, asset_material_props, asset_animation_props,
  *  asset_audio_props, asset_files, relations, keywords, categories, category_map, synonyms, category_rules,
  *  licence_map, facets, saved_searches, licences, thumbnails, ingest_history, pack_conversions, pack_indexes, pack_groups,
- *  pack_resources, pack_sources, sync_marks, sync_items, sync_item_details and schema_version. Every table of rows
+ *  pack_resources, pack_sources, sync_marks, sync_items, sync_item_details, pack_scans, pack_scan_files, asset_clip_props and schema_version. Every table of rows
  *  that belong to a pack has a pack_id column, so a pack is taken out with one delete per table. Times are INT64 UTC
  *  milliseconds since the Unix epoch; sets of names are text with the names joined by ','.
  *
  *  Migrations: schema_version holds a row per migration that ran. Version 1 makes the tables, version 2 writes the
  *  seed data of the vocabulary (CAssetVocabulary), version 3 adds the table pack_conversions (what the last conversion
- *  of a pack did, section 7.4), version 4 the tables of the pack index (pack_indexes, pack_groups, pack_resources) and
+ *  of a pack did), version 4 the tables of the pack index (pack_indexes, pack_groups, pack_resources) and
  *  version 5 the tables of the library sync (pack_sources, sync_marks, sync_items), version 6 the cache of the details of the
- *  items of a store (sync_item_details). Every migration adds tables only, so a
+ *  items of a store (sync_item_details), version 7 the tables of the storage scan and version 8 the table of the animation
+ *  clips of the pack indexes (asset_clip_props) with the kind "animation-clip" in the vocabulary. Every migration adds tables and rows only, so a
  *  catalogue of an earlier version keeps its rows. Open() runs those the database has not had up to the target
  *  version; a catalogue of a newer version than this build knows is refused.
  *
@@ -96,7 +97,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetCatalogue
 {
     public:
 
-    static const UInt32 CurrentSchemaVersion = 7;
+    static const UInt32 CurrentSchemaVersion = 8;
 
     typedef GUCEF::map< CORE::CString, CORE::CVariant > TRow;
     typedef GUCEF::vector< TRow > TRowVector;
@@ -146,7 +147,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetCatalogue
     /** The message of the last failure */
     CORE::CString GetLastErrorMessage( void ) const;
 
-    /** The definitions of the tables of the given schema version (section 9.2) */
+    /** The definitions of the tables of the given schema version */
     static void GetTableDefinitions( UInt32 schemaVersion, TDefinitionVector& definitions );
 
     /** The tables of rows that belong to a pack, the packs table not included, in the order a pack is written */
@@ -163,6 +164,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetCatalogue
 
     /** The tables of the storage scan (schema version 7: pack_scans, pack_scan_files), which belong to a pack and are written by the scan; a removed pack takes its rows with it */
     static void GetPackScanTables( CORE::CString::StringVector& tableNames );
+
+    /**
+     *  The tables of the animation clips of a pack (schema version 8: asset_clip_props), which belong to the pack index:
+     *  the loader of the document rewrites them and a removed pack takes its rows with it
+     */
+    static void GetPackClipTables( CORE::CString::StringVector& tableNames );
 
     /** The row of the table pack_conversions for a pack, and the record back from such a row */
     static void MakeConversionRow( const CORE::CString& packId, const CAssetConversionRecord& record, TRow& row );
@@ -182,6 +189,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetCatalogue
 
     TAssetStoreStatus Fail( TAssetStoreStatus status, const CORE::CString& message ) const;
     TAssetStoreStatus RunMigration( UInt32 version, CAssetVocabulary* seedSource );
+    /** Adds the term of a kind to the vocabulary tables unless the catalogue has it (from the seed data, or edited) */
+    TAssetStoreStatus AddKindTerm( const CORE::CString& kindId, const CORE::CString& name );
     TAssetStoreStatus EnsureTables( UInt32 schemaVersion );
     bool TryGetTable( const CORE::CString& tableName, CORE::CIDataTablePtr& table ) const;
 

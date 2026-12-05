@@ -20,7 +20,7 @@
 #define TESTWEBSIGNIN_H
 
 /**
- *  The web session sign in of a store (section 12.1 of the design) on the provider base class
+ *  The web session sign in of a store on the provider base class
  *  (CWebSessionAssetStoreProvider) against a fake login site through a test double of the browser: the sign in kind,
  *  the session cookies on requests, renewal after the session ended and sign out, and that nothing secret reaches a log
  *  or a file. The login scripts are tested in gucefWEB_TestApp, the sign in itself (AUTH::CWebSessionSignIn) in

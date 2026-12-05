@@ -47,7 +47,7 @@ namespace ASSETSTORE {
 typedef GUCEF::vector< CAssetSearchHit > TAssetSearchHitVector;
 
 /**
- *  A page of the results of a search (section 9.4): the hits of the page, the number of results over all pages and,
+ *  A page of the results of a search: the hits of the page, the number of results over all pages and,
  *  when the query asked for them, the facets of the whole result: counts per "kind", "category" (top level), "source"
  *  and "licenceClass". The result data of CPrimaryAssetStore::SearchAsync().
  */

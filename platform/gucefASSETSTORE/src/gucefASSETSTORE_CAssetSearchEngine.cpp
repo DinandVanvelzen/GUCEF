@@ -32,6 +32,10 @@
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#include "gucefASSETSTORE_CAssetClipRecords.h"
+#define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
 #include "gucefASSETSTORE_CAssetSearchEngine.h"
 
 /*-------------------------------------------------------------------------//
@@ -291,6 +295,26 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             return status;
     }
 
+    // the animation clips are resources of the pack indexes, no rows of the table assets: a search for their kind takes them in as
+    // rows of their own, and every filter on assets below says which of them pass
+    TRowMap clips;
+    if ( query.kinds.end() != query.kinds.find( CAssetClipRecords::Kind ) )
+    {
+        CAssetCatalogue::TRowVector clipResources;
+        if ( ASSETSTORE_STATUS_OK != ( status = CAssetClipRecords::SelectResources( m_catalogue, query.packIds, clipResources ) ) )
+            return status;
+        for ( size_t r=0; r<clipResources.size(); ++r )
+        {
+            const CAssetCatalogue::TRow& resource = clipResources[ r ];
+            const CORE::CString id = CAssetCatalogue::GetText( resource, "resource_id" );
+            CAssetCatalogue::TRow& row = clips[ id ];
+            row = resource;
+            row[ "asset_id" ] = CORE::CVariant( id );
+            if ( !CAssetCatalogue::GetText( resource, "title" ).IsNULLOrEmpty() )
+                row[ "name" ] = CORE::CVariant( CAssetCatalogue::GetText( resource, "title" ) );
+        }
+    }
+
     // the filters on assets
     TIdSet assetFilter;
     bool hasAssetFilter = false;
@@ -313,6 +337,15 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             TIdSet ids;
             if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( "assets", assetQuery, "asset_id", ids ) ) )
                 return status;
+            if ( !( query.unclassified && !packsMode ) )     // clips are not classified one by one
+            {
+                for ( TRowMap::const_iterator c=clips.begin(); c!=clips.end(); ++c )
+                {
+                    const Int64 size = CAssetCatalogue::GetInt( (*c).second, "size_bytes" );
+                    if ( ( query.minAssetBytes < 0 || size >= query.minAssetBytes ) && ( query.maxAssetBytes < 0 || size <= query.maxAssetBytes ) )
+                        ids.insert( (*c).first );
+                }
+            }
             Intersect( assetFilter, ids, hasAssetFilter );
         }
     }
@@ -388,6 +421,12 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( "asset_animation_props", animationQuery, "asset_id", ids ) ) )
                 return status;
             familyAssets.insert( ids.begin(), ids.end() );
+            if ( !clips.empty() && m_catalogue.GetSchemaVersion() >= CAssetClipRecords::SchemaVersion )
+            {
+                if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( CAssetClipRecords::TableName, animationQuery, "asset_id", ids ) ) )
+                    return status;
+                familyAssets.insert( ids.begin(), ids.end() );
+            }
             anyFamily = true;
         }
         if ( anyFamily )
@@ -411,6 +450,10 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( "pack_resources", groupQuery, "asset_id", ids ) ) )
                 return status;
             ids.erase( CORE::CString::Empty );
+            for ( TRowMap::const_iterator c=clips.begin(); c!=clips.end(); ++c )
+                if ( ( query.groups.empty() || query.groups.end() != query.groups.find( CAssetCatalogue::GetText( (*c).second, "group_id" ) ) ) &&
+                     ( query.subGroups.empty() || query.subGroups.end() != query.subGroups.find( CAssetCatalogue::GetText( (*c).second, "sub_group" ) ) ) )
+                    ids.insert( (*c).first );
         }
         Intersect( assetFilter, ids, hasAssetFilter );
     }
@@ -533,6 +576,9 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
         if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( "assets", formatQuery, "asset_id", assets ) ) )
             return status;
         ids.insert( assets.begin(), assets.end() );
+        for ( TRowMap::const_iterator c=clips.begin(); c!=clips.end(); ++c )
+            if ( query.formats.end() != query.formats.find( CAssetCatalogue::GetText( (*c).second, "format" ) ) )
+                ids.insert( (*c).first );
         eitherFilters.push_back( ids );
     }
     TIdSet excludedPacks;
@@ -590,6 +636,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     }
     for ( size_t r=0; r<rows.size(); ++r )
         assets[ CAssetCatalogue::GetText( rows[ r ], "asset_id" ) ] = rows[ r ];
+    assets.insert( clips.begin(), clips.end() );
 
     // every filter on every asset, and the score of the keywords
     GUCEF::map< CORE::CString, Int64 > scores;
@@ -715,7 +762,23 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
         scored.hit.packTitle = CAssetCatalogue::GetText( pack, "title" );
         scored.hit.licenceClass = CAssetCatalogue::GetText( pack, "licence_class" );
         scored.hit.locationId = locationId;
-        scored.hit.vfsPath = layout.Resolve( locationRoot, CAssetCatalogue::GetText( asset, "original_path" ) );
+        CORE::CString logicalPath = CAssetCatalogue::GetText( asset, "original_path" );
+        if ( clips.end() != clips.find( (*a).first ) )
+        {
+            CORE::CString documentPath;
+            if ( !layout.IsAreaLayout() )
+            {
+                CORE::CDataTableQuery indexQuery;
+                indexQuery.WhereEquals( "pack_id", CORE::CVariant( (*p).first ) );
+                CAssetCatalogue::TRowVector indexRows;
+                if ( ASSETSTORE_STATUS_OK == m_catalogue.Select( "pack_indexes", indexQuery, indexRows ) && !indexRows.empty() )
+                    documentPath = CAssetCatalogue::GetText( indexRows[ 0 ], "document_path" );
+            }
+            logicalPath = CAssetClipRecords::MakeLogicalPath( layout, documentPath, CAssetCatalogue::GetText( asset, "path" ) );
+            if ( logicalPath.IsNULLOrEmpty() )
+                continue;
+        }
+        scored.hit.vfsPath = layout.Resolve( locationRoot, logicalPath );
         scored.hit.available = online;
         scored.hit.score = scores[ (*a).first ];
         scored.hit.sizeBytes = CAssetCatalogue::GetInt( asset, "size_bytes" );

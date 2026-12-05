@@ -50,7 +50,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Identifies a rendered picture of an asset (section 5.2 of the service design): the digest of the main file of the asset,
+ *  Identifies a rendered picture of an asset: the digest of the main file of the asset,
  *  the renderer and its version, and the size. The same content renders to the same key on every renderer of the same
  *  version, so a picture of a key never changes.
  */

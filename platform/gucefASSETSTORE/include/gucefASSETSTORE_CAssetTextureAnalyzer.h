@@ -45,7 +45,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The built in content analyser of images (section 7.3): textures, decals, HDRIs, icons and sprites. The size,
+ *  The built in content analyser of images: textures, decals, HDRIs, icons and sprites. The size,
  *  channels, bit depth and compression come from the header of the file where CAssetImageHeaderProbe knows the format
  *  (PNG, JPEG, TGA, BMP, GIF, DDS), so the image is not decoded; other formats are decoded through the image codecs of
  *  gucefIMAGE (codec plugins). The role comes from the name hints; an 8 bit colour image that the analyser decoded

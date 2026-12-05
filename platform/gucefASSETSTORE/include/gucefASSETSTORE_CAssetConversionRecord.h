@@ -51,7 +51,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What the last conversion of a pack did (section 7.4 of the design), the row of the table pack_conversions: the cook
+ *  What the last conversion of a pack did, the row of the table pack_conversions: the cook
  *  profile it was made for, the versions of the converter parts that made it ("name/version", for example
  *  "importer:gltf/1" or "converter:AssetConverterLib/3"), the outcome with its reason, the report that came out of it
  *  (relative to the pack root), when it ran and the counts of the report. The versions let a later run see that the

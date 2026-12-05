@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A job of the download manager (section 4.4): one item and format of a store, or chosen files of it, into a
+ *  A job of the download manager: one item and format of a store, or chosen files of it, into a
  *  destination (a VFS folder). What the queue file holds and what the events of the manager carry.
  *
  *  A job meant for the primary store ('forIngest') goes into its staging area; the primary store ingests it when the

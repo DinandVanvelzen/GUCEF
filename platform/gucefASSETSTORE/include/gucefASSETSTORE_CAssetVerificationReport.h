@@ -54,7 +54,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The outcome of the verification of a storage location (section 9.7): every file of every pack in the location
+ *  The outcome of the verification of a storage location: every file of every pack in the location
  *  checked for its existence and its digest. The result data of CPrimaryAssetStore::VerifyLocationAsync().
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetVerificationReport : public CORE::CIDataNodeSerializable

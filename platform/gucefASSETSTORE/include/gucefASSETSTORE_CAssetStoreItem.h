@@ -49,8 +49,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  An item of a store as the store describes it (section 4.2): what a library listing and the item details give.
- *  Categories and tags are kept as the store has them; the primary store maps them during the ingest (section 7.2).
+ *  An item of a store as the store describes it: what a library listing and the item details give.
+ *  Categories and tags are kept as the store has them; the primary store maps them during the ingest.
  *  Attributes that only the store knows go into 'storeAttributes'.
  *
  *  Serialized as a DataNode object with the members by their names; "formats" is an array of format objects,

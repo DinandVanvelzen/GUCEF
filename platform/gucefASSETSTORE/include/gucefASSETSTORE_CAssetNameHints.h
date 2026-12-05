@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What the names and extensions of files tell (sections 7.2 and 9.5): the kind of an asset, its format, the role of
+ *  What the names and extensions of files tell: the kind of an asset, its format, the role of
  *  a texture, levels of detail and collision meshes. The naming conventions are the common ones of game art:
  *  SM_ (static mesh), SK_ and SKM_ (skeletal mesh), T_ (texture), M_ and MI_ (material), A_ and ANIM_ (animation),
  *  UCX_, UBX_, USP_ and UCP_ (collision), _LOD0 .. _LODn, -col; texture roles by suffix: _D, _BaseColor, _Albedo,

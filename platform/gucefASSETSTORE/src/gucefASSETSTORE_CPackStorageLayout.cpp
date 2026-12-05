@@ -109,6 +109,10 @@ const CORE::CString CPackStorageLayout::IntermediateArea = "intermediate";
 const CORE::CString CPackStorageLayout::CookedArea = "gucef-ogre3d";
 const CORE::CString CPackStorageLayout::StagingArea = "staging";
 const CORE::CString CPackStorageLayout::GenerationsArea = "generations";
+const CORE::CString CPackStorageLayout::RigEditSuffix = ".rigedit.json";
+const CORE::CString CPackStorageLayout::RigTemplatesFileName = "rig-templates.json";
+const CORE::CString CPackStorageLayout::RigTemplateDecisionsFileName = "rig-templates.decisions.json";
+const CORE::CString CPackStorageLayout::LibraryClipsFolderName = "clips";
 const CORE::CString CPackStorageLayout::RootPathMarker = "layout2:";
 
 /*-------------------------------------------------------------------------*/
@@ -291,6 +295,15 @@ CPackStorageLayout::SplitAreaPath( const CORE::CString& relativePath, CORE::CStr
     for ( size_t i=1+PackFolderParts; i<parts.size(); ++i )
         rest = Join( rest, parts[ i ] );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackStorageLayout::IsAuthoredInput( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    return path.Length() > RigEditSuffix.Length() && path.EndsWith( RigEditSuffix );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -532,6 +545,33 @@ CPackStorageLayout::GetOwnedFolders( const CORE::CString& locationRoot, CORE::CS
     else
     if ( 0 == m_legacyRoot.HasSubstr( "packs/", true ) )
         folders.push_back( Join( locationRoot, m_legacyRoot ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackStorageLayout::GetRigTemplatesPath( const CORE::CString& locationRoot )
+{GUCEF_TRACE;
+
+    return Join( Join( locationRoot, IntermediateArea ), RigTemplatesFileName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackStorageLayout::GetRigTemplateDecisionsPath( const CORE::CString& locationRoot )
+{GUCEF_TRACE;
+
+    return Join( Join( locationRoot, IntermediateArea ), RigTemplateDecisionsFileName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackStorageLayout::GetLibraryClipsFolder( const CORE::CString& locationRoot )
+{GUCEF_TRACE;
+
+    return Join( Join( locationRoot, IntermediateArea ), LibraryClipsFolderName );
 }
 
 /*-------------------------------------------------------------------------//

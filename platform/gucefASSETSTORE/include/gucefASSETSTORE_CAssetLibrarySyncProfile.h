@@ -58,11 +58,11 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of the library sync of one store (library sync design, section 6.2): the filters, the order, what a
- *  changed item does, the admission rules of section 5.4 and the retries. Every limit takes 0 for "no maximum" where it
- *  is not a safety rule. The service keeps a profile per store (a later step); a sync job takes the profile of its spec.
+ *  The settings of the library sync of one store: the filters, the order, what a
+ *  changed item does, the admission rules and the retries. Every limit takes 0 for "no maximum" where it
+ *  is not a safety rule. A sync job takes the profile of its spec.
  *
- *  Decisions of the owner applied: every format of an item is downloaded (the format policy only orders them), a changed
+ *  Every format of an item is downloaded (the format policy only orders them), a changed
  *  item is kept as a new pack with the old one superseded (onStale "keep"), an ordered sync runs without an approval step.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncProfile : public CORE::CIDataNodeSerializable

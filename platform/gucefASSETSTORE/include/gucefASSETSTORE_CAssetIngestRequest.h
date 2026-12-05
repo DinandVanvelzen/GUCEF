@@ -45,7 +45,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What to ingest into the primary store (section 8): a download in the staging area of a location, or a folder or
+ *  What to ingest into the primary store: a download in the staging area of a location, or a folder or
  *  archive on disk (any VFS path). For a pack of a store the item describes it; when only its id is given the ingest
  *  asks the store for the details. Empty overrides take the policy of the source: 'keep' ("original", "converted",
  *  "both"), 'locationId' and 'duplicatePolicy' ("skip", "keep"). 'copyContent' tells whether a pack from disk is copied

@@ -248,6 +248,8 @@ PerformAssetStoreServiceUnitTests( void )
             ASSERT_TRUE( CAssetServiceOperations::IsKnown( "Catalogue/FindPackOfPath" ) && CAssetServiceOperations::FindPackOfPath == "Catalogue/FindPackOfPath" && !CAssetServiceOperations::IsMutation( CAssetServiceOperations::FindPackOfPath ) );
             ASSERT_TRUE( CAssetServiceOperations::IsMutation( CAssetServiceOperations::ControlJob ) && !CAssetServiceOperations::IsMutation( CAssetServiceOperations::ListJobs ) );
             ASSERT_TRUE( CAssetPipelineOperations::IsJob( "convert_pack" ) && CAssetPipelineOperations::IsWrite( "manifest_edit" ) && CAssetPipelineOperations::IsKnown( "pack_list" ) );
+            ASSERT_TRUE( CAssetPipelineOperations::IsWrite( "rigedit_write" ) && CAssetPipelineOperations::IsWrite( "rigedit_remove" ) && CAssetPipelineOperations::IsKnown( "rigedit_write" ) );
+            ASSERT_TRUE( !CAssetPipelineOperations::IsJob( "rigedit_write" ) && !CAssetPipelineOperations::IsServiceJob( "rigedit_remove" ) );
             TAssetJobAction action = ASSETJOB_ACTION_PAUSE;
             ASSERT_TRUE( AssetJobActionFromString( "Retry", action ) && ASSETJOB_ACTION_RETRY == action && !AssetJobActionFromString( "jump", action ) );
         }

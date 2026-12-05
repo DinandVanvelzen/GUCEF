@@ -59,7 +59,7 @@ const char* JobNote = " Runs as a job: answers with the final result when it end
 /** The tools in the order of tools/list */
 const C::SEntry g_tools[] =
 {
-    // pack inspection (7.1)
+    // pack inspection
     { "pack_list", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "List converter packs",
       "Lists the converter packs (manifests) with their licence decision, whether their content may be shown (contentExposure), whether they can run through MCP, and their last run." },
     { "pack_get", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Get a converter pack",
@@ -80,7 +80,7 @@ const C::SEntry g_tools[] =
       "Whether the licence record of a pack (packId) or of a source (sourcePath) allows conversion and whether content may be shown, with the restrictions and the missing fields." },
     { "licence_draft_record", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Draft a licence record",
       "A draft licence record for the owner to review and save; the decisions (flags and restrictions) are left unset and listed. Writes nothing." },
-    // conversion (7.2)
+    // conversion
     { "convert_plan", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Plan a conversion",
       "What a conversion of the pack would do now, without doing it: the licence decision, counts per planned action and per asset the reason (a paged sample; the full plan is a resource)." },
     { "convert_pack", "convert", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, true, false, "Convert a pack",
@@ -101,10 +101,10 @@ const C::SEntry g_tools[] =
       "The jobs of the caller, newest first, filtered by state, kind or pack." },
     { "job_cancel", "convert", C::FAMILY_JOB, COM::MCP_TOOLEFFECT_ADDITIVE, true, false, "Cancel a job",
       "Asks a job to stop; assets that run finish, nothing more starts. The run can be resumed by starting it again." },
-    // visual verification (7.3)
+    // visual verification
     { "render_sheet", "read", C::FAMILY_RENDER, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Render contact sheets",
       "Contact sheets (front, side, top, three quarter) of up to 4 assets. Packs whose licence withholds content give no picture. Answers unsupported when the service has no renderer." },
-    // authoring (7.4)
+    // authoring
     { "manifest_propose", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Propose a manifest",
       "Looks at a source folder or archive and proposes a manifest (importer, globs, folders, cook targets) with notes. Writes nothing." },
     { "manifest_create", "author", C::FAMILY_PIPELINE_CHANGE, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Create a manifest",
@@ -115,9 +115,16 @@ const C::SEntry g_tools[] =
       "Writes the import settings override of an asset. Without apply: a preview with the diff, the effective settings and unknown keys. With apply and the changeToken: the write." },
     { "override_remove", "author", C::FAMILY_PIPELINE_CHANGE, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Remove an asset override",
       "Removes the import settings override of an asset (kept in the history). Preview first, then apply with the changeToken." },
+    { "rigedit_write", "author", C::FAMILY_PIPELINE_CHANGE, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Write the rig edits of an asset",
+      "Writes the rig edit document (format gucef.rigedit) of an asset beside its intermediate; the next conversion of the asset applies it. Without apply: a preview with the diff and the operations. With apply and the changeToken: the write." },
+    { "rigedit_remove", "author", C::FAMILY_PIPELINE_CHANGE, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Remove the rig edits of an asset",
+      "Removes the rig edit document of an asset (kept in the history); the next conversion of the asset is without rig edits. Preview first, then apply with the changeToken." },
+    // the clip harvest: the rig templates and clip candidates, read only; the tools decide nothing
+    { "harvest_templates", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Rig templates and clip candidates",
+      "The rig templates of the last clip harvest over the packs of the store (skeletons grouped by similarity, their profile and representative model) with their clip candidates: name, duration, loop, root motion, proposed tag, state (pending, accepted, rejected), tags and every source with its pack and licence. summary true leaves the candidates out; templateId gives one template. Sources whose licence forbids machine learning are left out for a learning caller." },
     { "material_map_suggest", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Suggest a shader property map",
       "Gathers the source materials of a shader from the sidecars and proposes a shaderPropertyMaps fragment for manifest_edit." },
-    // primary store (7.5)
+    // primary store
     { "store_search", "read", C::FAMILY_STORE_READ, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Search the primary store",
       "Searches the assets or packs of the primary store with facets. The enumerations come from the vocabulary of the store." },
     { "store_asset", "read", C::FAMILY_STORE_READ, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "An asset of the store",
@@ -148,7 +155,7 @@ const C::SEntry g_tools[] =
       "Ingests a pack folder or archive (a rooted path in a source or staging root) into the primary store." },
     { "store_ingest_resume", "store", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Resume an ingest",
       "Resumes an ingest that stopped." },
-    // online stores and transfers (7.6)
+    // online stores and transfers
     { "online_stores", "read", C::FAMILY_ONLINE, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Online stores",
       "The online stores the service knows and whether they are signed in." },
     { "online_library", "read", C::FAMILY_ONLINE, COM::MCP_TOOLEFFECT_READ_ONLY, true, true, "Library of an online store",
@@ -157,14 +164,14 @@ const C::SEntry g_tools[] =
       "The details of an item of an online store: formats and files, licence, categories and description (untrusted)." },
     { "transfer_queue", "read", C::FAMILY_ONLINE, COM::MCP_TOOLEFFECT_READ_ONLY, false, false, "Transfer queue",
       "The downloads, ingests and conversions of the service with their state and progress." },
-    // the library sync (library sync design 7.3): metadata only; a run that downloads is not started through these tools
+    // the library sync: metadata only; a run that downloads is not started through these tools
     { "sync_plan", "store", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, false, true, "Plan a library sync",
       "Plans the sync of the library of an online store with the profile the service keeps for it, without downloading anything: a dry run job that writes only the observations of the items. The result has the counts (missing, stale, current, unavailable), the estimate of the download and the free space of the library." },
     { "sync_status", "read", C::FAMILY_ONLINE, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "State of a library sync",
       "The state of a library sync or plan (by jobId, or the last one of a store by storeId): the job, the counts of the plan and the run, and a page of the lines of the plan (item, title, state, reason; titles are untrusted)." },
     { "sync_marks", "read", C::FAMILY_ONLINE, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Marks of a library sync",
       "The ignore and pin marks the user set on items of an online store, with their reasons (untrusted)." },
-    // the run-time settings of the service (remote service design 18): read only; a change is made by the user through the workbench or the admin command line
+    // the run-time settings of the service: read only; a change is made by the user through the workbench or the admin command line
     { "settings_get", "read", C::FAMILY_ONLINE, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Settings of the service",
       "The run-time settings of the asset store service (reprocessing, downloads, the service itself), per setting the key, group, type, range or choices, default, the value in effect, a value that applies after a restart, where the value comes from (site, overridden, default) and whether a change applies at once or after a restart; and whether clients may change settings. Read only: there is no tool that changes them, the user changes them in the workbench." },
     // reprocessing of a pack of the primary store (store pack ids "pk..."): the outputs are made again with the converter as it is now; the
@@ -680,6 +687,15 @@ CAssetToolCatalogue::BuildInputSchema( const CORE::CString& name, const CAssetVo
         AddWrite( schema );
     }
     else
+    if ( "rigedit_write" == name || "rigedit_remove" == name )
+    {
+        S::AddProperty( schema, "packId", PackId(), true );
+        S::AddProperty( schema, "assetPath", AssetPath(), true );
+        if ( "rigedit_write" == name )
+            S::AddProperty( schema, "document", LooseObject( "The rig edit document: format gucef.rigedit, version, asset, base, operations, weightSets" ), true );
+        AddWrite( schema );
+    }
+    else
     if ( "material_map_suggest" == name )
     {
         S::AddProperty( schema, "packId", PackId(), true );
@@ -808,6 +824,12 @@ CAssetToolCatalogue::BuildInputSchema( const CORE::CString& name, const CAssetVo
          "asset_regenerate_intermediate" == name || "pack_redownload_original" == name || "pack_reprocess" == name || "reprocess_rollback" == name )
     {
         AddReprocessInput( schema, name );
+    }
+    else
+    if ( "harvest_templates" == name )
+    {
+        S::AddProperty( schema, "templateId", S::String( 1, 64, "Only this template, with its candidates" ) );
+        S::AddProperty( schema, "summary", S::Boolean( "The templates without their candidates (counts only)", true, false ) );
     }
     // store_locations and online_stores take no arguments
     return schema;

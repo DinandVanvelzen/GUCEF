@@ -51,7 +51,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What the owner opens of the asset tools to MCP clients (section 12.2 of the asset tools design): the exposure file
+ *  What the owner opens of the asset tools to MCP clients: the exposure file
  *  "GUCEF.AssetTools.McpExposure", version 1, read strictly. Without a file, or with a file that does not read, the
  *  closed defaults apply: the read-only tools only.
  *

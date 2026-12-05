@@ -86,7 +86,12 @@ class CLocalAssetStoreService;
  *
  *  After a step that changed outputs the pack index of the pack is loaded again and the change journal says the pack changed.
  *  Every step writes an entry of the ingest history of the pack (origin "reprocess:<step>", the caller and the arguments in its
- *  policy): the audit. The result document has a summary for people, the counts before and after, the assets that improved or
+ *  policy): the audit.
+ *
+ *  A busy lock (timeout_exception) does not run the job again as a whole: a step that committed would be applied twice (the
+ *  kept previous generation lost, a rollback undone, an original downloaded again). The writes run again by themselves
+ *  (CAssetLockRetry): the commit of a regeneration or rollback (CAssetPackConversion), the load of the pack index after it
+ *  and the audit entry. The result document has a summary for people, the counts before and after, the assets that improved or
  *  regressed, the path of the report and whether a rollback is possible.
  */
 class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackReprocessJob
@@ -115,7 +120,7 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackReprocessJob
                                        CORE::CString& outcome, CORE::CString& message );
     TAssetStoreStatus Regenerate( const CORE::CString& packId, bool target, const CORE::CString::StringVector& globs, bool cook, CORE::CDataNode& node );
     TAssetStoreStatus RollbackOutputs( const CORE::CString& packId, CORE::CDataNode& node );
-    void ReloadIndex( const CORE::CString& packId );
+    TAssetStoreStatus ReloadIndex( const CORE::CString& packId, CORE::CString& message );
     void WriteHistory( const CORE::CString& packId, const CORE::CString& step, const CORE::CString& outcome, const CORE::CString& problems, Int64 startedAtMs );
     void Progress( UInt32 done, UInt32 total, const CORE::CString& text );
     bool IsCancelled( void ) const;

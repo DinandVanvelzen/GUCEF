@@ -51,7 +51,7 @@ namespace ASSETSTORE {
 typedef GUCEF::vector< CAssetKeyword > TAssetKeywordVector;
 
 /**
- *  Turns text into the keywords of the keyword index (section 7.2), the same way for what is indexed and for what is
+ *  Turns text into the keywords of the keyword index, the same way for what is indexed and for what is
  *  searched:
  *    - case folding, and accents removed from the Latin letters (é to e, ß to ss, æ to ae): text is UTF-8; letters of
  *      other scripts are kept as they are

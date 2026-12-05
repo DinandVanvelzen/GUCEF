@@ -135,7 +135,7 @@ namespace ASSETSTORETEST {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What a run of the equivalence suite of the asset store service works with (section 10.2 of the service design): the
+ *  What a run of the equivalence suite of the asset store service works with: the
  *  implementation under test. The suite prepares the configuration (the storage locations, the downloads, the converter
  *  hook) and asks the target to complete it with its database and to make the service. The in-process target makes a
  *  CLocalAssetStoreService through the factory of the module; a remote target makes a service of the server side over

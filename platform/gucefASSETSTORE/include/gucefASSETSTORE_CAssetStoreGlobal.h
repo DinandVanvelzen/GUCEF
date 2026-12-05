@@ -144,7 +144,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreGlobal
      *  The credential stores of the web session sign ins (CWebSessionAssetStoreProvider::ConfigureWebSignIn() uses them
      *  when it is given none), set by the application before the store plugins make their providers: the session store
      *  (a key file store, so a session is used again without the keyring code) and the store of saved credentials (the
-     *  keyring code store, section 12.2 of the design). Not owned, they must outlive the providers; GUCEF_NULL for none
+     *  keyring code store). Not owned, they must outlive the providers; GUCEF_NULL for none
      */
     void SetWebSignInStores( AUTH::ICredentialStore* sessionStore, AUTH::ICredentialStore* credentialStore );
     AUTH::ICredentialStore* GetWebSessionStore( void ) const;

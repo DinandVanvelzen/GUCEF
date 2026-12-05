@@ -58,8 +58,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The order in which the formats of an item are downloaded by the library sync (library sync design, section 4.3, with
- *  the decision of the owner that every format of an item is downloaded): the formats in the preference list first, in the
+ *  The order in which the formats of an item are downloaded by the library sync, which downloads
+ *  every format of an item: the formats in the preference list first, in the
  *  order of the list, then the formats outside of it in the order of the listing, the exports of game engines last. With
  *  onlyPreferred the formats outside the list are left out. A format matches an entry of the list by its id or its name,
  *  in any letter case. The default list is that of the workbench: gltf, glb, fbx, obj, usd.

@@ -53,8 +53,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A digest of the content of a file, SHA-1 or SHA-256, computed in one pass or in pieces. Stores give either (section
- *  4.4); the primary store identifies files by SHA-256 (section 8, step 2). Algorithms are named "sha1" and "sha256",
+ *  A digest of the content of a file, SHA-1 or SHA-256, computed in one pass or in pieces. Stores give either;
+ *  the primary store identifies files by SHA-256. Algorithms are named "sha1" and "sha256",
  *  digests are lower case hexadecimal.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetDigest

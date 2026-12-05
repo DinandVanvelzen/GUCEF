@@ -19,7 +19,7 @@
 #ifndef TESTCONVERSION_H
 #define TESTCONVERSION_H
 
-/** The conversion of packs of the primary store (section 7.4 of the design, step L4) with a fake converter, on the vfstables backend */
+/** The conversion of packs of the primary store with a fake converter, on the vfstables backend */
 void PerformConversionVfsTablesTests( void );
 
 /** The same on PostgreSQL, when GUCEF_TEST_POSTGRESQL names a test database; skipped with a notice otherwise */

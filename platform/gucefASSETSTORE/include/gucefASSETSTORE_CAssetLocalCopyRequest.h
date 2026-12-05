@@ -50,8 +50,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A copy of files of the asset store service to a folder of the client ("Download to folder", section 5.10 of the
- *  service design): a pack, assets with their file sets, or the result of an export.
+ *  A copy of files of the asset store service to a folder of the client ("Download to folder"):
+ *  a pack, assets with their file sets, or the result of an export.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLocalCopyRequest : public CORE::CIDataNodeSerializable
 {

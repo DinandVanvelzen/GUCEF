@@ -43,7 +43,7 @@ namespace ASSETSTORETEST {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A content analyser of models for the tests, in the place of the analysers of the converter that come later: the
+ *  A content analyser of models for the tests, in the place of the analysers of the converter: the
  *  test models are text such as "triangles=1200;vertices=900;rigged=1;animated=0;bones=40;animations=2", and an
  *  animation "length=2.5;fps=30". It can be told to fail the next analyses.
  */

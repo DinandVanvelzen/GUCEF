@@ -62,7 +62,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What an asset store service is and offers (section 4.2 of the service design, group Info): the implementation, its
+ *  What an asset store service is and offers (group Info): the implementation, its
  *  version, whether it runs in the process of the caller, its capabilities, the roles of the caller, the bounds of its
  *  lists, the catalogue revision, the state of the keyring, the storage locations with their state, the online stores, the
  *  policies of the sources, the converter and whether a renderer is attached.

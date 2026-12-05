@@ -58,7 +58,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The base of a store provider that signs in on the web site of its store (section 12.1 of the design): it answers
+ *  The base of a store provider that signs in on the web site of its store: it answers
  *  ASSETSTORE_SIGNIN_WEB_SESSION, owns the AUTH::CWebSessionSignIn of the store and keeps the session in a cookie jar for
  *  the HTTP requests of the plugin. A plugin derives from it, calls ConfigureWebSignIn() with its login script
  *  (loaded from its data folder) and implements the library operations of CIAssetStoreProvider with requests that

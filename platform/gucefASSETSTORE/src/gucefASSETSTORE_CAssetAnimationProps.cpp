@@ -49,6 +49,13 @@ CAssetAnimationProps::CAssetAnimationProps( void )
     , lengthSeconds( 0.0 )
     , frameRate( 0.0 )
     , skeleton()
+    , clipSpace()
+    , rigProfile()
+    , tags()
+    , loop( false )
+    , rootMotion()
+    , additive()
+    , sourceAssetId()
 {GUCEF_TRACE;
 
 }
@@ -81,6 +88,16 @@ CAssetAnimationProps::Serialize( CORE::CDataNode& domRootNode                   
     success = domRootNode.SetAttribute( "lengthSeconds", CORE::CVariant( lengthSeconds ) ) && success;
     success = domRootNode.SetAttribute( "frameRate", CORE::CVariant( frameRate ) ) && success;
     success = domRootNode.SetAttribute( "skeleton", skeleton ) && success;
+    if ( !clipSpace.IsNULLOrEmpty() )
+    {
+        success = domRootNode.SetAttribute( "clipSpace", clipSpace ) && success;
+        success = domRootNode.SetAttribute( "rigProfile", rigProfile ) && success;
+        success = domRootNode.SetValuesOfChildByName( "tags", tags ) && success;
+        success = domRootNode.SetAttribute( "loop", loop ) && success;
+        success = domRootNode.SetAttribute( "rootMotion", rootMotion ) && success;
+        success = domRootNode.SetAttribute( "additive", additive ) && success;
+        success = domRootNode.SetAttribute( "sourceAssetId", sourceAssetId ) && success;
+    }
     return success;
 }
 
@@ -96,6 +113,14 @@ CAssetAnimationProps::Deserialize( const CORE::CDataNode& domRootNode           
     lengthSeconds = domRootNode.GetAttributeValueOrChildValueByName( "lengthSeconds" ).AsFloat64( defaults.lengthSeconds, true );
     frameRate = domRootNode.GetAttributeValueOrChildValueByName( "frameRate" ).AsFloat64( defaults.frameRate, true );
     skeleton = domRootNode.GetAttributeValueOrChildValueByName( "skeleton" ).AsString( defaults.skeleton );
+    clipSpace = domRootNode.GetAttributeValueOrChildValueByName( "clipSpace" ).AsString( defaults.clipSpace );
+    rigProfile = domRootNode.GetAttributeValueOrChildValueByName( "rigProfile" ).AsString( defaults.rigProfile );
+    tags.clear();
+    domRootNode.GetValuesOfChildByName( "tags", tags );
+    loop = domRootNode.GetAttributeValueOrChildValueByName( "loop" ).AsBool( defaults.loop, true );
+    rootMotion = domRootNode.GetAttributeValueOrChildValueByName( "rootMotion" ).AsString( defaults.rootMotion );
+    additive = domRootNode.GetAttributeValueOrChildValueByName( "additive" ).AsString( defaults.additive );
+    sourceAssetId = domRootNode.GetAttributeValueOrChildValueByName( "sourceAssetId" ).AsString( defaults.sourceAssetId );
     return true;
 }
 

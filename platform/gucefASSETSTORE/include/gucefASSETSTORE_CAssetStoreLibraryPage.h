@@ -45,7 +45,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One page of the library of a store (section 4.2): the items, the cursor of the next page (empty on the last
+ *  One page of the library of a store: the items, the cursor of the next page (empty on the last
  *  page) and the total when the store tells. The result data of CIAssetStoreProvider::QueryLibraryAsync().
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreLibraryPage : public CORE::CIDataNodeSerializable

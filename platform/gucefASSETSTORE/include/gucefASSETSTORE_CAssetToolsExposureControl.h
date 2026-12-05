@@ -56,8 +56,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Holds the exposure of the asset tools that is in force and replaces it as a whole when the exposure file changes
- *  (section 11.4): CheckForChange() looks at the time and the size of the file and reads it again when either
+ *  Holds the exposure of the asset tools that is in force and replaces it as a whole when the exposure file changes:
+ *  CheckForChange() looks at the time and the size of the file and reads it again when either
  *  changed; Reload() reads it whatever they say. A file that does not read strictly puts the closed defaults in
  *  force, with the reason in GetState().problem and in the log. The file is read from the file system directly, not
  *  through the VFS. Thread safe: the state is copied out under a leaf lock.

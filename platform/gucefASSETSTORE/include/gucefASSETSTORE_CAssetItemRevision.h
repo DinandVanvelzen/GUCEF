@@ -54,7 +54,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The effective revision of a listed item (library sync design, section 2.5): one value per item, chosen by a fixed ladder
+ *  The effective revision of a listed item: one value per item, chosen by a fixed ladder
  *  of bases, tagged with its basis so that values of different bases are never compared with each other.
  *
  *  The ladder, first basis with a value wins: "ts" (changedAtMs of the item), "ver" (version), "rev" (revision), "fmt" (a

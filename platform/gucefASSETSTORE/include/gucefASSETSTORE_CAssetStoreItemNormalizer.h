@@ -45,7 +45,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The generic metadata normaliser of store items (section 7.2): title, seller, description, address and version
+ *  The generic metadata normaliser of store items: title, seller, description, address and version
  *  as the store gives them; every store category through the category map of the store (and its parents), the ones
  *  without a mapping listed as unmapped; the licence name, address, text and the restriction flags the store states,
  *  classified by the licence map; keywords from the title, the tags, the store categories, the seller and the

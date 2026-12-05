@@ -46,8 +46,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The writes of the converter pipeline as tools (section 7.4): manifest_create, manifest_edit, override_write,
- *  override_remove. A call without apply is a preview (RunPipelineQuery(): the diff, the digests and a single-use
+ *  The writes of the converter pipeline as tools: manifest_create, manifest_edit, override_write,
+ *  override_remove, rigedit_write, rigedit_remove. A call without apply is a preview (RunPipelineQuery(): the diff, the digests and a single-use
  *  change token bound to the principal, the target and the arguments, made and kept by the converter hook). A call with
  *  apply and the change token writes (ApplyPipelineChange()), after:
  *

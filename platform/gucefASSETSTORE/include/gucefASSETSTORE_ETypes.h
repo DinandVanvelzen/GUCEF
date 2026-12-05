@@ -88,7 +88,7 @@ enum EAssetStoreStatus
 };
 typedef enum EAssetStoreStatus TAssetStoreStatus;
 
-/** The states of a download job (section 4.4 of the design) */
+/** The states of a download job */
 enum EAssetDownloadJobState
 {
     ASSETDOWNLOAD_STATE_QUEUED = 0  ,
@@ -127,7 +127,7 @@ enum EAssetDuplicatePolicy
 };
 typedef enum EAssetDuplicatePolicy TAssetDuplicatePolicy;
 
-/** The steps of the ingest pipeline in their order (section 8 of the design) */
+/** The steps of the ingest pipeline in their order */
 enum EAssetIngestStep
 {
     ASSETINGEST_STEP_NONE = 0   ,
@@ -156,7 +156,7 @@ enum EAssetPackState
 };
 typedef enum EAssetPackState TAssetPackState;
 
-/** How a store signs in: not at all, through a provider of gucefAUTH, or through its web site (section 12.1 of the design) */
+/** How a store signs in: not at all, through a provider of gucefAUTH, or through its web site */
 enum EAssetStoreSignInKind
 {
     ASSETSTORE_SIGNIN_NONE = 0          ,
@@ -165,7 +165,7 @@ enum EAssetStoreSignInKind
 };
 typedef enum EAssetStoreSignInKind TAssetStoreSignInKind;
 
-/** Where the sign in of a store stands, as the service lists it (the remote design, section 5.7) */
+/** Where the sign in of a store stands, as the service lists it */
 enum EAssetStoreSignInState
 {
     ASSETSTORE_SIGNINSTATE_SIGNED_OUT = 0   ,   /**< no session: never signed in, signed out, or a sign in that cannot be done here (the message says why) */
@@ -193,7 +193,7 @@ using WEB::WEBELEMENT_STATE_ABSENT;
 using WEB::WEBELEMENT_STATE_PRESENT;
 using WEB::WEBELEMENT_STATE_VISIBLE;
 
-/** The states of a job of the asset store service: a download, an ingest, a conversion, a pipeline run, ... (section 4.3 of the service design) */
+/** The states of a job of the asset store service: a download, an ingest, a conversion, a pipeline run, ... */
 enum EAssetJobState
 {
     ASSETJOB_STATE_QUEUED = 0   ,   /**< waiting for its turn */

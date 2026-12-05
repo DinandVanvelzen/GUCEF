@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Checks of the names of files that come from a store or from a pack (section 4.4): a name may hold folders, but it
+ *  Checks of the names of files that come from a store or from a pack: a name may hold folders, but it
  *  must stay inside the folder it is written to and be usable on every platform. Refused are: an empty name, absolute
  *  paths, drive letters and other colons, the parts "." and "..", empty parts, control characters, the characters
  *  < > " | ? *, parts that end in a dot or a space, the device names of Windows (CON, PRN, AUX, NUL, COM0..9, LPT0..9,

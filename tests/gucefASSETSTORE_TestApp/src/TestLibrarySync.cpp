@@ -1284,7 +1284,7 @@ RunLibrarySyncStoreSuite( SSyncFixture& fixture )
 
             store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
-            ASSERT_TRUE( CAssetCatalogue::CurrentSchemaVersion == store.GetCatalogue().GetSchemaVersion() && 7 == CAssetCatalogue::CurrentSchemaVersion && CAssetCatalogue::CurrentSchemaVersion == CountSyncRows( store, "schema_version" ) );
+            ASSERT_TRUE( CAssetCatalogue::CurrentSchemaVersion == store.GetCatalogue().GetSchemaVersion() && 8 == CAssetCatalogue::CurrentSchemaVersion && CAssetCatalogue::CurrentSchemaVersion == CountSyncRows( store, "schema_version" ) );
             ASSERT_TRUE( sync.IsAvailable() && sync.IsDetailsCacheAvailable() && 0 == CountSyncRows( store, "sync_item_details" ) );
             TAssetSyncMarkVector marks;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == sync.GetMarks( "libstore", marks ) && 1 == marks.size() && CAssetSyncMark::Pin == marks[ 0 ].mark && 11 == marks[ 0 ].markedMs );
@@ -2421,7 +2421,7 @@ MarksText( CIAssetStoreService& service )
 }
 
 /**
- *  The library sync over the remote path (library sync design, test group 12): the four Sync operations, the plan and the run
+ *  The library sync over the remote path: the four Sync operations, the plan and the run
  *  as the pipeline job "sync-library", through a remote client of the owner, compared with the local service of the server
  *  side; the roles of the host; the profile and the marks over a restart of the service
  */
@@ -2785,7 +2785,7 @@ SyncItemIds( UInt32 first, UInt32 last )
 }
 
 /**
- *  Restart in the middle of a sync (library sync design, test group 8), the control of a sync (pause, resume) and the wait for
+ *  Restart in the middle of a sync, the control of a sync (pause, resume) and the wait for
  *  a sign in: the service is ended while a run lists, while downloads are in flight, without its work list file and while it
  *  is paused; a new service on the same state folder and catalogue takes the job up under its id and ends it with the same
  *  packs as an uninterrupted run, nothing downloaded twice
@@ -3105,7 +3105,7 @@ PumpUntilStateText( CIAssetStoreService& service, const CString& jobId, const CS
 }
 
 /**
- *  Where downloads are staged and the space rules (owner decision: the library location is where everything ends up; a local
+ *  Where downloads are staged and the space rules (the library location is where everything ends up; a local
  *  scratch staging area is a preference only; the space that counts is that of the library volume; an unreadable volume admits):
  *  the scratch area used when it has room, a scratch area that cannot be made or is too small sends the download to the library
  *  staging, an unknown library volume admits, a full library volume makes a sync wait and refuses a manual download
@@ -3194,6 +3194,9 @@ RunLibrarySyncDiskSuite( SSyncFixture& fixture )
                     CAssetStoreServiceConfig blocked = config;
                     blocked.primaryStore.scratchStagingPath = CombinePath( blocker, "scratch" );
                     ASSERT_TRUE( process.Start( blocked ) );
+                    // without a state directory the profile ends with the process: the default one keeps a reserve that a small volume of the temp folder cannot give
+                    CAssetServiceResult setBlocked;
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, MakeSyncTestProfile(), setBlocked ) );
                     AddSyncItem( library.server, 32, 1, 1700000032000LL, 0, true );
                     CStagingRecorder staging( *process.local->GetDownloadManager() );
                     CAssetJobEntry job;
@@ -3203,7 +3206,8 @@ RunLibrarySyncDiskSuite( SSyncFixture& fixture )
                     ASSERT_TRUE( 15 == CountStorePacks( *process.store ) );
                     process.Stop();
                     started = process.Start( config );
-                    ASSERT_TRUE( started );
+                    CAssetServiceResult setAgain;
+                    ASSERT_TRUE( started && ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, MakeSyncTestProfile(), setAgain ) );
                 }
             }
             catch ( ... )
@@ -3369,7 +3373,7 @@ HasScheduleJob( CLocalAssetStoreService& service, const CString& storeId )
 }
 
 /**
- *  The scheduled sync (library sync design, step S10): a profile with a schedule registers the job sync-library.<store> with
+ *  The scheduled sync: a profile with a schedule registers the job sync-library.<store> with
  *  the job scheduler of the service, a run of that job starts a sync with the profile of the store, the end of the sync is a
  *  notice of the service; without a schedule there is no scheduler, and the schedule comes back after a restart
  */
@@ -3587,7 +3591,7 @@ PlanText( const CAssetServiceDocument& result, const char* name )
 }
 
 /**
- *  The reuse of a plan (library sync design, section 13.21): a plan is kept by the service and a start uses it instead of listing;
+ *  The reuse of a plan: a plan is kept by the service and a start uses it instead of listing;
  *  the details of the items are cached in the catalogue and asked again only when the entry of an item changed or they are old;
  *  both survive a restart of the service. The listing of the fake store has no formats, so every item needs its details
  */

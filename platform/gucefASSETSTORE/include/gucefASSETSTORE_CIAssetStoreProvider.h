@@ -99,7 +99,7 @@ class CIAssetStoreInteractiveSignIn;
 class CAssetStoreSignInContext;
 
 /**
- *  A store of assets (section 4.1 of the design): its identity, the sign in it needs, its library, the details of an
+ *  A store of assets: its identity, the sign in it needs, its library, the details of an
  *  item and the plan of a download. Implemented by a store plugin, which registers a concrete factory under the id of
  *  the store in CAssetStoreGlobal::GetProviderFactory() when it loads; CAssetStoreRegistry makes the providers. The
  *  primary store is a provider as well, so the library of every store is browsed the same way.
@@ -153,7 +153,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreProvider : public CORE::CTSGNotifi
     virtual CORE::CString GetAuthProviderName( void ) const;
 
     /**
-     *  How the store signs in (section 12.1 of the design). By default ASSETSTORE_SIGNIN_AUTH_PROVIDER when
+     *  How the store signs in. By default ASSETSTORE_SIGNIN_AUTH_PROVIDER when
      *  GetAuthProviderName() names a provider, else ASSETSTORE_SIGNIN_NONE. A store that signs in on its web site
      *  answers ASSETSTORE_SIGNIN_WEB_SESSION and gives its sign in with GetWebSessionSignIn()
      *  (CWebSessionAssetStoreProvider does both)
@@ -241,7 +241,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreProvider : public CORE::CTSGNotifi
      */
     virtual void AllowLargeDownload( const CORE::CString& itemId );
 
-    /** The normaliser of the metadata of the items of the store (section 7.2); GUCEF_NULL by default: the generic one is used */
+    /** The normaliser of the metadata of the items of the store; GUCEF_NULL by default: the generic one is used */
     virtual CIAssetMetadataNormalizer* GetMetadataNormalizer( void );
 
     /** For stores that do not deliver plain files; GUCEF_NULL by default: transfers are plain HTTP(S) downloads */

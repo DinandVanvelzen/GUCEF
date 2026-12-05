@@ -50,7 +50,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
-  *  Where the files of a pack are on disk, the one place that knows (section 8 of the design). Inside a storage
+  *  Where the files of a pack are on disk, the one place that knows. Inside a storage
  *  location the pack has three areas, each with the folder of the pack below it:
  *
  *    <location>/original/<pack folder>/...          the files of the pack as ingested
@@ -92,6 +92,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
     static const CORE::CString StagingArea;             /**< "staging" */
     static const CORE::CString GenerationsArea;         /**< "generations": the previous generation of the regenerated outputs of a pack (CAssetPackGenerations), not one of the three areas */
     static const CORE::CString RootPathMarker;          /**< "layout2:" */
+    static const CORE::CString RigEditSuffix;           /**< ".rigedit.json": the rig edit document of an asset, an authored input of the intermediate area */
+    static const CORE::CString RigTemplatesFileName;    /**< "rig-templates.json": the rig templates and clip candidates of the clip harvest, in the intermediate area of the default location beside the pack folders */
+    static const CORE::CString RigTemplateDecisionsFileName; /**< "rig-templates.decisions.json": the decisions on the clip candidates (accepted, rejected, tags), beside the rig templates */
+    static const CORE::CString LibraryClipsFolderName;  /**< "clips": the folder of the clips of the library (accepted candidates), "clips/<profile>/<tag path>/<name>.gucanim", in the intermediate area of the default location */
 
     // naming of the pack folder
 
@@ -132,6 +136,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
      *  "<intermediate>/.cache/<asset path>.cache.json" that holds the digest of the member bytes the output was made from.
      */
     static void GetArchiveFilesOfAssetPath( const CORE::CString& assetPath, CORE::CString::StringVector& archiveFiles );
+
+    /**
+     *  Whether a file of the intermediate area is an authored input: a file people write there by hand or through the tools
+     *  (the rig edit document of an asset, "<asset path without extension>.rigedit.json"), not one a conversion makes. Authored
+     *  inputs are carried into the new intermediate of a regeneration and never deleted by a conversion; the list may grow.
+     */
+    static bool IsAuthoredInput( const CORE::CString& path );
 
     /** The root path to store in the pack record for a folder of version 2 */
     static CORE::CString MakeRootPath( const CORE::CString& packFolder );
@@ -179,6 +190,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
 
     /** The folder to show for the pack: the folder of the pack in layout 1, the original folder of the pack in layout 2 */
     CORE::CString GetBrowseFolder( const CORE::CString& locationRoot ) const;
+
+    /** The VFS paths of the documents of the clip harvest and of the folder of the library clips in a location: below its intermediate area */
+    static CORE::CString GetRigTemplatesPath( const CORE::CString& locationRoot );
+    static CORE::CString GetRigTemplateDecisionsPath( const CORE::CString& locationRoot );
+    static CORE::CString GetLibraryClipsFolder( const CORE::CString& locationRoot );
 
     /** The VFS path of the pack index document of the pack */
     CORE::CString GetPackIndexPath( const CORE::CString& locationRoot, const CORE::CString& profile ) const;

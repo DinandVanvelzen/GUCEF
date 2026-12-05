@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One file of a format of a store item (section 4.2 of the design): what the store says about it before it is
+ *  One file of a format of a store item: what the store says about it before it is
  *  downloaded. The name is the name the store gives, which can hold folders ("Textures/T_Wall_D.png"); it is checked
  *  with CAssetStoreSafeNames before anything is written.
  *

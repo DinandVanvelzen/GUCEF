@@ -56,7 +56,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The task data of a scheduled run of the library sync of a store (library sync design, section 6.4): the payload of the
+ *  The task data of a scheduled run of the library sync of a store: the payload of the
  *  job "sync-library.<store>" of the job scheduler of a service. 'serviceKey' names the service in this process the run
  *  belongs to (CLocalAssetStoreService::GetScheduleKey()), 'storeId' the store.
  */

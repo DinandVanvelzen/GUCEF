@@ -143,6 +143,21 @@
 #define DBPLUGIN_POSTGRESQL_CPOSTGRESQLSETTINGS_H
 #endif /* DBPLUGIN_POSTGRESQL_CPOSTGRESQLSETTINGS_H ? */
 
+#ifndef GUCEF_CORE_CTASKCONSUMER_H
+#include "gucefCORE_CTaskConsumer.h"
+#define GUCEF_CORE_CTASKCONSUMER_H
+#endif /* GUCEF_CORE_CTASKCONSUMER_H ? */
+
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
 #ifndef TESTASSETSTORESUPPORT_H
 #include "TestAssetStoreSupport.h"
 #define TESTASSETSTORESUPPORT_H
@@ -2195,6 +2210,507 @@ RunRemoteTests( SScanFixture& fixture )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  A task of the task manager that takes a lock and holds it until it is told to let go: another thread that stalls while
+ *  it holds a lock the scan needs (a main thread that is busy for a minute, a long write)
+ */
+class CLockHolderTask : public CTaskConsumer
+{
+    public:
+
+    static const CString TaskType;
+
+    explicit CLockHolderTask( MT::CMutex& heldLock )
+        : CTaskConsumer()
+        , m_heldLock( heldLock )
+        , m_stateLock()
+        , m_holding( false )
+        , m_release( false )
+        , m_ended( false )
+    {
+    }
+
+    virtual ~CLockHolderTask() GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return TaskType; }
+    virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE { return TaskType; }
+
+    virtual bool OnTaskCycle( CTaskPtr task ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        bool holding = false;
+        bool release = false;
+        {
+            MT::CScopeMutex lock( m_stateLock );
+            holding = m_holding;
+            release = m_release;
+        }
+        if ( !holding && !release )
+        {
+            m_heldLock.Lock( GUCEF_MT_INFINITE_LOCK_TIMEOUT );
+            MT::CScopeMutex lock( m_stateLock );
+            m_holding = true;
+            return false;
+        }
+        if ( release )
+            return true;                // let go of in OnTaskEnded(), on this thread
+        RequestTaskCycleDelayInMs( 2 );
+        return false;
+    }
+
+    virtual void OnTaskEnded( CTaskPtr task, bool wasForced ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        {
+            MT::CScopeMutex lock( m_stateLock );
+            if ( m_holding )
+                m_heldLock.Unlock();
+            m_holding = false;
+            m_ended = true;
+        }
+        CTaskConsumer::OnTaskEnded( task, wasForced );
+    }
+
+    bool IsHolding( void ) const { MT::CScopeMutex lock( m_stateLock ); return m_holding; }
+    bool HasEnded( void ) const { MT::CScopeMutex lock( m_stateLock ); return m_ended; }
+    void Release( void ) { MT::CScopeMutex lock( m_stateLock ); m_release = true; }
+
+    private:
+
+    MT::CMutex& m_heldLock;
+    MT::CMutex m_stateLock;
+    bool m_holding;
+    bool m_release;
+    bool m_ended;
+};
+
+const CString CLockHolderTask::TaskType = "AssetStoreTestLockHolder";
+
+typedef CTSharedPtr< CLockHolderTask, MT::CMutex > TLockHolderTaskPtr;
+
+/** Starts a task that holds the lock; true once it holds it */
+bool
+StartLockHolder( MT::CMutex& heldLock, TLockHolderTaskPtr& holder )
+{
+    ThreadPoolPtr pool = CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( "AssetStoreScanLockHolder" );
+    if ( pool.IsNULL() )
+        return false;
+    holder = TLockHolderTaskPtr( GUCEF_NEW CLockHolderTask( heldLock ) );
+    if ( pool->StartTaskWithConsumer( holder ).HasNoFuture() )
+        return false;
+    for ( UInt32 waited=0; waited<20000 && !holder->IsHolding(); waited+=2 )
+        MT::ThreadDelay( 2 );
+    return holder->IsHolding();
+}
+
+/** Lets go of the lock and waits for the task to end */
+bool
+StopLockHolder( TLockHolderTaskPtr& holder )
+{
+    if ( holder.IsNULL() )
+        return true;
+    holder->Release();
+    for ( UInt32 waited=0; waited<20000 && !holder->HasEnded(); waited+=2 )
+        MT::ThreadDelay( 2 );
+    return holder->HasEnded();
+}
+
+/** Waits, pumping, until the job says it waits for a busy lock or ends */
+bool
+WaitForLockRetry( CIAssetStoreService& service, const CString& jobId, CAssetJobEntry& job )
+{
+    for ( UInt32 waited=0; waited<30000; waited+=5 )
+    {
+        if ( ASSETSTORE_STATUS_OK == service.GetJob( jobId, job ) && ( job.IsEnded() || job.message.HasSubstr( "runs again" ) >= 0 ) )
+            return !job.IsEnded();
+        PumpFor( 5 );
+    }
+    return false;
+}
+
+/**
+ *  A converter that has jobs of the pipeline and stalls in them: an operation waits a short while for a lock that a test
+ *  holds. Its index build can have the index lock of the store taken, once, so that the write after it stalls
+ */
+class CStallingConverterHook : public CTestConverterHook
+{
+    public:
+
+    CStallingConverterHook( void )
+        : CTestConverterHook()
+        , operationLock()
+        , operationCalls( 0 )
+        , lockToTake( GUCEF_NULL )
+        , holder()
+        , taken( false )
+    {
+    }
+
+    virtual bool SupportsPipelineOperation( const CString& operation ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        return CAssetPipelineOperations::ConvertPack == operation || CAssetPipelineOperations::ConvertFile == operation;
+    }
+
+    virtual TAssetStoreStatus RunPipelineOperation( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, CAssetServiceDocument& result ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++operationCalls;
+        MT::CScopeMutex lock( operationLock, 50 );
+        result.message = "the operation ran";
+        return ASSETSTORE_STATUS_OK;
+    }
+
+    virtual TAssetStoreStatus BuildPackIndex( const CAssetPackIndexRequest& request, CAssetPackIndexOutcome& outcome ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        const TAssetStoreStatus status = CTestConverterHook::BuildPackIndex( request, outcome );
+        if ( GUCEF_NULL != lockToTake && !taken )
+            taken = StartLockHolder( *lockToTake, holder );
+        return status;
+    }
+
+    MT::CMutex operationLock;
+    UInt32 operationCalls;
+    MT::CMutex* lockToTake;     /**< GUCEF_NULL: the index build takes no lock */
+    TLockHolderTaskPtr holder;
+    bool taken;
+};
+
+CAssetPipelineRequest
+IndexRequest( const CString& packId, const char* argument )
+{
+    CAssetPipelineRequest request;
+    request.operation = CAssetPipelineOperations::IndexPack;
+    request.packId = packId;
+    if ( GUCEF_NULL != argument )
+        request.arguments.SetAttribute( argument, true );
+    return request;
+}
+
+CAssetPipelineRequest
+ReprocessJobRequest( const CString& operation, const CString& packId )
+{
+    CAssetReprocessRequest spec;
+    spec.operation = operation;
+    spec.packId = packId;
+    CAssetPipelineRequest request;
+    spec.ToRequest( request );
+    return request;
+}
+
+/** Starts the job while the lock is held, sees it wait to run again, lets go of the lock and waits for its end */
+bool
+RunThroughStall( CIAssetStoreService& service, const CAssetPipelineRequest& request, MT::CMutex& heldLock, CAssetJobEntry& job )
+{
+    TLockHolderTaskPtr holder;
+    if ( !StartLockHolder( heldLock, holder ) )
+        return false;
+    CAssetServiceResult started;
+    const bool queued = ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, request, started );
+    const bool waits = queued && WaitForLockRetry( service, started.id, job );
+    if ( !StopLockHolder( holder ) || !waits )
+        return false;
+    return WaitForJob( service, started.id, job, 30000 );
+}
+
+/** Starts the job while the lock is held and waits for its end, then lets go of the lock */
+bool
+RunIntoStall( CIAssetStoreService& service, const CAssetPipelineRequest& request, MT::CMutex& heldLock, CAssetJobEntry& job )
+{
+    TLockHolderTaskPtr holder;
+    if ( !StartLockHolder( heldLock, holder ) )
+        return false;
+    CAssetServiceResult started;
+    const bool queued = ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, request, started );
+    const bool ended = queued && WaitForJob( service, started.id, job, 30000 );
+    return StopLockHolder( holder ) && ended;
+}
+
+void
+RunLockStallTests( SScanFixture& fixture )
+{
+    const CString area = "stall";
+    const CString root = fixture.base + "/" + area;
+    const CString directory = MountFreshDirectory( fixture.label + "_" + area, root );
+    CStallingConverterHook hook;
+    hook.SetIndexMode( CTestConverterHook::INDEX_BUILD );
+    CAssetStoreServiceConfig config = MakeScanConfig( fixture, area, hook );
+    config.scan.lockWaitMs = 100;           // the wait of the test: a lock held for longer is a stall
+    config.scan.lockRetries = 3;
+    config.scan.lockRetryDelayMs = 200;
+    CString error;
+    TAssetStoreServicePtr servicePtr = CAssetStoreGlobal::Instance()->CreateService( config, error );
+    const bool opened = !servicePtr.IsNULL() && ASSETSTORE_STATUS_OK == servicePtr->Open();
+    CString packId;
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: the service of the cases opens and a first scan registers the pack" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( opened );
+            if ( opened )
+            {
+                WriteText( root + "/original/V/Held/probe_Held.fbx", "triangles=1;vertices=3" );
+                CAssetServiceResult started;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == servicePtr->StartPipelineJob( CString::Empty, ScanRequest(), started ) );
+                CAssetJobEntry job;
+                ASSERT_TRUE( WaitForJob( *servicePtr, started.id, job ) && ASSETJOB_STATE_DONE == job.state );
+                packId = PackOfFolder( *static_cast< CLocalAssetStoreService& >( *servicePtr ).GetPrimaryStore(), "V/Held" ).packId;
+                ASSERT_TRUE( !packId.IsNULLOrEmpty() );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+    if ( !opened || packId.IsNULLOrEmpty() )
+    {
+        if ( opened )
+            servicePtr->Close();
+        UnmountDirectory( fixture.label + "_" + area );
+        return;
+    }
+    CIAssetStoreService& service = *servicePtr;
+    CLocalAssetStoreService& local = static_cast< CLocalAssetStoreService& >( service );
+    CPrimaryAssetStore& store = *local.GetPrimaryStore();
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: a lock that another thread holds for longer than the wait of the scan delays the scan job: it pauses, says so, runs again and finishes once the lock is let go of" ).C_String() )
+        TLockHolderTaskPtr holder;
+        try
+        {
+            ForgetScanRows( store );            // the scan takes the record of the files again, under the index lock
+            ASSERT_TRUE( StartLockHolder( store.GetIndexLock(), holder ) );
+            CAssetServiceResult started;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, ScanRequest(), started ) );
+            CAssetJobEntry job;
+            const bool waits = WaitForLockRetry( service, started.id, job );
+            ASSERT_TRUE( StopLockHolder( holder ) );
+            ASSERT_TRUE( waits );
+            ASSERT_TRUE( WaitForJob( service, started.id, job ) && ASSETJOB_STATE_DONE == job.state );
+            CAssetServiceDocument result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetJobResult( started.id, CString::Empty, CString::Empty, 0, result ) );
+            ASSERT_TRUE( 0 == ResultCount( result, "failed" ) );
+            CAssetCatalogue::TRowVector rows;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCatalogue().SelectAll( "pack_scans", rows ) && !rows.empty() );
+        }
+        catch ( ... )
+        {
+            StopLockHolder( holder );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: a lock that stays busy ends the scan job after the bounded runs again, with a message; the pack the scan held is let go of, so a job of the pack runs" ).C_String() )
+        TLockHolderTaskPtr holder;
+        try
+        {
+            ForgetScanRows( store );
+            ASSERT_TRUE( StartLockHolder( store.GetIndexLock(), holder ) );
+            CAssetServiceResult started;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, ScanRequest(), started ) );
+            CAssetJobEntry job;
+            const bool ended = WaitForJob( service, started.id, job );
+            ASSERT_TRUE( StopLockHolder( holder ) );
+            ASSERT_TRUE( ended && ASSETJOB_STATE_FAILED == job.state && job.message.HasSubstr( "stayed busy" ) >= 0 );
+
+            CAssetReprocessRequest spec;
+            spec.operation = CAssetPipelineOperations::PackRegenerateIntermediate;
+            spec.packId = packId;
+            CAssetPipelineRequest request;
+            spec.ToRequest( request );
+            CAssetServiceResult reprocess;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, request, reprocess ) );
+            ASSERT_TRUE( WaitForJob( service, reprocess.id, job, 30000 ) && ASSETJOB_STATE_DONE == job.state );
+        }
+        catch ( ... )
+        {
+            StopLockHolder( holder );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: a scan job that waits to run again after a busy lock can be cancelled" ).C_String() )
+        TLockHolderTaskPtr holder;
+        try
+        {
+            ForgetScanRows( store );
+            ASSERT_TRUE( StartLockHolder( store.GetIndexLock(), holder ) );
+            CAssetServiceResult started;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, ScanRequest(), started ) );
+            CAssetJobEntry job;
+            const bool waits = WaitForLockRetry( service, started.id, job );
+            CAssetServiceResult control;
+            const TAssetStoreStatus cancel = service.ControlJob( CString::Empty, started.id, ASSETJOB_ACTION_CANCEL, control );
+            const bool ended = WaitForJob( service, started.id, job );
+            ASSERT_TRUE( StopLockHolder( holder ) );
+            ASSERT_TRUE( waits && ASSETSTORE_STATUS_OK == cancel );
+            ASSERT_TRUE( ended && ASSETJOB_STATE_CANCELLED == job.state );
+        }
+        catch ( ... )
+        {
+            StopLockHolder( holder );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: an index job waits out a busy lock and finishes, for one pack and for the packs of the storage; a lock that stays busy ends it with a message" ).C_String() )
+        try
+        {
+            CAssetJobEntry job;
+            ASSERT_TRUE( RunThroughStall( service, IndexRequest( packId, GUCEF_NULL ), store.GetIndexLock(), job ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( RunThroughStall( service, IndexRequest( CString::Empty, "missing" ), store.GetIndexLock(), job ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( RunThroughStall( service, IndexRequest( CString::Empty, "fromStorage" ), store.GetIndexLock(), job ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( RunIntoStall( service, IndexRequest( packId, GUCEF_NULL ), store.GetIndexLock(), job ) );
+            ASSERT_TRUE( ASSETJOB_STATE_FAILED == job.state && job.message.HasSubstr( "stayed busy" ) >= 0 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: a reindex that adds members of archive files waits out a busy lock, before and after the members are written: they are added once and counted once" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( LoadZipPlugin() );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            vfs.CreateDir( root + "/original/V/Zipped" );
+            vfs.CreateDir( root + "/scratch" );
+            ASSERT_TRUE( MakeNestedZip( directory + "/original/V/Zipped/Outer.zip", directory + "/scratch" ) );
+            CAssetServiceResult started;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, ScanRequest(), started ) );
+            CAssetJobEntry job;
+            ASSERT_TRUE( WaitForJob( service, started.id, job ) && ASSETJOB_STATE_DONE == job.state );
+            const CString zipped = PackOfFolder( store, "V/Zipped" ).packId;
+            TAssetRecordVector assets;
+            ASSERT_TRUE( !zipped.IsNULLOrEmpty() && ASSETSTORE_STATUS_OK == store.GetAssets( zipped, assets ) );
+            const size_t all = assets.size();
+            for ( UInt32 pass=0; pass<2; ++pass )
+            {
+                UInt32 forgotten = 0;
+                ASSERT_TRUE( ForgetNestedMembers( store, zipped, forgotten ) && 2 == forgotten );
+                if ( 0 == pass )
+                {
+                    // the lock is busy as the members are written
+                    ASSERT_TRUE( RunThroughStall( service, IndexRequest( zipped, "reindex" ), store.GetIndexLock(), job ) );
+                }
+                else
+                {
+                    // the lock turns busy while the index is made, after the members are written
+                    hook.lockToTake = &store.GetIndexLock();
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, IndexRequest( zipped, "reindex" ), started ) );
+                    const bool waits = WaitForLockRetry( service, started.id, job );
+                    hook.lockToTake = GUCEF_NULL;
+                    ASSERT_TRUE( StopLockHolder( hook.holder ) );
+                    ASSERT_TRUE( hook.taken && waits && WaitForJob( service, started.id, job, 30000 ) );
+                }
+                ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state );
+                CAssetServiceDocument result;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetJobResult( job.jobId, CString::Empty, CString::Empty, 0, result ) );
+                ASSERT_TRUE( 2 == result.document.GetAttributeValueOrChildValueByName( "assetsAdded" ).AsUInt32( 0, true ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( zipped, assets ) && all == assets.size() );
+            }
+        }
+        catch ( ... )
+        {
+            hook.lockToTake = GUCEF_NULL;
+            StopLockHolder( hook.holder );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: the commit of a regeneration and of a rollback waits out a busy lock without converting again: one generation is replaced, the authored inputs stay; a lock that stays busy leaves the outputs as they were" ).C_String() )
+        try
+        {
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            const CPackStorageLayout layout( PackOfId( store, packId ).rootPath );
+            const CString locationRoot = store.GetLocationRoot( PackOfId( store, packId ).locationId );
+            const CString intermediate = layout.GetIntermediateFolder( locationRoot, CString::Empty );
+            const CString generations = layout.GetGenerationsFolder( locationRoot );
+            const CAssetPipelineRequest regenerate = ReprocessJobRequest( CAssetPipelineOperations::PackRegenerateIntermediate, packId );
+            const CString output = "/probe_Held.gltf";
+            const CString rigEdit = "{ \"format\": \"gucef.rigedit\", \"version\": 1, \"operations\": [] }";
+            CAssetJobEntry job;
+            CAssetServiceResult started;
+            hook.SetVersion( 5 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, regenerate, started ) );
+            ASSERT_TRUE( WaitForJob( service, started.id, job, 30000 ) && ASSETJOB_STATE_DONE == job.state );
+            const CString five = ReadText( intermediate + output );
+            ASSERT_TRUE( !five.IsNULLOrEmpty() && WriteText( intermediate + "/probe_Held.rigedit.json", rigEdit ) );
+
+            hook.SetVersion( 6 );
+            const UInt32 calls = hook.GetCallCount();
+            ASSERT_TRUE( RunThroughStall( service, regenerate, store.GetIndexLock(), job ) && ASSETJOB_STATE_DONE == job.state );
+            const CString six = ReadText( intermediate + output );
+            ASSERT_TRUE( calls + 1 == hook.GetCallCount() );
+            ASSERT_TRUE( six != five && five == ReadText( generations + "/previous/intermediate" + output ) );
+            ASSERT_TRUE( rigEdit == ReadText( intermediate + "/probe_Held.rigedit.json" ) && !vfs.FileExists( generations + "/swap.json" ) );
+
+            ASSERT_TRUE( RunThroughStall( service, ReprocessJobRequest( CAssetPipelineOperations::ReprocessRollback, packId ), store.GetIndexLock(), job ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( five == ReadText( intermediate + output ) && six == ReadText( generations + "/previous/intermediate" + output ) );
+
+            hook.SetVersion( 7 );
+            ASSERT_TRUE( RunIntoStall( service, regenerate, store.GetIndexLock(), job ) );
+            ASSERT_TRUE( ASSETJOB_STATE_FAILED == job.state && job.message.HasSubstr( "stayed busy" ) >= 0 );
+            ASSERT_TRUE( five == ReadText( intermediate + output ) && six == ReadText( generations + "/previous/intermediate" + output ) );
+            ASSERT_TRUE( rigEdit == ReadText( intermediate + "/probe_Held.rigedit.json" ) && !vfs.FileExists( generations + "/swap.json" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: a job of the converter runs again after a busy lock; convert_file without a jobKey does not and says why" ).C_String() )
+        try
+        {
+            CAssetPipelineRequest convert;
+            convert.operation = CAssetPipelineOperations::ConvertPack;
+            convert.packId = packId;
+            CAssetJobEntry job;
+            UInt32 calls = hook.operationCalls;
+            ASSERT_TRUE( RunThroughStall( service, convert, hook.operationLock, job ) && ASSETJOB_STATE_DONE == job.state );
+            ASSERT_TRUE( hook.operationCalls >= calls + 2 );
+
+            CAssetPipelineRequest file;
+            file.operation = CAssetPipelineOperations::ConvertFile;
+            file.sourcePath = "source:probe_Held.fbx";
+            calls = hook.operationCalls;
+            ASSERT_TRUE( RunIntoStall( service, file, hook.operationLock, job ) );
+            ASSERT_TRUE( ASSETJOB_STATE_FAILED == job.state && job.message.HasSubstr( "not run again" ) >= 0 && calls + 1 == hook.operationCalls );
+            file.arguments.SetAttribute( "jobKey", "stall" );
+            ASSERT_TRUE( RunThroughStall( service, file, hook.operationLock, job ) && ASSETJOB_STATE_DONE == job.state );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: Close() ends the pause before a job runs again" ).C_String() )
+        TLockHolderTaskPtr holder;
+        try
+        {
+            CAssetStorageScanSettings patient = store.GetStorageScanSettings();
+            patient.lockRetryDelayMs = 60000;
+            store.SetStorageScanSettings( patient );
+            ASSERT_TRUE( StartLockHolder( store.GetIndexLock(), holder ) );
+            CAssetServiceResult started;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, IndexRequest( packId, GUCEF_NULL ), started ) );
+            CAssetJobEntry job;
+            const bool waits = WaitForLockRetry( service, started.id, job );
+            ASSERT_TRUE( StopLockHolder( holder ) );
+            ASSERT_TRUE( waits );
+            const Int64 before = (Int64) CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
+            service.Close();
+            ASSERT_TRUE( (Int64) CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() - before < 20000 );
+        }
+        catch ( ... )
+        {
+            StopLockHolder( holder );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    service.Close();
+    UnmountDirectory( fixture.label + "_" + area );
+}
+
 void
 RunStorageScanSuite( SScanFixture& fixture, bool withRemote )
 {
@@ -2208,6 +2724,7 @@ RunStorageScanSuite( SScanFixture& fixture, bool withRemote )
     RunUpgradeTests( fixture, *probe.analyzer );
     RunNestedArchiveTests( fixture );
     RunServiceTests( fixture, *probe.analyzer );
+    RunLockStallTests( fixture );
     if ( withRemote )
         RunRemoteTests( fixture );
 }

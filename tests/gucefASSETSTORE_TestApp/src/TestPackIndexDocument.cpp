@@ -112,11 +112,26 @@ WriteResource( CDataNode& node, const CTestPackIndexDocument& document, const CT
         node.SetAttribute( "subGroup", resource.subGroup );
     node.SetAttribute( "format", ExtensionOf( LastPart( resource.path ) ) );
     node.SetAttribute( "size", resource.size );
-    if ( !resource.statNames.empty() )
+    if ( !resource.title.IsNULLOrEmpty() )
+        node.SetAttribute( "title", resource.title );
+    if ( !resource.storeKind.IsNULLOrEmpty() )
+        node.SetAttribute( "storeKind", resource.storeKind );
+    if ( !resource.tags.empty() )
+        node.SetValuesOfChildByName( "tags", resource.tags );
+    if ( !resource.statNames.empty() || !resource.valueNames.empty() )
     {
         CDataNode* stats = node.AddChild( "stats", GUCEF_DATATYPE_OBJECT );
         for ( size_t s=0; s<resource.statNames.size(); ++s )
             stats->SetAttribute( resource.statNames[ s ], resource.statValues[ s ] );
+        for ( size_t v=0; v<resource.valueNames.size(); ++v )
+            stats->SetAttribute( resource.valueNames[ v ], resource.values[ v ] );
+    }
+    if ( !resource.outputSha256.IsNULLOrEmpty() )
+    {
+        CDataNode* intermediate = node.AddChild( "outputs", GUCEF_DATATYPE_OBJECT )->AddChild( "intermediate", GUCEF_DATATYPE_OBJECT );
+        intermediate->SetAttribute( "path", resource.path );
+        intermediate->SetAttribute( "sha256", resource.outputSha256 );
+        intermediate->SetAttribute( "size", resource.size );
     }
     if ( !resource.refPaths.empty() )
     {
@@ -160,14 +175,14 @@ WriteResource( CDataNode& node, const CTestPackIndexDocument& document, const CT
 //-------------------------------------------------------------------------*/
 
 CTestPackIndexResource::CTestPackIndexResource( void )
-    : path(), kind(), subGroup(), size( 0 ), state(), statNames(), statValues(), refPaths(), refKinds(), refByPath(), hasThumbnail( false )
+    : path(), kind(), subGroup(), size( 0 ), state(), statNames(), statValues(), refPaths(), refKinds(), refByPath(), hasThumbnail( false ), title(), storeKind(), tags(), valueNames(), values(), outputSha256()
 {
 }
 
 /*-------------------------------------------------------------------------*/
 
 CTestPackIndexResource::CTestPackIndexResource( const CString& pathInPack, const CString& resourceKind, const CString& subGroupPath, UInt64 sizeBytes )
-    : path( pathInPack ), kind( resourceKind ), subGroup( subGroupPath ), size( sizeBytes ), state(), statNames(), statValues(), refPaths(), refKinds(), refByPath(), hasThumbnail( false )
+    : path( pathInPack ), kind( resourceKind ), subGroup( subGroupPath ), size( sizeBytes ), state(), statNames(), statValues(), refPaths(), refKinds(), refByPath(), hasThumbnail( false ), title(), storeKind(), tags(), valueNames(), values(), outputSha256()
 {
 }
 
@@ -205,6 +220,50 @@ CTestPackIndexResource::RefPath( const CString& refKind, const CString& toPath, 
 
 /*-------------------------------------------------------------------------*/
 
+CTestPackIndexResource&
+CTestPackIndexResource::Value( const CString& name, const CVariant& value )
+{
+    valueNames.push_back( name );
+    values.push_back( value );
+    return *this;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTestPackIndexResource&
+CTestPackIndexResource::Tag( const CString& tagPath )
+{
+    tags.push_back( tagPath );
+    return *this;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTestPackIndexResource
+CTestPackIndexResource::Clip( const CString& path, const CString& title, const CString& sourcePath, const CString& rigProfile, const CString& tag, Float64 lengthSeconds, bool loop )
+{
+    const CString name = LastPart( path );
+    CTestPackIndexResource record( path, "animation-clip", rigProfile.IsNULLOrEmpty() ? CString( "skeleton-clips" ) : rigProfile, 1000 + name.Length() );
+    record.title = title;
+    record.storeKind = "animation-clip";
+    record.state = "converted";
+    record.Value( "lengthS", CVariant( lengthSeconds ) ).Value( "frameRate", CVariant( (Float64) 30.0 ) ).Stat( "tracks", 12 );
+    record.Value( "skeleton", CVariant( CString( "Models/hero.gucskel.json" ) ) );
+    record.Value( "clipSpace", CVariant( CString( rigProfile.IsNULLOrEmpty() ? "skeleton" : "role" ) ) );
+    if ( !rigProfile.IsNULLOrEmpty() )
+        record.Value( "rigProfile", CVariant( rigProfile ) );
+    record.Value( "loop", CVariant( loop ) );
+    record.Value( "rootMotion", CVariant( CString( loop ? "xz+yaw" : "none" ) ) );
+    record.Value( "additive", CVariant( CString( "none" ) ) );
+    if ( !tag.IsNULLOrEmpty() )
+        record.Tag( tag );
+    record.RefPath( "dependsOn", sourcePath );
+    record.outputSha256 = Sha256OfText( path );
+    return record;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CTestPackIndexDocument::CTestPackIndexDocument( void )
     : packName( "testpack" ), packKey( "0123456789abcdef" ), indexKey( "fedcba9876543210" ), state( "complete" ), version( 1 ), format( "gucef.packIndex" )
     , fileCount( 0 ), totalBytes( 0 ), noise( 0 ), shardSize( 0 ), derived( false ), omitDocumentHash( false ), restrictions(), resources()
@@ -227,7 +286,7 @@ CTestPackIndexDocument::GroupOfKind( const CString& kind )
     if ( "scene" == kind )      return "scenes";
     if ( "skeleton" == kind )   return "characters";
     if ( "model" == kind )      return "static-models";
-    if ( "animation" == kind )  return "animations";
+    if ( "animation" == kind || "animation-clip" == kind )  return "animations";
     if ( "particle" == kind )   return "visual-effects";
     if ( "material" == kind )   return "materials";
     if ( "texture" == kind || "image" == kind ) return "textures";

@@ -72,7 +72,7 @@ namespace ASSETSTORE {
 class CAssetCatalogue;
 
 /**
- *  The tables of the library sync in the catalogue (schema version 5, library sync design section 3.2): the store facts of
+ *  The tables of the library sync in the catalogue (schema version 5): the store facts of
  *  the packs (pack_sources), the marks of the owner (sync_marks) and the observations of the items (sync_items). Reads of a
  *  store are one query each, by the store id, so the planner never asks per item. On a catalogue below version 5 nothing
  *  is available: reads answer UNSUPPORTED and the sync works without facts. From schema version 6 it also keeps the cache

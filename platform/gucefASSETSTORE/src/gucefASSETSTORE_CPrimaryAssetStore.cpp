@@ -123,6 +123,10 @@
 #include "gucefASSETSTORE_CAssetPackIndexLoader.h"
 #define GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H
 #endif /* GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#include "gucefASSETSTORE_CAssetClipRecords.h"
+#define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
 #ifndef GUCEF_ASSETSTORE_CASSETINGESTPIPELINE_H
 #include "gucefASSETSTORE_CAssetIngestPipeline.h"
 #define GUCEF_ASSETSTORE_CASSETINGESTPIPELINE_H
@@ -1633,6 +1637,18 @@ CPrimaryAssetStore::RemovePackRows( const CORE::CString& packId )
                 result = status;
         }
     }
+    if ( m_catalogue.GetSchemaVersion() >= CAssetClipRecords::SchemaVersion )
+    {
+        // the animation clips of the pack index
+        CORE::CString::StringVector clipTables;
+        CAssetCatalogue::GetPackClipTables( clipTables );
+        for ( size_t t=0; t<clipTables.size(); ++t )
+        {
+            const TAssetStoreStatus status = m_catalogue.DeleteWhereEquals( clipTables[ t ], "pack_id", CORE::CVariant( packId ) );
+            if ( ASSETSTORE_STATUS_OK != status )
+                result = status;
+        }
+    }
     if ( m_catalogue.GetSchemaVersion() >= 5 )
     {
         // the store facts of the pack (the library sync)
@@ -1787,10 +1803,10 @@ CPrimaryAssetStore::NotifyPackIndexUpdated( const CORE::CString& packId )
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
-CPrimaryAssetStore::LoadPackIndexDocument( const CORE::CString& packId, const CORE::CString& manifestPath, bool force, CAssetPackIndexOutcome& outcome )
+CPrimaryAssetStore::LoadPackIndexDocument( const CORE::CString& packId, const CORE::CString& manifestPath, bool force, CAssetPackIndexOutcome& outcome, UInt32 indexLockWaitMs )
 {GUCEF_TRACE;
 
-    MT::CScopeMutex indexLock( m_indexLock );
+    MT::CScopeMutex indexLock( m_indexLock, indexLockWaitMs );
     CAssetPackIndexLoader loader( m_catalogue, &m_vocabulary.GetKeywordNormalizer() );
     return loader.Load( packId, manifestPath, force, outcome );
 }
@@ -1832,7 +1848,7 @@ CPrimaryAssetStore::FindPackIndexPath( const CAssetPackRecord& pack, CORE::CStri
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
-CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel )
+CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs, bool passOnConverterTimeout )
 {GUCEF_TRACE;
 
     const CORE::CString packId = pack.packId;
@@ -1870,7 +1886,7 @@ CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetP
     if ( exists && !redo )
     {
         CAssetPackIndexOutcome loaded;
-        status = LoadPackIndexDocument( packId, indexPath, options.force, loaded );
+        status = LoadPackIndexDocument( packId, indexPath, options.force, loaded, indexLockWaitMs );
         if ( ASSETSTORE_STATUS_OK == status )
         {
             CAssetPackIndexInfo info;
@@ -1924,7 +1940,7 @@ CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetP
             outcome.message = "the assets of the pack cannot be read: " + GetLastErrorMessage();
             return outcome.status = status;
         }
-        // the relations the catalogue has, so a derived document keeps them (pack index design 2.12)
+        // the relations the catalogue has, so a derived document keeps them
         CAssetCatalogue::TRowVector relationRows;
         CORE::CDataTableQuery relationQuery;
         relationQuery.WhereEquals( "pack_id", CORE::CVariant( packId ) );
@@ -1948,6 +1964,14 @@ CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetP
     {
         hookStatus = hook->BuildPackIndex( request, built );
     }
+    catch ( const timeout_exception& )
+    {
+        // a busy lock is a delay for a caller that runs again as a whole
+        if ( passOnConverterTimeout )
+            throw;
+        hookStatus = ASSETSTORE_STATUS_FAILED;
+        built.message = "a lock stayed busy while the pack was indexed";
+    }
     catch ( ... )
     {
         hookStatus = ASSETSTORE_STATUS_FAILED;
@@ -1964,7 +1988,7 @@ CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetP
     }
     const CORE::CString documentPath = built.documentPath.IsNULLOrEmpty() ? indexPath : built.documentPath;
     CAssetPackIndexOutcome loaded;
-    status = LoadPackIndexDocument( packId, documentPath, options.force || built.built, loaded );
+    status = LoadPackIndexDocument( packId, documentPath, options.force || built.built, loaded, indexLockWaitMs );
     outcome = loaded;
     outcome.packId = packId;
     outcome.reused = built.reused;
@@ -1989,7 +2013,7 @@ CPrimaryAssetStore::IndexPack( const CORE::CString& packId, const CAssetPackInde
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
-CPrimaryAssetStore::RunIndexPack( const CORE::CString& packId, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel )
+CPrimaryAssetStore::RunIndexPack( const CORE::CString& packId, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs, bool passOnConverterTimeout )
 {GUCEF_TRACE;
 
     outcome = CAssetPackIndexOutcome();
@@ -2001,7 +2025,7 @@ CPrimaryAssetStore::RunIndexPack( const CORE::CString& packId, const CAssetPackI
         outcome.message = "there is no pack " + packId + " in the catalogue";
         return outcome.status = status;
     }
-    return IndexPackRecord( pack, options, outcome, cancel );
+    return IndexPackRecord( pack, options, outcome, cancel, indexLockWaitMs, passOnConverterTimeout );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2063,7 +2087,7 @@ CPrimaryAssetStore::IndexPacksWithoutIndex( const CAssetPackIndexOptions& option
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
-CPrimaryAssetStore::RunIndexPacksWithoutIndex( const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel )
+CPrimaryAssetStore::RunIndexPacksWithoutIndex( const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs, bool passOnConverterTimeout )
 {GUCEF_TRACE;
 
     report = CAssetPackIndexReport();
@@ -2074,7 +2098,7 @@ CPrimaryAssetStore::RunIndexPacksWithoutIndex( const CAssetPackIndexOptions& opt
     }
     CORE::CString::StringVector packIds;
     {
-        MT::CScopeMutex indexLock( m_indexLock );
+        MT::CScopeMutex indexLock( m_indexLock, indexLockWaitMs );
         CAssetPackIndexLoader loader( m_catalogue, &m_vocabulary.GetKeywordNormalizer() );
         const TAssetStoreStatus status = loader.GetPacksWithoutIndex( packIds );
         if ( ASSETSTORE_STATUS_OK != status )
@@ -2093,7 +2117,7 @@ CPrimaryAssetStore::RunIndexPacksWithoutIndex( const CAssetPackIndexOptions& opt
         if ( GUCEF_NULL != options.observer )
             options.observer->OnConversionProgress( (UInt32) p, (UInt32) packIds.size(), packIds[ p ] );
         CAssetPackIndexOutcome outcome;
-        RunIndexPack( packIds[ p ], options, outcome, cancel );
+        RunIndexPack( packIds[ p ], options, outcome, cancel, indexLockWaitMs, passOnConverterTimeout );
         if ( ASSETSTORE_STATUS_CANCELLED == outcome.status )
         {
             report.message = "cancelled";
@@ -2129,7 +2153,7 @@ CPrimaryAssetStore::ReindexFromStorage( bool buildMissing, const CAssetPackIndex
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
-CPrimaryAssetStore::RunAddMissingArchiveMembers( const CORE::CString& packId, UInt32& added, CORE::CString& message, const CORE::CFutureResultSource* cancel )
+CPrimaryAssetStore::RunAddMissingArchiveMembers( const CORE::CString& packId, UInt32& added, CORE::CString& message, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs )
 {GUCEF_TRACE;
 
     added = 0;
@@ -2145,7 +2169,13 @@ CPrimaryAssetStore::RunAddMissingArchiveMembers( const CORE::CString& packId, UI
     try
     {
         CAssetIngestPipeline pipeline( *this, cancel );
+        pipeline.SetIndexLockWaitMs( indexLockWaitMs );
         return pipeline.AddMissingArchiveMembers( pack, added, message );
+    }
+    catch ( const timeout_exception& )
+    {
+        // a busy lock is a delay: the caller (a job) runs again
+        throw;
     }
     catch ( ... )
     {
@@ -2157,7 +2187,7 @@ CPrimaryAssetStore::RunAddMissingArchiveMembers( const CORE::CString& packId, UI
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
-CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel )
+CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs, bool passOnConverterTimeout )
 {GUCEF_TRACE;
 
     report = CAssetPackIndexReport();
@@ -2198,7 +2228,7 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
         // the members of archive files that the catalogue does not have come first: an index that is there does not have them either
         UInt32 membersAdded = 0;
         CORE::CString memberProblem;
-        if ( ASSETSTORE_STATUS_OK != RunAddMissingArchiveMembers( packId, membersAdded, memberProblem, cancel ) && report.problems.size() < 50 )
+        if ( ASSETSTORE_STATUS_OK != RunAddMissingArchiveMembers( packId, membersAdded, memberProblem, cancel, indexLockWaitMs ) && report.problems.size() < 50 )
             report.problems.push_back( packId + ": " + memberProblem );
         if ( membersAdded > 0 )
         {
@@ -2206,7 +2236,8 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
             report.packsWithAddedAssets.push_back( packId );
             CAssetPackIndexOptions again( options );
             again.reindex = true;
-            RunIndexPack( packId, again, outcome, cancel );
+            // a busy lock in the converter is not passed on here: a run again adds no members and would not index them
+            RunIndexPack( packId, again, outcome, cancel, indexLockWaitMs );
             if ( ASSETSTORE_STATUS_CANCELLED == outcome.status )
             {
                 report.message = "cancelled";
@@ -2218,7 +2249,7 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
         {
             // the document is the primary store: its rows are written from it again
             outcome.packId = packId;
-            status = LoadPackIndexDocument( packId, indexPath, options.force, outcome );
+            status = LoadPackIndexDocument( packId, indexPath, options.force, outcome, indexLockWaitMs );
             outcome.status = status;
             if ( ASSETSTORE_STATUS_OK == status && outcome.loaded && options.notify )
                 NotifyPackIndexUpdated( packId );
@@ -2226,7 +2257,7 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
         else
         if ( buildMissing && AssetPackStateIsIngested( pack.state ) )
         {
-            RunIndexPack( packId, options, outcome, cancel );
+            RunIndexPack( packId, options, outcome, cancel, indexLockWaitMs, passOnConverterTimeout );
             if ( ASSETSTORE_STATUS_CANCELLED == outcome.status )
             {
                 report.message = "cancelled";
@@ -2839,13 +2870,28 @@ CPrimaryAssetStore::GetAssetVfsPath( const CORE::CString& assetId, CORE::CString
     TAssetStoreStatus status = m_catalogue.Select( "assets", query, rows );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
+    CORE::CString packId;
+    CORE::CString logicalPath;
     if ( rows.empty() )
-        return ASSETSTORE_STATUS_NOT_FOUND;
+    {
+        // an animation clip: its file is in the intermediate of its pack
+        CAssetRecord clip;
+        status = CAssetClipRecords::GetRecord( m_catalogue, assetId, clip );
+        if ( ASSETSTORE_STATUS_OK != status )
+            return status;
+        packId = clip.packId;
+        logicalPath = clip.originalPath;
+    }
+    else
+    {
+        packId = CAssetCatalogue::GetText( rows[ 0 ], "pack_id" );
+        logicalPath = CAssetCatalogue::GetText( rows[ 0 ], "original_path" );
+    }
     CAssetPackRecord pack;
-    status = GetPack( CAssetCatalogue::GetText( rows[ 0 ], "pack_id" ), pack );
+    status = GetPack( packId, pack );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
-    vfsPath = CPackStorageLayout( pack.rootPath ).Resolve( GetLocationRoot( pack.locationId ), CAssetCatalogue::GetText( rows[ 0 ], "original_path" ) );
+    vfsPath = CPackStorageLayout( pack.rootPath ).Resolve( GetLocationRoot( pack.locationId ), logicalPath );
     if ( !IsLocationOnline( pack.locationId ) )
     {
         message = "the storage location " + pack.locationId + " that holds the pack is not reachable";
@@ -2978,7 +3024,12 @@ CPrimaryAssetStore::GetAssetConvertedVfsPath( const CORE::CString& assetId, CORE
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
     if ( rows.empty() )
+    {
+        CAssetRecord clip;
+        if ( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( m_catalogue, assetId, clip ) )
+            message = "a clip has no converted file: its main file is the clip";
         return ASSETSTORE_STATUS_NOT_FOUND;
+    }
     const CORE::CString convertedPath = CAssetCatalogue::GetText( rows[ 0 ], "converted_path" );
     if ( convertedPath.IsNULLOrEmpty() )
     {

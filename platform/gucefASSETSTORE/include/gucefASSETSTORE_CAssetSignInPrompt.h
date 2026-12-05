@@ -50,7 +50,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A step of the sign in to an online store that needs the person (section 5.7 of the service design): what to show and
+ *  A step of the sign in to an online store that needs the person: what to show and
  *  whether the answer is sensitive. The sign in itself runs where the store sessions are kept.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSignInPrompt : public CORE::CIDataNodeSerializable

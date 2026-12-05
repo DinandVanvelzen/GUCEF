@@ -46,8 +46,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of a service that a client may read and an administrator may change while it runs (gucefASSETSTORE_RemoteService_Design.md
- *  18.1): a CAssetSettingDescriptor per key, in the order they were registered. The registry is filled before it is used and read only
+ *  The settings of a service that a client may read and an administrator may change while it runs:
+ *  a CAssetSettingDescriptor per key, in the order they were registered. The registry is filled before it is used and read only
  *  afterwards, so it needs no lock.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSettingsRegistry

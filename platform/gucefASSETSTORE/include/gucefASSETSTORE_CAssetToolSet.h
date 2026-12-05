@@ -81,8 +81,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The asset tool set: the MCP tools, resources and policy of the asset store service (section 7 and 8 of the asset
- *  tools design), written only against CIAssetStoreService, so an MCP client sees the same behaviour with the
+ *  The asset tool set: the MCP tools, resources and policy of the asset store service,
+ *  written only against CIAssetStoreService, so an MCP client sees the same behaviour with the
  *  in-process service (CLocalAssetStoreService, the standalone host tools/AssetToolsMcp) and with a remote proxy.
  *  Any host registers it into its COM::CMcpServer:
  *

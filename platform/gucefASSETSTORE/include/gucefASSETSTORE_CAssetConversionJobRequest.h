@@ -50,7 +50,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A conversion the asset store service is asked for (section 5.8 of the service design): a pack, assets of it, or every
+ *  A conversion the asset store service is asked for: a pack, assets of it, or every
  *  pack that is conversion pending, with the cook profile, the keep policy and whether to convert again.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetConversionJobRequest : public CORE::CIDataNodeSerializable

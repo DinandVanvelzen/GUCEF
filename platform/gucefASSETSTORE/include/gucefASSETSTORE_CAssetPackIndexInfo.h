@@ -61,7 +61,7 @@ namespace ASSETSTORE {
 /**
  *  What the service says of the pack index of a pack (the operation GetPackIndex): the row of the table pack_indexes, the
  *  summaries of the groups (pack_groups) and, when the document is there to be read, its manifest as a data tree (identity,
- *  producer, profile, licence flags, counts and the list of shards, in the schema of the pack index design, without the
+ *  producer, profile, licence flags, counts and the list of shards, in the schema of the pack index document, without the
  *  resource records). The manifest is at most 256 KiB by the rules of the document, so the answer stays far below the
  *  message limit of the service.
  *

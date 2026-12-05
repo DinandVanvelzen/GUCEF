@@ -51,7 +51,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A page of a list of the asset store service (section 4.1 of the service design): the entries, the token of the next
+ *  A page of a list of the asset store service: the entries, the token of the next
  *  page (empty on the last page), the total when it is known cheaply (0 otherwise) and the catalogue revision the page
  *  was read at, so a client can tell whether what it cached is current.
  *

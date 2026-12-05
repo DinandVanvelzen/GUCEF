@@ -275,6 +275,14 @@ CAssetCatalogue::GetTableDefinitions( UInt32 schemaVersion, TDefinitionVector& d
                   "pack_id:utf8!,path:utf8!,size_bytes:int64,modified_ms:int64,digest:utf8,missing:bool",
                   "pack_id,path", "pack_scan_files_pack=pack_id" );
     }
+    if ( schemaVersion >= 8 )
+    {
+        // the animation clips of the pack indexes: a table of its own, as a backend cannot add columns to asset_animation_props
+        AddTable( definitions, "asset_clip_props",
+                  "asset_id:utf8!,pack_id:utf8,length_s:float64,frame_rate:float64,skeleton:utf8,clip_space:utf8,rig_profile:utf8,tags:utf8,"
+                  "loop:bool,root_motion:utf8,additive:utf8,source_asset_id:utf8",
+                  "asset_id", "clip_props_pack=pack_id;clip_props_profile=rig_profile" );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -331,6 +339,16 @@ CAssetCatalogue::GetPackScanTables( CORE::CString::StringVector& tableNames )
     tableNames.clear();
     tableNames.push_back( "pack_scan_files" );
     tableNames.push_back( "pack_scans" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetCatalogue::GetPackClipTables( CORE::CString::StringVector& tableNames )
+{GUCEF_TRACE;
+
+    tableNames.clear();
+    tableNames.push_back( "asset_clip_props" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -552,6 +570,14 @@ CAssetCatalogue::RunMigration( UInt32 version, CAssetVocabulary* seedSource )
             status = EnsureTables( 7 );
             break;
         }
+        case 8:
+        {
+            description = "the table of the animation clips and their kind";
+            status = EnsureTables( 8 );
+            if ( ASSETSTORE_STATUS_OK == status )
+                status = AddKindTerm( "animation-clip", "Animation clip" );
+            break;
+        }
         default:
         {
             return Fail( ASSETSTORE_STATUS_UNSUPPORTED, "There is no migration to version " + CORE::ToString( version ) );
@@ -570,6 +596,28 @@ CAssetCatalogue::RunMigration( UInt32 version, CAssetVocabulary* seedSource )
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetCatalogue: Migrated the catalogue to schema version " << version << ": " << description );
     }
     return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetCatalogue::AddKindTerm( const CORE::CString& kindId, const CORE::CString& name )
+{GUCEF_TRACE;
+
+    const CORE::CString termId = "kind:" + kindId;
+    CORE::CDataTableQuery query;
+    query.WhereEquals( "category_id", CORE::CVariant( termId ) );
+    TRowVector rows;
+    const TAssetStoreStatus status = Select( "categories", query, rows );
+    if ( ASSETSTORE_STATUS_OK != status || !rows.empty() )
+        return status;
+    rows.resize( 1 );
+    rows[ 0 ][ "category_id" ] = CORE::CVariant( termId );
+    rows[ 0 ][ "axis" ] = CORE::CVariant( CORE::CString( "kind" ) );
+    rows[ 0 ][ "parent_id" ] = CORE::CVariant( CORE::CString::Empty );
+    rows[ 0 ][ "name" ] = CORE::CVariant( name );
+    rows[ 0 ][ "sort_order" ] = CORE::CVariant( (Int64) 1000 );
+    return Write( "categories", rows );
 }
 
 /*-------------------------------------------------------------------------*/

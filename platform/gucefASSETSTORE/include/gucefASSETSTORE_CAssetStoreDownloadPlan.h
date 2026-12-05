@@ -45,7 +45,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The concrete transfers for a download of one item and format, or of chosen files of it (section 4.1). A plan is
+ *  The concrete transfers for a download of one item and format, or of chosen files of it. A plan is
  *  made right before its transfers start, CIAssetStoreProvider::RenewPlan() makes it again when an address expired.
  *  The result data of CIAssetStoreProvider::PlanDownloadAsync().
  */

@@ -90,7 +90,7 @@ namespace ASSETSTORETEST {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The asset store as a remote service in the test process (gucefASSETSTORE_RemoteService_Design.md 10.2): an in-process
+ *  The asset store as a remote service in the test process: an in-process
  *  service of the server side (CLocalAssetStoreService) behind a DRNUTILS::CRemoteServiceHost with a
  *  CAssetStoreServiceHost on the loopback interface, devices paired through pairing windows of the host, and remote
  *  clients (CRemoteAssetStoreService) made by the factory of the module with the credentials of a memory store. The

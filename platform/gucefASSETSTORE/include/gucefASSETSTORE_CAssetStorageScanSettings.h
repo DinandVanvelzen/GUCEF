@@ -73,6 +73,16 @@ namespace ASSETSTORE {
  *  - "vendorLicences": the licence of the content of a vendor folder that has no licence file of its own: entries
  *    "vendor=class" or "vendor=class:restriction,restriction", separated by ';'. In the settings file also an object
  *    with a member per vendor folder, its value the class or { "class": "...", "restrictions": [ ] }.
+ *  - "lockWaitMs": how long one wait of the scan for a lock of the catalogue lasts before the attempt of the scan is given
+ *    up, default 60000. A lock that another thread holds for longer (a stalled main thread, a long write) is no failure
+ *    of the job: the scan runs again after a pause, see "lockRetries".
+ *  - "lockRetries": how many times a scan job runs again after a lock stayed busy for longer than its wait, default 5;
+ *    after that the job fails and says so, the next scan of the schedule goes over the storage again.
+ *  - "lockRetryDelayMs": the pause before the first run again, doubled for each next one up to 60000, default 2000.
+ *
+ *  The three lock settings serve the other work that a busy lock delays too (CAssetLockRetry): the jobs "index-pack",
+ *  the jobs of the converter that may run again (convert_pack, cook_pack, validate_pack, convert_file with a jobKey), and
+ *  the writes of a conversion or reprocessing (its commit, the load of the pack index after it, the audit entry).
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStorageScanSettings : public CORE::CIDataNodeSerializable
 {
@@ -86,6 +96,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStorageScanSettings : public CORE::CIDat
     CORE::CString schedule;
     bool atStart;
     CORE::CString vendorLicences;
+    UInt32 lockWaitMs;
+    UInt32 lockRetries;
+    UInt32 lockRetryDelayMs;
 
     CAssetStorageScanSettings( void );
     virtual ~CAssetStorageScanSettings() GUCEF_VIRTUAL_OVERRIDE;

@@ -60,7 +60,7 @@ class CPrimaryAssetStore;
 class CAssetEarlierDocuments;
 
 /**
- *  The ingest pipeline of the primary store (section 8), run on the calling thread:
+ *  The ingest pipeline of the primary store, run on the calling thread:
  *    1. stage: a download is in the staging area of its location already; a pack from disk is copied into
  *       "<location>/staging/<ingest>/content" or referenced in place (then it has to be inside a location)
  *    2. identify: every file with its SHA-256 and size; the content of archives the VFS can mount is taken in,
@@ -90,6 +90,9 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetIngestPipeline
     public:
 
     explicit CAssetIngestPipeline( CPrimaryAssetStore& store, const CORE::CFutureResultSource* cancel = GUCEF_NULL );
+
+    /** How long Refresh() (AddMissingArchiveMembers()) waits for the index lock of the store; a wait that runs out throws timeout_exception */
+    void SetIndexLockWaitMs( UInt32 waitMs );
 
     TAssetStoreStatus Start( const CAssetIngestRequest& request, CAssetIngestResult& result );
 
@@ -170,7 +173,7 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetIngestPipeline
     /** The library sync: the store facts of an ingested pack (pack_sources) and the packs of the same item and format it supersedes */
     void RecordSourceFacts( CAssetIngestJob& job );
 
-    /** The library sync: a download whose files duplicate a pack of the same item confirms the revision of that pack (design section 4.6) */
+    /** The library sync: a download whose files duplicate a pack of the same item confirms the revision of that pack */
     void RevalidateDuplicate( CAssetIngestJob& job, const CORE::CString& duplicateOfPackId );
 
     bool IsCancelRequested( void ) const;
@@ -217,6 +220,7 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetIngestPipeline
     CPrimaryAssetStore& m_store;
     const CORE::CFutureResultSource* m_cancel;      /**< not owned, may be GUCEF_NULL */
     CORE::CString::StringMap m_archiveMounts;       /**< archive relative path to its mount point */
+    UInt32 m_indexLockWaitMs;
 };
 
 /*-------------------------------------------------------------------------//

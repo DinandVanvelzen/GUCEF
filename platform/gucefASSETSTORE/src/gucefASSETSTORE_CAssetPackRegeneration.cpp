@@ -88,6 +88,36 @@ Join( const CORE::CString& a, const CORE::CString& b )
     return CPackStorageLayout::Join( a, b );
 }
 
+/**
+ *  Copies the authored inputs of an intermediate folder (CPackStorageLayout::IsAuthoredInput(): the rig edit documents) into
+ *  another one, keeping their paths: a new intermediate made from the originals keeps what people wrote into the old one
+ */
+bool
+CarryAuthoredInputs( const CORE::CString& fromFolder, const CORE::CString& toFolder, UInt32& carried )
+{
+    carried = 0;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CORE::CString::StringVector files;
+    CAssetIngestPipeline::ListFiles( fromFolder, files );
+    for ( size_t f=0; f<files.size(); ++f )
+    {
+        if ( !CPackStorageLayout::IsAuthoredInput( files[ f ] ) )
+            continue;
+        const CORE::CString target = Join( toFolder, files[ f ] );
+        const Int32 slash = target.HasChar( '/', false );
+        if ( slash > 0 )
+        {
+            const CORE::CString parent = target.SubstrToIndex( (UInt32) slash, true );
+            if ( !vfs.DirExists( parent ) )
+                vfs.CreateDir( parent );
+        }
+        if ( !vfs.CopyFile( Join( fromFolder, files[ f ] ), target, true ) )
+            return false;
+        ++carried;
+    }
+    return true;
+}
+
 CORE::CString
 SafeName( const CORE::CString& text )
 {GUCEF_TRACE;
@@ -341,6 +371,18 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
             message = "the cooked resources of the pack cannot be copied to " + stagedCooked;
             return ASSETSTORE_STATUS_IO_ERROR;
         }
+    }
+
+    // a new intermediate of the whole pack starts empty: the authored inputs of the current one go into it first
+    if ( MODE_INTERMEDIATE == m_mode && m_globs.empty() && vfs.DirExists( intermediate ) )
+    {
+        UInt32 carried = 0;
+        if ( !CarryAuthoredInputs( intermediate, stagedIntermediate, carried ) )
+        {
+            message = "the authored inputs (rig edit documents) of the intermediate cannot be copied to " + stagedIntermediate;
+            return ASSETSTORE_STATUS_IO_ERROR;
+        }
+        m_report.SetAttribute( "authoredInputsCarried", carried );
     }
 
     request.reconvert = MODE_INTERMEDIATE == m_mode;

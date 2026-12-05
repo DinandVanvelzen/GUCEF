@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One file of an asset (section 9.2, table asset_files): its path relative to the root of the pack, its
+ *  One file of an asset (table asset_files): its path relative to the root of the pack, its
  *  size, its SHA-256 digest and its role for the asset ("main", "texture", "sidecar").
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetFileRecord : public CORE::CIDataNodeSerializable

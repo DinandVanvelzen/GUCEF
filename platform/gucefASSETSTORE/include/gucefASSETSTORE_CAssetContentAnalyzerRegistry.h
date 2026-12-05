@@ -47,7 +47,7 @@ namespace ASSETSTORE {
 class CAssetStoreGlobal;
 
 /**
- *  The content analysers of the ingest pipeline by name (section 7.3), reached through CAssetStoreGlobal. The built
+ *  The content analysers of the ingest pipeline by name, reached through CAssetStoreGlobal. The built
  *  in texture analyser is registered when the module sets up; plugins register theirs when they load and unregister
  *  them before they unload. The analysers of an asset are tried in the order of registration. Thread safe.
  */

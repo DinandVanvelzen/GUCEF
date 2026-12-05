@@ -125,7 +125,7 @@ using namespace ASSETSTORETEST;
 namespace {
 
 /** The settings of the configuration of CAssetStoreServiceConfigSettings: 14 of the reprocessing, 8 of the downloads, 4 of the service */
-const UInt32 RegisteredSettingCount = 37;
+const UInt32 RegisteredSettingCount = 40;
 
 struct SSettingsFixture
 {
@@ -360,7 +360,7 @@ RunServiceSettingsUnitTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Settings: the registry keeps one descriptor per key and refuses a key twice; the binding to the configuration registers 37 settings, reads and writes them, and leaves paths, pools and allowSettingsChanges out" )
+    GUCEF_TESTFW_TESTCASE( "Settings: the registry keeps one descriptor per key and refuses a key twice; the binding to the configuration registers 40 settings, reads and writes them, and leaves paths, pools and allowSettingsChanges out" )
         try
         {
             CAssetSettingsRegistry registry;

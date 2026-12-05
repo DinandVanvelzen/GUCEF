@@ -54,7 +54,7 @@ namespace ASSETSTORE {
 
 /**
  *  The transfers of a store that does not deliver plain files, for example a manifest of chunks that are put
- *  together (section 4.1). The download manager still runs the job: it gives the context, retries, checks the
+ *  together. The download manager still runs the job: it gives the context, retries, checks the
  *  digest and the size and renames the ".part" file; the source only fills the ".part" file.
  *
  *  RunTransfer() runs on the thread of the job. It writes the ".part" file of the context through the VFS, starting at

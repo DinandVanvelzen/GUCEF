@@ -56,7 +56,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The resources of the asset tools (section 8 of the asset tools design), scheme assettools, as resource templates
+ *  The resources of the asset tools, scheme assettools, as resource templates
  *  (and the fixed resources server/status and docs/manifest-reference through the same class, see CAssetToolResource):
  *
  *  - pipeline: docs/import-settings/{importer}, packs/{packId}/manifest|licence|report|report-summary|activity|plan,
@@ -64,7 +64,7 @@ namespace ASSETSTORE {
  *    RunPipelineQuery( read_resource ) with the URI; the converter hook serves the text;
  *  - store: store/assets/{storeAssetId} (GetAsset()), store/packs/{storePackId} (GetPack()),
  *    store/licences/{licenceId}/text (GetLicence()), store/assets/{storeAssetId}/thumbnail (GetThumbnails(): content,
- *    gated; the in-process service has no thumbnails yet, R5, so it answers unsupported);
+ *    gated; the in-process service has no thumbnails, so it answers unsupported);
  *  - jobs/{jobId}/result: the result document of a job of the caller (principal bound through the job bridge).
  *
  *  Not found is -32602, a refused path -32602, content of a withheld pack -31003 (the access policy refuses it before),

@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The typed properties of a model asset (section 7.1): what content analysis found. Columns of the table
+ *  The typed properties of a model asset: what content analysis found. Columns of the table
  *  asset_model_props, for typed searches. isSet is false until an analyser filled them.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetModelProps : public CORE::CIDataNodeSerializable

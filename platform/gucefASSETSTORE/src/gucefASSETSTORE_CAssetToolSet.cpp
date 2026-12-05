@@ -164,6 +164,7 @@ const STemplate g_templates[] =
     { CAssetToolResourceTemplate::KIND_PIPELINE, "asset-report", "assettools://packs/{packId}/assets/{+assetPath}/report", "application/json", "The report entry of an asset" },
     { CAssetToolResourceTemplate::KIND_PIPELINE, "asset-sidecar", "assettools://packs/{packId}/assets/{+assetPath}/sidecar", "application/json", "The conversion sidecar of an asset" },
     { CAssetToolResourceTemplate::KIND_PIPELINE, "asset-override", "assettools://packs/{packId}/assets/{+assetPath}/override", "application/json", "The import settings override of an asset" },
+    { CAssetToolResourceTemplate::KIND_PIPELINE, "asset-rigedit", "assettools://packs/{packId}/assets/{+assetPath}/rigedit", "application/json", "The rig edit document of an asset" },
     { CAssetToolResourceTemplate::KIND_PIPELINE, "cook-references", "assettools://packs/{packId}/cook/{profile}/references", "application/json", "The references between the cooked files of a profile" },
     { CAssetToolResourceTemplate::KIND_PIPELINE, "cook-sizes", "assettools://packs/{packId}/cook/{profile}/sizes", "application/json", "The sizes of the cooked files of a profile" },
     { CAssetToolResourceTemplate::KIND_STORE_ASSET, "store-asset", "assettools://store/assets/{storeAssetId}", "application/json", "An asset record of the primary store" },

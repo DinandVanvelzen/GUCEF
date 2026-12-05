@@ -64,10 +64,10 @@ namespace ASSETSTORE {
  *  folder that holds its original files and the VFS folder of its intermediate area, where the document
  *  "pack-index.json" (and its shards) of the pack is, or is to be written (CPackStorageLayout::GetPackIndexPath()).
  *
- *  The hook builds the document (work once: when the stored document is fresh nothing is built, see the pack index design
- *  section 4) and answers where it is. 'derive' asks for a document made from what the catalogue knows of the pack ('assets',
- *  with their typed properties, relations and conversion) instead of from the files, for packs ingested before the index
- *  existed: no file of the pack is read then. 'reindex' and 'reanalyse' are the redo requests of the design (section 5).
+ *  The hook builds the document (work once: when the stored document is fresh nothing is built)
+ *  and answers where it is. 'derive' asks for a document made from what the catalogue knows of the pack ('assets',
+ *  with their typed properties, relations and conversion) instead of from the files, for packs without an index:
+ *  no file of the pack is read then. 'reindex' and 'reanalyse' are the redo requests.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackIndexRequest
 {

@@ -72,7 +72,7 @@ namespace ASSETSTORE {
 
 /**
  *  The base of the tools of the asset tool set: the descriptor comes from CAssetToolCatalogue, Execute() is fixed
- *  (section 10.5 of the asset tools design) and runs on the pool of the server:
+ *  and runs on the pool of the server:
  *
  *  1. the call enters the call gate of the tool set (a tool set that is taken away lets no call in and cancels the
  *     calls inside);
@@ -144,7 +144,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolBase : public COM::CIMcpTool
     /** resource_link blocks for the "links" of a document of the service: { uri, name, mimeType } */
     static void AddResourceLinks( const CORE::CDataNode& document, COM::CMcpToolResult& result );
 
-    /** An untrusted text object of the design (5.4), redacted and capped */
+    /** An untrusted text object, redacted and capped */
     CORE::CDataNode MakeUntrusted( const CORE::CString& source, const CORE::CString& text ) const;
 
     CAssetToolContext& m_context;

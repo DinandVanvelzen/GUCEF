@@ -50,8 +50,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of CAssetStoreServiceConfig that a client may read and an administrator may change while the service runs
- *  (gucefASSETSTORE_RemoteService_Design.md 18.1): their descriptors, and the values of a configuration as text by key. The keys
+ *  The settings of CAssetStoreServiceConfig that a client may read and an administrator may change while the service runs:
+ *  their descriptors, and the values of a configuration as text by key. The keys
  *  are the dotted paths below the section of the service in the site settings: "reprocess.<member>" (CAssetReprocessSettings),
  *  "downloads.<member>" (the limits of CAssetStoreDownloadSettings), "scan.<member>" (CAssetStorageScanSettings),
  *  "licence.<member>" (CAssetLicenceSettings), and the members of the service itself. Paths, folders, pool

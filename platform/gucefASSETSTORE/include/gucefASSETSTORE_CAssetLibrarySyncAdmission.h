@@ -54,7 +54,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The admission rules of the library sync (library sync design, section 5.4), evaluated before every download a sync
+ *  The admission rules of the library sync, evaluated before every download a sync
  *  queues: the window of items in flight per store (halved on a rate limit answer, grown again after 20 successes), the
  *  ingest backlog (pending ingests, staged bytes), the caps per hour and day from a ledger of what was queued, and the free
  *  space of the volume of the storage location: an item of estimated size s is admitted only when
@@ -133,7 +133,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncAdmission
     /** A download was queued: it counts for the caps */
     void NoteQueued( Int64 nowMs, UInt64 bytes );
 
-    /** The ledger of the caps (kept by the service over restarts in a later step) */
+    /** The ledger of the caps */
     const TLedgerVector& GetLedger( void ) const;
     void SetLedger( const TLedgerVector& ledger );
 

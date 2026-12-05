@@ -127,10 +127,11 @@ namespace ASSETSTORE {
 class CLocalAssetStoreServiceOperationTaskConsumer;
 class CSignInWakeup;
 class CAssetLibrarySyncJob;
+class CAssetPackIndexReport;
 class CAssetSubArchiveLease;
 
 /**
- *  The asset store service in this process (section 4.4 of the service design): the primary store of the settings, the
+ *  The asset store service in this process: the primary store of the settings, the
  *  download manager, the listing picture cache and the online stores of the global registry
  *  (CAssetStoreGlobal::GetRegistry()), with the converter hook and the render hook of the configuration. No network
  *  component is involved: IsInProcess() is true and every operation runs the code of the store directly, as the viewer
@@ -159,7 +160,7 @@ class CAssetSubArchiveLease;
  *  thumbnails of the catalogue (the thumbnail store), uploads, exports, local copies, curation beyond mappings, synonyms and
  *  rules and the audit; the pipeline operations and renders answer what the converter hook and the render hook answer.
  *
- *  Sign in (the remote design, section 5.7): BeginSignIn() starts the sign in object of a store (CIAssetStoreProvider::
+ *  Sign in: BeginSignIn() starts the sign in object of a store (CIAssetStoreProvider::
  *  GetInteractiveSignIn()), whose steps of a person come as SignInPromptEvent (an address to open, a code to enter) and are
  *  answered with AnswerPrompt(); the end of the sign in closes its prompts (SignInPromptClosedEvent) and changes the state of
  *  the store (StoreStateChangedEvent, CAssetStoreInfo::signInState). The sign in objects and the flows of gucefAUTH they use run
@@ -169,13 +170,13 @@ class CAssetSubArchiveLease;
  *  BROWSER_UNAVAILABLE and the store says so in its state. The keyring (UnlockKeyring(), LockKeyring()) is the session of
  *  CAssetStoreSignInContext::keyringSession; its code is never kept or logged.
  *
- *  The pack index (pack index design, section 6): GetPackIndex(), GetResourceGroups() and GetResources() answer from the
+ *  The pack index: GetPackIndex(), GetResourceGroups() and GetResources() answer from the
  *  catalogue and the document of the pack; the job "index-pack" (StartPipelineJob() with that operation, of the kind
  *  "index-pack" in the list of jobs) loads or builds the index of one pack, of every pack without one (argument "missing") or
  *  of every pack from the documents on the storage (argument "fromStorage", which ReindexFromStorage() starts). The change
  *  ASSETCHANGE_PACK_INDEX_UPDATED follows every load that changed rows, after ASSETCHANGE_PACK_ADDED for an ingest.
  *
- *  The library sync (library sync design): the job "sync-library" (StartPipelineJob() with that operation and a
+ *  The library sync: the job "sync-library" (StartPipelineJob() with that operation and a
  *  CAssetLibrarySyncSpec in the arguments, of the kind "pipeline" and sub kind "sync" in the list of jobs) lists the whole
  *  library of a store, plans it against the primary store and, in the mode "run", downloads and ingests every format of
  *  every item that is missing or changed through EnqueueDownload(), a window of items at a time (CAssetLibrarySyncJob).
@@ -255,7 +256,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     void DescribeReprocessing( CORE::CDataNode& status ) const;
 
     /*
-     *  The run-time settings (gucefASSETSTORE_RemoteService_Design.md 18): the registry of CAssetStoreServiceConfigSettings, the values
+     *  The run-time settings: the registry of CAssetStoreServiceConfigSettings, the values
      *  of the site settings given at construction, and the overrides that clients and administrators set (DescribeSettings(),
      *  SetSettings(), ResetSettings()), kept in the state folder and applied over the site values at every Open()
      */
@@ -270,7 +271,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     CORE::CString GetSyncWorklistPath( const CORE::CString& jobId ) const;
 
     /**
-     *  The stored plan of a store (library sync design, section 13.21): the listing of the last complete "plan" of the store, kept
+     *  The stored plan of a store: the listing of the last complete "plan" of the store, kept
      *  in a file of its own in the state folder ("syncplan_<store>.json"), over restarts; one per store, the last one only. A
      *  run of the store uses it instead of listing when it is younger than the profile member planMaxAgeMinutes and was made
      *  with the same plan members (CAssetLibrarySyncPlanner::IsStoredPlanUsable()). False when the service keeps no state
@@ -301,7 +302,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     CORE::CString GetSyncPlanPath( const CORE::CString& storeId ) const;
 
     /*
-     *  The schedule of the library sync (library sync design, section 6.4): a store whose profile is enabled and has a
+     *  The schedule of the library sync: a store whose profile is enabled and has a
      *  schedule (a cron expression in UTC) is a job "sync-library.<store>" of the job scheduler of the service, whose run
      *  starts the sync of the store with its profile (CAssetLibrarySyncScheduleTaskConsumer). No schedule by default. The end
      *  of a sync is a NoticeEvent (codes SYNC_DONE, SYNC_FAILED, SYNC_CANCELLED; SYNC_SIGN_IN_NEEDED while one waits).
@@ -666,7 +667,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     void OnConversionFailed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnLocationStateChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnPackIndexUpdated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
-    TAssetStoreStatus RunIndexPackJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, const CORE::CFutureResultSource& source, CAssetServiceDocument& document );
+    TAssetStoreStatus RunIndexPackJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, const CORE::CFutureResultSource& source, CAssetPackIndexReport& interrupted, CAssetServiceDocument& document );
+    /** The clip harvest (harvest-clips): the packs with a loaded pack index and their licences, handed to the converter, which writes the rig templates */
+    TAssetStoreStatus RunHarvestJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, CAssetServiceDocument& document );
+    /** harvest_templates: the rig templates of the last harvest with the decisions, read by the service itself */
+    TAssetStoreStatus AnswerHarvestTemplates( const CAssetPipelineRequest& request, CAssetServiceDocument& result );
+    /** The paths of the clip harvest in the default location, set as the arguments templatesPath, decisionsPath and clipsFolder (whatever the caller sent) */
+    bool StampHarvestPaths( CAssetPipelineRequest& request, CORE::CString& problem ) const;
     TAssetStoreStatus StartSyncJob( const CORE::CString& commandId, const CAssetPipelineRequest& request, CAssetServiceResult& result );
     TAssetStoreStatus StartStorageScanJob( const CORE::CString& commandId, const CAssetPipelineRequest& request, CAssetServiceResult& result );
     TAssetStoreStatus RunStorageScanJob( const CORE::CString& key, const CORE::CFutureResultSource& source, CAssetServiceDocument& document );

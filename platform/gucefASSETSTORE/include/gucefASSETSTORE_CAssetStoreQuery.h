@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What a library listing asks a store for (section 4.1): free text, a listing type and a format group as the store
+ *  What a library listing asks a store for: free text, a listing type and a format group as the store
  *  names them, a sort order ("title", "newest", ... as the store supports; empty for its default), the page size
  *  and the cursor of the page (empty for the first page, else the nextCursor of the previous page).
  */

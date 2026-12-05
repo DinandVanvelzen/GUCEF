@@ -63,9 +63,14 @@ const CORE::CString CAssetPipelineOperations::ManifestCreate = "manifest_create"
 const CORE::CString CAssetPipelineOperations::ManifestEdit = "manifest_edit";
 const CORE::CString CAssetPipelineOperations::OverrideWrite = "override_write";
 const CORE::CString CAssetPipelineOperations::OverrideRemove = "override_remove";
+const CORE::CString CAssetPipelineOperations::RigEditWrite = "rigedit_write";
+const CORE::CString CAssetPipelineOperations::RigEditRemove = "rigedit_remove";
 const CORE::CString CAssetPipelineOperations::MaterialMapSuggest = "material_map_suggest";
 const CORE::CString CAssetPipelineOperations::ReadResource = "read_resource";
 const CORE::CString CAssetPipelineOperations::RenderSheet = "render_sheet";
+const CORE::CString CAssetPipelineOperations::HarvestClips = "harvest-clips";
+const CORE::CString CAssetPipelineOperations::HarvestTemplates = "harvest_templates";
+const CORE::CString CAssetPipelineOperations::HarvestDecide = "harvest_decide";
 const CORE::CString CAssetPipelineOperations::PackRedownloadOriginal = "pack_redownload_original";
 const CORE::CString CAssetPipelineOperations::PackRegenerateIntermediate = "pack_regenerate_intermediate";
 const CORE::CString CAssetPipelineOperations::PackRegenerateTarget = "pack_regenerate_target";
@@ -86,7 +91,7 @@ CAssetPipelineOperations::IsJob( const CORE::CString& operation )
 {GUCEF_TRACE;
 
     return ConvertPack == operation || ConvertFile == operation || CookPack == operation || ValidatePack == operation || IndexPack == operation || SyncLibrary == operation ||
-           ScanStorage == operation || IsReprocess( operation );
+           ScanStorage == operation || HarvestClips == operation || IsReprocess( operation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -105,7 +110,7 @@ bool
 CAssetPipelineOperations::IsServiceJob( const CORE::CString& operation )
 {GUCEF_TRACE;
 
-    return IndexPack == operation || SyncLibrary == operation || ScanStorage == operation || IsReprocess( operation );
+    return IndexPack == operation || SyncLibrary == operation || ScanStorage == operation || HarvestClips == operation || IsReprocess( operation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -114,7 +119,8 @@ bool
 CAssetPipelineOperations::IsWrite( const CORE::CString& operation )
 {GUCEF_TRACE;
 
-    return ManifestCreate == operation || ManifestEdit == operation || OverrideWrite == operation || OverrideRemove == operation;
+    return ManifestCreate == operation || ManifestEdit == operation || OverrideWrite == operation || OverrideRemove == operation ||
+           RigEditWrite == operation || RigEditRemove == operation || HarvestDecide == operation;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -153,10 +159,14 @@ CAssetPipelineOperations::IsKnown( const CORE::CString& operation )
            ManifestEdit == operation ||
            OverrideWrite == operation ||
            OverrideRemove == operation ||
+           RigEditWrite == operation ||
+           RigEditRemove == operation ||
            MaterialMapSuggest == operation ||
            ReadResource == operation ||
            RenderSheet == operation ||
            ReprocessPlan == operation ||
+           HarvestTemplates == operation ||
+           HarvestDecide == operation ||
            IsReprocess( operation );
 }
 

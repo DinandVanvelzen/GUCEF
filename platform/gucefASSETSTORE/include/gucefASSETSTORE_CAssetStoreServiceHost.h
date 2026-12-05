@@ -114,7 +114,7 @@ class CAssetShareDecision;
 //-------------------------------------------------------------------------*/
 
 /**
- *  The server side of the remote asset store service (gucefASSETSTORE_RemoteService_Design.md, steps R2 and R3): it
+ *  The server side of the remote asset store service: it
  *  serves a CIAssetStoreService of this process (the in-process CLocalAssetStoreService) to the paired devices of a
  *  DRNUTILS::CRemoteServiceHost over the contracts of CAssetStoreRemoteContracts:
  *  - every call is carried out with CIAssetStoreService::Dispatch() on a thread of the RPC pool (the handlers block,
@@ -135,7 +135,7 @@ class CAssetShareDecision;
  *  Access: only devices with one of the roles of the settings (default "owner") may call, and of those only the devices with a
  *  sign in role (default "owner"; never "mcp") may drive the sign in to the online stores and the keyring, and only their sessions
  *  receive the prompts of a sign in; the run-time settings (Settings/Set, Settings/Reset) and the audit records are for the devices
- *  with the owner role and without the machine role, Settings/Describe for every role (gucefASSETSTORE_RemoteService_Design.md 18.3);
+ *  with the owner role and without the machine role, Settings/Describe for every role;
  *  a caller that is not an active paired device gets nothing (the host's access rules refuse it first).
  *  The files are shared as a tree through the DRN resource facility of the host's session (settings shareName, with the roles of
  *  the settings): the storage locations of the service that are reachable are served read only under one share, so that a device mounts
@@ -144,7 +144,7 @@ class CAssetShareDecision;
  *  one under the name of their location id. The share exists while a location it serves is online and follows the location state events of
  *  the service. Reading its bytes is decided by the licence gate of the files (CAssetFileServingGate through CAssetShareDecision); names, sizes and
  *  listings are visible to every role of the share; the digest of a file is the catalogue's when the catalogue has it (CAssetShareProvider).
- *  What the service does not offer it answers UNSUPPORTED with the reason (thumbnails and renders: R5; exports; local
+ *  What the service does not offer it answers UNSUPPORTED with the reason (thumbnails and renders; exports; local
  *  copies and offline pins, which are functions of a client; BeginUpload without the file list).
  *  Threading: Attach() and Detach() on the host's pulse thread; the handlers on the RPC pool; the events and the timer on
  *  the host's pulse generator.
@@ -246,7 +246,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHost : public CORE::CObservi
     /** Refuses the call of a device without a sign in role: counts it, logs the operation and the device and fails the call */
     void RefuseSignIn( COMCORE::CRpcServerCall& call, const DRNUTILS::CRemoteServicePrincipal& principal, const CORE::CString& operation );
     /**
-     *  The role rule of the library sync (library sync design, section 7.1): a sync run is started, controlled and given
+     *  The role rule of the library sync: a sync run is started, controlled and given
      *  marks and profiles by the devices with the owner role, never by the machine role; a dry run may also be started by
      *  the machine role; the reads (marks, profile, the plan in the job result) are for every role. Empty when the call is
      *  allowed, otherwise why not

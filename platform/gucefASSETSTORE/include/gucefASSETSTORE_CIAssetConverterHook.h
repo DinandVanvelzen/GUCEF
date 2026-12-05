@@ -72,7 +72,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The conversion step of the ingest pipeline (sections 7.4 and 8, step 5) and of the conversion of packs that are in
+ *  The conversion step of the ingest pipeline and of the conversion of packs that are in
  *  the store already, implemented by the converter pipeline (AssetConverterLib) with the cook profile of the primary
  *  store in a module beside it (the store does not depend on the converter). Without a hook, or for packs without
  *  assets it can convert, a pack whose keep policy asks for converted content is ingested as original and marked
@@ -135,7 +135,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetConverterHook
      *
      *  Runs on the calling thread and blocks until it is done: a job (CAssetPipelineOperations::IsJob()) runs on the pool
      *  task of the service, takes cancellation from the observer and reports its progress to it (the observer may be
-     *  GUCEF_NULL for an operation that is not a job). ASSETSTORE_STATUS_UNSUPPORTED by default, with a message that says
+     *  GUCEF_NULL for an operation that is not a job). A timeout_exception (a busy lock) that convert_pack, cook_pack,
+     *  validate_pack or convert_file (with the argument jobKey) lets out has the service run the operation again from its
+     *  start (CAssetLockRetry): a hook keeps these safe to repeat. ASSETSTORE_STATUS_UNSUPPORTED by default, with a message that says
      *  the converter has no such operation
      */
     virtual TAssetStoreStatus RunPipelineOperation( const CAssetPipelineRequest& request    ,
@@ -143,11 +145,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetConverterHook
                                                     CAssetServiceDocument& result           );
 
     /**
-     *  Builds the pack index of a pack of the store (the document "pack-index.json" of the pack index design) in the
+     *  Builds the pack index of a pack of the store (the document "pack-index.json") in the
      *  intermediate folder of the request, or finds that the stored one is fresh and leaves it (work once: the outcome says
      *  reused). The store loads the document into the catalogue itself, it cannot read the converter. Runs on the calling
      *  thread and blocks until it is done, takes cancellation from the observer of the request. ASSETSTORE_STATUS_UNSUPPORTED
      *  by default: a hook without the operation leaves the packs of the store without an index, the ingest goes on.
+     *  A timeout_exception (a busy lock) that the hook lets out has the job "index-pack" run again from its start
+     *  (CAssetLockRetry), so a hook keeps the indexing safe to repeat; for an ingest or a storage scan the index has failed.
      */
     virtual TAssetStoreStatus BuildPackIndex( const CAssetPackIndexRequest& request, CAssetPackIndexOutcome& outcome );
 

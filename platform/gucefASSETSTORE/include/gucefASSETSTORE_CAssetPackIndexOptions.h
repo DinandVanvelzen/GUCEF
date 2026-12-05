@@ -54,7 +54,7 @@ namespace ASSETSTORE {
  *  What the indexing of a pack of the store (CPrimaryAssetStore::IndexPack()) is asked to do beyond the default, which is
  *  "work once": use the stored document when it is there and fresh, else build one with the converter hook, and load it into
  *  the catalogue. 'force' loads the document again also when the catalogue holds it. 'reindex' and 'reanalyse' are the redo
- *  requests of the pack index design (section 5.1): the hook builds the structure and the grouping again, or reads the files
+ *  requests of the pack index: the hook builds the structure and the grouping again, or reads the files
  *  again for the statistics. 'derive' makes the document from the rows of the catalogue and reads no file of the pack (for
  *  packs ingested before the index existed, and for packs whose originals are not there any more). 'analyse' asks for the
  *  analysis level as well as the structure level.

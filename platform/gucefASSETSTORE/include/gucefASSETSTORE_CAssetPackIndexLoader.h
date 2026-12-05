@@ -65,7 +65,7 @@ namespace ASSETSTORE {
 typedef GUCEF::vector< CAssetPackResource > TAssetPackResourceVector;
 
 /**
- *  The loader of the pack index (section 3.4 of the pack index design): it reads the document of a pack
+ *  The loader of the pack index: it reads the document of a pack
  *  ("pack-index.json" with its shards, as the converter writes it) and writes its derived copy into the catalogue, the tables
  *  pack_indexes, pack_groups and pack_resources of schema version 4, and what the document adds to tables that exist: the
  *  references into relations, the names of resources that are no assets into keywords, the statistics of assets that have
@@ -73,7 +73,7 @@ typedef GUCEF::vector< CAssetPackResource > TAssetPackResourceVector;
  *  writes into a document, and the catalogue can be rebuilt from the documents of a location.
  *
  *  The store does not depend on the converter, so the document is read as a generic data tree against the schema of the
- *  design (section 2.4), not through the typed model of AssetConverterLib: the schema is the contract. A document of another
+ *  document, not through the typed model of AssetConverterLib: the schema is the contract. A document of another
  *  format, of a newer major version, with a shard whose hash does not match, or without identity is refused with the reason
  *  and nothing is written. Members this build does not know are ignored.
  *
@@ -97,7 +97,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackIndexLoader
 
     static const CORE::CString FormatId;                    /**< "gucef.packIndex" */
     static const UInt32 MaxSchemaVersion = 1;               /**< the highest version of the document this build reads */
-    static const UInt32 MaxResources = 200000;              /**< a document with more records is refused, as the document design says */
+    static const UInt32 MaxResources = 200000;              /**< a document with more records is refused, the limit of the document format */
 
     CAssetPackIndexLoader( CAssetCatalogue& catalogue, const CAssetKeywordNormalizer* normalizer = GUCEF_NULL );
 

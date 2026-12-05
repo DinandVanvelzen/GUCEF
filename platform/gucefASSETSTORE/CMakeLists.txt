@@ -23,6 +23,7 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetCatalogueChange.h
   include/gucefASSETSTORE_CAssetCategoryRule.h
   include/gucefASSETSTORE_CAssetClassification.h
+  include/gucefASSETSTORE_CAssetClipRecords.h
   include/gucefASSETSTORE_CAssetContentAnalyzerRegistry.h
   include/gucefASSETSTORE_CAssetContentExposureGate.h
   include/gucefASSETSTORE_CAssetConversionEventData.h
@@ -67,6 +68,7 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetLicenceSettings.h
   include/gucefASSETSTORE_CAssetLocalCopyRequest.h
   include/gucefASSETSTORE_CAssetLocationInfo.h
+  include/gucefASSETSTORE_CAssetLockRetry.h
   include/gucefASSETSTORE_CAssetManualLicenceResolver.h
   include/gucefASSETSTORE_CAssetMaterialProps.h
   include/gucefASSETSTORE_CAssetModelProps.h
@@ -269,6 +271,7 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetCatalogueChange.cpp
   src/gucefASSETSTORE_CAssetCategoryRule.cpp
   src/gucefASSETSTORE_CAssetClassification.cpp
+  src/gucefASSETSTORE_CAssetClipRecords.cpp
   src/gucefASSETSTORE_CAssetContentAnalyzerRegistry.cpp
   src/gucefASSETSTORE_CAssetContentExposureGate.cpp
   src/gucefASSETSTORE_CAssetConversionEventData.cpp
@@ -313,6 +316,7 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetLicenceSettings.cpp
   src/gucefASSETSTORE_CAssetLocalCopyRequest.cpp
   src/gucefASSETSTORE_CAssetLocationInfo.cpp
+  src/gucefASSETSTORE_CAssetLockRetry.cpp
   src/gucefASSETSTORE_CAssetManualLicenceResolver.cpp
   src/gucefASSETSTORE_CAssetMaterialProps.cpp
   src/gucefASSETSTORE_CAssetModelProps.cpp
@@ -518,7 +522,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCOMCORE/include/osx ../gucefCORE/include/osx )
+  include_directories( ../gucefCOMCORE/include/osx ../gucefCOMCORE/src ../gucefCOMCORE/src/osx ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

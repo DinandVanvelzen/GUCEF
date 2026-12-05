@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The typed properties of an audio asset (section 7.1). Columns of the table asset_audio_props.
+ *  The typed properties of an audio asset. Columns of the table asset_audio_props.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetAudioProps : public CORE::CIDataNodeSerializable
 {

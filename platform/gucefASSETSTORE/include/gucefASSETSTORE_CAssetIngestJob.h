@@ -57,7 +57,7 @@ typedef GUCEF::vector< CAssetRelationRecord > TAssetRelationRecordVector;
 /**
  *  The state of one ingest of the primary store, kept as its manifest ("ingest.json" in
  *  "<location>/staging/<ingest id>/") after every step, so that an ingest that failed resumes from the step that
- *  failed with everything the earlier steps found (section 8): the request, the last step that completed, the failure,
+ *  failed with everything the earlier steps found: the request, the last step that completed, the failure,
  *  where the files are now (contentRoot, with contentPrefix the part of the asset paths that is not below it), the
  *  pack record, the asset records with their digests and properties, the relations and the problems.
  */

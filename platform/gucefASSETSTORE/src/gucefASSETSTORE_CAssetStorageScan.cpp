@@ -175,6 +175,67 @@ IsReferencedInPlace( const CORE::CString::StringSet& referenced, const CORE::CSt
     return false;
 }
 
+/**
+ *  How long the scan waits for the index lock of the store: a wait that runs out throws timeout_exception, which ends the
+ *  run of the scan; the service runs the scan again after a pause (CLocalAssetStoreService::RunPipelineJob(), CAssetLockRetry)
+ */
+UInt32
+IndexLockWaitMs( const CPrimaryAssetStore& store )
+{
+    return store.GetStorageScanSettings().lockWaitMs;
+}
+
+/** A pack that the scan holds against the jobs of the pack, let go of however the scan of the pack ends, an exception included */
+class CScanPackHold
+{
+    public:
+
+    CScanPackHold( CIAssetStorageScanObserver& observer, const CORE::CString& packId )
+        : m_observer( observer )
+        , m_packId( packId )
+        , m_held( false )
+    {
+    }
+
+    ~CScanPackHold()
+    {
+        try
+        {
+            Release();
+        }
+        catch ( ... )
+        {
+            // the end of a scan that is unwound from an exception: no exception leaves a destructor
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStorageScan: the pack " << m_packId << " could not be let go of by the scan" );
+        }
+    }
+
+    CIAssetStorageScanObserver::EPackHold TryHold( void )
+    {
+        const CIAssetStorageScanObserver::EPackHold hold = m_observer.TryHoldPack( m_packId );
+        m_held = CIAssetStorageScanObserver::PACK_HELD == hold;
+        return hold;
+    }
+
+    void Release( void )
+    {
+        if ( m_held )
+        {
+            m_held = false;
+            m_observer.ReleasePack( m_packId );
+        }
+    }
+
+    private:
+
+    CScanPackHold( const CScanPackHold& src );              /**< not implemented */
+    CScanPackHold& operator=( const CScanPackHold& src );   /**< not implemented */
+
+    CIAssetStorageScanObserver& m_observer;
+    CORE::CString m_packId;
+    bool m_held;
+};
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -408,7 +469,8 @@ CAssetStorageScan::ScanLocation( const CORE::CString& locationId, CAssetStorageS
             report.Add( locationId, known[ k ].packFolder, known[ k ].packId, CAssetStorageScanEntry::ActionBusy, "an ingest works on the pack" );
             continue;
         }
-        if ( CIAssetStorageScanObserver::PACK_HELD != m_observer->TryHoldPack( known[ k ].packId ) )
+        CScanPackHold packHold( *m_observer, known[ k ].packId );
+        if ( CIAssetStorageScanObserver::PACK_HELD != packHold.TryHold() )
         {
             deferred.push_back( known[ k ] );
             continue;
@@ -416,22 +478,23 @@ CAssetStorageScan::ScanLocation( const CORE::CString& locationId, CAssetStorageS
         m_observer->OnScanProgress( done++, total, known[ k ].packFolder );
         ++report.packs;
         ScanPack( locationId, known[ k ], report );
-        m_observer->ReleasePack( known[ k ].packId );
+        packHold.Release();
     }
     for ( size_t d=0; d<deferred.size() && !IsCancelRequested(); ++d )
     {
         m_observer->OnScanProgress( done++, total, deferred[ d ].packFolder );
         ++report.packs;
-        CIAssetStorageScanObserver::EPackHold hold = m_observer->TryHoldPack( deferred[ d ].packId );
+        CScanPackHold packHold( *m_observer, deferred[ d ].packId );
+        CIAssetStorageScanObserver::EPackHold hold = packHold.TryHold();
         while ( CIAssetStorageScanObserver::PACK_BUSY_RUNNING == hold && !IsCancelRequested() )
         {
             MT::ThreadDelay( 20 );
-            hold = m_observer->TryHoldPack( deferred[ d ].packId );
+            hold = packHold.TryHold();
         }
         if ( CIAssetStorageScanObserver::PACK_HELD == hold )
         {
             ScanPack( locationId, deferred[ d ], report );
-            m_observer->ReleasePack( deferred[ d ].packId );
+            packHold.Release();
         }
         else
         if ( !IsCancelRequested() )
@@ -503,7 +566,7 @@ CAssetStorageScan::AdoptFolder( const CORE::CString& locationId, const CORE::CSt
     if ( !orphanPackId.IsNULLOrEmpty() )
     {
         // an adoption or an ingest that was interrupted left rows and nothing that goes on with them: made again
-        MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+        MT::CScopeMutex indexLock( m_store.GetIndexLock(), IndexLockWaitMs( m_store ) );
         m_store.RemovePackRows( orphanPackId );
     }
     else
@@ -605,7 +668,7 @@ CAssetStorageScan::StoreScanRow( const CORE::CString& packId, CAssetCatalogue::T
     row[ "pack_id" ] = CORE::CVariant( packId );
     row[ "scanned_ms" ] = CORE::CVariant( NowUtcMs() );
     CAssetCatalogue::TRowVector rows( 1, row );
-    MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+    MT::CScopeMutex indexLock( m_store.GetIndexLock(), IndexLockWaitMs( m_store ) );
     return m_store.GetCatalogue().Write( "pack_scans", rows );
 }
 
@@ -655,7 +718,7 @@ CAssetStorageScan::StoreFileRows( const CORE::CString& packId, const TFileMap& f
         row[ "missing" ] = CORE::CVariant( (*f).second.missing );
         rows.push_back( row );
     }
-    MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+    MT::CScopeMutex indexLock( m_store.GetIndexLock(), IndexLockWaitMs( m_store ) );
     return m_store.GetCatalogue().Write( "pack_scan_files", rows );
 }
 
@@ -666,7 +729,7 @@ CAssetStorageScan::ReplaceFileRows( const CORE::CString& packId, const TFileMap&
 {GUCEF_TRACE;
 
     {
-        MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+        MT::CScopeMutex indexLock( m_store.GetIndexLock(), IndexLockWaitMs( m_store ) );
         const TAssetStoreStatus status = m_store.GetCatalogue().DeleteWhereEquals( "pack_scan_files", "pack_id", CORE::CVariant( packId ) );
         if ( ASSETSTORE_STATUS_OK != status )
             return status;
@@ -821,7 +884,7 @@ CAssetStorageScan::SetPackState( const CORE::CString& packId, TAssetPackState st
 {GUCEF_TRACE;
 
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
-    MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+    MT::CScopeMutex indexLock( m_store.GetIndexLock(), IndexLockWaitMs( m_store ) );
     CORE::CDataTableQuery query;
     query.WhereEquals( "pack_id", CORE::CVariant( packId ) );
     CAssetCatalogue::TRowVector rows;
@@ -1035,6 +1098,11 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
         {
             status = pipeline.Refresh( pack, files, changed, scope, added, updated, vanished, returned, hashed, message );
         }
+        catch ( const timeout_exception& )
+        {
+            // a lock that another thread held for too long is no fault of the pack: the run of the scan ends and is made again
+            throw;
+        }
         catch ( ... )
         {
             message = "an exception ended the update";
@@ -1167,7 +1235,7 @@ CAssetStorageScan::ApplyLicence( const CAssetPackRecord& pack, const CAssetLicen
     if ( updated.licence.licenceId.IsNULLOrEmpty() )
         updated.licence.licenceId = updated.licence.MakeLicenceId();
     {
-        MT::CScopeMutex indexLock( m_store.GetIndexLock() );
+        MT::CScopeMutex indexLock( m_store.GetIndexLock(), IndexLockWaitMs( m_store ) );
         CAssetCatalogue::TRowVector licences( 1 );
         licences[ 0 ][ "licence_id" ] = CORE::CVariant( updated.licence.licenceId );
         licences[ 0 ][ "licence_class" ] = CORE::CVariant( updated.licence.licenceClass );

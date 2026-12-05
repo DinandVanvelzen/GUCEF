@@ -56,7 +56,7 @@ class CAssetVocabulary;
 class CAssetStoreItem;
 
 /**
- *  Maps the metadata of a pack onto the pack record of the primary store (section 7.2): its categories onto the
+ *  Maps the metadata of a pack onto the pack record of the primary store: its categories onto the
  *  category tree through the mapping table (unmapped categories are kept and listed), its licence onto a licence
  *  class with restriction flags, its title, tags, categories and description onto keywords, and themes and art
  *  styles. A store plugin gives its own through CIAssetStoreProvider::GetMetadataNormalizer() where the generic
@@ -69,7 +69,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetMetadataNormalizer
 {
     public:
 
-    /** The keyword weights of the fields, for the ranking of searches (section 9.4) */
+    /** The keyword weights of the fields, for the ranking of searches */
     static const Int64 TitleWeight = 10;
     static const Int64 NameWeight = 6;
     static const Int64 TagWeight = 5;

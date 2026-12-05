@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A search of the primary store (section 9.4): keywords and typed filters, combined. The text is normalised as
+ *  A search of the primary store: keywords and typed filters, combined. The text is normalised as
  *  keywords are; every word must match (an EQUALS on the keyword index, a prefix RANGE for the last word when
  *  prefixLastWord is set). Filters on sets match any of their values; the categories include their sub categories.
  *  Bounds of -1 are not set; flags of -1 do not filter, 0 asks for false and 1 for true.

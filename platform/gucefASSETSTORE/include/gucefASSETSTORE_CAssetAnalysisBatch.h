@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The content analysis of the assets of one ingest (section 7.3), as pool tasks bounded in number: Run() queues at
+ *  The content analysis of the assets of one ingest, as pool tasks bounded in number: Run() queues at
  *  most 'concurrency' tasks of CAssetAnalysisTaskConsumer that take the assets one by one, waits for them on the calling thread
  *  and analyses what is left there. Assets that were analysed before (a resumed ingest) are skipped. Every analyser that
  *  wants an asset looks at it; an asset is analysed when none of them failed. The first failure is kept.

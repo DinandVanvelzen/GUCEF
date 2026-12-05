@@ -78,7 +78,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The library of one store provider as a file system that nothing can be written to (section 10 of the design), so that
+ *  The library of one store provider as a file system that nothing can be written to, so that
  *  a content browser shows it as it shows folders. The root "/" lists the listing types as folders ("other" for items
  *  without one), a listing type folder lists the sellers as folders ("unknown seller" for items without one), and a
  *  seller folder lists the items as files named "<safe title> [<item id>]". The id between the brackets is the id of the

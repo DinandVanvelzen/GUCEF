@@ -107,7 +107,7 @@ class CAssetStoreDownloadManager;
 class CAssetLibrarySyncWakeup;
 
 /**
- *  One run of the library sync of a store (library sync design, section 5.2): a state machine on the pulse generator of
+ *  One run of the library sync of a store: a state machine on the pulse generator of
  *  the service, not a task that holds a thread of the pool. It lists every page of the library (QueryLibraryAsync(), one
  *  page in flight, the pacing is the store's), asks the details of the items the listing is not enough for (GetItemAsync(),
  *  one at a time), plans (CAssetLibrarySyncPlanner) and, for the mode "run", queues the downloads of the work list through

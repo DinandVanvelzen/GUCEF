@@ -46,14 +46,14 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The write tools of the primary store (group "store", section 7.5): store_save_search (SaveSearch()),
+ *  The write tools of the primary store (group "store"): store_save_search (SaveSearch()),
  *  store_delete_search (DeleteSavedSearch()), store_classify (SetClassification() per item, source "llm-assisted"),
  *  store_edit_rules (SetCategoryRule(), RemoveCategoryRule(), SetCategoryMapping(), RemoveCategoryMapping(), with
  *  CountRuleMatches() in the preview) and store_reclassify (Reclassify()). Every write takes one of the hourly quota
  *  of the principal and its requestKey is the command id of the service. store_classify and store_edit_rules preview
  *  first: the preview lists the current and the new values and gives a single-use change token kept by the tool set
  *  (bound to the principal and the arguments); the apply needs it (and the confirmation of confirmWrites). What the
- *  service cannot do (the in-process service has no SetClassification() yet) is answered unsupported per item.
+ *  service cannot do (the in-process service has no SetClassification()) is answered unsupported per item.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreWriteTool : public CAssetToolBase
 {

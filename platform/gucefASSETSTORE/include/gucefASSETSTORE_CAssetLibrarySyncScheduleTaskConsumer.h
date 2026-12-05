@@ -61,7 +61,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The run of the job "sync-library.<store>" of the job scheduler of a service (library sync design, section 6.4): it starts
+ *  The run of the job "sync-library.<store>" of the job scheduler of a service: it starts
  *  the pipeline job "sync-library" of the store with the profile the service keeps for it, marked as scheduled, and ends.
  *  The sync itself is a job of the service with its own progress; a sync of the store that runs already is not started
  *  twice (the service answers ALREADY_EXISTS, which ends the run as done). A service that is no longer open ends the run as

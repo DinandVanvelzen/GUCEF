@@ -46,7 +46,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The outcome of Settings/Set and Settings/Reset (gucefASSETSTORE_RemoteService_Design.md 18.2), also the data of
+ *  The outcome of Settings/Set and Settings/Reset, also the data of
  *  CIAssetStoreService::SettingsChangedEvent: the status, a message for people, the reason per key that was not valid (nothing was
  *  changed then), the changes, whether nothing changed, who changed them and the revision of the settings after the call.
  */

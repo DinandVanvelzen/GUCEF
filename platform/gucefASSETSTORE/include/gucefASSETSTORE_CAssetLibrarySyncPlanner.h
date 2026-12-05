@@ -91,12 +91,11 @@ class CAssetSyncMarkStore;
 class CIAssetMetadataNormalizer;
 
 /**
- *  The diff of the library sync (library sync design, section 4): the listing of a store, reduced item by item to a small
+ *  The diff of the library sync: the listing of a store, reduced item by item to a small
  *  record as the pages come in, against the packs of the store, their store facts, the marks of the owner, the observations
- *  of earlier runs and the downloads in flight. BuildPlan() gives every listed item one state (section 4.1, first match
+ *  of earlier runs and the downloads in flight. BuildPlan() gives every listed item one state (first match
  *  wins: ignored, no id, filtered, unavailable, in flight, pinned, current, unknown freshness, stale, failed before,
- *  missing), the counts and the ordered work list of the downloads: one per format of every missing or stale item (the
- *  decision of the owner: every format is downloaded).
+ *  missing), the counts and the ordered work list of the downloads: one per format of every missing or stale item.
  *
  *  The planner reads the catalogue with one query per table and store (LoadStoreState()) and joins in memory; it writes
  *  nothing but the observations and, for a run, the facts of adopted packs (WriteObservations()). It knows no store: the

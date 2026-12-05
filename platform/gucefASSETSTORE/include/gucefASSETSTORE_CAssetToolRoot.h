@@ -56,7 +56,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A folder the asset tools may work in (section 11.1 of the asset tools design): an id, the folder as a path of the
+ *  A folder the asset tools may work in: an id, the folder as a path of the
  *  VFS, and its kind, which decides which tools accept paths in it and whether they may write there. Paths that tools
  *  take and give are rooted paths "<id>:<relative path>" (CAssetRootedPath) against these roots, never paths of the
  *  disk. The roots are configuration of the process that serves the tools: an MCP client cannot add or change them.
@@ -67,7 +67,8 @@ namespace ASSETSTORE {
  *  - licences: licence records; read only, whatever 'writable' says
  *  - manifests: pack manifests; written by the authoring tools when 'writable'
  *  - overrides: per asset import settings; written by the authoring tools when 'writable'
- *  - intermediate, output: written by the converter runs
+ *  - intermediate, output: written by the converter runs; the rig edit documents of assets in the intermediate are
+ *    written by rigedit_write and rigedit_remove when 'writable'
  *  - work: scratch packs and previews; read and write
  *  - captures: written by the capture service only
  */

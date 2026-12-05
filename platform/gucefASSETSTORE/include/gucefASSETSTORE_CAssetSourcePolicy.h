@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The ingest policy of one source of the primary store (section 6): an online store by its id, or "disk".
+ *  The ingest policy of one source of the primary store: an online store by its id, or "disk".
  *  Manual: a pack is offered and enters only when asked; automatic: every completed download of the store for the
  *  primary store is ingested. Keep: original, converted or both (the default). The location: the default location when
  *  empty.

@@ -45,7 +45,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One format in which a store offers an item (section 4.2): glTF, FBX, OBJ, USD, a version of Unreal Engine, Unity,
+ *  One format in which a store offers an item: glTF, FBX, OBJ, USD, a version of Unreal Engine, Unity,
  *  with the group it belongs to ("3d-exchange", "engine", "source", ...) as the store names it, and its files.
  *
  *  Serialized as a DataNode object: "formatId", "name", "group" and "files" (an array of file objects).

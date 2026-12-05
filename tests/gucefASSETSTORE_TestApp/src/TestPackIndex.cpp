@@ -89,6 +89,10 @@
 #include "dbpluginPOSTGRESQL_CPostgreSqlSettings.h"
 #define DBPLUGIN_POSTGRESQL_CPOSTGRESQLSETTINGS_H
 #endif /* DBPLUGIN_POSTGRESQL_CPOSTGRESQLSETTINGS_H ? */
+#ifndef GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#include "gucefASSETSTORE_CAssetClipRecords.h"
+#define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
 #ifndef TESTASSETSTORESUPPORT_H
 #include "TestAssetStoreSupport.h"
 #define TESTASSETSTORESUPPORT_H
@@ -194,6 +198,51 @@ SnapshotOf( CPrimaryAssetStore& store, const CString& packId )
     for ( size_t g=0; g<groups.size(); ++g )
         text += "G:" + groups[ g ].groupId + "/" + groups[ g ].subGroup + "=" + UInt64ToString( groups[ g ].resourceCount ) + "\n";
     return text;
+}
+
+/** The hits of a search for animation clips with what the query already asks for */
+CAssetSearchResultPage
+SearchClips( CPrimaryAssetStore& store, CAssetSearchQuery query )
+{
+    query.kinds.insert( CAssetClipRecords::Kind );
+    CAssetSearchResultPage page;
+    if ( ASSETSTORE_STATUS_OK != store.Search( query, page ) )
+        page.Clear();
+    return page;
+}
+
+/** The document of a pack with the two heroes and their clips, as the converter writes it, into the intermediate folder of the pack with the clip files */
+CString
+WriteClipDocument( CPrimaryAssetStore& store, const CString& packId, bool withDodge, bool withIdle, bool withClips, const CString& indexKey )
+{
+    CAssetPackRecord pack;
+    if ( ASSETSTORE_STATUS_OK != store.GetPack( packId, pack ) )
+        return CString::Empty;
+    const CString intermediate = CPackStorageLayout( pack.rootPath ).GetIntermediateFolder( store.GetLocationRoot( pack.locationId ), CString::Empty );
+
+    CTestPackIndexDocument document;
+    document.packName = "clipdocument";
+    document.indexKey = indexKey;
+    document.fileCount = (UInt64) pack.fileCount;
+    document.totalBytes = (UInt64) pack.sizeBytes;
+    document.resources.push_back( CTestPackIndexResource( "Models/hero.fbx", "model", "meshes", 100 ) );
+    document.resources.push_back( CTestPackIndexResource( "Models/villain.fbx", "model", "meshes", 200 ) );
+    if ( withClips )
+    {
+        document.resources.push_back( CTestPackIndexResource::Clip( "Models/hero.clips/run_forward.gucanim", "run_forward", "Models/hero.fbx", "humanoid", "humanoid/locomotion/run", 0.733, true ) );
+        if ( withDodge )
+            document.resources.push_back( CTestPackIndexResource::Clip( "Models/hero.clips/dodge_roll.gucanim", "Dodge Roll", "Models/hero.fbx", "humanoid", "humanoid/combat/dodge-roll", 1.4, false ) );
+        if ( withIdle )
+            document.resources.push_back( CTestPackIndexResource::Clip( "Models/hero.clips/idle.gucanim", "idle", "Models/hero.fbx", "humanoid", "humanoid/idle/idle", 4.0, true ) );
+        document.resources.push_back( CTestPackIndexResource::Clip( "Models/villain.clips/Take_001.gucanim", "Take 001", "Models/villain.fbx", CString::Empty, CString::Empty, 2.5, false ) );
+    }
+    for ( size_t r=0; r<document.resources.size(); ++r )
+    {
+        const CTestPackIndexResource& resource = document.resources[ r ];
+        if ( CAssetClipRecords::IsClipKind( resource.kind ) && !WriteVfsFile( intermediate + "/" + resource.path, CString( "clip " ) + resource.path ) )
+            return CString::Empty;
+    }
+    return document.WriteTo( intermediate );
 }
 
 /** Counts PackIndexUpdatedEvent of a store with the ids */
@@ -913,6 +962,305 @@ RunPackIndexSuite( SIndexFixture& fixture )
 
             settings.indexAfterIngest = false;
             store.SetSettings( settings );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    CString heroesId;
+    CString heroAssetId;
+    CString villainAssetId;
+    const CString heroClipPath = "Models/hero.clips/run_forward.gucanim";
+    const CString dodgeClipPath = "Models/hero.clips/dodge_roll.gucanim";
+    const CString takeClipPath = "Models/villain.clips/Take_001.gucanim";
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": animation clips: the records of a pack index are resources with their properties, no assets of the pack; each depends on the asset it came from" ).C_String() )
+        try
+        {
+            const CString packH = base + "/source/Heroes";
+            ASSERT_TRUE( WriteVfsFile( packH + "/pack.json", CString( "{ \"title\": \"Heroes\", \"licence\": { \"name\": \"CC BY 4.0\", \"restrictions\": [ \"noMachineLearning\" ] } }" ) ) );
+            ASSERT_TRUE( WriteVfsFile( packH + "/Models/hero.fbx", CString( "triangles=5000;vertices=3000;rigged=1;animated=1" ) ) );
+            ASSERT_TRUE( WriteVfsFile( packH + "/Models/villain.fbx", CString( "triangles=7000;vertices=4000;rigged=1;animated=1" ) ) );
+            hook.SetIndexMode( CTestConverterHook::INDEX_UNSUPPORTED );
+            CAssetIngestRequest request;
+            request.sourceId = "disk";
+            request.contentPath = packH;
+            request.keep = "original";
+            CAssetIngestResult result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Ingest( request, result ) && 2 == result.assetCount );
+            heroesId = result.packId;
+            TAssetRecordVector assets;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( heroesId, assets ) );
+            const CAssetRecord* hero = FindAssetByName( assets, "hero" );
+            const CAssetRecord* villain = FindAssetByName( assets, "villain" );
+            ASSERT_TRUE( GUCEF_NULL != hero && GUCEF_NULL != villain );
+            heroAssetId = hero->assetId;
+            villainAssetId = villain->assetId;
+
+            const CString manifest = WriteClipDocument( store, heroesId, true, false, true, "clips-1" );
+            ASSERT_FALSE( manifest.IsNULLOrEmpty() );
+            CAssetPackIndexLoader loader( store.GetCatalogue(), &store.GetVocabulary().GetKeywordNormalizer() );
+            CAssetPackIndexOutcome outcome;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == loader.Load( heroesId, manifest, false, outcome ) && outcome.loaded && 5 == outcome.resourceCount );
+            ASSERT_TRUE( 2 == CountRowsOfPack( store, "assets", heroesId ) && 3 == CountRowsOfPack( store, "asset_clip_props", heroesId ) );
+            ASSERT_TRUE( 0 == CountRowsOfPack( store, "asset_animation_props", heroesId ) );
+
+            // the resource view
+            TAssetPackResourceVector clips;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPackIndexResources( heroesId, "animations", CString::Empty, clips ) && 3 == clips.size() );
+            const CString runId = CAssetPackIndexLoader::MakeResourceId( heroesId, heroClipPath );
+            CAssetPackResource run;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPackIndexResource( runId, run ) );
+            ASSERT_TRUE( CAssetClipRecords::Kind == run.kind && CAssetClipRecords::Kind == run.storeKind && run.assetId.IsNULLOrEmpty() && "humanoid" == run.subGroup );
+            ASSERT_TRUE( "run_forward" == run.title && "gucanim" == run.format && 64 == run.digest.Length() && run.converted );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPackIndexResources( heroesId, "animations", "skeleton-clips", clips ) && 1 == clips.size() );
+
+            // the properties, through the record the catalogue gives of a clip
+            CAssetRecord record;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), runId, record ) );
+            ASSERT_TRUE( runId == record.assetId && heroesId == record.packId && CAssetClipRecords::Kind == record.kind && "run_forward" == record.name );
+            ASSERT_TRUE( "intermediate/" + heroClipPath == record.originalPath && 1 == record.files.size() && "main" == record.files[ 0 ].role && run.digest == record.digest );
+            ASSERT_TRUE( record.animation.isSet && "role" == record.animation.clipSpace && "humanoid" == record.animation.rigProfile && record.animation.loop );
+            ASSERT_TRUE( record.animation.lengthSeconds > 0.732 && record.animation.lengthSeconds < 0.734 && 30.0 == record.animation.frameRate );
+            ASSERT_TRUE( 1 == record.animation.tags.size() && "humanoid/locomotion/run" == record.animation.tags[ 0 ] && "xz+yaw" == record.animation.rootMotion );
+            ASSERT_TRUE( "none" == record.animation.additive && heroAssetId == record.animation.sourceAssetId && "Models/hero.gucskel.json" == record.animation.skeleton );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), CAssetPackIndexLoader::MakeResourceId( heroesId, takeClipPath ), record ) );
+            ASSERT_TRUE( "skeleton" == record.animation.clipSpace && record.animation.rigProfile.IsNULLOrEmpty() && record.animation.tags.empty() && !record.animation.loop && villainAssetId == record.animation.sourceAssetId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == CAssetClipRecords::GetRecord( store.GetCatalogue(), heroAssetId, record ) );
+
+            // the properties survive the form of a record on the wire
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), runId, record ) );
+            CDataNode tree( "record", GUCEF_DATATYPE_OBJECT );
+            CDataNodeSerializableSettings serializeSettings;
+            CAssetRecord back;
+            ASSERT_TRUE( record.Serialize( tree, serializeSettings ) && back.Deserialize( tree, serializeSettings ) );
+            ASSERT_TRUE( back.animation.clipSpace == record.animation.clipSpace && back.animation.tags == record.animation.tags && back.animation.loop &&
+                         back.animation.rootMotion == record.animation.rootMotion && back.animation.sourceAssetId == heroAssetId && back.animation.rigProfile == "humanoid" );
+
+            // the relation: from the clip to the asset it came from; the companion files of the clip hold that asset, the asset does not pull its clips
+            CDataTableQuery relationQuery;
+            relationQuery.WhereEquals( "pack_id", CVariant( heroesId ) ).WhereEquals( "from_asset", CVariant( runId ) );
+            CAssetCatalogue::TRowVector relations;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCatalogue().Select( "relations", relationQuery, relations ) && 1 == relations.size() );
+            ASSERT_TRUE( heroAssetId == CAssetCatalogue::GetText( relations[ 0 ], "to_asset" ) && "dependsOn" == CAssetCatalogue::GetText( relations[ 0 ], "kind" ) );
+            TAssetFileRecordVector companions;
+            UInt32 relationCount = 0;
+            bool truncated = false;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCompanionFiles( runId, companions, relationCount, truncated ) && 1 == companions.size() && companions[ 0 ].path.HasSubstr( "Models/hero.fbx" ) >= 0 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCompanionFiles( heroAssetId, companions, relationCount, truncated ) && companions.empty() );
+
+            // the file of the clip, and the licence of its pack on it
+            CString vfsPath;
+            CString message;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( runId, vfsPath, message ) && vfs.FileExists( vfsPath ) && vfsPath.HasSubstr( "/intermediate/" ) >= 0 );
+            CString converted;
+            ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == store.GetAssetConvertedVfsPath( runId, converted, message ) );
+            CString::StringSet flags;
+            ASSERT_TRUE( store.GetRestrictionsOfVfsPath( vfsPath, flags ) && flags.end() != flags.find( CAssetLicence::NoMachineLearning ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": animation clips: a search for their kind finds them, by text, tags, length, group, size and licence; every other search is unaffected" ).C_String() )
+        try
+        {
+            ASSERT_FALSE( heroesId.IsNULLOrEmpty() );
+            CAssetSearchQuery inPack;
+            inPack.packIds.insert( heroesId );
+            CAssetSearchResultPage page;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( inPack, page ) && 2 == page.total && !page.HasHit( CAssetPackIndexLoader::MakeResourceId( heroesId, heroClipPath ) ) );
+
+            page = SearchClips( store, inPack );
+            const CString runId = CAssetPackIndexLoader::MakeResourceId( heroesId, heroClipPath );
+            const CString dodgeId = CAssetPackIndexLoader::MakeResourceId( heroesId, dodgeClipPath );
+            ASSERT_TRUE( 3 == page.total && 3 == page.GetFacetCount( "kind", "animation-clip" ) && page.HasHit( runId ) && page.HasHit( dodgeId ) );
+            bool found = false;
+            for ( size_t h=0; h<page.hits.size(); ++h )
+            {
+                if ( page.hits[ h ].assetId != runId )
+                    continue;
+                found = true;
+                ASSERT_TRUE( "run_forward" == page.hits[ h ].name && CAssetClipRecords::Kind == page.hits[ h ].kind && heroesId == page.hits[ h ].packId && "Heroes" == page.hits[ h ].packTitle );
+                ASSERT_TRUE( page.hits[ h ].available && page.hits[ h ].sizeBytes > 0 && vfs.FileExists( page.hits[ h ].vfsPath ) );
+            }
+            ASSERT_TRUE( found );
+            // together with other kinds, and across the store
+            CAssetSearchQuery both( inPack );
+            both.kinds.insert( "skeletal-model" );
+            ASSERT_TRUE( 5 == SearchClips( store, both ).total );
+            ASSERT_TRUE( 3 == SearchClips( store, CAssetSearchQuery() ).total );
+
+            // text: the name, the title and the words of the tag paths
+            CAssetSearchQuery text( inPack );
+            text.text = "dodge";
+            ASSERT_TRUE( 1 == SearchClips( store, text ).total && SearchClips( store, text ).HasHit( dodgeId ) );
+            text.text = "locomotion";
+            ASSERT_TRUE( 1 == SearchClips( store, text ).total && SearchClips( store, text ).HasHit( runId ) );
+            text.text = "heroes";                   // a word of the pack counts for what is in it
+            ASSERT_TRUE( 3 == SearchClips( store, text ).total );
+            text.text = "nothingofthissort";
+            ASSERT_TRUE( 0 == SearchClips( store, text ).total );
+
+            CAssetSearchQuery length( inPack );
+            length.minAnimationSeconds = 1.0;
+            length.maxAnimationSeconds = 2.0;
+            ASSERT_TRUE( 1 == SearchClips( store, length ).total && SearchClips( store, length ).HasHit( dodgeId ) );
+            CAssetSearchQuery group( inPack );
+            group.groups.insert( "animations" );
+            ASSERT_TRUE( 3 == SearchClips( store, group ).total );
+            group.subGroups.insert( "humanoid" );
+            ASSERT_TRUE( 2 == SearchClips( store, group ).total );
+            CAssetSearchQuery size( inPack );
+            size.minAssetBytes = 1000000;
+            ASSERT_TRUE( 0 == SearchClips( store, size ).total );
+            CAssetSearchQuery format( inPack );
+            format.formats.insert( "gucanim" );
+            ASSERT_TRUE( 3 == SearchClips( store, format ).total );
+
+            // filters of other families, categories and the unclassified are not for clips
+            CAssetSearchQuery triangles( inPack );
+            triangles.minTriangles = 1;
+            ASSERT_TRUE( 0 == SearchClips( store, triangles ).total );
+            CAssetSearchQuery unclassified( inPack );
+            unclassified.unclassified = true;
+            ASSERT_TRUE( 0 == SearchClips( store, unclassified ).total );
+            CAssetSearchQuery category( inPack );
+            category.categories.insert( "characters" );
+            ASSERT_TRUE( 0 == SearchClips( store, category ).total );
+
+            CAssetSearchQuery packs( inPack );
+            packs.resultKind = "packs";
+            page = SearchClips( store, packs );
+            ASSERT_TRUE( 1 == page.total && page.HasHit( heroesId ) );
+
+            // the licence: the clips of a pack with noMachineLearning are left out when the search excludes it
+            CAssetSearchQuery excluded( inPack );
+            excluded.excludeLicenceRestrictions.insert( CAssetLicence::NoMachineLearning );
+            ASSERT_TRUE( 0 == SearchClips( store, excluded ).total );
+            CAssetSearchQuery required( inPack );
+            required.requireLicenceRestrictions.insert( CAssetLicence::NoMachineLearning );
+            ASSERT_TRUE( 3 == SearchClips( store, required ).total );
+
+            CString::StringVector kinds;
+            store.GetVocabulary().GetTerms( "kind", kinds );
+            ASSERT_TRUE( kinds.end() != std::find( kinds.begin(), kinds.end(), CAssetClipRecords::Kind ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": animation clips: a new document replaces their rows and relations and leaves the relations between files; a path that leads out of the pack is no clip" ).C_String() )
+        try
+        {
+            ASSERT_FALSE( heroesId.IsNULLOrEmpty() );
+            // a relation between two files of the pack, as the ingest records it
+            CAssetCatalogue::TRowVector between( 1 );
+            between[ 0 ][ "from_asset" ] = CVariant( villainAssetId );
+            between[ 0 ][ "kind" ] = CVariant( CString( "usesFile" ) );
+            between[ 0 ][ "to_asset" ] = CVariant( heroAssetId );
+            between[ 0 ][ "pack_id" ] = CVariant( heroesId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCatalogue().Write( "relations", between ) );
+
+            CAssetPackIndexLoader loader( store.GetCatalogue(), &store.GetVocabulary().GetKeywordNormalizer() );
+            CAssetPackIndexOutcome outcome;
+            const CString manifest = WriteClipDocument( store, heroesId, false, true, true, "clips-2" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == loader.Load( heroesId, manifest, false, outcome ) && outcome.loaded );
+            ASSERT_TRUE( 3 == CountRowsOfPack( store, "asset_clip_props", heroesId ) && 4 == CountRowsOfPack( store, "relations", heroesId ) );
+            CAssetRecord record;
+            ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == CAssetClipRecords::GetRecord( store.GetCatalogue(), CAssetPackIndexLoader::MakeResourceId( heroesId, dodgeClipPath ), record ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), CAssetPackIndexLoader::MakeResourceId( heroesId, "Models/hero.clips/idle.gucanim" ), record ) && 4.0 == record.animation.lengthSeconds );
+            CAssetSearchQuery gone;
+            gone.packIds.insert( heroesId );
+            gone.text = "dodge";
+            ASSERT_TRUE( 0 == SearchClips( store, gone ).total );
+
+            // a document without clips: their rows and relations go, the relation between the files stays
+            const CString without = WriteClipDocument( store, heroesId, false, false, false, "clips-3" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == loader.Load( heroesId, without, false, outcome ) && outcome.loaded );
+            ASSERT_TRUE( 0 == CountRowsOfPack( store, "asset_clip_props", heroesId ) && 1 == CountRowsOfPack( store, "relations", heroesId ) );
+            ASSERT_TRUE( 0 == SearchClips( store, CAssetSearchQuery() ).total );
+
+            // paths that lead out of the folder of the document: listed as the document has them, but no clip of the store
+            CAssetPackRecord pack;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( heroesId, pack ) );
+            CTestPackIndexDocument document;
+            document.indexKey = "clips-unsafe";
+            document.resources.push_back( CTestPackIndexResource::Clip( "../../escape.gucanim", "escape", "Models/hero.fbx", "humanoid", "humanoid/idle", 1.0, true ) );
+            document.resources.push_back( CTestPackIndexResource::Clip( "/etc/escape.gucanim", "absolute", "Models/hero.fbx", "humanoid", "humanoid/idle", 1.0, true ) );
+            const CString unsafe = document.WriteTo( base + "/main/scratch/unsafe" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == loader.Load( heroesId, unsafe, false, outcome ) && 2 == CountRowsOfPack( store, "pack_resources", heroesId ) );
+            CString vfsPath;
+            CString message;
+            ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == store.GetAssetVfsPath( CAssetPackIndexLoader::MakeResourceId( heroesId, "../../escape.gucanim" ), vfsPath, message ) );
+            ASSERT_TRUE( 0 == SearchClips( store, CAssetSearchQuery() ).total );
+            ASSERT_TRUE( CAssetClipRecords::MakeLogicalPath( CPackStorageLayout( pack.rootPath ), unsafe, "a/../../b.gucanim" ).IsNULLOrEmpty() );
+
+            // a pack of the earlier layout: the clip is beside the document, in the folder of the profile
+            const CPackStorageLayout legacy( CString( "packs/Legacy/Heroes" ) );
+            ASSERT_TRUE( "converted/test/a.clips/b.gucanim" == CAssetClipRecords::MakeLogicalPath( legacy, base + "/main/packs/Legacy/Heroes/converted/test/pack-index.json", "a.clips/b.gucanim" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": animation clips: migration 7 to 8 on a populated catalogue adds their table and their kind and keeps the rows; a catalogue at 7 lists them without properties; a removed pack takes them with it" ).C_String() )
+        try
+        {
+            ASSERT_FALSE( heroesId.IsNULLOrEmpty() );
+            const CString manifest = WriteClipDocument( store, heroesId, true, false, true, "clips-4" );
+            ASSERT_FALSE( manifest.IsNULLOrEmpty() );
+
+            // the catalogue as a build of schema version 7 left it
+            const UInt64 packsBefore = CountAllRows( store, "packs" );
+            const UInt64 assetsBefore = CountAllRows( store, "assets" );
+            CAssetCatalogue& catalogue = store.GetCatalogue();
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == catalogue.DeleteWhereEquals( "schema_version", "version", CVariant( (Int64) 8 ) ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == catalogue.DeleteWhereEquals( "categories", "category_id", CVariant( CString( "kind:animation-clip" ) ) ) );
+            ASSERT_TRUE( DATATABLE_STATUS_OK == catalogue.GetClient()->DropTable( "asset_clip_props", true ) );
+            store.Close();
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open( 7 ) );
+            ASSERT_TRUE( 7 == store.GetCatalogue().GetSchemaVersion() );
+            CString::StringVector kinds;
+            store.GetVocabulary().GetTerms( "kind", kinds );
+            ASSERT_TRUE( kinds.end() == std::find( kinds.begin(), kinds.end(), CAssetClipRecords::Kind ) );
+            {
+                CAssetPackIndexLoader loader( store.GetCatalogue(), &store.GetVocabulary().GetKeywordNormalizer() );
+                CAssetPackIndexOutcome outcome;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == loader.Load( heroesId, manifest, true, outcome ) && outcome.loaded );
+            }
+            CAssetSearchQuery inPack;
+            inPack.packIds.insert( heroesId );
+            ASSERT_TRUE( 3 == SearchClips( store, inPack ).total );
+            CAssetRecord record;
+            const CString runId = CAssetPackIndexLoader::MakeResourceId( heroesId, heroClipPath );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), runId, record ) && !record.animation.isSet );
+
+            store.Close();
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
+            ASSERT_TRUE( 8 == store.GetCatalogue().GetSchemaVersion() && 8 == CountAllRows( store, "schema_version" ) );
+            ASSERT_TRUE( packsBefore == CountAllRows( store, "packs" ) && assetsBefore == CountAllRows( store, "assets" ) && 0 == CountAllRows( store, "asset_clip_props" ) );
+            store.GetVocabulary().GetTerms( "kind", kinds );
+            ASSERT_TRUE( kinds.end() != std::find( kinds.begin(), kinds.end(), CAssetClipRecords::Kind ) );
+            // a forced load writes the properties of an index that was loaded before
+            CAssetPackIndexOptions force;
+            force.force = true;
+            CAssetPackIndexOutcome outcome;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IndexPack( heroesId, force, outcome ) && outcome.loaded );
+            ASSERT_TRUE( 3 == CountRowsOfPack( store, "asset_clip_props", heroesId ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), runId, record ) && record.animation.isSet );
+
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RemovePack( heroesId, true ) );
+            ASSERT_TRUE( 0 == CountRowsOfPack( store, "asset_clip_props", heroesId ) && 0 == CountRowsOfPack( store, "pack_resources", heroesId ) && 0 == CountRowsOfPack( store, "relations", heroesId ) );
+            ASSERT_TRUE( 0 == SearchClips( store, CAssetSearchQuery() ).total && ASSETSTORE_STATUS_NOT_FOUND == CAssetClipRecords::GetRecord( store.GetCatalogue(), runId, record ) );
         }
         catch ( ... )
         {

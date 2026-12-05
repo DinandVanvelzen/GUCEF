@@ -214,7 +214,7 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
     MountFreshDirectory( fixture.label + "_mirror", base + "/mirror" );
     MountFreshDirectory( fixture.label + "_source", base + "/source" );
 
-    // the analyser of models of the tests, in the place of the plugins that come later
+    // the analyser of models of the tests, in the place of the plugins
     CTestModelAnalyzer* analyzer = GUCEF_NEW CTestModelAnalyzer();
     TAssetContentAnalyzerPtr analyzerPtr( analyzer );
     CAssetContentAnalyzerRegistry& analyzers = CAssetStoreGlobal::Instance()->GetContentAnalyzerRegistry();
@@ -260,7 +260,7 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             ASSERT_TRUE( CountRows( store, "category_map" ) >= 100 && CountRows( store, "category_rules" ) >= 90 && CountRows( store, "licence_map" ) >= 20 );
             store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
-            ASSERT_TRUE( CAssetCatalogue::CurrentSchemaVersion == store.GetCatalogue().GetSchemaVersion() && 7 == CAssetCatalogue::CurrentSchemaVersion && CAssetCatalogue::CurrentSchemaVersion == CountRows( store, "schema_version" ) );
+            ASSERT_TRUE( CAssetCatalogue::CurrentSchemaVersion == store.GetCatalogue().GetSchemaVersion() && 8 == CAssetCatalogue::CurrentSchemaVersion && CAssetCatalogue::CurrentSchemaVersion == CountRows( store, "schema_version" ) );
             ASSERT_TRUE( 2 == CountRows( store, "store_locations" ) );
 
             // a catalogue of a later build

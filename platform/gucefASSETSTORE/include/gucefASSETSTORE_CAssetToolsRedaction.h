@@ -61,7 +61,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The output filter of the asset tools (section 11.5 of the asset tools design): every text that leaves through
+ *  The output filter of the asset tools: every text that leaves through
  *  MCP (results, error texts, untrusted text, resource text, progress messages) goes through ForResult():
  *
  *  - the exact secrets the process knows (AddSecret(): the database password, store tokens and cookies, a bearer

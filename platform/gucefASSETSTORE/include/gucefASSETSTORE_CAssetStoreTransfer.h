@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One concrete transfer of a download plan (section 4.1): where the bytes come from, how many there are, the digest
+ *  One concrete transfer of a download plan: where the bytes come from, how many there are, the digest
  *  they must have and the name the file gets in the destination of the job. The address may be signed and short
  *  lived: 'expiresAtMs' tells when it stops working when the store says so. A transfer is never persisted with the
  *  queue of the download manager, a new plan is made when a job starts again.

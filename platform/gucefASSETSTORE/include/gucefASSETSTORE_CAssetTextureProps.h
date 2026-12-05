@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The typed properties of a texture asset (section 7.1). Columns of the table asset_texture_props.
+ *  The typed properties of a texture asset. Columns of the table asset_texture_props.
  *  The role is guessed from name hints and, where an analyser can tell, from the content.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetTextureProps : public CORE::CIDataNodeSerializable

@@ -26,6 +26,10 @@
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
+#ifndef GUCEF_MT_MACROS_H
+#include "gucefMT_macros.h"
+#define GUCEF_MT_MACROS_H
+#endif /* GUCEF_MT_MACROS_H ? */
 
 #include "gucefASSETSTORE_CAssetStorageScanSettings.h"
 
@@ -72,6 +76,9 @@ CAssetStorageScanSettings::CAssetStorageScanSettings( void )
     , schedule( "0 * * * *" )
     , atStart( true )
     , vendorLicences()
+    , lockWaitMs( GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS )
+    , lockRetries( 5 )
+    , lockRetryDelayMs( 2000 )
 {GUCEF_TRACE;
 
 }
@@ -138,6 +145,9 @@ CAssetStorageScanSettings::Serialize( CORE::CDataNode& domRootNode              
     success = domRootNode.SetAttribute( "schedule", schedule ) && success;
     success = domRootNode.SetAttribute( "atStart", atStart ) && success;
     success = domRootNode.SetAttribute( "vendorLicences", vendorLicences ) && success;
+    success = domRootNode.SetAttribute( "lockWaitMs", lockWaitMs ) && success;
+    success = domRootNode.SetAttribute( "lockRetries", lockRetries ) && success;
+    success = domRootNode.SetAttribute( "lockRetryDelayMs", lockRetryDelayMs ) && success;
     return success;
 }
 
@@ -150,6 +160,9 @@ CAssetStorageScanSettings::Deserialize( const CORE::CDataNode& domRootNode      
 
     settleSeconds = domRootNode.GetAttributeValueOrChildValueByName( "settleSeconds" ).AsUInt32( settleSeconds, true );
     atStart = domRootNode.GetAttributeValueOrChildValueByName( "atStart" ).AsBool( atStart, true );
+    lockWaitMs = domRootNode.GetAttributeValueOrChildValueByName( "lockWaitMs" ).AsUInt32( lockWaitMs, true );
+    lockRetries = domRootNode.GetAttributeValueOrChildValueByName( "lockRetries" ).AsUInt32( lockRetries, true );
+    lockRetryDelayMs = domRootNode.GetAttributeValueOrChildValueByName( "lockRetryDelayMs" ).AsUInt32( lockRetryDelayMs, true );
     if ( GUCEF_NULL != domRootNode.GetAttribute( "schedule" ) || GUCEF_NULL != domRootNode.FindChild( "schedule" ) )
         schedule = domRootNode.GetAttributeValueOrChildValueByName( "schedule" ).AsString( CORE::CString::Empty, true );
     const CORE::CDataNode* vendors = domRootNode.FindChild( "vendorLicences" );

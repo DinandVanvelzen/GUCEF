@@ -72,7 +72,7 @@ typedef GUCEF::vector< CAssetFileRecord > TAssetFileRecordVector;
 typedef GUCEF::vector< CAssetKeyword > TAssetKeywordVector;
 
 /**
- *  The normalised record of one usable item of a pack (section 7.1): a mesh, a texture, a material, an animation, a
+ *  The normalised record of one usable item of a pack: a mesh, a texture, a material, an animation, a
  *  sound, a prefab or scene, a font, a document. Paths are relative to the root of the pack, which is relative to the
  *  storage location of the pack. The typed properties of its kind are filled by content analysis; 'analysed' tells
  *  that every analyser that could look at it did, so a resumed ingest does not analyse it again.

@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
@@ -142,8 +144,17 @@
 #define GUCEF_ASSETSTORE_CASSETREPROCESSREQUEST_H
 #endif /* GUCEF_ASSETSTORE_CASSETREPROCESSREQUEST_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#include "gucefASSETSTORE_CAssetClipRecords.h"
+#define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPACKREPROCESSJOB_H
 #include "gucefASSETSTORE_CAssetPackReprocessJob.h"
+#ifndef GUCEF_ASSETSTORE_CASSETLOCKRETRY_H
+#include "gucefASSETSTORE_CAssetLockRetry.h"
+#define GUCEF_ASSETSTORE_CASSETLOCKRETRY_H
+#endif /* GUCEF_ASSETSTORE_CASSETLOCKRETRY_H ? */
 #define GUCEF_ASSETSTORE_CASSETPACKREPROCESSJOB_H
 #endif /* GUCEF_ASSETSTORE_CASSETPACKREPROCESSJOB_H ? */
 
@@ -375,6 +386,71 @@ class CPipelineJobObserver : public CIAssetConversionObserver
     TProgressMethod m_progress;
     CORE::CString m_key;
 };
+
+/** What ends the pause before a pipeline job runs again: the cancel of the job, and Close() of the service */
+class CPipelineRetryCancel : public CIAssetConversionObserver
+{
+    public:
+
+    CPipelineRetryCancel( const CORE::CFutureResultSource& source, MT::CMutex& serviceLock, const bool& closing )
+        : CIAssetConversionObserver()
+        , m_source( source )
+        , m_serviceLock( serviceLock )
+        , m_closing( closing )
+    {
+    }
+
+    virtual bool IsCancelRequested( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( m_source.IsCancellationRequested() )
+            return true;
+        try
+        {
+            MT::CScopeMutex lock( m_serviceLock, 100 );
+            return m_closing;
+        }
+        catch ( const timeout_exception& )
+        {
+            return false;       // the lock of the service is the busy one
+        }
+    }
+
+    virtual void OnConversionProgress( UInt32 done, UInt32 total, const CORE::CString& assetPath ) GUCEF_VIRTUAL_OVERRIDE
+    {
+    }
+
+    private:
+
+    CORE::CFutureResultSource m_source;
+    MT::CMutex& m_serviceLock;
+    const bool& m_closing;
+};
+
+/**
+ *  Whether a pipeline job that a busy lock ended may run again from its start; 'reason' says why not. A reprocessing job
+ *  retries its writes by itself (CAssetPackReprocessJob)
+ */
+bool
+IsPipelineJobRerunSafe( const CAssetPipelineRequest& request, CORE::CString& reason )
+{
+    const CORE::CString& operation = request.operation;
+    if ( CAssetPipelineOperations::ScanStorage == operation || CAssetPipelineOperations::IndexPack == operation || CAssetPipelineOperations::HarvestClips == operation ||
+         CAssetPipelineOperations::ConvertPack == operation || CAssetPipelineOperations::CookPack == operation ||
+         CAssetPipelineOperations::ValidatePack == operation )
+        return true;
+    if ( CAssetPipelineOperations::ConvertFile == operation )
+    {
+        if ( !request.arguments.GetAttributeValueOrChildValueByName( "jobKey" ).AsString( CORE::CString::Empty, true ).IsNULLOrEmpty() )
+            return true;
+        reason = "without the argument jobKey every run of convert_file makes another scratch pack";
+        return false;
+    }
+    if ( CAssetPipelineOperations::IsReprocess( operation ) )
+        reason = "a reprocessing is not repeated as a whole, a step it committed would be applied twice (the kept previous generation lost, a rollback undone, an original downloaded again)";
+    else
+        reason = "it is not known that the operation " + operation + " may run again";
+    return false;
+}
 
 /** Brings what a storage scan of a job tells and asks to the service */
 class CStorageScanJobObserver : public CIAssetStorageScanObserver
@@ -1509,7 +1585,7 @@ CLocalAssetStoreService::GetAsset( const CORE::CString& assetId, CAssetRecord& r
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
     if ( rows.empty() )
-        return ASSETSTORE_STATUS_NOT_FOUND;
+        return CAssetClipRecords::GetRecord( m_store->GetCatalogue(), assetId, result );   // an animation clip, or nothing
     TAssetRecordVector assets;
     status = m_store->GetAssets( CAssetCatalogue::GetText( rows[ 0 ], "pack_id" ), assets );
     if ( ASSETSTORE_STATUS_OK != status )
@@ -1715,7 +1791,7 @@ CLocalAssetStoreService::GetAssetFileSet( const CORE::CString& assetId, CAssetFi
         converted.role = "converted";
         result.files.push_back( converted );
     }
-    // the companion files: the main files of the assets it uses, transitively over the relations of the catalogue (pack index design 2.12)
+    // the companion files: the main files of the assets it uses, transitively over the relations of the catalogue
     TAssetFileRecordVector companions;
     if ( ASSETSTORE_STATUS_OK == m_store->GetCompanionFiles( assetId, companions, result.relationCount, result.companionsTruncated ) )
     {
@@ -1879,7 +1955,7 @@ CLocalAssetStoreService::OnPackIndexUpdated( CORE::CNotifier* notifier, const CO
 /*-------------------------------------------------------------------------*/
 
 TAssetStoreStatus
-CLocalAssetStoreService::RunIndexPackJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, const CORE::CFutureResultSource& source, CAssetServiceDocument& document )
+CLocalAssetStoreService::RunIndexPackJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, const CORE::CFutureResultSource& source, CAssetPackIndexReport& interrupted, CAssetServiceDocument& document )
 {GUCEF_TRACE;
 
     document.Clear();
@@ -1903,7 +1979,7 @@ CLocalAssetStoreService::RunIndexPackJob( const CAssetPipelineRequest& request, 
     options.derive = args.GetAttributeValueOrChildValueByName( "derive" ).AsBool( false, true );
     options.analyse = args.GetAttributeValueOrChildValueByName( "analyse" ).AsBool( false, true ) || options.reanalyse || "analysis" == args.GetAttributeValueOrChildValueByName( "level" ).AsString();
     {
-        // the redo set of the design (section 5.3): "index" regroups, "analyse" reads the files again
+        // the redo set: "index" regroups, "analyse" reads the files again
         CORE::CString::StringVector redo;
         args.GetValuesOfChildByName( "redo", redo );
         for ( size_t r=0; r<redo.size(); ++r )
@@ -1919,14 +1995,37 @@ CLocalAssetStoreService::RunIndexPackJob( const CAssetPipelineRequest& request, 
     }
     const bool fromStorage = args.GetAttributeValueOrChildValueByName( "fromStorage" ).AsBool( false, true );
     const bool missing = args.GetAttributeValueOrChildValueByName( "missing" ).AsBool( false, true );
+    const UInt32 lockWaitMs = m_store->GetStorageScanSettings().lockWaitMs;
     TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
     if ( fromStorage || missing )
     {
         CAssetPackIndexReport report;
-        if ( fromStorage )
-            status = m_store->RunReindexFromStorage( true, options, report, &source );
-        else
-            status = m_store->RunIndexPacksWithoutIndex( options, report, &source );
+        try
+        {
+            if ( fromStorage )
+                status = m_store->RunReindexFromStorage( true, options, report, &source, lockWaitMs, true );
+            else
+                status = m_store->RunIndexPacksWithoutIndex( options, report, &source, lockWaitMs, true );
+        }
+        catch ( const timeout_exception& )
+        {
+            // what this run added stays in the catalogue and the next one does not add it again: carried to the end of the job,
+            // which counts it and tells of it. An index that this run made again is on the storage, the next run loads it
+            interrupted.assetsAdded += report.assetsAdded;
+            for ( size_t p=0; p<report.packsWithAddedAssets.size(); ++p )
+                if ( interrupted.packsWithAddedAssets.end() == std::find( interrupted.packsWithAddedAssets.begin(), interrupted.packsWithAddedAssets.end(), report.packsWithAddedAssets[ p ] ) )
+                    interrupted.packsWithAddedAssets.push_back( report.packsWithAddedAssets[ p ] );
+            throw;
+        }
+        if ( !interrupted.packsWithAddedAssets.empty() )
+        {
+            report.assetsAdded += interrupted.assetsAdded;
+            for ( size_t p=0; p<interrupted.packsWithAddedAssets.size(); ++p )
+                if ( report.packsWithAddedAssets.end() == std::find( report.packsWithAddedAssets.begin(), report.packsWithAddedAssets.end(), interrupted.packsWithAddedAssets[ p ] ) )
+                    report.packsWithAddedAssets.push_back( interrupted.packsWithAddedAssets[ p ] );
+            if ( ASSETSTORE_STATUS_OK == status )
+                report.message = report.ToSummaryText();
+        }
         document.document.SetAttribute( "summary", report.ToSummaryText() );
         document.document.SetAttribute( "packsSeen", report.packsSeen );
         document.document.SetAttribute( "packsLoaded", report.packsLoaded );
@@ -1957,13 +2056,15 @@ CLocalAssetStoreService::RunIndexPackJob( const CAssetPipelineRequest& request, 
     if ( options.reindex )
     {
         CORE::CString memberProblem;
-        if ( ASSETSTORE_STATUS_OK != m_store->RunAddMissingArchiveMembers( request.packId, assetsAdded, memberProblem, &source ) )
+        if ( ASSETSTORE_STATUS_OK != m_store->RunAddMissingArchiveMembers( request.packId, assetsAdded, memberProblem, &source, lockWaitMs ) )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: The archive files of pack " << request.packId << " were not looked into: " << memberProblem );
+        interrupted.assetsAdded += assetsAdded;     // counted over the runs of the job
+        assetsAdded = interrupted.assetsAdded;
         if ( assetsAdded > 0 )
             NoteScannedPack( request.packId, false );
     }
     CAssetPackIndexOutcome outcome;
-    status = m_store->RunIndexPack( request.packId, options, outcome, &source );
+    status = m_store->RunIndexPack( request.packId, options, outcome, &source, lockWaitMs, true );
     document.document.SetAttribute( "assetsAdded", assetsAdded );
     document.document.SetAttribute( "packId", request.packId );
     document.document.SetAttribute( "reused", outcome.reused );
@@ -3684,6 +3785,8 @@ CLocalAssetStoreService::RunPipelineQuery( const CAssetPipelineRequest& request,
         CAssetPackReprocessJob plan( *this, CORE::CString::Empty, spec, GUCEF_NULL );
         return plan.Plan( result );
     }
+    if ( CAssetPipelineOperations::HarvestTemplates == request.operation )
+        return AnswerHarvestTemplates( request, result );
     if ( CAssetPipelineOperations::IsJob( request.operation ) )
     {
         result.status = ASSETSTORE_STATUS_INVALID_ARGUMENT;
@@ -3703,7 +3806,13 @@ CLocalAssetStoreService::RunPipelineQuery( const CAssetPipelineRequest& request,
         result.message = "The store has no converter";
         return result.status;
     }
-    return hook->RunPipelineOperation( StampLicenceBypass( request ), GUCEF_NULL, result );
+    CAssetPipelineRequest stamped = StampLicenceBypass( request );
+    if ( CAssetPipelineOperations::HarvestDecide == request.operation && !StampHarvestPaths( stamped, result.message ) )
+    {
+        result.status = ASSETSTORE_STATUS_UNAVAILABLE;
+        return result.status;
+    }
+    return hook->RunPipelineOperation( stamped, GUCEF_NULL, result );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3735,6 +3844,11 @@ CLocalAssetStoreService::ApplyPipelineChange( const CORE::CString& commandId, co
     }
     CAssetPipelineRequest apply = StampLicenceBypass( request );
     apply.apply = true;
+    if ( CAssetPipelineOperations::HarvestDecide == request.operation && !StampHarvestPaths( apply, result.message ) )
+    {
+        result.status = ASSETSTORE_STATUS_UNAVAILABLE;
+        return result.status;
+    }
     const TAssetStoreStatus status = hook->RunPipelineOperation( apply, GUCEF_NULL, result );
     CAssetServiceResult outcome;
     outcome.status = status;
@@ -3796,6 +3910,9 @@ CLocalAssetStoreService::StartPipelineJob( const CORE::CString& commandId, const
         const TAssetStoreStatus available = NeedCatalogue( unavailable );
         if ( ASSETSTORE_STATUS_OK != available )
             return Refuse( available, unavailable, result );
+        // the harvest reads the skeletons and clips of the intermediate with the converter
+        if ( CAssetPipelineOperations::HarvestClips == request.operation && ( GUCEF_NULL == hook || !hook->SupportsPipelineOperation( request.operation ) ) )
+            return Refuse( ASSETSTORE_STATUS_UNSUPPORTED, "The converter of the store does not harvest clips", result );
     }
     else
     {
@@ -3808,6 +3925,8 @@ CLocalAssetStoreService::StartPipelineJob( const CORE::CString& commandId, const
     SPipelineJob job;
     job.request = request;
     job.name = request.packId.IsNULLOrEmpty() ? ( serviceJob ? CORE::CString( "pack indexes" ) : request.sourcePath ) : request.packId;
+    if ( CAssetPipelineOperations::HarvestClips == request.operation )
+        job.name = "clip harvest";
     if ( reprocess )
     {
         // the caller as the request says it (the host and the tools set it), and the steps it resolves to
@@ -4126,20 +4245,16 @@ CLocalAssetStoreService::DispatchReprocessJobs( void )
         CAssetServiceCall call( CAssetServiceOperations::StartPipelineJob );
         if ( QueueCall( call, started[ s ] ).HasNoFuture() )
         {
-            UInt32 slot = 0;
-            {
-                MT::CScopeMutex lock( m_lock );
-                for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
-                    if ( m_pipelineJobs[ i ].key == started[ s ] )
-                    {
-                        slot = m_pipelineJobs[ i ].slot;
-                        m_pipelineJobs[ i ].slot = 0;
-                        m_pipelineJobs[ i ].state = ASSETJOB_STATE_FAILED;
-                        m_pipelineJobs[ i ].status = ASSETSTORE_STATUS_FAILED;
-                        m_pipelineJobs[ i ].message = "The job could not be queued";
-                    }
-            }
-            m_reprocessGuard.Finish( slot );
+            MT::CScopeMutex lock( m_lock );
+            for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
+                if ( m_pipelineJobs[ i ].key == started[ s ] )
+                {
+                    m_reprocessGuard.Finish( m_pipelineJobs[ i ].slot );
+                    m_pipelineJobs[ i ].slot = 0;
+                    m_pipelineJobs[ i ].state = ASSETJOB_STATE_FAILED;
+                    m_pipelineJobs[ i ].status = ASSETSTORE_STATUS_FAILED;
+                    m_pipelineJobs[ i ].message = "The job could not be queued";
+                }
         }
         NotifyJobChanged( PipelineJobPrefix + started[ s ] );
     }
@@ -5753,60 +5868,87 @@ CLocalAssetStoreService::RunPipelineJob( const CORE::CString& key )
         document.message = leaseProblem;
     }
     else
-    if ( reprocess )
     {
-        try
+        // a lock that stays busy for longer than a job waits for it ends a run with a timeout_exception: a delay, no failure.
+        // A job that may run again (IsPipelineJobRerunSafe()) does, after a pause; the cancel of the job and Close() end the pause
+        const bool hookJob = !reprocess && !CAssetPipelineOperations::IsServiceJob( request.operation ) && CAssetPipelineOperations::ScanStorage != request.operation;
+        CAssetStorageScanSettings retrySettings = GUCEF_NULL != m_store ? m_store->GetStorageScanSettings() : m_config.scan;
+        if ( hookJob )
+            retrySettings.lockWaitMs = 0;           // the waits of the converter are its own
+        const bool scanJob = CAssetPipelineOperations::ScanStorage == request.operation;
+        CPipelineRetryCancel retryCancel( source, m_lock, m_closing );
+        CAssetLockRetry retry( retrySettings, "CLocalAssetStoreService: " + ( scanJob ? CORE::CString( "storage scan" ) : request.operation ) + " job " + key,
+                               scanJob ? CORE::CString( "scan" ) : CORE::CString( "job" ), &retryCancel );
+        CAssetPackIndexReport interrupted;          // what the runs of an index job that a busy lock ended added
+        for ( ;; )
         {
-            status = RunReprocessJob( key, request, slot, threads, &observer, document );
-        }
-        catch ( ... )
-        {
-            status = ASSETSTORE_STATUS_FAILED;
-            document.message = "An exception ended the job";
-        }
-    }
-    else
-    if ( CAssetPipelineOperations::ScanStorage == request.operation )
-    {
-        try
-        {
-            status = RunStorageScanJob( key, source, document );
-        }
-        catch ( ... )
-        {
-            status = ASSETSTORE_STATUS_FAILED;
-            document.message = "An exception ended the job";
-        }
-    }
-    else
-    if ( CAssetPipelineOperations::IndexPack == request.operation )
-    {
-        try
-        {
-            status = RunIndexPackJob( request, &observer, source, document );
-        }
-        catch ( ... )
-        {
-            status = ASSETSTORE_STATUS_FAILED;
-            document.message = "An exception ended the job";
-        }
-    }
-    else
-    if ( GUCEF_NULL != hook )
-    {
-        try
-        {
-            status = hook->RunPipelineOperation( StampLicenceBypass( request ), &observer, document );
-        }
-        catch ( ... )
-        {
-            status = ASSETSTORE_STATUS_FAILED;
-            document.message = "An exception ended the job";
+            try
+            {
+                document.Clear();
+                if ( reprocess )
+                    status = RunReprocessJob( key, request, slot, threads, &observer, document );
+                else
+                if ( scanJob )
+                    status = RunStorageScanJob( key, source, document );
+                else
+                if ( CAssetPipelineOperations::IndexPack == request.operation )
+                    status = RunIndexPackJob( request, &observer, source, interrupted, document );
+                else
+                if ( CAssetPipelineOperations::HarvestClips == request.operation )
+                    status = RunHarvestJob( request, &observer, document );
+                else
+                if ( GUCEF_NULL != hook )
+                    status = hook->RunPipelineOperation( StampLicenceBypass( request ), &observer, document );
+                retry.NoteCompleted();
+            }
+            catch ( const timeout_exception& )
+            {
+                document.Clear();
+                CORE::CString unsafe;
+                if ( !IsPipelineJobRerunSafe( request, unsafe ) )
+                {
+                    status = ASSETSTORE_STATUS_FAILED;
+                    document.message = "A lock stayed busy for longer than its wait; the job is not run again by itself: " + unsafe;
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CLocalAssetStoreService: " << request.operation << " job " << key << ": " << document.message );
+                    break;
+                }
+                status = retry.NoteTimeout();
+                if ( ASSETSTORE_STATUS_OK == status )
+                {
+                    try
+                    {
+                        {
+                            MT::CScopeMutex lock( m_lock );
+                            for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
+                                if ( m_pipelineJobs[ i ].key == key )
+                                    m_pipelineJobs[ i ].message = retry.GetMessage();
+                        }
+                        NotifyJobChanged( PipelineJobPrefix + key );
+                    }
+                    catch ( const timeout_exception& )
+                    {
+                        // the lock of the jobs is the busy one: the job says so when it ends, the log says so now
+                    }
+                    status = retry.Pause();
+                    if ( ASSETSTORE_STATUS_OK == status )
+                        continue;
+                }
+                document.message = retry.GetMessage();
+            }
+            catch ( ... )
+            {
+                status = ASSETSTORE_STATUS_FAILED;
+                document.message = "An exception ended the job";
+            }
+            break;
         }
     }
     lease.Close();
     {
         MT::CScopeMutex lock( m_lock );
+        // under the lock the jobs are read with: a job that reads as ended holds no slot any more
+        if ( reprocess )
+            m_reprocessGuard.Finish( slot );
         for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
         {
             if ( m_pipelineJobs[ i ].key != key )
@@ -5839,7 +5981,6 @@ CLocalAssetStoreService::RunPipelineJob( const CORE::CString& key )
     NotifyJobChanged( PipelineJobPrefix + key );
     if ( reprocess )
     {
-        m_reprocessGuard.Finish( slot );
         SaveServiceState();
         DispatchReprocessJobs();
     }
@@ -5963,6 +6104,311 @@ CLocalAssetStoreService::CheckSettingMeaning( const CORE::CString& key, const CO
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLocalAssetStoreService::StampHarvestPaths( CAssetPipelineRequest& request, CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_store )
+    {
+        problem = "The primary store is not there";
+        return false;
+    }
+    const CPrimaryAssetStoreSettings settings = m_store->GetSettings();
+    CORE::CString locationId = settings.defaultLocationId;
+    if ( locationId.IsNULLOrEmpty() && !settings.locations.empty() )
+        locationId = settings.locations[ 0 ].locationId;
+    const CORE::CString root = m_store->GetLocationRoot( locationId );
+    if ( root.IsNULLOrEmpty() )
+    {
+        problem = "The store has no default storage location for the clip harvest";
+        return false;
+    }
+    request.arguments.SetAttribute( "templatesPath", CPackStorageLayout::GetRigTemplatesPath( root ) );
+    request.arguments.SetAttribute( "decisionsPath", CPackStorageLayout::GetRigTemplateDecisionsPath( root ) );
+    request.arguments.SetAttribute( "clipsFolder", CPackStorageLayout::GetLibraryClipsFolder( root ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CLocalAssetStoreService::RunHarvestJob( const CAssetPipelineRequest& request, CIAssetConversionObserver* observer, CAssetServiceDocument& document )
+{GUCEF_TRACE;
+
+    document.Clear();
+    CORE::CString message;
+    const TAssetStoreStatus available = NeedCatalogue( message );
+    if ( ASSETSTORE_STATUS_OK != available )
+    {
+        document.status = available;
+        document.message = message;
+        return available;
+    }
+    CIAssetConverterHook* hook = GetConverterHook();
+    if ( GUCEF_NULL == hook || !hook->SupportsPipelineOperation( request.operation ) )
+    {
+        document.status = ASSETSTORE_STATUS_UNSUPPORTED;
+        document.message = "The converter of the store does not harvest clips";
+        return document.status;
+    }
+    CAssetPipelineRequest harvest = StampLicenceBypass( request );
+    if ( !StampHarvestPaths( harvest, message ) )
+    {
+        document.status = ASSETSTORE_STATUS_UNAVAILABLE;
+        document.message = message;
+        return document.status;
+    }
+
+    // every pack with a loaded pack index: its index document, its generation (the hash of the document) and the licence of the store
+    CORE::CDataTableQuery query;
+    CAssetCatalogue::TRowVector rows;
+    TAssetStoreStatus status = m_store->GetCatalogue().Select( "packs", query, rows );
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        document.status = status;
+        document.message = "The packs cannot be read from the catalogue";
+        return status;
+    }
+    CORE::CDataNode* packs = harvest.arguments.AddChild( "packs", GUCEF_DATATYPE_ARRAY );
+    UInt32 withoutIndex = 0;
+    for ( size_t r=0; r<rows.size(); ++r )
+    {
+        if ( GUCEF_NULL != observer && observer->IsCancelRequested() )
+        {
+            document.status = ASSETSTORE_STATUS_CANCELLED;
+            document.message = "The clip harvest was cancelled";
+            return document.status;
+        }
+        const CORE::CString packId = CAssetCatalogue::GetText( rows[ r ], "pack_id" );
+        CAssetPackIndexInfo info;
+        CAssetPackRecord pack;
+        if ( ASSETSTORE_STATUS_OK != m_store->GetPackIndexInfo( packId, false, info ) || CAssetPackIndexInfo::StateLoaded != info.state ||
+             info.documentPath.IsNULLOrEmpty() || ASSETSTORE_STATUS_OK != m_store->GetPack( packId, pack ) )
+        {
+            ++withoutIndex;
+            continue;
+        }
+        CORE::CDataNode* entry = packs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        entry->SetAttribute( "packId", packId );
+        entry->SetAttribute( "title", pack.title );
+        entry->SetAttribute( "indexPath", info.documentPath );
+        entry->SetAttribute( "generation", info.documentHash );
+        entry->SetAttribute( "licenceId", pack.licence.licenceId );
+        entry->SetAttribute( "licenceName", pack.licence.name );
+        entry->SetAttribute( "licenceClass", pack.licence.licenceClass );
+        CORE::CString::StringVector restrictions( pack.licence.restrictions.begin(), pack.licence.restrictions.end() );
+        entry->SetValuesOfChildByName( "restrictions", restrictions );
+    }
+    status = hook->RunPipelineOperation( harvest, observer, document );
+    document.document.SetAttribute( "packsWithoutIndex", withoutIndex );
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+bool
+IsSourceForLearning( const CORE::CDataNode& source )
+{
+    return !source.GetAttributeValueOrChildValueByName( "noMachineLearning" ).AsBool( false, true );
+}
+
+/** Drops what a learning consumer may not see from a template: the sources, members and candidates of packs with noMachineLearning; false when nothing is left */
+bool
+FilterTemplateForLearning( CORE::CDataNode& entry, const CORE::CString::StringSet& restrictedPacks )
+{
+    const CORE::CDataNode* members = entry.FindChild( "members" );
+    if ( GUCEF_NULL != members )
+    {
+        CORE::CDataNode kept( "members", GUCEF_DATATYPE_ARRAY );
+        for ( CORE::CDataNode::const_iterator m = members->ConstBegin(); m != members->ConstEnd(); ++m )
+            if ( restrictedPacks.end() == restrictedPacks.find( (*m)->GetAttributeValueOrChildValueByName( "packId" ).AsString( CORE::CString::Empty, true ) ) )
+                kept.AddChild( *(*m) );
+        if ( 0 == kept.GetNrOfDirectChildNodes() )
+            return false;
+        entry.DelChild( "members" );
+        entry.AddChild( kept );
+        const CORE::CDataNode* representative = entry.FindChild( "representative" );
+        if ( GUCEF_NULL != representative &&
+             restrictedPacks.end() != restrictedPacks.find( representative->GetAttributeValueOrChildValueByName( "packId" ).AsString( CORE::CString::Empty, true ) ) )
+        {
+            entry.DelChild( "representative" );
+            CORE::CDataNode* replacement = entry.AddChild( *(*kept.ConstBegin()) );
+            replacement->SetName( "representative" );
+        }
+    }
+    const CORE::CDataNode* candidates = entry.FindChild( "candidates" );
+    if ( GUCEF_NULL != candidates )
+    {
+        CORE::CDataNode keptCandidates( "candidates", GUCEF_DATATYPE_ARRAY );
+        for ( CORE::CDataNode::const_iterator c = candidates->ConstBegin(); c != candidates->ConstEnd(); ++c )
+        {
+            const CORE::CDataNode* sources = (*c)->FindChild( "sources" );
+            if ( GUCEF_NULL == sources )
+                continue;
+            CORE::CDataNode keptSources( "sources", GUCEF_DATATYPE_ARRAY );
+            for ( CORE::CDataNode::const_iterator s = sources->ConstBegin(); s != sources->ConstEnd(); ++s )
+                if ( IsSourceForLearning( *(*s) ) )
+                    keptSources.AddChild( *(*s) );
+            if ( 0 == keptSources.GetNrOfDirectChildNodes() )
+                continue;
+            CORE::CDataNode* candidate = keptCandidates.AddChild( *(*c) );
+            candidate->DelChild( "sources" );
+            candidate->AddChild( keptSources );
+        }
+        entry.DelChild( "candidates" );
+        entry.AddChild( keptCandidates );
+    }
+    return true;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CLocalAssetStoreService::AnswerHarvestTemplates( const CAssetPipelineRequest& request, CAssetServiceDocument& result )
+{GUCEF_TRACE;
+
+    result.Clear();
+    CAssetPipelineRequest stamped( request );
+    if ( !StampHarvestPaths( stamped, result.message ) )
+    {
+        result.status = ASSETSTORE_STATUS_UNAVAILABLE;
+        return result.status;
+    }
+    const CORE::CDataNode& args = stamped.arguments;
+    const CORE::CString templatesPath = args.GetAttributeValueOrChildValueByName( "templatesPath" ).AsString( CORE::CString::Empty, true );
+    const CORE::CString decisionsPath = args.GetAttributeValueOrChildValueByName( "decisionsPath" ).AsString( CORE::CString::Empty, true );
+    const CORE::CString templateId = args.GetAttributeValueOrChildValueByName( "templateId" ).AsString( CORE::CString::Empty, true );
+    const bool summary = args.GetAttributeValueOrChildValueByName( "summary" ).AsBool( false, true );
+    const bool forLearning = args.GetAttributeValueOrChildValueByName( "forLearning" ).AsBool( false, true );
+
+    result.document.SetName( "result" );
+    result.document.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    result.document.SetAttribute( "templatesPath", templatesPath );
+    result.document.SetAttribute( "clipsFolder", args.GetAttributeValueOrChildValueByName( "clipsFolder" ).AsString( CORE::CString::Empty, true ) );
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CORE::CDataNode templates;
+    if ( !vfs.FileExists( templatesPath ) )
+    {
+        // no harvest yet: an empty answer that says so
+        result.document.SetAttribute( "harvested", false );
+        result.document.AddChild( "templates", GUCEF_DATATYPE_ARRAY );
+        result.message = "There is no clip harvest yet: start the job harvest-clips";
+        result.status = ASSETSTORE_STATUS_OK;
+        return result.status;
+    }
+    if ( !vfs.LoadFile( templates, templatesPath, "json" ) )
+    {
+        result.status = ASSETSTORE_STATUS_IO_ERROR;
+        result.message = "The rig templates " + templatesPath + " cannot be read";
+        return result.status;
+    }
+    CORE::CDataNode decisions;
+    const CORE::CDataNode* decided = GUCEF_NULL;
+    if ( vfs.FileExists( decisionsPath ) && vfs.LoadFile( decisions, decisionsPath, "json" ) )
+        decided = decisions.FindChild( "candidates" );
+
+    result.document.SetAttribute( "harvested", true );
+    result.document.SetAttribute( "producedUtc", templates.GetAttributeValueOrChildValueByName( "producedUtc" ).AsString( CORE::CString::Empty, true ) );
+    const CORE::CDataNode* counts = templates.FindChild( "counts" );
+    if ( GUCEF_NULL != counts )
+        result.document.AddChild( *counts );
+    CORE::CString::StringVector problems;
+    templates.GetValuesOfChildByName( "problems", problems );
+    result.document.SetValuesOfChildByName( "problems", problems );
+
+    // the packs a learning consumer may not see
+    CORE::CString::StringSet restrictedPacks;
+    if ( forLearning )
+    {
+        const CORE::CDataNode* packs = templates.FindChild( "packs" );
+        if ( GUCEF_NULL != packs )
+            for ( CORE::CDataNode::const_iterator p = packs->ConstBegin(); p != packs->ConstEnd(); ++p )
+            {
+                const CORE::CDataNode* licence = (*p)->FindChild( "licence" );
+                CORE::CString::StringVector restrictions;
+                if ( GUCEF_NULL != licence )
+                    licence->GetValuesOfChildByName( "restrictions", restrictions );
+                if ( restrictions.end() != std::find( restrictions.begin(), restrictions.end(), CAssetLicence::NoMachineLearning ) )
+                    restrictedPacks.insert( (*p)->GetAttributeValueOrChildValueByName( "packId" ).AsString( CORE::CString::Empty, true ) );
+            }
+    }
+
+    CORE::CDataNode* answer = result.document.AddChild( "templates", GUCEF_DATATYPE_ARRAY );
+    const CORE::CDataNode* source = templates.FindChild( "templates" );
+    UInt32 found = 0;
+    if ( GUCEF_NULL != source )
+    {
+        for ( CORE::CDataNode::const_iterator t = source->ConstBegin(); t != source->ConstEnd(); ++t )
+        {
+            const CORE::CString id = (*t)->GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true );
+            if ( !templateId.IsNULLOrEmpty() && id != templateId )
+                continue;
+            CORE::CDataNode entry( *(*t) );
+            entry.SetName( CORE::CString::Empty );
+            if ( forLearning && !FilterTemplateForLearning( entry, restrictedPacks ) )
+                continue;
+            ++found;
+            UInt32 accepted = 0;
+            UInt32 rejected = 0;
+            UInt32 total = 0;
+            CORE::CDataNode* candidates = entry.FindChild( "candidates" );
+            if ( GUCEF_NULL != candidates )
+            {
+                for ( CORE::CDataNode::iterator c = candidates->Begin(); c != candidates->End(); ++c )
+                {
+                    CORE::CDataNode& candidate = *(*c);
+                    ++total;
+                    const CORE::CString candidateId = candidate.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true );
+                    const CORE::CDataNode* decision = GUCEF_NULL != decided ? decided->FindChild( candidateId ) : GUCEF_NULL;
+                    CORE::CString state = "pending";
+                    CORE::CString::StringVector tags;
+                    if ( GUCEF_NULL != decision )
+                    {
+                        state = decision->GetAttributeValueOrChildValueByName( "state" ).AsString( state, true );
+                        decision->GetValuesOfChildByName( "tags", tags );
+                        candidate.SetAttribute( "clip", decision->GetAttributeValueOrChildValueByName( "clip" ).AsString( CORE::CString::Empty, true ) );
+                        candidate.SetAttribute( "decidedUtc", decision->GetAttributeValueOrChildValueByName( "decidedUtc" ).AsString( CORE::CString::Empty, true ) );
+                    }
+                    if ( tags.empty() )
+                    {
+                        const CORE::CString proposed = candidate.GetAttributeValueOrChildValueByName( "proposedTag" ).AsString( CORE::CString::Empty, true );
+                        if ( !proposed.IsNULLOrEmpty() )
+                            tags.push_back( proposed );
+                    }
+                    candidate.SetAttribute( "state", state );
+                    candidate.SetValuesOfChildByName( "tags", tags );
+                    if ( "accepted" == state )
+                        ++accepted;
+                    else
+                    if ( "rejected" == state )
+                        ++rejected;
+                }
+                if ( summary )
+                    entry.DelChild( "candidates" );
+            }
+            entry.SetAttribute( "candidateCount", total );
+            entry.SetAttribute( "accepted", accepted );
+            entry.SetAttribute( "rejected", rejected );
+            answer->AddChild( entry );
+        }
+    }
+    if ( !templateId.IsNULLOrEmpty() && 0 == found )
+    {
+        result.status = ASSETSTORE_STATUS_NOT_FOUND;
+        result.message = "The harvest has no template " + templateId;
+        return result.status;
+    }
+    result.document.SetAttribute( "forLearning", forLearning );
+    result.status = ASSETSTORE_STATUS_OK;
+    return result.status;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -6239,6 +6685,8 @@ CLocalAssetStoreService::RunStorageScanJob( const CORE::CString& key, const CORE
         document.message = "The primary store is not open";
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
+    // one run of the scan: a busy lock ends it with a timeout_exception, RunPipelineJob() runs it again. Every run goes over
+    // the storage from the start; what a run left half done is made again by the next one, as after a cancellation
     CStorageScanJobObserver observer( *this, key );
     CAssetStorageScan scan( *m_store, &observer, &source );
     CAssetStorageScanReport report;
@@ -7712,7 +8160,7 @@ TAssetStoreStatus
 CLocalAssetStoreService::GetAuditRecords( const CORE::CString& pageToken, UInt32 maxEntries, CAssetServiceDocument& result )
 {GUCEF_TRACE;
 
-    // the audit of the run-time settings (gucefASSETSTORE_RemoteService_Design.md 18.4), oldest first
+    // the audit of the run-time settings, oldest first
     result.Clear();
     const UInt32 offset = ParsePageToken( pageToken );
     const UInt32 count = ClampPageEntries( maxEntries );

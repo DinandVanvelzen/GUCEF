@@ -56,7 +56,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The job object of the asset tools (section 6.4) and the result of a job tool for CMcpJobBridge::Wait():
+ *  The job object of the asset tools and the result of a job tool for CMcpJobBridge::Wait():
  *
  *  - the job object of the bridge (handle, kind, state, times, progress) with packId and resultUri;
  *  - the state of the job of the service when the run of the scheduler ended SUCCEEDED (completed): a job of the

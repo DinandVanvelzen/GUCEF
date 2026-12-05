@@ -52,7 +52,7 @@ namespace ASSETSTORE {
 
 /**
  *  The names of the operations of the asset store service (CIAssetStoreService), one per method, in the form
- *  "<group>/<method>" of the method groups of section 4.2 of the service design. They are the operation of a
+ *  "<group>/<method>" of the method groups of the service. They are the operation of a
  *  CAssetServiceCall (the asynchronous forms and a remote transport carry them), the names a recording service keeps
  *  and the method names of the remote contract.
  */
@@ -169,7 +169,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetServiceOperations
     static const CORE::CString GetSyncProfile;              /**< "Sync/GetProfile": the sync profile of a store, the defaults when none was set */
     static const CORE::CString SetSyncProfile;              /**< "Sync/SetProfile": replaces the sync profile of a store */
 
-    // Settings (the run-time settings of the service, gucefASSETSTORE_RemoteService_Design.md 18)
+    // Settings (the run-time settings of the service)
     static const CORE::CString DescribeSettings;            /**< "Settings/Describe": the settings the caller may read, their values and whether changes are allowed */
     static const CORE::CString SetSettings;                 /**< "Settings/Set": changes settings, all or none */
     static const CORE::CString ResetSettings;               /**< "Settings/Reset": settings back to the value of the site settings */

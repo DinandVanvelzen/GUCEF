@@ -46,7 +46,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One setting as the service describes it to a caller (Settings/Describe, gucefASSETSTORE_RemoteService_Design.md 18.2): its
+ *  One setting as the service describes it to a caller (Settings/Describe): its
  *  descriptor, the value in effect, the value a restart will apply when that differs (a change of a setting that applies at
  *  the next start), the value of the site settings file and where the value comes from.
  */

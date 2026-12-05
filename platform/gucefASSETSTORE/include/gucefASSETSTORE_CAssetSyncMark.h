@@ -54,7 +54,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A mark of the owner on an item of a store (a row of the table sync_marks, library sync design section 6.1): "ignore"
+ *  A mark of the owner on an item of a store (a row of the table sync_marks): "ignore"
  *  leaves the item out of every sync, "pin" freezes the version of a pack that exists. An ignore never deletes anything.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSyncMark : public CORE::CIDataNodeSerializable

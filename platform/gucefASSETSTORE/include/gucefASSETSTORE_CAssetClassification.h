@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What the vocabulary made of a store category, a rule or a name (section 9.5): the categories, the kind, the
+ *  What the vocabulary made of a store category, a rule or a name: the categories, the kind, the
  *  themes and the art styles. Empty members mean that the source did not tell.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetClassification : public CORE::CIDataNodeSerializable

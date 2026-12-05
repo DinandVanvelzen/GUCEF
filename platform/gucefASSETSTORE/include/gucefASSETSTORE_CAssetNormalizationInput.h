@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What a metadata normaliser works from (section 7.2): the source, the item as its store describes it (empty for a
+ *  What a metadata normaliser works from: the source, the item as its store describes it (empty for a
  *  pack from disk), the name of the folder or archive of the pack, the content of a pack.json at its root when there
  *  is one, and the relative paths of its files.
  */

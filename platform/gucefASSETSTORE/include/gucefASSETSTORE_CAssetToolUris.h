@@ -51,7 +51,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The URIs of the resources of the asset tools (section 8 of the asset tools design), scheme "assettools": made by
+ *  The URIs of the resources of the asset tools, scheme "assettools": made by
  *  whoever links to a resource (the tools, the converter hook) and taken apart by whoever serves it. A segment that
  *  comes from data (a pack id, an asset path, a profile) is percent-encoded when the URI is made, because the URI normal
  *  form of the MCP server refuses spaces and other characters raw; Split() decodes the segments again. An asset path

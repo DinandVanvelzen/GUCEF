@@ -316,6 +316,18 @@ WaitForJob( CIAssetStoreService& service, const CString& jobId, CAssetJobEntry& 
     return false;
 }
 
+/** Asks for the job without a pause, so that what follows is seen as it is the moment the job reads as ended */
+bool
+PollUntilEnded( CIAssetStoreService& service, const CString& jobId, UInt32 timeoutInMs = 60000 )
+{
+    const UInt64 deadline = MT::PrecisionTickCount() + (UInt64) ( MT::PrecisionTimerResolution() * timeoutInMs / 1000.0 );
+    CAssetJobEntry job;
+    while ( MT::PrecisionTickCount() < deadline )
+        if ( ASSETSTORE_STATUS_OK == service.GetJob( jobId, job ) && job.IsEnded() )
+            return true;
+    return false;
+}
+
 bool
 WaitForActive( CTestConverterHook& hook, UInt32 count, UInt32 timeoutInMs = 20000 )
 {
@@ -541,10 +553,16 @@ RunReprocessSuite( SReprocessFixture& fixture )
     GUCEF_TESTFW_TESTCASE( ( fixture.label + ": pack_regenerate_intermediate replaces the outputs in one swap, keeps the previous generation, reports before and after and writes the audit" ).C_String() )
         try
         {
+            // two rig edit documents were written into the intermediate: authored inputs the regeneration carries over
+            const CString rigEdit = "{ \"format\": \"gucef.rigedit\", \"version\": 1, \"operations\": [] }";
+            ASSERT_TRUE( WriteVfsFile( intermediate + "/SM_Rock_01.rigedit.json", rigEdit ) && WriteVfsFile( intermediate + "/Sub/Deep/Thing.rigedit.json", rigEdit + " " ) );
             hook.SetVersion( 2 );
             CAssetJobEntry job;
             CAssetServiceDocument result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( CAssetPipelineOperations::PackRegenerateIntermediate, packId ), job, result ) );
+            ASSERT_TRUE( rigEdit == ReadText( intermediate + "/SM_Rock_01.rigedit.json" ) && rigEdit + " " == ReadText( intermediate + "/Sub/Deep/Thing.rigedit.json" ) );
+            ASSERT_TRUE( 2 == Number( result.document, "intermediate/authoredInputsCarried" ) );
+            ASSERT_TRUE( rigEdit == ReadText( generations + "/previous/intermediate/SM_Rock_01.rigedit.json" ) );
             ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state && "reprocess" == job.kind );
             ASSERT_TRUE( hook.GetLastRequest().reconvert && !hook.GetLastRequest().cookOnly && hook.GetLastRequest().assetGlobs.empty() );
             ASSERT_TRUE( "converted SM_Rock_01 v2" == ReadText( intermediate + "/SM_Rock_01.gltf" ) && "cooked SM_Rock_01 v2" == ReadText( cooked + "/SM_Rock_01.mesh" ) );
@@ -1572,6 +1590,31 @@ RunReprocessParallelSuite( SReprocessFixture& fixture )
         catch ( ... )
         {
             hook.SetHold( false );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": parallel: a job that reads as ended holds no slot, no memory and no threads any more" ).C_String() )
+        try
+        {
+            CAssetReprocessGuard& guard = local.GetReprocessGuard();
+            UInt32 held = 0;
+            for ( UInt32 r=0; r<50; ++r )
+            {
+                const CString jobId = StartRegeneration( service, packs[ r % 5 ] );
+                ASSERT_TRUE( !jobId.IsNULLOrEmpty() && PollUntilEnded( service, jobId ) );
+                if ( 0 != guard.GetRunning() || 0 != guard.GetBusyThreads() || 0 != guard.GetAdmittedMemoryMB() )
+                    ++held;
+                // the end of one job is over before the next is looked at
+                for ( UInt32 waited=0; waited<20000 && 0 != guard.GetRunning(); waited+=2 )
+                    PumpFor( 2 );
+            }
+            if ( 0 != held )
+                GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "ReprocessParallel: " << held << " of 50 jobs read as ended while they still held their slot" );
+            ASSERT_TRUE( 0 == held );
+        }
+        catch ( ... )
+        {
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END;

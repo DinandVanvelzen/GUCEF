@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One entry of the ingest history of the primary store (section 8, step 8; table ingest_history): what was
+ *  One entry of the ingest history of the primary store (table ingest_history): what was
  *  ingested from where with which policy, how long it took, the outcome and the step it reached, and the problems.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetIngestHistoryEntry : public CORE::CIDataNodeSerializable

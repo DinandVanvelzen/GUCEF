@@ -885,7 +885,7 @@ bool
 CRemoteAssetStoreService::TryGetListingImage( const CORE::CString& url, UInt32 size, CAssetThumbnail& image )
 {GUCEF_TRACE;
 
-    // listing pictures through the service are not built in this version (GetListingImage of the design, R7)
+    // listing pictures are not available through the service
     return false;
 }
 

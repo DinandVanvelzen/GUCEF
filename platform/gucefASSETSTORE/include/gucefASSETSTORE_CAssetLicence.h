@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The licence of a pack (section 9.2, table licences): its class, name, address and text, and its restriction
+ *  The licence of a pack (table licences): its class, name, address and text, and its restriction
  *  flags. The flags are named; NoMachineLearning ("noMachineLearning") means no training on the assets and no use as
  *  reference by learning systems: packs with it are left out of every learning based feature (see
  *  CPrimaryAssetStore::GetPacksAllowingUse()). Classes and flags are set by the licence map of the vocabulary and by

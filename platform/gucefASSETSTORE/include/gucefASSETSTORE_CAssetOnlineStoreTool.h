@@ -46,7 +46,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The read-only tools of the online stores and the transfer queue (section 7.6): online_stores (ListStores(), the
+ *  The read-only tools of the online stores and the transfer queue: online_stores (ListStores(), the
  *  sign-in state as a boolean only), online_library (QueryLibrary()), online_item (GetStoreItem(): formats and files,
  *  licence, categories and description as untrusted text) and transfer_queue (ListJobs()). No listing pictures, no
  *  downloads, no sign-in: a store that is not signed in answers not-signed-in, which asks the owner to sign in

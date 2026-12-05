@@ -84,9 +84,16 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineOperations
     static const CORE::CString ManifestEdit;         /**< "manifest_edit": a write */
     static const CORE::CString OverrideWrite;        /**< "override_write": a write */
     static const CORE::CString OverrideRemove;       /**< "override_remove": a write */
+    static const CORE::CString RigEditWrite;         /**< "rigedit_write": a write of the rig edit document of an asset, in the intermediate */
+    static const CORE::CString RigEditRemove;        /**< "rigedit_remove": a write: removes the rig edit document of an asset */
     static const CORE::CString MaterialMapSuggest;   /**< "material_map_suggest" */
     static const CORE::CString ReadResource;         /**< "read_resource": the argument "uri" names the resource */
     static const CORE::CString RenderSheet;          /**< "render_sheet": carried out by the render hook */
+
+    // the clip harvest from the packs of the primary store
+    static const CORE::CString HarvestClips;         /**< "harvest-clips": a job of the service itself: it lists the packs with a pack index and the converter (hook) groups their skeletons into rig templates with clip candidates, written as "rig-templates.json" beside the pack indexes; incremental per pack index generation */
+    static const CORE::CString HarvestTemplates;     /**< "harvest_templates": the rig templates and clip candidates of the last harvest with the decisions on them, answered by the service itself; a caller of a learning role sees no source with noMachineLearning */
+    static const CORE::CString HarvestDecide;        /**< "harvest_decide": a write: accept (bake to role space, stored as a clip of the library), reject, tag or reset a clip candidate; carried out by the converter */
 
     // the reprocessing of a pack of the primary store (packId: a store pack id), jobs of the service itself (CAssetReprocessRequest has their arguments)
     static const CORE::CString PackRedownloadOriginal;      /**< "pack_redownload_original": downloads the original of a pack again from its store and verifies it; different files become a new pack */
@@ -101,13 +108,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineOperations
     /** Whether the operation runs as a job: convert_pack, convert_file, cook_pack, validate_pack, index-pack and sync-library (the last two are carried out by the service itself) */
     static bool IsJob( const CORE::CString& operation );
 
-    /** Whether the operation is a job that the service carries out itself, not the converter: index-pack, sync-library */
+    /** Whether the operation is a job that the service carries out itself, not the converter: index-pack, sync-library, scan-storage, harvest-clips (the converter does its part) and the reprocessing */
     static bool IsServiceJob( const CORE::CString& operation );
 
     /** Whether the operation is a job of the reprocessing of a pack of the primary store (not reprocess_plan, which is a query) */
     static bool IsReprocess( const CORE::CString& operation );
 
-    /** Whether the operation writes (previewed unless applied): manifest_create, manifest_edit, override_write, override_remove */
+    /** Whether the operation writes (previewed unless applied): manifest_create, manifest_edit, override_write, override_remove, rigedit_write, rigedit_remove, harvest_decide */
     static bool IsWrite( const CORE::CString& operation );
 
     /** Whether the operation renders: render_sheet */

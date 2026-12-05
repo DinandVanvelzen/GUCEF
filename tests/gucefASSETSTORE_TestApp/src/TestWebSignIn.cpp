@@ -284,7 +284,7 @@ PerformProviderTests( CFakeLoginSite& site, AUTH::ICredentialStore& store )
 
     const AUTH::CWebSessionSignInSettings settings = MakeSettings( site );
 
-    GUCEF_TESTFW_TESTCASE( "Test: The provider base class: sign in kind, cookies on requests, renewal and sign out" )
+    GUCEF_TESTFW_TESTCASE( "Test: The provider base class: sign in kind, cookies on requests, renewal and sign out; a session that is there before its event reached the cookie jar is on the requests" )
         try
         {
             CFakeStoreProvider plainProvider;
@@ -334,11 +334,29 @@ PerformProviderTests( CFakeLoginSite& site, AUTH::ICredentialStore& store )
             page = CAssetStoreLibraryPage();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == provider.QueryLibrary( CAssetStoreQuery(), page ) );
 
+            AUTH::CWebSession live;
+            ASSERT_TRUE( provider.GetWebSessionSignIn()->GetSession( live ) );
             ASSERT_TRUE( provider.SignOut() );
             ASSERT_FALSE( provider.IsSignedIn() );
             WEB::CHttpRequestData afterSignOut;
             afterSignOut.SetUrl( site.GetBaseUrl() + "/files/pack-1.zip" );
             ASSERT_FALSE( provider.AddSessionCookies( afterSignOut ) );
+
+            // a sign in on another thread sets the session before its event reaches the cookie jar through the mailbox: the
+            // requests in between carry the session (not none, which the store answers with "the session ended")
+            UInt32 kept = 0;
+            CORE::CString problem;
+            ASSERT_TRUE( provider.GetWebSessionSignIn()->AdoptSession( live, kept, problem ) );
+            ASSERT_TRUE( provider.IsSignedIn() );
+            WEB::CHttpRequestData beforeEvent;
+            beforeEvent.SetUrl( site.GetBaseUrl() + "/files/pack-1.zip" );
+            ASSERT_TRUE( provider.AddSessionCookies( beforeEvent ) && beforeEvent.otherHeaders[ "Cookie" ].HasSubstr( "sid=" ) == 0 );
+            ASSERT_TRUE( provider.SignOut() );
+            ASSERT_TRUE( provider.GetWebSessionSignIn()->AdoptSession( live, kept, problem ) );
+            live.Clear();
+            page = CAssetStoreLibraryPage();
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == provider.QueryLibrary( CAssetStoreQuery(), page ) );     // the jar of the plugin's own requests
+            ASSERT_TRUE( provider.SignOut() );
             provider.GetWebSessionSignIn()->ForgetCredentials();
         }
         catch( ... )

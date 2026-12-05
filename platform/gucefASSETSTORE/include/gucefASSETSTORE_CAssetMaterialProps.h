@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The typed properties of a material asset (section 7.1). Columns of the table asset_material_props.
+ *  The typed properties of a material asset. Columns of the table asset_material_props.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetMaterialProps : public CORE::CIDataNodeSerializable
 {

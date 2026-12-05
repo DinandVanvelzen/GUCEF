@@ -51,8 +51,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The tools of the asset tool set (section 7 of the asset tools design): for every tool its name, the group that
- *  enables it (section 7.7: "read" always on; "convert", "author", "store" from the exposure file), its effect, the
+ *  The tools of the asset tool set: for every tool its name, the group that
+ *  enables it ("read" always on; "convert", "author", "store" from the exposure file), its effect, the
  *  family of classes that carries it out, its description for the model, and its input and output schemas
  *  (COM::CMcpSchemaBuilder: inputs refuse undeclared members and carry their bounds; outputs describe the members a
  *  client can rely on and allow more). The order of the table is the order of tools/list.

@@ -51,7 +51,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The access policy of the asset tools (section 11.4 of the asset tools design), on the exposure in force:
+ *  The access policy of the asset tools, on the exposure in force:
  *
  *  - mcpEnabled false hides every tool, resource and prompt;
  *  - the tools of the group "read" are visible; a tool of the groups convert, author or store only when the exposure

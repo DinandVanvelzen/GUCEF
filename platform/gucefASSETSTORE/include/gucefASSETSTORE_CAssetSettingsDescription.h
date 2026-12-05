@@ -46,7 +46,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The answer of Settings/Describe (gucefASSETSTORE_RemoteService_Design.md 18.2): the settings the caller may read with their values,
+ *  The answer of Settings/Describe: the settings the caller may read with their values,
  *  whether the server lets clients change settings (its site setting allowSettingsChanges), whether the caller may change them (its role)
  *  and the two together, with the reason for people when not.
  */

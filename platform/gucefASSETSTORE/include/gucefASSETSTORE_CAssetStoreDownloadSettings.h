@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The settings of the download manager (section 4.4), part of the .json settings of the application.
+ *  The settings of the download manager, part of the .json settings of the application.
  *
  *  Serialized as a DataNode object with the members by their names. A limit of 0 means no limit where that is noted.
  */

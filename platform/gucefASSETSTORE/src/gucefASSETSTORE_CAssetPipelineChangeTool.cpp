@@ -240,6 +240,9 @@ CAssetPipelineChangeTool::Compute( COM::CMcpRequestContext& context      ,
         if ( CAssetPipelineOperations::ManifestEdit == m_name )
             m_context.NotifyResourceUpdated( CAssetToolUris::ForPack( request.packId, "manifest" ) );
         else
+        if ( CAssetPipelineOperations::RigEditWrite == m_name || CAssetPipelineOperations::RigEditRemove == m_name )
+            m_context.NotifyResourceUpdated( CAssetToolUris::ForAsset( request.packId, request.assetPath, "rigedit" ) );
+        else
             m_context.NotifyResourceUpdated( CAssetToolUris::ForAsset( request.packId, request.assetPath, "override" ) );
     }
     return COM::MCP_EXECUTE_COMPLETE;

@@ -495,7 +495,7 @@ CAssetLibrarySyncPlanner::GetEnrichmentCandidates( CORE::CString::StringVector& 
         {
             // the listing names the formats without their files (formatsLevel 1) and gives no time, version or revision: a
             // fingerprint of it would not change when the files do; the files, their sizes and the revision come from the
-            // details (design 2.5)
+            // details
             itemIds.push_back( listed.itemId );
             continue;
         }

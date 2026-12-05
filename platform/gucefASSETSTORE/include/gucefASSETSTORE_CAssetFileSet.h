@@ -58,10 +58,10 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The files an asset needs to be opened (section 5.4 of the service design): the VFS path of its original and of its
+ *  The files an asset needs to be opened: the VFS path of its original and of its
  *  converted file, each with its status (UNAVAILABLE with the location in the message when the location is not
  *  reachable, NOT_FOUND when there is none), and the file list: its own files, its companion files (the files of the
- *  assets it refers to, transitively over the catalogue relations: pack index design 2.12, converter design 5.8.4) and
+ *  assets it refers to, transitively over the catalogue relations) and
  *  the sidecars, each with its VFS path in 'path', its size, its SHA-256 digest and a role "main", "converted",
  *  "referenced" or "sidecar".
  */

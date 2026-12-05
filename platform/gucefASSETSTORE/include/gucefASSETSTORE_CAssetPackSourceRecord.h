@@ -54,7 +54,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The store facts of a pack (a row of the table pack_sources, library sync design section 3.2): the store, item and
+ *  The store facts of a pack (a row of the table pack_sources): the store, item and
  *  format it was downloaded as, the tagged effective revision of the item at that time (CAssetItemRevision), the content
  *  digest of its original files and whether a newer pack of the same item and format supersedes it. Packs from disk have
  *  none. Times are UTC milliseconds since the Unix epoch.

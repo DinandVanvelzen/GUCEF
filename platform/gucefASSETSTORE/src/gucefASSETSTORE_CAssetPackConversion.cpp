@@ -68,6 +68,10 @@
 #endif /* GUCEF_ASSETSTORE_CPRIMARYASSETSTORE_H ? */
 
 #include "gucefASSETSTORE_CAssetPackConversion.h"
+#ifndef GUCEF_ASSETSTORE_CASSETLOCKRETRY_H
+#include "gucefASSETSTORE_CAssetLockRetry.h"
+#define GUCEF_ASSETSTORE_CASSETLOCKRETRY_H
+#endif /* GUCEF_ASSETSTORE_CASSETLOCKRETRY_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -307,7 +311,7 @@ CAssetPackConversion::RestoreState( const CAssetPackRecord& pack, const TAssetRe
 {GUCEF_TRACE;
 
     const CORE::CString::StringSet noRemovedOriginals;
-    return Persist( pack, assets, true, noRemovedOriginals, outcome, startedAtMs, message );
+    return Persist( pack, assets, true, noRemovedOriginals, outcome, startedAtMs, m_observer, message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -427,7 +431,7 @@ CAssetPackConversion::ApplyOutcome( TAssetStoreStatus hookStatus, const CAssetCo
 TAssetStoreStatus
 CAssetPackConversion::Persist( const CAssetPackRecord& pack, const TAssetRecordVector& assets, bool assetsChanged   ,
                                const CORE::CString::StringSet& removedOriginals, const CAssetConversionOutcome& outcome ,
-                               Int64 startedAtMs, CORE::CString& message                                              )
+                               Int64 startedAtMs, CIAssetConversionObserver* observer, CORE::CString& message         )
 {GUCEF_TRACE;
 
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
@@ -524,27 +528,65 @@ CAssetPackConversion::Persist( const CAssetPackRecord& pack, const TAssetRecordV
     for ( CORE::CString::StringSet::const_iterator r=removedOriginals.begin(); r!=removedOriginals.end(); ++r )
         rows.removedFileAssetIds.insert( (*r) );
 
-    // one index at a time: a client has one transaction
-    MT::CScopeMutex indexLock( m_store.GetIndexLock() );
-    if ( catalogue.HasTransactions() )
+    // the commit waits for the index lock of the store. A lock that stays busy delays it: only the commit runs again, with the
+    // same rows (the id of the history entry included), nothing is converted again. The attempt that ran out of its wait wrote
+    // nothing. When it is given up, the caller takes back what it put in place, as for any commit that fails
+    const CAssetStorageScanSettings settings = m_store.GetStorageScanSettings();
+    CAssetLockRetry retry( settings, "AssetPackConversion: Pack " + pack.packId, "commit of the conversion", observer );
+    for ( ;; )
     {
-        COMCORE::CDatabaseTransaction transaction( catalogue.GetClient() );
-        if ( !transaction.IsActive() )
+        try
         {
-            message = "the transaction of the conversion cannot begin";
-            return ASSETSTORE_STATUS_DATABASE_ERROR;
-        }
-        const TAssetStoreStatus status = WriteConversionRows( catalogue, rows, message );
-        if ( ASSETSTORE_STATUS_OK != status )
+            // one index at a time: a client has one transaction
+            MT::CScopeMutex indexLock( m_store.GetIndexLock(), settings.lockWaitMs );
+            if ( catalogue.HasTransactions() )
+            {
+                COMCORE::CDatabaseTransaction transaction( catalogue.GetClient() );
+                if ( !transaction.IsActive() )
+                {
+                    message = "the transaction of the conversion cannot begin";
+                    return ASSETSTORE_STATUS_DATABASE_ERROR;
+                }
+                const TAssetStoreStatus status = WriteConversionRows( catalogue, rows, message );
+                if ( ASSETSTORE_STATUS_OK != status )
+                    return status;
+                if ( CORE::DATATABLE_STATUS_OK != transaction.Commit() )
+                {
+                    message = "the transaction of the conversion was not committed";
+                    return ASSETSTORE_STATUS_DATABASE_ERROR;
+                }
+                retry.NoteCompleted();
+                return ASSETSTORE_STATUS_OK;
+            }
+            const TAssetStoreStatus status = WriteConversionRows( catalogue, rows, message );
+            if ( ASSETSTORE_STATUS_OK == status )
+                retry.NoteCompleted();
             return status;
-        if ( CORE::DATATABLE_STATUS_OK != transaction.Commit() )
-        {
-            message = "the transaction of the conversion was not committed";
-            return ASSETSTORE_STATUS_DATABASE_ERROR;
         }
-        return ASSETSTORE_STATUS_OK;
+        catch ( const timeout_exception& )
+        {
+            TAssetStoreStatus status = retry.NoteTimeout();
+            if ( ASSETSTORE_STATUS_OK == status )
+            {
+                if ( GUCEF_NULL != observer )
+                {
+                    try
+                    {
+                        observer->OnConversionProgress( 0, 0, retry.GetMessage() );
+                    }
+                    catch ( const timeout_exception& )
+                    {
+                        // the lock of the progress is the busy one: the log says it
+                    }
+                }
+                status = retry.Pause();
+                if ( ASSETSTORE_STATUS_OK == status )
+                    continue;
+            }
+            message = retry.GetMessage();
+            return status;
+        }
     }
-    return WriteConversionRows( catalogue, rows, message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -728,7 +770,7 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
         }
     }
     CORE::CString persistMessage;
-    status = Persist( updated, updatedAssets, ASSETSTORE_STATUS_OK == hookStatus, removedAssetIds, outcome, startedAtMs, persistMessage );
+    status = Persist( updated, updatedAssets, ASSETSTORE_STATUS_OK == hookStatus, removedAssetIds, outcome, startedAtMs, request.observer, persistMessage );
     OnCommitted( ASSETSTORE_STATUS_OK == status );
     if ( ASSETSTORE_STATUS_OK != status )
     {

@@ -63,7 +63,7 @@ namespace ASSETSTORE {
  *  the number of packs that were loaded from a document, found unchanged (the catalogue held the document already), built by
  *  the converter hook, derived from the catalogue, skipped (a location that is not reachable, a pack that cannot be indexed
  *  here) or failed. 'documentsWithoutPack' counts the documents found in the storage locations that no pack of the
- *  catalogue owns: they are reported and not loaded, as the design says (a rebuild never invents a pack).
+ *  catalogue owns: they are reported and not loaded (a rebuild never invents a pack).
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackIndexReport : public CORE::CICloneable
 {

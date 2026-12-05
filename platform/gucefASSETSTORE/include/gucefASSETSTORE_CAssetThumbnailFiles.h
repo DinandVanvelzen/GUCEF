@@ -56,7 +56,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The stored thumbnails of the catalogue (remote service design 5.2) as PNG files in a folder of the VFS: the folder "thumbnails" of
+ *  The stored thumbnails of the catalogue as PNG files in a folder of the VFS: the folder "thumbnails" of
  *  a storage location, in a subfolder of the first two characters of the digest, named "digest_renderer_version_size.png". The key of
  *  a thumbnail is the SHA-256 of the main file of the asset, the renderer and its version and the size, so the same content renders to
  *  the same name for every renderer of the same version and a picture never needs to be invalidated. Because the files are in a

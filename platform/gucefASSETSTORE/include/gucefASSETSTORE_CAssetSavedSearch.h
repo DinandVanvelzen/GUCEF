@@ -45,7 +45,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A saved search of the primary store (section 9.6, table saved_searches): a name and a query. The precanned ones
+ *  A saved search of the primary store (table saved_searches): a name and a query. The precanned ones
  *  come with the seed data and can be edited like the ones users add.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSavedSearch : public CORE::CIDataNodeSerializable

@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_CORE_CDATANODE_H
 #include "CDataNode.h"
 #define GUCEF_CORE_CDATANODE_H
@@ -321,7 +323,8 @@ PerformNormalisationTests( void )
             ASSERT_TRUE( 20 == topLevel );
             CString::StringVector kinds;
             vocabulary.GetTerms( "kind", kinds );
-            ASSERT_TRUE( 22 == kinds.size() );
+            ASSERT_TRUE( 23 == kinds.size() );
+            ASSERT_TRUE( kinds.end() != std::find( kinds.begin(), kinds.end(), CString( "animation-clip" ) ) );
         }
         catch ( ... )
         {

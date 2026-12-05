@@ -207,6 +207,12 @@ CAssetStoreServiceConfigSettings::RegisterDescriptors( CAssetSettingsRegistry& r
                                            "A storage scan runs shortly after the service starts" ).AppliedAtRestart(), reason );
     ok = ok && Add( registry, D::MakeString( ScanPrefix + "vendorLicences", C, 4000, service.scan.vendorLicences,
                                              "The licence of content placed by hand below a vendor folder without a licence file: vendor=class or vendor=class:restriction,restriction, separated by ';'" ), reason );
+    ok = ok && Add( registry, D::MakeUInt( ScanPrefix + "lockWaitMs", C, 10, 600000, service.scan.lockWaitMs, "ms",
+                                           "How long one wait of the scan, an index job or a commit for a lock of the catalogue lasts before it pauses and runs again" ), reason );
+    ok = ok && Add( registry, D::MakeUInt( ScanPrefix + "lockRetries", C, 0, 100, service.scan.lockRetries, "runs",
+                                           "How many times a job (scan, index, converter) or a commit runs again after a lock stayed busy for longer than its wait; then it fails" ), reason );
+    ok = ok && Add( registry, D::MakeUInt( ScanPrefix + "lockRetryDelayMs", C, 0, 600000, service.scan.lockRetryDelayMs, "ms",
+                                           "The pause before it runs again after a busy lock, doubled for each next run up to 60000" ), reason );
 
     // the licences
     const CORE::CString& I = GroupLicences;
@@ -315,6 +321,21 @@ CAssetStoreServiceConfigSettings::WriteValue( CAssetStoreServiceConfig& config, 
     if ( key == ScanPrefix + "vendorLicences" )
     {
         config.scan.vendorLicences = value;
+        return true;
+    }
+    if ( key == ScanPrefix + "lockWaitMs" )
+    {
+        config.scan.lockWaitMs = CORE::StringToUInt32( value, config.scan.lockWaitMs );
+        return true;
+    }
+    if ( key == ScanPrefix + "lockRetries" )
+    {
+        config.scan.lockRetries = CORE::StringToUInt32( value, config.scan.lockRetries );
+        return true;
+    }
+    if ( key == ScanPrefix + "lockRetryDelayMs" )
+    {
+        config.scan.lockRetryDelayMs = CORE::StringToUInt32( value, config.scan.lockRetryDelayMs );
         return true;
     }
     if ( key == LicencePrefix + "manualDefaultClass" )

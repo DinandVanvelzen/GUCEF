@@ -51,7 +51,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A path as the asset tools take and give it (section 5.2 of the asset tools design): "<rootId>:<relative path>",
+ *  A path as the asset tools take and give it: "<rootId>:<relative path>",
  *  for example "packs:Some Pack/source.zip", against the configured roots (CAssetToolRoot). Results never hold paths
  *  of the disk: rooted paths, pack relative asset paths or store location relative paths only.
  *

@@ -58,7 +58,7 @@ namespace ASSETSTORE {
 class CAssetToolContext;
 
 /**
- *  Carries out a job of the asset tools as a run of the job scheduler, by driving the job of the service (section 6.3):
+ *  Carries out a job of the asset tools as a run of the job scheduler, by driving the job of the service:
  *
  *  - OnTaskStart() starts it: StartPipelineJob() for convert_pack, convert_file, cook_pack and validate_pack,
  *    IngestAsync() for store_ingest, ResumeIngestAsync() for store_ingest_resume, with the command id of the job; a

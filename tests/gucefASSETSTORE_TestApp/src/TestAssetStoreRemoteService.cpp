@@ -764,7 +764,7 @@ PerformAssetStoreRemoteFaultTests( void )
     CServiceEventRecorder events( client );
     CRemoteNoticeRecorder notices( client );
 
-    GUCEF_TESTFW_TESTCASE( "Remote faults: the operations of the read side of the files contract (Files/Stat, Files/List, Files/Read) are no longer served: the call is refused as not known; the files contract has no ReadBlock, its upload methods stay" )
+    GUCEF_TESTFW_TESTCASE( "Remote faults: the operations of the read side of the files contract (Files/Stat, Files/List, Files/Read) are not served: the call is refused as not known; the files contract has no ReadBlock, its upload methods stay" )
         try
         {
             ASSERT_TRUE( started && !clientPtr.IsNULL() );
@@ -1296,7 +1296,7 @@ PerformAssetStoreRemoteLiveSmokeTests( void )
         GUCEF_TESTFW_TESTCASE_END;
     }
 
-    // the pairing listener: the setting, else the session host with the pairing port of the design
+    // the pairing listener: the setting, else the session host with the default pairing port
     CRemoteAssetStoreServiceSettings parsed;
     parsed.endpoint = endpoint;
     CString hostAndPort = parsed.GetHostAndPort();

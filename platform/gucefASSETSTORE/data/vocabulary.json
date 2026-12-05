@@ -8,6 +8,7 @@
         { "id": "decal", "name": "Decal" },
         { "id": "hdri", "name": "HDRI / sky" },
         { "id": "animation", "name": "Animation" },
+        { "id": "animation-clip", "name": "Animation clip" },
         { "id": "music", "name": "Music" },
         { "id": "sound-effect", "name": "Sound effect" },
         { "id": "ambient-sound", "name": "Ambient sound" },

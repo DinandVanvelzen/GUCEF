@@ -58,8 +58,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The values of settings that a client or an administrator set while the service ran, and the audit of those changes
- *  (gucefASSETSTORE_RemoteService_Design.md 18.4). With a VFS folder (the state folder of the service) both are kept in it:
+ *  The values of settings that a client or an administrator set while the service ran, and the audit of those changes.
+ *  With a VFS folder (the state folder of the service) both are kept in it:
  *  OverridesFileName (the key and the value of every override) and AuditFileName (the newest MaxAuditEntries entries), each
  *  written to a temporary file that is renamed in place (VFS::CVFS::MoveFileAtomically()), so a reader never sees half a file
  *  and a failed write leaves the previous one. Without a folder they live in memory. The keys and values are not checked here:

@@ -56,11 +56,11 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The licence gate of the content that a host of the asset store service gives to a device (remote service design 7.2 and 7.3): the
+ *  The licence gate of the content that a host of the asset store service gives to a device: the
  *  blocks of the files and the stored thumbnails.
  *
  *  - The role "mcp" is machine operation, not machine learning: it sees the metadata of every pack (searches, details, file sets, the
- *    names and sizes of a folder), and the raw content of a pack stays withheld from it (MCP design D6): no block of a file and no
+ *    names and sizes of a folder), and the raw content of a pack stays withheld from it: no block of a file and no
  *    thumbnail.
  *  - A pack with the licence flag noRedistribution is for the devices of the owner only (the role "owner").
  *  - A caller that exports raw data into a learning pipeline (a learning role of the host) never gets the content of a pack with

@@ -81,7 +81,7 @@ class CAssetStoreDownloadTaskConsumer;
 class CAssetStoreTransferContext;
 
 /**
- *  Downloads of store items in the background (section 4.4 of the design).
+ *  Downloads of store items in the background.
  *
  *  A job is one item and format of a store, or chosen files of it, into a destination folder of the VFS. Jobs wait in
  *  a queue and run as tasks on a thread pool of the task manager (CAssetStoreDownloadSettings::threadPoolName), at most

@@ -163,7 +163,7 @@ class CAssetStoreDownloadManager;
 class CPrimaryAssetStoreOperationTaskConsumer;
 
 /**
- *  The primary store (sections 5 to 9 of the design): the main copy of the assets of the owner, fed by the online
+ *  The primary store: the main copy of the assets of the owner, fed by the online
  *  stores and by packs on disk, in one normalised form, with its catalogue and index in a database.
  *
  *  Open() opens the catalogue on the database of the settings (any COMCORE::CIDatabaseClient backend: "postgresql",
@@ -174,13 +174,13 @@ class CPrimaryAssetStoreOperationTaskConsumer;
  *  resumed). The password of the database comes from the credential store given with SetCredentialStore(), or the
  *  password file of the settings.
  *
- *  Ingest (section 8) runs the steps stage, identify, normalise, analyse, convert, place, index and record on the
+ *  Ingest runs the steps stage, identify, normalise, analyse, convert, place, index and record on the
  *  calling thread (Ingest()) or as a pool task (IngestAsync()); a failed step leaves the pack staged with its reason,
  *  ResumeIngest() continues from that step. Packs of downloads made with EnqueueDownload() land in the staging area of
  *  the location; with an attached download manager every completed download of a source with the automatic policy is
  *  ingested by itself.
  *
- *  Conversion (section 7.4): with a converter hook (SetConverterHook()) the convert step of an ingest converts a pack
+ *  Conversion: with a converter hook (SetConverterHook()) the convert step of an ingest converts a pack
  *  whose keep policy asks for converted content. A pack the converter refuses (its licence record does not allow it)
  *  is ingested as original and gets the state "conversion refused", one whose conversion ended with errors the state
  *  "conversion pending"; neither is a failed ingest, the reason is in the state reason and in the ingest history. A
@@ -193,8 +193,8 @@ class CPrimaryAssetStoreOperationTaskConsumer;
  *  ConversionProgressEvent, ConversionFinishedEvent and ConversionFailedEvent (CAssetConversionEventData); those of the
  *  convert step of an ingest have the id of the ingest as their job.
  *
- *  Search (section 9.4) through CAssetSearchEngine; the saved searches with the precanned set of section 9.6.
- *  Locations (section 9.7): a location that is not reachable marks its packs unavailable, a location can be relocated
+ *  Search through CAssetSearchEngine; the saved searches with the precanned set.
+ *  Locations: a location that is not reachable marks its packs unavailable, a location can be relocated
  *  to another root and verified (every file and its digest) as a background task.
  *
  *  Licence restriction flags: GetPacksAllowingUse() and IsUseAllowed() let learning based features leave out packs
@@ -252,7 +252,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     CAssetSyncMarkStore& GetSyncStore( void );
 
     /**
-     *  The library sync confirms that a pack still is the listed item (library sync design section 4.6): a download whose
+     *  The library sync confirms that a pack still is the listed item: a download whose
      *  content duplicated the pack advances the revision and the time of the change it holds, and the time of the confirmation
      */
     TAssetStoreStatus ConfirmSourceRevision( const CORE::CString& packId, const CORE::CString& revision, Int64 changedMs );
@@ -349,6 +349,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     void SetStorageScanSettings( const CAssetStorageScanSettings& settings );
     CAssetStorageScanSettings GetStorageScanSettings( void ) const;
 
+    /**
+     *  The lock under which the catalogue rows of packs and their indexes are written (ingest, scan, conversion, reprocessing).
+     *  Public so that a caller can hold it for a stretch, as another part of the program may: the tests of what a long hold does
+     */
+    MT::CMutex& GetIndexLock( void );
+
     /** Whether a licence refusal of a pack of the source does not stop what the owner asks for: the setting is on and the source is an online store */
     bool IsLicenceBypassed( const CORE::CString& sourceId ) const;
 
@@ -400,16 +406,21 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     TAssetStoreStatus ReindexFromStorage( bool buildMissing, const CAssetPackIndexOptions& options, CAssetPackIndexReport& report );
     CORE::CFutureResult ReindexFromStorageAsync( bool buildMissing, const CAssetPackIndexOptions& options );
 
-    /** The forms of the three operations above that a job runs: 'cancel' (may be GUCEF_NULL) is the future of the job, whose cancel request ends the run between two packs */
-    TAssetStoreStatus RunIndexPack( const CORE::CString& packId, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel );
-    TAssetStoreStatus RunIndexPacksWithoutIndex( const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel );
-    TAssetStoreStatus RunReindexFromStorage( bool buildMissing, const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel );
+    /**
+     *  The forms of the three operations above that a job runs: 'cancel' (may be GUCEF_NULL) is the future of the job, whose cancel request ends the run between two packs.
+     *  'indexLockWaitMs' is how long a wait for the index lock lasts; one that runs out throws timeout_exception.
+     *  'passOnConverterTimeout': a caller that runs the whole call again after a busy lock (the job "index-pack") gets the
+     *  timeout_exception of the converter hook too; for others the index of that pack has failed
+     */
+    TAssetStoreStatus RunIndexPack( const CORE::CString& packId, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS, bool passOnConverterTimeout = false );
+    TAssetStoreStatus RunIndexPacksWithoutIndex( const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS, bool passOnConverterTimeout = false );
+    TAssetStoreStatus RunReindexFromStorage( bool buildMissing, const CAssetPackIndexOptions& options, CAssetPackIndexReport& report, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS, bool passOnConverterTimeout = false );
 
     /**
      *  Adds the assets of members of the archive files of a pack that the catalogue does not have (CAssetIngestPipeline::
      *  AddMissingArchiveMembers()); a pack that is not ingested or whose location is offline is left alone. Part of a reindex
      */
-    TAssetStoreStatus RunAddMissingArchiveMembers( const CORE::CString& packId, UInt32& added, CORE::CString& message, const CORE::CFutureResultSource* cancel );
+    TAssetStoreStatus RunAddMissingArchiveMembers( const CORE::CString& packId, UInt32& added, CORE::CString& message, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS );
 
     /** The pack index of a pack as the catalogue holds it (see CAssetPackIndexLoader) */
     TAssetStoreStatus GetPackIndexInfo( const CORE::CString& packId, bool withManifest, CAssetPackIndexInfo& info );
@@ -463,7 +474,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     TAssetStoreStatus GetAssetConvertedVfsPath( const CORE::CString& assetId, CORE::CString& vfsPath, CORE::CString& message ) const;
 
     /**
-     *  The companion files of an asset (pack index design 2.12, converter design 5.8.4): the main files of the assets it uses, transitively
+     *  The companion files of an asset: the main files of the assets it uses, transitively
      *  over the table relations, as VFS paths with the role "referenced", in the order of a breadth first walk over the relations in their
      *  canonical order. The kinds followed are those of the vocabulary but inScene and fitsSkeleton; every asset is visited once, so a cycle
      *  ends; at most MaxCompanionDepth steps and MaxCompanionFiles files. 'relationCount' is the number of relations followed (0: the asset
@@ -545,9 +556,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     TAssetStoreStatus RunConvertPack( const CORE::CString& packId, CAssetConversionOutcome& outcome, const CORE::CFutureResultSource* cancel, bool machineCaller = false );
     TAssetStoreStatus RunConvertPending( CAssetConversionOutcome& outcome, const CORE::CFutureResultSource* cancel, bool machineCaller = false );
     TAssetStoreStatus FindPackIndexPath( const CAssetPackRecord& pack, CORE::CString& indexPath ) const;
-    TAssetStoreStatus IndexPackRecord( const CAssetPackRecord& pack, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel );
+    TAssetStoreStatus IndexPackRecord( const CAssetPackRecord& pack, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS, bool passOnConverterTimeout = false );
     void NotifyPackIndexUpdated( const CORE::CString& packId );
-    TAssetStoreStatus LoadPackIndexDocument( const CORE::CString& packId, const CORE::CString& manifestPath, bool force, CAssetPackIndexOutcome& outcome );
+    TAssetStoreStatus LoadPackIndexDocument( const CORE::CString& packId, const CORE::CString& manifestPath, bool force, CAssetPackIndexOutcome& outcome, UInt32 indexLockWaitMs = GUCEF_MT_DEFAULT_LOCK_TIMEOUT_IN_MS );
     void RepairInterruptedIndexes( void );
     TAssetStoreStatus RepairInterruptedPacks( void );
     TAssetStoreStatus RemovePackRows( const CORE::CString& packId );
@@ -559,7 +570,6 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
                             const CORE::CString& downloadJobId = CORE::CString::Empty );
     CAssetSearchEngine::TLocationStateMap GetLocationStates( void ) const;
     CIAssetConverterHook* GetConverterHook( void ) const;
-    MT::CMutex& GetIndexLock( void );
     /**
      *  The folder of a pack that is placed in a location (CPackStorageLayout), "<site folder>/<pack name>" with the site of the
      *  source (GetSiteFolderOfSource()), reserved for the pack until its row is written.

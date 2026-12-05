@@ -51,7 +51,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The read tools of the primary store (section 7.5): store_search (Search(), RunSavedSearch()), store_asset
+ *  The read tools of the primary store: store_search (Search(), RunSavedSearch()), store_asset
  *  (GetAsset(), GetRelations(), GetPack(), GetLicence()), store_pack (GetPack(), GetAssets(), GetIngestHistory()),
  *  store_licence (GetLicence()), store_locations (GetLocations()), store_vocabulary (GetVocabulary()),
  *  store_saved_searches (GetSavedSearches()) and store_unclassified (Search() with unclassified). Results are built

@@ -45,7 +45,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The metadata normaliser of packs from disk (section 7.2): the name of the folder or archive is the title (with
+ *  The metadata normaliser of packs from disk: the name of the folder or archive is the title (with
  *  separators made blanks), unless a pack.json at the root of the pack says more:
  *  @code
  *  { "title": "", "seller": "", "description": "", "url": "", "version": "", "tags": [], "categories": [],

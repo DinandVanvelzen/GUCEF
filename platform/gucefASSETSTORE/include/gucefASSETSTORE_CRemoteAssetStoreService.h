@@ -82,7 +82,7 @@ namespace ASSETSTORE {
 
 /**
  *  The asset store service of a server (CAssetStoreServiceHost) through the network: the implementation "remote" of
- *  CIAssetStoreService (gucefASSETSTORE_RemoteService_Design.md 4.5). It overrides the one ExecuteAsync() of the
+ *  CIAssetStoreService. It overrides the one ExecuteAsync() of the
  *  interface: every asynchronous form becomes a generic call of the contracts of CAssetStoreRemoteContracts over a
  *  DRNUTILS::CRemoteServiceConnection (a control link and a bulk link of its own for the files; reconnects, resumes and
  *  backs off by itself). The synchronous forms wait for the asynchronous ones: they block on the network and must not

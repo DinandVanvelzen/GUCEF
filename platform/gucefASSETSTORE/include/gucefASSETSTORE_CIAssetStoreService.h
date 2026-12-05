@@ -219,18 +219,18 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The asset store as one service (section 4 of the service design): every function of the store that a viewer, a tool
+ *  The asset store as one service: every function of the store that a viewer, a tool
  *  or the MCP tool set uses, so they depend on this interface only and work the same with the in-process implementation
  *  (CLocalAssetStoreService, the store of this process) and with an implementation that reaches the store of a server.
  *
- *  Method groups (section 4.2): Info, Catalogue (search, facets, suggestions, vocabulary, packs, assets, relations, ingest
+ *  Method groups: Info, Catalogue (search, facets, suggestions, vocabulary, packs, assets, relations, ingest
  *  history, saved searches, file sets, licences), Curation, Thumbnails, Files, Locations, Ingest, Jobs, Stores (online
  *  stores, their library and items, downloads, listing pictures), SignIn, Conversion, Pipeline (the operations of the
  *  converter pipeline and the render path for the tools, carried out by CIAssetConverterHook and CIAssetRenderHook),
  *  LocalCopy and Admin. An implementation that cannot carry out an operation answers ASSETSTORE_STATUS_UNSUPPORTED with
  *  a message that says why; GetServiceInfo() names the capabilities it has.
  *
- *  Shape (section 4.1):
+ *  Shape:
  *  - Every operation has a synchronous form, which runs on the calling thread and blocks until it is done, and an
  *    asynchronous form (<name>Async()) that returns a CORE::CFutureResult. The asynchronous forms make a CAssetServiceCall
  *    and hand it to ExecuteAsync(): an in-process implementation runs Dispatch() of the call as a pool task, a remote one
@@ -250,7 +250,7 @@ namespace ASSETSTORE {
  *  - Secrets never go into a call: AnswerPrompt(), ImportWebSession() and UnlockKeyring() take a AUTH::CSecretString and
  *    have asynchronous forms of their own, as has WriteUploadBlock() for its bytes.
  *
- *  Events (section 4.3) are raised on the thread of the pulse generator given at construction (the GUI thread of a
+ *  Events are raised on the thread of the pulse generator given at construction (the GUI thread of a
  *  viewer): CatalogueChangedEvent (CAssetCatalogueChange), JobChangedEvent and JobRemovedEvent (CAssetJobEntry),
  *  LocationStateChangedEvent (CAssetLocationInfo), StoreStateChangedEvent (CAssetStoreInfo), StoresChangedEvent (no data:
  *  stores came or went), SignInPromptEvent and SignInPromptClosedEvent (CAssetSignInPrompt), ThumbnailUpdatedEvent and
@@ -490,7 +490,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreService : public CORE::CTSGNotifie
     CORE::CFutureResult GetLicenceAsync( const CORE::CString& licenceOrPackId );
 
     /**
-     *  The pack index of a pack (section 6 of the pack index design): the row of its index in the catalogue with the summaries of
+     *  The pack index of a pack: the row of its index in the catalogue with the summaries of
      *  its groups and, when the document can be read, its manifest (identity, producer, profile, licence flags, counts, shard
      *  list) without the records. NOT_FOUND for a pack that has no index (or that the caller may not see). 'forLearning' says the
      *  caller is a machine learning consumer: a pack whose licence carries noMachineLearning is then not there for it (NOT_FOUND),
@@ -778,7 +778,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreService : public CORE::CTSGNotifie
     CORE::CFutureResult GetResourceStatusAsync(  );
 
     /*
-     *  Sync: the persistent state of the library sync (library sync design, section 7.1). A run or a dry run of the sync of
+     *  Sync: the persistent state of the library sync. A run or a dry run of the sync of
      *  a store is the pipeline job "sync-library" (StartPipelineJob() with a CAssetLibrarySyncSpec as the arguments); its
      *  progress is that of every job (JobChangedEvent, GetJob(), ListJobs()), its plan and its lines are the sections "plan"
      *  and "items" of GetJobResult(). Implementations without the library sync answer UNSUPPORTED (the default).
@@ -804,7 +804,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreService : public CORE::CTSGNotifie
     CORE::CFutureResult SetSyncProfileAsync( const CORE::CString& commandId, const CORE::CString& storeId, const CAssetLibrarySyncProfile& profile );
 
     /*
-     *  Settings: the run-time settings of the service (gucefASSETSTORE_RemoteService_Design.md 18). The request says who asks; the host of
+     *  Settings: the run-time settings of the service. The request says who asks; the host of
      *  the remote service sets that from the device, an in-process caller without a host is the site administrator. Implementations
      *  without settings answer UNSUPPORTED (the default).
      */

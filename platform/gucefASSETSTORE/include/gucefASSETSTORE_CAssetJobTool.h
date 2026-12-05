@@ -46,7 +46,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  job_status, job_result, job_list and job_cancel (section 7.2) on the handles of the job bridge: a handle resolves
+ *  job_status, job_result, job_list and job_cancel on the handles of the job bridge: a handle resolves
  *  for the principal that started the job only (job-unknown for anyone else), a finished handle expires after the
  *  result time to live (job-expired). job_result pages the sections failures, approximations and assets of the result
  *  document of the job of the service (GetJobResult()); summary is the bounded default. job_cancel asks the run to

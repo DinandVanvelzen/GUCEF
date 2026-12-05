@@ -98,7 +98,7 @@ namespace ASSETSTORE {
  *  principal, the previews the tool layer keeps itself (store_classify, store_edit_rules), and the server for the
  *  resource update notifications. Thread safe.
  *
- *  FinishResult() is the fixed end of every result (section 10.5): the content blocks (images, audio, embedded
+ *  FinishResult() is the fixed end of every result: the content blocks (images, audio, embedded
  *  resources) without a tag of the pack they show are dropped and logged as a defect, tagged blocks pass the gate
  *  again, every text is redacted, the structured result is bounded at maxResultBytes (lists cut with truncated) and
  *  its serialized JSON is put in front as the text block.

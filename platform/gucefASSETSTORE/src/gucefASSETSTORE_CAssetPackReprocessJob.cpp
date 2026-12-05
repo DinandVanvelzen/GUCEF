@@ -125,7 +125,16 @@
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#include "gucefASSETSTORE_CAssetClipRecords.h"
+#define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
+
 #include "gucefASSETSTORE_CAssetPackReprocessJob.h"
+#ifndef GUCEF_ASSETSTORE_CASSETLOCKRETRY_H
+#include "gucefASSETSTORE_CAssetLockRetry.h"
+#define GUCEF_ASSETSTORE_CASSETLOCKRETRY_H
+#endif /* GUCEF_ASSETSTORE_CASSETLOCKRETRY_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -321,28 +330,73 @@ CAssetPackReprocessJob::WriteHistory( const CORE::CString& packId, const CORE::C
     row[ "outcome" ] = CORE::CVariant( outcome );
     row[ "step" ] = CORE::CVariant( step );
     row[ "problems" ] = CORE::CVariant( problems );
-    MT::CScopeMutex indexLock( store->GetIndexLock() );
-    if ( ASSETSTORE_STATUS_OK != store->GetCatalogue().Write( "ingest_history", rows ) )
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackReprocessJob: " << m_jobId << " could not write its audit entry of pack " << packId );
+    const CAssetStorageScanSettings settings = store->GetStorageScanSettings();
+    CAssetLockRetry retry( settings, "AssetPackReprocessJob: " + m_jobId + " audit entry of pack " + packId, "audit entry", m_observer );
+    for ( ;; )
+    {
+        try
+        {
+            MT::CScopeMutex indexLock( store->GetIndexLock(), settings.lockWaitMs );
+            if ( ASSETSTORE_STATUS_OK != store->GetCatalogue().Write( "ingest_history", rows ) )
+                break;
+            retry.NoteCompleted();
+            return;
+        }
+        catch ( const timeout_exception& )
+        {
+            if ( ASSETSTORE_STATUS_OK != retry.NoteTimeout() || ASSETSTORE_STATUS_OK != retry.Pause() )
+                break;
+        }
+    }
+    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackReprocessJob: " << m_jobId << " could not write its audit entry of pack " << packId );
 }
 
 /*-------------------------------------------------------------------------*/
 
-void
-CAssetPackReprocessJob::ReloadIndex( const CORE::CString& packId )
+TAssetStoreStatus
+CAssetPackReprocessJob::ReloadIndex( const CORE::CString& packId, CORE::CString& message )
 {GUCEF_TRACE;
 
     CPrimaryAssetStore* store = m_service.GetPrimaryStore();
     if ( GUCEF_NULL == store )
-        return;
+        return ASSETSTORE_STATUS_OK;
     // the document the regenerated intermediate holds is loaded; nothing is built here (the job index-pack does that)
     CAssetPackIndexOptions options;
     options.allowBuild = false;
     options.notify = true;
-    CAssetPackIndexOutcome outcome;
-    store->IndexPack( packId, options, outcome );
-    m_service.RecordChange( ASSETCHANGE_PACK_UPDATED, packId );
-    m_service.RecordChange( ASSETCHANGE_PACK_INDEX_UPDATED, packId );
+    const CAssetStorageScanSettings settings = store->GetStorageScanSettings();
+    CAssetLockRetry retry( settings, "AssetPackReprocessJob: " + m_jobId + " pack index of pack " + packId, "load of the pack index", m_observer );
+    for ( ;; )
+    {
+        try
+        {
+            CAssetPackIndexOutcome outcome;
+            store->RunIndexPack( packId, options, outcome, GUCEF_NULL, settings.lockWaitMs );
+            m_service.RecordChange( ASSETCHANGE_PACK_UPDATED, packId );
+            m_service.RecordChange( ASSETCHANGE_PACK_INDEX_UPDATED, packId );
+            retry.NoteCompleted();
+            return ASSETSTORE_STATUS_OK;
+        }
+        catch ( const timeout_exception& )
+        {
+            if ( ASSETSTORE_STATUS_OK == retry.NoteTimeout() )
+            {
+                try
+                {
+                    Progress( 0, 0, retry.GetMessage() );
+                }
+                catch ( const timeout_exception& )
+                {
+                    // the lock of the jobs is the busy one: the log says it
+                }
+                if ( ASSETSTORE_STATUS_OK == retry.Pause() )
+                    continue;
+            }
+            // never "cancelled": the outputs are committed, a job that the close of the service keeps would apply them again
+            message = "the outputs of pack " + packId + " are in place, its pack index was not loaded (run the job index-pack): " + retry.GetMessage();
+            return ASSETSTORE_STATUS_FAILED;
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -374,6 +428,14 @@ CAssetPackReprocessJob::ResolveScope( const CORE::CString& packId, CORE::CString
         {
             message = "the asset " + m_request.storeAssetIds[ i ] + " is not an asset of pack " + packId;
             return ASSETSTORE_STATUS_NOT_FOUND;
+        }
+        if ( CAssetClipRecords::IsClipKind( asset.kind ) )
+        {
+            // a clip is made by the conversion of another asset: it is not regenerated on its own
+            message = "the asset " + m_request.storeAssetIds[ i ] + " is an animation clip: regenerate the asset it was converted from";
+            if ( !asset.animation.sourceAssetId.IsNULLOrEmpty() )
+                message += " (" + asset.animation.sourceAssetId + ")";
+            return ASSETSTORE_STATUS_INVALID_ARGUMENT;
         }
         CORE::CString path = asset.originalPath;
         if ( 0 == path.HasSubstr( prefix, true ) )
@@ -802,10 +864,20 @@ CAssetPackReprocessJob::Regenerate( const CORE::CString& packId, bool target, co
     node.SetAttribute( "message", outcome.message );
     if ( !outcome.problems.empty() )
         node.SetValuesOfChildByName( "problems", outcome.problems );
+    TAssetStoreStatus result = status;
     if ( node.GetAttributeValueOrChildValueByName( "replaced" ).AsBool( false, true ) )
-        ReloadIndex( packId );
+    {
+        CORE::CString problem;
+        const TAssetStoreStatus reloaded = ReloadIndex( packId, problem );
+        if ( ASSETSTORE_STATUS_OK != reloaded )
+        {
+            result = reloaded;
+            node.SetAttribute( "status", CORE::CString( AssetStoreStatusToString( reloaded ) ) );
+            node.SetAttribute( "message", problem );
+        }
+    }
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackReprocessJob: " << m_jobId << " " << DescribeRegeneration( step.C_String(), node ) );
-    return status;
+    return result;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -826,11 +898,16 @@ CAssetPackReprocessJob::RollbackOutputs( const CORE::CString& packId, CORE::CDat
     node.SetAttribute( "packId", packId );
     node.SetAttribute( "status", CORE::CString( AssetStoreStatusToString( status ) ) );
     node.SetAttribute( "message", outcome.message );
-    if ( ASSETSTORE_STATUS_OK == status )
-        ReloadIndex( packId );
-    else
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
         WriteHistory( packId, CAssetReprocessRequest::StepRollback, "failed", outcome.message, NowUtcMs() );
-    return status;
+        return status;
+    }
+    CORE::CString problem;
+    const TAssetStoreStatus reloaded = ReloadIndex( packId, problem );
+    if ( ASSETSTORE_STATUS_OK != reloaded )
+        node.SetAttribute( "message", problem );
+    return reloaded;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -924,7 +1001,10 @@ CAssetPackReprocessJob::Run( CAssetServiceDocument& result )
                     // its ingest converted it with the keep policy of the pack
                     summary.push_back( "the new pack " + newPackId + " was converted by its ingest" );
                     regenerated = true;
-                    ReloadIndex( newPackId );
+                    CORE::CString reloadProblem;
+                    status = ReloadIndex( newPackId, reloadProblem );
+                    if ( ASSETSTORE_STATUS_OK != status )
+                        summary.push_back( reloadProblem );
                     continue;
                 }
                 if ( steps.end() == std::find( steps.begin() + s + 1, steps.end(), CAssetReprocessRequest::StepIntermediate ) )

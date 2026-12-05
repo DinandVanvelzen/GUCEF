@@ -54,8 +54,8 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What the library sync observed of an item of a store and its failure bookkeeping (a row of the table sync_items,
- *  library sync design section 3.2). A cache: losing it only restarts the retry counters. Times are UTC milliseconds
+ *  What the library sync observed of an item of a store and its failure bookkeeping (a row of the table sync_items).
+ *  A cache: losing it only restarts the retry counters. Times are UTC milliseconds
  *  since the Unix epoch; lastError never holds a secret or a download address.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSyncItemRecord : public CORE::CIDataNodeSerializable

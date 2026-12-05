@@ -57,7 +57,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Fills the typed properties of assets from their content during the ingest (section 7.3): textures through
+ *  Fills the typed properties of assets from their content during the ingest: textures through
  *  gucefIMAGE (the built in CAssetTextureAnalyzer), models through the importers of the converter and audio through
  *  gucefAUDIO, those from plugins that register with CAssetContentAnalyzerRegistry.
  *

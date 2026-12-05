@@ -46,7 +46,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The tools that start jobs (sections 6.4 and 7.2): convert_pack, convert_file, cook_pack, validate_pack,
+ *  The tools that start jobs: convert_pack, convert_file, cook_pack, validate_pack,
  *  store_ingest, store_ingest_resume. A call:
  *
  *  1. checks its arguments and paths (store_ingest resolves its rooted path against the roots of the tool set, kinds

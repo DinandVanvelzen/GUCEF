@@ -62,6 +62,10 @@
 #define GUCEF_ASSETSTORE_CASSETKEYWORD_H
 #endif /* GUCEF_ASSETSTORE_CASSETKEYWORD_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#include "gucefASSETSTORE_CAssetClipRecords.h"
+#define GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H
+#endif /* GUCEF_ASSETSTORE_CASSETCLIPRECORDS_H ? */
 #include "gucefASSETSTORE_CAssetPackIndexLoader.h"
 
 /*-------------------------------------------------------------------------//
@@ -440,6 +444,14 @@ CAssetPackIndexLoader::ReadDocument( const CORE::CString& manifestVfsPath, SDocu
             record.row.format = TextOf( node, "format" );
             record.row.sizeBytes = CountOf( node, "size" );
             record.row.digest = TextOf( node, "digest" );
+            if ( record.row.digest.IsNULLOrEmpty() && CAssetClipRecords::IsClipKind( record.row.kind ) )
+            {
+                // a clip is a file of the intermediate: what identifies it is the hash of that output
+                const CORE::CDataNode* outputs = node.FindChild( "outputs" );
+                const CORE::CDataNode* intermediate = GUCEF_NULL != outputs ? outputs->FindChild( "intermediate" ) : GUCEF_NULL;
+                if ( GUCEF_NULL != intermediate )
+                    record.row.digest = TextOf( *intermediate, "sha256" );
+            }
             record.row.presentedUnder = TextOf( node, "presentedUnder" );
             const CORE::CDataNode* statusNode = node.FindChild( "status" );
             if ( GUCEF_NULL != statusNode )
@@ -521,8 +533,27 @@ CAssetPackIndexLoader::WriteRows( const CORE::CString& packId, const CORE::CStri
             assetIds.insert( CAssetCatalogue::GetText( rows[ r ], "asset_id" ) );
     }
 
+    // the clips the catalogue has of the pack before this load: their relations and properties go with them
+    CORE::CString::StringSet earlierClipIds;
+    {
+        CAssetCatalogue::TRowVector rows;
+        CORE::CString::StringSet packs;
+        packs.insert( packId );
+        const TAssetStoreStatus status = CAssetClipRecords::SelectResources( m_catalogue, packs, rows );
+        if ( ASSETSTORE_STATUS_OK != status )
+        {
+            message = "the clips of the pack cannot be read: " + m_catalogue.GetLastErrorMessage();
+            return status;
+        }
+        for ( size_t r=0; r<rows.size(); ++r )
+            earlierClipIds.insert( CAssetCatalogue::GetText( rows[ r ], "resource_id" ) );
+    }
+
     CAssetCatalogue::TRowVector resourceRows;
     CAssetCatalogue::TRowVector relationRows;
+    CAssetCatalogue::TRowVector clipRelationRows;
+    CAssetCatalogue::TRowVector clipRows;
+    CORE::CString::StringSet clipIds;
     CAssetCatalogue::TRowVector keywordRows;
     GUCEF::map< CORE::CString, CAssetCatalogue::TRowVector > propRows;
     CORE::CString::StringSet needProps;
@@ -534,7 +565,9 @@ CAssetPackIndexLoader::WriteRows( const CORE::CString& packId, const CORE::CStri
         const SDocument::SRecord& record = document.records[ r ];
         const CAssetPackResource& resource = record.row;
         const CORE::CString storeId = MakeResourceId( packId, resource.path );
-        const bool isAsset = assetIds.end() != assetIds.find( storeId );
+        const bool isClip = CAssetClipRecords::IsClipKind( resource.kind );
+        const bool isAsset = !isClip && assetIds.end() != assetIds.find( storeId );
+        CORE::CString clipSourceId;
         CAssetCatalogue::TRow row;
         row[ "resource_id" ] = CORE::CVariant( storeId );
         row[ "pack_id" ] = packIdValue;
@@ -582,7 +615,7 @@ CAssetPackIndexLoader::WriteRows( const CORE::CString& packId, const CORE::CStri
         }
 
         // the references: between the resources, by the ids of the store
-        // a reference with the path of its target gets the id of the store from the path (pack index design 2.12): the target need not be a
+        // a reference with the path of its target gets the id of the store from the path: the target need not be a
         // resource of the document (a .meta file is an asset of the catalogue all the same); one without a path is mapped through the document ids
         CORE::CString::StringSet writtenRefs;
         for ( size_t f=0; f<record.refs.size(); ++f )
@@ -607,7 +640,32 @@ CAssetPackIndexLoader::WriteRows( const CORE::CString& packId, const CORE::CStri
             relation[ "kind" ] = CORE::CVariant( record.refs[ f ].first );
             relation[ "to_asset" ] = CORE::CVariant( toId );
             relation[ "pack_id" ] = packIdValue;
-            relationRows.push_back( relation );
+            if ( isClip )
+            {
+                clipRelationRows.push_back( relation );
+                if ( CAssetClipRecords::SourceRelation == record.refs[ f ].first )
+                    clipSourceId = toId;
+            }
+            else
+                relationRows.push_back( relation );
+        }
+        if ( isClip )
+        {
+            clipIds.insert( storeId );
+            if ( clipSourceId.IsNULLOrEmpty() )
+            {
+                // without the relation: the statistics name the asset by the id of the document
+                GUCEF::map< CORE::CString, CORE::CVariant >::const_iterator s = record.stats.find( "sourceAssetId" );
+                if ( s != record.stats.end() )
+                {
+                    GUCEF::map< CORE::CString, CORE::CString >::const_iterator mapped = storeIds.find( (*s).second.AsString( CORE::CString::Empty, true ) );
+                    if ( mapped != storeIds.end() )
+                        clipSourceId = (*mapped).second;
+                }
+            }
+            CAssetCatalogue::TRow props;
+            CAssetClipRecords::MakePropsRow( storeId, packId, record.stats, record.tags, clipSourceId, props );
+            clipRows.push_back( props );
         }
 
         // the names of the resources that are no assets are searchable too
@@ -761,12 +819,39 @@ CAssetPackIndexLoader::WriteRows( const CORE::CString& packId, const CORE::CStri
     }
     if ( ASSETSTORE_STATUS_OK == status && !relationRows.empty() )
         status = m_catalogue.DeleteWhereEquals( "relations", "pack_id", packIdValue );
+    else
+    if ( ASSETSTORE_STATUS_OK == status )
+    {
+        // a document without relations between files leaves those of the catalogue: only the relations of the clips are rewritten
+        CORE::CString::StringSet stale( earlierClipIds );
+        stale.insert( clipIds.begin(), clipIds.end() );
+        CORE::CVariant::VariantVector values;
+        for ( CORE::CString::StringSet::const_iterator i=stale.begin(); ASSETSTORE_STATUS_OK == status && i!=stale.end(); )
+        {
+            values.push_back( CORE::CVariant( *i ) );
+            ++i;
+            if ( values.size() < 500 && i != stale.end() )
+                continue;
+            CORE::CDataTableQuery clipQuery;
+            clipQuery.WhereEquals( "pack_id", packIdValue ).WhereIn( "from_asset", values );
+            status = m_catalogue.Delete( "relations", clipQuery );
+            values.clear();
+        }
+    }
     if ( ASSETSTORE_STATUS_OK == status )
         status = m_catalogue.Write( "pack_groups", groupRowVector );
     if ( ASSETSTORE_STATUS_OK == status )
         status = m_catalogue.Write( "pack_resources", resourceRows );
     if ( ASSETSTORE_STATUS_OK == status )
         status = m_catalogue.Write( "relations", relationRows );
+    if ( ASSETSTORE_STATUS_OK == status )
+        status = m_catalogue.Write( "relations", clipRelationRows );
+    if ( ASSETSTORE_STATUS_OK == status && m_catalogue.GetSchemaVersion() >= CAssetClipRecords::SchemaVersion )
+    {
+        status = m_catalogue.DeleteWhereEquals( CAssetClipRecords::TableName, "pack_id", packIdValue );
+        if ( ASSETSTORE_STATUS_OK == status )
+            status = m_catalogue.Write( CAssetClipRecords::TableName, clipRows );
+    }
     if ( ASSETSTORE_STATUS_OK == status )
         status = m_catalogue.Write( "keywords", keywordRows );
     for ( GUCEF::map< CORE::CString, CAssetCatalogue::TRowVector >::const_iterator p=propRows.begin(); ASSETSTORE_STATUS_OK == status && p!=propRows.end(); ++p )
@@ -918,6 +1003,12 @@ CAssetPackIndexLoader::Remove( const CORE::CString& packId )
         return ASSETSTORE_STATUS_UNSUPPORTED;
     CORE::CString::StringVector tables;
     CAssetCatalogue::GetPackIndexTables( tables );
+    if ( m_catalogue.GetSchemaVersion() >= CAssetClipRecords::SchemaVersion )
+    {
+        CORE::CString::StringVector clipTables;
+        CAssetCatalogue::GetPackClipTables( clipTables );
+        tables.insert( tables.begin(), clipTables.begin(), clipTables.end() );
+    }
     TAssetStoreStatus result = ASSETSTORE_STATUS_OK;
     for ( size_t t=0; t<tables.size(); ++t )
     {

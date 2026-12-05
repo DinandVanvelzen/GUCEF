@@ -76,7 +76,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A copy of files of a remote asset store service to this computer (remote service design 5.4 and 5.10). What it does with the files
+ *  A copy of files of a remote asset store service to this computer. What it does with the files
  *  depends on the mode:
  *
  *  - PREFETCH: every block of the files is in the block cache (an asset opens in the views from there, without a wait);

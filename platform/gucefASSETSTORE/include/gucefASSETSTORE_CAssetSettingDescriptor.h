@@ -55,7 +55,7 @@ namespace ASSETSTORE {
 
 /**
  *  What the service says about one of its settings that a client may read and that an administrator may change while the
- *  service runs (gucefASSETSTORE_RemoteService_Design.md 18): the key (the dotted path below the section of the service in
+ *  service runs: the key (the dotted path below the section of the service in
  *  the site settings, "reprocess.maxConcurrentJobs"), its type with its range or allowed values, its default, a description
  *  for people, whether a change applies at once ("live") or at the next start ("restart"), who may read its value
  *  ("public", or "owner-only-read": the devices with the role owner and the site administrator) and the group a form shows

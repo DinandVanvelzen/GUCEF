@@ -63,8 +63,8 @@ namespace ASSETSTORE {
 class CPrimaryAssetStore;
 
 /**
- *  The conversion of a pack that is in the store already (section 7.4: "conversion can also run later for packs marked
- *  conversion pending"), run on the calling thread, and the rules that it shares with the convert step of the ingest:
+ *  The conversion of a pack that is in the store already (packs marked
+ *  conversion pending included), run on the calling thread, and the rules that it shares with the convert step of the ingest:
  *  what a hook's outcome does to the state of the pack.
  *
  *  Convert() takes the pack as it is placed, "<pack root>/original", has the converter hook convert it into
@@ -157,7 +157,7 @@ class GUCEF_ASSETSTORE_PRIVATE_CPP CAssetPackConversion
 
     TAssetStoreStatus Persist( const CAssetPackRecord& pack, const TAssetRecordVector& assets, bool assetsChanged   ,
                                const CORE::CString::StringSet& removedOriginals, const CAssetConversionOutcome& outcome ,
-                               Int64 startedAtMs, CORE::CString& message                                              );
+                               Int64 startedAtMs, CIAssetConversionObserver* observer, CORE::CString& message         );
     bool IsCancelRequested( void ) const;
 
     CAssetPackConversion( const CAssetPackConversion& src );              /**< not implemented */

@@ -46,7 +46,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The licence content gate of the asset tools (section 10.3 of the asset tools design): whether the content of a
+ *  The licence content gate of the asset tools: whether the content of a
  *  pack (pictures, geometry, raw files, audio) may be given to an MCP client. Metadata stays available either way.
  *  Content is withheld when any of these holds, the reason names the first that applies:
  *

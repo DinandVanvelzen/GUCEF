@@ -55,7 +55,7 @@ namespace ASSETSTORE {
 class CAssetVocabulary;
 
 /**
- *  The search of the primary store (section 9.4), portable to every database backend:
+ *  The search of the primary store, portable to every database backend:
  *    - keywords: the text is normalised like the keywords; per word an EQUALS on keywords.keyword, or a prefix RANGE
  *      for the last word when the query asks for it; a keyword of a pack counts for every asset of the pack. The assets
  *      that match every word remain; their score is the sum over the words of the highest weight of a matching field
@@ -63,6 +63,9 @@ class CAssetVocabulary;
  *      backend; the asset ids and pack ids they give are intersected with the keyword result in memory
  *    - facets: counts per kind, top level category, source and licence class of the whole result
  *    - paging after sorting
+ *    - animation clips (the resources of the kind "animation-clip" of the pack indexes, CAssetClipRecords) are results of a
+ *      search whose kinds name them, and of no other; they have no category of their own, are never "unclassified", and of
+ *      the typed property filters only the animation length applies to them
  *  Packs that are staged, being indexed or failed are left out unless the query names pack states. Native full text
  *  search of a backend can replace the keyword part behind the same interface later.
  */

@@ -54,7 +54,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The arguments of the operations of the settings (gucefASSETSTORE_RemoteService_Design.md 18.2): the values of Settings/Set, the keys of
+ *  The arguments of the operations of the settings: the values of Settings/Set, the keys of
  *  Settings/Reset, and who asks. The host of the remote service sets the caller from the device whatever the client sent ("device:<id>",
  *  the device name, remoteClient true, fullRead and mayChange for a device with the role owner and without the role mcp); an in-process
  *  caller without a host is the site administrator (the defaults: remoteClient false, fullRead and mayChange true).

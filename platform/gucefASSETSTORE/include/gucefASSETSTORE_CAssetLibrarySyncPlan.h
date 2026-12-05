@@ -58,7 +58,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The plan of a library sync (library sync design, section 5.3): the counts per state and reason over the listing, the
+ *  The plan of a library sync: the counts per state and reason over the listing, the
  *  estimate of the bytes it downloads, the verdict on the storage and the lines of the items. It is never kept as the
  *  truth: the next plan gives the same decisions for the same listing, packs and marks. Serialize() writes the counts and
  *  the facts of the listing; the lines are given in pages by the result of the job (GetJobResult(), section "items").

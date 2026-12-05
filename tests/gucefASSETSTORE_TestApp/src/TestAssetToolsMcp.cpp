@@ -40,6 +40,12 @@
 #include "gucefASSETSTORE_CAssetToolSet.h"
 #include "gucefASSETSTORE_CAssetContentAnalyzerRegistry.h"
 #include "gucefASSETSTORE_CAssetStoreRegistry.h"
+#include "gucefASSETSTORE_CAssetClipRecords.h"
+#include "gucefASSETSTORE_CAssetFileServingGate.h"
+#include "gucefASSETSTORE_CAssetPackIndexLoader.h"
+#include "gucefASSETSTORE_CLocalAssetStoreService.h"
+#include "gucefASSETSTORE_CPrimaryAssetStore.h"
+#include "gucefASSETSTORE_CAssetStoreJson.h"
 #include "gucef_test_log_capture.h"
 
 #ifndef TESTASSETSTORESUPPORT_H
@@ -53,6 +59,7 @@
 #include "TestToolsFakeService.h"
 #include "TestToolsConverterHook.h"
 #include "TestToolsFixture.h"
+#include "TestPackIndexDocument.h"
 #include "TestAssetToolsMcp.h"
 
 /*-------------------------------------------------------------------------//
@@ -118,6 +125,30 @@ JobIdOf( const CDataNode& response )
     return CToolsFixture::StructuredAttr( response, "jobId" );
 }
 
+/** Gives a pack of the store a pack index with one animation clip converted from the asset at 'sourcePath', as the converter writes it; the id of the clip */
+CString
+AddClipToPack( CPrimaryAssetStore& store, const CString& packId, const CString& sourcePath, const CString& title, const CString& tag )
+{
+    CAssetPackRecord pack;
+    if ( ASSETSTORE_STATUS_OK != store.GetPack( packId, pack ) )
+        return CString::Empty;
+    const CString intermediate = CPackStorageLayout( pack.rootPath ).GetIntermediateFolder( store.GetLocationRoot( pack.locationId ), CString::Empty );
+    const CString clipPath = "Clips/" + title + ".gucanim";
+    CTestPackIndexDocument document;
+    document.indexKey = "clip-" + title;
+    document.fileCount = (UInt64) pack.fileCount;
+    document.totalBytes = (UInt64) pack.sizeBytes;
+    document.resources.push_back( CTestPackIndexResource( sourcePath, "model", "meshes", 100 ) );
+    document.resources.push_back( CTestPackIndexResource::Clip( clipPath, title, sourcePath, "humanoid", tag, 0.8, true ) );
+    CAssetPackIndexOptions options;
+    options.force = true;
+    CAssetPackIndexOutcome outcome;
+    if ( !WriteVfsFile( intermediate + "/" + clipPath, CString( "clip " ) + title ) || document.WriteTo( intermediate ).IsNULLOrEmpty() ||
+         ASSETSTORE_STATUS_OK != store.IndexPack( packId, options, outcome ) || !outcome.loaded )
+        return CString::Empty;
+    return CAssetPackIndexLoader::MakeResourceId( packId, clipPath );
+}
+
 bool
 HasChildObject( const CDataNode& response, const char* name )
 {
@@ -152,7 +183,12 @@ PerformAssetToolsMcpFakeTests( void )
             CAssetToolSet::GetToolNames( expected );
             const CString::StringSet listed( names.begin(), names.end() );
             const CString::StringSet catalogued( expected.begin(), expected.end() );
-            ASSERT_TRUE( listed == catalogued && 58 == names.size() && 58 == listed.size() );
+            ASSERT_TRUE( listed == catalogued && 61 == names.size() && 61 == listed.size() );
+            // the rig templates of the clip harvest are a read tool: a query of the service, no decision through the tools
+            const CAssetToolCatalogue::SEntry* harvest = CAssetToolCatalogue::Find( "harvest_templates" );
+            ASSERT_TRUE( GUCEF_NULL != harvest && CString( "read" ) == harvest->group && CAssetToolCatalogue::FAMILY_PIPELINE_QUERY == harvest->family &&
+                         COM::MCP_TOOLEFFECT_READ_ONLY == harvest->effect );
+            ASSERT_TRUE( GUCEF_NULL == CAssetToolCatalogue::Find( "harvest_decide" ) && GUCEF_NULL == CAssetToolCatalogue::Find( "harvest-clips" ) );
             CDataNode::const_iterator i = list.ConstBegin();
             while ( i != list.ConstEnd() )
             {
@@ -313,7 +349,7 @@ PerformAssetToolsMcpFakeTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Asset tools: pipeline tools are RunPipelineQuery() of their operation with the principal, the page and the links; errors carry the codes of the design" )
+    GUCEF_TESTFW_TESTCASE( "Asset tools: pipeline tools are RunPipelineQuery() of their operation with the principal, the page and the links; errors carry the codes of the asset tools" )
         try
         {
             CToolsFakeService* fake = GUCEF_NULL;
@@ -335,7 +371,7 @@ PerformAssetToolsMcpFakeTests( void )
                                      Json( "{\"packId\":\"p1\",\"links\":[{\"uri\":\"assettools://packs/p1/report\",\"name\":\"report\",\"mimeType\":\"application/json\"}]}" ) );
             ASSERT_TRUE( fixture.Call( "pack_get", "{\"packId\":\"p1\"}", response ) && 1 == CToolsFixture::CountContent( response, "resource_link" ) );
 
-            // the error codes of section 5.6, from the errorCode of the hook or from the status
+            // the error codes of the tools, from the errorCode of the hook or from the status
             struct SCase { TAssetStoreStatus status; const char* errorCode; const char* expected; };
             const SCase cases[] =
             {
@@ -809,6 +845,29 @@ PerformAssetToolsMcpFakeTests( void )
             ASSERT_TRUE( fixture.Call( "override_write", "{\"packId\":\"p1\",\"assetPath\":\"a.fbx\",\"settings\":{\"scale\":2},\"apply\":true,\"changeToken\":\"hook-token\"}", response ) );
             ASSERT_TRUE( "true" == CToolsFixture::StructuredAttr( response, "written" ) && 1 == fake->CountChangeCalls( CAssetPipelineOperations::OverrideWrite ) );
 
+            // the rig edit writes: author tools of the pipeline change family, previewed and applied the same way
+            const char* rigTools[] = { "rigedit_write", "rigedit_remove" };
+            for ( UInt32 t=0; t<2; ++t )
+            {
+                const CAssetToolCatalogue::SEntry* entry = CAssetToolCatalogue::Find( rigTools[ t ] );
+                ASSERT_TRUE( GUCEF_NULL != entry && "author" == CAssetToolCatalogue::GetGroup( rigTools[ t ] ) && CAssetToolCatalogue::FAMILY_PIPELINE_CHANGE == entry->family &&
+                             COM::MCP_TOOLEFFECT_DESTRUCTIVE == entry->effect );
+            }
+            const CString rigDocument = "\"document\":{\"format\":\"gucef.rigedit\",\"version\":1,\"operations\":[]}";
+            fake->SetPipelineAnswer( CAssetPipelineOperations::RigEditWrite, ASSETSTORE_STATUS_OK, Json( "{\"target\":\"intermediate:p1/a.rigedit.json\",\"diff\":\"+x\"}" ), CString::Empty, CString::Empty, "rig-token" );
+            fake->SetChangeAnswer( CAssetPipelineOperations::RigEditWrite, ASSETSTORE_STATUS_OK, Json( "{\"target\":\"intermediate:p1/a.rigedit.json\",\"written\":true}" ) );
+            ASSERT_TRUE( fixture.Call( "rigedit_write", "{\"packId\":\"p1\",\"assetPath\":\"a.fbx\"," + rigDocument + "}", response ) );
+            ASSERT_TRUE( "rig-token" == CToolsFixture::StructuredAttr( response, "changeToken" ) && 0 == fake->CountChangeCalls( CAssetPipelineOperations::RigEditWrite ) );
+            ASSERT_TRUE( fixture.Call( "rigedit_write", "{\"packId\":\"p1\",\"assetPath\":\"a.fbx\"}", response ) && 0 == fake->CountChangeCalls( CAssetPipelineOperations::RigEditWrite ) );
+            ASSERT_TRUE( CToolsFixture::IsToolError( response ) || 0 != CToolsFixture::ProtocolError( response ) );
+            ASSERT_TRUE( fixture.Call( "rigedit_write", "{\"packId\":\"p1\",\"assetPath\":\"a.fbx\"," + rigDocument + ",\"apply\":true,\"changeToken\":\"rig-token\"}", response ) );
+            ASSERT_TRUE( "true" == CToolsFixture::StructuredAttr( response, "written" ) && 1 == fake->CountChangeCalls( CAssetPipelineOperations::RigEditWrite ) );
+            fake->SetPipelineAnswer( CAssetPipelineOperations::RigEditRemove, ASSETSTORE_STATUS_OK, Json( "{\"target\":\"intermediate:p1/a.rigedit.json\",\"diff\":\"-x\"}" ), CString::Empty, CString::Empty, "rig-remove" );
+            fake->SetChangeAnswer( CAssetPipelineOperations::RigEditRemove, ASSETSTORE_STATUS_OK, Json( "{\"target\":\"intermediate:p1/a.rigedit.json\",\"written\":true,\"removed\":true}" ) );
+            ASSERT_TRUE( fixture.Call( "rigedit_remove", "{\"packId\":\"p1\",\"assetPath\":\"a.fbx\"}", response ) && "rig-remove" == CToolsFixture::StructuredAttr( response, "changeToken" ) );
+            ASSERT_TRUE( fixture.Call( "rigedit_remove", "{\"packId\":\"p1\",\"assetPath\":\"a.fbx\",\"apply\":true,\"changeToken\":\"rig-remove\"}", response ) );
+            ASSERT_TRUE( "true" == CToolsFixture::StructuredAttr( response, "written" ) && 1 == fake->CountChangeCalls( CAssetPipelineOperations::RigEditRemove ) );
+
         }
         catch ( ... )
         {
@@ -1175,6 +1234,99 @@ PerformAssetToolsMcpLocalTests( void )
                 const CString transcript = fixture.GetTranscript();
                 ASSERT_TRUE( 0 > transcript.HasSubstr( Canary ) );
                 hook.SetEcho( CString::Empty );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Asset tools on the in-process service: animation clips are listed, searched and shown like assets of their kind, within the licence of their pack, and are not regenerated on their own" )
+        try
+        {
+            ASSERT_TRUE( opened );
+            if ( opened )
+            {
+                CLocalAssetStoreService& local = static_cast< CLocalAssetStoreService& >( *servicePtr );
+                CPrimaryAssetStore& store = *local.GetPrimaryStore();
+                CAssetSearchQuery query;
+                query.resultKind = "packs";
+                query.text = "sword";
+                CAssetSearchResultPage page;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == servicePtr->Search( query, page ) && 1 == page.hits.size() );
+                const CString closedPack = page.hits.empty() ? CString::Empty : page.hits[ 0 ].packId;
+                query.text = "barrel";
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == servicePtr->Search( query, page ) && 1 == page.hits.size() );
+                const CString openPack = page.hits.empty() ? CString::Empty : page.hits[ 0 ].packId;
+                const CString closedClip = AddClipToPack( store, closedPack, "Meshes/SM_Wep_Sword_01.fbx", "swing_closed", "humanoid/combat/swing" );
+                const CString openClip = AddClipToPack( store, openPack, "SM_Barrel_01.fbx", "tumble_open", "humanoid/locomotion/tumble" );
+                ASSERT_FALSE( closedClip.IsNULLOrEmpty() || openClip.IsNULLOrEmpty() );
+
+                CToolsFixture fixture( servicePtr, settings );
+                ASSERT_TRUE( fixture.ok );
+                fixture.EnableAll();
+                CDataNode response;
+                // the kind is among those the schema of the search takes
+                CString::StringVector names;
+                CDataNode list;
+                ASSERT_TRUE( fixture.ListTools( names, &list ) && 0 <= fixture.GetTranscript().HasSubstr( "\"animation-clip\"" ) );
+                ASSERT_TRUE( fixture.Call( "store_vocabulary", "{\"axis\":\"kind\"}", response ) && !CToolsFixture::IsToolError( response ) );
+                ASSERT_TRUE( fixture.Call( "store_search", "{\"kinds\":[\"animation-clip\"]}", response ) && !CToolsFixture::IsToolError( response ) );
+                ASSERT_TRUE( 2 == CToolsFixture::CountItems( response ) );
+                ASSERT_TRUE( fixture.Call( "store_search", "{\"kinds\":[\"animation-clip\"],\"text\":\"tumble\"}", response ) && 1 == CToolsFixture::CountItems( response ) );
+                if ( 1 == CToolsFixture::CountItems( response ) )
+                {
+                    const CDataNode* item = CToolsFixture::Structured( response )->FindChild( "items" )->GetChildAtIndex( 0 );
+                    ASSERT_TRUE( openClip == CToolsFixture::Attr( item, "storeAssetId" ) && "animation-clip" == CToolsFixture::Attr( item, "kind" ) && "allowed" == CToolsFixture::Attr( item, "contentExposure" ) );
+                }
+                ASSERT_TRUE( fixture.Call( "store_search", "{\"kinds\":[\"animation-clip\"],\"text\":\"swing\"}", response ) && 1 == CToolsFixture::CountItems( response ) );
+                if ( 1 == CToolsFixture::CountItems( response ) )
+                    ASSERT_TRUE( "withheld" == CToolsFixture::Attr( CToolsFixture::Structured( response )->FindChild( "items" )->GetChildAtIndex( 0 ), "contentExposure" ) );
+                ASSERT_TRUE( fixture.Call( "store_search", "{\"kinds\":[\"animation-clip\"],\"excludeLicenceRestrictions\":[\"noMachineLearning\"]}", response ) && 1 == CToolsFixture::CountItems( response ) );
+                ASSERT_TRUE( fixture.Call( "store_unclassified", "{\"level\":\"asset\",\"kind\":\"animation-clip\"}", response ) && !CToolsFixture::IsToolError( response ) && 0 == CToolsFixture::CountItems( response ) );
+                ASSERT_TRUE( fixture.Call( "store_asset", "{\"storeAssetId\":\"" + openClip + "\"}", response ) && !CToolsFixture::IsToolError( response ) );
+                ASSERT_TRUE( "animation-clip" == CToolsFixture::StructuredAttr( response, "kind" ) && HasChildObject( response, "animation" ) );
+                ASSERT_TRUE( 0 <= fixture.GetTranscript().HasSubstr( "humanoid/locomotion/tumble" ) );
+                ASSERT_TRUE( fixture.Request( "resources/read", "\"uri\":\"assettools://store/assets/" + closedClip + "/thumbnail\"", response ) && -31003 == CToolsFixture::ProtocolError( response ) );
+
+                // the service: file set, resource view and the gates of the licence
+                CAssetFileSet files;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == servicePtr->GetAssetFileSet( openClip, files ) && ASSETSTORE_STATUS_OK == files.mainStatus );
+                ASSERT_TRUE( 2 == files.files.size() && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( files.mainVfsPath ) && files.mainVfsPath.HasSubstr( "Clips/tumble_open.gucanim" ) >= 0 );
+                CAssetFileSet closedFiles;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == servicePtr->GetAssetFileSet( closedClip, closedFiles ) && ASSETSTORE_STATUS_OK == closedFiles.mainStatus );
+                CAssetPackResourcePage resources;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == servicePtr->GetResources( closedPack, "animations", CString::Empty, CString::Empty, 100, false, resources ) && 1 == resources.entries.size() );
+                ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == servicePtr->GetResources( closedPack, "animations", CString::Empty, CString::Empty, 100, true, resources ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == servicePtr->GetResources( openPack, "animations", CString::Empty, CString::Empty, 100, true, resources ) && 1 == resources.entries.size() );
+                CAssetFileServingGate gate( servicePtr.GetPointerAlways() );
+                CAssetFileServingGate::SCaller learner;
+                learner.deviceId = "learner";
+                learner.learning = true;
+                CString reason;
+                ASSERT_TRUE( CAssetFileServingGate::RESTRICTED_NO_MACHINE_LEARNING == gate.CheckFile( learner, closedFiles.mainVfsPath, reason ) );
+                ASSERT_TRUE( CAssetFileServingGate::RESTRICTED_NO_MACHINE_LEARNING == gate.CheckThumbnailId( learner, closedClip, reason ) );
+                ASSERT_TRUE( CAssetFileServingGate::ALLOWED == gate.CheckFile( learner, files.mainVfsPath, reason ) );
+
+                // a regeneration is asked of the asset a clip came from, not of the clip
+                CAssetPipelineRequest plan;
+                plan.operation = CAssetPipelineOperations::ReprocessPlan;
+                plan.packId = openPack;
+                plan.arguments.SetName( "arguments" );
+                plan.arguments.SetNodeType( GUCEF_DATATYPE_OBJECT );
+                plan.arguments.SetAttribute( "operation", CAssetPipelineOperations::AssetRegenerateIntermediate );
+                CString::StringVector ids;
+                ids.push_back( openClip );
+                plan.arguments.SetValuesOfChildByName( "storeAssetIds", ids );
+                CAssetServiceDocument planned;
+                CString plannedText;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == servicePtr->RunPipelineQuery( plan, planned ) && CAssetStoreJson::ToText( planned.document, plannedText ) );
+                ASSERT_TRUE( plannedText.HasSubstr( "is an animation clip" ) >= 0 && "false" == planned.document.GetAttributeValueOrChildValueByName( "wouldRun" ).AsString( CString::Empty, true ) );
+
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RemovePack( closedPack, false ) );
+                ASSERT_TRUE( fixture.Call( "store_search", "{\"kinds\":[\"animation-clip\"]}", response ) && 1 == CToolsFixture::CountItems( response ) );
+                ASSERT_TRUE( fixture.Call( "store_asset", "{\"storeAssetId\":\"" + closedClip + "\"}", response ) && "not-found" == CToolsFixture::ErrorCode( response ) );
             }
         }
         catch ( ... )

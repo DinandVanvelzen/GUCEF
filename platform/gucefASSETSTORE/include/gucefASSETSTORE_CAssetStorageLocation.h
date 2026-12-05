@@ -49,7 +49,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A storage location of the primary store (sections 5 and 9.7): a named root in the VFS that holds packs, a
+ *  A storage location of the primary store: a named root in the VFS that holds packs, a
  *  staging area and thumbnails. The catalogue refers to files by paths relative to the root, so a location moves to
  *  another root by changing its root. When fileSystemPath is set the primary store mounts that folder at the root when
  *  it opens (a mounted folder; an S3 bucket or another archive is mounted by the application). A location whose root is

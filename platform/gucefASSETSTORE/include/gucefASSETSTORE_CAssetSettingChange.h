@@ -54,7 +54,7 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One setting that a Settings/Set or Settings/Reset changed (gucefASSETSTORE_RemoteService_Design.md 18.2): the key, the value before
+ *  One setting that a Settings/Set or Settings/Reset changed: the key, the value before
  *  and after, and whether the change applied at once, applies at the next start, or changed nothing. The values of a setting that is
  *  owner-only-read are left out of what goes to every client (valuesShown false).
  */
