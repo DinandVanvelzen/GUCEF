@@ -1,0 +1,38 @@
+<ModuleInfoEntry>
+    <Module Name="gucefANIMATION" Type="SharedLibrary" Platform="All" Tags="platform">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF module providing skeletal animation: skeletons, poses, clips and retargeting</DescriptionHeadline>
+            <DescriptionDetails>Engine neutral skeletal animation runtime: skeleton definitions, poses, clips, rig profiles and mapping, retargeting, playback and blending, animation graphs and procedural modifiers over gucefMATH</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" Scope="public" />
+            <Dependency Name="gucefCORE" Scope="public" />
+            <Dependency Name="gucefVFS" Scope="public" />
+            <Dependency Name="gucefMATH" Scope="public" />
+            <Dependency Name="gucefGEOMETRY" Scope="public" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_ANIMATION_BUILD_MODULE" />
+        </Preprocessor>
+        <Compiler>
+            <CompilerFlags CompilerName="G++" Flags="-ffp-contract=off" />
+            <CompilerFlags CompilerName="MSVC" Flags="/fp:precise" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

@@ -1,0 +1,31 @@
+{
+    "format": "rigaliases",
+    "version": 1,
+    "id": "bird.generic",
+    "profile": "bird",
+    "aliases": {
+        "Beak": [ "beak", "bill" ],
+        "Head": [ "head" ],
+        "Hips": [ "hips", "pelvis" ],
+        "LeftFoot": [ "foot_l" ],
+        "LeftLowerLeg": [ "shin_l", "lower_leg_l" ],
+        "LeftToes": [ "toes_l", "toe_l" ],
+        "LeftUpperLeg": [ "thigh_l", "upper_leg_l" ],
+        "LeftWingFeathers": [ "feather_l", "wing_feather_l" ],
+        "LeftWingHand": [ "wing_hand_l", "wing_03_l" ],
+        "LeftWingLower": [ "wing_lower_l", "lower_wing_l", "wing_02_l" ],
+        "LeftWingUpper": [ "wing_upper_l", "upper_wing_l", "wing_01_l" ],
+        "Neck": [ "neck" ],
+        "RightFoot": [ "foot_r" ],
+        "RightLowerLeg": [ "shin_r", "lower_leg_r" ],
+        "RightToes": [ "toes_r", "toe_r" ],
+        "RightUpperLeg": [ "thigh_r", "upper_leg_r" ],
+        "RightWingFeathers": [ "feather_r", "wing_feather_r" ],
+        "RightWingHand": [ "wing_hand_r", "wing_03_r" ],
+        "RightWingLower": [ "wing_lower_r", "lower_wing_r", "wing_02_r" ],
+        "RightWingUpper": [ "wing_upper_r", "upper_wing_r", "wing_01_r" ],
+        "Root": [ "root" ],
+        "Spine": [ "spine" ],
+        "Tail": [ "tail" ]
+    }
+}

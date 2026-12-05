@@ -1,0 +1,30 @@
+{
+    "format": "tagvocabulary",
+    "version": 1,
+    "profile": "bird",
+    "tags": {
+        "idle": [ "idling" ],
+        "idle/perch": [ "perching" ],
+        "idle/preen": [ "preening" ],
+        "flight": [ "fly", "flying" ],
+        "flight/flap": [ "flapping" ],
+        "flight/glide": [ "gliding" ],
+        "flight/soar": [ "soaring" ],
+        "flight/take-off": [ "takeoff" ],
+        "flight/land": [ "landing" ],
+        "flight/dive": [ "diving" ],
+        "flight/hover": [ "hovering" ],
+        "gait": [ "gaits", "locomotion" ],
+        "gait/walk": [ "walking", "walks" ],
+        "gait/hop": [ "hopping" ],
+        "gait/run": [ "running", "runs" ],
+        "combat": [ "fight", "fighting" ],
+        "combat/attack": [ "attacking" ],
+        "combat/peck": [ "pecking" ],
+        "combat/hit-reaction": [ "hit", "damage", "hurt", "flinch", "get-hit" ],
+        "combat/death": [ "die", "dies", "dying", "dead" ],
+        "emote": [ "emotes" ],
+        "emote/sing": [ "singing" ],
+        "emote/call": [ "calling", "screech" ]
+    }
+}

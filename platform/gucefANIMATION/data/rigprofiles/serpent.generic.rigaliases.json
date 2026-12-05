@@ -1,0 +1,15 @@
+{
+    "format": "rigaliases",
+    "version": 1,
+    "id": "serpent.generic",
+    "profile": "serpent",
+    "aliases": {
+        "Body": [ "body", "tail", "spine", "segment" ],
+        "Head": [ "head" ],
+        "Jaw": [ "jaw" ],
+        "Neck": [ "neck" ],
+        "Root": [ "root" ],
+        "TailTip": [ "tail_tip", "tail_end" ],
+        "Tongue": [ "tongue" ]
+    }
+}

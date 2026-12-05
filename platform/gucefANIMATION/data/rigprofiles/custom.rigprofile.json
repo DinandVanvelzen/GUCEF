@@ -1,0 +1,11 @@
+{
+    "format": "rigprofile",
+    "version": 1,
+    "id": "custom",
+    "displayName": "Custom template",
+    "space": { "up": "+Y", "forward": "+Z", "left": "+X", "units": "m" },
+    "referencePose": "",
+    "heightRole": "",
+    "rootRole": "",
+    "roles": []
+}

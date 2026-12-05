@@ -1,0 +1,78 @@
+{
+    "format": "rigprofile",
+    "version": 1,
+    "id": "serpent",
+    "displayName": "Serpent",
+    "space": { "up": "+Y", "forward": "+Z", "left": "+X", "units": "m" },
+    "referencePose": "straight",
+    "heightRole": "Root",
+    "rootRole": "Root",
+    "roles": [
+        {
+            "id": "Root",
+            "parent": "",
+            "required": false,
+            "side": "center",
+            "translation": "scaled"
+        },
+        {
+            "id": "Neck",
+            "parent": "Root",
+            "required": false,
+            "kind": "chain",
+            "side": "center",
+            "direction": [ 0, 0, 1 ],
+            "chain": { "min": 1, "max": 64 }
+        },
+        {
+            "id": "Body",
+            "parent": "Root",
+            "required": true,
+            "kind": "chain",
+            "side": "center",
+            "direction": [ 0, 0, -1 ],
+            "chain": { "min": 2, "max": 256 }
+        },
+        {
+            "id": "Head",
+            "parent": "Neck",
+            "required": false,
+            "side": "center",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 50, 50 ], "twist": [ -45, 45 ] }
+        },
+        {
+            "id": "Jaw",
+            "parent": "Head",
+            "required": false,
+            "side": "center",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 60, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "TailTip",
+            "parent": "Body",
+            "required": false,
+            "side": "center",
+            "direction": [ 0, 0, -1 ]
+        },
+        {
+            "id": "Tongue",
+            "parent": "Head",
+            "required": false,
+            "kind": "chain",
+            "side": "center",
+            "direction": [ 0, 0, 1 ],
+            "chain": { "min": 1, "max": 16 }
+        }
+    ],
+    "masks": {
+        "body": {
+            "include": [ { "role": "Body", "weight": 1, "subtree": true } ]
+        },
+        "head": {
+            "include": [ { "role": "Neck", "weight": 1, "subtree": true } ]
+        }
+    },
+    "aliases": [ "serpent.generic" ]
+}

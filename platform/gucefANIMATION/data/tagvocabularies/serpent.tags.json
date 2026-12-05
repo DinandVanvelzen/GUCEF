@@ -1,0 +1,22 @@
+{
+    "format": "tagvocabulary",
+    "version": 1,
+    "profile": "serpent",
+    "tags": {
+        "idle": [ "idling" ],
+        "idle/coil": [ "coiled", "coiling" ],
+        "idle/rattle": [ "rattling" ],
+        "locomotion": [ "gait", "gaits" ],
+        "locomotion/slither": [ "slithering", "crawl" ],
+        "locomotion/sidewind": [ "sidewinding" ],
+        "locomotion/swim": [ "swimming" ],
+        "locomotion/climb": [ "climbing" ],
+        "locomotion/turn": [ "turning" ],
+        "combat": [ "fight", "fighting" ],
+        "combat/strike": [ "striking", "attack" ],
+        "combat/bite": [ "biting" ],
+        "combat/constrict": [ "constricting" ],
+        "combat/hit-reaction": [ "hit", "damage", "hurt", "flinch", "get-hit" ],
+        "combat/death": [ "die", "dies", "dying", "dead" ]
+    }
+}

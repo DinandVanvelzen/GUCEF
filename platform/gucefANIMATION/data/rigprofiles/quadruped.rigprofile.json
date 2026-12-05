@@ -1,0 +1,251 @@
+{
+    "format": "rigprofile",
+    "version": 1,
+    "id": "quadruped",
+    "displayName": "Quadruped",
+    "space": { "up": "+Y", "forward": "+Z", "left": "+X", "units": "m" },
+    "referencePose": "standing",
+    "heightRole": "Hips",
+    "rootRole": "Hips",
+    "roles": [
+        {
+            "id": "Root",
+            "parent": "",
+            "required": false,
+            "side": "center",
+            "translation": "scaled"
+        },
+        {
+            "id": "Hips",
+            "parent": "Root",
+            "required": true,
+            "side": "center",
+            "translation": "scaled"
+        },
+        {
+            "id": "LeftHindUpperLeg",
+            "parent": "Hips",
+            "required": true,
+            "side": "left",
+            "mirror": "RightHindUpperLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightHindUpperLeg",
+            "parent": "Hips",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftHindUpperLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftHindLowerLeg",
+            "parent": "LeftHindUpperLeg",
+            "required": true,
+            "side": "left",
+            "mirror": "RightHindLowerLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightHindLowerLeg",
+            "parent": "RightHindUpperLeg",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftHindLowerLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftHindFoot",
+            "parent": "LeftHindLowerLeg",
+            "required": true,
+            "side": "left",
+            "mirror": "RightHindFoot",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightHindFoot",
+            "parent": "RightHindLowerLeg",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftHindFoot",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftHindToe",
+            "parent": "LeftHindFoot",
+            "required": false,
+            "side": "left",
+            "mirror": "RightHindToe",
+            "direction": [ 0, 0, 1 ]
+        },
+        {
+            "id": "RightHindToe",
+            "parent": "RightHindFoot",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftHindToe",
+            "direction": [ 0, 0, 1 ]
+        },
+        {
+            "id": "Spine",
+            "parent": "Hips",
+            "required": false,
+            "kind": "chain",
+            "side": "center",
+            "direction": [ 0, 0, 1 ],
+            "chain": { "min": 1, "max": 32 }
+        },
+        {
+            "id": "Tail",
+            "parent": "Hips",
+            "required": false,
+            "kind": "chain",
+            "side": "center",
+            "direction": [ 0, 0, -1 ],
+            "chain": { "min": 1, "max": 64 }
+        },
+        {
+            "id": "Chest",
+            "parent": "Spine",
+            "required": true,
+            "side": "center",
+            "direction": [ 0, 0, 1 ]
+        },
+        {
+            "id": "LeftFrontShoulder",
+            "parent": "Chest",
+            "required": false,
+            "side": "left",
+            "mirror": "RightFrontShoulder",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightFrontShoulder",
+            "parent": "Chest",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftFrontShoulder",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftFrontUpperLeg",
+            "parent": "LeftFrontShoulder",
+            "required": true,
+            "side": "left",
+            "mirror": "RightFrontUpperLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightFrontUpperLeg",
+            "parent": "RightFrontShoulder",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftFrontUpperLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftFrontLowerLeg",
+            "parent": "LeftFrontUpperLeg",
+            "required": true,
+            "side": "left",
+            "mirror": "RightFrontLowerLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightFrontLowerLeg",
+            "parent": "RightFrontUpperLeg",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftFrontLowerLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftFrontFoot",
+            "parent": "LeftFrontLowerLeg",
+            "required": true,
+            "side": "left",
+            "mirror": "RightFrontFoot",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightFrontFoot",
+            "parent": "RightFrontLowerLeg",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftFrontFoot",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftFrontToe",
+            "parent": "LeftFrontFoot",
+            "required": false,
+            "side": "left",
+            "mirror": "RightFrontToe",
+            "direction": [ 0, 0, 1 ]
+        },
+        {
+            "id": "RightFrontToe",
+            "parent": "RightFrontFoot",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftFrontToe",
+            "direction": [ 0, 0, 1 ]
+        },
+        {
+            "id": "Neck",
+            "parent": "Chest",
+            "required": false,
+            "kind": "chain",
+            "side": "center",
+            "direction": [ 0, 0.70710683, 0.70710683 ],
+            "chain": { "min": 1, "max": 64 }
+        },
+        {
+            "id": "Head",
+            "parent": "Neck",
+            "required": true,
+            "side": "center",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 50, 50 ], "twist": [ -45, 45 ] }
+        },
+        {
+            "id": "Jaw",
+            "parent": "Head",
+            "required": false,
+            "side": "center",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 40, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftEar",
+            "parent": "Head",
+            "required": false,
+            "side": "left",
+            "mirror": "RightEar",
+            "direction": [ 0, 1, 0 ]
+        },
+        {
+            "id": "RightEar",
+            "parent": "Head",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftEar",
+            "direction": [ 0, 1, 0 ]
+        }
+    ],
+    "masks": {
+        "front-legs": {
+            "include": [ { "role": "LeftFrontShoulder", "weight": 1, "subtree": true }, { "role": "RightFrontShoulder", "weight": 1, "subtree": true } ]
+        },
+        "head": {
+            "include": [ { "role": "Neck", "weight": 1, "subtree": true } ]
+        },
+        "hind-legs": {
+            "include": [ { "role": "LeftHindUpperLeg", "weight": 1, "subtree": true }, { "role": "RightHindUpperLeg", "weight": 1, "subtree": true } ]
+        },
+        "tail": {
+            "include": [ { "role": "Tail", "weight": 1, "subtree": true } ]
+        }
+    },
+    "aliases": [ "quadruped.generic" ]
+}

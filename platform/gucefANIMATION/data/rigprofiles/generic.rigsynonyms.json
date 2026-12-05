@@ -1,0 +1,43 @@
+{
+    "format": "rigsynonyms",
+    "version": 1,
+    "id": "generic",
+    "words": {
+        "beak": [ "bill" ],
+        "body": [ "segment" ],
+        "chest": [ "thorax", "ribcage" ],
+        "eye": [ "eyeball" ],
+        "foot": [ "ankle" ],
+        "front": [ "fore" ],
+        "hand": [ "wrist" ],
+        "head": [ "skull" ],
+        "hind": [ "rear" ],
+        "hips": [ "hip", "pelvis" ],
+        "index": [ "indexfinger", "handindex", "findex", "pointer" ],
+        "jaw": [ "mandible" ],
+        "little": [ "pinky", "pinkie", "littlefinger", "pinkyfinger", "handpinky", "handlittle", "fpinky" ],
+        "lowerarm": [ "forearm", "elbow" ],
+        "lowerleg": [ "calf", "shin", "leg", "knee" ],
+        "middle": [ "middlefinger", "handmiddle", "fmiddle", "midfinger" ],
+        "ring": [ "ringfinger", "handring", "fring" ],
+        "shoulder": [ "clavicle", "collar", "collarbone" ],
+        "spine": [ "abdomen" ],
+        "thumb": [ "handthumb", "thumbfinger", "fthumb" ],
+        "toes": [ "toe", "toebase", "ball" ],
+        "upperarm": [ "uparm", "arm", "bicep", "humerus" ],
+        "upperchest": [ "chestupper" ],
+        "upperleg": [ "upleg", "thigh" ]
+    },
+    "noise": [ "jnt", "jt", "joint", "bn", "bone", "def", "sk", "bind", "skin" ],
+    "partialExclusions": [ "end", "tip", "nub", "twist", "ik", "fk", "pole", "target", "roll", "helper", "ctrl", "control", "offset", "socket", "attach", "null", "dummy", "aux", "weapon", "prop", "cloth", "hair" ],
+    "series": {
+        "index": [ "index proximal", "index intermediate", "index distal" ],
+        "little": [ "little proximal", "little intermediate", "little distal" ],
+        "middle": [ "middle proximal", "middle intermediate", "middle distal" ],
+        "neck": [ "neck" ],
+        "ring": [ "ring proximal", "ring intermediate", "ring distal" ],
+        "spine": [ "spine", "chest", "upper chest" ],
+        "thumb": [ "thumb proximal", "thumb intermediate", "thumb distal" ],
+        "toes": [ "toes" ]
+    }
+}

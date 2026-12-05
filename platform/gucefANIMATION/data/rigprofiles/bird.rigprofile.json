@@ -1,0 +1,215 @@
+{
+    "format": "rigprofile",
+    "version": 1,
+    "id": "bird",
+    "displayName": "Bird",
+    "space": { "up": "+Y", "forward": "+Z", "left": "+X", "units": "m" },
+    "referencePose": "wings spread",
+    "heightRole": "Hips",
+    "rootRole": "Hips",
+    "roles": [
+        {
+            "id": "Root",
+            "parent": "",
+            "required": false,
+            "side": "center",
+            "translation": "scaled"
+        },
+        {
+            "id": "Hips",
+            "parent": "Root",
+            "required": true,
+            "side": "center",
+            "translation": "scaled"
+        },
+        {
+            "id": "LeftUpperLeg",
+            "parent": "Hips",
+            "required": true,
+            "side": "left",
+            "mirror": "RightUpperLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightUpperLeg",
+            "parent": "Hips",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftUpperLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftLowerLeg",
+            "parent": "LeftUpperLeg",
+            "required": true,
+            "side": "left",
+            "mirror": "RightLowerLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightLowerLeg",
+            "parent": "RightUpperLeg",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftLowerLeg",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftFoot",
+            "parent": "LeftLowerLeg",
+            "required": true,
+            "side": "left",
+            "mirror": "RightFoot",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "RightFoot",
+            "parent": "RightLowerLeg",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftFoot",
+            "direction": [ 0, -1, 0 ]
+        },
+        {
+            "id": "LeftToes",
+            "parent": "LeftFoot",
+            "required": false,
+            "side": "left",
+            "mirror": "RightToes",
+            "direction": [ 0, 0, 1 ]
+        },
+        {
+            "id": "RightToes",
+            "parent": "RightFoot",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftToes",
+            "direction": [ 0, 0, 1 ]
+        },
+        {
+            "id": "Spine",
+            "parent": "Hips",
+            "required": false,
+            "kind": "chain",
+            "side": "center",
+            "direction": [ 0, 0.70710683, 0.70710683 ],
+            "chain": { "min": 1, "max": 32 }
+        },
+        {
+            "id": "Neck",
+            "parent": "Spine",
+            "required": false,
+            "kind": "chain",
+            "side": "center",
+            "direction": [ 0, 0.70710683, 0.70710683 ],
+            "chain": { "min": 1, "max": 64 }
+        },
+        {
+            "id": "Tail",
+            "parent": "Hips",
+            "required": false,
+            "kind": "chain",
+            "side": "center",
+            "direction": [ 0, 0, -1 ],
+            "chain": { "min": 1, "max": 32 }
+        },
+        {
+            "id": "Head",
+            "parent": "Neck",
+            "required": true,
+            "side": "center",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 60, 60 ], "twist": [ -90, 90 ] }
+        },
+        {
+            "id": "Beak",
+            "parent": "Head",
+            "required": false,
+            "side": "center",
+            "direction": [ 0, 0, 1 ]
+        },
+        {
+            "id": "LeftWingUpper",
+            "parent": "Spine",
+            "required": true,
+            "side": "left",
+            "mirror": "RightWingUpper",
+            "direction": [ 1, 0, 0 ]
+        },
+        {
+            "id": "RightWingUpper",
+            "parent": "Spine",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftWingUpper",
+            "direction": [ -1, 0, 0 ]
+        },
+        {
+            "id": "LeftWingLower",
+            "parent": "LeftWingUpper",
+            "required": true,
+            "side": "left",
+            "mirror": "RightWingLower",
+            "direction": [ 1, 0, 0 ]
+        },
+        {
+            "id": "RightWingLower",
+            "parent": "RightWingUpper",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftWingLower",
+            "direction": [ -1, 0, 0 ]
+        },
+        {
+            "id": "LeftWingHand",
+            "parent": "LeftWingLower",
+            "required": false,
+            "side": "left",
+            "mirror": "RightWingHand",
+            "direction": [ 1, 0, 0 ]
+        },
+        {
+            "id": "RightWingHand",
+            "parent": "RightWingLower",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftWingHand",
+            "direction": [ -1, 0, 0 ]
+        },
+        {
+            "id": "LeftWingFeathers",
+            "parent": "LeftWingHand",
+            "required": false,
+            "kind": "chain",
+            "side": "left",
+            "mirror": "RightWingFeathers",
+            "direction": [ 0, 0, -1 ],
+            "chain": { "min": 1, "max": 32 }
+        },
+        {
+            "id": "RightWingFeathers",
+            "parent": "RightWingHand",
+            "required": false,
+            "kind": "chain",
+            "side": "right",
+            "mirror": "LeftWingFeathers",
+            "direction": [ 0, 0, -1 ],
+            "chain": { "min": 1, "max": 32 }
+        }
+    ],
+    "masks": {
+        "head": {
+            "include": [ { "role": "Neck", "weight": 1, "subtree": true } ]
+        },
+        "legs": {
+            "include": [ { "role": "LeftUpperLeg", "weight": 1, "subtree": true }, { "role": "RightUpperLeg", "weight": 1, "subtree": true } ]
+        },
+        "tail": {
+            "include": [ { "role": "Tail", "weight": 1, "subtree": true } ]
+        },
+        "wings": {
+            "include": [ { "role": "LeftWingUpper", "weight": 1, "subtree": true }, { "role": "RightWingUpper", "weight": 1, "subtree": true } ]
+        }
+    },
+    "aliases": [ "bird.generic" ]
+}

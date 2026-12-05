@@ -1,0 +1,44 @@
+{
+    "format": "animgraph",
+    "version": 1,
+    "profile": "humanoid",
+    "parameters": [
+        { "name": "speed", "type": "float", "default": 0.0, "min": 0.0, "max": 6.0 },
+        { "name": "grounded", "type": "bool", "default": true },
+        { "name": "aim", "type": "float", "default": 0.0, "min": 0.0, "max": 1.0 },
+        { "name": "jump", "type": "trigger" },
+        { "name": "dodge", "type": "trigger" },
+        { "name": "wave", "type": "trigger" },
+        { "name": "shoot", "type": "trigger" }
+    ],
+    "root": "layers",
+    "nodes": [
+        { "id": "locomotion", "kind": "blendSpace1D", "parameter": "speed",
+          "samples": [ { "clip": "clips/humanoid/locomotion/idle.gucanim", "at": 0.0 },
+                       { "clip": "clips/humanoid/locomotion/walk.gucanim", "at": 1.5 },
+                       { "clip": "clips/humanoid/locomotion/run.gucanim", "at": 4.5 } ] },
+        { "id": "jumpClip", "kind": "clip", "clip": "clips/humanoid/locomotion/jump.gucanim", "loop": "once" },
+        { "id": "dodgeClip", "kind": "clip", "clip": "clips/humanoid/combat/dodge-roll.gucanim", "loop": "once" },
+        { "id": "waveClip", "kind": "clip", "clip": "clips/humanoid/gestures/wave.gucanim", "loop": "once" },
+        { "id": "baseStates", "kind": "stateMachine", "entry": "Move", "stackCapacity": 4,
+          "states": [ { "id": "Move", "node": "locomotion" },
+                      { "id": "Jump", "node": "jumpClip" },
+                      { "id": "Dodge", "node": "dodgeClip" },
+                      { "id": "Wave", "node": "waveClip" } ],
+          "transitions": [
+              { "from": "any", "to": "Dodge", "when": [ [ { "param": "dodge" }, { "param": "grounded" } ] ],
+                "duration": 0.1, "curve": "EaseOutQuad", "priority": -10 },
+              { "from": "any", "to": "Jump", "when": [ [ { "param": "jump" }, { "param": "grounded" } ] ],
+                "duration": 0.1, "priority": -5 },
+              { "from": "Move", "to": "Wave", "when": [ [ { "param": "wave" }, { "param": "speed", "op": "<", "value": 0.5 } ] ],
+                "duration": 0.2, "interruption": "source" },
+              { "from": "Wave", "to": "Move", "when": [ [ { "param": "speed", "op": ">", "value": 1.0 } ] ], "duration": 0.2 },
+              { "from": "Wave", "to": "Move", "exitTime": 0.9, "duration": 0.25 },
+              { "from": "Jump", "to": "Move", "exitTime": 0.85, "duration": 0.15 },
+              { "from": "Dodge", "to": "Move", "exitTime": 0.85, "duration": 0.2, "interruption": "destination" }
+          ] },
+        { "id": "shootClip", "kind": "clip", "clip": "clips/humanoid/combat/shoot.gucanim", "loop": "once", "restartOn": "shoot" },
+        { "id": "layers", "kind": "layer", "base": "baseStates",
+          "layers": [ { "input": "shootClip", "mode": "override", "mask": "upper-body", "weightParam": "aim" } ] }
+    ]
+}

@@ -1,0 +1,38 @@
+{
+    "format": "animgraph",
+    "version": 1,
+    "profile": "humanoid",
+    "parameters": [
+        { "name": "speed", "type": "float", "default": 0.0, "min": 0.0, "max": 3.0 },
+        { "name": "moving", "type": "float", "default": 0.0, "min": 0.0, "max": 1.0 },
+        { "name": "upperBody", "type": "float", "default": 1.0, "min": 0.0, "max": 1.0 },
+        { "name": "look", "type": "float", "default": 0.0, "min": 0.0, "max": 1.0 },
+        { "name": "lookTarget", "type": "vector3" }
+    ],
+    "root": "layers",
+    "nodes": [
+        { "id": "idleSway", "kind": "procedural", "generator": "serpentSlither", "rootMotion": false,
+          "settings": { "bones": [ "serpent.Body" ], "frequency": 0.3, "wavelength": 1.4, "amplitude": 40,
+                        "amplitudeCurve": [ 0.15, 0.6, 1.0 ], "slip": 1.0,
+                        "swayBones": [ "humanoid.Spine", "humanoid.Chest" ], "swayAmplitude": 5, "swayPhase": 0.2 } },
+        { "id": "slither", "kind": "procedural", "generator": "serpentSlither", "speed": 0.9, "speedParam": "speed",
+          "settings": { "bones": [ "serpent.Body" ], "frequency": 1.0, "wavelength": 0.75, "amplitude": 120,
+                        "amplitudeCurve": [ 0.3, 0.8, 1.0 ], "verticalLift": 0.12, "slip": 0.35,
+                        "swayBones": [ "humanoid.Spine", "humanoid.Chest" ], "swayAmplitude": 9, "swayPhase": 0.25 } },
+        { "id": "locomotion", "kind": "blend", "inputs": [ "idleSway", "slither" ], "alphaParam": "moving" },
+        { "id": "upperClip", "kind": "clip", "clip": "clips/humanoid/idle-upper.gucanim", "loop": "loop" },
+        { "id": "tailFollow", "kind": "modifier", "type": "springChain",
+          "settings": { "bones": [ "serpent.Body" ], "stiffness": [ 220, 90 ], "dampingRatio": 0.6, "maxAngle": 35 } },
+        { "id": "breathing", "kind": "modifier", "type": "breathing",
+          "settings": { "bones": [ "humanoid.Spine", "humanoid.Chest" ], "weights": [ 0.4, 1.0 ], "rate": 12, "depth": 1.5 } },
+        { "id": "torsoSway", "kind": "modifier", "type": "breathing",
+          "settings": { "bones": [ "humanoid.Spine", "humanoid.Chest" ], "weights": [ 1.0, 0.6 ], "rate": 18, "depth": 3,
+                        "axis": [ 0, 0, 1 ], "phaseDelay": 0.1 } },
+        { "id": "lookAt", "kind": "modifier", "type": "lookAt", "weightParam": "look",
+          "settings": { "target": "lookTarget", "chain": [ "humanoid.Chest", "humanoid.Neck", "humanoid.Head" ],
+                        "weights": [ 0.2, 0.3, 0.5 ], "maxAngle": 80, "fadeAngle": 20, "smoothTime": 0.15 } },
+        { "id": "layers", "kind": "layer", "base": "locomotion",
+          "layers": [ { "input": "upperClip", "mode": "override", "mask": "upper-body", "weightParam": "upperBody" } ],
+          "post": [ "tailFollow", "breathing", "torsoSway", "lookAt" ] }
+    ]
+}

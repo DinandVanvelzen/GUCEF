@@ -1,0 +1,596 @@
+{
+    "format": "rigprofile",
+    "version": 1,
+    "id": "humanoid",
+    "displayName": "Humanoid",
+    "space": { "up": "+Y", "forward": "+Z", "left": "+X", "units": "m" },
+    "referencePose": "T",
+    "heightRole": "Hips",
+    "rootRole": "Hips",
+    "roles": [
+        {
+            "id": "Hips",
+            "parent": "",
+            "required": true,
+            "side": "center",
+            "translation": "scaled"
+        },
+        {
+            "id": "Spine",
+            "parent": "Hips",
+            "required": true,
+            "side": "center",
+            "direction": [ 0, 1, 0 ],
+            "limit": { "enabled": true, "swing": [ 30, 30 ], "twist": [ -30, 30 ] }
+        },
+        {
+            "id": "Chest",
+            "parent": "Spine",
+            "required": false,
+            "side": "center",
+            "direction": [ 0, 1, 0 ],
+            "limit": { "enabled": true, "swing": [ 20, 20 ], "twist": [ -20, 20 ] }
+        },
+        {
+            "id": "UpperChest",
+            "parent": "Chest",
+            "required": false,
+            "side": "center",
+            "direction": [ 0, 1, 0 ],
+            "limit": { "enabled": true, "swing": [ 15, 15 ], "twist": [ -15, 15 ] }
+        },
+        {
+            "id": "Neck",
+            "parent": "UpperChest",
+            "required": false,
+            "side": "center",
+            "direction": [ 0, 1, 0 ],
+            "limit": { "enabled": true, "swing": [ 40, 40 ], "twist": [ -45, 45 ] }
+        },
+        {
+            "id": "Head",
+            "parent": "Neck",
+            "required": true,
+            "side": "center",
+            "direction": [ 0, 1, 0 ],
+            "limit": { "enabled": true, "swing": [ 40, 40 ], "twist": [ -50, 50 ] }
+        },
+        {
+            "id": "Jaw",
+            "parent": "Head",
+            "required": false,
+            "side": "center",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 30, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftEye",
+            "parent": "Head",
+            "required": false,
+            "side": "left",
+            "mirror": "RightEye",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 35, 35 ], "twist": [ 0, 0 ] }
+        },
+        {
+            "id": "RightEye",
+            "parent": "Head",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftEye",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 35, 35 ], "twist": [ 0, 0 ] }
+        },
+        {
+            "id": "LeftShoulder",
+            "parent": "UpperChest",
+            "required": false,
+            "side": "left",
+            "mirror": "RightShoulder",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 30, 30 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "RightShoulder",
+            "parent": "UpperChest",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftShoulder",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 30, 30 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "LeftUpperArm",
+            "parent": "LeftShoulder",
+            "required": true,
+            "side": "left",
+            "mirror": "RightUpperArm",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 100, 90 ], "twist": [ -90, 90 ] }
+        },
+        {
+            "id": "RightUpperArm",
+            "parent": "RightShoulder",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftUpperArm",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 100, 90 ], "twist": [ -90, 90 ] }
+        },
+        {
+            "id": "LeftLowerArm",
+            "parent": "LeftUpperArm",
+            "required": true,
+            "side": "left",
+            "mirror": "RightLowerArm",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 150, 150 ], "twist": [ -90, 90 ] }
+        },
+        {
+            "id": "RightLowerArm",
+            "parent": "RightUpperArm",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftLowerArm",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 150, 150 ], "twist": [ -90, 90 ] }
+        },
+        {
+            "id": "LeftHand",
+            "parent": "LeftLowerArm",
+            "required": true,
+            "side": "left",
+            "mirror": "RightHand",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 80, 45 ], "twist": [ -20, 20 ] }
+        },
+        {
+            "id": "RightHand",
+            "parent": "RightLowerArm",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftHand",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 80, 45 ], "twist": [ -20, 20 ] }
+        },
+        {
+            "id": "LeftUpperLeg",
+            "parent": "Hips",
+            "required": true,
+            "side": "left",
+            "mirror": "RightUpperLeg",
+            "direction": [ 0, -1, 0 ],
+            "limit": { "enabled": true, "swing": [ 120.00001, 60 ], "twist": [ -60, 60 ] }
+        },
+        {
+            "id": "RightUpperLeg",
+            "parent": "Hips",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftUpperLeg",
+            "direction": [ 0, -1, 0 ],
+            "limit": { "enabled": true, "swing": [ 120.00001, 60 ], "twist": [ -60, 60 ] }
+        },
+        {
+            "id": "LeftLowerLeg",
+            "parent": "LeftUpperLeg",
+            "required": true,
+            "side": "left",
+            "mirror": "RightLowerLeg",
+            "direction": [ 0, -1, 0 ],
+            "limit": { "enabled": true, "swing": [ 150, 150 ], "twist": [ -20, 20 ] }
+        },
+        {
+            "id": "RightLowerLeg",
+            "parent": "RightUpperLeg",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftLowerLeg",
+            "direction": [ 0, -1, 0 ],
+            "limit": { "enabled": true, "swing": [ 150, 150 ], "twist": [ -20, 20 ] }
+        },
+        {
+            "id": "LeftFoot",
+            "parent": "LeftLowerLeg",
+            "required": true,
+            "side": "left",
+            "mirror": "RightFoot",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 50, 30 ], "twist": [ -20, 20 ] }
+        },
+        {
+            "id": "RightFoot",
+            "parent": "RightLowerLeg",
+            "required": true,
+            "side": "right",
+            "mirror": "LeftFoot",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 50, 30 ], "twist": [ -20, 20 ] }
+        },
+        {
+            "id": "LeftToes",
+            "parent": "LeftFoot",
+            "required": false,
+            "side": "left",
+            "mirror": "RightToes",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 60, 10 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "RightToes",
+            "parent": "RightFoot",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftToes",
+            "direction": [ 0, 0, 1 ],
+            "limit": { "enabled": true, "swing": [ 60, 10 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "LeftThumbProximal",
+            "parent": "LeftHand",
+            "required": false,
+            "side": "left",
+            "mirror": "RightThumbProximal",
+            "direction": [ 0.70710683, 0, 0.70710683 ],
+            "limit": { "enabled": true, "swing": [ 60, 40 ], "twist": [ -20, 20 ] }
+        },
+        {
+            "id": "RightThumbProximal",
+            "parent": "RightHand",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftThumbProximal",
+            "direction": [ -0.70710683, 0, 0.70710683 ],
+            "limit": { "enabled": true, "swing": [ 60, 40 ], "twist": [ -20, 20 ] }
+        },
+        {
+            "id": "LeftThumbIntermediate",
+            "parent": "LeftThumbProximal",
+            "required": false,
+            "side": "left",
+            "mirror": "RightThumbIntermediate",
+            "direction": [ 0.70710683, 0, 0.70710683 ],
+            "limit": { "enabled": true, "swing": [ 80, 20 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "RightThumbIntermediate",
+            "parent": "RightThumbProximal",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftThumbIntermediate",
+            "direction": [ -0.70710683, 0, 0.70710683 ],
+            "limit": { "enabled": true, "swing": [ 80, 20 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "LeftThumbDistal",
+            "parent": "LeftThumbIntermediate",
+            "required": false,
+            "side": "left",
+            "mirror": "RightThumbDistal",
+            "direction": [ 0.70710683, 0, 0.70710683 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "RightThumbDistal",
+            "parent": "RightThumbIntermediate",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftThumbDistal",
+            "direction": [ -0.70710683, 0, 0.70710683 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftIndexProximal",
+            "parent": "LeftHand",
+            "required": false,
+            "side": "left",
+            "mirror": "RightIndexProximal",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 25 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "RightIndexProximal",
+            "parent": "RightHand",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftIndexProximal",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 25 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "LeftIndexIntermediate",
+            "parent": "LeftIndexProximal",
+            "required": false,
+            "side": "left",
+            "mirror": "RightIndexIntermediate",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 110, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "RightIndexIntermediate",
+            "parent": "RightIndexProximal",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftIndexIntermediate",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 110, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftIndexDistal",
+            "parent": "LeftIndexIntermediate",
+            "required": false,
+            "side": "left",
+            "mirror": "RightIndexDistal",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "RightIndexDistal",
+            "parent": "RightIndexIntermediate",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftIndexDistal",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftMiddleProximal",
+            "parent": "LeftHand",
+            "required": false,
+            "side": "left",
+            "mirror": "RightMiddleProximal",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 25 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "RightMiddleProximal",
+            "parent": "RightHand",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftMiddleProximal",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 25 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "LeftMiddleIntermediate",
+            "parent": "LeftMiddleProximal",
+            "required": false,
+            "side": "left",
+            "mirror": "RightMiddleIntermediate",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 110, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "RightMiddleIntermediate",
+            "parent": "RightMiddleProximal",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftMiddleIntermediate",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 110, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftMiddleDistal",
+            "parent": "LeftMiddleIntermediate",
+            "required": false,
+            "side": "left",
+            "mirror": "RightMiddleDistal",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "RightMiddleDistal",
+            "parent": "RightMiddleIntermediate",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftMiddleDistal",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftRingProximal",
+            "parent": "LeftHand",
+            "required": false,
+            "side": "left",
+            "mirror": "RightRingProximal",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 25 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "RightRingProximal",
+            "parent": "RightHand",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftRingProximal",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 25 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "LeftRingIntermediate",
+            "parent": "LeftRingProximal",
+            "required": false,
+            "side": "left",
+            "mirror": "RightRingIntermediate",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 110, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "RightRingIntermediate",
+            "parent": "RightRingProximal",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftRingIntermediate",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 110, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftRingDistal",
+            "parent": "LeftRingIntermediate",
+            "required": false,
+            "side": "left",
+            "mirror": "RightRingDistal",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "RightRingDistal",
+            "parent": "RightRingIntermediate",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftRingDistal",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftLittleProximal",
+            "parent": "LeftHand",
+            "required": false,
+            "side": "left",
+            "mirror": "RightLittleProximal",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 25 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "RightLittleProximal",
+            "parent": "RightHand",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftLittleProximal",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 25 ], "twist": [ -10, 10 ] }
+        },
+        {
+            "id": "LeftLittleIntermediate",
+            "parent": "LeftLittleProximal",
+            "required": false,
+            "side": "left",
+            "mirror": "RightLittleIntermediate",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 110, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "RightLittleIntermediate",
+            "parent": "RightLittleProximal",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftLittleIntermediate",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 110, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftLittleDistal",
+            "parent": "LeftLittleIntermediate",
+            "required": false,
+            "side": "left",
+            "mirror": "RightLittleDistal",
+            "direction": [ 1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "RightLittleDistal",
+            "parent": "RightLittleIntermediate",
+            "required": false,
+            "side": "right",
+            "mirror": "LeftLittleDistal",
+            "direction": [ -1, 0, 0 ],
+            "limit": { "enabled": true, "swing": [ 90, 10 ], "twist": [ -5, 5 ] }
+        },
+        {
+            "id": "LeftUpperArmTwist",
+            "parent": "LeftUpperArm",
+            "required": false,
+            "kind": "derived",
+            "side": "left",
+            "mirror": "RightUpperArmTwist",
+            "derive": { "from": "LeftLowerArm", "twistFraction": 0.5 }
+        },
+        {
+            "id": "RightUpperArmTwist",
+            "parent": "RightUpperArm",
+            "required": false,
+            "kind": "derived",
+            "side": "right",
+            "mirror": "LeftUpperArmTwist",
+            "derive": { "from": "RightLowerArm", "twistFraction": 0.5 }
+        },
+        {
+            "id": "LeftLowerArmTwist",
+            "parent": "LeftLowerArm",
+            "required": false,
+            "kind": "derived",
+            "side": "left",
+            "mirror": "RightLowerArmTwist",
+            "derive": { "from": "LeftHand", "twistFraction": 0.5 }
+        },
+        {
+            "id": "RightLowerArmTwist",
+            "parent": "RightLowerArm",
+            "required": false,
+            "kind": "derived",
+            "side": "right",
+            "mirror": "LeftLowerArmTwist",
+            "derive": { "from": "RightHand", "twistFraction": 0.5 }
+        },
+        {
+            "id": "LeftUpperLegTwist",
+            "parent": "LeftUpperLeg",
+            "required": false,
+            "kind": "derived",
+            "side": "left",
+            "mirror": "RightUpperLegTwist",
+            "derive": { "from": "LeftLowerLeg", "twistFraction": 0.5 }
+        },
+        {
+            "id": "RightUpperLegTwist",
+            "parent": "RightUpperLeg",
+            "required": false,
+            "kind": "derived",
+            "side": "right",
+            "mirror": "LeftUpperLegTwist",
+            "derive": { "from": "RightLowerLeg", "twistFraction": 0.5 }
+        },
+        {
+            "id": "LeftLowerLegTwist",
+            "parent": "LeftLowerLeg",
+            "required": false,
+            "kind": "derived",
+            "side": "left",
+            "mirror": "RightLowerLegTwist",
+            "derive": { "from": "LeftFoot", "twistFraction": 0.5 }
+        },
+        {
+            "id": "RightLowerLegTwist",
+            "parent": "RightLowerLeg",
+            "required": false,
+            "kind": "derived",
+            "side": "right",
+            "mirror": "LeftLowerLegTwist",
+            "derive": { "from": "RightFoot", "twistFraction": 0.5 }
+        }
+    ],
+    "masks": {
+        "arms": {
+            "include": [ { "role": "LeftShoulder", "weight": 1, "subtree": true }, { "role": "RightShoulder", "weight": 1, "subtree": true } ]
+        },
+        "fingers": {
+            "include": [ { "role": "LeftThumbProximal", "weight": 1, "subtree": true }, { "role": "LeftIndexProximal", "weight": 1, "subtree": true }, { "role": "LeftMiddleProximal", "weight": 1, "subtree": true }, { "role": "LeftRingProximal", "weight": 1, "subtree": true }, { "role": "LeftLittleProximal", "weight": 1, "subtree": true }, { "role": "RightThumbProximal", "weight": 1, "subtree": true }, { "role": "RightIndexProximal", "weight": 1, "subtree": true }, { "role": "RightMiddleProximal", "weight": 1, "subtree": true }, { "role": "RightRingProximal", "weight": 1, "subtree": true }, { "role": "RightLittleProximal", "weight": 1, "subtree": true } ]
+        },
+        "head": {
+            "include": [ { "role": "Neck", "weight": 1, "subtree": true } ]
+        },
+        "left-arm": {
+            "include": [ { "role": "LeftShoulder", "weight": 1, "subtree": true } ]
+        },
+        "lower-body": {
+            "include": [ { "role": "Hips", "weight": 1 }, { "role": "LeftUpperLeg", "weight": 1, "subtree": true }, { "role": "RightUpperLeg", "weight": 1, "subtree": true } ]
+        },
+        "right-arm": {
+            "include": [ { "role": "RightShoulder", "weight": 1, "subtree": true } ]
+        },
+        "upper-body": {
+            "include": [ { "role": "Spine", "weight": 1, "subtree": true } ]
+        }
+    },
+    "aliases": [ "humanoid.unity", "humanoid.unreal", "humanoid.mixamo", "humanoid.blender", "humanoid.synty", "humanoid.godot", "humanoid.rigify" ],
+    "muscles": "humanoid.muscles"
+}
