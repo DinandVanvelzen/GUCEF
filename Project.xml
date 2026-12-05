@@ -1649,7 +1649,7 @@
 			</Includes>
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-12-06T03:39:58.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tests/AssetStoreConverterHook_TestApp" >
+	<ModuleInfoEntry DefFileLastModified="2026-12-07T13:39:01.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tests/AssetStoreConverterHook_TestApp" >
 		<Module Platform="all" >
 			<Includes Count="20" Source="Dependency" >
 				<Include Path="../../common/include" />
@@ -1674,32 +1674,36 @@
 				<Include Path="../../tools/AssetStoreConverterHook/include" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="393" Name="AssetStoreConverterHook_TestApp" Platform="linux32" Tags="test" Type="Executable" >
+		<Module BuildOrder="395" Name="AssetStoreConverterHook_TestApp" Platform="linux32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="9" Path="include" >
+				<Dir FileCount="11" Path="include" >
 					<File Name="TestHookClipHarvest.h" />
 					<File Name="TestHookConversion.h" />
 					<File Name="TestHookMembers.h" />
 					<File Name="TestHookPackIndex.h" />
+					<File Name="TestHookRevisions.h" />
 					<File Name="TestHookRigEditRealData.h" />
 					<File Name="TestHookSupport.h" />
 					<File Name="TestPipelineCooker.h" />
 					<File Name="TestPipelineOperations.h" />
 					<File Name="TestPipelineSlowValidator.h" />
+					<File Name="TestRenderHook.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="10" Path="src" >
+				<Dir FileCount="12" Path="src" >
 					<File Name="AssetStoreConverterHook_TestApp_main.cpp" />
 					<File Name="TestHookClipHarvest.cpp" />
 					<File Name="TestHookConversion.cpp" />
 					<File Name="TestHookMembers.cpp" />
 					<File Name="TestHookPackIndex.cpp" />
+					<File Name="TestHookRevisions.cpp" />
 					<File Name="TestHookRigEditRealData.cpp" />
 					<File Name="TestHookSupport.cpp" />
 					<File Name="TestPipelineCooker.cpp" />
 					<File Name="TestPipelineOperations.cpp" />
 					<File Name="TestPipelineSlowValidator.cpp" />
+					<File Name="TestRenderHook.cpp" />
 				</Dir>
 			</Files>
 			<Includes Count="6" Source="Dependency" >
@@ -1765,32 +1769,36 @@
 				<Dependency Name="gucefWEB" />
 			</Linker>
 		</Module>
-		<Module BuildOrder="393" Name="AssetStoreConverterHook_TestApp" Platform="linux64" Tags="test" Type="Executable" >
+		<Module BuildOrder="395" Name="AssetStoreConverterHook_TestApp" Platform="linux64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="9" Path="include" >
+				<Dir FileCount="11" Path="include" >
 					<File Name="TestHookClipHarvest.h" />
 					<File Name="TestHookConversion.h" />
 					<File Name="TestHookMembers.h" />
 					<File Name="TestHookPackIndex.h" />
+					<File Name="TestHookRevisions.h" />
 					<File Name="TestHookRigEditRealData.h" />
 					<File Name="TestHookSupport.h" />
 					<File Name="TestPipelineCooker.h" />
 					<File Name="TestPipelineOperations.h" />
 					<File Name="TestPipelineSlowValidator.h" />
+					<File Name="TestRenderHook.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="10" Path="src" >
+				<Dir FileCount="12" Path="src" >
 					<File Name="AssetStoreConverterHook_TestApp_main.cpp" />
 					<File Name="TestHookClipHarvest.cpp" />
 					<File Name="TestHookConversion.cpp" />
 					<File Name="TestHookMembers.cpp" />
 					<File Name="TestHookPackIndex.cpp" />
+					<File Name="TestHookRevisions.cpp" />
 					<File Name="TestHookRigEditRealData.cpp" />
 					<File Name="TestHookSupport.cpp" />
 					<File Name="TestPipelineCooker.cpp" />
 					<File Name="TestPipelineOperations.cpp" />
 					<File Name="TestPipelineSlowValidator.cpp" />
+					<File Name="TestRenderHook.cpp" />
 				</Dir>
 			</Files>
 			<Includes Count="6" Source="Dependency" >
@@ -1856,32 +1864,36 @@
 				<Dependency Name="gucefWEB" />
 			</Linker>
 		</Module>
-		<Module BuildOrder="396" Name="AssetStoreConverterHook_TestApp" Platform="win32" Tags="test" Type="Executable" >
+		<Module BuildOrder="398" Name="AssetStoreConverterHook_TestApp" Platform="win32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="9" Path="include" >
+				<Dir FileCount="11" Path="include" >
 					<File Name="TestHookClipHarvest.h" />
 					<File Name="TestHookConversion.h" />
 					<File Name="TestHookMembers.h" />
 					<File Name="TestHookPackIndex.h" />
+					<File Name="TestHookRevisions.h" />
 					<File Name="TestHookRigEditRealData.h" />
 					<File Name="TestHookSupport.h" />
 					<File Name="TestPipelineCooker.h" />
 					<File Name="TestPipelineOperations.h" />
 					<File Name="TestPipelineSlowValidator.h" />
+					<File Name="TestRenderHook.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="10" Path="src" >
+				<Dir FileCount="12" Path="src" >
 					<File Name="AssetStoreConverterHook_TestApp_main.cpp" />
 					<File Name="TestHookClipHarvest.cpp" />
 					<File Name="TestHookConversion.cpp" />
 					<File Name="TestHookMembers.cpp" />
 					<File Name="TestHookPackIndex.cpp" />
+					<File Name="TestHookRevisions.cpp" />
 					<File Name="TestHookRigEditRealData.cpp" />
 					<File Name="TestHookSupport.cpp" />
 					<File Name="TestPipelineCooker.cpp" />
 					<File Name="TestPipelineOperations.cpp" />
 					<File Name="TestPipelineSlowValidator.cpp" />
+					<File Name="TestRenderHook.cpp" />
 				</Dir>
 			</Files>
 			<Includes Count="10" Source="Dependency" >
@@ -1952,32 +1964,36 @@
 				<Dependency Name="gucefWEB" />
 			</Linker>
 		</Module>
-		<Module BuildOrder="396" Name="AssetStoreConverterHook_TestApp" Platform="win64" Tags="test" Type="Executable" >
+		<Module BuildOrder="398" Name="AssetStoreConverterHook_TestApp" Platform="win64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="9" Path="include" >
+				<Dir FileCount="11" Path="include" >
 					<File Name="TestHookClipHarvest.h" />
 					<File Name="TestHookConversion.h" />
 					<File Name="TestHookMembers.h" />
 					<File Name="TestHookPackIndex.h" />
+					<File Name="TestHookRevisions.h" />
 					<File Name="TestHookRigEditRealData.h" />
 					<File Name="TestHookSupport.h" />
 					<File Name="TestPipelineCooker.h" />
 					<File Name="TestPipelineOperations.h" />
 					<File Name="TestPipelineSlowValidator.h" />
+					<File Name="TestRenderHook.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="10" Path="src" >
+				<Dir FileCount="12" Path="src" >
 					<File Name="AssetStoreConverterHook_TestApp_main.cpp" />
 					<File Name="TestHookClipHarvest.cpp" />
 					<File Name="TestHookConversion.cpp" />
 					<File Name="TestHookMembers.cpp" />
 					<File Name="TestHookPackIndex.cpp" />
+					<File Name="TestHookRevisions.cpp" />
 					<File Name="TestHookRigEditRealData.cpp" />
 					<File Name="TestHookSupport.cpp" />
 					<File Name="TestPipelineCooker.cpp" />
 					<File Name="TestPipelineOperations.cpp" />
 					<File Name="TestPipelineSlowValidator.cpp" />
+					<File Name="TestRenderHook.cpp" />
 				</Dir>
 			</Files>
 			<Includes Count="10" Source="Dependency" >
@@ -2229,8 +2245,8 @@
 			</RuntimeDependencies>
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-12-06T03:39:58.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/AssetToolsMcp" >
-		<Module BuildOrder="308" Name="AssetToolsMcp" Platform="all" Tags="tools" Type="Executable" >
+	<ModuleInfoEntry DefFileLastModified="2026-12-07T13:39:02.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/AssetToolsMcp" >
+		<Module BuildOrder="310" Name="AssetToolsMcp" Platform="all" Tags="tools" Type="Executable" >
 			<ModuleMetaData>
 				<DescriptionHeadline>The asset tools as an MCP server over stdio, on a local asset store service</DescriptionHeadline>
 				<DescriptionDetails>Hosts the asset tool set of gucefASSETSTORE (CAssetToolSet) on the in-process asset store service (CLocalAssetStoreService) with the converter pipeline as its converter hook (AssetStoreConverterHook), for an MCP client that starts it as a child process. Reads one settings file; no logic of its own beyond hosting.</DescriptionDetails>
@@ -2287,14 +2303,23 @@
 			<LogicalDependencies Count="1" >
 				<LogicalDependency Name="gucefHeaders" />
 			</LogicalDependencies>
-			<RuntimeDependencies Count="7" >
+			<RuntimeDependencies Count="16" >
+				<RuntimeDependency Name="assetcookerOGRE" />
+				<RuntimeDependency Name="assetpluginFBX" />
 				<RuntimeDependency Name="assetpluginGLTF" />
+				<RuntimeDependency Name="assetpluginGODOT" />
+				<RuntimeDependency Name="assetpluginUNITY" />
 				<RuntimeDependency Name="assetpluginUNREAL" />
+				<RuntimeDependency Name="codecspluginMONOCYPHER" />
+				<RuntimeDependency Name="codecspluginSTBRUMMEHASH" />
 				<RuntimeDependency Name="codecspluginZLIB" />
 				<RuntimeDependency Name="dbpluginVFSTABLES" />
 				<RuntimeDependency Name="dstorepluginJSONPARSER" />
 				<RuntimeDependency Name="tablecodecpluginPARQUET" />
+				<RuntimeDependency Name="vfspluginISO9660" />
 				<RuntimeDependency Name="vfspluginLIBARCHIVE" />
+				<RuntimeDependency Name="vfspluginUNITYPACKAGE" />
+				<RuntimeDependency Name="vfspluginZIP" />
 			</RuntimeDependencies>
 			<Preprocessor>
 				<Define String="MODULE_CONSENSUS_NAME=AssetToolsMcp" />
@@ -2317,39 +2342,51 @@
 				<Dependency Name="gucefWEB" />
 			</Linker>
 		</Module>
-		<Module BuildOrder="337" Platform="android32" >
+		<Module BuildOrder="339" Platform="android32" >
 			<Includes Count="2" Source="Dependency" >
 				<Include Path="../../platform/gucefCOMCORE/include/android" />
 				<Include Path="../../platform/gucefCORE/include/android" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="337" Platform="android64" >
+		<Module BuildOrder="339" Platform="android64" >
 			<Includes Count="2" Source="Dependency" >
 				<Include Path="../../platform/gucefCOMCORE/include/android" />
 				<Include Path="../../platform/gucefCORE/include/android" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="322" Platform="emscripten32" />
-		<Module BuildOrder="322" Platform="emscripten64" />
-		<Module BuildOrder="395" Platform="linux32" >
+		<Module BuildOrder="324" Platform="emscripten32" >
+			<RuntimeDependencies Count="1" >
+				<RuntimeDependency Name="imgpluginFreeImage" />
+			</RuntimeDependencies>
+		</Module>
+		<Module BuildOrder="324" Platform="emscripten64" >
+			<RuntimeDependencies Count="1" >
+				<RuntimeDependency Name="imgpluginFreeImage" />
+			</RuntimeDependencies>
+		</Module>
+		<Module BuildOrder="397" Platform="linux32" >
 			<Includes Count="2" Source="Dependency" >
 				<Include Path="../../platform/gucefCOMCORE/include/linux" />
 				<Include Path="../../platform/gucefCORE/include/linux" />
 			</Includes>
-			<RuntimeDependencies Count="1" >
+			<RuntimeDependencies Count="3" >
+				<RuntimeDependency Name="dbpluginPOSTGRESQL" />
+				<RuntimeDependency Name="imgpluginFreeImage" />
 				<RuntimeDependency Name="ooz_extract" />
 			</RuntimeDependencies>
 		</Module>
-		<Module BuildOrder="395" Platform="linux64" >
+		<Module BuildOrder="397" Platform="linux64" >
 			<Includes Count="2" Source="Dependency" >
 				<Include Path="../../platform/gucefCOMCORE/include/linux" />
 				<Include Path="../../platform/gucefCORE/include/linux" />
 			</Includes>
-			<RuntimeDependencies Count="1" >
+			<RuntimeDependencies Count="3" >
+				<RuntimeDependency Name="dbpluginPOSTGRESQL" />
+				<RuntimeDependency Name="imgpluginFreeImage" />
 				<RuntimeDependency Name="ooz_extract" />
 			</RuntimeDependencies>
 		</Module>
-		<Module BuildOrder="310" Platform="osx" >
+		<Module BuildOrder="312" Platform="osx" >
 			<Includes Count="4" Source="Dependency" >
 				<Include Path="../../platform/gucefCOMCORE/include/osx" />
 				<Include Path="../../platform/gucefCOMCORE/src" />
@@ -2357,25 +2394,29 @@
 				<Include Path="../../platform/gucefCORE/src/osx" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="398" Platform="win32" >
+		<Module BuildOrder="400" Platform="win32" >
 			<Includes Count="4" Source="Dependency" >
 				<Include Path="../../platform/gucefCOMCORE/include/mswin" />
 				<Include Path="../../platform/gucefCORE/include/mswin" />
 				<Include Path="../../platform/gucefMT/include/mswin" />
 				<Include Path="../../platform/gucefWEB/include/mswin" />
 			</Includes>
-			<RuntimeDependencies Count="1" >
+			<RuntimeDependencies Count="3" >
+				<RuntimeDependency Name="dbpluginPOSTGRESQL" />
+				<RuntimeDependency Name="imgpluginFreeImage" />
 				<RuntimeDependency Name="ooz_extract" />
 			</RuntimeDependencies>
 		</Module>
-		<Module BuildOrder="398" Platform="win64" >
+		<Module BuildOrder="400" Platform="win64" >
 			<Includes Count="4" Source="Dependency" >
 				<Include Path="../../platform/gucefCOMCORE/include/mswin" />
 				<Include Path="../../platform/gucefCORE/include/mswin" />
 				<Include Path="../../platform/gucefMT/include/mswin" />
 				<Include Path="../../platform/gucefWEB/include/mswin" />
 			</Includes>
-			<RuntimeDependencies Count="1" >
+			<RuntimeDependencies Count="3" >
+				<RuntimeDependency Name="dbpluginPOSTGRESQL" />
+				<RuntimeDependency Name="imgpluginFreeImage" />
 				<RuntimeDependency Name="ooz_extract" />
 			</RuntimeDependencies>
 		</Module>
@@ -2815,9 +2856,9 @@
 			<Compiler MinCppStandard="14" />
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-12-06T03:39:58.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/AssetWorkbenchLib" >
+	<ModuleInfoEntry DefFileLastModified="2026-12-07T13:39:01.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/AssetWorkbenchLib" >
 		<Module Platform="all" >
-			<Includes Count="41" Source="Dependency" >
+			<Includes Count="42" Source="Dependency" >
 				<Include Path="../../common/include" />
 				<Include Path="../../dependencies/Ogre/Components/RTShaderSystem/include" />
 				<Include Path="../../dependencies/Ogre/Components/RTShaderSystem/src" />
@@ -2846,6 +2887,7 @@
 				<Include Path="../../platform/gucefMATH/include" />
 				<Include Path="../../platform/gucefMATH/src" />
 				<Include Path="../../platform/gucefMT/include" />
+				<Include Path="../../platform/gucefVECTORGFX/include" />
 				<Include Path="../../platform/gucefVFS/include" />
 				<Include Path="../../platform/gucefVIDEO/include" />
 				<Include Path="../../platform/gucefVIDEO/include/c_api" />
@@ -2861,7 +2903,7 @@
 				<Include Path="../AssetStoreConverterHook/include" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="396" Name="AssetWorkbenchLib" Platform="linux32" Type="SharedLibrary" >
+		<Module BuildOrder="398" Name="AssetWorkbenchLib" Platform="linux32" Type="SharedLibrary" >
 			<ModuleMetaData>
 				<DescriptionHeadline>Views and controllers of the asset workbench: models, textures, materials and scenes on Ogre, composed from the asset tool forms of gucefGUI</DescriptionHeadline>
 				<DescriptionDetails>The orbit controller, the stage that renders an asset into a render texture (also for headless contact sheets and thumbnails), the model, texture, material and scene views with their statistics, the mounting of folders and archives in the VFS, the thumbnail provider with its cache keyed by the SHA-256 of the content, and the shell that composes the content browser, viewport, property inspector, image view, time line and report forms. A library so that test applications and later tools reuse the views. Needs the C++ standard of the Ogre glue.</DescriptionDetails>
@@ -2875,13 +2917,14 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="159" Path="include" >
+				<Dir FileCount="203" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.h" />
 					<File Name="AssetWorkbenchLib_CAnimatorWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CAssetCapture.h" />
+					<File Name="AssetWorkbenchLib_CAssetHistoryForm.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadControl.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskData.h" />
@@ -2895,6 +2938,8 @@
 					<File Name="AssetWorkbenchLib_CAssetStoreThumbnailProvider.h" />
 					<File Name="AssetWorkbenchLib_CAssetStoreTransferModel.h" />
 					<File Name="AssetWorkbenchLib_CAssetTypeResolver.h" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopy.h" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopyStore.h" />
 					<File Name="AssetWorkbenchLib_CAutoThumbnailStore.h" />
 					<File Name="AssetWorkbenchLib_CBlockDecoder.h" />
 					<File Name="AssetWorkbenchLib_CBoundsShadowCameraSetup.h" />
@@ -2902,14 +2947,18 @@
 					<File Name="AssetWorkbenchLib_CBulkConversionForm.h" />
 					<File Name="AssetWorkbenchLib_CBulkConversionPlan.h" />
 					<File Name="AssetWorkbenchLib_CBulkConversionSettings.h" />
+					<File Name="AssetWorkbenchLib_CCaptureDeadlineTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CCaptureResultDocument.h" />
 					<File Name="AssetWorkbenchLib_CCatalogWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CChainOptionsForm.h" />
+					<File Name="AssetWorkbenchLib_CChangesPanelForm.h" />
 					<File Name="AssetWorkbenchLib_CClipAuthoring.h" />
 					<File Name="AssetWorkbenchLib_CClipAuthoringForm.h" />
 					<File Name="AssetWorkbenchLib_CClipLibraryForm.h" />
 					<File Name="AssetWorkbenchLib_CCookedOutputResolver.h" />
 					<File Name="AssetWorkbenchLib_CDifferenceMatte.h" />
 					<File Name="AssetWorkbenchLib_CIAssetLoadJob.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchSessionHost.h" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.h" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.h" />
@@ -2951,6 +3000,7 @@
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CPrimaryStoreSearchModel.h" />
+					<File Name="AssetWorkbenchLib_CPublishRevisionForm.h" />
 					<File Name="AssetWorkbenchLib_CRemoteCookedDiscovery.h" />
 					<File Name="AssetWorkbenchLib_CRemoteFetchJobs.h" />
 					<File Name="AssetWorkbenchLib_CRemoteReferencedDiscovery.h" />
@@ -2995,16 +3045,34 @@
 					<File Name="AssetWorkbenchLib_CWeightPaintSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWeightPaintSurface.h" />
 					<File Name="AssetWorkbenchLib_CWeightPaintTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccess.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccessSettings.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityLog.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAuthenticator.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmation.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentResumeTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAnimTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAnimation.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchApp.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetContext.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetPresenter.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAuthSettingsForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomation.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationCommand.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationInbox.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationResult.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSet.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskData.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangesController.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchConsoleCommands.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchImageReader.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobFilter.h" />
@@ -3013,19 +3081,37 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchJobSummary.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchMaterials.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchMcpHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchModelConversion.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPackDecorator.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPreferences.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPrompt.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPublishTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRedoActions.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchReprocessActions.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchRigTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobResultBuilder.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTable.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumerFactory.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskData.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskDataFactory.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSettingsLayer.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchShell.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCatalogue.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCommand.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolRuntime.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolSet.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolsAccessPolicy.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.h" />
@@ -3038,12 +3124,13 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="155" Path="src" >
+				<Dir FileCount="198" Path="src" >
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimatorWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetCapture.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetHistoryForm.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadControl.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskData.cpp" />
@@ -3057,6 +3144,8 @@
 					<File Name="AssetWorkbenchLib_CAssetStoreThumbnailProvider.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetStoreTransferModel.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetTypeResolver.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopy.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopyStore.cpp" />
 					<File Name="AssetWorkbenchLib_CAutoThumbnailStore.cpp" />
 					<File Name="AssetWorkbenchLib_CBlockDecoder.cpp" />
 					<File Name="AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp" />
@@ -3064,8 +3153,11 @@
 					<File Name="AssetWorkbenchLib_CBulkConversionForm.cpp" />
 					<File Name="AssetWorkbenchLib_CBulkConversionPlan.cpp" />
 					<File Name="AssetWorkbenchLib_CBulkConversionSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CCaptureDeadlineTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CCaptureResultDocument.cpp" />
 					<File Name="AssetWorkbenchLib_CCatalogWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CChainOptionsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CChangesPanelForm.cpp" />
 					<File Name="AssetWorkbenchLib_CClipAuthoring.cpp" />
 					<File Name="AssetWorkbenchLib_CClipAuthoringForm.cpp" />
 					<File Name="AssetWorkbenchLib_CClipLibraryForm.cpp" />
@@ -3112,6 +3204,7 @@
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CPrimaryStoreSearchModel.cpp" />
+					<File Name="AssetWorkbenchLib_CPublishRevisionForm.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteCookedDiscovery.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteFetchJobs.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteReferencedDiscovery.cpp" />
@@ -3156,16 +3249,34 @@
 					<File Name="AssetWorkbenchLib_CWeightPaintSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWeightPaintSurface.cpp" />
 					<File Name="AssetWorkbenchLib_CWeightPaintTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccess.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccessSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityLog.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAuthenticator.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmation.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentResumeTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAnimTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAnimation.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchApp.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetContext.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetPresenter.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAuthSettingsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomation.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationCommand.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationInbox.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationResult.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSet.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskData.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangesController.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchConsoleCommands.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchImageReader.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobFilter.cpp" />
@@ -3174,19 +3285,37 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchJobSummary.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchMaterials.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchMcpHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchModelConversion.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPackDecorator.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPreferences.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPrompt.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPublishTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRedoActions.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchReprocessActions.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchRigTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobResultBuilder.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTable.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumerFactory.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskData.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskDataFactory.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSettingsLayer.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchShell.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCatalogue.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCommand.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolRuntime.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolSet.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolsAccessPolicy.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.cpp" />
@@ -3264,7 +3393,7 @@
 			</Linker>
 			<Compiler MinCppStandard="14" />
 		</Module>
-		<Module BuildOrder="396" Name="AssetWorkbenchLib" Platform="linux64" Type="SharedLibrary" >
+		<Module BuildOrder="398" Name="AssetWorkbenchLib" Platform="linux64" Type="SharedLibrary" >
 			<ModuleMetaData>
 				<DescriptionHeadline>Views and controllers of the asset workbench: models, textures, materials and scenes on Ogre, composed from the asset tool forms of gucefGUI</DescriptionHeadline>
 				<DescriptionDetails>The orbit controller, the stage that renders an asset into a render texture (also for headless contact sheets and thumbnails), the model, texture, material and scene views with their statistics, the mounting of folders and archives in the VFS, the thumbnail provider with its cache keyed by the SHA-256 of the content, and the shell that composes the content browser, viewport, property inspector, image view, time line and report forms. A library so that test applications and later tools reuse the views. Needs the C++ standard of the Ogre glue.</DescriptionDetails>
@@ -3278,13 +3407,14 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="159" Path="include" >
+				<Dir FileCount="203" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.h" />
 					<File Name="AssetWorkbenchLib_CAnimatorWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CAssetCapture.h" />
+					<File Name="AssetWorkbenchLib_CAssetHistoryForm.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadControl.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskData.h" />
@@ -3298,6 +3428,8 @@
 					<File Name="AssetWorkbenchLib_CAssetStoreThumbnailProvider.h" />
 					<File Name="AssetWorkbenchLib_CAssetStoreTransferModel.h" />
 					<File Name="AssetWorkbenchLib_CAssetTypeResolver.h" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopy.h" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopyStore.h" />
 					<File Name="AssetWorkbenchLib_CAutoThumbnailStore.h" />
 					<File Name="AssetWorkbenchLib_CBlockDecoder.h" />
 					<File Name="AssetWorkbenchLib_CBoundsShadowCameraSetup.h" />
@@ -3305,14 +3437,18 @@
 					<File Name="AssetWorkbenchLib_CBulkConversionForm.h" />
 					<File Name="AssetWorkbenchLib_CBulkConversionPlan.h" />
 					<File Name="AssetWorkbenchLib_CBulkConversionSettings.h" />
+					<File Name="AssetWorkbenchLib_CCaptureDeadlineTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CCaptureResultDocument.h" />
 					<File Name="AssetWorkbenchLib_CCatalogWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CChainOptionsForm.h" />
+					<File Name="AssetWorkbenchLib_CChangesPanelForm.h" />
 					<File Name="AssetWorkbenchLib_CClipAuthoring.h" />
 					<File Name="AssetWorkbenchLib_CClipAuthoringForm.h" />
 					<File Name="AssetWorkbenchLib_CClipLibraryForm.h" />
 					<File Name="AssetWorkbenchLib_CCookedOutputResolver.h" />
 					<File Name="AssetWorkbenchLib_CDifferenceMatte.h" />
 					<File Name="AssetWorkbenchLib_CIAssetLoadJob.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchSessionHost.h" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.h" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.h" />
@@ -3354,6 +3490,7 @@
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CPrimaryStoreSearchModel.h" />
+					<File Name="AssetWorkbenchLib_CPublishRevisionForm.h" />
 					<File Name="AssetWorkbenchLib_CRemoteCookedDiscovery.h" />
 					<File Name="AssetWorkbenchLib_CRemoteFetchJobs.h" />
 					<File Name="AssetWorkbenchLib_CRemoteReferencedDiscovery.h" />
@@ -3398,16 +3535,34 @@
 					<File Name="AssetWorkbenchLib_CWeightPaintSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWeightPaintSurface.h" />
 					<File Name="AssetWorkbenchLib_CWeightPaintTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccess.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccessSettings.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityLog.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAuthenticator.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmation.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentResumeTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAnimTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAnimation.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchApp.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetContext.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetPresenter.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAuthSettingsForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomation.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationCommand.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationInbox.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationResult.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSet.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskData.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangesController.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchConsoleCommands.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchImageReader.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobFilter.h" />
@@ -3416,19 +3571,37 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchJobSummary.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchMaterials.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchMcpHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchModelConversion.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPackDecorator.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPreferences.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPrompt.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPublishTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRedoActions.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchReprocessActions.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchRigTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobResultBuilder.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTable.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumerFactory.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskData.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskDataFactory.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSettingsLayer.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchShell.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCatalogue.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCommand.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolRuntime.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolSet.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolsAccessPolicy.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.h" />
@@ -3441,12 +3614,13 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="155" Path="src" >
+				<Dir FileCount="198" Path="src" >
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimatorWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetCapture.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetHistoryForm.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadControl.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskData.cpp" />
@@ -3460,6 +3634,8 @@
 					<File Name="AssetWorkbenchLib_CAssetStoreThumbnailProvider.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetStoreTransferModel.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetTypeResolver.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopy.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopyStore.cpp" />
 					<File Name="AssetWorkbenchLib_CAutoThumbnailStore.cpp" />
 					<File Name="AssetWorkbenchLib_CBlockDecoder.cpp" />
 					<File Name="AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp" />
@@ -3467,8 +3643,11 @@
 					<File Name="AssetWorkbenchLib_CBulkConversionForm.cpp" />
 					<File Name="AssetWorkbenchLib_CBulkConversionPlan.cpp" />
 					<File Name="AssetWorkbenchLib_CBulkConversionSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CCaptureDeadlineTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CCaptureResultDocument.cpp" />
 					<File Name="AssetWorkbenchLib_CCatalogWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CChainOptionsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CChangesPanelForm.cpp" />
 					<File Name="AssetWorkbenchLib_CClipAuthoring.cpp" />
 					<File Name="AssetWorkbenchLib_CClipAuthoringForm.cpp" />
 					<File Name="AssetWorkbenchLib_CClipLibraryForm.cpp" />
@@ -3515,6 +3694,7 @@
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CPrimaryStoreSearchModel.cpp" />
+					<File Name="AssetWorkbenchLib_CPublishRevisionForm.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteCookedDiscovery.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteFetchJobs.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteReferencedDiscovery.cpp" />
@@ -3559,16 +3739,34 @@
 					<File Name="AssetWorkbenchLib_CWeightPaintSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWeightPaintSurface.cpp" />
 					<File Name="AssetWorkbenchLib_CWeightPaintTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccess.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccessSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityLog.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAuthenticator.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmation.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentResumeTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAnimTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAnimation.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchApp.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetContext.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetPresenter.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAuthSettingsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomation.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationCommand.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationInbox.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationResult.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSet.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskData.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangesController.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchConsoleCommands.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchImageReader.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobFilter.cpp" />
@@ -3577,19 +3775,37 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchJobSummary.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchMaterials.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchMcpHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchModelConversion.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPackDecorator.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPreferences.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPrompt.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPublishTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRedoActions.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchReprocessActions.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchRigTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobResultBuilder.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTable.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumerFactory.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskData.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskDataFactory.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSettingsLayer.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchShell.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCatalogue.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCommand.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolRuntime.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolSet.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolsAccessPolicy.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.cpp" />
@@ -3667,7 +3883,7 @@
 			</Linker>
 			<Compiler MinCppStandard="14" />
 		</Module>
-		<Module BuildOrder="399" Name="AssetWorkbenchLib" Platform="win32" Type="SharedLibrary" >
+		<Module BuildOrder="401" Name="AssetWorkbenchLib" Platform="win32" Type="SharedLibrary" >
 			<ModuleMetaData>
 				<DescriptionHeadline>Views and controllers of the asset workbench: models, textures, materials and scenes on Ogre, composed from the asset tool forms of gucefGUI</DescriptionHeadline>
 				<DescriptionDetails>The orbit controller, the stage that renders an asset into a render texture (also for headless contact sheets and thumbnails), the model, texture, material and scene views with their statistics, the mounting of folders and archives in the VFS, the thumbnail provider with its cache keyed by the SHA-256 of the content, and the shell that composes the content browser, viewport, property inspector, image view, time line and report forms. A library so that test applications and later tools reuse the views. Needs the C++ standard of the Ogre glue.</DescriptionDetails>
@@ -3681,13 +3897,14 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="159" Path="include" >
+				<Dir FileCount="203" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.h" />
 					<File Name="AssetWorkbenchLib_CAnimatorWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CAssetCapture.h" />
+					<File Name="AssetWorkbenchLib_CAssetHistoryForm.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadControl.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskData.h" />
@@ -3701,6 +3918,8 @@
 					<File Name="AssetWorkbenchLib_CAssetStoreThumbnailProvider.h" />
 					<File Name="AssetWorkbenchLib_CAssetStoreTransferModel.h" />
 					<File Name="AssetWorkbenchLib_CAssetTypeResolver.h" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopy.h" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopyStore.h" />
 					<File Name="AssetWorkbenchLib_CAutoThumbnailStore.h" />
 					<File Name="AssetWorkbenchLib_CBlockDecoder.h" />
 					<File Name="AssetWorkbenchLib_CBoundsShadowCameraSetup.h" />
@@ -3708,14 +3927,18 @@
 					<File Name="AssetWorkbenchLib_CBulkConversionForm.h" />
 					<File Name="AssetWorkbenchLib_CBulkConversionPlan.h" />
 					<File Name="AssetWorkbenchLib_CBulkConversionSettings.h" />
+					<File Name="AssetWorkbenchLib_CCaptureDeadlineTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CCaptureResultDocument.h" />
 					<File Name="AssetWorkbenchLib_CCatalogWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CChainOptionsForm.h" />
+					<File Name="AssetWorkbenchLib_CChangesPanelForm.h" />
 					<File Name="AssetWorkbenchLib_CClipAuthoring.h" />
 					<File Name="AssetWorkbenchLib_CClipAuthoringForm.h" />
 					<File Name="AssetWorkbenchLib_CClipLibraryForm.h" />
 					<File Name="AssetWorkbenchLib_CCookedOutputResolver.h" />
 					<File Name="AssetWorkbenchLib_CDifferenceMatte.h" />
 					<File Name="AssetWorkbenchLib_CIAssetLoadJob.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchSessionHost.h" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.h" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.h" />
@@ -3757,6 +3980,7 @@
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CPrimaryStoreSearchModel.h" />
+					<File Name="AssetWorkbenchLib_CPublishRevisionForm.h" />
 					<File Name="AssetWorkbenchLib_CRemoteCookedDiscovery.h" />
 					<File Name="AssetWorkbenchLib_CRemoteFetchJobs.h" />
 					<File Name="AssetWorkbenchLib_CRemoteReferencedDiscovery.h" />
@@ -3801,16 +4025,34 @@
 					<File Name="AssetWorkbenchLib_CWeightPaintSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWeightPaintSurface.h" />
 					<File Name="AssetWorkbenchLib_CWeightPaintTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccess.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccessSettings.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityLog.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAuthenticator.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmation.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentResumeTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAnimTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAnimation.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchApp.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetContext.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetPresenter.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAuthSettingsForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomation.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationCommand.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationInbox.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationResult.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSet.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskData.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangesController.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchConsoleCommands.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchImageReader.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobFilter.h" />
@@ -3819,19 +4061,37 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchJobSummary.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchMaterials.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchMcpHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchModelConversion.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPackDecorator.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPreferences.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPrompt.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPublishTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRedoActions.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchReprocessActions.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchRigTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobResultBuilder.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTable.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumerFactory.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskData.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskDataFactory.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSettingsLayer.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchShell.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCatalogue.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCommand.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolRuntime.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolSet.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolsAccessPolicy.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.h" />
@@ -3844,12 +4104,13 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="155" Path="src" >
+				<Dir FileCount="198" Path="src" >
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimatorWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetCapture.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetHistoryForm.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadControl.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskData.cpp" />
@@ -3863,6 +4124,8 @@
 					<File Name="AssetWorkbenchLib_CAssetStoreThumbnailProvider.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetStoreTransferModel.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetTypeResolver.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopy.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopyStore.cpp" />
 					<File Name="AssetWorkbenchLib_CAutoThumbnailStore.cpp" />
 					<File Name="AssetWorkbenchLib_CBlockDecoder.cpp" />
 					<File Name="AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp" />
@@ -3870,8 +4133,11 @@
 					<File Name="AssetWorkbenchLib_CBulkConversionForm.cpp" />
 					<File Name="AssetWorkbenchLib_CBulkConversionPlan.cpp" />
 					<File Name="AssetWorkbenchLib_CBulkConversionSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CCaptureDeadlineTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CCaptureResultDocument.cpp" />
 					<File Name="AssetWorkbenchLib_CCatalogWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CChainOptionsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CChangesPanelForm.cpp" />
 					<File Name="AssetWorkbenchLib_CClipAuthoring.cpp" />
 					<File Name="AssetWorkbenchLib_CClipAuthoringForm.cpp" />
 					<File Name="AssetWorkbenchLib_CClipLibraryForm.cpp" />
@@ -3918,6 +4184,7 @@
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CPrimaryStoreSearchModel.cpp" />
+					<File Name="AssetWorkbenchLib_CPublishRevisionForm.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteCookedDiscovery.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteFetchJobs.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteReferencedDiscovery.cpp" />
@@ -3962,16 +4229,34 @@
 					<File Name="AssetWorkbenchLib_CWeightPaintSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWeightPaintSurface.cpp" />
 					<File Name="AssetWorkbenchLib_CWeightPaintTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccess.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccessSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityLog.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAuthenticator.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmation.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentResumeTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAnimTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAnimation.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchApp.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetContext.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetPresenter.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAuthSettingsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomation.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationCommand.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationInbox.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationResult.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSet.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskData.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangesController.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchConsoleCommands.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchImageReader.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobFilter.cpp" />
@@ -3980,19 +4265,37 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchJobSummary.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchMaterials.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchMcpHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchModelConversion.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPackDecorator.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPreferences.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPrompt.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPublishTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRedoActions.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchReprocessActions.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchRigTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobResultBuilder.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTable.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumerFactory.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskData.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskDataFactory.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSettingsLayer.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchShell.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCatalogue.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCommand.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolRuntime.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolSet.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolsAccessPolicy.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.cpp" />
@@ -4071,7 +4374,7 @@
 			</Linker>
 			<Compiler MinCppStandard="14" />
 		</Module>
-		<Module BuildOrder="399" Name="AssetWorkbenchLib" Platform="win64" Type="SharedLibrary" >
+		<Module BuildOrder="401" Name="AssetWorkbenchLib" Platform="win64" Type="SharedLibrary" >
 			<ModuleMetaData>
 				<DescriptionHeadline>Views and controllers of the asset workbench: models, textures, materials and scenes on Ogre, composed from the asset tool forms of gucefGUI</DescriptionHeadline>
 				<DescriptionDetails>The orbit controller, the stage that renders an asset into a render texture (also for headless contact sheets and thumbnails), the model, texture, material and scene views with their statistics, the mounting of folders and archives in the VFS, the thumbnail provider with its cache keyed by the SHA-256 of the content, and the shell that composes the content browser, viewport, property inspector, image view, time line and report forms. A library so that test applications and later tools reuse the views. Needs the C++ standard of the Ogre glue.</DescriptionDetails>
@@ -4085,13 +4388,14 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="159" Path="include" >
+				<Dir FileCount="203" Path="include" >
 					<File Name="AssetWorkbenchLib.h" />
 					<File Name="AssetWorkbenchLib_CAddBoneTool.h" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.h" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.h" />
 					<File Name="AssetWorkbenchLib_CAnimatorWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CAssetCapture.h" />
+					<File Name="AssetWorkbenchLib_CAssetHistoryForm.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadControl.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskConsumer.h" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskData.h" />
@@ -4105,6 +4409,8 @@
 					<File Name="AssetWorkbenchLib_CAssetStoreThumbnailProvider.h" />
 					<File Name="AssetWorkbenchLib_CAssetStoreTransferModel.h" />
 					<File Name="AssetWorkbenchLib_CAssetTypeResolver.h" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopy.h" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopyStore.h" />
 					<File Name="AssetWorkbenchLib_CAutoThumbnailStore.h" />
 					<File Name="AssetWorkbenchLib_CBlockDecoder.h" />
 					<File Name="AssetWorkbenchLib_CBoundsShadowCameraSetup.h" />
@@ -4112,14 +4418,18 @@
 					<File Name="AssetWorkbenchLib_CBulkConversionForm.h" />
 					<File Name="AssetWorkbenchLib_CBulkConversionPlan.h" />
 					<File Name="AssetWorkbenchLib_CBulkConversionSettings.h" />
+					<File Name="AssetWorkbenchLib_CCaptureDeadlineTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CCaptureResultDocument.h" />
 					<File Name="AssetWorkbenchLib_CCatalogWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CChainOptionsForm.h" />
+					<File Name="AssetWorkbenchLib_CChangesPanelForm.h" />
 					<File Name="AssetWorkbenchLib_CClipAuthoring.h" />
 					<File Name="AssetWorkbenchLib_CClipAuthoringForm.h" />
 					<File Name="AssetWorkbenchLib_CClipLibraryForm.h" />
 					<File Name="AssetWorkbenchLib_CCookedOutputResolver.h" />
 					<File Name="AssetWorkbenchLib_CDifferenceMatte.h" />
 					<File Name="AssetWorkbenchLib_CIAssetLoadJob.h" />
+					<File Name="AssetWorkbenchLib_CIWorkbenchSessionHost.h" />
 					<File Name="AssetWorkbenchLib_CImportWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CJointEditTool.h" />
 					<File Name="AssetWorkbenchLib_CJointPickTool.h" />
@@ -4161,6 +4471,7 @@
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.h" />
 					<File Name="AssetWorkbenchLib_CPhotoboothWorkspace.h" />
 					<File Name="AssetWorkbenchLib_CPrimaryStoreSearchModel.h" />
+					<File Name="AssetWorkbenchLib_CPublishRevisionForm.h" />
 					<File Name="AssetWorkbenchLib_CRemoteCookedDiscovery.h" />
 					<File Name="AssetWorkbenchLib_CRemoteFetchJobs.h" />
 					<File Name="AssetWorkbenchLib_CRemoteReferencedDiscovery.h" />
@@ -4205,16 +4516,34 @@
 					<File Name="AssetWorkbenchLib_CWeightPaintSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWeightPaintSurface.h" />
 					<File Name="AssetWorkbenchLib_CWeightPaintTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccess.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccessSettings.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityLog.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAuthenticator.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmation.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentResumeTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAnimTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAnimation.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchApp.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetContext.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetPresenter.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAuthSettingsForm.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomation.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationCommand.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationInbox.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationResult.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSet.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskData.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangesController.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchConsoleCommands.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchImageReader.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobFilter.h" />
@@ -4223,19 +4552,37 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchJobSummary.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchMaterials.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchMcpHost.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchModelConversion.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPackDecorator.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPreferences.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPrompt.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPublishTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRedoActions.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchReprocessActions.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchRigTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobResultBuilder.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTable.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumer.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumerFactory.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskData.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskDataFactory.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionTool.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSettingsLayer.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchShell.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchTool.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCatalogue.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCommand.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolRuntime.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolSet.h" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolsAccessPolicy.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.h" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.h" />
@@ -4248,12 +4595,13 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="155" Path="src" >
+				<Dir FileCount="198" Path="src" >
 					<File Name="AssetWorkbenchLib_CAddBoneTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAddChainTool.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimationPanelForm.cpp" />
 					<File Name="AssetWorkbenchLib_CAnimatorWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetCapture.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetHistoryForm.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadControl.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskConsumer.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetLoadTaskData.cpp" />
@@ -4267,6 +4615,8 @@
 					<File Name="AssetWorkbenchLib_CAssetStoreThumbnailProvider.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetStoreTransferModel.cpp" />
 					<File Name="AssetWorkbenchLib_CAssetTypeResolver.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopy.cpp" />
+					<File Name="AssetWorkbenchLib_CAssetWorkingCopyStore.cpp" />
 					<File Name="AssetWorkbenchLib_CAutoThumbnailStore.cpp" />
 					<File Name="AssetWorkbenchLib_CBlockDecoder.cpp" />
 					<File Name="AssetWorkbenchLib_CBoundsShadowCameraSetup.cpp" />
@@ -4274,8 +4624,11 @@
 					<File Name="AssetWorkbenchLib_CBulkConversionForm.cpp" />
 					<File Name="AssetWorkbenchLib_CBulkConversionPlan.cpp" />
 					<File Name="AssetWorkbenchLib_CBulkConversionSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CCaptureDeadlineTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CCaptureResultDocument.cpp" />
 					<File Name="AssetWorkbenchLib_CCatalogWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CChainOptionsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CChangesPanelForm.cpp" />
 					<File Name="AssetWorkbenchLib_CClipAuthoring.cpp" />
 					<File Name="AssetWorkbenchLib_CClipAuthoringForm.cpp" />
 					<File Name="AssetWorkbenchLib_CClipLibraryForm.cpp" />
@@ -4322,6 +4675,7 @@
 					<File Name="AssetWorkbenchLib_CPhotoboothTaskData.cpp" />
 					<File Name="AssetWorkbenchLib_CPhotoboothWorkspace.cpp" />
 					<File Name="AssetWorkbenchLib_CPrimaryStoreSearchModel.cpp" />
+					<File Name="AssetWorkbenchLib_CPublishRevisionForm.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteCookedDiscovery.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteFetchJobs.cpp" />
 					<File Name="AssetWorkbenchLib_CRemoteReferencedDiscovery.cpp" />
@@ -4366,16 +4720,34 @@
 					<File Name="AssetWorkbenchLib_CWeightPaintSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWeightPaintSurface.cpp" />
 					<File Name="AssetWorkbenchLib_CWeightPaintTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccess.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAccessSettings.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentActivityLog.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentAuthenticator.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentConfirmation.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAgentResumeTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAnimTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAnimation.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchApp.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetContext.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAssetPresenter.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchAuthSettingsForm.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomation.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationCommand.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationInbox.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchAutomationResult.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSet.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangeSetTaskData.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchChangesController.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchConsoleCommands.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchCredentials.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchFrame.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHandoff.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchHeadlessHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchHelp.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchImageReader.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobFilter.cpp" />
@@ -4384,19 +4756,37 @@
 					<File Name="AssetWorkbenchLib_CWorkbenchJobSummary.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchJobsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchMaterials.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchMcpHost.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchModelConversion.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPackDecorator.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchPreferences.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPrompt.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchPublishTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRedoActions.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchReprocessActions.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchRigTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobResultBuilder.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTable.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumer.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskConsumerFactory.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskData.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionJobTaskDataFactory.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchSessionTool.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSettingsLayer.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchShell.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSignIn.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchSourcesSettingsForm.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStage.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStageView.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchStateFolder.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchStoreConnection.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchTool.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCatalogue.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolCommand.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolRuntime.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolSet.cpp" />
+					<File Name="AssetWorkbenchLib_CWorkbenchToolsAccessPolicy.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchTooltips.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchViewLayout.cpp" />
 					<File Name="AssetWorkbenchLib_CWorkbenchWeightPaint.cpp" />
@@ -49958,8 +50348,8 @@
 			</Includes>
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-12-06T03:39:57.000Z" PlatformKeysAreExact="true" ProjRelRootDir="platform/gucefASSETSTORE" >
-		<Module BuildOrder="267" Name="gucefASSETSTORE" Platform="all" Tags="platform" Type="SharedLibrary" >
+	<ModuleInfoEntry DefFileLastModified="2026-12-07T13:39:00.000Z" PlatformKeysAreExact="true" ProjRelRootDir="platform/gucefASSETSTORE" >
+		<Module BuildOrder="269" Name="gucefASSETSTORE" Platform="all" Tags="platform" Type="SharedLibrary" >
 			<ModuleMetaData>
 				<DescriptionHeadline>GUCEF module for online asset stores and the primary asset store</DescriptionHeadline>
 				<DescriptionDetails>Online asset store providers with their registry and a download manager, and the primary asset store: a catalogue in a database, normalisation of the metadata, content analysis, the ingest pipeline and search, and the store as a remote service: the server side over the remote service kit of gucefDRNUTILS and the remote client of the service interface</DescriptionDetails>
@@ -49973,9 +50363,11 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="246" Path="include" >
+				<Dir FileCount="272" Path="include" >
 					<File Name="gucefASSETSTORE.h" />
 					<File Name="gucefASSETSTORE_AssetServicePages.h" />
+					<File Name="gucefASSETSTORE_CAssetAdjustmentKind.h" />
+					<File Name="gucefASSETSTORE_CAssetAdjustmentKindTable.h" />
 					<File Name="gucefASSETSTORE_CAssetAnalysisBatch.h" />
 					<File Name="gucefASSETSTORE_CAssetAnalysisTaskConsumer.h" />
 					<File Name="gucefASSETSTORE_CAssetAnalysisTaskData.h" />
@@ -49983,6 +50375,8 @@
 					<File Name="gucefASSETSTORE_CAssetAudioProps.h" />
 					<File Name="gucefASSETSTORE_CAssetCatalogue.h" />
 					<File Name="gucefASSETSTORE_CAssetCatalogueChange.h" />
+					<File Name="gucefASSETSTORE_CAssetCatalogueCuration.h" />
+					<File Name="gucefASSETSTORE_CAssetCatalogueWriteTool.h" />
 					<File Name="gucefASSETSTORE_CAssetCategoryRule.h" />
 					<File Name="gucefASSETSTORE_CAssetClassification.h" />
 					<File Name="gucefASSETSTORE_CAssetClipRecords.h" />
@@ -50001,6 +50395,7 @@
 					<File Name="gucefASSETSTORE_CAssetFileRecord.h" />
 					<File Name="gucefASSETSTORE_CAssetFileServingGate.h" />
 					<File Name="gucefASSETSTORE_CAssetFileSet.h" />
+					<File Name="gucefASSETSTORE_CAssetFindAndImportPrompt.h" />
 					<File Name="gucefASSETSTORE_CAssetFormatPolicy.h" />
 					<File Name="gucefASSETSTORE_CAssetImageHeaderProbe.h" />
 					<File Name="gucefASSETSTORE_CAssetIngestEventData.h" />
@@ -50062,6 +50457,18 @@
 					<File Name="gucefASSETSTORE_CAssetReprocessGuard.h" />
 					<File Name="gucefASSETSTORE_CAssetReprocessRequest.h" />
 					<File Name="gucefASSETSTORE_CAssetReprocessSettings.h" />
+					<File Name="gucefASSETSTORE_CAssetRevision.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionEntry.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionJob.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionMaterializer.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionPlan.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionRecords.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionRecovery.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionRequest.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionSet.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionStore.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionTool.h" />
+					<File Name="gucefASSETSTORE_CAssetRevisionWriter.h" />
 					<File Name="gucefASSETSTORE_CAssetRootedPath.h" />
 					<File Name="gucefASSETSTORE_CAssetSavedSearch.h" />
 					<File Name="gucefASSETSTORE_CAssetSearchEngine.h" />
@@ -50128,6 +50535,7 @@
 					<File Name="gucefASSETSTORE_CAssetStoreServiceConfigSettings.h" />
 					<File Name="gucefASSETSTORE_CAssetStoreServiceHost.h" />
 					<File Name="gucefASSETSTORE_CAssetStoreServiceHostSettings.h" />
+					<File Name="gucefASSETSTORE_CAssetStoreServiceKeeper.h" />
 					<File Name="gucefASSETSTORE_CAssetStoreSignInContext.h" />
 					<File Name="gucefASSETSTORE_CAssetStoreTransfer.h" />
 					<File Name="gucefASSETSTORE_CAssetStoreTransferContext.h" />
@@ -50139,6 +50547,9 @@
 					<File Name="gucefASSETSTORE_CAssetSyncItemRecord.h" />
 					<File Name="gucefASSETSTORE_CAssetSyncMark.h" />
 					<File Name="gucefASSETSTORE_CAssetSyncMarkStore.h" />
+					<File Name="gucefASSETSTORE_CAssetTarget.h" />
+					<File Name="gucefASSETSTORE_CAssetTargetOverlay.h" />
+					<File Name="gucefASSETSTORE_CAssetTargetTable.h" />
 					<File Name="gucefASSETSTORE_CAssetTextureAnalyzer.h" />
 					<File Name="gucefASSETSTORE_CAssetTextureProps.h" />
 					<File Name="gucefASSETSTORE_CAssetThumbnail.h" />
@@ -50152,6 +50563,7 @@
 					<File Name="gucefASSETSTORE_CAssetToolJobTaskConsumerFactory.h" />
 					<File Name="gucefASSETSTORE_CAssetToolJobTaskData.h" />
 					<File Name="gucefASSETSTORE_CAssetToolJobTaskDataFactory.h" />
+					<File Name="gucefASSETSTORE_CAssetToolPrompt.h" />
 					<File Name="gucefASSETSTORE_CAssetToolResource.h" />
 					<File Name="gucefASSETSTORE_CAssetToolResourceTemplate.h" />
 					<File Name="gucefASSETSTORE_CAssetToolRoot.h" />
@@ -50159,14 +50571,17 @@
 					<File Name="gucefASSETSTORE_CAssetToolSetSettings.h" />
 					<File Name="gucefASSETSTORE_CAssetToolUris.h" />
 					<File Name="gucefASSETSTORE_CAssetToolsAccessPolicy.h" />
+					<File Name="gucefASSETSTORE_CAssetToolsAuditAnnotator.h" />
 					<File Name="gucefASSETSTORE_CAssetToolsExposure.h" />
 					<File Name="gucefASSETSTORE_CAssetToolsExposureControl.h" />
+					<File Name="gucefASSETSTORE_CAssetToolsProfile.h" />
 					<File Name="gucefASSETSTORE_CAssetToolsRedaction.h" />
 					<File Name="gucefASSETSTORE_CAssetVerificationReport.h" />
 					<File Name="gucefASSETSTORE_CAssetVocabulary.h" />
 					<File Name="gucefASSETSTORE_CAssetVocabularyInfo.h" />
 					<File Name="gucefASSETSTORE_CChromeBrowserLocator.h" />
 					<File Name="gucefASSETSTORE_CChromeSignInBrowser.h" />
+					<File Name="gucefASSETSTORE_CCookedScriptNameIndex.h" />
 					<File Name="gucefASSETSTORE_CIAssetContentAnalyzer.h" />
 					<File Name="gucefASSETSTORE_CIAssetConversionObserver.h" />
 					<File Name="gucefASSETSTORE_CIAssetConverterHook.h" />
@@ -50179,6 +50594,7 @@
 					<File Name="gucefASSETSTORE_CIAssetStoreProvider.h" />
 					<File Name="gucefASSETSTORE_CIAssetStoreService.h" />
 					<File Name="gucefASSETSTORE_CIAssetStoreTransferSource.h" />
+					<File Name="gucefASSETSTORE_CIAssetToolConfirmation.h" />
 					<File Name="gucefASSETSTORE_CIRemoteFileDiscovery.h" />
 					<File Name="gucefASSETSTORE_CIRemoteFileSource.h" />
 					<File Name="gucefASSETSTORE_CIWebSessionEndedCheck.h" />
@@ -50189,7 +50605,6 @@
 					<File Name="gucefASSETSTORE_CModule.h" />
 					<File Name="gucefASSETSTORE_CPackStorageLayout.h" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStore.h" />
-					<File Name="gucefASSETSTORE_CCookedScriptNameIndex.h" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreOperationData.h" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreOperationTaskConsumer.h" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreSettings.h" />
@@ -50224,8 +50639,10 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="223" Path="src" >
+				<Dir FileCount="249" Path="src" >
 					<File Name="gucefASSETSTORE.cpp" />
+					<File Name="gucefASSETSTORE_CAssetAdjustmentKind.cpp" />
+					<File Name="gucefASSETSTORE_CAssetAdjustmentKindTable.cpp" />
 					<File Name="gucefASSETSTORE_CAssetAnalysisBatch.cpp" />
 					<File Name="gucefASSETSTORE_CAssetAnalysisTaskConsumer.cpp" />
 					<File Name="gucefASSETSTORE_CAssetAnalysisTaskData.cpp" />
@@ -50233,6 +50650,8 @@
 					<File Name="gucefASSETSTORE_CAssetAudioProps.cpp" />
 					<File Name="gucefASSETSTORE_CAssetCatalogue.cpp" />
 					<File Name="gucefASSETSTORE_CAssetCatalogueChange.cpp" />
+					<File Name="gucefASSETSTORE_CAssetCatalogueCuration.cpp" />
+					<File Name="gucefASSETSTORE_CAssetCatalogueWriteTool.cpp" />
 					<File Name="gucefASSETSTORE_CAssetCategoryRule.cpp" />
 					<File Name="gucefASSETSTORE_CAssetClassification.cpp" />
 					<File Name="gucefASSETSTORE_CAssetClipRecords.cpp" />
@@ -50251,6 +50670,7 @@
 					<File Name="gucefASSETSTORE_CAssetFileRecord.cpp" />
 					<File Name="gucefASSETSTORE_CAssetFileServingGate.cpp" />
 					<File Name="gucefASSETSTORE_CAssetFileSet.cpp" />
+					<File Name="gucefASSETSTORE_CAssetFindAndImportPrompt.cpp" />
 					<File Name="gucefASSETSTORE_CAssetFormatPolicy.cpp" />
 					<File Name="gucefASSETSTORE_CAssetImageHeaderProbe.cpp" />
 					<File Name="gucefASSETSTORE_CAssetIngestEventData.cpp" />
@@ -50312,6 +50732,18 @@
 					<File Name="gucefASSETSTORE_CAssetReprocessGuard.cpp" />
 					<File Name="gucefASSETSTORE_CAssetReprocessRequest.cpp" />
 					<File Name="gucefASSETSTORE_CAssetReprocessSettings.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevision.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionEntry.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionJob.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionMaterializer.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionPlan.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionRecords.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionRecovery.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionRequest.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionSet.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionStore.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionTool.cpp" />
+					<File Name="gucefASSETSTORE_CAssetRevisionWriter.cpp" />
 					<File Name="gucefASSETSTORE_CAssetRootedPath.cpp" />
 					<File Name="gucefASSETSTORE_CAssetSavedSearch.cpp" />
 					<File Name="gucefASSETSTORE_CAssetSearchEngine.cpp" />
@@ -50378,6 +50810,7 @@
 					<File Name="gucefASSETSTORE_CAssetStoreServiceConfigSettings.cpp" />
 					<File Name="gucefASSETSTORE_CAssetStoreServiceHost.cpp" />
 					<File Name="gucefASSETSTORE_CAssetStoreServiceHostSettings.cpp" />
+					<File Name="gucefASSETSTORE_CAssetStoreServiceKeeper.cpp" />
 					<File Name="gucefASSETSTORE_CAssetStoreSignInContext.cpp" />
 					<File Name="gucefASSETSTORE_CAssetStoreTransfer.cpp" />
 					<File Name="gucefASSETSTORE_CAssetStoreTransferContext.cpp" />
@@ -50389,6 +50822,9 @@
 					<File Name="gucefASSETSTORE_CAssetSyncItemRecord.cpp" />
 					<File Name="gucefASSETSTORE_CAssetSyncMark.cpp" />
 					<File Name="gucefASSETSTORE_CAssetSyncMarkStore.cpp" />
+					<File Name="gucefASSETSTORE_CAssetTarget.cpp" />
+					<File Name="gucefASSETSTORE_CAssetTargetOverlay.cpp" />
+					<File Name="gucefASSETSTORE_CAssetTargetTable.cpp" />
 					<File Name="gucefASSETSTORE_CAssetTextureAnalyzer.cpp" />
 					<File Name="gucefASSETSTORE_CAssetTextureProps.cpp" />
 					<File Name="gucefASSETSTORE_CAssetThumbnail.cpp" />
@@ -50402,6 +50838,7 @@
 					<File Name="gucefASSETSTORE_CAssetToolJobTaskConsumerFactory.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolJobTaskData.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolJobTaskDataFactory.cpp" />
+					<File Name="gucefASSETSTORE_CAssetToolPrompt.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolResource.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolResourceTemplate.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolRoot.cpp" />
@@ -50409,12 +50846,15 @@
 					<File Name="gucefASSETSTORE_CAssetToolSetSettings.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolUris.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolsAccessPolicy.cpp" />
+					<File Name="gucefASSETSTORE_CAssetToolsAuditAnnotator.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolsExposure.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolsExposureControl.cpp" />
+					<File Name="gucefASSETSTORE_CAssetToolsProfile.cpp" />
 					<File Name="gucefASSETSTORE_CAssetToolsRedaction.cpp" />
 					<File Name="gucefASSETSTORE_CAssetVerificationReport.cpp" />
 					<File Name="gucefASSETSTORE_CAssetVocabulary.cpp" />
 					<File Name="gucefASSETSTORE_CAssetVocabularyInfo.cpp" />
+					<File Name="gucefASSETSTORE_CCookedScriptNameIndex.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetContentAnalyzer.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetConversionObserver.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetConverterHook.cpp" />
@@ -50427,6 +50867,7 @@
 					<File Name="gucefASSETSTORE_CIAssetStoreProvider.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetStoreService.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetStoreTransferSource.cpp" />
+					<File Name="gucefASSETSTORE_CIAssetToolConfirmation.cpp" />
 					<File Name="gucefASSETSTORE_CIRemoteFileDiscovery.cpp" />
 					<File Name="gucefASSETSTORE_CIRemoteFileSource.cpp" />
 					<File Name="gucefASSETSTORE_CLocalAssetStoreService.cpp" />
@@ -50435,7 +50876,6 @@
 					<File Name="gucefASSETSTORE_CModule.cpp" />
 					<File Name="gucefASSETSTORE_CPackStorageLayout.cpp" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStore.cpp" />
-					<File Name="gucefASSETSTORE_CCookedScriptNameIndex.cpp" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreOperationData.cpp" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreOperationTaskConsumer.cpp" />
 					<File Name="gucefASSETSTORE_CPrimaryAssetStoreSettings.cpp" />
@@ -50502,33 +50942,33 @@
 				<Dependency Name="gucefWEB" Scope="public" />
 			</Linker>
 		</Module>
-		<Module BuildOrder="291" Platform="android32" >
+		<Module BuildOrder="293" Platform="android32" >
 			<Includes Count="2" Source="Dependency" >
 				<Include Path="../gucefCOMCORE/include/android" />
 				<Include Path="../gucefCORE/include/android" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="291" Platform="android64" >
+		<Module BuildOrder="293" Platform="android64" >
 			<Includes Count="2" Source="Dependency" >
 				<Include Path="../gucefCOMCORE/include/android" />
 				<Include Path="../gucefCORE/include/android" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="278" Platform="emscripten32" />
-		<Module BuildOrder="278" Platform="emscripten64" />
-		<Module BuildOrder="337" Platform="linux32" >
+		<Module BuildOrder="280" Platform="emscripten32" />
+		<Module BuildOrder="280" Platform="emscripten64" />
+		<Module BuildOrder="339" Platform="linux32" >
 			<Includes Count="2" Source="Dependency" >
 				<Include Path="../gucefCOMCORE/include/linux" />
 				<Include Path="../gucefCORE/include/linux" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="337" Platform="linux64" >
+		<Module BuildOrder="339" Platform="linux64" >
 			<Includes Count="2" Source="Dependency" >
 				<Include Path="../gucefCOMCORE/include/linux" />
 				<Include Path="../gucefCORE/include/linux" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="269" Platform="osx" >
+		<Module BuildOrder="271" Platform="osx" >
 			<Includes Count="4" Source="Dependency" >
 				<Include Path="../gucefCOMCORE/include/osx" />
 				<Include Path="../gucefCOMCORE/src" />
@@ -50536,7 +50976,7 @@
 				<Include Path="../gucefCORE/src/osx" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="343" Platform="win32" >
+		<Module BuildOrder="345" Platform="win32" >
 			<Includes Count="4" Source="Dependency" >
 				<Include Path="../gucefCOMCORE/include/mswin" />
 				<Include Path="../gucefCORE/include/mswin" />
@@ -50544,7 +50984,7 @@
 				<Include Path="../gucefWEB/include/mswin" />
 			</Includes>
 		</Module>
-		<Module BuildOrder="343" Platform="win64" >
+		<Module BuildOrder="345" Platform="win64" >
 			<Includes Count="4" Source="Dependency" >
 				<Include Path="../gucefCOMCORE/include/mswin" />
 				<Include Path="../gucefCORE/include/mswin" />
@@ -50553,7 +50993,7 @@
 			</Includes>
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-12-06T03:39:58.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tests/gucefASSETSTORE_TestApp" >
+	<ModuleInfoEntry DefFileLastModified="2026-12-07T13:39:01.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tests/gucefASSETSTORE_TestApp" >
 		<Module Platform="all" >
 			<Includes Count="15" Source="Dependency" >
 				<Include Path="../../common/include" />
@@ -50677,9 +51117,10 @@
 				</Dir>
 			</Files>
 		</Module>
-		<Module BuildOrder="375" Name="gucefASSETSTORE_TestApp" Platform="linux32" Tags="test" Type="Executable" >
+		<Module BuildOrder="377" Name="gucefASSETSTORE_TestApp" Platform="linux32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="34" Path="include" >
+				<Dir FileCount="39" Path="include" >
+					<File Name="TestAssetPromptRecipe.h" />
 					<File Name="TestAssetStorePluginLoader.h" />
 					<File Name="TestAssetStoreRemoteService.h" />
 					<File Name="TestAssetStoreRemoteWorld.h" />
@@ -50688,7 +51129,9 @@
 					<File Name="TestAssetStoreShare.h" />
 					<File Name="TestAssetStoreSupport.h" />
 					<File Name="TestAssetToolsMcp.h" />
+					<File Name="TestAssetToolsMcpRemote.h" />
 					<File Name="TestConversion.h" />
+					<File Name="TestCurationService.h" />
 					<File Name="TestDownloadEventRecorder.h" />
 					<File Name="TestDownloads.h" />
 					<File Name="TestFakeAssetStoreService.h" />
@@ -50708,6 +51151,8 @@
 					<File Name="TestPrimaryStore.h" />
 					<File Name="TestRemoteAssetShares.h" />
 					<File Name="TestReprocess.h" />
+					<File Name="TestRevisionService.h" />
+					<File Name="TestRevisions.h" />
 					<File Name="TestServiceSettings.h" />
 					<File Name="TestStorageScan.h" />
 					<File Name="TestToolsConverterHook.h" />
@@ -50721,14 +51166,16 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="31" Path="src" >
+				<Dir FileCount="35" Path="src" >
 					<File Name="TestAssetStorePluginLoader.cpp" />
 					<File Name="TestAssetStoreRemoteService.cpp" />
 					<File Name="TestAssetStoreService.cpp" />
 					<File Name="TestAssetStoreShare.cpp" />
 					<File Name="TestAssetStoreSupport.cpp" />
 					<File Name="TestAssetToolsMcp.cpp" />
+					<File Name="TestAssetToolsMcpRemote.cpp" />
 					<File Name="TestConversion.cpp" />
+					<File Name="TestCurationService.cpp" />
 					<File Name="TestDownloadEventRecorder.cpp" />
 					<File Name="TestDownloads.cpp" />
 					<File Name="TestFakeAssetStoreService.cpp" />
@@ -50746,6 +51193,8 @@
 					<File Name="TestPrimaryStore.cpp" />
 					<File Name="TestRemoteAssetShares.cpp" />
 					<File Name="TestReprocess.cpp" />
+					<File Name="TestRevisionService.cpp" />
+					<File Name="TestRevisions.cpp" />
 					<File Name="TestServiceSettings.cpp" />
 					<File Name="TestStorageScan.cpp" />
 					<File Name="TestToolsConverterHook.cpp" />
@@ -50814,9 +51263,10 @@
 				<Dependency Name="vfspluginDRN" />
 			</Linker>
 		</Module>
-		<Module BuildOrder="375" Name="gucefASSETSTORE_TestApp" Platform="linux64" Tags="test" Type="Executable" >
+		<Module BuildOrder="377" Name="gucefASSETSTORE_TestApp" Platform="linux64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="34" Path="include" >
+				<Dir FileCount="39" Path="include" >
+					<File Name="TestAssetPromptRecipe.h" />
 					<File Name="TestAssetStorePluginLoader.h" />
 					<File Name="TestAssetStoreRemoteService.h" />
 					<File Name="TestAssetStoreRemoteWorld.h" />
@@ -50825,7 +51275,9 @@
 					<File Name="TestAssetStoreShare.h" />
 					<File Name="TestAssetStoreSupport.h" />
 					<File Name="TestAssetToolsMcp.h" />
+					<File Name="TestAssetToolsMcpRemote.h" />
 					<File Name="TestConversion.h" />
+					<File Name="TestCurationService.h" />
 					<File Name="TestDownloadEventRecorder.h" />
 					<File Name="TestDownloads.h" />
 					<File Name="TestFakeAssetStoreService.h" />
@@ -50845,6 +51297,8 @@
 					<File Name="TestPrimaryStore.h" />
 					<File Name="TestRemoteAssetShares.h" />
 					<File Name="TestReprocess.h" />
+					<File Name="TestRevisionService.h" />
+					<File Name="TestRevisions.h" />
 					<File Name="TestServiceSettings.h" />
 					<File Name="TestStorageScan.h" />
 					<File Name="TestToolsConverterHook.h" />
@@ -50858,14 +51312,16 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="31" Path="src" >
+				<Dir FileCount="35" Path="src" >
 					<File Name="TestAssetStorePluginLoader.cpp" />
 					<File Name="TestAssetStoreRemoteService.cpp" />
 					<File Name="TestAssetStoreService.cpp" />
 					<File Name="TestAssetStoreShare.cpp" />
 					<File Name="TestAssetStoreSupport.cpp" />
 					<File Name="TestAssetToolsMcp.cpp" />
+					<File Name="TestAssetToolsMcpRemote.cpp" />
 					<File Name="TestConversion.cpp" />
+					<File Name="TestCurationService.cpp" />
 					<File Name="TestDownloadEventRecorder.cpp" />
 					<File Name="TestDownloads.cpp" />
 					<File Name="TestFakeAssetStoreService.cpp" />
@@ -50883,6 +51339,8 @@
 					<File Name="TestPrimaryStore.cpp" />
 					<File Name="TestRemoteAssetShares.cpp" />
 					<File Name="TestReprocess.cpp" />
+					<File Name="TestRevisionService.cpp" />
+					<File Name="TestRevisions.cpp" />
 					<File Name="TestServiceSettings.cpp" />
 					<File Name="TestStorageScan.cpp" />
 					<File Name="TestToolsConverterHook.cpp" />
@@ -51031,9 +51489,10 @@
 				</Dir>
 			</Files>
 		</Module>
-		<Module BuildOrder="379" Name="gucefASSETSTORE_TestApp" Platform="win32" Tags="test" Type="Executable" >
+		<Module BuildOrder="381" Name="gucefASSETSTORE_TestApp" Platform="win32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="34" Path="include" >
+				<Dir FileCount="39" Path="include" >
+					<File Name="TestAssetPromptRecipe.h" />
 					<File Name="TestAssetStorePluginLoader.h" />
 					<File Name="TestAssetStoreRemoteService.h" />
 					<File Name="TestAssetStoreRemoteWorld.h" />
@@ -51042,7 +51501,9 @@
 					<File Name="TestAssetStoreShare.h" />
 					<File Name="TestAssetStoreSupport.h" />
 					<File Name="TestAssetToolsMcp.h" />
+					<File Name="TestAssetToolsMcpRemote.h" />
 					<File Name="TestConversion.h" />
+					<File Name="TestCurationService.h" />
 					<File Name="TestDownloadEventRecorder.h" />
 					<File Name="TestDownloads.h" />
 					<File Name="TestFakeAssetStoreService.h" />
@@ -51062,6 +51523,8 @@
 					<File Name="TestPrimaryStore.h" />
 					<File Name="TestRemoteAssetShares.h" />
 					<File Name="TestReprocess.h" />
+					<File Name="TestRevisionService.h" />
+					<File Name="TestRevisions.h" />
 					<File Name="TestServiceSettings.h" />
 					<File Name="TestStorageScan.h" />
 					<File Name="TestToolsConverterHook.h" />
@@ -51075,14 +51538,16 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="31" Path="src" >
+				<Dir FileCount="35" Path="src" >
 					<File Name="TestAssetStorePluginLoader.cpp" />
 					<File Name="TestAssetStoreRemoteService.cpp" />
 					<File Name="TestAssetStoreService.cpp" />
 					<File Name="TestAssetStoreShare.cpp" />
 					<File Name="TestAssetStoreSupport.cpp" />
 					<File Name="TestAssetToolsMcp.cpp" />
+					<File Name="TestAssetToolsMcpRemote.cpp" />
 					<File Name="TestConversion.cpp" />
+					<File Name="TestCurationService.cpp" />
 					<File Name="TestDownloadEventRecorder.cpp" />
 					<File Name="TestDownloads.cpp" />
 					<File Name="TestFakeAssetStoreService.cpp" />
@@ -51100,6 +51565,8 @@
 					<File Name="TestPrimaryStore.cpp" />
 					<File Name="TestRemoteAssetShares.cpp" />
 					<File Name="TestReprocess.cpp" />
+					<File Name="TestRevisionService.cpp" />
+					<File Name="TestRevisions.cpp" />
 					<File Name="TestServiceSettings.cpp" />
 					<File Name="TestStorageScan.cpp" />
 					<File Name="TestToolsConverterHook.cpp" />
@@ -51173,9 +51640,10 @@
 				<Dependency Name="vfspluginDRN" />
 			</Linker>
 		</Module>
-		<Module BuildOrder="379" Name="gucefASSETSTORE_TestApp" Platform="win64" Tags="test" Type="Executable" >
+		<Module BuildOrder="381" Name="gucefASSETSTORE_TestApp" Platform="win64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="34" Path="include" >
+				<Dir FileCount="39" Path="include" >
+					<File Name="TestAssetPromptRecipe.h" />
 					<File Name="TestAssetStorePluginLoader.h" />
 					<File Name="TestAssetStoreRemoteService.h" />
 					<File Name="TestAssetStoreRemoteWorld.h" />
@@ -51184,7 +51652,9 @@
 					<File Name="TestAssetStoreShare.h" />
 					<File Name="TestAssetStoreSupport.h" />
 					<File Name="TestAssetToolsMcp.h" />
+					<File Name="TestAssetToolsMcpRemote.h" />
 					<File Name="TestConversion.h" />
+					<File Name="TestCurationService.h" />
 					<File Name="TestDownloadEventRecorder.h" />
 					<File Name="TestDownloads.h" />
 					<File Name="TestFakeAssetStoreService.h" />
@@ -51204,6 +51674,8 @@
 					<File Name="TestPrimaryStore.h" />
 					<File Name="TestRemoteAssetShares.h" />
 					<File Name="TestReprocess.h" />
+					<File Name="TestRevisionService.h" />
+					<File Name="TestRevisions.h" />
 					<File Name="TestServiceSettings.h" />
 					<File Name="TestStorageScan.h" />
 					<File Name="TestToolsConverterHook.h" />
@@ -51217,14 +51689,16 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="31" Path="src" >
+				<Dir FileCount="35" Path="src" >
 					<File Name="TestAssetStorePluginLoader.cpp" />
 					<File Name="TestAssetStoreRemoteService.cpp" />
 					<File Name="TestAssetStoreService.cpp" />
 					<File Name="TestAssetStoreShare.cpp" />
 					<File Name="TestAssetStoreSupport.cpp" />
 					<File Name="TestAssetToolsMcp.cpp" />
+					<File Name="TestAssetToolsMcpRemote.cpp" />
 					<File Name="TestConversion.cpp" />
+					<File Name="TestCurationService.cpp" />
 					<File Name="TestDownloadEventRecorder.cpp" />
 					<File Name="TestDownloads.cpp" />
 					<File Name="TestFakeAssetStoreService.cpp" />
@@ -51242,6 +51716,8 @@
 					<File Name="TestPrimaryStore.cpp" />
 					<File Name="TestRemoteAssetShares.cpp" />
 					<File Name="TestReprocess.cpp" />
+					<File Name="TestRevisionService.cpp" />
+					<File Name="TestRevisions.cpp" />
 					<File Name="TestServiceSettings.cpp" />
 					<File Name="TestStorageScan.cpp" />
 					<File Name="TestToolsConverterHook.cpp" />
@@ -53290,6 +53766,7 @@
 					<File Name="gucefCOM_CIEMailTransport.h" />
 					<File Name="gucefCOM_CIIrcTransport.h" />
 					<File Name="gucefCOM_CIMcpAccessPolicy.h" />
+					<File Name="gucefCOM_CIMcpClientTransport.h" />
 					<File Name="gucefCOM_CIMcpJobResultBuilder.h" />
 					<File Name="gucefCOM_CIMcpPrompt.h" />
 					<File Name="gucefCOM_CIMcpResource.h" />
@@ -53324,6 +53801,11 @@
 					<File Name="gucefCOM_CMcpCallGate.h" />
 					<File Name="gucefCOM_CMcpCallScope.h" />
 					<File Name="gucefCOM_CMcpChannel.h" />
+					<File Name="gucefCOM_CMcpClient.h" />
+					<File Name="gucefCOM_CMcpClientSettings.h" />
+					<File Name="gucefCOM_CMcpClientTaskConsumer.h" />
+					<File Name="gucefCOM_CMcpClientTaskData.h" />
+					<File Name="gucefCOM_CMcpClientToolResult.h" />
 					<File Name="gucefCOM_CMcpConfigurableAccessPolicy.h" />
 					<File Name="gucefCOM_CMcpContent.h" />
 					<File Name="gucefCOM_CMcpImplementationInfo.h" />
@@ -53440,6 +53922,7 @@
 					<File Name="gucefCOM_CIEMailSaslMechanism.cpp" />
 					<File Name="gucefCOM_CIEMailTransport.cpp" />
 					<File Name="gucefCOM_CIIrcTransport.cpp" />
+					<File Name="gucefCOM_CIMcpClientTransport.cpp" />
 					<File Name="gucefCOM_CIMcpJobResultBuilder.cpp" />
 					<File Name="gucefCOM_CIMcpTransport.cpp" />
 					<File Name="gucefCOM_CIServiceAdminHandler.cpp" />
@@ -53470,6 +53953,11 @@
 					<File Name="gucefCOM_CMcpCallGate.cpp" />
 					<File Name="gucefCOM_CMcpCallScope.cpp" />
 					<File Name="gucefCOM_CMcpChannel.cpp" />
+					<File Name="gucefCOM_CMcpClient.cpp" />
+					<File Name="gucefCOM_CMcpClientSettings.cpp" />
+					<File Name="gucefCOM_CMcpClientTaskConsumer.cpp" />
+					<File Name="gucefCOM_CMcpClientTaskData.cpp" />
+					<File Name="gucefCOM_CMcpClientToolResult.cpp" />
 					<File Name="gucefCOM_CMcpConfigurableAccessPolicy.cpp" />
 					<File Name="gucefCOM_CMcpContent.cpp" />
 					<File Name="gucefCOM_CMcpImplementationInfo.cpp" />
@@ -54545,6 +55033,8 @@
 					<File Name="TestMailParsers.h" />
 					<File Name="TestMailSetup.h" />
 					<File Name="TestMailShared.h" />
+					<File Name="TestMcpClient.h" />
+					<File Name="TestMcpClientFixtures.h" />
 					<File Name="TestMcpClientSupport.h" />
 					<File Name="TestMcpCore.h" />
 					<File Name="TestMcpJobs.h" />
@@ -54574,6 +55064,7 @@
 					<File Name="TestJsonRpc.cpp" />
 					<File Name="TestMailParsers.cpp" />
 					<File Name="TestMailSetup.cpp" />
+					<File Name="TestMcpClient.cpp" />
 					<File Name="TestMcpCore.cpp" />
 					<File Name="TestMcpJobs.cpp" />
 					<File Name="TestMcpLegacy.cpp" />
@@ -75094,10 +75585,12 @@
 					<File Name="gucefWEB_CIrcWebSocketTransport.h" />
 					<File Name="gucefWEB_CJsonRpcClient.h" />
 					<File Name="gucefWEB_CJsonRpcServer.h" />
+					<File Name="gucefWEB_CMcpBearerSetAuthenticator.h" />
 					<File Name="gucefWEB_CMcpHttpExchangeChannel.h" />
 					<File Name="gucefWEB_CMcpHttpServing.h" />
 					<File Name="gucefWEB_CMcpHttpTransportSettings.h" />
 					<File Name="gucefWEB_CMcpStaticBearerAuthenticator.h" />
+					<File Name="gucefWEB_CMcpStreamableHttpClientTransport.h" />
 					<File Name="gucefWEB_CMcpStreamableHttpTransport.h" />
 					<File Name="gucefWEB_CModule.h" />
 					<File Name="gucefWEB_CNativeHttpClientBackend.h" />
@@ -75258,10 +75751,12 @@
 					<File Name="gucefWEB_CIrcWebSocketTransport.cpp" />
 					<File Name="gucefWEB_CJsonRpcClient.cpp" />
 					<File Name="gucefWEB_CJsonRpcServer.cpp" />
+					<File Name="gucefWEB_CMcpBearerSetAuthenticator.cpp" />
 					<File Name="gucefWEB_CMcpHttpExchangeChannel.cpp" />
 					<File Name="gucefWEB_CMcpHttpServing.cpp" />
 					<File Name="gucefWEB_CMcpHttpTransportSettings.cpp" />
 					<File Name="gucefWEB_CMcpStaticBearerAuthenticator.cpp" />
+					<File Name="gucefWEB_CMcpStreamableHttpClientTransport.cpp" />
 					<File Name="gucefWEB_CMcpStreamableHttpTransport.cpp" />
 					<File Name="gucefWEB_CModule.cpp" />
 					<File Name="gucefWEB_CNativeHttpClientBackend.cpp" />
@@ -75496,6 +75991,8 @@
 					<File Name="TestHttpServerBody.h" />
 					<File Name="TestIrcWebSocket.h" />
 					<File Name="TestJsonRpcWebSocket.h" />
+					<File Name="TestMcpBearerSet.h" />
+					<File Name="TestMcpClientHttp.h" />
 					<File Name="TestMcpStreamableHttp.h" />
 					<File Name="TestReactFlightPayload.h" />
 					<File Name="TestRealBrowser.h" />
@@ -75533,6 +76030,8 @@
 					<File Name="TestHttpServerBody.cpp" />
 					<File Name="TestIrcWebSocket.cpp" />
 					<File Name="TestJsonRpcWebSocket.cpp" />
+					<File Name="TestMcpBearerSet.cpp" />
+					<File Name="TestMcpClientHttp.cpp" />
 					<File Name="TestMcpStreamableHttp.cpp" />
 					<File Name="TestReactFlightPayload.cpp" />
 					<File Name="TestRealBrowser.cpp" />

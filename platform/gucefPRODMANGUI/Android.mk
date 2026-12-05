@@ -59,6 +59,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefMT/include \
   $(MY_MODULE_PATH)/../gucefPATCHER/include \
   $(MY_MODULE_PATH)/../gucefPRODMAN/include \
+  $(MY_MODULE_PATH)/../gucefVECTORGFX/include \
   $(MY_MODULE_PATH)/../gucefVFS/include \
   $(MY_MODULE_PATH)/../gucefVIDEO/include \
   $(MY_MODULE_PATH)/../gucefVIDEO/include/c_api \
