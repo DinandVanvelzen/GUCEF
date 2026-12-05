@@ -27,6 +27,7 @@ LOCAL_SRC_FILES := \
   src/TestJsonRpc.cpp \
   src/TestMailParsers.cpp \
   src/TestMailSetup.cpp \
+  src/TestMcpClient.cpp \
   src/TestMcpCore.cpp \
   src/TestMcpJobs.cpp \
   src/TestMcpLegacy.cpp \

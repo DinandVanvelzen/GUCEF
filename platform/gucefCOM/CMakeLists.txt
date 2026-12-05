@@ -54,6 +54,7 @@ set( HEADER_FILES
   include/gucefCOM_CIEMailTransport.h
   include/gucefCOM_CIIrcTransport.h
   include/gucefCOM_CIMcpAccessPolicy.h
+  include/gucefCOM_CIMcpClientTransport.h
   include/gucefCOM_CIMcpJobResultBuilder.h
   include/gucefCOM_CIMcpPrompt.h
   include/gucefCOM_CIMcpResource.h
@@ -88,6 +89,11 @@ set( HEADER_FILES
   include/gucefCOM_CMcpCallGate.h
   include/gucefCOM_CMcpCallScope.h
   include/gucefCOM_CMcpChannel.h
+  include/gucefCOM_CMcpClient.h
+  include/gucefCOM_CMcpClientSettings.h
+  include/gucefCOM_CMcpClientTaskConsumer.h
+  include/gucefCOM_CMcpClientTaskData.h
+  include/gucefCOM_CMcpClientToolResult.h
   include/gucefCOM_CMcpConfigurableAccessPolicy.h
   include/gucefCOM_CMcpContent.h
   include/gucefCOM_CMcpImplementationInfo.h
@@ -203,6 +209,7 @@ set( SOURCE_FILES
   src/gucefCOM_CIEMailSaslMechanism.cpp
   src/gucefCOM_CIEMailTransport.cpp
   src/gucefCOM_CIIrcTransport.cpp
+  src/gucefCOM_CIMcpClientTransport.cpp
   src/gucefCOM_CIMcpJobResultBuilder.cpp
   src/gucefCOM_CIMcpTransport.cpp
   src/gucefCOM_CIServiceAdminHandler.cpp
@@ -233,6 +240,11 @@ set( SOURCE_FILES
   src/gucefCOM_CMcpCallGate.cpp
   src/gucefCOM_CMcpCallScope.cpp
   src/gucefCOM_CMcpChannel.cpp
+  src/gucefCOM_CMcpClient.cpp
+  src/gucefCOM_CMcpClientSettings.cpp
+  src/gucefCOM_CMcpClientTaskConsumer.cpp
+  src/gucefCOM_CMcpClientTaskData.cpp
+  src/gucefCOM_CMcpClientToolResult.cpp
   src/gucefCOM_CMcpConfigurableAccessPolicy.cpp
   src/gucefCOM_CMcpContent.cpp
   src/gucefCOM_CMcpImplementationInfo.cpp

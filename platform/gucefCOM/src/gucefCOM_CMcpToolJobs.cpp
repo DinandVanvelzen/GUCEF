@@ -103,7 +103,7 @@ static const char* JobKind = "tool";
 static const UInt32 SaveIntervalInMs = 1000;
 static const UInt64 ResultTtlInMs = 24 * 3600 * 1000;       /**< how long the outcome of a task can be asked for */
 static const UInt32 TaskPollIntervalInMs = 5000;
-static const UInt32 MaxResultBytes = 1024 * 1024;
+static const UInt32 MaxResultBytes = 4 * 1024 * 1024;     /**< text and structured content of a result read back from its file */
 
 static CMcpToolJobs* g_mcpToolJobs = GUCEF_NULL;
 
@@ -218,7 +218,11 @@ static TJobDataFactory g_jobDataFactory;
 
 /*-------------------------------------------------------------------------*/
 
-/** The result of a tool call from the file its job wrote: "ok" or "error" on the first line, then the text */
+/**
+ *  The result of a tool call from the file its job wrote: "ok" or "error" on the first line, then the text. A result
+ *  with structured content has "ok structured <bytes>" or "error structured <bytes>" on the first line, followed by
+ *  that many bytes of JSON before the text
+ */
 class CDocumentResultBuilder : public COM::CIMcpJobResultBuilder
 {
     public:
@@ -240,8 +244,26 @@ class CDocumentResultBuilder : public COM::CIMcpJobResultBuilder
             result.SetError( "The task gave no result" + ( job.hasRun && !job.run.outcomeMessage.IsNULLOrEmpty() ? ": " + job.run.outcomeMessage : CORE::CString::Empty ) );
             return;
         }
-        result.AddText( CORE::CString( text.substr( end + 1 ) ) );
-        result.isError = 0 != text.compare( 0, end, "ok" );
+        const std::string header = text.substr( 0, end );
+        const size_t space = header.find( ' ' );
+        const std::string status = header.substr( 0, space );
+        size_t textStart = end + 1;
+        if ( std::string::npos != space )
+        {
+            const std::string marker = " structured ";
+            const UInt64 jsonBytes = 0 == header.compare( space, marker.size(), marker ) ? CORE::StringToUInt64( header.substr( space + marker.size() ), 0 ) : 0;
+            CORE::CDataNode structured;
+            if ( 0 == jsonBytes || jsonBytes > text.size() - textStart ||
+                 !CJsonRpcEndpoint::ParseJsonText( CORE::CString( text.substr( textStart, (size_t) jsonBytes ) ), structured ) )
+            {
+                result.SetError( "The result of the task cannot be read" );
+                return;
+            }
+            result.SetStructuredContent( structured, false );
+            textStart += (size_t) jsonBytes;
+        }
+        result.AddText( CORE::CString( text.substr( textStart ) ) );
+        result.isError = "ok" != status;
     }
 };
 
@@ -478,7 +500,14 @@ CMcpToolJobs::RunJob( const CORE::CString& toolName    ,
     std::ofstream file( document.C_String(), std::ios::out | std::ios::binary );
     if ( !file )
         return false;
-    file << ( result.isError ? "error" : "ok" ) << "\n";
+    CORE::CString structured;
+    if ( result.hasStructuredContent && !CJsonRpcEndpoint::ToJsonText( result.structuredContent, structured ) )
+        result.SetError( "The structured result of " + toolName + " cannot be written" );
+    file << ( result.isError ? "error" : "ok" );
+    if ( result.hasStructuredContent && !structured.IsNULLOrEmpty() )
+        file << " structured " << ( structured.ByteSize() - 1 ) << "\n" << structured.C_String();
+    else
+        file << "\n";
     for ( size_t i=0; i<result.content.size(); ++i )
         file << result.content[ i ].text.C_String();
     file.close();

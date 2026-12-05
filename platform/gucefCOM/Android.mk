@@ -59,6 +59,7 @@ LOCAL_SRC_FILES := \
   src/gucefCOM_CIEMailSaslMechanism.cpp \
   src/gucefCOM_CIEMailTransport.cpp \
   src/gucefCOM_CIIrcTransport.cpp \
+  src/gucefCOM_CIMcpClientTransport.cpp \
   src/gucefCOM_CIMcpJobResultBuilder.cpp \
   src/gucefCOM_CIMcpTransport.cpp \
   src/gucefCOM_CIServiceAdminHandler.cpp \
@@ -89,6 +90,11 @@ LOCAL_SRC_FILES := \
   src/gucefCOM_CMcpCallGate.cpp \
   src/gucefCOM_CMcpCallScope.cpp \
   src/gucefCOM_CMcpChannel.cpp \
+  src/gucefCOM_CMcpClient.cpp \
+  src/gucefCOM_CMcpClientSettings.cpp \
+  src/gucefCOM_CMcpClientTaskConsumer.cpp \
+  src/gucefCOM_CMcpClientTaskData.cpp \
+  src/gucefCOM_CMcpClientToolResult.cpp \
   src/gucefCOM_CMcpConfigurableAccessPolicy.cpp \
   src/gucefCOM_CMcpContent.cpp \
   src/gucefCOM_CMcpImplementationInfo.cpp \

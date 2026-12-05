@@ -788,6 +788,15 @@ CJsonRpcEndpoint::GetPendingCallCount( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CJsonRpcEndpoint::ForgetCall( UInt64 callId )
+{GUCEF_TRACE;
+
+    return m_pendingCalls.erase( CallKey( CORE::CVariant( callId ) ) ) > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CJsonRpcEndpoint::InitMessage( CORE::CDataNode& message ) const
 {GUCEF_TRACE;

@@ -151,6 +151,11 @@
 #define GUCEF_COM_CMCPSERVER_H
 #endif /* GUCEF_COM_CMCPSERVER_H ? */
 
+#ifndef GUCEF_COM_CMCPCLIENTTASKCONSUMER_H
+#include "gucefCOM_CMcpClientTaskConsumer.h"
+#define GUCEF_COM_CMCPCLIENTTASKCONSUMER_H
+#endif /* GUCEF_COM_CMCPCLIENTTASKCONSUMER_H ? */
+
 #ifndef GUCEF_CORE_CTFACTORY_H
 #include "CTFactory.h"
 #define GUCEF_CORE_CTFACTORY_H
@@ -206,6 +211,7 @@ static TRpcTcpTransportListenerFactory g_rpcTcpTransportListenerFactory;
 static TIrcTcpTransportFactory g_ircTcpTransportFactory;
 static TEMailOperationTaskConsumerFactory g_mailOperationTaskConsumerFactory;
 static TMcpOperationTaskConsumerFactory g_mcpOperationTaskConsumerFactory;
+static TMcpClientTaskConsumerFactory g_mcpClientTaskConsumerFactory;
 static CORE::CTFactory< CIMcpTransport, CMcpStdioTransport, MT::CMutex > g_mcpStdioTransportFactory;
 static CORE::CTFactory< CIMcpTransport, CMcpTcpTransport, MT::CMutex > g_mcpTcpTransportFactory;
 static CORE::CTFactory< CIMcpTransport, CMcpRpcTransport, MT::CMutex > g_mcpRpcTransportFactory;
@@ -219,6 +225,7 @@ static CORE::CTFactory< CIMcpTransport, CMcpRpcTransport, MT::CMutex > g_mcpRpcT
 CComGlobal::CComGlobal( void )
     : m_ircTransportFactory( GUCEF_NULL )
     , m_mcpTransportFactory( GUCEF_NULL )
+    , m_mcpClientTransportFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -253,6 +260,7 @@ CComGlobal::Initialize( void )
     CIMcpTransport::RegisterEvents();
     CMcpServer::RegisterEvents();
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CMcpOperationTaskConsumer::TaskType, &g_mcpOperationTaskConsumerFactory );
+    CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CMcpClientTaskConsumer::TaskType, &g_mcpClientTaskConsumerFactory );
 
     m_ircTransportFactory = GUCEF_NEW CIrcTransportFactory();
     m_ircTransportFactory->RegisterConcreteFactory( CIIrcTransport::TcpTransportName, &g_ircTcpTransportFactory );
@@ -261,6 +269,8 @@ CComGlobal::Initialize( void )
     m_mcpTransportFactory->RegisterConcreteFactory( CIMcpTransport::StdioTransportName, &g_mcpStdioTransportFactory );
     m_mcpTransportFactory->RegisterConcreteFactory( CIMcpTransport::TcpTransportName, &g_mcpTcpTransportFactory );
     m_mcpTransportFactory->RegisterConcreteFactory( CMcpRpcTransport::RpcTransportName, &g_mcpRpcTransportFactory );
+
+    m_mcpClientTransportFactory = GUCEF_NEW CMcpClientTransportFactory();
 
     // The implementations of the COMCORE interfaces that need nothing but COMCORE
     COMCORE::CComCoreGlobal* comCore = COMCORE::CComCoreGlobal::Instance();
@@ -295,6 +305,7 @@ CComGlobal::~CComGlobal()
     CORE::CCoreGlobal::Instance()->GetMetricsClientManager().RemoveMetricsClient( CStatsDClient::Type );
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CEMailOperationTaskConsumer::TaskType );
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CMcpOperationTaskConsumer::TaskType );
+    CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CMcpClientTaskConsumer::TaskType );
 
     // Our concrete factories go away with this module, so do the clients the discovery manager made with them
     COMCORE::CComCoreGlobal* comCore = COMCORE::CComCoreGlobal::Instance();
@@ -326,6 +337,10 @@ CComGlobal::~CComGlobal()
     m_mcpTransportFactory->UnregisterAllConcreteFactories();
     GUCEF_DELETE m_mcpTransportFactory;
     m_mcpTransportFactory = GUCEF_NULL;
+
+    m_mcpClientTransportFactory->UnregisterAllConcreteFactories();
+    GUCEF_DELETE m_mcpClientTransportFactory;
+    m_mcpClientTransportFactory = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -366,6 +381,15 @@ CComGlobal::GetMcpTransportFactory( void )
 {GUCEF_TRACE;
 
     return *m_mcpTransportFactory;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CMcpClientTransportFactory&
+CComGlobal::GetMcpClientTransportFactory( void )
+{GUCEF_TRACE;
+
+    return *m_mcpClientTransportFactory;
 }
 
 /*-------------------------------------------------------------------------*/

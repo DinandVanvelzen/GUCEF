@@ -234,6 +234,13 @@ class GUCEF_COM_PUBLIC_CPP CJsonRpcEndpoint : public CORE::CNotifier
 
     UInt32 GetPendingCallCount( void ) const;
 
+    /**
+     *  Forgets a call that waits for its answer, without delivering a response: for the owner of a transport that
+     *  knows the answer will not come and deals with that itself.
+     *  @return whether the call was waiting
+     */
+    bool ForgetCall( UInt64 callId );
+
     private:
 
     CJsonRpcEndpoint( const CJsonRpcEndpoint& src );

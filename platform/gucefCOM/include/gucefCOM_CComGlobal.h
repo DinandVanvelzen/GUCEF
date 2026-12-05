@@ -46,6 +46,11 @@
 #define GUCEF_COM_CIMCPTRANSPORT_H
 #endif /* GUCEF_COM_CIMCPTRANSPORT_H ? */
 
+#ifndef GUCEF_COM_CIMCPCLIENTTRANSPORT_H
+#include "gucefCOM_CIMcpClientTransport.h"
+#define GUCEF_COM_CIMCPCLIENTTRANSPORT_H
+#endif /* GUCEF_COM_CIMCPCLIENTTRANSPORT_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -77,6 +82,9 @@ class GUCEF_COM_PUBLIC_CPP CComGlobal
     /** Creates MCP transports by name: "stdio" and "tcp" here, "streamable-http" when gucefWEB registered it */
     CMcpTransportFactory& GetMcpTransportFactory( void );
 
+    /** Creates the client side transports of CMcpClient by name: "streamable-http" when gucefWEB registered it */
+    CMcpClientTransportFactory& GetMcpClientTransportFactory( void );
+
     private:
     friend class CModule;
 
@@ -94,6 +102,7 @@ class GUCEF_COM_PUBLIC_CPP CComGlobal
 
     CIrcTransportFactory* m_ircTransportFactory;
     CMcpTransportFactory* m_mcpTransportFactory;
+    CMcpClientTransportFactory* m_mcpClientTransportFactory;
 
     static MT::CMutex g_dataLock;
     static CComGlobal* g_instance;

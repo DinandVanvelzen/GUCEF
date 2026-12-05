@@ -20,6 +20,8 @@ set( HEADER_FILES
   include/TestMailParsers.h
   include/TestMailSetup.h
   include/TestMailShared.h
+  include/TestMcpClient.h
+  include/TestMcpClientFixtures.h
   include/TestMcpClientSupport.h
   include/TestMcpCore.h
   include/TestMcpJobs.h
@@ -48,6 +50,7 @@ set( SOURCE_FILES
   src/TestJsonRpc.cpp
   src/TestMailParsers.cpp
   src/TestMailSetup.cpp
+  src/TestMcpClient.cpp
   src/TestMcpCore.cpp
   src/TestMcpJobs.cpp
   src/TestMcpLegacy.cpp

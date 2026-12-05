@@ -79,6 +79,7 @@
 #include "TestServiceAdmin.h"
 #include "TestMcpLegacy.h"
 #include "TestMcpJobs.h"
+#include "TestMcpClient.h"
 #include "TestMcpToolKit.h"
 #include "TestStatsDClient.h"
 #include "TestMime.h"
@@ -165,6 +166,7 @@ GUCEF_OSMAIN_BEGIN
         RUN_SUITE( PerformMcpTcpTests );
         RUN_SUITE( PerformMcpToolKitTests );
         RUN_SUITE( PerformMcpJobBridgeTests );
+        RUN_SUITE( PerformMcpClientTests );
         RUN_SUITE( PerformRpcTcpTests );
         RUN_SUITE( PerformServiceAdminTests );
         RUN_SUITE( PerformStatsDClientTests );
