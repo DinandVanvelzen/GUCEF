@@ -32,11 +32,25 @@
 #                /var/lib/gucef-ci/tls and again when it is renewed
 #                (gucef-ci-gateway-tls.path)
 #              - 8792/tcp open to the lab networks (host-node/open_firewall_ports.sh)
+#              - a gateway token for this machine itself (CI_LOCAL_TOKEN, on by
+#                default), scope build: the hub hands the node it runs on no CI
+#                configuration. The gateway takes it as its static token
+#                (/var/lib/gucef-ci/local.token); a copy that only the user that
+#                ran sudo can read (local-client.token) and the authority of the
+#                lab (/etc/gucef-ci/ca.crt, copied again with the certificate)
+#                are what the client of this machine uses with
+#                https://localhost:8792
 #              - deployments: when /var/lib/gucef-ci/kubeconfig exists (made by
 #                infra/k3s/ci/deployer/setup.sh, the restricted ServiceAccounts)
 #                and kubectl (or k3s) is installed, the gateway gets --kubeconfig and
 #                --kubectl; which machine may deploy is the scope of its gateway
 #                token (CI_DEPLOY_MACHINES, LAB_CI_DEPLOY_MACHINES of the hub)
+#
+# Both roles, optionally (CI_HTTP, by default where the TrueForge chat UI of
+# llm/mcp/install.sh is asked for): the service gucef-ci-mcp, the same server
+# over HTTP on http://127.0.0.1:CI_HTTP_PORT/mcp with a bearer token, as the user
+# that ran sudo, never root, for clients that cannot start a program (TrueForge).
+# /etc/gucef-ci/mcp-http.env names its URL and token file.
 #
 # Idempotent: a re-run builds what changed, and installs, registers and
 # restarts only when the result or the settings differ.
@@ -88,6 +102,18 @@ KUBECTL_WRAPPER="${INSTALL_ROOT}/kubectl"
 RUN_SCRIPT="${INSTALL_ROOT}/gateway-run.sh"
 TLS_SYNC_SCRIPT="${INSTALL_ROOT}/gateway-tls-sync.sh"
 CI_PROGRAM="${INSTALL_ROOT}/current/bin/gucefMcpCi"
+# the token this machine itself uses for its gateway, as the gateway reads it and as its client user reads it, and the
+# authority the client trusts. All in directories only root can change: nothing is written into a home directory
+LOCAL_TOKEN_FILE="${STATE_DIR}/local.token"
+LOCAL_CLIENT_TOKEN="${STATE_DIR}/local-client.token"
+LOCAL_CA_FILE="${CONFIG_DIR}/ca.crt"
+# the local HTTP server for clients that cannot start a program
+HTTP_SERVICE="gucef-ci-mcp"
+HTTP_STATE_DIR="/var/lib/gucef-ci-mcp"
+HTTP_TOKEN_FILE="${HTTP_STATE_DIR}/token"
+HTTP_RUN_SCRIPT="${INSTALL_ROOT}/http-run.sh"
+HTTP_ENV="${CONFIG_DIR}/mcp-http.env"
+MCP_SERVICE_ENV="/etc/gucef-mcp/config.env"
 
 usage()
 {
@@ -186,6 +212,9 @@ CI_GATEWAY_PORT="${CI_GATEWAY_PORT:-8792}"
 CI_GATEWAY_USER="${CI_GATEWAY_USER:-gucef-ci}"
 CI_REGISTER_CLAUDE="${CI_REGISTER_CLAUDE:-true}"
 CI_ALLOW="${CI_ALLOW:-}"
+CI_LOCAL_TOKEN="${CI_LOCAL_TOKEN:-true}"
+CI_HTTP="${CI_HTTP:-auto}"
+CI_HTTP_PORT="${CI_HTTP_PORT:-38791}"
 # unset: the deploy machines of the hub stay as its settings have them; set (also empty): they become this list
 CI_DEPLOY_MACHINES_SET=false
 if [ -n "${CI_DEPLOY_MACHINES+set}" ]; then
@@ -216,6 +245,14 @@ if ! [[ "${CI_GATEWAY_USER}" =~ ^[a-z_][a-z0-9_-]*$ ]] || [ "${CI_GATEWAY_USER}"
 fi
 if [ "${CI_DEPLOY_MACHINES_SET}" = "true" ] && ! [[ "${CI_DEPLOY_MACHINES}" =~ ^[A-Za-z0-9._:,-]*$ ]]; then
     echo "ERROR: CI_DEPLOY_MACHINES=${CI_DEPLOY_MACHINES}: machine names or ids separated by commas only."
+    exit 1
+fi
+case "${CI_HTTP}" in
+    auto|true|false) ;;
+    *) echo "ERROR: CI_HTTP is auto, true or false, not ${CI_HTTP}."; exit 1 ;;
+esac
+if ! [[ "${CI_HTTP_PORT}" =~ ^[0-9]+$ ]] || [ "${CI_HTTP_PORT}" -lt 1024 ] || [ "${CI_HTTP_PORT}" -gt 65535 ]; then
+    echo "ERROR: CI_HTTP_PORT=${CI_HTTP_PORT} is no port from 1024 to 65535."
     exit 1
 fi
 if [ -n "${CI_GATEWAY_URL}" ] && ! [[ "${CI_GATEWAY_URL}" =~ ^https?://[A-Za-z0-9._:-]+(/[^[:space:]\"\']*)?$ ]]; then
@@ -260,6 +297,15 @@ ensure_dir()
     [ -d "${dir}" ] && [ ! -L "${dir}" ] && [ "$(stat -c '%a %U:%G' "${dir}" 2>/dev/null)" = "${mode} ${owner}:${group}" ] && return 0
     run install -d -m "${mode}" -o "${owner}" -g "${group}" "${dir}"
 }
+
+CLAUDE_HOME=""
+CLAUDE_GROUP=""
+if [ -n "${CLAUDE_USER}" ] && id "${CLAUDE_USER}" > /dev/null 2>&1; then
+    CLAUDE_GROUP="$(id -gn "${CLAUDE_USER}")"
+    CLAUDE_HOME="$(getent passwd "${CLAUDE_USER}" | cut -d: -f6)"
+fi
+# whether the client of this machine uses the gateway here with a token of its own
+LOCAL_CLIENT=false
 
 TOKEN_WORK=""
 STAGE=""
@@ -312,6 +358,10 @@ else
         command -v g++ > /dev/null 2>&1 || MISSING_PACKAGES+=(build-essential)
         command -v python3 > /dev/null 2>&1 || MISSING_PACKAGES+=(python3)
         command -v strip > /dev/null 2>&1 || MISSING_PACKAGES+=(binutils)
+        # gucefCORE links against the X11 client library, on a machine without a desktop too
+        [ -e /usr/include/X11/Xlib.h ] || MISSING_PACKAGES+=(libx11-dev)
+        ls /usr/lib/*/libssl.so.3 > /dev/null 2>&1 || MISSING_PACKAGES+=(libssl3)
+        command -v curl > /dev/null 2>&1 || MISSING_PACKAGES+=(curl)
         if [ ${#MISSING_PACKAGES[@]} -gt 0 ]; then
             if command -v apt-get > /dev/null 2>&1; then
                 echo "Installing ${MISSING_PACKAGES[*]}"
@@ -370,7 +420,8 @@ else
         if [ "${SKIP_TESTS}" != "true" ]; then
             echo "Testing version ${VERSION}"
             # no console logger: without it the test application opens a terminal window of the desktop
-            if ! ( cd "${BUILD_DIR}/test/bin" && as_builder env GUCEF_CONSOLE_LOGGER=none ./gucefMcpCi_TestApp > "${LOG_DIR}/test.log" 2>&1 ); then
+            if ! ( cd "${BUILD_DIR}/test/bin" && as_builder env GUCEF_CONSOLE_LOGGER=none MCPGATE_SCRIPT="${K3S_DIR}/llm/clients/sandbox/mcpgate.py" \
+                    ./gucefMcpCi_TestApp > "${LOG_DIR}/test.log" 2>&1 ); then
                 python3 - "${BUILD_DIR}/test/bin/gucefMcpCi_TestApp_Results.xml" <<'PYEOF' 2>/dev/null
 import sys, xml.etree.ElementTree as ET
 for case in ET.parse(sys.argv[1]).getroot().iter("testcase"):
@@ -473,6 +524,11 @@ put()
     install -m "\${mode}" -o "\${OWNER}" -g "\${GROUP}" "\${source}" "\${target}.new" && mv -f "\${target}.new" "\${target}" || return 1
     CHANGED=true
 }
+# the authority is public: the client of this machine reads it
+if [ -s "\${SOURCE_DIR}/ca.crt" ] && ! cmp -s "\${SOURCE_DIR}/ca.crt" "${LOCAL_CA_FILE}"; then
+    install -m 644 -o root -g root "\${SOURCE_DIR}/ca.crt" "${LOCAL_CA_FILE}.new" && mv -f "${LOCAL_CA_FILE}.new" "${LOCAL_CA_FILE}" || exit 1
+    CHANGED=true
+fi
 put "\${SOURCE_DIR}/tls.crt" "\${TARGET_DIR}/tls.crt" 644 || exit 1
 put "\${SOURCE_DIR}/tls.key" "\${TARGET_DIR}/tls.key" 600 || exit 1
 if [ "\${1:-}" = "--restart" ]; then
@@ -543,6 +599,31 @@ EOF
     fi
 
     # -----------------------------------------------------------------------
+    # This machine as a client of its own gateway: the hub hands itself no CI configuration. A token of its own,
+    # accepted by the gateway as its static token (scope build: it cannot deploy)
+    # -----------------------------------------------------------------------
+    GATEWAY_LOCAL_TOKEN=""
+    if [ "${CI_LOCAL_TOKEN}" = "true" ] && [ -n "${CLAUDE_HOME}" ] && [ -z "${CI_GATEWAY_TOKEN_FILE}" ]; then
+        LOCAL_TOKEN="$(cat "${LOCAL_TOKEN_FILE}" 2>/dev/null)"
+        if [ -z "${LOCAL_TOKEN}" ]; then
+            LOCAL_TOKEN="$(python3 -I -c 'import secrets; print(secrets.token_hex(32))')" || exit 1
+            TOKEN_CHANGED=true
+        fi
+        put_file "${LOCAL_TOKEN_FILE}" 600 "${CI_GATEWAY_USER}:${GATEWAY_GROUP}" "${LOCAL_TOKEN}" || exit 1
+        put_file "${LOCAL_CLIENT_TOKEN}" 600 "${CLAUDE_USER}:${CLAUDE_GROUP}" "${LOCAL_TOKEN}" || exit 1
+        unset LOCAL_TOKEN
+        GATEWAY_LOCAL_TOKEN="${LOCAL_TOKEN_FILE}"
+        LOCAL_CLIENT=true
+        if [ -z "${CI_CA_FILE}" ] && ! dry && [ ! -s "${LOCAL_CA_FILE}" ]; then
+            echo "WARNING: this machine has no certificate authority of the lab yet (${MCP_DIR}/tls/ca.crt): the client of this"
+            echo "         machine reaches its gateway once llm/mcp/cluster.sh has made the certificates; they are taken by themselves."
+        fi
+    elif [ -e "${LOCAL_TOKEN_FILE}" ] || [ -e "${LOCAL_CLIENT_TOKEN}" ]; then
+        run rm -f "${LOCAL_TOKEN_FILE}" "${LOCAL_CLIENT_TOKEN}"
+        TOKEN_CHANGED=true
+    fi
+
+    # -----------------------------------------------------------------------
     # Deployments: kubectl and the kubeconfig of the restricted ServiceAccounts (ci/deployer/setup.sh). What is
     # missing is reported and the install goes on: the gateway then builds but does not deploy
     # -----------------------------------------------------------------------
@@ -593,6 +674,8 @@ CI_REGISTRY_SHA256="${REGISTRY_SHA256}"
 CI_KUBECTL="${DEPLOY_KUBECTL}"
 CI_KUBECONFIG="${DEPLOY_KUBECONFIG_USED}"
 CI_KUBECONFIG_SHA256="${DEPLOY_KUBECONFIG_SHA256}"
+# the static token of the gateway for the client of this machine, empty when CI_LOCAL_TOKEN is off
+CI_LOCAL_TOKEN_FILE="${GATEWAY_LOCAL_TOKEN}"
 EOF
 )" || exit 1
     CONFIG_CHANGED="${FILE_CHANGED}"
@@ -610,6 +693,10 @@ ARGS=(--mode gateway --listen-tls "0.0.0.0:\${CI_GATEWAY_PORT}" --tls-cert ${TLS
 if [ -n "\${CI_KUBECONFIG:-}" ] && [ -n "\${CI_KUBECTL:-}" ] && [ -r "\${CI_KUBECONFIG}" ]; then
     export KUBECONFIG="\${CI_KUBECONFIG}"
     ARGS+=(--kubeconfig "\${CI_KUBECONFIG}" --kubectl "\${CI_KUBECTL}")
+fi
+# the token of the client of this machine, scope build
+if [ -n "\${CI_LOCAL_TOKEN_FILE:-}" ] && [ -r "\${CI_LOCAL_TOKEN_FILE}" ]; then
+    ARGS+=(--token-file "\${CI_LOCAL_TOKEN_FILE}")
 fi
 # the names clients on other machines use for this one
 HOST="\$(hostname)"
@@ -673,6 +760,7 @@ Description=Copies the renewed certificate of the node for the CI gateway and re
 [Path]
 PathChanged=${MCP_DIR}/tls/tls.key
 PathChanged=${MCP_DIR}/tls/tls.crt
+PathChanged=${MCP_DIR}/tls/ca.crt
 Unit=${SERVICE}-tls.service
 
 [Install]
@@ -897,13 +985,20 @@ fi
 # ---------------------------------------------------------------------------
 # Claude Code of the user: the stdio server, started by Claude Code itself
 # ---------------------------------------------------------------------------
-REGISTER_ARGS=(--stdio --mode auto)
-# on the gateway machine CI_GATEWAY_URL is the URL the hub announces; it is a client setting only with a token
-if [ -n "${CI_GATEWAY_URL}" ] && { [ "${ROLE}" = "client" ] || [ -n "${CI_GATEWAY_TOKEN_FILE}" ]; }; then
-    REGISTER_ARGS+=(--gateway-url "${CI_GATEWAY_URL}")
+CLIENT_ARGS=(--mode auto)
+if [ "${LOCAL_CLIENT}" = "true" ]; then
+    # the certificate of the node names localhost
+    CLIENT_ARGS+=(--gateway-url "https://localhost:${CI_GATEWAY_PORT}" --gateway-token-file "${LOCAL_CLIENT_TOKEN}"
+                  --ca-file "${CI_CA_FILE:-${LOCAL_CA_FILE}}")
+else
+    # on the gateway machine CI_GATEWAY_URL is the URL the hub announces; it is a client setting only with a token
+    if [ -n "${CI_GATEWAY_URL}" ] && { [ "${ROLE}" = "client" ] || [ -n "${CI_GATEWAY_TOKEN_FILE}" ]; }; then
+        CLIENT_ARGS+=(--gateway-url "${CI_GATEWAY_URL}")
+    fi
+    [ -n "${CI_GATEWAY_TOKEN_FILE}" ] && CLIENT_ARGS+=(--gateway-token-file "${CI_GATEWAY_TOKEN_FILE}")
+    [ -n "${CI_CA_FILE}" ] && CLIENT_ARGS+=(--ca-file "${CI_CA_FILE}")
 fi
-[ -n "${CI_GATEWAY_TOKEN_FILE}" ] && REGISTER_ARGS+=(--gateway-token-file "${CI_GATEWAY_TOKEN_FILE}")
-[ -n "${CI_CA_FILE}" ] && REGISTER_ARGS+=(--ca-file "${CI_CA_FILE}")
+REGISTER_ARGS=(--stdio "${CLIENT_ARGS[@]}")
 MANUAL_REGISTRATION="claude mcp add --scope user ${CI_MCP_NAME} -- ${CI_PROGRAM} ${REGISTER_ARGS[*]}"
 # the registration of the previous install goes when the name, the user or CI_REGISTER_CLAUDE changed, and only when
 # it is the program of this installation
@@ -935,8 +1030,6 @@ elif [ -z "${CLAUDE_USER}" ]; then
 elif ! id "${CLAUDE_USER}" > /dev/null 2>&1; then
     REGISTERED="not registered: there is no user ${CLAUDE_USER}"
 else
-    CLAUDE_GROUP="$(id -gn "${CLAUDE_USER}")"
-    CLAUDE_HOME="$(getent passwd "${CLAUDE_USER}" | cut -d: -f6)"
     # the claude command of the user; a user who has Claude Code only as an editor extension gets the wrapper
     # llm/mcp/install.sh also makes (the same mark, so that llm/mcp/uninstall.sh knows it)
     CLAUDE_WRAPPER="${CLAUDE_HOME}/.local/bin/claude"
@@ -1000,6 +1093,152 @@ PYEOF
 fi
 
 # ---------------------------------------------------------------------------
+# The local HTTP server, for clients that cannot start a program: the TrueForge chat UI reaches it through a gate of
+# llm/clients that holds back its token. As the user, never root
+# ---------------------------------------------------------------------------
+# whether the TrueForge chat UI of llm/mcp/install.sh runs here or is asked for
+trueforge_ui_wanted()
+{
+    grep -qs '^MCP_TRUEFORGE_UI="true"' "${MCP_SERVICE_ENV}" && return 0
+    local file="${K3S_DIR}/llm/mcp/config.env"
+    [ -f "${file}" ] || file="/etc/gucef-mcp/settings.env"
+    [ -f "${file}" ] || return 1
+    [ "$( set +u; . <(sed 's/\r$//' "${file}") > /dev/null 2>&1; printf '%s' "${MCP_TRUEFORGE_UI:-}" )" = "true" ]
+}
+HTTP_STATE=""
+if [ "${UPGRADE}" = "true" ]; then
+    [ "${VERSION_CHANGED}" = "true" ] && run systemctl try-restart "${HTTP_SERVICE}.service"
+else
+    HTTP_WANTED=false
+    if [ "${CI_HTTP}" = "true" ] || { [ "${CI_HTTP}" = "auto" ] && trueforge_ui_wanted; }; then HTTP_WANTED=true; fi
+    if [ "${HTTP_WANTED}" = "true" ] && [ -z "${CLAUDE_HOME}" ]; then
+        HTTP_WANTED=false
+        HTTP_STATE="not installed: it runs as a user, never root. Run this with sudo from that user"
+    fi
+    HTTP_UNITS=("${UNIT_DIR}/${HTTP_SERVICE}.service" "${UNIT_DIR}/${HTTP_SERVICE}-config.path" "${UNIT_DIR}/${HTTP_SERVICE}-config.service")
+    if [ "${HTTP_WANTED}" = "true" ]; then
+        HTTP_CHANGED=false
+        put_file "${HTTP_RUN_SCRIPT}" 755 root:root "$(
+            echo '#!/bin/bash'
+            echo "# Starts the local HTTP MCP server of the service ${HTTP_SERVICE}, written by ci/mcp/install.sh"
+            printf 'exec'
+            printf ' %q' "${CI_PROGRAM}" "${CLIENT_ARGS[@]}" --listen "127.0.0.1:${CI_HTTP_PORT}" \
+                --token-file "${HTTP_TOKEN_FILE}" --log-dir "${HTTP_STATE_DIR}/logs"
+            echo
+        )" || exit 1
+        [ "${FILE_CHANGED}" = "true" ] && HTTP_CHANGED=true
+        HTTP_UNIT_CHANGED=false
+        put_file "${HTTP_UNITS[0]}" 644 root:root "$(cat <<EOF
+[Unit]
+Description=GUCEF CI MCP server over HTTP on this machine only, for clients such as the TrueForge chat UI
+After=network-online.target ${SERVICE}.service
+Wants=network-online.target
+
+[Service]
+User=${CLAUDE_USER}
+Group=${CLAUDE_GROUP}
+WorkingDirectory=${CLAUDE_HOME}
+# its token, made by the server for its owner only, and its logs
+StateDirectory=${HTTP_STATE_DIR##*/}
+StateDirectoryMode=0700
+ExecStart=${HTTP_RUN_SCRIPT}
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=30
+UMask=0077
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+)" || exit 1
+        [ "${FILE_CHANGED}" = "true" ] && HTTP_UNIT_CHANGED=true
+        # the server chooses its mode when it starts: it starts again when the CI configuration arrives or changes
+        put_file "${HTTP_UNITS[1]}" 644 root:root "$(cat <<EOF
+[Unit]
+Description=Restarts ${HTTP_SERVICE} when the CI configuration of lablink arrives or changes
+
+[Path]
+PathChanged=${MCP_DIR}/ci/ci.json
+PathChanged=${MCP_DIR}/ci/gateway.token
+PathChanged=${LOCAL_CA_FILE}
+Unit=${HTTP_SERVICE}-config.service
+
+[Install]
+WantedBy=multi-user.target
+EOF
+)" || exit 1
+        [ "${FILE_CHANGED}" = "true" ] && HTTP_UNIT_CHANGED=true
+        put_file "${HTTP_UNITS[2]}" 644 root:root "$(cat <<EOF
+[Unit]
+Description=Restarts ${HTTP_SERVICE} for the changed CI configuration
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl try-restart ${HTTP_SERVICE}.service
+EOF
+)" || exit 1
+        [ "${FILE_CHANGED}" = "true" ] && HTTP_UNIT_CHANGED=true
+        put_file "${HTTP_ENV}" 644 root:root "$(cat <<EOF
+# written by ci/mcp/install.sh: how the local HTTP server of gucefMcpCi is reached
+CI_MCP_HTTP_URL="http://127.0.0.1:${CI_HTTP_PORT}/mcp"
+CI_MCP_HTTP_TOKEN_FILE="${HTTP_TOKEN_FILE}"
+EOF
+)" || exit 1
+        if dry; then
+            echo "DRY-RUN: enable and (re)start ${HTTP_SERVICE} when something changed"
+            HTTP_STATE="would run as ${CLAUDE_USER} on http://127.0.0.1:${CI_HTTP_PORT}/mcp"
+        else
+            [ "${HTTP_UNIT_CHANGED}" = "true" ] && systemctl daemon-reload
+            systemctl enable --quiet "${HTTP_SERVICE}.service" "${HTTP_SERVICE}-config.path"
+            systemctl restart "${HTTP_SERVICE}-config.path"
+            if ! systemctl is-active --quiet "${HTTP_SERVICE}.service"; then
+                systemctl start "${HTTP_SERVICE}.service"
+            elif [ "${VERSION_CHANGED}" = "true" ] || [ "${HTTP_CHANGED}" = "true" ] || [ "${HTTP_UNIT_CHANGED}" = "true" ] || \
+                 [ "${TOKEN_CHANGED:-false}" = "true" ]; then
+                systemctl restart "${HTTP_SERVICE}.service"
+            fi
+            ANSWER=""
+            INIT='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"install.sh","version":"1"}}}'
+            if command -v curl > /dev/null 2>&1; then
+                for _ in $(seq 1 40); do
+                    # the token through standard input: never on a command line
+                    [ -s "${HTTP_TOKEN_FILE}" ] && ANSWER="$(printf 'header = "Authorization: Bearer %s"\n' "$(cat "${HTTP_TOKEN_FILE}")" |
+                        curl -s -K - -m 30 -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+                             -d "${INIT}" "http://127.0.0.1:${CI_HTTP_PORT}/mcp")"
+                    case "${ANSWER}" in *'"result"'*) break ;; esac
+                    sleep 1
+                done
+            fi
+            case "${ANSWER}" in
+                *"No CI is set up"*) HTTP_STATE="runs as ${CLAUDE_USER} on http://127.0.0.1:${CI_HTTP_PORT}/mcp, but offers no tools yet: see below" ;;
+                *'"result"'*) HTTP_STATE="runs as ${CLAUDE_USER} on http://127.0.0.1:${CI_HTTP_PORT}/mcp" ;;
+                *) HTTP_STATE="does not answer: journalctl -u ${HTTP_SERVICE} -n 50" ;;
+            esac
+        fi
+        MCP_SERVICE_USER="$(sed -n 's/^User=//p' "${UNIT_DIR}/gucef-mcp.service" 2>/dev/null)"
+        if [ -n "${MCP_SERVICE_USER}" ] && [ "${MCP_SERVICE_USER}" != "${CLAUDE_USER}" ]; then
+            HTTP_STATE="${HTTP_STATE}. WARNING: the TrueForge UI runs as ${MCP_SERVICE_USER} and cannot read its token: run this as that user"
+        fi
+    elif [ -e "${HTTP_UNITS[0]}" ]; then
+        run systemctl disable --now "${HTTP_SERVICE}.service" "${HTTP_SERVICE}-config.path"
+        run rm -f "${HTTP_UNITS[@]}" "${HTTP_ENV}" "${HTTP_RUN_SCRIPT}"
+        run systemctl daemon-reload
+        HTTP_STATE="removed (CI_HTTP=${CI_HTTP})"
+    fi
+fi
+
+# ---------------------------------------------------------------------------
 # What auto mode finds on this machine
 # ---------------------------------------------------------------------------
 CI_NOTES=()
@@ -1026,9 +1265,13 @@ elif [ "${ROLE}" = "client" ]; then
         fi
     fi
 else
-    if [ -z "${CI_GATEWAY_TOKEN_FILE}" ]; then
-        CI_NOTES+=("On this machine the hub hands itself no CI configuration: ${CI_MCP_NAME} offers its tools here only with CI_GATEWAY_URL and"
-                   "  CI_GATEWAY_TOKEN_FILE (a token file of ${CLAUDE_USER:-the user}, mode 0600) in ${SETTINGS_FILE}. The other machines use the gateway.")
+    if [ "${LOCAL_CLIENT}" != "true" ] && [ -z "${CI_GATEWAY_TOKEN_FILE}" ]; then
+        if [ "${CI_LOCAL_TOKEN}" != "true" ]; then
+            CI_NOTES+=("CI_LOCAL_TOKEN is not true: ${CI_MCP_NAME} offers no tools on this machine unless CI_GATEWAY_URL and"
+                       "  CI_GATEWAY_TOKEN_FILE (a token file of ${CLAUDE_USER:-the user}, mode 0600) are set in ${SETTINGS_FILE}.")
+        elif [ -z "${CLAUDE_HOME}" ]; then
+            CI_NOTES+=("No user to give a gateway token of this machine: run this with sudo from the user whose clients get the tools.")
+        fi
     fi
 fi
 
@@ -1038,6 +1281,8 @@ fi
 echo ""
 echo "gucefMcpCi ${VERSION:-(not built in a dry run)} in ${INSTALL_ROOT}/current, role ${ROLE}."
 [ -n "${REGISTERED}" ] && echo "  Claude Code: ${REGISTERED}"
+[ -n "${HTTP_STATE}" ] && echo "  Local HTTP server ${HTTP_SERVICE}: ${HTTP_STATE}"
+[ "${LOCAL_CLIENT}" = "true" ] && echo "  This machine uses its gateway with a token of its own (scope build): ${LOCAL_CLIENT_TOKEN}, readable by ${CLAUDE_USER}"
 if [ "${REGISTERED#registered}" = "${REGISTERED}" ] && [ "${UPGRADE}" != "true" ]; then
     echo "    by hand, as that user: ${MANUAL_REGISTRATION}"
 fi

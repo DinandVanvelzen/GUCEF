@@ -19,14 +19,18 @@
 #     registers them with Claude Code of the machines of the lab
 #   - the lab MCP token: one bearer token every node's MCP service accepts, so a
 #     client needs one token for all of them (Secret gucef-mcp-llm, made once)
+#   - the model catalogue (catalogue.py): per LLM instance the model it serves,
+#     the model profiles and which fit, and the token rates llm/benchmark.sh
+#     measured (ConfigMap gucef-mcp-catalogue)
 #   - an LLM server for every node with an NVIDIA GPU that has none (a machine
 #     that joins, see agent-node/join.sh): llm/setup.sh --node, the model chosen
 #     by its VRAM. Not for a node labelled gucef.org/llm=false (LAB_LLM=false of
 #     the lab link of that machine), nor with LLM_AUTO_NODES=false in
 #     llm/config.env
 #   - DaemonSet gucef-mcp-sync, on every node including ephemeral ones: copies
-#     the node's certificate and key, the CA certificate, the endpoints file and
-#     the lab MCP token to /var/lib/gucef-mcp, owned by the owner of that directory
+#     the node's certificate and key, the CA certificate, the endpoints file, the
+#     model catalogue and the lab MCP token to /var/lib/gucef-mcp, owned by the
+#     owner of that directory
 #
 # Namespace gucef-mcp holds the keys of all nodes: whoever can read Secrets
 # there, or is root on a node, can read them.
@@ -36,9 +40,11 @@
 # and is in the list of MCP services without anyone running this script.
 #
 # Usage: sudo ./cluster.sh [--if-changed]
-#   --if-changed  only when the nodes, the LLM servers or this script changed
-#                 since the last run, or that run is a day old (certificate
-#                 renewal), or failed
+#   --if-changed  only when the nodes, the LLM servers, their active models,
+#                 the model profiles and settings, the benchmark records or
+#                 these scripts changed since the last run, or that run is a day
+#                 old (certificate renewal), or failed; 10 minutes after a run
+#                 whose model catalogue is incomplete
 #   llm/setup.sh, llm/uninstall.sh and lablink/install.sh run it
 # ---------------------------------------------------------------------------
 
@@ -50,6 +56,7 @@ LLM_NAMESPACE="llm"
 CA_SECRET="gucef-mcp-ca"
 TLS_SECRET="gucef-mcp-tls"
 ENDPOINTS_CONFIGMAP="gucef-mcp-endpoints"
+CATALOGUE_CONFIGMAP="gucef-mcp-catalogue"
 SYNC_IMAGE="${GUCEF_MCP_SYNC_IMAGE:-busybox:1.36}"
 CERT_DAYS=730
 RENEW_SECONDS=$(( 60 * 24 * 3600 ))
@@ -76,14 +83,18 @@ for tool in openssl python3; do
     fi
 done
 
-# what the result depends on: the nodes and their addresses, the LLM servers, this script, the day
+# what the result depends on: the nodes and their addresses, the LLM servers (their active model is an annotation of
+# the deployment), the model profiles and settings, the benchmark records, these scripts, the day
 FINGERPRINT="$( {
     ${KUBECTL} get nodes -o jsonpath='{range .items[*]}{.metadata.name} {.status.addresses} {.metadata.labels} {.status.allocatable.nvidia\.com/gpu}{"\n"}{end}' 2>/dev/null
     ${KUBECTL} get svc,deploy -n "${LLM_NAMESPACE}" -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.resourceVersion}{"\n"}{end}' 2>/dev/null
-    sha256sum "${BASH_SOURCE[0]}"
+    ${KUBECTL} get configmap llm-benchmarks -n "${LLM_NAMESPACE}" --ignore-not-found -o jsonpath='{.metadata.resourceVersion}{"\n"}' 2>/dev/null
+    sha256sum "${BASH_SOURCE[0]}" "${SCRIPT_DIR}/catalogue.py" "${SCRIPT_DIR}"/../*.sh "${SCRIPT_DIR}"/../config*.env \
+        "${SCRIPT_DIR}"/../models/*.profile "${SCRIPT_DIR}"/../models.local/*.profile 2>/dev/null
     date -u +%Y-%m-%d
 } | sha256sum | cut -c1-32 )"
-if [ "${IF_CHANGED}" = "true" ] && [ "$(cat "${STATE_FILE}" 2>/dev/null)" = "${FINGERPRINT}" ]; then
+if [ "${IF_CHANGED}" = "true" ] && [ "$(cat "${STATE_FILE}" 2>/dev/null)" = "${FINGERPRINT}" ] &&
+   [ -z "$(find "${STATE_FILE}.retry" -mmin +10 2>/dev/null)" ]; then
     exit 0
 fi
 
@@ -320,6 +331,20 @@ echo "LLM servers for the MCP services:"
 grep -v '^#' "${WORK_DIR}/endpoints" | sed 's/^/  /'
 
 # ---------------------------------------------------------------------------
+# The model catalogue
+# ---------------------------------------------------------------------------
+CATALOGUE_COMPLETE=true
+python3 -I "${SCRIPT_DIR}/catalogue.py" --llm-dir "${SCRIPT_DIR}/.." --kubeconfig "${KUBECONFIG_PATH}" \
+    --namespace "${NAMESPACE}" --out "${WORK_DIR}/model-catalogue.json" || CATALOGUE_COMPLETE=false
+if [ -s "${WORK_DIR}/model-catalogue.json" ]; then
+    # server side: no copy of the whole file in an annotation
+    ${KUBECTL} create configmap "${CATALOGUE_CONFIGMAP}" -n "${NAMESPACE}" \
+        --from-file=model-catalogue.json="${WORK_DIR}/model-catalogue.json" --dry-run=client -o yaml | \
+        ${KUBECTL} apply --server-side --force-conflicts -f - > /dev/null || CATALOGUE_COMPLETE=false
+fi
+[ "${CATALOGUE_COMPLETE}" = "true" ] || echo "WARNING: the model catalogue is incomplete or was not published, see above."
+
+# ---------------------------------------------------------------------------
 # Delivery to the nodes
 # ---------------------------------------------------------------------------
 cat <<EOF | ${KUBECTL} apply -f - > /dev/null
@@ -371,6 +396,7 @@ spec:
                   put /tls/ca.crt /host/tls/ca.crt 644
                   put /endpoints/endpoints /host/endpoints 644
                   put /endpoints/mcp-nodes /host/mcp-nodes 644
+                  put /catalogue/model-catalogue.json /host/model-catalogue.json 644
                   put /llm/mcp-token /host/lab-token 600
                   if [ -s /llm/llm-api-key ]; then
                       put /llm/llm-api-key /host/llm-api-key 600
@@ -397,6 +423,9 @@ spec:
             - name: llm
               mountPath: /llm
               readOnly: true
+            - name: catalogue
+              mountPath: /catalogue
+              readOnly: true
       volumes:
         - name: host
           hostPath:
@@ -411,9 +440,18 @@ spec:
         - name: llm
           secret:
             secretName: gucef-mcp-llm
+        - name: catalogue
+          configMap:
+            name: ${CATALOGUE_CONFIGMAP}
+            optional: true
 EOF
 echo "The MCP files reach /var/lib/gucef-mcp on every node within a minute (DaemonSet ${NAMESPACE}/gucef-mcp-sync)."
 if [ "$(id -u)" -eq 0 ]; then
     install -d -m 700 "$(dirname "${STATE_FILE}")"
     echo "${FINGERPRINT}" > "${STATE_FILE}"
+    if [ "${CATALOGUE_COMPLETE}" = "true" ]; then
+        rm -f "${STATE_FILE}.retry"
+    else
+        touch "${STATE_FILE}.retry"
+    fi
 fi

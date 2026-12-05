@@ -15,6 +15,40 @@ The first start downloads the model into the `llama-server-models` PVC; later st
 The main instance `llama-server` runs on the first GPU node that is not ephemeral, otherwise on the node `setup.sh`
 runs on.
 
+## Swapping models
+
+```bash
+./model.sh list                       # the profiles, and which fit the node
+./model.sh use qwen3.8-flash-next     # serve it (downloads on first use)
+./model.sh use auto                   # back to the settings of config.env
+./model.sh status                     # what is served, and on which GPUs
+```
+
+`use` takes the options of `setup.sh` (`--node`, `--instance`). The server serves one model at a time at the same address,
+so clients need no change; switching restarts it, and requests fail until the model is loaded. Downloaded models stay in
+the model storage, so switching back downloads nothing. The instance remembers its profile.
+
+A profile is `models/<name>.profile` (see the existing ones). Own profiles go in `models.local/` (gitignored); one with
+the name of a shipped profile replaces it. The storage has to hold every model in use: set `LLM_STORAGE_SIZE`, or
+`LLM_HOST_MODEL_DIR` for a directory on a large (preferably solid state) disk of the node.
+
+## Engines
+
+A profile that names the same model, quantization included, in [Basalt](https://github.com/jesdga95/basalt)'s format
+(`PROFILE_BASALT_*`) is served by Basalt on a node whose GPUs can run it: NVIDIA Blackwell, driver 580 or newer.
+Everything else is served by llama.cpp. `./model.sh list` shows which engine a profile gets, `./model.sh use NAME
+--engine llama.cpp` overrides it. Name, address and APIs of the server are the same with both.
+
+The first start on a node builds Basalt from a pinned commit and downloads the model file, or converts it from the GGUF
+files of the profile, all kept below `basalt/` of the model storage. Profile arguments for llama.cpp (`PROFILE_ARGS`,
+`LLM_EXTRA_ARGS`) do not apply to Basalt, which takes `PROFILE_BASALT_ENTRY`. Basalt is a young third party project that
+is compiled and run on the node; `LLM_ENGINE=llama.cpp` leaves it out.
+
+## GPUs
+
+On a node with several GPUs the server uses those that drive no monitor, split by layers (`LLM_GPUS` chooses others,
+see `../nvidia/README.md`). Models larger than their VRAM keep the rest in memory.
+
 ## More instances, ephemeral nodes
 
 ```bash
@@ -102,13 +136,151 @@ $env:LOCAL_LLM_URL = "http://<node-ip>:8080"
 .\clients\local-agent.ps1 -Dir C:\src\myrepo "Fix the indentation in src\foo.cpp to match the rest of the file"
 ```
 
+### OpenHarness against the local model, in a container: `clients/openharness-agent.sh`
+
+Runs a task headless with [OpenHarness](https://github.com/HKUDS/OpenHarness) (`openharness-ai`, pinned with all its
+packages in `clients/openharness/requirements.lock`) using the local model over its OpenAI-compatible API. It runs in a
+container only, so it needs docker, usable by the user (which amounts to root unless docker runs rootless), and python3.
+
+```bash
+./clients/openharness-install.sh            # builds the image; nothing else is installed on the machine
+export LOCAL_LLM_URL=http://<node-ip>:8080
+export LOCAL_LLM_API_KEY=<key>              # if set on the server; it stays outside the container
+./clients/openharness-agent.sh -C ~/src/myrepo "Fix the indentation in src/foo.cpp to match the rest of the file"
+OPENHARNESS_ALLOW_SHELL=true ./clients/openharness-agent.sh -C ~/src/myrepo "Make the tests in tests/ pass"
+```
+
+By default the agent reads, searches and edits files. With `OPENHARNESS_ALLOW_SHELL=true` it also runs shell commands
+in the container, with the tools of the image. The default image has Python only. For the build tools of a project,
+build on an image that has them, and Python 3.10+ with venv or apt-get:
+
+```bash
+./clients/openharness-install.sh --base-image <image@sha256:digest>
+```
+
+Settings (memory, CPUs, time and turn limits, ...) are environment variables listed in the head of
+`openharness-agent.sh`. OpenHarness gets no configuration on the machine: each task writes it inside its container
+from `LOCAL_LLM_URL`, `LOCAL_LLM_MODEL` and the context size the server reports.
+
+| The container | |
+|---|---|
+| Files | the directory of the task, read-write at the same path; nothing else of the machine. A home directory, `/` and system directories are refused |
+| Read-only in it | every `.git` and bare repository, `.claude`, `.vscode`, `.mcp.json`, `.envrc`, `.githooks`, and the files and hook directories the git configuration refers to. One that appears during a task is renamed to `*.quarantined-<id>` and the task fails (exit 4), also when another program made it meanwhile |
+| Network | none. Chat completion requests go through a unix socket to the script on the machine, which passes only `/v1/chat/completions` on to `LOCAL_LLM_URL` and adds the key |
+| Privileges | the invoking user, no capabilities, `no-new-privileges`, read-only root file system, no docker socket |
+| Limits | memory, CPUs, processes, time and model turns; not the disk space it fills in the directory |
+
+What it does not protect against: a container shares the kernel of the machine, it is not a virtual machine. The agent
+can change or delete any other file of the directory, including ignored files that `git status` does not show. Build
+files, scripts and test code it wrote run with all rights of the user once they are built or run outside the container:
+read them first. The model and its server see whatever is in the directory, secrets stored there included. When the
+client script is killed with `SIGKILL`, the container ends but the check of the directory does not run.
+
+### TrueForge against the local model, in a container: `clients/trueforge-agent.sh`
+
+[TrueForge](https://github.com/truefoundry/trueforge) is an open source agent harness, a self-hosted alternative to
+managed agent services: it runs the agent loop, sessions and tools behind an HTTP API and a chat UI. Here it runs in its
+[local mode](https://trueforge.dev/quickstart) (one process, SQLite) in a container, with the local model as a
+`custom` (OpenAI-compatible) model provider. The version is pinned with all its npm packages and their integrity hashes
+(`clients/trueforge/package-lock.json`); no install scripts of packages run, and the base image is named by digest.
+Like OpenHarness it needs docker, usable by the user (which amounts to root unless docker runs rootless), and python3.
+
+```bash
+./clients/trueforge-install.sh              # builds the image; nothing else is installed on the machine
+export LOCAL_LLM_URL=http://<node-ip>:8080
+export LOCAL_LLM_API_KEY=<key>              # if set on the server; it stays outside the container
+./clients/trueforge-agent.sh -C ~/src/myrepo "Fix the indentation in src/foo.cpp to match the rest of the file"
+TRUEFORGE_ALLOW_SHELL=true ./clients/trueforge-agent.sh -C ~/src/myrepo "Make the tests in tests/ pass"
+```
+
+Each task starts a TrueForge server of its own in its container, creates a session with an inline agent through its API
+(`POST /api/v1/sessions`, then `POST /api/v1/sessions/{id}/turns`) and ends with that turn: the state of the turn
+decides the exit code (0 done with an answer, 1 failed, 2 turn limit, 4 the directory needs a check, 124 time limit,
+143 stopped). A turn that ends in an error, waits for a person, or has no answer is a failure. Delegated tasks do not
+use the server of the chat UI below, and do not show up in it: that server has no login and runs on, so a repository
+handed to it would be open to everybody who reaches it.
+
+TrueForge runs code and files in a "sandbox" it gets from a provider (the external service Daytona, or in local mode one
+of its own built on bubblewrap, which the image does not have). None is configured. The agent gets its file tools from
+a small MCP server in the same container (`clients/trueforge/tools.mjs`): `read_file`, `write_file`, `edit_file`,
+`glob`, `grep`, which act below the directory of the task only, and `bash` when `TRUEFORGE_ALLOW_SHELL=true`. Skills and
+Code Mode of TrueForge need a sandbox provider and are not available; web search, memory and subagents are off for
+delegated tasks. With `TRUEFORGE_MCP=true` and the `TRUEFORGE_MCP_*` variables of
+[clients/sandbox/mcpgate.py](clients/sandbox/mcpgate.py) a task also gets the read-only tools of MCP servers of the
+host, limited to its directory.
+
+`trueforge-agent.sh [-C <dir>] --question "<question>"` asks a question instead of delegating a task: the directory is
+mounted read-only and the agent has `read_file`, `glob` and `grep` only, within `TRUEFORGE_QUESTION_MAX_TURNS` (30) and
+`TRUEFORGE_QUESTION_TIME_LIMIT` (300 s); the MCP server `gucefMcpLocalLlm` uses this mode for its `ask_local_llm`. Any
+agent run, a task or a question, stops when the same tool call fails three times in a row.
+
+The container has the restrictions of the table above for OpenHarness: they share `clients/sandbox/`. The same limits
+apply. In addition, with the shell enabled a command can reach the TrueForge server of its task, so the reported result
+is no more trustworthy than the model; the check of the directory runs outside the container. The default image has
+Node only; for the build tools of a project build on an image that has them (bash, grep, a glibc at least as new as
+that of Debian bookworm; the Node TrueForge runs on is added to it, outside the `PATH` of the agent's commands):
+
+```bash
+./clients/trueforge-install.sh --base-image <image@sha256:digest>
+```
+
+Nothing is reported anywhere: error reporting (Sentry) is off, and a task container has no network.
+
+### TrueForge chat UI: `clients/trueforge-ui.sh`
+
+> **TrueForge has NO LOGIN in local mode. Whoever reaches its address is its administrator:** every user and every
+> process of the machine it is served on, and everybody on the network when you serve it on another address than
+> loopback. It can read all chats stored in it, change its settings and run its agents.
+
+```bash
+export LOCAL_LLM_URL=http://<node-ip>:8080  # without it: http://localhost:8080
+./clients/trueforge-ui.sh                   # until stopped; open http://127.0.0.1:38790/
+```
+
+As a service that starts with the machine: `MCP_TRUEFORGE=true` and `MCP_TRUEFORGE_UI=true` in
+[mcp/config.env](mcp/README.md#trueforge). From another machine, keep it on loopback and forward the port:
+`ssh -L 38790:127.0.0.1:38790 <machine>`.
+
+How the [Quickstart](https://trueforge.dev/quickstart) of TrueForge maps onto this:
+
+| Quickstart | Here |
+|---|---|
+| `npx @truefoundry/trueforge` | `trueforge-ui.sh`: the pinned version in a container, with its database kept in `~/.local/state/gucef-trueforge/data` |
+| `http://localhost:8790` | `http://127.0.0.1:38790/` (`TRUEFORGE_UI_PORT`): 8790 is the port of the MCP service `gucef-mcp` on every node |
+| Settings, Models, add a custom provider with base URL, key, model id and context length | done by itself: provider `local-llm`, model `local-llm/local`, with the model name and context size the server reports in `/props`. It follows a model switch (`model.sh use`) within half a minute of the server being up again. Nothing to type, and no `host.docker.internal`: requests go through a unix socket to the script, which sends them to `LOCAL_LLM_URL` and adds the key |
+| Connectors (MCP servers) | the MCP servers of the node (local LLMs, lab CI) through a gate on the host, as the managed agent `local-operator`: [mcp/README.md](mcp/README.md#mcp-servers-in-trueforge). Other remote servers only with `TRUEFORGE_UI_NETWORK=bridge`; TrueForge's own guard refuses addresses of private networks |
+| Web search | only with `TRUEFORGE_UI_NETWORK=bridge` |
+| Sandbox provider (Daytona), skills | none. The agent `local-assistant`, made once, has the file tools on a scratch workspace (`~/.local/state/gucef-trueforge/workspace`) and asks for approval before it writes; the shell tool with `TRUEFORGE_UI_ALLOW_SHELL=true` |
+| Build and save agents, sessions, schedules, API and TypeScript SDK | as TrueForge offers them, on the same address (`/api/v1/docs`) |
+
+| The UI container | |
+|---|---|
+| Served | by the script on `127.0.0.1` (IPv4 loopback). Requests whose `Host` or `Origin` names another site are refused, which keeps web pages open in your browser out. Another address (`TRUEFORGE_UI_BIND`) only together with `TRUEFORGE_UI_EXPOSE_WITHOUT_LOGIN=true`; there is no TLS |
+| Files | its database and the scratch workspace; nothing else of the machine. Treat what agents put in the workspace, links included, as untrusted |
+| Network | none besides the LLM server (`/v1/chat/completions`, and the model name and context size) and, when configured (`TRUEFORGE_UI_MCP_*`, see [clients/sandbox/mcpgate.py](clients/sandbox/mcpgate.py)), the gate to the MCP servers. `TRUEFORGE_UI_NETWORK=bridge` gives it the network of a docker container, other machines of the LAN included |
+| Shell | off. When on, only without network; a command can reach the TrueForge server in the container and with it everything stored there, approvals included |
+| Browser | a Content-Security-Policy keeps the page from loading anything from elsewhere (its web font from Google is not fetched) |
+
+Settings are environment variables listed in the head of `trueforge-ui.sh`. A user of the machine can remove the data by
+deleting the directory while the UI is stopped.
+
 ### Claude Code tools: MCP server `gucefMcpLocalLlm`
 
 `tools/gucefMcpLocalLlm` in the GUCEF repository is an MCP server that lets Claude Code hand work to the local LLMs:
-delegate tasks to `local-agent.sh`, digest build and test output, ask questions about files. `setup.sh` and
+delegate tasks to `local-agent.sh` or, when enabled, `trueforge-agent.sh` (then the default) and `openharness-agent.sh`, digest build and test output, ask
+questions about files. `setup.sh` and
 `agent-node/join.sh` install it on the node as the service `gucef-mcp` ([mcp/README.md](mcp/README.md)). Its tools,
 options, and how to build and register it by hand:
 [tools/gucefMcpLocalLlm/README.md](../../../tools/gucefMcpLocalLlm/README.md).
+
+### Claude token usage: `clients/claude-token-usage.py`
+
+Totals of where the Claude tokens of a machine go, from the Claude Code transcripts (`~/.claude/projects` unless folders
+are named), to compare the spend before and after a change to the local LLM tools: tokens per model, turns by activity
+(explore, build, edit, delegate, subagent, prose) with their cost in token units, local model turns and the calls of the
+local-llm tools. The result holds numbers and tool and program names only. Python 3.8+, standard library only.
+`clients/claude-token-usage.py --days 7 --out after.json`, then
+`clients/claude-token-usage.py --compare before.json after.json`.
 
 ### OpenAI-compatible tools (opencode, Continue, aider, Open WebUI, Home Assistant)
 
