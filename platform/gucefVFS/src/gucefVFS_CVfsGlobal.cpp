@@ -313,6 +313,12 @@ CVfsGlobal::~CVfsGlobal()
 {GUCEF_TRACE;
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Shutting down gucefVFS global systems" );
+
+    // the archives go before the plugins that made them: unloading a plugin removes the code of its archive types, and an
+    // archive that is still mounted then has nothing left to run its unload with. The archives that were opened as folders go first.
+    if ( GUCEF_NULL != m_vfs )
+        m_vfs->PrepareForShutdown();
+
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnlistModuleForLinkBack( "gucefVFS" );
 
     /*

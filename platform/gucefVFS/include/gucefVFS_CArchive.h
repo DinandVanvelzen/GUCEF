@@ -278,6 +278,15 @@ class GUCEF_VFS_PUBLIC_CPP CArchive : public CORE::CObservingNotifier           
      */
     virtual bool LoadArchive( const CArchiveSettings& settings ,
                               TBasicVfsResourcePtr vfsResource );
+
+    /**
+     *  Whether the archive type can load an archive from an already opened resource (a stream), which is how an archive
+     *  inside another archive is loaded. The default says yes, and a local archive type answers yes wherever that is feasible:
+     *  the resource can be a file of the native file system or a member of another mounted archive, which the archive never
+     *  needs to tell apart. Only a type for which a stream makes no sense, such as one that works from a path or a remote
+     *  location, overrides it with false, so that the VFS can tell "cannot be opened here" from "damaged".
+     */
+    virtual bool CanLoadFromResource( void ) const;
                               
     virtual bool UnloadArchive( void ) = 0;
     

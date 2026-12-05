@@ -26,6 +26,11 @@
 #define GUCEF_MT_CSCOPEMUTEX_H
 #endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
@@ -94,6 +99,33 @@ NormalizeRemoteEntry( CVfsRemoteEntry& entry )
 
 /*-------------------------------------------------------------------------*/
 
+/** Milliseconds on a clock that only goes forward */
+static UInt64
+NowMs( void )
+{GUCEF_TRACE;
+
+    return MT::PrecisionTickCount() * 1000 / MT::PrecisionTimerResolution();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The least time between two attempts to open a pack again because a call below it found nothing: a name that is not in the pack must not cost a call to the remote place every time */
+static const UInt64 PackReopenIntervalMs = 1000;
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+EndsWithSeparator( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    if ( path.IsNULLOrEmpty() )
+        return false;
+    const char last = path[ path.Length()-1 ];
+    return '/' == last || '\\' == last;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 NormalizeRemoteEntries( CVfsRemoteEntry::TVector& entries )
 {GUCEF_TRACE;
@@ -142,6 +174,8 @@ CVfsRemoteArchiveCore::CVfsRemoteArchiveCore( const CIVfsRemoteBackendPtr& backe
     , m_hintLock()
     , m_hints()
     , m_hintSequence( 0 )
+    , m_packLock()
+    , m_openPacks()
     , m_shutdown( false )
     , m_linkWasUp( false )
     , m_self()
@@ -181,6 +215,9 @@ CVfsRemoteArchiveCore::Shutdown( void )
     if ( m_shutdown.Exchange( true ) )
         return;
 
+    // the archive files this client holds open on the remote place are given up: the lease is the client's, not the share's
+    CloseHeldPacks();
+
     // the jobs of this archive are dropped and waited for: nothing of them runs or raises an event after this returns
     m_scheduler->CancelAll( this );
 
@@ -218,6 +255,10 @@ CVfsRemoteArchiveCore::NotifyLinkState( bool linkUp )
         return;
     if ( m_linkWasUp.Exchange( linkUp ) == linkUp )
         return;
+
+    // the remote place drops the leases of a member whose link went: what was open is opened again when it is next used
+    if ( !linkUp )
+        MarkOpenPacksForReopen();
 
     m_counters.eventsRaised.FetchAdd( 1 );
     CRemoteArchiveEvents::TConnectionStateChangedEventData eventData( linkUp );
@@ -399,9 +440,20 @@ CVfsRemoteArchiveCore::RefreshEntry( const CORE::CString& path, CVfsRemoteEntry&
     m_counters.statCalls.FetchAdd( 1 );
 
     CVfsRemoteEntry answer;
+    const bool holdsPacks = HoldsOpenPacks();
+    if ( holdsPacks )
+        ReopenPacksFor( path, true );
     CVfsCallResult result = m_backend->Stat( path, answer );
     if ( !result.IsSuccess() )
         return result;
+
+    // nothing at a path below a pack this client holds open: the remote place may have lost the pack (a restart), which is found out and put right once
+    if ( holdsPacks && !answer.exists && ReopenPacksFor( path, false ) )
+    {
+        result = m_backend->Stat( path, answer );
+        if ( !result.IsSuccess() )
+            return result;
+    }
 
     NormalizeRemoteEntry( answer );
     CVfsRemoteEntry previous;
@@ -433,9 +485,20 @@ CVfsRemoteArchiveCore::RefreshListing( const CORE::CString& dirPath, CVfsRemoteE
 
     CVfsRemoteEntry::TVector answer;
     bool answerDirExists = false;
+    const bool holdsPacks = HoldsOpenPacks();
+    if ( holdsPacks )
+        ReopenPacksFor( dirPath, true );
     CVfsCallResult result = m_backend->List( dirPath, answer, answerDirExists );
     if ( !result.IsSuccess() )
         return result;
+
+    // no such directory at or below a pack this client holds open: see RefreshEntry()
+    if ( holdsPacks && !answerDirExists && ReopenPacksFor( dirPath, false ) )
+    {
+        result = m_backend->List( dirPath, answer, answerDirExists );
+        if ( !result.IsSuccess() )
+            return result;
+    }
 
     NormalizeRemoteEntries( answer );
     changed = m_metadata.StoreListing( dirPath, answer, answerDirExists );
@@ -800,7 +863,18 @@ CVfsRemoteArchiveCore::DirExists( const CORE::CString& dirPath )
     if ( result.IsSuccess() )
     {
         Record( result );
-        return entry.exists && entry.isDirectory;
+
+        // an archive file that is open as a folder is a directory as well: the twin of the file
+        if ( entry.exists && ( entry.isDirectory || CORE::SUBARCHIVESTATE_OPEN == entry.subArchiveState ) )
+            return true;
+
+        // the content of an archive file that can be opened is asked for (the separator at the end): the remote place opens it to list it
+        if ( !entry.exists || CORE::SUBARCHIVESTATE_CAN_OPEN != entry.subArchiveState || !EndsWithSeparator( dirPath ) )
+            return false;
+        CVfsRemoteEntry::TVector entries;
+        bool exists = false;
+        const CVfsCallResult listed = Record( LookupListing( path, entries, exists ) );
+        return listed.IsSuccess() && exists;
     }
 
     // offline, and the directory is not known: it is there when the cache holds files in it
@@ -956,7 +1030,11 @@ CVfsRemoteArchiveCore::ListInto( const CORE::CString& dirPath, const CORE::CStri
                 else
                     outputList.push_back( CORE::CombinePath( vfsPath, entry.name ).ReplaceChar( '\\', '/' ) );
             }
-            continue;
+
+            // the archive file that is open as a folder is listed as a directory too: its twin, once. A recursive list has the file
+            // alone and does not go into it, so that what it holds does not depend on what happens to be open
+            if ( recursive || CORE::SUBARCHIVESTATE_OPEN != entry.subArchiveState )
+                continue;
         }
 
         if ( addDirs && CVFS::FilterValidation( entry.name, filters ) )
@@ -991,7 +1069,21 @@ CVfsRemoteArchiveCore::RunListing( CORE::CString::StringVector& outputList, cons
                                    bool includePath, const CORE::CString::StringSet& filters, bool addFiles, bool addDirs, UInt32 maxEntries )
 {GUCEF_TRACE;
 
-    const CVfsCallResult result = ListInto( CVfsRemotePath::Normalize( archiveLocation ), mountLocation, archiveLocation, recursive, includePath, filters, outputList, addFiles, addDirs, maxEntries, CORE::CString::Empty );
+    const CORE::CString dirPath = CVfsRemotePath::Normalize( archiveLocation );
+    if ( CVfsRemotePath::LeafOf( dirPath ).HasChar( '.' ) >= 0 )
+    {
+        // the name of an archive file: what the location is is learned first, so that a listing of the content does not make a
+        // directory of the file in what is known. Without the separator at the end a file that can be opened is not looked into
+        CVfsRemoteEntry entry;
+        const CVfsCallResult looked = LookupEntry( dirPath, entry );
+        if ( looked.IsSuccess() && entry.exists && !entry.isDirectory && CORE::SUBARCHIVESTATE_CAN_OPEN == entry.subArchiveState && !EndsWithSeparator( archiveLocation ) &&
+             !HoldsLeaseOn( dirPath ) )         // one this client holds a lease on and the place lost is listed: it is opened again
+        {
+            Record( CVfsCallResult() );
+            return;
+        }
+    }
+    const CVfsCallResult result = ListInto( dirPath, mountLocation, archiveLocation, recursive, includePath, filters, outputList, addFiles, addDirs, maxEntries, CORE::CString::Empty );
     Record( result );
 }
 
@@ -1660,6 +1752,255 @@ CVfsRemoteArchiveCore::GetRemoteStatistics( CVfsRemoteStatistics& statistics ) c
     }
     if ( !m_backend.IsNULL() )
         m_backend->GetBackendStatistics( statistics );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVfsRemoteArchiveCore::GetSubArchiveState( const CORE::CString& filePath, CORE::TSubArchiveState& state ) const
+{GUCEF_TRACE;
+
+    state = CORE::SUBARCHIVESTATE_UNKNOWN;
+    const CORE::CString path = CVfsRemotePath::Normalize( filePath );
+    if ( path.IsNULLOrEmpty() )
+    {
+        // the root of the mount is a directory by construction
+        state = CORE::SUBARCHIVESTATE_NOT_ARCHIVE;
+        return Record( CVfsCallResult() );
+    }
+
+    // the metadata of the file answers, as it does for a stat: a thread that must not wait is answered by the cache or as a stat miss is
+    CVfsRemoteEntry entry;
+    const CVfsCallResult result = const_cast< CVfsRemoteArchiveCore* >( this )->LookupEntry( path, entry );
+    if ( !result.IsSuccess() )
+        return Record( result );
+    if ( !entry.exists )
+        return Record( CVfsCallResult( CORE::FILESYSTEMACCESS_NOT_FOUND, "\"" + path + "\" is not there" ) );
+
+    state = entry.isDirectory ? CORE::SUBARCHIVESTATE_NOT_ARCHIVE : entry.subArchiveState;
+    return Record( CVfsCallResult() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVfsRemoteArchiveCore::OpenSubArchive( const CORE::CString& filePath        ,
+                                       const CORE::CString& leaseOwner      ,
+                                       const CORE::CString& expectedRevision,
+                                       CORE::CString& folderPath            )
+{GUCEF_TRACE;
+
+    folderPath.Clear();
+    if ( m_shutdown.Load() )
+        return Record( CVfsCallResult( CORE::FILESYSTEMACCESS_FAILED, "the archive is unloaded" ) );
+    const CORE::CString path = CVfsRemotePath::Normalize( filePath );
+    if ( path.IsNULLOrEmpty() )
+        return Record( CVfsCallResult( CORE::FILESYSTEMACCESS_INVALID_PATH, "the path of the archive file is empty" ) );
+
+    if ( !IsLinkUp() )
+        return Record( CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_CONNECTION_PENDING, "offline: " + m_backend->GetPlaceDescription() + " cannot be reached and \"" + path + "\" cannot be opened" ) );
+
+    // opening is a call to the remote place that waits for the answer: a thread that must not wait is answered as a stat miss answers it
+    const CVfsThreadPolicy policy = GetCurrentThreadPolicy();
+    if ( policy.NeverWaits() )
+    {
+        m_counters.policyMisses.FetchAdd( 1 );
+        if ( MISSACTION_FAIL_AND_FETCH == policy.missAction )
+            return Record( ScheduleJob( FETCHJOB_STAT, path, CVfsRemoteEntry(), 0, 0 ) );
+        return Record( CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, "\"" + path + "\" is not opened: this thread does not wait for the remote place, use the asynchronous open" ) );
+    }
+
+    CVfsRemoteEntry entry;
+    const CVfsCallResult opened = m_backend->OpenSubArchive( path, expectedRevision, entry );
+    if ( !opened.IsSuccess() )
+    {
+        // what is known of the file is not what the caller saw: the next look asks again
+        if ( CORE::FILESYSTEMACCESS_REMOTE_RESOURCE_CHANGED == opened.result )
+            m_metadata.Invalidate( path );
+        return Record( opened );
+    }
+
+    // what was known below the file is not true any more, and the file and its place in the cached listing of its directory are what the remote place says now
+    NormalizeRemoteEntry( entry );
+    m_metadata.InvalidateBelow( path );
+    m_metadata.ReplaceEntry( path, entry );
+    {
+        MT::CScopeMutex lock( m_packLock );
+        SOpenPack& pack = m_openPacks[ path ];
+        pack.owners.insert( leaseOwner );
+        pack.reopenNeeded = false;
+    }
+    folderPath = path + '/';
+    return Record( CVfsCallResult() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVfsRemoteArchiveCore::CloseSubArchive( const CORE::CString& filePath, const CORE::CString& leaseOwner )
+{GUCEF_TRACE;
+
+    if ( m_shutdown.Load() )
+        return Record( CVfsCallResult( CORE::FILESYSTEMACCESS_FAILED, "the archive is unloaded" ) );
+    const CORE::CString path = CVfsRemotePath::Normalize( filePath );
+    if ( path.IsNULLOrEmpty() )
+        return Record( CVfsCallResult( CORE::FILESYSTEMACCESS_INVALID_PATH, "the path of the archive file is empty" ) );
+
+    const bool mayWait = !GetCurrentThreadPolicy().NeverWaits();
+    bool lastOwner = false;
+    {
+        MT::CScopeMutex lock( m_packLock );
+        TOpenPackMap::iterator p = m_openPacks.find( path );
+        if ( p == m_openPacks.end() || p->second.owners.find( leaseOwner ) == p->second.owners.end() )
+            return Record( CVfsCallResult() );      // this client holds nothing for the owner
+
+        // the one that ends the lease of the remote place is a call that waits: a thread that must not wait leaves everything as it was
+        lastOwner = 1 == p->second.owners.size();
+        if ( lastOwner && !mayWait )
+            return Record( CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, "\"" + path + "\" is not closed: this thread does not wait for the remote place" ) );
+        p->second.owners.erase( leaseOwner );
+        if ( lastOwner )
+            m_openPacks.erase( p );
+    }
+    if ( !lastOwner )
+        return Record( CVfsCallResult() );
+
+    // the lease is gone here whatever the answer is: a remote place that cannot be reached drops it with the link, or when the pack idles
+    CVfsRemoteEntry entry;
+    const CVfsCallResult closed = m_backend->CloseSubArchive( path, entry );
+    if ( closed.IsSuccess() )
+    {
+        NormalizeRemoteEntry( entry );
+        m_metadata.InvalidateBelow( path );
+        m_metadata.ReplaceEntry( path, entry );
+    }
+    return Record( closed );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVfsRemoteArchiveCore::HoldsLeaseOn( const CORE::CString& path ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_packLock );
+    return m_openPacks.find( path ) != m_openPacks.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVfsRemoteArchiveCore::HoldsOpenPacks( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_packLock );
+    return !m_openPacks.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsRemoteArchiveCore::MarkOpenPacksForReopen( void )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_packLock );
+    for ( TOpenPackMap::iterator p = m_openPacks.begin(); p != m_openPacks.end(); ++p )
+        p->second.reopenNeeded = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVfsRemoteArchiveCore::ReopenPacksFor( const CORE::CString& path, bool onlyFlagged )
+{GUCEF_TRACE;
+
+    if ( m_shutdown.Load() || m_backend.IsNULL() )
+        return false;
+
+    // the packs that are the path or above it, the outermost first: a pack inside a pack is only there when the one around it is
+    CORE::CString::StringVector candidates;
+    {
+        const UInt64 now = NowMs();
+        MT::CScopeMutex lock( m_packLock );
+        CORE::CString current = path;
+        while ( !current.IsNULLOrEmpty() )
+        {
+            TOpenPackMap::iterator p = m_openPacks.find( current );
+            if ( p != m_openPacks.end() )
+            {
+                if ( onlyFlagged )
+                {
+                    if ( p->second.reopenNeeded )
+                        candidates.insert( candidates.begin(), current );
+                }
+                else
+                if ( 0 == p->second.lastHealMs || now - p->second.lastHealMs >= PackReopenIntervalMs )
+                {
+                    p->second.lastHealMs = now;
+                    candidates.insert( candidates.begin(), current );
+                }
+            }
+            current = CVfsRemotePath::ParentOf( current );
+        }
+    }
+    if ( candidates.empty() || !IsLinkUp() )
+        return false;
+
+    bool reopened = false;
+    for ( size_t i=0; i<candidates.size(); ++i )
+    {
+        const CORE::CString& pack = candidates[ i ];
+
+        // a file that is known not to be an archive any more (replaced) is not opened again; the directory that a cached listing of the path stands for is not a statement of the file
+        CVfsRemoteEntry known;
+        if ( CVfsRemoteMetadataCache::STATE_UNKNOWN != m_metadata.FindEntry( pack, known ) &&
+             ( !known.exists || ( !known.isDirectory && CORE::SUBARCHIVESTATE_NOT_ARCHIVE == known.subArchiveState ) ) )
+        {
+            continue;
+        }
+
+        CVfsRemoteEntry entry;
+        const CVfsCallResult opened = m_backend->OpenSubArchive( pack, CORE::CString::Empty, entry );
+        {
+            MT::CScopeMutex lock( m_packLock );
+            TOpenPackMap::iterator p = m_openPacks.find( pack );
+            if ( p != m_openPacks.end() && ( opened.IsSuccess() || onlyFlagged ) )
+                p->second.reopenNeeded = false;
+        }
+        if ( !opened.IsSuccess() )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CVfsRemoteArchiveCore: The archive file \"" << pack << "\" of " << m_backend->GetPlaceDescription()
+                << " could not be opened again: " << opened.ToString() );
+            break;
+        }
+        NormalizeRemoteEntry( entry );
+        m_metadata.InvalidateBelow( pack );
+        m_metadata.ReplaceEntry( pack, entry );
+        reopened = true;
+    }
+    return reopened;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsRemoteArchiveCore::CloseHeldPacks( void )
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector packs;
+    {
+        MT::CScopeMutex lock( m_packLock );
+        for ( TOpenPackMap::const_iterator p = m_openPacks.begin(); p != m_openPacks.end(); ++p )
+            packs.push_back( p->first );
+        m_openPacks.clear();
+    }
+    if ( packs.empty() || m_backend.IsNULL() || !m_backend->IsLinkUp() )
+        return;
+
+    // the requests are sent and not waited for: a remote place that is reachable but does not answer would hold the unload up for the
+    // time of a call per pack, and the place lets go of the leases of a member when its link drops and when a pack idles anyway
+    for ( size_t i=0; i<packs.size(); ++i )
+        m_backend->CloseSubArchiveNoWait( packs[ i ] );
 }
 
 /*-------------------------------------------------------------------------*/

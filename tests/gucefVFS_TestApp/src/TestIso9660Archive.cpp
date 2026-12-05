@@ -230,6 +230,145 @@ CheckTestTree( VFS::CVFS& vfs, const char* mountPoint, const CORE::CDynamicBuffe
     }
 }
 
+/** The unsigned number at a position, little endian or big endian, of the given number of bytes */
+UInt32
+ImageNumber( const TBytes& image, size_t position, UInt32 bytes, bool bigEndian )
+{
+    UInt32 value = 0;
+    for ( UInt32 i = 0; i < bytes; ++i )
+    {
+        const UInt32 byte = image[ position + ( bigEndian ? i : bytes - 1 - i ) ];
+        value = ( value << 8 ) | byte;
+    }
+    return value;
+}
+
+/** A number that is recorded in both byte orders (ECMA-119 7.2.3, 7.3.3, 7.3.2): little endian first, then big endian, of the same value */
+bool
+BothEndian( const TBytes& image, size_t position, UInt32 bytes, UInt32& value )
+{
+    value = ImageNumber( image, position, bytes, false );
+    return value == ImageNumber( image, position + bytes, bytes, true );
+}
+
+/** Checks a directory record (ECMA-119 9.1) at the position: its length is even and holds its identifier with the padding, and the numbers are in both orders */
+bool
+CheckDirectoryRecord( const TBytes& image, size_t position, size_t end, size_t& length )
+{
+    if ( position + 34 > end )
+        return false;
+    length = image[ position ];
+    const UInt32 idLength = image[ position + 32 ];
+    // the identifier is followed by a padding byte when its length is even, so that the system use area starts at an even position
+    const size_t withIdentifier = 33 + idLength + ( 0 == idLength % 2 ? 1 : 0 );
+    UInt32 extent = 0;
+    UInt32 size = 0;
+    UInt32 sequence = 0;
+    return length >= withIdentifier && 0 == length % 2 && position + length <= end &&
+           0 == image[ position + 1 ] &&                                    // no extended attribute record
+           BothEndian( image, position + 2, 4, extent ) && BothEndian( image, position + 10, 4, size ) &&
+           0 == image[ position + 24 ] &&                                   // recorded in UTC
+           0 == image[ position + 26 ] && 0 == image[ position + 27 ] &&    // not interleaved
+           BothEndian( image, position + 28, 2, sequence ) && 1 == sequence;
+}
+
+/**
+ *  The structure a disc image reader (not only the one of the plugin) needs: the descriptor and its numbers in both byte orders,
+ *  the root directory record, every directory record and every path table record with its padding.
+ */
+bool
+CheckImageStructure( const TBytes& image, UInt32 descriptorSector, UInt32 descriptorType )
+{
+    const size_t d = (size_t) descriptorSector * SectorSize;
+    if ( image.size() % SectorSize != 0 || image.size() < d + SectorSize )
+        return false;
+    if ( descriptorType != image[ d ] || 0 != memcmp( &image[ d + 1 ], "CD001", 5 ) || 1 != image[ d + 6 ] )
+        return false;
+
+    UInt32 value = 0;
+    if ( !BothEndian( image, d + 80, 4, value ) || value != image.size() / SectorSize )         // volume space size
+        return false;
+    if ( !BothEndian( image, d + 120, 2, value ) || 1 != value )                                // volume set size
+        return false;
+    if ( !BothEndian( image, d + 124, 2, value ) || 1 != value )                                // volume sequence number
+        return false;
+    if ( !BothEndian( image, d + 128, 2, value ) || SectorSize != value )                       // logical block size
+        return false;
+    UInt32 tableSize = 0;
+    if ( !BothEndian( image, d + 132, 4, tableSize ) || 0 == tableSize )
+        return false;
+    const UInt32 tableL = ImageNumber( image, d + 140, 4, false );
+    const UInt32 tableM = ImageNumber( image, d + 148, 4, true );
+    if ( 0 == tableL || 0 == tableM )
+        return false;
+    // the optional path tables are not there: their locations are zero and not filled with text
+    if ( 0 != ImageNumber( image, d + 144, 4, false ) || 0 != ImageNumber( image, d + 152, 4, true ) )
+        return false;
+    if ( ( (size_t) tableL * SectorSize ) + tableSize > image.size() || ( (size_t) tableM * SectorSize ) + tableSize > image.size() )
+        return false;
+
+    // the root directory record in the descriptor: 34 bytes, the directory flag, the identifier 0
+    size_t length = 0;
+    if ( !CheckDirectoryRecord( image, d + 156, d + 190, length ) || 34 != length || 0x02 != image[ d + 156 + 25 ] ||
+         1 != image[ d + 156 + 32 ] || 0 != image[ d + 156 + 33 ] )
+        return false;
+    UInt32 rootExtent = 0;
+    UInt32 rootSize = 0;
+    BothEndian( image, d + 156 + 2, 4, rootExtent );
+    BothEndian( image, d + 156 + 10, 4, rootSize );
+    if ( 0 == rootSize || 0 != rootSize % SectorSize || ( (size_t) rootExtent * SectorSize ) + rootSize > image.size() )
+        return false;
+
+    // the volume dates are digits with a zero offset, the file structure version is 1
+    for ( size_t date = d + 813; date < d + 881; date += 17 )
+    {
+        for ( size_t i = 0; i < 16; ++i )
+            if ( image[ date + i ] < '0' || image[ date + i ] > '9' )
+                return false;
+        if ( 0 != image[ date + 16 ] )
+            return false;
+    }
+    if ( 1 != image[ d + 881 ] )
+        return false;
+
+    // the records of the root directory, which never cross a block: the end of a block can have a gap of zero bytes
+    UInt32 records = 0;
+    for ( size_t block = 0; block < rootSize / SectorSize; ++block )
+    {
+        const size_t blockStart = ( (size_t) rootExtent + block ) * SectorSize;
+        size_t at = blockStart;
+        while ( at < blockStart + SectorSize && 0 != image[ at ] )
+        {
+            if ( !CheckDirectoryRecord( image, at, blockStart + SectorSize, length ) )
+                return false;
+            at += length;
+            ++records;
+        }
+    }
+    if ( records < 2 )          // at least the self and parent records
+        return false;
+
+    // the path tables: a record is 8 bytes, the identifier and one byte of padding for an identifier of odd length
+    for ( UInt32 table = 0; table < 2; ++table )
+    {
+        const size_t start = (size_t) ( 0 == table ? tableL : tableM ) * SectorSize;
+        size_t at = start;
+        while ( at < start + tableSize )
+        {
+            const UInt32 idLength = image[ at ];
+            if ( 0 == idLength )
+                return false;
+            const UInt32 parent = (UInt32) ImageNumber( image, at + 6, 2, 0 != table );
+            if ( 0 == parent )
+                return false;
+            at += 8 + idLength + ( idLength % 2 );
+        }
+        if ( at != start + tableSize )
+            return false;
+    }
+    return true;
+}
+
 void
 PerformIso9660ArchiveTests( void )
 {GUCEF_TRACE;
@@ -268,6 +407,34 @@ PerformIso9660ArchiveTests( void )
             ASSERT_TRUE( vfs.MountArchive( "isoPlain", MakeAccess( image ), "iso9660", "/isoplain", false ) );
             CheckTestTree( vfs, "/isoplain", bigContent, false );
             ASSERT_TRUE( vfs.UnmountArchiveByName( "isoPlain" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The images of the test writer are well-formed: numbers in both byte orders, padding, root record, path tables" )
+        try
+        {
+            SOptions options;
+            CImageWriter plainWriter( MakeTestTree( bigContent ), options, "PLAIN_DISC" );
+            const TBytes plain = plainWriter.Write();
+            ASSERT_TRUE( CheckImageStructure( plain, 16, 1 ) );
+
+            options.joliet = true;
+            CImageWriter jolietWriter( MakeTestTree( bigContent ), options, "JOLIET_DISC" );
+            const TBytes joliet = jolietWriter.Write();
+            ASSERT_TRUE( CheckImageStructure( joliet, 16, 1 ) );
+            ASSERT_TRUE( CheckImageStructure( joliet, 17, 2 ) );
+
+            // the check is able to see a fault: a descriptor with its optional path table location filled with text
+            TBytes damaged = plain;
+            damaged[ 16 * SectorSize + 144 ] = ' ';
+            ASSERT_FALSE( CheckImageStructure( damaged, 16, 1 ) );
+            damaged = plain;
+            damaged[ 16 * SectorSize + 156 + 1 ] = ' ';
+            ASSERT_FALSE( CheckImageStructure( damaged, 16, 1 ) );
         }
         catch ( ... )
         {

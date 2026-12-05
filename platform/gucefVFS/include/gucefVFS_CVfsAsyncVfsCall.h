@@ -99,7 +99,11 @@ class GUCEF_VFS_PUBLIC_CPP CVfsAsyncVfsCall : public CIVfsAsyncCall
         KIND_READFILERANGE,
         KIND_FETCHFILE,
         KIND_PREFETCH,
-        KIND_PREFETCHHELPER
+        KIND_PREFETCHHELPER,
+        KIND_OPENSUBARCHIVE,
+        KIND_CLOSESUBARCHIVE,
+        KIND_OPENONDEMAND,
+        KIND_REMOUNTSUBARCHIVE
     };
 
     // what the kinds of call work from
@@ -113,6 +117,9 @@ class GUCEF_VFS_PUBLIC_CPP CVfsAsyncVfsCall : public CIVfsAsyncCall
     CVfsFetchRequest request;                   /**< fetches */
     CVfsFetchProgressPtr progress;              /**< fetches */
     CVfsPrefetchWorkPtr work;                   /**< the helpers of a prefetch */
+    CORE::CString leaseOwner;                   /**< opening or closing a sub archive */
+    CORE::CString expectedRevision;             /**< opening a sub archive */
+    bool announce;                              /**< opening a sub archive for a thread that did not wait: an event of the VFS follows */
 
     /** 'result' is where the call puts what it delivers; none for a helper of a prefetch */
     CVfsAsyncVfsCall( CVFS& vfs, const CVfsAsyncCallGatePtr& gate, EKind kind, const CVfsAsyncResultPtr& result );
@@ -133,6 +140,10 @@ class GUCEF_VFS_PUBLIC_CPP CVfsAsyncVfsCall : public CIVfsAsyncCall
     void RunReadFileRange( const CIVfsCancelSource& stop );
     void RunFetchFile( const CIVfsCancelSource& stop );
     void RunPrefetch( const CIVfsCancelSource& stop );
+    void RunOpenSubArchive( const CIVfsCancelSource& stop );
+    void RunCloseSubArchive( const CIVfsCancelSource& stop );
+    void RunOpenOnDemand( const CIVfsCancelSource& stop );
+    void RunRemountSubArchive( const CIVfsCancelSource& stop );
     void WorkOnFiles( const CIVfsCancelSource& stop, CVfsPrefetchWorkPtr files );
 
     /** What the call that just failed made of it: the result the remote mount recorded for the thread, else the given one */

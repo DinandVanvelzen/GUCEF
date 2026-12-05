@@ -29,6 +29,11 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_CORE_IFILESYSTEMACCESS_H
+#include "gucefCORE_IFileSystemAccess.h"
+#define GUCEF_CORE_IFILESYSTEMACCESS_H
+#endif /* GUCEF_CORE_IFILESYSTEMACCESS_H ? */
+
 #ifndef GUCEF_VFS_CVFSDIGEST_H
 #include "gucefVFS_CVfsDigest.h"
 #define GUCEF_VFS_CVFSDIGEST_H
@@ -144,6 +149,39 @@ class GUCEF_VFS_PUBLIC_CPP CIRemoteArchive
     virtual CVfsCallResult FetchDirectory( const CORE::CString& dir, bool recursive, UInt32 maxDirectories, CVfsFetchProgress& progress ) = 0;
 
     virtual void GetRemoteStatistics( CVfsRemoteStatistics& statistics ) const = 0;
+
+    /*
+     *  Opening an archive file of the remote place as a folder (optional, see CVFS::OpenSubArchive()). Paths are relative to the
+     *  archive. The defaults say FILESYSTEMACCESS_NOT_SUPPORTED: the remote place cannot open archives.
+     */
+
+    /** Whether the file is a plain file, an archive that can be opened or one that is open. Never opens anything */
+    virtual CVfsCallResult GetSubArchiveState( const CORE::CString& filePath, CORE::TSubArchiveState& state ) const
+    {
+        state = CORE::SUBARCHIVESTATE_UNKNOWN;
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_NOT_SUPPORTED, "the remote place does not open archives as folders" );
+    }
+
+    /**
+     *  Opens the archive file as a folder or adds a lease to it. 'folderPath' is the folder in this archive on success
+     *  (the path of the file with a trailing separator). An 'expectedRevision' that is not the current one gives
+     *  FILESYSTEMACCESS_REMOTE_RESOURCE_CHANGED.
+     */
+    virtual CVfsCallResult OpenSubArchive( const CORE::CString& filePath        ,
+                                           const CORE::CString& leaseOwner      ,
+                                           const CORE::CString& expectedRevision,
+                                           CORE::CString& folderPath            )
+    {
+        folderPath.Clear();
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_NOT_SUPPORTED, "the remote place does not open archives as folders" );
+    }
+
+    /** Removes the lease of the owner */
+    virtual CVfsCallResult CloseSubArchive( const CORE::CString& filePath, const CORE::CString& leaseOwner )
+    {
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_NOT_SUPPORTED, "the remote place does not open archives as folders" );
+    }
+
 };
 
 /*-------------------------------------------------------------------------//

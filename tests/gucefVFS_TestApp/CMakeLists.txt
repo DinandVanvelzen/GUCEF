@@ -44,7 +44,9 @@ set( HEADER_FILES
   include/TestVfsMountLocking.h
   include/TestVfsRemoteBlocks.h
   include/TestVfsRemoteMounts.h
+  include/TestVfsSubArchive.h
   include/TestVfsThreadPolicy.h
+  include/TestVpArchive.h
   include/TestZipArchiveWriter.h
 )
 
@@ -83,7 +85,9 @@ set( SOURCE_FILES
   src/TestVfsMountLocking.cpp
   src/TestVfsRemoteBlocks.cpp
   src/TestVfsRemoteMounts.cpp
+  src/TestVfsSubArchive.cpp
   src/TestVfsThreadPolicy.cpp
+  src/TestVpArchive.cpp
   src/TestZipArchiveWriter.cpp
   src/gucefVFS_TestApp.cpp
 )

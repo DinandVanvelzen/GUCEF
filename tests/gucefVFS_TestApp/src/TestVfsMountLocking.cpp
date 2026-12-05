@@ -334,6 +334,322 @@ NowMs( void )
     return CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
 }
 
+/** An archive of the file system that stands for one of a remote place: it has the remote interface and its calls can be held at a gate, as a call waits for the network */
+class CGatedRemoteArchive : public VFS::CFileSystemArchive, public VFS::CIRemoteArchive
+{
+    public:
+
+    static const VFS::CString TypeName;
+    static MT::CTAtomic< UInt32 > entered;      /**< the calls that reached the gate while it was closed */
+    static MT::CTAtomic< UInt32 > closed;       /**< 1 holds the calls at the gate, at most 8 seconds */
+
+    CGatedRemoteArchive( void ) : VFS::CFileSystemArchive(), VFS::CIRemoteArchive() {}
+    virtual ~CGatedRemoteArchive() GUCEF_VIRTUAL_OVERRIDE {}
+
+    static void PassGate( void )
+    {
+        if ( 0 == closed.Load() )
+            return;
+        entered.FetchAdd( 1 );
+        for ( UInt32 waited=0; waited<8000 && 0 != closed.Load(); ++waited )
+            MT::ThreadDelay( 1 );
+    }
+
+    virtual const VFS::CString& GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return TypeName; }
+    virtual VFS::CIRemoteArchive* GetRemoteArchiveInterface( void ) const GUCEF_VIRTUAL_OVERRIDE { return const_cast< CGatedRemoteArchive* >( this ); }
+
+    virtual bool FileExists( const VFS::CString& filePath ) const GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::FileExists( filePath ); }
+    virtual bool DirExists( const VFS::CString& dirPath ) const GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::DirExists( dirPath ); }
+    virtual UInt64 GetFileSize( const VFS::CString& filePath ) const GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::GetFileSize( filePath ); }
+    virtual VFS::CString GetFileHash( const VFS::CString& file ) const GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::GetFileHash( file ); }
+    virtual VFS::CVfsDigest GetFileDigest( const VFS::CString& file ) const GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::GetFileDigest( file ); }
+    virtual CORE::CDateTime GetFileModificationTime( const VFS::CString& filePath ) const GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::GetFileModificationTime( filePath ); }
+
+    virtual bool GetFileMetaData( const VFS::CString& filePath, CORE::CResourceMetaData& metaData ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        return VFS::CFileSystemArchive::GetFileMetaData( filePath, metaData );
+    }
+
+    virtual bool SetFileMetaData( const VFS::CString& filePath, const CORE::CResourceMetaData& metaData ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        return VFS::CFileSystemArchive::SetFileMetaData( filePath, metaData );
+    }
+
+    virtual void GetFileList( TStringVector& outputList, const VFS::CString& mountLocation, const VFS::CString& archiveLocation, bool recursive, bool includePathInFilename, const VFS::CString::StringSet& nameFilters, UInt32 maxListEntries ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        VFS::CFileSystemArchive::GetFileList( outputList, mountLocation, archiveLocation, recursive, includePathInFilename, nameFilters, maxListEntries );
+    }
+
+    virtual void GetDirList( TStringVector& outputList, const VFS::CString& mountLocation, const VFS::CString& archiveLocation, bool recursive, bool includeParentDirInName, const VFS::CString::StringSet& nameFilters, UInt32 maxListEntries ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        VFS::CFileSystemArchive::GetDirList( outputList, mountLocation, archiveLocation, recursive, includeParentDirInName, nameFilters, maxListEntries );
+    }
+
+    virtual VFS::TBasicVfsResourcePtr GetFile( const VFS::CString& file, const char* mode, const UInt32 memLoadSize, const bool overwrite ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        return VFS::CFileSystemArchive::GetFile( file, mode, memLoadSize, overwrite );
+    }
+
+    virtual VFS::TBasicVfsResourcePtr GetFileAs( const VFS::CString& file, const CORE::CResourceMetaData& metaData, const char* mode, const UInt32 memLoadSize, const bool overwrite ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        return VFS::CFileSystemArchive::GetFileAs( file, metaData, mode, memLoadSize, overwrite );
+    }
+
+    virtual bool StoreAsFile( const CORE::CString& filepath, const CORE::CDynamicBuffer& data, const CORE::UInt64 offset, const bool overwrite ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        return VFS::CFileSystemArchive::StoreAsFile( filepath, data, offset, overwrite );
+    }
+
+    virtual bool StoreAsFileAtomically( const VFS::CString& filePath, const CORE::CDynamicBuffer& data, const bool overwrite ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        return VFS::CFileSystemArchive::StoreAsFileAtomically( filePath, data, overwrite );
+    }
+
+    virtual bool DeleteFile( const VFS::CString& filePath ) GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::DeleteFile( filePath ); }
+    virtual bool MoveFile( const VFS::CString& oldFilePath, const VFS::CString& newFilePath, const bool overwrite ) GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::MoveFile( oldFilePath, newFilePath, overwrite ); }
+    virtual bool MoveFileAtomically( const VFS::CString& oldFilePath, const VFS::CString& newFilePath, const bool overwrite ) GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::MoveFileAtomically( oldFilePath, newFilePath, overwrite ); }
+    virtual bool CreateDir( const VFS::CString& dirPath ) GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::CreateDir( dirPath ); }
+    virtual bool DeleteDir( const VFS::CString& dirPath, bool deleteContents ) GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::DeleteDir( dirPath, deleteContents ); }
+    virtual bool MoveDir( const VFS::CString& oldDirPath, const VFS::CString& newDirPath ) GUCEF_VIRTUAL_OVERRIDE { PassGate(); return VFS::CFileSystemArchive::MoveDir( oldDirPath, newDirPath ); }
+
+    virtual VFS::CVfsCallResult FetchFile( const CORE::CString& path, const VFS::CVfsFetchRequest& options, VFS::CVfsFetchProgress& progress ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        return VFS::CVfsCallResult( CORE::FILESYSTEMACCESS_NOT_FOUND );
+    }
+
+    virtual VFS::CVfsCallResult FetchDirectory( const CORE::CString& dir, bool recursive, UInt32 maxDirectories, VFS::CVfsFetchProgress& progress ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        PassGate();
+        return VFS::CVfsCallResult( CORE::FILESYSTEMACCESS_NOT_FOUND );
+    }
+
+    virtual VFS::CVfsCallResult GetLastResult( void ) const GUCEF_VIRTUAL_OVERRIDE { return VFS::CVfsCallResult(); }
+    virtual EMetadataState GetMetadataState( const CORE::CString& path ) const GUCEF_VIRTUAL_OVERRIDE { return METADATA_UNKNOWN; }
+    virtual void InvalidateMetadata( void ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void InvalidateMetadata( const CORE::CString& path ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void NoteFileDigest( const CORE::CString& path, const VFS::CVfsDigest& digest, const CORE::CString& revision ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void ForgetFileDigests( void ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual bool GetFileCacheState( const CORE::CString& path, VFS::CVfsCacheState& state ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
+    virtual bool SetFilePinned( const CORE::CString& path, bool pinned ) GUCEF_VIRTUAL_OVERRIDE { return false; }
+    virtual void GetRemoteStatistics( VFS::CVfsRemoteStatistics& statistics ) const GUCEF_VIRTUAL_OVERRIDE {}
+};
+
+const VFS::CString CGatedRemoteArchive::TypeName = "gatedremotearchive";
+MT::CTAtomic< UInt32 > CGatedRemoteArchive::entered( 0 );
+MT::CTAtomic< UInt32 > CGatedRemoteArchive::closed( 0 );
+
+typedef CORE::CTFactory< VFS::CArchive, CGatedRemoteArchive, MT::CMutex > TGatedRemoteArchiveFactory;
+
+/** One synchronous call of the VFS on the files of the gated archive, run on a thread of a pool of the task manager */
+class CSyncVfsCall : public VFS::CIVfsAsyncCall
+{
+    public:
+
+    enum EKind
+    {
+        KIND_FILEEXISTS = 0,
+        KIND_DIREXISTS,
+        KIND_FILESIZE,
+        KIND_FILEHASH,
+        KIND_FILEDIGEST,
+        KIND_MODIFICATIONTIME,
+        KIND_GETMETADATA,
+        KIND_SETMETADATA,
+        KIND_GETFILELIST,
+        KIND_GETDIRLIST,
+        KIND_GETFILE,
+        KIND_GETFILEAS,
+        KIND_FETCHFILE,
+        KIND_FETCHDIRECTORY,
+        KIND_STOREASFILE,
+        KIND_STOREASFILEATOMICALLY,
+        KIND_MOVEFILE,
+        KIND_DELETEFILE,
+        KIND_CREATEDIR,
+        KIND_DELETEDIR,
+        KIND_MOVEDIR
+    };
+
+    static const char* NameOf( EKind kind )
+    {
+        static const char* const names[] = { "FileExists", "DirExists", "GetFileSize", "GetFileHash", "GetFileDigest", "GetFileModificationTime",
+                                             "GetFileMetaData", "SetFileMetaData", "GetFileList", "GetDirList", "GetFile", "GetFileAs", "FetchFile",
+                                             "FetchDirectory", "StoreAsFile", "StoreAsFileAtomically", "MoveFile", "DeleteFile", "CreateDir",
+                                             "DeleteDir", "MoveDir" };
+        return names[ kind ];
+    }
+
+    MT::CTAtomic< UInt32 > finished;
+    MT::CTAtomic< UInt32 > succeeded;       /**< what the call of the VFS says, as the case defines it for the call */
+
+    explicit CSyncVfsCall( EKind kind ) : VFS::CIVfsAsyncCall(), finished( 0 ), succeeded( 0 ), m_kind( kind ) {}
+
+    virtual void Run( const VFS::CIVfsCancelSource& cancel ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        const CORE::CString file = "/gatedremote/a.txt";
+        const CORE::CString dir = "/gatedremote/sub/";
+        bool ok = false;
+        try
+        {
+            switch ( m_kind )
+            {
+                case KIND_FILEEXISTS: ok = vfs.FileExists( file ); break;
+                case KIND_DIREXISTS: ok = vfs.DirExists( dir ); break;
+                case KIND_FILESIZE: ok = 5 == vfs.GetFileSize( file ); break;
+                case KIND_FILEHASH: ok = !vfs.GetFileHash( file ).IsNULLOrEmpty(); break;
+                case KIND_FILEDIGEST: { VFS::CVfsDigest digest; ok = vfs.GetFileDigest( file, digest ); break; }
+                case KIND_MODIFICATIONTIME: ok = vfs.GetFileModificationTime( file ).ToUnixEpochBasedTicksInMillisecs() != CORE::CDateTime().ToUnixEpochBasedTicksInMillisecs(); break;
+                case KIND_GETMETADATA: { CORE::CResourceMetaData metaData; ok = vfs.GetFileMetaData( file, metaData ); break; }
+                case KIND_SETMETADATA: { CORE::CResourceMetaData metaData; vfs.SetFileMetaData( file, metaData ); ok = true; break; }
+                case KIND_GETFILELIST:
+                {
+                    VFS::CVFS::TStringVector names;
+                    vfs.GetFileList( names, "/gatedremote/", false, false, CORE::CString::EmptyStringSet, GUCEF_UINT32MAX );
+                    ok = ContainsName( names, "a.txt" );
+                    break;
+                }
+                case KIND_GETDIRLIST:
+                {
+                    VFS::CVFS::TStringVector names;
+                    vfs.GetDirList( names, "/gatedremote/", false, false, CORE::CString::EmptyStringSet, GUCEF_UINT32MAX );
+                    ok = ContainsName( names, "sub" );
+                    break;
+                }
+                case KIND_GETFILE: { VFS::TBasicVfsResourcePtr resource = vfs.GetFile( file, "rb", false ); ok = !resource.IsNULL(); break; }
+                case KIND_GETFILEAS: { CORE::CResourceMetaData metaData; VFS::TBasicVfsResourcePtr resource = vfs.GetFileAs( file, metaData, "rb", false ); ok = true; break; }
+                case KIND_FETCHFILE: { VFS::CVfsFetchRequest request; VFS::CVfsFetchProgress progress; vfs.FetchFile( file, request, progress ); ok = true; break; }
+                case KIND_FETCHDIRECTORY: { VFS::CVfsFetchProgress progress; vfs.FetchDirectory( dir, false, 1, progress ); ok = true; break; }
+                case KIND_STOREASFILE: { CORE::CDynamicBuffer data; data.CopyFrom( 4, "data" ); ok = vfs.StoreAsFile( "/gatedremote/stored.bin", data, 0, true ); break; }
+                case KIND_STOREASFILEATOMICALLY: { CORE::CDynamicBuffer data; data.CopyFrom( 4, "data" ); ok = vfs.StoreAsFileAtomically( "/gatedremote/atomic.bin", data, true ); break; }
+                case KIND_MOVEFILE: ok = vfs.MoveFile( file, "/gatedremote/moved.txt", true ); break;
+                case KIND_DELETEFILE: ok = vfs.DeleteFile( file, false ); break;
+                case KIND_CREATEDIR: ok = vfs.CreateDir( "/gatedremote/newdir/" ); break;
+                case KIND_DELETEDIR: ok = vfs.DeleteDir( dir, true ); break;
+                case KIND_MOVEDIR: ok = vfs.MoveDir( dir, "/gatedremote/sub2/" ); break;
+            }
+        }
+        catch ( ... )
+        {
+            ok = false;
+        }
+        succeeded.Store( ok ? 1 : 0 );
+        finished.Store( 1 );
+    }
+
+    private:
+
+    static bool ContainsName( const VFS::CVFS::TStringVector& names, const CORE::CString& name )
+    {
+        for ( size_t i=0; i<names.size(); ++i )
+            if ( names[ i ].HasSubstr( name ) >= 0 )
+                return true;
+        return false;
+    }
+
+    EKind m_kind;
+};
+
+typedef CORE::CTSharedPtr< CSyncVfsCall, MT::CMutex > CSyncVfsCallPtr;
+
+/** What happened to a mount and an unmount while a synchronous call of the VFS waited in a remote archive */
+struct SBlockedCallOutcome
+{
+    SBlockedCallOutcome( void ) : reachedGate( false ), mounted( false ), unmounted( false ), elapsedMs( 0 ), ended( false ), succeeded( false ) {}
+
+    bool reachedGate;       /**< the call is inside the remote archive, held at its gate */
+    bool mounted;           /**< another archive was mounted meanwhile */
+    bool unmounted;         /**< and unmounted again */
+    UInt64 elapsedMs;       /**< what both took */
+    bool ended;             /**< the call ended after the gate opened */
+    bool succeeded;
+};
+
+/**
+ *  Mounts a gated remote archive on a directory with a file, a directory and a file in it, holds its calls at the gate, runs the call
+ *  on a thread of a pool and, while it waits there, mounts and unmounts another archive on this thread
+ */
+SBlockedCallOutcome
+RunCallAtGate( CSyncVfsCall::EKind kind )
+{
+    SBlockedCallOutcome outcome;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+
+    CTempDir remoteDir( "gatedremote" );
+    CTempDir otherDir( "gatedother" );
+    CORE::WriteStringAsTextFile( CORE::CombinePath( remoteDir.GetPath(), "a.txt" ), "hello" );
+    CORE::CreateDirs( CORE::CombinePath( remoteDir.GetPath(), "sub" ) );
+    CORE::WriteStringAsTextFile( CORE::CombinePath( CORE::CombinePath( remoteDir.GetPath(), "sub" ), "b.txt" ), "world" );
+
+    VFS::CArchiveSettings settings;
+    settings.SetArchiveName( "GatedRemote" );
+    settings.SetArchiveType( CGatedRemoteArchive::TypeName );
+    settings.SetArchivePath( remoteDir.GetPath() );
+    settings.SetActualArchivePath( remoteDir.GetPath() );
+    settings.SetMountPath( "/gatedremote/" );
+    settings.SetWriteableRequested( true );
+    if ( !vfs.MountArchive( settings ) )
+        return outcome;
+
+    CGatedRemoteArchive::entered.Store( 0 );
+    CGatedRemoteArchive::closed.Store( 1 );
+
+    CSyncVfsCallPtr call( GUCEF_NEW CSyncVfsCall( kind ) );
+    CORE::CFutureResult future = VFS::CVfsAsyncCallTaskConsumer::Queue( "gucefvfs-mountlocking-calls", 1, call );
+    if ( future.HasAFuture() )
+    {
+        for ( UInt32 waited=0; waited<5000 && 0 == CGatedRemoteArchive::entered.Load(); ++waited )
+            MT::ThreadDelay( 1 );
+        outcome.reachedGate = CGatedRemoteArchive::entered.Load() > 0;
+
+        if ( outcome.reachedGate )
+        {
+            // the call waits in the remote archive: a mount and an unmount, which need the writer lock, must not wait for it
+            const UInt64 start = NowMs();
+            outcome.mounted = vfs.AddRoot( otherDir.GetPath(), "GatedOther", false, false, "gatedother" );
+            outcome.unmounted = vfs.UnmountArchiveByName( "GatedOther" );
+            outcome.elapsedMs = NowMs() - start;
+        }
+
+        CGatedRemoteArchive::closed.Store( 0 );
+        for ( UInt32 waited=0; waited<10000 && 0 == call->finished.Load(); ++waited )
+            MT::ThreadDelay( 1 );
+        outcome.ended = 0 != call->finished.Load();
+        outcome.succeeded = 0 != call->succeeded.Load();
+        for ( UInt32 waited=0; waited<10000 && !future.IsReady(); ++waited )
+            MT::ThreadDelay( 1 );
+    }
+    CGatedRemoteArchive::closed.Store( 0 );
+    vfs.UnmountArchiveByName( "GatedOther" );
+    vfs.UnmountArchiveByName( "GatedRemote" );
+    return outcome;
+}
+
+/** The checks of one call: it reached the gate, a mount and an unmount went through promptly while it waited there, and it ended well */
+void
+CheckCallAtGate( CSyncVfsCall::EKind kind, bool expectSuccess )
+{
+    const SBlockedCallOutcome outcome = RunCallAtGate( kind );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "VfsMountLocking: " << CSyncVfsCall::NameOf( kind ) << ": a mount and an unmount took " << outcome.elapsedMs << " ms while the call waited in a remote archive" );
+    ASSERT_TRUE( outcome.reachedGate );
+    ASSERT_TRUE( outcome.mounted );
+    ASSERT_TRUE( outcome.unmounted );
+    ASSERT_TRUE( outcome.elapsedMs < 2000 );
+    ASSERT_TRUE( outcome.ended );
+    if ( expectSuccess )
+        ASSERT_TRUE( outcome.succeeded );
+}
+
 }; /* anonymous namespace */
 
 /*-------------------------------------------------------------------------//
@@ -747,6 +1063,83 @@ PerformVfsMountLockingTests( void )
         ASSERT_TRUE( vfs.AddRoot( directory.GetPath(), "SealUtf8Beside", false, false, "s\xC3\xA9" "alx" ) );
         ASSERT_TRUE( vfs.UnmountArchiveByName( "SealUtf8Beside" ) );
         ASSERT_TRUE( vfs.UnsealPrefix( "/s\xC3\xA9" "al/" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Remote archive calls: a synchronous existence, size, hash, digest, time or meta data call that waits in a remote archive does not hold the VFS: a mount and an unmount complete meanwhile" )
+    try
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        TGatedRemoteArchiveFactory factory;
+        vfs.RegisterArchiveFactory( CGatedRemoteArchive::TypeName, factory );
+        CheckCallAtGate( CSyncVfsCall::KIND_FILEEXISTS, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_DIREXISTS, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_FILESIZE, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_FILEHASH, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_FILEDIGEST, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_MODIFICATIONTIME, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_GETMETADATA, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_SETMETADATA, false );
+        vfs.UnregisterArchiveFactory( CGatedRemoteArchive::TypeName );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Remote archive calls: a synchronous list call that waits in a remote archive does not hold the VFS: a mount and an unmount complete meanwhile, and the list is complete when the call ends" )
+    try
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        TGatedRemoteArchiveFactory factory;
+        vfs.RegisterArchiveFactory( CGatedRemoteArchive::TypeName, factory );
+        CheckCallAtGate( CSyncVfsCall::KIND_GETFILELIST, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_GETDIRLIST, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_FETCHDIRECTORY, false );
+        vfs.UnregisterArchiveFactory( CGatedRemoteArchive::TypeName );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Remote archive calls: a synchronous call that gets or fetches a file and waits in a remote archive does not hold the VFS: a mount and an unmount complete meanwhile, and the file is delivered when the call ends" )
+    try
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        TGatedRemoteArchiveFactory factory;
+        vfs.RegisterArchiveFactory( CGatedRemoteArchive::TypeName, factory );
+        CheckCallAtGate( CSyncVfsCall::KIND_GETFILE, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_GETFILEAS, false );
+        CheckCallAtGate( CSyncVfsCall::KIND_FETCHFILE, false );
+        vfs.UnregisterArchiveFactory( CGatedRemoteArchive::TypeName );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Remote archive calls: a synchronous store, move, delete or directory call that waits in a remote archive does not hold the VFS: a mount and an unmount complete meanwhile, and the change is made when the call ends" )
+    try
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        TGatedRemoteArchiveFactory factory;
+        vfs.RegisterArchiveFactory( CGatedRemoteArchive::TypeName, factory );
+        CheckCallAtGate( CSyncVfsCall::KIND_STOREASFILE, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_STOREASFILEATOMICALLY, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_MOVEFILE, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_DELETEFILE, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_CREATEDIR, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_DELETEDIR, true );
+        CheckCallAtGate( CSyncVfsCall::KIND_MOVEDIR, true );
+        vfs.UnregisterArchiveFactory( CGatedRemoteArchive::TypeName );
     }
     catch ( ... )
     {

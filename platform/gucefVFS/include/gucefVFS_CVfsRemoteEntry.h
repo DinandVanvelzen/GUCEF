@@ -29,6 +29,11 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_CORE_IFILESYSTEMACCESS_H
+#include "gucefCORE_IFileSystemAccess.h"
+#define GUCEF_CORE_IFILESYSTEMACCESS_H
+#endif /* GUCEF_CORE_IFILESYSTEMACCESS_H ? */
+
 #ifndef GUCEF_VFS_CVFSDIGEST_H
 #include "gucefVFS_CVfsDigest.h"
 #define GUCEF_VFS_CVFSDIGEST_H
@@ -64,6 +69,7 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteEntry
     CVfsDigest digest;                  /**< of the content, when the remote place knows it */
     UInt64 modifiedUtcMs;               /**< milliseconds since the Unix epoch, 0 when unknown */
     bool attributesKnown;               /**< false: the entry of a listing says only that the name is there and what kind it is; size, revision and digest are what an older answer had, and have to be asked again before they are used (default true) */
+    CORE::TSubArchiveState subArchiveState;  /**< of a file: whether the remote place can open it as a folder, or has it open as one (the folder is then the twin of the file); SUBARCHIVESTATE_UNKNOWN when the place does not say */
 
     CVfsRemoteEntry( void );
 

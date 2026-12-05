@@ -250,6 +250,28 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchiveCore : public CORE::CNotifier ,
     virtual CVfsCallResult FetchDirectory( const CORE::CString& dir, bool recursive, UInt32 maxDirectories, CVfsFetchProgress& progress ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void GetRemoteStatistics( CVfsRemoteStatistics& statistics ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /*
+     *  Archive files of the remote place that open as folders. The state comes from the metadata of the file as a stat does, the open and the close
+     *  are calls to the remote place that block: a thread that must not wait is answered as a stat miss answers it (see OpenSubArchive()).
+     *  The remote place keeps one lease for this client; the lease owners of the callers are counted here, and the packs this client holds are
+     *  opened again once when the remote place lost them (a restart) and, lazily, when the link came back. They are closed when the archive is shut down.
+     */
+    virtual CVfsCallResult GetSubArchiveState( const CORE::CString& filePath, CORE::TSubArchiveState& state ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  A thread that waits asks the remote place, and afterwards the entry of the file (and its place in the cached listing of its directory) is the one of the
+     *  answer. A thread that never waits gets what a stat miss gets: the link is down, CONNECTION_PENDING; else, with MISSACTION_FAIL_AND_FETCH, a background
+     *  stat of the file is started and the result is NOT_YET_AVAILABLE, with MISSACTION_FAIL just NOT_YET_AVAILABLE. Nothing is opened for such a thread:
+     *  CVFS::OpenSubArchiveAsync() is the call for it.
+     */
+    virtual CVfsCallResult OpenSubArchive( const CORE::CString& filePath        ,
+                                           const CORE::CString& leaseOwner      ,
+                                           const CORE::CString& expectedRevision,
+                                           CORE::CString& folderPath            ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The lease of the owner ends; the remote place is told when it was the last owner here. A thread that never waits is refused with NOT_YET_AVAILABLE when that would block */
+    virtual CVfsCallResult CloseSubArchive( const CORE::CString& filePath, const CORE::CString& leaseOwner ) GUCEF_VIRTUAL_OVERRIDE;
+
     /** For an archive that handled a call without the layer (a file it opened by itself): the result of that call becomes the one of the calling thread, as the calls of the layer do */
     void RecordCallResult( const CVfsCallResult& result );
 
@@ -296,7 +318,29 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchiveCore : public CORE::CNotifier ,
     };
     typedef GUCEF::map< CORE::CString, SHint > THintMap;
 
+    /** An archive file this client holds open on the remote place */
+    struct SOpenPack
+    {
+        CORE::CString::StringSet owners;    /**< the lease owners of the callers */
+        bool reopenNeeded;                  /**< the link went down since it was opened: the remote place may have lost it */
+        UInt64 lastHealMs;                  /**< when it was last opened again because a call below it found nothing, 0 for never */
+        SOpenPack( void ) : owners(), reopenNeeded( false ), lastHealMs( 0 ) {}
+    };
+    typedef GUCEF::map< CORE::CString, SOpenPack > TOpenPackMap;
+
     CVfsCallResult Record( const CVfsCallResult& result ) const;
+
+    /** Whether this side holds a lease on the archive file */
+    bool HoldsLeaseOn( const CORE::CString& path ) const;
+
+    /**
+     *  Opens the packs this client holds that are the path or above it again: those flagged after a link loss ('onlyFlagged'), or, when a call below them found
+     *  nothing, those that the remote place may have lost, at most once a second each. True when a pack was opened again and the call is worth repeating.
+     */
+    bool ReopenPacksFor( const CORE::CString& path, bool onlyFlagged );
+    bool HoldsOpenPacks( void ) const;
+    void MarkOpenPacksForReopen( void );
+    void CloseHeldPacks( void );
     CVfsCallResult LookupEntry( const CORE::CString& path, CVfsRemoteEntry& entry );
     CVfsCallResult LookupListing( const CORE::CString& dirPath, CVfsRemoteEntry::TVector& entries, bool& dirExists );
     CVfsCallResult RefreshEntry( const CORE::CString& path, CVfsRemoteEntry& fresh, bool& changed, bool& revisionMoved, CORE::CString& oldRevision, bool healPinned = true );
@@ -333,6 +377,8 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteArchiveCore : public CORE::CNotifier ,
     MT::CMutex m_hintLock;
     THintMap m_hints;
     UInt64 m_hintSequence;
+    mutable MT::CMutex m_packLock;
+    TOpenPackMap m_openPacks;
     MT::CTAtomic< bool > m_shutdown;
     MT::CTAtomic< bool > m_linkWasUp;
     CORE::CTWeakPtr< CVfsRemoteArchiveCore, MT::CMutex > m_self;

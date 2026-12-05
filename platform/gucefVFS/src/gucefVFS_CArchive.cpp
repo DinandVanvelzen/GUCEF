@@ -271,6 +271,15 @@ CArchive::LoadArchive( const CArchiveSettings& settings ,
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CArchive::CanLoadFromResource( void ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CIRemoteArchive*
 CArchive::GetRemoteArchiveInterface( void ) const
 {GUCEF_TRACE;

@@ -48,6 +48,7 @@ CVfsAsyncResult::CVfsAsyncResult( void )
     , resource()
     , data()
     , bytesDone( 0 )
+    , folderPath()
 {GUCEF_TRACE;
 
 }

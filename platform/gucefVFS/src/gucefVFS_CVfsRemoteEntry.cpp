@@ -47,6 +47,7 @@ CVfsRemoteEntry::CVfsRemoteEntry( void )
     , digest()
     , modifiedUtcMs( 0 )
     , attributesKnown( true )
+    , subArchiveState( CORE::SUBARCHIVESTATE_UNKNOWN )
 {GUCEF_TRACE;
 
 }
@@ -62,6 +63,7 @@ CVfsRemoteEntry::CVfsRemoteEntry( const CVfsRemoteEntry& src )
     , digest( src.digest )
     , modifiedUtcMs( src.modifiedUtcMs )
     , attributesKnown( src.attributesKnown )
+    , subArchiveState( src.subArchiveState )
 {GUCEF_TRACE;
 
 }
@@ -82,6 +84,7 @@ CVfsRemoteEntry::operator=( const CVfsRemoteEntry& src )
         digest = src.digest;
         modifiedUtcMs = src.modifiedUtcMs;
         attributesKnown = src.attributesKnown;
+        subArchiveState = src.subArchiveState;
     }
     return *this;
 }
@@ -103,7 +106,8 @@ CVfsRemoteEntry::IsSameAs( const CVfsRemoteEntry& other ) const
            revision == other.revision         &&
            digest.algorithm == other.digest.algorithm &&
            digest.value == other.digest.value &&
-           modifiedUtcMs == other.modifiedUtcMs;
+           modifiedUtcMs == other.modifiedUtcMs &&
+           subArchiveState == other.subArchiveState;
 }
 
 /*-------------------------------------------------------------------------//

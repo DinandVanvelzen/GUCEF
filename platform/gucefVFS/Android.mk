@@ -70,6 +70,11 @@ LOCAL_SRC_FILES := \
   src/gucefVFS_CVfsRemotePath.cpp \
   src/gucefVFS_CVfsRemoteSettings.cpp \
   src/gucefVFS_CVfsRemoteStatistics.cpp \
+  src/gucefVFS_CVfsSubArchiveHost.cpp \
+  src/gucefVFS_CVfsSubArchiveIOAccess.cpp \
+  src/gucefVFS_CVfsSubArchiveLease.cpp \
+  src/gucefVFS_CVfsSubArchivePin.cpp \
+  src/gucefVFS_CVfsSubArchiveUse.cpp \
   src/gucefVFS_CVfsTaskCancelSource.cpp \
   src/gucefVFS_CVfsThreadPolicy.cpp \
   src/gucefVFS_CVfsThreadPolicyRegistry.cpp \

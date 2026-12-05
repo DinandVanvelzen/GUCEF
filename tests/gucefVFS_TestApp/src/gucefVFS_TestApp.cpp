@@ -120,6 +120,16 @@
 #define GUCEF_VFS_TESTAPP_TESTVFSDIGEST_H
 #endif /* GUCEF_VFS_TESTAPP_TESTVFSDIGEST_H ? */
 
+#ifndef GUCEF_VFS_TESTAPP_TESTVFSSUBARCHIVE_H
+#include "TestVfsSubArchive.h"
+#define GUCEF_VFS_TESTAPP_TESTVFSSUBARCHIVE_H
+#endif /* GUCEF_VFS_TESTAPP_TESTVFSSUBARCHIVE_H ? */
+
+#ifndef GUCEF_VFS_TESTAPP_TESTVPARCHIVE_H
+#include "TestVpArchive.h"
+#define GUCEF_VFS_TESTAPP_TESTVPARCHIVE_H
+#endif /* GUCEF_VFS_TESTAPP_TESTVPARCHIVE_H ? */
+
 #ifndef GUCEF_VFS_TESTAPP_TESTVFSASYNCPRIMITIVES_H
 #include "TestVfsAsyncPrimitives.h"
 #define GUCEF_VFS_TESTAPP_TESTVFSASYNCPRIMITIVES_H
@@ -473,6 +483,8 @@ GUCEF_OSMAIN_BEGIN
             PerformVfsMountRootsTests();
             PerformVfsCodecTests();
             PerformFileSystemArchiveConformanceTests();
+            PerformVfsSubArchiveTests();
+            PerformVpArchiveTests();
         }
         if ( !onlyMountLocking && !onlyRemote && !onlyAsync )
         {

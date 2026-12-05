@@ -178,6 +178,8 @@ class CImageWriter
     CImageWriter( const SNode& root, const SOptions& options, const std::string& volumeId )
         : m_root( root ), m_options( options ), m_volumeId( volumeId ), m_ceData()
     {
+        for ( int t = 0; t < 2; ++t )
+            m_pathTableSize[ t ] = m_pathTableL[ t ] = m_pathTableM[ t ] = 0;
     }
 
     TBytes Write( void )
@@ -197,7 +199,16 @@ class CImageWriter
             dirs[ i ]->jolietDirSize = (UInt32) data.size();
         }
 
-        // then the places on the disc: system area, descriptors (primary, supplementary, terminator), directories, files
+        // the path tables: their sizes do not depend on where they end up either
+        const int tableCount = m_options.joliet ? 2 : 1;
+        for ( int t = 0; t < tableCount; ++t )
+        {
+            TBytes table;
+            BuildPathTable( dirs, parents, 1 == t, false, table );
+            m_pathTableSize[ t ] = (UInt32) table.size();
+        }
+
+        // then the places on the disc: system area, descriptors (primary, supplementary, terminator), directories, path tables, files
         UInt32 cursor = 16 + ( m_options.joliet ? 3 : 2 );
         for ( size_t i = 0; i < dirs.size(); ++i )
         {
@@ -211,6 +222,13 @@ class CImageWriter
                 dirs[ i ]->jolietExtent = cursor;
                 cursor += dirs[ i ]->jolietDirSize / SectorSize;
             }
+        }
+        for ( int t = 0; t < tableCount; ++t )
+        {
+            m_pathTableL[ t ] = cursor;
+            cursor += BlocksFor( m_pathTableSize[ t ] );
+            m_pathTableM[ t ] = cursor;
+            cursor += BlocksFor( m_pathTableSize[ t ] );
         }
         AssignFileExtents( m_root, cursor );
 
@@ -228,6 +246,15 @@ class CImageWriter
                 BuildDirectory( *dirs[ i ], *parents[ i ], i == 0, true, data, true );
                 memcpy( &image[ (size_t) dirs[ i ]->jolietExtent * SectorSize ], &data[ 0 ], data.size() );
             }
+        }
+        for ( int t = 0; t < tableCount; ++t )
+        {
+            TBytes table;
+            BuildPathTable( dirs, parents, 1 == t, false, table );
+            memcpy( &image[ (size_t) m_pathTableL[ t ] * SectorSize ], &table[ 0 ], table.size() );
+            table.clear();
+            BuildPathTable( dirs, parents, 1 == t, true, table );
+            memcpy( &image[ (size_t) m_pathTableM[ t ] * SectorSize ], &table[ 0 ], table.size() );
         }
         WriteFiles( m_root, image );
         for ( std::map< UInt32, TBytes >::const_iterator ce = m_ceData.begin(); ce != m_ceData.end(); ++ce )
@@ -324,6 +351,63 @@ class CImageWriter
         return su;
     }
 
+    /** The identifier of a directory in a path table */
+    std::string PathTableName( const SNode& dir, bool isRoot, bool joliet ) const
+    {
+        if ( isRoot )
+            return std::string( 1, '\0' );
+        return joliet ? ToUcs2Be( dir.longName ) : dir.isoName;
+    }
+
+    /**
+     *  A path table (ECMA-119 9.4): one record per directory, ordered by the level of the directory, then by the number of
+     *  its parent in the table, then by name. The type L table has its numbers little endian, the type M table big endian.
+     */
+    void BuildPathTable( const std::vector< SNode* >& dirs, const std::vector< SNode* >& parents, bool joliet, bool bigEndian, TBytes& out ) const
+    {
+        // the order of the table: the root, then every level in turn, the directories of a level grouped by their parent
+        std::vector< size_t > order;                // indices in dirs
+        std::vector< size_t > parentNumber;         // the 1 based place of the parent in the table, for every place in the table
+        order.push_back( 0 );
+        parentNumber.push_back( 1 );
+        size_t levelStart = 0;
+        while ( levelStart < order.size() )
+        {
+            const size_t levelEnd = order.size();
+            for ( size_t p = levelStart; p < levelEnd; ++p )
+            {
+                std::map< std::string, size_t > byName;
+                for ( size_t d = 1; d < dirs.size(); ++d )
+                    if ( parents[ d ] == dirs[ order[ p ] ] )
+                        byName[ PathTableName( *dirs[ d ], false, joliet ) ] = d;
+                for ( std::map< std::string, size_t >::const_iterator n = byName.begin(); n != byName.end(); ++n )
+                {
+                    order.push_back( (*n).second );
+                    parentNumber.push_back( p + 1 );
+                }
+            }
+            levelStart = levelEnd;
+        }
+
+        for ( size_t i = 0; i < order.size(); ++i )
+        {
+            const SNode& dir = *dirs[ order[ i ] ];
+            const std::string name = PathTableName( dir, 0 == i, joliet );
+            const UInt32 extent = joliet ? dir.jolietExtent : dir.isoExtent;
+            const UInt16 parent = (UInt16) parentNumber[ i ];
+
+            out.push_back( (UInt8) name.size() );
+            out.push_back( 0 );
+            for ( int b = 0; b < 4; ++b )
+                out.push_back( (UInt8) ( extent >> ( bigEndian ? 24 - 8 * b : 8 * b ) ) );
+            out.push_back( (UInt8) ( bigEndian ? parent >> 8 : parent & 0xFF ) );
+            out.push_back( (UInt8) ( bigEndian ? parent & 0xFF : parent >> 8 ) );
+            out.insert( out.end(), name.begin(), name.end() );
+            if ( name.size() % 2 )
+                out.push_back( 0 );
+        }
+    }
+
     void BuildDirectory( SNode& dir, SNode& parent, bool isRoot, bool joliet, TBytes& out, bool writing )
     {
         const TBytes none;
@@ -384,10 +468,32 @@ class CImageWriter
         {
             memcpy( &d[ 40 ], m_volumeId.data(), m_volumeId.size() > 32 ? 32 : m_volumeId.size() );
         }
+        // the fields that are not used are zero: the end of the volume identifier (8 bytes) and the 32 bytes after the volume size
+        // (Joliet puts the escape sequences in the latter)
+        for ( size_t i = 72; i < 80; ++i )
+            d[ i ] = 0;
+        if ( !joliet )
+        {
+            for ( size_t i = 88; i < 120; ++i )
+                d[ i ] = 0;
+        }
         Put32Both( d, 80, volumeSpaceBlocks );
+        // from the volume set size up to the volume set identifier (the numeric fields, the optional path tables and the
+        // root directory record) every byte is a number and not text: the space fill above is not valid there
+        for ( size_t i = 120; i < 190; ++i )
+            d[ i ] = 0;
         Put16Both( d, 120, 1 );
         Put16Both( d, 124, 1 );
         Put16Both( d, 128, (UInt16) SectorSize );
+
+        // the path tables of this tree of directories: the type L one little endian and the type M one big endian
+        const int table = joliet ? 1 : 0;
+        Put32Both( d, 132, m_pathTableSize[ table ] );
+        for ( int b = 0; b < 4; ++b )
+        {
+            d[ 140 + b ] = (UInt8) ( m_pathTableL[ table ] >> ( 8 * b ) );
+            d[ 148 + b ] = (UInt8) ( m_pathTableM[ table ] >> ( 24 - 8 * b ) );
+        }
         // the root directory record
         const size_t r = 156;
         d[ r ] = 34;
@@ -427,6 +533,9 @@ class CImageWriter
     SOptions m_options;
     std::string m_volumeId;
     std::map< UInt32, TBytes > m_ceData;
+    UInt32 m_pathTableSize[ 2 ];                    /**< of the tables of the plain tree (0) and of the Joliet tree (1) */
+    UInt32 m_pathTableL[ 2 ];                       /**< the blocks of the type L tables */
+    UInt32 m_pathTableM[ 2 ];                       /**< the blocks of the type M tables */
 };
 
 

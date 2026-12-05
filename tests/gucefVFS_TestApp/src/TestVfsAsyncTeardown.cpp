@@ -23,6 +23,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <stdexcept>
 
 #ifndef GUCEF_MT_H
@@ -99,6 +100,42 @@ struct STeardownState
 STeardownState* g_state = GUCEF_NULL;
 CRemoteTestEnv* g_env = GUCEF_NULL;
 
+/** The packs that are open in place when the process ends, and what was seen of them when the first plugin is unloaded */
+struct SPackTeardownState
+{
+    bool armed;
+    UInt32 pluginUnloadsSeen;           /**< the plugins that were unloaded while the VFS went */
+    UInt32 packsOpenAtFirstUnload;      /**< the packs that were still open when the first plugin started to unload */
+    SPackTeardownState( void ) : armed( false ), pluginUnloadsSeen( 0 ), packsOpenAtFirstUnload( 0 ) {}
+};
+
+SPackTeardownState g_packState;
+
+/** Looks at the packs of the VFS at the moment a plugin starts to unload: their archive types may be code of that plugin */
+class CPluginUnloadWatcher : public CORE::CObservingNotifier
+{
+    public:
+
+    CPluginUnloadWatcher( void ) : CORE::CObservingNotifier()
+    {
+        TEventCallback callback( this, &CPluginUnloadWatcher::OnPluginUnloadStarted );
+        SubscribeTo( &CORE::CCoreGlobal::Instance()->GetPluginControl(), CORE::CPluginControl::PluginUnloadStartedEvent, callback );
+    }
+
+    private:
+
+    typedef CORE::CTEventHandlerFunctor< CPluginUnloadWatcher > TEventCallback;
+
+    void OnPluginUnloadStarted( CORE::CNotifier* notifier, const CORE::CEvent& eventid, CORE::CICloneable* eventdata )
+    {
+        if ( !g_packState.armed )
+            return;
+        if ( 0 == g_packState.pluginUnloadsSeen )
+            g_packState.packsOpenAtFirstUnload = VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().GetOpenCount();
+        ++g_packState.pluginUnloadsSeen;
+    }
+};
+
 /** Called when the VFS unloads the test archive: by then it has waited for the calls that were under way, so no call is inside the place */
 void
 OnArchiveUnload( void )
@@ -135,7 +172,10 @@ CheckAfterVfsDestruction( void )
     if ( GUCEF_NULL == g_state )
         return;
 
+    // the packs that were open in place were closed before the first plugin went, and plugins did go
     bool good = g_state->unloadSeen && 0 == g_state->callsInDelayAtUnload;
+    if ( g_packState.armed && ( 0 == g_packState.pluginUnloadsSeen || 0 != g_packState.packsOpenAtFirstUnload ) )
+        good = false;
     for ( UInt32 i=0; i<RunningCalls; ++i )
     {
         const VFS::CVfsAsyncResult* result = g_state->results[ i ]->GetPointerAlways();
@@ -173,6 +213,57 @@ void
 PerformVfsAsyncTeardownTests( void )
 {
     GUCEF_TESTFW_SUITE_SCOPE( "VfsAsyncTeardown" );
+
+    GUCEF_TESTFW_TESTCASE( "The VFS goes with packs open in place, one inside another: they are closed, the inner before the outer, before the plugins that made their archive types are unloaded (the check at the end of the process ends it with status 3 and a marker file that says 'failed' when not, or the process crashes)" )
+    try
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), "gucefVFS_TestApp_PackTeardown" );
+        CORE::DeleteDir( dir, true );
+        REQUIRE( CORE::CreateDirs( dir ) );
+
+        // a tar inside a tar, made with the archive writer of the libarchive plugin
+        const CORE::CString innerPath = CORE::CombinePath( dir, "inner.tar" );
+        const CORE::CString outerPath = CORE::CombinePath( dir, "outer.tar" );
+        {
+            const char* text = "inside the inner tar";
+            CORE::CDynamicBuffer data;
+            data.Append( text, (UInt32) strlen( text ), true );
+            VFS::CVFS::TArchiveWriterPtr writer = vfs.CreateArchiveWriter( "tar" );
+            REQUIRE( !writer.IsNULL() );
+            CORE::CFileAccess output( innerPath, "wb" );
+            REQUIRE( output.IsValid() && writer->Open( output ) );
+            VFS::CArchiveWriterEntrySettings settings;
+            CORE::CDynamicBufferAccess access( data );
+            ASSERT_TRUE( writer->AddFile( "member.txt", access, settings ) );
+            ASSERT_TRUE( writer->Close() );
+        }
+        {
+            VFS::CVFS::TArchiveWriterPtr writer = vfs.CreateArchiveWriter( "tar" );
+            REQUIRE( !writer.IsNULL() );
+            CORE::CFileAccess output( outerPath, "wb" );
+            REQUIRE( output.IsValid() && writer->Open( output ) );
+            VFS::CArchiveWriterEntrySettings settings;
+            ASSERT_TRUE( writer->AddFileFromPath( "inner.tar", innerPath, settings ) );
+            ASSERT_TRUE( writer->Close() );
+        }
+
+        REQUIRE( vfs.AddRoot( dir, "packteardownroot", false, false, "/tdpk" ) );
+        CORE::CString folder;
+        REQUIRE( vfs.OpenSubArchive( "/tdpk/outer.tar", "teardown", CORE::CString::Empty, folder ).IsSuccess() );
+        REQUIRE( vfs.OpenSubArchive( "/tdpk/outer.tar/inner.tar", "teardown", CORE::CString::Empty, folder ).IsSuccess() );
+        ASSERT_TRUE( vfs.FileExists( "/tdpk/outer.tar/inner.tar/member.txt" ) );
+        ASSERT_TRUE( 2 == vfs.GetSubArchiveHost().GetOpenCount() );
+
+        // the leases and the packs stay: the process ends now. The watcher is never freed, the VFS goes with the process
+        GUCEF_NEW CPluginUnloadWatcher();
+        g_packState.armed = true;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "The VFS goes with calls under way: the process ends while four calls wait for a slow remote place; the VFS waits for them, and the check at the end of the process finds that no call was inside the place when the archive was unloaded and that each delivered its answer (it ends the process with status 3 and a marker file that says 'failed' when not)" )
     try

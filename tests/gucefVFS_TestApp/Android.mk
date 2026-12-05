@@ -55,7 +55,9 @@ LOCAL_SRC_FILES := \
   src/TestVfsMountLocking.cpp \
   src/TestVfsRemoteBlocks.cpp \
   src/TestVfsRemoteMounts.cpp \
+  src/TestVfsSubArchive.cpp \
   src/TestVfsThreadPolicy.cpp \
+  src/TestVpArchive.cpp \
   src/TestZipArchiveWriter.cpp \
   src/gucefVFS_TestApp.cpp
 

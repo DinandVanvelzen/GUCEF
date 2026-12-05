@@ -114,6 +114,26 @@ class GUCEF_VFS_PUBLIC_CPP CIVfsRemoteBackend
      */
     virtual void InvalidateMetadata( void );
     virtual void InvalidateMetadata( const CORE::CString& path );
+
+    /**
+     *  Opens the archive file at the path as a folder on the remote place (see CVFS::OpenSubArchive()), or adds the lease of this
+     *  client to it when it is open already. 'expectedRevision' is empty or the revision of the file the caller saw: another revision gives
+     *  FILESYSTEMACCESS_REMOTE_RESOURCE_CHANGED. On success 'entry' is the file as the place has it now, its subArchiveState says that it is open.
+     *  The place keeps one lease for this client: the layer above counts its own owners. The default answers
+     *  FILESYSTEMACCESS_NOT_SUPPORTED. Blocks like Stat().
+     */
+    virtual CVfsCallResult OpenSubArchive( const CORE::CString& path, const CORE::CString& expectedRevision, CVfsRemoteEntry& entry );
+
+    /** Gives up the lease of this client on the archive file; a success also when it held none. 'entry' is the file as the place has it now. The default answers FILESYSTEMACCESS_NOT_SUPPORTED */
+    virtual CVfsCallResult CloseSubArchive( const CORE::CString& path, CVfsRemoteEntry& entry );
+
+    /**
+     *  Gives up the lease of this client on the archive file without waiting for the answer: the request is sent and nothing that is sent
+     *  refers to the caller when the answer arrives. For the unload of a mount, where a remote place that does not answer must not hold the
+     *  caller up; the place releases the leases of a member when its link drops and when a pack idles. The default gives the lease up
+     *  with CloseSubArchive(), which waits, for a backend that has no call that does not.
+     */
+    virtual void CloseSubArchiveNoWait( const CORE::CString& path );
 };
 
 typedef CORE::CTSharedPtr< CIVfsRemoteBackend, MT::CMutex > CIVfsRemoteBackendPtr;

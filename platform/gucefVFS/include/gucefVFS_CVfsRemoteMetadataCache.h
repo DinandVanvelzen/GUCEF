@@ -94,6 +94,15 @@ class GUCEF_VFS_PUBLIC_CPP CVfsRemoteMetadataCache
     /** Keeps the listing of a directory; true when it is new or differs from the one held. The records of the entries in it go: the listing is the newer word */
     bool StoreListing( const CORE::CString& dirPath, const CVfsRemoteEntry::TVector& entries, bool dirExists );
 
+    /**
+     *  Replaces what is known of a path with the entry (the answer of a call that changed the state of the file): the record of the path and
+     *  its place in the listing of its parent, which stays as old as it is. Nothing is fetched and the listing is not dropped.
+     */
+    void ReplaceEntry( const CORE::CString& path, const CVfsRemoteEntry& entry );
+
+    /** Forgets the records and listings of everything below a path, and the listing of the path itself: what an archive file holds when it is open */
+    void InvalidateBelow( const CORE::CString& path );
+
     /** Forgets everything */
     void Clear( void );
 

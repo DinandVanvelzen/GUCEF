@@ -304,6 +304,68 @@ CVfsRemoteMetadataCache::StoreListing( const CORE::CString& dirPath, const CVfsR
 /*-------------------------------------------------------------------------*/
 
 void
+CVfsRemoteMetadataCache::ReplaceEntry( const CORE::CString& path, const CVfsRemoteEntry& entry )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+
+    const CORE::CString leaf = CVfsRemotePath::LeafOf( path );
+    SRecord& record = m_records[ path ];
+    record.entry = entry;
+    record.entry.name = leaf;
+    record.fetchedMs = NowMs();
+
+    // the place of the entry in the listing of its parent is patched in place: the listing keeps its age
+    if ( !path.IsNULLOrEmpty() )
+    {
+        TListingMap::iterator l = m_listings.find( CVfsRemotePath::ParentOf( path ) );
+        if ( l != m_listings.end() )
+        {
+            CVfsRemoteEntry::TVector& entries = l->second.entries;
+            for ( size_t i=0; i<entries.size(); ++i )
+            {
+                if ( entries[ i ].name == leaf )
+                {
+                    entries[ i ] = entry;
+                    entries[ i ].name = leaf;
+                    break;
+                }
+            }
+        }
+    }
+    EnforceBoundLocked();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsRemoteMetadataCache::InvalidateBelow( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+
+    const CORE::CString prefix = path + '/';
+    TRecordMap::iterator r = m_records.begin();
+    while ( r != m_records.end() )
+    {
+        if ( r->first.StartsWith( prefix ) )
+            m_records.erase( r++ );
+        else
+            ++r;
+    }
+    TListingMap::iterator l = m_listings.begin();
+    while ( l != m_listings.end() )
+    {
+        if ( l->first == path || l->first.StartsWith( prefix ) )
+            m_listings.erase( l++ );
+        else
+            ++l;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CVfsRemoteMetadataCache::Clear( void )
 {GUCEF_TRACE;
 

@@ -84,7 +84,7 @@ namespace VFS {
  *  What an asynchronous VFS call delivers. The caller gets the future of the call and a shared pointer to one of these:
  *  the call fills it in on its pool thread and ends the future afterwards, so the caller reads it once the future is
  *  ready (never while the call runs). Only the members of the kind of call that was made are set: the metadata call sets
- *  'exists', 'metaData' and 'digest', the listings 'names', the open call 'resource', the range read 'data', the fetches 'bytesDone'.
+ *  'exists', 'metaData' and 'digest', the listings 'names', the open call 'resource', the sub archive open call 'folderPath', the range read 'data', the fetches 'bytesDone'.
  *
  *  'result' is a success when the call did what was asked and the reason otherwise, in the terms of the file system
  *  access layer (the result of the remote mount that failed the call when there was one). A call that did not run at all
@@ -103,6 +103,7 @@ class GUCEF_VFS_PUBLIC_CPP CVfsAsyncResult
     TBasicVfsResourcePtr resource;              /**< the open call: the file opened for reading, usable on any thread */
     CORE::CDynamicBuffer data;                  /**< the range read: the bytes, as many as there were, not more than asked for */
     UInt64 bytesDone;                           /**< the range read: the bytes read; the fetches: the bytes that were added to what the cache held */
+    CORE::CString folderPath;                   /**< the sub archive open call: the folder the file was opened as, the path of the file with a trailing separator */
 
     /** Made as a call that has not run: result FILESYSTEMACCESS_CANCELLED, nothing else set */
     CVfsAsyncResult( void );

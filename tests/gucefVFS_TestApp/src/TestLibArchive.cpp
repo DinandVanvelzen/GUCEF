@@ -32,6 +32,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_ISOIMAGEWRITER_H
+#include "gucef_test_isoimagewriter.h"
+#define GUCEF_TEST_ISOIMAGEWRITER_H
+#endif /* GUCEF_TEST_ISOIMAGEWRITER_H ? */
+
 #include "TestArchiveUtils.h"
 #include "TestLibArchive.h"
 
@@ -324,6 +329,76 @@ WriteStoredZip64( const CORE::CString& path, GUCEF::vector< SStoredZipEntry >& e
            WriteAt( file, recordsAt, &tail[ 0 ], (UInt32) tail.size() ) && ( file.Close(), true );
 }
 
+/**
+ *  Builds a zip archive in memory out of stored entries. The entry at hiddenIndex has a local header and data but no entry
+ *  in the central directory, as left behind by a tool that updates an archive in place. A reader that seeks to the central
+ *  directory does not see that entry, a reader that goes over the local headers does: the listing tells which of the two read it.
+ */
+static void
+BuildStoredZipInMemory( GUCEF::vector< UInt8 >& zip, const GUCEF::vector< SStoredZipEntry >& entries, size_t hiddenIndex )
+{
+    GUCEF::vector< UInt32 > offsets;
+    GUCEF::vector< UInt32 > crcs;
+    for ( size_t e=0; e<entries.size(); ++e )
+    {
+        const SStoredZipEntry& entry = entries[ e ];
+        GUCEF::vector< UInt8 > data( (size_t) entry.size );
+        FillPattern( entry.seed, 0, &data[ 0 ], (UInt32) entry.size );
+        const UInt32 crc = ~Crc32Update( 0xFFFFFFFFU, &data[ 0 ], (UInt32) entry.size );
+        offsets.push_back( (UInt32) zip.size() );
+        crcs.push_back( crc );
+        PutLE( zip, 0x04034b50, 4 );
+        PutLE( zip, 10, 2 );
+        PutLE( zip, 0, 2 );
+        PutLE( zip, 0, 2 );
+        PutLE( zip, 0, 4 );
+        PutLE( zip, crc, 4 );
+        PutLE( zip, entry.size, 4 );
+        PutLE( zip, entry.size, 4 );
+        PutLE( zip, entry.name.Length(), 2 );
+        PutLE( zip, 0, 2 );
+        PutText( zip, entry.name );
+        zip.insert( zip.end(), data.begin(), data.end() );
+    }
+    const UInt32 directoryOffset = (UInt32) zip.size();
+    UInt32 directoryCount = 0;
+    for ( size_t e=0; e<entries.size(); ++e )
+    {
+        if ( e == hiddenIndex )
+            continue;
+        const SStoredZipEntry& entry = entries[ e ];
+        PutLE( zip, 0x02014b50, 4 );
+        PutLE( zip, 20, 2 );
+        PutLE( zip, 10, 2 );
+        PutLE( zip, 0, 2 );
+        PutLE( zip, 0, 2 );
+        PutLE( zip, 0, 4 );
+        PutLE( zip, crcs[ e ], 4 );
+        PutLE( zip, entry.size, 4 );
+        PutLE( zip, entry.size, 4 );
+        PutLE( zip, entry.name.Length(), 2 );
+        PutLE( zip, 0, 2 );
+        PutLE( zip, 0, 2 );
+        PutLE( zip, 0, 2 );
+        PutLE( zip, 0, 2 );
+        PutLE( zip, 0, 4 );
+        PutLE( zip, offsets[ e ], 4 );
+        PutText( zip, entry.name );
+        ++directoryCount;
+    }
+    const UInt32 directorySize = (UInt32) zip.size() - directoryOffset;
+    PutLE( zip, 0x06054b50, 4 );
+    PutLE( zip, 0, 2 );
+    PutLE( zip, 0, 2 );
+    PutLE( zip, directoryCount, 2 );
+    PutLE( zip, directoryCount, 2 );
+    PutLE( zip, directorySize, 4 );
+    PutLE( zip, directoryOffset, 4 );
+    PutLE( zip, 0, 2 );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Reads length bytes at the position of a file of the VFS and checks them against the pattern of the entry */
 static bool
 CheckVfsRange( VFS::CVFS& vfs, const CORE::CString& path, UInt32 seed, UInt64 position, UInt32 length, double* ms )
@@ -557,6 +632,125 @@ PerformLibArchiveTests( void )
                 ASSERT_TRUE( ReadVfsFile( vfs, "libarchive_gnutar/sub/a.txt", readBack ) );
                 ASSERT_TRUE( readBack.GetDataSize() == 15 && 0 == memcmp( readBack.GetConstBufferPtr(), "made by GNU tar", 15 ) );
                 ASSERT_TRUE( vfs.UnmountArchiveByName( "libarchive_gnutar" ) );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A disc image made by the test writer mounts and lists its files and directories, from a path and from a stream" )
+        try
+        {
+            ASSERT_TRUE( pluginLoaded );
+
+            // a disc image with Joliet names: libarchive has to accept the image as an ISO 9660 one for its entries to be seen
+            TESTFW::ISO::SNode root = TESTFW::ISO::Dir( "", "" );
+            root.children.push_back( TESTFW::ISO::File( "readme.txt", "README.TXT;1", "content of the readme" ) );
+            TESTFW::ISO::SNode sub = TESTFW::ISO::Dir( "sub", "SUB" );
+            sub.children.push_back( TESTFW::ISO::File( "inner.txt", "INNER.TXT;1", "content of the inner file" ) );
+            root.children.push_back( sub );
+            TESTFW::ISO::SOptions options;
+            options.joliet = true;
+            TESTFW::ISO::CImageWriter writer( root, options, "DISC" );
+            const TESTFW::ISO::TBytes image = writer.Write();
+            CORE::CDynamicBuffer imageBytes;
+            imageBytes.Append( &image[ 0 ], (UInt32) image.size(), true );
+            ASSERT_TRUE( imageBytes.WriteContentToFile( CORE::CombinePath( dir, "disc.iso" ), 0, true ) );
+
+            // by path: the type given is one of the plugin that does not have a plugin of its own, the format is detected from the content
+            ASSERT_TRUE( vfs.MountArchive( "libarchive_disc", "libarchivetemp/disc.iso", "cpio", "libarchive_disc", false, false ) );
+            VFS::CVFS::TStringVector files;
+            vfs.GetFileList( files, "libarchive_disc/", false, false, CORE::CString::EmptyStringSet );
+            ASSERT_TRUE( 1 == files.size() && "readme.txt" == files[ 0 ] );
+            VFS::CVFS::TStringVector dirs;
+            vfs.GetDirList( dirs, "libarchive_disc/", false, false, CORE::CString::EmptyStringSet );
+            ASSERT_TRUE( 1 == dirs.size() && "sub/" == dirs[ 0 ] );
+            files.clear();
+            vfs.GetFileList( files, "libarchive_disc/sub/", false, false, CORE::CString::EmptyStringSet );
+            ASSERT_TRUE( 1 == files.size() && "inner.txt" == files[ 0 ] );
+            CORE::CDynamicBuffer readBack;
+            ASSERT_TRUE( ReadVfsFile( vfs, "libarchive_disc/sub/inner.txt", readBack ) );
+            ASSERT_TRUE( 25 == readBack.GetDataSize() && 0 == memcmp( readBack.GetConstBufferPtr(), "content of the inner file", 25 ) );
+            ASSERT_TRUE( vfs.UnmountArchiveByName( "libarchive_disc" ) );
+
+            // by stream
+            VFS::CVFS::TArchivePtr archive = vfs.CreateArchive( "cpio" );
+            ASSERT_FALSE( archive.IsNULL() );
+            VFS::TBasicVfsResourcePtr resource( VFS::TVfsResourcePtr( GUCEF_NEW VFS::CVFSHandle( CORE::IOAccessPtr( GUCEF_NEW CORE::CDynamicBufferAccess( imageBytes ) ), "disc.iso", "disc.iso" ) ) );
+            if ( !archive.IsNULL() )
+            {
+                ASSERT_TRUE( archive->LoadArchive( "libarchive_disc_stream", resource, false ) );
+                files.clear();
+                archive->GetFileList( files, CORE::CString::Empty, CORE::CString::Empty, true, false, CORE::CString::EmptyStringSet, 1000 );
+                ASSERT_TRUE( 2 == files.size() );
+                dirs.clear();
+                archive->GetDirList( dirs, CORE::CString::Empty, CORE::CString::Empty, false, false, CORE::CString::EmptyStringSet, 1000 );
+                ASSERT_TRUE( 1 == dirs.size() && "sub/" == dirs[ 0 ] );
+                ASSERT_TRUE( archive->FileExists( "readme.txt" ) && archive->FileExists( "sub/inner.txt" ) && archive->DirExists( "sub" ) );
+                archive->UnloadArchive();
+            }
+            resource.Unlink();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A zip archive loaded from a stream through the libarchive type is read by the seekable zip reader, members in any order" )
+        try
+        {
+            ASSERT_TRUE( pluginLoaded );
+
+            // the member at index 1 is only in front of the central directory, not in it
+            GUCEF::vector< SStoredZipEntry > entries;
+            const UInt64 sizes[] = { 70000, 100, 200000, 5000 };
+            const char* names[] = { "a.bin", "stale.bin", "sub/c.bin", "d.bin" };
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                SStoredZipEntry entry;
+                entry.name = names[ i ];
+                entry.size = sizes[ i ];
+                entry.seed = 31 + i;
+                entries.push_back( entry );
+            }
+            GUCEF::vector< UInt8 > zip;
+            BuildStoredZipInMemory( zip, entries, 1 );
+            CORE::CDynamicBuffer zipBytes;
+            zipBytes.Append( &zip[ 0 ], (UInt32) zip.size(), true );
+
+            // the archive is created from the type name of the plugin, not from an extension: this is not the zip plugin
+            VFS::CVFS::TArchivePtr archive = vfs.CreateArchive( "mhpkg" );
+            ASSERT_FALSE( archive.IsNULL() );
+            if ( !archive.IsNULL() )
+            {
+                VFS::TBasicVfsResourcePtr resource( VFS::TVfsResourcePtr( GUCEF_NEW VFS::CVFSHandle( CORE::IOAccessPtr( GUCEF_NEW CORE::CDynamicBufferAccess( zipBytes ) ), "members.zip", "members.zip" ) ) );
+                ASSERT_TRUE( archive->LoadArchive( "libarchive_zipstream", resource, false ) );
+
+                VFS::CVFS::TStringVector files;
+                archive->GetFileList( files, CORE::CString::Empty, CORE::CString::Empty, true, false, CORE::CString::EmptyStringSet, 1000 );
+                ASSERT_TRUE( 3 == files.size() );
+                ASSERT_TRUE( archive->FileExists( "a.bin" ) && archive->FileExists( "sub/c.bin" ) && archive->FileExists( "d.bin" ) );
+                ASSERT_FALSE( archive->FileExists( "stale.bin" ) );
+
+                // the last member first, then the earlier ones, then the last again: every read goes backwards and forwards in the stream
+                const UInt32 order[] = { 3, 0, 2, 3, 2, 0 };
+                for ( UInt32 i=0; i<sizeof( order ) / sizeof( order[ 0 ] ); ++i )
+                {
+                    const SStoredZipEntry& entry = entries[ order[ i ] ];
+                    VFS::TBasicVfsResourcePtr member = archive->GetFile( entry.name, "rb", 0, false );
+                    ASSERT_FALSE( member.IsNULL() );
+                    if ( member.IsNULL() )
+                        continue;
+                    CORE::CDynamicBuffer content;
+                    ASSERT_TRUE( member->GetAccess()->GetSize() == entry.size );
+                    ASSERT_TRUE( content.Append( *member->GetAccess() ) == entry.size );
+                    ASSERT_TRUE( CheckPattern( entry.seed, 0, static_cast< const UInt8* >( content.GetConstBufferPtr() ), (UInt32) entry.size ) );
+                }
+                archive->UnloadArchive();
+                resource.Unlink();
             }
         }
         catch ( ... )

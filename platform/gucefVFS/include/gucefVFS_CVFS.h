@@ -119,6 +119,11 @@
 #define GUCEF_VFS_CREMOTEARCHIVEEVENTS_H
 #endif /* GUCEF_VFS_CREMOTEARCHIVEEVENTS_H ? */
 
+#ifndef GUCEF_VFS_CVFSSUBARCHIVEHOST_H
+#include "gucefVFS_CVfsSubArchiveHost.h"
+#define GUCEF_VFS_CVFSSUBARCHIVEHOST_H
+#endif /* GUCEF_VFS_CVFSSUBARCHIVEHOST_H ? */
+
 #ifndef GUCEF_VFS_CVFSLASTRESULTS_H
 #include "gucefVFS_CVfsLastResults.h"
 #define GUCEF_VFS_CVFSLASTRESULTS_H
@@ -316,6 +321,14 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
     bool UnsealPrefix( const CString& prefix );
 
     void UnmountAllArchives( void );
+
+    /**
+     *  Gets the VFS ready to go: the asynchronous calls that are under way are waited for and no new one starts, then every
+     *  archive is unmounted, the ones that were opened as folders first and the one inside a pack before the pack.
+     *  Whoever unloads the plugins that made archive types has to call this first: an archive that is still mounted when the code
+     *  of its type is gone cannot be unloaded any more. The destructor calls it too, a second call has nothing left to do.
+     */
+    void PrepareForShutdown( void );
                   
     void RegisterArchiveFactory( const CString& archiveType      ,
                                  TArchiveFactory& archiveFactory );
@@ -738,6 +751,12 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
     CString GetLastMountFailureReason( void ) const;
 
     /**
+     *  What the archive type said when it failed to load in the latest refused mount, empty when the mount was refused for
+     *  another reason or the archive type gave none. The same rules as GetLastMountFailureReason() apply.
+     */
+    CString GetLastMountFailureDetail( void ) const;
+
+    /**
      *  The mounts that are loading their archive right now. An archive is loaded outside of the lock of the VFS (a
      *  remote archive can take long) and is published under the lock once it has loaded; until then it is not mounted
      *  and not found by anything: this tells there is one on its way.
@@ -1020,6 +1039,60 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
     /** The statistics of the first remote mount that covers the path; false when there is none */
     bool GetRemoteStatistics( const CString& vfsPath, CVfsRemoteStatistics& statistics ) const;
 
+    /*
+     *  Opening an archive file as a folder in place. While open, the file "a/b.zip" stays a file and the folder "a/b.zip/"
+     *  holds the content of the archive; both are listed, the file once and the folder as the twin of it. The calls work for
+     *  files of local mounts and, through the CIRemoteArchive of the mount, for files of remote ones.
+     */
+
+    /** Whether the file is a plain file, an archive that can be opened or an archive that is open. Never mounts anything */
+    CVfsCallResult GetSubArchiveState( const CString& filePath, CORE::TSubArchiveState& state ) const;
+
+    /**
+     *  Opens the archive file as a folder, or adds a lease to it when it is open already (see CVfsSubArchiveHost::Open()).
+     *  'folderPath' is the folder on success. The calling thread does the work and waits. A thread whose rule for a miss does not
+     *  let it wait (CVfsThreadPolicy) mounts nothing: a pack that is open as its file is now gets the lease at once, else the
+     *  answer is NOT_YET_AVAILABLE and with MISSACTION_FAIL_AND_FETCH the open, lease included, runs on the pool, followed by
+     *  an arrival or failure event of the folder.
+     */
+    CVfsCallResult OpenSubArchive( const CString& filePath, const CString& leaseOwner, const CString& expectedRevision, CString& folderPath );
+
+    /** Removes the lease of the owner; the archive closes when it is idle for a while or its place is needed */
+    CVfsCallResult CloseSubArchive( const CString& filePath, const CString& leaseOwner );
+
+    /** OpenSubArchive() as a task of the pool of the remote operations: 'folderPath' of the result */
+    CORE::CFutureResult OpenSubArchiveAsync( const CString& filePath, const CString& leaseOwner, const CString& expectedRevision, CVfsAsyncResultPtr& result );
+
+    /*
+     *  Opening on demand: a path that passes through a file an archive type claims ("a/b.zip/c.txt", "a/b.zip/", at any depth)
+     *  is a path like any other. The calls that read open the archives on the way when they are not open: FileExists(),
+     *  DirExists(), the metadata, size, time, digest and hash of a file, GetFile() and GetFileAs() for reading, the listing
+     *  of a directory at or below "a/b.zip/" and the asynchronous forms. "a/b.zip" without a separator at the end is the file
+     *  and opens nothing, a listing of a folder above it does not look into it, the sub archive state is answered without
+     *  opening and nothing that writes, deletes or moves opens. No lease is taken (CVfsSubArchiveHost::OpenOnDemand()). A
+     *  thread whose rule for a miss does not let it wait (CVfsThreadPolicy) is answered NOT_YET_AVAILABLE; with
+     *  MISSACTION_FAIL_AND_FETCH the archive is opened on the pool of the remote operations and an arrival or failure event of
+     *  CRemoteArchiveEvents follows. Remote archives open their own.
+     */
+
+    /**
+     *  Opens the archives the path passes through, as a call that reads it would, ahead of that call, and counts them for
+     *  'onBehalfOf' against the limit per owner. FILESYSTEMACCESS_NOT_SUPPORTED when nothing is opened on demand
+     */
+    CVfsCallResult OpenSubArchivesOnPath( const CString& path, const CString& onBehalfOf );
+
+    /** Stops counting archives for the party */
+    void ReleaseSubArchivesOnPath( const CString& onBehalfOf );
+
+    /** CloseSubArchive() as a task of the pool of the remote operations: the closing of a remote archive waits for the remote place, which a thread that must not wait cannot do */
+    CORE::CFutureResult CloseSubArchiveAsync( const CString& filePath, const CString& leaseOwner, CVfsAsyncResultPtr& result );
+
+    /** The revision of a file as the sub archive calls use it (size and modification time); false when the file is not there */
+    bool GetSubArchiveRevision( const CString& filePath, CString& revision ) const;
+
+    /** The settings and the housekeeping of the sub archives */
+    CVfsSubArchiveHost& GetSubArchiveHost( void );
+
     CORE::CDateTime GetFileModificationTime( const CString& filename ) const;
 
     bool GetFileMetaData( const CString& filename           ,
@@ -1134,6 +1207,8 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
     private:
     friend class CVfsGlobal;
     friend class CVfsAsyncVfsCall;
+    friend class CVfsSubArchiveHost;
+    friend class CVfsFileSystemAccess;
 
     CVFS( void );
 
@@ -1183,9 +1258,10 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
     typedef CORE::CTEventHandlerFunctor< CVFS >          TEventCallback;
 
     /**
-     *  The scope of one call of an archive in a loop over mount links. For the synchronous calls ('lockPerCall' false) the caller holds
-     *  the lock and the scope does nothing. For the asynchronous calls it takes the reader lock, finds out whether the mount
-     *  is still there and lets go of the lock again when the archive is remote (the call is then made without it) or the mount is gone.
+     *  The scope of one call of an archive in a loop over mount links, for the synchronous and the asynchronous calls alike: the loop
+     *  runs on links from SnapshotMounts() and holds no lock. With 'lockPerCall' the scope takes the reader lock, finds out whether
+     *  the mount is still there and lets go of the lock again when the archive is remote (the call is then made without it, a mount
+     *  or an unmount does not wait for a remote place) or the mount is gone. Without it the caller holds the lock and the scope does nothing.
      */
     class GUCEF_VFS_PRIVATE_CPP CArchiveCallScope
     {
@@ -1217,8 +1293,8 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
     void SnapshotMounts( const CString& path, bool mustBeWritable, TConstMountLinkVector& mountLinks ) const;
 
     /*
-     *  The loops over the mount links of the read calls, shared by the synchronous calls (the caller holds the lock,
-     *  'lockPerCall' false) and the asynchronous ones (no lock held, the calls of the archives take it as CArchiveCallScope says)
+     *  The loops over the mount links of the read calls, shared by the synchronous and the asynchronous calls (no lock held,
+     *  the calls of the archives take it as CArchiveCallScope says)
      */
     TBasicVfsResourcePtr OpenFromMounts( const TConstMountLinkVector& mountLinks ,
                                          const CString& filepath                ,
@@ -1270,6 +1346,76 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
 
     /** records why a mount was refused, or clears the reason when there is none */
     void SetMountFailureReason( const CString& reason );
+
+    /** records why a mount was refused and what the archive type said when it failed to load */
+    void SetMountFailureReason( const CString& reason, const CString& detail );
+
+    /** The first mount that has the file, as the sub archive host needs it; without 'askRemoteArchives' the search ends at a remote mount, which is only named */
+    void ResolveSubArchiveHolder( const CString& filePath, CVfsSubArchiveHost::CHolder& holder, TArchivePtr& archive, bool askRemoteArchives = true ) const;
+
+    /* the lookups that open nothing on demand, for the sub archive host and for the calls that write */
+    bool FileExistsAsMounted( const CString& file ) const;
+    bool DirExistsAsMounted( const CString& dirPath ) const;
+    bool GetFileMetaDataAsMounted( const CString& file, CORE::CResourceMetaData& metaData ) const;
+    TBasicVfsResourcePtr GetFileAsMounted( const CString& file ) const;
+
+    bool FileExistsInMounts( const CString& filePath ) const;
+    bool DirExistsInMounts( const CString& dirPath, bool contentNamed ) const;
+
+    /* the calls that read, with the opening of archives on the way */
+    bool GetFileMetaDataWithDemand( const CString& filePath, CORE::CResourceMetaData& metaData, CVfsDigest* digest ) const;
+    TBasicVfsResourcePtr OpenWithDemand( const CString& filePath, const CString& file, const char* mode, bool overwrite ) const;
+    bool ListWithDemand( const CString& location, TStringVector& outputList, bool directories, bool recursive,
+                         bool includePathInFilename, const CString::StringSet& nameFilters, UInt32 maxListEntries ) const;
+
+    /**
+     *  Opens the archives the path passes through. 'passedPath' is conformed; every name of it that a separator follows is passed
+     *  through. False when that failed, with the reason as the last result; true also when there was nothing to do. 'pin' holds
+     *  the innermost pack
+     */
+    bool OpenBeforeFileCall( const CString& passedPath, CVfsSubArchivePin& pin ) const;
+
+    /** OpenBeforeFileCall() after a lookup found nothing: true when it is worth repeating, as packs were mounted since 'serialBefore' */
+    bool OpenOnTheWay( const CString& passedPath, UInt32 serialBefore, CVfsSubArchivePin& pin ) const;
+
+    /** The walk along the names of the path; without 'mayWait' the rule of the calling thread for a miss applies */
+    CVfsCallResult WalkSubArchivePath( const CString& path, const CString& onBehalfOf, bool isListing, bool mayWait, CVfsSubArchivePin& pin ) const;
+
+    CVfsCallResult QueueOnDemandOpen( const CString& path, bool isListing, bool fetch );
+
+    /** An explicit open for a thread that must not wait: answered NOT_YET_AVAILABLE, with 'fetch' the open runs on the pool and an event of the folder follows */
+    CVfsCallResult QueueSubArchiveOpen( const CString& path, const CString& leaseOwner, const CString& expectedRevision, bool fetch );
+
+    /** Raises the event of an explicit open that ran on the pool for a thread that did not wait */
+    void NoteQueuedOpenEnded( const CString& path, const CString& leaseOwner, const CVfsCallResult& result );
+
+    /** Has a pool task mount a changed pack again, for the sub archive host; false when it could not be queued */
+    bool QueueSubArchiveRemount( const CString& filePath );
+
+    /** The work of that pool task, with the event of the folder of the pack after it */
+    void RemountSubArchive( const CString& filePath );
+
+    /** Raises the event of an on demand open that ran on the pool */
+    void NoteOnDemandOpenEnded( const CString& path, bool isListing, const CVfsCallResult& result );
+
+    /** A resource of a file of a pack gets an access that holds the pack; false when the pack is being closed */
+    bool HoldPackOfResource( const TArchivePtr& archive, TBasicVfsResourcePtr& resource ) const;
+
+    bool HoldsVfsLock( void ) const;
+
+    /** Whether an archive type claims files of the name; allocates nothing once the claimed endings are listed */
+    bool NamesAnArchive( const char* name, UInt32 bytes ) const;
+
+    /** Whether something is mounted at the folder given by the first 'bytes' bytes of the path */
+    bool IsMountPathOf( const CString& path, UInt32 bytes ) const;
+
+    static bool PassesThroughDottedName( const CString& conformedPath );
+
+    static bool NamesContent( const CString& path );
+
+    static bool IsReadOnlyMode( const char* mode, bool overwrite );
+
+    static void LeaveContentUnnamedOnRemotes( const TConstMountLinkVector& mountLinks );
 
     /** The archive that is mounted with the name; NULL when there is none */
     TArchivePtr GetArchiveByMountName( const CString& archiveName ) const;
@@ -1331,8 +1477,16 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
     mutable MT::CMutex m_sealedLock;                  /**< guards the sealed prefixes and nothing else, so it never waits for another lock */
     mutable MT::CMutex m_mountFailureLock;            /**< guards the reason of the latest refused mount and nothing else */
     CString m_lastMountFailureReason;
+    CString m_lastMountFailureDetail;
+    CVfsSubArchiveHost* m_subArchiveHost;             /**< opens files as folders; owned, unmounts its archives before the others */
     MT::CTAtomic< UInt32 > m_pendingMountCount;       /**< the mounts that are loading their archive, outside of m_rwdataLock */
     CORE::CString::StringMap m_sealedPrefixes;        /**< sealed prefix key to the archive type that may be mounted there */
+    MT::CTAtomic< UInt32 > m_archiveTypesGeneration;  /**< changes with the archive types and their extensions */
+    mutable MT::CMutex m_archiveNamesLock;            /**< guards the claimed endings */
+    mutable CString::StringVector m_archiveNames;     /**< the endings of file names an archive type claims, lower case */
+    mutable UInt32 m_archiveNamesGeneration;
+    MT::CMutex m_pendingDemandLock;
+    CString::StringSet m_pendingDemandOpens;          /**< the on demand opens that wait for or run on the pool */
 };
 
 /*-------------------------------------------------------------------------//

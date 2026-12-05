@@ -84,6 +84,15 @@ class GUCEF_VFS_PUBLIC_CPP CVfsFileSystemAccess : public CORE::IFileSystemAccess
 
     virtual CORE::CString GetRootPath( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  Whether a listing shows the folder of an archive file that is open (its twin) as an entry of its own beside the file, as
+     *  it does by default. A user interface that lets the file stand for its folder lists the file only: a folder and a file of one
+     *  name in a listing are never anything else than the two sides of an archive file.
+     */
+    void SetListsSubArchiveTwins( bool listTwins );
+
+    bool GetListsSubArchiveTwins( void ) const;
+
     virtual bool IsWriteable( const CORE::CString& path ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual CORE::TFileSystemAccessResult TryCreateDirectory( const CORE::CString& path, bool createParents ) GUCEF_VIRTUAL_OVERRIDE;
@@ -114,6 +123,24 @@ class GUCEF_VFS_PUBLIC_CPP CVfsFileSystemAccess : public CORE::IFileSystemAccess
 
     virtual CORE::TFileSystemAccessResult TryResolveSpecialDir( CORE::TSpecialDirs specialDir, CORE::CString& path ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  Files that an archive type claims can be opened as folders in place (CVFS::OpenSubArchive()): the file stays what it is
+     *  and the folder with the same name and a trailing separator is its twin while it is open. A path without a trailing
+     *  separator is the file; the twin is told by the separator in the listing of the directory and in these calls.
+     */
+    virtual CORE::TFileSystemAccessResult TryGetSubArchiveState( const CORE::CString& filePath, CORE::TSubArchiveState& state ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual CORE::TFileSystemAccessResult TryOpenSubArchive( const CORE::CString& filePath        ,
+                                                             const CORE::CString& leaseOwner      ,
+                                                             const CORE::CString& expectedRevision,
+                                                             CORE::CString& folderPath            ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual CORE::TFileSystemAccessResult TryCloseSubArchive( const CORE::CString& filePath, const CORE::CString& leaseOwner ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual CORE::TFileSystemAccessResult TryOpenSubArchivesOnPath( const CORE::CString& path, const CORE::CString& onBehalfOf ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual CORE::TFileSystemAccessResult TryReleaseSubArchivesOnPath( const CORE::CString& onBehalfOf ) GUCEF_VIRTUAL_OVERRIDE;
+
     /** A VFS path as this class gives them: '/' separators, a '/' first, none at the end (except for the root "/") */
     static CORE::CString ConformPath( const CORE::CString& path );
 
@@ -126,6 +153,24 @@ class GUCEF_VFS_PUBLIC_CPP CVfsFileSystemAccess : public CORE::IFileSystemAccess
     bool IsDirectory( const CORE::CString& conformedPath ) const;
 
     /**
+     *  Whether a path, as the caller wrote it, is a directory. The path of an archive file that is open as a folder is the file
+     *  unless it has a trailing separator, which is the folder of the twin.
+     */
+    bool IsDirectoryPath( const CORE::CString& path, const CORE::CString& conformedPath ) const;
+
+    /**
+     *  IsDirectory() for a call that reads: the archives on the way to the path are opened on demand, the one the path names
+     *  too when the caller wrote it with a trailing separator.
+     */
+    bool IsDirectoryOpening( const CORE::CString& path, const CORE::CString& conformedPath ) const;
+
+    /** Whether mount points lie below the path, which makes it a directory */
+    bool HoldsMountPoints( const CORE::CString& conformedPath ) const;
+
+    /** Whether the last call of the VFS on this thread failed in a way that is not just absence: an archive on the way did not open */
+    bool TryGetPassingFailure( const CORE::CString& path, CORE::TFileSystemAccessResult& failure ) const;
+
+    /**
      *  What the call that just failed on this thread was told by a remote mount, when that is not a final answer: the data is
      *  not here yet or the place cannot be reached (FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, FILESYSTEMACCESS_REMOTE_CONNECTION_PENDING,
      *  FILESYSTEMACCESS_REMOTE_CAPLIMIT_RETRY_LATER). The failure that the answers of the VFS add up to otherwise.
@@ -136,6 +181,7 @@ class GUCEF_VFS_PUBLIC_CPP CVfsFileSystemAccess : public CORE::IFileSystemAccess
 
     CVFS* m_vfs;
     CORE::CString m_displayName;
+    bool m_listTwins;
     CORE::CString m_rootPath;
 };
 

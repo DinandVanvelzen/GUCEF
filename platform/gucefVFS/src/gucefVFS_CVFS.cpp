@@ -134,6 +134,16 @@
 #ifndef GUCEF_VFS_CVFSASYNCCALLTASKCONSUMER_H
 #include "gucefVFS_CVfsAsyncCallTaskConsumer.h"
 #define GUCEF_VFS_CVFSASYNCCALLTASKCONSUMER_H
+
+#ifndef GUCEF_VFS_CVFSSUBARCHIVEIOACCESS_H
+#include "gucefVFS_CVfsSubArchiveIOAccess.h"
+#define GUCEF_VFS_CVFSSUBARCHIVEIOACCESS_H
+#endif /* GUCEF_VFS_CVFSSUBARCHIVEIOACCESS_H ? */
+
+#ifndef GUCEF_VFS_CREMOTEARCHIVEEVENTS_H
+#include "gucefVFS_CRemoteArchiveEvents.h"
+#define GUCEF_VFS_CREMOTEARCHIVEEVENTS_H
+#endif /* GUCEF_VFS_CREMOTEARCHIVEEVENTS_H ? */
 #endif /* GUCEF_VFS_CVFSASYNCCALLTASKCONSUMER_H ? */
 
 #include "gucefVFS_CVFS.h"           /* definition of the file implemented here */
@@ -243,7 +253,14 @@ CVFS::CVFS( void )
     , m_remoteOpsThreadPool( CVfsFetchScheduler::DefaultThreadPoolName )
     , m_maxAsyncReadBytes( 67108864 )
     , m_rwdataLock( true )
+    , m_subArchiveHost( GUCEF_NEW CVfsSubArchiveHost( *this ) )
     , m_pendingMountCount( 0 )
+    , m_archiveTypesGeneration( 1 )
+    , m_archiveNamesLock()
+    , m_archiveNames()
+    , m_archiveNamesGeneration( 0 )
+    , m_pendingDemandLock()
+    , m_pendingDemandOpens()
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -256,6 +273,23 @@ CVFS::CVFS( void )
 CVFS::~CVFS()
 {GUCEF_TRACE;
 
+    PrepareForShutdown();
+
+    MT::CScopeWriterLock lock( m_rwdataLock );
+
+    UnmountAllArchives();
+    GUCEF_DELETE m_subArchiveHost;
+    m_subArchiveHost = GUCEF_NULL;
+    UnregisterAllArchiveFactories();
+    SignalUpcomingDestruction();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFS::PrepareForShutdown( void )
+{GUCEF_TRACE;
+
     // the asynchronous calls that are under way are told to stop and waited for, before anything they use goes: those that
     // are still queued find the door shut and do not touch the VFS
     if ( !m_asyncGate->CloseAndWait( 30000 ) )
@@ -263,11 +297,8 @@ CVFS::~CVFS()
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS: " << m_asyncGate->GetInside() << " asynchronous call(s) did not return within the time the VFS waits for them at shutdown" );
     }
 
-    MT::CScopeWriterLock lock( m_rwdataLock );
-
+    // the archives that were opened as folders go first, without the lock: they take it themselves
     UnmountAllArchives();
-    UnregisterAllArchiveFactories();
-    SignalUpcomingDestruction();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -301,6 +332,10 @@ void
 CVFS::UnmountAllArchives( void )
 {GUCEF_TRACE;
 
+    // the archives that were opened as folders are unmounted before the archives that hold them
+    if ( GUCEF_NULL != m_subArchiveHost )
+        m_subArchiveHost->UnmountAll();
+
     MT::CScopeWriterLock lock( m_rwdataLock );
 
     // the newest first: an archive can be mounted from a file of an archive mounted before it, and keeps that file
@@ -326,6 +361,7 @@ CVFS::UnregisterAllArchiveFactories( void )
 
     MT::CScopeWriterLock lock( m_rwdataLock );
     m_abstractArchiveFactory.UnregisterAllConcreteFactories();
+    m_archiveTypesGeneration.FetchAdd( 1 );
     m_abstractArchiveWriterFactory.UnregisterAllConcreteFactories();
 }
 
@@ -492,6 +528,13 @@ CVFS::OnPumpedNotify( CORE::CNotifier* notifier    ,
                       const CORE::CEvent& eventid  ,
                       CORE::CICloneable* eventdata )
 {GUCEF_TRACE;
+
+    if ( static_cast< CORE::CNotifier* >( this ) == notifier && CRemoteArchiveEvents::IsRemoteArchiveEvent( eventid ) )
+    {
+        // of an on demand open of the VFS itself: the path is a VFS path already
+        NotifyObservers( eventid, eventdata );
+        return;
+    }
 
     if ( CAsyncVfsOperation::AsyncVfsOperationCompletedEvent == eventid )
     {
@@ -727,11 +770,9 @@ CVFS::DeleteFile( const CString& filePath, bool okIfItDoesNotExist )
 
     CString path = ConformVfsFilePath( filePath );
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( path, false, mountLinks );
 
     // Search for a file match and attempt to delete if a match exists
     TConstMountLinkVector::iterator i = mountLinks.begin();
@@ -739,9 +780,10 @@ CVFS::DeleteFile( const CString& filePath, bool okIfItDoesNotExist )
     {
         TConstMountLinkPtr& mountLink = (*i);
         TArchivePtr archive = mountLink->mountEntry->archive;
-        if ( archive->FileExists( mountLink->remainder ) )
         {
-            return archive->DeleteFile( mountLink->remainder );
+            CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+            if ( scope.IsMounted() && archive->FileExists( mountLink->remainder ) )
+                return archive->DeleteFile( mountLink->remainder );
         }
         ++i;
     }
@@ -767,13 +809,15 @@ CVFS::MoveFile( const CString& oldFilePath ,
         return true;
     }
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
-    // Get lists of all eligable mounts
+    // Get lists of all eligable mounts, both from the same state of the mounts. The calls of the archives are made without the lock
+    // when they are remote: a mount or an unmount does not wait for them
     TConstMountLinkVector oldPathMountLinks;
-    GetEligableMounts( oldPath, false, oldPathMountLinks );
     TConstMountLinkVector newPathMountLinks;
-    GetEligableMounts( newPath, true, newPathMountLinks );
+    {
+        MT::CScopeReaderLock lock( m_rwdataLock );
+        GetEligableMounts( oldPath, false, oldPathMountLinks );
+        GetEligableMounts( newPath, true, newPathMountLinks );
+    }
 
     TConstMountLinkVector::iterator i = oldPathMountLinks.begin();
     while ( i != oldPathMountLinks.end() )
@@ -788,9 +832,14 @@ CVFS::MoveFile( const CString& oldFilePath ,
                 // Found a match where both old and new path are available via the same archive
                 // this takes priority over any cross-archive logical 'moves'
                 TArchivePtr archive = newMountLink->mountEntry->archive;
-                if ( archive->MoveFile( oldMountLink->remainder ,
-                                        newMountLink->remainder ,
-                                        overwrite               ) )
+                bool moved = false;
+                {
+                    CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+                    moved = scope.IsMounted() && archive->MoveFile( oldMountLink->remainder ,
+                                                                    newMountLink->remainder ,
+                                                                    overwrite               );
+                }
+                if ( moved )
                 {
                     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MoveFile: File moved from \"" +
                         oldFilePath + "\" to \"" + newFilePath + "\" with overwrite=" + CORE::ToString( overwrite ) +
@@ -813,6 +862,10 @@ CVFS::MoveFile( const CString& oldFilePath ,
     // perform a logical move which is a copy followed by a delete
 
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MoveFile: Unable to resolve using same-archive MoveFile operation, falling back to Copy/Delete" );
+
+    // a move opens no archive: a file that is not there as things are mounted is not copied to be deleted afterwards
+    if ( PassesThroughDottedName( oldPath ) && !FileExistsAsMounted( oldPath ) )
+        return false;
 
     if ( CopyFile( oldFilePath ,
                    newFilePath ,
@@ -846,12 +899,13 @@ CVFS::MoveFileAtomically( const CString& oldFilePath ,
     if ( oldPath == newPath )
         return true;
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     TConstMountLinkVector oldPathMountLinks;
-    GetEligableMounts( oldPath, false, oldPathMountLinks );
     TConstMountLinkVector newPathMountLinks;
-    GetEligableMounts( newPath, true, newPathMountLinks );
+    {
+        MT::CScopeReaderLock lock( m_rwdataLock );
+        GetEligableMounts( oldPath, false, oldPathMountLinks );
+        GetEligableMounts( newPath, true, newPathMountLinks );
+    }
 
     // only within one archive, the first mount that holds both paths and has the file: never a copy
     TConstMountLinkVector::iterator i = oldPathMountLinks.begin();
@@ -859,7 +913,8 @@ CVFS::MoveFileAtomically( const CString& oldFilePath ,
     {
         TConstMountLinkPtr& oldMountLink = (*i);
         TArchivePtr archive = oldMountLink->mountEntry->archive;
-        if ( archive->FileExists( oldMountLink->remainder ) )
+        CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+        if ( scope.IsMounted() && archive->FileExists( oldMountLink->remainder ) )
         {
             TConstMountLinkVector::iterator n = newPathMountLinks.begin();
             while ( n != newPathMountLinks.end() )
@@ -893,10 +948,8 @@ CVFS::StoreAsFileAtomically( const CORE::CString& filepath    ,
     if ( path.IsNULLOrEmpty() )
         return false;
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, true, mountLinks );
+    SnapshotMounts( path, true, mountLinks );
 
     // the first writeable archive that takes it, as StoreAsFile() does
     TConstMountLinkVector::iterator i = mountLinks.begin();
@@ -904,7 +957,12 @@ CVFS::StoreAsFileAtomically( const CORE::CString& filepath    ,
     {
         TConstMountLinkPtr& mountLink = (*i);
         TArchivePtr archive = mountLink->mountEntry->archive;
-        if ( archive->StoreAsFileAtomically( mountLink->remainder, data, overwrite ) )
+        bool stored = false;
+        {
+            CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+            stored = scope.IsMounted() && archive->StoreAsFileAtomically( mountLink->remainder, data, overwrite );
+        }
+        if ( stored )
         {
             GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "VFS:StoreAsFileAtomically: Stored " << data.GetDataSize() << " bytes as \"" << filepath <<
                 "\" in archive \"" << archive->GetArchiveName() << "\"" );
@@ -991,10 +1049,8 @@ CVFS::GetNativePath( const CString& vfsPath ,
     const char lastChar = vfsPath[ vfsPath.Length()-1 ];
     const CString location = ( '/' == lastChar || '\\' == lastChar ) ? ConformVfsDirPath( vfsPath ) : ConformVfsFilePath( vfsPath );
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( location, forWriting, mountLinks );
+    SnapshotMounts( location, forWriting, mountLinks );
 
     // what is there wins, otherwise the first mount that is a directory of the native file system
     CString firstCandidate;
@@ -1003,7 +1059,8 @@ CVFS::GetNativePath( const CString& vfsPath ,
     {
         TConstMountLinkPtr& mountLink = (*i);
         CString candidate;
-        if ( mountLink->mountEntry->archive->GetNativePath( mountLink->remainder, candidate ) )
+        CArchiveCallScope scope( *this, *mountLink->mountEntry->archive.GetPointerAlways(), true );
+        if ( scope.IsMounted() && mountLink->mountEntry->archive->GetNativePath( mountLink->remainder, candidate ) )
         {
             if ( forWriting || mountLink->mountEntry->archive->FileExists( mountLink->remainder ) || mountLink->mountEntry->archive->DirExists( mountLink->remainder ) )
             {
@@ -1058,6 +1115,28 @@ CVFS::SetMountFailureReason( const CString& reason )
 
     MT::CScopeMutex lock( m_mountFailureLock );
     m_lastMountFailureReason = reason;
+    m_lastMountFailureDetail.Clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFS::SetMountFailureReason( const CString& reason, const CString& detail )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_mountFailureLock );
+    m_lastMountFailureReason = reason;
+    m_lastMountFailureDetail = detail;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CVFS::GetLastMountFailureDetail( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_mountFailureLock );
+    return m_lastMountFailureDetail;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1134,10 +1213,8 @@ CVFS::CreateDir( const CString& dirPath )
 
     CString path = ConformVfsDirPath( dirPath );
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, true, mountLinks );
+    SnapshotMounts( path, true, mountLinks );
     TConstMountLinkVector::iterator i = mountLinks.begin();
     while ( i != mountLinks.end() )
     {
@@ -1146,7 +1223,8 @@ CVFS::CreateDir( const CString& dirPath )
         if ( remainder.IsNULLOrEmpty() )
             return true;    // the mount point itself
         TArchivePtr archive = mountLink->mountEntry->archive;
-        if ( archive->DirExists( remainder ) || archive->CreateDir( remainder ) )
+        CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+        if ( scope.IsMounted() && ( archive->DirExists( remainder ) || archive->CreateDir( remainder ) ) )
             return true;
         ++i;
     }
@@ -1162,17 +1240,16 @@ CVFS::DeleteDir( const CString& dirPath, bool deleteContents )
 
     CString path = ConformVfsDirPath( dirPath );
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, true, mountLinks );
+    SnapshotMounts( path, true, mountLinks );
     TConstMountLinkVector::iterator i = mountLinks.begin();
     while ( i != mountLinks.end() )
     {
         TConstMountLinkPtr& mountLink = (*i);
         const CString remainder = StripTrailingSeparators( mountLink->remainder );
         TArchivePtr archive = mountLink->mountEntry->archive;
-        if ( !remainder.IsNULLOrEmpty() && archive->DirExists( remainder ) )
+        CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+        if ( scope.IsMounted() && !remainder.IsNULLOrEmpty() && archive->DirExists( remainder ) )
             return archive->DeleteDir( remainder, deleteContents );
         ++i;
     }
@@ -1189,16 +1266,15 @@ CVFS::DeleteLink( const CString& linkPath )
     if ( path.IsNULLOrEmpty() )
         return false;
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, true, mountLinks );
+    SnapshotMounts( path, true, mountLinks );
     TConstMountLinkVector::iterator i = mountLinks.begin();
     while ( i != mountLinks.end() )
     {
         TConstMountLinkPtr& mountLink = (*i);
         TArchivePtr archive = mountLink->mountEntry->archive;
-        if ( !mountLink->remainder.IsNULLOrEmpty() && archive->DeleteLink( mountLink->remainder ) )
+        CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+        if ( scope.IsMounted() && !mountLink->remainder.IsNULLOrEmpty() && archive->DeleteLink( mountLink->remainder ) )
             return true;
         ++i;
     }
@@ -1216,19 +1292,21 @@ CVFS::MoveDir( const CString& oldDirPath, const CString& newDirPath )
     if ( oldPath == newPath )
         return false;
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     TConstMountLinkVector oldPathMountLinks;
-    GetEligableMounts( oldPath, true, oldPathMountLinks );
     TConstMountLinkVector newPathMountLinks;
-    GetEligableMounts( newPath, true, newPathMountLinks );
+    {
+        MT::CScopeReaderLock lock( m_rwdataLock );
+        GetEligableMounts( oldPath, true, oldPathMountLinks );
+        GetEligableMounts( newPath, true, newPathMountLinks );
+    }
 
     TConstMountLinkVector::iterator i = oldPathMountLinks.begin();
     while ( i != oldPathMountLinks.end() )
     {
         TConstMountLinkPtr& oldMountLink = (*i);
         const CString oldRemainder = StripTrailingSeparators( oldMountLink->remainder );
-        if ( !oldRemainder.IsNULLOrEmpty() && oldMountLink->mountEntry->archive->DirExists( oldRemainder ) )
+        CArchiveCallScope scope( *this, *oldMountLink->mountEntry->archive.GetPointerAlways(), true );
+        if ( scope.IsMounted() && !oldRemainder.IsNULLOrEmpty() && oldMountLink->mountEntry->archive->DirExists( oldRemainder ) )
         {
             TConstMountLinkVector::iterator n = newPathMountLinks.begin();
             while ( n != newPathMountLinks.end() )
@@ -1848,11 +1926,9 @@ CVFS::StoreAsFile( const CORE::CString& file        ,
 
     CString filepath = ConformVfsFilePath( file );
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( filepath, true, mountLinks );
+    SnapshotMounts( filepath, true, mountLinks );
 
     // Try to store using the available archives
     TConstMountLinkVector::iterator i = mountLinks.begin();
@@ -1861,10 +1937,15 @@ CVFS::StoreAsFile( const CORE::CString& file        ,
         TConstMountLinkPtr& mountLink = (*i);
         TArchivePtr archive = mountLink->mountEntry->archive;
 
-        if ( archive->StoreAsFile( mountLink->remainder  ,
-                                   data                 ,
-                                   offset               ,
-                                   overwrite            ) )
+        bool stored = false;
+        {
+            CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+            stored = scope.IsMounted() && archive->StoreAsFile( mountLink->remainder  ,
+                                                                data                 ,
+                                                                offset               ,
+                                                                overwrite            );
+        }
+        if ( stored )
         {
             GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "Vfs: Stored " + CORE::UInt32ToString( data.GetDataSize() )  +
                     " bytes as file content at offset " + CORE::UInt64ToString( offset ) + " using archive mounted at: " + mountLink->remainder );
@@ -1901,14 +1982,7 @@ CVFS::GetFile( const CORE::CString& file          ,
         return TBasicVfsResourcePtr();
 
     m_lastResults.Clear();
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
-    // Get a list of all eligable mounts
-    TConstMountLinkVector mountLinks;
-    GetEligableMounts( filepath, overwrite, mountLinks );
-
-    // Find the file in the available archives
-    return OpenFromMounts( mountLinks, filepath, file, mode, overwrite, false );
+    return OpenWithDemand( filepath, file, mode, overwrite );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1925,11 +1999,14 @@ CVFS::GetFileAs( const CORE::CString& file               ,
     if ( filepath.IsNULLOrEmpty() || GUCEF_NULL == mode )
         return TBasicVfsResourcePtr();
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
+    // only a read opens an archive on the way
+    CVfsSubArchivePin pin;
+    if ( IsReadOnlyMode( mode, overwrite ) && !OpenBeforeFileCall( filepath, pin ) )
+        return TBasicVfsResourcePtr();
 
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( filepath, overwrite, mountLinks );
+    SnapshotMounts( filepath, overwrite, mountLinks );
 
     // Find the file in the available archives
     TConstMountLinkVector::iterator i = mountLinks.begin();
@@ -1939,11 +2016,20 @@ CVFS::GetFileAs( const CORE::CString& file               ,
 
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "Vfs: Found requested file using mount link remainder: " + mountLink->remainder );
         TArchivePtr archive = mountLink->mountEntry->archive;
-        TBasicVfsResourcePtr filePtr = archive->GetFileAs( mountLink->remainder ,
-                                                           metaData             ,
-                                                           mode                 ,
-                                                           m_maxmemloadsize     ,
-                                                           overwrite            );
+        TBasicVfsResourcePtr filePtr;
+        {
+            CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+            if ( scope.IsMounted() )
+            {
+                filePtr = archive->GetFileAs( mountLink->remainder ,
+                                              metaData             ,
+                                              mode                 ,
+                                              m_maxmemloadsize     ,
+                                              overwrite            );
+                if ( !filePtr.IsNULL() && !HoldPackOfResource( archive, filePtr ) )
+                    filePtr.Unlink();
+            }
+        }
 
         if ( filePtr )
             return filePtr;
@@ -2248,7 +2334,7 @@ CVFS::MountArchive( const CArchiveSettings& settings )
         const CString reason = "Failed to load archive of type \"" + settings.GetArchiveType() + "\" which was to be mounted at path: " + updatedSettings.GetMountPath() +
                                ( detail.IsNULLOrEmpty() ? CString::Empty : ": " + detail );
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
-        SetMountFailureReason( reason );
+        SetMountFailureReason( reason, detail );
         return false;
     }
 
@@ -2335,7 +2421,7 @@ CVFS::MountArchive( const CString& archiveName           ,
         const CString reason = "Failed to load archive of type \"" + archiveType + "\" from a resource, which was to be mounted at path: " + mountPoint +
                                ( detail.IsNULLOrEmpty() ? CString::Empty : ": " + detail );
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
-        SetMountFailureReason( reason );
+        SetMountFailureReason( reason, detail );
         return false;
     }
 
@@ -2546,18 +2632,17 @@ CVFS::GetActualFilePath( const CString& file ,
 
     CString filePath = ConformVfsFilePath( file );
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( filePath, false, mountLinks );
+    SnapshotMounts( filePath, false, mountLinks );
 
     // Find the file in the available archives
     TConstMountLinkVector::iterator i = mountLinks.begin();
     while ( i != mountLinks.end() )
     {
         TConstMountLinkPtr& mountLink = (*i);
-        if ( mountLink->mountEntry->archive->FileExists( mountLink->remainder ) )
+        CArchiveCallScope scope( *this, *mountLink->mountEntry->archive.GetPointerAlways(), true );
+        if ( scope.IsMounted() && mountLink->mountEntry->archive->FileExists( mountLink->remainder ) )
         {
             path = mountLink->mountEntry->abspath;
             CORE::AppendToPath( path, mountLink->remainder );
@@ -2579,11 +2664,16 @@ CVFS::GetVfsPathForAbsolutePath( const CString& absolutePath ,
     // Make sure there are no more variables in the given absolute path
     CString realAbsPath = CORE::RelativePath( absolutePath );
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
+    // the mount entries keep their archives alive: the calls of the archives are made without the lock when they are remote
+    TMountVector mounts;
+    {
+        MT::CScopeReaderLock lock( m_rwdataLock );
+        mounts = m_mountList;
+    }
 
     // Try to match a mount entry
-    TMountVector::const_iterator i = m_mountList.begin();
-    while ( i != m_mountList.end() )
+    TMountVector::const_iterator i = mounts.begin();
+    while ( i != mounts.end() )
     {
         const TMountEntryPtr mountEntry = (*i);
         Int32 subStrIndex = realAbsPath.HasSubstr( mountEntry->abspath, true );
@@ -2594,7 +2684,8 @@ CVFS::GetVfsPathForAbsolutePath( const CString& absolutePath ,
 
             // Now we will try to locate a resource given that path so we can validate
             // that this is not a coincidence
-            if ( mountEntry->archive->FileExists( remainder ) )
+            CArchiveCallScope scope( *this, *mountEntry->archive.GetPointerAlways(), true );
+            if ( scope.IsMounted() && mountEntry->archive->FileExists( remainder ) )
             {
                 // We found a file given this remainer
                 // Now we construct the full relative path including mount path
@@ -2615,21 +2706,48 @@ bool
 CVFS::DirExists( const CString& dirPath ) const
 {GUCEF_TRACE;
 
+    const bool contentNamed = NamesContent( dirPath );
     CString path = ConformVfsDirPath( dirPath );
     m_lastResults.Clear();
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
+    // without the separator at the end the last name is not passed through: an archive of that name is not opened
+    const CString passedPath = contentNamed ? path : ConformVfsFilePath( path );
+
+    CVfsSubArchivePin pin;
+    const UInt32 serial = m_subArchiveHost->GetChangeSerial();
+    if ( DirExistsInMounts( path, contentNamed ) )
+        return true;
+    return OpenOnTheWay( passedPath, serial, pin ) && DirExistsInMounts( path, contentNamed );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::DirExistsInMounts( const CString& dirPath, bool contentNamed ) const
+{GUCEF_TRACE;
 
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( dirPath, false, mountLinks );
+    if ( !contentNamed )
+        LeaveContentUnnamedOnRemotes( mountLinks );
 
     // Search for a file and then get the hash
     TConstMountLinkVector::iterator i = mountLinks.begin();
     while ( i != mountLinks.end() )
     {
         TConstMountLinkPtr& mountLink = (*i);
-        if ( mountLink->mountEntry->archive->DirExists( mountLink->remainder ) )
+        bool exists = false;
+        {
+            CArchiveCallScope scope( *this, *mountLink->mountEntry->archive.GetPointerAlways(), true );
+            if ( !scope.IsMounted() )
+            {
+                ++i;
+                continue;
+            }
+            exists = mountLink->mountEntry->archive->DirExists( mountLink->remainder );
+        }
+        if ( exists )
         {
             NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), true );
             return true;
@@ -2645,24 +2763,63 @@ CVFS::DirExists( const CString& dirPath ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CVFS::DirExistsAsMounted( const CString& dirPath ) const
+{GUCEF_TRACE;
+
+    return DirExistsInMounts( ConformVfsDirPath( dirPath ), false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CVFS::FileExists( const CString& file ) const
 {GUCEF_TRACE;
 
     CString path = ConformVfsFilePath( file );
     m_lastResults.Clear();
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
+    CVfsSubArchivePin pin;
+    const UInt32 serial = m_subArchiveHost->GetChangeSerial();
+    if ( FileExistsInMounts( path ) )
+        return true;
+    return OpenOnTheWay( path, serial, pin ) && FileExistsInMounts( path );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::FileExistsAsMounted( const CString& file ) const
+{GUCEF_TRACE;
+
+    return FileExistsInMounts( ConformVfsFilePath( file ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::FileExistsInMounts( const CString& filePath ) const
+{GUCEF_TRACE;
 
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( filePath, false, mountLinks );
 
     // Search for a file and then get the hash
     TConstMountLinkVector::iterator i = mountLinks.begin();
     while ( i != mountLinks.end() )
     {
         TConstMountLinkPtr& mountLink = (*i);
-        if ( mountLink->mountEntry->archive->FileExists( mountLink->remainder ) )
+        bool exists = false;
+        {
+            CArchiveCallScope scope( *this, *mountLink->mountEntry->archive.GetPointerAlways(), true );
+            if ( !scope.IsMounted() )
+            {
+                ++i;
+                continue;
+            }
+            exists = mountLink->mountEntry->archive->FileExists( mountLink->remainder );
+        }
+        if ( exists )
         {
             NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), true );
             return true;
@@ -2742,7 +2899,7 @@ CVFS::MountArchive( const CArchiveSettings& settings     ,
         const CString reason = "Failed to load archive of type \"" + settings.GetArchiveType() + "\" from a resource, which was to be mounted at path: " + updatedSettings.GetMountPath() +
                                ( detail.IsNULLOrEmpty() ? CString::Empty : ": " + detail );
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:MountArchive: " << reason );
-        SetMountFailureReason( reason );
+        SetMountFailureReason( reason, detail );
         return false;
     }
 
@@ -2805,6 +2962,10 @@ bool
 CVFS::UnmountArchiveByName( const CString& archiveName )
 {GUCEF_TRACE;
 
+    // the archives that were opened as folders of files of this archive go first
+    if ( GUCEF_NULL != m_subArchiveHost )
+        m_subArchiveHost->UnmountHeldBy( archiveName );
+
     MT::CScopeWriterLock lock( m_rwdataLock );
 
     TMountVector::iterator i = m_mountList.begin();
@@ -2832,6 +2993,8 @@ CVFS::UnmountArchiveByName( const CString& archiveName )
                 lock.EarlyUnlock();
 
                 NotifyObservers( ArchiveUnmountedEvent, &eData );
+                if ( GUCEF_NULL != m_subArchiveHost )
+                    m_subArchiveHost->NoteArchiveUnmounted( archiveName );
                 for ( size_t s=0; s<subArchives.size(); ++s )
                     UnmountArchiveByName( subArchives[ s ] );
                 return true;
@@ -2936,6 +3099,8 @@ CVFS::SaveConfig( CORE::CDataNode& tree ) const
     totalSuccess = n->SetAttribute( "vfsVolumesAreWriteableIfPossible", m_vfsVolumesAreWriteableIfPossible ) && totalSuccess;
     totalSuccess = n->SetAttribute( "autoMountFsVolumes", m_autoMountFsVolumes ) && totalSuccess;
 
+    totalSuccess = m_subArchiveHost->SaveConfig( *n ) && totalSuccess;
+
     // the block cache section, when the config had one
     while ( n->DelChild( "BlockCache" ) ) {}
     if ( !m_blockCacheFolder.IsNULLOrEmpty() )
@@ -2987,6 +3152,7 @@ CVFS::LoadVfsSystemConfig( const CORE::CDataNode& cfg )
     // "m_autoMountFsVolumes" is the name older versions read, configs write "autoMountFsVolumes"
     m_autoMountFsVolumes = cfg.GetAttributeValueOrChildValueByName( "m_autoMountFsVolumes" ).AsBool( m_autoMountFsVolumes, true );
     m_autoMountFsVolumes = cfg.GetAttributeValueOrChildValueByName( "autoMountFsVolumes" ).AsBool( m_autoMountFsVolumes, true );
+    m_subArchiveHost->LoadConfig( cfg );
 
     // the block cache is off unless the config names a folder for it: no default folder and no default size
     const CORE::CDataNode* blockCacheNode = cfg.FindChild( "BlockCache", false );
@@ -3612,17 +3778,8 @@ CVFS::GetFileList( TStringVector& outputList             ,
                    UInt32 maxListEntries                 ) const
 {GUCEF_TRACE;
 
-    CString path = ConformVfsDirPath( location );
     m_lastResults.Clear();
-
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
-    // Get a list of all eligable mounts
-    TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
-
-    // Get a list from each mount
-    return ListFromMounts( mountLinks, outputList, false, recursive, includePathInFilename, nameFilters, maxListEntries, false );
+    return ListWithDemand( location, outputList, false, recursive, includePathInFilename, nameFilters, maxListEntries );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3658,17 +3815,8 @@ CVFS::GetDirList( TStringVector& outputList             ,
                   UInt32 maxListEntries                 ) const
 {GUCEF_TRACE;
 
-    CString path = ConformVfsDirPath( location );
     m_lastResults.Clear();
-
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
-    // Get a list of all eligable mounts
-    TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
-
-    // Get a list from each mount
-    return ListFromMounts( mountLinks, outputList, true, recursive, includePathInFilename, nameFilters, maxListEntries, false );
+    return ListWithDemand( location, outputList, true, recursive, includePathInFilename, nameFilters, maxListEntries );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3734,11 +3882,9 @@ CVFS::SetFileMetaData( const CString& filename           ,
 
     CString path = ConformVfsFilePath( filename );
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( path, false, mountLinks );
 
     // Search for a file and then get the meta data
     TConstMountLinkVector::iterator i = mountLinks.begin();
@@ -3746,7 +3892,12 @@ CVFS::SetFileMetaData( const CString& filename           ,
     {
         TConstMountLinkPtr& mountLink = (*i);
         TArchivePtr archive = mountLink->mountEntry->archive;
-        if ( archive->SetFileMetaData( mountLink->remainder, metaData ) )
+        bool done = false;
+        {
+            CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+            done = scope.IsMounted() && archive->SetFileMetaData( mountLink->remainder, metaData );
+        }
+        if ( done )
         {
             return true;
         }
@@ -3765,15 +3916,41 @@ CVFS::GetFileMetaData( const CString& filename           ,
 
     CString path = ConformVfsFilePath( filename );
     m_lastResults.Clear();
+    return GetFileMetaDataWithDemand( path, metaData, GUCEF_NULL );
+}
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::GetFileMetaDataWithDemand( const CString& filePath, CORE::CResourceMetaData& metaData, CVfsDigest* digest ) const
+{GUCEF_TRACE;
+
+    CVfsSubArchivePin pin;
+    const UInt32 serial = m_subArchiveHost->GetChangeSerial();
 
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( filePath, false, mountLinks );
 
     // Search for a file and then get the meta data
-    return GetFileMetaDataFromMounts( mountLinks, metaData, false, GUCEF_NULL );
+    if ( GetFileMetaDataFromMounts( mountLinks, metaData, true, digest ) )
+        return true;
+    if ( !OpenOnTheWay( filePath, serial, pin ) )
+        return false;
+    mountLinks.clear();
+    SnapshotMounts( filePath, false, mountLinks );
+    return GetFileMetaDataFromMounts( mountLinks, metaData, true, digest );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::GetFileMetaDataAsMounted( const CString& file, CORE::CResourceMetaData& metaData ) const
+{GUCEF_TRACE;
+
+    TConstMountLinkVector mountLinks;
+    SnapshotMounts( ConformVfsFilePath( file ), false, mountLinks );
+    return GetFileMetaDataFromMounts( mountLinks, metaData, true, GUCEF_NULL );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3785,24 +3962,40 @@ CVFS::GetFileModificationTime( const CString& filename ) const
     CString path = ConformVfsFilePath( filename );
     m_lastResults.Clear();
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
+    // an archive on the way that is not open yet is opened before the loop over the mounts
+    CVfsSubArchivePin pin;
+    if ( !OpenBeforeFileCall( path, pin ) )
+        return CORE::CDateTime();
 
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( path, false, mountLinks );
 
     // Search for a file and then get the hash
     TConstMountLinkVector::iterator i = mountLinks.begin();
     while ( i != mountLinks.end() )
     {
         TConstMountLinkPtr& mountLink = (*i);
-        if ( mountLink->mountEntry->archive->FileExists( mountLink->remainder ) )
+        TArchivePtr archive = mountLink->mountEntry->archive;
+        bool exists = false;
+        CORE::CDateTime modificationTime;
         {
-            CORE::CDateTime modificationTime = mountLink->mountEntry->archive->GetFileModificationTime( mountLink->remainder );
-            NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), true );
+            CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+            if ( !scope.IsMounted() )
+            {
+                ++i;
+                continue;
+            }
+            exists = archive->FileExists( mountLink->remainder );
+            if ( exists )
+                modificationTime = archive->GetFileModificationTime( mountLink->remainder );
+        }
+        if ( exists )
+        {
+            NoteRemoteOutcome( archive.GetPointerAlways(), true );
             return modificationTime;
         }
-        if ( NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), false ) )
+        if ( NoteRemoteOutcome( archive.GetPointerAlways(), false ) )
             return CORE::CDateTime();
         ++i;
     }
@@ -3819,11 +4012,13 @@ CVFS::GetFileHash( const CORE::CString& file ) const
     CString path = ConformVfsFilePath( file );
     m_lastResults.Clear();
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
+    CVfsSubArchivePin pin;
+    if ( !OpenBeforeFileCall( path, pin ) )
+        return CString();
 
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( path, false, mountLinks );
 
     // Search for a file and then get the hash
     CString hash;
@@ -3831,13 +4026,26 @@ CVFS::GetFileHash( const CORE::CString& file ) const
     while ( i != mountLinks.end() )
     {
         TConstMountLinkPtr& mountLink = (*i);
-        if ( mountLink->mountEntry->archive->FileExists( mountLink->remainder ) )
+        TArchivePtr archive = mountLink->mountEntry->archive;
+        bool exists = false;
+        CString fileHash;
         {
-            CString hash = mountLink->mountEntry->archive->GetFileHash( mountLink->remainder );
-            NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), true );
-            return hash;
+            CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+            if ( !scope.IsMounted() )
+            {
+                ++i;
+                continue;
+            }
+            exists = archive->FileExists( mountLink->remainder );
+            if ( exists )
+                fileHash = archive->GetFileHash( mountLink->remainder );
         }
-        if ( NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), false ) )
+        if ( exists )
+        {
+            NoteRemoteOutcome( archive.GetPointerAlways(), true );
+            return fileHash;
+        }
+        if ( NoteRemoteOutcome( archive.GetPointerAlways(), false ) )
             return CString();
         ++i;
     }
@@ -3855,24 +4063,38 @@ CVFS::GetFileDigest( const CString& file, CVfsDigest& digest ) const
     CString path = ConformVfsFilePath( file );
     m_lastResults.Clear();
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
+    CVfsSubArchivePin pin;
+    if ( !OpenBeforeFileCall( path, pin ) )
+        return false;
 
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( path, false, mountLinks );
 
     // The first mount that has the file answers, as GetFileHash() does
     TConstMountLinkVector::iterator i = mountLinks.begin();
     while ( i != mountLinks.end() )
     {
         TConstMountLinkPtr& mountLink = (*i);
-        if ( mountLink->mountEntry->archive->FileExists( mountLink->remainder ) )
+        TArchivePtr archive = mountLink->mountEntry->archive;
+        bool exists = false;
         {
-            digest = mountLink->mountEntry->archive->GetFileDigest( mountLink->remainder );
-            NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), !digest.IsEmpty() );
+            CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+            if ( !scope.IsMounted() )
+            {
+                ++i;
+                continue;
+            }
+            exists = archive->FileExists( mountLink->remainder );
+            if ( exists )
+                digest = archive->GetFileDigest( mountLink->remainder );
+        }
+        if ( exists )
+        {
+            NoteRemoteOutcome( archive.GetPointerAlways(), !digest.IsEmpty() );
             return !digest.IsEmpty();
         }
-        if ( NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), false ) )
+        if ( NoteRemoteOutcome( archive.GetPointerAlways(), false ) )
             return false;
         ++i;
     }
@@ -3889,25 +4111,39 @@ CVFS::GetFileSize( const CORE::CString& file ) const
     CString path = ConformVfsFilePath( file );
     m_lastResults.Clear();
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
+    CVfsSubArchivePin pin;
+    if ( !OpenBeforeFileCall( path, pin ) )
+        return 0;
 
     // Get a list of all eligable mounts
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( path, false, mountLinks );
 
     // Search for a file and then get its size
-    CString hash;
     TConstMountLinkVector::iterator i = mountLinks.begin();
     while ( i != mountLinks.end() )
     {
         TConstMountLinkPtr& mountLink = (*i);
-        if ( mountLink->mountEntry->archive->FileExists( mountLink->remainder ) )
+        TArchivePtr archive = mountLink->mountEntry->archive;
+        bool exists = false;
+        UInt64 fileSize = 0;
         {
-            UInt64 fileSize = mountLink->mountEntry->archive->GetFileSize( mountLink->remainder );
-            NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), true );
+            CArchiveCallScope scope( *this, *archive.GetPointerAlways(), true );
+            if ( !scope.IsMounted() )
+            {
+                ++i;
+                continue;
+            }
+            exists = archive->FileExists( mountLink->remainder );
+            if ( exists )
+                fileSize = archive->GetFileSize( mountLink->remainder );
+        }
+        if ( exists )
+        {
+            NoteRemoteOutcome( archive.GetPointerAlways(), true );
             return fileSize;
         }
-        if ( NoteRemoteOutcome( mountLink->mountEntry->archive.GetPointerAlways(), false ) )
+        if ( NoteRemoteOutcome( archive.GetPointerAlways(), false ) )
             return 0;
         ++i;
     }
@@ -4110,13 +4346,11 @@ CVFS::FetchFile( const CString& vfsPath, const CVfsFetchRequest& options, CVfsFe
     CString path = ConformVfsFilePath( vfsPath );
     m_lastResults.Clear();
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
+    SnapshotMounts( path, false, mountLinks );
 
     // the first remote mount that has the file fetches it; a local archive is not asked: there is nothing to fetch
-    return FetchFromMounts( mountLinks, vfsPath, options, progress, false );
+    return FetchFromMounts( mountLinks, vfsPath, options, progress, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4125,9 +4359,500 @@ void
 CVFS::SnapshotMounts( const CString& path, bool mustBeWritable, TConstMountLinkVector& mountLinks ) const
 {GUCEF_TRACE;
 
+    // a path inside a pack that is open: the file of the pack may have changed since it was mounted, which is looked at before the mounts are
+    // taken, without a lock held (the pack is mounted again when it changed)
+    // (a thread that holds the lock of the mounts, as reader or as writer, does not: it could not mount a pack again, the next call of it does)
+    if ( GUCEF_NULL != m_subArchiveHost && m_subArchiveHost->HasPacks() && !HoldsVfsLock() )
+        m_subArchiveHost->RecheckPacksOfPath( path );
+
     // the links hold the mount entries and so the archives: they stay usable when the lock is let go
     MT::CScopeReaderLock lock( m_rwdataLock );
     GetEligableMounts( path, mustBeWritable, mountLinks );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::HoldsVfsLock( void ) const
+{GUCEF_TRACE;
+
+    const TThreadId thisThread = MT::GetCurrentThreadID();
+    return m_rwdataLock.ActiveReaderReentrancyDepth( thisThread ) > 0 ||
+           ( m_rwdataLock.ActiveWriterCount() > 0 && m_rwdataLock.LastWriterThreadId() == thisThread );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::NamesContent( const CString& path )
+{GUCEF_TRACE;
+
+    const UInt32 bytes = path.ByteSize() > 0 ? path.ByteSize() - 1 : 0;
+    if ( 0 == bytes )
+        return false;
+    const char last = path.C_String()[ bytes-1 ];
+    return '/' == last || '\\' == last;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::IsReadOnlyMode( const char* mode, bool overwrite )
+{GUCEF_TRACE;
+
+    return !overwrite && GUCEF_NULL != mode && 'r' == *mode && GUCEF_NULL == strchr( mode, '+' ) && GUCEF_NULL == strchr( mode, 'w' ) && GUCEF_NULL == strchr( mode, 'a' );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::PassesThroughDottedName( const CString& conformedPath )
+{GUCEF_TRACE;
+
+    // a name that is followed by a separator and has a dot in it: only such a name can be that of an archive
+    const char* data = conformedPath.C_String();
+    const UInt32 bytes = conformedPath.ByteSize() > 0 ? conformedPath.ByteSize() - 1 : 0;
+    bool dot = false;
+    for ( UInt32 i=0; i<bytes; ++i )
+    {
+        if ( '/' == data[ i ] )
+        {
+            if ( dot )
+                return true;
+        }
+        else
+        if ( '.' == data[ i ] )
+            dot = true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::NamesAnArchive( const char* name, UInt32 bytes ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex namesLock( m_archiveNamesLock );
+
+    const UInt32 generation = m_archiveTypesGeneration.Load();
+    if ( generation != m_archiveNamesGeneration )
+    {
+        // the endings TryGetArchiveTypeForFile() claims: the declared extensions and the names of the types
+        TAbstractArchiveFactory::TKeySet registered;
+        m_abstractArchiveFactory.ObtainKeySet( registered );
+        m_archiveNames.clear();
+        {
+            MT::CScopeReaderLock lock( m_rwdataLock );
+            for ( TArchiveTypeExtensionsMap::const_iterator i = m_archiveTypeExtensions.begin(); i != m_archiveTypeExtensions.end(); ++i )
+            {
+                if ( registered.find( (*i).first ) != registered.end() )
+                    for ( CString::StringSet::const_iterator e = (*i).second.begin(); e != (*i).second.end(); ++e )
+                        m_archiveNames.push_back( "." + (*e) );
+            }
+        }
+        for ( TAbstractArchiveFactory::TKeySet::const_iterator k = registered.begin(); k != registered.end(); ++k )
+            m_archiveNames.push_back( "." + (*k).Lowercase() );
+        m_archiveNamesGeneration = generation;
+    }
+
+    for ( size_t n=0; n<m_archiveNames.size(); ++n )
+    {
+        const char* ending = m_archiveNames[ n ].C_String();
+        const UInt32 endingBytes = m_archiveNames[ n ].ByteSize() - 1;
+        if ( bytes <= endingBytes )
+            continue;
+        UInt32 c = 0;
+        const char* tail = name + bytes - endingBytes;
+        while ( c < endingBytes )
+        {
+            const char have = ( tail[ c ] >= 'A' && tail[ c ] <= 'Z' ) ? (char) ( tail[ c ] - 'A' + 'a' ) : tail[ c ];
+            if ( have != ending[ c ] )
+                break;
+            ++c;
+        }
+        if ( c == endingBytes )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::IsMountPathOf( const CString& path, UInt32 bytes ) const
+{GUCEF_TRACE;
+
+    MT::CScopeReaderLock lock( m_rwdataLock );
+    for ( TMountVector::const_iterator i = m_mountList.begin(); i != m_mountList.end(); ++i )
+    {
+        const CString& mountPath = (*i)->mountPath;
+        if ( mountPath.ByteSize() == bytes + 1 && 0 == memcmp( mountPath.C_String(), path.C_String(), bytes ) &&
+             !CVfsSubArchiveHost::IsPackMountName( (*i)->archive->GetArchiveName() ) )     // a pack of the host is the host's to answer for
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFS::LeaveContentUnnamedOnRemotes( const TConstMountLinkVector& mountLinks )
+{GUCEF_TRACE;
+
+    // a remote archive is told apart by the separator at the end whether the content of an archive file is asked for
+    for ( TConstMountLinkVector::const_iterator i = mountLinks.begin(); i != mountLinks.end(); ++i )
+    {
+        TConstMountLinkPtr mountLink = (*i);
+        if ( GUCEF_NULL != mountLink->mountEntry->archive->GetRemoteArchiveInterface() )
+        {
+            // only a last name with a dot can be that of an archive file: everything else is left as it is
+            const CString stripped = StripTrailingSeparators( mountLink->remainder );
+            const Int32 slash = stripped.HasChar( '/', false );
+            if ( ( slash >= 0 ? stripped.CutChars( (UInt32) slash + 1, true ) : stripped ).HasChar( '.' ) >= 0 )
+                mountLink->remainder = stripped;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVFS::WalkSubArchivePath( const CString& path, const CString& onBehalfOf, bool isListing, bool mayWait, CVfsSubArchivePin& pin ) const
+{GUCEF_TRACE;
+
+    const char* data = path.C_String();
+    const UInt32 bytes = path.ByteSize() > 0 ? path.ByteSize() - 1 : 0;
+    UInt32 nameStart = 0;
+    for ( UInt32 i=0; i<bytes; ++i )
+    {
+        if ( '/' != data[ i ] )
+            continue;
+        const UInt32 start = nameStart;
+        nameStart = i + 1;
+        if ( i <= start || !NamesAnArchive( data + start, i - start ) )
+            continue;
+
+        // a pack that is open already is held and noted without any further work
+        CVfsCallResult failure;
+        if ( m_subArchiveHost->TryHoldOpenPack( path, i + 1, onBehalfOf, pin, failure ) )
+        {
+            if ( !failure.IsSuccess() )
+                return failure;
+            continue;
+        }
+        if ( IsMountPathOf( path, i + 1 ) )
+            continue;
+
+        const CString filePath( data, i );
+        CVfsSubArchiveHost::CHolder holder;
+        TArchivePtr archive;
+        ResolveSubArchiveHolder( filePath, holder, archive, false );
+        if ( !holder.found )
+        {
+            // a remote archive sees to its own; a directory of such a name, or nothing at all, is walked past
+            if ( GUCEF_NULL != holder.remote )
+                return CVfsCallResult();
+            continue;
+        }
+
+        CString archiveType;
+        if ( !TryGetArchiveTypeForFile( filePath, archiveType ) )
+            return CVfsCallResult();        // below a plain file there is nothing
+
+        if ( !mayWait )
+        {
+            const CVfsThreadPolicy policy = CVfsGlobal::Instance()->GetThreadPolicyRegistry().GetCurrent();
+            if ( policy.NeverWaits() )
+                return const_cast< CVFS* >( this )->QueueOnDemandOpen( path, isListing, MISSACTION_FAIL_AND_FETCH == policy.missAction );
+        }
+
+        const CVfsCallResult opened = m_subArchiveHost->OpenOnDemand( filePath, holder, onBehalfOf, pin );
+        if ( CORE::FILESYSTEMACCESS_NOT_SUPPORTED == opened.result )
+            return CVfsCallResult();
+        if ( !opened.IsSuccess() )
+            return opened;
+    }
+    return CVfsCallResult();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::OpenBeforeFileCall( const CString& passedPath, CVfsSubArchivePin& pin ) const
+{GUCEF_TRACE;
+
+    // an ordinary path costs the one look at its names
+    if ( !PassesThroughDottedName( passedPath ) || !m_subArchiveHost->IsOnDemandEnabled() || HoldsVfsLock() )
+        return true;
+
+    const CVfsCallResult result = WalkSubArchivePath( passedPath, CString::Empty, false, false, pin );
+    if ( result.IsSuccess() )
+        return true;
+    m_lastResults.Set( result );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::OpenOnTheWay( const CString& passedPath, UInt32 serialBefore, CVfsSubArchivePin& pin ) const
+{GUCEF_TRACE;
+
+    // a lookup that found nothing is worth repeating when packs were mounted since it began
+    return OpenBeforeFileCall( passedPath, pin ) && serialBefore != m_subArchiveHost->GetChangeSerial();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVFS::QueueOnDemandOpen( const CString& path, bool isListing, bool fetch )
+{GUCEF_TRACE;
+
+    if ( !fetch )
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, "\"" + path + "\" is inside an archive that is not open and this thread does not wait for it" );
+
+    const CString key = CString( isListing ? "L" : "S" ) + path;
+    {
+        MT::CScopeMutex lock( m_pendingDemandLock );
+        if ( !m_pendingDemandOpens.insert( key ).second )
+            return CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, "\"" + path + "\": the archive is being opened", true );
+    }
+
+    CVfsAsyncResultPtr result( GUCEF_NEW CVfsAsyncResult() );
+    CVfsAsyncVfsCall* call = GUCEF_NEW CVfsAsyncVfsCall( *this, m_asyncGate, CVfsAsyncVfsCall::KIND_OPENONDEMAND, result );
+    call->path = path;
+    call->recursive = isListing;
+    if ( QueueAsyncCall( call, result ).HasNoFuture() )
+    {
+        MT::CScopeMutex lock( m_pendingDemandLock );
+        m_pendingDemandOpens.erase( key );
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_QUEUEING_FAILED, "the open of the archive of \"" + path + "\" could not be given to the thread pool" );
+    }
+    return CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, "\"" + path + "\": the archive is being opened", true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFS::NoteOnDemandOpenEnded( const CString& path, bool isListing, const CVfsCallResult& result )
+{GUCEF_TRACE;
+
+    {
+        MT::CScopeMutex lock( m_pendingDemandLock );
+        m_pendingDemandOpens.erase( CString( isListing ? "L" : "S" ) + path );
+    }
+
+    CVfsArrivalInfo info( isListing ? CVfsArrivalInfo::KIND_LISTING : CVfsArrivalInfo::KIND_METADATA, path );
+    info.jobKind = isListing ? FETCHJOB_LIST : FETCHJOB_STAT;
+    if ( result.IsSuccess() )
+    {
+        NotifyObserversFromThread( isListing ? CRemoteArchiveEvents::ListingArrivedEvent : CRemoteArchiveEvents::MetadataArrivedEvent, &info );
+        return;
+    }
+    info.kind = CVfsArrivalInfo::KIND_FAILURE;
+    info.result = result.result;
+    info.message = result.message;
+    NotifyObserversFromThread( CRemoteArchiveEvents::FetchFailedEvent, &info );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVFS::QueueSubArchiveOpen( const CString& path, const CString& leaseOwner, const CString& expectedRevision, bool fetch )
+{GUCEF_TRACE;
+
+    if ( !fetch )
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, "\"" + path + "\" is not opened: this thread does not wait for it, use the asynchronous open" );
+
+    const CString key = "O" + path + "\n" + leaseOwner;
+    {
+        MT::CScopeMutex lock( m_pendingDemandLock );
+        if ( !m_pendingDemandOpens.insert( key ).second )
+            return CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, "\"" + path + "\": the archive is being opened", true );
+    }
+
+    CVfsAsyncResultPtr result( GUCEF_NEW CVfsAsyncResult() );
+    CVfsAsyncVfsCall* call = GUCEF_NEW CVfsAsyncVfsCall( *this, m_asyncGate, CVfsAsyncVfsCall::KIND_OPENSUBARCHIVE, result );
+    call->path = path;
+    call->leaseOwner = leaseOwner;
+    call->expectedRevision = expectedRevision;
+    call->announce = true;
+    if ( QueueAsyncCall( call, result ).HasNoFuture() )
+    {
+        MT::CScopeMutex lock( m_pendingDemandLock );
+        m_pendingDemandOpens.erase( key );
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_QUEUEING_FAILED, "the open of \"" + path + "\" could not be given to the thread pool" );
+    }
+    return CVfsCallResult( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE, "\"" + path + "\": the archive is being opened", true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFS::NoteQueuedOpenEnded( const CString& path, const CString& leaseOwner, const CVfsCallResult& result )
+{GUCEF_TRACE;
+
+    {
+        MT::CScopeMutex lock( m_pendingDemandLock );
+        m_pendingDemandOpens.erase( "O" + path + "\n" + leaseOwner );
+    }
+
+    CVfsArrivalInfo info( CVfsArrivalInfo::KIND_LISTING, path + "/" );
+    info.jobKind = FETCHJOB_LIST;
+    if ( result.IsSuccess() )
+    {
+        NotifyObserversFromThread( CRemoteArchiveEvents::ListingArrivedEvent, &info );
+        return;
+    }
+    info.kind = CVfsArrivalInfo::KIND_FAILURE;
+    info.result = result.result;
+    info.message = result.message;
+    NotifyObserversFromThread( CRemoteArchiveEvents::FetchFailedEvent, &info );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::QueueSubArchiveRemount( const CString& filePath )
+{GUCEF_TRACE;
+
+    CVfsAsyncResultPtr result( GUCEF_NEW CVfsAsyncResult() );
+    CVfsAsyncVfsCall* call = GUCEF_NEW CVfsAsyncVfsCall( *this, m_asyncGate, CVfsAsyncVfsCall::KIND_REMOUNTSUBARCHIVE, result );
+    call->path = filePath;
+    return !QueueAsyncCall( call, result ).HasNoFuture();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFS::RemountSubArchive( const CString& filePath )
+{GUCEF_TRACE;
+
+    m_subArchiveHost->RemountIfChanged( filePath );
+
+    // whoever showed the folder of the pack looks again
+    CVfsArrivalInfo info( CVfsArrivalInfo::KIND_LISTING, filePath + "/" );
+    info.jobKind = FETCHJOB_LIST;
+    NotifyObserversFromThread( CRemoteArchiveEvents::ListingArrivedEvent, &info );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVFS::OpenSubArchivesOnPath( const CString& path, const CString& onBehalfOf )
+{GUCEF_TRACE;
+
+    if ( !m_subArchiveHost->IsOnDemandEnabled() )
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_NOT_SUPPORTED, "opening archives on demand is switched off" );
+    const CString passedPath = NamesContent( path ) ? ConformVfsDirPath( path ) : ConformVfsFilePath( path );
+    if ( !PassesThroughDottedName( passedPath ) || HoldsVfsLock() )
+        return CVfsCallResult();
+
+    CVfsSubArchivePin pin;
+    return WalkSubArchivePath( passedPath, onBehalfOf, NamesContent( passedPath ), false, pin );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFS::ReleaseSubArchivesOnPath( const CString& onBehalfOf )
+{GUCEF_TRACE;
+
+    m_subArchiveHost->ReleaseOnDemand( onBehalfOf );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::HoldPackOfResource( const TArchivePtr& archive, TBasicVfsResourcePtr& resource ) const
+{GUCEF_TRACE;
+
+    const CString& archiveName = archive->GetArchiveName();
+    if ( !CVfsSubArchiveHost::IsPackMountName( archiveName ) )
+        return true;
+
+    CVfsSubArchivePin pin;
+    if ( !m_subArchiveHost->TryHoldByMountName( archiveName, pin ) )
+        return false;
+    CORE::IOAccessPtr access = resource->GetAccess();
+    if ( access.IsNULL() )
+        return true;
+
+    // the access holds the pack for as long as anybody has it, also past the resource
+    CORE::IOAccessPtr held( GUCEF_NEW CVfsSubArchiveIOAccess( access, resource, archive, pin.GetUse() ) );
+    CVFSHandle* handle = GUCEF_NEW CVFSHandle( held, resource->GetFilename(), resource->GetFilePath() );
+    handle->SetVfsPath( resource->GetVfsPath() );
+    resource = TBasicVfsResourcePtr( TVfsResourcePtr( handle ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TBasicVfsResourcePtr
+CVFS::OpenWithDemand( const CString& filePath, const CString& file, const char* mode, bool overwrite ) const
+{GUCEF_TRACE;
+
+    // only a read opens an archive on the way
+    CVfsSubArchivePin pin;
+    if ( IsReadOnlyMode( mode, overwrite ) && !OpenBeforeFileCall( filePath, pin ) )
+        return TBasicVfsResourcePtr();
+
+    // Get a list of all eligable mounts
+    TConstMountLinkVector mountLinks;
+    SnapshotMounts( filePath, overwrite, mountLinks );
+
+    // Find the file in the available archives
+    return OpenFromMounts( mountLinks, filePath, file, mode, overwrite, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TBasicVfsResourcePtr
+CVFS::GetFileAsMounted( const CString& file ) const
+{GUCEF_TRACE;
+
+    const CString filePath = ConformVfsFilePath( file );
+    TConstMountLinkVector mountLinks;
+    SnapshotMounts( filePath, false, mountLinks );
+    return OpenFromMounts( mountLinks, filePath, file, "rb", false, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::ListWithDemand( const CString& location                ,
+                      TStringVector& outputList              ,
+                      bool directories                       ,
+                      bool recursive                         ,
+                      bool includePathInFilename             ,
+                      const CString::StringSet& nameFilters  ,
+                      UInt32 maxListEntries                  ) const
+{GUCEF_TRACE;
+
+    const bool contentNamed = NamesContent( location );
+    const CString path = ConformVfsDirPath( location );
+
+    // without the separator at the end the last name is not passed through: an archive of that name is not opened
+    CVfsSubArchivePin pin;
+    if ( PassesThroughDottedName( path ) && m_subArchiveHost->IsOnDemandEnabled() && !HoldsVfsLock() )
+    {
+        const CVfsCallResult result = WalkSubArchivePath( contentNamed ? path : ConformVfsFilePath( path ), CString::Empty, true, false, pin );
+        if ( !result.IsSuccess() )
+        {
+            m_lastResults.Set( result );
+            return false;
+        }
+    }
+
+    // Get a list of all eligable mounts
+    TConstMountLinkVector mountLinks;
+    SnapshotMounts( path, false, mountLinks );
+    if ( !contentNamed )
+        LeaveContentUnnamedOnRemotes( mountLinks );
+
+    // Get a list from each mount
+    return ListFromMounts( mountLinks, outputList, directories, recursive, includePathInFilename, nameFilters, maxListEntries, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4250,6 +4975,14 @@ CVFS::OpenFromMounts( const TConstMountLinkVector& mountLinks ,
                                             mode                 ,
                                             m_maxmemloadsize     ,
                                             overwrite            );
+
+                // a file of a pack holds the pack; one that is being closed is passed by, as a mount that is gone
+                if ( !filePtr.IsNULL() && !HoldPackOfResource( archive, filePtr ) )
+                {
+                    filePtr.Unlink();
+                    ++i;
+                    continue;
+                }
             }
 
             NoteRemoteOutcome( archive.GetPointerAlways(), !filePtr.IsNULL() );
@@ -4311,6 +5044,14 @@ CVFS::GetFileMetaDataFromMounts( const TConstMountLinkVector& mountLinks ,
 
         if ( found )
         {
+            // a file inside a pack that was opened in place is that of the pack as it was mounted: the revision of the pack (and of
+            // the packs around it) goes with it, so that a pack that is replaced by one with members of the same size and times is seen
+            CString packRevision;
+            if ( GUCEF_NULL != m_subArchiveHost && m_subArchiveHost->GetPackRevisionByMountName( archive->GetArchiveName(), packRevision ) )
+            {
+                metaData.version = metaData.hasVersion ? packRevision + "/" + metaData.version : packRevision;
+                metaData.hasVersion = true;
+            }
             NoteRemoteOutcome( archive.GetPointerAlways(), true );
             return true;
         }
@@ -4487,11 +5228,9 @@ CVFS::FetchDirectory( const CString& vfsPath, bool recursive, UInt32 maxDirector
     CString path = ConformVfsDirPath( vfsPath );
     m_lastResults.Clear();
 
-    MT::CScopeReaderLock lock( m_rwdataLock );
-
     TConstMountLinkVector mountLinks;
-    GetEligableMounts( path, false, mountLinks );
-    return FetchDirectoryFromMounts( mountLinks, vfsPath, recursive, maxDirectories, progress, false );
+    SnapshotMounts( path, false, mountLinks );
+    return FetchDirectoryFromMounts( mountLinks, vfsPath, recursive, maxDirectories, progress, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4517,6 +5256,209 @@ CVFS::QueueAsyncCall( CVfsAsyncVfsCall* call, CVfsAsyncResultPtr result )
             result->result = CVfsCallResult( CORE::FILESYSTEMACCESS_QUEUEING_FAILED, "the call could not be given to the thread pool \"" + poolName + "\"" );
     }
     return future;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVFS::ResolveSubArchiveHolder( const CString& filePath, CVfsSubArchiveHost::CHolder& holder, TArchivePtr& archive, bool askRemoteArchives ) const
+{GUCEF_TRACE;
+
+    // the links hold the mount entries and so the archives: they stay usable when the lock is let go. The calls of the archives below
+    // are not made under the lock when the archive is remote: it waits for the remote place, which can in turn need the writer lock
+    // (a serving side in this process that opens a pack in place) and a mount or an unmount must not wait for the slowest remote call
+    TConstMountLinkVector mountLinks;
+    SnapshotMounts( filePath, false, mountLinks );
+
+    TConstMountLinkVector::const_iterator i = mountLinks.begin();
+    while ( i != mountLinks.end() )
+    {
+        const TConstMountLinkPtr& mountLink = (*i);
+        const TArchivePtr& candidate = mountLink->mountEntry->archive;
+        if ( !mountLink->remainder.IsNULLOrEmpty() )
+        {
+            if ( !askRemoteArchives && GUCEF_NULL != candidate->GetRemoteArchiveInterface() )
+            {
+                holder.remote = candidate->GetRemoteArchiveInterface();
+                return;
+            }
+            CArchiveCallScope scope( *this, *candidate.GetPointerAlways(), true );
+            if ( scope.IsMounted() && candidate->FileExists( mountLink->remainder ) )
+            {
+                holder.found = true;
+                holder.archiveName = candidate->GetArchiveName();
+                holder.mountPath = mountLink->mountEntry->mountPath;
+                holder.remainder = mountLink->remainder;
+                holder.remote = candidate->GetRemoteArchiveInterface();
+
+                // a file of the native file system is read by its path
+                CString nativePath;
+                if ( candidate->GetNativePath( mountLink->remainder, nativePath ) && CORE::FileExists( nativePath ) )
+                    holder.nativePath = nativePath;
+                archive = candidate;
+                return;
+            }
+        }
+        ++i;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVFS::GetSubArchiveState( const CString& filePath, CORE::TSubArchiveState& state ) const
+{GUCEF_TRACE;
+
+    state = CORE::SUBARCHIVESTATE_UNKNOWN;
+    const CString path = ConformVfsFilePath( filePath );
+    if ( path.IsNULLOrEmpty() )
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_INVALID_PATH, "the path of the file is empty" );
+
+    CVfsSubArchiveHost::CHolder holder;
+    TArchivePtr archive;
+    ResolveSubArchiveHolder( path, holder, archive );
+    if ( holder.found && GUCEF_NULL != holder.remote )
+        return holder.remote->GetSubArchiveState( holder.remainder, state );
+
+    return m_subArchiveHost->GetState( path, holder, state );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVFS::OpenSubArchive( const CString& filePath         ,
+                      const CString& leaseOwner       ,
+                      const CString& expectedRevision ,
+                      CString& folderPath             )
+{GUCEF_TRACE;
+
+    folderPath.Clear();
+    const CString path = ConformVfsFilePath( filePath );
+    if ( path.IsNULLOrEmpty() )
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_INVALID_PATH, "the path of the file is empty" );
+
+    // a thread that must not wait mounts nothing: what is not open as its file is now is opened on the pool, lease included
+    bool mayWait = true;
+    if ( !HoldsVfsLock() )
+    {
+        const CVfsThreadPolicy policy = CVfsGlobal::Instance()->GetThreadPolicyRegistry().GetCurrent();
+        if ( policy.NeverWaits() )
+        {
+            mayWait = false;
+            CVfsSubArchiveHost::CHolder there;
+            TArchivePtr archiveThere;
+            ResolveSubArchiveHolder( path, there, archiveThere, false );
+            CString archiveType;
+            if ( GUCEF_NULL == there.remote && m_subArchiveHost->IsEnabled() && !m_subArchiveHost->IsOpenAndCurrent( path ) &&
+                 ( there.found ? TryGetArchiveTypeForFile( path, archiveType ) : PassesThroughDottedName( path ) ) )
+                return QueueSubArchiveOpen( path, leaseOwner, expectedRevision, MISSACTION_FAIL_AND_FETCH == policy.missAction );
+        }
+    }
+
+    // the archives around the file are opened on demand, on the calling thread as the open itself; they take no lease
+    CVfsSubArchivePin pin;
+    if ( PassesThroughDottedName( path ) && m_subArchiveHost->IsOnDemandEnabled() && !HoldsVfsLock() )
+    {
+        const CVfsCallResult passed = WalkSubArchivePath( path, CString::Empty, false, mayWait, pin );
+        if ( !passed.IsSuccess() )
+            return passed;
+    }
+
+    CVfsSubArchiveHost::CHolder holder;
+    TArchivePtr archive;
+    ResolveSubArchiveHolder( path, holder, archive );
+    if ( holder.found && GUCEF_NULL != holder.remote )
+    {
+        // the remote place opens it, in its own terms: the folder is a path in that archive
+        CString remoteFolder;
+        const CVfsCallResult result = holder.remote->OpenSubArchive( holder.remainder, leaseOwner, expectedRevision, remoteFolder );
+        if ( result.IsSuccess() )
+            folderPath = ConformVfsDirPath( holder.mountPath + remoteFolder );
+        return result;
+    }
+
+    return m_subArchiveHost->Open( path, holder, leaseOwner, expectedRevision, folderPath );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CVFS::CloseSubArchive( const CString& filePath, const CString& leaseOwner )
+{GUCEF_TRACE;
+
+    const CString path = ConformVfsFilePath( filePath );
+    if ( path.IsNULLOrEmpty() )
+        return CVfsCallResult( CORE::FILESYSTEMACCESS_INVALID_PATH, "the path of the file is empty" );
+
+    CVfsSubArchiveHost::CHolder holder;
+    TArchivePtr archive;
+    ResolveSubArchiveHolder( path, holder, archive );
+    if ( holder.found && GUCEF_NULL != holder.remote )
+        return holder.remote->CloseSubArchive( holder.remainder, leaseOwner );
+
+    // a lease on a remote pack is given back to the remote place even when the file cannot be looked up there now (it was replaced, the listing is stale):
+    // the remote archive that the path is in knows which leases this side holds
+    if ( !holder.found )
+    {
+        TConstMountLinkVector mountLinks;
+        SnapshotMounts( path, false, mountLinks );
+        for ( TConstMountLinkVector::const_iterator l = mountLinks.begin(); l != mountLinks.end(); ++l )
+        {
+            const TConstMountLinkPtr& mountLink = (*l);
+            CIRemoteArchive* remote = mountLink->mountEntry->archive->GetRemoteArchiveInterface();
+            if ( GUCEF_NULL != remote && !mountLink->remainder.IsNULLOrEmpty() )
+                return remote->CloseSubArchive( mountLink->remainder, leaseOwner );
+        }
+    }
+
+    return m_subArchiveHost->Close( path, leaseOwner );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CVFS::OpenSubArchiveAsync( const CString& filePath, const CString& leaseOwner, const CString& expectedRevision, CVfsAsyncResultPtr& result )
+{GUCEF_TRACE;
+
+    result = CVfsAsyncResultPtr( GUCEF_NEW CVfsAsyncResult() );
+    CVfsAsyncVfsCall* call = GUCEF_NEW CVfsAsyncVfsCall( *this, m_asyncGate, CVfsAsyncVfsCall::KIND_OPENSUBARCHIVE, result );
+    call->path = filePath;
+    call->leaseOwner = leaseOwner;
+    call->expectedRevision = expectedRevision;
+    return QueueAsyncCall( call, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CFutureResult
+CVFS::CloseSubArchiveAsync( const CString& filePath, const CString& leaseOwner, CVfsAsyncResultPtr& result )
+{GUCEF_TRACE;
+
+    result = CVfsAsyncResultPtr( GUCEF_NEW CVfsAsyncResult() );
+    CVfsAsyncVfsCall* call = GUCEF_NEW CVfsAsyncVfsCall( *this, m_asyncGate, CVfsAsyncVfsCall::KIND_CLOSESUBARCHIVE, result );
+    call->path = filePath;
+    call->leaseOwner = leaseOwner;
+    return QueueAsyncCall( call, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVFS::GetSubArchiveRevision( const CString& filePath, CString& revision ) const
+{GUCEF_TRACE;
+
+    return m_subArchiveHost->GetFileRevision( ConformVfsFilePath( filePath ), revision );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsSubArchiveHost&
+CVFS::GetSubArchiveHost( void )
+{GUCEF_TRACE;
+
+    return *m_subArchiveHost;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -5029,6 +5971,7 @@ CVFS::RegisterArchiveFactory( const CString& archiveType      ,
 
     m_abstractArchiveFactory.RegisterConcreteFactory( archiveType     ,
                                                       &archiveFactory );
+    m_archiveTypesGeneration.FetchAdd( 1 );
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Registered VFS archive factory for type \"" + archiveType + "\"" );
 }
@@ -5040,6 +5983,7 @@ CVFS::UnregisterArchiveFactory( const CString& archiveType )
 {GUCEF_TRACE;
 
     m_abstractArchiveFactory.UnregisterConcreteFactory( archiveType );
+    m_archiveTypesGeneration.FetchAdd( 1 );
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Unregistered VFS archive factory for type \"" + archiveType + "\"" );
 }
@@ -5066,6 +6010,7 @@ CVFS::SetArchiveTypeFileExtensions( const CString& archiveType, const CString::S
     if ( m_archiveTypeExtensions.find( archiveType ) == m_archiveTypeExtensions.end() )
         m_archiveTypeExtensionsOrder.push_back( archiveType );
     m_archiveTypeExtensions[ archiveType ] = extensions;
+    m_archiveTypesGeneration.FetchAdd( 1 );
 }
 
 /*-------------------------------------------------------------------------*/

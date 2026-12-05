@@ -69,6 +69,34 @@ CIVfsRemoteBackend::InvalidateMetadata( const CORE::CString& /* path */ )
 
 }
 
+CVfsCallResult
+CIVfsRemoteBackend::OpenSubArchive( const CORE::CString& /* path */, const CORE::CString& /* expectedRevision */, CVfsRemoteEntry& entry )
+{GUCEF_TRACE;
+
+    entry = CVfsRemoteEntry();
+    return CVfsCallResult( CORE::FILESYSTEMACCESS_NOT_SUPPORTED, "the remote place does not open archives as folders" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CVfsCallResult
+CIVfsRemoteBackend::CloseSubArchive( const CORE::CString& /* path */, CVfsRemoteEntry& entry )
+{GUCEF_TRACE;
+
+    entry = CVfsRemoteEntry();
+    return CVfsCallResult( CORE::FILESYSTEMACCESS_NOT_SUPPORTED, "the remote place does not open archives as folders" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIVfsRemoteBackend::CloseSubArchiveNoWait( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    CVfsRemoteEntry entry;
+    CloseSubArchive( path, entry );
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

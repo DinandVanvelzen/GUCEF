@@ -93,6 +93,9 @@ CVfsAsyncVfsCall::CVfsAsyncVfsCall( CVFS& vfs, const CVfsAsyncCallGatePtr& gate,
     , request()
     , progress()
     , work()
+    , leaseOwner()
+    , expectedRevision()
+    , announce( false )
     , m_vfs( &vfs )
     , m_gate( gate )
     , m_kind( kind )
@@ -181,6 +184,10 @@ CVfsAsyncVfsCall::RunKind( const CIVfsCancelSource& stop )
         case KIND_READFILERANGE:        RunReadFileRange( stop ); break;
         case KIND_FETCHFILE:            RunFetchFile( stop ); break;
         case KIND_PREFETCH:             RunPrefetch( stop ); break;
+        case KIND_OPENSUBARCHIVE:       RunOpenSubArchive( stop ); break;
+        case KIND_CLOSESUBARCHIVE:      RunCloseSubArchive( stop ); break;
+        case KIND_OPENONDEMAND:         RunOpenOnDemand( stop ); break;
+        case KIND_REMOUNTSUBARCHIVE:    RunRemountSubArchive( stop ); break;
         case KIND_PREFETCHHELPER:
         {
             if ( !work.IsNULL() )
@@ -223,12 +230,9 @@ CVfsAsyncVfsCall::RunGetFileMetaData( const CIVfsCancelSource& stop )
     const CORE::CString filepath = m_vfs->ConformVfsFilePath( path );
     m_vfs->m_lastResults.Clear();
 
-    CVFS::TConstMountLinkVector mountLinks;
-    m_vfs->SnapshotMounts( filepath, false, mountLinks );
-
     CORE::CResourceMetaData metaData;
     CVfsDigest digest;
-    const bool found = m_vfs->GetFileMetaDataFromMounts( mountLinks, metaData, true, &digest );
+    const bool found = m_vfs->GetFileMetaDataWithDemand( filepath, metaData, &digest );
 
     m_result->exists = found;
     m_result->metaData = metaData;
@@ -248,17 +252,82 @@ CVfsAsyncVfsCall::RunList( const CIVfsCancelSource& stop, bool directories )
         return;
     }
 
-    const CORE::CString location = m_vfs->ConformVfsDirPath( path );
     m_vfs->m_lastResults.Clear();
 
-    CVFS::TConstMountLinkVector mountLinks;
-    m_vfs->SnapshotMounts( location, false, mountLinks );
-
     CORE::CString::StringVector names;
-    const bool complete = m_vfs->ListFromMounts( mountLinks, names, directories, recursive, includePath, filters, maxEntries, true );
+    const bool complete = m_vfs->ListWithDemand( path, names, directories, recursive, includePath, filters, maxEntries );
 
     m_result->names = names;
     m_result->result = complete ? CVfsCallResult() : FailureOf( CORE::FILESYSTEMACCESS_FAILED, "the listing of \"" + path + "\" is not complete" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsAsyncVfsCall::RunOpenSubArchive( const CIVfsCancelSource& stop )
+{GUCEF_TRACE;
+
+    if ( stop.IsCancelRequested() )
+    {
+        Cancelled();
+        if ( announce )
+            m_vfs->NoteQueuedOpenEnded( path, leaseOwner, m_result->result );
+        return;
+    }
+
+    CORE::CString folderPath;
+    const CVfsCallResult result = m_vfs->OpenSubArchive( path, leaseOwner, expectedRevision, folderPath );
+    m_result->folderPath = folderPath;
+    m_result->result = result;
+    if ( announce )
+        m_vfs->NoteQueuedOpenEnded( path, leaseOwner, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsAsyncVfsCall::RunRemountSubArchive( const CIVfsCancelSource& stop )
+{GUCEF_TRACE;
+
+    if ( stop.IsCancelRequested() )
+    {
+        Cancelled();
+        return;
+    }
+
+    m_vfs->RemountSubArchive( path );
+    m_result->result = CVfsCallResult();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsAsyncVfsCall::RunCloseSubArchive( const CIVfsCancelSource& stop )
+{GUCEF_TRACE;
+
+    if ( stop.IsCancelRequested() )
+    {
+        Cancelled();
+        return;
+    }
+
+    m_result->result = m_vfs->CloseSubArchive( path, leaseOwner );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVfsAsyncVfsCall::RunOpenOnDemand( const CIVfsCancelSource& stop )
+{GUCEF_TRACE;
+
+    CVfsCallResult result( CORE::FILESYSTEMACCESS_CANCELLED, "the call was cancelled" );
+    if ( !stop.IsCancelRequested() )
+    {
+        CVfsSubArchivePin pin;
+        result = m_vfs->WalkSubArchivePath( path, CORE::CString::Empty, recursive, true, pin );
+    }
+    m_result->result = result;
+    m_vfs->NoteOnDemandOpenEnded( path, recursive, result );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -281,10 +350,7 @@ CVfsAsyncVfsCall::RunGetFile( const CIVfsCancelSource& stop )
     }
     m_vfs->m_lastResults.Clear();
 
-    CVFS::TConstMountLinkVector mountLinks;
-    m_vfs->SnapshotMounts( filepath, false, mountLinks );
-
-    TBasicVfsResourcePtr resource = m_vfs->OpenFromMounts( mountLinks, filepath, path, "rb", false, true );
+    TBasicVfsResourcePtr resource = m_vfs->OpenWithDemand( filepath, path, "rb", false );
     m_result->resource = resource;
     m_result->result = resource.IsNULL() ? FailureOf( CORE::FILESYSTEMACCESS_NOT_FOUND, "\"" + path + "\" could not be opened" ) : CVfsCallResult();
 }
@@ -316,10 +382,7 @@ CVfsAsyncVfsCall::RunReadFileRange( const CIVfsCancelSource& stop )
     }
     m_vfs->m_lastResults.Clear();
 
-    CVFS::TConstMountLinkVector mountLinks;
-    m_vfs->SnapshotMounts( filepath, false, mountLinks );
-
-    TBasicVfsResourcePtr resource = m_vfs->OpenFromMounts( mountLinks, filepath, path, "rb", false, true );
+    TBasicVfsResourcePtr resource = m_vfs->OpenWithDemand( filepath, path, "rb", false );
     if ( resource.IsNULL() )
     {
         m_result->result = FailureOf( CORE::FILESYSTEMACCESS_NOT_FOUND, "\"" + path + "\" could not be opened" );
