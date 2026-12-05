@@ -57,7 +57,7 @@ namespace ANIMATION {
 
 /**
  *  The procedural clip generators by type name: an abstract factory of CIProceduralClipGenerator. The built-in types
- *  "serpentSlither", "quadrupedGait" are registered from the start; plugins register factories of their own types
+ *  "serpentSlither", "quadrupedGait", "breathing" and "sway" are registered from the start; plugins register factories of their own types
  *  (CORE::CTFactory< CIProceduralClipGenerator, CMyType, MT::CMutex >) and unregister them before they unload, once no graph
  *  instance holds a product of theirs. A registration replaces the type of that name. Products are configured with
  *  LoadConfig() after Create(). Observers of GetAbstractFactory() learn of registrations and removals through its

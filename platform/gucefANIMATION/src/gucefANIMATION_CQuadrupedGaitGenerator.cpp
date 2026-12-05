@@ -121,6 +121,9 @@ CQuadrupedGaitGenerator::CQuadrupedGaitGenerator( void )
     , m_duty( 0.65f )
     , m_frequency( 1.2f )
     , m_speed( 1.0f )
+    , m_speedGiven( false )
+    , m_liftHeightGiven( false )
+    , m_bobGiven( false )
     , m_liftHeight( 0.06f )
     , m_bob( 0.015f )
     , m_pitch( 2.0f * DegreesToRadians )
@@ -184,6 +187,9 @@ CQuadrupedGaitGenerator::LoadConfig( const CORE::CDataNode& config )
     if ( !( m_frequency > 0.0f ) || !( m_duty > 0.0f ) || !( m_duty < 1.0f ) || m_speed < 0.0f || m_liftHeight < 0.0f )
         return false;
     m_pitch = pitch * DegreesToRadians;
+    m_speedGiven = CProceduralSetup::HasSetting( config, "speed" );
+    m_liftHeightGiven = CProceduralSetup::HasSetting( config, "liftHeight" );
+    m_bobGiven = CProceduralSetup::HasSetting( config, "bob" );
     m_rootMotion = CProceduralSetup::ReadBool( config, "rootMotion", true );
     CProceduralSetup::ReadTextList( config, "legBones", m_legNames );
     if ( !m_legNames.empty() && 12 != m_legNames.size() )
@@ -206,6 +212,7 @@ CQuadrupedGaitGenerator::Bind( const CSkeletonDefinition& skeleton ,
 {GUCEF_TRACE;
 
     m_skeleton = GUCEF_NULL;
+    ForgetBoundSettings();
     if ( !CProceduralSetup::GetBindModelPose( skeleton, m_bindModel ) )
         return false;
     m_model.Reserve( skeleton.GetBoneCount() );
@@ -232,6 +239,33 @@ CQuadrupedGaitGenerator::Bind( const CSkeletonDefinition& skeleton ,
         m_legs[ l ].lower = (UInt32) bones[ 1 ];
         m_legs[ l ].end = (UInt32) bones[ 2 ];
         m_legs[ l ].foot = m_bindModel.GetTranslation( (UInt32) bones[ 2 ] );
+    }
+
+    // sizes left out follow the leg length, so the gait fits the model whatever its units
+    Float32 legLength = 0.0f;
+    for ( UInt32 l=0; l<4; ++l )
+    {
+        legLength += ( m_bindModel.GetTranslation( m_legs[ l ].lower ) - m_bindModel.GetTranslation( m_legs[ l ].upper ) ).GetLength() +
+                     ( m_bindModel.GetTranslation( m_legs[ l ].end ) - m_bindModel.GetTranslation( m_legs[ l ].lower ) ).GetLength();
+    }
+    legLength *= 0.25f;
+    if ( legLength > 0.0f )
+    {
+        if ( !m_speedGiven )
+        {
+            m_speed = m_frequency * legLength;
+            KeepBoundSetting( "speed", m_speed );
+        }
+        if ( !m_liftHeightGiven )
+        {
+            m_liftHeight = 0.08f * legLength;
+            KeepBoundSetting( "liftHeight", m_liftHeight );
+        }
+        if ( !m_bobGiven )
+        {
+            m_bob = 0.02f * legLength;
+            KeepBoundSetting( "bob", m_bob );
+        }
     }
 
     m_body = CProceduralSetup::ResolveBone( m_bodyName, skeleton, mapping );
@@ -365,6 +399,33 @@ CQuadrupedGaitGenerator::GetDutyFactor( void ) const
 {GUCEF_TRACE;
 
     return m_duty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CQuadrupedGaitGenerator::GetSpeed( void ) const
+{GUCEF_TRACE;
+
+    return m_speed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CQuadrupedGaitGenerator::GetLiftHeight( void ) const
+{GUCEF_TRACE;
+
+    return m_liftHeight;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CQuadrupedGaitGenerator::GetBob( void ) const
+{GUCEF_TRACE;
+
+    return m_bob;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -32,6 +32,16 @@
 #define GUCEF_ANIMATION_CQUADRUPEDGAITGENERATOR_H
 #endif /* GUCEF_ANIMATION_CQUADRUPEDGAITGENERATOR_H ? */
 
+#ifndef GUCEF_ANIMATION_CBREATHINGGENERATOR_H
+#include "gucefANIMATION_CBreathingGenerator.h"
+#define GUCEF_ANIMATION_CBREATHINGGENERATOR_H
+#endif /* GUCEF_ANIMATION_CBREATHINGGENERATOR_H ? */
+
+#ifndef GUCEF_ANIMATION_CSWAYGENERATOR_H
+#include "gucefANIMATION_CSwayGenerator.h"
+#define GUCEF_ANIMATION_CSWAYGENERATOR_H
+#endif /* GUCEF_ANIMATION_CSWAYGENERATOR_H ? */
+
 #include "gucefANIMATION_CProceduralClipGeneratorRegistry.h"
 
 /*-------------------------------------------------------------------------//
@@ -56,6 +66,8 @@ class CProceduralClipGeneratorRegistry::CBuiltInFactories
 
     CORE::CTFactory< CIProceduralClipGenerator, CSerpentSlitherGenerator, MT::CMutex > serpentSlitherGenerator;
     CORE::CTFactory< CIProceduralClipGenerator, CQuadrupedGaitGenerator, MT::CMutex > quadrupedGaitGenerator;
+    CORE::CTFactory< CIProceduralClipGenerator, CBreathingGenerator, MT::CMutex > breathingGenerator;
+    CORE::CTFactory< CIProceduralClipGenerator, CSwayGenerator, MT::CMutex > swayGenerator;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -67,6 +79,8 @@ CProceduralClipGeneratorRegistry::CProceduralClipGeneratorRegistry( void )
 
     RegisterType( CSerpentSlitherGenerator::TypeName, m_builtIn->serpentSlitherGenerator );
     RegisterType( CQuadrupedGaitGenerator::TypeName, m_builtIn->quadrupedGaitGenerator );
+    RegisterType( CBreathingGenerator::TypeName, m_builtIn->breathingGenerator );
+    RegisterType( CSwayGenerator::TypeName, m_builtIn->swayGenerator );
 }
 
 /*-------------------------------------------------------------------------*/

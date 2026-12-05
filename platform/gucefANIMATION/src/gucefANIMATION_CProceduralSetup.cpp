@@ -111,6 +111,18 @@ CProceduralSetup::ReadNumber( const CORE::CDataNode& settings, const char* name,
 /*-------------------------------------------------------------------------*/
 
 bool
+CProceduralSetup::HasSetting( const CORE::CDataNode& settings, const char* name )
+{GUCEF_TRACE;
+
+    if ( !settings.GetAttributeValueOrChildValueByName( CORE::CString( name ) ).IsNULLOrEmpty() )
+        return true;
+    const CORE::CDataNode* child = settings.FindChild( CORE::CString( name ) );
+    return GUCEF_NULL != child && child->GetNrOfChildNodes() > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CProceduralSetup::ReadBool( const CORE::CDataNode& settings, const char* name, bool fallback )
 {GUCEF_TRACE;
 

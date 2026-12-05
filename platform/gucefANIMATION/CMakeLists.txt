@@ -123,6 +123,9 @@ set( HEADER_FILES
   include/gucefANIMATION_CScalarTrack.h
   include/gucefANIMATION_CSelectNode.h
   include/gucefANIMATION_CSerpentSlitherGenerator.h
+  include/gucefANIMATION_CBreathingGenerator.h
+  include/gucefANIMATION_CSwayGenerator.h
+  include/gucefANIMATION_CClipQualityAnalyzer.h
   include/gucefANIMATION_CSetClipInfoCommand.h
   include/gucefANIMATION_CSetEventCommand.h
   include/gucefANIMATION_CSetKeyCommand.h
@@ -266,6 +269,9 @@ set( SOURCE_FILES
   src/gucefANIMATION_CScalarTrack.cpp
   src/gucefANIMATION_CSelectNode.cpp
   src/gucefANIMATION_CSerpentSlitherGenerator.cpp
+  src/gucefANIMATION_CBreathingGenerator.cpp
+  src/gucefANIMATION_CSwayGenerator.cpp
+  src/gucefANIMATION_CClipQualityAnalyzer.cpp
   src/gucefANIMATION_CSetClipInfoCommand.cpp
   src/gucefANIMATION_CSetEventCommand.cpp
   src/gucefANIMATION_CSetKeyCommand.cpp

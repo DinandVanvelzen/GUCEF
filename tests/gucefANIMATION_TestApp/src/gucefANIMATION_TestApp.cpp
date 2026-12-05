@@ -52,6 +52,7 @@
 #include "TestClipCodecs.h"
 #include "TestClipEditor.h"
 #include "TestClipLibrary.h"
+#include "TestClipQuality.h"
 #include "TestPlaceholderClips.h"
 #include "TestDeterminism.h"
 #include "TestPlayer.h"
@@ -123,6 +124,7 @@ GUCEF_OSMAIN_BEGIN
         PerformDeterminismTests();
         PerformClipEditorTests();
         PerformClipLibraryTests();
+        PerformClipQualityTests();
         PerformPlaceholderClipTests();
         PerformSkeletonSignatureTests();
         PerformSkeletonSimilarityTests();

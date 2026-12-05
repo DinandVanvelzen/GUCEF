@@ -133,6 +133,9 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CScalarTrack.cpp \
   src/gucefANIMATION_CSelectNode.cpp \
   src/gucefANIMATION_CSerpentSlitherGenerator.cpp \
+  src/gucefANIMATION_CBreathingGenerator.cpp \
+  src/gucefANIMATION_CSwayGenerator.cpp \
+  src/gucefANIMATION_CClipQualityAnalyzer.cpp \
   src/gucefANIMATION_CSetClipInfoCommand.cpp \
   src/gucefANIMATION_CSetEventCommand.cpp \
   src/gucefANIMATION_CSetKeyCommand.cpp \

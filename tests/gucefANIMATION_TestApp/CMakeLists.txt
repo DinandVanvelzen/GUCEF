@@ -24,6 +24,7 @@ set( HEADER_FILES
   include/TestClipCodecs.h
   include/TestClipEditor.h
   include/TestClipLibrary.h
+  include/TestClipQuality.h
   include/TestDeterminism.h
   include/TestGraph.h
   include/TestHarvestSupport.h
@@ -58,6 +59,7 @@ set( SOURCE_FILES
   src/TestClipCodecs.cpp
   src/TestClipEditor.cpp
   src/TestClipLibrary.cpp
+  src/TestClipQuality.cpp
   src/TestDeterminism.cpp
   src/TestGraph.cpp
   src/TestHarvestSupport.cpp

@@ -59,8 +59,10 @@ namespace ANIMATION {
  *  - "bones": the chain, by bone name or role (a chain role adds all its bones), each bone the parent of the next;
  *    without it the roles "serpent.Body" and then "quadruped.Tail" of the rig mapping;
  *  - "frequency": waves per second (default 0.8);
- *  - "wavelength": in chain lengths (default 0.8);
- *  - "amplitude": A, the bend in degrees per chain length at the peak of the envelope (default 90);
+ *  - "wavelength": in chain lengths (default 1.2: less than one wave on the chain, so the swing grows towards its end);
+ *  - "amplitude": A, the bend in degrees per chain length at the peak of the envelope; without it A is fitted to the
+ *    bound chain so the end of the chain travels "tipSwing" chain lengths from its bind place at most (default 0.15),
+ *    with no joint turning more than 45 degrees; SaveBoundConfig() gives the A that was fitted;
  *  - "amplitudeCurve": the envelope a( s ), samples at equal spacing from the start to the end of the chain
  *    (default [0.35, 1.0]: rising towards the tail);
  *  - "verticalLift": the share of the bend that also lifts the chain up and down, a quarter wave later (default 0);
@@ -109,6 +111,13 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSerpentSlitherGenerator : public CIProceduralC
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** A in degrees per chain length as bound: the setting, or the value fitted to the chain */
+    Float32 GetBoundAmplitude( void ) const;
+
+    protected:
+
+    virtual void ScaleMotion( Float32 factor ) GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
     CSerpentSlitherGenerator( const CSerpentSlitherGenerator& src );              /**< not implemented */
@@ -127,6 +136,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSerpentSlitherGenerator : public CIProceduralC
     Float32 m_frequency;
     Float32 m_wavelength;
     Float32 m_amplitude;
+    bool m_fitAmplitude;                /**< no amplitude was given: Bind() fits it to the chain */
+    Float32 m_tipSwing;
+    Float32 m_boundAmplitude;           /**< radians per chain length */
     TFloat32Vector m_amplitudeCurve;
     Float32 m_verticalLift;
     Float32 m_slip;

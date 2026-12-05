@@ -33,6 +33,7 @@ LOCAL_SRC_FILES := \
   src/TestClipCodecs.cpp \
   src/TestClipEditor.cpp \
   src/TestClipLibrary.cpp \
+  src/TestClipQuality.cpp \
   src/TestDeterminism.cpp \
   src/TestGraph.cpp \
   src/TestHarvestSupport.cpp \

@@ -39,6 +39,16 @@
 #define GUCEF_ANIMATION_CANIMATIONCLIP_H
 #endif /* GUCEF_ANIMATION_CANIMATIONCLIP_H ? */
 
+#ifndef GUCEF_ANIMATION_CMODELSPACEPOSE_H
+#include "gucefANIMATION_CModelSpacePose.h"
+#define GUCEF_ANIMATION_CMODELSPACEPOSE_H
+#endif /* GUCEF_ANIMATION_CMODELSPACEPOSE_H ? */
+
+#ifndef GUCEF_ANIMATION_CTRANSFORMHIERARCHYSOLVER_H
+#include "gucefANIMATION_CTransformHierarchySolver.h"
+#define GUCEF_ANIMATION_CTRANSFORMHIERARCHYSOLVER_H
+#endif /* GUCEF_ANIMATION_CTRANSFORMHIERARCHYSOLVER_H ? */
+
 #include "gucefANIMATION_CIProceduralClipGenerator.h"
 
 /*-------------------------------------------------------------------------//
@@ -59,6 +69,7 @@ namespace ANIMATION {
 CIProceduralClipGenerator::CIProceduralClipGenerator( void )
     : CORE::CIConfigurable()
     , m_config()
+    , m_boundSettings()
 {GUCEF_TRACE;
 
 }
@@ -77,7 +88,8 @@ CIProceduralClipGenerator::Generate( const CSkeletonDefinition* skeleton ,
                                      const CRigProfile* profile          ,
                                      const CRigMapping* mapping          ,
                                      CAnimationClip& out                 ,
-                                     Float32 frameRate                   )
+                                     Float32 frameRate                   ,
+                                     UInt32 cycles                       )
 {GUCEF_TRACE;
 
     CORE::CString problem;
@@ -91,14 +103,14 @@ CIProceduralClipGenerator::Generate( const CSkeletonDefinition* skeleton ,
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ProceduralClipGenerator: Cannot bind to \"" << skeleton->GetId() << "\": " << problem );
         return false;
     }
-    const Float64 duration = GetDuration();
+    const Float64 duration = GetDuration() * static_cast< Float64 >( cycles );
     if ( !( duration > 0.0 ) || !( frameRate > 0.0f ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ProceduralClipGenerator: Only a repeating motion can be baked" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ProceduralClipGenerator: Only a repeating motion of at least one cycle can be baked" );
         return false;
     }
 
-    // the samples of one cycle, the last equal to the first
+    // the samples of the cycles, the last equal to the first
     const UInt32 boneCount = skeleton->GetBoneCount();
     const UInt32 frames = static_cast< UInt32 >( ceil( duration * frameRate ) ) + 1;
     const Float32 rate = static_cast< Float32 >( static_cast< Float64 >( frames - 1 ) / duration );
@@ -116,19 +128,23 @@ CIProceduralClipGenerator::Generate( const CSkeletonDefinition* skeleton ,
 
     GUCEF::vector< MATH::TFloat32Quaternion > rotations( frames );
     GUCEF::vector< MATH::TFloat32Vector3D > translations( frames );
+    GUCEF::vector< MATH::TFloat32Vector3D > scales( frames );
     for ( UInt32 b=0; b<boneCount; ++b )
     {
         if ( 0 == ( poses[ 0 ].GetFlags( b ) & CPose::POSEFLAG_WRITTEN ) )
             continue;
         const CSkeletonDefinition::SBone& bone = skeleton->GetBone( b );
         bool moves = false;
+        bool scaled = false;
         for ( UInt32 f=0; f<frames; ++f )
         {
             rotations[ f ] = poses[ f ].GetRotation( b );
             translations[ f ] = poses[ f ].GetTranslation( b );
+            scales[ f ] = poses[ f ].GetScale( b );
             if ( f > 0 && rotations[ f ].Dot( rotations[ f - 1 ] ) < 0.0f )
                 rotations[ f ] = -rotations[ f ];
             moves = moves || ( translations[ f ] - bone.bindLocal.position ).GetLength() > 1.0e-6f;
+            scaled = scaled || ( scales[ f ] - bone.bindLocal.scale ).GetLength() > 1.0e-6f;
         }
         CRotationTrack rotationTrack;
         if ( !rotationTrack.SetUniform( rate, &rotations[ 0 ], frames ) || !out.AddRotationTrack( bone.name, rotationTrack ) )
@@ -137,6 +153,12 @@ CIProceduralClipGenerator::Generate( const CSkeletonDefinition* skeleton ,
         {
             CVectorTrack translationTrack;
             if ( !translationTrack.SetUniform( rate, &translations[ 0 ], frames ) || !out.AddTranslationTrack( bone.name, translationTrack ) )
+                return false;
+        }
+        if ( scaled )
+        {
+            CVectorTrack scaleTrack;
+            if ( !scaleTrack.SetUniform( rate, &scales[ 0 ], frames ) || !out.AddScaleTrack( bone.name, scaleTrack ) )
                 return false;
         }
     }
@@ -187,6 +209,101 @@ CIProceduralClipGenerator::KeepConfig( const CORE::CDataNode& config )
 {GUCEF_TRACE;
 
     m_config.Copy( config );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIProceduralClipGenerator::SaveBoundConfig( CORE::CDataNode& config ) const
+{GUCEF_TRACE;
+
+    config.Copy( m_config );
+    for ( CORE::CDataNode::TAttributeMap::const_iterator i = m_boundSettings.AttributeBegin(); i != m_boundSettings.AttributeEnd(); ++i )
+    {
+        config.DelChild( (*i).first );
+        config.SetAttribute( (*i).first, (*i).second );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIProceduralClipGenerator::KeepBoundSetting( const char* name, Float32 value )
+{GUCEF_TRACE;
+
+    m_boundSettings.SetAttribute( name, CORE::CVariant( value ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIProceduralClipGenerator::ForgetBoundSettings( void )
+{GUCEF_TRACE;
+
+    m_boundSettings.ClearAttributes();
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CIProceduralClipGenerator::GetLargestTravel( const CSkeletonDefinition& skeleton, UInt32 bone, UInt32 samples ) const
+{GUCEF_TRACE;
+
+    const Float64 duration = GetDuration();
+    const UInt32 boneCount = skeleton.GetBoneCount();
+    if ( bone >= boneCount || 0 == samples || !( duration > 0.0 ) || !SupportsEvaluateAt() )
+        return 0.0f;
+    CPose bindLocal;
+    skeleton.GetBindPose( bindLocal );
+    CModelSpacePose bind( boneCount );
+    CModelSpacePose model( boneCount );
+    if ( !CTransformHierarchySolver::LocalToModel( skeleton, bindLocal, bind ) )
+        return 0.0f;
+    CPose pose( boneCount );
+    Float32 largest = 0.0f;
+    for ( UInt32 s=0; s<samples; ++s )
+    {
+        EvaluateAt( duration * static_cast< Float64 >( s ) / static_cast< Float64 >( samples ), pose );
+        if ( !CTransformHierarchySolver::LocalToModel( skeleton, pose, model ) )
+            return 0.0f;
+        const Float32 travel = ( model.GetTranslation( bone ) - bind.GetTranslation( bone ) ).GetLength();
+        largest = travel > largest ? travel : largest;
+    }
+    return largest;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CIProceduralClipGenerator::FitTravel( const CSkeletonDefinition& skeleton, UInt32 bone, Float32 target, Float32 maxScale )
+{GUCEF_TRACE;
+
+    Float32 total = 1.0f;
+    if ( !( target > 0.0f ) || !( maxScale > 0.0f ) )
+        return total;
+    for ( UInt32 round=0; round<8; ++round )
+    {
+        const Float32 travel = GetLargestTravel( skeleton, bone, 64 );
+        if ( !( travel > 1.0e-7f ) )
+            break;
+        Float32 factor = target / travel;
+        if ( total * factor > maxScale )
+            factor = maxScale / total;
+        if ( fabsf( factor - 1.0f ) < 0.02f )
+            break;
+        ScaleMotion( factor );
+        total *= factor;
+    }
+    return total;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIProceduralClipGenerator::ScaleMotion( Float32 /*factor*/ )
+{GUCEF_TRACE;
+
 }
 
 /*-------------------------------------------------------------------------//

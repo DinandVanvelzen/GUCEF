@@ -64,6 +64,9 @@ typedef MATH::TFloat32Quaternion TQuaternion;
 static const Float32 DegreesToRadians = 3.14159265358979f / 180.0f;
 static const Float64 TwoPi = 6.283185307179586;
 
+/** The largest turn of a joint when the amplitude is fitted to the chain */
+static const Float32 MaxFittedJointTurn = 45.0f * DegreesToRadians;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -89,8 +92,11 @@ CSerpentSlitherGenerator::CSerpentSlitherGenerator( void )
     , m_boneNames()
     , m_swayNames()
     , m_frequency( 0.8f )
-    , m_wavelength( 0.8f )
+    , m_wavelength( 1.2f )
     , m_amplitude( 90.0f * DegreesToRadians )
+    , m_fitAmplitude( true )
+    , m_tipSwing( 0.15f )
+    , m_boundAmplitude( 90.0f * DegreesToRadians )
     , m_amplitudeCurve()
     , m_verticalLift( 0.0f )
     , m_slip( 0.3f )
@@ -135,7 +141,7 @@ CSerpentSlitherGenerator::LoadConfig( const CORE::CDataNode& config )
     Float32 amplitude = 90.0f, swayAmplitude = 0.0f;
     TFloat32Vector curve;
     if ( !CProceduralSetup::ReadNumber( config, "frequency", 0.8f, m_frequency ) ||
-         !CProceduralSetup::ReadNumber( config, "wavelength", 0.8f, m_wavelength ) ||
+         !CProceduralSetup::ReadNumber( config, "wavelength", 1.2f, m_wavelength ) ||
          !CProceduralSetup::ReadNumber( config, "amplitude", 90.0f, amplitude ) ||
          !CProceduralSetup::ReadNumberList( config, "amplitudeCurve", curve ) ||
          !CProceduralSetup::ReadNumber( config, "verticalLift", 0.0f, m_verticalLift ) ||
@@ -144,14 +150,16 @@ CSerpentSlitherGenerator::LoadConfig( const CORE::CDataNode& config )
          !CProceduralSetup::ReadVector3( config, "left", TVector( 1.0f, 0.0f, 0.0f ), m_left ) ||
          !CProceduralSetup::ReadVector3( config, "up", TVector( 0.0f, 1.0f, 0.0f ), m_up ) ||
          !CProceduralSetup::ReadNumber( config, "swayAmplitude", 0.0f, swayAmplitude ) ||
-         !CProceduralSetup::ReadNumber( config, "swayPhase", 0.25f, m_swayPhase ) )
+         !CProceduralSetup::ReadNumber( config, "swayPhase", 0.25f, m_swayPhase ) ||
+         !CProceduralSetup::ReadNumber( config, "tipSwing", 0.15f, m_tipSwing ) )
         return false;
-    if ( !( m_frequency > 0.0f ) || !( m_wavelength > 0.0f ) || m_slip < 0.0f || m_slip > 1.0f ||
+    if ( !( m_frequency > 0.0f ) || !( m_wavelength > 0.0f ) || m_slip < 0.0f || m_slip > 1.0f || !( m_tipSwing > 0.0f ) || m_tipSwing > 1.0f ||
          m_left.GetSquaredLength() < 1.0e-12f || m_up.GetSquaredLength() < 1.0e-12f )
         return false;
     if ( !curve.empty() )
         m_amplitudeCurve = curve;
     m_amplitude = amplitude * DegreesToRadians;
+    m_fitAmplitude = !CProceduralSetup::HasSetting( config, "amplitude" );
     m_swayAmplitude = swayAmplitude * DegreesToRadians;
     m_left = m_left.Normalized();
     m_up = m_up.Normalized();
@@ -169,6 +177,7 @@ CSerpentSlitherGenerator::Bind( const CSkeletonDefinition& skeleton ,
 {GUCEF_TRACE;
 
     m_skeleton = GUCEF_NULL;
+    ForgetBoundSettings();
     if ( m_boneNames.empty() )
     {
         if ( !CProceduralSetup::ResolveBones( "serpent.Body", skeleton, mapping, m_chain ) &&
@@ -237,7 +246,38 @@ CSerpentSlitherGenerator::Bind( const CSkeletonDefinition& skeleton ,
         m_swayBindRotations[ i ] = skeleton.GetBone( bone ).bindLocal.rotation;
     }
     m_skeleton = &skeleton;
+    m_boundAmplitude = m_amplitude;
+    if ( m_fitAmplitude && m_length > 0.0f )
+    {
+        // the end of the chain swings a share of the chain length, whatever the wavelength, envelope and bone count
+        Float32 largestGain = 0.0f;
+        for ( size_t i=0; i<count; ++i )
+            largestGain = fabsf( m_gains[ i ] ) > largestGain ? fabsf( m_gains[ i ] ) : largestGain;
+        const Float32 maxScale = largestGain > 0.0f ? MaxFittedJointTurn / largestGain : 1.0f;
+        FitTravel( skeleton, m_chain.back(), m_tipSwing * m_length, maxScale );
+        KeepBoundSetting( "amplitude", m_boundAmplitude / DegreesToRadians );
+    }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSerpentSlitherGenerator::ScaleMotion( Float32 factor )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_gains.size(); ++i )
+        m_gains[ i ] *= factor;
+    m_boundAmplitude *= factor;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CSerpentSlitherGenerator::GetBoundAmplitude( void ) const
+{GUCEF_TRACE;
+
+    return m_boundAmplitude / DegreesToRadians;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -162,6 +162,29 @@ BitEqual( const CPose& a, const CPose& b )
 
 /*-------------------------------------------------------------------------*/
 
+/** The largest distance of a bone from its bind place over one cycle of a bound generator, from 64 samples */
+static Float32
+LargestTravel( const CIProceduralClipGenerator& generator, const CSkeletonDefinition& skeleton, UInt32 bone )
+{
+    CModelSpacePose bind;
+    CModelSpacePose model;
+    CPose pose( skeleton.GetBoneCount() );
+    if ( !CProceduralSetup::GetBindModelPose( skeleton, bind ) )
+        return -1.0f;
+    Float32 largest = 0.0f;
+    for ( UInt32 f=0; f<64; ++f )
+    {
+        generator.EvaluateAt( generator.GetDuration() * f / 64.0, pose );
+        if ( !ToModel( skeleton, pose, model ) )
+            return -1.0f;
+        const Float32 travel = Distance( model.GetTranslation( bone ), bind.GetTranslation( bone ) );
+        largest = travel > largest ? travel : largest;
+    }
+    return largest;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** A leg: hip at 1 m, knee slightly forward, ankle on the ground, toe in front; a spine with neck and head above */
 static TSkeletonDefinitionPtr
 MakeLegAndSpine( void )
@@ -379,7 +402,8 @@ PerformProceduralTests( void )
         CProceduralClipGeneratorRegistry& generators = global.GetProceduralClipGeneratorRegistry();
         ASSERT_TRUE( modifiers.IsRegistered( "twoBoneIk" ) && modifiers.IsRegistered( "lookAt" ) &&
                      modifiers.IsRegistered( "breathing" ) && modifiers.IsRegistered( "springChain" ) );
-        ASSERT_TRUE( generators.IsRegistered( "serpentSlither" ) && generators.IsRegistered( "quadrupedGait" ) );
+        ASSERT_TRUE( generators.IsRegistered( "serpentSlither" ) && generators.IsRegistered( "quadrupedGait" ) &&
+                     generators.IsRegistered( "breathing" ) && generators.IsRegistered( "sway" ) );
         ASSERT_TRUE( global.GetGraphNodeRegistry().IsRegistered( "modifier" ) && global.GetGraphNodeRegistry().IsRegistered( "procedural" ) );
         ASSERT_TRUE( modifiers.Create( "noSuchModifier" ).IsNULL() );
         CORE::CString problem;
@@ -1101,6 +1125,243 @@ PerformProceduralTests( void )
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Procedural test: serpent example: " << allocations << " allocations in 1000 updates of " << InstanceCount << " instances and a capture" );
         ASSERT_TRUE( ok );
         ASSERT_TRUE( 0 == allocations );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Procedural: The breathing and sway generators are pure in t, loop over their cycle, find their default bones through the rig mapping, refuse bad settings and bake looping clips without allocating once warm" )
+    try
+    {
+        ASSERT_TRUE( json );
+        const TSkeletonDefinitionPtr skeleton = MakeLegAndSpine();
+        ASSERT_TRUE( !skeleton.IsNULL() );
+        const UInt32 spine = (UInt32) skeleton->FindBone( "spine" );
+        const UInt32 neck = (UInt32) skeleton->FindBone( "neck" );
+        CProceduralClipGeneratorRegistry& generators = CAnimationGlobal::Instance()->GetProceduralClipGeneratorRegistry();
+        CORE::CString problem;
+
+        // breathing: the modifier's turn at the top of the cycle, the same pose a cycle later, scale baked as a track
+        CORE::CDataNode settings;
+        ASSERT_TRUE( ParseSettings( "{ \"bones\": [ \"spine\", \"neck\" ], \"rate\": 15, \"depth\": 4, \"scaleDepth\": 0.02, \"phaseDelay\": 0 }", settings ) );
+        CProceduralClipGeneratorRegistry::TProductPtr breathing = generators.CreateConfigured( "breathing", settings, problem );
+        ASSERT_TRUE( !breathing.IsNULL() && breathing->Bind( *skeleton, GUCEF_NULL, GUCEF_NULL, problem ) );
+        ASSERT_TRUE( fabs( breathing->GetDuration() - 4.0 ) < 1.0e-9 );
+        CPose a( skeleton->GetBoneCount() ), b( skeleton->GetBoneCount() );
+        breathing->EvaluateAt( 1.0, a );
+        ASSERT_TRUE( fabsf( CProceduralSetup::GetAngle( a.GetRotation( spine ) ) - 4.0f * Pi / 180.0f ) < 1.0e-3f );
+        ASSERT_TRUE( fabsf( a.GetScale( spine ).x - 1.02f ) < 1.0e-4f );
+        ASSERT_TRUE( 0 != ( a.GetFlags( neck ) & CPose::POSEFLAG_WRITTEN ) && 0 == ( a.GetFlags( (UInt32) skeleton->FindBone( "thigh" ) ) & CPose::POSEFLAG_WRITTEN ) );
+        breathing->EvaluateAt( 9.0, b );
+        ASSERT_TRUE( LargestDifference( a, b ) < 1.0e-4f );
+        breathing->EvaluateAt( 2.5, b );
+        breathing->EvaluateAt( 1.0, b );
+        ASSERT_TRUE( BitEqual( a, b ) );
+        CAnimationClip clip;
+        ASSERT_TRUE( breathing->Generate( skeleton.GetPointerAlways(), GUCEF_NULL, GUCEF_NULL, clip, 30.0f, 2 ) );
+        ASSERT_TRUE( clip.GetInfo().loop && fabsf( clip.GetInfo().duration - 8.0f ) < 1.0e-5f );
+        ASSERT_TRUE( clip.FindTrack( "spine", ANIMATIONTRACKCHANNEL_ROTATION ) >= 0 && clip.FindTrack( "spine", ANIMATIONTRACKCHANNEL_SCALE ) >= 0 );
+        ASSERT_TRUE( clip.FindTrack( "thigh", ANIMATIONTRACKCHANNEL_ROTATION ) < 0 );
+        ASSERT_FALSE( breathing->Generate( skeleton.GetPointerAlways(), GUCEF_NULL, GUCEF_NULL, clip, 30.0f, 0 ) );
+        CORE::CDataNode saved;
+        ASSERT_TRUE( breathing->SaveConfig( saved ) && 15.0f == saved.GetAttributeValueOrChildValueByName( "rate" ).AsFloat32( 0.0f, true ) );
+
+        // the default bones come from the roles of the mapping; parameters and a rate of 0 are refused
+        CRigMapping mapping;
+        CRigMapping::SBinding& humanoid = mapping.GetOrAddBinding( "humanoid" );
+        humanoid.roles[ "Spine" ] = "spine";
+        humanoid.roles[ "Neck" ] = "neck";
+        humanoid.partial = true;
+        CBreathingGenerator byRole;
+        CORE::CDataNode none;
+        ASSERT_TRUE( byRole.LoadConfig( none ) && byRole.Bind( *skeleton, GUCEF_NULL, &mapping, problem ) );
+        ASSERT_TRUE( 1 == byRole.GetBoneNames().size() && "spine" == byRole.GetBoneNames()[ 0 ] );
+        ASSERT_FALSE( byRole.Bind( *skeleton, GUCEF_NULL, GUCEF_NULL, problem ) );
+        ASSERT_TRUE( problem.HasSubstr( "Chest" ) >= 0 );
+        CORE::CDataNode refused;
+        ASSERT_TRUE( ParseSettings( "{ \"bones\": [ \"spine\" ], \"rateParam\": \"breath\" }", refused ) );
+        ASSERT_FALSE( byRole.LoadConfig( refused ) );
+        ASSERT_TRUE( ParseSettings( "{ \"bones\": [ \"spine\" ], \"rate\": 0 }", refused ) );
+        ASSERT_FALSE( byRole.LoadConfig( refused ) );
+
+        // sway: the first bone at the peak a quarter cycle in, the second later by the delay, the figure eight at twice the rate
+        ASSERT_TRUE( ParseSettings( "{ \"bones\": [ \"spine\", \"neck\" ], \"frequency\": 0.5, \"amplitude\": 6, \"phaseDelay\": 0.1,"
+                                    "  \"secondaryAmplitude\": 2 }", settings ) );
+        CProceduralClipGeneratorRegistry::TProductPtr sway = generators.CreateConfigured( "sway", settings, problem );
+        ASSERT_TRUE( !sway.IsNULL() && sway->Bind( *skeleton, GUCEF_NULL, GUCEF_NULL, problem ) );
+        ASSERT_TRUE( fabs( sway->GetDuration() - 2.0 ) < 1.0e-9 );
+        sway->EvaluateAt( 0.5, a );
+        const TQuaternion bindSpine = skeleton->GetBone( spine ).bindLocal.rotation;
+        const TQuaternion turn = bindSpine.Conjugate() * a.GetRotation( spine );
+        // at the peak of the main axis the secondary axis, at twice the rate, is back at 0
+        ASSERT_TRUE( fabsf( CProceduralSetup::GetAngle( turn ) - 6.0f * Pi / 180.0f ) < 1.0e-3f );
+        ASSERT_TRUE( fabsf( turn.Rotate( TVector( 0.0f, 1.0f, 0.0f ) ).x ) > 0.09f );
+        sway->EvaluateAt( 0.5 + 0.1 * 2.0, b );
+        const TQuaternion neckTurn = skeleton->GetBone( neck ).bindLocal.rotation.Conjugate() * b.GetRotation( neck );
+        ASSERT_TRUE( fabsf( CProceduralSetup::GetAngle( neckTurn ) - 6.0f * Pi / 180.0f ) < 1.0e-3f );
+        sway->EvaluateAt( 0.5 + 2.0 * 3.0, b );
+        ASSERT_TRUE( LargestDifference( a, b ) < 1.0e-4f );
+        ASSERT_TRUE( sway->Generate( skeleton.GetPointerAlways(), GUCEF_NULL, GUCEF_NULL, clip ) );
+        ASSERT_TRUE( clip.GetInfo().loop && fabsf( clip.GetInfo().duration - 2.0f ) < 1.0e-5f && clip.FindTrack( "neck", ANIMATIONTRACKCHANNEL_ROTATION ) >= 0 );
+        CSwayGenerator swayByRole;
+        ASSERT_TRUE( swayByRole.LoadConfig( none ) && swayByRole.Bind( *skeleton, GUCEF_NULL, &mapping, problem ) && 2 == swayByRole.GetBones().size() );
+        ASSERT_TRUE( ParseSettings( "{ \"bones\": [ \"spine\" ], \"frequency\": -1 }", refused ) );
+        ASSERT_FALSE( swayByRole.LoadConfig( refused ) );
+        ASSERT_TRUE( ParseSettings( "{ \"bones\": [ \"spine\", \"neck\" ], \"weights\": [ 1 ] }", refused ) );
+        ASSERT_TRUE( swayByRole.LoadConfig( refused ) );
+        ASSERT_FALSE( swayByRole.Bind( *skeleton, GUCEF_NULL, GUCEF_NULL, problem ) );
+
+        // EvaluateAt allocates nothing once warm
+        bool ok = true;
+        for ( UInt32 pass=0; pass<2; ++pass )
+        {
+            if ( 1 == pass )
+                StartCountingAllocations();
+            for ( UInt32 f=0; f<100; ++f )
+            {
+                breathing->EvaluateAt( 0.05 * f, a );
+                sway->EvaluateAt( 0.05 * f, b );
+            }
+            if ( 1 == pass )
+                ok = 0 == StopCountingAllocations();
+        }
+        ASSERT_TRUE( ok );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Procedural: Without an amplitude the slither, sway and breathing fit their motion to the bound bones (the tail tip swings 0.15 of the chain length "
+                           "whatever its length and bone count, tapering towards the root), an amplitude that is given stays as given, and the gait sizes follow the leg length" )
+    try
+    {
+        ASSERT_TRUE( json );
+        CORE::CString problem;
+        const UInt32 counts[ 3 ] = { 4, 9, 16 };
+        const Float32 spacings[ 3 ] = { 0.4f, 0.1f, 0.03f };
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            const TSkeletonDefinitionPtr skeleton = MakeTail( counts[ c ], spacings[ c ] );
+            ASSERT_TRUE( !skeleton.IsNULL() );
+            CORE::CDataNode settings;
+            CORE::CString::StringVector names;
+            TailNames( counts[ c ], names );
+            settings.SetValuesOfChildByName( "bones", names );
+            CSerpentSlitherGenerator slither;
+            ASSERT_TRUE( slither.LoadConfig( settings ) && slither.Bind( *skeleton, GUCEF_NULL, GUCEF_NULL, problem ) );
+            const Float32 length = slither.GetChainLength();
+            const UInt32 tip = (UInt32) skeleton->FindBone( names.back() );
+            const UInt32 middle = (UInt32) skeleton->FindBone( names[ ( names.size() - 1 ) / 2 ] );
+            const Float32 tipTravel = LargestTravel( slither, *skeleton, tip );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestProcedural: a tail of " << counts[ c ] << " bones, " << length << " long: fitted amplitude " << slither.GetBoundAmplitude() <<
+                       ", the tip swings " << tipTravel / length << " of the chain length, the middle " << LargestTravel( slither, *skeleton, middle ) / length );
+            ASSERT_TRUE( tipTravel > 0.13f * length && tipTravel < 0.17f * length );
+            ASSERT_TRUE( LargestTravel( slither, *skeleton, middle ) < 0.75f * tipTravel );
+            // no joint turns more than the limit of the fit
+            CPose pose( skeleton->GetBoneCount() );
+            Float32 largestTurn = 0.0f;
+            for ( UInt32 f=0; f<64; ++f )
+            {
+                slither.EvaluateAt( slither.GetDuration() * f / 64.0, pose );
+                for ( size_t n=0; n<names.size(); ++n )
+                {
+                    const UInt32 bone = (UInt32) skeleton->FindBone( names[ n ] );
+                    const Float32 turn = CProceduralSetup::GetAngle( skeleton->GetBone( bone ).bindLocal.rotation.Conjugate() * pose.GetRotation( bone ) );
+                    largestTurn = turn > largestTurn ? turn : largestTurn;
+                }
+            }
+            ASSERT_TRUE( largestTurn <= 45.0f * Pi / 180.0f + 1.0e-3f );
+            // the fitted amplitude is in the bound settings; given back as the amplitude it makes the same motion
+            CORE::CDataNode bound;
+            ASSERT_TRUE( slither.SaveBoundConfig( bound ) );
+            const Float32 fitted = bound.GetAttributeValueOrChildValueByName( "amplitude" ).AsFloat32( 0.0f, true );
+            ASSERT_TRUE( fabsf( fitted - slither.GetBoundAmplitude() ) < 1.0e-3f );
+            CORE::CDataNode saved;
+            ASSERT_TRUE( slither.SaveConfig( saved ) && saved.GetAttributeValueOrChildValueByName( "amplitude" ).IsNULLOrEmpty() );
+            CSerpentSlitherGenerator again;
+            ASSERT_TRUE( again.LoadConfig( bound ) && again.Bind( *skeleton, GUCEF_NULL, GUCEF_NULL, problem ) );
+            ASSERT_TRUE( fabsf( LargestTravel( again, *skeleton, tip ) - tipTravel ) < 0.01f * length );
+            // a given amplitude is authoritative
+            settings.SetAttribute( "amplitude", 30.0f );
+            CSerpentSlitherGenerator given;
+            ASSERT_TRUE( given.LoadConfig( settings ) && given.Bind( *skeleton, GUCEF_NULL, GUCEF_NULL, problem ) );
+            ASSERT_TRUE( fabsf( given.GetBoundAmplitude() - 30.0f ) < 1.0e-4f );
+            ASSERT_TRUE( given.SaveBoundConfig( bound ) && fabsf( bound.GetAttributeValueOrChildValueByName( "amplitude" ).AsFloat32( 0.0f, true ) - 30.0f ) < 1.0e-4f );
+            ASSERT_TRUE( LargestTravel( given, *skeleton, tip ) < 0.5f * tipTravel );
+        }
+        CORE::CDataNode refused;
+        ASSERT_TRUE( ParseSettings( "{ \"tipSwing\": 0 }", refused ) );
+        CSerpentSlitherGenerator bad;
+        ASSERT_FALSE( bad.LoadConfig( refused ) );
+
+        // sway and breathing: the end of the last bone travels the share of the span, a given amplitude or depth stays
+        const TSkeletonDefinitionPtr body = MakeLegAndSpine();
+        ASSERT_TRUE( !body.IsNULL() );
+        const UInt32 spine = (UInt32) body->FindBone( "spine" );
+        const UInt32 head = (UInt32) body->FindBone( "head" );
+        CModelSpacePose bind;
+        ASSERT_TRUE( CProceduralSetup::GetBindModelPose( *body, bind ) );
+        const Float32 span = ( bind.GetTranslation( head ) - bind.GetTranslation( spine ) ).GetLength();
+        CORE::CDataNode settings;
+        ASSERT_TRUE( ParseSettings( "{ \"bones\": [ \"spine\", \"neck\" ] }", settings ) );
+        CSwayGenerator sway;
+        ASSERT_TRUE( sway.LoadConfig( settings ) && sway.Bind( *body, GUCEF_NULL, GUCEF_NULL, problem ) );
+        const Float32 swayTravel = LargestTravel( sway, *body, head );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestProcedural: sway amplitude " << sway.GetBoundAmplitude() << ", the head travels " << swayTravel / span << " of the span" );
+        ASSERT_TRUE( swayTravel > 0.07f * span && swayTravel < 0.09f * span && sway.GetBoundAmplitude() <= 15.0f + 1.0e-3f );
+        CBreathingGenerator breathing;
+        ASSERT_TRUE( breathing.LoadConfig( settings ) && breathing.Bind( *body, GUCEF_NULL, GUCEF_NULL, problem ) );
+        const Float32 breathTravel = LargestTravel( breathing, *body, head );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestProcedural: breathing depth " << breathing.GetBoundDepth() << ", the head travels " << breathTravel / span << " of the span" );
+        ASSERT_TRUE( breathTravel > 0.025f * span && breathTravel < 0.035f * span && breathing.GetBoundDepth() <= 8.0f + 1.0e-3f );
+        CORE::CDataNode bound;
+        ASSERT_TRUE( breathing.SaveBoundConfig( bound ) && fabsf( bound.GetAttributeValueOrChildValueByName( "depth" ).AsFloat32( 0.0f, true ) - breathing.GetBoundDepth() ) < 1.0e-3f );
+        ASSERT_TRUE( ParseSettings( "{ \"bones\": [ \"spine\", \"neck\" ], \"amplitude\": 1, \"depth\": 1 }", settings ) );
+        ASSERT_TRUE( sway.LoadConfig( settings ) && sway.Bind( *body, GUCEF_NULL, GUCEF_NULL, problem ) && fabsf( sway.GetBoundAmplitude() - 1.0f ) < 1.0e-5f );
+        ASSERT_TRUE( breathing.LoadConfig( settings ) && breathing.Bind( *body, GUCEF_NULL, GUCEF_NULL, problem ) && fabsf( breathing.GetBoundDepth() - 1.0f ) < 1.0e-5f );
+        ASSERT_TRUE( ParseSettings( "{ \"bones\": [ \"spine\" ], \"rise\": 2 }", refused ) );
+        ASSERT_FALSE( breathing.LoadConfig( refused ) );
+
+        // gait: stride, lift and bob follow the leg length when left out
+        CTestRig rig;
+        TTestRoleMap roles;
+        AddTestQuadrupedBody( rig, roles );
+        CSkeletonDefinition* quadruped = GUCEF_NEW CSkeletonDefinition();
+        const TSkeletonDefinitionPtr quadrupedPtr = Share( quadruped );
+        ASSERT_TRUE( rig.Build( *quadruped, "test/quadruped" ) );
+        CRigMapping mapping;
+        CRigMapping::SBinding& binding = mapping.GetOrAddBinding( "quadruped" );
+        for ( TTestRoleMap::const_iterator i = roles.begin(); i != roles.end(); ++i )
+        {
+            if ( (*i).first.HasChar( '#' ) < 0 )
+                binding.roles[ (*i).first ] = (*i).second;
+        }
+        CQuadrupedGaitGenerator gait;
+        CORE::CDataNode none;
+        ASSERT_TRUE( gait.LoadConfig( none ) && gait.Bind( *quadruped, GUCEF_NULL, &mapping, problem ) );
+        CModelSpacePose quadrupedBind;
+        ASSERT_TRUE( CProceduralSetup::GetBindModelPose( *quadruped, quadrupedBind ) );
+        const char* const legs[ 4 ] = { "LeftFront", "RightFront", "LeftHind", "RightHind" };
+        Float32 legLength = 0.0f;
+        for ( UInt32 l=0; l<4; ++l )
+        {
+            const UInt32 upper = (UInt32) CProceduralSetup::ResolveBone( CORE::CString( "quadruped." ) + legs[ l ] + "UpperLeg", *quadruped, &mapping );
+            const UInt32 lower = (UInt32) CProceduralSetup::ResolveBone( CORE::CString( "quadruped." ) + legs[ l ] + "LowerLeg", *quadruped, &mapping );
+            const UInt32 foot = (UInt32) gait.GetFootBone( l );
+            legLength += 0.25f * ( Distance( quadrupedBind.GetTranslation( upper ), quadrupedBind.GetTranslation( lower ) ) +
+                                   Distance( quadrupedBind.GetTranslation( lower ), quadrupedBind.GetTranslation( foot ) ) );
+        }
+        ASSERT_TRUE( legLength > 0.0f );
+        ASSERT_TRUE( fabsf( gait.GetSpeed() - 1.2f * legLength ) < 1.0e-4f && fabsf( gait.GetLiftHeight() - 0.08f * legLength ) < 1.0e-5f && fabsf( gait.GetBob() - 0.02f * legLength ) < 1.0e-5f );
+        ASSERT_TRUE( fabsf( gait.GetRootMotion( 0.0, 1.0 ).z - 1.2f * legLength ) < 1.0e-4f );
+        ASSERT_TRUE( gait.SaveBoundConfig( bound ) && fabsf( bound.GetAttributeValueOrChildValueByName( "speed" ).AsFloat32( 0.0f, true ) - gait.GetSpeed() ) < 1.0e-5f );
+        CORE::CDataNode given;
+        given.SetAttribute( "speed", 0.5f );
+        ASSERT_TRUE( gait.LoadConfig( given ) && gait.Bind( *quadruped, GUCEF_NULL, &mapping, problem ) && 0.5f == gait.GetSpeed() && fabsf( gait.GetBob() - 0.02f * legLength ) < 1.0e-5f );
     }
     catch ( ... )
     {

@@ -83,6 +83,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CProceduralSetup
     /** A number member; 'fallback' when absent. False for a member that is not a finite number */
     static bool ReadNumber( const CORE::CDataNode& settings, const char* name, Float32 fallback, Float32& value );
 
+    /** Whether a member is given, as a value that is not empty */
+    static bool HasSetting( const CORE::CDataNode& settings, const char* name );
+
     /** A bool member; 'fallback' when absent */
     static bool ReadBool( const CORE::CDataNode& settings, const char* name, bool fallback );
 

@@ -64,9 +64,11 @@ namespace ANIMATION {
  *  the head turns against the pitch. Settings:
  *  - "gait": "walk" (default), "trot", "pace", "canter" or "gallop"; "phases": four phase offsets in cycles for the
  *    left front, right front, left hind and right hind legs, and "duty", replace those of the table;
- *  - "frequency": strides per second (default 1.2); "speed": metres per second (default 1.0); "liftHeight" (default
- *    0.06); "bob" (default 0.015); "pitch": degrees (default 2); "headCounter": the share of the pitch the head turns
- *    back (default 0.5); "rootMotion" (default true);
+ *  - "frequency": strides per second (default 1.2); "speed": model units per second, "liftHeight" and "bob" in model
+ *    units: without them they follow the leg length L of the bound skeleton (the mean over the legs of upper plus lower
+ *    leg): a stride of L (speed = frequency * L), a lift of 0.08 L and a bob of 0.02 L; SaveBoundConfig() gives them;
+ *    "pitch": degrees (default 2); "headCounter": the share of the pitch the head turns back (default 0.5);
+ *    "rootMotion" (default true);
  *  - "legBones": twelve bones, upper, lower and foot of the left front, right front, left hind and right hind leg;
  *    without it the quadruped roles of the rig mapping ("LeftFrontUpperLeg", ...);
  *  - "body": the bone that bobs (default the role "Hips"), "head" (default the role "Head", optional).
@@ -105,6 +107,13 @@ class GUCEF_ANIMATION_PUBLIC_CPP CQuadrupedGaitGenerator : public CIProceduralCl
     /** The foot bone of a leg, -1 before Bind() */
     Int32 GetFootBone( UInt32 leg ) const;
 
+    /** The speed, lift height and bob in use: the settings, or the values that follow the leg length of the bound skeleton */
+    Float32 GetSpeed( void ) const;
+
+    Float32 GetLiftHeight( void ) const;
+
+    Float32 GetBob( void ) const;
+
     /** Whether a gait name is in the table, with its phase offsets and duty factor */
     static bool GetGait( const CORE::CString& name, Float32* phases, Float32& duty );
 
@@ -133,6 +142,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CQuadrupedGaitGenerator : public CIProceduralCl
     Float32 m_duty;
     Float32 m_frequency;
     Float32 m_speed;
+    bool m_speedGiven;
+    bool m_liftHeightGiven;
+    bool m_bobGiven;
     Float32 m_liftHeight;
     Float32 m_bob;
     Float32 m_pitch;

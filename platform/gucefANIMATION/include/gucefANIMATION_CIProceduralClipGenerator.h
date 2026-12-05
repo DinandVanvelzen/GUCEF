@@ -73,8 +73,9 @@ class CAnimationClip;
  *  listed per type). Then either:
  *  - Bind() to a skeleton (allocates) and EvaluateAt( t ) per frame: a pure function of t, realtime-safe; graphs use
  *    generators this way through the node kind "procedural" (CProceduralNode); or
- *  - Generate(): binds and bakes one cycle (GetDuration()) into a skeleton space clip that loops, with rotation and
- *    translation tracks for the bones the generator writes and the root motion, at 'frameRate' samples per second.
+ *  - Generate(): binds and bakes 'cycles' cycles (GetDuration() each) into a skeleton space clip that loops, with rotation
+ *    tracks for the bones the generator writes, translation and scale tracks for those it moves or scales, and the root
+ *    motion, at 'frameRate' samples per second.
  *  EvaluateAt() writes the bind pose for the bones it does not drive and flags the bones it drives
  *  (CPose::POSEFLAG_WRITTEN). It is const but uses scratch memory of the generator: one thread at a time per generator.
  */
@@ -99,15 +100,16 @@ class GUCEF_ANIMATION_PUBLIC_CPP CIProceduralClipGenerator : public CORE::CIConf
                        CORE::CString& problem              ) = 0;
 
     /**
-     *  Binds and bakes one cycle into 'out' (see the class description). Allocates.
+     *  Binds and bakes 'cycles' cycles into 'out' (see the class description). Allocates.
      *
-     *  @return false, with the reason logged, when binding fails or the generator does not evaluate
+     *  @return false, with the reason logged, when binding fails, the generator does not evaluate or 'cycles' is 0
      */
     virtual bool Generate( const CSkeletonDefinition* skeleton ,
                            const CRigProfile* profile          ,
                            const CRigMapping* mapping          ,
                            CAnimationClip& out                 ,
-                           Float32 frameRate = 30.0f           );
+                           Float32 frameRate = 30.0f           ,
+                           UInt32 cycles = 1                   );
 
     /** Whether EvaluateAt() is available */
     virtual bool SupportsEvaluateAt( void ) const = 0;
@@ -124,10 +126,40 @@ class GUCEF_ANIMATION_PUBLIC_CPP CIProceduralClipGenerator : public CORE::CIConf
     /** Writes the settings LoadConfig() took */
     virtual bool SaveConfig( CORE::CDataNode& config ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  Writes the settings as the bound generator uses them: those LoadConfig() took, plus the values Bind() derived for
+     *  settings that were left out, such as an amplitude fitted to the length of the bone chain
+     */
+    bool SaveBoundConfig( CORE::CDataNode& config ) const;
+
+    /**
+     *  The largest distance over one cycle between the model position of 'bone' and its place in the bind pose, from
+     *  'samples' evaluations at equal spacing; 0 when the generator is not bound or does not evaluate. Allocates
+     */
+    Float32 GetLargestTravel( const CSkeletonDefinition& skeleton, UInt32 bone, UInt32 samples ) const;
+
     protected:
 
     /** Keeps a copy of the settings for SaveConfig(); descendants call it from LoadConfig() */
     void KeepConfig( const CORE::CDataNode& config );
+
+    /** Keeps a value Bind() derived for a setting that was left out, for SaveBoundConfig() */
+    void KeepBoundSetting( const char* name, Float32 value );
+
+    /** Drops the values kept with KeepBoundSetting(); descendants call it when Bind() starts */
+    void ForgetBoundSettings( void );
+
+    /**
+     *  Scales the motion of the bound generator with ScaleMotion() until the largest travel of 'bone' over a cycle
+     *  (GetLargestTravel()) is 'target' model units, within 2 %, without scaling it beyond 'maxScale' times the size it
+     *  had. For Bind(); allocates.
+     *
+     *  @return the product of the factors applied, 1 when the bone does not move
+     */
+    Float32 FitTravel( const CSkeletonDefinition& skeleton, UInt32 bone, Float32 target, Float32 maxScale );
+
+    /** Multiplies the size of the motion by 'factor'; FitTravel() calls it. Does nothing by default */
+    virtual void ScaleMotion( Float32 factor );
 
     private:
 
@@ -137,6 +169,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CIProceduralClipGenerator : public CORE::CIConf
     private:
 
     CORE::CDataNode m_config;
+    CORE::CDataNode m_boundSettings;
 };
 
 /*-------------------------------------------------------------------------//
