@@ -1699,6 +1699,27 @@ PerformLoggingTests( void )
 
     #endif /* GUCEF_LINUX_BUILD ? */
 
+    GUCEF_TESTFW_TESTCASE( "Test 26: A message logged while another message of the same thread is being made leaves both whole" )
+        try
+        {
+            TESTFW::CLogTextCapture capture;
+            {
+                // what a function does that logs and is called to make an argument of a log statement
+                CORE::CLogStreamScope scope( CORE::LOG_STANDARD, CORE::LOGLEVEL_NORMAL );
+                scope.GetStream() << "outer message start, ";
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "message made while the outer one is open" );
+                scope.GetStream() << "outer message end";
+            }
+            const CORE::CString logged = "\n" + capture.GetText();
+            ASSERT_TRUE( logged.HasSubstr( "\nouter message start, outer message end\n", true ) >= 0 );
+            ASSERT_TRUE( logged.HasSubstr( "\nmessage made while the outer one is open\n", true ) >= 0 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL logging backend TESTS COMPLETED" );
 }

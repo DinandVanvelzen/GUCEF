@@ -573,6 +573,10 @@ GUCEF_OSMAIN_BEGIN
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_CORE_GLOBAL_TEARDOWN_ARG ) )
             return RunCoreGlobalTeardown();
 
+        // started by a test as a case of plugin use that needs a process of its own, see TestPluginUnload.h
+        if ( argc > 2 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_PLUGIN_PROCESS_CASE_ARG ) )
+            return RunPluginProcessCase( argv[ 2 ] );
+
         // started by a test as the application whose exit it looks at
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_EXIT_WITH_CONSOLE_LOG_WINDOW_ARG ) )
             return RunExitWithConsoleLogWindow();

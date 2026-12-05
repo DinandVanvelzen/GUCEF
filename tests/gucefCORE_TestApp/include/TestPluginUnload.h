@@ -35,4 +35,18 @@ PerformPluginUnloadTests( void );
 
 /*-------------------------------------------------------------------------*/
 
+/** The command line argument that runs the test application as one case of a process of its own, followed by the name of the case */
+#define GUCEF_CORE_TESTAPP_PLUGIN_PROCESS_CASE_ARG "--pluginprocesscase"
+
+/**
+ *  Runs a case that needs a process of its own: "shutdown" (the application stops while a codec of a plugin is in use),
+ *  "unload" (the group of a codec plugin in use is unloaded) or "probe" (modules loaded with and without a plugin type)
+ *
+ *  @return the exit code of the process, 0 when the case behaved
+ */
+int
+RunPluginProcessCase( const char* caseName );
+
+/*-------------------------------------------------------------------------*/
+
 #endif /* GUCEF_CORE_TESTAPP_TESTPLUGINUNLOAD_H ? */

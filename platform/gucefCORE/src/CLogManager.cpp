@@ -22,6 +22,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <assert.h>
+#include <string.h>
 
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
@@ -807,6 +808,38 @@ CLogManager::GetMinLogLevel( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether the last entry of the buffer is still being written: it does not end with the marker that closes one */
+static bool
+HasOpenLogEntry( const CVariantStream& stream )
+{GUCEF_TRACE;
+
+    const UInt32 dataSize = stream.GetDataSize();
+    if ( 0 == dataSize )
+        return false;
+
+    CVariantStream marker;
+    marker.WriteSegmentEnd();
+    const UInt32 markerSize = marker.GetDataSize();
+    return dataSize < markerSize ||
+           0 != memcmp( stream.GetBuffer().GetConstBufferPtr( dataSize - markerSize ), marker.GetBuffer().GetConstBufferPtr(), markerSize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Writes what every log entry starts with */
+static void
+WriteLogEntryHeader( CVariantStream& stream, const TLogMsgType logMsgType, const Int32 logLevel )
+{GUCEF_TRACE;
+
+    stream << static_cast< UInt8 >( logMsgType );
+    stream << logLevel;
+    // the operating system's id of the thread, for display; the buffers themselves go by MT::GetCurrentThreadID()
+    stream << MT::GetCurrentThreadSystemID();
+    stream << CTimestamp::NowUTCTime();
+}
+
+/*-------------------------------------------------------------------------*/
+
 CLogStreamPtr
 CLogManager::Log( const TLogMsgType logMsgType ,
                   const Int32 logLevel         )
@@ -824,14 +857,22 @@ CLogManager::Log( const TLogMsgType logMsgType ,
         CLogStreamPtr frontBuffer = buffers->GetFrontBuffer();
         if ( !frontBuffer.IsNULL() )
         {
+            // This thread is in the middle of an entry, as when a function that logs is called to make an argument of a
+            // log statement: written into the same buffer the two would be garbled. The new entry gets a stream of its
+            // own, which goes to the loggers as soon as it is complete. A reference beyond the one of the buffers and
+            // the one here is that of an entry being written (or delivered, whose last entry is complete)
+            if ( frontBuffer.GetReferenceCount() > 2 && HasOpenLogEntry( frontBuffer->GetStream() ) )
+            {
+                CLogStreamTypedPtr ownStream = CLogStream::CreateSharedObj();
+                ownStream->SetIsPulseGeneratorThread( true );
+                WriteLogEntryHeader( ownStream->GetStream(), logMsgType, logLevel );
+                return ownStream;
+            }
+
             CVariantStream& stream = frontBuffer->GetStream();
             
             // Write log entry metadata at the start of this segment
-            stream << static_cast< UInt8 >( logMsgType );
-            stream << logLevel;
-            // the operating system's id of the thread, for display; the buffers themselves go by MT::GetCurrentThreadID()
-            stream << MT::GetCurrentThreadSystemID();
-            stream << CTimestamp::NowUTCTime();
+            WriteLogEntryHeader( stream, logMsgType, logLevel );
             
             // Return stream for user to continue writing
             // Caller should use CLogStreamScope for automatic VOID marking

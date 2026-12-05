@@ -539,35 +539,50 @@ CStdCodecPlugin::Unlink( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CStdCodecPlugin::IsModuleInUse( void ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_soHandle )
+        return false;
+
+    // anything beyond our own reference and those of the registry means a codec, or an instance of it, is still held
+    CCodecRegistry& codecRegistry = CCoreGlobal::Instance()->GetCodecRegistry();
+    CCodecSet::const_iterator i = m_codecSet.begin();
+    while ( i != m_codecSet.end() )
+    {
+        const CCodecFamilySet& codecFamily = (*i).second;
+        CCodecFamilySet::const_iterator n = codecFamily.begin();
+        while ( n != codecFamily.end() )
+        {
+            UInt32 heldByRegistry = codecRegistry.GetHeldReferenceCount( (*n).second.GetPointerAlways() );
+            if ( (*n).second.GetReferenceCount() > 1 + heldByRegistry )
+            {
+                GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "StdCodecPlugin: Codec \"" << (*n).first << "\" of family \"" << (*i).first << "\" of module " <<
+                    PointerToString( m_soHandle ) << " is in use, references beyond its owners: " << ( (*n).second.GetReferenceCount() - 1 - heldByRegistry ) );
+                return true;
+            }
+            ++n;
+        }
+        ++i;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CStdCodecPlugin::Unlink( bool forceEvenIfInUse )
 {GUCEF_TRACE;
 
     // Check if we have something to unload
     if ( m_soHandle == GUCEF_NULL ) return true;
 
-    if ( !forceEvenIfInUse )
+    // Cannot unload the module if someone is still using one of it's codec's. Whether that is an error is for the
+    // caller to say: it asks IsModuleInUse()
+    if ( !forceEvenIfInUse && IsModuleInUse() )
     {
-        // Check for outstanding references to our codec's: anything beyond our own and the registry's means
-        // the code of the module is still in use (a codec or an instance of it)
-        CCodecRegistry& codecRegistry = CCoreGlobal::Instance()->GetCodecRegistry();
-        CCodecSet::iterator i = m_codecSet.begin();
-        while ( i != m_codecSet.end() )
-        {
-            CCodecFamilySet& codecFamily = (*i).second;
-            CCodecFamilySet::iterator n = codecFamily.begin();
-            while ( n != codecFamily.end() )
-            {
-                UInt32 heldByRegistry = codecRegistry.GetHeldReferenceCount( (*n).second.GetPointerAlways() );
-                if ( (*n).second.GetReferenceCount() > 1 + heldByRegistry )
-                {
-                    // Cannot unload the module if someone is still using one of it's codec's
-                    GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "StdCodecPlugin: Unable to unlink codec module since there are outstanding references to the codecs from module: " << PointerToString( m_soHandle ) );
-                    return false;
-                }
-                ++n;
-            }
-            ++i;
-        }
+        GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "StdCodecPlugin: Not unlinking the codec module since there are outstanding references to the codecs from module: " << PointerToString( m_soHandle ) );
+        return false;
     }
 
     // Free all codec links

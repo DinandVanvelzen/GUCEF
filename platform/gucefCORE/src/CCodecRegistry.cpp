@@ -139,7 +139,8 @@ CCodecRegistry::TryGetCodec( const CString& codecFamily ,
         }
     }
 
-    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CodecRegistry::TryGetCodec: Failed to obtain codec " << codecName << " from codec family " << codecFamily );
+    // not an error: callers try codecs they can do without, one that needs it reports its absence
+    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CodecRegistry::TryGetCodec: There is no codec " << codecName << " in codec family " << codecFamily );
     return TICodecPtr();
 }
 

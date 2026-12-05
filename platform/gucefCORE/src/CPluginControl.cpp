@@ -206,6 +206,8 @@ CPluginControl::CPluginControl( void )
     , m_rootDirs()
     , m_pluginManagers()
     , m_listedLinkBackModules()
+    , m_deferredModuleUnloads()
+    , m_keepPluginsInUse( false )
 {GUCEF_TRACE;
 
     // Register the load logic implementations available by default
@@ -227,8 +229,32 @@ CPluginControl::OnPumpedNotify( CNotifier* notifier    ,
 
     if ( CGUCEFApplication::AppShutdownCompleteEvent == eventid )
     {
+        // This can run from inside the main loop: whoever stops the application still has its objects, which may use
+        // plugins. What is in use stays, with its users gone a later UnloadAll() takes it
+        MT::CObjectScopeLock lock( this );
+        m_keepPluginsInUse = true;
         UnloadAll();
+        m_keepPluginsInUse = false;
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPluginControl::IsKeptInUse( const CString& groupName  ,
+                             const CString& moduleName ) const
+{GUCEF_TRACE;
+
+    MT::CObjectScopeLock lock( this );
+    if ( !m_keepPluginsInUse )
+        return false;
+
+    TStringToPluginGroupMap::const_iterator i = m_pluginGroupsByName.find( groupName );
+    if ( i == m_pluginGroupsByName.end() )
+        return false;
+
+    TPluginPtr plugin = (*i).second->FindPluginWithModuleName( moduleName );
+    return !plugin.IsNULL() && plugin->IsModuleInUse();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -851,10 +877,18 @@ CPluginControl::UnregisterPlugin( TPluginPtr& pluginPtr     ,
         }
         else
         {
-            // We unregistered the module
-            GUCEF_ERROR_LOG( LOGLEVEL_CRITICAL, "PluginControl: plugin manager failed to unregistered module with name \"" +
-                                    metaDataCopyPtr->GetModuleFilename() + "\" and group \"" + groupName + "\" and version " +
-                                    VersionToString( metaDataCopyPtr->GetVersion() ) + " with plugin manager of type \"" + pluginType + "\"" );
+            const bool inUse = pluginPtr->IsModuleInUse();
+            if ( m_keepPluginsInUse && inUse )
+            {
+                GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "PluginControl: Module with name \"" << metaDataCopyPtr->GetModuleFilename() <<
+                        "\" and group \"" << groupName << "\" is still in use, it stays registered and loaded until a later unload" );
+                return false;
+            }
+
+            GUCEF_ERROR_LOG( LOGLEVEL_CRITICAL, "PluginControl: plugin manager failed to unregistered module with name \"" <<
+                    metaDataCopyPtr->GetModuleFilename() << "\" and group \"" << groupName << "\" and version " <<
+                    VersionToString( metaDataCopyPtr->GetVersion() ) << " with plugin manager of type \"" << pluginType << "\"" <<
+                    ( inUse ? ", the module is still in use" : "" ) );
             return false;
         }
     }
@@ -902,6 +936,11 @@ CPluginControl::UnloadPlugin( TPluginPtr& pluginPtr     ,
                             pluginGroup ,
                             groupName   ) )
     {
+        // A module that is in use is never unloaded: its users would be left with code that is gone. The plugin stays
+        // as it is, registered, and the unload can be asked for again
+        if ( pluginPtr->IsModuleInUse() )
+            return m_keepPluginsInUse;
+
         // Could not unregister via the plugin manager (e.g. no manager registered for this type).
         // Log the issue but proceed with the physical DLL unload as requested.
         // The module's own unload callback will handle any remaining self-deregistration.
@@ -1317,7 +1356,7 @@ CPluginControl::UnregisterAll( void )
         while ( n != modules.rend() )
         {
             TPluginMetaDataPtr pluginMetaData = GetMetaDataOfModule( (*i), (*n) );
-            bool unregisterSuccess = UnregisterPlugin( (*i), (*n) );
+            bool unregisterSuccess = UnregisterPlugin( (*i), (*n) ) || IsKeptInUse( (*i), (*n) );
             success = OutcomeOfStep( unregisterSuccess, pluginMetaData, "Unregistering", (*i) ) && success;
             ++n;
         }

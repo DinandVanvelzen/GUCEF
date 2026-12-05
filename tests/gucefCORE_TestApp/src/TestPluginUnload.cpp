@@ -24,6 +24,16 @@
 //-------------------------------------------------------------------------*/
 
 #include <stdlib.h>
+#include <string.h>
+
+#if defined( GUCEF_LINUX_BUILD ) || defined( __APPLE__ )
+#include <unistd.h>
+#endif
+
+#ifndef GUCEF_CORE_DVOSWRAP_H
+#include "DVOSWRAP.h"
+#define GUCEF_CORE_DVOSWRAP_H
+#endif /* GUCEF_CORE_DVOSWRAP_H ? */
 
 #ifndef GUCEF_CORE_CCOREGLOBAL_H
 #include "gucefCORE_CCoreGlobal.h"
@@ -74,6 +84,56 @@
 #include "gucef_test_unique.h"
 #define GUCEF_TEST_UNIQUE_H
 #endif /* GUCEF_TEST_UNIQUE_H ? */
+
+#ifndef GUCEF_CORE_CGUCEFAPPLICATION_H
+#include "CGUCEFApplication.h"
+#define GUCEF_CORE_CGUCEFAPPLICATION_H
+#endif /* GUCEF_CORE_CGUCEFAPPLICATION_H ? */
+
+#ifndef GUCEF_CORE_CLOGMANAGER_H
+#include "CLogManager.h"
+#define GUCEF_CORE_CLOGMANAGER_H
+#endif /* GUCEF_CORE_CLOGMANAGER_H ? */
+
+#ifndef GUCEF_CORE_CCODECREGISTRY_H
+#include "CCodecRegistry.h"
+#define GUCEF_CORE_CCODECREGISTRY_H
+#endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
+
+#ifndef GUCEF_CORE_CORECODECTYPES_H
+#include "gucefCORE_CoreCodecTypes.h"
+#define GUCEF_CORE_CORECODECTYPES_H
+#endif /* GUCEF_CORE_CORECODECTYPES_H ? */
+
+#ifndef GUCEF_CORE_CICODECINSTANCE_H
+#include "gucefCORE_CICodecInstance.h"
+#define GUCEF_CORE_CICODECINSTANCE_H
+#endif /* GUCEF_CORE_CICODECINSTANCE_H ? */
+
+#ifndef GUCEF_CORE_CPLUGINMETADATA_H
+#include "gucefCORE_CPluginMetaData.h"
+#define GUCEF_CORE_CPLUGINMETADATA_H
+#endif /* GUCEF_CORE_CPLUGINMETADATA_H ? */
+
+#ifndef GUCEF_CORE_CPROCESS_H
+#include "gucefCORE_CProcess.h"
+#define GUCEF_CORE_CPROCESS_H
+#endif /* GUCEF_CORE_CPROCESS_H ? */
+
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_MT_CSCOPEMUTEX_H
+#include "gucefMT_CScopeMutex.h"
+#define GUCEF_MT_CSCOPEMUTEX_H
+#endif /* GUCEF_MT_CSCOPEMUTEX_H ? */
+
+#ifndef GUCEF_TEST_CHILD_PROCESS_H
+#include "gucef_test_child_process.h"
+#define GUCEF_TEST_CHILD_PROCESS_H
+#endif /* GUCEF_TEST_CHILD_PROCESS_H ? */
 
 #include "TestPluginUnload.h"
 
@@ -261,6 +321,284 @@ class CTestLoadLogic : public CORE::CIPluginLoadLogic
     }
 };
 
+const char* const ProcessCaseGroup = "pluginprocesscase_tests";
+
+/** Keeps the error messages logged while it exists */
+class CErrorLogCapture : public CORE::CILogger
+{
+    public:
+
+    CErrorLogCapture( void )
+        : CORE::CILogger()
+        , m_errors()
+        , m_lock()
+    {
+        CORE::CLogManager& logManager = CORE::CCoreGlobal::Instance()->GetLogManager();
+        logManager.AddLogger( this );
+        logManager.FlushBootstrapLogEntriesToLogs();
+        Clear();
+    }
+
+    virtual ~CErrorLogCapture()
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( this );
+    }
+
+    void Clear( void )
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
+        MT::CScopeMutex lock( m_lock );
+        m_errors.clear();
+    }
+
+    CORE::CString::StringVector GetErrors( void )
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
+        MT::CScopeMutex lock( m_lock );
+        return m_errors;
+    }
+
+    /** Whether an error that has the text was logged */
+    bool HasError( const CORE::CString& text )
+    {
+        const CORE::CString::StringVector errors = GetErrors();
+        for ( size_t i=0; i<errors.size(); ++i )
+            if ( errors[ i ].HasSubstr( text, true ) >= 0 )
+                return true;
+        return false;
+    }
+
+    virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CString& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( CORE::LOG_ERROR != logMsgType )
+            return;
+        MT::CScopeMutex lock( m_lock );
+        m_errors.push_back( logMessage );
+    }
+
+    virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CVariantStream& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage.ToString(), threadId, timestamp );
+    }
+
+    virtual void LogWithoutFormatting( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CString& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage, threadId, timestamp );
+    }
+
+    virtual void LogWithoutFormatting( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CVariantStream& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage.ToString(), threadId, timestamp );
+    }
+
+    virtual void FlushLog( void ) GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual void SetMinimalLogLevel( const Int32 logLevel ) GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual Int32 GetMinimalLogLevel( void ) const GUCEF_VIRTUAL_OVERRIDE { return CORE::LOGLEVEL_EVERYTHING; }
+
+    private:
+
+    CORE::CString::StringVector m_errors;
+    MT::CMutex m_lock;
+};
+
+/** The file name of a module next to the program, as this build names it */
+CORE::CString
+BuildModuleName( const CORE::CString& name )
+{
+    #ifdef GUCEF_DEBUG_MODE
+    return name + "_d";
+    #else
+    return name;
+    #endif
+}
+
+bool
+LoadProcessCasePlugin( const CORE::CString& name )
+{
+    return CORE::CCoreGlobal::Instance()->GetPluginControl().AddPluginFromDir( "$MODULEDIR$/" + BuildModuleName( name ), ProcessCaseGroup, true );
+}
+
+/** Loads the module with the given plugin type declared for it */
+bool
+LoadWithDeclaredType( const CORE::CString& name, const CORE::CString& pluginType, const CORE::CString& groupName )
+{
+    CORE::CPluginMetaData metaData;
+    metaData.SetFullModulePath( CORE::RelativePath( "$MODULEDIR$" ) );
+    metaData.SetModuleFilename( BuildModuleName( name ) );
+    metaData.SetPluginType( pluginType );
+    return CORE::CCoreGlobal::Instance()->GetPluginControl().AddPluginMetaData( metaData, groupName, true );
+}
+
+bool
+HasDeflateCodec( void )
+{
+    return !CORE::CCoreGlobal::Instance()->GetCodecRegistry().TryGetCodec( CORE::CoreCodecTypes::CompressionCodec, "deflate" ).IsNULL();
+}
+
+/** An instance of the deflate codec of the ZLib plugin, which keeps the plugin in use */
+bool
+MakeDeflateInstance( CORE::CICodecInstancePtr& instance )
+{
+    CORE::CCodecRegistry::TICodecPtr codec = CORE::CCoreGlobal::Instance()->GetCodecRegistry().TryGetCodec( CORE::CoreCodecTypes::CompressionCodec, "deflate" );
+    return !codec.IsNULL() && codec->CreateInstance( CORE::CValueList(), instance ) && !instance.IsNULL();
+}
+
+/** Calls into the code of the plugin through the instance */
+bool
+InstanceWorks( CORE::CICodecInstancePtr& instance )
+{
+    const char* text = "plugin code that is still needed stays";
+    CORE::CDynamicBuffer output;
+    return instance->Process( GUCEF_CODEC_PROCESS_ENCODE_MESSAGE, text, (UInt32) strlen( text ), GUCEF_NULL, output ) && output.GetDataSize() > 0;
+}
+
+int
+RunShutdownWithPluginInUse( void )
+{
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    CErrorLogCapture capture;
+    if ( !LoadProcessCasePlugin( "codecspluginZLIB" ) )
+        return 2;
+    // on the heap: when the case fails the process goes without letting go of an instance whose module may be gone
+    CORE::CICodecInstancePtr* instance = GUCEF_NEW CORE::CICodecInstancePtr();
+    if ( !MakeDeflateInstance( *instance ) )
+        return 3;
+    capture.Clear();
+
+    CORE::CCoreGlobal::Instance()->GetApplication().Stop( true );
+    if ( !capture.GetErrors().empty() )
+        return 4;
+    if ( !HasDeflateCodec() || !InstanceWorks( *instance ) )
+        return 5;
+
+    // with its user gone the next unload takes the plugin
+    GUCEF_DELETE instance;
+    if ( !pluginControl.UnloadAll() )
+        return 6;
+    if ( HasDeflateCodec() )
+        return 7;
+    return capture.GetErrors().empty() ? 0 : 8;
+}
+
+int
+RunGroupUnloadWithPluginInUse( void )
+{
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    if ( !LoadProcessCasePlugin( "codecspluginZLIB" ) )
+        return 2;
+    CORE::CICodecInstancePtr* instance = GUCEF_NEW CORE::CICodecInstancePtr();
+    if ( !MakeDeflateInstance( *instance ) )
+        return 3;
+    CErrorLogCapture capture;
+
+    // asked for by the caller this is a failure, and it is reported as one
+    if ( pluginControl.UnloadPluginGroup( ProcessCaseGroup ) )
+        _exit( 4 );
+    if ( capture.GetErrors().empty() )
+        return 5;
+    if ( !HasDeflateCodec() || !InstanceWorks( *instance ) )
+        return 6;
+
+    GUCEF_DELETE instance;
+    capture.Clear();
+    if ( !pluginControl.UnloadPluginGroup( ProcessCaseGroup ) )
+        return 7;
+    if ( HasDeflateCodec() )
+        return 8;
+    if ( !pluginControl.LoadPluginGroup( ProcessCaseGroup ) || !HasDeflateCodec() )
+        return 9;
+    return capture.GetErrors().empty() ? 0 : 10;
+}
+
+int
+RunPluginTypeProbing( void )
+{
+    CErrorLogCapture capture;
+
+    // asking for a codec that is not there is no error
+    if ( HasDeflateCodec() || !capture.GetErrors().empty() )
+        return 9;
+
+    // a library without any plugin exports is offered to every plugin manager: only that none took it is an error
+    if ( LoadProcessCasePlugin( "gucefMT" ) )
+        return 2;
+    if ( !capture.HasError( "with any plugin manager" ) )
+        return 3;
+    const CORE::CString::StringVector errors = capture.GetErrors();
+    for ( size_t i=0; i<errors.size(); ++i )
+        if ( 0 != errors[ i ].HasSubstr( "PluginControl:", true ) )
+            return 4;
+
+    // a declared type whose exports are not there is an error
+    capture.Clear();
+    if ( LoadWithDeclaredType( "gucefMT", "GucefDataStoreCodecPlugin", "pluginprocesscase_declared_dstore" ) ||
+         !capture.HasError( "with plugin manager of type \"GucefDataStoreCodecPlugin\"" ) )
+        return 5;
+    capture.Clear();
+    if ( LoadWithDeclaredType( "gucefMT", "GucefGenericPlugin", "pluginprocesscase_declared_generic" ) ||
+         !capture.HasError( "with plugin manager of type \"GucefGenericPlugin\"" ) )
+        return 6;
+
+    // plugins without a declared type find their manager without an error
+    capture.Clear();
+    if ( !LoadProcessCasePlugin( "codecspluginZLIB" ) || !LoadProcessCasePlugin( "dstorepluginJSONPARSER" ) )
+        return 7;
+    return capture.GetErrors().empty() ? 0 : 8;
+}
+
+#if defined( GUCEF_LINUX_BUILD ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+
+/** The exit code of a run of this program as the given case, -1 when it did not run or did not end */
+Int32
+RunProcessCaseInChild( const char* caseName )
+{
+    char exePath[ 4096 ];
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    ssize_t exePathLength = 0 == CORE::Module_Path( exePath, sizeof( exePath ) - 1 ) ? (ssize_t) strlen( exePath ) : 0;
+    #else
+    ssize_t exePathLength = readlink( "/proc/self/exe", exePath, sizeof( exePath ) - 1 );
+    #endif
+    if ( exePathLength <= 0 )
+        return -1;
+    exePath[ exePathLength ] = '\0';
+
+    CORE::CProcess::TStringVector args;
+    args.push_back( GUCEF_CORE_TESTAPP_PLUGIN_PROCESS_CASE_ARG );
+    args.push_back( caseName );
+    CORE::CProcess child;
+    child.SetIsolateFromParent( true );
+    if ( !child.Launch( exePath, args, CORE::CString(), TESTFW::ChildEnvironmentWithOwnExitCode() ) )
+        return -1;
+
+    Int32 exitCode = -1;
+    if ( !child.WaitForExit( 120000, exitCode ) )
+    {
+        child.Terminate( false );
+        return -1;
+    }
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "PluginUnload: the case \"" << caseName << "\" exited with " << exitCode );
+    return exitCode;
+}
+
+#endif /* GUCEF_LINUX_BUILD || GUCEF_PLATFORM_MACOS ? */
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+int
+RunPluginProcessCase( const char* caseName )
+{GUCEF_TRACE;
+
+    if ( 0 == strcmp( caseName, "shutdown" ) )
+        return RunShutdownWithPluginInUse();
+    if ( 0 == strcmp( caseName, "unload" ) )
+        return RunGroupUnloadWithPluginInUse();
+    if ( 0 == strcmp( caseName, "probe" ) )
+        return RunPluginTypeProbing();
+    return 100;
 }
 
 /*-------------------------------------------------------------------------//
@@ -585,6 +923,45 @@ PerformPluginUnloadTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    #if defined( GUCEF_LINUX_BUILD ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+
+    // these are about the stop of the whole application, or need the modules not to be loaded yet
+
+    GUCEF_TESTFW_TESTCASE( "PluginInUse: The application stops while a codec of a plugin is in use: no error, the plugin stays until its user is gone" )
+    try
+    {
+        ASSERT_TRUE( 0 == RunProcessCaseInChild( "shutdown" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "PluginInUse: The unload of a codec plugin in use fails and leaves its module loaded" )
+    try
+    {
+        ASSERT_TRUE( 0 == RunProcessCaseInChild( "unload" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "PluginProbing: A plugin type that does not match is no error, a module of no type or without the exports of its declared type is" )
+    try
+    {
+        ASSERT_TRUE( 0 == RunProcessCaseInChild( "probe" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    #endif /* GUCEF_LINUX_BUILD || GUCEF_PLATFORM_MACOS ? */
 }
 
 /*-------------------------------------------------------------------------*/

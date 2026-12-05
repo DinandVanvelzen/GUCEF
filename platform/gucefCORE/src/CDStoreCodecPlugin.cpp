@@ -637,10 +637,36 @@ CDStoreCodecPlugin::Link( void* modulePtr                   ,
              ( m_api.Set_Read_Handlers == GUCEF_NULL ) ||
              ( m_api.Start_Reading == GUCEF_NULL ) )
         {
+            const bool hasNoneOfTheExports = ( m_api.Init == GUCEF_NULL ) &&
+                                             ( m_api.Shutdown == GUCEF_NULL ) &&
+                                             ( m_api.Name == GUCEF_NULL ) &&
+                                             ( m_api.Copyright == GUCEF_NULL ) &&
+                                             ( m_api.Version == GUCEF_NULL ) &&
+                                             ( m_api.Type == GUCEF_NULL ) &&
+                                             ( m_api.Dest_File_Open == GUCEF_NULL ) &&
+                                             ( m_api.Dest_File_Close == GUCEF_NULL ) &&
+                                             ( m_api.Begin_Node_Store == GUCEF_NULL ) &&
+                                             ( m_api.End_Node_Store == GUCEF_NULL ) &&
+                                             ( m_api.Store_Node_Att == GUCEF_NULL ) &&
+                                             ( m_api.Begin_Node_Children == GUCEF_NULL ) &&
+                                             ( m_api.End_Node_Children == GUCEF_NULL ) &&
+                                             ( m_api.Src_File_Open == GUCEF_NULL ) &&
+                                             ( m_api.Src_File_Close == GUCEF_NULL ) &&
+                                             ( m_api.Set_Read_Handlers == GUCEF_NULL ) &&
+                                             ( m_api.Start_Reading == GUCEF_NULL );
             memset( &m_api, 0, sizeof(m_api) );
             m_sohandle = GUCEF_NULL;
 
-            GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "DStoreCodecPlugin: Invalid codec module: One or more functions could not be located in the module " + PointerToString( modulePtr ) );
+            // None of them is no error here: a module without a given type is offered to every plugin manager, and
+            // the plugin control reports a module that none, or not the one of its given type, takes
+            if ( hasNoneOfTheExports )
+            {
+                GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "DStoreCodecPlugin: Module " << PointerToString( modulePtr ) << " is not a data store codec plugin, it has none of its exports" );
+            }
+            else
+            {
+                GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "DStoreCodecPlugin: Invalid codec module: One or more functions could not be located in the module " + PointerToString( modulePtr ) );
+            }
             return false;
         }
 

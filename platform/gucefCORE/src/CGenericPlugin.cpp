@@ -279,6 +279,17 @@ CGenericPlugin::Link( void* modulePtr                   ,
                 
         }
         else
+        if ( ( GUCEF_NULL == m_funcPointers[ GPLUGINFUNCPTR_LOAD ] )        &&
+             ( GUCEF_NULL == m_funcPointers[ GPLUGINFUNCPTR_UNLOAD ] )      &&
+             ( GUCEF_NULL == m_funcPointers[ GPLUGINFUNCPTR_VERSION ] )     &&
+             ( GUCEF_NULL == m_funcPointers[ GPLUGINFUNCPTR_DESCRIPTION ] ) &&
+             ( GUCEF_NULL == m_funcPointers[ GPLUGINFUNCPTR_COPYRIGHT ] )    )
+        {
+            // Not an error here: a module without a given type is offered to every plugin manager, and the plugin
+            // control reports a module that none, or not the one of its given type, takes
+            GUCEF_DEBUG_LOG( LOGLEVEL_NORMAL, "CGenericPlugin: Module " << PointerToString( modulePtr ) << " is not a generic plugin, it has none of its exports" );
+        }
+        else
         {
             GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "CGenericPlugin: Failed to locate the required exports in module: " + PointerToString( modulePtr ) );
         }

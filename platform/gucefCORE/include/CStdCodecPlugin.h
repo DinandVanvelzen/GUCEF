@@ -101,7 +101,14 @@ class GUCEF_CORE_PUBLIC_CPP CStdCodecPlugin : public CICodecPlugin
     virtual bool Link( void* modulePtr                   ,
                        TPluginMetaDataPtr pluginMetaData );
 
+    /** Refused, with false, while the module is in use: see IsModuleInUse() */
     virtual bool Unlink( void );
+
+    /**
+     *  True while one of the codecs of the linked plugin is referenced by more than the plugin and the codec
+     *  registry, which an instance made by a codec does too: the code of the module is needed.
+     */
+    virtual bool IsModuleInUse( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const CString& GetClassTypeName( void ) const;
 

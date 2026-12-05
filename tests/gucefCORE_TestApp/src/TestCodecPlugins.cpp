@@ -527,8 +527,10 @@ PerformCodecPluginInterfaceTests( void )
                     CORE::CICodecInstancePtr instance;
                     ASSERT_TRUE( codec->CreateInstance( params, instance ) && !instance.IsNULL() );
                     codec.Unlink();
+                    ASSERT_TRUE( plugin.IsModuleInUse() );
                     ASSERT_FALSE( plugin.Unlink() );
                     instance.Unlink();
+                    ASSERT_FALSE( plugin.IsModuleInUse() );
                 }
 
                 ASSERT_TRUE( plugin.Unlink() );

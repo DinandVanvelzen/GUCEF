@@ -125,6 +125,14 @@ class GUCEF_CORE_PUBLIC_CPP CPluginControl : public CTSGNotifier          ,
 
     bool LoadPluginGroup( const CString& groupName );
 
+    /**
+     *  Unregisters and unloads all plugins. A plugin that refuses to be unregistered because it is in use
+     *  (CIPlugin::IsModuleInUse()) stays registered and loaded and makes this fail.
+     *
+     *  The plugin control does this itself when the application has shut down. The objects of the application can
+     *  still exist then, so at that moment a plugin in use is no failure: it stays until a later call, the one
+     *  made when the global objects of the process go at the latest.
+     */
     bool UnloadAll( void );
 
     /**
@@ -369,6 +377,10 @@ class GUCEF_CORE_PUBLIC_CPP CPluginControl : public CTSGNotifier          ,
                            CPluginGroup& pluginGroup ,
                            const CString& groupName  );
 
+    /** Whether the module of the group is left as it is for now because it is in use, which is no failure then */
+    bool IsKeptInUse( const CString& groupName  ,
+                      const CString& moduleName ) const;
+
     CPluginManager* GetPluginManagerForType( const CString& pluginType );
 
     /** The meta data of a module of a group, of the plugin if it is loaded and else of what is known of it */
@@ -383,6 +395,7 @@ class GUCEF_CORE_PUBLIC_CPP CPluginControl : public CTSGNotifier          ,
     TPluginManagerSet m_pluginManagers;
     TStringSet m_listedLinkBackModules;
     TDeferredModuleUnloadVector m_deferredModuleUnloads;
+    bool m_keepPluginsInUse;    /**< set while the unload that follows the application shutdown runs */
 };
 
 /*-------------------------------------------------------------------------//
