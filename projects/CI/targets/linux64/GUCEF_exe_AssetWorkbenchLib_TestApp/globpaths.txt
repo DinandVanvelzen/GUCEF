@@ -21,9 +21,11 @@ dependencies/imgui/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
+dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/pugixml/*
 dependencies/zlib/*
+dependencies/zziplib/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
@@ -61,6 +63,7 @@ plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginDRN/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*
+plugins/VFS/vfspluginZIP/*
 tests/AssetWorkbenchLib_TestApp/*
 tests/gucefASSETSTORE_TestApp/src//*
 tests/gucefAUTH_TestApp/src//*

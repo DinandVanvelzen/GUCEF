@@ -7,9 +7,11 @@ dependencies/cgltf/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
+dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/stbrumme-hash-library/*
 dependencies/ufbx/*
+dependencies/zziplib/*
 platform/gucefASSETSTORE/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
@@ -37,8 +39,10 @@ plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
+plugins/VFS/vfspluginISO9660/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*
+plugins/VFS/vfspluginZIP/*
 tools/AssetConverterLib/*
 tools/AssetStoreConverterHook/*
 tools/AssetStoreService/*

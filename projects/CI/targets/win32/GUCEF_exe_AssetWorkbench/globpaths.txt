@@ -22,10 +22,12 @@ dependencies/imgui/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
+dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/ooz/*
 dependencies/pugixml/*
 dependencies/ufbx/*
+dependencies/zziplib/*
 dependencies/zlib/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
@@ -68,8 +70,10 @@ plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginDRN/*
+plugins/VFS/vfspluginISO9660/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*
+plugins/VFS/vfspluginZIP/*
 tools/AssetConverterLib/*
 tools/AssetStoreConverterHook/*
 tools/AssetWorkbench/*

@@ -1,11 +1,17 @@
 common/include/*
 common/test/include/*
 dependencies/FreeImage/*
+dependencies/Ogre/Components/MeshLodGenerator/*
+dependencies/Ogre/Components/RTShaderSystem/*
+dependencies/Ogre/OgreMain/*
+dependencies/Ogre/include/*
 dependencies/cgltf/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libpq/*
+dependencies/minizip/*
 dependencies/zlib/*
+dependencies/zziplib/*
 platform/gucefASSETSTORE/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
@@ -19,6 +25,7 @@ platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVFS/*
 platform/gucefWEB/*
+plugins/ASSETS/assetcookerOGRE/*
 plugins/ASSETS/assetpluginGLTF/*
 plugins/COMCORE/dbpluginPOSTGRESQL/*
 plugins/COMCORE/dbpluginVFSTABLES/*
@@ -26,6 +33,9 @@ plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/IMAGE/imgpluginFreeImage/*
+plugins/SHARED/pluginglueOGRE/*
+plugins/SHARED/pluginglueOGRECOMMON/*
+plugins/VFS/vfspluginZIP/*
 tests/AssetStoreConverterHook_TestApp/*
 tools/AssetConverterLib/*
 tools/AssetStoreConverterHook/*

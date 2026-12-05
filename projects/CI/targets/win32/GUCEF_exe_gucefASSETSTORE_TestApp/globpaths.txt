@@ -3,9 +3,11 @@ common/test/include/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libpq/*
+dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/stbrumme-hash-library/*
 dependencies/zlib/*
+dependencies/zziplib/*
 platform/gucefASSETSTORE/*
 platform/gucefAUTH/*
 platform/gucefCOM/*
@@ -25,6 +27,7 @@ plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/VFS/vfspluginDRN/*
+plugins/VFS/vfspluginZIP/*
 tests/gucefASSETSTORE_TestApp/*
 tests/gucefAUTH_TestApp/src//*
 tools/MemoryLeakFinder/*
