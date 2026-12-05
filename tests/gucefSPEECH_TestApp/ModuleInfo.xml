@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<ModuleInfoEntry>
+    <Module Name="gucefSPEECH_TestApp" Platform="All" Type="Executable" Tags="test" >
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefSPEECH" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefSPEECH" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_SPEECH_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="speechpluginOPENAI" />
+            <RuntimeDependency Name="speechpluginZONOS" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>
