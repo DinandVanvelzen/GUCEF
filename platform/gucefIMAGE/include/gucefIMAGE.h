@@ -155,6 +155,16 @@ namespace GUCEF
 #define GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H
 #endif /* GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H ? */
 
+#ifndef GUCEF_IMAGE_CPIXELMAPCOMPOSITOR_H
+#include "gucefIMAGE_CPixelMapCompositor.h"
+#define GUCEF_IMAGE_CPIXELMAPCOMPOSITOR_H
+#endif /* GUCEF_IMAGE_CPIXELMAPCOMPOSITOR_H ? */
+
+#ifndef GUCEF_IMAGE_CPIXELMAPBLUR_H
+#include "gucefIMAGE_CPixelMapBlur.h"
+#define GUCEF_IMAGE_CPIXELMAPBLUR_H
+#endif /* GUCEF_IMAGE_CPIXELMAPBLUR_H ? */
+
 /*
  *  Built-in PNG encoder, image codec "png"
  */

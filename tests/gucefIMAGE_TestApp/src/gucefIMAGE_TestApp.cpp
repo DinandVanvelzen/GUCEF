@@ -57,6 +57,7 @@
 #include "TestPixelMapResampler.h"
 #include "TestMipChainGenerator.h"
 #include "TestChannelOperations.h"
+#include "TestPixelMapCompositor.h"
 #include "TestImageCompressorRegistry.h"
 #include "TestDdsImageCodec.h"
 #include "TestKtx2ImageCodec.h"
@@ -243,6 +244,7 @@ GUCEF_OSMAIN_BEGIN
         PerformPixelMapResamplerTests();
         PerformMipChainGeneratorTests();
         PerformChannelOperationsTests();
+        PerformPixelMapCompositorTests();
         PerformImageCompressorRegistryTests();
 
         CORE::CLogStreamScope::FlushLogs();
