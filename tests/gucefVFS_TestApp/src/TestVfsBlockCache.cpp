@@ -213,6 +213,36 @@ PerformVfsBlockCacheTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "BlockCache: a lock is left behind when the process it names is not running: no lock, a lock without a process and the lock of a running process are not; such a folder opens with breakStaleLock" )
+    try
+    {
+        CBlockCacheTestFolder folder( "leftbehind" );
+        const CORE::CString path = folder.GetChildPath( "cache" );
+        const CORE::CString lockPath = CORE::CombinePath( path, "cache.lock" );
+        ASSERT_FALSE( TCache::IsLockLeftBehind( path ) );                          // no folder
+        TCache cache;
+        ASSERT_TRUE( cache.Open( path, 0, B ) );
+        ASSERT_FALSE( TCache::IsLockLeftBehind( path ) );                          // the lock of this process, which runs
+        cache.Close();
+        ASSERT_FALSE( TCache::IsLockLeftBehind( path ) );                          // no lock
+
+        const char noProcess[] = "startedUtcMs=1\n";
+        ASSERT_TRUE( CORE::WriteStringAsTextFile( lockPath, noProcess ) );
+        ASSERT_FALSE( TCache::IsLockLeftBehind( path ) );
+        // the highest process id of the default limit of Linux: not a process that runs
+        ASSERT_TRUE( CORE::WriteStringAsTextFile( lockPath, "pid=4194303\nstartedUtcMs=1\n" ) );
+        ASSERT_TRUE( TCache::IsLockLeftBehind( path ) );
+        ASSERT_FALSE( cache.Open( path, 0, B ) );
+        ASSERT_TRUE( cache.Open( path, 0, B, TCache::DefaultMaxOpenFiles, true ) );
+        ASSERT_FALSE( TCache::IsLockLeftBehind( path ) );
+        cache.Close();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "BlockCache: the key is 32 lower case hexadecimal characters of the identity, the path and the revision, and the files are <xx>/<key>.vbi and .vbd" )
     try
     {

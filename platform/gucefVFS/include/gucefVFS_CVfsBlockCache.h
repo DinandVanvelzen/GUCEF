@@ -340,6 +340,14 @@ class GUCEF_VFS_PUBLIC_CPP CVfsBlockCache
     /** The name of the files of an entry (without folder and extension): 32 lower case hexadecimal characters */
     static CORE::CString MakeKey( const CORE::CString& identity, const CORE::CString& path, const CORE::CString& revision );
 
+    /**
+     *  Whether the folder holds the lock of a cache whose process is not running on this computer (a crash or a kill left it
+     *  behind): the lock names a process id and that process is not there. False when there is no lock, the lock names no
+     *  process or a process that runs, or the state of the process cannot be told. An application that keeps its cache folder
+     *  on this computer only (the cache folder of the user) may open such a folder with 'breakStaleLock' true.
+     */
+    static bool IsLockLeftBehind( const CORE::CString& folder );
+
     private:
 
     CVfsBlockCache( const CVfsBlockCache& src );

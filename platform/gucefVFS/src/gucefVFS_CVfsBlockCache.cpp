@@ -589,6 +589,31 @@ CVfsBlockCache::TakeFolderLock( bool breakStaleLock )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CVfsBlockCache::IsLockLeftBehind( const CORE::CString& folder )
+{GUCEF_TRACE;
+
+    const CORE::CString lockPath = CORE::CombinePath( folder, "cache.lock" );
+    if ( !CORE::FileExists( lockPath ) )
+        return false;
+    CORE::CFileAccess lockFile( lockPath, "rb" );
+    if ( !lockFile.Opened() )
+        return false;
+    char buffer[ 256 ];
+    const UInt32 got = lockFile.Read( buffer, 1, sizeof( buffer ) - 1 );
+    buffer[ got ] = '\0';
+    const char* pidText = strstr( buffer, "pid=" );
+    if ( GUCEF_NULL == pidText )
+        return false;
+    const CORE::TProcessId pid = (CORE::TProcessId) strtoul( pidText + 4, GUCEF_NULL, 10 );
+    bool alive = true;
+    if ( 0 == pid || !CORE::CheckOnProcessAliveStatus( pid, alive ) )
+        return false;
+    return !alive;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CVfsBlockCache::ReleaseFolderLock( void )
 {GUCEF_TRACE;
