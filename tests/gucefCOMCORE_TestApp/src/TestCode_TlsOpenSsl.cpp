@@ -823,6 +823,147 @@ TestTrustSources( const TESTFW::CTlsTestCerts& certs )
 
 /*-------------------------------------------------------------------------*/
 
+/** writes the bytes of one file over another in place: the path, the directory entry and the file stay, the content changes */
+static bool
+OverwriteFileInPlace( const CORE::CString& sourcePath, const CORE::CString& targetPath )
+{
+    CORE::CDynamicBuffer content;
+    if ( !content.LoadContentFromFile( sourcePath ) )
+        return false;
+    FILE* target = fopen( targetPath.C_String(), "wb" );         // truncates the file that is there
+    if ( GUCEF_NULL == target )
+        return false;
+    const size_t written = fwrite( content.GetConstBufferPtr(), 1, content.GetDataSize(), target );
+    return 0 == fclose( target ) && written == content.GetDataSize();
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestTrustFileChanges( const TESTFW::CTlsTestCerts& certs )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "OpenSslProvider: a CA file that is replaced in place is used by the next connection: the old authority is no longer trusted, also not through a kept session, and an unchanged file is not read again" )
+    {
+        SProviderSetup setup;
+        Prepare( setup, certs );
+        try
+        {
+            TESTFW::CTlsTestServer oldServer, newServer;
+            ASSERT_TRUE( oldServer.Start( certs, "good", TESTFW::CTlsTestServer::SERVE_STATUS_PAGE ) );
+            ASSERT_TRUE( newServer.Start( certs, "otherca_leaf", TESTFW::CTlsTestServer::SERVE_STATUS_PAGE ) );
+
+            const CORE::CString caPath = certs.GetPath( "rotating_ca.crt" );
+            ASSERT_TRUE( CORE::CopyFile( certs.GetPath( "ca.crt" ), caPath, true ) );
+            CTlsSettings settings;
+            settings.SetCaBundlePath( caPath );
+            settings.SetUseSystemTrust( false );
+
+            CTlsTestClient first;
+            RunClient( setup, first, settings, "localhost", oldServer.GetPort() );
+            ASSERT_TRUE( TLSERR_NONE == FailureOf( first ) );
+            ASSERT_TRUE( 1 == setup.provider->GetResumableSessionCount() );
+
+            {
+                TESTFW::CLogTextCapture capture;
+                CTlsTestClient unchanged;
+                RunClient( setup, unchanged, settings, "localhost", newServer.GetPort() );
+                ASSERT_TRUE( TLSERR_CERT_UNTRUSTED == FailureOf( unchanged ) );
+                ASSERT_FALSE( capture.Contains( "The trusted CA files changed" ) );
+                ASSERT_TRUE( 1 == setup.provider->GetContextCount() );
+            }
+
+            // the next authority replaces the first in the same file
+            ASSERT_TRUE( OverwriteFileInPlace( certs.GetPath( "other_ca.crt" ), caPath ) );
+
+            TESTFW::CLogTextCapture capture;
+            CTlsTestClient oldAuthority;
+            RunClient( setup, oldAuthority, settings, "localhost", oldServer.GetPort() );
+            ASSERT_TRUE( TLSERR_CERT_UNTRUSTED == FailureOf( oldAuthority ) );
+            ASSERT_FALSE( oldAuthority.Connection()->GetSessionInfo().resumed );
+            ASSERT_FALSE( oldAuthority.m_connected );
+            ASSERT_TRUE( capture.Contains( "The trusted CA files changed" ) );
+
+            CTlsTestClient newAuthority;
+            RunClient( setup, newAuthority, settings, "localhost", newServer.GetPort() );
+            ASSERT_TRUE( TLSERR_NONE == FailureOf( newAuthority ) );
+            ASSERT_TRUE( newAuthority.m_plain.StartsWith( "HTTP/1.0 200 ok" ) );
+            ASSERT_TRUE( 1 == setup.provider->GetContextCount() );          // replaced, not added
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "OpenSslProvider: a CA file in the layout of a Kubernetes Secret mount is used anew when the directory link is swapped, also when the new file has the same time and size" )
+    {
+        SProviderSetup setup;
+        Prepare( setup, certs );
+        try
+        {
+            TESTFW::CTlsTestServer oldServer, newServer;
+            ASSERT_TRUE( oldServer.Start( certs, "good", TESTFW::CTlsTestServer::SERVE_STATUS_PAGE ) );
+            ASSERT_TRUE( newServer.Start( certs, "otherca_leaf", TESTFW::CTlsTestServer::SERVE_STATUS_PAGE ) );
+
+            // mount/ca.crt -> ..data/ca.crt, ..data -> ..version1
+            const CORE::CString mount = certs.GetPath( "secret_mount" );
+            const CORE::CString versions[ 3 ] = { CORE::CombinePath( mount, "..version1" ), CORE::CombinePath( mount, "..version2" ), CORE::CombinePath( mount, "..version3" ) };
+            for ( int v=0; v<3; ++v )
+                ASSERT_TRUE( CORE::CreateDirs( versions[ v ] ) );
+            ASSERT_TRUE( CORE::CopyFile( certs.GetPath( "ca.crt" ), CORE::CombinePath( versions[ 0 ], "ca.crt" ), true ) );
+            ASSERT_TRUE( CORE::CopyFile( certs.GetPath( "ca.crt" ), CORE::CombinePath( versions[ 1 ], "ca.crt" ), true ) );
+            ASSERT_TRUE( CORE::CopyFile( certs.GetPath( "other_ca.crt" ), CORE::CombinePath( versions[ 2 ], "ca.crt" ), true ) );
+            const CORE::CString dataLink = CORE::CombinePath( mount, "..data" );
+            const CORE::CString caPath = CORE::CombinePath( mount, "ca.crt" );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( dataLink, "..version1", true ) );
+            ASSERT_TRUE( CORE::CreateSymbolicLink( caPath, CORE::CombinePath( "..data", "ca.crt" ), false ) );
+
+            // the second version is the same file with the same modification time: only where the links lead differs
+            CORE::CResourceMetaData firstMeta;
+            ASSERT_TRUE( CORE::GetFileMetaData( CORE::CombinePath( versions[ 0 ], "ca.crt" ), firstMeta ) && firstMeta.hasModifiedDateTime );
+            CORE::CResourceMetaData sameTime;
+            sameTime.modifiedDateTime = firstMeta.modifiedDateTime;
+            sameTime.hasModifiedDateTime = true;
+            ASSERT_TRUE( CORE::SetFileMetaData( CORE::CombinePath( versions[ 1 ], "ca.crt" ), sameTime ) );
+
+            CTlsSettings settings;
+            settings.SetCaBundlePath( caPath );
+            settings.SetUseSystemTrust( false );
+
+            CTlsTestClient first;
+            RunClient( setup, first, settings, "localhost", oldServer.GetPort() );
+            ASSERT_TRUE( TLSERR_NONE == FailureOf( first ) );
+
+            {
+                ASSERT_TRUE( CORE::DeleteLink( dataLink ) && CORE::CreateSymbolicLink( dataLink, "..version2", true ) );
+                TESTFW::CLogTextCapture capture;
+                CTlsTestClient sameContent;
+                RunClient( setup, sameContent, settings, "localhost", oldServer.GetPort() );
+                ASSERT_TRUE( TLSERR_NONE == FailureOf( sameContent ) );
+                ASSERT_TRUE( capture.Contains( "The trusted CA files changed" ) );
+            }
+
+            ASSERT_TRUE( CORE::DeleteLink( dataLink ) && CORE::CreateSymbolicLink( dataLink, "..version3", true ) );
+            CTlsTestClient oldAuthority;
+            RunClient( setup, oldAuthority, settings, "localhost", oldServer.GetPort() );
+            ASSERT_TRUE( TLSERR_CERT_UNTRUSTED == FailureOf( oldAuthority ) );
+            CTlsTestClient newAuthority;
+            RunClient( setup, newAuthority, settings, "localhost", newServer.GetPort() );
+            ASSERT_TRUE( TLSERR_NONE == FailureOf( newAuthority ) );
+            ASSERT_TRUE( 1 == setup.provider->GetContextCount() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestVersions( const TESTFW::CTlsTestCerts& certs )
 {GUCEF_TRACE;
@@ -1186,6 +1327,7 @@ PerformTlsOpenSslTests( void )
 
     TestTrustAndNames( certs );
     TestTrustSources( certs );
+    TestTrustFileChanges( certs );
     TestVersions( certs );
     TestRobustness( certs );
     TestResumption( certs );

@@ -83,11 +83,16 @@ class GUCEF_COMCORE_EXPORT_CPP COpenSslTlsProviderState
     ~COpenSslTlsProviderState();
 
     /**
-     *  The context for the settings, made when it is first needed and kept for the life of the provider: making
-     *  one costs milliseconds (the trust store is read) and the sessions for resumption belong to it.
+     *  The context for the settings, made when it is first needed and kept while the CA file and CA directory of the
+     *  settings stay as they were (GetTlsFileStamp()): making one costs milliseconds (the trust store is read). When one
+     *  of them changed a new context replaces the one of the settings; sessions that are open keep the context they were
+     *  made with. A changed file that cannot be used fails the connection, the previous authority is not trusted on.
+     *  @param contextIdentity  set to what identifies the context that is returned: the key of the settings and the stamps
+     *                          of the files it was made from. Sessions kept for resumption are kept under it, so that a
+     *                          session of a context that was replaced is never resumed
      *  @return NULL with the error set when the settings cannot be used
      */
-    void* AcquireContext( const CTlsSettings& settings, CTlsError& error );
+    void* AcquireContext( const CTlsSettings& settings, CTlsError& error, CORE::CString& contextIdentity );
 
     /**
      *  The context of a server for the settings: its certificate, key and ALPN. Made when it is first needed and made
@@ -122,7 +127,7 @@ class GUCEF_COMCORE_EXPORT_CPP COpenSslTlsProviderState
 
     void* CreateContext( const CTlsSettings& settings, CTlsError& error );
     void* CreateServerContext( const CTlsServerSettings& settings, CTlsError& error );
-    static CORE::CString GetFileStamp( const CORE::CString& path );
+    static CORE::CString GetTrustFileStamp( const CTlsSettings& settings );
     bool LoadSystemTrust( void* ctx, CTlsError& error );
 
     private:
@@ -130,20 +135,20 @@ class GUCEF_COMCORE_EXPORT_CPP COpenSslTlsProviderState
     typedef GUCEF::map< CORE::CString, void* > TVoidPtrMap;
     typedef GUCEF::vector< CORE::CString > TStringVector;
 
+    struct SContextEntry
+    {
+        CORE::CString fileStamp;        /**< GetTlsFileStamp() of the files the context was made from */
+        void* ctx;
+    };
+    typedef GUCEF::map< CORE::CString, SContextEntry > TContextMap;
+    typedef GUCEF::vector< CORE::CDynamicBuffer* > TBufferPtrVector;
+
     MT::CMutex m_lock;
-    TVoidPtrMap m_contexts;
+    TContextMap m_contexts;             /**< client contexts, one per context key: a changed file replaces the entry */
     TVoidPtrMap m_resumable;
     TStringVector m_resumableOrder;     /**< oldest first */
 
-    struct SServerContext
-    {
-        CORE::CString fileStamp;        /**< modification time and size of the certificate and key files the context was made from */
-        void* ctx;
-    };
-    typedef GUCEF::map< CORE::CString, SServerContext > TServerContextMap;
-    typedef GUCEF::vector< CORE::CDynamicBuffer* > TBufferPtrVector;
-
-    TServerContextMap m_serverContexts;
+    TContextMap m_serverContexts;
     TBufferPtrVector m_alpnLists;       /**< the ALPN lists of the server contexts in wire format, the argument of their selection callback: kept as long as this object */
 };
 

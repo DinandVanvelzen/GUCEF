@@ -206,12 +206,12 @@ COpenSslTlsProviderState::~COpenSslTlsProviderState()
             api.SSL_SESSION_free( (*i).second );
     m_resumable.clear();
 
-    for ( TVoidPtrMap::iterator i = m_contexts.begin(); i != m_contexts.end(); ++i )
+    for ( TContextMap::iterator i = m_contexts.begin(); i != m_contexts.end(); ++i )
         if ( GUCEF_NULL != api.SSL_CTX_free )
-            api.SSL_CTX_free( (*i).second );     // sessions still alive keep their own reference
+            api.SSL_CTX_free( (*i).second.ctx );     // sessions still alive keep their own reference
     m_contexts.clear();
 
-    for ( TServerContextMap::iterator i = m_serverContexts.begin(); i != m_serverContexts.end(); ++i )
+    for ( TContextMap::iterator i = m_serverContexts.begin(); i != m_serverContexts.end(); ++i )
         if ( GUCEF_NULL != api.SSL_CTX_free )
             api.SSL_CTX_free( (*i).second.ctx );
     m_serverContexts.clear();
@@ -519,10 +519,14 @@ COpenSslTlsProviderState::CreateServerContext( const CTlsServerSettings& setting
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-COpenSslTlsProviderState::GetFileStamp( const CORE::CString& path )
+COpenSslTlsProviderState::GetTrustFileStamp( const CTlsSettings& settings )
 {GUCEF_TRACE;
 
-    return CORE::GetFileModificationTime( path ).ToIso8601DateTimeString( false, true ) + "/" + CORE::ToString( CORE::FileSize( path ) );
+    // Without verification nothing is read from the files. For a CA directory the stamp is that of the directory: a
+    // certificate added, removed or renamed in it, or a swap of the link that leads to it, changes it
+    if ( !settings.IsVerificationEnabled() )
+        return CORE::CString::Empty;
+    return GetTlsFileStamp( settings.GetCaBundlePath() ) + "|" + GetTlsFileStamp( settings.GetCaDir() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -532,10 +536,10 @@ COpenSslTlsProviderState::AcquireServerContext( const CTlsServerSettings& settin
 {GUCEF_TRACE;
 
     const CORE::CString key = settings.GetContextKey();
-    const CORE::CString fileStamp = GetFileStamp( settings.GetCertificateChainPath() ) + "|" + GetFileStamp( settings.GetPrivateKeyPath() );
+    const CORE::CString fileStamp = GetTlsFileStamp( settings.GetCertificateChainPath() ) + "|" + GetTlsFileStamp( settings.GetPrivateKeyPath() );
 
     MT::CScopeMutex lock( m_lock );
-    TServerContextMap::iterator i = m_serverContexts.find( key );
+    TContextMap::iterator i = m_serverContexts.find( key );
     if ( i != m_serverContexts.end() && (*i).second.fileStamp == fileStamp )
         return (*i).second.ctx;
 
@@ -561,7 +565,7 @@ COpenSslTlsProviderState::AcquireServerContext( const CTlsServerSettings& settin
     }
     else
     {
-        SServerContext entry;
+        SContextEntry entry;
         entry.ctx = ctx;
         entry.fileStamp = fileStamp;
         m_serverContexts[ key ] = entry;
@@ -585,19 +589,39 @@ COpenSslTlsProviderState::GetContextKey( const CTlsSettings& settings )
 /*-------------------------------------------------------------------------*/
 
 void*
-COpenSslTlsProviderState::AcquireContext( const CTlsSettings& settings, CTlsError& error )
+COpenSslTlsProviderState::AcquireContext( const CTlsSettings& settings, CTlsError& error, CORE::CString& contextIdentity )
 {GUCEF_TRACE;
 
-    CORE::CString key = GetContextKey( settings );
+    const CORE::CString key = GetContextKey( settings );
+    const CORE::CString fileStamp = GetTrustFileStamp( settings );
+    contextIdentity = key + "#" + fileStamp;
 
     MT::CScopeMutex lock( m_lock );
-    TVoidPtrMap::iterator i = m_contexts.find( key );
-    if ( i != m_contexts.end() )
-        return (*i).second;
+    TContextMap::iterator i = m_contexts.find( key );
+    if ( i != m_contexts.end() && (*i).second.fileStamp == fileStamp )
+        return (*i).second.ctx;
 
+    // A trust anchor that changed and cannot be used fails the connection: the context of the previous files is not
+    // used on, it would trust an authority that was taken away
     void* ctx = CreateContext( settings, error );
-    if ( GUCEF_NULL != ctx )
-        m_contexts[ key ] = ctx;
+    if ( GUCEF_NULL == ctx )
+        return GUCEF_NULL;
+
+    if ( i != m_contexts.end() )
+    {
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OpenSslTlsProvider: The trusted CA files changed (\"" << settings.GetCaBundlePath() << "\" \"" <<
+            settings.GetCaDir() << "\"), new connections use them" );
+        api.SSL_CTX_free( (*i).second.ctx );     // sessions still alive keep their own reference
+        (*i).second.ctx = ctx;
+        (*i).second.fileStamp = fileStamp;
+    }
+    else
+    {
+        SContextEntry entry;
+        entry.ctx = ctx;
+        entry.fileStamp = fileStamp;
+        m_contexts[ key ] = entry;
+    }
     return ctx;
 }
 
@@ -831,8 +855,7 @@ COpenSslTlsProviderSession::Initialize( CTlsError& error )
     }
     else
     {
-        m_contextKey = COpenSslTlsProviderState::GetContextKey( m_settings );
-        ctx = m_shared->AcquireContext( m_settings, error );
+        ctx = m_shared->AcquireContext( m_settings, error, m_contextKey );
     }
     if ( GUCEF_NULL == ctx )
         return false;

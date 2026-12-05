@@ -22,6 +22,16 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_DVCPPFILEUTILS_H
+#include "dvcppfileutils.h"
+#define GUCEF_CORE_DVCPPFILEUTILS_H
+#endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "gucefCOMCORE_TlsTypes.h"
 
 /*-------------------------------------------------------------------------//
@@ -84,6 +94,26 @@ TlsStateToString( ETlsState state )
         case TLSSTATE_FAILED:       return "failed";
     }
     return "unknown";
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+GetTlsFileStamp( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    if ( path.IsNULLOrEmpty() )
+        return CORE::CString::Empty;
+
+    CORE::CString resolvedPath;
+    if ( !CORE::ResolveRealPath( path, resolvedPath ) )
+        return "missing";
+
+    CORE::CResourceMetaData metaData;
+    CORE::GetFileMetaData( resolvedPath, metaData );
+    const UInt64 modifiedMs = metaData.hasModifiedDateTime ? metaData.modifiedDateTime.ToUnixEpochBasedTicksInMillisecs() : 0;
+    const UInt64 size = metaData.hasResourceSizeInBytes ? metaData.resourceSizeInBytes : 0;
+    return resolvedPath + "|" + CORE::ToString( modifiedMs ) + "|" + CORE::ToString( size );
 }
 
 /*-------------------------------------------------------------------------//

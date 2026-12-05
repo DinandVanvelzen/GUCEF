@@ -139,6 +139,15 @@ TlsErrorClassToString( ETlsErrorClass errorClass );
 GUCEF_COMCORE_EXPORT_CPP const char*
 TlsStateToString( ETlsState state );
 
+/**
+ *  What tells a certificate, key or CA file (or a CA directory) apart from the one that was at the path before: the path
+ *  with every symbolic link resolved, its modification time in milliseconds and its size. A file replaced in place changes
+ *  the time; a Kubernetes Secret mount, whose files are links into a directory that a link swap replaces, changes the
+ *  resolved path. Empty for an empty path, "missing" when the path cannot be resolved. Costs a few system calls, reads nothing
+ */
+GUCEF_COMCORE_EXPORT_CPP CORE::CString
+GetTlsFileStamp( const CORE::CString& path );
+
 /*-------------------------------------------------------------------------*/
 
 /**

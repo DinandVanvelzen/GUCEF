@@ -402,7 +402,7 @@ static CORE::CString
 GetFileStamp( const CORE::CString& path )
 {GUCEF_TRACE;
 
-    return CORE::GetFileModificationTime( path ).ToIso8601DateTimeString( false, true ) + "/" + CORE::ToString( CORE::FileSize( path ) );
+    return GetTlsFileStamp( path );
 }
 
 /*-------------------------------------------------------------------------*/
