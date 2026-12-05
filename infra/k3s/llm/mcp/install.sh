@@ -236,6 +236,8 @@ WRAPPEREOF
 fi
 
 install -d -m 750 -o "${SERVICE_USER}" -g "${SERVICE_GROUP}" "${STATE_DIR}" "${STATE_DIR}/logs"
+# the MCP profiles of applications and the tokens of their callers, filled by the DaemonSet of cluster.sh
+install -d -m 700 -o "${SERVICE_USER}" -g "${SERVICE_GROUP}" "${STATE_DIR}/profiles"
 install -d -m 755 "${INSTALL_ROOT}" "${CONFIG_DIR}"
 STAGE="$(mktemp -d "${INSTALL_ROOT}/.stage.XXXXXX")"
 trap 'rm -rf "${STAGE}"' EXIT
@@ -500,6 +502,10 @@ if [ -n "${MCP_TRUEFORGE_IMAGE}" ]; then
     fi
 fi
 [ -n "${MCP_DEFAULT_AGENT}" ] && export LOCAL_AGENT_DEFAULT="${MCP_DEFAULT_AGENT}"
+# the MCP profiles of run_agent_task, which trueforge-agent.sh reads, and the caller tokens of their applications
+PROFILES_DIR="${STATE_DIR}/profiles"
+export LOCAL_LLM_PROFILES_DIR="${PROFILES_DIR}"
+ARGS+=(--profiles-dir "${PROFILES_DIR}" --token-set-dir "${PROFILES_DIR}")
 # how long a delegated task or a question to the agent may take, in seconds
 export LOCAL_LLM_TIMEOUT="${MCP_AGENT_TIMEOUT}"
 

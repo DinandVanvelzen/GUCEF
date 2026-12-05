@@ -35,6 +35,7 @@ sudo llm/mcp/cluster.sh            # on a server: certificates and LLM servers f
 | `uninstall.sh [--purge]` | the node, as root | removes the service and the TrueForge UI service; `--purge` also `/var/lib/gucef-mcp` (the data of TrueForge included) and the images of OpenHarness and TrueForge |
 | `cluster.sh [--if-changed]` | a server, as root | the certificate authority, a certificate per node, the list of LLM servers, the model catalogue, and the DaemonSet that copies them to each node; installs the timer `gucef-mcp-cluster` that runs it with `--if-changed` every 2 minutes (only when nodes, LLM servers, active models, profiles, benchmark records or the scripts changed, and once a day) |
 | `catalogue.py --llm-dir DIR --out FILE` | run by `cluster.sh` | writes the model catalogue; only reads the cluster |
+| `profiles.sh`, `profiles.py` | run by `cluster.sh` | the MCP profiles of applications: tokens, server certificates, Secrets and the profile files of the nodes, see [Profiles of applications](#profiles-of-applications) |
 
 `install.sh` is idempotent: it installs and restarts only when the build or the settings differ. A failing build or
 test keeps the installed version. Restarting ends work that runs on the service at that moment. Settings:
@@ -252,6 +253,73 @@ this one. Every machine where Claude sessions work on code runs the service itse
   `MCP_TRUEFORGE_ALLOW_SHELL=true` and an image with the toolchain, see `config.env.example`.
 - Over HTTP a client ends a request after 60 s unless the `timeout` (milliseconds) of the server in its configuration
   is higher: set it above `--timeout` of the server (900 s unless configured). Progress notifications do not extend it.
+
+## Profiles of applications
+
+A profile lets an application give an agent task (`run_agent_task`, see [../README.md](../README.md#claude-code-tools-mcp-server-gucefmcplocalllm))
+the MCP tools of that application, and nothing else. The application declares it; `cluster.sh` provisions it.
+
+An application declares a profile with a ConfigMap in its own namespace, labelled `gucef.org/mcp-profile: "true"`, key
+`profile.json`: the keys of a profile file (see the header of `../clients/sandbox/mcpgate.py`) except `upstream`, plus
+the `service` (a Service of the same namespace), its `port` and the `path` of the MCP endpoint:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gucef-mcp-profile-investment-research
+  namespace: investment
+  labels:
+    gucef.org/mcp-profile: "true"
+data:
+  profile.json: |
+    { "name": "investment-research", "service": "investment-research-mcp", "port": 47204, "path": "/mcp",
+      "tools": { "get_status": { "maxCalls": 3 }, "add_note": { "maxCalls": 10 } },
+      "maxCalls": 80, "timeLimitSeconds": 2400, "maxTurns": 80 }
+```
+
+The name is at most 40 characters of `a-z`, `0-9` and `-`. Every run of `cluster.sh` (the timer, within 2 minutes of a change
+of the ConfigMap or of the cluster IP of the Service) for every such ConfigMap:
+
+1. checks it. A ConfigMap that is not valid, names a Service or port that does not exist in its namespace, uses a name
+   that another ConfigMap owns, or would collide with a Secret this mechanism did not make, is skipped with the reason in
+   the journal of `gucef-mcp-cluster`; nothing of it is provisioned, and what was provisioned before stays as it was
+2. makes `upstream-token` and `caller-token` (32 random bytes, base64url) once and keeps them; they never rotate by
+   themselves. To rotate, delete the Secret `gucef-mcp-profile-<name>` of namespace `gucef-mcp` and the one of the
+   application: the next run makes new tokens
+3. issues a server certificate from the lab CA for the Service (names: the cluster IP, `<service>.<namespace>.svc`,
+   `<service>.<namespace>.svc.cluster.local`), renewed like those of the nodes
+4. writes the Secret `gucef-mcp-profile-<name>` into the namespace of the application, with the keys `upstream-token`
+   (what the application accepts from the gate), `caller-token`, `tls.crt`, `tls.key`, `ca.crt`, `allowed-hosts` (the names
+   of the certificate, one per line) and `mcp-urls` (one line per profile node: its name and the HTTPS URL of its
+   `gucef-mcp`, for the application as a client). The lab MCP token is never in it
+5. has the DaemonSet `gucef-mcp-profiles` put `profile.json` (with the resolved `https://<cluster IP>:<port><path>` and the
+   CA of `/var/lib/gucef-mcp/tls/ca.crt`), `upstream-token` and `caller-token` in `/var/lib/gucef-mcp/profiles/<name>/` of
+   the profile nodes only (directories 0700, files 0600, owned like `/var/lib/gucef-mcp`)
+
+The profile nodes are the nodes with the label `node-role.kubernetes.io/control-plane`, where the `gucef-mcp` the
+applications of this lab call runs. `MCP_PROFILE_NODE_LABEL` in `llm/mcp/config.env` of the master names another node
+label, as `key` (every node that has it) or `key=value`; a value that is no valid label falls back to the default.
+`mcp-urls` lists exactly these nodes, and no node without the label has the tokens: the DaemonSet
+`gucef-mcp-profiles-purge` runs on every other node, ephemeral ones included, and removes the profile directories made
+there by an earlier delivery (those with the marker file below) within a minute. A node that gains or loses the label
+follows by itself. When the profile Secrets cannot be listed, both DaemonSets stay as they are.
+
+A ConfigMap that is deleted takes both Secrets and the directories on the nodes with it. Only what this mechanism made is
+ever removed: its Secrets carry the label `gucef.org/mcp-profile-managed: "true"`, its directories on the nodes a marker file
+`.gucef-mcp-managed`; a profile directory placed by hand is left alone.
+
+Trust: creating a ConfigMap with that label needs cluster-admin-level rights in this lab, and the label is the approval of
+the profile. A profile can reach only a Service of its own namespace, and only works where that Service accepts the issued
+`upstream-token`. The caller token of a profile can call `run_agent_task` for that profile only. The tokens exist in the two
+Secrets and in the files of the profile nodes, nowhere else; everyone who can read Secrets of namespace `gucef-mcp` or is
+root on a profile node can read them.
+
+The one manual step for the owner: update the GUCEF checkout on the master that `gucef-mcp-cluster.service` runs from, then
+`sudo llm/mcp/install.sh` on each node for the new service build (it also creates `/var/lib/gucef-mcp/profiles`). The timer
+does the rest, the move of the profiles to the profile nodes included.
+
+Tests (a stand-in `kubectl`, a throwaway CA, no cluster): `python3 -B -m unittest discover -s infra/k3s/llm/mcp -p 'test_*.py' -v`.
 
 ## Claude Code on another machine
 

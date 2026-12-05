@@ -27,13 +27,26 @@
 #     by its VRAM. Not for a node labelled gucef.org/llm=false (LAB_LLM=false of
 #     the lab link of that machine), nor with LLM_AUTO_NODES=false in
 #     llm/config.env
+#   - the MCP profiles of applications (profiles.sh, profiles.py): for every
+#     ConfigMap labelled gucef.org/mcp-profile=true, in any namespace, the tokens
+#     and server certificate of its profile, in a Secret of namespace gucef-mcp
+#     and one in the namespace of the application; the profile itself goes to
+#     the profile nodes. Secrets it made carry the label
+#     gucef.org/mcp-profile-managed and are removed with their ConfigMap;
+#     nothing else is ever removed
 #   - DaemonSet gucef-mcp-sync, on every node including ephemeral ones: copies
 #     the node's certificate and key, the CA certificate, the endpoints file, the
 #     model catalogue and the lab MCP token to /var/lib/gucef-mcp, owned by the
 #     owner of that directory
+#   - DaemonSet gucef-mcp-profiles, on the profile nodes only (node label
+#     MCP_PROFILE_NODE_LABEL of config.env, default the control-plane nodes):
+#     copies the profiles with their tokens to
+#     /var/lib/gucef-mcp/profiles/<name>/. DaemonSet gucef-mcp-profiles-purge,
+#     on every other node, removes the profile directories copied there before
 #
-# Namespace gucef-mcp holds the keys of all nodes: whoever can read Secrets
-# there, or is root on a node, can read them.
+# Namespace gucef-mcp holds the keys of all nodes and the tokens of all profiles:
+# whoever can read Secrets there, or is root on a node, can read them. The
+# profile tokens are on the profile nodes only.
 #
 # Run as root it also installs the systemd timer gucef-mcp-cluster, which runs
 # it with --if-changed every 2 minutes: a node that joins gets its certificate
@@ -41,7 +54,8 @@
 #
 # Usage: sudo ./cluster.sh [--if-changed]
 #   --if-changed  only when the nodes, the LLM servers, their active models,
-#                 the model profiles and settings, the benchmark records or
+#                 the model profiles and settings, the benchmark records, the
+#                 ConfigMaps of MCP profiles and the Services they name, or
 #                 these scripts changed since the last run, or that run is a day
 #                 old (certificate renewal), or failed; 10 minutes after a run
 #                 whose model catalogue is incomplete
@@ -62,6 +76,8 @@ CERT_DAYS=730
 RENEW_SECONDS=$(( 60 * 24 * 3600 ))
 STATE_FILE="/var/lib/gucef-mcp-cluster/last-run"
 TIMER="gucef-mcp-cluster"
+
+. "${SCRIPT_DIR}/profiles.sh"
 
 IF_CHANGED=false
 while [ $# -gt 0 ]; do
@@ -84,12 +100,14 @@ for tool in openssl python3; do
 done
 
 # what the result depends on: the nodes and their addresses, the LLM servers (their active model is an annotation of
-# the deployment), the model profiles and settings, the benchmark records, these scripts, the day
+# the deployment), the model profiles and settings, the benchmark records, the profiles of applications, these scripts, the day
 FINGERPRINT="$( {
     ${KUBECTL} get nodes -o jsonpath='{range .items[*]}{.metadata.name} {.status.addresses} {.metadata.labels} {.status.allocatable.nvidia\.com/gpu}{"\n"}{end}' 2>/dev/null
     ${KUBECTL} get svc,deploy -n "${LLM_NAMESPACE}" -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.resourceVersion}{"\n"}{end}' 2>/dev/null
     ${KUBECTL} get configmap llm-benchmarks -n "${LLM_NAMESPACE}" --ignore-not-found -o jsonpath='{.metadata.resourceVersion}{"\n"}' 2>/dev/null
-    sha256sum "${BASH_SOURCE[0]}" "${SCRIPT_DIR}/catalogue.py" "${SCRIPT_DIR}"/../*.sh "${SCRIPT_DIR}"/../config*.env \
+    mcp_profiles_fingerprint
+    sha256sum "${BASH_SOURCE[0]}" "${SCRIPT_DIR}/catalogue.py" "${SCRIPT_DIR}/profiles.sh" "${SCRIPT_DIR}/profiles.py" \
+        "${SCRIPT_DIR}/../clients/sandbox/mcpgate.py" "${SCRIPT_DIR}"/../*.sh "${SCRIPT_DIR}"/../config*.env "${SCRIPT_DIR}"/config.env \
         "${SCRIPT_DIR}"/../models/*.profile "${SCRIPT_DIR}"/../models.local/*.profile 2>/dev/null
     date -u +%Y-%m-%d
 } | sha256sum | cut -c1-32 )"
@@ -312,6 +330,8 @@ for _, line in sorted(lines):
 
 # the MCP service of every node, by the address its certificate names
 MCP_TLS_PORT="$( [ -f "${SCRIPT_DIR}/config.env" ] && . "${SCRIPT_DIR}/config.env"; echo "${MCP_TLS_PORT:-8791}" )"
+# the nodes that get the MCP profiles, and whose MCP service the applications are told about
+MCP_PROFILES_NODE_LABEL="$( [ -f "${SCRIPT_DIR}/config.env" ] && . "${SCRIPT_DIR}/config.env"; echo "${MCP_PROFILE_NODE_LABEL:-}" )"
 while read -r NODE HOST IP; do
     [ -n "${IP}" ] && echo "${NODE} https://${IP}:${MCP_TLS_PORT}/mcp"
 done < "${WORK_DIR}/nodes" > "${WORK_DIR}/mcp-nodes"
@@ -343,6 +363,12 @@ if [ -s "${WORK_DIR}/model-catalogue.json" ]; then
         ${KUBECTL} apply --server-side --force-conflicts -f - > /dev/null || CATALOGUE_COMPLETE=false
 fi
 [ "${CATALOGUE_COMPLETE}" = "true" ] || echo "WARNING: the model catalogue is incomplete or was not published, see above."
+
+# ---------------------------------------------------------------------------
+# The MCP profiles of applications
+# ---------------------------------------------------------------------------
+PROFILES_COMPLETE=true
+mcp_profiles_provision || PROFILES_COMPLETE=false
 
 # ---------------------------------------------------------------------------
 # Delivery to the nodes
@@ -446,10 +472,20 @@ spec:
             optional: true
 EOF
 echo "The MCP files reach /var/lib/gucef-mcp on every node within a minute (DaemonSet ${NAMESPACE}/gucef-mcp-sync)."
+
+# the profiles go to the profile nodes only; without the list of the profiles both DaemonSets stay as they are: a list
+# that is too short removes node files
+if PROFILE_DAEMONSETS="$(mcp_profiles_daemonsets)" &&
+   printf '%s\n' "${PROFILE_DAEMONSETS}" | ${KUBECTL} apply -f - > /dev/null; then
+    echo "The MCP profiles reach the nodes with label $(mcp_profiles_node_label 2>/dev/null) (DaemonSet ${NAMESPACE}/gucef-mcp-profiles); other nodes lose them (DaemonSet ${NAMESPACE}/gucef-mcp-profiles-purge)."
+else
+    echo "WARNING: the Secrets of the MCP profiles cannot be listed or the DaemonSets not applied; the DaemonSets ${NAMESPACE}/gucef-mcp-profiles and gucef-mcp-profiles-purge stay as they are."
+    PROFILES_COMPLETE=false
+fi
 if [ "$(id -u)" -eq 0 ]; then
     install -d -m 700 "$(dirname "${STATE_FILE}")"
     echo "${FINGERPRINT}" > "${STATE_FILE}"
-    if [ "${CATALOGUE_COMPLETE}" = "true" ]; then
+    if [ "${CATALOGUE_COMPLETE}" = "true" ] && [ "${PROFILES_COMPLETE}" = "true" ]; then
         rm -f "${STATE_FILE}.retry"
     else
         touch "${STATE_FILE}.retry"

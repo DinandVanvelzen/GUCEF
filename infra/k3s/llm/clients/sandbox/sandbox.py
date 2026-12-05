@@ -13,6 +13,11 @@ repository), .claude, .vscode, .mcp.json, .envrc, .githooks, and the files and h
 of the directory refers to, are mounted read-only. One that appears during the task is renamed afterwards and the task
 fails. The other files the task wrote, build files and scripts included, are as untrusted as the model: review them
 before running them.
+
+The text of a task never is an argument or a variable of a process: with a task file (--task-file, a file of the
+invoking user that nobody else can read) it does not reach the command line of this script, and for an agent that
+reads its task from a file (Agent task_file) it reaches the container as a file of the private directory of the run,
+mounted read-only, instead of as an argument of docker.
 """
 
 import http.client
@@ -35,8 +40,11 @@ PROTECTED_NAMES = (".git", ".claude", ".vscode", ".mcp.json", ".envrc", ".githoo
 MAX_MOUNTS = 500
 MAX_REQUEST_BYTES = 64 * 1024 * 1024
 LLM_PATHS = ("/v1/chat/completions",)
+MAX_TASK_FILE_BYTES = 1024 * 1024
+RUN_DIR_IN_CONTAINER = "/run/llm"
 
 EXIT_FAILED = 1
+EXIT_UNAVAILABLE = 3
 EXIT_QUARANTINED = 4
 
 
@@ -44,16 +52,21 @@ class Refusal(Exception):
     pass
 
 
+class Unavailable(Refusal):
+    """What the task needs outside the sandbox is not there now; the message is the whole line to print"""
+
+
 class Agent:
     """What tells the agents apart outside their sandbox"""
 
-    def __init__(self, name, title, prefix, reserved_paths, leftovers=(), questions=False):
+    def __init__(self, name, title, prefix, reserved_paths, leftovers=(), questions=False, task_file=False):
         self.name = name                        # openharness: the image, the container and its label
         self.title = title                      # OpenHarness
         self.prefix = prefix                    # of its environment variables: OPENHARNESS
         self.reserved_paths = reserved_paths    # of the container, which a working directory cannot be
         self.leftovers = leftovers              # directories the agent makes in every directory, removed when empty
         self.questions = questions              # it has a question mode
+        self.task_file = task_file              # its image takes --task-file <path> instead of the task
 
     def variable(self, suffix):
         return self.prefix + "_" + suffix
@@ -124,6 +137,51 @@ def user_arguments(security_options):
 # ---------------------------------------------------------------------------
 # The working directory
 # ---------------------------------------------------------------------------
+
+def read_task_file(path):
+    """
+    The text of a task file: a regular file (no symbolic link) of the invoking user that nobody else can read or write,
+    at most MAX_TASK_FILE_BYTES of UTF-8. Raises Refusal
+    """
+    try:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+    except OSError as exc:
+        raise Refusal("the task file cannot be opened: %s" % exc.strerror)
+    try:
+        status = os.fstat(descriptor)
+        if not stat.S_ISREG(status.st_mode):
+            raise Refusal("the task file is not a regular file")
+        if status.st_uid != os.geteuid() or status.st_mode & 0o077:
+            raise Refusal("the task file has to belong to this user and be readable by nobody else (mode 0600)")
+        if status.st_size > MAX_TASK_FILE_BYTES:
+            raise Refusal("the task file is larger than %d bytes" % MAX_TASK_FILE_BYTES)
+        with os.fdopen(descriptor, "rb") as stream:
+            descriptor = None
+            data = stream.read(MAX_TASK_FILE_BYTES + 1)
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+    if len(data) > MAX_TASK_FILE_BYTES:
+        raise Refusal("the task file is larger than %d bytes" % MAX_TASK_FILE_BYTES)
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Refusal("the task file is not UTF-8")
+
+
+def task_arguments(arguments):
+    """'arguments' with a trailing "--task-file PATH" replaced by the text of that file. Raises Refusal"""
+    if len(arguments) >= 2 and arguments[-2] == "--task-file":
+        return list(arguments[:-2]) + [read_task_file(arguments[-1])]
+    return list(arguments)
+
+
+def write_private_file(path, text):
+    """A new file, for the invoking user only (0600); nothing that exists at the path is used"""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0), 0o600)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(text.encode("utf-8"))
+
 
 def is_inside(path, parent):
     return path == parent or path.startswith(parent.rstrip("/") + "/")
@@ -496,12 +554,14 @@ def run_container(agent, name, arguments, limit):
     return code
 
 
-def run_task(agent, directory, task, environment, gate=None, question=False):
+def run_task(agent, directory, task, environment, gate=None, question=False, files=None):
     """
     Runs 'task' on 'directory' in a container of the agent. 'environment(model, context, limit, umask)' gives the
     variables of the container, and is given question=True for a question. 'gate(root)' gives the MCP gate (mcpgate.py)
     of the task, or None for no MCP servers. A question gets the directory read-only: nothing in it can be written,
-    so there is nothing to protect or to check afterwards
+    so there is nothing to protect or to check afterwards. 'files' (name: text) are written to the private directory
+    of the run, which the container sees read-only at RUN_DIR_IN_CONTAINER; an agent with task_file gets its task
+    there too, as the file "task"
     """
     security_options = check_runtime(agent)
     root = check_directory(agent, directory)
@@ -528,6 +588,11 @@ def run_task(agent, directory, task, environment, gate=None, question=False):
     mcp = None
     code = EXIT_FAILED
     try:
+        private = dict(files or {})
+        if agent.task_file:
+            private["task"] = task
+        for name, text in private.items():
+            write_private_file(os.path.join(socket_dir, name), text)
         server = socket_server(os.path.join(socket_dir, "llm.sock"), llm, limit)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         if task_gate is not None:
@@ -541,14 +606,17 @@ def run_task(agent, directory, task, environment, gate=None, question=False):
         arguments += ["--network", "none", "--volume", "%s:%s:%s" % (root, root, "ro" if question else "rw")]
         for path in guard.mounts if guard else ():
             arguments += ["--volume", "%s:%s:ro" % (path, path)]
-        arguments += ["--volume", socket_dir + ":/run/llm:ro", "--workdir", root]
+        arguments += ["--volume", "%s:%s:ro" % (socket_dir, RUN_DIR_IN_CONTAINER), "--workdir", root]
         extra = {"question": True} if question else {}
         variables = environment(model, context, limit, "%03o" % umask, **extra)
         if mcp is not None:
             variables["TF_MCP_SOCKET"] = "/run/llm/mcp.sock"
         for key, value in variables.items():
             arguments += ["--env", "%s=%s" % (key, value)]
-        arguments += [agent.image(), task]
+        if agent.task_file:
+            arguments += [agent.image(), "--task-file", RUN_DIR_IN_CONTAINER + "/task"]
+        else:
+            arguments += [agent.image(), task]
         code = run_container(agent, name, arguments, limit)
     finally:
         # in a process of its own: a caller that kills this one after a grace period does not stop the check
@@ -632,12 +700,14 @@ def catch_stop_signals():
         signal.signal(signal_number, stop_handler)
 
 
-def main(agent, arguments, environment, gate=None):
+def main(agent, arguments, environment, gate=None, files=None):
     """
     --check, or -C <dir> <task>, -C <dir> --run <command>, or -C <dir> --question <question> for an agent with a
-    question mode
+    question mode. The task, command or question may be "--task-file <path>" instead (see read_task_file). 'files':
+    see run_task
     """
     try:
+        arguments = task_arguments(arguments)
         if arguments == ["--check"]:
             check_runtime(agent)
             print("ready: image %s, shell %s%s" % (agent.image(), "enabled" if agent.shell_allowed() else "disabled",
@@ -651,7 +721,10 @@ def main(agent, arguments, environment, gate=None):
             print("usage: host.py -C <dir> %s<task>" % ("[--question] " if agent.questions else ""))
             return EXIT_FAILED
         catch_stop_signals()
-        return run_task(agent, arguments[1], arguments[-1], environment, gate, question)
+        return run_task(agent, arguments[1], arguments[-1], environment, gate, question, files)
+    except Unavailable as exc:
+        print(str(exc), flush=True)
+        return EXIT_UNAVAILABLE
     except Refusal as exc:
         print("ERROR: %s" % exc)
         return EXIT_FAILED

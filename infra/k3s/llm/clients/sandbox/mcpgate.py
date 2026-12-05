@@ -25,7 +25,27 @@ Environment, with a prefix P (TRUEFORGE_UI_MCP for the chat UI, TRUEFORGE_MCP fo
   P_DIRS                              allowed directories of this machine, separated by ':' (not for delegated tasks,
                                       which are allowed their working directory only)
 
+A profile (Gate.from_profile) is the other kind of gate: the MCP tools of one application for an agent task, read from
+<profiles>/<name>/profile.json:
+
+  { "format": "GUCEF.McpAgentProfile", "version": 1, "name": "<name>",
+    "upstream": { "url": "https://HOST:PORT/mcp", "caFile": "/absolute/ca.crt", "tokenFile": "upstream-token" },
+    "tools": { "<tool>": { "maxCalls": 10 }, ... },
+    "maxCalls": 60, "maxArgumentBytes": 8192, "maxResultBytes": 262144, "maxReportBytes": 65536,
+    "timeLimitSeconds": 1800, "maxTurns": 60, "agent": "", "model": "", "instructions": "" }
+
+Its one server is named "profile"; llm and ci are not offered with it. The upstream is reached over HTTPS that trusts
+caFile only, with the bearer token of tokenFile (a file in the profile directory, read at every use). tools/list shows
+the tools of the upstream that "tools" names, as the upstream describes them; tools/call takes those only, with argument
+names of the input schema of the tool (others are dropped) and values as given, at most maxCalls times per tool and in
+total. Results larger than maxResultBytes are replaced by an error result. The tool list of the upstream is asked once,
+at the probe before the agent starts, and kept for the run: tools/list and the list of servers answer from it. The requests
+no call limit counts (initialize, ping, tools/list, the list of servers) are refused past MAX_UNCOUNTED_REQUESTS per run.
+The profile is the approval of the operator:
+its tools need no approval in the agent. Log lines name tools and sizes, never argument values.
+
 Usage: mcpgate.py --serve SOCKET [PREFIX]    serve the gate on a unix socket until stopped (for the tests)
+       mcpgate.py --check-profile FILE       "valid" or "invalid: <reason>"; exit 0 when valid
 """
 
 import http.client
@@ -33,7 +53,9 @@ import json
 import os
 import re
 import socketserver
+import ssl
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlsplit
 
@@ -48,11 +70,35 @@ CALL_TIMEOUT = 24 * 3600
 PROBE_TIMEOUT = 20
 PROTOCOL_VERSION = "2025-11-25"
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
-TOKEN = re.compile(r"^[A-Za-z0-9._~+/=-]{8,4096}$")
-HEADER_VALUE = re.compile(r"^[\x21-\x7e]{1,512}$")
+TOKEN = re.compile(r"^[A-Za-z0-9._~+/=-]{8,4096}\Z")
+HEADER_VALUE = re.compile(r"^[\x21-\x7e]{1,512}\Z")
 LINE_RANGE = re.compile(r"^(.{2,}?)(:[0-9]+-[0-9]*)$", re.DOTALL)
 NOTIFICATIONS = ("notifications/initialized", "notifications/cancelled", "notifications/progress")
 SANDBOXED_AGENTS = ("trueforge", "openharness")
+
+PROFILE = "profile"
+PROFILE_FORMAT = "GUCEF.McpAgentProfile"
+PROFILE_VERSION = 1
+PROFILE_FILE_BYTES = 256 * 1024
+PROFILE_NAME = re.compile(r"^[A-Za-z0-9._-]{1,128}\Z")
+TOOL_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,128}\Z")
+MAX_CALLS = 1000
+MAX_INSTRUCTIONS_CHARS = 16384
+# key: (minimum, maximum, default); None as default: required
+PROFILE_NUMBERS = {
+    "maxCalls": (1, MAX_CALLS, None),
+    "maxArgumentBytes": (2, 1024 * 1024, 8192),
+    "maxResultBytes": (64, 4 * 1024 * 1024, 262144),
+    "maxReportBytes": (64, 1024 * 1024, 65536),
+    "timeLimitSeconds": (1, 24 * 3600, 1800),
+    "maxTurns": (1, 1024, 60),
+}
+PROFILE_TEXTS = {"agent": 64, "model": 256, "instructions": MAX_INSTRUCTIONS_CHARS}
+TOO_LARGE = object()
+# requests of a profile run that no call limit counts (initialize, ping, tools/list, the list of servers): at most this
+# many per run, so an agent in a loop cannot keep the upstream busy with them
+MAX_UNCOUNTED_REQUESTS = 200
+UNCOUNTED_METHODS = ("initialize", "ping", "tools/list")
 
 
 class Rule:
@@ -117,6 +163,13 @@ class Rejected(Exception):
     """A request the gate refuses; the message is for the model"""
 
 
+class CallLimit(Rejected):
+    """A call past a call limit of a profile"""
+
+    def __init__(self):
+        Rejected.__init__(self, "call limit")
+
+
 def is_inside(path, parent):
     return path == parent or path.startswith(parent.rstrip("/") + "/")
 
@@ -133,8 +186,14 @@ class Upstream:
         self.token_files_ = token_files
         self.env_file = env_file
 
+    def problem(self):
+        return "the MCP server %s is not set up on the host" % self.name
+
     def target(self):
-        """@return (host, port, path, token), None while the server is not set up or its token cannot be read"""
+        """
+        @return (host, port, path, token, TLS context or None), None while the server is not set up or its token cannot
+        be read
+        """
         url = self.url_
         token_files = self.token_files_
         if self.env_file:
@@ -155,8 +214,48 @@ class Upstream:
             except (OSError, UnicodeError):
                 continue
             if TOKEN.match(token):
-                return host, port, path, token
+                return host, port, path, token, None
         return None
+
+
+class ProfileUpstream:
+    """The application of a profile, over HTTPS that trusts the CA of the profile only"""
+
+    def __init__(self, url, ca_file, token_file):
+        self.name = PROFILE
+        self.host, self.port, self.path = split_profile_url(url)
+        self.ca_file = ca_file
+        self.token_file = token_file
+        self.problem_ = ""
+
+    def problem(self):
+        return self.problem_ or "the upstream of the profile is not set up"
+
+    def context(self):
+        context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=self.ca_file)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.check_hostname = True
+        context.verify_mode = ssl.CERT_REQUIRED
+        return context
+
+    def target(self):
+        """Token and CA are read at every use: a rotation takes effect without a restart"""
+        try:
+            with open(self.token_file, "r", encoding="ascii") as stream:
+                token = stream.read(8192).strip()
+        except (OSError, UnicodeError):
+            self.problem_ = "the upstream token file of the profile cannot be read"
+            return None
+        if not TOKEN.match(token):
+            self.problem_ = "the upstream token file of the profile does not hold a token"
+            return None
+        try:
+            context = self.context()
+        except (OSError, ssl.SSLError, ValueError):
+            self.problem_ = "the CA file of the profile cannot be read: %s" % self.ca_file
+            return None
+        self.problem_ = ""
+        return self.host, self.port, self.path, token, context
 
 
 def split_url(url):
@@ -169,6 +268,19 @@ def split_url(url):
     if parts.scheme != "http" or parts.hostname not in LOOPBACK_HOSTS or not port or parts.username or parts.query:
         raise ConfigError("the URL of an MCP server of the gate is http://127.0.0.1:PORT/mcp, not %s" % url)
     return parts.hostname, port, parts.path or "/mcp"
+
+
+def split_profile_url(url):
+    """The upstream of a profile: HTTPS only, whatever the host"""
+    try:
+        parts = urlsplit(url)
+        port = parts.port or 443
+    except ValueError:
+        raise ConfigError("upstream.url is not a URL")
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password or parts.query or \
+            parts.fragment or has_special(url, " "):
+        raise ConfigError("upstream.url is https://HOST:PORT/PATH without user, query or fragment")
+    return parts.hostname, port, parts.path or "/"
 
 
 def read_settings(path):
@@ -215,6 +327,44 @@ class Gate:
                 self.notes.append("%s is not offered: no directory is allowed" % name)
             else:
                 self.enabled.add(name)
+
+    profile = None
+
+    @staticmethod
+    def from_profile(path):
+        """@return the gate of the profile file 'path'. Raises ConfigError with the reason it is not valid"""
+        return ProfileGate(read_profile(path))
+
+    def server_names(self):
+        return [server for server in SERVERS if server in self.upstreams]
+
+    def admit(self, server, name, arguments):
+        """@return (arguments to forward, detail for the log line). Raises Rejected"""
+        rule = self.offered(server).get(name) if isinstance(name, str) else None
+        if rule is None:
+            raise Rejected("the tool %s is not offered to TrueForge on this machine" % json.dumps(name))
+        return self.check_arguments(name, rule, arguments), ""
+
+    def reserve(self, server, name):
+        """Counts a call that is passed on. Raises CallLimit"""
+
+    def record_refusal(self, limit):
+        pass
+
+    def admit_uncounted(self, method):
+        """Counts a request that no call limit counts (initialize, ping, tools/list, the list of servers). Raises
+        Rejected when there were too many"""
+
+    def remember_tools(self, server, tools):
+        """Keeps the tools 'server' offered through the gate (as present() gave them) after a successful probe"""
+
+    def remembered_tools(self, server):
+        """@return the tools remember_tools() kept for 'server', a copy; None to ask the server"""
+        return None
+
+    def result_rewrite(self, server):
+        """@return what rewrites the result of a tools/call, None to pass it on as it comes"""
+        return None
 
     def offered(self, server):
         """@return {tool name: Rule} of what 'server' may offer through this gate"""
@@ -383,6 +533,236 @@ def has_special(text, characters):
     return any(ord(c) < 32 or ord(c) == 127 or c in characters for c in text)
 
 
+# ---------------------------------------------------------------------------
+# Profiles
+# ---------------------------------------------------------------------------
+
+class Profile:
+
+    def __init__(self, directory, values):
+        self.directory = directory
+        self.name = values["name"]
+        upstream = values["upstream"]
+        self.url = upstream["url"]
+        self.ca_file = upstream["caFile"]
+        self.token_file = upstream["tokenFile"]
+        self.tools = {name: entry["maxCalls"] for name, entry in values["tools"].items()}
+        for key in PROFILE_NUMBERS:
+            setattr(self, key, values[key])
+        for key in PROFILE_TEXTS:
+            setattr(self, key, values[key])
+
+
+def profile_error(path, reason):
+    return ConfigError("profile %s is not valid: %s" % (path, reason))
+
+
+def check_keys(where, values, allowed, required):
+    if not isinstance(values, dict):
+        raise ValueError("%s is not an object" % where)
+    unknown = sorted(set(values) - set(allowed))
+    if unknown:
+        raise ValueError("unknown key(s) in %s: %s" % (where, ", ".join(json.dumps(key)[:64] for key in unknown[:5])))
+    missing = sorted(set(required) - set(values))
+    if missing:
+        raise ValueError("%s lacks %s" % (where, ", ".join(missing)))
+
+
+def whole_number(where, value, minimum, maximum):
+    if not isinstance(value, int) or isinstance(value, bool) or not minimum <= value <= maximum:
+        raise ValueError("%s is a whole number from %d to %d" % (where, minimum, maximum))
+    return value
+
+
+def read_profile(path):
+    """
+    Strict: an unknown key, a tool without maxCalls, a limit out of range, a relative caFile or a token file outside the
+    directory of the profile make the whole profile invalid. @return a Profile. Raises ConfigError with the reason
+    """
+    path = os.path.abspath(path)
+    directory = os.path.dirname(path)
+    try:
+        with open(path, "rb") as stream:
+            data = stream.read(PROFILE_FILE_BYTES + 1)
+    except OSError as exc:
+        raise profile_error(path, "cannot be read (%s)" % (exc.strerror or exc))
+    if len(data) > PROFILE_FILE_BYTES:
+        raise profile_error(path, "larger than %d bytes" % PROFILE_FILE_BYTES)
+    try:
+        values = parse_json(data)
+        top = ["format", "version", "name", "upstream", "tools"] + list(PROFILE_NUMBERS) + list(PROFILE_TEXTS)
+        check_keys("the profile", values, top, ["format", "version", "name", "upstream", "tools"] +
+                   [key for key, (_, _, default) in PROFILE_NUMBERS.items() if default is None])
+        if values["format"] != PROFILE_FORMAT:
+            raise ValueError("format is not %s" % PROFILE_FORMAT)
+        if values["version"] != PROFILE_VERSION or isinstance(values["version"], bool):
+            raise ValueError("version %s is not supported (%d is)" % (json.dumps(values["version"])[:32],
+                                                                      PROFILE_VERSION))
+        name = values["name"]
+        if not isinstance(name, str) or not PROFILE_NAME.match(name) or name in (".", ".."):
+            raise ValueError("name is not a profile name ([A-Za-z0-9._-]+)")
+        if name != os.path.basename(directory):
+            raise ValueError("name %s is not the name of its directory" % name)
+
+        upstream = values["upstream"]
+        check_keys("upstream", upstream, ("url", "caFile", "tokenFile"), ("url", "caFile", "tokenFile"))
+        for key in ("url", "caFile", "tokenFile"):
+            if not isinstance(upstream[key], str) or not upstream[key] or has_special(upstream[key], ""):
+                raise ValueError("upstream.%s is not a text" % key)
+        split_profile_url(upstream["url"])
+        if not os.path.isabs(upstream["caFile"]):
+            raise ValueError("upstream.caFile is not an absolute path")
+        real_directory = os.path.realpath(directory)
+        token_file = os.path.realpath(os.path.join(directory, upstream["tokenFile"]))
+        if token_file == real_directory or not is_inside(token_file, real_directory):
+            raise ValueError("upstream.tokenFile is not a file in the directory of the profile")
+
+        tools = values["tools"]
+        if not isinstance(tools, dict) or not tools:
+            raise ValueError("tools is an object that names at least one tool")
+        for tool, entry in tools.items():
+            if not TOOL_NAME.match(tool):
+                raise ValueError("tools: %s is not a tool name" % json.dumps(tool)[:64])
+            check_keys("tools.%s" % tool, entry, ("maxCalls",), ("maxCalls",))
+            whole_number("tools.%s.maxCalls" % tool, entry["maxCalls"], 1, MAX_CALLS)
+
+        for key, (minimum, maximum, default) in PROFILE_NUMBERS.items():
+            values[key] = whole_number(key, values.get(key, default), minimum, maximum)
+        for key, limit in PROFILE_TEXTS.items():
+            text = values.get(key, "")
+            if not isinstance(text, str) or len(text) > limit or "\0" in text:
+                raise ValueError("%s is a text of at most %d characters" % (key, limit))
+            values[key] = text
+        if values["agent"] not in ("", "trueforge"):
+            raise ValueError("agent is empty or trueforge")
+        upstream = dict(upstream, caFile=os.path.normpath(upstream["caFile"]), tokenFile=token_file)
+        values["upstream"] = upstream
+    except ConfigError as exc:
+        raise profile_error(path, str(exc))
+    except (ValueError, UnicodeError, RecursionError, KeyError, TypeError) as exc:
+        raise profile_error(path, str(exc) or "not a JSON object")
+    return Profile(directory, values)
+
+
+class ProfileTool:
+
+    def __init__(self, names):
+        self.names = names              # the argument names of its input schema
+
+
+class ProfileGate(Gate):
+    """The gate of a profile: one upstream, an allowlist of its tools, call limits and size limits"""
+
+    def __init__(self, profile):
+        Gate.__init__(self, [ProfileUpstream(profile.url, profile.ca_file, profile.token_file)])
+        self.profile = profile
+        self.lock = threading.Lock()
+        self.schemas = {}               # tool name: ProfileTool, of the tools the upstream listed
+        self.calls = {}
+        self.refused = 0
+        self.limit = False
+        self.uncounted = 0
+        self.tools = None               # the tools the upstream offered through the gate at the first successful probe
+
+    def server_names(self):
+        return [PROFILE]
+
+    def offered(self, server):
+        if server != PROFILE:
+            return {}
+        with self.lock:
+            return dict(self.schemas)
+
+    def summary(self):
+        upstream = self.upstreams[PROFILE]
+        tools = " ".join("%s (%d)" % (name, limit) for name, limit in sorted(self.profile.tools.items()))
+        return "profile %s at %s:%d: %s; at most %d calls" % (self.profile.name, upstream.host, upstream.port, tools,
+                                                              self.profile.maxCalls)
+
+    def present(self, server, tools):
+        """The tools of the upstream the profile names, as the upstream describes them"""
+        if server != PROFILE:
+            return []
+        shown = []
+        for tool in tools if isinstance(tools, list) else []:
+            if not isinstance(tool, dict) or not isinstance(tool.get("name"), str) or \
+                    tool["name"] not in self.profile.tools:
+                continue
+            schema = tool.get("inputSchema")
+            properties = schema.get("properties") if isinstance(schema, dict) else None
+            names = frozenset(properties) if isinstance(properties, dict) else frozenset()
+            with self.lock:
+                self.schemas[tool["name"]] = ProfileTool(names)
+            shown.append(tool)
+        return shown
+
+    def admit(self, server, name, arguments):
+        tool = self.offered(server).get(name) if isinstance(name, str) else None
+        if tool is None:
+            raise Rejected("the tool %s is not offered in this task" % json.dumps(name)[:100])
+        if arguments is None:
+            arguments = {}
+        if not isinstance(arguments, dict):
+            raise Rejected("the arguments are one JSON object")
+        size = len(json.dumps(arguments, ensure_ascii=False).encode("utf-8"))
+        if size > self.profile.maxArgumentBytes:
+            raise Rejected("the arguments are %d bytes, more than the %d accepted here" %
+                           (size, self.profile.maxArgumentBytes))
+        kept = {key: value for key, value in arguments.items() if key in tool.names}
+        dropped = len(arguments) - len(kept)
+        detail = " (%d argument bytes%s)" % (size, ", %d unknown argument name(s) dropped" % dropped if dropped else "")
+        return kept, detail
+
+    def reserve(self, server, name):
+        with self.lock:
+            if self.calls.get(name, 0) >= self.profile.tools.get(name, 0) or \
+                    sum(self.calls.values()) >= self.profile.maxCalls:
+                raise CallLimit()
+            self.calls[name] = self.calls.get(name, 0) + 1
+
+    def record_refusal(self, limit):
+        with self.lock:
+            self.refused += 1
+            self.limit = self.limit or limit
+
+    def admit_uncounted(self, method):
+        with self.lock:
+            if self.uncounted >= MAX_UNCOUNTED_REQUESTS:
+                raise Rejected("more than %d requests of %s in this task" % (MAX_UNCOUNTED_REQUESTS,
+                                                                            "/".join(UNCOUNTED_METHODS)))
+            self.uncounted += 1
+
+    def remember_tools(self, server, tools):
+        """The tool list of the upstream does not change during a run: it is asked once and kept"""
+        if server != PROFILE or not tools:
+            return
+        with self.lock:
+            if self.tools is None:
+                self.tools = json.loads(json.dumps(tools))
+
+    def remembered_tools(self, server):
+        if server != PROFILE:
+            return None
+        with self.lock:
+            return None if self.tools is None else json.loads(json.dumps(self.tools))
+
+    def accounting(self):
+        """@return {"calls": {tool: n}, "refused": n, "limit": whether a call was refused at a call limit}"""
+        with self.lock:
+            return {"calls": dict(sorted(self.calls.items())), "refused": self.refused, "limit": self.limit}
+
+    def oversized(self):
+        return {"isError": True, "content": [{"type": "text", "text": "Refused: the result is larger than the %d bytes "
+                                              "accepted here" % self.profile.maxResultBytes}]}
+
+    def result_rewrite(self, server):
+        def check(server_, result):
+            if len(json.dumps(result, ensure_ascii=False).encode("utf-8")) > self.profile.maxResultBytes:
+                return self.oversized()
+            return result
+        return check
+
+
 def from_environment(prefix, environ=None, directories=None, read_only=False, check_directory=None):
     """
     @return the gate the variables of 'prefix' describe, None when they name no server
@@ -450,8 +830,11 @@ def parse_json(data):
 
 
 def upstream_request(target, body, headers, timeout, method="POST"):
-    host, port, path, token = target
-    connection = http.client.HTTPConnection(host, port, timeout=timeout)
+    host, port, path, token, context = target
+    if context is None:
+        connection = http.client.HTTPConnection(host, port, timeout=timeout)
+    else:
+        connection = http.client.HTTPSConnection(host, port, timeout=timeout, context=context)
     sent = {"Accept": "application/json, text/event-stream", "Authorization": "Bearer " + token}
     if body is not None:
         sent["Content-Type"] = "application/json"
@@ -464,13 +847,16 @@ def upstream_request(target, body, headers, timeout, method="POST"):
         raise
 
 
-def read_answer(response, identifier):
-    """The JSON-RPC answer with 'identifier' in a JSON or event stream response. @return it, or None"""
+def read_answer(response, identifier, too_large=None):
+    """
+    The JSON-RPC answer with 'identifier' in a JSON or event stream response. @return it, None when there is none,
+    'too_large' when the response is larger than this gate reads
+    """
     kind = (response.getheader("Content-Type") or "").split(";")[0].strip().lower()
     if kind != "text/event-stream":
         data = response.read(MAX_FILTERED_BYTES + 1)
         if len(data) > MAX_FILTERED_BYTES:
-            return None
+            return too_large
         try:
             answer = json.loads(data)
         except ValueError:
@@ -482,7 +868,7 @@ def read_answer(response, identifier):
         line = response.readline(MAX_FILTERED_BYTES)
         total += len(line)
         if total > MAX_FILTERED_BYTES:
-            return None
+            return too_large
         text = line.decode("utf-8", "replace").rstrip("\r\n")
         if text.startswith("data:"):
             event.append(text[5:].lstrip(" "))
@@ -501,11 +887,17 @@ def read_answer(response, identifier):
 
 def probe(gate, server):
     """@return the names of the tools 'server' offers through the gate now; empty when it cannot be reached"""
+    return probe_result(gate, server)[0]
+
+
+def probe_result(gate, server):
+    """@return (names of the tools 'server' offers through the gate now, why there are none)"""
     upstream = gate.upstreams.get(server)
     target = upstream.target() if upstream else None
     if target is None:
-        return []
+        return [], upstream.problem() if upstream else "the MCP server %s is not configured" % server
     headers = {}
+    status = []
 
     def call(identifier, method, params):
         message = {"jsonrpc": "2.0", "method": method, "params": params}
@@ -514,6 +906,7 @@ def probe(gate, server):
         connection, response = upstream_request(target, json.dumps(message).encode(), headers, PROBE_TIMEOUT)
         try:
             if response.status >= 300:
+                status.append(response.status)
                 return None
             if response.getheader("Mcp-Session-Id"):
                 headers["Mcp-Session-Id"] = response.getheader("Mcp-Session-Id")
@@ -524,24 +917,30 @@ def probe(gate, server):
     try:
         if call(1, "initialize", {"protocolVersion": PROTOCOL_VERSION, "capabilities": {},
                                   "clientInfo": {"name": "mcpgate", "version": "1"}}) is None:
-            return []
+            return [], "the MCP server %s did not accept initialize%s" % (
+                server, " (HTTP status %d)" % status[-1] if status else "")
         headers["MCP-Protocol-Version"] = PROTOCOL_VERSION
         call(None, "notifications/initialized", {})
-        names = []
+        tools = []
         cursor = None
         for page in range(20):
             answer = call(2 + page, "tools/list", {"cursor": cursor} if cursor else {})
             result = (answer or {}).get("result") or {}
-            names += [tool["name"] for tool in gate.present(server, result.get("tools"))]
+            tools += gate.present(server, result.get("tools"))
             cursor = result.get("nextCursor")
             if not cursor:
                 break
         if "Mcp-Session-Id" in headers:
             connection, _ = upstream_request(target, None, headers, PROBE_TIMEOUT, "DELETE")
             connection.close()
-        return names
-    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
-        return []
+        names = [tool["name"] for tool in tools]
+        if names:
+            gate.remember_tools(server, tools)
+        return names, "" if names else "the MCP server %s offers none of the tools of the gate" % server
+    except ssl.SSLError as exc:
+        return [], "the MCP server %s failed the TLS check: %s" % (server, getattr(exc, "reason", None) or exc)
+    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as exc:
+        return [], "the MCP server %s cannot be reached: %s" % (server, exc.__class__.__name__)
 
 
 def describe(gate):
@@ -550,11 +949,13 @@ def describe(gate):
     it does not answer) and which of them need approval
     """
     servers = []
-    for server in SERVERS:
-        if server in gate.upstreams:
-            names = probe(gate, server)
-            servers.append({"name": server, "tools": names,
-                            "approval": [name for name in names if name in gate.enabled]})
+    for server in gate.server_names():
+        tools = gate.remembered_tools(server)
+        names = [tool["name"] for tool in tools] if tools is not None else probe(gate, server)
+        entry = {"name": server, "tools": names, "approval": [name for name in names if name in gate.enabled]}
+        if gate.profile is not None:
+            entry["preapproved"] = True     # the profile is the approval of the operator
+        servers.append(entry)
     return {"servers": servers}
 
 
@@ -607,6 +1008,11 @@ def socket_server(path, gate, log=None):
 
         def do_GET(self):
             if self.path == "/servers":
+                try:
+                    gate.admit_uncounted("servers")
+                except Rejected as exc:
+                    self.reply(429, {"error": str(exc)})
+                    return
                 self.reply(200, describe(gate))
             elif self.server_of_path():
                 self.reply(405, headers=(("Allow", "POST, DELETE"),))     # no stream from the server to the client
@@ -656,6 +1062,14 @@ def socket_server(path, gate, log=None):
                 self.forward(server, message, None)
                 return
             forwarded = {"jsonrpc": "2.0", "id": identifier, "method": method}
+            if method in UNCOUNTED_METHODS:
+                try:
+                    gate.admit_uncounted(method)
+                except Rejected as exc:
+                    if log:
+                        log("MCP %s: refused %s: %s" % (server, method, exc))
+                    self.rpc_error(identifier, -32000, "Refused: %s" % exc)
+                    return
             if method == "initialize":
                 # no capabilities: the server never asks the container for anything
                 forwarded["params"] = dict(params, capabilities={})
@@ -664,28 +1078,32 @@ def socket_server(path, gate, log=None):
                 forwarded["params"] = {}
                 self.forward(server, forwarded, None)
             elif method == "tools/list":
+                tools = gate.remembered_tools(server)
+                if tools is not None:
+                    # the list of the probe at the start: the upstream is asked once per run
+                    self.reply(200, {"jsonrpc": "2.0", "id": identifier, "result": {"tools": tools}})
+                    return
                 forwarded["params"] = {key: value for key, value in params.items() if key in ("cursor", "_meta")}
                 self.forward(server, forwarded, self.listed)
             elif method == "tools/call":
                 name = params.get("name")
-                rule = gate.offered(server).get(name) if isinstance(name, str) else None
                 try:
-                    if rule is None:
-                        raise Rejected("the tool %s is not offered to TrueForge on this machine" % json.dumps(name))
-                    arguments = gate.check_arguments(name, rule, params.get("arguments"))
+                    arguments, detail = gate.admit(server, name, params.get("arguments"))
                     forwarded["params"] = {"name": name, "arguments": arguments}
                     if isinstance(params.get("_meta"), dict):
                         forwarded["params"]["_meta"] = params["_meta"]
                     text = json.dumps(forwarded, ensure_ascii=False).encode("utf-8")
+                    gate.reserve(server, name)
                 except (Rejected, ValueError, UnicodeError) as exc:
+                    gate.record_refusal(isinstance(exc, CallLimit))
                     if log:
                         log("MCP %s: refused %s: %s" % (server, json.dumps(name)[:100], exc))
                     self.reply(200, {"jsonrpc": "2.0", "id": identifier, "result": {
                         "isError": True, "content": [{"type": "text", "text": "Refused: %s" % exc}]}})
                     return
                 if log:
-                    log("MCP %s: call %s" % (server, name))
-                self.forward(server, forwarded, None, text)
+                    log("MCP %s: call %s%s" % (server, name, detail))
+                self.forward(server, forwarded, gate.result_rewrite(server), text)
             else:
                 self.rpc_error(identifier, -32601, "the gate does not pass %s" % method[:100])
 
@@ -728,8 +1146,12 @@ def socket_server(path, gate, log=None):
                     self.reply(response.status, headers=extra)
                     return
                 if rewrite is not None:
-                    answer = read_answer(response, identifier)
-                    if answer is None:
+                    answer = read_answer(response, identifier, TOO_LARGE)
+                    if answer is TOO_LARGE and message["method"] == "tools/call" and gate.profile is not None:
+                        answer = {"jsonrpc": "2.0", "id": identifier, "result": gate.oversized()}
+                        self.reply(response.status, answer, extra)
+                        return
+                    if answer is None or answer is TOO_LARGE:
                         self.rpc_error(identifier, -32000, "the MCP server %s gave no usable answer" % server, 502)
                         return
                     if isinstance(answer.get("result"), dict):
@@ -758,8 +1180,16 @@ def socket_server(path, gate, log=None):
 
 
 def main(arguments):
+    if len(arguments) == 2 and arguments[0] == "--check-profile":
+        try:
+            read_profile(arguments[1])
+        except ConfigError as exc:
+            print("invalid: %s" % exc)
+            return 1
+        print("valid")
+        return 0
     if len(arguments) not in (2, 3) or arguments[0] != "--serve":
-        print("usage: mcpgate.py --serve SOCKET [PREFIX]")
+        print("usage: mcpgate.py --serve SOCKET [PREFIX] | --check-profile FILE")
         return 1
     try:
         gate = from_environment(arguments[2] if len(arguments) > 2 else "TRUEFORGE_UI_MCP")

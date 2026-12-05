@@ -5,10 +5,13 @@
  * The state of the turn decides the exit code: 0 done with an answer, 1 failed (an error, a turn that waits for a
  * person, no answer, a stream that ends without a state), 2 turn limit, 124 time limit, 130 the caller went away.
  *
- * Environment: TF_SOCKET, TF_MODEL, TF_CONTEXT (tokens, optional), TF_ALLOW_SHELL, TF_MODE (optional: question),
- * TF_MAX_TURNS, TF_MAX_TOKENS (optional), TF_TIME_LIMIT (seconds), TF_UMASK (octal), TF_WATCH_STDIN (true: end when
- * standard input closes), TF_MCP_SOCKET (optional: the gate to MCP servers of the host, read-only tools).
- * Argument: the task. --selftest checks the image; --ui runs ui.mjs
+ * Environment: TF_SOCKET, TF_MODEL, TF_CONTEXT (tokens, optional), TF_ALLOW_SHELL, TF_MODE (optional: question, or task
+ * for a task with the MCP tools of a profile in a scratch directory, without shell), TF_MAX_TURNS, TF_MAX_TOKENS
+ * (optional), TF_TIME_LIMIT (seconds), TF_UMASK (octal), TF_WATCH_STDIN (true: end when standard input closes),
+ * TF_MCP_SOCKET (optional: the gate to MCP servers of the host), TF_TASK_INSTRUCTIONS_FILE (task mode: a file whose
+ * text is appended to the instructions), TF_FINAL_CHARS (task mode: the cap of the final answer).
+ * Arguments: --task-file <path>, a file that holds the task (the way host.py passes it, so that the task is no
+ * argument of a process), or the task itself. --selftest checks the image; --ui runs ui.mjs
  */
 import fs from 'node:fs';
 import { agentSpec, ask, configureHostServer, configureModel, configureTools, forwarder, forwardLlm, hostServer,
@@ -34,6 +37,21 @@ function instructions(root, shell) {
                  'common/bin/SANDBOX_<target>, never in a build directory that exists already: what is there is not yours. '
                : 'You cannot run commands, so nothing gets built or tested: check your work by reading it, and say so. ') +
         `End with a short summary of what you changed${shell ? ' and how you checked it' : ''}.`;
+}
+
+function taskInstructions(root, extra) {
+    return `You carry out a task with the tools you are given. Your working directory is ${root}, an empty scratch ` +
+        `directory: the ${TOOLS} tools read and write files there; their paths may be relative to it. The tools of ` +
+        `${hostServer('profile')} are your source of information and the only way to act; each of them may be called a ` +
+        'limited number of times, so plan your calls. You cannot run commands and have no network access. Do the task ' +
+        'completely, without asking questions: nobody can answer them. Write your result, complete and self-contained, ' +
+        'to report.md in the working directory, and end with a short summary of it.' +
+        (extra && extra.trim() ? `\n\n${extra.trim()}` : '');
+}
+
+/** The text of a file the host put in the private directory of the run; '' for no path */
+function readTextFile(path) {
+    return path ? fs.readFileSync(path, 'utf8') : '';
 }
 
 function questionInstructions(root) {
@@ -81,7 +99,8 @@ async function hostServers(server, socketPath) {
         say(`MCP server ${hostServer(entry.name)}: ${entry.tools.join(' ')}`);
     }
     // nobody can approve: the host offers read-only tools only, and whatever is marked otherwise pauses the turn
-    return offered.map((entry) => hostServerSpec(entry.name, entry.approval));
+    // the server of a profile is approved by the operator: the gate marks it preapproved
+    return offered.map((entry) => hostServerSpec(entry.name, entry.approval, entry.preapproved === true));
 }
 
 function callDescription(args) {
@@ -138,8 +157,10 @@ async function runTask(task) {
     const env = process.env;
     if (env.TF_UMASK)
         process.umask(parseInt(env.TF_UMASK, 8));       // files in the working directory as the user makes them
-    const shell = (env.TF_ALLOW_SHELL || '').toLowerCase() === 'true';
-    const question = (env.TF_MODE || '').toLowerCase() === 'question';
+    const mode = (env.TF_MODE || '').toLowerCase();
+    const question = mode === 'question';
+    const taskMode = mode === 'task';
+    const shell = !taskMode && (env.TF_ALLOW_SHELL || '').toLowerCase() === 'true';
     const limit = Number(env.TF_TIME_LIMIT) || 1800;
     const context = Number(env.TF_CONTEXT) || 0;
     const maxTokens = Number(env.TF_MAX_TOKENS) || 0;
@@ -183,7 +204,9 @@ async function runTask(task) {
         await configureModel(server, { llmPort, model: env.TF_MODEL || 'local', context, maxTokens });
         await configureTools(server, toolPort);
         const servers = env.TF_MCP_SOCKET ? await hostServers(server, env.TF_MCP_SOCKET) : [];
-        const spec = agentSpec({ instructions: question ? questionInstructions(root) : instructions(root, shell),
+        const text = question ? questionInstructions(root)
+            : taskMode ? taskInstructions(root, readTextFile(env.TF_TASK_INSTRUCTIONS_FILE)) : instructions(root, shell);
+        const spec = agentSpec({ instructions: text,
                                  context, maxTokens, turns: Math.min(Math.max(Number(env.TF_MAX_TURNS) || 50, 1), 1024),
                                  approvals: [], interactive: false, servers });
         const session = (await server.api('POST', '/api/v1/sessions', { agent: { spec } })).data;
@@ -212,7 +235,7 @@ async function runTask(task) {
         return;
     const result = conclude(state, paused);
     if (result.answer) {
-        const cap = question ? QUESTION_FINAL_CHARS : FINAL_CHARS;
+        const cap = question ? QUESTION_FINAL_CHARS : taskMode ? Number(env.TF_FINAL_CHARS) || FINAL_CHARS : FINAL_CHARS;
         const answer = result.answer.length <= cap ? result.answer : `${result.answer.slice(0, cap)}\n[...]`;
         say(question ? `\n=== ANSWER ===\n${answer}` : `\n${answer}`);
     }
@@ -261,9 +284,17 @@ if (args[0] === '--ui') {
         say(error.message);
         process.exit(1);
     });
-} else if (args.length !== 1 || !args[0].trim()) {
-    say('usage: runner.mjs <task>');
-    process.exit(1);
 } else {
-    await runTask(args[0].trim());
+    let task = '';
+    try {
+        task = args.length === 2 && args[0] === '--task-file' ? readTextFile(args[1]) : args.length === 1 ? args[0] : '';
+    } catch (error) {
+        say(`The task file cannot be read: ${error.message}`);
+        process.exit(1);
+    }
+    if (!task.trim()) {
+        say('usage: runner.mjs --task-file <path> | <task>');
+        process.exit(1);
+    }
+    await runTask(task.trim());
 }

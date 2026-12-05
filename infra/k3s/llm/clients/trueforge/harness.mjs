@@ -93,6 +93,7 @@ export const hostServer = (name) => `gucef-${name}`;
 const HOST_SERVERS = {
     llm: 'Local LLMs of the host machine: status, models, questions about files, delegated tasks',
     ci: 'Lab CI of the host machine: build runs, reports, images and releases',
+    profile: 'The tools of the application this task is for',
 };
 
 /**
@@ -106,10 +107,13 @@ export function configureHostServer(server, port, name) {
     });
 }
 
-/** The entry of an agent for such a server: the tools 'approval' names, and any marked as writing, need approval */
-export function hostServerSpec(name, approval) {
-    return { name: hostServer(name), enable_tools: ['@all'], require_approval_for_tools: ['@write', '@destructive', ...approval],
-             preload: true };
+/**
+ * The entry of an agent for such a server: the tools 'approval' names, and any marked as writing, need approval; none of
+ * them when the gate says the operator approved them all ('preapproved': the server of a profile)
+ */
+export function hostServerSpec(name, approval, preapproved = false) {
+    return { name: hostServer(name), enable_tools: ['@all'],
+             require_approval_for_tools: preapproved ? [] : ['@write', '@destructive', ...approval], preload: true };
 }
 
 /** Starts TrueForge. @return { child, port, api, tail() } once its API answers */

@@ -10,7 +10,22 @@
 #        trueforge-agent.sh [-C <dir>] --question "<question>"   answer a question about the files; nothing is changed
 #        trueforge-agent.sh [-C <dir>] --run "<command>"         run a shell command in the sandbox, without the agent:
 #                                      to check what a task wrote. Needs TRUEFORGE_ALLOW_SHELL=true
+#        trueforge-agent.sh -C <dir> --profile <name> "<task>"   a task with the MCP tools of a profile (below)
 #        trueforge-agent.sh --check      whether tasks can run
+#
+# In place of "<task>", "<question>" or "<command>": --task-file <path>, a file of this user that nobody else can read
+# (mode 0600, no symbolic link, at most 1 MiB of UTF-8) holding it, so that it is not on a command line; a caller of a
+# task with a profile should always use it. The container gets the task, and the instructions of a profile, as files of
+# the private directory of the run (mounted read-only), never as an argument or an environment variable.
+#
+# With --profile the task is no coding task: <dir> is an empty scratch directory, the agent has file tools there and no
+# shell (whatever TRUEFORGE_ALLOW_SHELL says), the MCP tools of the profile through the gate of sandbox/mcpgate.py and
+# none of TRUEFORGE_MCP, and writes its result to report.md in <dir>. The profile is
+# $LOCAL_LLM_PROFILES_DIR/<name>/profile.json (<name>: letters, digits, '.', '_', '-'); its limits on calls, turns, time
+# and the size of the final answer apply. After the task a line "MCP CALLS: {"calls":{...},"refused":n,"limit":bool}"
+# gives the calls the gate passed per tool, the ones it refused and whether one was refused at a call limit. When the
+# profile is not valid or its server offers none of its tools, the run ends before the agent starts with a line
+# "PROFILE UNAVAILABLE: <reason>" and exit code 3.
 #
 # The container sees only the working directory (at the same path; read-write for a task, read-only for a question,
 # which has no write, edit or shell tool either) and has no network: chat completion requests go through a unix socket
@@ -35,14 +50,15 @@
 #   TRUEFORGE_QUESTION_MAX_TURNS   model turns a question may take (default 30)
 #   TRUEFORGE_MAX_TOKENS   tokens per answer (default: a quarter of the context of the server, at most 16384)
 #   TRUEFORGE_DOCKER       the docker command (default docker)
+#   LOCAL_LLM_PROFILES_DIR the directory of the MCP profiles, for --profile
 #   TRUEFORGE_MCP          true: the task gets the read-only tools of the MCP servers of this machine, limited to the
 #                          working directory, through a gate on a unix socket (default false). The servers:
 #                          TRUEFORGE_MCP_LLM_URL, TRUEFORGE_MCP_LLM_TOKEN_FILES, TRUEFORGE_MCP_CI_URL,
 #                          TRUEFORGE_MCP_CI_TOKEN_FILES, TRUEFORGE_MCP_CI_ENV (see sandbox/mcpgate.py). Never a tool
 #                          that delegates or changes anything
 #
-# Exit codes: 0 done, 1 failed, 2 turn limit, 4 the working directory needs a check (see the SECURITY lines),
-# 124 time limit, 143 stopped.
+# Exit codes: 0 done, 1 failed, 2 turn limit, 3 the profile is unavailable (--profile only), 4 the working directory
+# needs a check (see the SECURITY lines), 124 time limit, 143 stopped.
 # ---------------------------------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -69,12 +85,21 @@ MODE=()
 if [ "$1" = "--question" ] || [ "$1" = "--run" ]; then
     MODE=("$1")
     shift
+elif [ "$1" = "--profile" ]; then
+    if [ -z "$2" ]; then
+        echo "Usage: $(basename "$0") -C <dir> --profile <name> \"<task>\""
+        exit 1
+    fi
+    MODE=("$1" "$2")
+    shift 2
 fi
-TASK="$1"
-if [ -z "${TASK}" ]; then
-    echo "Usage: $(basename "$0") [-C <dir>] [--question|--run] \"<task description, question or command>\""
+TASK=("$1")
+if [ "$1" = "--task-file" ] && [ $# -eq 2 ] && [ -n "$2" ]; then
+    TASK=("$1" "$2")
+elif [ -z "$1" ] || [ "$1" = "--task-file" ]; then
+    echo "Usage: $(basename "$0") [-C <dir>] [--question|--run|--profile <name>] \"<task description, question or command>\"|--task-file <path>"
     exit 1
 fi
 
 # exec: stopping this script stops the task itself
-exec python3 -I "${HOST_PY}" -C "${WORK_DIR}" "${MODE[@]}" "${TASK}"
+exec python3 -I "${HOST_PY}" -C "${WORK_DIR}" "${MODE[@]}" "${TASK[@]}"
