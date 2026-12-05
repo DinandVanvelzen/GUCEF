@@ -90,6 +90,8 @@ class ProjectGenerator : public CORE::CObservingNotifier
 
     typedef CORE::CTEventHandlerFunctor< ProjectGenerator > TEventCallback;
 
+    bool ManagePackages( const CORE::CString& command );
+
     void RegisterEventHandlers( void );
     
     void OnWorkStartTrigger( CORE::CNotifier* notifier    ,

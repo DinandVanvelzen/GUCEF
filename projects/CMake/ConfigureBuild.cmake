@@ -64,6 +64,17 @@ else ()
   set(GUCEF_CONFIG_LITTLE_ENDIAN 1)
 endif ()
 
+# The settings which change the ABI of the modules. Libraries are tagged with their hash (GUCEF_set_abi_tag) so that
+# a library built with other settings, for example one from a package, cannot be linked in by mistake
+set(GUCEF_ABI_SETTINGS "system=${CMAKE_SYSTEM_NAME} pointer=${CMAKE_SIZEOF_VOID_P} bigendian=${GUCEF_TEST_BIG_ENDIAN} static=${GUCEF_STATIC_LIB} allocator=${GUCEF_ALLOCATOR_TYPE} memtrackdebug=${GUCEF_SET_MEMTRACK_DEBUG} memtrackrelease=${GUCEF_SET_MEMTRACK_RELEASE}")
+string(SHA256 GUCEF_ABI_TAG "${GUCEF_ABI_SETTINGS}")
+string(SUBSTRING "${GUCEF_ABI_TAG}" 0 16 GUCEF_ABI_TAG)
+
+# The settings as a header, included by gucef_config.h
+set(GUCEF_BUILDSETTINGS_HEADER "${CMAKE_BINARY_DIR}/gucef_generated/gucef_buildsettings.h")
+configure_file("${GUCEF_SOURCE_DIR}/common/include/gucef_buildsettings.h.in" "${GUCEF_BUILDSETTINGS_HEADER}" @ONLY)
+include_directories(BEFORE "${CMAKE_BINARY_DIR}/gucef_generated")
+
 # Create the pkg-config package files on Unix systems
 if (UNIX)
   set(GUCEF_LIB_SUFFIX "")

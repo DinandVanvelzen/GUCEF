@@ -92,6 +92,7 @@ CModuleInfoEntry::CModuleInfoEntry( void )
     , m_absRootDir()
     , m_projRelRootDir()
     , m_definitionFileLastModifiedDt( CORE::CDateTime::PastMax )
+    , m_isProvidedByPackage( false )
 {GUCEF_TRACE;
 
 }
@@ -108,6 +109,7 @@ CModuleInfoEntry::CModuleInfoEntry( const CModuleInfoEntry& src )
     , m_absRootDir( src.m_absRootDir )
     , m_projRelRootDir( src.m_projRelRootDir )
     , m_definitionFileLastModifiedDt( src.m_definitionFileLastModifiedDt )
+    , m_isProvidedByPackage( src.m_isProvidedByPackage )
 {GUCEF_TRACE;
 
 }
@@ -126,6 +128,7 @@ CModuleInfoEntry::CModuleInfoEntry( CModuleInfoEntry&& src ) GUCEF_NOEXCEPT
     , m_absRootDir( GUCEF_MOVE( src.m_absRootDir ) )
     , m_projRelRootDir( GUCEF_MOVE( src.m_projRelRootDir ) )
     , m_definitionFileLastModifiedDt( GUCEF_MOVE( src.m_definitionFileLastModifiedDt ) )
+    , m_isProvidedByPackage( src.m_isProvidedByPackage )
 {GUCEF_TRACE;
 
 }
@@ -504,6 +507,7 @@ CModuleInfoEntry::operator=( const CModuleInfoEntry& src )
         m_absRootDir = src.m_absRootDir;
         m_projRelRootDir = src.m_projRelRootDir;
         m_definitionFileLastModifiedDt = src.m_definitionFileLastModifiedDt;
+        m_isProvidedByPackage = src.m_isProvidedByPackage;
         m_consensusName = src.m_consensusName;
     }
     return *this;
@@ -829,6 +833,11 @@ CModuleInfoEntry::Serialize( CORE::CDataNode& domRootNode                       
     if ( !m_projRelRootDir.IsNULLOrEmpty() )
     {
         domRootNode.SetAttribute( "ProjRelRootDir", m_projRelRootDir.ReplaceChar( '\\', '/' ) );
+    }
+
+    if ( m_isProvidedByPackage )
+    {
+        domRootNode.SetAttribute( "ProvidedByPackage", true );
     }
 
     if ( m_definitionFileLastModifiedDt != CORE::CDateTime::PastMax )
@@ -1568,6 +1577,8 @@ CModuleInfoEntry::Deserialize( const CORE::CDataNode& domRootNode               
     m_projRelRootDir = domRootNode.GetAttributeValue( "ProjRelRootDir", m_projRelRootDir ).AsString( m_projRelRootDir, true );
     m_definitionFileLastModifiedDt = domRootNode.GetAttributeValue( "DefFileLastModified", m_definitionFileLastModifiedDt ).AsDateTime( m_definitionFileLastModifiedDt, true );    
 
+    m_isProvidedByPackage = domRootNode.GetAttributeValue( "ProvidedByPackage" ).AsBool( m_isProvidedByPackage, true );
+
     // Stored project information has each module definition under its exact platform, see CProjectInfo::Serialize()
     bool platformKeysAreExact = domRootNode.GetAttributeValue( "PlatformKeysAreExact" ).AsBool( false, true );
 
@@ -2024,6 +2035,24 @@ CModuleInfoEntry::GetProjectRelativePathToModuleRootDir( void ) const
 {GUCEF_TRACE;
 
     return m_projRelRootDir;
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+CModuleInfoEntry::SetProvidedByPackage( bool providedByPackage )
+{GUCEF_TRACE;
+
+    m_isProvidedByPackage = providedByPackage;
+}
+
+/*---------------------------------------------------------------------------*/
+
+bool
+CModuleInfoEntry::IsProvidedByPackage( void ) const
+{GUCEF_TRACE;
+
+    return m_isProvidedByPackage;
 }
 
 /*---------------------------------------------------------------------------*/

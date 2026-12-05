@@ -1,0 +1,4 @@
+# Packages fetched from feeds (ProjectGenerator packages=fetch, see tools/ProjectGenerator/README.md): one dir per
+# feed plus the generated Packages.cmake. PackageFeeds.xml and Packages.lock.xml are the parts to commit.
+*/
+Packages.cmake

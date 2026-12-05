@@ -320,10 +320,13 @@ Nightly build matrix (Forgejo Actions / GitHub Actions style runners). Generates
 - `cihelpergen:Matrix:ProductPrefixes` / `cihelpergen:Matrix:ExcludedProducts` - Which targets are products (defaults `GUCEF_tag_` / `GUCEF_tag_obsolete`)
 - `cihelpergen:Matrix:Toolchains` - Comma separated toolchain ids (default `gcc-linux-x64,clang-linux-x64`). Each id has `cihelpergen:Matrix:Toolchain:<id>:` keys `Platform`, `Compiler`, `Arch`, `Runner` (the `runs-on` label), `CMakeArgs` (extra configure arguments, shell expanded), `MinCppStandard`, `MaxCppStandard` and `Enabled` (default `true`; disabled toolchains produce no cells, use this until the runner for the label exists)
 - `cihelpergen:Matrix:Toolchain:<id>:Runner` labels must match labels a registered runner has, otherwise the cell job waits for a runner indefinitely
-- `cihelpergen:Matrix:Images` - Add the container image job to the workflow (default `false`; without it the workflow is unchanged). The workflow gains the dispatch input `images` (comma separated image names, `all`, empty: none) and a job `images` that runs after `build` only on a manual run that requested images and only when every selected cell passed. It runs `projects/CI/scripts/ci_image.sh`, which builds the images listed in the hand maintained `<Matrix:Dir>/images.json` (`name`, `serviceEnv`, `registryName`, `builder`) with `infra/k3s/gucef_service/scripts/build_image.sh`, pushes them as `sha-<commit>` plus `scratch-<run id>` (scratch refs) or `candidate` (the push branches), and uploads `images.json` and the logs to the report package as version `<run id>-images`. The push uses the repository secret `CI_REGISTRY_TOKEN`
+- `cihelpergen:Matrix:Images` - Add the container image job to the workflow (default `false`; without it the workflow is unchanged). The workflow gains the dispatch input `images` (comma separated image names, `all`, empty: none) and a job `images` that runs after the `packages` job, independent of the matrix cells: each image is published when the packages of its own program could be made. It runs `projects/CI/scripts/ci_image.sh`, which builds the images listed in the hand maintained `<Matrix:Dir>/images.json` (`name`, `serviceEnv`, `registryName`, `builder`) with `infra/k3s/gucef_service/scripts/build_image.sh`, pushes them as `sha-<commit>` plus `scratch-<run id>` (scratch refs) or `candidate` (the push branches), and uploads `images.json` and the logs to the report package as version `<run id>-images`. The push uses the repository secret `CI_REGISTRY_TOKEN`
 - `cihelpergen:Matrix:ImageRunnerLabel` - `runs-on` label of the image job (default `gucef-oci`: the isolated runner that has the image builder; the matrix runners have none)
 - `cihelpergen:Matrix:ImageRegistryHost` - `host:port` of the container registry (default empty: the host and port of the server URL of the run)
-- `cihelpergen:Matrix:ImageRegistryOwner` / `cihelpergen:Matrix:ImageRegistryUser` - Owner the images are pushed under and the user of `CI_REGISTRY_TOKEN` (defaults `ci` / `ci-bot`)
+- `cihelpergen:Matrix:ImageRegistryOwner` / `cihelpergen:Matrix:ImageRegistryUser` - Owner the images of the push branches are pushed under (default: the owner of the repository) and the default user of `CI_REGISTRY_TOKEN` (`ci-bot`; the repository variable `CI_REGISTRY_USER` overrides it)
+- `cihelpergen:Matrix:ScratchPackageOwner` - Owner of the packages and images of every other ref (default `ci-scratch`; the repository variable `CI_SCRATCH_OWNER` overrides it)
+- `cihelpergen:Matrix:DebianPackages` - `true` adds a job that builds executable targets and uploads one Debian package per module and program, building only what changed according to `Project.xml` and the history (`projects/CI/scripts/ci_deb.sh`). Tests of what is about to be published run first and hold back what depends on a failed one, unless the dispatch input `publishFailedTests` (or the repository variable `CI_PUBLISH_FAILED_TESTS`) is `true`; the image job needs it, the images are made from the packages
+- `cihelpergen:Matrix:PackageRunnerLabel` - Runner of that job (default `gucef-linux`)
 - `cihelpergen:GenerateGlobPatternPathListPerTarget` - Generate glob patterns
 
 #### Premake Generators
@@ -331,6 +334,71 @@ Nightly build matrix (Forgejo Actions / GitHub Actions style runners). Generates
 - `premake5gen:TemplateDir` - Template directory for Premake5
 - `premake4gen:PM4OutputDir` - Premake4 output directory
 - `premake5gen:PM5OutputDir` - Premake5 output directory
+
+## Package Feeds
+
+A repository can build against published packages instead of building their modules from source. ProjectGenerator
+manages those packages in a packages dir, by default `dependencies/external` below the current dir:
+
+| In the packages dir | | Committed |
+| --- | --- | --- |
+| `PackageFeeds.xml` | the feeds and what is wanted from them | yes |
+| `Packages.lock.xml` | the exact packages, with checksums | yes |
+| `Packages.cmake` | where the fetched packages are, for the build | no |
+| `<feed>/` | downloads, the unpacked packages and a `ModuleInfo.xml` per packaged module | no |
+
+```xml
+<PackageFeeds>
+  <Feed Name="gucef" Type="debian" SourceRootVariable="GUCEF_SOURCE_DIR" Distribution="bookworm"
+        Url="$ENVVAR:GUCEF_FEED_URL$" SetUrl="$ENVVAR:GUCEF_FEED_SET_URL$" TokenEnvVar="GUCEF_FEED_TOKEN">
+    <Require Module="gucefCORE" />
+  </Feed>
+</PackageFeeds>
+```
+
+`Name`, `Type`, `TokenEnvVar` (the environment variable holding the access token) and `SourceRootVariable` (the CMake
+variable the build files use for the root of the repository the packages are built from, see
+`cmakegen:RootVariable:<name>`) apply to every feed; the other attributes belong to the provider of the feed type. Every
+`<Require>` names a `Module` or a `Package`; what those depend on comes along. Several feeds combine in one packages dir.
+
+Commands, given as parameters (`packagesDir`, `packageFeed` and `packageSet` are optional), with the provider plugins
+loaded by the ini file that is used:
+
+| Parameter | Effect |
+| --- | --- |
+| `packages=update` | locks the newest package set of the feeds, or the one named by `packageSet`, and fetches it |
+| `packages=fetch` | fetches what the lock file pins, doing nothing when it is there |
+| `packages=status` | reports what is locked and fetched |
+
+`projects/CI/scripts/gucef_packages.sh fetch|update|status` runs these in a fresh checkout: it finds a ProjectGenerator,
+or gets one from a `debian` feed, or builds it from a GUCEF checkout. A repository that uses packages keeps a copy of it
+in its `tools/` dir.
+
+A packaged module is an ordinary dependency: the generator reads its `ModuleInfo.xml` from the packages dir when the
+module is not in the source trees it scans, and writes no build files for it. In the build, `GUCEF_DEPENDENCIES=SOURCE`
+or `PACKAGES` and `GUCEF_SOURCE_MODULES` choose where each module declared with `GUCEF_add_module()` comes from
+(`projects/CMake/Utils/GUCEFConfigTargets.cmake`).
+
+### The `debian` provider
+
+Plugin `plugins/PROJECTGEN/ProjectGenDebianPackages`. Attributes: `Url` (the apt repository), `Distribution`,
+`Component`, `Architecture`, and `SetUrl`: where the package set manifests are, with `{set}` standing for a set id or
+`latest-<Distribution>`. Without `SetUrl` the newest version of every package in the apt index is taken. Needs `curl` for
+http feeds and `dpkg-deb`.
+
+### Adding a provider
+
+1. Create a plugin `plugins/PROJECTGEN/ProjectGen<Type>Packages` with a class derived from `PROJECTGEN::CIPackageProvider`
+   (`gucefProjectGen_CIPackageProvider.h`): `GetFeedType()` returns the `Type` of the feeds it serves, `Resolve()` lists
+   the packages of a snapshot of a feed, `Fetch()` downloads one, `Unpack()` unpacks it into the dir of the feed and
+   `Describe()` says where the CMake packages, libraries, debug symbols and module definitions are. `Verify()` checks
+   sha256 checksums unless overridden; `FetchUrl()` and `RunProgram()` are there for the implementation.
+2. In `GUCEFPlugin_Load` register an instance with
+   `CProjectGenGlobal::Instance()->GetPackageProviderManager().RegisterPackageProvider()`, and unregister it in
+   `GUCEFPlugin_Unload`.
+3. Add the plugin to the `<RuntimeDependencies>` of `tools/ProjectGenerator/ModuleInfo.xml` and regenerate.
+4. Use `Type="<type>"` in `PackageFeeds.xml`. `gucef_packages.sh` picks up any `libProjectGen*Packages*` plugin next to
+   the ProjectGenerator it uses; downloading ProjectGenerator itself works from `debian` feeds only.
 
 ## Architecture
 

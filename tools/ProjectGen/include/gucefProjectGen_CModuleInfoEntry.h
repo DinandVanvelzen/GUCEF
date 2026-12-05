@@ -430,6 +430,11 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfoEntry : public CORE::CIDataNodeSeri
 
     const CORE::CString& GetProjectRelativePathToModuleRootDir( void ) const;
 
+    /** A module whose definition comes from a package: it is a dependency like any other, no build files are made for it */
+    void SetProvidedByPackage( bool providedByPackage );
+
+    bool IsProvidedByPackage( void ) const;
+
     void SetDefinitionFileLastModifiedDt( const CORE::CDateTime& fileLastModifiedDt );
 
     const CORE::CDateTime& GetDefinitionFileLastModifiedDt( void ) const;
@@ -452,6 +457,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfoEntry : public CORE::CIDataNodeSeri
     CORE::CString m_absRootDir;                     // the absolute path to the root of this module's directory tree
     CORE::CString m_projRelRootDir;                 // the project root relative path to the root of this module's directory tree
     CORE::CDateTime m_definitionFileLastModifiedDt; // When loaded from a file this has the last modified datetime of said file at the time of load
+    bool m_isProvidedByPackage;                     // whether the module comes from a package instead of from sources
 };
 
 typedef CModuleInfoEntry::CModuleInfoEntryPtr CModuleInfoEntryPtr;

@@ -102,6 +102,11 @@
 #define GUCEF_CORE_CSHA256_H
 #endif /* GUCEF_CORE_CSHA256_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CPACKAGEMANAGER_H
+#include "gucefProjectGen_CPackageManager.h"
+#define GUCEF_PROJECTGEN_CPACKAGEMANAGER_H
+#endif /* GUCEF_PROJECTGEN_CPACKAGEMANAGER_H ? */
+
 #include "gucefProjectGen_CDirCrawlingProjectInfoGatherer.h"
 
 /*-------------------------------------------------------------------------//
@@ -2504,10 +2509,19 @@ void
 LocateModuleDirsRecursively( const CProjectInfo& projectInfo                          ,
                              const CORE::CString& topLevelDir                         ,
                              CORE::CStringSet& allProjectDirs                         ,
+                             CORE::CStringSet& packageFeedDirs                        ,
                              TDirProcessingInstructionsMap& newProcessingInstructions )
 {GUCEF_TRACE;
 
     GUCEF_LOG( CORE::LOGLEVEL_EVERYTHING, "Recursively processing directory for module info: " + topLevelDir );
+
+    // The content of fetched packages is not searched, their modules come from their module definitions
+    if ( CORE::FileExists( CORE::CombinePath( topLevelDir, CPackageManager::FeedMarkerFileName ) ) )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Found fetched packages in " + topLevelDir );
+        packageFeedDirs.insert( topLevelDir );
+        return;
+    }
 
     // Run any custom preprocessing logic that's registered
     PreprocessDir( projectInfo, topLevelDir );
@@ -2535,7 +2549,7 @@ LocateModuleDirsRecursively( const CProjectInfo& projectInfo                    
         CORE::CString subDir = topLevelDir;
         CORE::AppendToPath( subDir, (*i) );
 
-        LocateModuleDirsRecursively( projectInfo, subDir, allProjectDirs, newProcessingInstructions );
+        LocateModuleDirsRecursively( projectInfo, subDir, allProjectDirs, packageFeedDirs, newProcessingInstructions );
         ++i;
     }
 }
@@ -2610,6 +2624,96 @@ ProcessModuleInformation( CORE::ThreadPoolPtr threadPool        ,
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Adds the modules of fetched packages. A module the sources define as well is built from the sources.
+ *  The module paths in a package are relative to the root of the repository the package was built from, which is the
+ *  dir the generator param "cmakegen:RootVariable:<SourceRootVariable of the feed>" names.
+ */
+bool
+AddPackagedModules( CProjectInfoPtr projectInfo           ,
+                    const CORE::CStringSet& packageFeedDirs ,
+                    const CORE::CValueList& params        )
+{GUCEF_TRACE;
+
+    CORE::CStringSet::const_iterator f = packageFeedDirs.begin();
+    while ( f != packageFeedDirs.end() )
+    {
+        const CORE::CString& feedDir = (*f);
+        ++f;
+
+        CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec = GetXmlDStoreCodec();
+        CORE::CDataNode document;
+        if ( codec.IsNULL() || !codec->BuildDataTree( &document, CORE::CombinePath( feedDir, CPackageManager::FeedMarkerFileName ) ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AddPackagedModules: Unable to read the package feed marker in " + feedDir );
+            return false;
+        }
+        const CORE::CDataNode* marker = document.GetName() == "ProjectGenPackageFeed" ? &document : document.Find( "ProjectGenPackageFeed" );
+        if ( GUCEF_NULL == marker )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AddPackagedModules: The package feed marker in " + feedDir + " is not valid" );
+            return false;
+        }
+
+        CORE::CString rootVariable = marker->GetAttributeValueOrChildValueByName( "SourceRootVariable" ).AsString();
+        CORE::CString sourceRoot;
+        if ( !rootVariable.IsNULLOrEmpty() )
+            sourceRoot = params.GetValueAlways( "cmakegen:RootVariable:" + rootVariable ).AsString( CORE::CString::Empty, true ).Trim( true ).Trim( false );
+
+        CORE::CString modulesDir = CORE::CombinePath( feedDir, "modules" );
+        CORE::SDI_Data* data = CORE::DI_First_Dir_Entry( modulesDir.C_String() );
+        if ( GUCEF_NULL == data )
+            continue;
+        TStringSet moduleDirNames;
+        do
+        {
+            CORE::CString name = CORE::DI_Name( data );
+            if ( 0 == CORE::DI_Is_It_A_File( data ) && name != "." && name != ".." )
+                moduleDirNames.insert( name );
+        }
+        while ( 0 != CORE::DI_Next_Dir_Entry( data ) );
+        CORE::DI_Cleanup( data );
+
+        if ( !moduleDirNames.empty() && sourceRoot.IsNULLOrEmpty() )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AddPackagedModules: The modules in " + feedDir + " need to know the root of their repository. " +
+                "Give the feed a SourceRootVariable and the generator the param \"cmakegen:RootVariable:<that variable>\"" );
+            return false;
+        }
+
+        TStringSet::const_iterator m = moduleDirNames.begin();
+        while ( m != moduleDirNames.end() )
+        {
+            CORE::CString definitionFile = CORE::CombinePath( CORE::CombinePath( modulesDir, (*m) ), "ModuleInfo.xml" );
+            ++m;
+
+            CORE::CDataNodeSerializableSettings settings;
+            settings.SetUserData( projectInfo.GetPointerAlways() );
+            TStringToModuleInfoEntryPtrMap entries;
+            if ( !projectInfo->DeserializeModuleEntries( definitionFile, settings, entries ) )
+                return false;
+
+            TStringToModuleInfoEntryPtrMap::iterator e = entries.begin();
+            while ( e != entries.end() )
+            {
+                CModuleInfoEntryPtr& entry = (*e).second;
+                ++e;
+                if ( entry.IsNULL() || projectInfo->modules.end() != projectInfo->modules.find( entry->GetConsensusName() ) )
+                    continue;
+
+                CORE::CString moduleRoot = CORE::CombinePath( CORE::RelativePath( sourceRoot ), entry->GetProjectRelativePathToModuleRootDir() );
+                entry->SetAbsolutePathToModuleRootDir( CORE::RelativePath( moduleRoot ) );
+                entry->SetProvidedByPackage( true );
+                projectInfo->modules[ entry->GetConsensusName() ] = entry;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AddPackagedModules: Module " + entry->GetConsensusName() + " comes from a package" );
+            }
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 // Version of the input fingerprint format. Change it whenever the gathering logic or the way project information is
 // stored changes in a way which makes project information stored by a previous version unfit for reuse
 static const char* g_inputFingerprintFormat = "ProjectGenInputFingerprint/3";
@@ -2677,6 +2781,14 @@ DescribeDirForInputFingerprint( const CProjectInfo& projectInfo                 
                                 TStringSet& lines                                     ,
                                 TDirProcessingInstructionsMap& processingInstructions )
 {GUCEF_TRACE;
+
+    // Fetched packages are described by their marker, which records exactly what was unpacked
+    CORE::CString packageMarkerPath = CORE::CombinePath( absDir, CPackageManager::FeedMarkerFileName );
+    if ( CORE::FileExists( packageMarkerPath ) )
+    {
+        lines.insert( "P " + relDir + ' ' + GetFileContentHashForInputFingerprint( packageMarkerPath ) );
+        return;
+    }
 
     // Dirs are not described on their own: modules are identified by their definition files and platform dirs by the
     // paths of the files in them. This keeps output dirs created by generators from altering the fingerprint
@@ -2781,6 +2893,7 @@ CDirCrawlingProjectInfoGatherer::GatherInfo( const TStringVector& rootDirs      
 
         // Gather all module information
         CORE::CStringSet allModuleDirs;
+        CORE::CStringSet packageFeedDirs;
         i = rootDirs.begin();
         while ( i != rootDirs.end() )
         {
@@ -2789,7 +2902,7 @@ CDirCrawlingProjectInfoGatherer::GatherInfo( const TStringVector& rootDirs      
             CORE::CString resolvedPath = CORE::RelativePath( (*i), true );
             projectInfo->rootDirs.push_back( resolvedPath );
 
-            LocateModuleDirsRecursively( *projectInfo.GetPointerAlways(), resolvedPath, allModuleDirs, newProcessingInstructions );
+            LocateModuleDirsRecursively( *projectInfo.GetPointerAlways(), resolvedPath, allModuleDirs, packageFeedDirs, newProcessingInstructions );
 
             ++i;
         }
@@ -2802,6 +2915,9 @@ CDirCrawlingProjectInfoGatherer::GatherInfo( const TStringVector& rootDirs      
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Total file discovery took " + CORE::ToString( start.GetTimeDifferenceInMillisecondsTowards( end2 ) ) + "ms" );
 
         ProcessModuleInformation( m_threadPool, projectInfo, allModuleDirs );
+
+        if ( !AddPackagedModules( projectInfo, packageFeedDirs, params ) )
+            return false;
 
         start = CORE::CDateTime::NowUTCDateTime();
         bool bulkProcessSuccess = projectInfo->BulkPostProcessAllModuleInfo();

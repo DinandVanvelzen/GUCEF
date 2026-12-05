@@ -513,6 +513,10 @@ CreateAndroidMakefileOnDiskForModule( const TModuleInfoEntryPairVector& mergeLin
 
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Generating Android makefile content for module " + moduleInfo.name );
 
+    // a module which comes from a package has no dir to write into
+    if ( !CORE::DirExists( moduleRoot ) )
+        return true;
+
     // First we generate the content for the makefile based on the given module information
     CORE::CString makefileContent = GenerateContentForAndroidMakefile( mergeLinks                      ,
                                                                        moduleInfo                      ,

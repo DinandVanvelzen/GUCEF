@@ -312,6 +312,8 @@ GUCEF_OSMAIN_BEGIN
 
     CORE::CCoreGlobal::Instance()->GetLogManager().ClearLoggers();
 
+    if ( 0 != projectGenerator.GetReturnCode() )
+        return projectGenerator.GetReturnCode();
     return returnValue;
 }
 GUCEF_OSMAIN_END

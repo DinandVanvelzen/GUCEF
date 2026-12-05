@@ -42,6 +42,11 @@
 #define GUCEF_PROJECTGEN_CPROJECTPREPROCESSORMANAGER_H
 #endif /* GUCEF_PROJECTGEN_CPROJECTPREPROCESSORMANAGER_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CPACKAGEPROVIDERMANAGER_H
+#include "gucefProjectGen_CPackageProviderManager.h"
+#define GUCEF_PROJECTGEN_CPACKAGEPROVIDERMANAGER_H
+#endif /* GUCEF_PROJECTGEN_CPACKAGEPROVIDERMANAGER_H ? */
+
 #include "gucefProjectGen_CProjectGenGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -102,6 +107,7 @@ CProjectGenGlobal::Initialize( void )
      */
     m_dirPreprocessorManager = new CDirPreprocessorManager();
     m_projectPreprocessorManager = new CProjectPreprocessorManager();
+    m_packageProviderManager = new CPackageProviderManager();
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefProjectGen Global systems initialized" );
 }
@@ -110,7 +116,8 @@ CProjectGenGlobal::Initialize( void )
 
 CProjectGenGlobal::CProjectGenGlobal( void )
     : m_dirPreprocessorManager( GUCEF_NULL )     ,
-      m_projectPreprocessorManager( GUCEF_NULL )
+      m_projectPreprocessorManager( GUCEF_NULL ) ,
+      m_packageProviderManager( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -129,6 +136,8 @@ CProjectGenGlobal::~CProjectGenGlobal()
     m_dirPreprocessorManager = GUCEF_NULL;
     delete m_projectPreprocessorManager;
     m_projectPreprocessorManager = GUCEF_NULL;
+    delete m_packageProviderManager;
+    m_packageProviderManager = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -147,6 +156,15 @@ CProjectGenGlobal::GetProjectPreprocessorManager( void )
 {GUCEF_TRACE;
 
     return *m_projectPreprocessorManager;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CPackageProviderManager&
+CProjectGenGlobal::GetPackageProviderManager( void )
+{GUCEF_TRACE;
+
+    return *m_packageProviderManager;
 }
 
 /*-------------------------------------------------------------------------//

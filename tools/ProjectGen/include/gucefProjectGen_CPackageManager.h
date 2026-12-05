@@ -1,0 +1,134 @@
+/*
+ *  ProjectGen: Library to generate module/project files
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef GUCEF_PROJECTGEN_CPACKAGEMANAGER_H
+#define GUCEF_PROJECTGEN_CPACKAGEMANAGER_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#include <map>
+
+#ifndef GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H
+#include "gucefProjectGen_CIPackageProvider.h"
+#define GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H
+#endif /* GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H ? */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace PROJECTGEN {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  Manages the packages of a repository in its packages dir, normally dependencies/external:
+ *
+ *      PackageFeeds.xml    the feeds and what is wanted from them (committed)
+ *      Packages.lock.xml   the exact packages with their checksums (committed, written by Update())
+ *      Packages.cmake      where the fetched packages are, for the build (generated)
+ *      <feed>/downloads/   the package files
+ *      <feed>/prefix/      the unpacked packages
+ *      <feed>/modules/     the ModuleInfo.xml per module, which makes a packaged module a dependency like any other
+ *      <feed>/ProjectGenPackageFeed.xml  marks the dir as fetched packages and records what was unpacked
+ */
+class GUCEF_PROJECTGEN_PUBLIC_CPP CPackageManager
+{
+    public:
+
+    static const char* FeedsFileName;           /**< "PackageFeeds.xml" */
+    static const char* LockFileName;            /**< "Packages.lock.xml" */
+    static const char* CMakeFileName;           /**< "Packages.cmake" */
+    static const char* FeedMarkerFileName;      /**< "ProjectGenPackageFeed.xml" */
+
+    typedef std::vector< CPackageFeed > TPackageFeedVector;
+    typedef std::map< CORE::CString, CPackageSnapshot > TStringToPackageSnapshotMap;
+
+    explicit CPackageManager( const CORE::CString& packagesDir );
+
+    ~CPackageManager();
+
+    /**
+     *  Moves the lock to a snapshot of the feeds and fetches it
+     *
+     *  @param feedName    the feed to update, empty for all of them
+     *  @param snapshotId  the snapshot wanted, empty for the newest one
+     */
+    bool Update( const CORE::CString& feedName, const CORE::CString& snapshotId );
+
+    /** Makes the fetched packages match the lock. Does nothing for a feed that already does */
+    bool Fetch( void );
+
+    /** Logs the state per feed. True when everything locked has been fetched */
+    bool Status( void );
+
+    /** Reads the lock file: the packages per feed name */
+    bool LoadLock( TStringToPackageSnapshotMap& lock ) const;
+
+    bool LoadFeeds( TPackageFeedVector& feeds ) const;
+
+    /**
+     *  The packages of a snapshot a feed asks for: those required, the build tools, and everything of the feed those
+     *  depend on. Dependencies the feed does not have are left to the system. False when a requirement is not in the
+     *  snapshot.
+     */
+    static bool SelectPackages( const CPackageFeed& feed          ,
+                                const CPackageSnapshot& available ,
+                                CPackageSnapshot& selected        );
+
+    private:
+
+    CPackageManager( const CPackageManager& src );
+    CPackageManager& operator=( const CPackageManager& src );
+
+    CORE::CString GetPathInPackagesDir( const CORE::CString& name ) const;
+
+    bool SaveLock( const TStringToPackageSnapshotMap& lock, const TPackageFeedVector& feeds ) const;
+
+    bool FetchFeed( const CPackageFeed& feed, const CPackageSnapshot& locked ) const;
+
+    bool IsFeedFetched( const CPackageFeed& feed, const CPackageSnapshot& locked ) const;
+
+    bool WriteCMakeFile( const TPackageFeedVector& feeds ) const;
+
+    CORE::CString m_packagesDir;
+};
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace PROJECTGEN */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* GUCEF_PROJECTGEN_CPACKAGEMANAGER_H ? */

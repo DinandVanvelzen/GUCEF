@@ -1,0 +1,16 @@
+/*
+ *  The build settings that change the ABI of the GUCEF modules. Generated from gucef_buildsettings.h.in by CMake
+ *  (projects/CMake/ConfigureBuild.cmake); a package of the common headers carries the settings it was built with.
+ */
+
+#ifndef GUCEF_BUILDSETTINGS_H
+#define GUCEF_BUILDSETTINGS_H
+
+#ifndef GUCEF_ALLOCATOR_TYPE
+  #define GUCEF_ALLOCATOR_TYPE @GUCEF_ALLOCATOR_TYPE@
+#endif
+
+/* @GUCEF_ABI_SETTINGS@ */
+#define GUCEF_BUILDSETTINGS_ABI_TAG "@GUCEF_ABI_TAG@"
+
+#endif /* GUCEF_BUILDSETTINGS_H ? */

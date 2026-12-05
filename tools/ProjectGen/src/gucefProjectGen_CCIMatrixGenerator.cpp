@@ -318,9 +318,11 @@ WriteProductsJson( const CProjectInfo& projectInfo                  ,
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The job that builds and pushes container images after every selected matrix cell passed.
- *  Emitted only when cihelpergen:Matrix:Images is true. The images a run builds are named by the dispatch input
- *  'images'; the hand maintained list of buildable images is <Matrix:Dir>/images.json, read by ci_image.sh.
+ *  The job that builds and pushes container images. It does not depend on the matrix: the repository holds many products,
+ *  and each image is published when the packages of its own program could be made.
+ *  Emitted only when cihelpergen:Matrix:Images is true. The images a manual run builds are named by the dispatch input
+ *  'images', those of a push or scheduled run by the repository variable CI_PUBLISH_IMAGES; the hand maintained list of
+ *  buildable images is <Matrix:Dir>/images.json, read by ci_image.sh.
  */
 CORE::CString
 GenerateImagesJob( const CORE::CValueList& params        ,
@@ -333,14 +335,16 @@ GenerateImagesJob( const CORE::CValueList& params        ,
     CORE::CString runner = params.GetValueAlways( "cihelpergen:Matrix:ImageRunnerLabel" ).AsString( "gucef-oci", true );
     // Empty host: ci_image.sh takes host and port of the server URL of the run
     CORE::CString registryHost = params.GetValueAlways( "cihelpergen:Matrix:ImageRegistryHost" ).AsString( CORE::CString::Empty, true );
-    CORE::CString registryOwner = params.GetValueAlways( "cihelpergen:Matrix:ImageRegistryOwner" ).AsString( "ci", true );
+    // Without a configured owner the packages go to the owner of the repository the run is in
+    CORE::CString registryOwner = params.GetValueAlways( "cihelpergen:Matrix:ImageRegistryOwner" ).AsString( "${{ github.repository_owner }}", true );
     CORE::CString registryUser = params.GetValueAlways( "cihelpergen:Matrix:ImageRegistryUser" ).AsString( "ci-bot", true );
+    CORE::CString scratchOwner = params.GetValueAlways( "cihelpergen:Matrix:ScratchPackageOwner" ).AsString( "ci-scratch", true );
 
     return
         "\n"
         "  images:\n"
-        "    needs: [plan, build]\n"
-        "    if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.any == 'true' && inputs.images != '' && needs.build.result == 'success'\n"
+        "    needs: [plan, packages]\n"
+        "    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.images != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_IMAGES != ''))\n"
         "    runs-on: " + runner + "\n"
         "    steps:\n"
         "      - uses: " + checkout + "\n"
@@ -351,12 +355,17 @@ GenerateImagesJob( const CORE::CValueList& params        ,
         "          CI_SERVER_URL: ${{ github.server_url }}\n"
         "          CI_REF: ${{ github.ref }}\n"
         "          CI_SHA: ${{ github.sha }}\n"
-        "          CI_IMAGES: ${{ inputs.images }}\n"
+        "          CI_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.images || vars.CI_PUBLISH_IMAGES }}\n"
         "          CI_PUSH_BRANCHES: '" + pushBranchList + "'\n"
         "          CI_MATRIX_DIR: " + matrixDir + "\n"
         "          CI_REGISTRY_HOST: '" + registryHost + "'\n"
         "          CI_REGISTRY_OWNER: '" + registryOwner + "'\n"
-        "          CI_REGISTRY_USER: '" + registryUser + "'\n"
+        "          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || '" + scratchOwner + "' }}\n"
+        "          CI_REGISTRY_USER: ${{ vars.CI_REGISTRY_USER || '" + registryUser + "' }}\n"
+        "          CI_DEB_DISTRIBUTION: ${{ needs.packages.outputs.distribution }}\n"
+        "          CI_PACKAGE_MANIFEST: ${{ needs.packages.outputs.manifest }}\n"
+        "          CI_PACKAGE_BLOCKED: ${{ needs.packages.outputs.blocked }}\n"
+        "          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}\n"
         "          CI_REGISTRY_TOKEN: ${{ secrets.CI_REGISTRY_TOKEN }}\n"
         "          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/" + reportOwner + "/generic\n"
         "          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}\n"
@@ -367,6 +376,58 @@ GenerateImagesJob( const CORE::CValueList& params        ,
         "          fi\n"
         "          command -v bash >/dev/null 2>&1 || { echo \"bash is missing on the image runner and could not be installed\"; exit 1; }\n"
         "          bash projects/CI/scripts/ci_image.sh\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The job that builds the executable targets a run asks for and uploads a Debian package per target (ci_deb.sh). The
+ *  container images are made from these packages, so the images job needs this one. Emitted only when
+ *  cihelpergen:Matrix:DebianPackages is true.
+ */
+CORE::CString
+GeneratePackagesJob( const CORE::CValueList& params      ,
+                     const CORE::CString& checkout       ,
+                     const CORE::CString& pushBranchList ,
+                     const CORE::CString& reportOwner    ,
+                     const CORE::CString& matrixDir      )
+{GUCEF_TRACE;
+
+    CORE::CString runner = params.GetValueAlways( "cihelpergen:Matrix:PackageRunnerLabel" ).AsString( "gucef-linux", true );
+    CORE::CString scratchOwner = params.GetValueAlways( "cihelpergen:Matrix:ScratchPackageOwner" ).AsString( "ci-scratch", true );
+
+    return
+        "\n"
+        "  packages:\n"
+        "    needs: plan\n"
+        "    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && (inputs.packages != '' || inputs.images != '')) || (github.event_name != 'workflow_dispatch' && (vars.CI_PUBLISH_PACKAGES != '' || vars.CI_PUBLISH_IMAGES != '')))\n"
+        "    runs-on: " + runner + "\n"
+        "    outputs:\n"
+        "      distribution: ${{ steps.packages.outputs.distribution }}\n"
+        "      manifest: ${{ steps.packages.outputs.manifest }}\n"
+        "      blocked: ${{ steps.packages.outputs.blocked }}\n"
+        "    steps:\n"
+        "      - uses: " + checkout + "\n"
+        "        with:\n"
+        "          fetch-depth: 0\n"
+        "      - id: packages\n"
+        "        name: Build and upload the Debian packages\n"
+        "        env:\n"
+        "          CI_RUN_ID: ${{ github.run_id }}\n"
+        "          CI_SERVER_URL: ${{ github.server_url }}\n"
+        "          CI_REF: ${{ github.ref }}\n"
+        "          CI_SHA: ${{ github.sha }}\n"
+        "          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}\n"
+        "          CI_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.images || vars.CI_PUBLISH_IMAGES }}\n"
+        "          CI_PUSH_BRANCHES: '" + pushBranchList + "'\n"
+        "          CI_MATRIX_DIR: " + matrixDir + "\n"
+        "          CI_PACKAGE_OWNER: ${{ github.repository_owner }}\n"
+        "          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || '" + scratchOwner + "' }}\n"
+        "          CI_PACKAGE_TOKEN: ${{ secrets.CI_REGISTRY_TOKEN }}\n"
+        "          CI_PUBLISH_FAILED_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.publishFailedTests || vars.CI_PUBLISH_FAILED_TESTS }}\n"
+        "          CI_REPORT_UPLOAD_URL: ${{ github.server_url }}/api/packages/" + reportOwner + "/generic\n"
+        "          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}\n"
+        "        run: bash projects/CI/scripts/ci_deb.sh\n";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -399,20 +460,44 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
     // repository secret CI_REPORT_TOKEN exists (a token of a user that may write packages of the owner)
     CORE::CString reportOwner = params.GetValueAlways( "cihelpergen:Matrix:ReportPackageOwner" ).AsString( "ci-bot", true );
 
-    // Optional image job: off by default, so the workflow of a configuration without the key stays as it was
-    bool images = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:Images" ), false );
+    // Optional package and image jobs: off by default, so the workflow of a configuration without the keys stays as it
+    // was. The images are made from the packages
+    bool packages = CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:DebianPackages" ), false );
+    bool images = packages && CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:Images" ), false );
+    CORE::CString packagesHeader;
+    CORE::CString packagesInput;
+    if ( packages )
+    {
+        packagesHeader =
+            "# Executable targets are built as one Debian package each: those of the input 'packages' in a manual run, those of\n"
+            "# the repository variable CI_PUBLISH_PACKAGES in any other run. See projects/CI/scripts/ci_deb.sh. They are uploaded\n"
+            "# with the repository secret CI_REGISTRY_TOKEN to the owner of the repository, or to the scratch owner (kept for a\n"
+            "# day) when the ref is not a push branch. The tests of what is about to be published run first: a failed test holds\n"
+            "# back its module and what depends on it, unless the input 'publishFailedTests' or, in any other run than a manual\n"
+            "# one, the repository variable CI_PUBLISH_FAILED_TESTS is true.\n";
+        packagesInput =
+            "      packages:\n"
+            "        description: 'Debian packages to build and upload: comma separated programs or executable targets, all, empty: none'\n"
+            "        required: false\n"
+            "        default: ''\n"
+            "      publishFailedTests:\n"
+            "        description: 'true: publish packages and images even when tests of what they are made of fail'\n"
+            "        required: false\n"
+            "        default: 'false'\n";
+    }
     CORE::CString imagesHeader;
     CORE::CString imagesInput;
     if ( images )
     {
         imagesHeader =
-            "# Manual runs can also build container images (input 'images': names from " + dir + "/images.json, or 'all') on the\n"
-            "# image runner after every selected cell passed, see projects/CI/scripts/ci_image.sh. The images are pushed with the\n"
-            "# repository secret CI_REGISTRY_TOKEN (a token of the registry user that may write packages of the registry owner,\n"
-            "# set on the scratch repository by infra/k3s/forgejo/scratch-repo.sh); the job report is uploaded like the cell reports.\n";
+            "# Container images (names from " + dir + "/images.json, or 'all') are built on the image runner, each as soon as the\n"
+            "# packages of its program exist, whatever the result of the matrix cells: those of the input 'images' in a manual run,\n"
+            "# those of the repository variable CI_PUBLISH_IMAGES in any other run. Nothing is compiled again. See\n"
+            "# projects/CI/scripts/ci_image.sh. They are pushed under the same owner as the packages. The secrets and variables\n"
+            "# are set by the scripts of infra/k3s/forgejo; the job report is uploaded like the cell reports.\n";
         imagesInput =
             "      images:\n"
-            "        description: 'Container images to build and push after every selected cell passed: comma separated image names, all, empty: none'\n"
+            "        description: 'Container images to build and push: comma separated image names, all, empty: none'\n"
             "        required: false\n"
             "        default: ''\n";
     }
@@ -425,6 +510,7 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
         "# Manual runs (workflow_dispatch) select toolchains, C++ standards, products and the mode (build, or build and test);\n"
         "# on a branch other than the push branches (for example scratch/...) a manual run builds everything selected.\n"
         "# Every cell writes report.json and gzip compressed logs per product, see projects/CI/scripts/ci_cell.sh.\n" +
+        packagesHeader +
         imagesHeader +
         "name: gucef-ci\n"
         "\n"
@@ -454,6 +540,7 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
         "        description: 'build: build only; test: build and run the test applications'\n"
         "        required: false\n"
         "        default: 'build'\n" +
+        packagesInput +
         imagesInput +
         "\n"
         "jobs:\n"
@@ -508,6 +595,9 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
         "          CI_REPORT_TOKEN: ${{ secrets.CI_REPORT_TOKEN }}\n"
         "          CI_TOOL: FORGEJO-ACTIONS\n"
         "        run: bash projects/CI/scripts/ci_cell.sh\n";
+
+    if ( packages )
+        yml += GeneratePackagesJob( params, checkout, pushBranchList, reportOwner, dir );
 
     if ( images )
         yml += GenerateImagesJob( params, checkout, pushBranchList, reportOwner, dir );

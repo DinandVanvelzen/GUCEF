@@ -52,6 +52,7 @@ namespace PROJECTGEN {
 
 class CDirPreprocessorManager;
 class CProjectPreprocessorManager;
+class CPackageProviderManager;
 
 /*-------------------------------------------------------------------------*/
 
@@ -64,6 +65,8 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectGenGlobal
     CDirPreprocessorManager& GetDirPreprocessorManager( void );
 
     CProjectPreprocessorManager& GetProjectPreprocessorManager( void );
+
+    CPackageProviderManager& GetPackageProviderManager( void );
                                   
     private:
     friend class CProjectGenModule;
@@ -82,6 +85,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectGenGlobal
 
     CDirPreprocessorManager* m_dirPreprocessorManager;
     CProjectPreprocessorManager* m_projectPreprocessorManager;
+    CPackageProviderManager* m_packageProviderManager;
     static CProjectGenGlobal* g_instance;
 };
 

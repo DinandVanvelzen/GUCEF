@@ -119,6 +119,11 @@
 #define GUCEF_PROJECTGEN_CPROJECTGENGLOBAL_H
 #endif /* GUCEF_PROJECTGEN_CPROJECTGENGLOBAL_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CPACKAGEMANAGER_H
+#include "gucefProjectGen_CPackageManager.h"
+#define GUCEF_PROJECTGEN_CPACKAGEMANAGER_H
+#endif /* GUCEF_PROJECTGEN_CPACKAGEMANAGER_H ? */
+
 #ifndef GUCEF_PROJECTGEN_CPROJECTPREPROCESSORMANAGER_H
 #include "gucefProjectGen_CProjectPreprocessorManager.h"
 #define GUCEF_PROJECTGEN_CPROJECTPREPROCESSORMANAGER_H
@@ -235,9 +240,41 @@ ProjectGenerator::SetConfig( CORE::CDataNode& config )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+ProjectGenerator::ManagePackages( const CORE::CString& command )
+{GUCEF_TRACE;
+
+    CORE::CString packagesDir = m_params.GetValueAlways( "packagesDir" ).AsString( CORE::CString::Empty, true );
+    if ( packagesDir.IsNULLOrEmpty() )
+        packagesDir = "$CURWORKDIR$/dependencies/external";
+    packagesDir = CORE::RelativePath( packagesDir );
+
+    CPackageManager packageManager( packagesDir );
+    if ( command == "fetch" )
+        return packageManager.Fetch();
+    if ( command == "update" )
+        return packageManager.Update( m_params.GetValueAlways( "packageFeed" ).AsString(), m_params.GetValueAlways( "packageSet" ).AsString() );
+    if ( command == "status" )
+        return packageManager.Status();
+
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "Unknown packages command \"" + command + "\", use fetch, update or status" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 int 
 ProjectGenerator::PerformWork( void )
 {GUCEF_TRACE;
+
+    // "packages=fetch|update|status" manages the packages of a repository instead of generating build files
+    CORE::CString packagesCommand = m_params.GetValueAlways( "packages" ).AsString().Lowercase();
+    if ( !packagesCommand.IsNULLOrEmpty() )
+    {
+        m_returnCode = ManagePackages( packagesCommand ) ? 0 : 1;
+        CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+        return m_returnCode;
+    }
 
     CORE::CString outputDir = m_params.GetValueAlways( "outputDir" );
 

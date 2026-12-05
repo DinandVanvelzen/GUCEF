@@ -71,6 +71,12 @@ namespace PROJECTGEN {
 
 static CORE::CStringMap cmakeAdditionTemplates;
 
+// The CMake variable that stands for the root dir of a repository, per root dir. See cmakegen:RootVariable
+static CORE::CStringMap cmakeRootVariables;
+
+// The library and header location modules by their root dir: the owners of include dirs
+static CORE::CStringMap cmakeModuleDirOwners;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -85,6 +91,239 @@ ConvertEnvVarStrings( const CString& inStr )
     // check for an alternate which would intentionally never be resolve by those functions
     CString result = inStr.ReplaceEnvelopingSubstr( "#$#ENVVAR:", "#$#", "$ENV{", "}" );
     return result.ReplaceEnvelopingSubstr( "$ENVVAR:", "$", "$ENV{", "}" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  An absolute dir path in the form used to compare dirs: '/' separators and no trailing separator
+ */
+static CORE::CString
+ToComparableDir( const CORE::CString& dir )
+{GUCEF_TRACE;
+
+    CORE::CString result = CORE::RelativePath( dir, true ).ReplaceChar( '\\', '/' );
+    while ( result.Length() > 1 && result[ result.Length()-1 ] == '/' )
+        result = result.CutChars( 1, false );
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+IsDirAtOrBelow( const CORE::CString& dir, const CORE::CString& rootDir )
+{GUCEF_TRACE;
+
+    return dir == rootDir || dir.StartsWith( rootDir + "/" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The root dir with a CMake variable that holds the given dir, the innermost one if several do. Empty if there is none.
+ */
+static CORE::CString
+FindCMakeRootDir( const CORE::CString& dir )
+{GUCEF_TRACE;
+
+    CORE::CString found;
+    CORE::CStringMap::const_iterator i = cmakeRootVariables.begin();
+    while ( i != cmakeRootVariables.end() )
+    {
+        if ( IsDirAtOrBelow( dir, (*i).first ) && (*i).first.Length() > found.Length() )
+            found = (*i).first;
+        ++i;
+    }
+    return found;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Whether 'toDir' is in another root than 'fromDir', as configured with cmakegen:RootVariable
+ */
+static bool
+IsInForeignCMakeRoot( const CORE::CString& fromDir, const CORE::CString& toDir )
+{GUCEF_TRACE;
+
+    CORE::CString toRoot = FindCMakeRootDir( ToComparableDir( toDir ) );
+    return !toRoot.IsNULLOrEmpty() && toRoot != FindCMakeRootDir( ToComparableDir( fromDir ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A dir in another root than that of 'fromDir', written with the variable of its root: ${GUCEF_SOURCE_DIR}/...
+ *  Empty for a dir within the root of 'fromDir': a path relative to 'fromDir' serves for that.
+ */
+static CORE::CString
+GetCrossRootCMakePath( const CORE::CString& fromDir, const CORE::CString& toDir )
+{GUCEF_TRACE;
+
+    if ( !IsInForeignCMakeRoot( fromDir, toDir ) )
+        return CORE::CString::Empty;
+
+    CORE::CString dir = ToComparableDir( toDir );
+    CORE::CString rootDir = FindCMakeRootDir( dir );
+    CORE::CString result = "${" + cmakeRootVariables[ rootDir ] + "}";
+    if ( dir.Length() > rootDir.Length() )
+        result += dir.CutChars( rootDir.Length(), true );
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Reads the root variables from the parameters, one per variable: cmakegen:RootVariable:<VARIABLE>=<dir>
+ */
+static void
+LoadCMakeRootVariables( const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    static const CORE::CString keyPrefix = "cmakegen:RootVariable:";
+
+    cmakeRootVariables.clear();
+    CORE::CValueList::TStringVector keys = params.GetKeysWithWildcardKeyMatch( keyPrefix + "*", '*', true );
+    CORE::CValueList::TStringVector::const_iterator i = keys.begin();
+    while ( i != keys.end() )
+    {
+        CORE::CString variableName = (*i).CutChars( keyPrefix.Length(), true ).Trim( true ).Trim( false );
+        CORE::CString dir = params.GetValueAlways( (*i) ).AsString( CORE::CString::Empty, true ).Trim( true ).Trim( false );
+        if ( !variableName.IsNULLOrEmpty() && !dir.IsNULLOrEmpty() )
+        {
+            dir = ToComparableDir( dir );
+            cmakeRootVariables[ dir ] = variableName;
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CMake generator: paths from other roots into " + dir + " use the variable " + variableName );
+        }
+        ++i;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Records which library or header location module each module root dir belongs to
+ */
+static bool
+OwnsItsModuleDir( const CModuleInfoEntry& moduleInfoEntry )
+{GUCEF_TRACE;
+
+    // The search by type only covers platform specific definitions: the one for all platforms is checked separately
+    const TModuleType types[] = { MODULETYPE_SHARED_LIBRARY, MODULETYPE_STATIC_LIBRARY, MODULETYPE_HEADER_INCLUDE_LOCATION };
+    const TModuleType allPlatformsType = moduleInfoEntry.GetModuleType( KnownPlatforms::AllPlatforms );
+    for ( UInt32 i=0; i<sizeof(types)/sizeof(types[0]); ++i )
+    {
+        if ( allPlatformsType == types[ i ] || moduleInfoEntry.HasAnyModuleInfoWithModuleType( types[ i ] ) )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+LoadCMakeModuleDirOwners( const CProjectInfo& projectInfo )
+{GUCEF_TRACE;
+
+    cmakeModuleDirOwners.clear();
+    TStringToModuleInfoEntryPtrMap::const_iterator i = projectInfo.modules.begin();
+    while ( i != projectInfo.modules.end() )
+    {
+        const CModuleInfoEntryPtr& moduleInfoEntry = (*i).second;
+        if ( !moduleInfoEntry.IsNULL() && !moduleInfoEntry->GetAbsolutePathToModuleRootDir().IsNULLOrEmpty() &&
+             OwnsItsModuleDir( *moduleInfoEntry ) )
+        {
+            CORE::CString dir = ToComparableDir( moduleInfoEntry->GetAbsolutePathToModuleRootDir() );
+            if ( cmakeModuleDirOwners.find( dir ) == cmakeModuleDirOwners.end() )
+                cmakeModuleDirOwners[ dir ] = moduleInfoEntry->GetConsensusName();
+        }
+        ++i;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The library or header location module whose directory tree holds the given dir, empty if none does
+ */
+static CORE::CString
+FindModuleOwningDir( const CORE::CString& dir )
+{GUCEF_TRACE;
+
+    CORE::CString current = dir;
+    while ( !current.IsNULLOrEmpty() )
+    {
+        CORE::CStringMap::const_iterator i = cmakeModuleDirOwners.find( current );
+        if ( i != cmakeModuleDirOwners.end() )
+            return (*i).second;
+
+        UInt32 separator = current.Length();
+        while ( separator > 0 && current[ separator-1 ] != '/' )
+            --separator;
+        if ( separator <= 1 )
+            break;
+        current = current.SubstrFromRange( 0, separator-1 );
+    }
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The include commands of a module for one platform, for the given include dirs relative to the module root dir.
+ *  Dirs of other modules are named with their module, so that a build which takes that module from a package uses the
+ *  include dirs of the package instead of the sources. Dirs in another root are written with the variable of that root.
+ *  The order of the dirs is that of the set.
+ */
+static CORE::CString
+GenerateCMakeIncludeDirectoriesLines( const CORE::CString& moduleName ,
+                                      const CORE::CString& moduleDir  ,
+                                      const CORE::CStringSet& paths   )
+{GUCEF_TRACE;
+
+    CORE::CString lines;
+    CORE::CString groupOwner;
+    CORE::CString groupPaths;
+    bool hasGroup = false;
+
+    CORE::CStringSet::const_iterator i = paths.begin();
+    while ( i != paths.end() )
+    {
+        CORE::CString path = (*i);
+        CORE::CString owner;
+        if ( !path.IsNULLOrEmpty() )
+        {
+            // only a plain relative path can be mapped to a dir
+            if ( 0 > path.HasChar( '$', true ) && !CORE::IsAbsolutePath( path ) )
+            {
+                CORE::CString dir = ToComparableDir( CORE::CombinePath( moduleDir, path.ReplaceSubstr( "\\ ", " " ) ) );
+                owner = FindModuleOwningDir( dir );
+                if ( owner == moduleName )
+                    owner.Clear();
+
+                CORE::CString crossRootPath = GetCrossRootCMakePath( moduleDir, dir );
+                if ( !crossRootPath.IsNULLOrEmpty() )
+                    path = crossRootPath.ReplaceSubstr( " ", "\\ " );
+            }
+
+            if ( hasGroup && owner != groupOwner )
+            {
+                lines += groupOwner.IsNULLOrEmpty() ? "include_directories( " + groupPaths + ")\n"
+                                                    : "GUCEF_dependency_include_directories( " + groupOwner + " " + groupPaths + ")\n";
+                groupPaths.Clear();
+            }
+            hasGroup = true;
+            groupOwner = owner;
+            groupPaths += path + " ";
+        }
+        ++i;
+    }
+    if ( hasGroup )
+    {
+        lines += groupOwner.IsNULLOrEmpty() ? "include_directories( " + groupPaths + ")\n"
+                                            : "GUCEF_dependency_include_directories( " + groupOwner + " " + groupPaths + ")\n";
+    }
+    return lines;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -609,7 +848,6 @@ GenerateCMakeModuleIncludesSection( const CModuleInfoEntryPtr& moduleInfoEntry ,
     const CORE::CString& rootDir = moduleInfoEntry->GetAbsolutePathToModuleRootDir().IsNULLOrEmpty() ?
                                             moduleInfoEntry->GetProjectRelativePathToModuleRootDir() : moduleInfoEntry->GetAbsolutePathToModuleRootDir();
 
-    CORE::CString allRelDependencyPaths;
     CORE::CStringSet allRelDependencyPathsSet;
     CORE::CStringSet allRelDependencyPathsSetRaw;
 
@@ -683,21 +921,7 @@ GenerateCMakeModuleIncludesSection( const CModuleInfoEntryPtr& moduleInfoEntry ,
         ++p;
     }
 
-    p = allRelDependencyPathsSet.begin();
-    while ( p != allRelDependencyPathsSet.end() )
-    {
-        const CORE::CString& pathEntry = (*p);
-        if ( !pathEntry.IsNULLOrEmpty() )
-            allRelDependencyPaths += pathEntry + " ";
-        ++p;
-    }    
-
-    CORE::CString sectionContent;
-    if ( allRelDependencyPaths.Length() > 0 )
-    {
-        sectionContent = "include_directories( " + allRelDependencyPaths + ")\n";
-    }
-    return sectionContent;
+    return GenerateCMakeIncludeDirectoriesLines( moduleInfoEntry->GetConsensusName(), rootDir, allRelDependencyPathsSet );
 }
 
 /*---------------------------------------------------------------------------*/
@@ -731,9 +955,11 @@ GenerateCMakeModuleIncludesSection( const CModuleInfoEntryPtr& moduleInfoEntry )
             CORE::CString platformSection = GenerateCMakeModuleIncludesSection( moduleInfoEntry, platformName, hasAllPlatformsPlatform );
             if ( platformSection.Length() > 0 )
             {
+                // indent every line of the block, the platform section ends with a line break
+                platformSection = platformSection.CutChars( 1, false ).ReplaceSubstr( "\n", "\n  " );
                 sectionContent += "\nif ( "+ platformName.Uppercase() + " )\n  ";
                 sectionContent += platformSection;
-                sectionContent += "endif( " + platformName.Uppercase() + " )\n";
+                sectionContent += "\nendif( " + platformName.Uppercase() + " )\n";
             }
         }
         ++i;
@@ -1807,6 +2033,11 @@ WriteCMakeListsFilesToDisk( const CProjectInfo& projectInfo  ,
     while ( i != projectInfo.modules.end() )
     {
         const CModuleInfoEntryPtr& moduleInfoEntry = (*i).second;
+        if ( moduleInfoEntry->IsProvidedByPackage() )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "No CMakeLists.txt for module " + moduleInfoEntry->GetConsensusName() + ", it comes from a package" );
+        }
+        else
         if ( !moduleInfoEntry->HasOnlyLogicalModuleType() )
         {
             CORE::CString fileContent = GenerateCMakeListsFileContent( projectInfo, moduleInfoEntry, treatTagsAsOptions, addCompileDate );
@@ -1902,6 +2133,138 @@ WriteCMakeOptionsListToDisk( const CProjectInfo& projectInfo       ,
 /*--------------------------------------------------------------------------*/
 
 void
+GetCMakeModuleRootDependencies( const CProjectInfo& projectInfo   ,
+                                const CModuleInfoPtr& moduleInfo  ,
+                                const CORE::CString& platformName ,
+                                TStringSet& dependencies          );
+
+TModuleType
+GetCMakeModuleRootType( const CModuleInfoEntryPtr& moduleInfoEntry );
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  The modules a module needs for building on any platform
+ */
+static void
+GetCMakeModuleDependenciesOnAnyPlatform( const CProjectInfo& projectInfo            ,
+                                         const CModuleInfoEntryPtr& moduleInfoEntry ,
+                                         TStringSet& dependencies                   )
+{GUCEF_TRACE;
+
+    TModuleInfoPtrMap::const_iterator i = moduleInfoEntry->GetModulesPerPlatform().begin();
+    while ( i != moduleInfoEntry->GetModulesPerPlatform().end() )
+    {
+        GetCMakeModuleRootDependencies( projectInfo, (*i).second, (*i).first, dependencies );
+        ++i;
+    }
+    dependencies.erase( moduleInfoEntry->GetConsensusName() );
+}
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Whether a target holds modules of another root than its own, see cmakegen:RootVariable. The modules of such a
+ *  target are added with GUCEF_add_module(), which takes each from source or from a package.
+ */
+static bool
+HasCMakeForeignModules( const CProjectTargetInfoBundle::TProjectTargetInfoPtrMap& targetPlatforms ,
+                        const CORE::CString& targetOutputDir                                       )
+{GUCEF_TRACE;
+
+    CProjectTargetInfoBundle::TProjectTargetInfoPtrMap::const_iterator p = targetPlatforms.begin();
+    while ( p != targetPlatforms.end() )
+    {
+        TModuleInfoEntryPtrSet::const_iterator i = (*p).second->modules.begin();
+        while ( i != (*p).second->modules.end() )
+        {
+            if ( IsModuleBuiltForPlatform( (*i), (*p).first ) &&
+                 IsInForeignCMakeRoot( targetOutputDir, (*i)->GetAbsolutePathToModuleRootDir() ) )
+                return true;
+            ++i;
+        }
+        ++p;
+    }
+    return false;
+}
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  The GUCEF_add_module() line of a module in a target
+ */
+static CORE::CString
+GenerateCMakeAddModuleLine( const CProjectInfo& projectInfo            ,
+                            const CModuleInfoEntryPtr& moduleInfoEntry ,
+                            const CORE::CString& targetOutputDir       ,
+                            bool isHeaderModule                        )
+{GUCEF_TRACE;
+
+    const CORE::CString& moduleDir = moduleInfoEntry->GetAbsolutePathToModuleRootDir();
+    CORE::CString path = GetCrossRootCMakePath( targetOutputDir, moduleDir );
+    bool isForeign = !path.IsNULLOrEmpty();
+    if ( !isForeign )
+        path = "${CMAKE_CURRENT_SOURCE_DIR}/" + CORE::GetRelativePathToOtherPathRoot( targetOutputDir, moduleDir ).ReplaceChar( '\\', '/' );
+
+    CORE::CString line = "GUCEF_add_module( " + moduleInfoEntry->GetConsensusName() + " \"" + path + "\"";
+    if ( isHeaderModule )
+        line += " HEADERS";
+    if ( !isForeign )
+        line += " LOCAL";
+
+    TStringSet dependencies;
+    GetCMakeModuleDependenciesOnAnyPlatform( projectInfo, moduleInfoEntry, dependencies );
+    if ( !dependencies.empty() )
+    {
+        line += " DEPENDS";
+        TStringSet::const_iterator d = dependencies.begin();
+        while ( d != dependencies.end() )
+        {
+            line += ' ' + (*d);
+            ++d;
+        }
+    }
+    line += " )\n";
+    return line;
+}
+
+/*--------------------------------------------------------------------------*/
+
+/**
+ *  Adds the GUCEF_add_module() lines of the header modules of other roots that a module depends on, directly or not.
+ *  They are not built, but a build from packages takes their headers from their package.
+ */
+static void
+AddCMakeHeaderModuleLines( const CProjectInfo& projectInfo            ,
+                           const CModuleInfoEntryPtr& moduleInfoEntry ,
+                           const CORE::CString& targetOutputDir       ,
+                           TStringSet& visitedModules                 ,
+                           CORE::CStringSet& lines                    )
+{GUCEF_TRACE;
+
+    TStringSet dependencies;
+    GetCMakeModuleDependenciesOnAnyPlatform( projectInfo, moduleInfoEntry, dependencies );
+    TStringSet::const_iterator d = dependencies.begin();
+    while ( d != dependencies.end() )
+    {
+        if ( visitedModules.insert( (*d) ).second )
+        {
+            CModuleInfoEntryPtr dependency = projectInfo.GetModuleInfoEntry( (*d) );
+            if ( !dependency.IsNULL() )
+            {
+                if ( MODULETYPE_HEADER_INCLUDE_LOCATION == GetCMakeModuleRootType( dependency ) &&
+                     IsInForeignCMakeRoot( targetOutputDir, dependency->GetAbsolutePathToModuleRootDir() ) )
+                    lines.insert( GenerateCMakeAddModuleLine( projectInfo, dependency, targetOutputDir, true ) );
+                AddCMakeHeaderModuleLines( projectInfo, dependency, targetOutputDir, visitedModules, lines );
+            }
+        }
+        ++d;
+    }
+}
+
+/*--------------------------------------------------------------------------*/
+
+void
 WriteCMakeTargetsToDisk( const CProjectInfo& projectInfo              ,
                          const CORE::CString& projectName             ,
                          const CORE::CString& targetName              ,
@@ -1914,6 +2277,10 @@ WriteCMakeTargetsToDisk( const CProjectInfo& projectInfo              ,
     CORE::CString fileContent = GetCMakeListsFileHeader( addCompileDate );
     CORE::CString targetOutputDir = CORE::CombinePath( targetsOutputDir, projectName );
     
+    bool useModuleResolution = HasCMakeForeignModules( targetPlatforms, targetOutputDir );
+    CORE::CStringSet headerModuleLines;
+    TStringSet visitedModules;
+
     CORE::CStringMap platformSections;
     CProjectTargetInfoBundle::TProjectTargetInfoPtrMap::const_iterator p = targetPlatforms.begin();
     while ( p != targetPlatforms.end() )
@@ -1933,6 +2300,12 @@ WriteCMakeTargetsToDisk( const CProjectInfo& projectInfo              ,
         {
             const CModuleInfoEntryPtr& moduleInfoEntry = (*i);
 
+            if ( IsModuleBuiltForPlatform( moduleInfoEntry, targetPlatform ) && useModuleResolution )
+            {
+                cmakeLines.insert( GenerateCMakeAddModuleLine( projectInfo, moduleInfoEntry, targetOutputDir, false ) );
+                AddCMakeHeaderModuleLines( projectInfo, moduleInfoEntry, targetOutputDir, visitedModules, headerModuleLines );
+            }
+            else
             if ( IsModuleBuiltForPlatform( moduleInfoEntry, targetPlatform ) )
             {
                 CORE::CString pathToModuleDir = CORE::GetRelativePathToOtherPathRoot( targetOutputDir, moduleInfoEntry->GetAbsolutePathToModuleRootDir() );
@@ -1975,6 +2348,13 @@ WriteCMakeTargetsToDisk( const CProjectInfo& projectInfo              ,
         ++p;
     }
 
+    CORE::CStringSet::iterator h = headerModuleLines.begin();
+    while ( h != headerModuleLines.end() )
+    {
+        fileContent += (*h);
+        ++h;
+    }
+
     // Anything that applies to all platforms comes first before the platform specific sections and thus clutter
     CORE::CStringMap::iterator s = platformSections.find( KnownPlatforms::AllPlatforms );
     if ( s != platformSections.end() )
@@ -2011,6 +2391,10 @@ WriteCMakeTargetsToDisk( const CProjectInfo& projectInfo              ,
     if ( specificPlatformsAdded )
     {
         fileContent += "endif()\n";
+    }
+    if ( useModuleResolution )
+    {
+        fileContent += "\n# Takes each module from source or from a package, see GUCEF_DEPENDENCIES\nGUCEF_resolve_modules()\n";
     }
         
     if ( CORE::CreateDirs( targetOutputDir ) )
@@ -2791,7 +3175,7 @@ WriteCMakeModuleRootsToDisk( const CProjectInfo& projectInfo     ,
     {
         const CModuleInfoEntryPtr& moduleInfoEntry = (*m).second;
         TModuleType moduleType = GetCMakeModuleRootType( moduleInfoEntry );
-        if ( MODULETYPE_UNDEFINED != moduleType && !ShouldModuleBeIgnored( moduleInfoEntry, KnownPlatforms::AllPlatforms ) )
+        if ( MODULETYPE_UNDEFINED != moduleType && !moduleInfoEntry->IsProvidedByPackage() && !ShouldModuleBeIgnored( moduleInfoEntry, KnownPlatforms::AllPlatforms ) )
         {
             const CORE::CString& moduleName = moduleInfoEntry->GetConsensusName();
             CORE::CString rootDir = CORE::CombinePath( modulesOutputDir, moduleName );
@@ -2850,6 +3234,9 @@ CCMakeProjectGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
     bool treatTagsAsOptions = params.GetValueAlways( "TreatTagsAsOptions" ).AsBool( true, true );
     bool taggedOptionsEnabledDefault = params.GetValueAlways( "TaggedOptionsEnabledDefault" ).AsBool( true, true );
     bool splitTargets = params.GetValueAlways( "cmakegen:SplitTargets" ).AsBool( true, true );
+
+    LoadCMakeRootVariables( params );
+    LoadCMakeModuleDirOwners( projectInfo );
 
     // Write the gathered info to disk in CMakeList.txt format per module
 

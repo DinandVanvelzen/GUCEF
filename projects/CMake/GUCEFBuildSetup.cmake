@@ -176,6 +176,15 @@ else()
   message(STATUS "SIMD optimizations disabled")
 endif()
 
+# GCC 12.0 to 12.3 miscompile at -O2 and higher: when the SLP vectorizer turns adjacent double -> float -> double
+# conversions into vector conversions, a later pass folds the pair into a plain copy, so the value is not rounded to float
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
+     NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS "12" AND
+     CMAKE_CXX_COMPILER_VERSION VERSION_LESS "12.4" )
+  message(STATUS "Disabling SLP vectorization: g++ ${CMAKE_CXX_COMPILER_VERSION} drops float rounding in vectorized conversions")
+  add_compile_options(-fno-tree-slp-vectorize)
+endif()
+
 if (CMAKE_COMPILER_IS_GNUCXX)
   # Test for GCC visibility
   include(CheckCXXCompilerFlag)
@@ -241,11 +250,10 @@ endif ()
 
 # Customise what to build
 option(GUCEF_STATIC "Static build" FALSE)
-set(GUCEF_CONFIG_ALLOCATOR 2 CACHE STRING
-"Specify the memory allocator to use. Possible values:
+set(GUCEF_ALLOCATOR_TYPE 1 CACHE STRING
+"The memory allocator, see GUCEF_ALLOCATOR_TYPE in gucef_config.h. Possible values:
   1 - Standard allocator
-  2 - nedmalloc
-  3 - User-provided allocator"
+  2 - Platform diagnostic allocator"
 )
 option(GUCEF_CONFIG_MEMTRACK_DEBUG "Enable GUCEF's memory tracker in debug mode" FALSE)
 option(GUCEF_CONFIG_MEMTRACK_RELEASE "Enable GUCEF's memory tracker in release mode" FALSE)
@@ -256,3 +264,16 @@ option(GUCEF_CONFIG_MEMTRACK_RELEASE "Enable GUCEF's memory tracker in release m
 ###################################################################
 
 include(ConfigureBuild)
+
+# Where modules of other repositories come from, see GUCEF_resolve_modules() in GUCEFConfigTargets.cmake
+set(GUCEF_DEPENDENCIES "SOURCE" CACHE STRING "Where modules of other repositories come from: SOURCE or PACKAGES")
+set_property(CACHE GUCEF_DEPENDENCIES PROPERTY STRINGS SOURCE PACKAGES)
+set(GUCEF_SOURCE_MODULES "" CACHE STRING "With GUCEF_DEPENDENCIES=PACKAGES: modules to build from source anyway")
+set(GUCEF_PACKAGE_PREFIX "" CACHE STRING "The dirs the module packages are unpacked in")
+
+# A target build which also installs the packages of its libraries, for packaging them from the same build
+option(GUCEF_EXPORT_TARGET_PACKAGES "Install headers and CMake packages of all libraries of the target" OFF)
+if (GUCEF_EXPORT_TARGET_PACKAGES)
+  set(GUCEF_INSTALL_DEVELOPMENT_FILES ON)
+  cmake_language(EVAL CODE "cmake_language(DEFER DIRECTORY [[${CMAKE_SOURCE_DIR}]] CALL GUCEF_install_all_module_packages)")
+endif ()

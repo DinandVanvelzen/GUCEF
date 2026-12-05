@@ -33,6 +33,19 @@ elseif (UNIX)
   option(GUCEF_USE_CLANG "build with clang" OFF) # OFF is the default
 endif ()
 
+# Libraries carry the tag of the build settings that change their ABI (GUCEF_ABI_TAG, see ConfigureBuild.cmake). CMake
+# refuses to link libraries with different tags, so a library built here cannot be mixed with a package built differently.
+function(GUCEF_set_abi_tag TARGETNAME)
+  if (NOT GUCEF_ABI_TAG)
+    return()
+  endif ()
+  get_target_property(_type ${TARGETNAME} TYPE)
+  if (_type STREQUAL "STATIC_LIBRARY" OR _type STREQUAL "SHARED_LIBRARY" OR _type STREQUAL "MODULE_LIBRARY")
+    set_property(TARGET ${TARGETNAME} PROPERTY INTERFACE_GUCEF_ABI_TAG "${GUCEF_ABI_TAG}")
+    set_property(TARGET ${TARGETNAME} APPEND PROPERTY COMPATIBLE_INTERFACE_STRING GUCEF_ABI_TAG)
+  endif ()
+endfunction(GUCEF_set_abi_tag)
+
 # create vcproj.user file for Visual Studio to set debug working directory
 function(GUCEF_create_vcproj_userfile TARGETNAME)
   if (MSVC)
@@ -51,6 +64,7 @@ option(GUCEF_INSTALL_DEVELOPMENT_FILES "Install headers and CMake package config
 
 function(GUCEF_install_target TARGETNAME SUFFIX)
   if (GUCEF_INSTALL_DEVELOPMENT_FILES)
+    set_property(GLOBAL APPEND PROPERTY GUCEF_EXPORTABLE_TARGETS ${TARGETNAME})
     # A single rule which also adds the target to the export set of its package, see GUCEF_install_module_package()
     install(TARGETS ${TARGETNAME} EXPORT ${TARGETNAME}Targets
       RUNTIME DESTINATION "bin${SUFFIX}"
@@ -104,6 +118,7 @@ function(GUCEF_config_common TARGETNAME)
   endif(GUCEF_BUILD_PLATFORM_IPHONE)
 
   GUCEF_create_vcproj_userfile(${TARGETNAME})
+  GUCEF_set_abi_tag(${TARGETNAME})
 
   if (MSVC)
     add_definitions( "/D_CRT_SECURE_NO_WARNINGS /wd4251 /nologo" )
@@ -317,6 +332,9 @@ function(GUCEF_deploy_data_files TARGETNAME)
       )
     add_custom_target(${TARGETNAME}_DataFiles DEPENDS "${_stamp}")
     add_dependencies(${TARGETNAME} ${TARGETNAME}_DataFiles)
+    if (GUCEF_EXPORT_TARGET_PACKAGES)
+      install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data/" DESTINATION "share/gucef/data/${TARGETNAME}")
+    endif ()
   endif ()
 endfunction(GUCEF_deploy_data_files)
 
@@ -458,6 +476,9 @@ endfunction(GUCEF_module_usage)
 # module the targets come from the packages of its dependencies.
 function(GUCEF_module_uses TARGETNAME)
   cmake_parse_arguments(USES "" "" "HEADER_MODULES;INCLUDE_ONLY_MODULES" ${ARGN})
+  if (USES_HEADER_MODULES)
+    set_property(TARGET ${TARGETNAME} APPEND PROPERTY GUCEF_HEADER_MODULES ${USES_HEADER_MODULES})
+  endif ()
   foreach (MODULE ${USES_HEADER_MODULES})
     if (TARGET ${MODULE})
       target_link_libraries(${TARGETNAME} PUBLIC ${MODULE})
@@ -471,19 +492,81 @@ function(GUCEF_module_uses TARGETNAME)
 endfunction(GUCEF_module_uses)
 
 # Installs the CMake package of a module: the export set of its target and a <target>Config.cmake which first finds
-# the packages of the DEPENDENCIES. Used by the generated module roots together with GUCEF_INSTALL_DEVELOPMENT_FILES.
+# the packages of the DEPENDENCIES and HEADER_DEPENDENCIES. HEADER_DEPENDENCIES are modules whose headers dependents
+# need but which are no targets in this build: the config links their imported targets. Used by the generated module
+# roots and by GUCEF_install_all_module_packages(), both with GUCEF_INSTALL_DEVELOPMENT_FILES.
 function(GUCEF_install_module_package TARGETNAME)
-  cmake_parse_arguments(PACKAGE "" "" "DEPENDENCIES" ${ARGN})
+  cmake_parse_arguments(PACKAGE "" "" "DEPENDENCIES;HEADER_DEPENDENCIES" ${ARGN})
+  set_property(GLOBAL APPEND PROPERTY GUCEF_INSTALLED_PACKAGES ${TARGETNAME})
   set(CONFIG_CONTENT "include(CMakeFindDependencyMacro)\n")
-  foreach (DEPENDENCY ${PACKAGE_DEPENDENCIES})
+  foreach (DEPENDENCY ${PACKAGE_DEPENDENCIES} ${PACKAGE_HEADER_DEPENDENCIES})
     string(APPEND CONFIG_CONTENT "find_dependency(${DEPENDENCY} CONFIG)\n")
   endforeach ()
   string(APPEND CONFIG_CONTENT "include(\"\${CMAKE_CURRENT_LIST_DIR}/${TARGETNAME}Targets.cmake\")\n")
-  set(CONFIG_FILE "${CMAKE_CURRENT_BINARY_DIR}/${TARGETNAME}Config.cmake")
+  foreach (DEPENDENCY ${PACKAGE_HEADER_DEPENDENCIES})
+    string(APPEND CONFIG_CONTENT "set_property(TARGET ${TARGETNAME} APPEND PROPERTY INTERFACE_LINK_LIBRARIES ${DEPENDENCY})\n")
+  endforeach ()
+  set(CONFIG_FILE "${CMAKE_CURRENT_BINARY_DIR}/gucef_packages/${TARGETNAME}Config.cmake")
   file(WRITE "${CONFIG_FILE}" "${CONFIG_CONTENT}")
+  include(CMakePackageConfigHelpers)
+  set(VERSION_FILE "${CMAKE_CURRENT_BINARY_DIR}/gucef_packages/${TARGETNAME}ConfigVersion.cmake")
+  write_basic_package_version_file("${VERSION_FILE}" VERSION "${GUCEF_VERSION}" COMPATIBILITY SameMinorVersion)
   install(EXPORT ${TARGETNAME}Targets FILE ${TARGETNAME}Targets.cmake DESTINATION "lib/cmake/${TARGETNAME}")
-  install(FILES "${CONFIG_FILE}" DESTINATION "lib/cmake/${TARGETNAME}")
+  install(FILES "${CONFIG_FILE}" "${VERSION_FILE}" DESTINATION "lib/cmake/${TARGETNAME}")
+  # the settings the packages were built with go with the common headers
+  if (TARGETNAME STREQUAL "gucefHeaders" AND GUCEF_BUILDSETTINGS_HEADER)
+    install(FILES "${GUCEF_BUILDSETTINGS_HEADER}" DESTINATION "include/${TARGETNAME}")
+  endif ()
 endfunction(GUCEF_install_module_package)
+
+# Installs the CMake package of every library of a target build (GUCEF_EXPORT_TARGET_PACKAGES), so that the packages
+# come from the same build as the binaries. Runs once every target is known, at the end of the configuration.
+function(GUCEF_install_all_module_packages)
+  get_property(_targets GLOBAL PROPERTY GUCEF_EXPORTABLE_TARGETS)
+  get_property(_done GLOBAL PROPERTY GUCEF_INSTALLED_PACKAGES)
+  if (NOT _targets)
+    return()
+  endif ()
+  list(REMOVE_DUPLICATES _targets)
+  set(_libraries "")
+  foreach (_target ${_targets})
+    get_target_property(_type ${_target} TYPE)
+    if (NOT _type STREQUAL "EXECUTABLE")
+      list(APPEND _libraries ${_target})
+    endif ()
+  endforeach ()
+  foreach (_target ${_libraries})
+    list(FIND _done ${_target} _found)
+    if (NOT _found EQUAL -1)
+      continue()
+    endif ()
+    get_target_property(_linked ${_target} LINK_LIBRARIES)
+    get_target_property(_interface ${_target} INTERFACE_LINK_LIBRARIES)
+    set(_dependencies "")
+    foreach (_library ${_linked} ${_interface})
+      list(FIND _libraries "${_library}" _found)
+      if (NOT _found EQUAL -1 AND NOT _library STREQUAL _target)
+        list(APPEND _dependencies ${_library})
+      endif ()
+    endforeach ()
+    get_target_property(_headerModules ${_target} GUCEF_HEADER_MODULES)
+    if (NOT _headerModules)
+      set(_headerModules "")
+    endif ()
+    # every module has the common headers on its include path, see GUCEFBuildSetup.cmake
+    set(_headerDependencies "")
+    foreach (_module gucefHeaders ${_headerModules})
+      if (NOT TARGET ${_module})
+        list(APPEND _headerDependencies ${_module})
+      endif ()
+    endforeach ()
+    list(REMOVE_DUPLICATES _headerDependencies)
+    if (_dependencies)
+      list(REMOVE_DUPLICATES _dependencies)
+    endif ()
+    GUCEF_install_module_package(${_target} DEPENDENCIES ${_dependencies} HEADER_DEPENDENCIES ${_headerDependencies})
+  endforeach ()
+endfunction(GUCEF_install_all_module_packages)
 
 # Sets RESULT_VAR to TRUE when CMAKE_CXX_STANDARD asks for a C++ standard below MIN_CPP_STANDARD, else to FALSE.
 # Standards are given by their short name: 98, 03, 11, 14, 17, 20, 23 ... Without CMAKE_CXX_STANDARD the compiler
@@ -526,3 +609,197 @@ function(GUCEF_add_skipped_module TARGETNAME MIN_CPP_STANDARD)
   add_custom_target(${TARGETNAME})
   set_property(GLOBAL APPEND PROPERTY GUCEF_SKIPPED_MODULES ${TARGETNAME})
 endfunction(GUCEF_add_skipped_module)
+
+######################################################################
+# Modules from source or from packages
+#
+# The targets of a repository that builds on GUCEF add their modules with GUCEF_add_module() and then call
+# GUCEF_resolve_modules(). The cache variables below choose where each module of another repository comes from:
+#   GUCEF_DEPENDENCIES    SOURCE: every module is built from source. PACKAGES: modules are imported from their
+#                         packages (CMake config packages, found with GUCEF_PACKAGE_PREFIX or CMAKE_PREFIX_PATH)
+#   GUCEF_SOURCE_MODULES  with PACKAGES: modules to build from source anyway. Every module that depends on one of
+#                         them, directly or not, is built from source too, so that nothing compiled against other
+#                         headers is linked
+#   GUCEF_PACKAGE_PREFIX  the dirs the packages are unpacked in
+######################################################################
+
+# Include dirs of another module: those of its package when the module is imported from one, else the given source dirs
+function(GUCEF_dependency_include_directories MODULE)
+  get_property(_packaged GLOBAL PROPERTY GUCEF_PACKAGED_MODULES)
+  list(FIND _packaged "${MODULE}" _found)
+  if (NOT _found EQUAL -1)
+    include_directories($<TARGET_PROPERTY:${MODULE},INTERFACE_INCLUDE_DIRECTORIES>)
+    return()
+  endif ()
+  include_directories(${ARGN})
+endfunction(GUCEF_dependency_include_directories)
+
+# Declares a module of the target. LOCAL: a module of the repository of the target, always built from source.
+# HEADERS: a module of headers only. DEPENDS: the modules it needs for building.
+function(GUCEF_add_module MODULE MODULEDIR)
+  cmake_parse_arguments(ARG "LOCAL;HEADERS" "" "DEPENDS" ${ARGN})
+  set_property(GLOBAL APPEND PROPERTY GUCEF_DECLARED_MODULES ${MODULE})
+  set_property(GLOBAL PROPERTY GUCEF_MODULE_${MODULE}_DIR "${MODULEDIR}")
+  set_property(GLOBAL PROPERTY GUCEF_MODULE_${MODULE}_LOCAL ${ARG_LOCAL})
+  set_property(GLOBAL PROPERTY GUCEF_MODULE_${MODULE}_HEADERS ${ARG_HEADERS})
+  set_property(GLOBAL PROPERTY GUCEF_MODULE_${MODULE}_DEPENDS ${ARG_DEPENDS})
+endfunction(GUCEF_add_module)
+
+# Decides for every declared module whether it is built from source, into SOURCEVAR, or imported, into PACKAGEDVAR
+function(GUCEF_plan_modules SOURCEVAR PACKAGEDVAR)
+  get_property(_modules GLOBAL PROPERTY GUCEF_DECLARED_MODULES)
+  if (_modules)
+    list(REMOVE_DUPLICATES _modules)
+  endif ()
+  string(TOUPPER "${GUCEF_DEPENDENCIES}" _mode)
+  if (_mode STREQUAL "SOURCE")
+    set(${SOURCEVAR} ${_modules} PARENT_SCOPE)
+    set(${PACKAGEDVAR} "" PARENT_SCOPE)
+    return()
+  endif ()
+  if (NOT _mode STREQUAL "PACKAGES")
+    message(FATAL_ERROR "GUCEF_DEPENDENCIES is '${GUCEF_DEPENDENCIES}', it has to be SOURCE or PACKAGES")
+  endif ()
+
+  # the modules of other repositories that are built from source: those asked for and everything depending on them
+  set(_overridden "")
+  foreach (_module ${GUCEF_SOURCE_MODULES})
+    list(FIND _modules ${_module} _found)
+    if (_found EQUAL -1)
+      message(STATUS "GUCEF_SOURCE_MODULES: this target has no module ${_module}")
+    else ()
+      list(APPEND _overridden ${_module})
+    endif ()
+  endforeach ()
+  set(_changed TRUE)
+  while (_changed)
+    set(_changed FALSE)
+    foreach (_module ${_modules})
+      get_property(_local GLOBAL PROPERTY GUCEF_MODULE_${_module}_LOCAL)
+      list(FIND _overridden ${_module} _found)
+      if (_found EQUAL -1 AND NOT _local)
+        get_property(_depends GLOBAL PROPERTY GUCEF_MODULE_${_module}_DEPENDS)
+        foreach (_dependency ${_depends})
+          list(FIND _overridden ${_dependency} _found)
+          if (NOT _found EQUAL -1)
+            message(STATUS "GUCEF: ${_module} is built from source since it depends on ${_dependency}")
+            list(APPEND _overridden ${_module})
+            set(_changed TRUE)
+            break()
+          endif ()
+        endforeach ()
+      endif ()
+    endforeach ()
+  endwhile ()
+
+  set(_source "")
+  set(_packaged "")
+  foreach (_module ${_modules})
+    get_property(_local GLOBAL PROPERTY GUCEF_MODULE_${_module}_LOCAL)
+    list(FIND _overridden ${_module} _found)
+    if (_local OR NOT _found EQUAL -1)
+      list(APPEND _source ${_module})
+    else ()
+      list(APPEND _packaged ${_module})
+    endif ()
+  endforeach ()
+  set(${SOURCEVAR} ${_source} PARENT_SCOPE)
+  set(${PACKAGEDVAR} ${_packaged} PARENT_SCOPE)
+endfunction(GUCEF_plan_modules)
+
+# Imports the modules that come from packages and records them in the GUCEF_PACKAGED_MODULES property
+function(GUCEF_import_modules)
+  # packages hold optimized builds with their debug symbols, they serve Debug builds as well
+  set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG "Debug;RelWithDebInfo;Release")
+  set(CMAKE_MAP_IMPORTED_CONFIG_MINSIZEREL "MinSizeRel;RelWithDebInfo;Release")
+  set(CMAKE_MAP_IMPORTED_CONFIG_RELEASE "Release;RelWithDebInfo")
+  set(_searchArgs "")
+  if (GUCEF_PACKAGE_PREFIX)
+    list(INSERT CMAKE_PREFIX_PATH 0 ${GUCEF_PACKAGE_PREFIX})
+    set(_searchArgs PATHS ${GUCEF_PACKAGE_PREFIX} NO_DEFAULT_PATH)
+  endif ()
+
+  # the find_dependency() calls of packaged modules have to bind to the module which is built here
+  set(_redirects "${CMAKE_BINARY_DIR}/_gucef_redirects")
+  foreach (_module ${ARGV})
+    list(FIND GUCEF_PLAN_PACKAGED ${_module} _found)
+    if (_found EQUAL -1)
+      file(WRITE "${_redirects}/${_module}Config.cmake" "# ${_module} is built from source in this build\n")
+      set(${_module}_DIR "${_redirects}" CACHE PATH "Built from source" FORCE)
+    else ()
+      unset(${_module}_DIR CACHE)
+    endif ()
+  endforeach ()
+
+  set(_imported "")
+  foreach (_module ${GUCEF_PLAN_PACKAGED})
+    get_property(_headers GLOBAL PROPERTY GUCEF_MODULE_${_module}_HEADERS)
+    get_property(_dir GLOBAL PROPERTY GUCEF_MODULE_${_module}_DIR)
+    find_package(${_module} CONFIG QUIET ${_searchArgs})
+    if (TARGET ${_module})
+      list(APPEND _imported ${_module})
+      get_target_property(_tag ${_module} INTERFACE_GUCEF_ABI_TAG)
+      if (_tag AND GUCEF_ABI_TAG AND NOT _tag STREQUAL GUCEF_ABI_TAG)
+        message(FATAL_ERROR "The package of ${_module} was built with other settings than this build (ABI tag ${_tag}, "
+          "this build has ${GUCEF_ABI_TAG}: ${GUCEF_ABI_SETTINGS}). Use the same settings or GUCEF_DEPENDENCIES=SOURCE.")
+      endif ()
+      GUCEF_deploy_packaged_module(${_module})
+    elseif (NOT _headers OR NOT EXISTS "${_dir}")
+      # run it again to have CMake say why
+      find_package(${_module} CONFIG ${_searchArgs})
+      message(FATAL_ERROR "No usable package of ${_module}. Fetch the packages (see GUCEF_PACKAGE_PREFIX), "
+        "or add it to GUCEF_SOURCE_MODULES to build it from source.")
+    endif ()
+  endforeach ()
+  set_property(GLOBAL PROPERTY GUCEF_PACKAGED_MODULES ${_imported})
+endfunction(GUCEF_import_modules)
+
+# Puts what a module loads at runtime where a build from source has it: the binary in lib/ of the build dir, which is
+# where plugins are looked for, and the data files in data/<module>
+function(GUCEF_deploy_packaged_module MODULE)
+  get_target_property(_type ${MODULE} TYPE)
+  if (UNIX AND (_type STREQUAL "SHARED_LIBRARY" OR _type STREQUAL "MODULE_LIBRARY"))
+    get_target_property(_configurations ${MODULE} IMPORTED_CONFIGURATIONS)
+    if (_configurations)
+      list(GET _configurations 0 _configuration)
+      get_target_property(_location ${MODULE} IMPORTED_LOCATION_${_configuration})
+      if (_location AND EXISTS "${_location}")
+        get_filename_component(_fileName "${_location}" NAME)
+        # a versioned library is known by the name without the version too
+        string(REGEX REPLACE "(\\.so)\\..*$" "\\1" _plainName "${_fileName}")
+        file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+        file(CREATE_LINK "${_location}" "${CMAKE_BINARY_DIR}/lib/${_fileName}" SYMBOLIC)
+        if (NOT _plainName STREQUAL _fileName)
+          file(CREATE_LINK "${_location}" "${CMAKE_BINARY_DIR}/lib/${_plainName}" SYMBOLIC)
+        endif ()
+      endif ()
+    endif ()
+  endif ()
+  # the config package is in <prefix>/lib/cmake/<module>
+  if (${MODULE}_DIR)
+    set(_data "${${MODULE}_DIR}/../../../share/gucef/data/${MODULE}")
+    if (IS_DIRECTORY "${_data}")
+      file(COPY "${_data}" DESTINATION "${CMAKE_BINARY_DIR}/data")
+    endif ()
+  endif ()
+endfunction(GUCEF_deploy_packaged_module)
+
+# Takes every declared module from source or from its package. A macro so that the modules built from source are added
+# in the scope of the caller, as add_subdirectory() calls in the target would be.
+macro(GUCEF_resolve_modules)
+  GUCEF_plan_modules(GUCEF_PLAN_SOURCE GUCEF_PLAN_PACKAGED)
+  if (GUCEF_PLAN_PACKAGED)
+    GUCEF_import_modules(${GUCEF_PLAN_SOURCE} ${GUCEF_PLAN_PACKAGED})
+  endif ()
+  foreach (_gucef_module ${GUCEF_PLAN_SOURCE})
+    get_property(_gucef_headers GLOBAL PROPERTY GUCEF_MODULE_${_gucef_module}_HEADERS)
+    get_property(_gucef_dir GLOBAL PROPERTY GUCEF_MODULE_${_gucef_module}_DIR)
+    if (NOT _gucef_headers)
+      if (NOT EXISTS "${_gucef_dir}/CMakeLists.txt")
+        message(FATAL_ERROR "${_gucef_module} has to be built from source but there is no source at ${_gucef_dir}. "
+          "Set GUCEF_HOME to a GUCEF checkout.")
+      endif ()
+      add_subdirectory("${_gucef_dir}" "${CMAKE_BINARY_DIR}/${_gucef_module}")
+    endif ()
+  endforeach ()
+endmacro(GUCEF_resolve_modules)
