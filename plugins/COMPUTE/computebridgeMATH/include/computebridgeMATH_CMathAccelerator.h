@@ -73,7 +73,7 @@ namespace COMPUTEBRIDGEMATH {
 class CMathBridgeGlobal;
 
 /**
- *  The device side of the ACCELERATOR providers (COMPUTE design 5.4): the best device that is not the CPU, a
+ *  The device side of the ACCELERATOR providers: the best device that is not the CPU, a
  *  CComputeHostBatch over it and the kernels created on it. The providers take a reference to the state per call, so a
  *  device that is replaced or lost while a call runs stays alive until the call ends.
  *

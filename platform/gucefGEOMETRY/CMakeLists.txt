@@ -16,6 +16,7 @@ set( HEADER_FILES
   include/gucefGEOMETRY_AxisAlignedBoxQueries.h
   include/gucefGEOMETRY_BatchFunctions.h
   include/gucefGEOMETRY_BoundingVolumeFitting.h
+  include/gucefGEOMETRY_CDebugDrawList.h
   include/gucefGEOMETRY_CGeometryGlobal.h
   include/gucefGEOMETRY_CModule.h
   include/gucefGEOMETRY_CQuickHull3DCore.h
@@ -60,6 +61,7 @@ set( HEADER_FILES
   include/gucefGEOMETRY_CTLine3D.h
   include/gucefGEOMETRY_CTLooseTree.h
   include/gucefGEOMETRY_CTMeshBvh.h
+  include/gucefGEOMETRY_CTMeshGeodesicDistance.h
   include/gucefGEOMETRY_CTMotion3D.h
   include/gucefGEOMETRY_CTOctree.h
   include/gucefGEOMETRY_CTOrientedBox3D.h
@@ -86,9 +88,11 @@ set( HEADER_FILES
   include/gucefGEOMETRY_CTSpatialHash.h
   include/gucefGEOMETRY_CTSpatialItemStore.h
   include/gucefGEOMETRY_CTSphere.h
+  include/gucefGEOMETRY_CTTransformGizmo.h
   include/gucefGEOMETRY_CTTriangle2D.h
   include/gucefGEOMETRY_CTTriangle3D.h
   include/gucefGEOMETRY_CTTriangleMesh.h
+  include/gucefGEOMETRY_CTTubeCentreLineFitter.h
   include/gucefGEOMETRY_CTUniformGrid2D.h
   include/gucefGEOMETRY_CTUniformGrid3D.h
   include/gucefGEOMETRY_CapsuleQueries.h
@@ -135,6 +139,7 @@ set( SOURCE_FILES
   src/gucefGEOMETRY.cpp
   src/gucefGEOMETRY_AudioGeometryInstantiations.cpp
   src/gucefGEOMETRY_BatchKernels.cpp
+  src/gucefGEOMETRY_CDebugDrawList.cpp
   src/gucefGEOMETRY_CGeometryGlobal.cpp
   src/gucefGEOMETRY_CModule.cpp
   src/gucefGEOMETRY_CTConstrainedDelaunay2D.cpp
@@ -148,6 +153,7 @@ set( SOURCE_FILES
   src/gucefGEOMETRY_IntegerRangeInstantiations.cpp
   src/gucefGEOMETRY_PolygonTriangulation.cpp
   src/gucefGEOMETRY_QueryInstantiations.cpp
+  src/gucefGEOMETRY_RiggingInstantiations.cpp
   src/gucefGEOMETRY_Shapes2DInstantiations.cpp
   src/gucefGEOMETRY_Shapes3DInstantiations.cpp
   src/gucefGEOMETRY_SpatialTreeInstantiations.cpp
@@ -196,7 +202,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCORE/include/osx )
+  include_directories( ../gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

@@ -149,7 +149,7 @@ class CTPredicateEvaluator;
 //-------------------------------------------------------------------------*/
 
 /**
- *  Exact geometric predicates (section 7.10 of the design): the exact sign (-1, 0, +1) of the classic determinants,
+ *  Exact geometric predicates: the exact sign (-1, 0, +1) of the classic determinants,
  *  whatever the rounding of the kind.
  *
  *  - Orient2D( a, b, c ): +1 when a, b, c run counter-clockwise, -1 clockwise, 0 collinear.

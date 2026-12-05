@@ -26,6 +26,7 @@ LOCAL_SRC_FILES := \
   src/TestContainment.cpp \
   src/TestConvexDecomposition.cpp \
   src/TestConvexHull.cpp \
+  src/TestDebugDrawList.cpp \
   src/TestDelaunay.cpp \
   src/TestDynamicAabbTree.cpp \
   src/TestEpa.cpp \
@@ -48,6 +49,7 @@ LOCAL_SRC_FILES := \
   src/TestIntegerRanges.cpp \
   src/TestKdTree.cpp \
   src/TestMeshBvh.cpp \
+  src/TestMeshGeodesicDistance.cpp \
   src/TestOverlaps.cpp \
   src/TestPlaneBoundedVolume.cpp \
   src/TestPointInPolygon.cpp \
@@ -67,8 +69,10 @@ LOCAL_SRC_FILES := \
   src/TestSpatialStructures.cpp \
   src/TestSweeps.cpp \
   src/TestTimeOfImpact.cpp \
+  src/TestTransformGizmo.cpp \
   src/TestTriangleMesh.cpp \
   src/TestTriangulation.cpp \
+  src/TestTubeCentreLineFitter.cpp \
   src/TestVolumeShapes.cpp \
   src/gucefGEOMETRY_TestApp.cpp
 

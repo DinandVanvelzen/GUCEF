@@ -93,7 +93,7 @@ ReferenceSqrtQ16( Int64 raw )
 
 /*-------------------------------------------------------------------------*/
 
-/** Accuracy limits in raw units per format, section 3.6.5 (Int32 storage: Q16.16 column; Int64 storage: Q32.32 column) */
+/** Accuracy limits in raw units per format (Int32 storage: Q16.16; Int64 storage: Q32.32) */
 struct SAccuracyTargets
 {
     Float64 sinCos;
@@ -216,7 +216,7 @@ AccuracyWithinTargets( const SAccuracyTargets& targets, Float64 exp2Max, UInt64 
 
 /*-------------------------------------------------------------------------*/
 
-/** Exact special values that the design pins */
+/** Exact special values */
 template < typename TStorage, UInt32 F >
 static bool
 SpecialValuesHold( void )
@@ -286,7 +286,7 @@ GetConstantRaws( Int64* raws )
 
 /*-------------------------------------------------------------------------*/
 
-/** CBigInteger reference of the square root of 3.6.4: s = ISqrt( raw * 2^F ), plus one when v - s^2 > s */
+/** CBigInteger reference of the square root: s = ISqrt( raw * 2^F ), plus one when v - s^2 > s */
 template < typename TStorage, UInt32 F >
 static bool
 SqrtMatchesBigInteger( TStorage raw )
@@ -515,7 +515,7 @@ PerformFixedPointFunctionsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "FixedPointFunctions: accuracy against Float64 over 2^16 seeded inputs per function within the targets of 3.6.5" )
+    GUCEF_TESTFW_TESTCASE( "FixedPointFunctions: accuracy against Float64 over 2^16 seeded inputs per function within the accuracy limits" )
     try
     {
         SAccuracyTargets narrow = { 2, 3, 4 };      // Q16.16

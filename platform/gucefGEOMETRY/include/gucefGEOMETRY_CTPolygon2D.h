@@ -79,7 +79,7 @@ namespace GEOMETRY {
 
 /**
  *  One closed ring of points in 2D (the XY plane of its space); the last point connects to the first, the closing
- *  point is not repeated (section 7.2). Counter-clockwise rings have a positive signed area.
+ *  point is not repeated. Counter-clockwise rings have a positive signed area.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: the points are a public GUCEF::vector (a ring has no invariant); the polygon owns its storage, so

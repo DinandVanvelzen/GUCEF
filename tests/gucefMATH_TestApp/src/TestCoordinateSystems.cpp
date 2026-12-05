@@ -148,7 +148,7 @@ PerformCoordinateSystemsTests( void )
     GUCEF_TESTFW_TESTCASE( "CoordinateSystems: presets, derived handedness, validity, axis vectors" )
     try
     {
-        // acceptance 12: handedness of every preset
+        // handedness of every preset
         ASSERT_TRUE( MATH::HANDEDNESS_RIGHT == CCoordinateSystem::GucefDefault().GetHandedness() );
         ASSERT_TRUE( MATH::HANDEDNESS_LEFT == CCoordinateSystem::Unity().GetHandedness() );
         ASSERT_TRUE( MATH::HANDEDNESS_LEFT == CCoordinateSystem::Unreal().GetHandedness() );
@@ -205,7 +205,6 @@ PerformCoordinateSystemsTests( void )
     GUCEF_TESTFW_TESTCASE( "CoordinateSystems: conversions to Unity, Unreal and Blender" )
     try
     {
-        // acceptance 12
         const CCoordinateSystem gucef = CCoordinateSystem::GucefDefault();
         TFloat64Matrix3D toUnity = gucef.GetConversionMatrixTo< Float64 >( CCoordinateSystem::Unity() );
         ASSERT_TRUE( TFloat64Vector3D( 0, 0, 1 ) == toUnity * TFloat64Vector3D( 0, 0, -1 ) && gucef.ConversionFlipsWinding( CCoordinateSystem::Unity() ) );
@@ -258,7 +257,7 @@ PerformCoordinateSystemsTests( void )
     GUCEF_TESTFW_TESTCASE( "CoordinateSystems: conversions compose and invert" )
     try
     {
-        // acceptance 12: A -> B -> C equals A -> C, A -> B -> A is the identity, for every pair and triple of axis sets
+        // A -> B -> C equals A -> C, A -> B -> A is the identity, for every pair and triple of axis sets
         CCoordinateSystem systems[ 49 ];
         UInt32 count = 0;
         for ( UInt32 r=0; r<6; ++r )

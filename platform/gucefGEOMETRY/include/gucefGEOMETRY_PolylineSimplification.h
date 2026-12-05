@@ -91,7 +91,7 @@ PolylineSimplificationSquaredDistance( const TPoint& point, const TPoint& a, con
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Douglas-Peucker on 'count' points, iterative with an explicit stack (section 7.9 of the design): the first and the
+ *  Douglas-Peucker on 'count' points, iterative with an explicit stack: the first and the
  *  last point are kept; the point furthest from the segment between two kept neighbours (the lowest index on ties)
  *  is kept when its distance is more than 'epsilon', and the two parts are simplified in turn. 'kept' receives the
  *  indices of the kept points in increasing order. Every removed point is within 'epsilon' of the simplified polyline

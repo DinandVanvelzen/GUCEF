@@ -20,7 +20,7 @@
  *  This translation unit compiles its test functions WITH floating point contraction and FMA (function attributes and
  *  pragmas below, no build-file flags), the situation of an application built with -ffp-contract=fast -mfma. The
  *  precision-sensitive functions of gucefMATH must still give the results of the module, which is compiled without
- *  contraction (section 5.10 of the design). A probe in the same functions shows that contraction really happens here,
+ *  contraction. A probe in the same functions shows that contraction really happens here,
  *  otherwise the test is skipped. With GUCEF_MATH_INLINE_ALL the functions are inlined into this code and follow its
  *  flags: the test then only reports the differences.
  */

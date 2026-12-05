@@ -18,8 +18,7 @@
 
 /*
  *  The exported instantiations of the relative transform tree, its snapshots, the linked objects and their pair
- *  queries (sections 5.10, 7.3 and 7.4 of the design; the TFixed32_32 tree and snapshots by amendment A-1 of section
- *  11.2), compiled here without floating-point contraction.
+ *  queries (including the TFixed32_32 tree and snapshots), compiled here without floating-point contraction.
  */
 
 /*-------------------------------------------------------------------------//

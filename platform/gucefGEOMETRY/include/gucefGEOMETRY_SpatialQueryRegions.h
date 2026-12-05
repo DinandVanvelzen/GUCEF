@@ -56,7 +56,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /*
- *  The query regions of the spatial structures (section 7.8.4 of the design). A region answers two questions through
+ *  The query regions of the spatial structures. A region answers two questions through
  *  the same arithmetic, so a structure and a brute force scan agree exactly:
  *      Accepts( lo, hi ): does the item with these closed bounds belong to the result?
  *      OverlapsNode( lo, hi, mask ): can anything inside a node or cell with these bounds be accepted? True never

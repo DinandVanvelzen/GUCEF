@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_TRANSFORMFUNCTIONS_H
 
 /*
- *  Helpers of the Transformed / TryTransformed members of the shapes (section 7.2 of the design): questions about the
+ *  Helpers of the Transformed / TryTransformed members of the shapes: questions about the
  *  linear part of a CTMatrix4D. Header-only templates, used inside the exported members, so they are compiled in the
  *  module for the predefined kinds.
  */

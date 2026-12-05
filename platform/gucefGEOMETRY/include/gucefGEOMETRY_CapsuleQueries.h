@@ -20,9 +20,9 @@
 #define GUCEF_GEOMETRY_CAPSULEQUERIES_H
 
 /*
- *  The capsule cells of the query matrix (section 7.5.1 of the design): capsule against capsule, analytic through the
- *  nearest points of the two core segments. The cells of a capsule with a box are the GJK cells of the convex query
- *  package; those with a segment, triangle and sphere are in the headers of those shapes. See
+ *  The capsule cells of the query matrix: capsule against capsule, analytic through the
+ *  nearest points of the two core segments. The cells of a capsule with a box are the GJK cells of
+ *  gucefGEOMETRY_ConvexQueries.h; those with a segment, triangle and sphere are in the headers of those shapes. See
  *  gucefGEOMETRY_PointQueries.h for the conventions of the facade.
  *
  *  A capsule with a negative radius has no points: it intersects nothing.
@@ -88,7 +88,7 @@ Intersects( const CTCapsule< T >& a, const CTCapsule< T >& b ) GUCEF_GEOMETRY_RE
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_CAPSULEQUERIES_KIND( prefix, kind ) \
     prefix bool ClosestPoints< kind >( const CTCapsule< kind >&, const CTCapsule< kind >&, MATH::CTPoint3D< kind >&, MATH::CTPoint3D< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT; \

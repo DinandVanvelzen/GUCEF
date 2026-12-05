@@ -66,7 +66,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Scene queries over linked objects (section 7.7 of the design): ray casts, sweeps and overlaps against the objects
+ *  Scene queries over linked objects: ray casts, sweeps and overlaps against the objects
  *  registered with AddObject, whatever spaces they live in.
  *
  *  Structure
@@ -136,7 +136,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTRayCaster : public CTGeoObjectStructure< 
     /** True when the object is registered */
     bool IsRegistered( const TObject& object ) const;
 
-    /** Refits the moved objects (section 7.4.3); owner thread */
+    /** Refits the moved objects; owner thread */
     void Update( void );
 
     /** The number of objects moved since the last Update */

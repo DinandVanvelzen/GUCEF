@@ -134,7 +134,6 @@ PerformProjectionsTests( void )
     GUCEF_TESTFW_TESTCASE( "Projections: near and far planes map to the depth range of each convention" )
     try
     {
-        // acceptance 11
         const Float64 n = 0.5;
         const Float64 f = 200.0;
         const TFloat64Radian fov( 1.2 );
@@ -224,7 +223,7 @@ PerformProjectionsTests( void )
     GUCEF_TESTFW_TESTCASE( "Projections: LookAt view matrices for both handedness conventions" )
     try
     {
-        // acceptance 11: LookAt( ( 0, 0, 5 ), origin, Up ) maps the origin to ( 0, 0, -5 )
+        // LookAt( ( 0, 0, 5 ), origin, Up ) maps the origin to ( 0, 0, -5 )
         TFloat64Matrix4D view = TFloat64Matrix4D::LookAt( TFloat64Point3D( 0, 0, 5 ), TFloat64Point3D::Origin(), TFloat64Vector3D::Up(), MATH::HANDEDNESS_RIGHT );
         ASSERT_TRUE( TFloat64Point3D( 0, 0, -5 ) == view * TFloat64Point3D::Origin() );
         ASSERT_TRUE( view * TFloat64Point3D( 0, 0, 5 ) == TFloat64Point3D::Origin() );

@@ -55,7 +55,7 @@ template < typename T > class CTVector2D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Polar coordinates in the plane (section 4.7.1 of the design): a radius and an angle counter-clockwise from +X.
+ *  Polar coordinates in the plane: a radius and an angle counter-clockwise from +X.
  *
  *  - Kind: T is a floating point kind (the conversions need a square root and the inverse tangent).
  *  - Layout: the radius followed by the angle, public, no padding, no virtual functions: 2 * sizeof( T ).
@@ -233,8 +233,8 @@ typedef CTPolarCoordinates< Float64 > TFloat64PolarCoordinates;
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here
- *  (section 5.10 of the design), member by member. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE in
+ *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here,
+ *  member by member. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE in
  *  headers, GUCEF_MATH_INSTANTIATE_TEMPLATE in the module source) and the kind (a name without commas).
  */
 

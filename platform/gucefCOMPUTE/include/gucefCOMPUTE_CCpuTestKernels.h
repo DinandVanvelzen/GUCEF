@@ -48,8 +48,8 @@ namespace COMPUTE {
 class CComputeKernelRegistry;
 
 /**
- *  Built-in test kernels for the CPU backend, registered only by test applications (and later the backend conformance
- *  suites, which compare GPU artefacts of the same ids with them). The object owns the factories of the kernels and
+ *  Built-in test kernels for the CPU backend, registered only by test applications; GPU
+ *  artefacts of the same ids can be compared with them. The object owns the factories of the kernels and
  *  is the owner of their registration; its destructor unregisters them.
  *
  *   - FillKernelId "COMPUTE.Fill.U32": out[ i ] = base + i * step. Slot 0 write, constants { header, base, step }.

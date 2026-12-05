@@ -66,7 +66,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The 3D helpers in one place (section 7.9 of the design): convex hull, closest points and the triangle and segment
+ *  The 3D helpers in one place: convex hull, closest points and the triangle and segment
  *  helpers, as static entry points over the shapes and queries. The hull uses a temporary CTQuickHull3D (repeated work
  *  should keep one). Kinds: those of the underlying functions (the hull Float32 and Float64; the closest-point helpers
  *  the kinds of the shapes). The closest-point and triangle helpers are realtime-safe where their shapes are; the hull

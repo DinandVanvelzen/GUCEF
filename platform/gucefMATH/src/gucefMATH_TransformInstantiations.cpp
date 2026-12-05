@@ -18,7 +18,7 @@
 
 /*
  *  The exported instantiations of the precision-sensitive members of CTTransform2D and CTTransform3D for the
- *  predefined kinds, including the mixed-precision CTTransform3D< Float32, Float64 > (section 5.10 of the design),
+ *  predefined kinds, including the mixed-precision CTTransform3D< Float32, Float64 >,
  *  compiled here without floating-point contraction.
  */
 

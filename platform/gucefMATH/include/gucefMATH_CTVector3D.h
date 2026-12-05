@@ -105,8 +105,8 @@ class GUCEF_MATH_TEMPLATE_PUBLIC CTVector3D
     }
 
     /**
-     *  Converts from another kind component-wise with CTNumericConverter, rounding half to even and saturating
-     *  (section 3.4 of the design). NaN or infinity into a kind without them gives 0 and asserts in debug builds.
+     *  Converts from another kind component-wise with CTNumericConverter, rounding half to even and saturating.
+     *  NaN or infinity into a kind without them gives 0 and asserts in debug builds.
      */
     template < typename U >
     explicit CTVector3D( const CTVector3D< U >& other )
@@ -779,8 +779,8 @@ CTVector3D< T >::SignedAngle( const CTVector3D& from, const CTVector3D& to, cons
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here
- *  (section 5.10 of the design), member by member: a whole-class instantiation would also instantiate the members
+ *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here,
+ *  member by member: a whole-class instantiation would also instantiate the members
  *  that a kind does not support, whose static assertions must stay compile errors in user code. The groups:
  *  ALL_KINDS for every kind, DIVISION for kinds with division, SQRT for kinds with a square root,
  *  TRANSCENDENTAL for kinds with transcendental functions. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE

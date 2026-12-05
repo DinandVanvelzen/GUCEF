@@ -56,7 +56,7 @@ namespace COMPUTEBRIDGEMATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The transfer cost model of COMPUTE design section 5.6: from which batch size a provider beats the best provider
+ *  The transfer cost model: from which batch size a provider beats the best provider
  *  below it, per kernel. The cost of a call is  fixed latency + bytes moved / bus bandwidth + items / throughput,
  *  with the bus term zero for memory the device shares with the CPU (unified memory, the CPU backend).
  *

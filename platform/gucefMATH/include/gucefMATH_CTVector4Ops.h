@@ -118,7 +118,7 @@ class CTVector4Normalization< T, 1 >
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The operations of CTVector4D that SIMD backends may specialise (section 5.3 of the design), as static functions over
+ *  The operations of CTVector4D that SIMD backends may specialise, as static functions over
  *  the public data. This primary template is the scalar implementation for every kind and backend, and it defines the
  *  canonical evaluation order that every specialisation must reproduce bit for bit:
  *  - Add, Subtract, Negate, Multiply, Min, Max: per component (the component kernels: integers wrap);

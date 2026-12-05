@@ -88,7 +88,7 @@ struct SContactPoint
 //-------------------------------------------------------------------------*/
 
 /**
- *  A single-shot contact manifold between two convex shapes A and B (sections 7.5 and 7.6.4 of the design): the
+ *  A single-shot contact manifold between two convex shapes A and B: the
  *  contact normal and up to MaxPoints contact points. Persistent manifolds (matching over time, cached impulses) are
  *  not part of gucefGEOMETRY.
  *

@@ -66,12 +66,12 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A node of a relative transform tree (section 7.3 of the design): a coordinate space placed relative to the space of
+ *  A node of a relative transform tree: a coordinate space placed relative to the space of
  *  its parent, like a scene graph node. Children follow their parent automatically: world( node ) = world( parent ) *
  *  local( node ), with local = Translation * Rotation * Scale, composed as 4x4 affine matrices so that the shear of a
  *  non-uniform scale under a rotated parent is represented exactly.
  *
- *  Ownership and lifetime (7.3.2)
+ *  Ownership and lifetime
  *  - The tree does not own its nodes: SetParent links, it never transfers ownership. A node is not copyable.
  *  - Destroying a node detaches it from its parent and makes each child a root that keeps its world placement (its
  *    local transform becomes its former world transform; exact unless that world matrix has shear, see
@@ -82,7 +82,7 @@ namespace GEOMETRY {
  *  - The cycle check of SetParent walks the ancestors of the new parent (O(depth)); a node without children is
  *    attached in O(1).
  *
- *  Caching (7.3.3)
+ *  Caching
  *  - World and inverse world matrices are computed lazily and cached, top-down along the chain of invalid ancestors
  *    without recursion (any depth, any stack size). Reading a valid world matrix is a flag test.
  *  - The inverse world matrix is composed from the exact inverses of the local TRS transforms (S^-1 R^T T^-1) along
@@ -121,11 +121,11 @@ namespace GEOMETRY {
  *  - ToSpacePrecise / GetTransformToPrecise compose local transforms along the paths to the lowest common ancestor and
  *    never form world coordinates; below the ancestor the translations of the two branches are subtracted first, so two
  *    siblings far from the origin are related with the precision of their offset. Different trees use world space.
- *  - Fixed point (TFixed32_32, amendment A-1 of section 11.2): every cache and conversion is bit-exact on every
+ *  - Fixed point (TFixed32_32): every cache and conversion is bit-exact on every
  *    platform. RebaseOrigin then shifts world positions by exactly -offset and keeps GetTransformToPrecise between any
  *    two non-root nodes bit-identical.
  *
- *  Threading (7.3.7): the tree is mutated and read on one owner thread; the const getters write the caches, so they
+ *  Threading: the tree is mutated and read on one owner thread; the const getters write the caches, so they
  *  are owner-thread only as well. Other threads read snapshots (CaptureSnapshot, CTGeoSpaceSnapshotSet) published
  *  through MT::CTSlotDataExchange, never the nodes. Debug builds record the thread of the first use of each node and
  *  assert on use from another thread (ClearOwnerThread hands a node over after a synchronising join).
@@ -133,7 +133,7 @@ namespace GEOMETRY {
  *  - Kinds: needs a square root and transcendentals; Float32, Float64 and TFixed32_32 are exported instantiations.
  *  - No nested TValue: the value-shape facade templates (Distance( a, b ) and others) are kept out of overload
  *    resolution for nodes and linked objects. The kind is TKind.
- *  - Not realtime-safe (section 2.4 rule 5): no member allocates or locks, but tree operations run on the owner thread.
+ *  - Not realtime-safe: no member allocates or locks, but tree operations run on the owner thread.
  */
 template < typename T >
 class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTGeoSpace
@@ -400,7 +400,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTGeoSpace
 
     /**
      *  Subtracts 'offset' (in the root's coordinates) from the local positions of the root's direct children only;
-     *  every deeper node follows (section 7.3.5). With an identity root every world position moves by -offset. The
+     *  every deeper node follows. With an identity root every world position moves by -offset. The
      *  caches of the subtrees are invalidated (bounded by the number of live nodes).
      */
     static void RebaseOrigin( CTGeoSpace& root, const TVector& offset );
@@ -571,7 +571,7 @@ CTGeoSpace< T >::CheckOwnerThread( void ) const
     const GUCEF::TThreadId current = MT::GetCurrentThreadID();
     if ( 0 == m_ownerThread )
         m_ownerThread = current;
-    /* a node is used by one owner thread (section 7.3.7): other threads read published snapshots */
+    /* a node is used by one owner thread: other threads read published snapshots */
     GUCEF_GEOMETRY_ASSERT( m_ownerThread == current );
     #endif
 }

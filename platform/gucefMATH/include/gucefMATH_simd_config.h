@@ -21,7 +21,7 @@
 
 /*
  *      Selection of the SIMD backend of the value types and of the instruction sets that the batch kernels may be
- *      compiled for (section 5.2 of the design). This header contains no intrinsics.
+ *      compiled for. This header contains no intrinsics.
  *
  *      GUCEF_MATH_SIMD, when the build defines it, is the cap: NONE, SSE2, AVX2, NEON or WASM128, given as the name
  *      (-DGUCEF_MATH_SIMD=NONE) or as the numeric value of the GUCEF_MATH_SIMD_<name> constant below. Requesting a level
@@ -41,11 +41,11 @@
  *      - GUCEF_MATH_SIMD_BATCH_ALLOW_AVX2 and _ALLOW_F16C: 1 on x86 compilers that can compile single functions for
  *        those instruction sets (the target attribute of GCC and Clang, or Microsoft Visual C++), unless the cap is
  *        below AVX2; such kernels are selected at run time from the CPU features;
- *      - GUCEF_MATH_SIMD_BATCH_ALLOW_FMA: 0 unless the build defines it as 1 (section 5.5: fused kernels are not
+ *      - GUCEF_MATH_SIMD_BATCH_ALLOW_FMA: 0 unless the build defines it as 1 (fused kernels are not
  *        bit-identical with the scalar kernels and are never selected for deterministic calls);
  *      - GUCEF_MATH_BATCH_MAX_TIER_LEVEL: the build cap of the batch dispatcher (0 SCALAR, 1 SIMD, 2 MULTICORE,
  *        3 ACCELERATOR) from GUCEF_MATH_BATCH_MAX_TIER, given as the name (-DGUCEF_MATH_BATCH_MAX_TIER=SIMD) or the
- *        number; ACCELERATOR by default. Shared with gucefCOMPUTE (its section 5.5).
+ *        number; ACCELERATOR by default. Shared with gucefCOMPUTE.
  */
 
 /*-------------------------------------------------------------------------//

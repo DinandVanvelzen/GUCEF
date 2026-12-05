@@ -419,7 +419,7 @@ PerformCurvesTests( void )
                 ASSERT_TRUE( spline.Evaluate( t ).IsFinite() && spline.GetDerivative( t ).IsFinite() );
             }
         }
-        // the chordal case of the review: knots beyond 8 in Float32
+        // chordal parametrisation: knots beyond 8 in Float32
         CTCatmullRomSpline< TFloat32Point2D > chordal( CATMULLROM_CHORDAL );
         chordal.AddPoint( TFloat32Point2D( 0.0f, 0.0f ) ); chordal.AddPoint( TFloat32Point2D( 1e4f, 0.0f ) ); chordal.AddPoint( TFloat32Point2D( 1e4f, 0.0f ) ); chordal.AddPoint( TFloat32Point2D( 2e4f, 0.0f ) );
         ASSERT_TRUE( chordal.Evaluate( 5000.0f ).IsFinite() && chordal.Evaluate( 15000.0f ).IsFinite() );

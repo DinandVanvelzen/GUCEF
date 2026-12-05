@@ -80,7 +80,7 @@ template < typename T > class CTAxisAlignedBox3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A triangle in 3D given by three points (section 7.2). The front side is where the vertices run counter-clockwise;
+ *  A triangle in 3D given by three points. The front side is where the vertices run counter-clockwise;
  *  the normal is ( b - a ) x ( c - a ) normalised.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.

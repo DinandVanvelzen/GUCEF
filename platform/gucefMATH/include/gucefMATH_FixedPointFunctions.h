@@ -38,7 +38,7 @@
  *  The format constant of a fixed point type is derived from the literal by one rounding shift (ties away from zero);
  *  for Q16.16 and Q32.32 every derived constant equals the correctly rounded value of the exact constant.
  *
- *  Algorithms (section 3.6 of the gucefMATH design):
+ *  Algorithms:
  *  - Sqrt: restoring digit-by-digit integer square root of raw * 2^F, then rounded to nearest: correctly rounded.
  *  - Sin, Cos: exact range reduction to 64 fractional bits of a turn with a 128 bit constant 1/(2 pi), quadrant from
  *    the top two bits, Taylor series of sin in Horner form up to degree 11 (Int32 storage) or 15 (Int64 storage).

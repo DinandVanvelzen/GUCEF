@@ -91,7 +91,7 @@ NearPoint( const CTPoint3D< T >& p, const P3& expected, Float64 tolerance )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 1: the hand case of the design */
+/** Hand computed case: a child follows its parent */
 template < typename T >
 static bool
 HandCaseChildFollows( void )
@@ -110,7 +110,7 @@ HandCaseChildFollows( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 1: three-level chains with non-uniform scales and mirrors equal the explicit matrix products */
+/** Three-level chains with non-uniform scales and mirrors equal the explicit matrix products */
 template < typename T >
 static bool
 ThreeLevelChains( UInt64 seed, UInt32 count, Float64 tolerance )
@@ -140,7 +140,7 @@ ThreeLevelChains( UInt64 seed, UInt32 count, Float64 tolerance )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 1: moving the root moves every descendant by the same world delta */
+/** Moving the root moves every descendant by the same world delta */
 template < typename T >
 static bool
 MovingTheRootMovesDescendants( UInt64 seed, UInt32 count, Float64 tolerance )
@@ -176,7 +176,7 @@ MovingTheRootMovesDescendants( UInt64 seed, UInt32 count, Float64 tolerance )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 2: SetParent( p, true ) keeps world matrices of seeded hierarchies without shear */
+/** SetParent( p, true ) keeps world matrices of seeded hierarchies without shear */
 template < typename T >
 static bool
 ReparentKeepsWorld( UInt64 seed, UInt32 count, Float64 tolerance )
@@ -224,7 +224,7 @@ ReparentKeepsWorld( UInt64 seed, UInt32 count, Float64 tolerance )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 2: SetParent( p, false ) keeps the local transform; cycles are refused */
+/** SetParent( p, false ) keeps the local transform; cycles are refused */
 static bool
 ReparentKeepsLocalAndRefusesCycles( void )
 {
@@ -248,7 +248,7 @@ ReparentKeepsLocalAndRefusesCycles( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 2: destroying a parent leaves its children as roots at their former world placement */
+/** Destroying a parent leaves its children as roots at their former world placement */
 template < typename T >
 static bool
 DestroyingParentKeepsChildrenWorld( UInt64 seed, UInt32 count, Float64 tolerance )
@@ -288,7 +288,7 @@ DestroyingParentKeepsChildrenWorld( UInt64 seed, UInt32 count, Float64 tolerance
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 2: destroying a child removes it from its parent; the order of the others stays */
+/** Destroying a child removes it from its parent; the order of the others stays */
 static bool
 DestroyingChildDetaches( void )
 {
@@ -334,7 +334,7 @@ HierarchyQueries( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 3: updated values after a change, no recomputation without a change, eager equals lazy */
+/** Updated values after a change, no recomputation without a change, eager equals lazy */
 static bool
 CachingAndRecomputeCounter( UInt64 seed )
 {
@@ -753,7 +753,7 @@ RotatedAfter( const Q4& q, const M4& world )
 }
 
 /**
- *  Fixed point (amendment A-1) tolerates the rounding of its products: under chains of rotated, uniformly scaled
+ *  Fixed point tolerates the rounding of its products: under chains of rotated, uniformly scaled
  *  parents every node is a similarity, GetWorldTransform and SetParent( keepWorld ) are exact (both ways), Rotate( WORLD )
  *  and LookAt are solved; under a rotated parent with a non-uniform scale a rotated child is reported (not a
  *  similarity, GetWorldTransform false, 'approximated' from SetParent) and a WORLD rotation that needs shear is

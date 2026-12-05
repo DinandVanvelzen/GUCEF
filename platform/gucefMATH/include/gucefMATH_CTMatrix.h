@@ -119,7 +119,7 @@ class CTMathRuntimeDot< CTFixedPoint< TStorage, F >, MATHCOMPONENTKIND_FIXED >
 
 /**
  *  The precision-sensitive kernels of the general matrices (CTMatrix, CTDynamicMatrix, CTDynamicVector and the
- *  decompositions), defined out of the class so that for the predefined kinds the module's copy runs (section 5.10).
+ *  decompositions), defined out of the class so that for the predefined kinds the module's copy runs.
  *  Storage is column-major. Realtime-safe.
  */
 template < typename T >
@@ -524,8 +524,8 @@ class GUCEF_MATH_TEMPLATE_PUBLIC CTMatrix
 
 /*
  *  The shape of a general matrix is a template parameter, so its products cannot be instantiated in advance; they all go
- *  through CTMatrixKernels< T >, whose two members are instantiated for the predefined kinds (section 5.10 of the
- *  design). The fractions instantiate in their user's code (they are exact in either mode).
+ *  through CTMatrixKernels< T >, whose two members are instantiated for the predefined kinds.
+ *  The fractions instantiate in their user's code (they are exact in either mode).
  */
 
 #define GUCEF_MATH_CTMATRIXKERNELS_MEMBERS( prefix, kind ) \

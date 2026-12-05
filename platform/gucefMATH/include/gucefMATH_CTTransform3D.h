@@ -56,7 +56,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Translation, rotation and scale (TRS) of an object in 3D (section 4.5.5 of the design): a point p of the object maps
+ *  Translation, rotation and scale (TRS) of an object in 3D: a point p of the object maps
  *  to position + rotation( scale * p ).
  *
  *  - Kinds: T (rotation and scale) and TPosition (position, default T) need a square root and transcendentals.
@@ -393,7 +393,7 @@ CTTransform3D< T, TPosition >::HasUniformScale( const T& tolerance ) const GUCEF
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds (section 5.10 of the design; see gucefMATH_CTVector3D.h).
+ *  The precision-sensitive members of the predefined kinds (see gucefMATH_CTVector3D.h).
  *  The list macro takes the kind of rotation and scale and the kind of the position (names without commas).
  */
 

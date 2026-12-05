@@ -24,8 +24,8 @@
  *  so that every value type behaves the same:
  *  - CTMathComponentKernels: the arithmetic rules per family of kinds (wrapping integers, exact wide fixed point
  *    accumulation, overflow-free float lengths), with ComponentAdd / Subtract / Multiply / Negate for single values;
- *  - ComponentsToString / ComponentsFromString: the text form "(c0, c1, ...)" of section 9.1 of the design;
- *  - SerializeComponents / DeserializeComponents: one DataNode attribute per component (section 9.2): float kinds as
+ *  - ComponentsToString / ComponentsFromString: the text form "(c0, c1, ...)";
+ *  - SerializeComponents / DeserializeComponents: one DataNode attribute per component: float kinds as
  *    Float32 / Float64 variants, integers as integer variants, fixed point and fractions as exact text.
  *  The kernels are realtime-safe; the text and DataNode functions allocate and are not.
  */

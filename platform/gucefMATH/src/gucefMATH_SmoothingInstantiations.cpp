@@ -17,8 +17,8 @@
  */
 
 /*
- *  The exported instantiations of the smoothing functions and the integrator functions for the predefined value types
- *  (section 5.10 of the design), compiled here without floating-point contraction.
+ *  The exported instantiations of the smoothing functions and the integrator functions for the predefined value types,
+ *  compiled here without floating-point contraction.
  */
 
 /*-------------------------------------------------------------------------//

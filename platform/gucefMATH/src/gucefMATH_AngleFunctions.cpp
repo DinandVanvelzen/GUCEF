@@ -17,7 +17,7 @@
  */
 
 /*
- *  Exported Float32 and Float64 instantiations of the precision-sensitive angle functions (section 5.10)
+ *  Exported Float32 and Float64 instantiations of the precision-sensitive angle functions
  */
 
 /*-------------------------------------------------------------------------//

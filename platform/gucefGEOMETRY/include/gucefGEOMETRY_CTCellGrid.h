@@ -63,7 +63,7 @@ namespace GEOMETRY {
 /**
  *  The cell lists behind CTUniformGrid2D, CTUniformGrid3D (Hashed false: a dense array of cells over a bounded area) and
  *  CTSpatialHash (Hashed true: unbounded, the cells in an open addressing table keyed by the hash of the cell
- *  coordinates), section 7.8.4 of the design. An item is entered in every cell its bounds touch; a cell holds its
+ *  coordinates). An item is entered in every cell its bounds touch; a cell holds its
  *  items as a list in a pooled entry array. Cell i of an axis covers [ origin + i * size, origin + ( i + 1 ) * size ).
  *
  *  - Dense grid: an item or query outside the area is clamped into the border cells, so every item can be stored and

@@ -17,7 +17,7 @@
  */
 
 /*
- *  The exported instantiations of the constrained Delaunay triangulation for the predefined kinds (section 5.10 of the design),
+ *  The exported instantiations of the constrained Delaunay triangulation for the predefined kinds,
  *  compiled here without floating-point contraction.
  */
 

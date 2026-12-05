@@ -65,7 +65,7 @@ enum ERayCastFlags
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The result of a ray cast (section 7.5.3 of the design). Valid only when the cast returned true.
+ *  The result of a ray cast. Valid only when the cast returned true.
  *  - distance: along the ray direction (the direction is a unit vector, so this is a length);
  *  - point: the hit position, origin + direction * distance;
  *  - normal: the unit surface normal at the hit, facing against the ray for planes and triangles (two-sided);

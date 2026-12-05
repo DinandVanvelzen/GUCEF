@@ -331,7 +331,7 @@ DegenerateEpaCases( const CTVector3D< T >& offset, Float64 tolerance )
 
 /*-------------------------------------------------------------------------*/
 
-/** The realtime-safe calls of this package on prepared shapes */
+/** The realtime-safe convex query calls on prepared shapes */
 template < typename T >
 static void
 CallConvexRealtimeQueries( UInt32& accumulator )

@@ -74,7 +74,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A line segment in 3D given by its two end points (section 7.2).
+ *  A line segment in 3D given by its two end points.
  *
  *  - Kind: floats (Float32, Float64 are exported); the measuring members need a square root.
  *  - Layout: start and end points, 6 * sizeof( T ), no virtual functions.

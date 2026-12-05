@@ -67,7 +67,7 @@ template < typename T > class CTSphericalCoordinates;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  An orthonormal frame in 3D with a right, an up and a forward axis (section 4.7.2 of the design): the frame of a
+ *  An orthonormal frame in 3D with a right, an up and a forward axis: the frame of a
  *  listener, a camera or an emitter. It converts world vectors into the frame coordinates ( x right, y up, z forward )
  *  that CTSphericalCoordinates and the panners of gucefAUDIO use, and answers the azimuth and elevation of a source.
  *
@@ -454,8 +454,8 @@ typedef CTOrthonormalFrame3D< Float64 > TFloat64OrthonormalFrame3D;
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here
- *  (section 5.10 of the design), member by member. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE in
+ *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here,
+ *  member by member. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE in
  *  headers, GUCEF_MATH_INSTANTIATE_TEMPLATE in the module source) and the kind (a name without commas).
  */
 

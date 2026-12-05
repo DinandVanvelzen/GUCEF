@@ -60,7 +60,7 @@ class GUCEF_COMPUTE_PUBLIC_CPP CComputeDeviceCapabilities
 
     CComputeDeviceCapabilities( void );
 
-    /** The limits that kernels which must run on every backend stay within (section 2.7 of the design), no features */
+    /** The limits that kernels which must run on every backend stay within, no features */
     static CComputeDeviceCapabilities PortableLimits( void );
 
     /** True when every feature in the mask is supported; true for an empty mask */

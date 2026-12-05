@@ -51,7 +51,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The loose tree behind CTOctree (Dim 3) and CTQuadtree (Dim 2), section 7.8.4 of the design. The cells halve per
+ *  The loose tree behind CTOctree (Dim 3) and CTQuadtree (Dim 2). The cells halve per
  *  level from a root cube that covers the world; each node also has a loose box, its cell widened by the loose factor k
  *  (2 by default: the loose box has k times the half size of the cell), and an item is stored in the deepest node on the
  *  path of its centre whose loose box contains the item's bounds, so an item never has to be split or stored twice:

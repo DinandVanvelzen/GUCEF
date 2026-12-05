@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_ORIENTEDBOXQUERIES_H
 
 /*
- *  The oriented box cells of the query matrix (sections 7.5.1 and 7.5.5 of the design): box against box (separating
+ *  The oriented box cells of the query matrix: box against box (separating
  *  axis test with 15 axes) and the containment of shapes in an oriented box. The cells with a segment, triangle, sphere
  *  and axis aligned box are in the headers of those shapes. See gucefGEOMETRY_PointQueries.h for the conventions of
  *  the facade, and gucefGEOMETRY_AxisAlignedBoxQueries.h for the margin of the separating axis test.
@@ -174,7 +174,7 @@ Contains( const CTOrientedBox3D< T >& box, const CTSegment3D< T >& inner ) GUCEF
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_ORIENTEDBOXQUERIES_KIND( prefix, kind ) \
     prefix bool Intersects< kind >( const CTOrientedBox3D< kind >&, const CTOrientedBox3D< kind >&, const CTGeometryTolerance< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT; \

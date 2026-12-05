@@ -81,10 +81,10 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /*
- *      Batch functions (section 4.12 of the design): one operation over arrays, run by the best provider of the batch
+ *      Batch functions: one operation over arrays, run by the best provider of the batch
  *      dispatch table of CMathGlobal (scalar, SIMD, and the multi-core and accelerator tiers that bridge plugins add).
  *      Every function gives the result of its value-type operation per element, bit for bit on the SCALAR and SIMD
- *      tiers (section 5.5), takes any count (0 does nothing), pointers with the alignment of Float32, and works in place
+ *      tiers, takes any count (0 does nothing), pointers with the alignment of Float32, and works in place
  *      (out equal to in); partial overlap is not permitted.
  *
  *      'flags' is a bit set of EMathBatchFlags. Callers on a realtime thread pass MATHBATCH_REALTIME: the call then only

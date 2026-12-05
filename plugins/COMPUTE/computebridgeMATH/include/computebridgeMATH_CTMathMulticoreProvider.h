@@ -64,7 +64,7 @@ namespace COMPUTEBRIDGEMATH {
  *  The MULTICORE provider of a kernel (gucefMATH batch dispatch table, tier MULTICORE): cuts the argument struct of
  *  the call into chunks of 'grain' items by adjusting pointers and count, and runs the chunks through the CPU job
  *  system of gucefCOMPUTE (CCpuParallelFor::Run) directly over the host pointers: nothing is copied. The calling
- *  thread takes part in the work (the synchronous form of data-parallel work, COMPUTE design 4.3), so the call
+ *  thread takes part in the work (the synchronous form of data-parallel work), so the call
  *  returns with the complete result.
  *
  *  Every chunk is a nested MATH batch call to the tiers below MULTICORE with MATHBATCH_DETERMINISTIC: the best bit-exact

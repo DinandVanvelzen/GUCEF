@@ -83,7 +83,7 @@ struct SSatBoxesResult
 //-------------------------------------------------------------------------*/
 
 /**
- *  Box-box separating axis test and single-shot contact manifold (sections 7.5.1 and 7.6.4 of the design).
+ *  Box-box separating axis test and single-shot contact manifold.
  *
  *  - Axes: the 3 + 3 face normals and the 9 edge cross products (Gottschalk); an edge pair whose cross product is
  *    shorter than the angular tolerance (parallel edges) is skipped: its face axes decide.

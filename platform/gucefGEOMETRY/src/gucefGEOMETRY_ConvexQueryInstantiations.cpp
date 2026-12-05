@@ -17,9 +17,9 @@
  */
 
 /*
- *  The exported instantiations of GJK, EPA, the box SAT manifold, the convex hull, the G/E query cells, the sweeps,
- *  time of impact and the bounding-volume fitting for the predefined kinds (section 5.10 of the design; TFixed32_32 by
- *  amendment A-3 of section 11.2), compiled here without floating-point contraction.
+ *  The exported instantiations of GJK, EPA, the box SAT manifold, the convex hull, the GJK/EPA query cells, the sweeps,
+ *  time of impact and the bounding-volume fitting for the predefined kinds (TFixed32_32
+ *  included), compiled here without floating-point contraction.
  */
 
 /*-------------------------------------------------------------------------//

@@ -53,9 +53,9 @@ namespace GUCEF {
 namespace GEOMETRY {
 
 /**
- *  A bounded dense grid of cell lists over a box (section 7.8.4 of the design): items with CTAxisAlignedBox3D bounds,
+ *  A bounded dense grid of cell lists over a box: items with CTAxisAlignedBox3D bounds,
  *  inserted into every cell they touch; see CTCellGrid for the cell rules, the exactness of the queries against a scan of
- *  all items, the visitor forms and the ray query (7.8.6). Items outside the area are clamped into its border cells.
+ *  all items, the visitor forms and the ray query. Items outside the area are clamped into its border cells.
  *
  *  - Kinds: Float32 and Float64. Items with bounds that are not finite or inverted, or that touch more than
  *    MaxCellsPerItem cells, are refused (InvalidHandle). One owner thread.

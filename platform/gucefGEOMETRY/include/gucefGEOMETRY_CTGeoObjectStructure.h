@@ -50,7 +50,7 @@ template < typename T > class CTGeoObjectBase;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The intrusive link from linked objects to the spatial structures that hold them (section 7.4.3 of the design): a
+ *  The intrusive link from linked objects to the spatial structures that hold them: a
  *  dynamic AABB tree, a ray caster or a physics broadphase derives from this class and registers itself with each
  *  object it holds (CTGeoObjectBase::RegisterStructure). It is not a GUCEF event: the calls are direct, on the owner
  *  thread of the tree, and allocation-free once registered.

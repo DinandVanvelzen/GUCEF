@@ -170,7 +170,7 @@ PerformScalarFunctionsTests( void )
         ASSERT_TRUE( -1 == Sign( -9 ) && 0.0 == Sign( 0.0 ) && 1.0f == Sign( 3.0f ) && TFixed32( -1 ) == Sign( TFixed32( -0.5 ) ) );
         ASSERT_TRUE( 9 == Square( -3 ) && -27.0 == Cube( -3.0 ) && TFraction64( 1, 8 ) == Cube( TFraction64( 1, 2 ) ) );
         ASSERT_TRUE( 3.0 == Sqrt( 9.0 ) && 1.5f == Sqrt( 2.25f ) && TFixed32( 3 ) == Sqrt( TFixed32( 9 ) ) && 0.5 == InverseSqrt( 4.0 ) );
-        // the distance low-pass of the spatial audio design: 20 kHz to 1500 Hz on a logarithmic scale
+        // a distance low-pass: 20 kHz to 1500 Hz on a logarithmic scale
         ASSERT_TRUE( fabs( LogLerp( 20000.0, 1500.0, 0.5 ) - 5477.2256 ) <= 1e-3 );
         ASSERT_TRUE( fabs( LogLerp( 20000.0f, 1500.0f, 0.5f ) - 5477.2256f ) <= 1e-2f );
         ASSERT_TRUE( 20000.0 == LogLerp( 20000.0, 1500.0, 0.0 ) || fabs( LogLerp( 20000.0, 1500.0, 0.0 ) - 20000.0 ) < 1e-9 );

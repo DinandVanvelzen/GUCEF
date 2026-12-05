@@ -97,7 +97,7 @@ typedef CTMatrix4D< TMathBigFraction > TBigFractionMatrix4D;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* The members of the fraction kinds instantiated in the module (see the class headers and section 5.10 of the design) */
+/* The members of the fraction kinds instantiated in the module (see the class headers) */
 #ifdef GUCEF_MATH_EXTERN_TEMPLATES_ENABLED
 GUCEF_MATH_CTVECTOR2D_FRACTION_KINDS( GUCEF_MATH_EXTERN_TEMPLATE )
 GUCEF_MATH_CTVECTOR3D_FRACTION_KINDS( GUCEF_MATH_EXTERN_TEMPLATE )

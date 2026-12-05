@@ -20,15 +20,15 @@
 #define GUCEF_GEOMETRY_GEOOBJECTQUERIES_H
 
 /*
- *  Queries between linked objects (section 7.4.4 of the design): the facade functions Distance, ClosestPoints (world
+ *  Queries between linked objects: the facade functions Distance, ClosestPoints (world
  *  coordinates), Intersects, ComputeContact and Contains on CTGeoObjectBase references, whatever spaces the objects
- *  live in. Point and ray queries need nothing here: the objects have the uniform world members (section 2.1), so
+ *  live in. Point and ray queries need nothing here: the objects have the uniform world members, so
  *  Distance( point, object ), Intersects( ray, object ), RayCast( ray, object, ... ) work through the value facade.
  *
  *  How a pair is answered, in this order:
  *  1. Analytic: when one object's world matrix is a similarity and the other's shape has an image in that object's
  *     space under the relative transform (CTShapeTraits::TryImage: always for triangles, for similarities for spheres,
- *     capsules, cylinders and cones, while the axes stay orthogonal for boxes), the value query of section 7.5 runs in
+ *     capsules, cylinders and cones, while the axes stay orthogonal for boxes), the value query runs in
  *     that space and the results are mapped to world. The pair dispatch table CTGeoPairDispatch, indexed by the two
  *     shape types, holds these per-pair functions: a constant-initialised array of function pointers (template
  *     instantiations; no RTTI, no dynamic initialisation).
@@ -60,7 +60,7 @@
  *  same test decides IsGeoPairQueryOffered); other outers are not offered.
  *  The dispatch uses CTGeoObjectBase::GetDispatchShapeType (the library tag), never a user's GetShapeType.
  *
- *  Float32 and Float64 are exported instantiations. Owner-thread only (section 7.3.7); allocation-free except for the
+ *  Float32 and Float64 are exported instantiations. Owner-thread only; allocation-free except for the
  *  first query that builds the triangle cache of a non-convex polygon.
  */
 
@@ -268,7 +268,7 @@ class CTGeoPairCellFunctions< T, A, B, true > : public CTGeoObjectImagePair< typ
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The pair dispatch table of section 7.4.4: one cell per ordered pair of shape types (TGeoShapeType), constant
+ *  The pair dispatch table: one cell per ordered pair of shape types (TGeoShapeType), constant
  *  initialised with the addresses of the cell functions. Cells of pairs without an analytic path share the functions
  *  of CTGeoPairNoImage.
  */
@@ -460,7 +460,7 @@ void
 CTGeoObjectQueries< T >::NotOffered( TGeoPairPath& path )
 {
     /*
-     *  a pair without an algorithm (section 7.4.4 item 4): a defined result, not an assertion (false, Distance the
+     *  a pair without an algorithm: a defined result, not an assertion (false, Distance the
      *  largest finite number of the kind, an empty manifold, the path GEOPAIRPATH_NOT_OFFERED), so that callers that
      *  iterate mixed object sets need no pre-check; IsGeoPairQueryOffered tells beforehand and always agrees
      */

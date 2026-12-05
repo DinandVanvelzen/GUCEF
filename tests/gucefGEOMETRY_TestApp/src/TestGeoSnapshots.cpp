@@ -182,8 +182,8 @@ struct SSnapshotStress
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 8: the owner moves a node and publishes its snapshot after every move; a reader thread at about
- *  1 kHz never sees a torn snapshot (run under TSan in the w6b_tsan build)
+ *  The owner moves a node and publishes its snapshot after every move; a reader thread at about
+ *  1 kHz never sees a torn snapshot
  */
 static bool
 PublishToReaderThread( UInt32 durationMs )
@@ -218,7 +218,7 @@ PublishToReaderThread( UInt32 durationMs )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 8: a listener node attached to a camera node: rotating the camera's parent 180 degrees about +Y
+ *  A listener node attached to a camera node: rotating the camera's parent 180 degrees about +Y
  *  flips the snapshot's forward from -Z to +Z (GUCEF default axes)
  */
 template < typename T >

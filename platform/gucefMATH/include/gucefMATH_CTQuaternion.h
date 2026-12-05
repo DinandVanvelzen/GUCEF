@@ -75,13 +75,13 @@ class CCoordinateSystem;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A rotation quaternion (section 4.5.3 of the design).
+ *  A rotation quaternion.
  *
  *  - Kind: T needs a square root and transcendental functions (floats and fixed point); the class does not compile for
  *    other kinds.
  *  - Layout: the public components x, y, z, w in this storage order (as glTF, DirectXMath, Unity, Unreal, Jolt and
  *    Eigen), no padding: size 4 * sizeof( T ), alignment that of T.
- *  - Conventions (section 4.1): Hamilton (i j = k), active rotation v' = q v q*; there is no four-scalar constructor,
+ *  - Conventions: Hamilton (i j = k), active rotation v' = q v q*; there is no four-scalar constructor,
  *    build with FromXYZW or FromWXYZ. q = qB * qA applies qA first, and ToRotationMatrix3D( qB * qA ) equals
  *    ToRotationMatrix3D( qB ) * ToRotationMatrix3D( qA ). q and -q are the same rotation.
  *  - Arithmetic through CTQuaternionOps (canonical order; fixed point rounds once per dot product).
@@ -900,7 +900,7 @@ CTQuaternion< T >::RotateTowards( const CTQuaternion& from, const CTQuaternion& 
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds, member by member (section 5.10 of the design; see
+ *  The precision-sensitive members of the predefined kinds, member by member (see
  *  gucefMATH_CTVector3D.h for the scheme). Quaternions exist only for the kinds with a square root and
  *  transcendentals, so there is one group.
  */

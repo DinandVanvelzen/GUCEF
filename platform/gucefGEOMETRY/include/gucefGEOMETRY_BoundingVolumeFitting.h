@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_BOUNDINGVOLUMEFITTING_H
 
 /*
- *  Bounding-volume fitting (section 7.6.6 of the design):
+ *  Bounding-volume fitting:
  *
  *  - FitMinimumSphereSquared / FitMinimumSphere: the smallest enclosing sphere of a point set by Welzl's algorithm in
  *    the move-to-front form (recursion depth at most 4, no deep recursion). The points are first put in a canonical

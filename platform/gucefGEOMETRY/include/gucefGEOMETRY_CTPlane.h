@@ -84,8 +84,8 @@ template < typename T > class CTLine3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  An infinite plane in 3D: a unit normal n and a signed offset d such that n . p = d for the points p of the plane
- *  (section 7.2). The front side is the side the normal points to; the signed distance of a point is positive there.
+ *  An infinite plane in 3D: a unit normal n and a signed offset d such that n . p = d for the points p of the plane.
+ *  The front side is the side the normal points to; the signed distance of a point is positive there.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: normal and offset, 4 * sizeof( T ), no virtual functions. The default plane is y = 0 with the normal +Y.
@@ -161,7 +161,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTPlane
     /** The orthogonal projection of the point onto the plane */
     TPoint Project( const TPoint& point ) const GUCEF_GEOMETRY_REALTIME_CONTEXT;
 
-    /** The mirror image of the point in the plane (an image source, section 7.11) */
+    /** The mirror image of the point in the plane (an image source) */
     TPoint Mirror( const TPoint& point ) const GUCEF_GEOMETRY_REALTIME_CONTEXT;
 
     /** The reflection of a vector at the plane (the plane through the origin with this normal) */

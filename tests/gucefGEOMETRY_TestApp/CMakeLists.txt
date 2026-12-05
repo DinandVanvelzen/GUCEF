@@ -18,6 +18,7 @@ set( HEADER_FILES
   include/TestConvexDecomposition.h
   include/TestConvexHull.h
   include/TestConvexReference.h
+  include/TestDebugDrawList.h
   include/TestDelaunay.h
   include/TestDynamicAabbTree.h
   include/TestEpa.h
@@ -42,6 +43,7 @@ set( HEADER_FILES
   include/TestIntegerRanges.h
   include/TestKdTree.h
   include/TestMeshBvh.h
+  include/TestMeshGeodesicDistance.h
   include/TestMeshReference.h
   include/TestOverlaps.h
   include/TestPlaneBoundedVolume.h
@@ -65,8 +67,11 @@ set( HEADER_FILES
   include/TestSpatialStructures.h
   include/TestSweeps.h
   include/TestTimeOfImpact.h
+  include/TestTransformGizmo.h
   include/TestTriangleMesh.h
   include/TestTriangulation.h
+  include/TestTubeCentreLineFitter.h
+  include/TestTubeMeshes.h
   include/TestVolumeShapes.h
 )
 
@@ -76,6 +81,7 @@ set( SOURCE_FILES
   src/TestContainment.cpp
   src/TestConvexDecomposition.cpp
   src/TestConvexHull.cpp
+  src/TestDebugDrawList.cpp
   src/TestDelaunay.cpp
   src/TestDynamicAabbTree.cpp
   src/TestEpa.cpp
@@ -98,6 +104,7 @@ set( SOURCE_FILES
   src/TestIntegerRanges.cpp
   src/TestKdTree.cpp
   src/TestMeshBvh.cpp
+  src/TestMeshGeodesicDistance.cpp
   src/TestOverlaps.cpp
   src/TestPlaneBoundedVolume.cpp
   src/TestPointInPolygon.cpp
@@ -117,8 +124,10 @@ set( SOURCE_FILES
   src/TestSpatialStructures.cpp
   src/TestSweeps.cpp
   src/TestTimeOfImpact.cpp
+  src/TestTransformGizmo.cpp
   src/TestTriangleMesh.cpp
   src/TestTriangulation.cpp
+  src/TestTubeCentreLineFitter.cpp
   src/TestVolumeShapes.cpp
   src/gucefGEOMETRY_TestApp.cpp
 )
@@ -167,7 +176,7 @@ if ( LINUX64 )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCORE/include/osx )
+  include_directories( ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )

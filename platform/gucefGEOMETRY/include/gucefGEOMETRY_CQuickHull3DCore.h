@@ -65,7 +65,7 @@ typedef enum EQuickHullStatus TQuickHullStatus;
 //-------------------------------------------------------------------------*/
 
 /**
- *  The Float64 engine of CTQuickHull3D (section 7.9 of the design): quickhull of Barber, Dobkin and Huhdanpaa with the
+ *  The Float64 engine of CTQuickHull3D: quickhull of Barber, Dobkin and Huhdanpaa with the
  *  half edge structure and the facet merging of John E. Lloyd's implementation. Points live in the vertex array,
  *  faces and half edges in pooled arrays addressed by index (no pointers), the conflict (outside) sets in two doubly
  *  linked lists threaded through the vertex array. A face is merged with a neighbour when the neighbour's centroid is

@@ -62,7 +62,7 @@ template < typename T > class CTMeshBvh;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  An indexed triangle mesh (section 7.8.1 of the design): vertex positions and three vertex indices per triangle,
+ *  An indexed triangle mesh: vertex positions and three vertex indices per triangle,
  *  counter-clockwise seen from the front (the face normal is ( b - a ) x ( c - a )).
  *
  *  - Public data: 'vertices' and 'indices'. The mesh is valid (IsValid) when the index count is a multiple of three

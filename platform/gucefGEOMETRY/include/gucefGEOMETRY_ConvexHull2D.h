@@ -88,8 +88,8 @@ class CTConvexHull2DLess
 //-------------------------------------------------------------------------*/
 
 /**
- *  The convex hull of a point set by Andrew's monotone chain with the exact orientation predicate (section 7.9 of the
- *  design). 'hull' receives the indices of the hull points counter-clockwise, starting at the lowest point by x and
+ *  The convex hull of a point set by Andrew's monotone chain with the exact orientation predicate.
+ *  'hull' receives the indices of the hull points counter-clockwise, starting at the lowest point by x and
  *  then y. Duplicate points count once (the one with the lowest index). Collinear points on the edges are left out, or
  *  kept in the order along the edge with 'keepCollinear'. A set of one distinct point gives one index, a set whose points
  *  are all collinear gives its two end points (all points in order with 'keepCollinear'). Points that are not finite are

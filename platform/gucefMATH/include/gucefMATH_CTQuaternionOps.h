@@ -46,7 +46,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The operations of CTQuaternion that SIMD backends may specialise (section 5.3 of the design), as static functions
+ *  The operations of CTQuaternion that SIMD backends may specialise, as static functions
  *  over the components in storage order x, y, z, w. This primary template is the scalar implementation for every kind
  *  and backend and defines the canonical evaluation order that every specialisation must reproduce bit for bit:
  *  - Multiply (Hamilton product a b, b applied first): each component is one 4 term dot product in the order of

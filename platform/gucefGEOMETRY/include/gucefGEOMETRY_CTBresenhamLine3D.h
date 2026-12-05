@@ -51,7 +51,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The integer line iterator of Bresenham in 3D (section 7.8.6 of the design): the cells from 'from' to 'to', both
+ *  The integer line iterator of Bresenham in 3D: the cells from 'from' to 'to', both
  *  included, one per step of the major axis (the longest of the three coordinate differences dm). Each axis has an
  *  error term that starts at dm / 2; per cell it is reduced by the axis difference and, when it goes below zero, dm is
  *  added and the axis takes its step. In two dimensions (one axis difference 0) this is the line of CTBresenhamLine2D

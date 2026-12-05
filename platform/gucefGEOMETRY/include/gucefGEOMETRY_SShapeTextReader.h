@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_SSHAPETEXTREADER_H
 
 /*
- *  The text and DataNode helpers shared by the shape classes (sections 9.1 and 9.2 of the design).
+ *  The text and DataNode helpers shared by the shape classes.
  *
  *  Text: every shape writes "Name(field value, field value, ...)" where a value is a point, vector or direction
  *  "(x, y, z)", a number, or a nested shape; SShapeTextReader parses that form. Reading is locale independent, accepts

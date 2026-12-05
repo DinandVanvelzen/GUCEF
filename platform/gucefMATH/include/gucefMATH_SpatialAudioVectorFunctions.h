@@ -20,7 +20,7 @@
 #define GUCEF_MATH_SPATIALAUDIOVECTORFUNCTIONS_H
 
 /*
- *  The spatial audio functions that take positions and velocities (section 4.7.3 of the design): the vector form of the
+ *  The spatial audio functions that take positions and velocities: the vector form of the
  *  Doppler ratio. It lives in its own header so that the scalar functions of gucefMATH_SpatialAudioFunctions.h do not pull
  *  in the vector types. T is a floating point kind; the function is realtime-safe.
  */
@@ -87,7 +87,7 @@ DopplerRatio( const CTPoint3D< T >& listenerPosition, const CTVector3D< T >& lis
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefMATH_SphericalInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefMATH_SphericalInstantiations.cpp) are used */
 
 #define GUCEF_MATH_SPATIALAUDIOVECTORFUNCTIONS_KIND( prefix, kind ) \
     prefix kind DopplerRatio< kind >( const CTPoint3D< kind >&, const CTVector3D< kind >&, const CTPoint3D< kind >&, const CTVector3D< kind >&, const kind&, const kind&, const kind&, const kind& ) GUCEF_MATH_REALTIME_CONTEXT;

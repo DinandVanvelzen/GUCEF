@@ -71,7 +71,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A heightfield (section 7.2 of the design): a regular grid of heights over the XZ plane, the height along +Y (the up
+ *  A heightfield: a regular grid of heights over the XZ plane, the height along +Y (the up
  *  axis of the default convention). 'width' columns (x) and 'depth' rows (z) of vertices, row major: the height of
  *  vertex ( i, j ) is heights[ j * width + i ] and its position origin + ( i * cellSizeX, height, j * cellSizeZ ). Cell
  *  ( i, j ) between four vertices has two triangles split along the diagonal from vertex ( i, j ) to ( i + 1, j + 1 ):

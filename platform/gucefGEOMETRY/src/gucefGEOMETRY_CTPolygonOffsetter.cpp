@@ -105,7 +105,7 @@ struct CTOffsetGrid< T, 2 >
  *  Builds offset rings in grid units (Float64): the join and cap geometry of CTPolygonOffsetter.
  *
  *  Round arcs use no C library function, so the points are bit identical on every platform with IEEE 754 binary64
- *  arithmetic (section 5.5 of the design): a full circle has 'segments' steps, the smallest count in
+ *  arithmetic: a full circle has 'segments' steps, the smallest count in
  *  [ 4, 100000 ] whose chord stays within the arc tolerance ( cos( pi / segments ) >= 1 - tolerance / |d| ), found by a
  *  bisection over MATH::SinCosOfTurnFraction( 1, 2 * segments ); the rotation by one step comes from
  *  MATH::SinCosOfTurnFraction( 1, segments ) and is applied as the recurrence x' = x c - y s, y' = x s + y c, every

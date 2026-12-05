@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_CTSHAPETRAITS_H
 
 /*
- *  CTShapeTraits< TShape >: what a linked object needs to know about a value shape (section 7.4.2 of the design), so
+ *  CTShapeTraits< TShape >: what a linked object needs to know about a value shape, so
  *  that one template (CTGeoObject< TShape >, CTGeoObject2D< TShape2D >) serves every shape without per-shape classes.
  *
  *  3D shapes (Dimensions 3): the shape type id, convexity and boundedness, bounds, support, ray cast, closest point and
@@ -87,7 +87,7 @@ class CTShapeTraits;
 
 /*-------------------------------------------------------------------------*/
 
-/** The members shared by the bounded convex 3D shapes: forwards to the uniform members of the shape (section 2.1) */
+/** The members shared by the bounded convex 3D shapes: forwards to the uniform members of the shape */
 template < typename TShape, int ShapeTypeId, typename TCacheType = SGeoShapeNoCache >
 class CTConvexShapeTraits3D
 {
@@ -154,7 +154,7 @@ class CTShapeTraits< CTOrientedBox3D< T > > : public CTTransformableShapeTraits3
 {
 };
 
-/** The cache of a cylinder: its support adaptor of section 7.6.1 (axis normalised once, stable for directions along the axis) */
+/** The cache of a cylinder: its support adaptor (axis normalised once, stable for directions along the axis) */
 template < typename T >
 struct SCylinderShapeCache
 {
@@ -181,7 +181,7 @@ class CTShapeTraits< CTCylinder< T > > : public CTTransformableShapeTraits3D< CT
 
 /*-------------------------------------------------------------------------*/
 
-/** The cache of a cone: its support adaptor of section 7.6.1 */
+/** The cache of a cone: its support adaptor */
 template < typename T >
 struct SConeShapeCache
 {

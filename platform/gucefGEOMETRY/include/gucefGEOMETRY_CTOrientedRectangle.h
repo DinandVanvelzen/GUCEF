@@ -76,7 +76,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A solid rectangle in 2D (the XY plane of its space) that is rotated about its centre (section 7.2): the centre, the
+ *  A solid rectangle in 2D (the XY plane of its space) that is rotated about its centre: the centre, the
  *  rotation angle of its X axis (counter-clockwise, zero is along +X) and the half extents along its own axes.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root and trigonometry.

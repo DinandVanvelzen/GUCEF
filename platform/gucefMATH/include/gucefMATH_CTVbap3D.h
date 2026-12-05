@@ -61,7 +61,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Three dimensional vector base amplitude panning over triangles of speakers (section 4.7.5 of the design; V. Pulkki,
+ *  Three dimensional vector base amplitude panning over triangles of speakers (V. Pulkki,
  *  "Virtual Sound Source Positioning Using Vector Base Amplitude Panning", JAES 45(6), 1997). Also the triangulation that
  *  interpolates between measured directions (HRTF sets).
  *
@@ -724,8 +724,8 @@ typedef CTVbap3D< Float64 > TFloat64Vbap3D;
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here
- *  (section 5.10 of the design), member by member. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE in
+ *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here,
+ *  member by member. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE in
  *  headers, GUCEF_MATH_INSTANTIATE_TEMPLATE in the module source) and the kind (a name without commas).
  */
 

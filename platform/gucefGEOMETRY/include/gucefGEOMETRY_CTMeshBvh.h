@@ -115,7 +115,7 @@ GUCEF_GEOMETRY_PUBLIC_CPP CORE::CFutureResult BuildMeshBvhAsync( const CTTriangl
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Bounding volume hierarchy over the triangles of a CTTriangleMesh (section 7.8.2 of the design).
+ *  Bounding volume hierarchy over the triangles of a CTTriangleMesh.
  *
  *  Build
  *  - Binned surface area heuristic: 16 bins along each axis of the bounds of the triangle centroids, leaves of at most 4
@@ -145,7 +145,7 @@ GUCEF_GEOMETRY_PUBLIC_CPP CORE::CFutureResult BuildMeshBvhAsync( const CTTriangl
  *    shape (Intersects of the triangle and the shape), pruned by the shape's bounds.
  *  - Queries do not allocate (an explicit stack of 64 entries on the stack, a heap stack only for deeper trees) and
  *    may run concurrently on several threads; Build, Refit and Clear must not run meanwhile.
- *  - Kinds: Float32 and Float64 are exported. Not realtime-safe (section 2.4 rule 5).
+ *  - Kinds: Float32 and Float64 are exported. Not realtime-safe.
  */
 template < typename T >
 class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTMeshBvh
@@ -263,11 +263,11 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTMeshBvh
         bool parallel[ 3 ];
     };
 
-    struct SEdge
+    /** Orders edge slots of one bucket by their other vertex, then by slot */
+    struct SEdgeSlotOrder
     {
-        UInt64 key;
-        UInt32 slot;
-        bool operator<( const SEdge& other ) const { return key < other.key || ( key == other.key && slot < other.slot ); }
+        const UInt32* otherVertex;
+        bool operator()( UInt32 a, UInt32 b ) const { return otherVertex[ a ] < otherVertex[ b ] || ( otherVertex[ a ] == otherVertex[ b ] && a < b ); }
     };
 
     template < typename TShape >
@@ -435,34 +435,81 @@ CTMeshBvh< T >::BuildPseudoNormals( void )
     mesh.ComputeFaceNormals( m_faceNormals );
     mesh.ComputeVertexNormals( m_vertexNormals );
 
-    /* edges: the undirected edges sorted, each group sums the normals of its triangles */
+    /*
+     *  edges: the undirected edges grouped, each group sums the normals of its triangles in slot order. The slots are
+     *  bucketed by their lower vertex (a stable counting sort, so a bucket is in slot order), and each bucket is ordered
+     *  by the higher vertex, then the slot: the order of sorting the slots by ( lower, higher, slot ), in linear time.
+     */
     const UInt32 count = mesh.GetTriangleCount();
-    m_edgeNormals.assign( 3 * (size_t) count, TVector() );
-    GUCEF::vector< SEdge > edges( 3 * (size_t) count );
+    const UInt32 vertexCount = mesh.GetVertexCount();
+    const size_t slotCount = 3 * (size_t) count;
+    m_edgeNormals.assign( slotCount, TVector() );
+    GUCEF::vector< UInt32 > otherVertex( slotCount );
+    GUCEF::vector< UInt32 > bucketStart( (size_t) vertexCount + 1, 0 );
     for ( UInt32 t=0; t<count; ++t )
     {
         for ( UInt32 e=0; e<3; ++e )
         {
-            const UInt64 from = mesh.indices[ 3 * (size_t) t + e ];
-            const UInt64 to = mesh.indices[ 3 * (size_t) t + ( e + 1 ) % 3 ];
-            SEdge& edge = edges[ 3 * (size_t) t + e ];
-            edge.key = from < to ? ( ( from << 32 ) | to ) : ( ( to << 32 ) | from );
-            edge.slot = 3 * t + e;
+            const UInt32 from = mesh.indices[ 3 * (size_t) t + e ];
+            const UInt32 to = mesh.indices[ 3 * (size_t) t + ( e + 1 ) % 3 ];
+            const UInt32 lower = from < to ? from : to;
+            otherVertex[ 3 * (size_t) t + e ] = from < to ? to : from;
+            ++bucketStart[ (size_t) lower + 1 ];
         }
     }
-    std::sort( edges.begin(), edges.end() );
-    size_t begin = 0;
-    while ( begin < edges.size() )
+    for ( UInt32 v=0; v<vertexCount; ++v )
+        bucketStart[ (size_t) v + 1 ] += bucketStart[ v ];
+    GUCEF::vector< UInt32 > slots( slotCount );
     {
-        size_t end = begin + 1;
-        while ( end < edges.size() && edges[ end ].key == edges[ begin ].key )
-            ++end;
-        TVector sum;
-        for ( size_t i=begin; i<end; ++i )
-            sum = sum + m_faceNormals[ edges[ i ].slot / 3 ];
-        for ( size_t i=begin; i<end; ++i )
-            m_edgeNormals[ edges[ i ].slot ] = sum;
-        begin = end;
+        GUCEF::vector< UInt32 > fill( bucketStart.begin(), bucketStart.end() - 1 );
+        for ( UInt32 t=0; t<count; ++t )
+        {
+            for ( UInt32 e=0; e<3; ++e )
+            {
+                const UInt32 from = mesh.indices[ 3 * (size_t) t + e ];
+                const UInt32 to = mesh.indices[ 3 * (size_t) t + ( e + 1 ) % 3 ];
+                slots[ fill[ from < to ? from : to ]++ ] = 3 * t + e;
+            }
+        }
+    }
+    SEdgeSlotOrder order;
+    order.otherVertex = otherVertex.empty() ? GUCEF_NULL : &otherVertex[ 0 ];
+    for ( UInt32 v=0; v<vertexCount; ++v )
+    {
+        const UInt32 bucketBegin = bucketStart[ v ];
+        const UInt32 bucketEnd = bucketStart[ (size_t) v + 1 ];
+        if ( bucketEnd - bucketBegin > 16 )
+        {
+            std::sort( slots.begin() + bucketBegin, slots.begin() + bucketEnd, order );
+        }
+        else
+        {
+            /* insertion sort: a bucket holds a handful of slots */
+            for ( UInt32 i=bucketBegin+1; i<bucketEnd; ++i )
+            {
+                const UInt32 slot = slots[ i ];
+                UInt32 k = i;
+                while ( k > bucketBegin && order( slot, slots[ k - 1 ] ) )
+                {
+                    slots[ k ] = slots[ k - 1 ];
+                    --k;
+                }
+                slots[ k ] = slot;
+            }
+        }
+        UInt32 begin = bucketBegin;
+        while ( begin < bucketEnd )
+        {
+            UInt32 end = begin + 1;
+            while ( end < bucketEnd && otherVertex[ slots[ end ] ] == otherVertex[ slots[ begin ] ] )
+                ++end;
+            TVector sum;
+            for ( UInt32 i=begin; i<end; ++i )
+                sum = sum + m_faceNormals[ slots[ i ] / 3 ];
+            for ( UInt32 i=begin; i<end; ++i )
+                m_edgeNormals[ slots[ i ] ] = sum;
+            begin = end;
+        }
     }
 }
 

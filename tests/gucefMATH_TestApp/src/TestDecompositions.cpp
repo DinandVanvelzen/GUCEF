@@ -841,8 +841,8 @@ PerformDecompositionsTests( void )
     GUCEF_TESTFW_TESTCASE( "Decompositions: SVD and Jacobi at extreme scales, graded and nearly repeated small singular values (Float64)" )
     try
     {
-        // regression: A^T A overflowed at 1e160 and underflowed at 1e-170, and its squared condition lost
-        // graded or nearly repeated small singular values; the eigen decomposition overflowed near 1e308
+        // A^T A is out of range at 1e160 and 1e-170, and its squared condition loses graded or nearly repeated
+        // small singular values; the eigen decomposition is checked near 1e308
         const UInt64 seed = 0x4B90;
         CRandomStream stream( CPcg32( seed, 11 ) );
         TFloat64Svd3 svd;
@@ -924,8 +924,8 @@ PerformDecompositionsTests( void )
     GUCEF_TESTFW_TESTCASE( "Decompositions: fixed-point LU near the range limit solves correctly or reports failure, never a saturated result" )
     try
     {
-        // regression: [[20000, 20000], [-20000, 20000]] x = ( 20000, 0 ) saturated during elimination (40000)
-        // and returned ( -1.49, -0.78 ) instead of ( 0.5, 0.5 )
+        // [[20000, 20000], [-20000, 20000]] x = ( 20000, 0 ): elimination exceeds the range (40000),
+        // the solution is ( 0.5, 0.5 )
         const Float64 rows[ 4 ] = { 20000, 20000, -20000, 20000 };
         CTLuDecomposition< TFixed16_16 > lu;
         ASSERT_TRUE( lu.Decompose( CTMatrix< TFixed16_16, 2, 2 >( CTMatrix< Float64, 2, 2 >::FromRowMajor( rows ) ) ) );

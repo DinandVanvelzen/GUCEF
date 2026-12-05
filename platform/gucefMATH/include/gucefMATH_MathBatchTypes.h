@@ -66,8 +66,8 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /*
- *      Types of the batch dispatch table (section 5.6 of the design). A batch kernel is an operation over arrays,
- *      identified by a TMathBatchKernel with a string id ("MATH.TransformPoints3.F32", gucefCOMPUTE section 5.1). Each
+ *      Types of the batch dispatch table. A batch kernel is an operation over arrays,
+ *      identified by a TMathBatchKernel with a string id ("MATH.TransformPoints3.F32"). Each
  *      kernel has one argument struct and one typed provider signature
  *          TMathStatus ( * )( void* context, const S<Kernel>Args& args )
  *      that every provider of the kernel implements. Providers are registered in tiers; the dispatcher calls the best

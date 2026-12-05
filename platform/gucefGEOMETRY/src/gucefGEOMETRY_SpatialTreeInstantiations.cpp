@@ -17,9 +17,9 @@
  */
 
 /*
- *  The exported instantiations of the dynamic AABB tree (Float32, Float64 and, by amendment A-3 of section 11.2,
- *  TFixed32_32), the ray caster with its tree of linked objects, and the linked triangle mesh (sections 5.10, 7.7 and
- *  7.8.3 of the design), compiled here without floating-point contraction.
+ *  The exported instantiations of the dynamic AABB tree (Float32, Float64 and
+ *  TFixed32_32), the ray caster with its tree of linked objects, and the linked triangle mesh,
+ *  compiled here without floating-point contraction.
  */
 
 /*-------------------------------------------------------------------------//

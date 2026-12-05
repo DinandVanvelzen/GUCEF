@@ -51,7 +51,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The integer line iterator of Bresenham for all eight octants (section 7.8.6 of the design): the cells from 'from' to
+ *  The integer line iterator of Bresenham for all eight octants: the cells from 'from' to
  *  'to', both included, one per step of the major axis (the longer of the two coordinate differences). The error term
  *  is the symmetric integer form: with dx = |x1 - x0| and dy = -|y1 - y0|, err = dx + dy and for each cell e2 = 2 err; the
  *  x step is taken when e2 >= dy, the y step when e2 <= dx (both on a diagonal; a tie of the ideal line between two cells

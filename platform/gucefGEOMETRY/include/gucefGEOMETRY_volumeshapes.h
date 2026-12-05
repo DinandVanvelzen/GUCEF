@@ -21,8 +21,8 @@
 
 /*
  *  The typedef family of the convex volume shapes (oriented box, cylinder, cone, frustum and plane-bounded volume), as
- *  gucefGEOMETRY_shapes.h is for the shapes of the first value shape package. Float32 and Float64 are the exported
- *  kinds (section 5.10 of the design); other kinds instantiate the headers in the code of the user.
+ *  gucefGEOMETRY_shapes.h is for the basic value shapes. Float32 and Float64 are the exported
+ *  kinds; other kinds instantiate the headers in the code of the user.
  */
 
 /*-------------------------------------------------------------------------//

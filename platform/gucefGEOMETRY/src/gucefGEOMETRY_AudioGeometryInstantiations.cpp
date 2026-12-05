@@ -17,7 +17,7 @@
  */
 
 /*
- *  The exported instantiations of the audio geometry classes (sections 5.10 and 7.11 of the design): the occlusion
+ *  The exported instantiations of the audio geometry classes: the occlusion
  *  estimator, the image source walls, paths and model, compiled here without floating-point contraction.
  */
 

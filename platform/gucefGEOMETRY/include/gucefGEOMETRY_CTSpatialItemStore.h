@@ -51,12 +51,11 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The items of a spatial structure with their bounds, addressed by a handle (section 7.8.4 of the design): the octree,
+ *  The items of a spatial structure with their bounds, addressed by a handle: the octree,
  *  quadtree, uniform grids and spatial hash keep their items here and their own placement data in arrays indexed by
  *  the handle. A handle is an index into a record array with a free list, so it stays valid until the item is removed
  *  and is reused afterwards (the most recently released one first: deterministic). Insert, remove and move by handle
- *  match the "moved object" and "removed object" notifications of the geo object bounds invalidation hooks (section
- *  7.4.3 of the design) that the structures will consume.
+ *  match the "moved object" and "removed object" notifications of the geo object bounds invalidation hooks.
  *
  *  - Bounds: 'Dim' lower and upper values per item, closed; an item with a lower value above the upper one or a value
  *    that is not finite is refused (InvalidHandle).

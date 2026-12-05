@@ -86,8 +86,8 @@ template < typename T > class CTOrientedBox3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A convex polyhedron given by its vertices, with optional faces (section 7.2): the shape of convex hulls of point
- *  sets (built by quickhull, section 7.9, or from given points) and of convex physics shapes.
+ *  A convex polyhedron given by its vertices, with optional faces: the shape of convex hulls of point
+ *  sets (built by quickhull, or from given points) and of convex physics shapes.
  *
  *  - Without faces the shape is the convex hull of the vertices: the support is a scan of the vertices, containment,
  *    closest points and ray casts use GJK. With faces (convex polygons, counter-clockwise seen from outside, every edge

@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Tests that the exported precision-sensitive members of the matrix, rotation and transform classes give the same bits when called from code compiled with floating-point contraction and FMA (section 5.10 of the design)
+ *  Tests that the exported precision-sensitive members of the matrix, rotation and transform classes give the same bits when called from code compiled with floating-point contraction and FMA
  */
 void
 PerformMatrixFpContractionTests( void );

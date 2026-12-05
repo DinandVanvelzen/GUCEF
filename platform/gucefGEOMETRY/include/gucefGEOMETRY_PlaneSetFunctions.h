@@ -21,7 +21,7 @@
 
 /*
  *  Building blocks of the convex regions that are bounded by a set of planes (the frustum and the plane-bounded
- *  volume, section 7.2 of the design). Every plane of a set has its normal pointing into the region: a point is inside
+ *  volume). Every plane of a set has its normal pointing into the region: a point is inside
  *  when its signed distance to every plane is not negative.
  */
 
@@ -387,7 +387,7 @@ ClassifyOrientedBoxToPlaneSet( const CTPlane< T >* planes, UInt32 count, const M
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_PLANESETFUNCTIONS_KIND( prefix, kind ) \
     prefix bool PlaneSetContains< kind >( const CTPlane< kind >*, UInt32, const MATH::CTPoint3D< kind >&, const CTGeometryTolerance< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT; \

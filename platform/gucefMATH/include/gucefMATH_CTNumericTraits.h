@@ -256,7 +256,7 @@ class CTNumericTraits< Float32 > : public CTFloatingPointNumericTraits< Float32,
     using CTFloatingPointNumericTraits< Float32, 1 >::Max;
 
     /**
-     *  a * b + c with two roundings in that order, never fused. Precision-sensitive (section 5.10): unless the build
+     *  a * b + c with two roundings in that order, never fused. Precision-sensitive: unless the build
      *  defines GUCEF_MATH_INLINE_ALL, it is compiled in the module (without floating point contraction) and exported,
      *  so it gives the same result whatever flags the calling code is compiled with.
      */
@@ -368,7 +368,7 @@ class CTNumericTraits< Float64 > : public CTFloatingPointNumericTraits< Float64,
     using CTFloatingPointNumericTraits< Float64, 0 >::Max;
 
     /**
-     *  a * b + c with two roundings in that order, never fused. Precision-sensitive (section 5.10): unless the build
+     *  a * b + c with two roundings in that order, never fused. Precision-sensitive: unless the build
      *  defines GUCEF_MATH_INLINE_ALL, it is compiled in the module (without floating point contraction) and exported,
      *  so it gives the same result whatever flags the calling code is compiled with.
      */

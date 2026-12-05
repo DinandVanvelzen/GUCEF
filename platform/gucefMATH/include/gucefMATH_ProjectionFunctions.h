@@ -20,7 +20,7 @@
 #define GUCEF_MATH_PROJECTIONFUNCTIONS_H
 
 /*
- *  Screen projection helpers (section 4.5.7 of the design): world point to screen point and back, and the picking ray of a
+ *  Screen projection helpers: world point to screen point and back, and the picking ray of a
  *  screen point. They work with any projection convention of SProjectionConvention because the matrices carry it; the
  *  viewport (CTViewport) maps normalised device coordinates to screen space, with the origin at the top left and Y down.
  *  T is a floating point kind. All functions are realtime-safe: no allocation, no locks, no tracing. They go through
@@ -175,7 +175,7 @@ GetPickRay( const CTPoint2D< T >& screenPoint, const CTMatrix4D< T >& inverseVie
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefMATH_ProjectionInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefMATH_ProjectionInstantiations.cpp) are used */
 
 #define GUCEF_MATH_PROJECTIONFUNCTIONS_KIND( prefix, kind ) \
     prefix bool Project< kind >( const CTPoint3D< kind >&, const CTMatrix4D< kind >&, const CTViewport< kind >&, CTPoint2D< kind >&, kind& ) GUCEF_MATH_REALTIME_CONTEXT; \

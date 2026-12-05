@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_SEGMENTQUERIES_H
 
 /*
- *  The segment cells of the query matrix (section 7.5.1 of the design): a segment against a segment, plane, triangle,
+ *  The segment cells of the query matrix: a segment against a segment, plane, triangle,
  *  sphere, capsule, axis aligned box and oriented box, all analytic, plus the building block for shapes with a
  *  radius. See gucefGEOMETRY_PointQueries.h for the conventions of the facade.
  *
@@ -502,7 +502,7 @@ GUCEF_GEOMETRY_SWAPPED_CLOSESTPOINTS( CTSegment3D, CTCapsule )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_SEGMENTQUERIES_KIND( prefix, kind ) \
     prefix kind ClosestPointsOfRoundCores< kind >( const MATH::CTPoint3D< kind >&, const kind&, const MATH::CTPoint3D< kind >&, const kind&, MATH::CTPoint3D< kind >&, MATH::CTPoint3D< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT; \

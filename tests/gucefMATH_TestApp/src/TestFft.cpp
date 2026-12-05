@@ -165,10 +165,9 @@ StopCounting( void )
 
 /*
  *  FNV-1a 64 bit hashes of the outputs of the real FFT, captured with the signals and the layout of TestFftHashing.h.
- *  Index: FftHashing::HashIndex( size index, precision, mode ). The Float32 hashes are those of the transform as it was in
- *  gucefAUDIO before the move to gucefMATH. The Float64 hashes were captured again when the twiddle factors came from the
- *  deterministic sine and cosine of gucefMATH instead of the C library (the C library differs in the last bit between
- *  platforms, so the old Float64 hashes held on one platform only); the same hashes hold on every platform.
+ *  Index: FftHashing::HashIndex( size index, precision, mode ). The twiddle factors come from the
+ *  deterministic sine and cosine of gucefMATH (the C library differs in the last bit between platforms), so the same
+ *  hashes hold on every platform.
  */
 static const UInt64 PinnedHashes[ 56 ] =
 {

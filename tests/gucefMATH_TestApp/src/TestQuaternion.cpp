@@ -234,7 +234,7 @@ PerformQuaternionTests( void )
     GUCEF_TESTFW_TESTCASE( "Quaternion: composition qB * qA applies qA first, as the matrices do (10^4 seeded pairs)" )
     try
     {
-        // acceptance 3: tolerance 1e-5 in Float32, 1e-12 in Float64
+        // tolerance 1e-5 in Float32, 1e-12 in Float64
         const UInt64 seed = 0xC0B0;
         MathReference::CSeededSequence generator( seed );
         UInt32 failures = 0;
@@ -322,7 +322,6 @@ PerformQuaternionTests( void )
     GUCEF_TESTFW_TESTCASE( "Quaternion: Slerp end points, midpoint, shortest path, long chains; Nlerp; RotateTowards" )
     try
     {
-        // acceptance 6
         const TFloat64Quaternion identity;
         const TFloat64Quaternion y90 = TFloat64Quaternion::FromAxisAngle( TFloat64DirectionVector3D::UnitY(), TFloat64Radian( g_pi / 2 ) );
         const TFloat64Quaternion y45 = TFloat64Quaternion::FromAxisAngle( TFloat64DirectionVector3D::UnitY(), TFloat64Radian( g_pi / 4 ) );
@@ -370,7 +369,6 @@ PerformQuaternionTests( void )
     GUCEF_TESTFW_TESTCASE( "Quaternion: FromTo shortest arc, antiparallel input, LookRotation and the axes of a coordinate system" )
     try
     {
-        // acceptance 6
         TFloat64Quaternion half = TFloat64Quaternion::FromTo( TFloat64DirectionVector3D::UnitX(), TFloat64DirectionVector3D( TFloat64Vector3D( -1, 0, 0 ) ) );
         TFloat64DirectionVector3D axis;
         TFloat64Radian angle;
@@ -469,7 +467,7 @@ PerformQuaternionTests( void )
     GUCEF_TESTFW_TESTCASE( "Quaternion: Squad with sign-flipped keys takes the short arc; the antipodal long path" )
     try
     {
-        // regression: keys about Y at 0, 0.4, 0.8, 1.2 rad with the 0.8 key negated
+        // keys about Y at 0, 0.4, 0.8, 1.2 rad with the 0.8 key negated
         TFloat64Quaternion keys[ 4 ];
         for ( UInt32 i=0; i<4; ++i )
             keys[ i ] = TFloat64Quaternion::FromAxisAngle( TFloat64DirectionVector3D::UnitY(), TFloat64Radian( 0.4 * i ) );

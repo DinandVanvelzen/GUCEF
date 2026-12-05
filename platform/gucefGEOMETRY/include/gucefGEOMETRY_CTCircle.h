@@ -76,7 +76,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A solid circle (disc) in 2D (the XY plane of its space): centre and radius (section 7.2).
+ *  A solid circle (disc) in 2D (the XY plane of its space): centre and radius.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root and transcendental constants.
  *  - Layout: centre point and radius, 3 * sizeof( T ), no virtual functions. The default circle is the unit circle at the origin.

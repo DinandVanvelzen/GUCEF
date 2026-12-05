@@ -63,7 +63,7 @@ template < typename T > class CTKdTreePoint< T, 2 > { public: typedef MATH::CTPo
 template < typename T > class CTKdTreePoint< T, 3 > { public: typedef MATH::CTPoint3D< T > TPoint; };
 
 /**
- *  A static k-d tree over points in 2D or 3D (section 7.8.4 of the design). Build splits the index array at the median of
+ *  A static k-d tree over points in 2D or 3D. Build splits the index array at the median of
  *  the axis with the largest extent (an nth_element selection ordered by coordinate and then index, so the tree does not
  *  depend on the platform's sort) until a node holds at most 'leafSize' points; the points themselves are not copied: the
  *  caller keeps the array alive and unchanged while the tree is used. A point is addressed by its index in that array.

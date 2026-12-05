@@ -18,7 +18,7 @@
 
 /*
  *  The exported instantiations of the general matrices, the decompositions, the least-squares fits and the spherical
- *  harmonics for the predefined kinds (section 5.10 of the design), compiled here without floating-point contraction.
+ *  harmonics for the predefined kinds, compiled here without floating-point contraction.
  */
 
 /*-------------------------------------------------------------------------//

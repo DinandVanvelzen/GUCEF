@@ -71,7 +71,7 @@ Near3( const CTPoint3D< T >& p, Float64 x, Float64 y, Float64 z, Float64 toleran
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 7: a plane at ( 0, 1, 0 ) rotated 90 degrees about +X hosts a circle of radius 1 at 2D ( 2, 0 ).
+ *  A plane at ( 0, 1, 0 ) rotated 90 degrees about +X hosts a circle of radius 1 at 2D ( 2, 0 ).
  *  The rotation maps local +X to +X, local +Y to +Z and the normal +Z to -Y, so the plane is the world plane y = 1 with
  *  its front towards -Y, and 2D ( u, v ) is world ( u, 1, v ).
  */
@@ -152,7 +152,7 @@ CrossingNumberInside( const Float64* xs, const Float64* ys, UInt32 count, Float6
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 7: point in polygon through the plane for a concave polygon (an L shape), by containment and by ray */
+/** Point in polygon through the plane for a concave polygon (an L shape), by containment and by ray */
 template < typename T >
 static bool
 ConcavePolygonThroughPlane( UInt64 seed, UInt32 count )
@@ -196,7 +196,7 @@ ConcavePolygonThroughPlane( UInt64 seed, UInt32 count )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 7: ProjectToPlane and FromPlane round trip; the projection is along the world normal (exact also
+ *  ProjectToPlane and FromPlane round trip; the projection is along the world normal (exact also
  *  under non-uniform scale and shear of the plane's chain); RayCastToPlane meets the plane where the ray does
  */
 template < typename T >

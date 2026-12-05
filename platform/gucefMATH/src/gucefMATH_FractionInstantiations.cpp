@@ -17,8 +17,8 @@
  */
 
 /*
- *  The exported instantiations of the precision-sensitive members of the vectors and points for the predefined kinds
- *  (section 5.10 of the design), compiled here without floating-point contraction.
+ *  The exported instantiations of the precision-sensitive members of the vectors and points for the predefined kinds,
+ *  compiled here without floating-point contraction.
  *  Only the fraction kinds: separate, because they need gucefCORE_CBigInteger.h.
  */
 

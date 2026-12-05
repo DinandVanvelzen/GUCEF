@@ -242,7 +242,7 @@ MoveTowardsAngle( const CTDegree< T >& current, const CTDegree< T >& target, con
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefMATH_AngleFunctions.cpp) are used, see section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefMATH_AngleFunctions.cpp) are used */
 #ifdef GUCEF_MATH_EXTERN_TEMPLATES_ENABLED
 GUCEF_MATH_EXTERN_TEMPLATE Float32 WrapPeriodicSigned< Float32 >( const Float32&, const Float32&, const Float32& ) GUCEF_MATH_REALTIME_CONTEXT;
 GUCEF_MATH_EXTERN_TEMPLATE CTRadian< Float32 > WrapAngle< Float32 >( const CTRadian< Float32 >& ) GUCEF_MATH_REALTIME_CONTEXT;

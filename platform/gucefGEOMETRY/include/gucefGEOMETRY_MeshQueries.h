@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_MESHQUERIES_H
 
 /*
- *  Meshes against convex value shapes (sections 7.5.3 and 7.5.7 of the design), on a mesh through its CTMeshBvh:
+ *  Meshes against convex value shapes, on a mesh through its CTMeshBvh:
  *
  *  - MeshIntersects( mesh, shape ): a triangle shares a point with the bounded convex shape (CTMeshBvh::Overlaps).
  *  - MeshClosestPoints( mesh, shape, onMesh, onShape, triangle ): the nearest points of the mesh surface and the shape,
@@ -36,7 +36,7 @@
  *
  *  The functions carry a Mesh prefix: a generic Intersects( mesh, shape ) would be ambiguous with the generic ray
  *  facade overloads of gucefGEOMETRY_RayQueries.h. Float32 and Float64 (the kinds of the BVH). Allocation-free except
- *  for the optional 'all' list and for BVHs deeper than 64 levels; not realtime-safe (section 2.4 rule 5).
+ *  for the optional 'all' list and for BVHs deeper than 64 levels; not realtime-safe.
  */
 
 /*-------------------------------------------------------------------------//

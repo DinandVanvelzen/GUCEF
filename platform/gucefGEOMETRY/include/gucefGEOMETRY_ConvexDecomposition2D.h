@@ -99,7 +99,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTConvexDecomposition2DWorkspace
 //-------------------------------------------------------------------------*/
 
 /**
- *  Decomposition of a polygon with holes into convex pieces by Hertel-Mehlhorn (section 7.9 of the design): the ear
+ *  Decomposition of a polygon with holes into convex pieces by Hertel-Mehlhorn: the ear
  *  clipping triangulation of CTPolygonTriangulator (hole bridges count as diagonals), then every diagonal is removed,
  *  in the order of the triangles, when both of its end points stay convex (a left turn or straight on, exact
  *  predicate) in the merged piece. Every piece is convex and counter-clockwise; the pieces tile the polygon. For a simple

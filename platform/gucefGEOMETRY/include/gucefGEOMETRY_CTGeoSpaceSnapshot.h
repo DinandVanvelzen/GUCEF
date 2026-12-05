@@ -76,8 +76,8 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The world placement of one CTGeoSpace node, captured on the owner thread for readers on other threads (section
- *  7.3.6 of the design): plain data, copyable by assignment, no heap, no virtual functions, so it can be published
+ *  The world placement of one CTGeoSpace node, captured on the owner thread for readers on other threads:
+ *  plain data, copyable by assignment, no heap, no virtual functions, so it can be published
  *  through MT::CTSlotDataExchange< CTGeoSpaceSnapshot< T >, MT::SSlotDeliveryLatestOnly > (the exchange belongs to the
  *  consumer, which chooses its delivery policy).
  *

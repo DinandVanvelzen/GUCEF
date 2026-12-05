@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_SUPPORTMAPPINGS_H
 
 /*
- *  The support mappings of section 7.6.1 of the design: the input of GJK, EPA, the GJK ray cast and time of impact.
+ *  The support mappings: the input of GJK, EPA, the GJK ray cast and time of impact.
  *
  *  A support mapping is any type (a template parameter, never a virtual call) with
  *
@@ -33,7 +33,7 @@
  *  - CTPoint3D< T > GetAnyPoint( void ) const                     a point of the core (the start of GJK).
  *
  *  Shapes with a radius (sphere, capsule) enter as a core (point, segment) plus a margin, which keeps GJK on the cores
- *  well-conditioned near contact (section 7.5.1). GetSupportWithMargin gives the support of the whole shape. GJK, EPA
+ *  well-conditioned near contact. GetSupportWithMargin gives the support of the whole shape. GJK, EPA
  *  and the casts pass search directions scaled by CTSearchDirectionScaler (largest component in [1/2, 1)), so in
  *  fixed point a support mapping may form dot products of the direction with coordinates of up to about 7e8.
  *

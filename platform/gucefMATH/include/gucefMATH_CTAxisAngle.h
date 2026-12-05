@@ -56,7 +56,7 @@ template < typename T > class CTMatrix3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A rotation as a unit axis and an angle about it by the right-hand rule (section 4.5.4 of the design).
+ *  A rotation as a unit axis and an angle about it by the right-hand rule.
  *
  *  - Kind: T needs a square root and transcendentals (floats and fixed point).
  *  - Layout: the public members axis (a CTDirectionVector3D, so always of unit length) and angle (CTRadian).
@@ -238,7 +238,7 @@ CTAxisAngle< T >::FromQuaternion( const CTQuaternion< T >& q ) GUCEF_MATH_REALTI
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* The precision-sensitive members of the predefined kinds (section 5.10 of the design; see gucefMATH_CTVector3D.h) */
+/* The precision-sensitive members of the predefined kinds (see gucefMATH_CTVector3D.h) */
 
 #define GUCEF_MATH_CTAXISANGLE_REAL_KIND( prefix, kind ) \
     prefix CTQuaternion< kind > CTAxisAngle< kind >::ToQuaternion( void ) const GUCEF_MATH_REALTIME_CONTEXT; \

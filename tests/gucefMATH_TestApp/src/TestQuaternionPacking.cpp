@@ -177,7 +177,6 @@ PerformQuaternionPackingTests( void )
     GUCEF_TESTFW_TESTCASE( "QuaternionPacking: 10^5 seeded quaternions within 4 steps, index and sign recovered" )
     try
     {
-        // acceptance 9
         const UInt64 seed = 0x9AC5;
         MathReference::CSeededSequence generator( seed );
         const Float64 step32 = CQuaternionPacking::GetStep( 10 );

@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  The MATH bridge suite (COMPUTE design section 9): the plugin computebridgeMATH loaded through the plugin control.
+ *  The MATH bridge suite: the plugin computebridgeMATH loaded through the plugin control.
  *  Every bridged kernel through the dispatch table at the forced MULTICORE tier against the scalar provider (counts,
  *  misaligned, in place, strided, 1, 2 and N workers), the call flags, providers that fail, the threshold, settings,
  *  the CPU kernels against the scalar path, the ACCELERATOR providers on a test device (strides, in place, device

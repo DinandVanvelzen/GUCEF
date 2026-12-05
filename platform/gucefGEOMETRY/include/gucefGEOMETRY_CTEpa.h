@@ -81,7 +81,7 @@ struct SEpaResult
 //-------------------------------------------------------------------------*/
 
 /**
- *  The expanding polytope algorithm (section 7.6.3 of the design): the penetration depth, normal and witness points of
+ *  The expanding polytope algorithm: the penetration depth, normal and witness points of
  *  the overlapping cores of two support mappings (GetSupport; the margins are not included: the penetration of the
  *  whole shapes is the core depth plus both margins along the same normal, which ComputeContact adds). It starts from
  *  the final simplex of GJK on the cores (SGjkResult::simplex of CTGjk::ComputeDistance with coreDistance 0),

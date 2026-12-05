@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Every realtime-safe function of gucefMATH that exists (section 2.4 of the design) called from a realtime context:
+ *  Every realtime-safe function of gucefMATH that exists called from a realtime context:
  *  the RealtimeSanitizer build reports allocations, locks and blocking calls, the other builds count allocations
  */
 void

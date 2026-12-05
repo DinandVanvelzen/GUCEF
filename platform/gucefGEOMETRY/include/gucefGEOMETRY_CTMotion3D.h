@@ -71,7 +71,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The rigid motion of a body over one time interval, the input of time of impact (section 7.5.4 of the design): a
+ *  The rigid motion of a body over one time interval, the input of time of impact: a
  *  start placement (position and rotation) and a constant linear and angular velocity, both per interval: time runs
  *  from 0 to 1 over the interval, so linearVelocity is the displacement over the whole interval and angularVelocity
  *  the rotation vector (axis times angle in radians, world frame) over the whole interval.

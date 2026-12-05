@@ -94,7 +94,7 @@ template < typename A > struct TIsSameType< A, A > { enum { Value = 1 }; };
 
 /*-------------------------------------------------------------------------*/
 
-/** The typedef family names the classes the design states (static checks, acceptance 1) */
+/** The typedef family names the expected classes (static checks) */
 GUCEF_MATH_STATIC_ASSERT( ( TIsSameType< TFloat64Vector3D, CTVector3D< Float64 > >::Value ), TFloat64Vector3D_is_CTVector3D_of_Float64 );
 GUCEF_MATH_STATIC_ASSERT( ( TIsSameType< TFixed48_16Vector2D, CTVector2D< TFixed48_16 > >::Value ), TFixed48_16Vector2D_is_CTVector2D_of_Q48_16 );
 GUCEF_MATH_STATIC_ASSERT( ( TIsSameType< TInt64FractionVector4D, CTVector4D< CORE::TInt64Fraction > >::Value ), TInt64FractionVector4D_is_CTVector4D_of_Int64_fraction );
@@ -580,7 +580,7 @@ PerformVectorsTests( void )
         ASSERT_TRUE( F( 5 ) == V( F( 3 ), F( 4 ), F( 0 ) ).GetLength() );
         ASSERT_TRUE( V::UnitX().Cross( V::UnitY() ) == V::UnitZ() );
 
-        // far beyond the old limit of sqrt( 32768 ) = 181: the squared length is never formed in the format
+        // far beyond sqrt( 32768 ) = 181: the squared length is never formed in the format
         ASSERT_TRUE( F( 200 ) == V( F( 200 ), F( 0 ), F( 0 ) ).GetLength() );
         ASSERT_TRUE( F( 25000 ) == V( F( 15000 ), F( -20000 ), F( 0 ) ).GetLength() );
         ASSERT_TRUE( F::Highest() == V( F( 32767 ), F( 32767 ), F( 32767 ) ).GetLength() );

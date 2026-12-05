@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_SWEEPQUERIES_H
 
 /*
- *  Sweeps (shape casts) of section 7.5.4 of the design:
+ *  Sweeps (shape casts):
  *
  *  - bool SphereCast( ray, radius, shape, maxDistance, result ): a sphere of 'radius' whose centre moves along the ray
  *    by at most maxDistance; analytic (the ray against the shape grown by the radius, a Minkowski sum) for a plane, a

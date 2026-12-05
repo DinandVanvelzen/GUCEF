@@ -71,7 +71,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A polygon region with holes in 2D: an outer ring and any number of hole rings (section 7.2).
+ *  A polygon region with holes in 2D: an outer ring and any number of hole rings.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: the outer ring and a GUCEF::vector of hole rings, both public (no invariant is enforced: the holes are

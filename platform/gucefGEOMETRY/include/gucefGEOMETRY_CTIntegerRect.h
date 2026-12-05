@@ -66,7 +66,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A rectangle of integer cells for tiles, grids and pixels (section 7.2): position and size, half-open, so it holds
+ *  A rectangle of integer cells for tiles, grids and pixels: position and size, half-open, so it holds
  *  the cells min <= p < min + size (the convention of Godot Rect2i and Unity RectInt). Not the closed CTRectangle.
  *  Converts to and from GUI::CRect at the call site.
  *

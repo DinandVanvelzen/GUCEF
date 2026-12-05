@@ -80,7 +80,7 @@ typedef enum EDelaunayStatus TDelaunayStatus;
 //-------------------------------------------------------------------------*/
 
 /**
- *  Constrained Delaunay triangulation of a 2D point set (section 7.9 of the design).
+ *  Constrained Delaunay triangulation of a 2D point set.
  *
  *  - Points: incremental Bowyer-Watson insertion (in Hilbert curve order for locality) with the exact InCircle of
  *    CTPredicates. The bounding triangle is symbolic: one vertex at infinity joined to every hull edge by a ghost

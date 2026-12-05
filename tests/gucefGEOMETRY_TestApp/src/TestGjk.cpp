@@ -332,7 +332,7 @@ SatGjkCrossCheck( UInt64 seed, UInt32 count )
 
 /*-------------------------------------------------------------------------*/
 
-/** The G/E facade cells against alternating projections between the analytic ClosestPoint members (Float64) */
+/** The GJK/EPA facade cells against alternating projections between the analytic ClosestPoint members (Float64) */
 template < typename TA, typename TB >
 static bool
 FacadeCellSweep( const char* name, UInt64 seed, UInt32 count )
@@ -405,7 +405,7 @@ class CApproachingSupport
 
 /*-------------------------------------------------------------------------*/
 
-/** The degenerate configurations of acceptance item 3 for one kind, moved by 'offset' (far from the origin) */
+/** The degenerate configurations for one kind, moved by 'offset' (far from the origin) */
 template < typename T >
 static bool
 DegenerateCases( const CTVector3D< T >& offset, Float64 tolerance, const T& gap )
@@ -847,7 +847,7 @@ FixedPointGjkRun( UInt64& hash, UInt32& hashed )
 
 /*-------------------------------------------------------------------------*/
 
-/** Raw results of the exported functions of this package for one set of inputs (T is Float32 or Float64) */
+/** Raw results of the exported convex query functions for one set of inputs (T is Float32 or Float64) */
 template < typename T >
 struct SConvexResults
 {
@@ -859,7 +859,7 @@ struct SConvexResults
     template < typename V > void Add3( const V& v ) { Add( v.x ); Add( v.y ); Add( v.z ); }
 };
 
-/** Calls the precision-sensitive exported functions of this package; a macro, so that each caller compiles the calls in its own context */
+/** Calls the precision-sensitive exported convex query functions; a macro, so that each caller compiles the calls in its own context */
 #define GUCEF_TEST_CALL_CONVEX_QUERIES( T, a, c, out )                                                                    \
     {                                                                                                                     \
         typedef CTPoint3D< T > P;                                                                                         \
@@ -986,7 +986,7 @@ PerformGjkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Gjk: the G/E cells of the facade agree with alternating projections, 1000 seeded pairs per cell (Float64)" )
+    GUCEF_TESTFW_TESTCASE( "Gjk: the GJK/EPA cells of the facade agree with alternating projections, 1000 seeded pairs per cell (Float64)" )
     try
     {
         ASSERT_TRUE( ( FacadeCellSweep< CTSegment3D< Float64 >, CTCylinder< Float64 > >( "segment-cylinder", 531, ScaledCount( 1000 ) ) ) );

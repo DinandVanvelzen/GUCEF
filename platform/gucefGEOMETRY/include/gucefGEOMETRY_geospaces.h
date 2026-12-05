@@ -20,9 +20,9 @@
 #define GUCEF_GEOMETRY_GEOSPACES_H
 
 /*
- *  The relative transform tree, linked objects and their queries (sections 7.3 and 7.4 of the design) with the
+ *  The relative transform tree, linked objects and their queries with the
  *  typedefs of the predefined kinds: the default typedefs drop the kind (Float32), the "64" ones are Float64 (large
- *  worlds), CGeoSpaceFixed is the deterministic TFixed32_32 tree (amendment A-1 of section 11.2).
+ *  worlds), CGeoSpaceFixed is the deterministic TFixed32_32 tree.
  */
 
 /*-------------------------------------------------------------------------//

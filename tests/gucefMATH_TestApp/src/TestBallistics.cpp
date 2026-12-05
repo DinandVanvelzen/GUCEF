@@ -325,7 +325,7 @@ PerformBallisticsTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Ballistics: Float32 low launch angle keeps its precision and agrees with Float64" )
-        // speed 300, target 1 away: the low angle is tiny ( g x / ( 2 v^2 ) ), the old form cancelled to zero in Float32
+        // speed 300, target 1 away: the low angle is tiny ( g x / ( 2 v^2 ) ), a subtractive form cancels to zero in Float32
         CTRadian< Float32 > low32, high32;
         ASSERT_TRUE( 2 == CTBallistics< Float32 >::SolveLaunchAngles( 300.0f, 1.0f, 0.0f, 9.81f, low32, high32 ) );
         CTRadian< Float64 > low64, high64;
@@ -339,7 +339,7 @@ PerformBallisticsTests( void )
 
     GUCEF_TESTFW_TESTCASE( "Ballistics: Float32 intercepts over long distances agree with Float64" )
         typedef CTBallistics< Float32 > TBallistics32;
-        // review case: static target 16 km away under gravity, speed 475.4
+        // static target 16 km away under gravity, speed 475.4
         Float32 t32 = 0.0f;
         TFloat32Vector3D w32;
         const Float32 speeds[ 3 ] = { 475.4f, 600.0f, 1000.0f };

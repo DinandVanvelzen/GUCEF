@@ -18,7 +18,7 @@
 
 /*
  *  The exported instantiations of the curve classes (Bezier, Hermite, Catmull-Rom, B-spline, keyframed curve, path,
- *  arc length table) for the predefined point types (section 5.10 of the design), compiled here without
+ *  arc length table) for the predefined point types, compiled here without
  *  floating-point contraction.
  */
 

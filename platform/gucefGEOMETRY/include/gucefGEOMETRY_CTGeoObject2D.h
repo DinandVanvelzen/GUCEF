@@ -103,12 +103,12 @@ class CTGeoPolygonPieces< CTPolygon2D< T > >
 
 /**
  *  One 2D value shape (circle, rectangle, oriented rectangle, triangle, polygon, polygon with holes, polyline) linked
- *  into a CTGeoSpace tree (section 7.4.5 of the design). The shape lies in the local XY plane of the node; parented to a
+ *  into a CTGeoSpace tree. The shape lies in the local XY plane of the node; parented to a
  *  CTGeoPlane (or any node), it lies in that node's XY plane and maps to 3D through the transforms of the chain.
  *
  *  - Placement in the plane: SetLocalTransform2D( CTTransform2D ) sets translation ( x, y, 0 ), the rotation about the
  *    local +Z axis and the scale ( sx, sy, 1 ); the full 3D local transform of CTGeoSpace remains available.
- *  - 3D answers (7.4.5): a ray meets the plane of the shape and the 2D hit point is tested; the distance from a 3D point
+ *  - 3D answers: a ray meets the plane of the shape and the 2D hit point is tested; the distance from a 3D point
  *    is sqrt( h^2 + d2D^2 ) (closest points lift the 2D closest point); convex shapes have a flat support mapping, so
  *    GJK pairs them with 3D convex shapes. Non-convex polygons (and polygons with holes) answer the pair queries through
  *    a lazily built cache of the triangles of their triangulation (cleared when the shape is set): each triangle is a

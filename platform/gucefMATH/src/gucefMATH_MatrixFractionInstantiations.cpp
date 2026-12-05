@@ -18,7 +18,7 @@
 
 /*
  *  The exported instantiations of the precision-sensitive members of CTMatrix2D, CTMatrix3D and CTMatrix4D for the
- *  fraction kinds (section 5.10 of the design). Separate, because they need gucefCORE_CBigInteger.h.
+ *  fraction kinds. Separate, because they need gucefCORE_CBigInteger.h.
  */
 
 /*-------------------------------------------------------------------------//

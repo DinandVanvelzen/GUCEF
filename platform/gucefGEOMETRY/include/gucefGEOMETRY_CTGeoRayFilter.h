@@ -50,7 +50,7 @@ template < typename T > class CTGeoObjectBase;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Optional custom filter of the ray caster queries (section 7.7 of the design): a small interface called once per
+ *  Optional custom filter of the ray caster queries: a small interface called once per
  *  candidate object that passed the layer mask, before its shape is tested (coarse granularity, one virtual call per
  *  object). Accept returns false to skip the object. Called on the thread that runs the query, possibly on several
  *  threads at once for concurrent queries, so implementations must be safe for concurrent const use.

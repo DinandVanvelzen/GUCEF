@@ -360,7 +360,7 @@ RoomPaths( const SRefRoom& room, const SRef3& source, const SRef3& listener, Flo
 
 /*-------------------------------------------------------------------------*/
 
-/** The fixed room of the acceptance list in both kinds */
+/** The fixed room in both kinds */
 static bool
 ShoeboxPaths( void )
 {

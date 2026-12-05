@@ -18,7 +18,7 @@
 
 /*
  *  The exported instantiations of the precision-sensitive members of CTMatrix2D, CTMatrix3D and CTMatrix4D for the
- *  predefined kinds except the fractions (section 5.10 of the design), compiled here without floating-point contraction.
+ *  predefined kinds except the fractions, compiled here without floating-point contraction.
  */
 
 /*-------------------------------------------------------------------------//

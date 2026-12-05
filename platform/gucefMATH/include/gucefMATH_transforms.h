@@ -72,7 +72,7 @@ typedef CTTransform3D< TFixed32 > TFixed32Transform3D;
 typedef CTTransform3D< TFixed64 > TFixed64Transform3D;
 typedef CTTransform3D< TFixed48_16 > TFixed48_16Transform3D;
 
-/** Rotation and scale in Float32, positions in Float64: large worlds (section 4.5.5) */
+/** Rotation and scale in Float32, positions in Float64: large worlds */
 typedef CTTransform3D< Float32, Float64 > TFloat32Float64Transform3D;
 
 /*-------------------------------------------------------------------------//

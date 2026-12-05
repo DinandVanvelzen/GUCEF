@@ -46,7 +46,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A plane that hosts 2D geometry (section 7.4.5 of the design): the local XY plane of the node is the plane, local +Z
+ *  A plane that hosts 2D geometry: the local XY plane of the node is the plane, local +Z
  *  its normal (front). Children placed with 2D transforms (CTGeoObject2D) lie in it, and every 2D point of the plane
  *  maps to 3D through the node's world matrix.
  *

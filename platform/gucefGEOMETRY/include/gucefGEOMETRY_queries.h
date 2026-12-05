@@ -20,9 +20,9 @@
 #define GUCEF_GEOMETRY_QUERIES_H
 
 /*
- *  All query headers of the first query package (section 7.5 of the design) and the volume shapes they need: the
+ *  All query headers that do not use GJK or EPA and the volume shapes they need: the
  *  facade functions Distance, ClosestPoints, Intersects and Contains over the pairs of shapes, and the ray cast
- *  facade. The pairs that need GJK and EPA are added by the convex query header of the GJK package.
+ *  facade. The pairs that need GJK and EPA are added by gucefGEOMETRY_ConvexQueries.h.
  */
 
 /*-------------------------------------------------------------------------//

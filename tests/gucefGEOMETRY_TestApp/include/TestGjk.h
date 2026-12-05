@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Tests GJK distances, overlap and nearest points against brute-force polytope distances and analytic sphere distances, the G/E cells of the query facade, the convex hull shape, the degenerate cases, the iteration cap, the fixed-point run with its pinned hash and the floating-point contraction check
+ *  Tests GJK distances, overlap and nearest points against brute-force polytope distances and analytic sphere distances, the GJK/EPA cells of the query facade, the convex hull shape, the degenerate cases, the iteration cap, the fixed-point run with its pinned hash and the floating-point contraction check
  */
 void
 PerformGjkTests( void );

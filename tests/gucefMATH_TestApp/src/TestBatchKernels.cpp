@@ -97,7 +97,7 @@ namespace {
 const UInt64 KernelSeed = 0xBA7C4E2A11005ULL;
 const UInt8 Sentinel = 0xA5;
 
-/** The counts of acceptance item 2 */
+/** The tested element counts */
 const UInt32 TestCounts[] = { 0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 1023, 100000 };
 const UInt32 TestCountCount = sizeof( TestCounts ) / sizeof( TestCounts[ 0 ] );
 
@@ -897,7 +897,7 @@ PerformBatchKernelsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "BatchKernels: every provider equals the scalar provider for the counts, 4 byte misalignment, in place and the strides of the acceptance list" )
+    GUCEF_TESTFW_TESTCASE( "BatchKernels: every provider equals the scalar provider for the counts, 4 byte misalignment, in place and the tested strides" )
     try
     {
         CMathBatchDispatcher best;

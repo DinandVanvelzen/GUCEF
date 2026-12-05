@@ -207,7 +207,7 @@ PerformFixedPointTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "FixedPoint: Q16.16 products and quotients of the acceptance list" )
+    GUCEF_TESTFW_TESTCASE( "FixedPoint: Q16.16 products and quotients of fixed cases" )
     try
     {
         ASSERT_TRUE( TFixed32( 3.375 ) == TFixed32( 1.5 ) * TFixed32( 2.25 ) );

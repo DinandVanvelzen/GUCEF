@@ -17,7 +17,7 @@
  */
 
 /*
- *  Exported Float32 and Float64 instantiations of CTDegree (section 5.10)
+ *  Exported Float32 and Float64 instantiations of CTDegree
  */
 
 /*-------------------------------------------------------------------------//

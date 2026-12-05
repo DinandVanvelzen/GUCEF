@@ -51,7 +51,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The tolerances of the geometric queries (section 7.10 of the design). Every query that compares lengths takes one
+ *  The tolerances of the geometric queries. Every query that compares lengths takes one
  *  (defaulted), so that results do not depend on the scale of the scene:
  *
  *  - absolute: the smallest length that counts as non-zero, in the units of the scene;

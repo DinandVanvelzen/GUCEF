@@ -155,7 +155,7 @@ CTRadian< T >::CTRadian( const CTDegree< T >& degrees ) GUCEF_MATH_REALTIME_CONT
 {
 }
 
-/* The Float32 and Float64 instantiations are compiled in the module (gucefMATH_CTRadian.cpp), section 5.10 */
+/* The Float32 and Float64 instantiations are compiled in the module (gucefMATH_CTRadian.cpp) */
 GUCEF_MATH_EXTERN_TEMPLATE_CLASS( CTRadian< Float32 > )
 GUCEF_MATH_EXTERN_TEMPLATE_CLASS( CTRadian< Float64 > )
 

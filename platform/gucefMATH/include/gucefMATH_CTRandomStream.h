@@ -89,7 +89,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Distributions on top of a bit generator (section 4.9 of the design). Distinct from CORE::CRandom, which stays the
+ *  Distributions on top of a bit generator. Distinct from CORE::CRandom, which stays the
  *  entropy source: a random stream is a value type that owns its generator (CPcg32, CXoshiro256StarStar or
  *  CSplitMix64; any class with NextUInt32() and NextUInt64()), has no global state, copies by value (a copy continues
  *  with the same numbers: save and replay) and is used by one thread at a time. Realtime-safe: nothing allocates.

@@ -20,22 +20,22 @@
 #define GUCEF_GEOMETRY_QUERIES2D_H
 
 /*
- *  The 2D cells of the query matrix (section 7.5.6 of the design): segment, circle, rectangle, oriented rectangle,
+ *  The 2D cells of the query matrix: segment, circle, rectangle, oriented rectangle,
  *  triangle and polygon against each other, in the plane of their space. See gucefGEOMETRY_PointQueries.h for the
  *  conventions of the facade (the 2D shapes use the same Distance, ClosestPoints and Intersects, with 2D points).
  *
  *  - Segment against segment: IntersectSegments tells the kind of the intersection (none, a point, or a collinear
  *    overlap with its two end points); Intersects is the orientation sign test of the segment (touching and collinear
- *    overlap included). The collinear and parallel decisions of IntersectSegments use the tolerance; exact predicates
- *    are the business of the predicates package.
+ *    overlap included). The collinear and parallel decisions of IntersectSegments use the tolerance; for exact predicates
+ *    see gucefGEOMETRY_CTPredicates.h.
  *  - Circle against a shape: through the nearest point of the shape to the centre, exact.
  *  - Convex shapes against each other (rectangle, oriented rectangle, triangle, convex polygon, and a segment as a
  *    degenerate one): the separating axis test over the edge normals; the distance is the smallest distance of a
  *    vertex of one to the other when they do not overlap (two disjoint convex polygons always have the nearest points
  *    at a vertex of one of them). For overlapping shapes both nearest points are a point that lies in both.
  *  - A polygon that is not convex is handled by the general test: the shapes overlap when two edges cross or one
- *    contains a vertex of the other, O(n m). Clipping, booleans and offsetting of general polygons are those of the
- *    polygon package (section 7.9).
+ *    contains a vertex of the other, O(n m). For clipping, booleans and offsetting of general polygons see
+ *    CTPolygonClipper and CTPolygonOffsetter.
  *  - An empty rectangle and a polygon without points have no points: they intersect nothing and have no nearest
  *    points.
  */
@@ -776,7 +776,7 @@ GUCEF_GEOMETRY_CIRCLE_PAIR_QUERIES( CTPolygon2D )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_QUERIES2D_KIND( prefix, kind ) \
     prefix TSegmentIntersection2D IntersectSegments< kind >( const CTSegment2D< kind >&, const CTSegment2D< kind >&, SSegmentIntersection2D< kind >&, const CTGeometryTolerance< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT; \

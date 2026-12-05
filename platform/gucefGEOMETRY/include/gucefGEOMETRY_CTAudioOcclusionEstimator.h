@@ -58,7 +58,7 @@ namespace GEOMETRY {
 /**
  *  The result of one estimate of CTAudioOcclusionEstimator: plain data (copyable by assignment, no heap, no virtual
  *  functions), so the owner thread can publish it through a latest-only MT::CTSlotDataExchange or hand the two values
- *  to an audio emitter (gucefAUDIO CAudioEmitter::SetOcclusion and SetObstruction, audio design 5.4 and 5.6.5).
+ *  to an audio emitter (gucefAUDIO CAudioEmitter::SetOcclusion and SetObstruction).
  */
 template < typename T >
 struct GUCEF_GEOMETRY_TEMPLATE_PUBLIC SAudioOcclusionEstimate
@@ -77,8 +77,8 @@ struct GUCEF_GEOMETRY_TEMPLATE_PUBLIC SAudioOcclusionEstimate
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Occlusion and obstruction of a sound source, from the geometry of a CTRayCaster (section 7.11 of the design; audio
- *  design 5.4 and 5.6.5). The two values are what gucefAUDIO expects the game to supply per emitter; smoothing them
+ *  Occlusion and obstruction of a sound source, from the geometry of a CTRayCaster.
+ *  The two values are what gucefAUDIO expects the game to supply per emitter; smoothing them
  *  over time is the consumer's choice (a blocked path appears in one frame, the ear should not).
  *
  *  Occlusion: N rays, ray i from a point on a sphere of radius 'sourceRadius' around the source to a point on a sphere

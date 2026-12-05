@@ -842,7 +842,7 @@ SharedBvhOwnership( void )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A mesh registered through the base reference (the AddObject of section 7.7) takes part in every query exactly as
+ *  A mesh registered through the base reference (AddObject) takes part in every query exactly as
  *  the same mesh registered through its own type: box overlaps, sphere overlaps, sphere and shape casts, ray casts
  */
 static bool

@@ -66,7 +66,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A ray in 2D (the XY plane of its space): an origin and a unit direction, extending from the origin only (section 7.2).
+ *  A ray in 2D (the XY plane of its space): an origin and a unit direction, extending from the origin only.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: origin point and direction, 4 * sizeof( T ), no virtual functions. The default ray points right (+X) from the origin.

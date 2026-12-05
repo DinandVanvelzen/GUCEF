@@ -76,7 +76,7 @@ typedef enum EPointInPolygon TPointInPolygon;
 //-------------------------------------------------------------------------*/
 
 /*
- *  Point in polygon (section 7.9 of the design): the winding number of Sunday with the exact orientation predicate of
+ *  Point in polygon: the winding number of Sunday with the exact orientation predicate of
  *  CTPredicates, so the answer is exact for every kind: a point on an edge or a vertex is ON_BOUNDARY whatever the
  *  rounding of the kind, a point left of an upward edge or right of a downward edge that crosses its height changes the
  *  winding number. The rings may be clockwise or counter-clockwise, concave, or self-intersecting (a non zero winding

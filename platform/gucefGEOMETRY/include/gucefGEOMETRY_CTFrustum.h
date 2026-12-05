@@ -110,7 +110,7 @@ template < typename T > class CTSegment3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The view volume of a projection: six planes (near, far, left, right, bottom, top) and the eight corners (section 7.2).
+ *  The view volume of a projection: six planes (near, far, left, right, bottom, top) and the eight corners.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: six planes and eight points, 36 * sizeof( T ), no virtual functions. The planes are the data; the
@@ -120,7 +120,7 @@ template < typename T > class CTSegment3D;
  *    negative. The corner index has bit 0 for right, bit 1 for top and bit 2 for far.
  *  - FromViewProjection extracts the planes from the combined projection and view matrix ( clip = matrix * point, column
  *    vectors ) by the Gribb-Hartmann rows ( row3 +- row0 / row1 and the depth rows of the depth range ), for every
- *    convention of SProjectionConvention (section 4.5.6): reversed Z swaps the roles of the near and far rows and a
+ *    convention of SProjectionConvention: reversed Z swaps the roles of the near and far rows and a
  *    flipped clip space Y swaps bottom and top. An infinite far plane has no finite row: it is replaced by a plane
  *    GetInfiniteFarDistance() behind the near plane, which no coordinate of a scene reaches.
  *  - Realtime: every member except the wireframe, text and DataNode members is realtime-safe.
@@ -185,7 +185,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTFrustum
     TFrustumClassification Classify( const CTSphere< T >& sphere ) const GUCEF_GEOMETRY_REALTIME_CONTEXT;
 
     /**
-     *  The tolerant forms (section 7.10): the region is widened by the length tolerance for the magnitude of the operands,
+     *  The tolerant forms: the region is widened by the length tolerance for the magnitude of the operands,
      *  so a point or shape within it of the boundary counts as inside; the forms without tolerance are exact.
      */
     bool Contains( const TPoint& point, const CTGeometryTolerance< T >& tolerance ) const GUCEF_GEOMETRY_REALTIME_CONTEXT;

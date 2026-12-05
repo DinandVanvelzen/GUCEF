@@ -85,7 +85,7 @@ template < typename T > class CTAxisAlignedBox3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A solid cylinder with flat caps: an axis segment and a radius (section 7.2).
+ *  A solid cylinder with flat caps: an axis segment and a radius.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root and, for the volume, transcendental constants.
  *  - Layout: start, end and radius, 7 * sizeof( T ), no virtual functions. The default cylinder runs from the origin

@@ -48,7 +48,7 @@ namespace GUCEF {
 namespace GEOMETRY {
 
 /**
- *  The loose octree of section 7.8.4 of the design: items with CTAxisAlignedBox3D bounds in a CTLooseTree (see there for the placement, the
+ *  A loose octree: items with CTAxisAlignedBox3D bounds in a CTLooseTree (see there for the placement, the
  *  loose factor, the node capacity, the visitor form 'bool Visit( UInt32 handle, const TItem& item )' and the exact
  *  agreement of the query results with a scan of all items). Insert, Remove and Move work by handle, the form that
  *  the bounds invalidation notifications of moved and removed geo objects need.

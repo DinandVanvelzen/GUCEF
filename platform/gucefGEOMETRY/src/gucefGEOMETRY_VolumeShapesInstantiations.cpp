@@ -17,7 +17,7 @@
  */
 
 /*
- *  The exported instantiations of the convex volume shapes for the predefined kinds (section 5.10 of the design),
+ *  The exported instantiations of the convex volume shapes for the predefined kinds,
  *  compiled here without floating-point contraction so that the precision-sensitive members give identical results in
  *  every build.
  */

@@ -352,7 +352,7 @@ SampledReference( UInt64 seed, UInt32 sets, UInt32 samples )
 /**
  *  The pinned FNV-1a hashes of the bits of the round-join and round-cap output (RoundJoinHash) for Float32 and Float64:
  *  identical in every build (gcc, clang, ASan, GUCEF_MATH_INLINE_ALL) and on every platform, because the arcs use no
- *  C library function (section 5.5 of the design)
+ *  C library function
  */
 static const UInt64 PinnedRoundJoinHashFloat32 = 0x0E1C41CE8913ED9DULL;
 static const UInt64 PinnedRoundJoinHashFloat64 = 0xB544C2455644A018ULL;

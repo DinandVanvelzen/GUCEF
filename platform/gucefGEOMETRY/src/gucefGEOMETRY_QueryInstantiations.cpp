@@ -17,7 +17,7 @@
  */
 
 /*
- *  The exported instantiations of the query functions for the predefined kinds (section 5.10 of the design), compiled
+ *  The exported instantiations of the query functions for the predefined kinds, compiled
  *  here without floating-point contraction so that the precision-sensitive functions give identical results in every
  *  build (the watertight ray triangle test depends on it).
  */

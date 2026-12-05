@@ -55,7 +55,7 @@ template < typename T > class CTVector3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Spherical coordinates in the terms of a frame (section 4.7.1 of the design), the convention of gucefAUDIO: the
+ *  Spherical coordinates in the terms of a frame, the convention of gucefAUDIO: the
  *  azimuth is 0 along the forward axis of the frame and positive toward its right, the elevation is positive toward its up
  *  axis. The frame coordinates of a position are ( x, y, z ) = ( right, up, forward ); CTOrthonormalFrame3D produces them
  *  from world coordinates.
@@ -351,8 +351,8 @@ typedef CTSphericalCoordinates< Float64 > TFloat64SphericalCoordinates;
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here
- *  (section 5.10 of the design), member by member. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE in
+ *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here,
+ *  member by member. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE in
  *  headers, GUCEF_MATH_INSTANTIATE_TEMPLATE in the module source) and the kind (a name without commas).
  */
 

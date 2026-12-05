@@ -80,7 +80,7 @@ typedef enum EPolylineEndType TPolylineEndType;
 //-------------------------------------------------------------------------*/
 
 /**
- *  Offsetting of closed polygons and stroking of polylines (section 7.9 of the design).
+ *  Offsetting of closed polygons and stroking of polylines.
  *
  *  - Closed rings: every edge moves by delta along its right normal (outwards for a counter-clockwise ring, so a
  *    positive delta grows a polygon and shrinks its holes, a negative one shrinks it). Where the offset edges move
@@ -110,7 +110,7 @@ typedef enum EPolylineEndType TPolylineEndType;
  *    tolerance by a bisection on the correctly rounded MATH::SinCosOfTurnFraction, the arc points from a rotation
  *    recurrence with that step in a fixed operation order, and the end of every arc is the exact offset end normal; the
  *    rest is +, -, *, /, sqrt, floor and integer arithmetic. The result is therefore bit identical across compilers and
- *    platforms with IEEE 754 binary64 arithmetic and no floating point contraction (section 5.5 of the design).
+ *    platforms with IEEE 754 binary64 arithmetic and no floating point contraction.
  *  - Allocation: the object keeps its input, work arrays and clipper; a call allocates when the input or the result is
  *    larger than for an earlier call, for the output, and for the rings of the intermediate union result (the size
  *    of the output; see CTPolygonClipper). Not realtime-safe; one thread at a time; not copyable.

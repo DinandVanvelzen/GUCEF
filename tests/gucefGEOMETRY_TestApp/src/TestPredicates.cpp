@@ -417,7 +417,7 @@ NearDegenerateFloat64( UInt64 seed, UInt32 count )
 
 /**
  *  Float64 inputs whose coordinates mix magnitudes 2^-500 to 2^500 (products of differences under- or overflow the
- *  static filter): every sign against the fraction reference, and the underflow case of the review
+ *  static filter): every sign against the fraction reference, and a fixed underflow case
  */
 static bool
 MixedMagnitudeFloat64( UInt64 seed, UInt32 count )

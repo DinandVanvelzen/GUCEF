@@ -53,7 +53,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The rectangle of a render target that normalised device coordinates are mapped to (section 4.5.7 of the design),
+ *  The rectangle of a render target that normalised device coordinates are mapped to,
  *  used by Project, Unproject and GetPickRay of gucefMATH_ProjectionFunctions.h.
  *
  *  - Screen space: the origin is the top left corner of the target, x grows to the right and y grows downward (the

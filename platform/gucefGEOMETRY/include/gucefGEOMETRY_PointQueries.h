@@ -20,9 +20,9 @@
 #define GUCEF_GEOMETRY_POINTQUERIES_H
 
 /*
- *  The query facade of the 3D shapes (sections 2.1 and 7.5 of the design) and the point cells of the query matrix.
+ *  The query facade of the 3D shapes and the point cells of the query matrix.
  *
- *  Every query is a free function template in namespace GEOMETRY, overloaded over the pairs of shapes of section 7.5,
+ *  Every query is a free function template in namespace GEOMETRY, overloaded over pairs of shapes,
  *  so that the call states the question and never the algorithm:
  *
  *  - T Distance( a, b )                        the distance between the solids, 0 when they touch or overlap;
@@ -30,19 +30,19 @@
  *                                              witness point that lies in both shapes; false (outputs unchanged) for a
  *                                              shape without points (an empty box, a negative radius);
  *  - bool Intersects( a, b )                   true when the solids share a point;
- *  - bool Contains( outer, inner )             true when the inner shape lies entirely in the outer one (section 7.5.5).
+ *  - bool Contains( outer, inner )             true when the inner shape lies entirely in the outer one.
  *
  *  Each pair of shapes is answered by one overload in the header of the first shape of the canonical order (point,
  *  segment, ray, plane, triangle, sphere, capsule, AABB, OBB, cylinder, cone, frustum, plane-bounded volume), and the
- *  other order of the arguments is forwarded to it. The pairs of section 7.5.1 that the table gives to GJK and EPA
- *  (capsule with a box, any pair with a cylinder, cone or hull) are added by the convex query header of the GJK
- *  package as further overloads of the same functions; nothing here has to change for them. Distance of a shape
+ *  other order of the arguments is forwarded to it. The pairs answered by GJK and EPA
+ *  (capsule with a box, any pair with a cylinder, cone or hull) are added by gucefGEOMETRY_ConvexQueries.h
+ *  as further overloads of the same functions. Distance of a shape
  *  without points is the largest number of the kind (the distance to the empty set).
  *
- *  Float32 and Float64 queries are exported instantiations (section 5.10), compiled without floating-point
+ *  Float32 and Float64 queries are exported instantiations, compiled without floating-point
  *  contraction. Every query is realtime-safe and allocation-free unless its documentation says otherwise.
  *
- *  This header holds the point cells: a point against any shape that has the uniform members of section 2.1.
+ *  This header holds the point cells: a point against any shape that has the uniform query members.
  */
 
 /*-------------------------------------------------------------------------//

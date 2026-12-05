@@ -20,9 +20,9 @@
 #define GUCEF_GEOMETRY_RAYQUERIES_H
 
 /*
- *  The ray cells of the query matrix (section 7.5.3 of the design): the ray cast facade over every shape that has a
+ *  The ray cells of the query matrix: the ray cast facade over every shape that has a
  *  RayCast member (plane, sphere, AABB, OBB, triangle, capsule, cylinder, cone, frustum, plane-bounded volume, and the
- *  hull and the others of later packages), and the watertight ray triangle test. See gucefGEOMETRY_PointQueries.h for
+ *  hull and others), and the watertight ray triangle test. See gucefGEOMETRY_PointQueries.h for
  *  the conventions of the facade.
  *
  *  A ray that starts inside a solid hits at distance 0 with RAYHIT_STARTED_INSIDE and the normal opposite to the ray;
@@ -189,7 +189,7 @@ RayCastTriangleWatertight( const CTRay3D< T >& ray, const CTTriangle3D< T >& tri
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_RAYQUERIES_KIND( prefix, kind ) \
     prefix bool RayCastTriangleWatertight< kind >( const CTRay3D< kind >&, const CTTriangle3D< kind >&, const kind&, SRayCastResult< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT;

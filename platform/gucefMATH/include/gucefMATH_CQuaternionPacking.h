@@ -46,8 +46,8 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Smallest-three packing of unit quaternions (section 4.6 of the design): the building blocks the DRN replication
- *  item chooses from; the wire formats themselves are decided there.
+ *  Smallest-three packing of unit quaternions: building blocks for replication wire formats,
+ *  which are defined by their users.
  *
  *  - The input is normalised; the component with the largest magnitude (lowest index on ties, 0 = x ... 3 = w) is
  *    dropped and its index stored in 2 bits; the quaternion is negated when that component is negative (q and -q are

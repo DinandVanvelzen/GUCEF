@@ -27,7 +27,7 @@
 
 /**
  *  The batch kernels and functions: every registered provider bit-identical with the scalar provider for the counts,
- *  misalignments, strides and in-place use of the acceptance list, agreement with the value types, and the opt-in
+ *  misalignments, strides and in-place use, agreement with the value types, and the opt-in
  *  batch benchmarks
  */
 void

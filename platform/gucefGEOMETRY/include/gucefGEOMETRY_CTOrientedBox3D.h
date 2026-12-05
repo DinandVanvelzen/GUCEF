@@ -85,7 +85,7 @@ template < typename T > class CTAxisAlignedBox3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A solid box with any orientation: centre, rotation and half extents along the rotated axes (section 7.2).
+ *  A solid box with any orientation: centre, rotation and half extents along the rotated axes.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: centre point, unit quaternion and half extent vector, 10 * sizeof( T ), no virtual functions. The default

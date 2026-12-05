@@ -445,7 +445,7 @@ PerformSphericalTests( void )
     GUCEF_TESTFW_TESTCASE( "Spherical: the vector Doppler ratio reproduces the scalar results (OpenAL 1.1, 343.3 m/s)" )
     try
     {
-        // acceptance 4: the geometry of the scalar tests of TestSpatialAudioFunctions on the x axis, the listener at the origin
+        // the geometry of the scalar tests of TestSpatialAudioFunctions on the x axis, the listener at the origin
         const Float64 c = 343.3;
         const Float64 v = 34.33;
         const TFloat64Point3D listener( 0.0, 0.0, 0.0 );

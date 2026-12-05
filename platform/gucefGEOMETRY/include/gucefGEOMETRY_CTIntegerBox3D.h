@@ -66,7 +66,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A box of integer cells for voxels and 3D grids (section 7.2): position and size, half-open, the 3D form of
+ *  A box of integer cells for voxels and 3D grids: position and size, half-open, the 3D form of
  *  CTIntegerRect. Distinct from the closed CTAxisAlignedBox3D< Int32 >.
  *
  *  - Kind: an integer kind of at most 32 bits (Int32 is exported); the arithmetic that could overflow is done in

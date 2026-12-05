@@ -51,7 +51,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  One 3D value shape linked into a CTGeoSpace tree (section 7.4.2 of the design): the shape is held in the node's
+ *  One 3D value shape linked into a CTGeoSpace tree: the shape is held in the node's
  *  local coordinates; the local primitives of CTGeoObjectBase come from CTShapeTraits< TShape >, so one template serves
  *  every shape (sphere, axis aligned box, oriented box, capsule, cylinder, cone, triangle, convex hull, plane-bounded
  *  volume). An axis aligned box is axis aligned in its own space and oriented in the world.

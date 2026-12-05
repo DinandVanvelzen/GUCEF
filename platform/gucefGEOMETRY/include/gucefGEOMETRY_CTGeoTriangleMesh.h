@@ -66,7 +66,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A triangle mesh linked into a CTGeoSpace tree (sections 7.4.2 and 7.7 of the design): the mesh and its hierarchy
+ *  A triangle mesh linked into a CTGeoSpace tree: the mesh and its hierarchy
  *  are shared through CORE::CTSharedPtr, so many placed instances use one mesh and one BVH. The mesh is given in the
  *  node's local coordinates.
  *
@@ -78,7 +78,7 @@ namespace GEOMETRY {
  *    closed, consistently oriented mesh as the solid it bounds (Contains by the sign of the BVH signed distance, a ray
  *    from inside reports RAYHIT_STARTED_INSIDE, ClosestPoint returns an inside point itself).
  *  - Local support is the vertex furthest along the direction (the support of the convex hull); the shape is not convex,
- *    so the pair queries of section 7.4.4 do not offer it (it is dispatched as a user shape, GEOSHAPE_UNKNOWN).
+ *    so the linked object pair queries do not offer it (it is dispatched as a user shape, GEOSHAPE_UNKNOWN).
  *    AsTriangleMesh returns the object, so CTRayCaster sweeps and overlaps it triangle by triangle however it was
  *    registered.
  *  - After the shared mesh changes: Refit (or Build) the shared BVH, then call OnMeshChanged on every object that uses

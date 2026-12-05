@@ -17,7 +17,7 @@
  */
 
 /*
- *  The exported instantiations of CTBallistics for Float32 and Float64 (section 5.10 of the design), compiled here
+ *  The exported instantiations of CTBallistics for Float32 and Float64, compiled here
  *  without floating-point contraction.
  */
 

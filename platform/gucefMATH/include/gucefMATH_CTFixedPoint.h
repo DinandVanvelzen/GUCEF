@@ -676,7 +676,7 @@ class GUCEF_MATH_TEMPLATE_PUBLIC CTFixedPoint
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* The predefined formats are instantiated in the module (gucefMATH_CTFixedPoint.cpp), section 5.10 */
+/* The predefined formats are instantiated in the module (gucefMATH_CTFixedPoint.cpp) */
 #define GUCEF_MATH_FIXEDPOINT_COMMA ,
 GUCEF_MATH_EXTERN_TEMPLATE_CLASS( CTFixedPoint< Int32 GUCEF_MATH_FIXEDPOINT_COMMA 16 > )
 GUCEF_MATH_EXTERN_TEMPLATE_CLASS( CTFixedPoint< Int64 GUCEF_MATH_FIXEDPOINT_COMMA 32 > )

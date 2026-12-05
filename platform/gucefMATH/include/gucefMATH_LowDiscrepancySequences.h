@@ -54,7 +54,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /*
- *  Low discrepancy sequences, section 4.9 of the design: deterministic point sets that cover [0, 1) more evenly than
+ *  Low discrepancy sequences: deterministic point sets that cover [0, 1) more evenly than
  *  random numbers. Indices start at 0 for the first point of Sobol and Hammersley and at 1 for Halton (index 0 gives
  *  0, the customary skipped first point). All results are in [0, 1) for Float32 and Float64; integer arithmetic and
  *  one exact power-of-two scaling or division make them bit identical on every platform. Realtime-safe.

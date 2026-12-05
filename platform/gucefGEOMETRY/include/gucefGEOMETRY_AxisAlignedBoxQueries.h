@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_AXISALIGNEDBOXQUERIES_H
 
 /*
- *  The axis aligned box cells of the query matrix (sections 7.5.1 and 7.5.5 of the design): box against box (distance,
+ *  The axis aligned box cells of the query matrix: box against box (distance,
  *  nearest points, overlap), box against oriented box (separating axis test with 15 axes, Gottschalk) and the
  *  containment of shapes in a box (a convex shape lies in a box when its support points along the box axes do). See
  *  gucefGEOMETRY_PointQueries.h for the conventions of the facade.
@@ -321,7 +321,7 @@ GUCEF_GEOMETRY_SWAPPED_INTERSECTS( CTAxisAlignedBox3D, CTOrientedBox3D )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_AXISALIGNEDBOXQUERIES_KIND( prefix, kind ) \
     prefix bool OrientedBoxesOverlap< kind >( const MATH::CTPoint3D< kind >&, const MATH::CTVector3D< kind > ( & )[ 3 ], const MATH::CTVector3D< kind >&, const MATH::CTPoint3D< kind >&, const MATH::CTVector3D< kind > ( & )[ 3 ], const MATH::CTVector3D< kind >&, const CTGeometryTolerance< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT; \

@@ -46,7 +46,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The operations of CTMatrix4D that SIMD backends may specialise (section 5.3 of the design), as static functions over
+ *  The operations of CTMatrix4D that SIMD backends may specialise, as static functions over
  *  the column-major element arrays (element (r, c) at c * 4 + r). This primary template is the scalar implementation
  *  for every kind and backend and defines the canonical evaluation order that every specialisation must reproduce bit
  *  for bit:

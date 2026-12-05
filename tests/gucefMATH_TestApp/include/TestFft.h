@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  Tests the real and the complex FFT: bit identity with the transform that moved from gucefAUDIO, properties, allocation freedom
+ *  Tests the real and the complex FFT: bit identity with the pinned output hashes, properties, allocation freedom
  */
 void
 PerformFftTests( void );

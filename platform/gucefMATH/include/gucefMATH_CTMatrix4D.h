@@ -71,7 +71,7 @@ template < typename T > class CTDirectionVector3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A 4x4 matrix: affine and projective maps of space (section 4.5.1 of the design).
+ *  A 4x4 matrix: affine and projective maps of space.
  *
  *  - Kind: T is any numeric kind of CTNumericTraits. Inversion and the orthographic and off-centre projections need
  *    division; rotation builders and Perspective need transcendentals; quaternions, decomposition, LookAt and direction
@@ -80,7 +80,7 @@ template < typename T > class CTDirectionVector3D;
  *    14), private; access through operator()( row, column ), GetColumn, GetRow, GetData (column-major, as GLSL, Vulkan
  *    and glTF expect), ToRowMajor (for row-major APIs such as Ogre). Size 16 * sizeof( T ) (64 for Float32), alignment
  *    that of T, no over-alignment.
- *  - Conventions (section 4.1): column vectors, v' = M v, A then B is B * A; points transform with w = 1, vectors with
+ *  - Conventions: column vectors, v' = M v, A then B is B * A; points transform with w = 1, vectors with
  *    w = 0, directions renormalised, normals with the inverse transpose. Projections take a mandatory
  *    SProjectionConvention.
  *  - Products: CTMatrix4Ops (canonical order; SIMD specialisations reproduce it bit for bit).
@@ -1090,7 +1090,7 @@ CTMatrix4D< T >::Decompose( TVector3& t, CTQuaternion< T >& r, TVector3& s ) con
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds, member by member (section 5.10 of the design; see
+ *  The precision-sensitive members of the predefined kinds, member by member (see
  *  gucefMATH_CTVector3D.h for the scheme): ALL_KINDS, DIVISION, SQRT and TRANSCENDENTAL groups.
  */
 

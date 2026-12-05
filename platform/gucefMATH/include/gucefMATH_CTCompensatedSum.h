@@ -64,7 +64,7 @@ class GUCEF_MATH_TEMPLATE_PUBLIC CTCompensatedSum
     {
     }
 
-    /** Adds one term (precision-sensitive, section 5.10) */
+    /** Adds one term (precision-sensitive) */
     void Add( const T& value ) GUCEF_MATH_REALTIME_CONTEXT;
 
     /** The compensated sum of all terms added since construction or Reset */
@@ -111,7 +111,7 @@ CTCompensatedSum< T >::GetSum( void ) const GUCEF_MATH_REALTIME_CONTEXT
 
 /*-------------------------------------------------------------------------*/
 
-/* The Float32 and Float64 instantiations are compiled in the module (gucefMATH_CTCompensatedSum.cpp), section 5.10 */
+/* The Float32 and Float64 instantiations are compiled in the module (gucefMATH_CTCompensatedSum.cpp) */
 GUCEF_MATH_EXTERN_TEMPLATE_CLASS( CTCompensatedSum< Float32 > )
 GUCEF_MATH_EXTERN_TEMPLATE_CLASS( CTCompensatedSum< Float64 > )
 

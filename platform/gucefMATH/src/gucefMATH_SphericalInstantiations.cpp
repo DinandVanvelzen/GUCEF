@@ -18,7 +18,7 @@
 
 /*
  *  The exported instantiations of the precision-sensitive members of CTPolarCoordinates, CTSphericalCoordinates and
- *  CTOrthonormalFrame3D and of the vector Doppler ratio for the predefined kinds (section 5.10 of the design), compiled
+ *  CTOrthonormalFrame3D and of the vector Doppler ratio for the predefined kinds, compiled
  *  here without floating-point contraction.
  */
 

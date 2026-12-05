@@ -17,8 +17,8 @@
  */
 
 /*
- *  The exported instantiations of the precision-sensitive members of CTVector2D, CTVector3D and CTVector4D for the predefined kinds
- *  (section 5.10 of the design), compiled here without floating-point contraction.
+ *  The exported instantiations of the precision-sensitive members of CTVector2D, CTVector3D and CTVector4D for the predefined kinds,
+ *  compiled here without floating-point contraction.
  */
 
 /*-------------------------------------------------------------------------//

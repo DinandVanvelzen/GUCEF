@@ -118,7 +118,7 @@ HermiteSecondDerivative( const TPoint& p0, const typename CTCurvePointTraits< TP
  *    to its single key (or the default point when it has none) with a zero derivative.
  *  - Queries are realtime-safe; AddKey, SetKey, RemoveKey and Clear are not (they allocate). Concurrent const use is safe.
  *  - Parameters outside [ GetMinParameter(), GetMaxParameter() ] are clamped.
- *  - DataNode form: a child node per key (see section 9.2 of the design).
+ *  - DataNode form: a child node per key.
  *  - Curve interface used by CTArcLengthTable and the curve queries: TTraits, TVector, TScalar, Evaluate,
  *    GetDerivative, GetMinParameter, GetMaxParameter.
  */

@@ -85,7 +85,7 @@ using namespace GUCEF::MATH;
 
 static const UInt32 ConventionCount = 7;
 
-/** The presets of 4.5.6 and variations that the presets do not cover (finite reversed depth, infinite far with a flipped Y) */
+/** The convention presets and variations that the presets do not cover (finite reversed depth, infinite far with a flipped Y) */
 static SProjectionConvention
 GetConvention( UInt32 index )
 {
@@ -201,7 +201,7 @@ PerformProjectionHelpersTests( void )
     GUCEF_TESTFW_TESTCASE( "ProjectionHelpers: the screen position is the same for every convention and follows the pinhole geometry; depth follows the convention" )
     try
     {
-        // acceptance 5: a view-space point in front of an identity view; screen Y points down, the world's up is the top of the screen
+        // a view-space point in front of an identity view; screen Y points down, the world's up is the top of the screen
         const Float64 fov = 1.1;
         const Float64 aspect = 16.0 / 9.0;
         const Float64 nearZ = 0.25;
@@ -265,7 +265,6 @@ PerformProjectionHelpersTests( void )
     GUCEF_TESTFW_TESTCASE( "ProjectionHelpers: Project and Unproject round trip within 1e-5 for each convention (seeded views and points)" )
     try
     {
-        // acceptance 5
         const UInt64 seed = 0x9A71;
         MathReference::CSeededSequence generator( seed );
         UInt32 failures = 0;
@@ -440,7 +439,6 @@ PerformProjectionHelpersTests( void )
     GUCEF_TESTFW_TESTCASE( "ProjectionHelpers: the pick ray passes through the point that projects to the screen position, for each convention (seeded)" )
     try
     {
-        // acceptance 5
         const UInt64 seed = 0x71C4;
         MathReference::CSeededSequence generator( seed );
         UInt32 failures = 0;

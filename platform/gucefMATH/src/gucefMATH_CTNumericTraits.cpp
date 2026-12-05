@@ -17,7 +17,7 @@
  */
 
 /*
- *  The precision-sensitive functions of the Float32 and Float64 numeric traits, compiled in the module (section 5.10)
+ *  The precision-sensitive functions of the Float32 and Float64 numeric traits, compiled in the module
  */
 
 /*-------------------------------------------------------------------------//

@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_TRIANGLEQUERIES_H
 
 /*
- *  The triangle cells of the query matrix (section 7.5.1 of the design): a triangle against a triangle, sphere,
+ *  The triangle cells of the query matrix: a triangle against a triangle, sphere,
  *  capsule, axis aligned box and oriented box. The segment and plane cells are in their own headers. See
  *  gucefGEOMETRY_PointQueries.h for the conventions of the facade.
  *
@@ -270,7 +270,7 @@ GUCEF_GEOMETRY_SWAPPED_CLOSESTPOINTS( CTTriangle3D, CTCapsule )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_TRIANGLEQUERIES_KIND( prefix, kind ) \
     prefix bool TriangleOverlapsCentredBox< kind >( const MATH::CTVector3D< kind >&, const MATH::CTVector3D< kind >&, const MATH::CTVector3D< kind >&, const MATH::CTVector3D< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT; \

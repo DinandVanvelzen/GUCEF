@@ -559,7 +559,7 @@ PerformFrustumTests( void )
     try
     {
         typedef CTMatrix4D< Float32 > M32;
-        /* the case of the review: a sphere and a box overlapping the near face right at the apex */
+        /* a sphere and a box overlapping the near face right at the apex */
         const SProjectionConvention infinite =         SProjectionConvention::ReversedZInfinite( MATH::HANDEDNESS_RIGHT );
         const SProjectionConvention finite = SProjectionConvention::OpenGL();
         const CTFrustum< Float32 > inf = CTFrustum< Float32 >::FromViewProjection( M32::Perspective( CTRadian< Float32 >( 1.0f ), 1.0f, 0.1f, 1000.0f, infinite ), infinite );

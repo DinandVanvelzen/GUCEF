@@ -105,7 +105,7 @@ GUCEF_MATH_STATIC_ASSERT( CTNumericTraits< TFixed32 >::IsDeterministic && !CTNum
 
 /*-------------------------------------------------------------------------*/
 
-/** The property row of a kind in the order of the table of section 3.2 */
+/** The property row of a kind in the column order of the expected values */
 template < typename T >
 static void
 GetProperties( int* p )
@@ -204,7 +204,7 @@ PerformNumericTraitsTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "NumericTraits" );
 
-    GUCEF_TESTFW_TESTCASE( "NumericTraits: property constants per kind as tabulated in section 3.2" )
+    GUCEF_TESTFW_TESTCASE( "NumericTraits: property constants per kind" )
     try
     {
         //                                        float fixed int signed exact sqrt trans div determ rt simd
@@ -260,7 +260,7 @@ PerformNumericTraitsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "NumericTraits: default tolerances, epsilon, half and bounds as tabulated" )
+    GUCEF_TESTFW_TESTCASE( "NumericTraits: default tolerances, epsilon, half and bounds" )
     try
     {
         ASSERT_TRUE( 1e-6f == CTNumericTraits< Float32 >::DefaultAbsoluteTolerance() && 1e-5f == CTNumericTraits< Float32 >::DefaultRelativeTolerance() );

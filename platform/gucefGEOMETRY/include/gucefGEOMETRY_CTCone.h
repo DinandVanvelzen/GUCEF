@@ -89,7 +89,7 @@ template < typename T > class CTTriangle3D;
 
 /**
  *  A solid cone with a flat base: an apex, the direction from the apex to the base, the height along that direction
- *  and the radius of the base (section 7.2).
+ *  and the radius of the base.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root and, for the volume, transcendental constants.
  *  - Layout: apex point, axis direction, height and base radius, 8 * sizeof( T ), no virtual functions. The default

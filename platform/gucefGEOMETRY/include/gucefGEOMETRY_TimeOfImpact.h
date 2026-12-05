@@ -289,8 +289,8 @@ SupportTimeOfImpact( const TSA& a, const CTMotion3D< typename TSA::TValue >& mot
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Time of impact of two bounded convex shapes given in their body frames, moving over one interval (section 7.5.4 of
- *  the design): the first time in [0, 1] at which their distance falls to 'tolerance' (the target separation, for
+ *  Time of impact of two bounded convex shapes given in their body frames, moving over one interval:
+ *  the first time in [0, 1] at which their distance falls to 'tolerance' (the target separation, for
  *  example the linear slop of a physics world; > 0 keeps the shapes apart at the reported time). Rotation is
  *  handled through the angular bound of CTMotion3D, so thin rotating shapes do not tunnel. The state, time, normal
  *  and nearest points are in 'result'. Shapes without points never hit.

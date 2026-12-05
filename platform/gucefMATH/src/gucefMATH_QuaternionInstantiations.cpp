@@ -18,7 +18,7 @@
 
 /*
  *  The exported instantiations of the precision-sensitive members of CTQuaternion, CTEulerAngles and CTAxisAngle for
- *  the predefined kinds (section 5.10 of the design), compiled here without floating-point contraction.
+ *  the predefined kinds, compiled here without floating-point contraction.
  */
 
 /*-------------------------------------------------------------------------//

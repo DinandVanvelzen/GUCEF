@@ -69,7 +69,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A ray in 3D: an origin and a unit direction, extending from the origin along the direction only (section 7.2).
+ *  A ray in 3D: an origin and a unit direction, extending from the origin along the direction only.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: origin point and direction, 6 * sizeof( T ), no virtual functions. Nothing is cached: queries that need

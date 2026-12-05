@@ -105,7 +105,7 @@ PointError( const P3& value, const P3& reference )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 4: ToLocal( ToWorld( p ) ) = p for seeded points and hierarchies */
+/** ToLocal( ToWorld( p ) ) = p for seeded points and hierarchies */
 template < typename T >
 static bool
 RoundTrips( UInt64 seed, UInt32 count, Float64 tolerance )
@@ -135,7 +135,7 @@ RoundTrips( UInt64 seed, UInt32 count, Float64 tolerance )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 4: ToSpace between cousins equals the route through world bit for bit, and both ToSpace and
+ *  ToSpace between cousins equals the route through world bit for bit, and both ToSpace and
  *  ToSpacePrecise agree with the Float64 product of the reference matrices
  */
 template < typename T >
@@ -191,7 +191,7 @@ CousinConversions( UInt64 seed, UInt32 count, Float64 tolerance )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 4: two Float32 siblings 10^6 from the origin. Under a far parent the precise route never forms the
+ *  Two Float32 siblings 10^6 from the origin. Under a far parent the precise route never forms the
  *  large world coordinates; as far children of one root their translations are subtracted first. The error of the
  *  route through world is reported.
  */
@@ -235,7 +235,7 @@ FarSiblings( UInt64 seed, UInt32 count )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 4: normals transform with the inverse transpose under non-uniform scale and shear */
+/** Normals transform with the inverse transpose under non-uniform scale and shear */
 template < typename T >
 static bool
 NormalsUnderNonUniformScale( UInt64 seed, UInt32 count, Float64 tolerance )
@@ -274,7 +274,7 @@ NormalsUnderNonUniformScale( UInt64 seed, UInt32 count, Float64 tolerance )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 5 in Float32: RebaseOrigin changes only the local positions of the root's children, moves every
+ *  In Float32: RebaseOrigin changes only the local positions of the root's children, moves every
  *  world position by -offset, and keeps every precise relative transform between non-root nodes bit for bit (the
  *  positions and offsets are multiples of 1/8, so every subtraction of the rebase is exact)
  */
@@ -335,7 +335,7 @@ RebaseFloat32( UInt64 seed, UInt32 count )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 5: CGeoSpace64 keeps 0.01 resolution at 10^9 */
+/** CGeoSpace64 keeps 0.01 resolution at 10^9 */
 static bool
 Float64Resolution( void )
 {
@@ -362,7 +362,7 @@ Float64Resolution( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 5: Float32 snapshots of a Float64 tree relative to an origin are exact to Float32 precision */
+/** Float32 snapshots of a Float64 tree relative to an origin are exact to Float32 precision */
 static bool
 RelativeSnapshots( UInt64 seed, UInt32 count )
 {
@@ -416,7 +416,7 @@ FixedReferenceWorld( const TFixedSpace& node )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 5 with amendment A-1: a TFixed32_32 tree from integer draws agrees with Float64, its caches,
+ *  A TFixed32_32 tree from integer draws agrees with Float64, its caches,
  *  conversions and snapshots hash to the pinned value, and RebaseOrigin moves every world position by exactly -offset
  *  and keeps every precise relative transform between non-root nodes bit for bit
  */
@@ -578,7 +578,7 @@ PerformGeoSpaceConversionsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GeoSpaceConversions: TFixed32_32 tree (A-1): agrees with Float64, rebases bit-exactly and matches the pinned hash" )
+    GUCEF_TESTFW_TESTCASE( "GeoSpaceConversions: TFixed32_32 tree: agrees with Float64, rebases bit-exactly and matches the pinned hash" )
     try
     {
         UInt64 hash = 0;

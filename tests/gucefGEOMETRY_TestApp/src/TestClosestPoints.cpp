@@ -70,7 +70,7 @@ struct SClosestSweep
     SClosestSweep( void ) : pairs( 0 ), apart( 0 ), overlapping( 0 ), bad( 0 ) {}
 };
 
-/** The tolerance of positions of the kind T for shapes of unit size: a few thousand ulp, and the 1e-4 of the acceptance for the distances */
+/** The tolerance of positions of the kind T for shapes of unit size: a few thousand ulp */
 template < typename T > static Float64 MemberTolerance( void ) { return 8.0 * (Float64) CTNumericTraits< T >::Epsilon() * 16.0; }
 
 /*-------------------------------------------------------------------------*/

@@ -27,7 +27,7 @@
 
 /**
  *  Tests that the exported precision-sensitive members of the predefined kinds give the same bits when called from
- *  code compiled with floating-point contraction and FMA (section 5.10 of the design)
+ *  code compiled with floating-point contraction and FMA
  */
 void
 PerformFpContractionTests( void );

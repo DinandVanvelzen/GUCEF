@@ -166,7 +166,6 @@ PerformEulerAnglesTests( void )
     GUCEF_TESTFW_TESTCASE( "EulerAngles: YawPitchRoll is intrinsic Y-X-Z, a positive yaw turns left" )
     try
     {
-        // acceptance 2
         TFloat32EulerAngles ypr = TFloat32EulerAngles::YawPitchRoll( TFloat32Radian( TFloat32Degree( 90.0f ) ), TFloat32Radian(), TFloat32Radian() );
         ASSERT_TRUE( EULERORDER_YXZ == ypr.order && EULERFRAME_INTRINSIC == ypr.frame );
         TFloat32Vector3D turned = ypr.ToQuaternion().Rotate( TFloat32Vector3D::Forward() );
@@ -224,7 +223,7 @@ PerformEulerAnglesTests( void )
     GUCEF_TESTFW_TESTCASE( "EulerAngles: round trip for all 12 orders x 2 frames at 10^3 seeded triples away from the singularity" )
     try
     {
-        // acceptance 7: +-1e-5 rad (Float32), and 1e-9 rad in Float64
+        // +-1e-5 rad (Float32), and 1e-9 rad in Float64
         const UInt64 seed = 0xE7A2;
         MathReference::CSeededSequence generator( seed );
         UInt32 failures = 0;
@@ -316,7 +315,7 @@ PerformEulerAnglesTests( void )
     GUCEF_TESTFW_TESTCASE( "EulerAngles: close to gimbal lock the extracted angles still rebuild the rotation" )
     try
     {
-        // regression: second angle 90 degrees - delta for delta 1e-1 .. 1e-7, every order and frame, Float32;
+        // second angle 90 degrees - delta for delta 1e-1 .. 1e-7, every order and frame, Float32;
         // the outer angles are ill-conditioned separately, their combination must be preserved (1e-5 rad)
         const UInt64 seed = 0x61B1;
         MathReference::CSeededSequence generator( seed );
@@ -350,7 +349,7 @@ PerformEulerAnglesTests( void )
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "EulerAngles: largest Float32 rotation error near gimbal lock in units of 1e-6 rad: " << worst * 1e6 );
         if ( 0 != failures )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EulerAngles: " << failures << " near-lock round trips lost the rotation, seed " << seed );
-        // the case of the review and YawPitchRoll at pitch 90 degrees
+        // XYZ close to the singularity and YawPitchRoll at pitch 90 degrees
         TFloat32EulerAngles xyz( TFloat32Radian( 1.0f ), TFloat32Radian( 1.5707943f ), TFloat32Radian( -2.0f ), EULERORDER_XYZ, EULERFRAME_INTRINSIC );
         TFloat32Quaternion qx = xyz.ToQuaternion();
         ASSERT_TRUE( TFloat64Quaternion( qx.ToEuler( EULERORDER_XYZ, EULERFRAME_INTRINSIC ).ToQuaternion() ).GetAngleTo( TFloat64Quaternion( qx ) ).GetValue() < 1e-5 );

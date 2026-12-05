@@ -346,7 +346,7 @@ class CTMathExactMatrixInverse< CTFixedPoint< TStorage, F >, MATHCOMPONENTKIND_F
  *    transcendentals; quaternion conversion, orthonormalisation and direction transforms need a square root.
  *  - Layout: column-major T m_data[ 9 ] (element (r, c) at c * 3 + r), private; access through operator()( row, column ),
  *    GetColumn, GetRow, GetData (column-major), ToRowMajor. Size 9 * sizeof( T ), alignment that of T.
- *  - Conventions (section 4.1 of the design): column vectors, v' = M v; positive rotations follow the right-hand rule
+ *  - Conventions: column vectors, v' = M v; positive rotations follow the right-hand rule
  *    (RotationY( 90 deg ) * UnitX == -UnitZ); 2D homogeneous maps use (x, y, 1) with the translation in column 2.
  *  - Products: every element is a 3 term dot product of the component kernels (fixed point rounds once).
  *  - Realtime: every member except the text and DataNode members is realtime-safe.
@@ -1150,7 +1150,7 @@ CTMatrix3D< T >::ToQuaternion( void ) const GUCEF_MATH_REALTIME_CONTEXT
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds, member by member (section 5.10 of the design; see
+ *  The precision-sensitive members of the predefined kinds, member by member (see
  *  gucefMATH_CTVector3D.h for the scheme): ALL_KINDS, DIVISION, SQRT and TRANSCENDENTAL groups.
  */
 

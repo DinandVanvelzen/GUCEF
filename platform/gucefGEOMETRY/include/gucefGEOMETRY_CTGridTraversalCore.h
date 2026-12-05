@@ -65,7 +65,7 @@ typedef enum EGridTraversalMode TGridTraversalMode;
 //-------------------------------------------------------------------------*/
 
 /**
- *  The shared implementation of CTGridTraversal2D and CTGridTraversal3D (section 7.8.6 of the design): the Amanatides-Woo
+ *  The shared implementation of CTGridTraversal2D and CTGridTraversal3D: the Amanatides-Woo
  *  DDA over the cells of a regular grid, for Dim axes (2 or 3). Cell i of an axis covers [ origin + i * size, origin +
  *  ( i + 1 ) * size ). The segment is start + t * delta for t from 0 to tEnd (a ray: delta the direction, tEnd the
  *  maximum distance).

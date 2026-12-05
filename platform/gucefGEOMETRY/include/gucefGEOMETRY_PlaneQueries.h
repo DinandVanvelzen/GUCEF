@@ -181,7 +181,7 @@ GUCEF_GEOMETRY_PLANE_QUERIES( CTFrustum )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_PLANEQUERIES_SHAPE( prefix, kind, TShapeClass ) \
     prefix void GetSignedDistanceRange< kind >( const CTPlane< kind >&, const TShapeClass< kind >&, kind&, kind& ) GUCEF_GEOMETRY_REALTIME_CONTEXT; \

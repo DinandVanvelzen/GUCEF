@@ -451,7 +451,7 @@ OverlapSweep( const char* name, const CTTriangleMesh< T >& mesh, UInt64 seed, UI
 
 /*-------------------------------------------------------------------------*/
 
-/** The mesh queries of section 7.5.7 against the scans: closest points, deepest contact, sphere and capsule sweeps */
+/** The mesh queries against the scans: closest points, deepest contact, sphere and capsule sweeps */
 template < typename T >
 static bool
 MeshQuerySweep( const char* name, const CTTriangleMesh< T >& mesh, UInt64 seed, UInt32 queryCount, Float64 extent, Float64 tolerance )
@@ -925,9 +925,9 @@ CallAllocationFreeQueries( const CTMeshBvh< T >& bvh, const CTDynamicAabbTree< T
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Regression of the GJK ray cast (ShapeCast of gucefGEOMETRY_SweepQueries.h, CTGjk::Cast) for shapes without
- *  margin: an oriented box moved against a triangle once reported hits at distances where the moved box did not even
- *  touch the target's bounds (a stop on a repeated support right after an advance). The independent check: at the
+ *  The GJK ray cast (ShapeCast of gucefGEOMETRY_SweepQueries.h, CTGjk::Cast) for shapes without margin: an oriented
+ *  box moved against a triangle reports a hit only where the moved box reaches the target (a repeated support right
+ *  after an advance is not a hit). The independent check: at the
  *  reported distance the bounds of the moved box touch the bounds of the target.
  */
 static bool

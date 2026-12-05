@@ -53,7 +53,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /*
- *  Warps of the unit square [0, 1) x [0, 1) onto shapes, section 4.9 of the design. The input is a pair of uniform
+ *  Warps of the unit square [0, 1) x [0, 1) onto shapes. The input is a pair of uniform
  *  numbers (from a random stream or a low discrepancy sequence); the warps keep the area measure, so uniform input
  *  gives uniform output on the shape, with the stated density where it is not uniform. Float32 and Float64 only (the
  *  predefined kinds are exported instantiations compiled without floating-point contraction), results use sqrt, sin

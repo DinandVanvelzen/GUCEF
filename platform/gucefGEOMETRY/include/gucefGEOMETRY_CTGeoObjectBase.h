@@ -58,21 +58,21 @@ template < typename T > class CTGeoTriangleMesh;
 //-------------------------------------------------------------------------*/
 
 /**
- *  A shape that lives in a CTGeoSpace node (section 7.4.1 of the design): the shape is given in the node's local
+ *  A shape that lives in a CTGeoSpace node: the shape is given in the node's local
  *  coordinates and follows every move of the node and of its ancestors. Abstract; CTGeoObject< TShape >,
  *  CTGeoObject2D< TShape2D > and CTGeoPlane< T > are the implementations, and a user class may derive from it for its
  *  own shape (GetShapeType GEOSHAPE_UNKNOWN: pair queries then use its support mapping when it is convex).
  *
  *  - Local primitives (virtual, one call per object per query): bounds, support, ray cast, closest point, containment.
- *  - World members with the uniform names of section 2.1 (Contains, ClosestPoint, GetDistance, RayCast), so the point
+ *  - World members with the uniform shape names (Contains, ClosestPoint, GetDistance, RayCast), so the point
  *    and ray facade (Distance( point, object ), Intersects( ray, object ), ...) answers for linked objects as well.
  *    Ray casts and containment are exact under any affine placement; closest points and distances are exact under a
  *    similarity placement and, for convex shapes, under any affine placement (GJK on the placed support mapping);
  *    a non-convex flat shape under a non-uniform in-plane scale gives the image of the local closest point.
  *  - World bounds are cached with the world matrix: exact (support along the six axes) for bounded convex shapes, the
  *    transformed local bounds otherwise, everything for unbounded shapes.
- *  - Structures (CTGeoObjectStructure) register with the object and are told once per change batch when it moved
- *    (section 7.4.3); a destroyed object removes itself from them.
+ *  - Structures (CTGeoObjectStructure) register with the object and are told once per change batch when it moved;
+ *    a destroyed object removes itself from them.
  *  - Layer mask (default all layers), user data pointer and user id for the users of structures and ray casters.
  *  - Empty shapes (an empty box, a negative radius, empty extents) have no points: no ray hits, no containment,
  *    empty world bounds, the largest distance, and no pair queries (not offered).
@@ -82,7 +82,7 @@ template < typename T > class CTGeoTriangleMesh;
  *  - Kinds: Float32 and Float64 only (exported). Linked objects are the scene-side view of geometry (rendering, audio,
  *    picking, gameplay queries): deterministic fixed-point simulation (gucefPHYSICS) keeps its colliders as proxies of
  *    its own broadphase rather than as nodes, so no fixed-point linked objects exist; the transform tree itself is
- *    instantiated for TFixed32_32. Owner-thread only (section 7.3.7), not realtime-safe.
+ *    instantiated for TFixed32_32. Owner-thread only, not realtime-safe.
  */
 template < typename T >
 class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTGeoObjectBase : public CTGeoSpace< T >
@@ -101,7 +101,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTGeoObjectBase : public CTGeoSpace< T >
     typedef SRayCastResult< T > TRayHit;
     typedef CTGeoObjectStructure< T > TStructure;
 
-    /** The local support mapping of an object as a support mapping type (section 7.6.1): one virtual call per support */
+    /** The local support mapping of an object as a support mapping type: one virtual call per support */
     class CLocalSupport
     {
         public:
@@ -184,7 +184,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTGeoObjectBase : public CTGeoSpace< T >
     /**
      *  The triangle mesh object this is, or GUCEF_NULL (default): CTGeoTriangleMesh returns itself. Lets the queries
      *  that handle meshes triangle by triangle (the sweeps and overlaps of CTRayCaster) find a mesh whatever type it was
-     *  registered through; the convex pair queries of section 7.4.4 do not use it.
+     *  registered through; the convex pair queries do not use it.
      */
     virtual const CTGeoTriangleMesh< T >* AsTriangleMesh( void ) const;
 
@@ -239,7 +239,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTGeoObjectBase : public CTGeoSpace< T >
     GUCEF_GEOMETRY_FORCE_INLINE UInt64 GetUserId( void ) const { return m_userId; }
 
     /*---------------------------------------------------------------------*/
-    /*  Structures (section 7.4.3)                                          */
+    /*  Structures                                          */
     /*---------------------------------------------------------------------*/
 
     /**

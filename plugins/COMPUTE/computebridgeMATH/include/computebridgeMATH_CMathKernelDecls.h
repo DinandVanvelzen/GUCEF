@@ -52,7 +52,7 @@ namespace COMPUTEBRIDGEMATH {
 
 /**
  *  The table of the MATH batch kernels the bridge serves and the construction of their declarations for gucefCOMPUTE.
- *  A kernel is bridged when it has a row here; the kernel ids (the strings of section 5.1 of the COMPUTE design) come
+ *  A kernel is bridged when it has a row here; the kernel ids (strings) come
  *  from the MATH dispatcher, so they cannot differ from the ones the dispatch table uses. Owned by CMathBridgeGlobal
  *  and plain data after construction.
  */

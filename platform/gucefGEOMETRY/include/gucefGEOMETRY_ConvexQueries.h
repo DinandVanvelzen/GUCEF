@@ -20,10 +20,10 @@
 #define GUCEF_GEOMETRY_CONVEXQUERIES_H
 
 /*
- *  The G/E cells of the query matrix (section 7.5.1 of the design) as further overloads of the query facade of
+ *  The GJK/EPA cells of the query matrix as further overloads of the query facade of
  *  gucefGEOMETRY_PointQueries.h, and the contact query of every pair of bounded convex shapes:
  *
- *  - ClosestPoints( a, b, onA, onB ) and Intersects( a, b ) by GJK for the pairs the table gives to GJK: a segment or a
+ *  - ClosestPoints( a, b, onA, onB ) and Intersects( a, b ) by GJK for these pairs: a segment or a
  *    triangle with a cylinder, cone or hull (and the nearest points with a box), a sphere with a cylinder, cone or hull,
  *    a capsule with a box, cylinder, cone or hull (core segment plus margin), an AABB with an OBB (nearest points), a
  *    cylinder, cone or hull, an OBB with an OBB (nearest points), cylinder, cone or hull, and cylinders, cones and
@@ -34,7 +34,7 @@
  *    when the cores overlap, EPA on the cores, with the margins added (one point). True when the shapes touch or
  *    overlap; for separated shapes the manifold holds the nearest points with the separation as negative depth.
  *
- *  Float32, Float64 and TFixed32_32 are exported instantiations (section 5.10, amendment A-3 of section 11.2): the
+ *  Float32, Float64 and TFixed32_32 are exported instantiations: the
  *  fixed-point queries use no floating point and are bit-exact on every platform. Every query is realtime-safe and
  *  allocation-free (EPA places its fixed-capacity work arrays on the stack: about 30 KB).
  */

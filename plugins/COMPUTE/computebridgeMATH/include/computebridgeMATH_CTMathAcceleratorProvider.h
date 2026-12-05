@@ -52,9 +52,9 @@ namespace COMPUTEBRIDGEMATH {
 
 /**
  *  The ACCELERATOR provider of a kernel (tier ACCELERATOR of the gucefMATH dispatch table): runs the call on the best
- *  device through CComputeHostBatch::Run on the calling thread (upload, dispatch, readback, wait; the synchronous form of
- *  COMPUTE design 3.8). The arrays go into device buffers of their own, so a call in place gives the same result as a
- *  call with separate arrays (MD-7).
+ *  device through CComputeHostBatch::Run on the calling thread (upload, dispatch, readback, wait;
+ *  synchronous). The arrays go into device buffers of their own, so a call in place gives the same result as a
+ *  call with separate arrays.
  *
  *  Calls with strides other than the packed element size are not supported by the device kernels: the provider
  *  declines them and the dispatcher continues with the next tier, which is why it is registered with

@@ -69,7 +69,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  An infinite line in 3D: a point on the line and a unit direction (section 7.2).
+ *  An infinite line in 3D: a point on the line and a unit direction.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: point and direction, 6 * sizeof( T ), no virtual functions. The default line is the Z axis.

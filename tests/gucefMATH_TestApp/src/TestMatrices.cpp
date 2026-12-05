@@ -315,7 +315,7 @@ PerformMatricesTests( void )
     GUCEF_TESTFW_TESTCASE( "Matrices: rotation conventions of the builders (right-hand rule, column vectors)" )
     try
     {
-        // acceptance 2, tolerance 1e-6
+        // tolerance 1e-6
         const TFloat32Radian quarter( TFloat32Degree( 90.0f ) );
         ASSERT_TRUE( NearVector( TFloat32Matrix4D::RotationY( quarter ) * TFloat32Vector3D( 1, 0, 0 ), TFloat32Vector3D( 0, 0, -1 ), 1e-6 ) );
         ASSERT_TRUE( NearVector( TFloat32Matrix4D::RotationZ( quarter ) * TFloat32Vector3D::UnitX(), TFloat32Vector3D::UnitY(), 1e-6 ) );
@@ -431,7 +431,7 @@ PerformMatricesTests( void )
     GUCEF_TESTFW_TESTCASE( "Matrices: inverses of 10^4 seeded affine matrices, singular detection, affine and rigid inverses" )
     try
     {
-        // acceptance 4: M = rotation * diagonal scale in [0.1, 10] * rotation * translation; M M^-1 = I within 1e-12 (Float64)
+        // M = rotation * diagonal scale in [0.1, 10] * rotation * translation; M M^-1 = I within 1e-12 (Float64)
         // and 1e-5 (Float32, the same matrices rounded to Float32)
         const UInt64 seed = 0x1D3A7;
         MathReference::CSeededSequence generator( seed );
@@ -471,7 +471,7 @@ PerformMatricesTests( void )
             Float64 p32 = DistanceToIdentity( m32 * inverse32, 4 );
             if ( p32 > worstProduct32 ) worstProduct32 = p32;
             if ( d32 > worst32 ) worst32 = d32;
-            // The design asks for 1e-5 in Float32. That is not reachable for every matrix of the stated family:
+            // 1e-5 in Float32 is not reachable for every matrix of this family:
             // with scales in [0.1, 10] the infinity-norm condition number reaches about 300, and the error of any
             // Float32 inverse is bounded only by about n * epsilon * cond( M ) (2.1e-5 measured, even with the check's
             // product formed in Float64, so it is the inverse and not the check). The check therefore accepts 1e-5 OR
@@ -547,7 +547,7 @@ PerformMatricesTests( void )
     GUCEF_TESTFW_TESTCASE( "Matrices: Decompose recovers translation, rotation and scale; shear and perspective are rejected" )
     try
     {
-        // acceptance 5: 10^4 seeded TRS with positive scales, and with one negative scale component (placed on x)
+        // 10^4 seeded TRS with positive scales, and with one negative scale component (placed on x)
         const UInt64 seed = 0xDEC0;
         MathReference::CSeededSequence generator( seed );
         UInt32 failures = 0;
@@ -779,7 +779,7 @@ PerformMatricesTests( void )
     GUCEF_TESTFW_TESTCASE( "Matrices: the singularity tolerance is relative, inverses are accurate at every world scale" )
     try
     {
-        // regression: an absolute determinant tolerance scaled with s^N; the test is now on the row-equilibrated
+        // an absolute determinant tolerance would scale with s^N; the singularity test is on the row-equilibrated
         // determinant, so neither the overall scale nor the scale of single rows changes the outcome
         const UInt64 seed = 0x5CA1E;
         MathReference::CSeededSequence generator( seed );
@@ -830,7 +830,7 @@ PerformMatricesTests( void )
         ASSERT_TRUE( 0 == failures );
         if ( 0 != failures )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Matrices: " << failures << " relative tolerance checks failed, seed " << seed );
-        // the cases of the review: Float32 Scale( 0.01 ) with tolerance 1e-6 is invertible, Scale( 1e-12 ) too
+        // Float32 Scale( 0.01 ) with tolerance 1e-6 is invertible, Scale( 1e-12 ) too
         TFloat32Matrix4D out32;
         ASSERT_TRUE( TFloat32Matrix4D::Scale( TFloat32Vector3D( 0.01f, 0.01f, 0.01f ) ).TryInverse( out32, 1e-6f ) && fabs( out32( 1, 1 ) - 100.0f ) < 1e-3f );
         ASSERT_TRUE( TFloat32Matrix4D::Scale( TFloat32Vector3D( 1e-12f, 1e-12f, 1e-12f ) ).TryInverse( out32, 1e-6f ) && fabs( out32( 2, 2 ) * 1e-12f - 1.0f ) < 1e-6f );
@@ -844,7 +844,7 @@ PerformMatricesTests( void )
     GUCEF_TESTFW_TESTCASE( "Matrices: fixed point inverses of small and large scales against the Float64 reference" )
     try
     {
-        // regression: Scale( 0.02 ) in Q16.16 inverted to 26 instead of 50, Scale( 1/64 ) was reported singular
+        // Q16.16: the inverse of Scale( 0.02 ) is 50 and Scale( 1/64 ) is not singular
         const Float64 scales[] = { 0.02, 0.03, 0.1, 1.0 / 64.0, 0.005, 3.0, 150.0 };
         UInt32 failures = 0;
         for ( UInt32 n=0; n<sizeof( scales ) / sizeof( scales[ 0 ] ); ++n )
@@ -866,8 +866,8 @@ PerformMatricesTests( void )
         }
         // rotated, translated, small scales: the inverse of the quantised matrix against the Float64 inverse of the same
         // quantised values, in units in the last place of the kind. The general 4x4 and 3x3 inverses accumulate the
-        // adjugate and the determinant exactly in 128 bits and round once per element (the earlier rounding in the kind
-        // reached 2e-2 of the largest element for Q16.16). Measured worst cases over the seed: Q16.16 4x4 and 3x3 0.50
+        // adjugate and the determinant exactly in 128 bits and round once per element.
+        // Measured worst cases over the seed: Q16.16 4x4 and 3x3 0.50
         // ULP; Q32.32 4x4 1.7e4 ULP = 3.9e-6 (raw values of 1 need 33 bits and are rounded to 30 by the equilibration:
         // 2^-31 relative input error times the condition);
         // InverseAffine stays at 9e-5 of the largest element (cofactors rounded in the kind). The arguments are drawn into

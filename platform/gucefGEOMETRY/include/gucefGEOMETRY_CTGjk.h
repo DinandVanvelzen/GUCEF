@@ -189,7 +189,7 @@ struct SGjkCastResult
 //-------------------------------------------------------------------------*/
 
 /**
- *  The Gilbert-Johnson-Keerthi algorithm on support mappings (section 7.6.2 of the design): distance, nearest points
+ *  The Gilbert-Johnson-Keerthi algorithm on support mappings: distance, nearest points
  *  and overlap of two convex shapes (the final simplex is the input of EPA when the cores overlap), and the GJK ray
  *  cast (van den Bergen) for shape casts.
  *
@@ -204,7 +204,7 @@ struct SGjkCastResult
  *    no separation: the shapes count as overlapping unless the best lower bound exceeds the length tolerance (a
  *    deep overlap whose final triangle passes that close to the origin would otherwise come out as a separation
  *    of about the resolution).
- *  - Margins: the distance runs on the cores and subtracts the margins (section 7.6.1).
+ *  - Margins: the distance runs on the cores and subtracts the margins.
  *  - Kind: floats and fixed point (Float32, Float64 and TFixed32_32 are exported). The fixed-point form uses no
  *    floating point and is bit-exact on every platform. The determinants are formed on the simplex scaled to its
  *    largest coordinate and the search directions are scaled to a largest component in [1/2, 1)
@@ -987,7 +987,7 @@ typedef CTGjk< MATH::TFixed32_32 > TFixed32_32Gjk;
 //-------------------------------------------------------------------------*/
 
 /*
- *  The sub-algorithm is exported for Float32, Float64 and TFixed32_32 (section 5.10); the member templates over the
+ *  The sub-algorithm is exported for Float32, Float64 and TFixed32_32; the member templates over the
  *  support mappings are instantiated through the query functions of gucefGEOMETRY_ConvexQueries.h.
  */
 

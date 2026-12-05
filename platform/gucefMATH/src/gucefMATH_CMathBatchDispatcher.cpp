@@ -75,7 +75,7 @@ const UInt32 CMathBatchDispatcher::MaxKernelIdLength;
 
 namespace {
 
-/** The string ids of the MATH kernels, in the order of EMathBatchKernel (gucefCOMPUTE section 5.1) */
+/** The string ids of the MATH kernels, in the order of EMathBatchKernel */
 const char* const MathKernelIds[ MATHBATCHKERNEL_MATH_COUNT ] =
 {
     "MATH.TransformPoints3.F32",
@@ -239,7 +239,7 @@ CMathBatchDispatcher::RegisterBuiltInProviders( UInt64 allowedCpuFeatures )
             provider.requiredCpuFeatures = set.requiredCpuFeatures;
             provider.flags = 0 != ( set.notBitExactKernels & ( 1u << k ) ) ? 0 : MATHPROVIDER_BITEXACT;
             #if ( GUCEF_CPU_REQUIRES_ALIGNED_ACCESS == 1 )
-            // section 5.4: on such CPUs the SIMD providers only serve calls whose pointers and strides are 16 byte multiples
+            // on such CPUs the SIMD providers only serve calls whose pointers and strides are 16 byte multiples
             provider.flags |= MATHPROVIDER_REQUIRES_ALIGNED_INPUT;
             provider.alignment = 16;
             #endif

@@ -106,7 +106,7 @@ struct SFractalNoiseSettings
 //-------------------------------------------------------------------------*/
 
 /**
- *  Several octaves of a base noise added into one fractal ( fBm, ridged, billow, ping-pong ), section 4.9 of the design.
+ *  Several octaves of a base noise added into one fractal ( fBm, ridged, billow, ping-pong ).
  *
  *  - TNoise is CPerlinNoise, COpenSimplex2Noise, CValueNoise or CWorleyNoise ( predefined, exported ) or any class with
  *    the overloads Float32 / Float64 Noise2D( x, y ) const and Noise3D( x, y, z ) const returning values in [-1, 1].

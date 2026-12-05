@@ -76,7 +76,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /*
- *  Frustum culling (section 7.8.5 of the design): box against a set of planes with the p-vertex / n-vertex test of
+ *  Frustum culling: box against a set of planes with the p-vertex / n-vertex test of
  *  ClassifyBoxToPlaneSet (the radius of the box along the plane normal against the distance of its centre) and plane
  *  mask coherence for hierarchies: a node that lies entirely in front of a plane has all its children in front of it,
  *  so the plane is dropped from the mask handed to the children.

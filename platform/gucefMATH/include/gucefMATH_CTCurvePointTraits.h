@@ -192,7 +192,7 @@ CurveLerp( const TPoint& a, const TPoint& b, const typename CTCurvePointTraits< 
 /*-------------------------------------------------------------------------*/
 
 /*
- *  DataNode forms of the values of curves (section 9.2 of the design). A scalar is written as the attribute 'value',
+ *  DataNode forms of the values of curves. A scalar is written as the attribute 'value',
  *  vectors and points with their own Serialize (attributes x, y, z, w). Lists are written as child nodes of one name
  *  and read back from the children of that name; a read goes into a temporary and replaces the target only on
  *  success. Not realtime-safe.
@@ -287,8 +287,8 @@ CurveDeserializeList( const CORE::CDataNode& parent, const char* childName, GUCE
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The point types for which the curve class templates are explicitly instantiated inside the module (section 5.10 of
- *  the design): scalars, 2D and 3D vectors and 2D and 3D points of both float kinds. X( type ) is invoked per type;
+ *  The point types for which the curve class templates are explicitly instantiated inside the module:
+ *  scalars, 2D and 3D vectors and 2D and 3D points of both float kinds. X( type ) is invoked per type;
  *  the names are typedefs so they contain no comma.
  */
 #define GUCEF_MATH_CURVE_PREDEFINED_POINTS( X )                                  \

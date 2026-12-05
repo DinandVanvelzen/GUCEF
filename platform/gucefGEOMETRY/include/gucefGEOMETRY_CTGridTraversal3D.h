@@ -62,7 +62,7 @@ namespace GEOMETRY {
 
 /**
  *  The cells of a regular 3D grid that a segment or a ray passes through, in the order along the segment (the
- *  Amanatides-Woo DDA, section 7.8.6 of the design; the rules, the standard and the supercover mode are those of
+ *  Amanatides-Woo DDA; the rules, the standard and the supercover mode are those of
  *  CTGridTraversalCore). Cell ( i, ... ) covers [ origin + i * cellSize, origin + ( i + 1 ) * cellSize ) per axis.
  *  Used by the uniform grid, the spatial hash and the heightfield, and usable for tile maps.
  *

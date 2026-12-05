@@ -81,7 +81,7 @@ template < typename T > class CTAxisAlignedBox3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A solid capsule: a segment swept by a sphere, so a cylinder with hemispherical caps (section 7.2).
+ *  A solid capsule: a segment swept by a sphere, so a cylinder with hemispherical caps.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: start, end and radius, 7 * sizeof( T ), no virtual functions.

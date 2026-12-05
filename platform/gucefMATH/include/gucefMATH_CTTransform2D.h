@@ -51,7 +51,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Translation, rotation and scale of an object in the plane (section 4.5.5 of the design): a point p maps to
+ *  Translation, rotation and scale of an object in the plane: a point p maps to
  *  position + R( rotation ) ( scale * p ), with the rotation counter-clockwise positive (about +Z).
  *
  *  - Kind: T needs a square root and transcendentals (floats and fixed point).
@@ -311,7 +311,7 @@ CTTransform2D< T >::Interpolate( const CTTransform2D& a, const CTTransform2D& b,
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* The precision-sensitive members of the predefined kinds (section 5.10 of the design; see gucefMATH_CTVector3D.h) */
+/* The precision-sensitive members of the predefined kinds (see gucefMATH_CTVector3D.h) */
 
 #define GUCEF_MATH_CTTRANSFORM2D_REAL_KIND( prefix, kind ) \
     prefix CTMatrix3D< kind > CTTransform2D< kind >::ToMatrix3D( void ) const GUCEF_MATH_REALTIME_CONTEXT; \

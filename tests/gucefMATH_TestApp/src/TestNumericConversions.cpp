@@ -218,7 +218,7 @@ PerformNumericConversionsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "NumericConversions: fractions and decimals of the acceptance list" )
+    GUCEF_TESTFW_TESTCASE( "NumericConversions: fractions and decimals of fixed cases" )
     try
     {
         ASSERT_TRUE( ( Converts< TFixed16_16, TFraction64 >( TFixed16_16::FromRaw( 1 ), CORE::ROUNDINGMODE_UNNECESSARY, TFraction64( 1, 65536 ), MATHSTATUS_OK ) ) );
@@ -232,17 +232,17 @@ PerformNumericConversionsTests( void )
         ASSERT_TRUE( 0.33333334f == ToFloat32( third ) );
         ASSERT_TRUE( 0.33333334f == CTNumericTraits< TFraction64 >::ToFloat32( third ) && 1.0 / 3.0 == CTNumericTraits< TFraction64 >::ToFloat64( third ) );
 
-        // T-F10 of the CTFraction design: the correctly rounded quotient, not ( double ) n / d
+        // the correctly rounded quotient, not ( double ) n / d
         const TFraction64 large( 3706778661852469502LL, 239877 );
         ASSERT_TRUE( 15452830666768.676 == ToFloat64( large ) );
-        ASSERT_TRUE( 15452830666768.674 == large.ToFloat64() );       // CTFraction itself rounds twice (existing behaviour)
+        ASSERT_TRUE( 15452830666768.674 == large.ToFloat64() );       // CTFraction itself rounds twice
 
         // CDecimal 1.234567890123 into Q32.32: one rounding of 1234567890123 * 2^32 / 10^12 (pinned value computed with exact rationals)
         TFixed32_32 fixed;
         ASSERT_TRUE( MATHSTATUS_INEXACT == FromDecimal( CORE::CDecimal::Parse( "1.234567890123" ), CORE::ROUNDINGMODE_HALF_EVEN, fixed ) );
         ASSERT_TRUE( 5302428713LL == fixed.GetRaw() );
         ASSERT_TRUE( MATHSTATUS_INEXACT == FromDecimal( CORE::CDecimal::Parse( "1.234567890123" ), CORE::ROUNDINGMODE_FLOOR, fixed ) && 5302428712LL == fixed.GetRaw() );
-        // and the CBigInteger reference of acceptance 7
+        // and the CBigInteger reference
         CORE::CBigInteger q;
         CORE::CBigInteger r;
         CORE::CBigInteger numerator;
@@ -404,7 +404,7 @@ PerformNumericConversionsTests( void )
             if ( myStatus != referenceStatus || ( !MathStatusIsError( myStatus ) && ( mine.GetUnscaledValue() != reference.GetUnscaledValue() || mine.GetScale() != reference.GetScale() ) ) )
                 ++failures;
 
-            // fixed point: CDecimal::Divide of the raw value by 2^F, the path of section 6.6
+            // fixed point: CDecimal::Divide of the raw value by 2^F
             Int64 raw = generator.NextSignedWithRandomLength( 63 );
             CORE::CDecimal rawDecimal;
             CORE::CDecimal::FromInt64( raw, 0, rawDecimal );
@@ -533,7 +533,7 @@ PerformNumericConversionsTests( void )
         integer = 9;
         ASSERT_TRUE( MATHSTATUS_ROUNDING_REQUIRED == ( CTNumericConverter< TBigFraction, Int64 >::Convert( TBigFraction( 7, 2 ), integer, CORE::ROUNDINGMODE_UNNECESSARY ) ) && 9 == integer );
 
-        // the harmonic number H(100) of the CTFraction design, summed in the unbounded kind, and its nearest double
+        // the harmonic number H(100), summed in the unbounded kind, and its nearest double
         TBigFraction harmonic( 0, 1 );
         for ( Int32 k=1; k<=100; ++k )
             harmonic = harmonic + TBigFraction( 1, k );

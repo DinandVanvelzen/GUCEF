@@ -80,7 +80,7 @@ template < typename T > class CTAxisAlignedBox3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A solid sphere: centre and radius (section 7.2).
+ *  A solid sphere: centre and radius.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root and, for the volume, transcendental constants.
  *  - Layout: centre point and radius, 4 * sizeof( T ), no virtual functions. The default sphere is the unit sphere at the origin.

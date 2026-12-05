@@ -61,7 +61,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The convex hull of a 3D point set by quickhull (section 7.9 of the design), producing a CTConvexHull3D with faces.
+ *  The convex hull of a 3D point set by quickhull, producing a CTConvexHull3D with faces.
  *  The arithmetic is Float64 for both kinds (a Float32 input is widened exactly), with a relative merge tolerance and
  *  merging of coplanar faces into polygons (see CQuickHull3DCore): the hull is a robust approximation, not an exact
  *  predicate; points within the tolerance of a face are inside, and CTConvexHull3D::Contains of the result is not an

@@ -46,8 +46,8 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /*
- *      Backend tags of the operation policies CTVector4Ops, CTQuaternionOps and CTMatrix4Ops (section 5.3 of the
- *      design), in the style of the gucefMT atomic backends: the configuration (gucefMATH_simd_config.h) selects a tag,
+ *      Backend tags of the operation policies CTVector4Ops, CTQuaternionOps and CTMatrix4Ops,
+ *      in the style of the gucefMT atomic backends: the configuration (gucefMATH_simd_config.h) selects a tag,
  *      the policies are specialised per tag for Float32. Every tag other than the scalar one only has an effect where
  *      its specialisation header is compiled in (GUCEF_MATH_SIMD_HAVE_*), so naming a tag is always valid.
  */

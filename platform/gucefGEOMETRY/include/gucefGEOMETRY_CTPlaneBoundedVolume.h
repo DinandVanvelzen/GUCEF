@@ -102,7 +102,7 @@ struct SConvexBodyFace
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A convex region bounded by up to MaxPlanes planes: the intersection of their front half spaces (section 7.2).
+ *  A convex region bounded by up to MaxPlanes planes: the intersection of their front half spaces.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: the plane count and a fixed array of MaxPlanes planes (no allocation, ever, for the volume itself).
@@ -165,7 +165,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTPlaneBoundedVolume
     TFrustumClassification Classify( const CTOrientedBox3D< T >& box ) const GUCEF_GEOMETRY_REALTIME_CONTEXT;
 
     /**
-     *  The tolerant forms (section 7.10): the region is widened by the length tolerance for the magnitude of the operands,
+     *  The tolerant forms: the region is widened by the length tolerance for the magnitude of the operands,
      *  so a point or shape within it of the boundary counts as inside; the forms without tolerance are exact.
      */
     bool Contains( const TPoint& point, const CTGeometryTolerance< T >& tolerance ) const GUCEF_GEOMETRY_REALTIME_CONTEXT;

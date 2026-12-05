@@ -20,7 +20,7 @@
 #define GUCEF_GEOMETRY_SPHEREQUERIES_H
 
 /*
- *  The sphere cells of the query matrix (sections 7.5.1 and 7.5.5 of the design): a sphere against a sphere,
+ *  The sphere cells of the query matrix: a sphere against a sphere,
  *  capsule, axis aligned box and oriented box (distance, nearest points and overlap), and the containment of shapes in
  *  a sphere. The sphere against a box is the clamp test of Arvo: the sphere reaches the box when the nearest point of the
  *  box to the centre is within the radius. See gucefGEOMETRY_PointQueries.h for the conventions of the facade.
@@ -229,7 +229,7 @@ GUCEF_GEOMETRY_SWAPPED_CLOSESTPOINTS( CTSphere, CTOrientedBox3D )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_SPHEREQUERIES_KIND( prefix, kind ) \
     prefix bool ClosestPoints< kind >( const CTSphere< kind >&, const CTSphere< kind >&, MATH::CTPoint3D< kind >&, MATH::CTPoint3D< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT; \

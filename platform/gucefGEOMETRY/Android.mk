@@ -25,6 +25,7 @@ LOCAL_SRC_FILES := \
   src/gucefGEOMETRY.cpp \
   src/gucefGEOMETRY_AudioGeometryInstantiations.cpp \
   src/gucefGEOMETRY_BatchKernels.cpp \
+  src/gucefGEOMETRY_CDebugDrawList.cpp \
   src/gucefGEOMETRY_CGeometryGlobal.cpp \
   src/gucefGEOMETRY_CModule.cpp \
   src/gucefGEOMETRY_CTConstrainedDelaunay2D.cpp \
@@ -38,6 +39,7 @@ LOCAL_SRC_FILES := \
   src/gucefGEOMETRY_IntegerRangeInstantiations.cpp \
   src/gucefGEOMETRY_PolygonTriangulation.cpp \
   src/gucefGEOMETRY_QueryInstantiations.cpp \
+  src/gucefGEOMETRY_RiggingInstantiations.cpp \
   src/gucefGEOMETRY_Shapes2DInstantiations.cpp \
   src/gucefGEOMETRY_Shapes3DInstantiations.cpp \
   src/gucefGEOMETRY_SpatialTreeInstantiations.cpp \

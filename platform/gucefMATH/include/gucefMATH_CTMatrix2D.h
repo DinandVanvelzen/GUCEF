@@ -63,7 +63,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Exact scaling by powers of two, used by the matrix inverses to equilibrate rows (section 11.1.1 item 7): every row
+ *  Exact scaling by powers of two, used by the matrix inverses to equilibrate rows: every row
  *  is scaled by the power of two that brings its largest magnitude into [0.5, 1), so determinants and cofactors stay in
  *  range and keep their precision (fixed point in particular), and the singularity test is relative.
  *  - NormalizingExponent( m ): k with m * 2^k in [0.5, 1); 0 for zero, non-finite values and the exact kinds.
@@ -152,7 +152,7 @@ class CTMathBinaryScaling< CTFixedPoint< TStorage, F >, MATHCOMPONENTKIND_FIXED 
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Text and DataNode forms of the matrix family (sections 9.1 and 9.2 of the design), over the elements in row order
+ *  Text and DataNode forms of the matrix family, over the elements in row order
  *  so that neither form depends on the storage order:
  *  - text "[[m00, m01, ...], [m10, ...], ...]", each row parsed with ComponentsFromString (white space allowed);
  *  - DataNode attributes m<row><column> (m00 ... m33) through SerializeComponents / DeserializeComponents.
@@ -278,7 +278,7 @@ class CTMatrixComponentsCodec
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The text form of an angle of the rotation family: "<radians> rad" (section 9.1 of the design). Not realtime-safe.
+ *  The text form of an angle of the rotation family: "<radians> rad". Not realtime-safe.
  */
 template < typename T >
 CORE::CString
@@ -930,7 +930,7 @@ CTMatrix2D< T >::Inverse( void ) const GUCEF_MATH_REALTIME_CONTEXT
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds, member by member (section 5.10 of the design; see
+ *  The precision-sensitive members of the predefined kinds, member by member (see
  *  gucefMATH_CTVector3D.h for the scheme): ALL_KINDS, DIVISION and TRANSCENDENTAL groups, a list macro per kind family.
  */
 

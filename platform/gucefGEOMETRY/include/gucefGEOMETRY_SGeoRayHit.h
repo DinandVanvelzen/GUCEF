@@ -56,7 +56,7 @@ enum EGeoRayHitFlags
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The result of a ray cast against linked objects (section 7.7 of the design): the fields of SRayCastResult in world
+ *  The result of a ray cast against linked objects: the fields of SRayCastResult in world
  *  coordinates plus the object that was hit.
  *  - distance: world distance along the unit ray direction;
  *  - point: the world hit position; normal: the world unit normal facing the ray origin (opposite to the ray for a

@@ -46,7 +46,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Snapshots of many CTGeoSpace nodes captured in one pass for bulk publication (section 7.3.6 of the design).
+ *  Snapshots of many CTGeoSpace nodes captured in one pass for bulk publication.
  *
  *  - The storage is sized by the caller (SetCapacity, the only member that allocates); Capture never allocates and
  *    fails when given more nodes than the capacity. CaptureInto writes into a caller-owned array instead.

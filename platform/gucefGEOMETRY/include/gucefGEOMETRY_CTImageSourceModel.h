@@ -118,7 +118,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTImageSourceWall
 
 /*-------------------------------------------------------------------------*/
 
-/** One path of an image source model: the virtual source and where the sound reflects (audio design: the early reflection stages) */
+/** One path of an image source model: the virtual source and where the sound reflects (an early reflection) */
 template < typename T >
 struct GUCEF_GEOMETRY_TEMPLATE_PUBLIC SImageSourcePath
 {
@@ -145,7 +145,7 @@ struct GUCEF_GEOMETRY_TEMPLATE_PUBLIC SImageSourcePath
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Image source reflections (section 7.11 of the design): the first and second order specular reflections of a source
+ *  Image source reflections: the first and second order specular reflections of a source
  *  in a set of planar walls, with the validation of each path, for the early reflection and reverb stages of the audio
  *  side.
  *

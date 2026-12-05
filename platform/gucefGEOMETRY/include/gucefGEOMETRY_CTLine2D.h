@@ -66,7 +66,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  An infinite line in 2D (the XY plane of its space): a point on the line and a unit direction (section 7.2).
+ *  An infinite line in 2D (the XY plane of its space): a point on the line and a unit direction.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.
  *  - Layout: point and direction, 4 * sizeof( T ), no virtual functions. The default line is the X axis.

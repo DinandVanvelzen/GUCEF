@@ -369,7 +369,7 @@ PerformRotationSerializationTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "RotationSerialization" );
 
-    GUCEF_TESTFW_TESTCASE( "RotationSerialization: text forms of section 9.1" )
+    GUCEF_TESTFW_TESTCASE( "RotationSerialization: text forms" )
     try
     {
         TFloat32Matrix2D m2 = TFloat32Matrix2D::FromColumns( TFloat32Vector2D( 1, 3 ), TFloat32Vector2D( 2, 4 ) );

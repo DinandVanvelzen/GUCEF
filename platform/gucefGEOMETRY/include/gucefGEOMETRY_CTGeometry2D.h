@@ -91,7 +91,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The 2D algorithms in one place (section 7.9 of the design): static entry points over the class based API for the
+ *  The 2D algorithms in one place: static entry points over the class based API for the
  *  common questions (hull, point in polygon, triangulation, Delaunay, convex pieces, simplification, booleans,
  *  offsetting, strokes, segment intersection). Each call uses a temporary engine and so allocates its work arrays;
  *  repeated work should keep the engine classes (CTPolygonTriangulator, CTConstrainedDelaunay2D, CTPolygonClipper,

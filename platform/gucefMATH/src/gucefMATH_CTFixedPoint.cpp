@@ -17,7 +17,7 @@
  */
 
 /*
- *  Exported instantiations of the predefined fixed point formats Q16.16, Q32.32 and Q48.16 (section 5.10)
+ *  Exported instantiations of the predefined fixed point formats Q16.16, Q32.32 and Q48.16
  */
 
 /*-------------------------------------------------------------------------//

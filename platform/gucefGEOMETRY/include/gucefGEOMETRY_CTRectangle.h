@@ -70,7 +70,7 @@ template < typename T > class CTSegment2D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A closed axis aligned rectangle in 2D (the XY plane of its space), given by its minimum and maximum corner (section 7.2).
+ *  A closed axis aligned rectangle in 2D (the XY plane of its space), given by its minimum and maximum corner.
  *  Converts to and from CORE::TArea2D with ToCoreArea / ToRectangle (gucefGEOMETRY_CoreStructInterop.h).
  *
  *  - Kind: floats (Float32, Float64 are exported); the members that measure need a square root.

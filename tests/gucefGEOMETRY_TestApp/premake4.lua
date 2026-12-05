@@ -54,6 +54,7 @@ files( {
   "include/TestConvexDecomposition.h",
   "include/TestConvexHull.h",
   "include/TestConvexReference.h",
+  "include/TestDebugDrawList.h",
   "include/TestDelaunay.h",
   "include/TestDynamicAabbTree.h",
   "include/TestEpa.h",
@@ -78,6 +79,7 @@ files( {
   "include/TestIntegerRanges.h",
   "include/TestKdTree.h",
   "include/TestMeshBvh.h",
+  "include/TestMeshGeodesicDistance.h",
   "include/TestMeshReference.h",
   "include/TestOverlaps.h",
   "include/TestPlaneBoundedVolume.h",
@@ -101,8 +103,11 @@ files( {
   "include/TestSpatialStructures.h",
   "include/TestSweeps.h",
   "include/TestTimeOfImpact.h",
+  "include/TestTransformGizmo.h",
   "include/TestTriangleMesh.h",
   "include/TestTriangulation.h",
+  "include/TestTubeCentreLineFitter.h",
+  "include/TestTubeMeshes.h",
   "include/TestVolumeShapes.h"
  } )
 
@@ -116,6 +121,7 @@ files( {
   "src/TestContainment.cpp",
   "src/TestConvexDecomposition.cpp",
   "src/TestConvexHull.cpp",
+  "src/TestDebugDrawList.cpp",
   "src/TestDelaunay.cpp",
   "src/TestDynamicAabbTree.cpp",
   "src/TestEpa.cpp",
@@ -138,6 +144,7 @@ files( {
   "src/TestIntegerRanges.cpp",
   "src/TestKdTree.cpp",
   "src/TestMeshBvh.cpp",
+  "src/TestMeshGeodesicDistance.cpp",
   "src/TestOverlaps.cpp",
   "src/TestPlaneBoundedVolume.cpp",
   "src/TestPointInPolygon.cpp",
@@ -157,8 +164,10 @@ files( {
   "src/TestSpatialStructures.cpp",
   "src/TestSweeps.cpp",
   "src/TestTimeOfImpact.cpp",
+  "src/TestTransformGizmo.cpp",
   "src/TestTriangleMesh.cpp",
   "src/TestTriangulation.cpp",
+  "src/TestTubeCentreLineFitter.cpp",
   "src/TestVolumeShapes.cpp",
   "src/gucefGEOMETRY_TestApp.cpp"
  } )
@@ -180,7 +189,7 @@ configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCORE/include/linux" } )
 
 configuration( { "OSX" } )
-includedirs( { "../../platform/gucefCORE/include/osx" } )
+includedirs( { "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin" } )

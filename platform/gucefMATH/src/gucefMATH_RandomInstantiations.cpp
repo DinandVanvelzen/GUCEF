@@ -18,7 +18,7 @@
 
 /*
  *  The exported instantiations of the random number, sampling, noise, octahedral and quantiser code for the predefined
- *  kinds (section 5.10 of the design), compiled here without floating-point contraction.
+ *  kinds, compiled here without floating-point contraction.
  */
 
 /*-------------------------------------------------------------------------//

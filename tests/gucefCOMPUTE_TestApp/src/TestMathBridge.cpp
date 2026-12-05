@@ -228,7 +228,7 @@ CompareWithScalar( const SMathKernelCase& kc, UInt32 count, const SLayout& layou
 
 /*-------------------------------------------------------------------------*/
 
-/** The layouts a kernel is tested with: packed, misaligned by 4 bytes, in place, and with the strides of the design */
+/** The layouts a kernel is tested with: packed, misaligned by 4 bytes, in place, and strided */
 UInt32
 MakeLayouts( const SMathKernelCase& kc, SLayout* layouts )
 {
@@ -261,7 +261,7 @@ MakeLayouts( const SMathKernelCase& kc, SLayout* layouts )
         layouts[ count++ ] = inPlaceStrided;
     }
 
-    // the strides of the design: 12, 16 and 32 bytes for the 12 byte elements; for the others the packed size, and larger ones
+    // strides: 12, 16 and 32 bytes for the 12 byte elements; for the others the packed size, and larger ones
     static const UInt32 extra[ 3 ] = { 16, 32, 80 };
     for ( UInt32 e=0; e<3; ++e )
     {

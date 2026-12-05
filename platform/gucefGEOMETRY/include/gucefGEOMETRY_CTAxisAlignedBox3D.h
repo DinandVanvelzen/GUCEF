@@ -79,7 +79,7 @@ template < typename T > class CTSegment3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A closed axis aligned box in 3D, given by its minimum and maximum corner (section 7.2 of the design).
+ *  A closed axis aligned box in 3D, given by its minimum and maximum corner.
  *
  *  - Kind: floats (Float32, Float64 are exported); the members that measure need a square root.
  *  - Layout: min and max, 6 * sizeof( T ), no virtual functions.

@@ -119,7 +119,7 @@ struct CTDynamicAabbTreeCost< MATH::CTFixedPoint< TStorage, FractionBits >, 0 >
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Broadphase tree of proxies in the style of the Box2D dynamic tree (section 7.8.3 of the design): each proxy is a
+ *  Broadphase tree of proxies in the style of the Box2D dynamic tree: each proxy is a
  *  leaf holding a fattened axis aligned box and a user value; interior nodes hold the union of their children. The
  *  tree knows nothing about what the proxies stand for: the ray caster keeps linked objects in it, gucefPHYSICS its
  *  colliders.
@@ -160,9 +160,9 @@ struct CTDynamicAabbTreeCost< MATH::CTFixedPoint< TStorage, FractionBits >, 0 >
  *  every ray origin strictly inside +-2^29, so that sums and differences of two coordinates fit the kind.
  *
  *  - TUserData: a copyable, default constructible value (a pointer or an index).
- *  - Kinds: Float32, Float64 and TFixed32_32 are exported with UInt32 user data (amendment A-3 of section 11.2); the
+ *  - Kinds: Float32, Float64 and TFixed32_32 are exported with UInt32 user data; the
  *    ray caster instantiates its own pointer user data.
- *  - Not realtime-safe (section 2.4): queries do not allocate unless the tree is deeper than 254 levels, but structure
+ *  - Not realtime-safe: queries do not allocate unless the tree is deeper than 254 levels, but structure
  *    operations allocate when the pool grows. Owner thread for mutation; const queries may run concurrently while
  *    nothing mutates the tree.
  */

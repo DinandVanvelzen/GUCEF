@@ -56,7 +56,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The batch dispatch table (section 5.6 of the design): per kernel an immutable list of providers, sorted by
+ *  The batch dispatch table: per kernel an immutable list of providers, sorted by
  *  descending tier, published with a release store and read with one acquire load. Selection (SelectProvider, Execute)
  *  takes no lock and allocates nothing. Registration and unregistration are serialised by a mutex, copy the list of the
  *  kernel, change the copy and publish it; replaced lists are kept until the dispatcher is destroyed, so a provider

@@ -76,7 +76,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A solid triangle in 2D (the XY plane of its space) given by three points (section 7.2). Either winding is valid;
+ *  A solid triangle in 2D (the XY plane of its space) given by three points. Either winding is valid;
  *  GetSignedArea is positive for counter-clockwise vertices.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.

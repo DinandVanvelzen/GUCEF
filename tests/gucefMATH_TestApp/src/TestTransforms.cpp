@@ -192,7 +192,7 @@ PerformTransformsTests( void )
         ASSERT_TRUE( identity.position.IsZero() && identity.rotation == TFloat64Quaternion() && TFloat64Vector3D::One() == identity.scale && identity.ToMatrix().IsIdentity() );
         ASSERT_TRUE( identity == TFloat64Transform3D::Identity() );
 
-        // acceptance 8: TransformPoint equals ToMatrix() * p
+        // TransformPoint equals ToMatrix() * p
         const UInt64 seed = 0x7A3D;
         MathReference::CSeededSequence generator( seed );
         UInt32 failures = 0;
@@ -290,7 +290,7 @@ PerformTransformsTests( void )
     GUCEF_TESTFW_TESTCASE( "Transforms: mirrored uniform scales combine and invert exactly (3D and 2D)" )
     try
     {
-        // regression: parent scale ( -2, 2, 2 ) rotated 0.7 rad about Z, child scale 3 rotated 1.1 rad about ( 1, 1, 0 )
+        // parent scale ( -2, 2, 2 ) rotated 0.7 rad about Z, child scale 3 rotated 1.1 rad about ( 1, 1, 0 )
         TFloat64Transform3D parent( TFloat64Vector3D( 1, -2, 3 ), TFloat64Quaternion::FromAxisAngle( TFloat64DirectionVector3D::UnitZ(), TFloat64Radian( 0.7 ) ), TFloat64Vector3D( -2, 2, 2 ) );
         TFloat64Transform3D child( TFloat64Vector3D( 0.5, 4, -1 ), TFloat64Quaternion::FromAxisAngle( TFloat64DirectionVector3D( TFloat64Vector3D( 1, 1, 0 ) ), TFloat64Radian( 1.1 ) ), TFloat64Vector3D( 3, 3, 3 ) );
         ASSERT_TRUE( parent.HasUniformScale( 1e-12 ) );
@@ -350,7 +350,7 @@ PerformTransformsTests( void )
     GUCEF_TESTFW_TESTCASE( "Transforms: mixed precision keeps Float64 positions and gives exact origin-relative Float32 matrices" )
     try
     {
-        // acceptance 8: a position of 10^7 + 0.01
+        // a position of 10^7 + 0.01
         TFloat32Float64Transform3D large( TFloat64Vector3D( 1e7 + 0.01, 0, 0 ), TFloat32Quaternion(), TFloat32Vector3D::One() );
         ASSERT_TRUE( 1e7 + 0.01 == large.position.x );
         TFloat32Matrix4D relative = large.ToMatrixRelativeTo( TFloat64Vector3D( 1e7, 0, 0 ) );

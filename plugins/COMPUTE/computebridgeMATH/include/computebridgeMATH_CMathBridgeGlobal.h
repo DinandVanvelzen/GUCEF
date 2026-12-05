@@ -84,7 +84,7 @@ namespace COMPUTEBRIDGEMATH {
 /**
  *  Everything the plugin owns, in one place (the module global of computebridgeMATH): the table of bridged kernels, the
  *  cost model, the diagnostics and entry gate, the provider contexts, the kernel factories and the accelerator state.
- *  Load() does what the design asks of a bridge (COMPUTE design 5.2): it registers the kernel declarations and CPU
+ *  Load() registers the kernel declarations and CPU
  *  artefacts with gucefCOMPUTE, the MULTICORE providers (CPU backend, fork-join) and the ACCELERATOR providers (best
  *  device that is not the CPU) with the batch dispatch table of gucefMATH, and listens to devices and backends;
  *  Unload() removes all of it again, in reverse.

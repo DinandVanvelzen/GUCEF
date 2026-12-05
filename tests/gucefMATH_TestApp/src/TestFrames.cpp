@@ -197,7 +197,6 @@ PerformFramesTests( void )
     GUCEF_TESTFW_TESTCASE( "Frames: listener forward -Z, up +Y: +X is heard right (azimuth +90), +Y is up (elevation +90), +Z is behind (azimuth 180)" )
     try
     {
-        // acceptance 1 (gucefAUDIO 10.2.4)
         const TFloat64OrthonormalFrame3D listener = TFloat64OrthonormalFrame3D::FromForwardUp( TFloat64Vector3D( 0, 0, -1 ), TFloat64Vector3D( 0, 1, 0 ) );
         ASSERT_TRUE( listener == TFloat64OrthonormalFrame3D() );
         ASSERT_TRUE( listener.GetRight() == TFloat64DirectionVector3D::Right() && listener.GetUp() == TFloat64DirectionVector3D::Up() && listener.GetForward() == TFloat64DirectionVector3D::Forward() );
@@ -268,7 +267,6 @@ PerformFramesTests( void )
     GUCEF_TESTFW_TESTCASE( "Frames: FromQuaternion equals FromForwardUp for 10^3 seeded orientations, in a right-handed and a left-handed system" )
     try
     {
-        // acceptance 1
         const UInt64 seed = 0xF4A3;
         MathReference::CSeededSequence generator( seed );
         const CCoordinateSystem gucef = CCoordinateSystem::GucefDefault();

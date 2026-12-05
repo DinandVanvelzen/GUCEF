@@ -46,7 +46,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The conventions of a projection matrix (section 4.5.6 of the design). Every projection builder of CTMatrix4D takes
+ *  The conventions of a projection matrix. Every projection builder of CTMatrix4D takes
  *  one: there is no default, so the depth range, handedness and Y direction of the target API are always stated.
  *
  *  - handedness: of view space; a right-handed view looks down -Z, a left-handed view down +Z.

@@ -104,7 +104,7 @@ PerformFloat16Tests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "Float16" );
 
-    GUCEF_TESTFW_TESTCASE( "Float16: encodings of the acceptance list" )
+    GUCEF_TESTFW_TESTCASE( "Float16: encodings of reference values" )
     try
     {
         ASSERT_TRUE( 2 == sizeof( CFloat16 ) && 0 == CFloat16().GetBits() );

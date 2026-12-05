@@ -58,7 +58,7 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Uniform quantisation of a value range to an unsigned integer code of 1 to 32 bits (section 4.6 of the design):
+ *  Uniform quantisation of a value range to an unsigned integer code of 1 to 32 bits:
  *  the building block for replicating positions, velocities and other bounded values; the wire format is decided by
  *  the replication layer.
  *

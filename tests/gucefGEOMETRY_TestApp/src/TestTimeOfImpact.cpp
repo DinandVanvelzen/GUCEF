@@ -81,7 +81,7 @@ PlacedBox( const CTOrientedBox3D< T >& local, const CTMotion3D< T >& motion, con
 
 /*-------------------------------------------------------------------------*/
 
-/** One thin fast rotating box against a wall: the scene of acceptance item 5 */
+/** One thin fast rotating box against a wall */
 template < typename T >
 struct SThinBoxScene
 {

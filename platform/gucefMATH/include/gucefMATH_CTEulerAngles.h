@@ -51,7 +51,7 @@ template < typename T > class CTMatrix3D;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Three rotation angles with their order and frame (sections 4.1 and 4.5.4 of the design).
+ *  Three rotation angles with their order and frame.
  *
  *  - Kind: T needs a square root and transcendentals (floats and fixed point).
  *  - Meaning: the angles are stored in sequence order. For the order ( A, B, C ), intrinsic angles give
@@ -466,7 +466,7 @@ CTEulerAngles< T >::ExtractIntrinsic( const CTMatrix3D< T >& m, UInt32 i, UInt32
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* The precision-sensitive members of the predefined kinds (section 5.10 of the design; see gucefMATH_CTVector3D.h) */
+/* The precision-sensitive members of the predefined kinds (see gucefMATH_CTVector3D.h) */
 
 #define GUCEF_MATH_CTEULERANGLES_REAL_KIND( prefix, kind ) \
     prefix CTQuaternion< kind > CTEulerAngles< kind >::ToQuaternion( void ) const GUCEF_MATH_REALTIME_CONTEXT; \

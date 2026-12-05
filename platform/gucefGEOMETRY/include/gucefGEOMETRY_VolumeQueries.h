@@ -21,7 +21,7 @@
 
 /*
  *  The cells of the query matrix for the two convex regions that are bounded by planes, the frustum and the
- *  plane-bounded volume (sections 7.5.2 and 7.5.5 of the design): classification, overlap and containment of
+ *  plane-bounded volume: classification, overlap and containment of
  *  segments, triangles, spheres, capsules, boxes, cylinders and cones. The pairs with the volumes are answered here, in
  *  the header of the volumes, so that the headers of the lighter shapes need not include them. See
  *  gucefGEOMETRY_PointQueries.h for the conventions of the facade.
@@ -354,7 +354,7 @@ IntersectsExact( const CTPlaneBoundedVolume< T >& volume, const CTOrientedBox3D<
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used, section 5.10 */
+/* For Float32 and Float64 the module's instantiations (gucefGEOMETRY_QueryInstantiations.cpp) are used */
 
 #define GUCEF_GEOMETRY_VOLUMEQUERIES_SHAPE( prefix, kind, TShapeClass ) \
     prefix TFrustumClassification ClassifyConvexToPlaneSet< kind, TShapeClass< kind > >( const CTPlane< kind >*, UInt32, const TShapeClass< kind >&, const CTGeometryTolerance< kind >& ) GUCEF_GEOMETRY_REALTIME_CONTEXT;

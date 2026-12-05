@@ -350,7 +350,6 @@ PerformVbapTests( void )
     GUCEF_TESTFW_TESTCASE( "Vbap2D: stereo +-30 degrees: azimuth 0 gives equal gains with the power 2, +30 gives sqrt( 2 ) on the right speaker only" )
     try
     {
-        // acceptance 2
         const TFloat64Radian speakers[ 2 ] = { TFloat64Radian( ToRadians( -30.0 ) ), TFloat64Radian( ToRadians( 30.0 ) ) };
         TFloat64Vbap2D panner;
         ASSERT_FALSE( panner.IsPrepared() );
@@ -411,7 +410,6 @@ PerformVbapTests( void )
     GUCEF_TESTFW_TESTCASE( "Vbap2D: ring -110, -30, 0, 30, 110: one or two non-negative gains at every degree, power 2, speaker azimuths pan fully to the speaker" )
     try
     {
-        // acceptance 2
         const Float64 ring[ 5 ] = { -110.0, -30.0, 0.0, 30.0, 110.0 };
         TFloat64Radian speakers[ 5 ];
         for ( UInt32 i = 0; i < 5; ++i )
@@ -518,7 +516,6 @@ PerformVbapTests( void )
     GUCEF_TESTFW_TESTCASE( "Vbap2D: Prepare rejects coincident speakers and gaps of 180 degrees or more, and leaves the object unprepared" )
     try
     {
-        // acceptance 2
         TFloat64Vbap2D panner;
         const TFloat64Radian good[ 3 ] = { TFloat64Radian( 0.0 ), TFloat64Radian( ToRadians( 120.0 ) ), TFloat64Radian( ToRadians( 240.0 ) ) };
         ASSERT_TRUE( panner.Prepare( good, 3 ) && 3 == panner.GetSpeakerCount() );
@@ -755,7 +752,6 @@ PerformVbapTests( void )
     GUCEF_TESTFW_TESTCASE( "Vbap3D: eight cube corners: a source at a speaker gives that speaker alone; 10^4 seeded directions: gains >= -1e-6, power = target, the sum of the speaker vectors points at the source" )
     try
     {
-        // acceptance 3
         TFloat64Radian azimuths[ 8 ];
         TFloat64Radian elevations[ 8 ];
         TFloat64Vector3D vectors[ 8 ];
@@ -942,7 +938,6 @@ PerformVbapTests( void )
     GUCEF_TESTFW_TESTCASE( "Vbap3D: speakers in the upper hemisphere only get a virtual nadir: finite normalised gains for sources below the horizon" )
     try
     {
-        // acceptance 3
         TFloat64Radian azimuths[ 10 ];
         TFloat64Radian elevations[ 10 ];
         for ( UInt32 i = 0; i < 6; ++i )
@@ -1550,7 +1545,7 @@ PerformVbapTests( void )
     GUCEF_TESTFW_SKIP_IF( !MathAllocationCounter::IsAvailable(), "no allocation counter with a sanitizer that replaces the allocator (the RealtimeSanitizer build proves the same in a realtime context)" );
     try
     {
-        // acceptance 3: a direct call of malloc is counted, so the counter works in this build
+        // a direct call of malloc is counted, so the counter works in this build
         MathAllocationCounter::StartCounting();
         MathAllocationCounter::AllocateProbe();
         const UInt32 counted = MathAllocationCounter::StopCounting();

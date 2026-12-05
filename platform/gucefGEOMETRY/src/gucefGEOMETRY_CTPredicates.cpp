@@ -17,7 +17,7 @@
  */
 
 /*
- *  The Float64 filters and the exact stages of the geometric predicates (section 7.10 of the design). The filters use
+ *  The Float64 filters and the exact stages of the geometric predicates. The filters use
  *  the static error bounds of Shewchuk ("Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric
  *  Predicates", 1997) on the permanent of the same expression tree, for inputs whose coordinate differences lie in
  *  [2^-200, 2^200] (so no product underflows or overflows); the exact stages evaluate the determinants on

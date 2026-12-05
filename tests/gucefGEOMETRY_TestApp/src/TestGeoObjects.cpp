@@ -186,7 +186,7 @@ WorldSphere( const CTGeoObject< CTSphere< T > >& object )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 6: linked spheres under uniformly scaled (and mirrored) parents use the analytic path and equal the
+ *  Linked spheres under uniformly scaled (and mirrored) parents use the analytic path and equal the
  *  value-shape results of the world spheres
  */
 template < typename T >
@@ -328,7 +328,7 @@ SampledEllipsoidDistance( const M4& worldA, const CTSphere< Float64 >& a, const 
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 6: under non-uniform scale the support (GJK) path agrees with a dense-sampling reference (1e-3 relative) */
+/** Under non-uniform scale the support (GJK) path agrees with a dense-sampling reference (1e-3 relative) */
 template < typename T >
 static bool
 EllipsoidsAgainstSampling( UInt64 seed, UInt32 count )
@@ -388,7 +388,7 @@ Place( CRandom& r, CTGeoSpace< T >& parent, CTGeoObjectBase< T >& object, bool s
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Acceptance item 6: every ordered pair of linked object kinds returns a consistent result (nearest points on the
+ *  Every ordered pair of linked object kinds returns a consistent result (nearest points on the
  *  objects at the reported distance, Intersects, ComputeContact and Contains consistent with it) or, where not offered,
  *  the documented response (a result in every build)
  */
@@ -772,7 +772,7 @@ PointAndRayQueries( UInt64 seed, UInt32 count, Float64 tolerance )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  A structure for acceptance item 9: a moved list refitted in Update, entries removed when objects die. The object
+ *  A test structure: a moved list refitted in Update, entries removed when objects die. The object
  *  list is the base's (it also unregisters from the remaining objects when the structure is destroyed).
  */
 class CTestStructure : public CGeoObjectStructure
@@ -822,7 +822,7 @@ class CTestStructure : public CGeoObjectStructure
 
 /*-------------------------------------------------------------------------*/
 
-/** Acceptance item 9: each moved object exactly once per change batch; destroyed objects leave the structure */
+/** Each moved object exactly once per change batch; destroyed objects leave the structure */
 static bool
 BoundsInvalidation( void )
 {
@@ -993,7 +993,7 @@ EmptyShapes( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** IsGeoPairQueryOffered( CONTAINS ) runs the same image test as Contains (item 7) */
+/** IsGeoPairQueryOffered( CONTAINS ) runs the same image test as Contains */
 static bool
 ContainsOfferedMatchesAnswer( void )
 {
@@ -1024,7 +1024,7 @@ class CLyingUserCube : public CTUserCube< Float32 >
 };
 
 /**
- *  The dispatch casts by the library tag (item 14): a user class claiming GEOSHAPE_SPHERE is answered as a user shape
+ *  The dispatch casts by the library tag: a user class claiming GEOSHAPE_SPHERE is answered as a user shape
  *  through its support mapping (debug builds assert, so only release builds run the claim)
  */
 static bool
@@ -1048,7 +1048,7 @@ DispatchByLibraryTag( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** Coplanar flat pairs: in-plane contact normal and depth; apart: false with an empty manifold (item 15) */
+/** Coplanar flat pairs: in-plane contact normal and depth; apart: false with an empty manifold */
 template < typename T >
 static bool
 CoplanarFlatContact( UInt64 seed, UInt32 count, Float64 tolerance )

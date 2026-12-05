@@ -79,7 +79,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  An open sequence of points in 3D (section 7.2): the segments join consecutive points, the last point does not
+ *  An open sequence of points in 3D: the segments join consecutive points, the last point does not
  *  connect to the first.
  *
  *  - Kind: floats (Float32, Float64 are exported); needs a square root.

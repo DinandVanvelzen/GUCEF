@@ -158,7 +158,7 @@ struct SRealtimeBuffers
 
 /*-------------------------------------------------------------------------*/
 
-/** The value types (section 2.4 item 5): vectors, points, directions, matrices, quaternions, transforms */
+/** The value types: vectors, points, directions, matrices, quaternions, transforms */
 Float32
 RealtimeValueTypeWork( Float32 x ) GUCEF_MATH_REALTIME_CONTEXT
 {

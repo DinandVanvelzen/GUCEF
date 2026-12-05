@@ -94,7 +94,7 @@ typedef enum ETriangulationStatus TTriangulationStatus;
 //-------------------------------------------------------------------------*/
 
 /**
- *  Triangulation of simple polygons with holes by ear clipping (section 7.9 of the design), with the exact orientation
+ *  Triangulation of simple polygons with holes by ear clipping, with the exact orientation
  *  predicate of CTPredicates for every decision, so the result does not depend on rounding.
  *
  *  - Input: an outer ring and hole rings, each a closed ring of points (the closing point not repeated), in either
@@ -1035,7 +1035,7 @@ CTPolygonTriangulator< T >::Triangulate( const CTPolygonWithHoles2D< T >& polygo
 //-------------------------------------------------------------------------*/
 
 /**
- *  Ear clipping of a polygon (section 7.9 of the design): three point indices per counter-clockwise triangle, see
+ *  Ear clipping of a polygon: three point indices per counter-clockwise triangle, see
  *  CTPolygonTriangulator. Allocates its work arrays per call; repeated calls should keep a CTPolygonTriangulator.
  */
 template < typename T >
@@ -1072,7 +1072,7 @@ TriangulatePolygon( const MATH::CTPoint2D< T >* ring, UInt32 count, GUCEF::vecto
 
 /**
  *  The triangulation of a polygon with holes as triangles (counter-clockwise, convex: usable as support shapes, for
- *  example for the cached triangulation of a plane-hosted polygon, section 7.4.5), with the given triangulator
+ *  example for the cached triangulation of a plane-hosted polygon), with the given triangulator
  */
 template < typename T >
 TTriangulationStatus

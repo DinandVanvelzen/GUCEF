@@ -104,7 +104,7 @@ struct SPolygonClipperEngine;
 //-------------------------------------------------------------------------*/
 
 /**
- *  Boolean operations on polygons with holes (section 7.9 of the design): union, intersection, difference and xor of a
+ *  Boolean operations on polygons with holes: union, intersection, difference and xor of a
  *  subject and a clip region, each given as rings with a fill rule, robust for every input (touching and overlapping
  *  edges, shared vertices, holes, self-intersecting and self-touching rings).
  *
@@ -113,7 +113,7 @@ struct SPolygonClipperEngine;
  *    largest coordinate maps below 2^40, a relative precision of 2^-40, with the scale at most 2^1023 so that
  *    coordinates below about 2^-983 lose precision) and rounded to the nearest grid point; grid points map back
  *    exactly.
- *  - Algorithm (instead of the Vatti scan beam named in the design): snap rounding (Hobby; Guibas and Marimont) of the
+ *  - Algorithm: snap rounding (Hobby; Guibas and Marimont) of the
  *    arrangement of all input edges: every input vertex and every crossing of two edges, rounded to its grid point,
  *    is a hot pixel (a half open unit square around a grid point); every edge is replaced by the chain of the centres of
  *    the hot pixels it passes through. Hot pixel tests, orientations and crossing roundings are exact (CInt128, and

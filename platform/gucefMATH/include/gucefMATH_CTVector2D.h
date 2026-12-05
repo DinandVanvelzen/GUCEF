@@ -90,7 +90,7 @@ class GUCEF_MATH_TEMPLATE_PUBLIC CTVector2D
     {
     }
 
-    /** Converts from another kind component-wise (section 3.4: half to even, saturating), see CTVector3D */
+    /** Converts from another kind component-wise (half to even, saturating), see CTVector3D */
     template < typename U >
     explicit CTVector2D( const CTVector2D< U >& other )
         : x( TTraits::Zero() ), y( TTraits::Zero() )
@@ -658,8 +658,8 @@ CTVector2D< T >::SignedAngle( const CTVector2D& from, const CTVector2D& to ) GUC
 //-------------------------------------------------------------------------*/
 
 /*
- *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here
- *  (section 5.10 of the design), member by member: a whole-class instantiation would also instantiate the members
+ *  The precision-sensitive members of the predefined kinds are instantiated in the module and declared extern here,
+ *  member by member: a whole-class instantiation would also instantiate the members
  *  that a kind does not support, whose static assertions must stay compile errors in user code. The groups:
  *  ALL_KINDS for every kind, DIVISION for kinds with division, SQRT for kinds with a square root,
  *  TRANSCENDENTAL for kinds with transcendental functions. A list macro takes the prefix (GUCEF_MATH_EXTERN_TEMPLATE

@@ -62,7 +62,7 @@ namespace GEOMETRY {
 //-------------------------------------------------------------------------*/
 
 /*
- *      The batch kernels of gucefGEOMETRY (section 5.6 and 7.8.5 of the design). They are registered in the dispatcher
+ *      The batch kernels of gucefGEOMETRY. They are registered in the dispatcher
  *      of gucefMATH (MATH::CMathBatchDispatcher) with RegisterExternalKernel in the range reserved for this module (256
  *      to 319), lazily from CGeometryGlobal::Initialize(), and are removed again by owner when CGeometryGlobal is
  *      destroyed. The rules of MathBatchTypes.h hold for both kernels: pointers need the alignment of Float32 only,

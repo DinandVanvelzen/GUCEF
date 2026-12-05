@@ -17,7 +17,7 @@
  */
 
 /*
- *  The compiled build of the mesh bounding volume hierarchy (section 7.8.2 of the design): binned SAH, Float32 and
+ *  The compiled build of the mesh bounding volume hierarchy: binned SAH, Float32 and
  *  Float64 overloads, the asynchronous build as a task of the task manager, and the exported instantiations of the
  *  mesh and the hierarchy, compiled here without floating-point contraction.
  */
@@ -75,6 +75,14 @@ namespace {
  *  (cost: triangle count times half the surface area on each side), into leaves of at most MaxLeafSize triangles. The
  *  ranges are processed from an explicit stack in depth-first order, so the first child of a node is the next node;
  *  the second child's index is written into its parent when that child is created.
+ *
+ *  Cost: one pass over a range bins it on all three axes at once; the bins also keep the bounds of their triangles and
+ *  of their centroids, so a child gets its bounds and centroid bounds from the bins of its side (min and max are exact,
+ *  so the boxes are the same as a pass over the child's triangles would give). A bin is set by its first triangle, so
+ *  the bins are not cleared per node, and empty bins are skipped by the sweeps. When every triangle box and centroid is
+ *  a proper box (no NaN), the bins grow by plain min and max, which is what Merged does for two proper boxes. The bin
+ *  of each triangle on each axis is kept for the partition, which is stable through one scratch array: the build
+ *  allocates a fixed number of arrays, not per node. The tree is the same as that of a pass per axis and per child.
  */
 template < typename T >
 class CTMeshBvhBuilder
@@ -100,6 +108,9 @@ class CTMeshBvhBuilder
         UInt32 end;
         UInt32 parent;          /**< the node whose offset becomes this node's index (NoParent for a first child) */
         UInt32 depth;
+        bool hasBounds;         /**< bounds and centroidBounds are known (from the bins of the parent) */
+        TBox bounds;
+        TBox centroidBounds;
     };
 
     static const UInt32 NoParent = 0xFFFFFFFF;
@@ -141,21 +152,40 @@ CTMeshBvhBuilder< T >::Build( const CTTriangleMesh< T >& mesh, GUCEF::vector< TN
     GUCEF::vector< TBox > boxes( count );
     GUCEF::vector< TPoint > centroids( count );
     const T third = TTraits::One() / TTraits::FromInt32( 3 );
+    STask root;
+    root.begin = 0;
+    root.end = count;
+    root.parent = NoParent;
+    root.depth = 1;
+    root.hasBounds = true;
+    bool proper = true;
     for ( UInt32 t=0; t<count; ++t )
     {
         const CTTriangle3D< T > triangle = mesh.GetTriangle( t );
         boxes[ t ] = triangle.GetBounds();
         centroids[ t ] = TPoint( ( ( triangle.a.ToPositionVector() + triangle.b.ToPositionVector() ) + triangle.c.ToPositionVector() ) * third );
         primitives[ t ] = t;
+        root.bounds = root.bounds.Merged( boxes[ t ] );
+        root.centroidBounds = root.centroidBounds.ExpandedToInclude( centroids[ t ] );
+        if ( boxes[ t ].IsEmpty() || TBox( centroids[ t ], centroids[ t ] ).IsEmpty() )
+            proper = false;
     }
     nodes.reserve( 2 * (size_t) count );
 
+    /* per slot of the range: its bin on each axis; the right side of a partition waits in 'scratch' */
+    GUCEF::vector< UInt8 > slotBins( 3 * (size_t) count );
+    GUCEF::vector< UInt32 > scratch( count );
+
+    /* the bins of one node, per axis */
+    bool binned[ 3 ];
+    T lows[ 3 ];
+    T scales[ 3 ];
+    UInt32 binCounts[ 3 ][ BinCount ];
+    TBox binBoxes[ 3 ][ BinCount ];
+    TBox binCentroids[ 3 ][ BinCount ];
+
     GUCEF::vector< STask > tasks;
-    STask root;
-    root.begin = 0;
-    root.end = count;
-    root.parent = NoParent;
-    root.depth = 1;
+    tasks.reserve( 128 );
     tasks.push_back( root );
 
     while ( !tasks.empty() )
@@ -170,12 +200,15 @@ CTMeshBvhBuilder< T >::Build( const CTTriangleMesh< T >& mesh, GUCEF::vector< TN
         if ( task.depth > depth )
             depth = task.depth;
 
-        TBox bounds;
-        TBox centroidBounds;
-        for ( UInt32 i=task.begin; i<task.end; ++i )
+        TBox bounds = task.bounds;
+        TBox centroidBounds = task.centroidBounds;
+        if ( !task.hasBounds )
         {
-            bounds = bounds.Merged( boxes[ primitives[ i ] ] );
-            centroidBounds = centroidBounds.ExpandedToInclude( centroids[ primitives[ i ] ] );
+            for ( UInt32 i=task.begin; i<task.end; ++i )
+            {
+                bounds = bounds.Merged( boxes[ primitives[ i ] ] );
+                centroidBounds = centroidBounds.ExpandedToInclude( centroids[ primitives[ i ] ] );
+            }
         }
         nodes[ index ].bounds = bounds;
         const UInt32 rangeCount = task.end - task.begin;
@@ -186,92 +219,156 @@ CTMeshBvhBuilder< T >::Build( const CTTriangleMesh< T >& mesh, GUCEF::vector< TN
             continue;
         }
 
+        /* the axes with an extent, binned in one pass */
+        bool anyAxis = false;
+        for ( UInt32 axis=0; axis<3; ++axis )
+        {
+            lows[ axis ] = centroidBounds.min.GetComponent( axis );
+            const T extent = centroidBounds.max.GetComponent( axis ) - lows[ axis ];
+            binned[ axis ] = TTraits::Zero() < extent;
+            scales[ axis ] = binned[ axis ] ? TTraits::FromInt32( BinCount ) / extent : TTraits::Zero();
+            anyAxis = anyAxis || binned[ axis ];
+            if ( !binned[ axis ] )
+                continue;
+            for ( UInt32 b=0; b<(UInt32) BinCount; ++b )
+                binCounts[ axis ][ b ] = 0;
+        }
+        if ( anyAxis )
+        {
+            for ( UInt32 i=task.begin; i<task.end; ++i )
+            {
+                const UInt32 p = primitives[ i ];
+                const TPoint& centroid = centroids[ p ];
+                const TBox& box = boxes[ p ];
+                UInt8* bins = &slotBins[ 3 * (size_t) i ];
+                for ( UInt32 axis=0; axis<3; ++axis )
+                {
+                    if ( !binned[ axis ] )
+                        continue;
+                    const UInt32 bin = BinOf( centroid.GetComponent( axis ), lows[ axis ], scales[ axis ] );
+                    bins[ axis ] = (UInt8) bin;
+                    TBox& binBox = binBoxes[ axis ][ bin ];
+                    TBox& binCentroid = binCentroids[ axis ][ bin ];
+                    if ( 0 == binCounts[ axis ][ bin ]++ )
+                    {
+                        binBox = box;
+                        binCentroid = TBox( centroid, centroid );
+                    }
+                    else if ( proper )
+                    {
+                        binBox.min = binBox.min.Min( box.min );
+                        binBox.max = binBox.max.Max( box.max );
+                        binCentroid.min = binCentroid.min.Min( centroid );
+                        binCentroid.max = binCentroid.max.Max( centroid );
+                    }
+                    else
+                    {
+                        binBox = binBox.Merged( box );
+                        binCentroid = binCentroid.ExpandedToInclude( centroid );
+                    }
+                }
+            }
+        }
+
         /* the best bin boundary over the three axes; the first one wins a tie */
         bool found = false;
         T bestCost = TTraits::Max();
         UInt32 bestAxis = 0;
         UInt32 bestSplit = 0;
-        T bestLow = TTraits::Zero();
-        T bestScale = TTraits::Zero();
         for ( UInt32 axis=0; axis<3; ++axis )
         {
-            const T low = centroidBounds.min.GetComponent( axis );
-            const T extent = centroidBounds.max.GetComponent( axis ) - low;
-            if ( !( TTraits::Zero() < extent ) )
+            if ( !binned[ axis ] )
                 continue;
-            const T scale = TTraits::FromInt32( BinCount ) / extent;
-            UInt32 binCounts[ BinCount ];
-            TBox binBoxes[ BinCount ];
-            for ( UInt32 b=0; b<(UInt32) BinCount; ++b )
-                binCounts[ b ] = 0;
-            for ( UInt32 i=task.begin; i<task.end; ++i )
-            {
-                const UInt32 p = primitives[ i ];
-                const UInt32 bin = BinOf( centroids[ p ].GetComponent( axis ), low, scale );
-                ++binCounts[ bin ];
-                binBoxes[ bin ] = binBoxes[ bin ].Merged( boxes[ p ] );
-            }
-            /* sweeps: the cost of the left part up to each boundary, then the right part */
+            /* sweeps: the cost of the left part up to each boundary, then the right part; an empty bin changes neither the
+               count nor the box of a side, so it keeps the cost before it */
             T leftCost[ BinCount ];
             UInt32 leftCount = 0;
             TBox leftBox;
             for ( UInt32 b=0; b+1<(UInt32) BinCount; ++b )
             {
-                leftCount += binCounts[ b ];
-                leftBox = leftBox.Merged( binBoxes[ b ] );
+                if ( 0 == binCounts[ axis ][ b ] && 0 < b )
+                {
+                    leftCost[ b ] = leftCost[ b - 1 ];
+                    continue;
+                }
+                leftCount += binCounts[ axis ][ b ];
+                if ( 0 < binCounts[ axis ][ b ] )
+                    leftBox = leftBox.Merged( binBoxes[ axis ][ b ] );
                 leftCost[ b ] = TTraits::FromInt32( (Int32) leftCount ) * HalfArea( leftBox );
             }
             UInt32 rightCount = 0;
             TBox rightBox;
+            T rightCost = TTraits::Zero();
             for ( UInt32 b=(UInt32) BinCount-1; b>0; --b )
             {
-                rightCount += binCounts[ b ];
-                rightBox = rightBox.Merged( binBoxes[ b ] );
+                if ( 0 < binCounts[ axis ][ b ] )
+                {
+                    rightCount += binCounts[ axis ][ b ];
+                    rightBox = rightBox.Merged( binBoxes[ axis ][ b ] );
+                    rightCost = TTraits::FromInt32( (Int32) rightCount ) * HalfArea( rightBox );
+                }
                 const UInt32 leftPart = rangeCount - rightCount;
                 if ( 0 == leftPart || 0 == rightCount )
                     continue;
-                const T cost = leftCost[ b - 1 ] + TTraits::FromInt32( (Int32) rightCount ) * HalfArea( rightBox );
+                const T cost = leftCost[ b - 1 ] + rightCost;
                 if ( !found || cost < bestCost || ( !( bestCost < cost ) && ( axis < bestAxis || ( axis == bestAxis && b < bestSplit ) ) ) )
                 {
                     found = true;
                     bestCost = cost;
                     bestAxis = axis;
                     bestSplit = b;
-                    bestLow = low;
-                    bestScale = scale;
                 }
             }
         }
 
         UInt32 middle = task.begin + rangeCount / 2;
+        bool split = false;
+        STask second;
+        STask first;
+        second.hasBounds = false;
+        first.hasBounds = false;
         if ( found )
         {
-            /* in-place partition: bins below the boundary to the front, the order within each side kept */
+            /* stable partition: bins below the boundary to the front, the order within each side kept */
             UInt32 write = task.begin;
-            GUCEF::vector< UInt32 > right;
-            right.reserve( rangeCount );
+            UInt32 right = 0;
             for ( UInt32 i=task.begin; i<task.end; ++i )
             {
                 const UInt32 p = primitives[ i ];
-                if ( BinOf( centroids[ p ].GetComponent( bestAxis ), bestLow, bestScale ) < bestSplit )
+                if ( slotBins[ 3 * (size_t) i + bestAxis ] < bestSplit )
                     primitives[ write++ ] = p;
                 else
-                    right.push_back( p );
+                    scratch[ right++ ] = p;
             }
-            for ( size_t i=0; i<right.size(); ++i )
-                primitives[ write + (UInt32) i ] = right[ i ];
+            for ( UInt32 i=0; i<right; ++i )
+                primitives[ write + i ] = scratch[ i ];
             if ( write != task.begin && write != task.end )
+            {
                 middle = write;
+                split = true;
+            }
+        }
+        if ( split && proper )
+        {
+            /* the children's bounds from the bins of their side (a pass over their triangles when a box is not proper) */
+            first.hasBounds = true;
+            second.hasBounds = true;
+            for ( UInt32 b=0; b<(UInt32) BinCount; ++b )
+            {
+                if ( 0 == binCounts[ bestAxis ][ b ] )
+                    continue;
+                STask& side = b < bestSplit ? first : second;
+                side.bounds = side.bounds.Merged( binBoxes[ bestAxis ][ b ] );
+                side.centroidBounds = side.centroidBounds.Merged( binCentroids[ bestAxis ][ b ] );
+            }
         }
 
         nodes[ index ].count = 0;
         nodes[ index ].offset = 0;
-        STask second;
         second.begin = middle;
         second.end = task.end;
         second.parent = index;
         second.depth = task.depth + 1;
-        STask first;
         first.begin = task.begin;
         first.end = middle;
         first.parent = NoParent;

@@ -60,7 +60,7 @@ template < typename T, typename TPosition > class CTTransform3D;
 
 /**
  *  The axis conventions of a coordinate system: which signed axes are right, up and forward, and how many units make a
- *  metre (section 4.4 of the design). Converts directions, positions, rotations and transforms between systems, for
+ *  metre. Converts directions, positions, rotations and transforms between systems, for
  *  example between engines and asset formats.
  *
  *  - Forward is the view direction of an unrotated camera or listener; asset "front" conventions are the business of
