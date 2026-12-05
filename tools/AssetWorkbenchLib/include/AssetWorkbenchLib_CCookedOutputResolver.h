@@ -86,6 +86,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
         STATE_CURRENT           /**< the cooked files are there and the key of the entry stands */
     };
 
+    /** Why a stale output is stale, for the words next to a model in the content browser */
+    enum EStaleReason
+    {
+        STALEREASON_NONE = 0        ,   /**< the output is not stale */
+        STALEREASON_ORIGINAL_CHANGED,   /**< the source (or a file it was imported with) is not what was converted */
+        STALEREASON_CONVERTER_UPDATED,  /**< the converter, one of its plugins or the settings changed since */
+        STALEREASON_INCOMPLETE          /**< the conversion did not finish: a cooked file is gone or the cooking was interrupted */
+    };
+
     struct ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
     {
         CORE::CString profile;      /**< the cook profile whose files are wanted: "desktop" */
@@ -109,6 +118,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
         CORE::CString sidecarFile;              /**< the VFS path of the conversion sidecar (the hints of a character are in it), empty when there is none */
         CORE::CString::StringVector files;      /**< every cooked file of the profile, as VFS paths */
         CORE::CString reason;                   /**< why absent or stale, in words */
+        EStaleReason staleReason;               /**< why stale, as a value; STALEREASON_NONE for an output that is not stale */
         ASSETCONVERTER::CAssetCacheEntry entry;
         SCookedOutput( void );
         bool IsCurrent( void ) const;
@@ -140,6 +150,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
 
     /** The label for the inspector and the report: "cooked Ogre v1 output (gucef-ogre3d)" for a current output */
     static CORE::CString GetCookedLabel( void );
+
+    /** The words for a reason of a stale output: "original changed", "converter updated", "conversion incomplete"; empty for none */
+    static CORE::CString GetStaleReasonText( EStaleReason reason );
 
     /** What the state is in words, with the reason: "cooked output: current", "cooked output: stale (the source changed)", "cooked output: none (not converted yet)" */
     static CORE::CString Describe( const SCookedOutput& output );

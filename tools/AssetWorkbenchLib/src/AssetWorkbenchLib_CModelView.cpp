@@ -1322,7 +1322,8 @@ CModelView::WriteInspectorData( CORE::CDataNode& root ) const
     for ( UInt32 i=0; i<GetSubMeshCount(); ++i )
     {
         CORE::CDataNode* entry = submeshes->AddChild( "Submesh" + CORE::UInt32ToString( i ) );
-        if ( m_mesh )
+        // a mesh that Ogre unloaded (the resource group that held it was dropped) has no sub meshes any more
+        if ( m_mesh && i < (UInt32) m_mesh->getNumSubMeshes() )
         {
             Ogre::SubMesh* subMesh = m_mesh->getSubMesh( (unsigned short) i );
             const Ogre::VertexData* vertices = CMeshInspector::GetVertexData( m_mesh, i );

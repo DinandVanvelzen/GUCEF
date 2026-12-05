@@ -39,6 +39,11 @@
 #define ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
 #endif /* ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CASSETMOUNTER_H
+#include "AssetWorkbenchLib_CAssetMounter.h"
+#define ASSETWORKBENCHLIB_CASSETMOUNTER_H
+#endif /* ASSETWORKBENCHLIB_CASSETMOUNTER_H ? */
+
 #include "AssetWorkbenchLib_CAssetTypeResolver.h"
 
 /*-------------------------------------------------------------------------//
@@ -134,7 +139,15 @@ CAssetTypeResolver::GetTypeName( const CORE::CString& path, bool isDirectory )
 
     if ( isDirectory )
         return GetKindName( ASSETKIND_FOLDER );
-    return GetKindName( GetKind( path ) );
+    const EAssetKind kind = GetKind( path );
+    if ( ASSETKIND_PACKAGE == kind )
+    {
+        // a container of assets that the VFS can read names its format: "ZIP pack"
+        const CORE::CString archiveType = CAssetMounter::GetArchiveType( path );
+        if ( !archiveType.IsNULLOrEmpty() )
+            return archiveType.Uppercase() + " pack";
+    }
+    return GetKindName( kind );
 }
 
 /*-------------------------------------------------------------------------*/

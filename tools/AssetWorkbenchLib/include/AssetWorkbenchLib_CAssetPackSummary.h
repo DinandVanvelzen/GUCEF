@@ -76,7 +76,9 @@ namespace ASSETWORKBENCH {
  *  project, Unreal project or MetaHuman package, a model pack), the engine, its version, the type of the pack and the entry points
  *  the pack offers. The licence record is shown when the store has one (SetLicence()).
  *
- *  Read() lists the folder on the calling thread: it stops at maxFiles files and then says so.
+ *  Read() lists the folder on the calling thread: it stops at maxFiles files and then says so. Listing the content of the
+ *  archive files of a folder takes time: a thread that must not take it reads without it first and, when
+ *  GetListing().HasArchivesToLookInto(), has a thread of a pool read the folder in full.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetPackSummary
 {
@@ -87,7 +89,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetPackSummary
     void Clear( void );
 
     /** Lists and counts the files below the folder, and asks the plugins whether it is a pack; false when the folder holds no files */
-    bool Read( const CORE::CString& vfsFolder, UInt32 maxFiles = 20000 );
+    bool Read( const CORE::CString& vfsFolder, UInt32 maxFiles = DefaultMaxFiles, bool listArchiveMembers = true );
+
+    static const UInt32 DefaultMaxFiles;
 
     /** Gives the licence record of the pack; Clear() takes it away */
     void SetLicence( const ASSETSTORE::CAssetLicence& licence );

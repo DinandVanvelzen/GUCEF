@@ -215,6 +215,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
 
     static const CORE::CEvent AssetOpenRequestedEvent;      /**< TCloneableString: the VFS path of an asset to show in the views */
     static const CORE::CEvent FolderOpenRequestedEvent;     /**< TCloneableString: the VFS path of a folder to show in the content browser */
+    static const CORE::CEvent RemoteOpenFailedEvent;        /**< TCloneableString: the words of why an open of a file of a remote store did not succeed */
     static const CORE::CEvent SignInRequestedEvent;         /**< TCloneableString: the id of the store the person wants to sign in to */
     static const CORE::CEvent SignInSettingsRequestedEvent; /**< TCloneableString: the id of the store whose sign in settings the person wants to see ("Sign in settings") */
     static const CORE::CEvent SessionExpiredEvent;          /**< TCloneableString: the id of the store whose session ended, found out by an action of the library; raised once per sign in, the page asks for a sign in again and retries the action once */
@@ -296,6 +297,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     /** Whether the service the page works on is not in this process */
     bool IsUsingRemoteService( void ) const;
 
+    /** Grows when the catalogue of the service gains or loses packs (a storage scan, an ingest), and when the page works on another service: what is kept of which folders are packs is then asked again */
+    UInt32 GetPackSetRevision( void ) const;
+
     /** The label given with UseService(); empty for the store of this process */
     const CORE::CString& GetServiceLabel( void ) const;
 
@@ -341,6 +345,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
      *  its pack) and then asks the views to open it (AssetOpenRequestedEvent): for the views that show it again after a conversion; false for a path that is not remote
      */
     bool ReopenRemotePath( const CORE::CString& clientPath );
+
+    /**
+     *  Fetches the cooked files of a model of a remote store into the cache (the first of 'cookedFiles' is the one the views show; the lists of the folders of its
+     *  pack come with it), as the open of an asset of the store does, and then asks the views to open the model itself (AssetOpenRequestedEvent), which
+     *  finds its cooked output in the cache; the files that the views miss are fetched and the open is repeated (twice at most). RemoteOpenFailedEvent
+     *  follows a fetch that failed. 'forgetListings' is set for files that a conversion wrote meanwhile. False for a path that is not remote
+     */
+    bool OpenRemoteModel( const CORE::CString& modelPath, const CORE::CString::StringVector& cookedFiles, bool forgetListings );
 
     /** What the page is fetching in words ("Fetching Crate.fbx"), empty when it fetches nothing for an open */
     CORE::CString GetRemoteOpenText( void ) const;
@@ -512,6 +524,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     void OnLibraryFailed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnStoreStateChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnStoresChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnCatalogueChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnFormatValueChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnKeepValueChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnLocationValueChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -634,6 +647,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     CORE::CString m_selectedPackId;
     CORE::CString m_selectedResultKey;
     bool m_hasConverter;                         /**< of a service that is not the local one: what its info said */
+    UInt32 m_packSetRevision;                    /**< GetPackSetRevision() */
 
     struct SRemoteOpen
     {

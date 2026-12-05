@@ -144,7 +144,7 @@ void
 CWorkbenchJobFilter::GetKnownKinds( CORE::CString::StringVector& kinds )
 {GUCEF_TRACE;
 
-    static const char* const names[] = { "convert", "cook", "validate", "index", "analyse", "thumbnail", "open", "presentation", "download", "ingest", "conversion", "upload", "fetch", "verification" };
+    static const char* const names[] = { "convert", "cook", "validate", "index", "analyse", "thumbnail", "open", "presentation", "download", "ingest", "conversion", "upload", "fetch", "verification", "scan" };
     for ( UInt32 i=0; i<(UInt32) ( sizeof( names ) / sizeof( names[ 0 ] ) ); ++i )
         kinds.push_back( names[ i ] );
 }

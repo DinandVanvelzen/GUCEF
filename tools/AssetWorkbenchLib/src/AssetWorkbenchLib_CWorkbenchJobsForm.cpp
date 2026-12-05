@@ -828,6 +828,7 @@ CWorkbenchJobsForm::GetReportForm( void )
     if ( GUCEF_NULL == m_reportForm && GUCEF_NULL != GetContext() )
     {
         m_reportForm = GUCEF_NEW GUI::CReportViewForm( GetContext() );
+        m_reportForm->SetExportName( "assetworkbench-job-report" );
         if ( !m_reportForm->Build( "Job report" ) )
         {
             GUCEF_DELETE m_reportForm;

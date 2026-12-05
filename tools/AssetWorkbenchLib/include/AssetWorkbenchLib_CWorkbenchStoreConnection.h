@@ -177,6 +177,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreConnection : public CORE::CObs
         CORE::CString clientKind;           /**< told to the service in the hello and at pairing; "viewer" */
         CORE::CString deviceName;           /**< what the service shows for this computer; made from the computer name when empty */
         UInt32 connectTimeoutMs;            /**< 12000 */
+        UInt32 retryFirstMaxMs;             /**< the longest wait before the first new attempt; 250 */
         UInt32 retryBaseMs;                 /**< 500 */
         UInt32 retryMaxMs;                  /**< 30000 */
         COMCORE::CServiceFinderSettings finder;     /**< the look: the service type (default DefaultServiceType), the time (3000) and the clients (default broadcast and multicast) */

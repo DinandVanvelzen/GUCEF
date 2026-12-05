@@ -69,6 +69,10 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const UInt32 CAssetPackSummary::DefaultMaxFiles = 20000;
+
+/*-------------------------------------------------------------------------*/
+
 CAssetPackSummary::CAssetPackSummary( void )
     : m_folder()
     , m_profile()
@@ -104,7 +108,7 @@ CAssetPackSummary::Clear( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CAssetPackSummary::Read( const CORE::CString& vfsFolder, UInt32 maxFiles )
+CAssetPackSummary::Read( const CORE::CString& vfsFolder, UInt32 maxFiles, bool listArchiveMembers )
 {GUCEF_TRACE;
 
     Clear();
@@ -113,7 +117,7 @@ CAssetPackSummary::Read( const CORE::CString& vfsFolder, UInt32 maxFiles )
         return false;
     m_folder = vfsFolder;
     ASSETCONVERTER::CAssetPackListing& listing = m_listing;
-    if ( !listing.LoadFromVfs( vfsFolder, maxFiles ) )
+    if ( !listing.LoadFromVfs( vfsFolder, maxFiles, listArchiveMembers ) )
         return false;
     m_truncated = listing.GetFileCount() >= maxFiles;
     ASSETCONVERTER::CAssetPackProfile profile;
@@ -130,7 +134,9 @@ CAssetPackSummary::Read( const CORE::CString& vfsFolder, UInt32 maxFiles )
         ++m_kindCounts[ kind ];
         if ( ASSETCONVERTER::ASSETKIND_METADATA == kind )
             ++m_metadataCount;
-        m_totalSize += vfs.GetFileSize( ASSETCONVERTER::CVfsPaths::Join( listing.GetVfsRoot(), files[ i ] ) );
+        // the bytes of a file inside an archive file are part of those of the archive file
+        if ( !listing.IsArchiveMember( files[ i ] ) )
+            m_totalSize += vfs.GetFileSize( ASSETCONVERTER::CVfsPaths::Join( listing.GetVfsRoot(), files[ i ] ) );
     }
     return true;
 }

@@ -24,6 +24,7 @@
 
 #include <math.h>
 #include <string.h>
+#include <typeinfo>
 
 #ifndef GUCEF_TESTFW_H
 #include "gucef_test_framework.h"
@@ -64,6 +65,10 @@
 #include "AssetWorkbenchLib_CBlockDecoder.h"
 #include "AssetWorkbenchLib_CSceneTreeFileSystemAccess.h"
 #include "AssetWorkbenchLib_CReportLogger.h"
+#include "AssetWorkbenchLib_CAssetCapture.h"
+#include "AssetWorkbenchLib_CWorkbenchApp.h"
+#include "AssetWorkbenchLib_CAssetPackSummary.h"
+#include "guidriverOgre_COgrePlatformWindowSupport.h"
 
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchAssets.h"
@@ -165,7 +170,7 @@ TestResolver( void )
         ASSERT_TRUE( "Model" == resolver.GetTypeName( "a.fbx", false ) && "Image" == resolver.GetTypeName( "a.png", false ) && "Texture" == resolver.GetTypeName( "a.dds", false ) );
         ASSERT_TRUE( "Material" == resolver.GetTypeName( "a.material", false ) && "Scene" == resolver.GetTypeName( "a.scene", false ) );
         ASSERT_TRUE( "Skeleton" == resolver.GetTypeName( "a.skeleton", false ) && "Other" == resolver.GetTypeName( "a.bin", false ) );
-        ASSERT_TRUE( "Audio" == resolver.GetTypeName( "a.wav", false ) && "Package" == resolver.GetTypeName( "a.zip", false ) && "Metadata" == resolver.GetTypeName( "a.png.meta", false ) && "Document" == resolver.GetTypeName( "a.md", false ) );
+        ASSERT_TRUE( "Audio" == resolver.GetTypeName( "a.wav", false ) && "ZIP pack" == resolver.GetTypeName( "a.zip", false ) && "Metadata" == resolver.GetTypeName( "a.png.meta", false ) && "Document" == resolver.GetTypeName( "a.md", false ) );
         // only what the views read is opened: a .umap or .mtl has a kind of its own but no view
         ASSERT_TRUE( CAssetTypeResolver::HasView( "a.fbx" ) && CAssetTypeResolver::HasView( "a.png" ) && CAssetTypeResolver::HasView( "a.dds" ) && CAssetTypeResolver::HasView( "a.material" ) && CAssetTypeResolver::HasView( "a.scene" ) );
         ASSERT_TRUE( !CAssetTypeResolver::HasView( "a.umap" ) && !CAssetTypeResolver::HasView( "a.mtl" ) && !CAssetTypeResolver::HasView( "a.wav" ) && !CAssetTypeResolver::HasView( "a.meta" ) );
@@ -176,6 +181,36 @@ TestResolver( void )
         ASSERT_TRUE( imageExtensions.size() >= 12 && 7 == textureExtensions.size() );
         ASSERT_TRUE( "Folder" == resolver.GetTypeName( "models", true ) );
         ASSERT_TRUE( "png" == CAssetTypeResolver::GetExtension( "dir.x/a.PNG" ) && CAssetTypeResolver::GetExtension( "dir.x/a" ).IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestArchiveTypes( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Archive types: the plugins load in the order of the programs, so the zip reader answers .zip and the disc image reader answers .iso, and libarchive answers neither" )
+    try
+    {
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        CORE::CString zipType, isoType;
+        ASSERT_TRUE( vfs.TryGetArchiveTypeForFile( "x.zip", zipType ) && "zip" == zipType );
+        ASSERT_TRUE( vfs.TryGetArchiveTypeForFile( "x.iso", isoType ) && "iso9660" == isoType );
+        VFS::CVFS::TArchivePtr zip = vfs.CreateArchive( "zip" );
+        VFS::CVFS::TArchivePtr iso = vfs.CreateArchive( "iso9660" );
+        ASSERT_TRUE( !zip.IsNULL() && !iso.IsNULL() && zip->CanLoadFromResource() );
+        #ifdef GUCEF_RTTI_IS_SUPPORTED
+        const CORE::CString zipClass = typeid( *zip ).name();
+        const CORE::CString isoClass = typeid( *iso ).name();
+        ASSERT_TRUE( zipClass.HasSubstr( "ZIPArchive" ) >= 0 && zipClass.HasSubstr( "LibArchive" ) < 0 );
+        ASSERT_TRUE( isoClass.HasSubstr( "LibArchive" ) < 0 );
+        #endif
     }
     catch ( ... )
     {
@@ -821,6 +856,312 @@ TestReportLogger( void )
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** Asks the window backend for a window without a screen while the pulse generator delivers a pulse, as the application does when it starts from the handler of its start trigger */
+class CPulseWindowMaker : public CORE::CObservingNotifier
+{
+    public:
+
+    typedef CORE::CTEventHandlerFunctor< CPulseWindowMaker > TEventCallback;
+
+    CPulseWindowMaker( void )
+        : CORE::CObservingNotifier()
+        , m_asked( false )
+        , m_gotWindow( true )
+    {
+        CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+        TEventCallback callback( this, &CPulseWindowMaker::OnPulse );
+        SubscribeTo( pulseGenerator.GetPointerAlways(), CORE::CPulseGenerator::PulseEvent, callback );
+    }
+
+    virtual ~CPulseWindowMaker() GUCEF_VIRTUAL_OVERRIDE
+    {
+        UnsubscribeAllFromObserver();
+    }
+
+    bool WasAsked( void ) const { return m_asked; }
+    bool GotWindow( void ) const { return m_gotWindow; }
+
+    private:
+
+    void OnPulse( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+    {
+        if ( m_asked )
+            return;
+        m_asked = true;
+        GUI::TWindowManagerBackendPtr backend = GUI::CGuiGlobal::Instance()->GetWindowManager().GetBackend( "Ogre" );
+        if ( backend.IsNULL() )
+            return;
+        GUI::CVideoSettings settings;
+        settings.SetResolution( 320, 240, 32 );
+        settings.SetFrequency( 0 );
+        CORE::CValueList params;
+        params.Set( GUIDRIVEROGRE::COgreWindowContext::PlatformBackendParameterName, GUIDRIVEROGRE::COgreWindowContext::OffscreenPlatformBackend );
+        // the window is let go at once: whatever it asked of the pulse generator while it was made is still on its way to it
+        GUI::TWindowContextPtr window = backend->CreateWindowContext( "WorkbenchOffscreenWithDisplay", settings, &params );
+        m_gotWindow = !window.IsNULL();
+    }
+
+    private:
+
+    bool m_asked;
+    bool m_gotWindow;
+};
+
+}
+
+static void
+TestOffscreenWindowRefusedInPulse( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "OffscreenWindow: a window without a screen that the backend refuses because there is a display is let go inside a pulse of the pulse generator without leaving a request for the generator that outlives it" )
+    try
+    {
+        const char* display = ::getenv( "DISPLAY" );
+        if ( GetMainTestWindow().IsNULL() || GUCEF_NULL == display || '\0' == display[ 0 ] )
+            GUCEF_TESTFW_SKIP( "the case needs the Ogre window backend and a display (the window of Ogre without a screen is refused where there is one)" );
+        CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+        {
+            CPulseWindowMaker maker;
+            pulseGenerator->ForceDirectPulse();
+            ASSERT_TRUE( maker.WasAsked() && !maker.GotWindow() );
+            // the requests that were mailed to the generator during that pulse are carried out by the next ones
+            for ( UInt32 i=0; i<5; ++i )
+                pulseGenerator->ForceDirectPulse();
+        }
+        for ( UInt32 i=0; i<3; ++i )
+            pulseGenerator->ForceDirectPulse();
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Counts the messages that say that Ogre recalculated a viewport without a camera: the one for the overlays of a window */
+class CViewportMessageCounter : public CORE::CILogger
+{
+    public:
+
+    CViewportMessageCounter( void )
+        : CORE::CILogger()
+        , m_count( 0 )
+        , m_lock()
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( this );
+    }
+
+    virtual ~CViewportMessageCounter() GUCEF_VIRTUAL_OVERRIDE
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( this );
+    }
+
+    /** The messages since the last call */
+    UInt32 Take( void )
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
+        MT::CScopeMutex lock( m_lock );
+        const UInt32 count = m_count;
+        m_count = 0;
+        return count;
+    }
+
+    virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CString& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( logMessage.HasSubstr( "Viewport for camera 'NULL'", true ) < 0 )
+            return;
+        MT::CScopeMutex lock( m_lock );
+        ++m_count;
+    }
+    virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CVariantStream& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage.ToString(), threadId, timestamp );
+    }
+    virtual void LogWithoutFormatting( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CString& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage, threadId, timestamp );
+    }
+    virtual void LogWithoutFormatting( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CVariantStream& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage.ToString(), threadId, timestamp );
+    }
+    virtual void FlushLog( void ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void SetMinimalLogLevel( const Int32 logLevel ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual Int32 GetMinimalLogLevel( void ) const GUCEF_VIRTUAL_OVERRIDE { return CORE::LOGLEVEL_EVERYTHING; }
+
+    private:
+
+    CViewportMessageCounter( const CViewportMessageCounter& src );
+    CViewportMessageCounter& operator=( const CViewportMessageCounter& src );
+
+    UInt32 m_count;
+    MT::CMutex m_lock;
+};
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestIdleFramesDoNotRepeatViewportMessages( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Window: drawing frames recalculates the overlay viewport only when the window size changed, so an idle window logs nothing per frame" )
+    try
+    {
+        GUIDRIVEROGRE::COgreWindowContext* window = GetMainTestWindow().IsNULL() ? GUCEF_NULL : AsOgreWindow( GetMainTestWindow() );
+        if ( GUCEF_NULL == window || GUCEF_NULL == window->GetOgreRenderWindow() )
+            GUCEF_TESTFW_SKIP( "the case needs the Ogre window backend" );
+        Ogre::RenderWindow* renderWindow = window->GetOgreRenderWindow();
+        for ( UInt32 i=0; i<3; ++i )
+            window->RenderFrame();
+
+        CViewportMessageCounter counter;
+        for ( UInt32 i=0; i<20; ++i )
+            ASSERT_TRUE( window->RenderFrame() );
+        ASSERT_TRUE( 0 == counter.Take() );
+
+        // a window of another size: recalculated once, and quiet again
+        const UInt32 width = renderWindow->getWidth();
+        const UInt32 height = renderWindow->getHeight();
+        renderWindow->resize( width - 100, height - 100 );
+        if ( renderWindow->getWidth() != width )
+        {
+            for ( UInt32 i=0; i<20; ++i )
+                window->RenderFrame();
+            ASSERT_TRUE( 1 == counter.Take() );
+            renderWindow->resize( width, height );
+            for ( UInt32 i=0; i<3; ++i )
+                window->RenderFrame();
+        }
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestSheetFileNames( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Capture: the name of a sheet file fits a file system however long the path of the asset is: the end of the path after a hash of the whole of it" )
+    try
+    {
+        ASSERT_TRUE( "pack_models_crate.glb.png" == CAssetCapture::MakeSheetFileName( "/pack/models/crate.glb" ) );
+
+        // a path of some 400 bytes, with characters of more than one byte in it
+        CORE::CString folder;
+        for ( UInt32 i=0; i<12; ++i )
+            folder += "a long folder \xC3\xA9\xE2\x82\xAC name " + CORE::ToString( i ) + "/";
+        const CORE::CString first = CAssetCapture::MakeSheetFileName( "first/" + folder + "final model.glb" );
+        const CORE::CString second = CAssetCapture::MakeSheetFileName( "second/" + folder + "final model.glb" );
+        ASSERT_TRUE( first.ByteSize() - 1 <= 255 && second.ByteSize() - 1 <= 255 );
+        ASSERT_TRUE( first.ByteSize() - 1 > CAssetCapture::MaxSheetFileNameBytes - 4 && first.ByteSize() - 1 <= CAssetCapture::MaxSheetFileNameBytes );
+        ASSERT_TRUE( first.EndsWith( "_name_11_final_model.glb.png" ) && second.EndsWith( "_name_11_final_model.glb.png" ) );
+        ASSERT_TRUE( first != second && first == CAssetCapture::MakeSheetFileName( "first/" + folder + "final model.glb" ) );
+
+        // and the file system takes it
+        const CORE::CString file = CORE::CombinePath( CORE::TempDir(), first );
+        {
+            CORE::CFileAccess output( file, "wb" );
+            ASSERT_TRUE( output.IsValid() );
+        }
+        ASSERT_TRUE( CORE::FileExists( file ) );
+        CORE::DeleteFile( file );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestDrawingSettings( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Window: a window on no screen paces its own frames, as the views and forms are brought up to date by them; only a capture, which draws its pictures itself, has none" )
+    try
+    {
+        GUI::CVideoSettings interactive;
+        interactive.SetFrequency( 75 );
+        CWorkbenchApp::ApplyDrawingSettings( interactive, true, false );
+        ASSERT_TRUE( 75 == interactive.GetFrequency() );
+        ASSERT_TRUE( 0 != GUIDRIVEROGRE::COgrePlatformWindowSupport::GetPulseIntervalInMs( interactive.GetFrequency() ) );
+        GUI::CVideoSettings unnamed;
+        unnamed.SetFrequency( 0 );
+        CWorkbenchApp::ApplyDrawingSettings( unnamed, true, false );
+        ASSERT_TRUE( CWorkbenchApp::OffscreenFrameRate == unnamed.GetFrequency() );
+        GUI::CVideoSettings capture;
+        capture.SetFrequency( 75 );
+        CWorkbenchApp::ApplyDrawingSettings( capture, true, true );
+        ASSERT_TRUE( 0 == capture.GetFrequency() && 320 == capture.GetResolutionWidthInPixels() && !capture.GetVSyncState() );
+
+        // a window on a screen keeps what the settings say
+        GUI::CVideoSettings onScreen;
+        onScreen.SetFrequency( 0 );
+        CWorkbenchApp::ApplyDrawingSettings( onScreen, false, false );
+        ASSERT_TRUE( 0 == onScreen.GetFrequency() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestSummaryOfFolderWithArchive( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Summary: the files inside an archive file of a folder are counted with the files of the folder; the size is that of the files of the folder, which holds theirs" )
+    try
+    {
+        const CORE::CString dir = MakeCleanTestDir( "summaryzip" );
+        ASSERT_TRUE( WriteTestFile( dir + "/folder/a.txt", "ten bytes!" ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        {
+            CORE::CFileAccess output( dir + "/folder/pack.zip", "wb" );
+            VFS::CVFS::TArchiveWriterPtr writer = vfs.CreateArchiveWriter( "zip" );
+            ASSERT_FALSE( writer.IsNULL() );
+            ASSERT_TRUE( writer->Open( output ) );
+            ASSERT_TRUE( AddEntry( *writer, "textures/inside.txt", "a file inside the archive\n" ) );
+            ASSERT_TRUE( writer->Close() );
+        }
+        CAssetMounter mounter;
+        ASSERT_TRUE( mounter.Mount( "avsummary", dir + "/folder" ) );
+        CAssetPackSummary summary;
+        ASSERT_TRUE( summary.Read( "avsummary" ) );
+        ASSERT_TRUE( 3 == summary.GetFileCount() && summary.GetListing().HasFile( "pack.zip/textures/inside.txt" ) );
+        ASSERT_TRUE( 10 + vfs.GetFileSize( "avsummary/pack.zip" ) == summary.GetTotalSize() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssetWorkbenchBasicTests( void )
 {GUCEF_TRACE;
@@ -828,6 +1169,7 @@ PerformAssetWorkbenchBasicTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbenchLib.Basic" );
 
     TestResolver();
+    TestArchiveTypes();
     TestOrbitController();
     TestMounts();
     TestBlockDecoder();
@@ -836,6 +1178,11 @@ PerformAssetWorkbenchBasicTests( void )
     TestReportLoggerFolds();
     TestAutoFrame();
     TestRobustFraming();
+    TestSheetFileNames();
+    TestDrawingSettings();
+    TestSummaryOfFolderWithArchive();
+    TestOffscreenWindowRefusedInPulse();
+    TestIdleFramesDoNotRepeatViewportMessages();
 }
 
 /*-------------------------------------------------------------------------*/

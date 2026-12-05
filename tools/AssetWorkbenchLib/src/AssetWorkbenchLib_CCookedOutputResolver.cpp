@@ -57,6 +57,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSUBARCHIVELEASE_H
+#include "gucefASSETSTORE_CAssetSubArchiveLease.h"
+#define GUCEF_ASSETSTORE_CASSETSUBARCHIVELEASE_H
+#endif /* GUCEF_ASSETSTORE_CASSETSUBARCHIVELEASE_H ? */
+
 #include "AssetWorkbenchLib_CCookedOutputResolver.h"
 
 /*-------------------------------------------------------------------------//
@@ -145,6 +150,7 @@ CCookedOutputResolver::SCookedOutput::SCookedOutput( void )
     , sidecarFile()
     , files()
     , reason()
+    , staleReason( STALEREASON_NONE )
     , entry()
 {GUCEF_TRACE;
 
@@ -185,6 +191,21 @@ CCookedOutputResolver::IsCookedMainExtension( const CORE::CString& extension )
 
     const CORE::CString lower = extension.Lowercase();
     return "mesh" == lower || "scene" == lower;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CCookedOutputResolver::GetStaleReasonText( EStaleReason reason )
+{GUCEF_TRACE;
+
+    switch ( reason )
+    {
+        case STALEREASON_ORIGINAL_CHANGED:      return "original changed";
+        case STALEREASON_CONVERTER_UPDATED:     return "converter updated";
+        case STALEREASON_INCOMPLETE:            return "conversion incomplete";
+        default:                                return CORE::CString::Empty;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -356,12 +377,14 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
     if ( entry.cookPending )
     {
         output.state = STATE_STALE;
+        output.staleReason = STALEREASON_INCOMPLETE;
         output.reason = "the cooking did not finish";
     }
     else
     if ( !missing.empty() )
     {
         output.state = STATE_STALE;
+        output.staleReason = STALEREASON_INCOMPLETE;
         output.reason = "the cooked file " + missing[ 0 ] + " is gone";
     }
 }
@@ -398,11 +421,35 @@ CCookedOutputResolver::Verify( SCookedOutput& output )
         return;
     CORE::CString detail;
     bool sourceVerified = false;
+
+    // a member of an archive file of the pack (also a zip inside a zip): the digest of its bytes is that of the member as the archive file
+    // gives it, so the archive files are held open as folders while it is read, and released after
+    CORE::CString originalFolder;
+    if ( output.sourceVfsPath.Length() > output.assetPath.Length() + 1 && output.sourceVfsPath.EndsWith( "/" + output.assetPath ) )
+        originalFolder = output.sourceVfsPath.SubstrToIndex( output.sourceVfsPath.Length() - output.assetPath.Length() - 1, true );
+    ASSETSTORE::CAssetSubArchiveLease lease( "workbench:cooked-output-" + CORE::ToString( (UInt64) (size_t) &output ) );
+    if ( !originalFolder.IsNULLOrEmpty() )
+    {
+        CORE::CString::StringVector assetPaths;
+        assetPaths.push_back( output.assetPath );
+        CORE::CString problem;
+        if ( !lease.OpenFor( originalFolder, assetPaths, problem ) )
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CCookedOutputResolver: The source of " << output.assetPath << " cannot be compared: " << problem );
+    }
     const ASSETCONVERTER::TActivityReason reason = ASSETCONVERTER::CAssetPipeline::CheckStoredEntry( output.entry, output.sourceVfsPath, CORE::CString::Empty, detail, sourceVerified );
+    lease.Close();
     output.sourceVerified = sourceVerified;
     if ( ASSETCONVERTER::ACTIVITYREASON_UNCHANGED != reason )
     {
         output.state = STATE_STALE;
+        switch ( reason )
+        {
+            case ASSETCONVERTER::ACTIVITYREASON_SOURCE_CHANGED:
+            case ASSETCONVERTER::ACTIVITYREASON_DEPENDENCY_CHANGED:     output.staleReason = STALEREASON_ORIGINAL_CHANGED; break;
+            case ASSETCONVERTER::ACTIVITYREASON_OUTPUT_MISSING:
+            case ASSETCONVERTER::ACTIVITYREASON_COOK_PENDING:           output.staleReason = STALEREASON_INCOMPLETE; break;
+            default:                                                    output.staleReason = STALEREASON_CONVERTER_UPDATED; break;
+        }
         output.reason = ASSETCONVERTER::ToString( reason ) + ( detail.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + detail );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CCookedOutputResolver: The cooked output of " << output.assetPath << " is stale: " << output.reason );
     }

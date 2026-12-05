@@ -40,6 +40,7 @@ if (LINUX32)
     include/TestFakeLoginSite.h
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
+    include/TestWorkbenchLogWatch.h
     include/TestWorkbenchRemoteWorld.h
   )
 
@@ -105,6 +106,7 @@ elseif (LINUX64)
     include/TestFakeLoginSite.h
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
+    include/TestWorkbenchLogWatch.h
     include/TestWorkbenchRemoteWorld.h
   )
 
@@ -170,6 +172,7 @@ elseif (WIN32)
     include/TestFakeLoginSite.h
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
+    include/TestWorkbenchLogWatch.h
     include/TestWorkbenchRemoteWorld.h
   )
 
@@ -235,6 +238,7 @@ elseif (WIN64)
     include/TestFakeLoginSite.h
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
+    include/TestWorkbenchLogWatch.h
     include/TestWorkbenchRemoteWorld.h
   )
 

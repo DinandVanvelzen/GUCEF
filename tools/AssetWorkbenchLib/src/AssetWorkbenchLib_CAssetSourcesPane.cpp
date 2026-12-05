@@ -125,6 +125,11 @@
 #define GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H
 #endif /* GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCATALOGUECHANGE_H
+#include "gucefASSETSTORE_CAssetCatalogueChange.h"
+#define GUCEF_ASSETSTORE_CASSETCATALOGUECHANGE_H
+#endif /* GUCEF_ASSETSTORE_CASSETCATALOGUECHANGE_H ? */
+
 #include "AssetWorkbenchLib_CAssetSourcesPane.h"
 #define ASSETWORKBENCHLIB_CASSETSOURCESPANE_H
 #endif /* ASSETWORKBENCHLIB_CASSETSOURCESPANE_H ? */
@@ -146,6 +151,7 @@ namespace ASSETWORKBENCH {
 
 const CORE::CEvent CAssetSourcesPane::AssetOpenRequestedEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::AssetOpenRequestedEvent";
 const CORE::CEvent CAssetSourcesPane::FolderOpenRequestedEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::FolderOpenRequestedEvent";
+const CORE::CEvent CAssetSourcesPane::RemoteOpenFailedEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::RemoteOpenFailedEvent";
 const CORE::CEvent CAssetSourcesPane::SignInRequestedEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::SignInRequestedEvent";
 const CORE::CEvent CAssetSourcesPane::SignInSettingsRequestedEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::SignInSettingsRequestedEvent";
 const CORE::CEvent CAssetSourcesPane::SessionExpiredEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::SessionExpiredEvent";
@@ -195,6 +201,7 @@ CAssetSourcesPane::RegisterEvents( void )
 
     AssetOpenRequestedEvent.Initialize();
     FolderOpenRequestedEvent.Initialize();
+    RemoteOpenFailedEvent.Initialize();
     SignInRequestedEvent.Initialize();
     SignInSettingsRequestedEvent.Initialize();
     SessionExpiredEvent.Initialize();
@@ -250,6 +257,7 @@ CAssetSourcesPane::CAssetSourcesPane( CAssetMounter& mounter )
     , m_startedConversions( 0 )
     , m_selectedPackId()
     , m_hasConverter( false )
+    , m_packSetRevision( 0 )
     , m_remoteFiles( GUCEF_NULL )
     , m_noWaitThread( 0 )
     , m_missedPaths()
@@ -353,6 +361,8 @@ CAssetSourcesPane::Open( const CAssetSourcesSettings& settings )
     SubscribeTo( m_service, ASSETSTORE::CIAssetStoreService::StoreStateChangedEvent, storeCallback );
     TEventCallback storesCallback( this, &CAssetSourcesPane::OnStoresChanged );
     SubscribeTo( m_service, ASSETSTORE::CIAssetStoreService::StoresChangedEvent, storesCallback );
+    TEventCallback catalogueCallback( this, &CAssetSourcesPane::OnCatalogueChanged );
+    SubscribeTo( m_service, ASSETSTORE::CIAssetStoreService::CatalogueChangedEvent, catalogueCallback );
 
     m_transferModel = GUCEF_NEW CAssetStoreTransferModel( *m_service );
     m_searchModel = GUCEF_NEW CPrimaryStoreSearchModel( *m_service );
@@ -373,7 +383,7 @@ CAssetSourcesPane::AdoptLocations( void )
         return;
     for ( size_t i=0; i<locations.entries.size(); ++i )
         if ( locations.entries[ i ].online )
-            m_mounter.Adopt( locations.entries[ i ].location.vfsRoot );
+            m_mounter.AdoptStoreLocation( locations.entries[ i ].location.vfsRoot );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2590,6 +2600,31 @@ CAssetSourcesPane::SubscribeToService( void )
     SubscribeTo( m_service, ASSETSTORE::CIAssetStoreService::StoresChangedEvent, storesCallback );
     TEventCallback stateCallback( this, &CAssetSourcesPane::OnServiceConnectionStateChanged );
     SubscribeTo( m_service, ASSETSTORE::CIAssetStoreService::ConnectionStateChangedEvent, stateCallback );
+    TEventCallback catalogueCallback( this, &CAssetSourcesPane::OnCatalogueChanged );
+    SubscribeTo( m_service, ASSETSTORE::CIAssetStoreService::CatalogueChangedEvent, catalogueCallback );
+    ++m_packSetRevision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CAssetSourcesPane::GetPackSetRevision( void ) const
+{GUCEF_TRACE;
+
+    return m_packSetRevision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSourcesPane::OnCatalogueChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const ASSETSTORE::CAssetCatalogueChange* change = CORE::CICloneable::CloneableAs< ASSETSTORE::CAssetCatalogueChange >( eventData );
+    if ( GUCEF_NULL == change )
+        return;
+    if ( ASSETSTORE::ASSETCHANGE_PACK_ADDED == change->kind || ASSETSTORE::ASSETCHANGE_PACK_REMOVED == change->kind || ASSETSTORE::ASSETCHANGE_RESYNC == change->kind )
+        ++m_packSetRevision;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3012,6 +3047,8 @@ CAssetSourcesPane::FinishRemoteOpen( const CORE::CString& problem, bool failure 
         if ( failure )
         {
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetSourcesPane: " << problem );
+            CORE::TCloneableString failed( problem );
+            NotifyObservers( RemoteOpenFailedEvent, &failed );
         }
         else
         {
@@ -3183,7 +3220,25 @@ CAssetSourcesPane::BeginRemoteOpenFetch( const ASSETSTORE::CAssetFileSet& files 
 
     // the lists of the areas of the pack: what the Convert for Ogre of the shell and the cooked output of the views ask of the VFS without a wait
     if ( !packFolder.IsNULLOrEmpty() )
+    {
         AddPackListings( transfer, packFolder );
+        // and of every folder between the pack and the folders of the files: a resource group of Ogre finds a file by listing the folders down to it, and a pack
+        // with many folders (older generations of the intermediate files) is listed to a depth only
+        for ( GUCEF::set< CORE::CString >::const_iterator i = folders.begin(); i != folders.end(); ++i )
+        {
+            CORE::CString folder = *i;
+            while ( folder.Length() > packFolder.Length() && 0 == folder.HasSubstr( packFolder + "/", true ) )
+            {
+                CORE::CString servicePath;
+                if ( m_remoteFiles->ToServicePath( folder, servicePath ) )
+                    transfer->AddListing( servicePath );
+                const Int32 up = folder.HasChar( '/', false );
+                if ( up <= 0 )
+                    break;
+                folder = folder.SubstrFromRange( 0, (UInt32) up );
+            }
+        }
+    }
 
     // the resource group of the pack is made when the files are in (Ogre reads the lists of the folders when a group is made): the folders are kept for then
     m_open.packFolder = packFolder;
@@ -3204,14 +3259,19 @@ void
 CAssetSourcesPane::AddPackListings( ASSETSTORE::TRemoteFileTransferPtr& transfer, const CORE::CString& clientPackFolder ) const
 {GUCEF_TRACE;
 
-    // "<location>/original/<pack>": the three areas of the location and the folders of the pack in the areas that the converter writes
-    const CORE::CString original = ASSETSTORE::CPackStorageLayout::OriginalArea;
-    const Int32 at = clientPackFolder.HasSubstr( "/" + original + "/", false );
+    // "<location>/<area>/<pack>", in any of the three areas of the location: the folders of the pack in the areas that the converter writes
+    const CORE::CString areas[ 3 ] = { ASSETSTORE::CPackStorageLayout::OriginalArea, ASSETSTORE::CPackStorageLayout::IntermediateArea, ASSETSTORE::CPackStorageLayout::CookedArea };
+    Int32 at = -1;
+    CORE::CString inArea;
+    for ( UInt32 a=0; a<3 && at < 0; ++a )
+    {
+        at = clientPackFolder.HasSubstr( "/" + areas[ a ] + "/", false );
+        inArea = areas[ a ];
+    }
     if ( at < 0 || GUCEF_NULL == m_remoteFiles )
         return;
     const CORE::CString root = clientPackFolder.SubstrFromRange( 0, (UInt32) at );
-    const CORE::CString pack = clientPackFolder.CutChars( (UInt32) at + original.Length() + 2, true );
-    const CORE::CString areas[ 3 ] = { ASSETSTORE::CPackStorageLayout::OriginalArea, ASSETSTORE::CPackStorageLayout::IntermediateArea, ASSETSTORE::CPackStorageLayout::CookedArea };
+    const CORE::CString pack = clientPackFolder.CutChars( (UInt32) at + inArea.Length() + 2, true );
     CORE::CString servicePath;
     for ( UInt32 a=0; a<3; ++a )
     {
@@ -3264,6 +3324,55 @@ CAssetSourcesPane::ReopenRemotePath( const CORE::CString& clientPath )
         return false;
     }
     ShowStatus();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetSourcesPane::OpenRemoteModel( const CORE::CString& modelPath, const CORE::CString::StringVector& cookedFiles, bool forgetListings )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_remoteFiles || GUCEF_NULL == m_fetchJobs || cookedFiles.empty() )
+        return false;
+    ASSETSTORE::CAssetFileSet files;
+    for ( size_t f=0; f<cookedFiles.size(); ++f )
+    {
+        CORE::CString servicePath;
+        if ( !m_remoteFiles->ToServicePath( cookedFiles[ f ], servicePath ) )
+            return false;
+        ASSETSTORE::CAssetFileRecord record;
+        record.path = servicePath;
+        record.sizeBytes = 0;
+        // what the lists of the folders know (the file was written after they were read when a conversion made it: they are read again below)
+        ASSETSTORE::CIRemoteFileSource::SFileInfo info;
+        if ( !forgetListings && m_remoteFiles->GetFileInfo( servicePath, info ) && !info.isDirectory )
+        {
+            record.sizeBytes = (Int64) info.size;
+            record.digest = info.digest;
+        }
+        files.files.push_back( record );
+        files.totalBytes += (UInt64) record.sizeBytes;
+    }
+    // the views show the first: the main file of the cooked output
+    files.mainVfsPath = files.convertedVfsPath = files.files[ 0 ].path;
+    files.mainStatus = files.convertedStatus = ASSETSTORE::ASSETSTORE_STATUS_OK;
+    if ( forgetListings )
+        m_remoteFiles->ForgetMetadata();
+
+    const CORE::CString path = CAssetMounter::NormalizePath( modelPath );
+    const Int32 slash = path.HasChar( '/', false );
+    if ( m_open.active )
+        FinishRemoteOpen( "Another result was opened", false );
+    m_open = SRemoteOpen();
+    m_open.active = true;
+    m_open.name = slash >= 0 ? path.CutChars( (UInt32) slash + 1, true ) : path;
+    m_open.converted = true;
+    BeginRemoteOpenFetch( files );
+    if ( !m_open.active || 0 == m_open.jobId )
+        return false;
+    // the views open the model: its cooked output is what the cache holds now
+    m_open.openPath = path;
     return true;
 }
 

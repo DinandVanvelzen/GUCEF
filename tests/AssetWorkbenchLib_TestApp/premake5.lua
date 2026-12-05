@@ -337,6 +337,7 @@ configuration( { "LINUX32" } )
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
     } )
 
@@ -400,6 +401,7 @@ configuration( { "LINUX64" } )
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
     } )
 
@@ -563,6 +565,7 @@ configuration( { "WIN32" } )
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
     } )
 
@@ -626,6 +629,7 @@ configuration( { "WIN64" } )
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
     } )
 

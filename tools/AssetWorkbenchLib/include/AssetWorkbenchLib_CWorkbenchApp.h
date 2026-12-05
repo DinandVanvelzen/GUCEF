@@ -184,6 +184,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
      */
     void Shutdown( void );
 
+    static const UInt32 OffscreenFrameRate = 60;    /**< the frames per second of a window that is on no screen, when the video settings name none */
+
+    /** The video settings of the window for how the run draws: on no screen (offscreen) and/or only to capture pictures */
+    static void ApplyDrawingSettings( GUI::CVideoSettings& settings, bool offscreen, bool capturing );
+
     /** What the command line asked for, for tests */
     const CORE::CString::StringVector& GetMountSpecs( void ) const;
     const CORE::CString::StringVector& GetCaptureAssets( void ) const;

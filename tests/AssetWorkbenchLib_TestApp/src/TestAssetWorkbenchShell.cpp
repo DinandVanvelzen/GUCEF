@@ -489,6 +489,115 @@ TestShellReportAndThumbnails( void )
 
 namespace {
 
+/** The clipboard of the log view test: text in memory, in place of the clipboard of the system */
+class CLogViewClipboard
+{
+    public:
+
+    static CORE::CString& Text( void ) { static CORE::CString text; return text; }
+
+    static bool Write( const char* text )
+    {
+        Text() = text;
+        return true;
+    }
+
+    CLogViewClipboard( void )
+    {
+        Text().Clear();
+        GUI::CSecretInput::SetClipboardWriter( &CLogViewClipboard::Write );
+    }
+
+    ~CLogViewClipboard()
+    {
+        GUI::CSecretInput::SetClipboardWriter( GUCEF_NULL );
+    }
+};
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestShellLogViewMenu( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Shell: the log view has a context menu; a right click on a logged message copies it whole, and the export is named after the workbench log" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CShellFixture fixture( "shell_logview_menu" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        GUI::CGUIContext* context = fixture.context;
+        CLogViewClipboard clipboard;
+        fixture.Frames( 3 );
+
+        const CORE::CString first = "shell test: cannot mount \"Fantasy Kingdom, Complete.zip\": the central directory at offset 104857600 does not agree with the local file headers, so the pack cannot be browsed as a folder";
+        const CORE::CString logged = first + "\nthe reader expected 22 bytes and got 3; report this together with the file size and where the pack came from";
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, logged );
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
+        shell.Update( 0 );
+        fixture.Frames( 3 );
+
+        GUI::CReportViewForm* report = shell.GetReport();
+        ASSERT_TRUE( GUCEF_NULL != report );
+        report->Refresh();
+        GUI::CGridView* grid = report->GetWidgetAs< GUI::CGridView >( "Entries" );
+        ASSERT_TRUE( GUCEF_NULL != grid );
+        Int32 row = -1;
+        for ( UInt32 r=0; r<report->GetShownCount(); ++r )
+            if ( report->GetEntry( (UInt32) report->GetShownEntryIndex( r ) ).message == first )
+                row = (Int32) r;
+        ASSERT_TRUE( row >= 0 );
+        if ( row < 0 )
+            return;
+        ASSERT_TRUE( grid->IsCellTextCut( 2, (UInt32) row ) );
+
+        // a right click on the cell of the message, as the user does it
+        grid->ScrollToRow( row );
+        context->FlushChanges();
+        GUI::CRect cell;
+        ASSERT_TRUE( grid->GetCellRect( row, 2, cell ) );
+        const Int32 x = grid->GetRect().left + cell.left + cell.width / 3;
+        const Int32 y = grid->GetRect().top + cell.top + cell.height / 2;
+        context->InjectMouseMove( x, y );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_RIGHT, true );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_RIGHT, false );
+        ASSERT_TRUE( grid->IsContextMenuOpen() );
+        const GUI::TContextMenuItemVector& items = grid->GetContextMenuItems();
+        ASSERT_TRUE( 6 == items.size() && "Copy message" == items[ 0 ].text && "Copy row" == items[ 1 ].text && "Copy selected rows" == items[ 2 ].text &&
+                     "Copy all shown" == items[ 3 ].text && items[ 4 ].separator && "Export to CSV..." == items[ 5 ].text );
+        DumpPicture( fixture.Frames( 2 ), "shell_logview_menu_" + CORE::CString( GetTestRenderer() ) );
+        ASSERT_TRUE( grid->IsContextMenuOpen() );
+        // the log view is at the bottom of the window: the whole menu is on it all the same
+        const GUI::CRect menuRect = context->GetPopup()->GetRect();
+        ASSERT_TRUE( menuRect.height > 100 && menuRect.top >= 0 && menuRect.Bottom() <= (Int32) context->GetLogicalHeight() );
+
+        ASSERT_TRUE( grid->ChooseContextMenuItem( GUI::CReportViewForm::ContextMenuCopyMessageId ) );
+        ASSERT_TRUE( logged == CLogViewClipboard::Text() );
+
+        ASSERT_TRUE( report->ExportShownEntries() );
+        GUI::CGridCsvExportController& controller = grid->GetCsvExportController();
+        ASSERT_TRUE( controller.IsDialogOpen() && controller.GetDialog()->GetName().StartsWith( "assetworkbench-log-" ) );
+        controller.GetDialog()->Cancel();
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
 /** Stands in for the engine plugins in the shell tests: declares the extension of a scene and recognises a Unity-like project by its version file */
 class CShellPackImporter : public ASSETCONVERTER::CIAssetImporter
 {
@@ -799,6 +908,7 @@ PerformAssetWorkbenchShellTests( void )
     TestShellModel();
     TestShellTextureMaterialScene();
     TestShellReportAndThumbnails();
+    TestShellLogViewMenu();
     TestShellKindsAndPacks();
     TestShellViewportToolbar();
 }

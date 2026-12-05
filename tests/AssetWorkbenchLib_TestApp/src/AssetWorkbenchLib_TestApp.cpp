@@ -167,6 +167,8 @@ GUCEF_OSMAIN_BEGIN
         const UInt32 jobsRepeats = CORE::StringToUInt32( jobsRepeatText, 1 ) > 0 ? CORE::StringToUInt32( jobsRepeatText, 1 ) : 1;
         const bool onlyJobs = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_JOBS" ).empty();
         const bool onlySources = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_SOURCES" ).empty();
+        // GUCEF_TEST_ONLY_BASIC=1 runs only the suite of the basics
+        const bool onlyBasic = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_BASIC" ).empty();
         // GUCEF_TEST_ONLY_REMOTE=1 runs only the suite of the connection to a remote asset store service
         const bool onlyRemote = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_REMOTE" ).empty();
         // GUCEF_TEST_ONLY_REMOTE_THUMBS=1 runs the case of the pictures of a remote store only
@@ -180,6 +182,10 @@ GUCEF_OSMAIN_BEGIN
         // GUCEF_TEST_ONLY_SERVER_SETTINGS=1 runs the cases of the settings of a remote server
         if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_SERVER_SETTINGS" ).empty() )
             PerformAssetWorkbenchServerSettingsTests();
+        else
+        // GUCEF_TEST_ONLY_REMOTE_PACKS=1 runs the cases of the packs of a remote store that open as folders
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_REMOTE_PACKS" ).empty() )
+            PerformAssetWorkbenchRemotePackTests();
         else
         // GUCEF_TEST_ONLY_REMOTE_OPEN=1 runs the cases of the Sources tab on a remote store and of opening what it lists
         if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_REMOTE_OPEN" ).empty() )
@@ -197,6 +203,9 @@ GUCEF_OSMAIN_BEGIN
         if ( onlySources )
             PerformAssetWorkbenchSourcesTests();
         else
+        if ( onlyBasic )
+            PerformAssetWorkbenchBasicTests();
+        else
         if ( onlyPacks )
         {
             for ( UInt32 repeat=0; repeat<packsRepeats; ++repeat )
@@ -205,6 +214,7 @@ GUCEF_OSMAIN_BEGIN
                     PerformAssetWorkbenchResourceViewTests();
                     PerformAssetWorkbenchPackIndexSourceTests();
                     PerformAssetWorkbenchCookedOutputTests();
+                    PerformAssetWorkbenchMemberOutputTests();
                 }
         }
         else
@@ -212,6 +222,20 @@ GUCEF_OSMAIN_BEGIN
         {
             for ( UInt32 repeat=0; repeat<settingsRepeats; ++repeat )
                 PerformAssetWorkbenchSettingsTests();
+        }
+        else
+        if ( !onlyViews && GetMainTestWindow().IsNULL() )
+        {
+            // there is no window for the tests (no X server to make one on, or the rendering tests are switched off): the suites that need one say so
+            // in one skipped case, the others run
+            PerformAssetWorkbenchBasicTests();
+            PerformAssetWorkbenchResourceViewTests();
+            PerformAssetWorkbenchPackIndexSourceTests();
+            PerformAssetWorkbenchServiceAdapterTests();
+            GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbenchLib.Windows" );
+            GUCEF_TESTFW_TESTCASE( "Windows: the suites of the shell, the views, the sources, the open dialogs, the settings and the remote store need a window" )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+            GUCEF_TESTFW_TESTCASE_END
         }
         else
         if ( !onlyViews )
@@ -235,8 +259,10 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchRemoteStoreTests();
             PerformAssetWorkbenchServerSettingsTests();
         }
-        for ( UInt32 repeat=onlyViews ? 0 : 1; !onlySettings && !onlyPacks && !onlyJobs && !onlySources && !onlyRemote && repeat<viewRepeats; ++repeat )
+        for ( UInt32 repeat=onlyViews ? 0 : 1; !onlySettings && !onlyPacks && !onlyJobs && !onlySources && !onlyRemote && !onlyBasic && repeat<viewRepeats; ++repeat )
             PerformAssetWorkbenchViewTests();
+        if ( !onlySettings && !onlyJobs && !onlySources && !onlyRemote && !onlyPacks && !onlyViews && !onlyBasic )
+            PerformAssetWorkbenchMemberOutputTests();
         TearDownWorkbenchTests();
 
 

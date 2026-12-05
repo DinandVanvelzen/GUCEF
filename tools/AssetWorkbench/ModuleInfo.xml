@@ -54,7 +54,9 @@
             <RuntimeDependency Name="dbpluginVFSTABLES" />
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="vfspluginISO9660" />
             <RuntimeDependency Name="vfspluginLIBARCHIVE" />
+            <RuntimeDependency Name="vfspluginZIP" />
             <RuntimeDependency Name="vfspluginUNITYPACKAGE" />
             <RuntimeDependency Name="vfspluginDRN" />
             <RuntimeDependency Name="fontpluginFREETYPE" />

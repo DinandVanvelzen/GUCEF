@@ -67,6 +67,13 @@
 #define GUCEF_GUI_STANDARDTHEMES_H
 #endif /* GUCEF_GUI_STANDARDTHEMES_H ? */
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+#ifndef GUCEF_CORE_CX11EVENTDISPATCHER_H
+#include "linux/gucefCORE_CX11EventDispatcher.h"
+#define GUCEF_CORE_CX11EVENTDISPATCHER_H
+#endif /* GUCEF_CORE_CX11EVENTDISPATCHER_H ? */
+#endif
+
 #include "TestAssetWorkbenchSupport.h"
 
 /*-------------------------------------------------------------------------//
@@ -123,6 +130,20 @@ LoadGuiPlugin( const char* moduleName )
     return pluginControl.AddPluginFromDir( path, GuiPluginGroup, true ) || pluginControl.AddPluginFromDir( path + "_d", GuiPluginGroup, true );
 }
 
+/** Whether the X server of DISPLAY can be reached: the windows of the tests are made on it, and nothing can be shown without it */
+bool
+IsXServerReachable( void )
+{
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    static int reachable = -1;
+    if ( reachable < 0 )
+        reachable = GUCEF_NULL != CORE::CX11EventDispatcher::Instance()->GetDisplay() ? 1 : 0;
+    return 1 == reachable;
+    #else
+    return true;
+    #endif
+}
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -135,7 +156,7 @@ GetTestWindowMode( void )
         return TESTWINDOWMODE_NONE;
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
     if ( HasDisplay() )
-        return EnvIs( "GUCEF_TEST_X11_WINDOWS", '1' ) ? TESTWINDOWMODE_X11 : TESTWINDOWMODE_NONE;
+        return EnvIs( "GUCEF_TEST_X11_WINDOWS", '1' ) && IsXServerReachable() ? TESTWINDOWMODE_X11 : TESTWINDOWMODE_NONE;
     return TESTWINDOWMODE_OFFSCREEN;
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     return TESTWINDOWMODE_WIN32;
@@ -152,6 +173,8 @@ GetNoWindowReason( void )
 
     if ( EnvIs( "GUCEF_TEST_RENDER_GPU", '0' ) )
         return "GUCEF_TEST_RENDER_GPU=0 skips the rendering tests";
+    if ( HasDisplay() && EnvIs( "GUCEF_TEST_X11_WINDOWS", '1' ) && !IsXServerReachable() )
+        return CORE::CString( "GUCEF_TEST_X11_WINDOWS=1 needs an X server and the X server of DISPLAY=" ) + ::getenv( "DISPLAY" ) + " cannot be reached: start one (xvfb-run -a) or unset DISPLAY for the offscreen windows";
     if ( HasDisplay() )
         return "windows on the X server of DISPLAY are made only with GUCEF_TEST_X11_WINDOWS=1 (a server for tests such as Xvfb)";
     return "the platform has no window mode for these tests";
@@ -208,7 +231,11 @@ SetUpWorkbenchTests( void )
     PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup().SetRenderSystems( renderSystems );
 
     // the window backend, the platform window driver, the GUI driver, the fonts and the archives of the VFS
+    // the order of the programs: of two plugins that declare one archive type the one loaded last is used, so the disc image reader comes before libarchive
+    // (which also reads an iso) and the zip reader after it (libarchive reads zip members by scanning)
+    LoadGuiPlugin( "vfspluginISO9660" );
     LoadGuiPlugin( "vfspluginLIBARCHIVE" );
+    LoadGuiPlugin( "vfspluginZIP" );
     LoadGuiPlugin( "vfspluginUNITYPACKAGE" );
     // the files of a remote asset store: its share is mounted as an archive of the type "drn"
     LoadGuiPlugin( "vfspluginDRN" );

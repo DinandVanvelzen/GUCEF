@@ -176,6 +176,7 @@ CWorkbenchStoreConnection::SSettings::SSettings( void )
     , clientKind( "viewer" )
     , deviceName()
     , connectTimeoutMs( 12000 )
+    , retryFirstMaxMs( 250 )
     , retryBaseMs( 500 )
     , retryMaxMs( 30000 )
     , finder()
@@ -258,7 +259,7 @@ CWorkbenchStoreConnection::Initialize( AUTH::ICredentialStore* store, const CORE
     m_store = store;
     m_pulse = pulseGenerator.IsNULL() ? CORE::CCoreGlobal::Instance()->GetPulseGenerator() : pulseGenerator;
     AcquireFactory();
-    m_backoff.SetPolicy( 250, m_settings.retryBaseMs, m_settings.retryMaxMs, 60000, 1000 );
+    m_backoff.SetPolicy( m_settings.retryFirstMaxMs, m_settings.retryBaseMs, m_settings.retryMaxMs, 60000, 1000 );
     m_timer = GUCEF_NEW CORE::CTimer( m_pulse, 100 );
     TEventCallback callback( this, &CWorkbenchStoreConnection::OnTimer );
     SubscribeTo( m_timer, CORE::CTimer::TimerUpdateEvent, callback );
@@ -337,7 +338,7 @@ CWorkbenchStoreConnection::SetSettings( const SSettings& settings )
     m_settings.endpoint = NormaliseEndpoint( settings.endpoint );
     m_pairingEndpoint.Clear();
     if ( m_initialized )
-        m_backoff.SetPolicy( 250, m_settings.retryBaseMs, m_settings.retryMaxMs, 60000, 1000 );
+        m_backoff.SetPolicy( m_settings.retryFirstMaxMs, m_settings.retryBaseMs, m_settings.retryMaxMs, 60000, 1000 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -986,8 +987,10 @@ CWorkbenchStoreConnection::OnTimer( CORE::CNotifier* notifier, const CORE::CEven
     if ( m_inShutdown )
         return;
     CheckFind();
-    CheckTask();
+    // the retry first: an attempt that CheckTask() finds failed is waited out until a later update, also when the
+    // random delay of the backoff is (close to) nothing, so what was told about it holds for that long
     CheckRetry();
+    CheckTask();
 }
 
 /*-------------------------------------------------------------------------*/

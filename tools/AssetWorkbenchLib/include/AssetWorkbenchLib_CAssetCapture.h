@@ -140,7 +140,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     /** Writes a picture as PNG to a file of the disk; false with a logged reason */
     static bool WritePng( const IMAGE::TPixelMapPtr& pixels, const CORE::CString& path );
 
-    /** The name of the sheet file of an asset: its path with the separators turned into '_', and ".png" */
+    static const UInt32 MaxSheetFileNameBytes = 200;    /**< file systems take 255 bytes, some of those that encrypt names fewer */
+
+    /**
+     *  The name of the sheet file of an asset: its path with the separators turned into '_', and ".png". A name of more
+     *  than MaxSheetFileNameBytes bytes is a hash of the path followed by as much of its end as fits
+     */
     static CORE::CString MakeSheetFileName( const CORE::CString& vfsPath );
 
     private:

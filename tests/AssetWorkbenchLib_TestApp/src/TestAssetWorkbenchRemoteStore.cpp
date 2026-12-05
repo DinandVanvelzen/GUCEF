@@ -66,6 +66,11 @@
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
 
+#ifndef GUCEF_VFS_CVFSTHREADPOLICYSCOPE_H
+#include "gucefVFS_CVfsThreadPolicyScope.h"
+#define GUCEF_VFS_CVFSTHREADPOLICYSCOPE_H
+#endif /* GUCEF_VFS_CVFSTHREADPOLICYSCOPE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CREMOTEASSETFILESYSTEM_H
 #include "gucefASSETSTORE_CRemoteAssetShares.h"
 
@@ -93,8 +98,12 @@
 #define GUCEF_GUI_CLAYOUTLINT_H
 #endif /* GUCEF_GUI_CLAYOUTLINT_H ? */
 
+#include "gucefASSETSTORE_CAssetPipelineRequest.h"
+#include "gucefASSETSTORE_CAssetPipelineOperations.h"
+
 #include "AssetWorkbenchLib.h"
 #include "AssetWorkbenchLib_CWorkbenchMaterials.h"
+#include "AssetWorkbenchLib_CWorkbenchPackDecorator.h"
 #include "AssetConverterLib.h"
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "AssetConverterLib_CAssetCacheEntry.h"
@@ -104,6 +113,7 @@
 #include "TestAssetWorkbenchSupport.h"
 #include "TestFakeSourceStore.h"
 #include "TestWorkbenchRemoteWorld.h"
+#include "TestWorkbenchLogWatch.h"
 #include "TestAssetWorkbenchRemoteStore.h"
 
 /*-------------------------------------------------------------------------//
@@ -592,8 +602,10 @@ TestRemoteStoreUnreachable( void )
         world.StopHost();
         CWorkbenchStoreConnection::SSettings settings = connection.GetSettings();
         settings.connectTimeoutMs = 2000;
+        settings.retryFirstMaxMs = 0;                             // the delays are random up to their bound, none at all is one of them
         connection.SetSettings( settings );
         ASSERT_TRUE( connection.Connect() );
+        // an attempt that failed is told as waiting for the next one, which starts on a later update even without a delay
         ASSERT_TRUE( PumpUntilTrue( world, [&]() { return connection.GetErrorText().HasSubstr( "cannot be reached" ) >= 0; }, 15000 ) );
         ASSERT_TRUE( CWorkbenchStoreConnection::STATE_CONNECTING == connection.GetState() && connection.GetStateText().HasSubstr( "Trying again" ) >= 0 );
         ASSERT_TRUE( connection.GetStateText().HasSubstr( "Cannot reach" ) >= 0 );
@@ -1098,7 +1110,10 @@ TestRemoteFilesOpen( void )
         VFS::CVfsRemoteStatistics statistics;
         ASSERT_TRUE( files->GetStatistics( statistics ) );
         ASSERT_TRUE( statistics.usedBytes > 0 && statistics.entries >= 1 );
-        ASSERT_TRUE( !CORE::DirExists( fixture.dir + "/store/original" ) );
+        // (the store of this computer has the folders of its areas, and nothing in them)
+        VFS::CVFS::TStringVector ownOriginals;
+        VFS::CVfsGlobal::Instance()->GetVfs().GetFileList( ownOriginals, fixture.sourcesSettings.primaryStore.locations[ 0 ].vfsRoot + "/original", true, true, CORE::CString::Empty );
+        ASSERT_TRUE( ownOriginals.empty() );
         ASSERT_TRUE( statistics.bytesFetched > 0 && statistics.fetchCalls >= 1 );
 
         // a picture of the pack opens in the texture view
@@ -2189,6 +2204,1207 @@ TestRemoteFilesKeepRefused( void )
 
 /*-------------------------------------------------------------------------*/
 
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** A zip of the given files of the disk; the names of the entries and the files they come from go in pairs */
+bool
+MakeZipFile( const CORE::CString& zipPath, const CORE::CString::StringVector& names, const CORE::CString::StringVector& sources )
+{
+    CORE::CreateDirs( zipPath.SubstrToChar( '/', false ) );
+    CORE::CFileAccess output( zipPath, "wb" );
+    VFS::CVFS::TArchiveWriterPtr writer = VFS::CVfsGlobal::Instance()->GetVfs().CreateArchiveWriter( "zip" );
+    if ( writer.IsNULL() || !output.IsValid() || !writer->Open( output ) )
+        return false;
+    bool ok = names.size() == sources.size();
+    VFS::CArchiveWriterEntrySettings settings;
+    for ( size_t i=0; ok && i<names.size(); ++i )
+        ok = writer->AddFileFromPath( names[ i ], sources[ i ], settings );
+    return writer->Close() && ok;
+}
+
+/** The packs a store has for the tests of the packs: a zip with a model, a picture and a zip, the zip inside it, other zips, and one that is no zip */
+bool
+WritePackFiles( const CORE::CString& folder, const CORE::CString& scratch )
+{
+    bool ok = WriteTestFile( scratch + "/critter.gltf", BuildTestGltf() ) && WriteTestPng( scratch + "/critter_d.png", 8, 8 ) && WriteTestFile( scratch + "/inside.txt", "inside the zip in the zip\n" ) &&
+              WriteTestFile( scratch + "/readme.txt", "a pack\n" );
+    CORE::CString::StringVector names, sources;
+    names.push_back( "inside.txt" ); sources.push_back( scratch + "/inside.txt" );
+    ok = ok && MakeZipFile( scratch + "/inner.zip", names, sources );
+    names.clear(); sources.clear();
+    names.push_back( "Models/critter.gltf" ); sources.push_back( scratch + "/critter.gltf" );
+    names.push_back( "Textures/critter_d.png" ); sources.push_back( scratch + "/critter_d.png" );
+    names.push_back( "Nested/inner.zip" ); sources.push_back( scratch + "/inner.zip" );
+    ok = ok && MakeZipFile( folder + "/Critter.zip", names, sources );
+    names.clear(); sources.clear();
+    names.push_back( "readme.txt" ); sources.push_back( scratch + "/readme.txt" );
+    ok = ok && MakeZipFile( folder + "/Other.zip", names, sources ) && MakeZipFile( folder + "/Third.zip", names, sources ) && MakeZipFile( folder + "/Fourth.zip", names, sources );
+    ok = ok && WriteTestFile( folder + "/Broken.zip", "this is not a zip file, it is text that is long enough to be looked at and refused by the archive plugins" );
+    ok = ok && WriteTestFile( folder + "/notes.txt", "plain text\n" );
+    return ok;
+}
+
+/** Paired and connected to a world, the files of its service below the VFS root of the remote store of the workbench */
+bool
+ConnectToRemoteRoot( CRemoteFixture& fixture, WBREMOTETEST::CRemoteWorld& world )
+{
+    fixture.Pane().SetRemoteMountPrefix( CAssetMounter::RemoteStoreRoot );
+    fixture.Pane().SetRemoteCacheFolder( fixture.dir + "/remote_cache" );
+    CORE::CString code;
+    CORE::CString error;
+    if ( !world.OpenPairing( code, error ) )
+        return false;
+    fixture.Connection().SetSettings( world.MakeConnectionSettings() );
+    return fixture.PairWithCode( world, code ) && CWorkbenchStoreConnection::STATE_CONNECTED == fixture.Connection().GetState() && fixture.Pane().IsUsingRemoteService() &&
+           GUCEF_NULL != fixture.Pane().GetRemoteFiles();
+}
+
+Int32
+IndexOfRow( GUI::CContentBrowserForm& browser, const CORE::CString& name )
+{
+    for ( UInt32 i=0; i<browser.GetListedCount(); ++i )
+        if ( browser.GetListedItem( i ).name == name )
+            return (Int32) i;
+    return -1;
+}
+
+UInt32
+FlagsOfRow( GUI::CContentBrowserForm& browser, const CORE::CString& name )
+{
+    const Int32 index = IndexOfRow( browser, name );
+    return index < 0 ? 0 : browser.GetListedItem( (UInt32) index ).flags;
+}
+
+CORE::CString
+StatusOfRow( GUI::CContentBrowserForm& browser, const CORE::CString& name )
+{
+    const Int32 index = IndexOfRow( browser, name );
+    return index < 0 ? CORE::CString::Empty : browser.GetListedItem( (UInt32) index ).statusText;
+}
+
+/** The label (badge text), the badge image and the flags of a row of the browser */
+CORE::CString
+BadgeTextOfRow( GUI::CContentBrowserForm& browser, const CORE::CString& name )
+{
+    const Int32 index = IndexOfRow( browser, name );
+    return index < 0 ? CORE::CString::Empty : browser.GetListedItem( (UInt32) index ).badgeText;
+}
+
+CORE::CString
+BadgeIconOfRow( GUI::CContentBrowserForm& browser, const CORE::CString& name )
+{
+    const Int32 index = IndexOfRow( browser, name );
+    return index < 0 ? CORE::CString::Empty : browser.GetListedItem( (UInt32) index ).badgeIconName;
+}
+
+/** The part of the decoration of a row of the details (the chevron, the spinner, ...), NULL when there is none */
+GUI::CWidget*
+DetailsDecorOf( GUI::CContentBrowserForm& browser, const CORE::CString& name, const char* part )
+{
+    GUI::CGridView* grid = browser.GetWidgetAs< GUI::CGridView >( "Items" );
+    const Int32 row = IndexOfRow( browser, name );
+    if ( GUCEF_NULL == grid || row < 0 )
+        return GUCEF_NULL;
+    GUI::CWidget* container = grid->GetChildWidget( "RowDecor_" + CORE::Int32ToString( row - grid->GetFirstScrolledRow() ) );
+    return GUCEF_NULL != container ? container->GetChildWidget( part ) : GUCEF_NULL;
+}
+
+/** The colour of the first command that a draw surface holds; transparent for a widget that is no surface or is empty */
+GUI::CColour
+FirstColourOf( GUI::CWidget* widget )
+{
+    if ( GUCEF_NULL == widget || !widget->IsRegisteredAs( "DrawSurface" ) )
+        return GUI::CColour( 0, 0, 0, 0 );
+    GUI::CDrawSurface* surface = static_cast< GUI::CDrawSurface* >( widget );
+    return surface->GetCommands().empty() ? GUI::CColour( 0, 0, 0, 0 ) : surface->GetCommands()[ 0 ].colour;
+}
+
+bool
+BrowserIsIn( GUI::CContentBrowserForm& browser, const CORE::CString& path )
+{
+    return CAssetMounter::NormalizePath( browser.GetCurrentDirectory() ) == CAssetMounter::NormalizePath( path );
+}
+
+/** How many owners hold a lease on the pack of the service in this process (the client of a remote store holds one as a peer of the service) */
+UInt32
+ServerLeaseCount( const CORE::CString& serverPath )
+{
+    return VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().GetLeaseCount( "/" + serverPath, CORE::CString::Empty );
+}
+
+/** Puts the packs of the VFS back to what the tests of others expect, whatever happened in the test */
+class CPackHostGuard
+{
+    public:
+    CPackHostGuard( void ) {}
+    ~CPackHostGuard()
+    {
+        VFS::CVfsSubArchiveHost& host = VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost();
+        host.SetEnabled( true );
+        host.SetMaxOpenSubArchivesPerOwner( VFS::CVfsSubArchiveHost::DefaultMaxOpenSubArchivesPerOwner );
+    }
+};
+
+/** A quad of four vertices, exported as the cooked mesh the converter of the tests hands out */
+bool
+WriteQuadMeshFile( CWorkbenchStage& stage, const CORE::CString& diskPath )
+{
+    Ogre::SceneManager* sceneManager = stage.GetSceneManager();
+    Ogre::ManualObject* quad = sceneManager->createManualObject( "RemoteModelQuadMaker" );
+    quad->begin( CWorkbenchMaterials::VertexColoursMaterialName.STL_String(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
+    const float xs[ 4 ] = { -1.0f, 1.0f, 1.0f, -1.0f };
+    const float ys[ 4 ] = { -1.0f, -1.0f, 1.0f, 1.0f };
+    for ( UInt32 i=0; i<4; ++i )
+    {
+        quad->position( xs[ i ], ys[ i ], 0.0f );
+        quad->colour( 0.2f, 0.7f, 0.3f, 1.0f );
+    }
+    quad->quad( 0, 1, 2, 3 );
+    quad->end();
+    Ogre::MeshPtr mesh = quad->convertToMesh( "RemoteModelQuadForTheFile", Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME );
+    sceneManager->destroyManualObject( quad );
+    CORE::CreatePathDirectories( diskPath );
+    bool written = false;
+    FILE* handle = fopen( diskPath.C_String(), "wb" );
+    if ( GUCEF_NULL != handle )
+    {
+        try
+        {
+            Ogre::DataStreamPtr stream( OGRE_NEW Ogre::FileHandleDataStream( diskPath.STL_String(), handle, Ogre::DataStream::WRITE ) );
+            Ogre::MeshSerializer serializer;
+            serializer.exportMesh( mesh.get(), stream );
+            stream->close();
+            written = CORE::FileExists( diskPath );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "TestRemoteModels: The mesh cannot be written: " << e.getFullDescription() );
+        }
+    }
+    Ogre::MeshManager::getSingleton().remove( mesh );
+    return written;
+}
+
+/** Makes the folders of a VFS file path */
+void
+EnsureVfsFolders( VFS::CVFS& vfs, const CORE::CString& filePath )
+{
+    CORE::CString folder = filePath.SubstrToChar( '/', false );
+    CORE::CString::StringVector parts = folder.ParseElements( '/', false );
+    CORE::CString current;
+    for ( size_t i=0; i<parts.size(); ++i )
+    {
+        current = current.IsNULLOrEmpty() ? parts[ i ] : current + "/" + parts[ i ];
+        if ( !vfs.DirExists( current ) )
+            vfs.CreateDir( current );
+    }
+}
+
+/**
+ *  The converter of the service for the tests of models in packs: a conversion of the members that the request names writes what the converter of the
+ *  pipeline writes for them (an intermediate file, a cooked mesh of the profile that is a file made before, and the entry of the cache with the digest of
+ *  the bytes of the member as the VFS gives them), takes a while when asked to, and fails for the members whose name contains a word that was set
+ */
+class CModelConverterHook : public ASSETSTORE::CIAssetConverterHook
+{
+    public:
+
+    explicit CModelConverterHook( const CORE::CString& meshFile ) : m_meshFile( meshFile ), m_failWord(), m_delayInMs( 0 ), m_calls( 0 ), m_converted(), m_outputs(), m_lock() {}
+    virtual ~CModelConverterHook() {}
+
+    void SetFailWord( const CORE::CString& word ) { MT::CScopeMutex lock( m_lock ); m_failWord = word; }
+    void SetDelay( UInt32 delayInMs ) { MT::CScopeMutex lock( m_lock ); m_delayInMs = delayInMs; }
+    UInt32 GetCallCount( void ) const { MT::CScopeMutex lock( m_lock ); return m_calls; }
+    CORE::CString::StringVector GetConverted( void ) const { MT::CScopeMutex lock( m_lock ); return m_converted; }
+
+    virtual CORE::CString GetName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "model converter of the tests"; }
+    virtual CORE::CString GetProfileName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "desktop"; }
+    virtual bool CanConvert( const ASSETSTORE::CAssetRecord& asset ) const GUCEF_VIRTUAL_OVERRIDE { return "static-model" == asset.kind || "skeletal-model" == asset.kind; }
+    virtual bool IsConversionStale( const ASSETSTORE::CAssetConversionRecord& recorded, CORE::CString& reason ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
+
+    virtual ASSETSTORE::TAssetStoreStatus ConvertPack( const ASSETSTORE::CAssetConversionRequest& request, ASSETSTORE::TAssetRecordVector& assets, ASSETSTORE::CAssetConversionOutcome& outcome ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        CORE::CString failWord;
+        UInt32 delayInMs = 0;
+        {
+            MT::CScopeMutex lock( m_lock );
+            ++m_calls;
+            failWord = m_failWord;
+            delayInMs = m_delayInMs;
+        }
+        outcome.record.profile = GetProfileName();
+        outcome.record.converters.insert( ASSETSTORE::CAssetConversionRecord::MakeConverterEntry( "importer:fake", 1 ) );
+        if ( delayInMs > 0 )
+            MT::PrecisionDelay( delayInMs );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        UInt32 done = 0;
+        for ( size_t g=0; g<request.assetGlobs.size(); ++g )
+        {
+            const CORE::CString& relative = request.assetGlobs[ g ];
+            if ( relative.HasChar( '*' ) >= 0 || relative.HasChar( '?' ) >= 0 )
+                continue;
+            if ( !failWord.IsNULLOrEmpty() && relative.HasSubstr( failWord ) >= 0 )
+            {
+                outcome.status = ASSETSTORE::ASSETSTORE_STATUS_FAILED;
+                outcome.message = "the model converter of the tests failed on purpose for " + relative;
+                outcome.problems.push_back( outcome.message );
+                return outcome.status;
+            }
+            const CORE::CString source = request.sourceVfsPath + "/" + relative;
+            const CORE::CString digest = ASSETCONVERTER::CContentHash::HashFile( source );
+            if ( digest.IsNULLOrEmpty() )
+            {
+                outcome.status = ASSETSTORE::ASSETSTORE_STATUS_IO_ERROR;
+                outcome.message = "the source " + relative + " cannot be read";
+                return outcome.status;
+            }
+            const Int32 dot = relative.HasChar( '.', false );
+            const CORE::CString stem = dot > 0 ? relative.SubstrFromRange( 0, (UInt32) dot ) : relative;
+            const CORE::CString intermediate = request.convertedVfsFolder + "/" + stem + ".gltf";
+            const CORE::CString cooked = request.cookedVfsFolder + "/desktop/" + stem + ".mesh";
+            CORE::CDynamicBuffer mesh;
+            if ( !mesh.LoadContentFromFile( m_meshFile ) )
+            {
+                outcome.status = ASSETSTORE::ASSETSTORE_STATUS_IO_ERROR;
+                outcome.message = "the mesh of the tests cannot be read";
+                return outcome.status;
+            }
+            CORE::CDynamicBuffer gltf;
+            gltf.CopyFrom( "converted " + relative, 0, false );
+            EnsureVfsFolders( vfs, intermediate );
+            EnsureVfsFolders( vfs, cooked );
+            if ( !vfs.StoreAsFile( intermediate, gltf, 0, true ) || !vfs.StoreAsFile( cooked, mesh, 0, true ) )
+            {
+                outcome.status = ASSETSTORE::ASSETSTORE_STATUS_IO_ERROR;
+                outcome.message = "the files of " + relative + " cannot be written";
+                return outcome.status;
+            }
+            ASSETCONVERTER::CAssetCacheEntry entry;
+            entry.assetPath = relative;
+            entry.sourceHash = digest;
+            entry.settingsHash = "settings";
+            entry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
+            ASSETCONVERTER::CConversionReportFile intermediateFile;
+            intermediateFile.path = intermediate;
+            entry.files.push_back( intermediateFile );
+            ASSETCONVERTER::CConversionReportFile cookedFile;
+            cookedFile.path = cooked;
+            cookedFile.profile = "desktop";
+            entry.files.push_back( cookedFile );
+            entry.ComputeKey();
+            const CORE::CString entryPath = ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( request.convertedVfsFolder, relative );
+            EnsureVfsFolders( vfs, entryPath );
+            if ( !entry.Save( entryPath ) )
+            {
+                outcome.status = ASSETSTORE::ASSETSTORE_STATUS_IO_ERROR;
+                outcome.message = "the entry of the cache of " + relative + " cannot be written";
+                return outcome.status;
+            }
+            {
+                MT::CScopeMutex lock( m_lock );
+                m_converted.push_back( relative );
+                m_outputs[ relative ] = entry;
+            }
+            ++done;
+        }
+
+        // a reprocessing puts the outputs of the run in the place of those of the pack: what the pack held of the other models is carried over as it was
+        GUCEF::map< CORE::CString, ASSETCONVERTER::CAssetCacheEntry > carried;
+        {
+            MT::CScopeMutex lock( m_lock );
+            carried = m_outputs;
+        }
+        for ( GUCEF::map< CORE::CString, ASSETCONVERTER::CAssetCacheEntry >::const_iterator c = carried.begin(); c != carried.end(); ++c )
+        {
+            bool requested = false;
+            for ( size_t g=0; g<request.assetGlobs.size(); ++g )
+                requested = requested || request.assetGlobs[ g ] == (*c).first;
+            if ( requested )
+                continue;
+            const CORE::CString& relative = (*c).first;
+            const Int32 dot = relative.HasChar( '.', false );
+            const CORE::CString stem = dot > 0 ? relative.SubstrFromRange( 0, (UInt32) dot ) : relative;
+            const CORE::CString intermediate = request.convertedVfsFolder + "/" + stem + ".gltf";
+            const CORE::CString cooked = request.cookedVfsFolder + "/desktop/" + stem + ".mesh";
+            CORE::CDynamicBuffer mesh;
+            CORE::CDynamicBuffer gltf;
+            gltf.CopyFrom( "converted " + relative, 0, false );
+            const CORE::CString entryPath = ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( request.convertedVfsFolder, relative );
+            EnsureVfsFolders( vfs, intermediate );
+            EnsureVfsFolders( vfs, cooked );
+            EnsureVfsFolders( vfs, entryPath );
+            if ( !mesh.LoadContentFromFile( m_meshFile ) || !vfs.StoreAsFile( intermediate, gltf, 0, true ) || !vfs.StoreAsFile( cooked, mesh, 0, true ) || !(*c).second.Save( entryPath ) )
+            {
+                outcome.status = ASSETSTORE::ASSETSTORE_STATUS_IO_ERROR;
+                outcome.message = "the outputs of " + relative + " cannot be carried over";
+                return outcome.status;
+            }
+        }
+        outcome.record.convertedCount = done;
+        outcome.status = ASSETSTORE::ASSETSTORE_STATUS_OK;
+        outcome.message = CORE::ToString( done ) + " asset(s) converted";
+        return outcome.status;
+    }
+
+    private:
+
+    CORE::CString m_meshFile;
+    CORE::CString m_failWord;
+    UInt32 m_delayInMs;
+    UInt32 m_calls;
+    CORE::CString::StringVector m_converted;
+    GUCEF::map< CORE::CString, ASSETCONVERTER::CAssetCacheEntry > m_outputs;
+    mutable MT::CMutex m_lock;
+};
+
+/** Puts the converter in the service of the world while it is there, and takes it out again whatever happened */
+class CHookGuard
+{
+    public:
+    CHookGuard( WBREMOTETEST::CRemoteWorld& world, ASSETSTORE::CIAssetConverterHook* hook ) : m_world( world )
+    {
+        ASSETSTORE::CLocalAssetStoreService* service = static_cast< ASSETSTORE::CLocalAssetStoreService* >( world.serverService.GetPointer() );
+        if ( GUCEF_NULL != service )
+            service->SetConverterHook( hook );
+    }
+    ~CHookGuard()
+    {
+        ASSETSTORE::CLocalAssetStoreService* service = static_cast< ASSETSTORE::CLocalAssetStoreService* >( m_world.serverService.GetPointer() );
+        if ( GUCEF_NULL != service )
+            service->SetConverterHook( GUCEF_NULL );
+    }
+    private:
+    WBREMOTETEST::CRemoteWorld& m_world;
+};
+
+/** Converts a model of a pack on the service of the world itself, as a job, and waits for it */
+bool
+ConvertOnServer( WBREMOTETEST::CRemoteWorld& world, const CORE::CString& serverPath )
+{
+    ASSETSTORE::CAssetPipelineRequest request;
+    request.operation = ASSETSTORE::CAssetPipelineOperations::ConvertFile;
+    request.sourcePath = serverPath;
+    ASSETSTORE::CAssetServiceResult result;
+    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != world.serverService->StartPipelineJob( "test-convert-" + CORE::UInt64ToString( MT::PrecisionTickCount() ), request, result ) )
+        return false;
+    for ( UInt32 i=0; i<2000; ++i )
+    {
+        world.Pump( 10 );
+        ASSETSTORE::CAssetJobEntry job;
+        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->GetJob( result.id, job ) && job.IsEnded() )
+            return ASSETSTORE::ASSETJOB_STATE_DONE == job.state;
+    }
+    return false;
+}
+
+/**
+ *  Whether the errors and warnings that were logged are none, but for two things that are no part of what a test looks at: the stall of a frame on a machine that
+ *  is busy is a remark on the machine, and the models of the tests name the material of the workbench itself, which the resource group of a pack does not see (Ogre
+ *  says so when it reads the cooked mesh; the cooked meshes of a converter name materials of their own)
+ */
+bool
+HappyPathIsClean( CLogProblemWatch& watch, const char* where )
+{
+    watch.Expect( "interface thread stalled" );
+    watch.Expect( "Can't assign material to SubMesh" );
+    return watch.ReportProblems( where );
+}
+
+/** The zip with the models of the test, with the bytes of the fern as given */
+bool
+WriteModelZip( const CORE::CString& zipPath, const CORE::CString& scratch, const CORE::CString& fernText )
+{
+    const char* const names[] = { "SM_Tree_01.fbx", "SM_Rock_01.fbx", "SM_Bush_01.fbx", "SM_Fern_01.fbx", "SM_Dead_01.fbx", "SM_Pine_01.fbx", "SM_Oak_01.fbx", "SM_Elm_01.fbx", "SM_Ash_01.fbx", "SM_Yew_01.fbx" };
+    CORE::CString::StringVector entryNames, sources;
+    bool ok = true;
+    for ( UInt32 i=0; i<10; ++i )
+    {
+        const CORE::CString text = 3 == i ? fernText : "the model " + CORE::CString( names[ i ] ) + " inside the zip\n";
+        ok = WriteTestFile( scratch + "/" + names[ i ], text ) && ok;
+        entryNames.push_back( names[ i ] );
+        sources.push_back( scratch + "/" + names[ i ] );
+    }
+    return MakeZipFile( zipPath, entryNames, sources ) && ok;
+}
+
+/** The findings of the layout lint at warning level and above that are about the breadcrumb, its notice and the decorations of the rows */
+UInt32
+CountPackFindings( CRemoteFixture& fixture, GUI::CWidget* root, const char* what )
+{
+    GUI::CLayoutLintOptions options;
+    options.root = root;
+    GUI::TLayoutLintFindingVector findings;
+    GUI::CLayoutLint lint;
+    lint.Run( *fixture.context, options, findings );
+    UInt32 mine = 0;
+    for ( size_t i=0; i<findings.size(); ++i )
+    {
+        if ( findings[ i ].severity < GUI::LAYOUTLINTSEVERITY_WARNING )
+            continue;
+        const CORE::CString& path = findings[ i ].widgetPath;
+        if ( path.HasSubstr( "Breadcrumb" ) >= 0 || path.HasSubstr( "PackNotice" ) >= 0 || path.HasSubstr( "Decor" ) >= 0 )
+        {
+            ++mine;
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Pack lint (" << what << "): " << findings[ i ].Describe() );
+        }
+    }
+    return mine;
+}
+
+/** The lint of the parts of the pack rows at the sizes of the window, in the two views of the browser */
+bool
+LintPackParts( CRemoteFixture& fixture, const char* state )
+{
+    GUI::CContentBrowserForm* browser = fixture.shell->GetBrowser();
+    GUI::CWidget* crumbs = GUCEF_NULL != fixture.shell->GetBreadcrumbBar() ? fixture.shell->GetBreadcrumbBar()->GetParentWidget() : GUCEF_NULL;
+    const Int32 widths[] = { 0, 1000, 1600 };
+    const Int32 heights[] = { 0, 700, 900 };
+    const GUI::CContentBrowserForm::EViewMode viewModes[] = { GUI::CContentBrowserForm::VIEWMODE_DETAILS, GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS };
+    UInt32 problems = 0;
+    for ( UInt32 v=0; v<2; ++v )
+    {
+        browser->SetViewMode( viewModes[ v ] );
+        for ( UInt32 size=0; size<3; ++size )
+        {
+            fixture.context->SetLogicalResolution( widths[ size ], heights[ size ] );
+            fixture.Frames( 4 );
+            problems += CountPackFindings( fixture, browser->GetRootWidget(), state );
+            problems += CountPackFindings( fixture, crumbs, state );
+        }
+    }
+    fixture.context->SetLogicalResolution( 0, 0 );
+    browser->SetViewMode( GUI::CContentBrowserForm::VIEWMODE_DETAILS );
+    fixture.Frames( 2 );
+    return 0 == problems;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestRemotePackOpen( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "RemotePacks: a zip of the remote store shows as a pack that can be opened, opens on the server by a double click (busy, then open, the browser inside it, nothing of the zip transferred), the zip in it opens the same way, the breadcrumb marks the pack, a pack that opened while the browser was elsewhere is offered, Close on server ends the lease, and the console commands do the same" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CPackHostGuard guard;
+        WBREMOTETEST::CRemoteWorld world( "wbpacks" );
+        CORE::CString error;
+        ASSERT_TRUE( world.StartServer( error ) && world.AddPack( "Sword Pack" ) );
+        const CORE::CString species = world.directory + "/store/original/Species";
+        ASSERT_TRUE( WritePackFiles( species, world.directory + "/scratch" ) );
+        CRemoteFixture fixture( "wbpacks_wb" );
+        ASSERT_TRUE( fixture.ready && fixture.sourcesOpened );
+        ASSERT_TRUE( ConnectToRemoteRoot( fixture, world ) );
+        GUI::CContentBrowserForm* browser = fixture.shell->GetBrowser();
+        CWorkbenchPackDecorator* packs = fixture.shell->GetPackDecorator();
+        ASSERT_TRUE( GUCEF_NULL != browser && GUCEF_NULL != packs && GUCEF_NULL != fixture.shell->GetBreadcrumbBar() );
+        if ( GUCEF_NULL == browser || GUCEF_NULL == packs )
+            return;
+        const CORE::CString folder = "/" + CAssetMounter::RemoteStoreRoot + "/avstore/remote_wbpacks/original/Species";
+        const CORE::CString packPath = folder + "/Critter.zip";
+        const CORE::CString serverPack = "avstore/remote_wbpacks/original/Species/Critter.zip";
+
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, folder ); }, 600 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "Critter.zip" ); }, 1500 ) );
+
+        // the rows: a zip is a pack that can be opened, one row for it (its twin folder is not a second row), a text file is a plain file
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 != ( FlagsOfRow( *browser, "Critter.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE ); }, 1500 ) );
+        ASSERT_TRUE( GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE == FlagsOfRow( *browser, "Critter.zip" ) );
+        const GUI::CContentBrowserForm::TItem& row = browser->GetListedItem( (UInt32) IndexOfRow( *browser, "Critter.zip" ) );
+        ASSERT_TRUE( "ZIP pack" == row.typeName && row.badgeText.IsNULLOrEmpty() && "Pack: double-click to open it on the server and browse" == row.statusText && !row.isDirectory );
+        ASSERT_TRUE( !Contains( browser->GetListedNames(), "Critter.zip/" ) && 0 == FlagsOfRow( *browser, "notes.txt" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 != FlagsOfRow( *browser, "Broken.zip" ); }, 600 ) );
+
+        // the listing of the folder, as its summary takes it, by a thread that may wait: the zips of the remote store stay files, their
+        // content is the server's to open; this computer neither reads nor mounts them
+        {
+            VFS::CVfsThreadPolicyScope mayWait( ( VFS::CVfsThreadPolicy( VFS::MISSACTION_WAIT ) ) );
+            ASSETCONVERTER::CAssetPackListing listing;
+            ASSERT_TRUE( listing.LoadFromVfs( folder, 1000 ) && listing.HasFile( "Critter.zip" ) );
+            ASSERT_TRUE( !listing.HasArchivesToLookInto() );
+            bool member = false;
+            for ( size_t i=0; i<listing.GetFiles().size(); ++i )
+                member = member || listing.GetFiles()[ i ].HasSubstr( ".zip/", true ) >= 0;
+            ASSERT_TRUE( !member && 0 == ServerLeaseCount( serverPack ) );
+        }
+
+        // the double click: the row is busy, the pack opens on the server, the browser enters it; the zip itself is not read by this computer
+        VFS::CVfsRemoteStatistics before;
+        ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().GetRemoteStatistics( packPath, before ) );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "Critter.zip" ) ) );
+        CWorkbenchPackDecorator::TPackInfo info;
+        ASSERT_TRUE( packs->GetPackInfo( packPath, info ) && CWorkbenchPackDecorator::PACKSTATE_OPENING == info.state && packs->IsBusy( packPath ) );
+        bool busySeen = false;
+        ASSERT_TRUE( fixture.WaitFor( [&]() { busySeen = busySeen || 0 != ( FlagsOfRow( *browser, "Critter.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_BUSY ); return BrowserIsIn( *browser, packPath ); }, 2000 ) );
+        ASSERT_TRUE( busySeen );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "Models/" ) && Contains( browser->GetListedNames(), "Textures/" ) && Contains( browser->GetListedNames(), "Nested/" ); }, 1500 ) );
+        ASSERT_TRUE( packs->GetPackInfo( packPath, info ) && CWorkbenchPackDecorator::PACKSTATE_OPEN == info.state );
+        ASSERT_TRUE( 1 == ServerLeaseCount( serverPack ) );
+        VFS::CVfsRemoteStatistics after;
+        ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().GetRemoteStatistics( packPath, after ) );
+        ASSERT_TRUE( before.bytesFetched == after.bytesFetched );
+
+        // the breadcrumb: the segments of the path, the pack with the archive glyph
+        GUI::CBreadcrumbBar* crumbs = fixture.shell->GetBreadcrumbBar();
+        bool glyph = false;
+        for ( UInt32 i=0; i<crumbs->GetItemCount(); ++i )
+            if ( "Critter.zip" == crumbs->GetItem( i ).text )
+                glyph = CWorkbenchPackDecorator::PackGlyphName == crumbs->GetItem( i ).iconName;
+        ASSERT_TRUE( glyph && crumbs->GetItemCount() >= 4 );
+        ASSERT_TRUE( crumbs->GetItem( crumbs->GetItemCount() - 2 ).text == "original" || crumbs->GetItem( crumbs->GetItemCount() - 2 ).text == "Species" );
+
+        // the zip in the zip, on the server, the same way
+        const CORE::CString nested = packPath + "/Nested";
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, nested ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != ( FlagsOfRow( *browser, "inner.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE ); }, 1500 ) );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "inner.zip" ) ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return BrowserIsIn( *browser, nested + "/inner.zip" ); }, 2000 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "inside.txt" ); }, 1500 ) );
+        ASSERT_TRUE( 1 == ServerLeaseCount( serverPack + "/Nested/inner.zip" ) );
+
+        // a pack that opens while the browser is somewhere else: the row changes, a notice offers to browse it
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, folder ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != ( FlagsOfRow( *browser, "Other.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE ); }, 1500 ) );
+        const CORE::CString otherPath = folder + "/Other.zip";
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "Other.zip" ) ) && packs->IsBusy( otherPath ) );
+        const CORE::CString elsewhere = "/" + CAssetMounter::RemoteStoreRoot + "/avstore/remote_wbpacks/original";
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, elsewhere ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return fixture.shell->IsPackNoticeShown(); }, 2000 ) );
+        ASSERT_TRUE( BrowserIsIn( *browser, elsewhere ) && "Other.zip is open on the server" == fixture.shell->GetPackNoticeText() );
+        ASSERT_TRUE( CAssetMounter::NormalizePath( otherPath ) == fixture.shell->GetPackNoticePath() );
+        ASSERT_TRUE( fixture.shell->AcceptPackNotice() && !fixture.shell->IsPackNoticeShown() );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return BrowserIsIn( *browser, otherPath ); }, 2000 ) );
+
+        // Close on server: the context menu of an open pack offers it, and the lease of this computer is gone on the server afterwards
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, folder ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != ( FlagsOfRow( *browser, "Critter.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ACCENT ); }, 1500 ) );
+        ASSERT_TRUE( "Open on the server" == StatusOfRow( *browser, "Critter.zip" ) );
+
+        // the state in words: nothing for a pack that can be opened, "open" for one that is, and the chevrons differ: thin and in the colour of the text, thick and in the accent colour
+        ASSERT_TRUE( "open" == BadgeTextOfRow( *browser, "Critter.zip" ) && BadgeTextOfRow( *browser, "Fourth.zip" ).IsNULLOrEmpty() );
+        browser->SetViewMode( GUI::CContentBrowserForm::VIEWMODE_DETAILS );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { fixture.Frames( 1 ); return GUCEF_NULL != DetailsDecorOf( *browser, "Critter.zip", "Chevron" ) && GUCEF_NULL != DetailsDecorOf( *browser, "Fourth.zip", "Chevron" ) &&
+                                                  FirstColourOf( DetailsDecorOf( *browser, "Critter.zip", "Chevron" ) ).a > 0 && FirstColourOf( DetailsDecorOf( *browser, "Fourth.zip", "Chevron" ) ).a > 0; }, 200 ) );
+        const GUI::CColour openColour = FirstColourOf( DetailsDecorOf( *browser, "Critter.zip", "Chevron" ) );
+        const GUI::CColour canOpenColour = FirstColourOf( DetailsDecorOf( *browser, "Fourth.zip", "Chevron" ) );
+        ASSERT_TRUE( openColour.b > openColour.r + 100 && canOpenColour != openColour && canOpenColour.r > 150 && canOpenColour.g > 150 && abs( (Int32) canOpenColour.b - (Int32) canOpenColour.r ) < 40 );
+
+        CORE::CString::StringVector names;
+        names.push_back( "Critter.zip" );
+        ASSERT_TRUE( browser->SelectNames( names ) );
+        const GUI::TContextMenuItemVector& actions = browser->GetItemActions();
+        ASSERT_TRUE( actions.size() >= 3 && "Browse" == actions[ 0 ].text && "Close on server" == actions[ 1 ].text && actions[ 1 ].enabled );
+        ASSERT_TRUE( browser->ChooseItemAction( CWorkbenchShell::ActionPackClose ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return !packs->IsBusy( packPath ); }, 2000 ) );
+        ASSERT_TRUE( packs->WasLastCloseSuccessful() && fixture.WaitFor( [&]() { return 0 == ServerLeaseCount( serverPack ); }, 300 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 == ( FlagsOfRow( *browser, "Critter.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ACCENT ) || 0 != ( FlagsOfRow( *browser, "Critter.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE ); }, 600 ) );
+
+        // the console commands: open, then the answer when it is done, then close
+        CWorkbenchConsoleCommands* commands = fixture.layer->GetCommands();
+        ASSERT_TRUE( GUCEF_NULL != commands );
+        ASSERT_TRUE( commands->Run( "remote open-pack " + CORE::CString( "/" ) + CAssetMounter::RemoteStoreRoot + "/avstore/remote_wbpacks/original/Species/Third.zip" ) );
+        ASSERT_TRUE( ConsoleText( *fixture.layer ).HasSubstr( "Opening /remote-assetstore/avstore/remote_wbpacks/original/Species/Third.zip on the server" ) >= 0 );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return ConsoleText( *fixture.layer ).HasSubstr( "Third.zip is open on the server" ) >= 0; }, 2000 ) );
+        ASSERT_TRUE( 1 == ServerLeaseCount( "avstore/remote_wbpacks/original/Species/Third.zip" ) );
+        ASSERT_TRUE( commands->Run( "remote close-pack " + folder + "/Third.zip" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return ConsoleText( *fixture.layer ).HasSubstr( "Third.zip is closed" ) >= 0; }, 2000 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 == ServerLeaseCount( "avstore/remote_wbpacks/original/Species/Third.zip" ); }, 300 ) );
+        ASSERT_TRUE( commands->Run( "remote open-pack" ) && ConsoleText( *fixture.layer ).HasSubstr( "Usage: remote open-pack" ) >= 0 );
+        ASSERT_TRUE( commands->Run( "remote open-pack " + folder + "/notes.txt" ) && ConsoleText( *fixture.layer ).HasSubstr( "notes.txt is not a pack that can be opened" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestRemotePackFailures( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "RemotePacks: a damaged zip, a server that is at its limit and a server that cannot open packs each say so on the row and in the tooltip, Retry opens the zip that was replaced, and the rows and the breadcrumb pass the layout lint in both views" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CPackHostGuard guard;
+        WBREMOTETEST::CRemoteWorld world( "wbpackfail" );
+        world.serverConfig.maxOpenSubArchivesPerOwner = 1;     // the service sets it on the VFS when it opens; the store of the workbench in this process opens one after it
+        CORE::CString error;
+        ASSERT_TRUE( world.StartServer( error ) && world.AddPack( "Sword Pack" ) );
+        const CORE::CString species = world.directory + "/store/original/Species";
+        ASSERT_TRUE( WritePackFiles( species, world.directory + "/scratch" ) );
+        CRemoteFixture fixture( "wbpackfail_wb" );
+        ASSERT_TRUE( fixture.ready && fixture.sourcesOpened );
+        ASSERT_TRUE( ConnectToRemoteRoot( fixture, world ) );
+        VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().SetMaxOpenSubArchivesPerOwner( 1 );
+        GUI::CContentBrowserForm* browser = fixture.shell->GetBrowser();
+        CWorkbenchPackDecorator* packs = fixture.shell->GetPackDecorator();
+        ASSERT_TRUE( GUCEF_NULL != browser && GUCEF_NULL != packs );
+        if ( GUCEF_NULL == browser || GUCEF_NULL == packs )
+            return;
+        const CORE::CString folder = "/" + CAssetMounter::RemoteStoreRoot + "/avstore/remote_wbpackfail/original/Species";
+        const GUI::CContentBrowserForm::EViewMode details = GUI::CContentBrowserForm::VIEWMODE_DETAILS;
+        browser->SetViewMode( details );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, folder ); }, 600 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != FlagsOfRow( *browser, "Broken.zip" ) && 0 != FlagsOfRow( *browser, "Other.zip" ) && 0 != FlagsOfRow( *browser, "Fourth.zip" ) && 0 != FlagsOfRow( *browser, "Third.zip" ); }, 2000 ) );
+
+        // damaged: the row fails with the words, a Retry is offered
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "Broken.zip" ) ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 != ( FlagsOfRow( *browser, "Broken.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ERROR ); }, 2000 ) );
+        ASSERT_TRUE( StatusOfRow( *browser, "Broken.zip" ).HasSubstr( "the archive is damaged" ) == 0 && BrowserIsIn( *browser, folder ) );
+        CORE::CString::StringVector names;
+        names.push_back( "Broken.zip" );
+        ASSERT_TRUE( browser->SelectNames( names ) && !browser->GetItemActions().empty() && "Retry" == browser->GetItemActions()[ 0 ].text );
+
+        // the file is replaced by a zip: Retry opens it (the pack changed on the server since it was listed: the open is repeated by itself)
+        {
+            CORE::CString::StringVector zipNames, zipSources;
+            zipNames.push_back( "readme.txt" );
+            zipSources.push_back( world.directory + "/scratch/readme.txt" );
+            ASSERT_TRUE( MakeZipFile( species + "/Broken.zip", zipNames, zipSources ) );
+        }
+        ASSERT_TRUE( browser->ChooseItemAction( CWorkbenchShell::ActionPackOpen ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return BrowserIsIn( *browser, folder + "/Broken.zip" ); }, 3000 ) );
+        ASSERT_TRUE( 1 == ServerLeaseCount( "avstore/remote_wbpackfail/original/Species/Broken.zip" ) );
+
+        // the limit: one pack per owner is open, so the next one is refused with the words for it; closing the first lets the second open
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, folder ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != FlagsOfRow( *browser, "Other.zip" ); }, 1500 ) );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "Other.zip" ) ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 != ( FlagsOfRow( *browser, "Other.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ERROR ); }, 2000 ) );
+        ASSERT_TRUE( "the server has too many packs open; close one or try again later" == StatusOfRow( *browser, "Other.zip" ) );
+        ASSERT_TRUE( fixture.shell->ClosePack( folder + "/Broken.zip" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return !packs->IsBusy( folder + "/Broken.zip" ); }, 2000 ) );
+        ASSERT_TRUE( packs->WasLastCloseSuccessful() && fixture.WaitFor( [&]() { return 0 == ServerLeaseCount( "avstore/remote_wbpackfail/original/Species/Broken.zip" ); }, 300 ) );
+        names.clear();
+        names.push_back( "Other.zip" );
+        ASSERT_TRUE( browser->SelectNames( names ) && browser->ChooseItemAction( CWorkbenchShell::ActionPackOpen ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return BrowserIsIn( *browser, folder + "/Other.zip" ); }, 3000 ) );
+
+        // a server that cannot open packs: the row says to update it
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, folder ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != FlagsOfRow( *browser, "Third.zip" ); }, 1500 ) );
+        VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().SetEnabled( false );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "Third.zip" ) ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 != ( FlagsOfRow( *browser, "Third.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ERROR ); }, 2000 ) );
+        ASSERT_TRUE( "the server cannot open packs; update the server" == StatusOfRow( *browser, "Third.zip" ) );
+        VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().SetEnabled( true );
+
+        // the picture of the rows: one that can be opened (Fourth), one that is open (Other), one that fails (Third) and one that is opening (Critter, which the limit refuses
+        // once the server answers)
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != ( FlagsOfRow( *browser, "Other.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ACCENT ); }, 1500 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 != ( FlagsOfRow( *browser, "Third.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ERROR ); }, 600 ) );
+        VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().SetMaxOpenSubArchivesPerOwner( 8 );
+        fixture.shell->ShowLeftTab( 0 );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "Critter.zip" ) ) );
+        IMAGE::TPixelMapPtr pixels;
+        // the interface is held up for longer than the least time an open is shown busy before its first frame: the row is busy in it all the same
+        MT::PrecisionDelay( CWorkbenchPackDecorator::MinBusyShownInMs + 150 );
+        // frames of the interface without the pulse of the connection, until the picture is that of the row that is busy: how long that takes
+        // depends on how fast the interface is drawn, the row is busy for at least the time of MinBusyShownInMs from the first of them
+        bool busyShot = false;
+        for ( UInt32 i=0; i<500 && !busyShot; ++i )
+        {
+            fixture.shell->Update( 5 );
+            fixture.window->RenderFrame( &pixels );
+            busyShot = 0 != ( FlagsOfRow( *browser, "Critter.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_BUSY ) && 0 != ( FlagsOfRow( *browser, "Fourth.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE ) &&
+                       0 != ( FlagsOfRow( *browser, "Third.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ERROR ) && 0 != ( FlagsOfRow( *browser, "Other.zip" ) & GUI::CIContentItemDecorator::ITEMFLAG_ACCENT ) && browser->IsSpinnerAnimating();
+            if ( !busyShot )
+                MT::PrecisionDelay( 20 );
+        }
+        ASSERT_TRUE( busyShot );
+        ASSERT_TRUE( "opening..." == BadgeTextOfRow( *browser, "Critter.zip" ) && "open" == BadgeTextOfRow( *browser, "Other.zip" ) && "failed" == BadgeTextOfRow( *browser, "Third.zip" ) && BadgeTextOfRow( *browser, "Fourth.zip" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( "ZIP pack" == browser->GetListedItem( (UInt32) IndexOfRow( *browser, "Fourth.zip" ) ).typeName && "ZIP pack" == browser->GetListedItem( (UInt32) IndexOfRow( *browser, "Third.zip" ) ).typeName );
+        // the pictures of the rows are those of a browser that is 450 pixels wide
+        fixture.shell->GetSideSplitter()->SetFirstPaneExtent( 450 );
+        pixels = fixture.Frames( 4 );
+        DumpPicture( pixels, "final_packs" );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return !packs->IsBusy( folder + "/Critter.zip" ); }, 3000 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return BrowserIsIn( *browser, folder + "/Critter.zip" ); }, 3000 ) );
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, folder ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != FlagsOfRow( *browser, "Critter.zip" ) && 0 != FlagsOfRow( *browser, "Third.zip" ) && 0 != FlagsOfRow( *browser, "Fourth.zip" ); }, 1500 ) );
+
+        // the layout lint of the parts, rows with every state
+        ASSERT_TRUE( LintPackParts( fixture, "rows" ) );
+        ASSERT_TRUE( fixture.shell->GetBrowser()->GetListedCount() > 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestRemoteModels( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteModels: the models in a zip of a pack of the remote store carry a badge per state (not converted, Ogre, Ogre cached, outdated with its reason, failed); a double click converts what is not converted or outdated first as a job of the service (the view says so, the outdated version is never shown) and shows the cooked output, fetches the cooked files of what is current, a failure says why with a Retry, and a model outside a pack is a quick look" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CPackHostGuard guard;
+        // the errors and warnings that are logged: the steps that go well log none, a step that fails on purpose logs what it should and is taken away after it
+        CLogProblemWatch watch;
+        WBREMOTETEST::CRemoteWorld world( "wbmodels" );
+        CORE::CString error;
+        ASSERT_TRUE( world.StartServer( error ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+
+        // the pack of the server: a folder with a zip of models, ingested; a model that is in no pack lies beside the packs
+        const CORE::CString scratch = world.directory + "/scratch";
+        const CORE::CString content = world.directory + "/packs/Zoo";
+        ASSERT_TRUE( WriteModelZip( content + "/Species/Critter.zip", scratch, "the fern as it was converted\n" ) && WriteTestFile( content + "/readme.txt", "a pack\n" ) &&
+                     WriteTestFile( content + "/SM_Plain_01.fbx", "a model next to the zip\n" ) );
+        ASSERT_TRUE( WriteTestFile( world.directory + "/store/original/Loose/Loose.gltf", BuildTestGltf() ) );
+        // a folder of the original area that is two levels deep as a pack folder is, and that is no pack of the catalogue
+        ASSERT_TRUE( WriteTestFile( world.directory + "/store/original/disk/notapack/Plain.gltf", BuildTestGltf() ) );
+        ASSERT_TRUE( world.mounter.Mount( "disk/zoo", content ) );
+        ASSETSTORE::CAssetIngestRequest ingest;
+        ingest.sourceId = ASSETSTORE::CPrimaryAssetStoreSettings::DiskSourceId;
+        ingest.contentPath = "disk/zoo";
+        ingest.keep = ASSETSTORE::AssetKeepPolicyToString( ASSETSTORE::ASSETKEEP_BOTH );
+        ingest.locationId = world.serverConfig.primaryStore.defaultLocationId;
+        CORE::CFutureResult ingesting = world.serverService->IngestAsync( CORE::CString::Empty, ingest );
+        ASSERT_TRUE( ingesting.HasAFuture() );
+        for ( UInt32 i=0; i<3000 && !ingesting.IsReady(); ++i )
+            world.Pump( 10 );
+        ASSETSTORE::CAssetIngestResult ingested;
+        ASSERT_TRUE( ASSETSTORE::CIAssetStoreService::TryGetFutureResult( ingesting, ingested ) && !ingested.packId.IsNULLOrEmpty() );
+        ASSETSTORE::CAssetPackRecord pack;
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->GetPack( ingested.packId, pack ) );
+        const CORE::CString packFolder = ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder();
+        const CORE::CString serverOriginal = "avstore/remote_wbmodels/original/" + packFolder;
+        ASSERT_TRUE( !packFolder.IsNULLOrEmpty() && CORE::FileExists( world.directory + "/store/original/" + packFolder + "/Species/Critter.zip" ) );
+
+        CRemoteFixture fixture( "wbmodels_wb" );
+        ASSERT_TRUE( fixture.ready && fixture.sourcesOpened );
+        GUI::CContentBrowserForm* browser = fixture.shell->GetBrowser();
+        CWorkbenchPackDecorator* packs = fixture.shell->GetPackDecorator();
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( GUCEF_NULL != browser && GUCEF_NULL != packs );
+        if ( GUCEF_NULL == browser || GUCEF_NULL == packs )
+            return;
+        browser->SetViewMode( GUI::CContentBrowserForm::VIEWMODE_DETAILS );
+        // what is known of a model is asked again after its lifetime, whatever else happens: the steps of this test take as long as the machine takes, so the lifetime
+        // is longer than the test, and the asking again after it is a step of its own below
+        packs->SetModelStateLifetime( 3600000 );
+
+        // the converter of the service, and the mesh it hands out as the cooked output
+        const CORE::CString meshFile = world.directory + "/quad.mesh";
+        ASSERT_TRUE( WriteQuadMeshFile( shell.GetStage(), meshFile ) );
+        CModelConverterHook hook( meshFile );
+        CHookGuard hookGuard( world, &hook );
+
+        // before this computer has seen the zip: the fern is converted on the server, and then the zip is replaced by one with another fern, so the original is not what was converted
+        ASSERT_TRUE( ConvertOnServer( world, serverOriginal + "/Species/Critter.zip/SM_Fern_01.fbx" ) );
+        ASSERT_TRUE( ConvertOnServer( world, serverOriginal + "/Species/Critter.zip/SM_Pine_01.fbx" ) );
+        ASSERT_TRUE( ConvertOnServer( world, serverOriginal + "/Species/Critter.zip/SM_Rock_01.fbx" ) );
+        const UInt32 serverCalls = hook.GetCallCount();
+        const UInt32 serverConverted = (UInt32) hook.GetConverted().size();
+        ASSERT_TRUE( serverCalls >= 3 && 3 == serverConverted );
+        ASSERT_TRUE( WriteModelZip( world.directory + "/store/original/" + packFolder + "/Species/Critter.zip", scratch, "the fern after somebody edited it in the original, longer than before\n" ) );
+        ASSERT_TRUE( ConnectToRemoteRoot( fixture, world ) );
+
+        const CORE::CString folder = "/" + CAssetMounter::RemoteStoreRoot + "/" + serverOriginal + "/Species";
+        const CORE::CString zipPath = folder + "/Critter.zip";
+        const CORE::CString treePath = zipPath + "/SM_Tree_01.fbx";
+        const CORE::CString rockPath = zipPath + "/SM_Rock_01.fbx";
+        const CORE::CString fernPath = zipPath + "/SM_Fern_01.fbx";
+        const CORE::CString deadPath = zipPath + "/SM_Dead_01.fbx";
+        const CORE::CString pinePath = zipPath + "/SM_Pine_01.fbx";
+        // a folder of the original area that has the depth of a pack folder and is no pack of the catalogue: no badge, whatever the folders around it hold
+        const CORE::CString notAPack = "/" + CAssetMounter::RemoteStoreRoot + "/avstore/remote_wbmodels/original/disk/notapack";
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, notAPack ); }, 1500 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "Plain.gltf" ); }, 1500 ) );
+        fixture.Frames( 60 );
+        ASSERT_TRUE( BadgeTextOfRow( *browser, "Plain.gltf" ).IsNULLOrEmpty() && 0 == FlagsOfRow( *browser, "Plain.gltf" ) && StatusOfRow( *browser, "Plain.gltf" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( 1 == packs->GetPackQueryCount() );
+        const UInt32 queriesBeforeZip = packs->GetPackQueryCount();
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, folder ); }, 600 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != FlagsOfRow( *browser, "Critter.zip" ); }, 1500 ) );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "Critter.zip" ) ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return BrowserIsIn( *browser, zipPath ); }, 3000 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "SM_Tree_01.fbx" ) && Contains( browser->GetListedNames(), "SM_Dead_01.fbx" ); }, 1500 ) );
+
+        // nothing was converted but the fern (of which the original changed since): every other model says so, with the hollow circle; the rows ask for what they show only, and the answer is not worked out again
+        const char* const names[] = { "SM_Tree_01.fbx", "SM_Rock_01.fbx", "SM_Bush_01.fbx", "SM_Fern_01.fbx", "SM_Dead_01.fbx" };
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Not converted" == BadgeTextOfRow( *browser, "SM_Tree_01.fbx" ) && "Not converted" == BadgeTextOfRow( *browser, "SM_Dead_01.fbx" ); }, 3000 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Outdated: original changed" == BadgeTextOfRow( *browser, "SM_Fern_01.fbx" ) && "Ogre" == BadgeTextOfRow( *browser, "SM_Pine_01.fbx" ) && "Ogre" == BadgeTextOfRow( *browser, "SM_Rock_01.fbx" ); }, 3000 ) );
+        for ( UInt32 i=0; i<5; ++i )
+            if ( 3 != i && 1 != i )
+                ASSERT_TRUE( "Not converted" == BadgeTextOfRow( *browser, names[ i ] ) && GUI::CIContentItemDecorator::BadgeCircle == BadgeIconOfRow( *browser, names[ i ] ) && 0 == FlagsOfRow( *browser, names[ i ] ) );
+        ASSERT_TRUE( StatusOfRow( *browser, "SM_Tree_01.fbx" ).HasSubstr( "double-click to convert it on the server" ) >= 0 );
+        // the catalogue was asked once which pack the folder of these models is in, and its answer is kept for all the files of the folder
+        const UInt32 jobsAfterFirstAsk = packs->GetModelJobCount();
+        ASSERT_TRUE( jobsAfterFirstAsk >= 10 && jobsAfterFirstAsk <= 12 );
+        ASSERT_TRUE( queriesBeforeZip + 1 == packs->GetPackQueryCount() );
+        ASSERT_TRUE( "Outdated: original changed" == BadgeTextOfRow( *browser, "SM_Fern_01.fbx" ) );
+        fixture.Frames( 40 );
+        ASSERT_TRUE( jobsAfterFirstAsk == packs->GetModelJobCount() && queriesBeforeZip + 1 == packs->GetPackQueryCount() );
+        // an answer that is older than the lifetime is asked again, for the rows that are shown: with a lifetime that is over at once every row asks again
+        packs->SetModelStateLifetime( 1 );
+        MT::PrecisionDelay( 5 );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return packs->GetModelJobCount() > jobsAfterFirstAsk; }, 3000 ) );
+        packs->SetModelStateLifetime( 3600000 );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Not converted" == BadgeTextOfRow( *browser, "SM_Tree_01.fbx" ) && "Outdated: original changed" == BadgeTextOfRow( *browser, "SM_Fern_01.fbx" ); }, 3000 ) );
+        // the jobs that were asked for are done before the count is taken again
+        ASSERT_TRUE( fixture.WaitFor( [&]() { const UInt32 count = packs->GetModelJobCount(); fixture.Frames( 5 ); return count == packs->GetModelJobCount(); }, 5000 ) );
+        const UInt32 jobsAfterExpiry = packs->GetModelJobCount();
+        fixture.Frames( 40 );
+        ASSERT_TRUE( jobsAfterExpiry == packs->GetModelJobCount() );
+        ASSERT_TRUE( HappyPathIsClean( watch, "the models of the zip are asked for" ) );
+
+        // the double click on a model that is not converted: the view is empty and says what happens, the row is busy, the job of the service is on the jobs page, nothing is shown meanwhile
+        CORE::CString::StringVector selected;
+        selected.push_back( "SM_Tree_01.fbx" );
+        hook.SetDelay( 700 );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "SM_Tree_01.fbx" ) ) );
+        CWorkbenchModelConversion* conversion = shell.GetModelConversion();
+        ASSETSTORE::CIAssetStoreService* service = fixture.Pane().GetService();
+        ASSERT_TRUE( GUCEF_NULL != conversion && GUCEF_NULL != service && conversion->IsBusy( treePath ) && 1 == conversion->GetStartCount() );
+        ASSERT_TRUE( "Converting for Ogre on the server..." == shell.GetViewMessage() && !shell.GetModelView().IsLoaded() );
+        bool busySeen = false, jobSeen = false, activitySeen = false;
+        ASSERT_TRUE( fixture.WaitFor( [&]() {
+            busySeen = busySeen || 0 != ( FlagsOfRow( *browser, "SM_Tree_01.fbx" ) & GUI::CIContentItemDecorator::ITEMFLAG_BUSY );
+            activitySeen = activitySeen || shell.GetActivityService().GetActiveCount() > 0;
+            ASSETSTORE::CAssetJobPage jobs;
+            if ( !jobSeen && ASSETSTORE::ASSETSTORE_STATUS_OK == service->ListJobs( CORE::CString::Empty, 50, jobs ) )
+                for ( size_t j=0; j<jobs.entries.size(); ++j )
+                    jobSeen = jobSeen || ( "reprocess" == jobs.entries[ j ].kind && jobs.entries[ j ].scope.HasSubstr( "SM_Tree_01" ) >= 0 );
+            if ( !conversion->IsBusy( treePath ) || shell.GetModelView().IsLoaded() )
+                return true;
+            return false; }, 1500 ) );
+        ASSERT_TRUE( busySeen && jobSeen && activitySeen );
+        ASSERT_TRUE( serverCalls + 1 == hook.GetCallCount() && serverConverted + 1 == hook.GetConverted().size() && "Species/Critter.zip/SM_Tree_01.fbx" == hook.GetConverted()[ serverConverted ] );
+
+        // then the cooked output is fetched and shown: what is shown is the cooked mesh of the member (a quad of four vertices), labelled as the cooked output
+        CModelView& model = shell.GetModelView();
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return model.IsLoaded() && CAssetMounter::NormalizePath( treePath ) == shell.GetShownPath() && !shell.IsOpening(); }, 4000 ) );
+        ASSERT_TRUE( shell.GetViewMessage().IsNULLOrEmpty() && 4 == model.GetStatistics().vertexCount && model.GetGroupName().HasSubstr( "gucef-ogre3d" ) >= 0 && model.GetMeshName().HasSubstr( "SM_Tree_01.mesh" ) >= 0 );
+        ASSERT_TRUE( CORE::CString( "cooked Ogre v1 output (gucef-ogre3d)" ) == shell.GetShownSourceDescription() && shell.GetShownCookedOutput().IsCurrent() );
+        ASSERT_TRUE( CAssetMounter::NormalizePath( treePath ) == shell.GetShownPath() );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Ogre, cached" == BadgeTextOfRow( *browser, "SM_Tree_01.fbx" ); }, 1500 ) );
+        ASSERT_TRUE( GUI::CIContentItemDecorator::BadgeCheck == BadgeIconOfRow( *browser, "SM_Tree_01.fbx" ) && StatusOfRow( *browser, "SM_Tree_01.fbx" ).HasSubstr( "converted 20" ) >= 0 );
+
+        // a model that is current on the server and not in the cache of this computer: no conversion, its cooked files are fetched, then it is shown
+        const UInt32 callsBeforePine = hook.GetCallCount();
+        ASSERT_TRUE( GUI::CIContentItemDecorator::BadgeCheck == BadgeIconOfRow( *browser, "SM_Pine_01.fbx" ) && StatusOfRow( *browser, "SM_Pine_01.fbx" ).HasSubstr( "current on the server" ) >= 0 );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "SM_Pine_01.fbx" ) ) );
+        CModelView& pineModel = shell.GetModelView();
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return pineModel.IsLoaded() && CAssetMounter::NormalizePath( pinePath ) == shell.GetShownPath() && !shell.IsOpening(); }, 4000 ) );
+        ASSERT_TRUE( callsBeforePine == hook.GetCallCount() && pineModel.GetMeshName().HasSubstr( "SM_Pine_01.mesh" ) >= 0 && shell.GetShownCookedOutput().IsCurrent() && 4 == pineModel.GetStatistics().vertexCount );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Ogre, cached" == BadgeTextOfRow( *browser, "SM_Pine_01.fbx" ); }, 1500 ) );
+
+        ASSERT_TRUE( HappyPathIsClean( watch, "a model converted and shown, a current one fetched and shown" ) );
+
+        // a model whose converter fails: the row is an error with the words of the job, the view says so too, and Retry is offered
+        hook.SetFailWord( "Dead" );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "SM_Dead_01.fbx" ) ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 != ( FlagsOfRow( *browser, "SM_Dead_01.fbx" ) & GUI::CIContentItemDecorator::ITEMFLAG_ERROR ); }, 3000 ) );
+        ASSERT_TRUE( "Failed" == BadgeTextOfRow( *browser, "SM_Dead_01.fbx" ) && StatusOfRow( *browser, "SM_Dead_01.fbx" ).HasSubstr( "failed on purpose" ) >= 0 );
+        ASSERT_TRUE( shell.GetViewMessage().HasSubstr( "failed on purpose" ) >= 0 && !model.IsLoaded() );
+        selected.clear();
+        selected.push_back( "SM_Dead_01.fbx" );
+        ASSERT_TRUE( browser->SelectNames( selected ) && !browser->GetItemActions().empty() && "Retry" == browser->GetItemActions()[ 0 ].text );
+        // what the step that failed on purpose logs: the failure of the conversion, as a warning
+        ASSERT_TRUE( watch.Expect( "failed on purpose" ) >= 1 );
+        ASSERT_TRUE( HappyPathIsClean( watch, "the failed conversion" ) );
+
+        // the fern is outdated: the original changed (the bytes of the member are not what the entry of the converter holds)
+        ASSERT_TRUE( "Outdated: original changed" == BadgeTextOfRow( *browser, "SM_Fern_01.fbx" ) );
+        CWorkbenchPackDecorator::TModelInfo fernInfo;
+        ASSERT_TRUE( packs->GetModelInfo( fernPath, fernInfo ) && CWorkbenchPackDecorator::MODELSTATE_OUTDATED == fernInfo.state && CCookedOutputResolver::STALEREASON_ORIGINAL_CHANGED == fernInfo.reason );
+        ASSERT_TRUE( StatusOfRow( *browser, "SM_Fern_01.fbx" ).HasSubstr( "double-click to convert it again before it is shown" ) >= 0 && GUI::CIContentItemDecorator::BadgeCircle == BadgeIconOfRow( *browser, "SM_Fern_01.fbx" ) );
+        ASSERT_TRUE( 0 != ( FlagsOfRow( *browser, "SM_Fern_01.fbx" ) & GUI::CIContentItemDecorator::ITEMFLAG_ACCENT ) );
+        ASSERT_TRUE( "Ogre, cached" == BadgeTextOfRow( *browser, "SM_Tree_01.fbx" ) && "Ogre" == BadgeTextOfRow( *browser, "SM_Rock_01.fbx" ) && "Ogre, cached" == BadgeTextOfRow( *browser, "SM_Pine_01.fbx" ) && "Not converted" == BadgeTextOfRow( *browser, "SM_Bush_01.fbx" ) && "Failed" == BadgeTextOfRow( *browser, "SM_Dead_01.fbx" ) );
+
+        // the picture of the rows in each state, and the lint of the rows in both views
+        // the pictures of the rows are those of a browser that is 450 pixels wide
+        shell.GetSideSplitter()->SetFirstPaneExtent( 450 );
+        IMAGE::TPixelMapPtr pixels = fixture.Frames( 6 );
+        DumpPicture( pixels, "final_models" );
+        ASSERT_TRUE( LintPackParts( fixture, "models" ) );
+
+        // the double click on the outdated model: it is converted again first, the outdated version is never shown (the cooked mesh of the tree, which is shown now, is gone with
+        // the views), the view says so; then the new output is fetched and shown
+        hook.SetDelay( 500 );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "SM_Fern_01.fbx" ) ) && conversion->IsBusy( fernPath ) );
+        bool neverShown = true;
+        bool messageSeen = false;
+        UInt32 converting = 0;
+        ASSERT_TRUE( fixture.WaitFor( [&]() {
+            if ( conversion->IsBusy( fernPath ) )
+            {
+                ++converting;
+                neverShown = neverShown && !model.IsLoaded();
+                messageSeen = messageSeen || "Converting for Ogre on the server..." == shell.GetViewMessage();
+            }
+            return converting > 0 && !conversion->IsBusy( fernPath ); }, 2000 ) );
+        ASSERT_TRUE( neverShown && messageSeen && converting >= 3 );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return model.IsLoaded() && !shell.IsOpening(); }, 4000 ) );
+        ASSERT_TRUE( CAssetMounter::NormalizePath( fernPath ) == shell.GetShownPath() && model.GetMeshName().HasSubstr( "SM_Fern_01.mesh" ) >= 0 && shell.GetShownCookedOutput().IsCurrent() );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Ogre, cached" == BadgeTextOfRow( *browser, "SM_Fern_01.fbx" ); }, 1500 ) );
+        ASSERT_TRUE( serverCalls + 3 == hook.GetCallCount() );      // the tree, the failed dead one, and the fern again
+
+        // the converter works again: Retry converts the failed model and fetches its files
+        hook.SetFailWord( CORE::CString::Empty );
+        selected.clear();
+        selected.push_back( "SM_Dead_01.fbx" );
+        ASSERT_TRUE( browser->SelectNames( selected ) && browser->ChooseItemAction( CWorkbenchShell::ActionModelRetry ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return !conversion->IsBusy( deadPath ) && serverCalls + 4 == hook.GetCallCount(); }, 3000 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Ogre, cached" == BadgeTextOfRow( *browser, "SM_Dead_01.fbx" ) && 0 == FlagsOfRow( *browser, "SM_Dead_01.fbx" ); }, 3000 ) );
+        // and it is shown: Ogre finds the cooked file that was written after the folders of the pack were listed for the models that were shown before it
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return model.IsLoaded() && !shell.IsOpening() && CAssetMounter::NormalizePath( deadPath ) == shell.GetShownPath(); }, 4000 ) );
+        ASSERT_TRUE( model.GetMeshName().HasSubstr( "SM_Dead_01.mesh" ) >= 0 && 4 == model.GetStatistics().vertexCount && shell.GetViewMessage().IsNULLOrEmpty() );
+
+        // a model converted and shown, then another of the same folder: the cooked files of the second are new to the folders that Ogre listed for the first
+        const char* const sequence[] = { "SM_Oak_01.fbx", "SM_Elm_01.fbx" };
+        hook.SetDelay( 100 );
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            const CORE::CString name = sequence[ i ];
+            const CORE::CString path = zipPath + "/" + name;
+            ASSERT_TRUE( "Not converted" == BadgeTextOfRow( *browser, name ) );
+            ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, name ) ) );
+            ASSERT_TRUE( fixture.WaitFor( [&]() { return model.IsLoaded() && !shell.IsOpening() && CAssetMounter::NormalizePath( path ) == shell.GetShownPath() && !conversion->IsBusy( path ); }, 8000 ) );
+            ASSERT_TRUE( model.GetMeshName().HasSubstr( name.SubstrToChar( '.', true ) + ".mesh" ) >= 0 && 4 == model.GetStatistics().vertexCount && shell.GetViewMessage().IsNULLOrEmpty() );
+            ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Ogre, cached" == BadgeTextOfRow( *browser, name ); }, 1500 ) );
+        }
+
+        // two models double clicked one right after the other: both conversions start at once, the service lets the second wait for the pack of the first (its jobs page says so),
+        // and the model of the second double click is the one that is shown when they are done; the first is converted and shows at its own double click
+        hook.SetDelay( 700 );
+        const CORE::CString ashPath = zipPath + "/SM_Ash_01.fbx";
+        const CORE::CString yewPath = zipPath + "/SM_Yew_01.fbx";
+        const UInt32 startsBefore = conversion->GetStartCount();
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "SM_Ash_01.fbx" ) ) );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "SM_Yew_01.fbx" ) ) );
+        ASSERT_TRUE( conversion->IsBusy( ashPath ) && conversion->IsBusy( yewPath ) && startsBefore + 2 == conversion->GetStartCount() );
+        bool waitingSeen = false;
+        ASSERT_TRUE( fixture.WaitFor( [&]() {
+            ASSETSTORE::CAssetJobPage jobs;
+            if ( !waitingSeen && ASSETSTORE::ASSETSTORE_STATUS_OK == service->ListJobs( CORE::CString::Empty, 50, jobs ) )
+                for ( size_t j=0; j<jobs.entries.size(); ++j )
+                    waitingSeen = waitingSeen || "waiting for pack" == jobs.entries[ j ].stateText;
+            return waitingSeen; }, 3000 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return !conversion->IsBusy( ashPath ) && !conversion->IsBusy( yewPath ) && model.IsLoaded() && !shell.IsOpening(); }, 10000 ) );
+        ASSERT_TRUE( CAssetMounter::NormalizePath( yewPath ) == shell.GetShownPath() && model.GetMeshName().HasSubstr( "SM_Yew_01.mesh" ) >= 0 );
+        // the resource group of the cooked files is dropped while the model of it is shown (the next model of the folder is fetched): the views read nothing of what Ogre unloaded with it
+        ASSERT_TRUE( fixture.mounter.InvalidateResourceGroup( shell.GetShownCookedOutput().mainFile ) );
+        fixture.Frames( 10 );
+        ASSERT_TRUE( CWorkbenchModelConversion::PHASE_DONE == conversion->GetOutcome( ashPath ).phase && CWorkbenchModelConversion::PHASE_DONE == conversion->GetOutcome( yewPath ).phase );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Ogre" == BadgeTextOfRow( *browser, "SM_Ash_01.fbx" ); }, 3000 ) );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "SM_Ash_01.fbx" ) ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return model.IsLoaded() && !shell.IsOpening() && CAssetMounter::NormalizePath( ashPath ) == shell.GetShownPath(); }, 6000 ) );
+        ASSERT_TRUE( model.GetMeshName().HasSubstr( "SM_Ash_01.mesh" ) >= 0 && 4 == model.GetStatistics().vertexCount );
+        ASSERT_TRUE( HappyPathIsClean( watch, "the retry, a model after another and two at once" ) );
+
+
+        // a model that is in no pack: no badge (in the remote store as well as here)
+        const CORE::CString loose = "/" + CAssetMounter::RemoteStoreRoot + "/avstore/remote_wbmodels/original/Loose";
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, loose ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "Loose.gltf" ); }, 1500 ) );
+        fixture.Frames( 60 );
+        ASSERT_TRUE( BadgeTextOfRow( *browser, "Loose.gltf" ).IsNULLOrEmpty() && 0 == FlagsOfRow( *browser, "Loose.gltf" ) && StatusOfRow( *browser, "Loose.gltf" ).IsNULLOrEmpty() );
+        // the same model in a folder of this computer (no pack of a store): a quick look that says it is not converted, and no conversion is started
+        ASSERT_TRUE( WriteTestFile( world.directory + "/loose/Loose.gltf", BuildTestGltf() ) && fixture.mounter.Mount( "loosemodels", world.directory + "/loose" ) );
+        const UInt32 starts = conversion->GetStartCount();
+        ASSERT_TRUE( browser->NavigateTo( CWorkbenchShell::VfsRootName, "/loosemodels" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "Loose.gltf" ); }, 1500 ) );
+        fixture.Frames( 30 );
+        ASSERT_TRUE( BadgeTextOfRow( *browser, "Loose.gltf" ).IsNULLOrEmpty() && 0 == FlagsOfRow( *browser, "Loose.gltf" ) );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "Loose.gltf" ) ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return model.IsLoaded() && !shell.IsOpening() && shell.GetShownPath().HasSubstr( "Loose.gltf" ) >= 0; }, 4000 ) );
+        ASSERT_TRUE( starts == conversion->GetStartCount() && shell.GetShownSourceDescription().HasSubstr( "Quick look (not converted)" ) >= 0 && shell.GetViewMessage().IsNULLOrEmpty() );
+        // the model of the test names a picture that is not in the folder: the quick look says so, and Ogre says that it cannot find it while the material is made
+        ASSERT_TRUE( watch.Expect( "checker.png" ) >= 1 );
+        ASSERT_TRUE( HappyPathIsClean( watch, "a model that is in no pack" ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** Every file below a VFS folder with its size, its modification time and the digest of its content */
+void
+CollectFileFacts( const CORE::CString& folder, const CORE::CString& relative, GUCEF::map< CORE::CString, CORE::CString >& facts )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    VFS::CVFS::TStringVector files;
+    vfs.GetFileList( files, folder, false, false, CORE::CString::Empty );
+    for ( size_t f=0; f<files.size(); ++f )
+    {
+        const CORE::CString name = CORE::ExtractFilename( files[ f ] );
+        const CORE::CString path = folder + "/" + name;
+        facts[ relative + name ] = CORE::UInt64ToString( vfs.GetFileSize( path ) ) + ":" +
+            CORE::UInt64ToString( vfs.GetFileModificationTime( path ).ToUnixEpochBasedTicksInMillisecs() ) + ":" + ASSETCONVERTER::CContentHash::HashFile( path );
+    }
+    VFS::CVFS::TStringVector folders;
+    vfs.GetDirList( folders, folder, false, false, CORE::CString::Empty );
+    for ( size_t d=0; d<folders.size(); ++d )
+    {
+        CORE::CString name = folders[ d ].ReplaceChar( '\\', '/' );
+        while ( !name.IsNULLOrEmpty() && '/' == name.C_String()[ name.ByteSize() - 2 ] )
+            name = name.CutChars( 1, false );
+        name = CORE::ExtractFilename( name );
+        facts[ relative + name + "/" ] = "folder";
+        CollectFileFacts( folder + "/" + name, relative + name + "/", facts );
+    }
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestRemoteStorageScan( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteStorageScan: content placed by hand on the storage of the server, with nothing of the vendor in the other areas, is registered as a pack by \"remote scan-storage\" without anything below original changing; the models inside its zip then carry their badge in the folder that was shown already, and a double click converts one and shows it" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CPackHostGuard guard;
+        CLogProblemWatch watch;
+        WBREMOTETEST::CRemoteWorld world( "wbscan" );
+
+        // the shape of a store that was filled by hand: the original area holds <vendor>/<package>/ with plain folders and zips, no other area exists
+        const CORE::CString scratch = world.directory + "/scratch";
+        const CORE::CString storeDisk = world.directory + "/store";
+        const CORE::CString packDisk = storeDisk + "/original/VanvelzenSoftware/OwnContent";
+        ASSERT_TRUE( WriteTestFile( packDisk + "/Resources/readme.txt", "made by the owner\n" ) && WriteTestPng( packDisk + "/Resources/panel.png", 8, 8 ) &&
+                     WriteTestFile( packDisk + "/Spaceships/SM_Hull_01.fbx", "a hull\n" ) &&
+                     WriteModelZip( packDisk + "/Species/First.zip", scratch, "the fern of the first zip\n" ) &&
+                     WriteModelZip( packDisk + "/Species/Second.zip", scratch, "the fern of the second zip\n" ) );
+        ASSERT_TRUE( !CORE::DirExists( storeDisk + "/intermediate" ) && !CORE::DirExists( storeDisk + "/gucef-ogre3d" ) );
+
+        // scans are asked for by this test only
+        world.serverConfig.scan.atStart = false;
+        world.serverConfig.scan.schedule = CORE::CString::Empty;
+        world.serverConfig.scan.settleSeconds = 0;
+        CORE::CString error;
+        ASSERT_TRUE( world.StartServer( error ) );
+        const CORE::CString serverOriginal = "avstore/remote_wbscan/original";
+        const CORE::CString serverZip = serverOriginal + "/VanvelzenSoftware/OwnContent/Species/First.zip";
+        GUCEF::map< CORE::CString, CORE::CString > before;
+        CollectFileFacts( serverOriginal, CORE::CString::Empty, before );
+        ASSERT_TRUE( before.size() >= 9 );
+        ASSETSTORE::CAssetPackRecord pack;
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_NOT_FOUND == world.serverService->FindPackOfPath( serverZip + "/SM_Tree_01.fbx", pack ) );
+
+        CRemoteFixture fixture( "wbscan_wb" );
+        ASSERT_TRUE( fixture.ready && fixture.sourcesOpened );
+        GUI::CContentBrowserForm* browser = fixture.shell->GetBrowser();
+        CWorkbenchPackDecorator* packs = fixture.shell->GetPackDecorator();
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( GUCEF_NULL != browser && GUCEF_NULL != packs );
+        if ( GUCEF_NULL == browser || GUCEF_NULL == packs )
+            return;
+        browser->SetViewMode( GUI::CContentBrowserForm::VIEWMODE_DETAILS );
+        // longer than the test: a badge that appears does so because the answers were thrown away, not because they got old
+        packs->SetModelStateLifetime( 3600000 );
+        const CORE::CString meshFile = world.directory + "/quad.mesh";
+        ASSERT_TRUE( WriteQuadMeshFile( shell.GetStage(), meshFile ) );
+        CModelConverterHook hook( meshFile );
+        CHookGuard hookGuard( world, &hook );
+        ASSERT_TRUE( ConnectToRemoteRoot( fixture, world ) );
+
+        const CORE::CString folder = "/" + CAssetMounter::RemoteStoreRoot + "/" + serverOriginal + "/VanvelzenSoftware/OwnContent/Species";
+        const CORE::CString zipPath = folder + "/First.zip";
+        const CORE::CString treePath = zipPath + "/SM_Tree_01.fbx";
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return browser->NavigateTo( CWorkbenchShell::RemoteVfsRootName, folder ); }, 1500 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return 0 != FlagsOfRow( *browser, "First.zip" ); }, 1500 ) );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "First.zip" ) ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return BrowserIsIn( *browser, zipPath ); }, 3000 ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return Contains( browser->GetListedNames(), "SM_Tree_01.fbx" ); }, 1500 ) );
+        // what is no pack of the catalogue carries no badge, and that is the answer the workbench keeps
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return packs->GetPackQueryCount() >= 1; }, 1500 ) );
+        fixture.Frames( 60 );
+        browser->Refresh();
+        ASSERT_TRUE( BadgeTextOfRow( *browser, "SM_Tree_01.fbx" ).IsNULLOrEmpty() );
+
+        CWorkbenchConsoleCommands* commands = fixture.layer->GetCommands();
+        ASSERT_TRUE( GUCEF_NULL != commands && commands->Run( "remote scan-storage" ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return ConsoleText( *fixture.layer ).HasSubstr( "The storage scan is job " ) >= 0; }, 3000 ) );
+        ASSETSTORE::CIAssetStoreService* service = fixture.Pane().GetService();
+        ASSERT_TRUE( GUCEF_NULL != service );
+        ASSETSTORE::CAssetJobEntry scanJob;
+        ASSERT_TRUE( fixture.WaitFor( [&]() {
+            ASSETSTORE::CAssetJobPage jobs;
+            if ( ASSETSTORE::ASSETSTORE_STATUS_OK != world.serverService->ListJobs( CORE::CString::Empty, 50, jobs ) )
+                return false;
+            for ( size_t j=0; j<jobs.entries.size(); ++j )
+                if ( "scan" == jobs.entries[ j ].subKind && jobs.entries[ j ].IsEnded() )
+                {
+                    scanJob = jobs.entries[ j ];
+                    return true;
+                }
+            return false; }, 3000 ) );
+        ASSERT_TRUE( ASSETSTORE::ASSETJOB_STATE_DONE == scanJob.state );
+
+        // registered in place: nothing below original differs, nothing was converted by the scan
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->FindPackOfPath( serverZip + "/SM_Tree_01.fbx", pack ) );
+        ASSERT_TRUE( CORE::CString( "VanvelzenSoftware/OwnContent" ) == ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder() );
+        ASSERT_TRUE( CORE::CString( "owned" ) == pack.licence.licenceClass );
+        GUCEF::map< CORE::CString, CORE::CString > after;
+        CollectFileFacts( serverOriginal, CORE::CString::Empty, after );
+        ASSERT_TRUE( before == after );
+        ASSERT_TRUE( 0 == hook.GetCallCount() );
+
+        // the badges appear in the zip that is shown, without the folder being left
+        ASSERT_TRUE( BrowserIsIn( *browser, zipPath ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Not converted" == BadgeTextOfRow( *browser, "SM_Tree_01.fbx" ) && "Not converted" == BadgeTextOfRow( *browser, "SM_Rock_01.fbx" ); }, 3000 ) );
+
+        // a double click on a model inside the zip converts it on the server and shows the cooked output
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) IndexOfRow( *browser, "SM_Tree_01.fbx" ) ) );
+        CModelView& model = shell.GetModelView();
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return model.IsLoaded() && CAssetMounter::NormalizePath( treePath ) == shell.GetShownPath() && !shell.IsOpening(); }, 4000 ) );
+        ASSERT_TRUE( 1 == hook.GetCallCount() && 1 == hook.GetConverted().size() && "Species/First.zip/SM_Tree_01.fbx" == hook.GetConverted()[ 0 ] );
+        ASSERT_TRUE( 4 == model.GetStatistics().vertexCount && model.GetGroupName().HasSubstr( "gucef-ogre3d" ) >= 0 && model.GetMeshName().HasSubstr( "SM_Tree_01.mesh" ) >= 0 );
+        ASSERT_TRUE( shell.GetShownCookedOutput().IsCurrent() && shell.GetViewMessage().IsNULLOrEmpty() );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { browser->Refresh(); return "Ogre, cached" == BadgeTextOfRow( *browser, "SM_Tree_01.fbx" ); }, 1500 ) );
+        ASSERT_TRUE( CORE::DirExists( storeDisk + "/intermediate/VanvelzenSoftware/OwnContent" ) && CORE::DirExists( storeDisk + "/gucef-ogre3d/VanvelzenSoftware/OwnContent" ) );
+        after.clear();
+        CollectFileFacts( serverOriginal, CORE::CString::Empty, after );
+        ASSERT_TRUE( before == after );
+        ASSERT_TRUE( HappyPathIsClean( watch, "a store filled by hand is scanned and a model of it converted" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformAssetWorkbenchRemoteOpenTests( void )
 {GUCEF_TRACE;
@@ -2229,6 +3445,22 @@ PerformAssetWorkbenchRemoteStoreTests( void )
     TestRemoteFilesNeverWait();
     TestRemoteFilesMigration();
     TestRemoteFilesKeepRefused();
+    TestRemotePackOpen();
+    TestRemotePackFailures();
+    TestRemoteModels();
+    TestRemoteStorageScan();
+}
+
+void
+PerformAssetWorkbenchRemotePackTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbenchLib.RemoteStore" );
+
+    TestRemotePackOpen();
+    TestRemotePackFailures();
+    TestRemoteModels();
+    TestRemoteStorageScan();
 }
 
 void

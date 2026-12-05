@@ -86,6 +86,8 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchJobSummary.h
     include/AssetWorkbenchLib_CWorkbenchJobsForm.h
     include/AssetWorkbenchLib_CWorkbenchMaterials.h
+    include/AssetWorkbenchLib_CWorkbenchModelConversion.h
+    include/AssetWorkbenchLib_CWorkbenchPackDecorator.h
     include/AssetWorkbenchLib_CWorkbenchPreferences.h
     include/AssetWorkbenchLib_CWorkbenchRedoActions.h
     include/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h
@@ -176,6 +178,8 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchJobSummary.cpp
     src/AssetWorkbenchLib_CWorkbenchJobsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchMaterials.cpp
+    src/AssetWorkbenchLib_CWorkbenchModelConversion.cpp
+    src/AssetWorkbenchLib_CWorkbenchPackDecorator.cpp
     src/AssetWorkbenchLib_CWorkbenchPreferences.cpp
     src/AssetWorkbenchLib_CWorkbenchRedoActions.cpp
     src/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp
@@ -267,6 +271,8 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchJobSummary.h
     include/AssetWorkbenchLib_CWorkbenchJobsForm.h
     include/AssetWorkbenchLib_CWorkbenchMaterials.h
+    include/AssetWorkbenchLib_CWorkbenchModelConversion.h
+    include/AssetWorkbenchLib_CWorkbenchPackDecorator.h
     include/AssetWorkbenchLib_CWorkbenchPreferences.h
     include/AssetWorkbenchLib_CWorkbenchRedoActions.h
     include/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h
@@ -357,6 +363,8 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchJobSummary.cpp
     src/AssetWorkbenchLib_CWorkbenchJobsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchMaterials.cpp
+    src/AssetWorkbenchLib_CWorkbenchModelConversion.cpp
+    src/AssetWorkbenchLib_CWorkbenchPackDecorator.cpp
     src/AssetWorkbenchLib_CWorkbenchPreferences.cpp
     src/AssetWorkbenchLib_CWorkbenchRedoActions.cpp
     src/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp
@@ -448,6 +456,8 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchJobSummary.h
     include/AssetWorkbenchLib_CWorkbenchJobsForm.h
     include/AssetWorkbenchLib_CWorkbenchMaterials.h
+    include/AssetWorkbenchLib_CWorkbenchModelConversion.h
+    include/AssetWorkbenchLib_CWorkbenchPackDecorator.h
     include/AssetWorkbenchLib_CWorkbenchPreferences.h
     include/AssetWorkbenchLib_CWorkbenchRedoActions.h
     include/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h
@@ -538,6 +548,8 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchJobSummary.cpp
     src/AssetWorkbenchLib_CWorkbenchJobsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchMaterials.cpp
+    src/AssetWorkbenchLib_CWorkbenchModelConversion.cpp
+    src/AssetWorkbenchLib_CWorkbenchPackDecorator.cpp
     src/AssetWorkbenchLib_CWorkbenchPreferences.cpp
     src/AssetWorkbenchLib_CWorkbenchRedoActions.cpp
     src/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp
@@ -629,6 +641,8 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchJobSummary.h
     include/AssetWorkbenchLib_CWorkbenchJobsForm.h
     include/AssetWorkbenchLib_CWorkbenchMaterials.h
+    include/AssetWorkbenchLib_CWorkbenchModelConversion.h
+    include/AssetWorkbenchLib_CWorkbenchPackDecorator.h
     include/AssetWorkbenchLib_CWorkbenchPreferences.h
     include/AssetWorkbenchLib_CWorkbenchRedoActions.h
     include/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h
@@ -719,6 +733,8 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchJobSummary.cpp
     src/AssetWorkbenchLib_CWorkbenchJobsForm.cpp
     src/AssetWorkbenchLib_CWorkbenchMaterials.cpp
+    src/AssetWorkbenchLib_CWorkbenchModelConversion.cpp
+    src/AssetWorkbenchLib_CWorkbenchPackDecorator.cpp
     src/AssetWorkbenchLib_CWorkbenchPreferences.cpp
     src/AssetWorkbenchLib_CWorkbenchRedoActions.cpp
     src/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp

@@ -147,6 +147,47 @@ IndexOf( const CORE::CString::StringVector& names, const CORE::CString& name )
     return -1;
 }
 
+/** Counts the archives the VFS mounts, from whatever thread, while it lives */
+class CMountCounter : public CORE::CObserver
+{
+    public:
+
+    CMountCounter( void )
+        : CORE::CObserver()
+        , m_mounts( 0 )
+        , m_mountsOnMaker( 0 )
+        , m_maker( MT::GetCurrentThreadID() )
+    {
+        TEventCallback callback( this, &CMountCounter::OnMounted );
+        SubscribeTo( &VFS::CVfsGlobal::Instance()->GetVfs(), VFS::CVFS::ArchiveMountedEvent, callback );
+    }
+
+    virtual ~CMountCounter() GUCEF_VIRTUAL_OVERRIDE
+    {
+        SignalUpcomingObserverDestruction();
+    }
+
+    UInt32 GetCount( void ) const { return m_mounts.Load(); }
+
+    /** The mounts that were made on the thread that made the counter: the one of the interface */
+    UInt32 GetCountOnMakingThread( void ) const { return m_mountsOnMaker.Load(); }
+
+    private:
+
+    typedef CORE::CTEventHandlerFunctor< CMountCounter > TEventCallback;
+
+    void OnMounted( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+    {
+        m_mounts.FetchAdd( 1 );
+        if ( m_maker == MT::GetCurrentThreadID() )
+            m_mountsOnMaker.FetchAdd( 1 );
+    }
+
+    MT::CTAtomic< UInt32 > m_mounts;
+    MT::CTAtomic< UInt32 > m_mountsOnMaker;
+    TThreadId m_maker;
+};
+
 /** The workbench in a window of the tests with nothing mounted (unless asked), as it is at the start */
 class COpenFixture
 {
@@ -500,7 +541,7 @@ static void
 TestOpenLocations( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Open: a package or archive that is a file of the VFS is mounted as a pack and presented by the command line, the interface and the VFS dialog, and is not looked at as an asset" )
+    GUCEF_TESTFW_TESTCASE( "Open: a package or archive that is a file of the VFS is opened as a folder in place (no mount of its own), by the command line, the interface and the VFS dialog and by a double click on its row, and is not looked at as an asset" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -512,24 +553,167 @@ TestOpenLocations( void )
         const CORE::CString dir = fixture.dir;
         ASSERT_TRUE( WriteTestZip( dir + "/files/Shops.zip", dir + "/Town Pack" ) && WriteTestUnityPackage( dir + "/files/Props.unitypackage" ) );
         ASSERT_TRUE( CWorkbenchShell::IsPackageFile( "files/Shops.zip" ) && CWorkbenchShell::IsPackageFile( "/files/Props.unitypackage" ) && !CWorkbenchShell::IsPackageFile( "files/model.gltf" ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
 
-        // the folder with the files is mounted; the package in it is a file of the VFS (the way --open names it), and is mounted below its own name
+        // the folder with the files is mounted; the package in it is a file of the VFS (the way --open names it): the VFS opens it as the folder next to it
         const CORE::CString filesMount = CAssetMounter().MakeMountPointName( dir + "/files" );
         const CORE::CString propsMount = filesMount + "/Props.unitypackage";
+        const CORE::CString shopsMount = filesMount + "/Shops.zip";
         ASSERT_TRUE( shell.OpenLocation( dir + "/files" ) );
         ASSERT_TRUE( 1 == fixture.mounter.GetMountCount() && filesMount == fixture.mounter.GetMount( 0 ).mountPoint );
         ASSERT_TRUE( shell.OpenAsset( "/" + propsMount ) );
-        ASSERT_TRUE( 2 == fixture.mounter.GetMountCount() && propsMount == fixture.mounter.GetMount( 1 ).mountPoint );
-        ASSERT_TRUE( "Local VFS" == browser->GetCurrentRootName() && "/" + propsMount == browser->GetCurrentDirectory() && Has( browser->GetListedNames(), "Assets/" ) );
+        for ( UInt32 i=0; i<400 && !( CAssetMounter::NormalizePath( browser->GetCurrentDirectory() ) == propsMount ); ++i )
+            fixture.Frames( 1 );
+        ASSERT_TRUE( 1 == fixture.mounter.GetMountCount() );
+        ASSERT_TRUE( "Local VFS" == browser->GetCurrentRootName() && CAssetMounter::NormalizePath( browser->GetCurrentDirectory() ) == propsMount && Has( browser->GetListedNames(), "Assets/" ) );
+        CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_UNKNOWN;
+        ASSERT_TRUE( vfs.GetSubArchiveState( propsMount, state ).IsSuccess() && CORE::SUBARCHIVESTATE_OPEN == state );
         ASSERT_FALSE( shell.IsEmptyStateShown() );
 
-        // the call of the interface (selection and double click) and the choice in the VFS dialog: the same mount is found again, nothing is mounted twice
+        // the call of the interface (selection and double click) and the choice in the VFS dialog: the open pack is entered again, nothing is mounted
         ASSERT_TRUE( browser->NavigateTo( "Local files", "/" ) );
         ASSERT_TRUE( shell.OpenAssetInteractive( propsMount ) );
-        ASSERT_TRUE( 2 == fixture.mounter.GetMountCount() && "/" + propsMount == browser->GetCurrentDirectory() );
+        ASSERT_TRUE( 1 == fixture.mounter.GetMountCount() && CAssetMounter::NormalizePath( browser->GetCurrentDirectory() ) == propsMount );
         ASSERT_TRUE( browser->NavigateTo( "Local files", "/" ) );
         ASSERT_TRUE( shell.OpenVfsSelection( propsMount ) );
-        ASSERT_TRUE( 2 == fixture.mounter.GetMountCount() && "/" + propsMount == browser->GetCurrentDirectory() );
+        ASSERT_TRUE( 1 == fixture.mounter.GetMountCount() && CAssetMounter::NormalizePath( browser->GetCurrentDirectory() ) == propsMount );
+
+        // the double click on the row of a zip of the folder: it says that it is a pack, opens in place and is entered
+        ASSERT_TRUE( browser->NavigateTo( "Local VFS", "/" + filesMount ) );
+        Int32 index = -1;
+        for ( UInt32 i=0; i<400 && index < 0; ++i )
+        {
+            fixture.Frames( 1 );
+            for ( UInt32 r=0; r<browser->GetListedCount(); ++r )
+                if ( "Shops.zip" == browser->GetListedItem( r ).name && 0 != ( browser->GetListedItem( r ).flags & GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE ) )
+                    index = (Int32) r;
+        }
+        ASSERT_TRUE( index >= 0 && "ZIP pack" == browser->GetListedItem( (UInt32) index ).typeName && browser->GetListedItem( (UInt32) index ).badgeText.IsNULLOrEmpty() && "Pack: double-click to open and browse" == browser->GetListedItem( (UInt32) index ).statusText );
+        ASSERT_FALSE( Has( browser->GetListedNames(), "Shops.zip/" ) );
+        ASSERT_TRUE( browser->ActivateItem( (UInt32) index ) );
+        for ( UInt32 i=0; i<400 && !( CAssetMounter::NormalizePath( browser->GetCurrentDirectory() ) == shopsMount ); ++i )
+            fixture.Frames( 1 );
+        ASSERT_TRUE( 1 == fixture.mounter.GetMountCount() && CAssetMounter::NormalizePath( browser->GetCurrentDirectory() ) == shopsMount );
+        ASSERT_TRUE( Has( browser->GetListedNames(), "Models/" ) && Has( browser->GetListedNames(), "readme.txt" ) );
+        ASSERT_TRUE( vfs.GetSubArchiveState( shopsMount, state ).IsSuccess() && CORE::SUBARCHIVESTATE_OPEN == state );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Open: browsing a folder with 40 packs opens none of them: the location of a store as a whole and the folder in it, in both views, a pack row selected, a picture asked for what exists below one" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        COpenFixture fixture( "open_browse40", false );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        GUI::CContentBrowserForm* browser = shell.GetBrowser();
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        const CORE::CString dir = fixture.dir + "/location";
+        ASSERT_TRUE( WriteTestZip( fixture.dir + "/model.zip", fixture.dir + "/Town Pack" ) );
+        CORE::CDynamicBuffer zip;
+        ASSERT_TRUE( zip.LoadContentFromFile( fixture.dir + "/model.zip" ) );
+        CORE::CreateDirs( dir + "/original/site/many" );
+        bool written = true;
+        for ( UInt32 z=0; z<40; ++z )
+            written = zip.WriteContentToFile( dir + "/original/site/many/pack" + CORE::UInt32ToString( z ) + ".zip", 0, true ) && written;
+        ASSERT_TRUE( written );
+        const CORE::CString location = CAssetMounter::LocalStoreRoot + "/avbrowse40";
+        ASSERT_TRUE( vfs.MountArchive( "avbrowse40", dir, VFS::CVFS::FileSystemArchiveTypeName, location, false, false, dir ) );
+        ASSERT_TRUE( fixture.mounter.AdoptStoreLocation( location ) );
+        vfs.GetSubArchiveHost().UnmountAll();
+        {
+            CMountCounter mounts;
+            const CORE::CString folders[] = { location, location + "/original/site/many" };
+            for ( UInt32 f=0; f<2; ++f )
+            {
+                ASSERT_TRUE( browser->NavigateTo( "Local VFS", "/" + folders[ f ] ) );
+                for ( UInt32 mode=0; mode<2; ++mode )
+                {
+                    browser->SetViewMode( 0 == mode ? GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS : GUI::CContentBrowserForm::VIEWMODE_DETAILS );
+                    for ( UInt32 i=0; i<60; ++i )
+                    {
+                        fixture.Frames( 1 );
+                        MT::PrecisionDelay( 2 );
+                    }
+                }
+            }
+            ASSERT_TRUE( 40 == browser->GetListedCount() );
+            ASSERT_TRUE( browser->SelectNames( CORE::CString::StringVector( 1, "pack7.zip" ) ) );
+            ASSERT_TRUE( 0 != ( browser->GetListedItem( 0 ).flags & GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE ) );
+            for ( UInt32 i=0; i<400 && ( shell.IsOpening() || shell.IsIndexing() || shell.IsReadingFolderSummary() ); ++i )
+            {
+                fixture.Frames( 1 );
+                MT::PrecisionDelay( 2 );
+            }
+            ASSERT_TRUE( 0 == mounts.GetCount() );
+            // a resource of the resource view asks for the picture there is: a member of a pack that is not open
+            ASSERT_TRUE( GUCEF_NULL != shell.GetThumbnailProvider() );
+            if ( GUCEF_NULL != shell.GetThumbnailProvider() )
+                shell.GetThumbnailProvider()->RequestExistingThumbnail( "/" + location + "/original/site/many/pack3.zip/Models/model.gltf", 64 );
+            for ( UInt32 i=0; i<200 && ( shell.IsOpening() || shell.IsIndexing() || shell.IsReadingFolderSummary() || ( GUCEF_NULL != shell.GetThumbnailProvider() && shell.GetThumbnailProvider()->GetQueuedCount() > 0 ) ); ++i )
+            {
+                fixture.Frames( 1 );
+                MT::PrecisionDelay( 2 );
+            }
+            fixture.Frames( 10 );
+            ASSERT_TRUE( 0 == vfs.GetSubArchiveHost().GetOpenCount() );
+            ASSERT_TRUE( 0 == mounts.GetCount() );
+        }
+        fixture.mounter.Forget( location );
+        vfs.GetSubArchiveHost().UnmountAll();
+        vfs.UnmountArchiveByName( "avbrowse40" );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Open: the summary of a folder with zips and the presentation of a pack that holds one list what is inside the zips on a thread of a pool, nothing is opened on the thread of the interface" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        COpenFixture fixture( "open_summary_zips", false );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        const CORE::CString dir = fixture.dir + "/shelf";
+        CORE::CreateDirs( dir + "/zipped" );
+        ASSERT_TRUE( WriteTestZip( dir + "/zipped/Shops.zip", fixture.dir + "/Town Pack" ) );
+        ASSERT_TRUE( fixture.mounter.Mount( "avshelf", dir ) );
+        VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().UnmountAll();
+        {
+            CMountCounter mounts;
+            ASSERT_TRUE( shell.ShowFolderSummary( "avshelf/zipped" ) );
+            ASSERT_TRUE( shell.IsReadingFolderSummary() && 0 == mounts.GetCountOnMakingThread() );
+            for ( UInt32 i=0; i<2000 && shell.IsReadingFolderSummary(); ++i )
+            {
+                fixture.Frames( 1 );
+                MT::PrecisionDelay( 2 );
+            }
+            ASSERT_TRUE( !shell.IsReadingFolderSummary() );
+            ASSERT_TRUE( shell.GetPackSummary().GetListing().HasFile( "Shops.zip/Models/model.gltf" ) );
+            ASSERT_TRUE( mounts.GetCount() > 0 && 0 == mounts.GetCountOnMakingThread() );
+        }
+        // a folder without archive files is read at once, as before
+        ASSERT_TRUE( WriteTestFile( dir + "/plain/model.gltf", BuildTestGltf() ) );
+        ASSERT_TRUE( shell.ShowFolderSummary( "avshelf/plain" ) );
+        ASSERT_TRUE( !shell.IsReadingFolderSummary() && shell.GetPackSummary().GetListing().HasFile( "model.gltf" ) );
+        fixture.mounter.UnmountAll();
+        VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().UnmountAll();
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {

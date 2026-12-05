@@ -545,6 +545,30 @@ CWorkbenchApp::Start( void )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CWorkbenchApp::ApplyDrawingSettings( GUI::CVideoSettings& settings, bool offscreen, bool capturing )
+{GUCEF_TRACE;
+
+    if ( capturing )
+    {
+        // the window is only the place that Ogre draws in
+        settings.SetResolution( 320, 240, 32 );
+        settings.SetVSyncState( false );
+    }
+    if ( offscreen )
+    {
+        // a window that is on no screen draws the frames it paces itself, at its frequency. A capture draws its pictures
+        // itself; every other run needs the frames, as the views and the forms are brought up to date by them
+        if ( capturing )
+            settings.SetFrequency( 0 );
+        else
+        if ( 0 == settings.GetFrequency() )
+            settings.SetFrequency( OffscreenFrameRate );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CWorkbenchApp::CreateWorkbenchWindow( void )
 {GUCEF_TRACE;
@@ -558,6 +582,14 @@ CWorkbenchApp::CreateWorkbenchWindow( void )
 
     // Ogre's own headless surface where there is no display to make a window on, and where it was asked for
     const bool offscreen = m_offscreen || ( m_capturing && !HasDisplay() );
+    if ( offscreen && HasDisplay() )
+    {
+        // Ogre makes a window of its own on the display when there is one: the surface that has none is made where there is no display
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, AppName << ": Drawing without a window: the display is not used" );
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+        ::unsetenv( "DISPLAY" );
+        #endif
+    }
     CORE::CValueList params;
     if ( offscreen )
         params.Set( GUIDRIVEROGRE::COgreWindowContext::PlatformBackendParameterName, GUIDRIVEROGRE::COgreWindowContext::OffscreenPlatformBackend );
@@ -565,18 +597,9 @@ CWorkbenchApp::CreateWorkbenchWindow( void )
     GUI::CVideoSettings windowSettings( m_videoSettings );
     if ( !m_renderer.IsNULLOrEmpty() )
         windowSettings.SetRenderer( m_renderer );
-    if ( m_capturing )
-    {
-        // the window is only the place that Ogre draws in
-        windowSettings.SetResolution( 320, 240, 32 );
-        windowSettings.SetVSyncState( false );
-    }
-    if ( offscreen )
-    {
-        windowSettings.SetFrequency( 0 );
-        if ( !windowSettings.GetRenderer().IsNULLOrEmpty() && !windowSettings.GetRenderer().Equals( "OpenGL", false ) )
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": Without a display only the renderer OpenGL can draw, " << windowSettings.GetRenderer() << " needs a window" );
-    }
+    ApplyDrawingSettings( windowSettings, offscreen, m_capturing );
+    if ( offscreen && !windowSettings.GetRenderer().IsNULLOrEmpty() && !windowSettings.GetRenderer().Equals( "OpenGL", false ) )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": Without a display only the renderer OpenGL can draw, " << windowSettings.GetRenderer() << " needs a window" );
     m_window = backend->CreateWindowContext( WindowTitle, windowSettings, &params );
     if ( m_window.IsNULL() || GUIDRIVEROGRE::COgreWindowContext::ClassTypeName != m_window->GetClassTypeName() )
     {

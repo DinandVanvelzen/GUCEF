@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CLONEABLES_H
+#include "cloneables.h"
+#define GUCEF_CORE_CLONEABLES_H
+#endif /* GUCEF_CORE_CLONEABLES_H ? */
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
@@ -89,7 +94,7 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
         { "connect", "connect [host:port]", "connects to the remote asset store service of the address (the address of the settings by default); this computer has to be paired", &CWorkbenchConsoleCommands::CommandConnect },
         { "pair", "pair <code>", "pairs this computer with the remote asset store service with the one-time code of a pairing window of the server, then connects", &CWorkbenchConsoleCommands::CommandPair },
         { "disconnect", "disconnect", "ends the connection to the remote asset store service: the store of this computer is used again", &CWorkbenchConsoleCommands::CommandDisconnect },
-        { "remote", "remote", "tells the state of the connection to the remote asset store service and what it is", &CWorkbenchConsoleCommands::CommandRemote },
+        { "remote", "remote [open-pack <vfs path> | close-pack <vfs path> | scan-storage]", "tells the state of the connection to the remote asset store service and what it is, opens a pack file of the VFS as a folder in place (the server opens the packs of the remote store) or ends the lease on it, or has the service scan its storage and register the packs placed there (a job)", &CWorkbenchConsoleCommands::CommandRemote },
         { "download", "download <pack id> <folder>", "copies the files of a pack of the remote asset store service to a folder of this computer (checked against their digests, continued when the link breaks), as a job", &CWorkbenchConsoleCommands::CommandDownload },
         { "offline", "offline <pack id> [release]", "keeps the files of a pack of the remote asset store service in the cache of this computer so they open without the service, or lets them go again, as a job", &CWorkbenchConsoleCommands::CommandOffline },
         { "layout", "layout <Browse | Review | Preview | lint [on | off | report]>", "puts the window in a layout, or runs the layout lint", &CWorkbenchConsoleCommands::CommandLayout },
@@ -117,6 +122,8 @@ CWorkbenchConsoleCommands::CWorkbenchConsoleCommands( CWorkbenchShell& shell, GU
     , m_shell( shell )
     , m_console( console )
     , m_followedSettings( GUCEF_NULL )
+    , m_followingPacks( false )
+    , m_followingScans( false )
     , m_printSettings( false )
 {GUCEF_TRACE;
 
@@ -510,8 +517,136 @@ CWorkbenchConsoleCommands::CommandDisconnect( const CORE::CString& argument )
 /*-------------------------------------------------------------------------*/
 
 bool
+CWorkbenchConsoleCommands::CommandRemotePack( bool open, const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    const char* const usage = open ? "Usage: remote open-pack <vfs path of the pack file>" : "Usage: remote close-pack <vfs path of the pack file>";
+    CWorkbenchPackDecorator* packs = m_shell.GetPackDecorator();
+    if ( GUCEF_NULL == packs )
+    {
+        m_console.AppendLine( "The packs are not ready: the workbench is not started" );
+        return false;
+    }
+    if ( vfsPath.IsNULLOrEmpty() )
+    {
+        m_console.AppendLine( usage );
+        return false;
+    }
+    if ( !m_followingPacks )
+    {
+        // what the open or the close came to is told when it ends
+        TEventCallback openedCallback( this, &CWorkbenchConsoleCommands::OnPackFinished );
+        SubscribeTo( packs, CWorkbenchPackDecorator::PackOpenFinishedEvent, openedCallback );
+        SubscribeTo( packs, CWorkbenchPackDecorator::PackClosedEvent, openedCallback );
+        m_followingPacks = true;
+    }
+    CWorkbenchPackDecorator::TPackInfo info;
+    if ( !CWorkbenchPackDecorator::IsStorePath( vfsPath ) || !packs->GetPackInfo( vfsPath, info ) )
+    {
+        m_console.AppendLine( vfsPath + " is not a file of the VFS roots of the workbench, or its state is not known yet: try again in a moment" );
+        return false;
+    }
+    const CORE::CString where = info.remote ? CORE::CString( " on the server" ) : CORE::CString::Empty;
+    if ( open )
+    {
+        switch ( info.state )
+        {
+            case CWorkbenchPackDecorator::PACKSTATE_OPEN:
+                m_console.AppendLine( vfsPath + " is open" + where + " already: " + info.folderPath );
+                return true;
+            case CWorkbenchPackDecorator::PACKSTATE_OPENING:
+                m_console.AppendLine( vfsPath + " is being opened" + where );
+                return true;
+            case CWorkbenchPackDecorator::PACKSTATE_CAN_OPEN:
+            case CWorkbenchPackDecorator::PACKSTATE_FAILED:
+                if ( packs->BeginOpen( vfsPath ) )
+                {
+                    m_console.AppendLine( "Opening " + vfsPath + where );
+                    return true;
+                }
+                m_console.AppendLine( vfsPath + " cannot be opened now" );
+                return false;
+            default:
+                m_console.AppendLine( vfsPath + " is not a pack that can be opened" );
+                return false;
+        }
+    }
+    if ( CWorkbenchPackDecorator::PACKSTATE_OPEN != info.state )
+    {
+        m_console.AppendLine( vfsPath + " is not open" );
+        return false;
+    }
+    if ( !m_shell.ClosePack( vfsPath ) )
+    {
+        m_console.AppendLine( vfsPath + " cannot be closed now" );
+        return false;
+    }
+    m_console.AppendLine( "Closing " + vfsPath + where );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchConsoleCommands::OnStorageScanAnswered( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CORE::TCloneableString* text = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( GUCEF_NULL != text )
+        m_console.AppendLine( text->GetData() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchConsoleCommands::OnPackFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    CWorkbenchPackDecorator* packs = m_shell.GetPackDecorator();
+    const CORE::TCloneableString* path = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( GUCEF_NULL == packs || GUCEF_NULL == path )
+        return;
+    if ( CWorkbenchPackDecorator::PackClosedEvent == eventId )
+    {
+        m_console.AppendLine( packs->WasLastCloseSuccessful() ? path->GetData() + " is closed" : path->GetData() + " could not be closed: " + packs->GetLastCloseText() );
+        return;
+    }
+    CWorkbenchPackDecorator::TPackInfo info;
+    packs->GetPackInfo( path->GetData(), info );
+    if ( CWorkbenchPackDecorator::PACKSTATE_OPEN == info.state )
+        m_console.AppendLine( path->GetData() + " is open" + ( info.remote ? CORE::CString( " on the server" ) : CORE::CString::Empty ) + ": " + info.folderPath );
+    else
+        m_console.AppendLine( path->GetData() + " cannot be opened: " + info.text );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWorkbenchConsoleCommands::CommandRemote( const CORE::CString& argument )
 {GUCEF_TRACE;
+
+    // a pack file of the VFS: opened as a folder in place, or let go
+    const Int32 space = argument.HasChar( ' ' );
+    const CORE::CString verb = space < 0 ? argument : argument.SubstrToIndex( (UInt32) space, true );
+    const bool opens = verb.Equals( "open-pack", false );
+    if ( opens || verb.Equals( "close-pack", false ) )
+        return CommandRemotePack( opens, space < 0 ? CORE::CString::Empty : TrimArgument( argument.SubstrToIndex( (UInt32) space + 1, false ) ) );
+
+    if ( verb.Equals( "scan-storage", false ) )
+    {
+        if ( !m_followingScans )
+        {
+            TEventCallback answered( this, &CWorkbenchConsoleCommands::OnStorageScanAnswered );
+            SubscribeTo( &m_shell, CWorkbenchShell::StorageScanAnsweredEvent, answered );
+            m_followingScans = true;
+        }
+        CORE::CString message;
+        const bool asked = m_shell.ScanStorage( message );
+        // a service of this process answered already: the answer is printed
+        if ( !asked || message.HasSubstr( "see the jobs" ) >= 0 )
+            m_console.AppendLine( message );
+        return asked;
+    }
 
     CWorkbenchStoreConnection* connection = m_shell.GetStoreConnection();
     if ( GUCEF_NULL == connection )

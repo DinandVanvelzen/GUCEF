@@ -31,6 +31,11 @@
 #include <Ogre.h>
 #include <OgreMeshSerializer.h>
 
+#include "CFileAccess.h"
+#include "CPluginControl.h"
+#include "gucefCORE_CCoreGlobal.h"
+#include "CDynamicBufferAccess.h"
+#include "gucefVFS_CIArchiveWriter.h"
 #include "AssetWorkbenchLib.h"
 #include "AssetWorkbenchLib_CWorkbenchMaterials.h"
 #include "AssetConverterLib.h"
@@ -212,6 +217,8 @@ class CFakeImporter : public ASSETCONVERTER::CIAssetImporter
     virtual CORE::CString GetName( void ) const { return name; }
     virtual UInt32 GetVersion( void ) const { return g_fakeImporterVersion; }
     virtual bool CanImport( const CORE::CString&, ASSETCONVERTER::CAssetPackContext& ) const { return true; }
+    /** An archive file is no asset of the fake packs: what is in it belongs to the pack */
+    virtual bool ConsumesArchive( const CORE::CString&, ASSETCONVERTER::CAssetPackContext& ) const { return false; }
     virtual bool Import( const CORE::CString&, ASSETCONVERTER::CAssetPackContext&, ASSETCONVERTER::CAssetScene&, ASSETCONVERTER::CConversionReport& )
     {
         ++g_fakeImports;
@@ -492,6 +499,188 @@ TestResolver( void )
         TResolver::ResolveInStore( store.SourceVfs(), CORE::CString::Empty, options, found );
         ASSERT_TRUE( found.IsCurrent() && found.verified && !found.sourceVerified );
         ASSERT_TRUE( Contains( TResolver::Describe( found ), "source is not there" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A zip file at a path of the file system with the members (names and contents of the same index); the zip plugin of the VFS writes it */
+static bool
+WriteZipWithMembers( const CORE::CString& path, const CORE::CString::StringVector& names, const GUCEF::vector< CORE::CDynamicBuffer >& contents )
+{GUCEF_TRACE;
+
+    VFS::CVFS::TArchiveWriterPtr writer = VFS::CVfsGlobal::Instance()->GetVfs().CreateArchiveWriter( "zip" );
+    if ( writer.IsNULL() )
+        return false;
+    CORE::CreatePathDirectories( path );
+    CORE::CFileAccess output( path, "wb" );
+    if ( !output.IsValid() || !writer->Open( output ) )
+        return false;
+    VFS::CArchiveWriterEntrySettings settings;
+    for ( size_t i=0; i<names.size(); ++i )
+    {
+        CORE::CDynamicBuffer data( contents[ i ] );
+        CORE::CDynamicBufferAccess access( data );
+        if ( !writer->AddFile( names[ i ], access, settings ) )
+            return false;
+    }
+    return writer->Close();
+}
+
+/** A zip file with one member of the text */
+static bool
+WriteZipWithMember( const CORE::CString& path, const CORE::CString& memberName, const CORE::CString& content )
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector names;
+    names.push_back( memberName );
+    GUCEF::vector< CORE::CDynamicBuffer > contents;
+    CORE::CDynamicBuffer data;
+    data.CopyFrom( content, 0, false );
+    contents.push_back( data );
+    return WriteZipWithMembers( path, names, contents );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The zip plugin, loaded after the plugin of libarchive (of two plugins that declare the type zip the one loaded last is used); once */
+static bool
+EnsureZipPluginLast( void )
+{GUCEF_TRACE;
+
+    static bool loaded = false;
+    if ( loaded )
+        return true;
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    loaded = pluginControl.AddPluginFromDir( "$MODULEDIR$/vfspluginZIP", "assetWorkbenchTestGuiPlugins", true ) ||
+             pluginControl.AddPluginFromDir( "$MODULEDIR$/vfspluginZIP_d", "assetWorkbenchTestGuiPlugins", true );
+    return loaded;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestResolverMember( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Cooked output: a pack folder that holds a zip is presented: it is read on a thread of a pool first, then shown, and its summary lists what is inside the zip" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CCookedFixture fixture( "cooked_zipped_pack" );
+        ASSERT_TRUE( fixture.ready && fixture.RegisterPlugins() );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( EnsureZipPluginLast() );
+        ASSERT_TRUE( WriteTestFile( fixture.dir + "/packZ/pack.marker", "pack" ) && WriteTestFile( fixture.dir + "/packZ/Hero/Hero.uasset", "asset" ) );
+        ASSERT_TRUE( WriteZipWithMember( fixture.dir + "/packZ/Extra.zip", "notes.txt", "in the zip" ) );
+        ASSERT_TRUE( shell.OpenLocation( fixture.dir + "/packZ" ) );
+        ASSERT_TRUE( shell.IsOpening() && !shell.HasPackPresentation() );
+        ASSERT_TRUE( fixture.WaitIdle( 60000 ) );
+        ASSERT_TRUE( shell.HasPackPresentation() && shell.GetPackSummary().IsRecognisedPack() );
+        ASSERT_TRUE( shell.GetPackSummary().GetListing().HasFile( "Extra.zip/notes.txt" ) );
+        VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().UnmountAll();
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Cooked output: a member of a zip file of the pack is located under the twin folder of the zip, and verified against the bytes of the member (the zip is opened for the check), current while they stand and stale when they change" )
+    try
+    {
+        CStore store( "cookedmember" );
+        ASSERT_TRUE( store.mounted );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( EnsureZipPluginLast() && !vfs.CreateArchiveWriter( "zip" ).IsNULL() );
+        const CORE::CString zipOnDisk = store.dir + "/original/" + store.pack + "/Species/Critter.zip";
+        const CORE::CString asset = "Species/Critter.zip/box.gltf";
+        const CORE::CString zipVfs = store.mount + "/original/" + store.pack + "/Species/Critter.zip";
+        const CORE::CString sourceVfs = store.mount + "/original/" + store.pack + "/" + asset;
+        const CORE::CString cookedRelative = "gucef-ogre3d/" + store.pack + "/desktop/Species/Critter.zip/box.mesh";
+        ASSERT_TRUE( WriteZipWithMember( zipOnDisk, "box.gltf", BuildTestGltf() ) && WriteTestFile( store.dir + "/" + cookedRelative, "mesh" ) );
+
+        // the entry of the converter for the member: the key of the member bytes, the cooked file under the twin folder
+        CORE::CString folder;
+        ASSERT_TRUE( vfs.OpenSubArchive( zipVfs, "test:writer", CORE::CString::Empty, folder ).IsSuccess() );
+        ASSETCONVERTER::CAssetCacheEntry entry;
+        entry.assetPath = asset;
+        entry.sourceHash = ASSETCONVERTER::CContentHash::HashFile( sourceVfs );
+        ASSERT_TRUE( !entry.sourceHash.IsNULLOrEmpty() );
+        entry.settingsHash = "settings";
+        entry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
+        ASSETCONVERTER::CConversionReportFile cooked;
+        cooked.path = store.mount + "/" + cookedRelative;
+        cooked.profile = "desktop";
+        entry.files.push_back( cooked );
+        entry.ComputeKey();
+        ASSERT_TRUE( entry.Save( ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( store.mount + "/intermediate/" + store.pack, asset ) ) );
+        ASSERT_TRUE( vfs.CloseSubArchive( zipVfs, "test:writer" ).IsSuccess() );
+        ASSERT_TRUE( vfs.UnmountArchiveByName( VFS::CVfsSubArchiveHost::MountNamePrefix + "/" + zipVfs ) );
+        CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_UNKNOWN;
+        ASSERT_TRUE( vfs.GetSubArchiveState( zipVfs, state ).IsSuccess() && CORE::SUBARCHIVESTATE_OPEN != state );
+
+        TResolver::SOptions options;
+        TResolver::SCookedOutput found;
+        TResolver::LocateInStore( sourceVfs, CORE::CString::Empty, options, found );
+        ASSERT_TRUE( found.IsLocated() && asset == found.assetPath && store.mount + "/" + cookedRelative == found.mainFile );
+        TResolver::Verify( found );
+        ASSERT_TRUE( found.verified && found.sourceVerified && found.IsCurrent() );
+        ASSERT_TRUE( vfs.GetSubArchiveState( zipVfs, state ).IsSuccess() && CORE::SUBARCHIVESTATE_OPEN == state );
+
+        // the member changed: another zip at the same place
+        ASSERT_TRUE( WriteZipWithMember( zipOnDisk, "box.gltf", BuildTestGltf() + " " ) );
+        TResolver::ResolveInStore( sourceVfs, CORE::CString::Empty, options, found );
+        ASSERT_TRUE( found.sourceVerified && TResolver::STATE_STALE == found.state && Contains( found.reason, "source" ) );
+
+        // a member of a zip inside the zip: both are opened for the check, the plugin that loads a zip from a resource is the one in use
+        const CORE::CString innerOnDisk = store.dir + "/inner-made.zip";
+        ASSERT_TRUE( WriteZipWithMember( innerOnDisk, "box.gltf", BuildTestGltf() + "  " ) );
+        CORE::CDynamicBuffer innerBytes;
+        ASSERT_TRUE( innerBytes.LoadContentFromFile( innerOnDisk ) );
+        CORE::CDynamicBuffer plainBytes;
+        plainBytes.CopyFrom( BuildTestGltf(), 0, false );
+        CORE::CString::StringVector outerNames;
+        outerNames.push_back( "box.gltf" );
+        outerNames.push_back( "inner.zip" );
+        GUCEF::vector< CORE::CDynamicBuffer > outerContents;
+        outerContents.push_back( plainBytes );
+        outerContents.push_back( innerBytes );
+        ASSERT_TRUE( WriteZipWithMembers( zipOnDisk, outerNames, outerContents ) );
+        const CORE::CString nestedAsset = "Species/Critter.zip/inner.zip/box.gltf";
+        const CORE::CString nestedVfs = store.mount + "/original/" + store.pack + "/" + nestedAsset;
+        const CORE::CString nestedCookedRelative = "gucef-ogre3d/" + store.pack + "/desktop/Species/Critter.zip/inner.zip/box.mesh";
+        ASSERT_TRUE( WriteTestFile( store.dir + "/" + nestedCookedRelative, "mesh" ) );
+        ASSERT_TRUE( vfs.OpenSubArchive( zipVfs, "test:writer", CORE::CString::Empty, folder ).IsSuccess() );
+        ASSERT_TRUE( vfs.OpenSubArchive( zipVfs + "/inner.zip", "test:writer", CORE::CString::Empty, folder ).IsSuccess() );
+        ASSETCONVERTER::CAssetCacheEntry nestedEntry;
+        nestedEntry.assetPath = nestedAsset;
+        nestedEntry.sourceHash = ASSETCONVERTER::CContentHash::HashFile( nestedVfs );
+        ASSERT_TRUE( !nestedEntry.sourceHash.IsNULLOrEmpty() );
+        nestedEntry.settingsHash = "settings";
+        nestedEntry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
+        ASSETCONVERTER::CConversionReportFile nestedCooked;
+        nestedCooked.path = store.mount + "/" + nestedCookedRelative;
+        nestedCooked.profile = "desktop";
+        nestedEntry.files.push_back( nestedCooked );
+        nestedEntry.ComputeKey();
+        ASSERT_TRUE( nestedEntry.Save( ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( store.mount + "/intermediate/" + store.pack, nestedAsset ) ) );
+        ASSERT_TRUE( vfs.CloseSubArchive( zipVfs + "/inner.zip", "test:writer" ).IsSuccess() && vfs.CloseSubArchive( zipVfs, "test:writer" ).IsSuccess() );
+        vfs.UnmountArchiveByName( VFS::CVfsSubArchiveHost::MountNamePrefix + "/" + zipVfs + "/inner.zip" );
+        vfs.UnmountArchiveByName( VFS::CVfsSubArchiveHost::MountNamePrefix + "/" + zipVfs );
+        ASSERT_TRUE( vfs.GetSubArchiveState( zipVfs, state ).IsSuccess() && CORE::SUBARCHIVESTATE_OPEN != state );
+        TResolver::ResolveInStore( nestedVfs, CORE::CString::Empty, options, found );
+        ASSERT_TRUE( found.IsLocated() && nestedAsset == found.assetPath && found.sourceVerified && found.IsCurrent() );
     }
     catch ( ... )
     {
@@ -795,6 +984,17 @@ PerformAssetWorkbenchCookedOutputTests( void )
     TestShellPack();
     TestShellLocalConvert();
     TestSetting();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformAssetWorkbenchMemberOutputTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbench.CookedOutputMembers" );
+
+    TestResolverMember();
 }
 
 /*-------------------------------------------------------------------------*/

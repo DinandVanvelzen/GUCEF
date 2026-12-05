@@ -62,6 +62,8 @@ namespace ASSETWORKBENCH {
  *      pair <code>                             pairs this computer with the service with the one-time code of a pairing window of the server, then connects
  *      disconnect                              ends the connection to the remote store
  *      remote                                  the state of the connection to the remote store
+ *      remote open-pack <vfs path>             opens a pack file of the VFS as a folder in place (the server opens a pack of the remote store)
+ *      remote close-pack <vfs path>            ends the lease of the workbench on an open pack
  *      layout <name>                           puts the window in a layout: Browse, Review or Preview
  *      layout lint [on | off | report]         the layout lint of the GUI library (gui.lint, which the console has itself)
  *      server [settings [open] | set <key> <value> | reset <key>]
@@ -113,6 +115,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool CommandPair( const CORE::CString& argument );
     bool CommandDisconnect( const CORE::CString& argument );
     bool CommandRemote( const CORE::CString& argument );
+    bool CommandRemotePack( bool open, const CORE::CString& vfsPath );
+    void OnPackFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnStorageScanAnswered( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     bool CommandDownload( const CORE::CString& argument );
     bool CommandOffline( const CORE::CString& argument );
     bool CommandLayout( const CORE::CString& argument );
@@ -147,6 +152,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     CWorkbenchShell& m_shell;
     GUI::CDeveloperConsoleForm& m_console;
     CServerSettingsController* m_followedSettings;      /**< the controller whose answers are followed, not owned */
+    bool m_followingPacks;                              /**< the answers of the pack opens and closes are printed */
+    bool m_followingScans;                              /**< the answers to the requests of storage scans are printed */
     bool m_printSettings;                               /**< the next description of the settings goes to the console */
 };
 

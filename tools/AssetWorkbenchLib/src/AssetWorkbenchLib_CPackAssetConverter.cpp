@@ -271,9 +271,10 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
         result.problem = "The source of the pack cannot be opened";
         return false;
     }
-    if ( !context.HasFile( request.assetPath ) )
+    CORE::CString missing;
+    if ( !context.AddRequestedFile( request.assetPath, missing ) )
     {
-        result.problem = "The asset " + request.assetPath + " is not in the pack";
+        result.problem = "The asset " + request.assetPath + " is not in the pack: " + missing;
         return false;
     }
     if ( !importer->IndexPack( context ) )

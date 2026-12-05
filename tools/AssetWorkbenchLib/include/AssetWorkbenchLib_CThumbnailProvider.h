@@ -119,6 +119,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CThumbnailProvider : public GUI::CIThumbnailP
     UInt32 GetAutoHitCount( void ) const;
     /** The SHA-256 of the content of a VFS file as 64 hex digits; empty when the file cannot be read */
     static CORE::CString HashContent( const CORE::CString& vfsPath );
+    /** Whether the path is below an archive file that is not open as a folder; opens nothing */
+    static bool IsBelowClosedArchive( const CORE::CString& vfsPath );
 
     /** The name of the cache file (without the folder) for a content hash and a size */
     static CORE::CString MakeCacheFileName( const CORE::CString& contentHash, UInt32 size );

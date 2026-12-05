@@ -216,6 +216,23 @@ WriteModelFolder( const CORE::CString& dir )
     return WriteTestFile( dir + "/model.gltf", BuildTestGltf() ) && WriteTestPng( dir + "/checker.png", 8, 8 );
 }
 
+/** A zip at a path of the file system with the model and its picture below 'folder' ("" or "Sub/"), and a zip given as a member */
+bool
+WriteModelZip( const CORE::CString& path, const CORE::CString& modelFolder, const CORE::CString& folder, const CORE::CString& innerZip )
+{
+    VFS::CVFS::TArchiveWriterPtr writer = VFS::CVfsGlobal::Instance()->GetVfs().CreateArchiveWriter( "zip" );
+    CORE::CreatePathDirectories( path );
+    CORE::CFileAccess output( path, "wb" );
+    if ( writer.IsNULL() || !output.IsValid() || !writer->Open( output ) )
+        return false;
+    VFS::CArchiveWriterEntrySettings settings;
+    bool ok = writer->AddFileFromPath( folder + "model.gltf", modelFolder + "/model.gltf", settings );
+    ok = ok && writer->AddFileFromPath( folder + "checker.png", modelFolder + "/checker.png", settings );
+    if ( !innerZip.IsNULLOrEmpty() )
+        ok = ok && writer->AddFileFromPath( "inner.zip", innerZip, settings );
+    return writer->Close() && ok;
+}
+
 CORE::CString
 HashOfNativeFile( const CORE::CString& path )
 {
@@ -741,6 +758,45 @@ TestModelView( void )
         ASSERT_FALSE( capture.CaptureContactSheet( mounter, "/avgltf3/readme.txt", sheet ) );
         ASSERT_FALSE( capture.CaptureContactSheet( mounter, "/nomount/model.gltf", sheet ) );
         ASSERT_TRUE( "avgltf3_model.gltf.png" == CAssetCapture::MakeSheetFileName( "/avgltf3/model.gltf" ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Contact sheet of a model addressed through a zip inside a mounted folder, and through a zip inside that zip: the model and the picture beside it are read from the zip" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        const CORE::CString dir = MakeCleanTestDir( "gltfzipped" );
+        const CORE::CString parts = MakeCleanTestDir( "gltfzipped_parts" );
+        ASSERT_TRUE( WriteModelFolder( parts ) );
+        ASSERT_TRUE( WriteModelZip( parts + "/inner.zip", parts, "Deep/", CORE::CString::Empty ) );
+        ASSERT_TRUE( WriteModelZip( dir + "/store/Pack.zip", parts, "Sub/", parts + "/inner.zip" ) );
+        ASSERT_TRUE( WriteModelZip( dir + "/store/Flat.zip", parts, CORE::CString::Empty, CORE::CString::Empty ) );
+        CAssetMounter mounter;
+        ASSERT_TRUE( mounter.Mount( "avgltfzipped", dir ) );
+        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        ASSERT_TRUE( capture.Initialize( TileSize ) );
+        const char* const models[] = { "/avgltfzipped/store/Pack.zip/Sub/model.gltf", "/avgltfzipped/store/Pack.zip/inner.zip/Deep/model.gltf", "/avgltfzipped/store/Flat.zip/model.gltf" };
+        for ( UInt32 m=0; m<3; ++m )
+        {
+            IMAGE::TPixelMapPtr sheet;
+            ASSERT_TRUE( capture.CaptureContactSheet( mounter, models[ m ], sheet ) );
+            ASSERT_TRUE( !sheet.IsNULL() );
+            for ( UInt32 tile=0; !sheet.IsNULL() && tile<4; ++tile )
+                ASSERT_TRUE( CountModelPixels( sheet, TileSize, tile ) > 150 );
+        }
+        // the mounts of the workbench are those that were made
+        ASSERT_TRUE( 1 == mounter.GetMountCount() );
+        mounter.UnmountAll();
+        VFS::CVfsGlobal::Instance()->GetVfs().GetSubArchiveHost().UnmountAll();
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {

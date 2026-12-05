@@ -205,6 +205,21 @@
 #define ASSETWORKBENCHLIB_CASSETPACKSUMMARY_H
 #endif /* ASSETWORKBENCHLIB_CASSETPACKSUMMARY_H ? */
 
+#ifndef GUCEF_GUI_CBREADCRUMBBAR_H
+#include "gucefGUI_CBreadcrumbBar.h"
+#define GUCEF_GUI_CBREADCRUMBBAR_H
+#endif /* GUCEF_GUI_CBREADCRUMBBAR_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHPACKDECORATOR_H
+#include "AssetWorkbenchLib_CWorkbenchPackDecorator.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHPACKDECORATOR_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHPACKDECORATOR_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHMODELCONVERSION_H
+#include "AssetWorkbenchLib_CWorkbenchModelConversion.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHMODELCONVERSION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHMODELCONVERSION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CASSETMOUNTER_H
 #include "AssetWorkbenchLib_CAssetMounter.h"
 #define ASSETWORKBENCHLIB_CASSETMOUNTER_H
@@ -346,6 +361,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     static const CORE::CEvent ActionRequestedEvent;
     /** The shell changed a preference (the choice of a pack, the switch of the presentation, the automatic thumbnails): the application keeps the settings */
     static const CORE::CEvent PreferencesChangedEvent;
+    /** TCloneableString: what the service answered to ScanStorage() */
+    static const CORE::CEvent StorageScanAnsweredEvent;
+
+    /**
+     *  Asks the asset store service for a scan of its storage (the action "ScanStorage", the menu Server / "Scan storage"):
+     *  the packs that are placed on the storage are registered, as a job of the service that the jobs show. The answer of
+     *  the service comes with StorageScanAnsweredEvent, for a service of this process before the call returns. False when it
+     *  cannot be asked, with the reason
+     */
+    bool ScanStorage( CORE::CString& message );
 
     static void RegisterEvents( void );
 
@@ -414,7 +439,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
      */
     CORE::CFutureResult OpenAssetAsync( const CORE::CString& vfsPath );
 
-    /** Whether an asset is being opened with OpenAssetAsync() */
+    /** Whether an asset is being opened with OpenAssetAsync(), or a pack that is to be presented is still being read */
     bool IsOpening( void ) const;
 
     /** Ends the asset that is being opened: nothing of it is shown, the previous asset stays */
@@ -480,6 +505,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
      */
 
     GUI::CContentBrowserForm* GetBrowser( void ) const;
+    CWorkbenchPackDecorator* GetPackDecorator( void ) const;
+    GUI::CBreadcrumbBar* GetBreadcrumbBar( void ) const;
     GUI::CContentBrowserForm* GetSceneBrowser( void ) const;
     GUI::CViewportForm* GetViewport( void ) const;
     GUI::CTimelineForm* GetTimeline( void ) const;
@@ -525,9 +552,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     /**
      *  Shows what a folder of the VFS is in the inspector: a recognised pack (Unity, Godot or Unreal project, MetaHuman package, model pack) with
      *  its engine, version, the files per kind, the size and the entry points. A folder that is no pack is shown only when nothing is open.
-     *  False when it shows nothing.
+     *  False when it shows nothing. A folder that holds archive files is read on a thread of a pool, with the activity indicator, as
+     *  listing what is inside them takes time: true then says that it was started (IsReadingFolderSummary()).
      */
     bool ShowFolderSummary( const CORE::CString& vfsFolder );
+
+    /** Whether the summary of a folder is being read on a thread of a pool */
+    bool IsReadingFolderSummary( void ) const;
 
     const CAssetPackSummary& GetPackSummary( void ) const;
 
@@ -749,6 +780,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     class COpenJob;
     friend class COpenJob;
+    class CPackSummaryJob;
+    friend class CPackSummaryJob;
     friend class CPackPresentationJob;
     friend class CPackIndexJob;
 
@@ -789,6 +822,53 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     /** Whether the file at this VFS path is a pack in one file (a package or an archive), which OpenPackageFile() takes */
     static bool IsPackageFile( const CORE::CString& vfsPath );
+
+    /*
+     *  The pack files of the VFS roots (the local one and the remote one): a pack is opened as a folder in place by the VFS (the
+     *  asset store service opens the packs of a remote store, nothing is downloaded to open one), the row of the browser says what
+     *  state it is in, and a double click opens it and enters it
+     */
+
+    /**
+     *  What a double click on the file of a VFS root does when it is a pack: an open pack is entered, a pack that can be opened (or
+     *  failed to open before) is opened in the background with its row busy, and entered when it is open and the browser is still
+     *  where it was. False when the file is no pack (or the state is not known yet)
+     */
+    bool ActivatePack( const CORE::CString& vfsPath );
+
+    /** Ends the lease of the workbench on the pack (the server closes it when no one else holds it); false for a path that is not an open pack */
+    bool ClosePack( const CORE::CString& vfsPath );
+
+    /** The explicit choice "Download file": the whole file is fetched into the cache of this computer */
+    bool DownloadPackFile( const CORE::CString& vfsPath );
+
+    /**
+     *  What a double click on a model of a pack of a store does (the badge of its row says where it stands): a model whose cooked output is current is shown from it
+     *  (the cooked files are fetched into the cache first when this computer has not got them), one that is not converted or outdated is converted first, as a job of the
+     *  service, and shown when the job is done: the outdated version is not shown meanwhile, the view says that the model is being converted. A model that is not in a pack
+     *  is shown as a quick look. False when the file is no model of the roots, which then opens as any file
+     */
+    bool ActivateModel( const CORE::CString& vfsPath );
+
+    /** The words in the view in the place of a model that is being converted or whose conversion failed; empty when there are none */
+    const CORE::CString& GetViewMessage( void ) const;
+
+    /** The conversion of the models, NULL while there is no service */
+    CWorkbenchModelConversion* GetModelConversion( void ) const;
+
+    /** The pack of the notice that offers to browse a pack that opened while the browser was elsewhere */
+    bool IsPackNoticeShown( void ) const;
+    const CORE::CString& GetPackNoticeText( void ) const;
+    const CORE::CString& GetPackNoticePath( void ) const;
+
+    /** What the button Browse of the notice does: enters the pack and takes the notice away */
+    bool AcceptPackNotice( void );
+
+    /** The ids of the actions of the context menu of a pack */
+    static const CORE::CString ActionPackOpen;
+    static const CORE::CString ActionPackClose;
+    static const CORE::CString ActionPackDownload;
+    static const CORE::CString ActionModelRetry;
     void OnLoadFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     bool ShowMaterial( const CORE::CString& vfsPath );
     bool ShowScene( const CORE::CString& vfsPath, bool switchLeftTab = true );
@@ -799,6 +879,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void UpdateEmptyState( void );
 
     private:
+
+    enum EModelPhase
+    {
+        MODELPHASE_NONE = 0     ,
+        MODELPHASE_STATE        ,   /**< the state of the model is asked for */
+        MODELPHASE_CONVERTING   ,   /**< the service converts it */
+        MODELPHASE_STATE_AFTER  ,   /**< converted: its state is asked for again */
+        MODELPHASE_REFRESH      ,   /**< current on the server: it is compared with its source once more before its files are fetched */
+        MODELPHASE_FETCHING         /**< its cooked files are fetched */
+    };
 
     bool ShowOpenDialog( GUI::CFileSystemDialogForm*& dialog, const CORE::CString& kind );
     GUI::CFileSystemDialogForm* MakeOpenDialog( const CORE::CString& kind );
@@ -812,6 +902,30 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void OnBrowserSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBrowserFolderChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBrowserItemActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnBrowserItemAction( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnPackOpenFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnPackItemsChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnModelStateReady( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnModelConversionEnded( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnSourcesRemoteOpenFailed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void BeginModelOpen( const CORE::CString& path, const CWorkbenchPackDecorator::TModelInfo& info );
+    bool StartModelConversion( const CORE::CString& path );
+    void FailModelOpen( const CORE::CString& path, const CORE::CString& message );
+    void OpenModelInBackground( const CORE::CString& path );
+    void ShowViewMessage( const CORE::CString& text );
+    void ClearViewMessage( void );
+    void UpdateModelServices( void );
+    /** Tells what the service answered to the request of a storage scan */
+    void NoteStorageScanAnswer( ASSETSTORE::TAssetStoreStatus status, const ASSETSTORE::CAssetServiceResult& result );
+    void OnBreadcrumbClicked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnPackNoticeActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    bool OpenPackInPlace( const CORE::CString& vfsPath );
+    void EnterPack( const CORE::CString& vfsPath );
+    bool TryPendingEnter( void );
+    void ShowPackNotice( const CORE::CString& vfsPath );
+    void HidePackNotice( void );
+    void UpdatePackActions( void );
+    void RefreshBreadcrumb( void );
     void OnSceneFolderChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSceneSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnToggleChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -867,6 +981,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void ReleaseConversion( void );
     void KeepConversion( const CPackAssetConverter::SRequest& request );
     bool StartPackPresentation( const CORE::CString& vfsFolder, const CORE::CString& requestedId, bool userChoice, CPackPresentation::EKind failedKind, const CORE::CString& failedReason );
+    /** The presentation of the pack that m_packSummary was read from */
+    bool BeginPackPresentation( const CORE::CString& root, const CORE::CString& requestedId, bool userChoice, CPackPresentation::EKind failedKind, const CORE::CString& failedReason );
+    /** Puts m_packSummary into the inspector, when the folder is a pack or nothing else is shown */
+    bool PresentFolderSummary( void );
+    /** What a summary that was read on a thread of a pool is for */
+    void OnPackSummaryRead( CPackSummaryJob& job );
     void UpdateAutoThumbnailCapture( UInt32 deltaInMs );
     void OnBrowserFolderActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBrowserFilterChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -961,6 +1081,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CAssetPackSummary m_packSummary;
     CReportLogger m_logger;
     GUI::CActivityService m_activity;
+    CWorkbenchModelConversion m_modelConversion;    /**< after the activity service it shows its operations in */
     CWorkbenchJobRegistry m_jobRegistry;
     CAssetLoader m_loader;
     CWorkbenchStage m_stage;
@@ -984,6 +1105,24 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     GUI::CWidget* m_leftTabs;
     GUI::CWidget* m_centerTabs;
     GUI::CContentBrowserForm* m_browser;
+    CWorkbenchPackDecorator* m_packs;
+    CORE::CFutureResult m_scanStart;        /**< the request of a storage scan that waits for its answer */
+    GUI::CWidget* m_breadcrumbHost;
+    GUI::CBreadcrumbBar* m_breadcrumb;
+    GUI::CWidget* m_packNoticeHost;
+    GUI::CWidget* m_packNoticeLabel;
+    GUI::CWidget* m_packNoticeButton;
+    CORE::CString m_packNoticePath;
+    CORE::CString m_enterPath;              /**< a pack the browser is to go into as soon as the VFS lists it as a folder */
+    UInt64 m_enterStartTick;
+    bool m_enterAsked;
+    CORE::CString m_packNoticeText;
+    GUCEF::map< CORE::CString, CORE::CString > m_packOrigins;     /**< the folder the browser was in when the open of a pack started */
+    CORE::CString m_modelPath;              /**< the model whose open (state, conversion, fetch) is under way */
+    UInt32 m_modelPhase;                    /**< what it waits for: EModelPhase */
+    CORE::CString m_viewMessage;            /**< what the view says in the place of the model while it is converted or when that failed */
+    CCookedOutputResolver::SCookedOutput m_knownCooked;     /**< the cooked output of a model that was located and compared already: the next open of that model takes it as it is */
+    CORE::CString m_knownCookedFor;
     GUI::CContentBrowserForm* m_sceneBrowser;
     GUI::CViewportForm* m_viewport;
     GUI::CTimelineForm* m_timeline;
@@ -1074,6 +1213,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CPackAssetConverter::SRequest m_conversion;
     bool m_hasConversion;
     CAssetLoader m_indexLoader;
+    CAssetLoader m_folderSummaryLoader;             /**< reads the folder whose summary the inspector is to show */
+    CAssetLoader m_presentationSummaryLoader;       /**< reads the pack that is to be presented */
     CORE::TFileSystemAccessPtr m_resourceViewHold;
     CResourceViewFileSystemAccess* m_resourceView;
     Int32 m_resourceViewOverride;

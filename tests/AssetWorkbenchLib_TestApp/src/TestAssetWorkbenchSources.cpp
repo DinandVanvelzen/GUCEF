@@ -1130,8 +1130,14 @@ TestSourcesLayoutLint( void )
         const bool workbenchFont = fixture.context->RegisterFont( "WorkbenchFont", GUI::CGuiGlobal::DefaultUiFontPath, 16 );
         ASSERT_TRUE( workbenchFont );
 
-        // the Content tab on the folder of the test (its packs and store), so that what it lists is the same on every machine
+        // the Content tab on the folder of the test (its packs and store), so that what it lists is the same on every machine. The folder tree
+        // shows the path of the folder that is open: the folder is mounted at a short place of its own, so that the length of the path of the
+        // checkout it runs from (and with it the number of cut names in the tree) is not something the result depends on
         ASSERT_TRUE( fixture.shell->OpenLocation( fixture.dir, true ) );
+        const CORE::CString lintMount = CAssetMounter::LocalStoreRoot + "/lint";
+        ASSERT_TRUE( fixture.mounter.Mount( lintMount, fixture.dir ) );
+        ASSERT_TRUE( fixture.shell->GetBrowser()->NavigateTo( CWorkbenchShell::VfsRootName, "/" + lintMount ) );
+        fixture.shell->GetBrowser()->Refresh();       // the tree is built again for the folder that is open: the way to the folder of the open before it is folded away
 
         GUI::CLayoutLintBudget budget;
         CORE::CString problems;

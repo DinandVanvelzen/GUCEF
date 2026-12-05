@@ -69,6 +69,11 @@
 #define GUCEF_VFS_CVFSTHREADPOLICYSCOPE_H
 #endif /* GUCEF_VFS_CVFSTHREADPOLICYSCOPE_H ? */
 
+#ifndef GUCEF_VFS_CVFSSUBARCHIVELEASE_H
+#include "gucefVFS_CVfsSubArchiveLease.h"
+#define GUCEF_VFS_CVFSSUBARCHIVELEASE_H
+#endif /* GUCEF_VFS_CVFSSUBARCHIVELEASE_H ? */
+
 #ifndef GUCEF_VFS_CIREMOTEARCHIVE_H
 #include "gucefVFS_CIRemoteArchive.h"
 #define GUCEF_VFS_CIREMOTEARCHIVE_H
@@ -254,6 +259,25 @@ CThumbnailProvider::CancelThumbnail( const CORE::CString& path, UInt32 size )
             return;
         }
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CThumbnailProvider::IsBelowClosedArchive( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CORE::CString::StringVector archiveFiles;
+    VFS::CVfsSubArchiveLease::GetArchiveFilesOfPath( CAssetMounter::NormalizePath( vfsPath ), archiveFiles );
+    for ( size_t a=0; a<archiveFiles.size(); ++a )
+    {
+        // the state is answered without opening; a folder that is named like an archive file has none
+        CORE::TSubArchiveState state = CORE::SUBARCHIVESTATE_UNKNOWN;
+        if ( vfs.GetSubArchiveState( "/" + archiveFiles[ a ], state ).IsSuccess() && CORE::SUBARCHIVESTATE_CAN_OPEN == state )
+            return true;
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -451,6 +475,15 @@ CThumbnailProvider::Update( UInt32 budgetInMs )
         CAssetMounter::SMount mount;
         CORE::CString mountRelative;
         if ( !m_mounter.FindMount( request.path, mount, mountRelative ) )
+        {
+            Answer( request, IMAGE::TPixelMapPtr() );
+            ++answered;
+            continue;
+        }
+
+        // a row that only asks for what exists (a resource of the resource view) opens no archive file for it: the bytes of a
+        // member of one that is not open are not read for the key of its picture
+        if ( request.existingOnly && IsBelowClosedArchive( request.path ) )
         {
             Answer( request, IMAGE::TPixelMapPtr() );
             ++answered;

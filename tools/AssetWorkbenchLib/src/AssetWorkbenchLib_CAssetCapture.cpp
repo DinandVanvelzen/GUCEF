@@ -46,6 +46,11 @@
 #define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
 #endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCONTENTHASH_H
+#include "AssetConverterLib_CContentHash.h"
+#define ASSETCONVERTERLIB_CCONTENTHASH_H
+#endif /* ASSETCONVERTERLIB_CCONTENTHASH_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CSCENEVIEW_H
 #include "AssetWorkbenchLib_CCookedOutputResolver.h"
 #include "AssetWorkbenchLib_CAssetTypeResolver.h"
@@ -556,9 +561,24 @@ CORE::CString
 CAssetCapture::MakeSheetFileName( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
-    CORE::CString name = CAssetMounter::NormalizePath( vfsPath );
-    name = name.ReplaceChar( '/', '_' ).ReplaceChar( ' ', '_' ).ReplaceChar( ':', '_' );
-    return name + ".png";
+    const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
+    CORE::CString name = path.ReplaceChar( '/', '_' ).ReplaceChar( ' ', '_' ).ReplaceChar( ':', '_' );
+    const UInt32 extensionBytes = 4;
+    if ( name.ByteSize() - 1 + extensionBytes <= MaxSheetFileNameBytes )
+        return name + ".png";
+
+    // a name that long fits no file system: a hash of the whole path, which keeps the names of the assets apart, then
+    // the end of the path, which says what the asset is
+    const UInt32 hashChars = 12;
+    const CORE::CString hash = ASSETCONVERTER::CContentHash::HashText( path ).SubstrToIndex( hashChars, true );
+    const UInt32 room = MaxSheetFileNameBytes - hashChars - 1 - extensionBytes;
+    while ( name.ByteSize() - 1 > room )
+    {
+        // characters of up to four bytes are cut from the front: never more of them than are certainly too many
+        const UInt32 excess = name.ByteSize() - 1 - room;
+        name = name.CutChars( excess > 4 ? excess / 4 : 1, true );
+    }
+    return hash + "_" + name + ".png";
 }
 
 /*-------------------------------------------------------------------------//

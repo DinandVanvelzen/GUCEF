@@ -22,4 +22,7 @@
 /** The cooked Ogre output (gucef-ogre3d) of a model, scene or pack: finding it, current and stale, the setting, and the shell showing it instead of the quick look */
 void PerformAssetWorkbenchCookedOutputTests( void );
 
+/** The members of a zip file of a pack: after every other suite, because the zip plugin that it loads takes over the zip type of the process */
+void PerformAssetWorkbenchMemberOutputTests( void );
+
 #endif /* ASSETWORKBENCHLIB_TESTAPP_TESTCOOKEDOUTPUT_H ? */

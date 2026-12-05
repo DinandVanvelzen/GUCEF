@@ -50,6 +50,16 @@
 #define GUCEF_CORE_CLONEABLES_H
 #endif /* GUCEF_CORE_CLONEABLES_H ? */
 
+#ifndef GUCEF_IMAGE_CPIXELMAP_H
+#include "gucefIMAGE_CPixelMap.h"
+#define GUCEF_IMAGE_CPIXELMAP_H
+#endif /* GUCEF_IMAGE_CPIXELMAP_H ? */
+
+#ifndef GUCEF_GUI_CROUTEDEVENTDATA_H
+#include "gucefGUI_CRoutedEventData.h"
+#define GUCEF_GUI_CROUTEDEVENTDATA_H
+#endif /* GUCEF_GUI_CROUTEDEVENTDATA_H ? */
+
 #ifndef GUCEF_CORE_DVCPPFILEUTILS_H
 #include "dvcppfileutils.h"
 #define GUCEF_CORE_DVCPPFILEUTILS_H
@@ -125,6 +135,11 @@
 #define ASSETWORKBENCHLIB_CPACKINDEXJOB_H
 #endif /* ASSETWORKBENCHLIB_CPACKINDEXJOB_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPipelineOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchShell.h"
 #include "gucefVFS_CVfsGlobal.h"
 #include "gucefASSETSTORE_CPackStorageLayout.h"
@@ -167,6 +182,8 @@ class CShellFrameListener : public Ogre::FrameListener
 namespace {
 
 const UInt32 TimelineHeight = 120;
+const UInt32 BreadcrumbHeight = 24;        /**< the row with the path of the browser, between the open strip and the browser */
+const UInt32 PackNoticeWidth = 300;         /**< the room of the notice that offers to browse a pack, at the end of the row of the path */
 
 /** An effect fills this part of the narrower side of every view, and is framed as if it were at least this big when it has not run (or is smaller) */
 const Float32 EffectFillFraction = 0.4f;
@@ -241,6 +258,42 @@ MakePanel( GUI::CGUIContext& context, const CORE::CString& name, GUI::CWidget* p
     panel->SetProperty( GUI::EWidgetProperty_Size, size );
     panel->SetProperty( GUI::EWidgetProperty_BackgroundColour, "0,0,0,0" );
     return panel;
+}
+
+/** The archive glyph of the packs of the browser: a box with a lid and a strap, light so it shows on the dark theme */
+IMAGE::TPixelMapPtr
+MakePackGlyph( void )
+{
+    const UInt32 size = 16;
+    IMAGE::TPixelMapPtr pixels( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, size, size, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+    UInt8* data = static_cast< UInt8* >( pixels->GetDataPtr() );
+    for ( UInt32 i=0; i<size*size*4; ++i )
+        data[ i ] = 0;
+    for ( UInt32 y=2; y<=13; ++y )
+    {
+        for ( UInt32 x=1; x<=14; ++x )
+        {
+            const bool edge = 1 == x || 14 == x || 2 == y || 13 == y;
+            const bool lid = y <= 4;
+            const bool strap = ( 7 == x || 8 == x ) && y >= 4 && 0 == ( y % 2 );
+            UInt8* pixel = data + ( y * size + x ) * 4;
+            if ( edge || strap )
+            {
+                pixel[ 0 ] = 232; pixel[ 1 ] = 236; pixel[ 2 ] = 244;
+            }
+            else
+            if ( lid )
+            {
+                pixel[ 0 ] = 150; pixel[ 1 ] = 168; pixel[ 2 ] = 200;
+            }
+            else
+            {
+                pixel[ 0 ] = 96; pixel[ 1 ] = 112; pixel[ 2 ] = 142;
+            }
+            pixel[ 3 ] = 255;
+        }
+    }
+    return pixels;
 }
 
 GUI::CWidget*
@@ -325,6 +378,7 @@ const SMenuItem g_menuItems[] =
     { "Jobs/Reprocess pack: roll back regeneration", "Reprocess:rollback" },
     { "Jobs/Convert for Ogre", "ConvertForOgre" },
     { "Server/Settings...", "ServerSettings", true },
+    { "Server/Scan storage", "ScanStorage", true },
     { "Help/Help of this place", "Help" },
     { "Help/Keyboard shortcuts", "Help:workbench.shortcuts" },
     { GUCEF_NULL, GUCEF_NULL, false }
@@ -349,6 +403,7 @@ const CORE::CString CWorkbenchShell::ActionConsole = "DeveloperConsole";
 const CORE::CString CWorkbenchShell::ActionConnectStore = "ConnectStore";
 const CORE::CEvent CWorkbenchShell::ActionRequestedEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::ActionRequestedEvent";
 const CORE::CEvent CWorkbenchShell::PreferencesChangedEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::PreferencesChangedEvent";
+const CORE::CEvent CWorkbenchShell::StorageScanAnsweredEvent = "GUCEF::ASSETWORKBENCH::CWorkbenchShell::StorageScanAnsweredEvent";
 const CORE::CString CWorkbenchShell::LocalFilesRootName = "Local files";
 const CORE::CString CWorkbenchShell::VfsRootName = "Local VFS";
 const CORE::CString CWorkbenchShell::RemoteVfsRootName = "Remote VFS";
@@ -358,6 +413,10 @@ const CORE::CString CWorkbenchShell::ActionOpenFolder = "folder";
 const CORE::CString CWorkbenchShell::ActionOpenArchive = "archive";
 const CORE::CString CWorkbenchShell::ActionOpenFile = "file";
 const CORE::CString CWorkbenchShell::ActionConvertForOgre = "ConvertForOgre";
+const CORE::CString CWorkbenchShell::ActionPackOpen = "PackOpen";
+const CORE::CString CWorkbenchShell::ActionPackClose = "PackClose";
+const CORE::CString CWorkbenchShell::ActionPackDownload = "PackDownload";
+const CORE::CString CWorkbenchShell::ActionModelRetry = "ModelRetry";
 
 /*-------------------------------------------------------------------------*/
 
@@ -388,13 +447,18 @@ namespace {
 CORE::TFileSystemAccessPtr
 MakeLocalVfsAccess( void )
 {
-    return CORE::TFileSystemAccessPtr( GUCEF_NEW VFS::CVfsFileSystemAccess( CWorkbenchShell::VfsRootName, "/" + CAssetMounter::LocalStoreRoot ) );
+    // the row of a pack file stands for the folder of it that is open: the folder is not a row of its own
+    VFS::CVfsFileSystemAccess* access = GUCEF_NEW VFS::CVfsFileSystemAccess( CWorkbenchShell::VfsRootName, "/" + CAssetMounter::LocalStoreRoot );
+    access->SetListsSubArchiveTwins( false );
+    return CORE::TFileSystemAccessPtr( access );
 }
 
 CORE::TFileSystemAccessPtr
 MakeRemoteVfsAccess( void )
 {
-    return CORE::TFileSystemAccessPtr( GUCEF_NEW VFS::CVfsFileSystemAccess( CWorkbenchShell::RemoteVfsRootName, "/" + CAssetMounter::RemoteStoreRoot ) );
+    VFS::CVfsFileSystemAccess* access = GUCEF_NEW VFS::CVfsFileSystemAccess( CWorkbenchShell::RemoteVfsRootName, "/" + CAssetMounter::RemoteStoreRoot );
+    access->SetListsSubArchiveTwins( false );
+    return CORE::TFileSystemAccessPtr( access );
 }
 
 }
@@ -412,6 +476,7 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_resolver()
     , m_logger()
     , m_activity()
+    , m_modelConversion( &m_activity )
     , m_jobRegistry()
     , m_loader( &m_activity )
     , m_stage( "Workbench" )
@@ -434,6 +499,24 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_leftTabs( GUCEF_NULL )
     , m_centerTabs( GUCEF_NULL )
     , m_browser( GUCEF_NULL )
+    , m_packs( GUCEF_NULL )
+    , m_scanStart( CORE::TASKSTATUS_UNDEFINED )
+    , m_breadcrumbHost( GUCEF_NULL )
+    , m_breadcrumb( GUCEF_NULL )
+    , m_packNoticeHost( GUCEF_NULL )
+    , m_packNoticeLabel( GUCEF_NULL )
+    , m_packNoticeButton( GUCEF_NULL )
+    , m_packNoticePath()
+    , m_enterPath()
+    , m_enterStartTick( 0 )
+    , m_enterAsked( false )
+    , m_packNoticeText()
+    , m_packOrigins()
+    , m_modelPath()
+    , m_modelPhase( MODELPHASE_NONE )
+    , m_viewMessage()
+    , m_knownCooked()
+    , m_knownCookedFor()
     , m_sceneBrowser( GUCEF_NULL )
     , m_viewport( GUCEF_NULL )
     , m_timeline( GUCEF_NULL )
@@ -521,6 +604,8 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_conversion()
     , m_hasConversion( false )
     , m_indexLoader( &m_activity )
+    , m_folderSummaryLoader( &m_activity )
+    , m_presentationSummaryLoader( &m_activity )
     , m_resourceViewHold()
     , m_resourceView( GUCEF_NULL )
     , m_resourceViewOverride( -1 )
@@ -658,9 +743,13 @@ CWorkbenchShell::BuildLayout( void )
     // the content tab: the strip with the ways to open something, and the browser below it
     const CORE::CString stripHeight = CORE::UInt32ToString( GUI::COpenActionStripForm::GetPreferredHeight() );
     const CORE::CString stripSize = "1,0 0," + stripHeight;
-    const CORE::CString browserPosition = "0,0 0," + stripHeight;
-    const CORE::CString browserSize = "1,0 1,-" + stripHeight;
+    const CORE::CString breadcrumbPosition = "0,0 0," + stripHeight;
+    const CORE::CString breadcrumbSize = "1,0 0," + CORE::UInt32ToString( BreadcrumbHeight );
+    const CORE::CString browserOffset = CORE::UInt32ToString( GUI::COpenActionStripForm::GetPreferredHeight() + BreadcrumbHeight );
+    const CORE::CString browserPosition = "0,0 0," + browserOffset;
+    const CORE::CString browserSize = "1,0 1,-" + browserOffset;
     GUI::CWidget* openHost = MakePanel( *m_context, "OpenStripHost", leftPages[ 0 ], "0,0 0,0", stripSize.C_String() );
+    m_breadcrumbHost = MakePanel( *m_context, "BreadcrumbHost", leftPages[ 0 ], breadcrumbPosition.C_String(), breadcrumbSize.C_String() );
     GUI::CWidget* browserHost = MakePanel( *m_context, "BrowserHost", leftPages[ 0 ], browserPosition.C_String(), browserSize.C_String() );
     GUI::CWidget* sceneHost = MakePanel( *m_context, "SceneHost", leftPages[ 1 ], "0,0 0,0", "1,0 1,0" );
     m_sourcesHost = MakePanel( *m_context, "SourcesHost", leftPages[ 2 ], "0,0 0,0", "1,0 1,0" );
@@ -684,6 +773,7 @@ CWorkbenchShell::BuildLayout( void )
     m_imageView = GUCEF_NEW GUI::CImageViewForm( m_context );
     m_uvView = GUCEF_NEW GUI::CImageViewForm( m_context );
     m_report = GUCEF_NEW GUI::CReportViewForm( m_context );
+    m_report->SetExportName( "assetworkbench-log" );
     m_transfers = GUCEF_NEW GUI::CTransferQueueForm( m_context );
     m_activityIndicator = GUCEF_NEW GUI::CActivityIndicatorForm( m_context );
     m_openStrip = GUCEF_NEW GUI::COpenActionStripForm( m_context );
@@ -701,6 +791,44 @@ CWorkbenchShell::BuildLayout( void )
 
     m_activityHost = activityHost;
     m_statusHost = statusHost;
+    // the path of the browser, as segments that go back to the folder they name, and the notice that offers to browse a pack that
+    // opened while the browser was elsewhere
+    if ( GUCEF_NULL != m_breadcrumbHost )
+    {
+        m_breadcrumb = GUI::CWidget::As< GUI::CBreadcrumbBar >( m_context->CreateWidget( "BreadcrumbBar", "Breadcrumb", m_breadcrumbHost ) );
+        if ( GUCEF_NULL != m_breadcrumb )
+        {
+            m_breadcrumb->SetProperty( GUI::EWidgetProperty_Position, "0,0 0,0" );
+            m_breadcrumb->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
+            m_breadcrumb->SetProperty( GUI::EWidgetProperty_BackgroundColour, "30,33,40,255" );
+            m_breadcrumb->SetProperty( GUI::EWidgetProperty_TextColour, "226,230,238,255" );
+            m_breadcrumb->SetProperty( GUI::EWidgetProperty_SelectionColour, "140,190,255,255" );        // the segments that can be clicked
+        }
+        const CORE::CString noticePosition = "1,-" + CORE::UInt32ToString( PackNoticeWidth ) + " 0,0";
+        const CORE::CString noticeSize = "0," + CORE::UInt32ToString( PackNoticeWidth ) + " 1,0";
+        m_packNoticeHost = MakePanel( *m_context, "PackNotice", m_breadcrumbHost, noticePosition.C_String(), noticeSize.C_String() );
+        if ( GUCEF_NULL != m_packNoticeHost )
+        {
+            m_packNoticeLabel = m_context->CreateWidget( "Label", "Text", m_packNoticeHost );
+            m_packNoticeButton = m_context->CreateWidget( "Button", "Browse", m_packNoticeHost );
+            if ( GUCEF_NULL != m_packNoticeLabel )
+            {
+                m_packNoticeLabel->SetProperty( GUI::EWidgetProperty_Position, "0,0 0,0" );
+                m_packNoticeLabel->SetProperty( GUI::EWidgetProperty_Size, "1,-76 1,0" );
+                m_packNoticeLabel->SetProperty( GUI::EWidgetProperty_VTextAlign, "Center" );
+                m_packNoticeLabel->SetProperty( GUI::EWidgetProperty_TextOverflow, "Ellipsis" );
+                m_packNoticeLabel->SetProperty( GUI::EWidgetProperty_BackgroundColour, "0,0,0,0" );
+            }
+            if ( GUCEF_NULL != m_packNoticeButton )
+            {
+                m_packNoticeButton->SetProperty( GUI::EWidgetProperty_Position, "1,-72 0,1" );
+                m_packNoticeButton->SetProperty( GUI::EWidgetProperty_Size, "0,72 1,-2" );
+                m_packNoticeButton->SetProperty( GUI::EWidgetProperty_Text, "Browse" );
+                m_packNoticeButton->SetProperty( GUI::EWidgetProperty_Tooltip, "Go into the pack that was opened" );
+            }
+            m_packNoticeHost->SetVisibility( false );
+        }
+    }
     // what the 3D view says while nothing is open, over the viewport
     m_emptyState = m_context->CreateWidget( "Label", "EmptyState", viewportHost );
     if ( GUCEF_NULL != m_emptyState )
@@ -738,6 +866,12 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
 
     m_browser->SetContentTypeResolver( &m_resolver );
 
+    // the state of the pack files of the VFS roots: what the rows show, and how a pack is opened as a folder
+    m_context->RegisterImage( CWorkbenchPackDecorator::PackGlyphName, MakePackGlyph() );
+    m_packs = GUCEF_NEW CWorkbenchPackDecorator( VFS::CVfsGlobal::Instance()->GetVfs() );
+    m_packs->SetActivityService( &m_activity );
+    m_browser->SetItemDecorator( m_packs );
+
     // the presentations of packs: their conversions are kept next to the thumbnails, and the particles open in the four views
     m_autoThumbnails.SetFolder( thumbnailCacheFolder );
     m_autoThumbnails.SetEnabled( m_preferences->automaticThumbnails );
@@ -759,6 +893,8 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_browser->SetAlternateRoot( ResourcesRootName, "Files", "Resources" );
     m_browser->SetRootOrder( ResourcesRootName, m_resourceView );
     m_indexLoader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_index" );
+    m_folderSummaryLoader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_summary" );
+    m_presentationSummaryLoader.SetThreadPoolName( CAssetLoader::DefaultThreadPoolName + "_summary" );
     if ( m_mounter.GetMountCount() > 0 )
     {
         // something was mounted before the workbench started (--mount): that is what is shown
@@ -801,6 +937,27 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     SubscribeTo( m_browser, GUI::CContentBrowserForm::FilterChangedEvent, filterChangedCallback );
     TEventCallback viewSwitchedCallback( this, &CWorkbenchShell::OnBrowserViewSwitched );
     SubscribeTo( m_browser, GUI::CContentBrowserForm::ViewSwitchedEvent, viewSwitchedCallback );
+    TEventCallback itemActionCallback( this, &CWorkbenchShell::OnBrowserItemAction );
+    SubscribeTo( m_browser, GUI::CContentBrowserForm::ItemActionEvent, itemActionCallback );
+    TEventCallback packFinishedCallback( this, &CWorkbenchShell::OnPackOpenFinished );
+    SubscribeTo( m_packs, CWorkbenchPackDecorator::PackOpenFinishedEvent, packFinishedCallback );
+    TEventCallback packItemsCallback( this, &CWorkbenchShell::OnPackItemsChanged );
+    SubscribeTo( m_packs, GUI::CIContentItemDecorator::ItemsChangedEvent, packItemsCallback );
+    TEventCallback modelStateCallback( this, &CWorkbenchShell::OnModelStateReady );
+    SubscribeTo( m_packs, CWorkbenchPackDecorator::ModelStateReadyEvent, modelStateCallback );
+    TEventCallback modelConvertedCallback( this, &CWorkbenchShell::OnModelConversionEnded );
+    SubscribeTo( &m_modelConversion, CWorkbenchModelConversion::ConversionEndedEvent, modelConvertedCallback );
+    if ( GUCEF_NULL != m_breadcrumb )
+    {
+        TEventCallback breadcrumbCallback( this, &CWorkbenchShell::OnBreadcrumbClicked );
+        SubscribeTo( m_breadcrumb, GUI::CBreadcrumbBar::ItemClickedEvent, breadcrumbCallback );
+    }
+    if ( GUCEF_NULL != m_packNoticeButton )
+    {
+        TEventCallback noticeCallback( this, &CWorkbenchShell::OnPackNoticeActivated );
+        SubscribeTo( m_packNoticeButton, GUI::CWidget::ActivatedEvent, noticeCallback );
+    }
+    RefreshBreadcrumb();
     TEventCallback sceneFolderCallback( this, &CWorkbenchShell::OnSceneFolderChanged );
     SubscribeTo( m_sceneBrowser, GUI::CContentBrowserForm::FolderChangedEvent, sceneFolderCallback );
     TEventCallback sceneSelectionCallback( this, &CWorkbenchShell::OnSceneSelectionChanged );
@@ -881,6 +1038,10 @@ CWorkbenchShell::Shutdown( void )
     m_loader.Update( 0 );
     m_indexLoader.Cancel();
     m_indexLoader.Update( 0 );
+    m_folderSummaryLoader.Cancel();
+    m_folderSummaryLoader.Update( 0 );
+    m_presentationSummaryLoader.Cancel();
+    m_presentationSummaryLoader.Update( 0 );
     m_loader.SetJobRegistry( GUCEF_NULL, CORE::CString::Empty );
     m_indexLoader.SetJobRegistry( GUCEF_NULL, CORE::CString::Empty );
     m_activity.Detach();
@@ -894,6 +1055,7 @@ CWorkbenchShell::Shutdown( void )
     {
         m_browser->SetThumbnailProvider( GUCEF_NULL );
         m_browser->SetContentTypeResolver( GUCEF_NULL );
+        m_browser->SetItemDecorator( GUCEF_NULL );
     }
     UnloadViews();
     if ( m_stageBound && GUCEF_NULL != m_viewport && GUCEF_NULL != m_viewport->GetSurface() )
@@ -932,6 +1094,12 @@ CWorkbenchShell::Shutdown( void )
     GUCEF_DELETE m_viewport;        m_viewport = GUCEF_NULL;
     GUCEF_DELETE m_sceneBrowser;    m_sceneBrowser = GUCEF_NULL;
     GUCEF_DELETE m_browser;         m_browser = GUCEF_NULL;
+    GUCEF_DELETE m_packs;           m_packs = GUCEF_NULL;
+    m_breadcrumb = GUCEF_NULL;
+    m_breadcrumbHost = GUCEF_NULL;
+    m_packNoticeHost = GUCEF_NULL;
+    m_packNoticeLabel = GUCEF_NULL;
+    m_packNoticeButton = GUCEF_NULL;
     if ( GUCEF_NULL != m_browser )
         m_browser->SetThumbnailProvider( GUCEF_NULL );
     GUCEF_DELETE m_resourceThumbs;  m_resourceThumbs = GUCEF_NULL;
@@ -978,6 +1146,7 @@ void
 CWorkbenchShell::UnloadViews( void )
 {GUCEF_TRACE;
 
+    ClearViewMessage();
     m_particles.Clear();
     m_particleClip = false;
     m_showcase.Unload();
@@ -1153,12 +1322,103 @@ CWorkbenchShell::GetCenterTabTitle( UInt32 index ) const
 
 /*-------------------------------------------------------------------------*/
 
+/** Reads the summary of a folder that holds archive files: listing what is inside them takes time and opens them */
+class CWorkbenchShell::CPackSummaryJob : public CIAssetLoadJob
+{
+    public:
+
+    CPackSummaryJob( CWorkbenchShell& shell, const CORE::CString& folder, bool forPresentation )
+        : CIAssetLoadJob()
+        , folder( folder )
+        , forPresentation( forPresentation )
+        , summary()
+        , shownPath()
+        , requestedId()
+        , userChoice( false )
+        , failedKind( CPackPresentation::KIND_SUMMARY )
+        , failedReason()
+        , m_shell( shell )
+    {GUCEF_TRACE;
+
+    }
+
+    virtual bool Prepare( CAssetLoadControl& control ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( control.IsCancelled() )
+            return false;
+        summary.Read( folder );
+        return !control.IsCancelled();
+    }
+
+    virtual EStepResult Step( void ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        m_shell.OnPackSummaryRead( *this );
+        return STEP_DONE;
+    }
+
+    virtual void Discard( void ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+    }
+
+    CORE::CString folder;
+    bool forPresentation;
+    CAssetPackSummary summary;
+    CORE::CString shownPath;                /**< for the inspector: what was shown when the summary was asked for */
+    CORE::CString requestedId;              /**< for a presentation: what StartPackPresentation() was given */
+    bool userChoice;
+    CPackPresentation::EKind failedKind;
+    CORE::CString failedReason;
+
+    private:
+
+    CPackSummaryJob( const CPackSummaryJob& src );
+    CPackSummaryJob& operator=( const CPackSummaryJob& src );
+
+    CWorkbenchShell& m_shell;
+};
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CWorkbenchShell::ShowFolderSummary( const CORE::CString& vfsFolder )
 {GUCEF_TRACE;
 
-    if ( !m_initialized || !m_packSummary.Read( CAssetMounter::NormalizePath( vfsFolder ) ) )
+    if ( !m_initialized )
         return false;
+    // a newer request takes the place of the one that is being read
+    m_folderSummaryLoader.Cancel();
+    const CORE::CString folder = CAssetMounter::NormalizePath( vfsFolder );
+    CAssetPackSummary listed;
+    const bool read = listed.Read( folder, CAssetPackSummary::DefaultMaxFiles, false );
+    if ( read && listed.GetListing().HasArchivesToLookInto() )
+    {
+        CPackSummaryJob* summaryJob = GUCEF_NEW CPackSummaryJob( *this, folder, false );
+        summaryJob->shownPath = m_shownPath;
+        const TAssetLoadJobPtr job( summaryJob );
+        return !m_folderSummaryLoader.Begin( job, "Looking into " + folder ).HasNoFuture();
+    }
+    m_packSummary = listed;
+    return read && PresentFolderSummary();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::IsReadingFolderSummary( void ) const
+{GUCEF_TRACE;
+
+    return m_folderSummaryLoader.IsBusy();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::PresentFolderSummary( void )
+{GUCEF_TRACE;
+
     if ( !m_packSummary.IsRecognisedPack() && ASSETKIND_OTHER != m_shownKind )
         return false;
     CORE::CDataNode data;
@@ -1315,6 +1575,9 @@ CWorkbenchShell::OpenPackageFile( const CORE::CString& vfsPath )
     if ( !m_initialized )
         return false;
     const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
+    // a pack of the VFS roots is opened as a folder in place by the VFS (the server opens the packs of a remote store): it is never mounted from this side
+    if ( CWorkbenchPackDecorator::IsStorePath( path ) )
+        return OpenPackInPlace( path );
     CORE::CString mountPoint;
     // a file of a folder of the disk is mounted from the disk, as the open dialogs do (an archive made from a resource of the VFS needs the
     // resource to be read from several places, which a file read into memory cannot); else the VFS path is the source
@@ -1362,6 +1625,12 @@ CWorkbenchShell::OpenAsset( const CORE::CString& vfsPath )
     // a package is a pack: it is presented, there is nothing to view
     if ( IsPackageFile( path ) )
         return OpenPackageFile( path );
+    // something else than the model that is waited for is opened: that model is not shown when it is ready
+    if ( "/" + path != m_modelPath )
+    {
+        m_modelPath.Clear();
+        m_modelPhase = MODELPHASE_NONE;
+    }
     UnloadViews();
 
     bool shown = false;
@@ -1465,12 +1734,24 @@ class CWorkbenchShell::COpenJob : public CIAssetLoadJob
         // the cooked output of a model: what is there is looked up here (the cache entry is small), the source is compared in Prepare()
         if ( ASSETKIND_MODEL == kind )
         {
-            m_probed = shell.ProbeCooked( path, m_cooked );
+            // a model that was double clicked has its cooked output located already (on a thread of a pool: for a remote store the folders are not listed for the thread
+            // of the interface until they are fetched)
+            if ( !shell.m_knownCookedFor.IsNULLOrEmpty() && shell.m_knownCookedFor == path && shell.m_knownCooked.IsLocated() )
+            {
+                m_cooked = shell.m_knownCooked;
+                m_probed = true;
+                shell.m_knownCookedFor.Clear();
+            }
+            else
+                m_probed = shell.ProbeCooked( path, m_cooked );
             if ( m_probed )
             {
                 m_cookedIsScene = "scene" == CAssetTypeResolver::GetExtension( m_cooked.mainFile ).Lowercase();
                 // the group of the cooked file is made on this thread; the file is in the mount of the original (a store) or in one of its own
                 m_cookedGroup = shell.m_mounter.GetResourceGroup( m_cooked.mainFile, m_cookedRelative );
+                // the scene and the materials name their meshes and pictures by file name: the folder of the cooked profile is a place of the group, before the preparation reads from it
+                if ( !m_cooked.cookedFolder.IsNULLOrEmpty() && !m_cookedGroup.IsNULLOrEmpty() )
+                    shell.m_mounter.AddResourceLocation( m_cooked.cookedFolder + "/" + m_cooked.profile );
             }
         }
     }
@@ -1669,11 +1950,17 @@ CWorkbenchShell::OpenAssetAsync( const CORE::CString& vfsPath )
         ReportProblem( path, "There is no view for this kind of file" );
         return CORE::CFutureResult( CORE::TASKSTATUS_QUEUEING_FAILED );
     }
+    if ( "/" + path != m_modelPath )
+    {
+        m_modelPath.Clear();
+        m_modelPhase = MODELPHASE_NONE;
+    }
     TAssetLoadJobPtr job( GUCEF_NEW COpenJob( *this, path, kind ) );
     // the label is what the user sees when it takes longer than the threshold: the name of the asset
     const Int32 slash = path.HasChar( '/', false );
     const CORE::CString label = "Opening " + ( slash < 0 ? path : path.SubstrFromRange( (UInt32) slash+1, path.Length() ) );
     // the request that is in flight is ended by this one (and told about); the new path is known after that
+    m_presentationSummaryLoader.Cancel();
     m_loader.DescribeNext( "open", CORE::CString::Empty, path );
     const CORE::CFutureResult future = m_loader.Begin( job, label );
     m_openingPath = path;
@@ -1700,6 +1987,7 @@ void
 CWorkbenchShell::CancelOpening( void )
 {GUCEF_TRACE;
 
+    m_presentationSummaryLoader.Cancel();
     m_loader.Cancel();
 }
 
@@ -2005,6 +2293,7 @@ void
 CWorkbenchShell::OnBrowserSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
+    UpdatePackActions();
     // the files of the computer are opened by a double click: a click on one of them does not mount its folder
     if ( LocalFilesRootName == m_browser->GetCurrentRootName() )
         return;
@@ -2012,6 +2301,8 @@ CWorkbenchShell::OnBrowserSelectionChanged( CORE::CNotifier* notifier, const COR
     if ( 1 != selection.size() )
         return;
     const GUI::CContentBrowserForm::TItem& item = m_browser->GetListedItem( (UInt32) selection[ 0 ] );
+    // the summary of a folder that was selected before is not what the inspector is to show any more
+    m_folderSummaryLoader.Cancel();
     if ( ResourcesRootName == m_browser->GetCurrentRootName() )
     {
         // a resource is shown where it is in the pack; a group is summarised
@@ -2044,6 +2335,10 @@ CWorkbenchShell::OnBrowserSelectionChanged( CORE::CNotifier* notifier, const COR
         return;
     if ( CAssetMounter::NormalizePath( item.path ) == m_shownPath )
         return;
+    // a model of a pack of the remote store is shown by its double click, which says what it does (shows the cooked output, converts first): a click that only
+    // selects it does not read the original, which the remote store has not handed over to this computer
+    if ( IsVfsRootName( m_browser->GetCurrentRootName() ) && CWorkbenchPackDecorator::IsModelPath( item.path ) && CWorkbenchPackDecorator::IsRemoteStorePath( item.path ) )
+        return;
     OpenAssetInteractive( item.path );
 }
 
@@ -2055,6 +2350,10 @@ CWorkbenchShell::OnBrowserFolderChanged( CORE::CNotifier* notifier, const CORE::
 
     if ( GUCEF_NULL != m_resourceThumbs )
         m_resourceThumbs->SetResourceMode( ResourcesRootName == m_browser->GetCurrentRootName() );
+    RefreshBreadcrumb();
+    UpdatePackActions();
+    if ( !m_packNoticePath.IsNULLOrEmpty() && CAssetMounter::NormalizePath( m_browser->GetCurrentDirectory() ) == CAssetMounter::NormalizePath( m_packNoticePath ) )
+        HidePackNotice();
 
     // entering the root of a pack (the double click on it) is the request for its presentation, whatever the switch says; the places the
     // shell navigates to itself are no request
@@ -2064,7 +2363,8 @@ CWorkbenchShell::OnBrowserFolderChanged( CORE::CNotifier* notifier, const CORE::
         const CORE::CString folder = CAssetMounter::NormalizePath( entered->GetData() );
         CAssetMounter::SMount mount;
         CORE::CString relative;
-        if ( !folder.IsNULLOrEmpty() && m_mounter.FindMount( folder, mount, relative ) && relative.IsNULLOrEmpty() && folder != m_packRoot )
+        // (the root of a location of a store is the whole store, not a pack)
+        if ( !folder.IsNULLOrEmpty() && m_mounter.FindMount( folder, mount, relative ) && relative.IsNULLOrEmpty() && !mount.storeLocation && folder != m_packRoot )
             OpenPack( folder, true );
     }
     // going from the files of the computer to the mounts or back changes how the files are listed; within a root the choice of the user stays
@@ -2103,16 +2403,14 @@ CWorkbenchShell::OnBrowserItemActivated( CORE::CNotifier* notifier, const CORE::
         OpenAssetInteractive( m_selectedResourcePath );
         return;
     }
+    // a pack file of the VFS roots opens as a folder (in place) and is entered, whatever state it is in
+    if ( IsVfsRootName( m_browser->GetCurrentRootName() ) && ActivatePack( path->GetData() ) )
+        return;
+    // a model of a pack of a store: its badge says what the double click does (show the cooked output, or convert it first)
+    if ( IsVfsRootName( m_browser->GetCurrentRootName() ) && ActivateModel( path->GetData() ) )
+        return;
     if ( CAssetMounter::NormalizePath( path->GetData() ) == m_shownPath )
         return;
-    // the double click on the root of a pack (or the folder of one) is the request for its presentation, whatever the switch says
-    CAssetMounter::SMount mount;
-    CORE::CString relative;
-    if ( !CAssetTypeResolver::HasView( path->GetData() ) && m_mounter.FindMount( CAssetMounter::NormalizePath( path->GetData() ), mount, relative ) )
-    {
-        if ( OpenPack( path->GetData(), true ) )
-            return;
-    }
     OpenAssetInteractive( path->GetData() );
 }
 
@@ -2380,6 +2678,8 @@ CWorkbenchShell::InitializeSources( const CAssetSourcesSettings& settings )
     SubscribeTo( m_sources, CAssetSourcesPane::AssetOpenRequestedEvent, assetCallback );
     TEventCallback folderCallback( this, &CWorkbenchShell::OnSourcesFolderOpenRequested );
     SubscribeTo( m_sources, CAssetSourcesPane::FolderOpenRequestedEvent, folderCallback );
+    TEventCallback remoteOpenFailedCallback( this, &CWorkbenchShell::OnSourcesRemoteOpenFailed );
+    SubscribeTo( m_sources, CAssetSourcesPane::RemoteOpenFailedEvent, remoteOpenFailedCallback );
 
     // the files of a remote store: the fetches are operations of the activity indicator and jobs of the jobs list, the pictures come from the service
     m_sources->SetFeedback( &m_activity, &m_jobRegistry );
@@ -2448,8 +2748,42 @@ CWorkbenchShell::OnSourcesAssetOpenRequested( CORE::CNotifier* notifier, const C
 {GUCEF_TRACE;
 
     const CORE::TCloneableString* path = static_cast< const CORE::TCloneableString* >( eventData );
-    if ( GUCEF_NULL != path )
-        OpenAsset( path->GetData() );
+    if ( GUCEF_NULL == path )
+        return;
+    // the cooked files of a model that was double clicked are in the cache: the model opens, from its cooked output
+    if ( MODELPHASE_FETCHING == m_modelPhase && "/" + CAssetMounter::NormalizePath( path->GetData() ) == m_modelPath )
+    {
+        const CORE::CString model = m_modelPath;
+        m_modelPhase = MODELPHASE_NONE;
+        ClearViewMessage();
+        if ( GUCEF_NULL != m_packs )
+        {
+            // the cooked files are in the cache now, and the lists of their folders are known: the resource group that holds them is made again from that, so
+            // that it sees what was added to the folders since it was made (the models of a pack that were opened before)
+            CCookedOutputResolver::SCookedOutput cooked;
+            if ( m_packs->GetModelCookedOutput( model, cooked ) && !cooked.cookedFolder.IsNULLOrEmpty() )
+            {
+                GUCEF::set< CORE::CString > folders;
+                for ( size_t f=0; f<cooked.files.size(); ++f )
+                {
+                    const Int32 slash = cooked.files[ f ].HasChar( '/', false );
+                    if ( slash > 0 )
+                        folders.insert( CAssetMounter::NormalizePath( cooked.files[ f ].SubstrFromRange( 0, (UInt32) slash ) ) );
+                }
+                CORE::CString::StringVector folderList;
+                for ( GUCEF::set< CORE::CString >::const_iterator i = folders.begin(); i != folders.end(); ++i )
+                    folderList.push_back( *i );
+                // the group is destroyed with what Ogre loaded from it: the model that is shown from it goes first, the next one is opened below
+                UnloadViews();
+                m_mounter.InvalidateResourceGroup( cooked.mainFile );
+                m_mounter.AdoptRemotePack( CAssetMounter::NormalizePath( cooked.cookedFolder ), folderList );
+            }
+            m_packs->RequestModelState( model, false );
+        }
+        OpenModelInBackground( model );
+        return;
+    }
+    OpenAsset( path->GetData() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2541,7 +2875,7 @@ CWorkbenchShell::UpdateEmptyState( void )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL != m_emptyState )
-        m_emptyState->SetVisibility( !m_anythingOpened && ASSETKIND_OTHER == m_shownKind );
+        m_emptyState->SetVisibility( !m_viewMessage.IsNULLOrEmpty() || ( !m_anythingOpened && ASSETKIND_OTHER == m_shownKind ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3586,6 +3920,7 @@ CWorkbenchShell::RegisterEvents( void )
 
     ActionRequestedEvent.Initialize();
     PreferencesChangedEvent.Initialize();
+    StorageScanAnsweredEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3663,6 +3998,12 @@ CWorkbenchShell::ExecuteAction( const CORE::CString& actionId )
     else
     if ( "ServerSettings" == actionId )
         return ShowServerSettings();
+    else
+    if ( "ScanStorage" == actionId )
+    {
+        CORE::CString message;
+        return ScanStorage( message );
+    }
     else
     if ( 0 == actionId.HasSubstr( "Redo:" ) )
     {
@@ -4038,6 +4379,14 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
     m_logger.Pump( m_report );
     m_loader.Update();
     m_indexLoader.Update();
+    m_folderSummaryLoader.Update();
+    m_presentationSummaryLoader.Update();
+    UpdateModelServices();
+    m_modelConversion.Update();
+    if ( GUCEF_NULL != m_packs )
+        m_packs->Update();
+    if ( !m_enterPath.IsNULLOrEmpty() )
+        TryPendingEnter();
     m_presentationJobActive = m_presentationJobActive && m_loader.IsBusy();
     // the conversion of the scene of a pack that takes longer than the preference allows is cancelled (the importer stops within a moment,
     // what it did is dropped) and the generated showcase is shown; it loads in another thread pool, as the one of the conversion is busy
@@ -4274,8 +4623,55 @@ CWorkbenchShell::StartPackPresentation( const CORE::CString& vfsFolder, const CO
     if ( !m_initialized )
         return false;
     const CORE::CString root = CAssetMounter::NormalizePath( vfsFolder );
-    if ( root.IsNULLOrEmpty() || !m_packSummary.Read( root ) || !m_packSummary.IsRecognisedPack() )
+    if ( root.IsNULLOrEmpty() )
         return false;
+    // a newer request takes the place of a pack that is still being read
+    m_presentationSummaryLoader.Cancel();
+    CAssetPackSummary listed;
+    const bool read = listed.Read( root, CAssetPackSummary::DefaultMaxFiles, false );
+    if ( read && listed.GetListing().HasArchivesToLookInto() )
+    {
+        // what is inside the archive files is listed on a thread of a pool, with the activity indicator
+        CPackSummaryJob* summaryJob = GUCEF_NEW CPackSummaryJob( *this, root, true );
+        summaryJob->requestedId = requestedId;
+        summaryJob->userChoice = userChoice;
+        summaryJob->failedKind = failedKind;
+        summaryJob->failedReason = failedReason;
+        const TAssetLoadJobPtr job( summaryJob );
+        return !m_presentationSummaryLoader.Begin( job, "Opening " + root ).HasNoFuture();
+    }
+    m_packSummary = listed;
+    if ( !read || !m_packSummary.IsRecognisedPack() )
+        return false;
+    return BeginPackPresentation( root, requestedId, userChoice, failedKind, failedReason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnPackSummaryRead( CPackSummaryJob& job )
+{GUCEF_TRACE;
+
+    if ( job.forPresentation )
+    {
+        m_packSummary = job.summary;
+        if ( m_packSummary.IsRecognisedPack() )
+            BeginPackPresentation( job.folder, job.requestedId, job.userChoice, job.failedKind, job.failedReason );
+        return;
+    }
+    // something else that was opened meanwhile has the inspector
+    if ( job.shownPath != m_shownPath )
+        return;
+    m_packSummary = job.summary;
+    PresentFolderSummary();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::BeginPackPresentation( const CORE::CString& root, const CORE::CString& requestedId, bool userChoice, CPackPresentation::EKind failedKind, const CORE::CString& failedReason )
+{GUCEF_TRACE;
+
     const CORE::CString key = GetPackKey( root );
     CAssetMounter::SMount mount;
     CORE::CString relative;
@@ -4566,6 +4962,12 @@ CWorkbenchShell::NoteSource( const CORE::CString& vfsPath, const CCookedOutputRe
         m_sourceText = base;
         return;
     }
+    if ( !probed && "not in the layout of a store" == cooked.reason )
+    {
+        // not in a pack of a store: there is nothing to convert, what is shown is the quick look and says so
+        m_sourceText = "Quick look (not converted); " + base;
+        return;
+    }
     const bool convertible = "store" == cooked.origin && !cooked.IsCurrent();
     m_sourceText = base + "; " + CCookedOutputResolver::Describe( cooked ) + ( convertible ? CORE::CString( ", use Convert for Ogre" ) : CORE::CString::Empty );
 }
@@ -4771,7 +5173,7 @@ CWorkbenchShell::UpdateAutoThumbnailCapture( UInt32 deltaInMs )
 
     if ( !m_autoCapturePending )
         return;
-    if ( m_loader.IsBusy() || ( GUCEF_NULL != m_activityIndicator && m_activityIndicator->IsIndicatorShown() ) )
+    if ( IsOpening() || ( GUCEF_NULL != m_activityIndicator && m_activityIndicator->IsIndicatorShown() ) )
     {
         m_autoCaptureCountdownInMs = 0;
         m_autoCaptureFrames = 0;
@@ -4843,6 +5245,8 @@ CWorkbenchShell::ClearAutoThumbnails( void )
 /*-------------------------------------------------------------------------*/
 
 GUI::CContentBrowserForm* CWorkbenchShell::GetBrowser( void ) const { return m_browser; }
+CWorkbenchPackDecorator* CWorkbenchShell::GetPackDecorator( void ) const { return m_packs; }
+GUI::CBreadcrumbBar* CWorkbenchShell::GetBreadcrumbBar( void ) const { return m_breadcrumb; }
 GUI::CContentBrowserForm* CWorkbenchShell::GetSceneBrowser( void ) const { return m_sceneBrowser; }
 GUI::CViewportForm* CWorkbenchShell::GetViewport( void ) const { return m_viewport; }
 GUI::CTimelineForm* CWorkbenchShell::GetTimeline( void ) const { return m_timeline; }
@@ -4869,7 +5273,7 @@ bool CWorkbenchShell::IsStageBound( void ) const { return m_stageBound; }
 GUI::CActivityService& CWorkbenchShell::GetActivityService( void ) { return m_activity; }
 GUI::CActivityIndicatorForm* CWorkbenchShell::GetActivityIndicator( void ) const { return m_activityIndicator; }
 CAssetLoader& CWorkbenchShell::GetLoader( void ) { return m_loader; }
-bool CWorkbenchShell::IsOpening( void ) const { return m_loader.IsBusy(); }
+bool CWorkbenchShell::IsOpening( void ) const { return m_loader.IsBusy() || m_presentationSummaryLoader.IsBusy(); }
 bool CWorkbenchShell::IsAsyncOpenEnabled( void ) const { return m_asyncOpen; }
 void CWorkbenchShell::SetAsyncOpenEnabled( bool enabled ) { m_asyncOpen = enabled; }
 
@@ -5059,6 +5463,773 @@ CWorkbenchShell::AppendResourceInspector( CORE::CDataNode& data ) const
         node->SetAttribute( "Pixels", CORE::UInt64ToString( width ) + " x " + CORE::UInt64ToString( height ) );
     if ( m_selectedResource.GetStat( "triangles", triangles ) )
         node->SetAttribute( "Triangles", CORE::UInt64ToString( triangles ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::OpenPackInPlace( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    if ( !m_initialized || GUCEF_NULL == m_packs )
+        return false;
+    const CORE::CString path = "/" + CAssetMounter::NormalizePath( vfsPath );
+    CWorkbenchPackDecorator::TPackInfo info;
+    if ( !m_packs->GetPackInfo( path, info ) )
+    {
+        ReportProblem( path, "The state of " + path + " is not known: it cannot be opened as a pack now" );
+        return false;
+    }
+    switch ( info.state )
+    {
+        case CWorkbenchPackDecorator::PACKSTATE_OPEN:
+        {
+            EnterPack( path );
+            return true;
+        }
+        case CWorkbenchPackDecorator::PACKSTATE_OPENING:
+        {
+            return true;
+        }
+        case CWorkbenchPackDecorator::PACKSTATE_CAN_OPEN:
+        case CWorkbenchPackDecorator::PACKSTATE_FAILED:
+        {
+            if ( m_packs->BeginOpen( path ) )
+            {
+                m_packOrigins[ path ] = m_browser->GetCurrentDirectory();
+                return true;
+            }
+            break;
+        }
+        default:
+            break;
+    }
+    ReportProblem( path, "The package " + path + " cannot be opened as a pack" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ShowViewMessage( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    m_viewMessage = text;
+    if ( GUCEF_NULL != m_emptyState )
+    {
+        m_emptyState->SetProperty( GUI::EWidgetProperty_Text, text );
+        m_emptyState->SetVisibility( true );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ClearViewMessage( void )
+{GUCEF_TRACE;
+
+    if ( m_viewMessage.IsNULLOrEmpty() )
+        return;
+    m_viewMessage.Clear();
+    if ( GUCEF_NULL != m_emptyState )
+        m_emptyState->SetProperty( GUI::EWidgetProperty_Text, GetEmptyStateText() );
+    UpdateEmptyState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CWorkbenchShell::GetViewMessage( void ) const
+{GUCEF_TRACE;
+
+    return m_viewMessage;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchModelConversion*
+CWorkbenchShell::GetModelConversion( void ) const
+{GUCEF_TRACE;
+
+    return const_cast< CWorkbenchModelConversion* >( &m_modelConversion );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::UpdateModelServices( void )
+{GUCEF_TRACE;
+
+    // what says that the cooked files of a model are all in the cache of this computer
+    if ( GUCEF_NULL != m_packs )
+        m_packs->SetRemoteFileSource( GUCEF_NULL != m_sources ? m_sources->GetRemoteFiles() : GUCEF_NULL );
+    // and the catalogue that says which folders are packs
+    if ( GUCEF_NULL != m_packs )
+        m_packs->SetService( GUCEF_NULL != m_sources ? m_sources->GetService() : GUCEF_NULL );
+    // packs that came or went (a storage scan): the rows ask again
+    if ( GUCEF_NULL != m_packs && GUCEF_NULL != m_sources )
+        m_packs->SetPackSetRevision( m_sources->GetPackSetRevision() );
+    if ( m_scanStart.HasAFuture() && m_scanStart.IsReady() )
+    {
+        const CORE::CFutureResult answered = m_scanStart;
+        m_scanStart = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
+        ASSETSTORE::CAssetServiceResult result;
+        ASSETSTORE::TAssetStoreStatus status = ASSETSTORE::ASSETSTORE_STATUS_OK;
+        if ( !ASSETSTORE::CIAssetStoreService::TryGetFutureResult( answered, result ) )
+        {
+            status = ASSETSTORE::CIAssetStoreService::GetStatusOfFuture( answered );
+            if ( ASSETSTORE::ASSETSTORE_STATUS_OK == status )
+                status = ASSETSTORE::ASSETSTORE_STATUS_FAILED;
+        }
+        else
+            status = result.status;
+        NoteStorageScanAnswer( status, result );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ScanStorage( CORE::CString& message )
+{GUCEF_TRACE;
+
+    message.Clear();
+    ASSETSTORE::CIAssetStoreService* service = GUCEF_NULL != m_sources ? m_sources->GetService() : GUCEF_NULL;
+    if ( GUCEF_NULL == service )
+    {
+        message = "The asset store service is not there";
+        return false;
+    }
+    if ( m_scanStart.HasAFuture() )
+    {
+        message = "A storage scan is being asked for already";
+        return false;
+    }
+    ASSETSTORE::CAssetPipelineRequest request;
+    request.operation = ASSETSTORE::CAssetPipelineOperations::ScanStorage;
+    if ( !service->IsInProcess() )
+    {
+        m_scanStart = service->StartPipelineJobAsync( CORE::CString::Empty, request );
+        if ( !m_scanStart.HasAFuture() )
+        {
+            message = "The storage scan cannot be asked for now";
+            return false;
+        }
+        message = "The service is asked to scan its storage, see the jobs";
+        return true;
+    }
+    ASSETSTORE::CAssetServiceResult result;
+    const ASSETSTORE::TAssetStoreStatus status = service->StartPipelineJob( CORE::CString::Empty, request, result );
+    NoteStorageScanAnswer( status, result );
+    message = ASSETSTORE::ASSETSTORE_STATUS_OK == status ? "The storage scan is job " + result.id : result.message;
+    return ASSETSTORE::ASSETSTORE_STATUS_OK == status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::NoteStorageScanAnswer( ASSETSTORE::TAssetStoreStatus status, const ASSETSTORE::CAssetServiceResult& result )
+{GUCEF_TRACE;
+
+    CORE::CString text;
+    if ( ASSETSTORE::ASSETSTORE_STATUS_OK == status )
+        text = "The storage scan is job " + result.id;
+    else
+    if ( ASSETSTORE::ASSETSTORE_STATUS_ALREADY_EXISTS == status )
+        text = result.message;
+    else
+    {
+        text = "The storage scan was not started: " + ( result.message.IsNULLOrEmpty() ? CORE::CString( ASSETSTORE::AssetStoreStatusToString( status ) ) : result.message );
+        if ( GUCEF_NULL != m_report )
+            m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, "storage", "The storage scan was not started", text );
+    }
+    GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << text );
+    CORE::TCloneableString eventData( text );
+    NotifyObservers( StorageScanAnsweredEvent, &eventData );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ActivateModel( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    if ( !m_initialized || GUCEF_NULL == m_packs || !CWorkbenchPackDecorator::IsModelPath( vfsPath ) )
+        return false;
+    const CORE::CString path = "/" + CAssetMounter::NormalizePath( vfsPath );
+    if ( m_modelConversion.IsBusy( path ) || ( MODELPHASE_FETCHING == m_modelPhase && path == m_modelPath ) )
+        return true;        // the row is busy: the double click is ignored
+    m_modelPath = path;
+    CWorkbenchPackDecorator::TModelInfo info;
+    if ( !m_packs->GetModelInfo( path, info ) )
+    {
+        // not known yet: it is worked out (on a thread of a pool) and the model opens when it is
+        m_modelPhase = MODELPHASE_STATE;
+        m_packs->RequestModelState( path, false );
+        return true;
+    }
+    if ( CWorkbenchPackDecorator::MODELSTATE_CURRENT == info.state && info.remote )
+    {
+        // the model is compared with its source again before its files are fetched: what was known may be old (it was the source of that conversion, not of another), and
+        // what this computer knows of the files of the pack is read again in the same go
+        m_modelPhase = MODELPHASE_REFRESH;
+        m_packs->RequestModelState( path, true );
+        return true;
+    }
+    BeginModelOpen( path, info );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::BeginModelOpen( const CORE::CString& path, const CWorkbenchPackDecorator::TModelInfo& info )
+{GUCEF_TRACE;
+
+    m_modelPhase = MODELPHASE_NONE;
+    switch ( info.state )
+    {
+        case CWorkbenchPackDecorator::MODELSTATE_CURRENT:
+        {
+            // current on the server: the cooked files are fetched into the cache of this computer (the retry of what the views miss included), then the model opens
+            if ( info.remote && GUCEF_NULL != m_sources )
+            {
+                const CORE::CString::StringVector files = m_packs->GetModelCookedFiles( path );
+                if ( m_sources->OpenRemoteModel( path, files, false ) )
+                {
+                    m_modelPhase = MODELPHASE_FETCHING;
+                    return;
+                }
+            }
+            OpenModelInBackground( path );
+            return;
+        }
+        case CWorkbenchPackDecorator::MODELSTATE_NOT_CONVERTED:
+        case CWorkbenchPackDecorator::MODELSTATE_OUTDATED:
+        case CWorkbenchPackDecorator::MODELSTATE_FAILED:
+        {
+            if ( StartModelConversion( path ) )
+                return;
+            OpenModelInBackground( path );
+            return;
+        }
+        case CWorkbenchPackDecorator::MODELSTATE_CONVERTING:
+            return;
+        case CWorkbenchPackDecorator::MODELSTATE_NOT_IN_PACK:
+        {
+            // nothing to convert: the quick look of the file itself, which a remote store has to hand over to this computer first
+            if ( info.remote && GUCEF_NULL != m_sources )
+            {
+                CORE::CString::StringVector files;
+                files.push_back( path );
+                if ( m_sources->OpenRemoteModel( path, files, false ) )
+                {
+                    m_modelPhase = MODELPHASE_FETCHING;
+                    return;
+                }
+            }
+            OpenModelInBackground( path );
+            return;
+        }
+        default:
+        {
+            // in no pack, or complete in the cache: the model opens as any file, from its cooked output when it has a current one
+            OpenModelInBackground( path );
+            return;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::StartModelConversion( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    ASSETSTORE::CIAssetStoreService* service = GUCEF_NULL != m_sources ? m_sources->GetService() : GUCEF_NULL;
+    if ( GUCEF_NULL == service )
+    {
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, path, "The model cannot be converted: there is no asset store service", "The quick look is shown" );
+        return false;
+    }
+    // the path of the model in the VFS of the service: the remote store maps below its own root, a store of this computer is the same VFS
+    CORE::CString servicePath;
+    if ( !( GUCEF_NULL != m_sources->GetRemoteFiles() && m_sources->GetRemoteFiles()->ToServicePath( path, servicePath ) ) )
+        servicePath = CAssetMounter::NormalizePath( path );
+    // the outdated version is not shown meanwhile: the views are empty and say what happens
+    UnloadViews();
+    const bool remote = CWorkbenchPackDecorator::IsRemoteStorePath( path );
+    ShowViewMessage( remote ? CORE::CString( "Converting for Ogre on the server..." ) : CORE::CString( "Converting for Ogre..." ) );
+    m_modelConversion.Forget( path );
+    m_packs->MarkModelConverting( path );
+    m_modelPhase = MODELPHASE_CONVERTING;
+    if ( !m_modelConversion.Begin( *service, path, servicePath ) )
+    {
+        FailModelOpen( path, "the conversion could not be started" );
+        return true;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OpenModelInBackground( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    // the cooked output of a model of a remote store is compared with the source (which is read through the files of the server) on a thread of a pool: the thread of
+    // the interface does not wait for the server
+    m_knownCookedFor.Clear();
+    CCookedOutputResolver::SCookedOutput cooked;
+    if ( GUCEF_NULL != m_packs && m_packs->GetModelCookedOutput( path, cooked ) && cooked.IsCurrent() )
+    {
+        m_knownCooked = cooked;
+        m_knownCookedFor = CAssetMounter::NormalizePath( path );
+    }
+    if ( OpenAssetAsync( path ).HasNoFuture() )
+    {
+        m_knownCookedFor.Clear();
+        OpenAsset( path );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::FailModelOpen( const CORE::CString& path, const CORE::CString& message )
+{GUCEF_TRACE;
+
+    m_modelPhase = MODELPHASE_NONE;
+    if ( GUCEF_NULL != m_packs )
+        m_packs->MarkModelFailed( path, message );
+    const Int32 slash = path.HasChar( '/', false );
+    const CORE::CString name = slash < 0 ? path : path.SubstrFromRange( (UInt32) slash + 1, path.Length() );
+    if ( path == m_modelPath )
+        ShowViewMessage( name + " cannot be shown: " + message );
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_FAILURE, path, "The model cannot be converted for Ogre", message );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnModelStateReady( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CORE::TCloneableString* path = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( GUCEF_NULL == path || GUCEF_NULL == m_packs || path->GetData() != m_modelPath )
+        return;
+    CWorkbenchPackDecorator::TModelInfo info;
+    if ( !m_packs->GetModelInfo( m_modelPath, info ) )
+        return;
+    if ( MODELPHASE_STATE == m_modelPhase || MODELPHASE_REFRESH == m_modelPhase )
+    {
+        BeginModelOpen( m_modelPath, info );
+        return;
+    }
+    if ( MODELPHASE_STATE_AFTER == m_modelPhase )
+    {
+        if ( CWorkbenchPackDecorator::MODELSTATE_CURRENT == info.state || CWorkbenchPackDecorator::MODELSTATE_CURRENT_CACHED == info.state )
+            BeginModelOpen( m_modelPath, info );
+        else
+            FailModelOpen( m_modelPath, "the conversion ended but there is no current cooked output of the model (" + CWorkbenchPackDecorator::GetModelBadgeText( info ).Lowercase() + ")" );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnModelConversionEnded( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CORE::TCloneableString* path = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( GUCEF_NULL == path || GUCEF_NULL == m_packs )
+        return;
+    const CWorkbenchModelConversion::SOutcome outcome = m_modelConversion.GetOutcome( path->GetData() );
+    const bool wanted = MODELPHASE_CONVERTING == m_modelPhase && path->GetData() == m_modelPath;
+    if ( CWorkbenchModelConversion::PHASE_FAILED == outcome.phase )
+    {
+        if ( wanted )
+            FailModelOpen( path->GetData(), outcome.message );
+        else
+            m_packs->MarkModelFailed( path->GetData(), outcome.message );
+        return;
+    }
+    // converted: what the cache and the lists of this computer know of the folders is old, the state is worked out again from what the server holds now
+    // (and what the archives of Ogre listed of the folders of the cooked output, which now hold a file more)
+    m_mounter.InvalidateArchiveListings( CWorkbenchPackDecorator::IsRemoteStorePath( path->GetData() ) ? CAssetMounter::RemoteStoreRoot : CAssetMounter::LocalStoreRoot );
+    m_packs->ClearModelMark( path->GetData() );
+    if ( GUCEF_NULL != m_sources && GUCEF_NULL != m_sources->GetRemoteFiles() )
+        m_sources->GetRemoteFiles()->ForgetMetadata();
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path->GetData(), "Converted for Ogre", outcome.message );
+    if ( wanted )
+    {
+        m_modelPhase = MODELPHASE_STATE_AFTER;
+        m_packs->RequestModelState( path->GetData(), true );
+    }
+    else
+        m_packs->RequestModelState( path->GetData(), true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnSourcesRemoteOpenFailed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CORE::TCloneableString* text = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( MODELPHASE_FETCHING != m_modelPhase || GUCEF_NULL == text )
+        return;
+    FailModelOpen( m_modelPath, text->GetData() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ActivatePack( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    if ( !m_initialized || GUCEF_NULL == m_packs )
+        return false;
+    const CORE::CString path = "/" + CAssetMounter::NormalizePath( vfsPath );
+    CWorkbenchPackDecorator::TPackInfo info;
+    if ( !m_packs->GetPackInfo( path, info ) )
+        return false;
+    switch ( info.state )
+    {
+        case CWorkbenchPackDecorator::PACKSTATE_OPEN:
+        case CWorkbenchPackDecorator::PACKSTATE_CAN_OPEN:
+        case CWorkbenchPackDecorator::PACKSTATE_FAILED:
+            return OpenPackInPlace( path );
+        case CWorkbenchPackDecorator::PACKSTATE_OPENING:
+            return true;        // the row is busy: the double click is ignored
+        default:
+            return false;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::ClosePack( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    if ( !m_initialized || GUCEF_NULL == m_packs )
+        return false;
+    CWorkbenchPackDecorator::TPackInfo info;
+    if ( !m_packs->GetPackInfo( vfsPath, info ) || CWorkbenchPackDecorator::PACKSTATE_OPEN != info.state )
+        return false;
+    return m_packs->BeginClose( vfsPath );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::DownloadPackFile( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    if ( !m_initialized || GUCEF_NULL == m_packs )
+        return false;
+    return m_packs->BeginDownload( vfsPath );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::EnterPack( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    m_enterPath = CAssetMounter::NormalizePath( vfsPath );
+    m_enterStartTick = MT::PrecisionTickCount();
+    m_enterAsked = false;
+    TryPendingEnter();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::TryPendingEnter( void )
+{GUCEF_TRACE;
+
+    if ( m_enterPath.IsNULLOrEmpty() || GUCEF_NULL == m_browser )
+        return false;
+    const CORE::CString path = m_enterPath;
+    // the folder of a pack of the remote store is known when the answer of the open has been taken into the metadata of the mount: the thread of
+    // the interface does not wait for it, the next frame asks again
+    if ( !m_enterAsked )
+    {
+        m_enterAsked = true;
+        m_browser->Refresh();
+    }
+    ++m_navigatingItself;
+    // the trailing separator names the folder of the pack: without it the path is the file
+    const bool entered = m_browser->NavigateTo( GetVfsRootNameOfPath( path ), "/" + path + "/" );
+    --m_navigatingItself;
+    if ( !entered )
+    {
+        if ( ( MT::PrecisionTickCount() - m_enterStartTick ) * 1000 / MT::PrecisionTimerResolution() > 15000 )
+        {
+            m_enterPath.Clear();
+            ReportProblem( path, "The pack " + path + " is open but its folder cannot be shown" );
+        }
+        return false;
+    }
+    m_enterPath.Clear();
+    m_anythingOpened = true;
+    UpdateEmptyState();
+    ShowLeftTab( 0 );
+    if ( CAssetMounter::NormalizePath( m_packNoticePath ) == path )
+        HidePackNotice();
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path, "Opened as a folder in the VFS" );
+    // a pack of this computer is presented as a pack is
+    if ( !CWorkbenchPackDecorator::IsRemoteStorePath( path ) )
+        OpenPack( path, false );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::ShowPackNotice( const CORE::CString& vfsPath )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_packNoticeHost || GUCEF_NULL == m_packNoticeLabel )
+        return;
+    const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
+    const Int32 slash = path.HasChar( '/', false );
+    const CORE::CString name = slash < 0 ? path : path.SubstrFromRange( (UInt32) slash + 1, path.Length() );
+    m_packNoticePath = path;
+    m_packNoticeText = CWorkbenchPackDecorator::IsRemoteStorePath( path ) ? name + " is open on the server" : name + " is open";
+    m_packNoticeLabel->SetProperty( GUI::EWidgetProperty_Text, m_packNoticeText );
+    m_packNoticeLabel->SetProperty( GUI::EWidgetProperty_Tooltip, m_packNoticeText );
+    if ( GUCEF_NULL != m_breadcrumb )
+        m_breadcrumb->SetProperty( GUI::EWidgetProperty_Size, ( "1,-" + CORE::UInt32ToString( PackNoticeWidth ) + " 1,0" ).C_String() );
+    m_packNoticeHost->SetVisibility( true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::HidePackNotice( void )
+{GUCEF_TRACE;
+
+    m_packNoticePath.Clear();
+    m_packNoticeText.Clear();
+    if ( GUCEF_NULL != m_packNoticeHost )
+        m_packNoticeHost->SetVisibility( false );
+    if ( GUCEF_NULL != m_breadcrumb )
+        m_breadcrumb->SetProperty( GUI::EWidgetProperty_Size, "1,0 1,0" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::IsPackNoticeShown( void ) const
+{GUCEF_TRACE;
+
+    return !m_packNoticePath.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CWorkbenchShell::GetPackNoticeText( void ) const
+{GUCEF_TRACE;
+
+    return m_packNoticeText;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CWorkbenchShell::GetPackNoticePath( void ) const
+{GUCEF_TRACE;
+
+    return m_packNoticePath;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::AcceptPackNotice( void )
+{GUCEF_TRACE;
+
+    if ( m_packNoticePath.IsNULLOrEmpty() )
+        return false;
+    const CORE::CString path = m_packNoticePath;
+    HidePackNotice();
+    EnterPack( path );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::UpdatePackActions( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_browser || GUCEF_NULL == m_packs )
+        return;
+    // the menu of a pack: what can be done with it now; other files have no menu
+    GUI::TContextMenuItemVector actions;
+    if ( IsVfsRootName( m_browser->GetCurrentRootName() ) )
+    {
+        const CORE::CString::StringVector selected = m_browser->GetSelectedPaths();
+        CWorkbenchPackDecorator::TPackInfo info;
+        if ( 1 == selected.size() && m_packs->GetPackInfo( selected[ 0 ], info ) &&
+             ( CWorkbenchPackDecorator::PACKSTATE_CAN_OPEN == info.state || CWorkbenchPackDecorator::PACKSTATE_OPEN == info.state ||
+               CWorkbenchPackDecorator::PACKSTATE_OPENING == info.state || CWorkbenchPackDecorator::PACKSTATE_FAILED == info.state ) )
+        {
+            const bool busy = m_packs->IsBusy( selected[ 0 ] );
+            CORE::CString openText = "Open";
+            if ( CWorkbenchPackDecorator::PACKSTATE_OPEN == info.state )
+                openText = "Browse";
+            else
+            if ( CWorkbenchPackDecorator::PACKSTATE_FAILED == info.state )
+                openText = "Retry";
+            actions.push_back( GUI::CContextMenuItem( ActionPackOpen, openText, "Enter", !busy ) );
+            actions.push_back( GUI::CContextMenuItem( ActionPackClose, info.remote ? "Close on server" : "Close", CORE::CString::Empty, !busy && CWorkbenchPackDecorator::PACKSTATE_OPEN == info.state ) );
+            if ( info.remote )
+            {
+                actions.push_back( GUI::CContextMenuItem::Separator() );
+                actions.push_back( GUI::CContextMenuItem( ActionPackDownload, "Download file", CORE::CString::Empty, !busy ) );
+            }
+        }
+    }
+    // a model whose conversion failed: Retry
+    if ( actions.empty() && IsVfsRootName( m_browser->GetCurrentRootName() ) )
+    {
+        const CORE::CString::StringVector selected = m_browser->GetSelectedPaths();
+        CWorkbenchPackDecorator::TModelInfo model;
+        if ( 1 == selected.size() && m_packs->GetModelInfo( selected[ 0 ], model ) && CWorkbenchPackDecorator::MODELSTATE_FAILED == model.state )
+            actions.push_back( GUI::CContextMenuItem( ActionModelRetry, "Retry", "Convert again", true ) );
+    }
+    m_browser->SetItemActions( actions );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::RefreshBreadcrumb( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_breadcrumb || GUCEF_NULL == m_browser )
+        return;
+    const GUI::CBreadcrumbBar::TItemVector items = m_browser->GetBreadcrumbItems();
+    const GUI::CBreadcrumbBar::TItemVector& shown = m_breadcrumb->GetItems();
+    bool same = items.size() == shown.size();
+    for ( size_t i=0; same && i<items.size(); ++i )
+        same = items[ i ].id == shown[ i ].id && items[ i ].text == shown[ i ].text && items[ i ].iconName == shown[ i ].iconName;
+    if ( !same )
+    {
+        m_breadcrumb->SetItems( items );
+        // the whole path, for the segments that are shortened or collapsed into the "..." item
+        CORE::CString path;
+        for ( size_t i=0; i<items.size(); ++i )
+            path += ( 0 == i ? CORE::CString::Empty : CORE::CString( " > " ) ) + items[ i ].text;
+        m_breadcrumb->SetProperty( GUI::EWidgetProperty_Tooltip, path );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnBrowserItemAction( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CORE::TCloneableString* action = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( GUCEF_NULL == action || GUCEF_NULL == m_browser )
+        return;
+    const CORE::CString::StringVector selected = m_browser->GetSelectedPaths();
+    if ( selected.empty() )
+        return;
+    if ( ActionPackOpen == action->GetData() )
+        ActivatePack( selected[ 0 ] );
+    else
+    if ( ActionPackClose == action->GetData() )
+        ClosePack( selected[ 0 ] );
+    else
+    if ( ActionPackDownload == action->GetData() )
+        DownloadPackFile( selected[ 0 ] );
+    else
+    if ( ActionModelRetry == action->GetData() )
+    {
+        // the mark of the failure goes, and the model is opened as a double click does it
+        if ( GUCEF_NULL != m_packs )
+            m_packs->ClearModelMark( selected[ 0 ] );
+        m_modelConversion.Forget( "/" + CAssetMounter::NormalizePath( selected[ 0 ] ) );
+        ActivateModel( selected[ 0 ] );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnPackOpenFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CORE::TCloneableString* pack = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( GUCEF_NULL == pack || GUCEF_NULL == m_packs )
+        return;
+    const CORE::CString path = pack->GetData();
+    CORE::CString origin;
+    bool hasOrigin = false;
+    GUCEF::map< CORE::CString, CORE::CString >::iterator found = m_packOrigins.find( path );
+    if ( found != m_packOrigins.end() )
+    {
+        origin = (*found).second;
+        hasOrigin = true;
+        m_packOrigins.erase( found );
+    }
+    CWorkbenchPackDecorator::TPackInfo info;
+    m_packs->GetPackInfo( path, info );
+    if ( CWorkbenchPackDecorator::PACKSTATE_OPEN == info.state )
+    {
+        if ( hasOrigin )
+        {
+            // the user is where the double click was: the pack is entered; elsewhere the row says so and the notice offers it
+            if ( IsVfsRootName( m_browser->GetCurrentRootName() ) && CAssetMounter::NormalizePath( origin ) == CAssetMounter::NormalizePath( m_browser->GetCurrentDirectory() ) )
+                EnterPack( path );
+            else
+                ShowPackNotice( path );
+        }
+    }
+    else
+    if ( CWorkbenchPackDecorator::PACKSTATE_FAILED == info.state )
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, path, "The pack cannot be opened", info.text );
+    UpdatePackActions();
+    RefreshBreadcrumb();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnPackItemsChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    RefreshBreadcrumb();
+    UpdatePackActions();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnBreadcrumbClicked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const GUI::CItemEventData* click = static_cast< const GUI::CItemEventData* >( eventData );
+    if ( GUCEF_NULL == click || GUCEF_NULL == m_browser )
+        return;
+    // the first segment is the root: its start folder
+    m_browser->NavigateTo( m_browser->GetCurrentRootName(), 0 == click->index ? CORE::CString::Empty : click->item );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnPackNoticeActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    AcceptPackNotice();
 }
 
 /*-------------------------------------------------------------------------*/

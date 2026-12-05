@@ -65,6 +65,9 @@ namespace ASSETWORKBENCH {
  *  of its own (names as a model refers to a texture next to it, "House.png"). The groups are made when an asset of the mount
  *  is first opened (EnsureResourceGroup()), never initialised: the scripts of a group are not read until a view asks for one.
  *
+ *  An archive file inside a mount is not listed with the mount. A path that passes through one ("town/Houses.zip/Models/
+ *  House.fbx") gets a resource group of the content of that archive file, made the same way, with names relative to it.
+ *
  *  VFS paths in this class have '/' separators, no '/' first and none at the end: "town/Assets/Models/House.fbx".
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
@@ -81,6 +84,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
         bool groupReady;
         bool adopted;                   /**< the folder is mounted by someone else; it is not unmounted with the others */
         bool remote;                    /**< the folder is a location (or a pack of it) of a remote store service: its resource group is not made from a listing of everything below it */
+        bool storeLocation;             /**< the folder is a storage location of a store as a whole: entering it is no request for the presentation of a pack */
+        CORE::CString::StringVector archiveFolders;     /**< the archive files below the mount whose content has a resource group of its own */
         SMount( void );
     };
     typedef GUCEF::vector< SMount > TMountVector;
@@ -139,6 +144,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
      */
     bool Adopt( const CORE::CString& vfsFolder );
 
+    /** Adopt() for a storage location of a store as a whole (SMount::storeLocation); a folder that was adopted already is marked as one */
+    bool AdoptStoreLocation( const CORE::CString& vfsFolder );
+
     /**
      *  As Adopt() for a folder of a remote store service (ASSETSTORE::CRemoteAssetShares): the resource group of the mount has the mount as a
      *  place and nothing else, a listing of everything below a location of thousands of packs is never made. The packs that are opened bring their
@@ -175,9 +183,20 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
      */
     bool EnsureResourceGroup( const CORE::CString& mountPoint );
 
+    /**
+     *  Makes the archives that Ogre holds for the folders at and below a VFS path, and for the folders that hold it, list their files again at their next
+     *  query: the archives live as long as Ogre does, and what a conversion wrote or a transfer brought to a folder that was listed before is not in their
+     *  listing. Returns how many archives were told. A resource group indexes the files of its locations when it is made, see InvalidateResourceGroup()
+     */
+    UInt32 InvalidateArchiveListings( const CORE::CString& vfsPath );
+
     /** Drops the resource group of the mount of a path, so that the next use makes it again with the folders as they are then (files were added to the mount, a conversion wrote them); false for a path in no mount */
     bool InvalidateResourceGroup( const CORE::CString& vfsPath );
-    /** The name of the resource group of the mount of a path, empty when there is none; makes the group when needed */
+    /**
+     *  The name of the resource group a path is found in and its name there, empty when there is none; makes the group when needed.
+     *  That is the group of the mount of the path; for a path that passes through an archive file below the mount it is the
+     *  group of the content of the innermost one, which opens it
+     */
     CORE::CString GetResourceGroup( const CORE::CString& vfsPath, CORE::CString& relativePath );
 
     private:
@@ -186,6 +205,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     CAssetMounter& operator=( const CAssetMounter& src );
 
     void DropResourceGroup( SMount& mount );
+
+    static CORE::CString MakeGroupName( const CORE::CString& folder );
+
+    /** Adds the folder as a place of the group (names relative to it) and, with 'withFolders', every folder below it that holds assets; the number of those */
+    static UInt32 AddAssetLocations( const CORE::CString& groupName, const CORE::CString& folder, bool withFolders );
+
+    /** The innermost archive file of the VFS that the path below the mount passes through; false when it passes through none */
+    static bool FindArchiveFolder( const SMount& mount, const CORE::CString& relativePath, CORE::CString& archiveFolder, CORE::CString& inside );
+
+    /** The resource group of the content of an archive file below a mount; empty when it cannot be made (also while the archive file is being opened) */
+    CORE::CString EnsureArchiveGroup( const CORE::CString& mountPoint, const CORE::CString& archiveFolder );
 
     private:
 
