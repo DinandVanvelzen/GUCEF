@@ -72,11 +72,19 @@ if ( WIN64 )
 endif( WIN64 )
 
 if ( WIN32 )
-  include_directories( ../../../common/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin ../../../platform/gucefINPUT/include ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin include )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  include_directories( include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../../common/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin ../../../platform/gucefINPUT/include ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin include )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  include_directories( include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

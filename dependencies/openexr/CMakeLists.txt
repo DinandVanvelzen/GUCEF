@@ -394,31 +394,31 @@ endif( WIN64 )
 include_directories( IlmBase IlmBase/Half IlmBase/Iex IlmBase/IexMath IlmBase/IlmThread IlmBase/Imath IlmBase/config.windows OpenEXR OpenEXR/IlmImf OpenEXR/IlmImfUtil OpenEXR/config.windows )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

@@ -585,27 +585,33 @@ endif()
 endif( WIN64 )
 
 if ( ANDROID32 )
-  include_directories( ../libogg/include ../libogg/include/ogg ../libogg/src include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
+  GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
+  include_directories( include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../libogg/include ../libogg/include/ogg ../libogg/src include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
+  GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
+  include_directories( include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  include_directories( ../libogg/include ../libogg/include/ogg ../libogg/src include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
+  GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
+  include_directories( include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../libogg/include ../libogg/include/ogg ../libogg/src include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
+  GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
+  include_directories( include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../libogg/include ../libogg/include/ogg ../libogg/src include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
+  GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
+  include_directories( include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../libogg/include ../libogg/include/ogg ../libogg/src include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
+  GUCEF_dependency_include_directories( libogg ../libogg/include ../libogg/include/ogg ../libogg/src )
+  include_directories( include include/vorbis lib lib/books/coupled lib/books/floor lib/books/uncoupled lib/modes )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

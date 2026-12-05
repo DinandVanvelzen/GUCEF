@@ -80,11 +80,13 @@ target_link_libraries( ${MODULE_NAME} PRIVATE d3d9 d3dx9 )
 endif( WIN64 )
 
 if ( WIN32 )
-  include_directories( $ENV{DXSDK_DIR}/Include ../../../include )
+  include_directories( $ENV{DXSDK_DIR}/Include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( $ENV{DXSDK_DIR}/Include ../../../include )
+  include_directories( $ENV{DXSDK_DIR}/Include )
+  GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

@@ -34,7 +34,12 @@ add_dependencies( ${MODULE_NAME} aws-c-cal aws-c-common aws-c-io aws-checksums )
 target_link_libraries( ${MODULE_NAME} PUBLIC aws-c-cal aws-c-common aws-c-io aws-checksums )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=aws_c_event_stream;MODULE_NAME=aws_c_event_stream" )
 
-include_directories( ../aws-c-cal/include ../aws-c-common/include ../aws-c-io/include ../aws-c-io/source ../aws-checksums/include include )
+GUCEF_dependency_include_directories( aws-c-cal-headers ../aws-c-cal/include )
+GUCEF_dependency_include_directories( aws-c-common-headers ../aws-c-common/include )
+GUCEF_dependency_include_directories( aws-c-io-headers ../aws-c-io/include )
+GUCEF_dependency_include_directories( aws-c-io ../aws-c-io/source )
+GUCEF_dependency_include_directories( aws-checksums-headers ../aws-checksums/include )
+GUCEF_dependency_include_directories( aws-c-event-stream-headers include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES aws-c-cal-headers aws-c-common-headers aws-c-event-stream-headers aws-c-io-headers aws-checksums-headers )

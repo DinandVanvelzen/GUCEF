@@ -28,6 +28,7 @@ tests/AncestryDotComBackup_TestApp/*
 tests/GUPPatchingService_TestApp/*
 tests/ProjectGen_TestApp/*
 tests/dbpluginVFSTABLES_TestApp/*
+tests/gucefAGENTIC_TestApp/*
 tests/gucefANIMATION_TestApp/*
 tests/gucefAUDIO_TestApp/*
 tests/gucefAUDIO_TestCodecPlugin/*
@@ -39,6 +40,7 @@ tests/gucefCOM_TestApp/*
 tests/gucefCORE_TestApp/*
 tests/gucefCORE_TestPlugin/*
 tests/gucefChatHub_TestApp/*
+tests/gucefDEVICECONTROL_TestApp/*
 tests/gucefGEOMETRY_TestApp/*
 tests/gucefGUPPACK_TestApp/*
 tests/gucefKAITAI_TestApp/*
@@ -50,7 +52,10 @@ tests/gucefMULTIPLAY_EosTestApp/*
 tests/gucefMULTIPLAY_MailProvider_TestApp/*
 tests/gucefMULTIPLAY_TestApp/*
 tests/gucefMcpCi_TestApp/*
+tests/gucefMcpDevices_TestApp/*
+tests/gucefMcpImage_TestApp/*
 tests/gucefMcpLocalLlm_TestApp/*
+tests/gucefMcpWeb_TestApp/*
 tests/gucefPATCHER_TestApp/*
 tests/gucefPRODMAN_TestApp/*
 tests/gucefPUBSUB_TestApp/*

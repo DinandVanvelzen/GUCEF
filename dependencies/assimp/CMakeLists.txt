@@ -556,30 +556,33 @@ if ( WIN64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSIMP_BUILD_DLL_EXPORT;UNICODE;WIN32_LEAN_AND_MEAN;_CRT_SECURE_NO_WARNINGS;_SCL_SECURE_NO_WARNINGS;_UNICODE" )
 endif( WIN64 )
 
-include_directories( . ../pugixml/src code code/AssetLib code/AssetLib/3DS code/AssetLib/3MF code/AssetLib/AC code/AssetLib/AMF code/AssetLib/ASE code/AssetLib/Assbin code/AssetLib/B3D code/AssetLib/BVH code/AssetLib/Blender code/AssetLib/COB code/AssetLib/CSM code/AssetLib/Collada code/AssetLib/DXF code/AssetLib/FBX code/AssetLib/HMP code/AssetLib/IQM code/AssetLib/Irr code/AssetLib/LWO code/AssetLib/LWS code/AssetLib/MD2 code/AssetLib/MD3 code/AssetLib/MD4 code/AssetLib/MD5 code/AssetLib/MDC code/AssetLib/MDL code/AssetLib/MDL/HalfLife code/AssetLib/MMD code/AssetLib/MS3D code/AssetLib/NDO code/AssetLib/NFF code/AssetLib/OFF code/AssetLib/Obj code/AssetLib/OpenGEX code/AssetLib/Ply code/AssetLib/Q3BSP code/AssetLib/Q3D code/AssetLib/Raw code/AssetLib/SIB code/AssetLib/SMD code/AssetLib/STEPParser code/AssetLib/STL code/AssetLib/Terragen code/AssetLib/Unreal code/AssetLib/VRML code/AssetLib/X code/AssetLib/X3D code/AssetLib/XGL code/AssetLib/glTF code/AssetLib/glTF2 code/AssetLib/glTFCommon code/CApi code/Common code/Geometry code/Material code/PostProcessing contrib contrib/Open3DGC contrib/earcut-hpp contrib/openddlparser contrib/openddlparser/include contrib/openddlparser/include/openddlparser contrib/poly2tri contrib/poly2tri/poly2tri contrib/poly2tri/poly2tri/common contrib/poly2tri/poly2tri/sweep contrib/rapidjson contrib/rapidjson/include contrib/rapidjson/include/rapidjson contrib/rapidjson/include/rapidjson/error contrib/rapidjson/include/rapidjson/internal contrib/stb contrib/unzip contrib/utf8cpp contrib/utf8cpp/source contrib/utf8cpp/source/utf8 include )
+include_directories( . )
+GUCEF_dependency_include_directories( pugixml ../pugixml/src )
+include_directories( code code/AssetLib code/AssetLib/3DS code/AssetLib/3MF code/AssetLib/AC code/AssetLib/AMF code/AssetLib/ASE code/AssetLib/Assbin code/AssetLib/B3D code/AssetLib/BVH code/AssetLib/Blender code/AssetLib/COB code/AssetLib/CSM code/AssetLib/Collada code/AssetLib/DXF code/AssetLib/FBX code/AssetLib/HMP code/AssetLib/IQM code/AssetLib/Irr code/AssetLib/LWO code/AssetLib/LWS code/AssetLib/MD2 code/AssetLib/MD3 code/AssetLib/MD4 code/AssetLib/MD5 code/AssetLib/MDC code/AssetLib/MDL code/AssetLib/MDL/HalfLife code/AssetLib/MMD code/AssetLib/MS3D code/AssetLib/NDO code/AssetLib/NFF code/AssetLib/OFF code/AssetLib/Obj code/AssetLib/OpenGEX code/AssetLib/Ply code/AssetLib/Q3BSP code/AssetLib/Q3D code/AssetLib/Raw code/AssetLib/SIB code/AssetLib/SMD code/AssetLib/STEPParser code/AssetLib/STL code/AssetLib/Terragen code/AssetLib/Unreal code/AssetLib/VRML code/AssetLib/X code/AssetLib/X3D code/AssetLib/XGL code/AssetLib/glTF code/AssetLib/glTF2 code/AssetLib/glTFCommon code/CApi code/Common code/Geometry code/Material code/PostProcessing contrib contrib/Open3DGC contrib/earcut-hpp contrib/openddlparser contrib/openddlparser/include contrib/openddlparser/include/openddlparser contrib/poly2tri contrib/poly2tri/poly2tri contrib/poly2tri/poly2tri/common contrib/poly2tri/poly2tri/sweep contrib/rapidjson contrib/rapidjson/include contrib/rapidjson/include/rapidjson contrib/rapidjson/include/rapidjson/error contrib/rapidjson/include/rapidjson/internal contrib/stb contrib/unzip contrib/utf8cpp contrib/utf8cpp/source contrib/utf8cpp/source/utf8 )
+GUCEF_dependency_include_directories( assimp.Includes include )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

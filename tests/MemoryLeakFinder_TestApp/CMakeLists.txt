@@ -111,11 +111,21 @@ if ( WIN64 )
 endif( WIN64 )
 
 if ( WIN32 )
-  include_directories( ../../common/include ../../common/test/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../tools/MemoryLeakFinder/include include )
+  GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( MemoryLeakFinder ../../tools/MemoryLeakFinder/include )
+  include_directories( include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../common/include ../../common/test/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin ../../tools/MemoryLeakFinder/include include )
+  GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( MemoryLeakFinder ../../tools/MemoryLeakFinder/include )
+  include_directories( include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

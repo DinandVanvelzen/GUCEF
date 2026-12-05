@@ -51,7 +51,9 @@ target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 1.13.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 1.13.0.0 )
 
-include_directories( ../ ../../freetype/include ../../freetype/include/freetype ../../freetype/include/freetype/config ../../freetype/include/freetype/internal ../../freetype/include/freetype/internal/services ../../freetype/src ../../freetype/src/winfonts ../core )
+GUCEF_dependency_include_directories( msdfgen-core ../ )
+GUCEF_dependency_include_directories( freetype ../../freetype/include ../../freetype/include/freetype ../../freetype/include/freetype/config ../../freetype/include/freetype/internal ../../freetype/include/freetype/internal/services ../../freetype/src ../../freetype/src/winfonts )
+GUCEF_dependency_include_directories( msdfgen-core ../core )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS . )

@@ -1122,7 +1122,9 @@ if ( WIN64 )
   target_link_libraries( ${MODULE_NAME} PRIVATE Bcrypt.lib PowrProf.lib Shlwapi.lib Ws2_32.lib )
 endif( WIN64 )
 
-include_directories( ../../common/include ../gucefMT/include include include/c_api )
+GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( gucefMT ../gucefMT/include )
+include_directories( include include/c_api )
 
 if ( ANDROID32 )
   include_directories( include/android )
@@ -1145,11 +1147,13 @@ if ( OSX )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../gucefMT/include/mswin include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../gucefMT/include/mswin )
+  include_directories( include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../gucefMT/include/mswin include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../gucefMT/include/mswin )
+  include_directories( include/mswin )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

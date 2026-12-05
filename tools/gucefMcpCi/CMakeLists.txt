@@ -13,6 +13,7 @@
 
 set( HEADER_FILES 
   include/gucefMcpCi_CBundleReceiver.h
+  include/gucefMcpCi_CCiArtifact.h
   include/gucefMcpCi_CCiCaller.h
   include/gucefMcpCi_CCiDefinition.h
   include/gucefMcpCi_CCiDeployImage.h
@@ -54,6 +55,7 @@ set( SOURCE_FILES
   ../gucefMcpLocalLlm/src/gucefMcpLocalLlm_BuildLogDigest.cpp
   ../gucefMcpLocalLlm/src/gucefMcpLocalLlm_ProcessRun.cpp
   src/gucefMcpCi_CBundleReceiver.cpp
+  src/gucefMcpCi_CCiArtifact.cpp
   src/gucefMcpCi_CCiCaller.cpp
   src/gucefMcpCi_CCiDefinition.cpp
   src/gucefMcpCi_CCiDeployImage.cpp
@@ -364,30 +366,53 @@ add_dependencies( ${MODULE_NAME} gucefCOM gucefCOMCORE gucefCORE gucefMT gucefVF
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefCOM gucefCOMCORE gucefCORE gucefMT gucefVFS gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=gucefMcpCi;MODULE_NAME=gucefMcpCi" )
 
-include_directories( ../../common/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../tools/gucefMcpLocalLlm/include include )
+GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
+GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
+GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
+include_directories( ../../tools/gucefMcpLocalLlm/include include )
 
 if ( ANDROID32 )
-  include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../../platform/gucefCOMCORE/include/android ../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/android )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  include_directories( ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../platform/gucefCOMCORE/include/linux ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/linux )
 endif( LINUX64 )
 
+if ( OSX )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/osx ../../platform/gucefCOMCORE/src ../../platform/gucefCOMCORE/src/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/src/osx )
+endif( OSX )
+
 if ( WIN32 )
-  include_directories( ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include/mswin ../../platform/gucefWEB/include/mswin )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../platform/gucefCOMCORE/include/mswin ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include/mswin ../../platform/gucefWEB/include/mswin )
+  GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include/mswin )
 endif( WIN64 )
 
 

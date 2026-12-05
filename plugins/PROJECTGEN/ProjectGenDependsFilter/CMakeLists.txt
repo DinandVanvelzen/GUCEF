@@ -38,34 +38,40 @@ add_dependencies( ${MODULE_NAME} ProjectGen gucefCORE gucefMT )
 target_link_libraries( ${MODULE_NAME} PUBLIC ProjectGen gucefCORE gucefMT )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=ProjectGenDependsFilter;MODULE_IS_PLUGIN=1;MODULE_NAME=ProjectGenDependsFilter;PROJECTGENDEPFILTER_BUILD_MODULE" )
 
-include_directories( ../../../common/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefMT/include ../../../tools/ProjectGen/include include )
+GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( ProjectGen ../../../tools/ProjectGen/include )
+include_directories( include )
 
 if ( ANDROID32 )
-  include_directories( ../../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/android )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  include_directories( ../../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/linux )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/osx )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../../../platform/gucefCORE/include/mswin ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../../platform/gucefCORE/include/mswin ../../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include/mswin )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

@@ -23,6 +23,7 @@ dependencies/protobuf/src/*
 dependencies/stbrumme-hash-library/*
 dependencies/ufbx/*
 dependencies/zziplib/*
+platform/gucefAGENTIC/*
 platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
@@ -31,6 +32,7 @@ platform/gucefAUTHGUI/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCORE/*
+platform/gucefDEVICECONTROL/*
 platform/gucefDRN/*
 platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
@@ -65,12 +67,15 @@ plugins/CORE/dstorepluginPARSIFALXML/*
 plugins/CORE/dstorepluginPROTOBUF/*
 plugins/CORE/dstorepluginYAML/*
 plugins/CORE/tablecodecpluginPARQUET/*
+plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT/*
+plugins/DEVICECONTROL/devicecontrolpluginWIIM/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverNull/*
 plugins/GUI/guidriverRmlUI/*
 plugins/GUI/guidriverRmlUIOpenGL/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginITV/*
+plugins/PROJECTGEN/ProjectGenDebianPackages/*
 plugins/PROJECTGEN/ProjectGenDependsFilter/*
 plugins/PROJECTGEN/ProjectGenVSImporter/*
 plugins/PUBSUB/pubsubpluginSTORAGE/*
@@ -111,6 +116,9 @@ tools/PubSubStorageTool/*
 tools/gucefChatHub/*
 tools/gucefLabLink/*
 tools/gucefMcpCi/*
+tools/gucefMcpDevices/*
 tools/gucefMcpEcho/*
+tools/gucefMcpImage/*
 tools/gucefMcpLocalLlm/*
+tools/gucefMcpWeb/*
 tools/itvExporter/*

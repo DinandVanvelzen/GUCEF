@@ -143,19 +143,23 @@ endif()
 endif( WIN64 )
 
 if ( LINUX32 )
-  include_directories( ../../common/include src )
+  GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( dependencies.root src )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../common/include src )
+  GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( dependencies.root src )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../../common/include src )
+  GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( dependencies.root src )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../common/include src )
+  GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( dependencies.root src )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

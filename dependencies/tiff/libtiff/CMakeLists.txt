@@ -129,34 +129,34 @@ target_link_libraries( ${MODULE_NAME} PUBLIC libjpeg )
 target_link_libraries( ${MODULE_NAME} PRIVATE zlib )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=libtiff;MODULE_NAME=libtiff" )
 
-include_directories( ../../libjpeg )
+GUCEF_dependency_include_directories( libjpeg ../../libjpeg )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

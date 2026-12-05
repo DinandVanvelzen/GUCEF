@@ -44,30 +44,32 @@ add_dependencies( ${MODULE_NAME} CEGUI Ogre )
 target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI Ogre )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOGRERENDERER_EXPORTS;MODULE_CONSENSUS_NAME=CEGUI_RendererModule_Ogre;MODULE_NAME=CEGUI_RendererModule_Ogre" )
 
-include_directories( ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/zip ../../../../../Ogre/include ../../../include )
+GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/include ../../../../../Ogre/OgreMain/include/Threading ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/zip )
+GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../../../Ogre/include )
+GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
 
 if ( ANDROID32 )
-  include_directories( ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/Android )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/Android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/Android )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src ../../../../../Ogre/OgreMain/src/Android )
 endif( ANDROID64 )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../../../../../Ogre/OgreMain/src )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../../../../../Ogre/OgreMain/src )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  include_directories( ../../../../../Ogre/OgreMain/src )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../../../../Ogre/OgreMain/src )
+  GUCEF_dependency_include_directories( Ogre ../../../../../Ogre/OgreMain/src )
 endif( LINUX64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

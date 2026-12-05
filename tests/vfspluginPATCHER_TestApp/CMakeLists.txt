@@ -338,34 +338,49 @@ add_dependencies( ${MODULE_NAME} gucefCORE gucefDRN gucefMT gucefPATCHER gucefVF
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefDRN gucefMT gucefPATCHER gucefVFS vfspluginPATCHER )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_VFSPLUGIN_PATCHER_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=vfspluginPATCHER_TestApp;MODULE_NAME=vfspluginPATCHER_TestApp" )
 
-include_directories( ../../common/include ../../common/test/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefDRN/include ../../platform/gucefGUPPACK/include ../../platform/gucefIMAGE/include ../../platform/gucefMT/include ../../platform/gucefPATCHER/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include ../../plugins/VFS/vfspluginPATCHER/include include )
+GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
+GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
+GUCEF_dependency_include_directories( gucefDRN ../../platform/gucefDRN/include )
+GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
+GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefPATCHER ../../platform/gucefPATCHER/include )
+GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
+GUCEF_dependency_include_directories( vfspluginPATCHER ../../plugins/VFS/vfspluginPATCHER/include )
+include_directories( include )
 
 if ( ANDROID32 )
-  include_directories( ../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/android )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  include_directories( ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/linux )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCORE/src/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/src/osx )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

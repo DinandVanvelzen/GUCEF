@@ -83,11 +83,21 @@ target_link_libraries( ${MODULE_NAME} PRIVATE ole32 )
 endif( WIN64 )
 
 if ( WIN32 )
-  include_directories( ../../../common/include ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin include )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  include_directories( include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../../common/include ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin include )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
+  include_directories( include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

@@ -192,11 +192,17 @@ endif()
 endif( LINUX64 )
 
 if ( LINUX32 )
-  include_directories( ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip ../../include ../GL3Plus/include/ ../GL3Plus/include/GL/ ../GL3Plus/src/GLSL/include/ ../GLSupport/include/ ../GLSupport/include/EGL/ ../GLSupport/include/EGL/Wayland/ ../GLSupport/include/GLSL/ )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+  GUCEF_dependency_include_directories( OgreRenderSystem_GL3Plus ../GL3Plus/include/ ../GL3Plus/include/GL/ ../GL3Plus/src/GLSL/include/ )
+  GUCEF_dependency_include_directories( OgreGLSupport ../GLSupport/include/ ../GLSupport/include/EGL/ ../GLSupport/include/EGL/Wayland/ ../GLSupport/include/GLSL/ )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip ../../include ../GL3Plus/include/ ../GL3Plus/include/GL/ ../GL3Plus/src/GLSL/include/ ../GLSupport/include/ ../GLSupport/include/EGL/ ../GLSupport/include/EGL/Wayland/ ../GLSupport/include/GLSL/ )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+  GUCEF_dependency_include_directories( OgreRenderSystem_GL3Plus ../GL3Plus/include/ ../GL3Plus/include/GL/ ../GL3Plus/src/GLSL/include/ )
+  GUCEF_dependency_include_directories( OgreGLSupport ../GLSupport/include/ ../GLSupport/include/EGL/ ../GLSupport/include/EGL/Wayland/ ../GLSupport/include/GLSL/ )
 endif( LINUX64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

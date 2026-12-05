@@ -189,7 +189,7 @@ if ( OSX )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "AWS_AFFINITY_METHOD=AWS_AFFINITY_METHOD_NONE" )
 endif( OSX )
 
-include_directories( include )
+GUCEF_dependency_include_directories( aws-c-common-headers include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES aws-c-common-headers )

@@ -12,6 +12,7 @@ add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../dependencies/libparsif
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefCORE ${CMAKE_BINARY_DIR}/gucefCORE )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../platform/gucefMT ${CMAKE_BINARY_DIR}/gucefMT )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/CORE/dstorepluginPARSIFALXML ${CMAKE_BINARY_DIR}/dstorepluginPARSIFALXML )
+add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenDebianPackages ${CMAKE_BINARY_DIR}/ProjectGenDebianPackages )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenDependsFilter ${CMAKE_BINARY_DIR}/ProjectGenDependsFilter )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../plugins/PROJECTGEN/ProjectGenVSImporter ${CMAKE_BINARY_DIR}/ProjectGenVSImporter )
 add_subdirectory( ${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/ProjectGen ${CMAKE_BINARY_DIR}/ProjectGen )

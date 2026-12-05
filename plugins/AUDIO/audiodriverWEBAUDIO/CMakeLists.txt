@@ -81,11 +81,21 @@ if ( EMSCRIPTEN64 )
 endif( EMSCRIPTEN64 )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../../../common/include ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src ../../../platform/gucefMT/include include )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  include_directories( include )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../../../common/include ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src ../../../platform/gucefMT/include include )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  include_directories( include )
 endif( EMSCRIPTEN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

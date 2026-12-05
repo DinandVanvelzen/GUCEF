@@ -134,7 +134,8 @@ if ( WIN64 )
   target_link_libraries( ${MODULE_NAME} PRIVATE Winmm )
 endif( WIN64 )
 
-include_directories( ../../common/include include )
+GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+include_directories( include )
 
 if ( WIN32 )
   include_directories( include/mswin )

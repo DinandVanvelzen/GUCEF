@@ -87,30 +87,33 @@ endif()
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 14.6.3.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 14.6.3.0 )
 
-include_directories( ../../../freetype/include ../../../freetype/include/freetype ../../../freetype/include/freetype/config ../../../freetype/include/freetype/internal ../../../freetype/include/freetype/internal/services ../../../freetype/src ../../../freetype/src/winfonts ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip ../../include include src )
+GUCEF_dependency_include_directories( freetype ../../../freetype/include ../../../freetype/include/freetype ../../../freetype/include/freetype/config ../../../freetype/include/freetype/internal ../../../freetype/include/freetype/internal/services ../../../freetype/src ../../../freetype/src/winfonts )
+GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
+GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+include_directories( include src )
 
 if ( ANDROID32 )
-  include_directories( ../../OgreMain/src ../../OgreMain/src/Android )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/src ../../OgreMain/src/Android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../../OgreMain/src ../../OgreMain/src/Android )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/src ../../OgreMain/src/Android )
 endif( ANDROID64 )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../../OgreMain/src )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/src )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../../OgreMain/src )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/src )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  include_directories( ../../OgreMain/src )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/src )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../OgreMain/src )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/src )
 endif( LINUX64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

@@ -245,7 +245,9 @@ if ( WIN64 )
   target_link_libraries( ${MODULE_NAME} PRIVATE Dbghelp.lib Winmm.lib )
 endif( WIN64 )
 
-include_directories( ../../freetype/include ../../freetype/include/freetype ../../freetype/include/freetype/config ../../freetype/include/freetype/internal ../../freetype/include/freetype/internal/services ../../freetype/src ../../freetype/src/winfonts ../../pcre include )
+GUCEF_dependency_include_directories( freetype ../../freetype/include ../../freetype/include/freetype ../../freetype/include/freetype/config ../../freetype/include/freetype/internal ../../freetype/include/freetype/internal/services ../../freetype/src ../../freetype/src/winfonts )
+GUCEF_dependency_include_directories( pcre ../../pcre )
+GUCEF_dependency_include_directories( CEGUI.Includes include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )

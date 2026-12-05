@@ -50,7 +50,8 @@ target_link_libraries( ${MODULE_NAME} PUBLIC curl )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=aws_lambda_runtime;MODULE_NAME=aws_lambda_runtime" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
 
-include_directories( ../curl/include ../curl/lib include include/aws include/aws/http include/aws/lambda-runtime include/aws/logging src )
+GUCEF_dependency_include_directories( curl ../curl/include ../curl/lib )
+include_directories( include include/aws include/aws/http include/aws/lambda-runtime include/aws/logging src )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include/aws/http include/aws/lambda-runtime include/aws/logging src )

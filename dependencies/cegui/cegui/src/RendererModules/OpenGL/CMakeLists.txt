@@ -84,7 +84,9 @@ add_dependencies( ${MODULE_NAME} CEGUI glew )
 target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_CONSENSUS_NAME=CEGUI_RendererModule_OpenGL;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
 
-include_directories( ../../../../../glew/include ../../../../../glm ../../../include )
+GUCEF_dependency_include_directories( glew.Includes ../../../../../glew/include )
+GUCEF_dependency_include_directories( glm.Includes ../../../../../glm )
+GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes glew.Includes glm.Includes )

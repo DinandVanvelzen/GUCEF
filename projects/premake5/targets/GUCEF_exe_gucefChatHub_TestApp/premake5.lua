@@ -23,6 +23,7 @@ workspace( "GUCEF_exe_gucefChatHub_TestApp" )
 filter "ALL"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -42,6 +43,7 @@ filter "ALL"
 filter "ANDROID"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -62,6 +64,7 @@ filter "ANDROID32"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
   include( "dependencies/opus" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -83,6 +86,7 @@ filter "ANDROID64"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
   include( "dependencies/opus" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -103,6 +107,7 @@ filter "ANDROID64"
 filter "ARDUINO"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -122,6 +127,7 @@ filter "ARDUINO"
 filter "EMSCRIPTEN"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -141,6 +147,7 @@ filter "EMSCRIPTEN"
 filter "EMSCRIPTEN32"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -160,6 +167,7 @@ filter "EMSCRIPTEN32"
 filter "EMSCRIPTEN64"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -179,6 +187,7 @@ filter "EMSCRIPTEN64"
 filter "IOS"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -198,6 +207,7 @@ filter "IOS"
 filter "IPHONE"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -217,6 +227,7 @@ filter "IPHONE"
 filter "IPHONEOS"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -236,6 +247,7 @@ filter "IPHONEOS"
 filter "LINUX"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -256,6 +268,7 @@ filter "LINUX32"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
   include( "dependencies/opus" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -277,6 +290,7 @@ filter "LINUX64"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
   include( "dependencies/opus" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -297,6 +311,7 @@ filter "LINUX64"
 filter "MAC"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -316,6 +331,7 @@ filter "MAC"
 filter "MACOS"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -335,6 +351,7 @@ filter "MACOS"
 filter "MACOSX"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -354,6 +371,7 @@ filter "MACOSX"
 filter "MSWIN"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -373,6 +391,7 @@ filter "MSWIN"
 filter "OSX"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -393,6 +412,7 @@ filter "WIN32"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
   include( "dependencies/opus" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -414,6 +434,7 @@ filter "WIN64"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
   include( "dependencies/opus" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )
@@ -434,6 +455,7 @@ filter "WIN64"
 filter "WINDOWS"
   include( "dependencies/json-builder" )
   include( "dependencies/json-parser" )
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCOM" )
   include( "platform/gucefCOMCORE" )

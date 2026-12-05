@@ -25,16 +25,16 @@ LOCAL_SRC_FILES := \
   src/gucefChatHub_CCallMedia.cpp \
   src/gucefChatHub_CIrcBackend.cpp \
   src/gucefChatHub_CMatrixBackend.cpp \
-  src/gucefChatHub_HttpJson.cpp \
+  src/gucefChatHub_CVoiceCatalogue.cpp \
   src/gucefChatHub_IChatBackend.cpp \
   src/gucefChatHub_LlmBot.cpp \
-  src/gucefChatHub_LlmVendorClient.cpp \
   src/gucefChatHub_TextUtils.cpp \
   src/gucefChatHub_main.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../platform/gucefAGENTIC/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefCOM/include \
@@ -53,6 +53,7 @@ LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=gucefChatHub -DMODULE_NAME=gucefChatHub
 
 
 LOCAL_SHARED_LIBRARIES := \
+  gucefAGENTIC \
   gucefAUDIO \
   gucefCOM \
   gucefCOMCORE \

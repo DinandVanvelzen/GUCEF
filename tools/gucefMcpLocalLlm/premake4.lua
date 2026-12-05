@@ -52,6 +52,7 @@ files( {
   "include/gucefMcpLocalLlm_ChangeReport.h",
   "include/gucefMcpLocalLlm_LlmClient.h",
   "include/gucefMcpLocalLlm_ProcessRun.h",
+  "include/gucefMcpLocalLlm_TaskSources.h",
   "include/gucefMcpLocalLlm_Tools.h"
  } )
 
@@ -64,6 +65,7 @@ files( {
   "src/gucefMcpLocalLlm_ChangeReport.cpp",
   "src/gucefMcpLocalLlm_LlmClient.cpp",
   "src/gucefMcpLocalLlm_ProcessRun.cpp",
+  "src/gucefMcpLocalLlm_TaskSources.cpp",
   "src/gucefMcpLocalLlm_Tools.cpp",
   "src/gucefMcpLocalLlm_main.cpp"
  } )

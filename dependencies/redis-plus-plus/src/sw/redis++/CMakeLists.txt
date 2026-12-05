@@ -85,90 +85,93 @@ target_link_libraries( ${MODULE_NAME} PUBLIC hiredis )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=redis_plus_plus;MODULE_NAME=redis_plus_plus;REDIS_PLUS_PLUS_BUILD_TEST=OFF;REDIS_PLUS_PLUS_CXX_STANDARD=11" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
 
-include_directories( ../../ ../../../../ ../../../../hiredis ../redis++ cxx11 cxx11/sw cxx11/sw/redis++ no_tls no_tls/sw no_tls/sw/redis++ patterns )
+GUCEF_dependency_include_directories( redis-plus-plus-headers ../../ )
+GUCEF_dependency_include_directories( dependencies.root ../../../../ )
+GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
+include_directories( ../redis++ cxx11 cxx11/sw cxx11/sw/redis++ no_tls no_tls/sw no_tls/sw/redis++ patterns )
 
 if ( ANDROID )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( ANDROID )
 
 if ( ANDROID32 )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( ANDROID64 )
 
 if ( ARDUINO )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( ARDUINO )
 
 if ( EMSCRIPTEN )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( EMSCRIPTEN )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( EMSCRIPTEN64 )
 
 if ( IOS )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( IOS )
 
 if ( IPHONE )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( IPHONE )
 
 if ( IPHONEOS )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( IPHONEOS )
 
 if ( LINUX )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( LINUX )
 
 if ( LINUX32 )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( LINUX64 )
 
 if ( MAC )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( MAC )
 
 if ( MACOS )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( MACOS )
 
 if ( MACOSX )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( MACOSX )
 
 if ( MSWIN )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( MSWIN )
 
 if ( OSX )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( WIN64 )
 
 if ( WINDOWS )
-  include_directories( ../../../../hiredis )
+  GUCEF_dependency_include_directories( hiredis ../../../../hiredis )
 endif( WINDOWS )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

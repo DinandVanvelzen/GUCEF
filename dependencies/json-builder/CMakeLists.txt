@@ -451,90 +451,90 @@ add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
 add_dependencies( ${MODULE_NAME} jsonparser )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=jsonbuilder;MODULE_NAME=jsonbuilder" )
 
-include_directories( ../json-parser )
+GUCEF_dependency_include_directories( jsonparser ../json-parser )
 
 if ( ANDROID )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( ANDROID )
 
 if ( ANDROID32 )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( ANDROID64 )
 
 if ( ARDUINO )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( ARDUINO )
 
 if ( EMSCRIPTEN )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( EMSCRIPTEN )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( EMSCRIPTEN64 )
 
 if ( IOS )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( IOS )
 
 if ( IPHONE )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( IPHONE )
 
 if ( IPHONEOS )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( IPHONEOS )
 
 if ( LINUX )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( LINUX )
 
 if ( LINUX32 )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( LINUX64 )
 
 if ( MAC )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( MAC )
 
 if ( MACOS )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( MACOS )
 
 if ( MACOSX )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( MACOSX )
 
 if ( MSWIN )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( MSWIN )
 
 if ( OSX )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( WIN64 )
 
 if ( WINDOWS )
-  include_directories( ../json-parser )
+  GUCEF_dependency_include_directories( jsonparser ../json-parser )
 endif( WINDOWS )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

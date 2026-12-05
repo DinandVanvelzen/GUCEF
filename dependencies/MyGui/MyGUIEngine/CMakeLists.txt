@@ -319,7 +319,12 @@ target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_17 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 3.5.4.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 3.5.4.0 )
 
-include_directories( ../../freetype/include ../../freetype/include/freetype ../../freetype/include/freetype/config ../../freetype/include/freetype/internal ../../freetype/include/freetype/internal/services ../../freetype/src ../../freetype/src/winfonts ../../msdfgen ../../msdfgen/core ../../msdfgen/ext ../../pugixml/src ../../utfcpp ../../utfcpp/source ../../utfcpp/source/utf8 include )
+GUCEF_dependency_include_directories( freetype ../../freetype/include ../../freetype/include/freetype ../../freetype/include/freetype/config ../../freetype/include/freetype/internal ../../freetype/include/freetype/internal/services ../../freetype/src ../../freetype/src/winfonts )
+GUCEF_dependency_include_directories( msdfgen-core ../../msdfgen ../../msdfgen/core )
+GUCEF_dependency_include_directories( msdfgen-ext ../../msdfgen/ext )
+GUCEF_dependency_include_directories( pugixml ../../pugixml/src )
+GUCEF_dependency_include_directories( utfcpp ../../utfcpp ../../utfcpp/source ../../utfcpp/source/utf8 )
+include_directories( include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )

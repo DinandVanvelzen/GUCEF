@@ -141,7 +141,10 @@ if ( WIN64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "AWS_USE_IO_COMPLETION_PORTS" )
 endif( WIN64 )
 
-include_directories( ../aws-c-cal/include ../aws-c-common/include include source )
+GUCEF_dependency_include_directories( aws-c-cal-headers ../aws-c-cal/include )
+GUCEF_dependency_include_directories( aws-c-common-headers ../aws-c-common/include )
+GUCEF_dependency_include_directories( aws-c-io-headers include )
+include_directories( source )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS source )

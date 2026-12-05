@@ -25,6 +25,7 @@ LOCAL_SRC_FILES := \
   src/gucefMcpLocalLlm_ChangeReport.cpp \
   src/gucefMcpLocalLlm_LlmClient.cpp \
   src/gucefMcpLocalLlm_ProcessRun.cpp \
+  src/gucefMcpLocalLlm_TaskSources.cpp \
   src/gucefMcpLocalLlm_Tools.cpp \
   src/gucefMcpLocalLlm_main.cpp
 

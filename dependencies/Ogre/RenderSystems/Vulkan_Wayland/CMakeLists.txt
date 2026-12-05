@@ -168,11 +168,17 @@ endif()
 endif( LINUX64 )
 
 if ( LINUX32 )
-  include_directories( ../../../Vulkan-Headers/include ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip ../../include ../Vulkan/include/ ../Vulkan/src/ )
+  GUCEF_dependency_include_directories( Vulkan-Headers.Includes ../../../Vulkan-Headers/include )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+  GUCEF_dependency_include_directories( OgreRenderSystem_Vulkan ../Vulkan/include/ ../Vulkan/src/ )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../../Vulkan-Headers/include ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip ../../include ../Vulkan/include/ ../Vulkan/src/ )
+  GUCEF_dependency_include_directories( Vulkan-Headers.Includes ../../../Vulkan-Headers/include )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
+  GUCEF_dependency_include_directories( OgreRenderSystem_Vulkan ../Vulkan/include/ ../Vulkan/src/ )
 endif( LINUX64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

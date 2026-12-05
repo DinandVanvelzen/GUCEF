@@ -53,7 +53,7 @@ if ( WIN64 )
   target_link_libraries( ${MODULE_NAME} PRIVATE opengl32 )
 endif( WIN64 )
 
-include_directories( include )
+GUCEF_dependency_include_directories( glew.Includes include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES glew.Includes )

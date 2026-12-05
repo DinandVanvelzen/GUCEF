@@ -39,34 +39,46 @@ add_dependencies( ${MODULE_NAME} gucefCORE gucefKAITAI gucefMT gucefPUBSUB gucef
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefKAITAI gucefMT gucefPUBSUB gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=PubSubStorageTool;MODULE_NAME=PubSubStorageTool;PUBSUBSTORAGETOOL_BUILD_MODULE" )
 
-include_directories( ../../common/include ../../platform/gucefCOM/include ../../platform/gucefCOMCORE/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefIMAGE/include ../../platform/gucefKAITAI/includes ../../platform/gucefMT/include ../../platform/gucefPUBSUB/include ../../platform/gucefVFS/include ../../platform/gucefWEB/include include )
+GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
+GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
+GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
+GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefKAITAI ../../platform/gucefKAITAI/includes )
+GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefPUBSUB ../../platform/gucefPUBSUB/include )
+GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
+include_directories( include )
 
 if ( ANDROID32 )
-  include_directories( ../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/android )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  include_directories( ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/linux )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/osx )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

@@ -605,7 +605,8 @@ if ( LINUX64 )
   target_link_libraries( ${MODULE_NAME} PRIVATE atomic dl pthread )
 endif( LINUX64 )
 
-include_directories( ../include include include/Threading src src/zip )
+GUCEF_dependency_include_directories( Ogre.CommonInclude ../include )
+include_directories( include include/Threading src src/zip )
 
 if ( ANDROID32 )
   include_directories( src src/Android )

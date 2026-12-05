@@ -96,7 +96,8 @@ if ( OSX )
   target_link_libraries( ${MODULE_NAME} PRIVATE -Wl,-framework,CoreFoundation -Wl,-framework,Security )
 endif( OSX )
 
-include_directories( ../aws-c-common/include include )
+GUCEF_dependency_include_directories( aws-c-common-headers ../aws-c-common/include )
+GUCEF_dependency_include_directories( aws-c-cal-headers include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES aws-c-cal-headers aws-c-common-headers )

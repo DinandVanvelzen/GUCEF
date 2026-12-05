@@ -39,7 +39,9 @@ add_dependencies( ${MODULE_NAME} lua tolua )
 target_link_libraries( ${MODULE_NAME} PUBLIC lua tolua )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=toluapp;MODULE_NAME=toluapp" )
 
-include_directories( ../lua/src ../tolua/include ../tolua/src ../tolua/src/lib include src src/lib )
+GUCEF_dependency_include_directories( lua ../lua/src )
+GUCEF_dependency_include_directories( tolua ../tolua/include ../tolua/src ../tolua/src/lib )
+include_directories( include src src/lib )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src/lib )

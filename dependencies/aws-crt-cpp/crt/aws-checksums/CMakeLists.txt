@@ -51,7 +51,8 @@ add_dependencies( ${MODULE_NAME} aws-c-common )
 target_link_libraries( ${MODULE_NAME} PUBLIC aws-c-common )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=aws_checksums;MODULE_NAME=aws_checksums" )
 
-include_directories( ../aws-c-common/include include )
+GUCEF_dependency_include_directories( aws-c-common-headers ../aws-c-common/include )
+GUCEF_dependency_include_directories( aws-checksums-headers include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES aws-c-common-headers aws-checksums-headers )

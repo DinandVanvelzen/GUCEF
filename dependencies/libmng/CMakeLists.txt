@@ -75,34 +75,35 @@ target_link_libraries( ${MODULE_NAME} PUBLIC lcms2 libjpeg )
 target_link_libraries( ${MODULE_NAME} PRIVATE zlib )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CMS_DLL;MNG_BUILD_DLL;MNG_BUILD_SO;MODULE_CONSENSUS_NAME=libmng;MODULE_NAME=libmng" )
 
-include_directories( ../Little-CMS/include ../Little-CMS/src ../libjpeg )
+GUCEF_dependency_include_directories( lcms2 ../Little-CMS/include ../Little-CMS/src )
+GUCEF_dependency_include_directories( libjpeg ../libjpeg )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../zlib )
+  GUCEF_dependency_include_directories( zlib ../zlib )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

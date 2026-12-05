@@ -6068,19 +6068,19 @@ endif( WIN64 )
 include_directories( ../src google )
 
 if ( LINUX32 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

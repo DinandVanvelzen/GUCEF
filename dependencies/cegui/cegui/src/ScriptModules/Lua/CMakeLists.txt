@@ -40,7 +40,11 @@ add_dependencies( ${MODULE_NAME} CEGUI lua tolua toluapp )
 target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI lua tolua toluapp )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUILUASCRIPTMODULE_EXPORTS;LUA_BUILD_AS_DLL;MODULE_CONSENSUS_NAME=CEGUI_ScriptModule_Lua;MODULE_NAME=CEGUI_ScriptModule_Lua" )
 
-include_directories( ../../../../../lua/src ../../../../../tolua/include ../../../../../tolua/src ../../../../../tolua/src/lib ../../../../../toluapp/include ../../../../../toluapp/src ../../../../../toluapp/src/lib ../../../include ../Lua support support/tolua++bin )
+GUCEF_dependency_include_directories( lua ../../../../../lua/src )
+GUCEF_dependency_include_directories( tolua ../../../../../tolua/include ../../../../../tolua/src ../../../../../tolua/src/lib )
+GUCEF_dependency_include_directories( toluapp ../../../../../toluapp/include ../../../../../toluapp/src ../../../../../toluapp/src/lib )
+GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
+include_directories( ../Lua support support/tolua++bin )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS . support/tolua++bin )

@@ -21,6 +21,7 @@ workspace( "GUCEF_tag_platform" )
   --
 
 filter "ALL"
+  include( "platform/gucefAGENTIC" )
   include( "platform/gucefANIMATION" )
   include( "platform/gucefASSETSTORE" )
   include( "platform/gucefAUDIO" )
@@ -30,6 +31,7 @@ filter "ALL"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCOMPUTE" )
   include( "platform/gucefCORE" )
+  include( "platform/gucefDEVICECONTROL" )
   include( "platform/gucefDRN" )
   include( "platform/gucefDRNUTILS" )
   include( "platform/gucefDRNUTILSGUI" )

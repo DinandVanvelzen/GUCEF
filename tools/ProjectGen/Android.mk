@@ -30,6 +30,7 @@ LOCAL_SRC_FILES := \
   src/gucefProjectGen_CDirCrawlingProjectInfoGatherer.cpp \
   src/gucefProjectGen_CDirPreprocessorManager.cpp \
   src/gucefProjectGen_CIDirPreprocessor.cpp \
+  src/gucefProjectGen_CIPackageProvider.cpp \
   src/gucefProjectGen_CIProjectGenerator.cpp \
   src/gucefProjectGen_CIProjectInfoGatherer.cpp \
   src/gucefProjectGen_CIProjectPreprocessor.cpp \
@@ -37,6 +38,8 @@ LOCAL_SRC_FILES := \
   src/gucefProjectGen_CModuleInfo.cpp \
   src/gucefProjectGen_CModuleInfoEntry.cpp \
   src/gucefProjectGen_CModuleMetaData.cpp \
+  src/gucefProjectGen_CPackageManager.cpp \
+  src/gucefProjectGen_CPackageProviderManager.cpp \
   src/gucefProjectGen_CPremake4ProjectGenerator.cpp \
   src/gucefProjectGen_CPremake5ProjectGenerator.cpp \
   src/gucefProjectGen_CProjectGenGlobal.cpp \

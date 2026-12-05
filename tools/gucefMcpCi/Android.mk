@@ -24,6 +24,7 @@ LOCAL_SRC_FILES := \
   ../gucefMcpLocalLlm/src/gucefMcpLocalLlm_BuildLogDigest.cpp \
   ../gucefMcpLocalLlm/src/gucefMcpLocalLlm_ProcessRun.cpp \
   src/gucefMcpCi_CBundleReceiver.cpp \
+  src/gucefMcpCi_CCiArtifact.cpp \
   src/gucefMcpCi_CCiCaller.cpp \
   src/gucefMcpCi_CCiDefinition.cpp \
   src/gucefMcpCi_CCiDeployImage.cpp \

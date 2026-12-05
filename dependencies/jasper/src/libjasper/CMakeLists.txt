@@ -120,7 +120,10 @@ add_dependencies( ${MODULE_NAME} libjpeg )
 target_link_libraries( ${MODULE_NAME} PUBLIC libjpeg )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "JAS_BUILDING_DLL;JAS_DLL;JAS_ENABLE_SHARED;JAS_HAVE_VISIBILITY;MODULE_CONSENSUS_NAME=jasper;MODULE_NAME=jasper" )
 
-include_directories( ../../../libjpeg bmp include include/jasper jp2 jpc jpg mif pgx pnm ras )
+GUCEF_dependency_include_directories( libjpeg ../../../libjpeg )
+include_directories( bmp )
+GUCEF_dependency_include_directories( jasper.Include include include/jasper )
+include_directories( jp2 jpc jpg mif pgx pnm ras )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS bmp jp2 jpc jpg mif pgx pnm ras )

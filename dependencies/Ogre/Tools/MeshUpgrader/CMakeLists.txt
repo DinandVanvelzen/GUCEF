@@ -133,19 +133,27 @@ endif()
 endif( WIN64 )
 
 if ( LINUX32 )
-  include_directories( ../../Components/MeshLodGenerator/include ../../Components/MeshLodGenerator/src ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip ../../include )
+  GUCEF_dependency_include_directories( OgreMeshLodGenerator ../../Components/MeshLodGenerator/include ../../Components/MeshLodGenerator/src )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../Components/MeshLodGenerator/include ../../Components/MeshLodGenerator/src ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip ../../include )
+  GUCEF_dependency_include_directories( OgreMeshLodGenerator ../../Components/MeshLodGenerator/include ../../Components/MeshLodGenerator/src )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
 endif( LINUX64 )
 
 if ( WIN32 )
-  include_directories( ../../Components/MeshLodGenerator/include ../../Components/MeshLodGenerator/src ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip ../../include )
+  GUCEF_dependency_include_directories( OgreMeshLodGenerator ../../Components/MeshLodGenerator/include ../../Components/MeshLodGenerator/src )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../Components/MeshLodGenerator/include ../../Components/MeshLodGenerator/src ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip ../../include )
+  GUCEF_dependency_include_directories( OgreMeshLodGenerator ../../Components/MeshLodGenerator/include ../../Components/MeshLodGenerator/src )
+  GUCEF_dependency_include_directories( Ogre ../../OgreMain/include ../../OgreMain/include/Threading ../../OgreMain/src ../../OgreMain/src/zip )
+  GUCEF_dependency_include_directories( Ogre.CommonInclude ../../include )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

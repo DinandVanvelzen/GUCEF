@@ -47,7 +47,8 @@ if ( WIN64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "TOLUA5_DLL" )
 endif( WIN64 )
 
-include_directories( ../lua/src include src src/lib )
+GUCEF_dependency_include_directories( lua ../lua/src )
+include_directories( include src src/lib )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src/lib )

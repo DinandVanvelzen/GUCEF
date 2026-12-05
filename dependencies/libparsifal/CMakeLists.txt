@@ -69,7 +69,8 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 1.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 1.1.0.0 )
 
-include_directories( ../../common/include include include/libparsifal )
+GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+include_directories( include include/libparsifal )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include/libparsifal )

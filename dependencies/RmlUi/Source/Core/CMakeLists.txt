@@ -361,7 +361,9 @@ target_link_libraries( ${MODULE_NAME} PUBLIC freetype )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=RmlUI_Core;MODULE_NAME=RmlUI_Core;RMLUI_CORE_EXPORTS;RMLUI_FONT_ENGINE_FREETYPE" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 
-include_directories( ../../../freetype/include ../../../freetype/include/freetype ../../../freetype/include/freetype/config ../../../freetype/include/freetype/internal ../../../freetype/include/freetype/internal/services ../../../freetype/src ../../../freetype/src/winfonts ../../Include ../../Include/RmlUi ../../Include/RmlUi/Config ../../Include/RmlUi/Core ../../Include/RmlUi/Core/Containers ../../Include/RmlUi/Core/Containers/itlib ../../Include/RmlUi/Core/Elements ../../Include/RmlUi/Debugger ../../Include/RmlUi/Lottie ../../Include/RmlUi/Lua ../../Include/RmlUi/SVG ../Core Elements FontEngineDefault Layout )
+GUCEF_dependency_include_directories( freetype ../../../freetype/include ../../../freetype/include/freetype ../../../freetype/include/freetype/config ../../../freetype/include/freetype/internal ../../../freetype/include/freetype/internal/services ../../../freetype/src ../../../freetype/src/winfonts )
+GUCEF_dependency_include_directories( RmlUI_Includes ../../Include ../../Include/RmlUi ../../Include/RmlUi/Config ../../Include/RmlUi/Core ../../Include/RmlUi/Core/Containers ../../Include/RmlUi/Core/Containers/itlib ../../Include/RmlUi/Core/Elements ../../Include/RmlUi/Debugger ../../Include/RmlUi/Lottie ../../Include/RmlUi/Lua ../../Include/RmlUi/SVG )
+include_directories( ../Core Elements FontEngineDefault Layout )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS . Elements FontEngineDefault Layout )

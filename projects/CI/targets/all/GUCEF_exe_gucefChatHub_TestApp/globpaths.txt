@@ -2,6 +2,7 @@ common/include/*
 common/test/include/*
 dependencies/json-builder/*
 dependencies/json-parser/*
+platform/gucefAGENTIC/*
 platform/gucefAUDIO/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*

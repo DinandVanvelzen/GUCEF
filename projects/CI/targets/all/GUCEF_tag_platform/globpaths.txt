@@ -1,4 +1,5 @@
 common/include/*
+platform/gucefAGENTIC/*
 platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
@@ -8,6 +9,7 @@ platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCOMPUTE/*
 platform/gucefCORE/*
+platform/gucefDEVICECONTROL/*
 platform/gucefDRN/*
 platform/gucefDRNUTILS/*
 platform/gucefDRNUTILSGUI/*

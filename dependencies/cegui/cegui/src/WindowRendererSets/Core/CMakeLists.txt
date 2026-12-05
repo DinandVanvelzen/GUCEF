@@ -57,7 +57,7 @@ add_dependencies( ${MODULE_NAME} CEGUI )
 target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUICOREWINDOWRENDERERSET_EXPORTS;MODULE_CONSENSUS_NAME=CEGUI_WindowRendererSets_Core;MODULE_NAME=CEGUI_WindowRendererSets_Core" )
 
-include_directories( ../../../include )
+GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES CEGUI.Includes )

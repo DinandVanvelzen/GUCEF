@@ -43,7 +43,12 @@ if ( LINUX64 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "BYO_CRYPTO" )
 endif( LINUX64 )
 
-include_directories( ../aws-c-cal/include ../aws-c-common/include ../aws-c-http/include ../aws-c-io/include ../aws-c-io/source include )
+GUCEF_dependency_include_directories( aws-c-cal-headers ../aws-c-cal/include )
+GUCEF_dependency_include_directories( aws-c-common-headers ../aws-c-common/include )
+GUCEF_dependency_include_directories( aws-c-http-headers ../aws-c-http/include )
+GUCEF_dependency_include_directories( aws-c-io-headers ../aws-c-io/include )
+GUCEF_dependency_include_directories( aws-c-io ../aws-c-io/source )
+GUCEF_dependency_include_directories( aws-c-mqtt-headers include )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES aws-c-common-headers aws-c-http-headers aws-c-io-headers aws-c-mqtt-headers )

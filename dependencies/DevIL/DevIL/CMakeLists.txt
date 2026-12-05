@@ -205,34 +205,49 @@ if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clan
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-std=gnu++14> )
 endif()
 
-include_directories( ../../Little-CMS/include ../../Little-CMS/src ../../jasper/src/libjasper/bmp ../../jasper/src/libjasper/include ../../jasper/src/libjasper/include/jasper ../../jasper/src/libjasper/jp2 ../../jasper/src/libjasper/jpc ../../jasper/src/libjasper/jpg ../../jasper/src/libjasper/mif ../../jasper/src/libjasper/pgx ../../jasper/src/libjasper/pnm ../../jasper/src/libjasper/ras ../../libjpeg ../../libmng ../../libpng ../../libsquish ../../openexr/IlmBase ../../openexr/IlmBase/Half ../../openexr/IlmBase/Iex ../../openexr/IlmBase/IexMath ../../openexr/IlmBase/IlmThread ../../openexr/IlmBase/Imath ../../openexr/IlmBase/config.windows ../../openexr/OpenEXR ../../openexr/OpenEXR/IlmImf ../../openexr/OpenEXR/IlmImfUtil ../../openexr/OpenEXR/config.windows ../../tiff/libtiff include include/IL src-IL src-IL/include src-ILU src-ILU/include src-ILU/include/ilu_error src-ILUT src-ILUT/include )
+GUCEF_dependency_include_directories( lcms2 ../../Little-CMS/include ../../Little-CMS/src )
+GUCEF_dependency_include_directories( jasper ../../jasper/src/libjasper/bmp )
+GUCEF_dependency_include_directories( jasper.Include ../../jasper/src/libjasper/include ../../jasper/src/libjasper/include/jasper )
+GUCEF_dependency_include_directories( jasper ../../jasper/src/libjasper/jp2 ../../jasper/src/libjasper/jpc ../../jasper/src/libjasper/jpg ../../jasper/src/libjasper/mif ../../jasper/src/libjasper/pgx ../../jasper/src/libjasper/pnm ../../jasper/src/libjasper/ras )
+GUCEF_dependency_include_directories( libjpeg ../../libjpeg )
+GUCEF_dependency_include_directories( libmng ../../libmng )
+GUCEF_dependency_include_directories( libpng ../../libpng )
+GUCEF_dependency_include_directories( squish ../../libsquish )
+GUCEF_dependency_include_directories( OpenEXR ../../openexr/IlmBase ../../openexr/IlmBase/Half ../../openexr/IlmBase/Iex ../../openexr/IlmBase/IexMath ../../openexr/IlmBase/IlmThread ../../openexr/IlmBase/Imath ../../openexr/IlmBase/config.windows ../../openexr/OpenEXR ../../openexr/OpenEXR/IlmImf ../../openexr/OpenEXR/IlmImfUtil ../../openexr/OpenEXR/config.windows )
+GUCEF_dependency_include_directories( libtiff ../../tiff/libtiff )
+GUCEF_dependency_include_directories( DevIL2.Include include include/IL )
+include_directories( src-IL src-IL/include src-ILU src-ILU/include src-ILU/include/ilu_error src-ILUT src-ILUT/include )
 
 if ( EMSCRIPTEN32 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  include_directories( ../../zlib include/IL/linux )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
+  GUCEF_dependency_include_directories( DevIL2.Include include/IL/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../zlib include/IL/linux )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
+  GUCEF_dependency_include_directories( DevIL2.Include include/IL/linux )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../zlib )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../../zlib include/IL/mswin )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
+  GUCEF_dependency_include_directories( DevIL2.Include include/IL/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../zlib include/IL/mswin )
+  GUCEF_dependency_include_directories( zlib ../../zlib )
+  GUCEF_dependency_include_directories( DevIL2.Include include/IL/mswin )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

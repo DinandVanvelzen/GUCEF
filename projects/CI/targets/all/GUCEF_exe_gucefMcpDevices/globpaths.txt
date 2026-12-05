@@ -1,0 +1,17 @@
+common/include/*
+dependencies/json-builder/*
+dependencies/json-parser/*
+dependencies/stbrumme-hash-library/*
+platform/gucefCOM/*
+platform/gucefCOMCORE/*
+platform/gucefCORE/*
+platform/gucefDEVICECONTROL/*
+platform/gucefIMAGE/*
+platform/gucefMT/*
+platform/gucefVFS/*
+platform/gucefWEB/*
+plugins/CORE/codecspluginSTBRUMMEHASH/*
+plugins/CORE/dstorepluginJSONPARSER/*
+plugins/DEVICECONTROL/devicecontrolpluginHOMEASSISTANT/*
+plugins/DEVICECONTROL/devicecontrolpluginWIIM/*
+tools/gucefMcpDevices/*

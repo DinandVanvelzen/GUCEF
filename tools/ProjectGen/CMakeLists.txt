@@ -21,6 +21,7 @@ set( HEADER_FILES
   include/gucefProjectGen_CDirCrawlingProjectInfoGatherer.h
   include/gucefProjectGen_CDirPreprocessorManager.h
   include/gucefProjectGen_CIDirPreprocessor.h
+  include/gucefProjectGen_CIPackageProvider.h
   include/gucefProjectGen_CIProjectGenerator.h
   include/gucefProjectGen_CIProjectInfoGatherer.h
   include/gucefProjectGen_CIProjectPreprocessor.h
@@ -28,6 +29,8 @@ set( HEADER_FILES
   include/gucefProjectGen_CModuleInfo.h
   include/gucefProjectGen_CModuleInfoEntry.h
   include/gucefProjectGen_CModuleMetaData.h
+  include/gucefProjectGen_CPackageManager.h
+  include/gucefProjectGen_CPackageProviderManager.h
   include/gucefProjectGen_CPremake4ProjectGenerator.h
   include/gucefProjectGen_CPremake5ProjectGenerator.h
   include/gucefProjectGen_CProjectGenGlobal.h
@@ -51,6 +54,7 @@ set( SOURCE_FILES
   src/gucefProjectGen_CDirCrawlingProjectInfoGatherer.cpp
   src/gucefProjectGen_CDirPreprocessorManager.cpp
   src/gucefProjectGen_CIDirPreprocessor.cpp
+  src/gucefProjectGen_CIPackageProvider.cpp
   src/gucefProjectGen_CIProjectGenerator.cpp
   src/gucefProjectGen_CIProjectInfoGatherer.cpp
   src/gucefProjectGen_CIProjectPreprocessor.cpp
@@ -58,6 +62,8 @@ set( SOURCE_FILES
   src/gucefProjectGen_CModuleInfo.cpp
   src/gucefProjectGen_CModuleInfoEntry.cpp
   src/gucefProjectGen_CModuleMetaData.cpp
+  src/gucefProjectGen_CPackageManager.cpp
+  src/gucefProjectGen_CPackageProviderManager.cpp
   src/gucefProjectGen_CPremake4ProjectGenerator.cpp
   src/gucefProjectGen_CPremake5ProjectGenerator.cpp
   src/gucefProjectGen_CProjectGenGlobal.cpp
@@ -84,34 +90,39 @@ add_dependencies( ${MODULE_NAME} gucefCORE gucefMT )
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefMT )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PROJECTGEN_BUILD_MODULE;MODULE_CONSENSUS_NAME=ProjectGen;MODULE_NAME=ProjectGen" )
 
-include_directories( ../../common/include ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefMT/include include )
+GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
+GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+include_directories( include )
 
 if ( ANDROID32 )
-  include_directories( ../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../../platform/gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/android )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  include_directories( ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../../platform/gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/linux )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../../platform/gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/osx )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../../platform/gucefCORE/include/mswin ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build

@@ -49,6 +49,7 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/gucefMcpCi_CBundleReceiver.h",
+  "include/gucefMcpCi_CCiArtifact.h",
   "include/gucefMcpCi_CCiCaller.h",
   "include/gucefMcpCi_CCiDefinition.h",
   "include/gucefMcpCi_CCiDeployImage.h",
@@ -94,6 +95,7 @@ files( {
   "../gucefMcpLocalLlm/src/gucefMcpLocalLlm_BuildLogDigest.cpp",
   "../gucefMcpLocalLlm/src/gucefMcpLocalLlm_ProcessRun.cpp",
   "src/gucefMcpCi_CBundleReceiver.cpp",
+  "src/gucefMcpCi_CCiArtifact.cpp",
   "src/gucefMcpCi_CCiCaller.cpp",
   "src/gucefMcpCi_CCiDefinition.cpp",
   "src/gucefMcpCi_CCiDeployImage.cpp",
@@ -399,6 +401,9 @@ includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/guce
 
 configuration( { "LINUX64" } )
 includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../platform/gucefCOMCORE/include/osx", "../../platform/gucefCOMCORE/src", "../../platform/gucefCOMCORE/src/osx", "../../platform/gucefCORE/src/osx" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin" } )

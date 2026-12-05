@@ -230,34 +230,39 @@ endif()
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../common/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefMT/include include src )
+GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include ../gucefCORE/include/c_api )
+GUCEF_dependency_include_directories( gucefMT ../gucefMT/include )
+include_directories( include src )
 
 if ( ANDROID32 )
-  include_directories( ../gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include/android )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  include_directories( ../gucefCORE/include/android )
+  GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include/android )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  include_directories( ../gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include/linux )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  include_directories( ../gucefCORE/include/linux )
+  GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include/linux )
 endif( LINUX64 )
 
 if ( OSX )
-  include_directories( ../gucefCORE/include/osx )
+  GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include/osx )
 endif( OSX )
 
 if ( WIN32 )
-  include_directories( ../gucefCORE/include/mswin ../gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../gucefMT/include/mswin )
 endif( WIN32 )
 
 if ( WIN64 )
-  include_directories( ../gucefCORE/include/mswin ../gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefCORE ../gucefCORE/include/mswin )
+  GUCEF_dependency_include_directories( gucefMT ../gucefMT/include/mswin )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
