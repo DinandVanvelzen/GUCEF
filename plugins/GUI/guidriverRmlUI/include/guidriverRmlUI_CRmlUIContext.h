@@ -103,6 +103,12 @@ class GUCEF_guidriverRmlUI_PUBLIC_CPP CRmlUIContext : public GUI::CGUIContext
 
     static CRmlUIWidgetElement* GetWidgetElement( const GUI::CWidget& widget );
 
+    /**
+     *  For drawing an image by its alias: the alias of the image that has the texture and, for an alias that is a part of another
+     *  image, where the part is in the pixels of that image (empty rectangle: all of it)
+     */
+    CString GetImageTextureSource( const CString& imageReference, GUI::CRect& pixelRect ) const;
+
     /** The size of the texture of a registered or loadable image; false when there is none */
     bool HasImageTexture( const CString& imageReference, Int32& width, Int32& height );
 
@@ -157,6 +163,27 @@ class GUCEF_guidriverRmlUI_PUBLIC_CPP CRmlUIContext : public GUI::CGUIContext
 
     virtual void OnImageChanged( const CString& alias ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  A part of a registered image changed. When the texture of the image is made already and the renderer can write a rectangle of
+     *  a texture (UpdateTextureRegion()), that rectangle is written at the start of the next frame, in the form of a rectangle of
+     *  pixels that nothing else touches; otherwise the texture is made again at its next use, as for OnImageChanged()
+     */
+    virtual void OnImageRegionChanged( const CString& alias, const GUI::CRect& region ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  The handle of the texture that the last call of textureInterface.GenerateTexture() made in the render interface, 0 when the
+     *  renderer does not tell. A renderer that also overrides UpdateTextureRegion() gives it so that textures of images can be
+     *  updated in place
+     */
+    virtual Rml::TextureHandle GetLastGeneratedTexture( void );
+
+    /**
+     *  Writes a rectangle of premultiplied RGBA pixels (8 bits per channel, 'rowBytes' between the starts of rows) into the texture
+     *  that GenerateTexture() made. Called while the renderer can draw (at the start of a frame); false when it cannot, which makes the
+     *  texture come again from the pixels at its next use. The default cannot.
+     */
+    virtual bool UpdateTextureRegion( Rml::TextureHandle texture, Int32 x, Int32 y, Int32 width, Int32 height, const Rml::byte* pixels, size_t rowBytes );
+
     virtual void OnNotify( CORE::CNotifier* notifier                 ,
                            const CORE::CEvent& eventId               ,
                            CORE::CICloneable* eventData = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE;
@@ -173,6 +200,8 @@ class GUCEF_guidriverRmlUI_PUBLIC_CPP CRmlUIContext : public GUI::CGUIContext
     };
     typedef struct STextureEntry TTextureEntry;
     typedef GUCEF::map< CString, TTextureEntry > TTextureMap;
+    typedef GUCEF::map< CString, Rml::TextureHandle > THandleMap;
+    typedef GUCEF::map< CString, GUI::CRect > TRegionMap;
     typedef GUCEF::map< GUI::CWidget*, Rml::ElementDocument* > TDocumentMap;
 
     Rml::ElementDocument* MakeDocument( void );
@@ -180,6 +209,9 @@ class GUCEF_guidriverRmlUI_PUBLIC_CPP CRmlUIContext : public GUI::CGUIContext
     void StyleDocument( Rml::ElementDocument* document );
 
     TTextureEntry* FindTexture( const CString& reference, bool isFont );
+
+    /** Writes the regions that changed since the last frame into their textures */
+    void ApplyPendingRegions( void );
 
     void ForwardToNativeDocument( Rml::ElementDocument* document, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
@@ -196,6 +228,8 @@ class GUCEF_guidriverRmlUI_PUBLIC_CPP CRmlUIContext : public GUI::CGUIContext
     TDocumentMap m_nativeDocuments;
     TTextureMap m_imageTextures;
     TTextureMap m_fontTextures;
+    THandleMap m_imageHandles;                  /**< the texture handle of the images that were drawn, for the renderers that can update them */
+    TRegionMap m_pendingRegions;                /**< what changed of each image since the frame before, in pixels */
     UInt32 m_textureCreations;
     bool m_orderDirty;
     UInt32 m_rmlWidth;

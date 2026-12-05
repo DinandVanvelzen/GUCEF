@@ -119,6 +119,9 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
         IMAGE::TPixelMapPtr pixels;     /**< RGBA, 8 bits per channel */
         UInt32 revision;                /**< goes up whenever the pixels change */
         UInt32 density;                 /**< pixels per logical pixel in each direction */
+        bool premultiplied;             /**< the colour channels are multiplied by alpha already: a driver uses them as they are */
+        CString parent;                 /**< for a part of another image (RegisterSubImage()): the alias of that image, else empty */
+        CRect subRect;                  /**< for a part of another image: where it is, in pixels of that image */
 
         SImageEntry( void );
     };
@@ -213,6 +216,30 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
      *  the density and source rectangles of it (SubRect, CDrawSurface::DrawImage()) are in logical pixels.
      */
     bool RegisterImage( const CString& alias, const IMAGE::TPixelMapPtr& pixels, UInt32 density );
+
+    /**
+     *  As RegisterImage() for pixels that are premultiplied already (the colour channels multiplied by alpha, which is what
+     *  the vector renderer of gucefVECTORGFX makes): drivers then use them as they are, without a conversion copy. The pixels
+     *  must be RGBA with 8 bits per channel: they are not converted.
+     */
+    bool RegisterImage( const CString& alias, const IMAGE::TPixelMapPtr& pixels, UInt32 density, bool premultiplied );
+
+    /**
+     *  Makes 'alias' a part of another registered image, in pixels of that image: an atlas that holds the states of a button, say.
+     *  The part shares the texture of the image it is part of, so drawing any of them binds one texture. It has the density of that
+     *  image and is drawn like any image, by its alias. The parent must be an image of its own (not a part itself); registering it
+     *  again keeps its parts, unregistering it removes them. False for a region that is not inside the parent.
+     */
+    bool RegisterSubImage( const CString& alias, const CString& parentAlias, const CRect& pixelRect );
+
+    /**
+     *  Where the pixels of an alias are: for a part of another image the alias of that image and the rectangle in pixels of it, for
+     *  an image of its own the alias itself and an empty rectangle (all of it). False when the alias is not registered
+     */
+    bool GetImageSource( const CString& alias, CString& baseAlias, CRect& pixelRect ) const;
+
+    /** Whether the pixels of an image are premultiplied (RegisterImage() with the flag); false for images that are not registered */
+    bool IsImagePremultiplied( const CString& alias ) const;
 
     /** The density of an image, 1 for images that are not registered */
     UInt32 GetImageDensity( const CString& alias ) const;
@@ -621,6 +648,8 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     void MarkThemeDependentDirty( CWidget& widget );
 
     private:
+
+    bool RegisterImageEntry( const CString& alias, const IMAGE::TPixelMapPtr& pixels, UInt32 density, bool premultiplied );
 
     CGUIContext( const CGUIContext& src );
     CGUIContext& operator=( const CGUIContext& src );

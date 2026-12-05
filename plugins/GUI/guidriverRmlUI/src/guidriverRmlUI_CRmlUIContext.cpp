@@ -201,6 +201,8 @@ CRmlUIContext::CRmlUIContext( GUI::CGUIDriver* driver                 ,
     , m_nativeDocuments()
     , m_imageTextures()
     , m_fontTextures()
+    , m_imageHandles()
+    , m_pendingRegions()
     , m_textureCreations( 0 )
     , m_orderDirty( true )
     , m_rmlWidth( 0 )
@@ -493,6 +495,11 @@ CRmlUIContext::FindTexture( const CString& reference, bool isFont )
         return &(*i).second;
 
     // new or changed pixels: a new texture, uploaded when RmlUi first draws with it
+    if ( !isFont )
+    {
+        m_imageHandles.erase( reference );
+        m_pendingRegions.erase( reference );
+    }
     TTextureEntry& entry = textures[ reference ];
     entry.texture.Release();
     entry.revision = revision;
@@ -538,13 +545,28 @@ CRmlUIContext::GenerateImageTexture( const CString& reference                   
                                      const Rml::CallbackTextureInterface& textureInterface )
 {GUCEF_TRACE;
 
-    Rml::Vector< Rml::byte > data;
-    if ( !MakePremultiplied( pixels, data ) )
+    const Rml::Vector2i size( (int) pixels.GetWidthInPixels(), (int) pixels.GetHeightInPixels() );
+    const size_t bytes = (size_t) size.x * size.y * 4;
+    bool made = false;
+    if ( !isFont && IsImagePremultiplied( reference ) && IMAGE::PSF_RGBA == pixels.GetPixelStorageFormat() &&
+         GUCEF::DATATYPE_UINT8 == pixels.GetPixelComponentDataType() && pixels.GetTotalSizeInBytes() == bytes )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIContext: No RGBA pixels for the texture of \"" << reference << "\"" );
-        return false;
+        // already in the form the renderer takes: no copy of ours in between
+        made = textureInterface.GenerateTexture( Rml::Span< const Rml::byte >( static_cast< const Rml::byte* >( pixels.GetDataPtr() ), bytes ), size );
     }
-    return textureInterface.GenerateTexture( data, Rml::Vector2i( (int) pixels.GetWidthInPixels(), (int) pixels.GetHeightInPixels() ) );
+    else
+    {
+        Rml::Vector< Rml::byte > data;
+        if ( !MakePremultiplied( pixels, data ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIContext: No RGBA pixels for the texture of \"" << reference << "\"" );
+            return false;
+        }
+        made = textureInterface.GenerateTexture( data, size );
+    }
+    if ( made && !isFont )
+        m_imageHandles[ reference ] = GetLastGeneratedTexture();
+    return made;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -615,12 +637,140 @@ CRmlUIContext::OnImageChanged( const CString& alias )
 {GUCEF_TRACE;
 
     // the texture is made again from the new pixels at its next use
+    m_imageHandles.erase( alias );
+    m_pendingRegions.erase( alias );
     TTextureMap::iterator i = m_imageTextures.find( alias );
     if ( i != m_imageTextures.end() )
     {
         (*i).second.texture.Release();
         m_imageTextures.erase( i );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRmlUIContext::OnImageRegionChanged( const CString& alias, const GUI::CRect& region )
+{GUCEF_TRACE;
+
+    // a texture that is not made yet comes from the pixels as they are when it is
+    TTextureMap::iterator texture = m_imageTextures.find( alias );
+    THandleMap::const_iterator handle = m_imageHandles.find( alias );
+    IMAGE::TPixelMapPtr pixels;
+    UInt32 revision = 0;
+    if ( texture == m_imageTextures.end() || handle == m_imageHandles.end() || 0 == (*handle).second ||
+         !ResolveImage( alias, pixels, revision ) || pixels.IsNULL() || (*texture).second.pixels != pixels.GetPointerAlways() ||
+         IMAGE::PSF_RGBA != pixels->GetPixelStorageFormat() || pixels->GetTotalSizeInBytes() != (size_t) pixels->GetWidthInPixels() * pixels->GetHeightInPixels() * 4 )
+    {
+        OnImageChanged( alias );
+        return;
+    }
+
+    // the texture is current once the region is written: the next frame does that, with the pixels of that time
+    (*texture).second.revision = revision;
+    TRegionMap::iterator pending = m_pendingRegions.find( alias );
+    if ( pending == m_pendingRegions.end() )
+    {
+        m_pendingRegions[ alias ] = region;
+    }
+    else
+    {
+        const Int32 left = (*pending).second.left < region.left ? (*pending).second.left : region.left;
+        const Int32 top = (*pending).second.top < region.top ? (*pending).second.top : region.top;
+        const Int32 right = (*pending).second.Right() > region.Right() ? (*pending).second.Right() : region.Right();
+        const Int32 bottom = (*pending).second.Bottom() > region.Bottom() ? (*pending).second.Bottom() : region.Bottom();
+        (*pending).second = GUI::CRect( left, top, right - left, bottom - top );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Rml::TextureHandle
+CRmlUIContext::GetLastGeneratedTexture( void )
+{GUCEF_TRACE;
+
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRmlUIContext::UpdateTextureRegion( Rml::TextureHandle, Int32, Int32, Int32, Int32, const Rml::byte*, size_t )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRmlUIContext::ApplyPendingRegions( void )
+{GUCEF_TRACE;
+
+    if ( m_pendingRegions.empty() )
+        return;
+    TRegionMap pending;
+    pending.swap( m_pendingRegions );
+    Rml::Vector< Rml::byte > data;
+    for ( TRegionMap::const_iterator i = pending.begin(); i != pending.end(); ++i )
+    {
+        const CString& alias = (*i).first;
+        THandleMap::const_iterator handle = m_imageHandles.find( alias );
+        IMAGE::TPixelMapPtr pixels;
+        UInt32 revision = 0;
+        bool done = false;
+        if ( handle != m_imageHandles.end() && ResolveImage( alias, pixels, revision ) && !pixels.IsNULL() )
+        {
+            const Int32 width = (Int32) pixels->GetWidthInPixels(), height = (Int32) pixels->GetHeightInPixels();
+            const GUI::CRect region = (*i).second.Intersection( GUI::CRect( 0, 0, width, height ) );
+            if ( region.IsEmpty() )
+                continue;
+            const UInt8* source = static_cast< const UInt8* >( pixels->GetDataPtr() );
+            const bool premultiplied = IsImagePremultiplied( alias );
+            const Rml::byte* upload = GUCEF_NULL;
+            size_t rowBytes = (size_t) region.width * 4;
+            if ( premultiplied )
+            {
+                // the pixels are used in place: the region is a window into them
+                upload = source + ( (size_t) region.top * width + region.left ) * 4;
+                rowBytes = (size_t) width * 4;
+            }
+            else
+            {
+                data.resize( (size_t) region.width * region.height * 4 );
+                for ( Int32 y=0; y<region.height; ++y )
+                {
+                    const UInt8* in = source + ( (size_t) ( region.top + y ) * width + region.left ) * 4;
+                    Rml::byte* out = &data[ (size_t) y * region.width * 4 ];
+                    for ( Int32 x=0; x<region.width; ++x, in+=4, out+=4 )
+                    {
+                        const UInt32 a = in[ 3 ];
+                        out[ 0 ] = (Rml::byte) ( ( in[ 0 ] * a + 127 ) / 255 );
+                        out[ 1 ] = (Rml::byte) ( ( in[ 1 ] * a + 127 ) / 255 );
+                        out[ 2 ] = (Rml::byte) ( ( in[ 2 ] * a + 127 ) / 255 );
+                        out[ 3 ] = (Rml::byte) a;
+                    }
+                }
+                upload = &data[ 0 ];
+            }
+            done = UpdateTextureRegion( (*handle).second, region.left, region.top, region.width, region.height, upload, rowBytes );
+        }
+        if ( !done )
+            OnImageChanged( alias );    // the renderer cannot: the texture is made again at its next use
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CRmlUIContext::GetImageTextureSource( const CString& imageReference, GUI::CRect& pixelRect ) const
+{GUCEF_TRACE;
+
+    CString base;
+    pixelRect = GUI::CRect();
+    if ( !GetImageSource( imageReference, base, pixelRect ) )
+        return imageReference;
+    return base;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -809,6 +959,7 @@ void
 CRmlUIContext::RenderRml( void )
 {GUCEF_TRACE;
 
+    ApplyPendingRegions();
     if ( GUCEF_NULL != m_rmlContext )
         m_rmlContext->Render();
 }

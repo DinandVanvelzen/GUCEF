@@ -111,6 +111,7 @@ CRmlUIOgreRenderInterface::CRmlUIOgreRenderInterface( void )
     , m_textureCount( 0 )
     , m_drawCalls( 0 )
     , m_textureCounter( 0 )
+    , m_lastGenerated( 0 )
 {GUCEF_TRACE;
 
 }
@@ -459,7 +460,8 @@ CRmlUIOgreRenderInterface::GenerateTexture( Rml::Span< const Rml::byte > source,
         // a texture of the application, shown as it is
         Ogre::TexturePtr texture = m_nextTexture;
         m_nextTexture.reset();
-        return MakeTexture( texture, false );
+        m_lastGenerated = MakeTexture( texture, false );
+        return m_lastGenerated;
     }
 
     if ( sourceDimensions.x <= 0 || sourceDimensions.y <= 0 || source.size() < (size_t) sourceDimensions.x * sourceDimensions.y * 4 )
@@ -473,13 +475,49 @@ CRmlUIOgreRenderInterface::GenerateTexture( Rml::Span< const Rml::byte > source,
         Ogre::PixelBox pixels( (Ogre::uint32) sourceDimensions.x, (Ogre::uint32) sourceDimensions.y, 1, Ogre::PF_BYTE_RGBA,
                                const_cast< Rml::byte* >( source.data() ) );
         texture->getBuffer()->blitFromMemory( pixels );
-        return MakeTexture( texture, true );
+        m_lastGenerated = MakeTexture( texture, true );
+        return m_lastGenerated;
     }
     catch ( const Ogre::Exception& e )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIOgreRenderInterface: A texture cannot be made: " << e.getFullDescription() );
     }
     return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Rml::TextureHandle
+CRmlUIOgreRenderInterface::GetLastGeneratedTexture( void ) const
+{GUCEF_TRACE;
+
+    return m_lastGenerated;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRmlUIOgreRenderInterface::UpdateTextureRegion( Rml::TextureHandle texture, Int32 x, Int32 y, Int32 width, Int32 height, const Rml::byte* pixels, size_t rowBytes )
+{GUCEF_TRACE;
+
+    if ( 0 == texture || GUCEF_NULL == pixels || width <= 0 || height <= 0 || rowBytes < (size_t) width * 4 || 0 != rowBytes % 4 )
+        return false;
+    STexture* entry = reinterpret_cast< STexture* >( texture );
+    if ( !entry->owned || !entry->texture )
+        return false;
+    try
+    {
+        Ogre::PixelBox box( (Ogre::uint32) width, (Ogre::uint32) height, 1, Ogre::PF_BYTE_RGBA, const_cast< Rml::byte* >( pixels ) );
+        box.rowPitch = rowBytes / 4;
+        box.slicePitch = box.rowPitch * (size_t) height;
+        entry->texture->getBuffer()->blitFromMemory( box, Ogre::Box( (size_t) x, (size_t) y, (size_t) ( x + width ), (size_t) ( y + height ) ) );
+        return true;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "RmlUIOgreRenderInterface: A texture cannot be updated: " << e.getFullDescription() );
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

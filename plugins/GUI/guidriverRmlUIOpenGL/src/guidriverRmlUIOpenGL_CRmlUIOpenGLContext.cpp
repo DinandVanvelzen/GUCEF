@@ -408,6 +408,24 @@ CRmlUIOpenGLContext::CapturePresentedFrame( IMAGE::TPixelMapPtr& pixels )
 
 /*-------------------------------------------------------------------------*/
 
+Rml::TextureHandle
+CRmlUIOpenGLContext::GetLastGeneratedTexture( void )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_renderer ? m_renderer->GetLastGeneratedTexture() : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRmlUIOpenGLContext::UpdateTextureRegion( Rml::TextureHandle texture, Int32 x, Int32 y, Int32 width, Int32 height, const Rml::byte* pixels, size_t rowBytes )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_renderer && m_renderer->UpdateTextureRegion( texture, x, y, width, height, pixels, rowBytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CORE::CString&
 CRmlUIOpenGLContext::GetClassTypeName( void ) const
 {GUCEF_TRACE;

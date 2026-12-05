@@ -113,6 +113,15 @@ class GUIDRIVERRMLUIOGRE_PUBLIC_CPP CRmlUIOgreRenderInterface : public Rml::Rend
     /** The next GenerateTexture() call gives a texture handle for this texture instead of making one from pixels */
     void SetNextGeneratedTexture( const Ogre::TexturePtr& texture );
 
+    /** The texture that the last GenerateTexture() made (0 when it made none) */
+    Rml::TextureHandle GetLastGeneratedTexture( void ) const;
+
+    /**
+     *  Writes a rectangle of premultiplied RGBA pixels into a texture that GenerateTexture() made from pixels ('rowBytes' is the distance
+     *  between the starts of rows of 'pixels'). False for a texture of the application (not ours to write) or when Ogre refuses
+     */
+    bool UpdateTextureRegion( Rml::TextureHandle texture, Int32 x, Int32 y, Int32 width, Int32 height, const Rml::byte* pixels, size_t rowBytes );
+
     /** The Ogre texture of a texture handle, NULL for none */
     static Ogre::TexturePtr GetOgreTexture( Rml::TextureHandle texture );
 
@@ -171,6 +180,7 @@ class GUIDRIVERRMLUIOGRE_PUBLIC_CPP CRmlUIOgreRenderInterface : public Rml::Rend
     UInt32 m_textureCount;
     UInt32 m_drawCalls;
     UInt32 m_textureCounter;
+    Rml::TextureHandle m_lastGenerated;
 };
 
 /*-------------------------------------------------------------------------//

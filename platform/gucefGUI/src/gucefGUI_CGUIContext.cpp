@@ -231,6 +231,9 @@ CGUIContext::SImageEntry::SImageEntry( void )
     : pixels()
     , revision( 0 )
     , density( 1 )
+    , premultiplied( false )
+    , parent()
+    , subRect()
 {
 }
 
@@ -816,14 +819,122 @@ CGUIContext::RegisterImage( const CString& alias, const IMAGE::TPixelMapPtr& pix
             return false;
         }
     }
+    return RegisterImageEntry( alias, pixels, density, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::RegisterImage( const CString& alias, const IMAGE::TPixelMapPtr& pixels, UInt32 density, bool premultiplied )
+{GUCEF_TRACE;
+
+    if ( !premultiplied )
+        return RegisterImage( alias, pixels, density );
+    if ( alias.IsNULLOrEmpty() || pixels.IsNULL() || 0 == density )
+        return false;
+    if ( IMAGE::PSF_RGBA != pixels->GetPixelStorageFormat() || GUCEF::DATATYPE_UINT8 != pixels->GetPixelComponentDataType() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: Premultiplied image \"" << alias << "\" is not RGBA with 8 bits per channel" );
+        return false;
+    }
+    return RegisterImageEntry( alias, pixels, density, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::RegisterImageEntry( const CString& alias, const IMAGE::TPixelMapPtr& pixels, UInt32 density, bool premultiplied )
+{GUCEF_TRACE;
 
     TImageEntry& entry = m_images[ alias ];
     entry.pixels = pixels;
     entry.density = density;
+    entry.premultiplied = premultiplied;
+    entry.parent.Clear();
+    entry.subRect = CRect();
+    ++entry.revision;
+
+    // the parts of this image follow it
+    for ( TImageMap::iterator i = m_images.begin(); i != m_images.end(); ++i )
+    {
+        if ( (*i).second.parent == alias )
+        {
+            (*i).second.pixels = pixels;
+            (*i).second.density = density;
+            (*i).second.premultiplied = premultiplied;
+            ++(*i).second.revision;
+        }
+    }
+    m_layoutDirty = true;
+    OnImageChanged( alias );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::RegisterSubImage( const CString& alias, const CString& parentAlias, const CRect& pixelRect )
+{GUCEF_TRACE;
+
+    if ( alias.IsNULLOrEmpty() || alias == parentAlias )
+        return false;
+    TImageMap::const_iterator parent = m_images.find( parentAlias );
+    if ( parent == m_images.end() || (*parent).second.pixels.IsNULL() || !(*parent).second.parent.IsNULLOrEmpty() )
+        return false;
+    const IMAGE::CPixelMap& pixels = *(*parent).second.pixels;
+    const CRect all( 0, 0, (Int32) pixels.GetWidthInPixels(), (Int32) pixels.GetHeightInPixels() );
+    if ( pixelRect.IsEmpty() || pixelRect.Intersection( all ) != pixelRect )
+        return false;
+
+    // an alias that is a parent of parts cannot become a part itself
+    for ( TImageMap::const_iterator i = m_images.begin(); i != m_images.end(); ++i )
+    {
+        if ( (*i).second.parent == alias )
+            return false;
+    }
+
+    TImageEntry& entry = m_images[ alias ];
+    entry.pixels = (*parent).second.pixels;
+    entry.density = (*parent).second.density;
+    entry.premultiplied = (*parent).second.premultiplied;
+    entry.parent = parentAlias;
+    entry.subRect = pixelRect;
     ++entry.revision;
     m_layoutDirty = true;
     OnImageChanged( alias );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::GetImageSource( const CString& alias, CString& baseAlias, CRect& pixelRect ) const
+{GUCEF_TRACE;
+
+    TImageMap::const_iterator i = m_images.find( alias );
+    if ( i == m_images.end() )
+        return false;
+    if ( (*i).second.parent.IsNULLOrEmpty() )
+    {
+        baseAlias = alias;
+        pixelRect = CRect();
+    }
+    else
+    {
+        baseAlias = (*i).second.parent;
+        pixelRect = (*i).second.subRect;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::IsImagePremultiplied( const CString& alias ) const
+{GUCEF_TRACE;
+
+    TImageMap::const_iterator i = m_images.find( alias );
+    return i != m_images.end() && (*i).second.premultiplied;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -847,6 +958,13 @@ CGUIContext::GetImageLogicalSize( const CString& reference, Int32& width, Int32&
     if ( !ResolveImage( reference, pixels, revision ) || pixels.IsNULL() )
         return false;
     UInt32 density = GetImageDensity( reference );
+    TImageMap::const_iterator part = m_images.find( reference );
+    if ( part != m_images.end() && !(*part).second.parent.IsNULLOrEmpty() )
+    {
+        width = (Int32) ( (*part).second.subRect.width / density );
+        height = (Int32) ( (*part).second.subRect.height / density );
+        return true;
+    }
     width = (Int32) ( pixels->GetWidthInPixels() / density );
     height = (Int32) ( pixels->GetHeightInPixels() / density );
     return true;
@@ -861,6 +979,13 @@ CGUIContext::UpdateImage( const CString& alias )
     TImageMap::iterator i = m_images.find( alias );
     if ( i == m_images.end() )
         return false;
+    if ( !(*i).second.parent.IsNULLOrEmpty() )
+    {
+        // the pixels of a part are those of the image it is part of
+        const CString parent = (*i).second.parent;
+        const CRect where = (*i).second.subRect;
+        return UpdateImageRegion( parent, where );
+    }
     ++(*i).second.revision;
     OnImageChanged( alias );
     return true;
@@ -875,6 +1000,14 @@ CGUIContext::UpdateImageRegion( const CString& alias, const CRect& region )
     TImageMap::iterator i = m_images.find( alias );
     if ( i == m_images.end() || (*i).second.pixels.IsNULL() )
         return false;
+    if ( !(*i).second.parent.IsNULLOrEmpty() )
+    {
+        // a region of a part is a region of the image it is part of
+        const CString parent = (*i).second.parent;
+        const CRect where = (*i).second.subRect;
+        const CRect inPart = region.Intersection( CRect( 0, 0, where.width, where.height ) );
+        return !inPart.IsEmpty() && UpdateImageRegion( parent, CRect( inPart.left + where.left, inPart.top + where.top, inPart.width, inPart.height ) );
+    }
     const IMAGE::CPixelMap& pixels = *(*i).second.pixels;
     const CRect clipped = region.Intersection( CRect( 0, 0, (Int32) pixels.GetWidthInPixels(), (Int32) pixels.GetHeightInPixels() ) );
     if ( clipped.IsEmpty() )
@@ -893,6 +1026,18 @@ CGUIContext::UnregisterImage( const CString& alias )
     if ( 0 == m_images.erase( alias ) )
         return false;
     OnImageChanged( alias );
+    // the parts of an image go with it
+    GUCEF::vector< CString > parts;
+    for ( TImageMap::const_iterator i = m_images.begin(); i != m_images.end(); ++i )
+    {
+        if ( (*i).second.parent == alias )
+            parts.push_back( (*i).first );
+    }
+    for ( size_t p=0; p<parts.size(); ++p )
+    {
+        m_images.erase( parts[ p ] );
+        OnImageChanged( parts[ p ] );
+    }
     return true;
 }
 

@@ -521,6 +521,99 @@ RunRenderTests( const char* driverName, GUI::TGuiContextPtr ( *createContext )( 
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( ( prefix + "Parts of a premultiplied atlas draw from its texture, and a region that changes shows without a new texture" ).C_String() )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = createContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        const bool rml = context->GetClassTypeName().HasSubstr( "RmlUI", true ) >= 0;
+
+        // an atlas of two pictures side by side: red on the left, green on the right, translucent pixels premultiplied
+        IMAGE::TPixelMapPtr atlas = MakeSolidImage( 40, 10, 255, 0, 0, 255 );
+        UInt8* data = static_cast< UInt8* >( atlas->GetDataPtr() );
+        for ( UInt32 y=0; y<10; ++y )
+        {
+            for ( UInt32 x=20; x<40; ++x )
+            {
+                UInt8* p = data + ( (size_t) y * 40 + x ) * 4;
+                p[ 0 ] = 0; p[ 1 ] = 255; p[ 2 ] = 0; p[ 3 ] = 255;
+            }
+        }
+        ASSERT_TRUE( context->RegisterImage( "Atlas", atlas, 1, true ) );
+        ASSERT_TRUE( context->RegisterSubImage( "Red", "Atlas", GUI::CRect( 0, 0, 20, 10 ) ) );
+        ASSERT_TRUE( context->RegisterSubImage( "Green", "Atlas", GUI::CRect( 20, 0, 20, 10 ) ) );
+
+        GUI::CWidget* screen = Screen( context );
+        GUI::CWidget* button = context->CreateWidget( "Button", "Button", screen );
+        button->SetProperty( "Position", "0,100 0,100" );
+        button->SetProperty( "NormalImage", "Red" );
+        button->SetProperty( "HoverImage", "Green" );
+        GUI::CWidget* frame = context->CreateWidget( "ImageFrame", "Frame", screen );
+        frame->SetProperty( "Position", "0,200 0,200" );
+        frame->SetProperty( "Size", "0,40 0,20" );
+        frame->SetProperty( "Image", "Green" );
+
+        IMAGE::TPixelMapPtr pixels;
+        ASSERT_TRUE( Capture( context, pixels ) );
+        // each part shows its own pixels and nothing of the other
+        ASSERT_TRUE( 200 == CountColour( pixels, GUI::CRect( 100, 100, 20, 10 ), Red ) );
+        ASSERT_TRUE( 800 == CountColour( pixels, GUI::CRect( 200, 200, 40, 20 ), Green ) );
+        context->InjectMouseMove( 105, 105 );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( 200 == CountColour( pixels, GUI::CRect( 100, 100, 20, 10 ), Green ) );
+        // a cut-out of a part is a cut-out of that part, not of the atlas
+        frame->SetProperty( "SubRect", "0,0,5,5" );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( 800 == CountColour( pixels, GUI::CRect( 200, 200, 40, 20 ), Green ) );
+
+        // one region of the atlas changes: the part shows it, and the picture is not made again where the driver can write a region
+        const UInt32 created = rml ? static_cast< guidriverRmlUI::CRmlUIContext* >( context )->GetTextureCreationCount() : 0;
+        for ( UInt32 y=0; y<10; ++y )
+        {
+            for ( UInt32 x=20; x<40; ++x )
+            {
+                UInt8* p = data + ( (size_t) y * 40 + x ) * 4;
+                p[ 0 ] = 0; p[ 1 ] = 0; p[ 2 ] = 255;
+            }
+        }
+        ASSERT_TRUE( context->UpdateImageRegion( "Green", GUI::CRect( 0, 0, 20, 10 ) ) );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( 800 == CountColour( pixels, GUI::CRect( 200, 200, 40, 20 ), Blue ) );
+        ASSERT_TRUE( 200 == CountColour( pixels, GUI::CRect( 100, 100, 20, 10 ), Blue ) );
+        context->InjectMouseMove( 400, 400 );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( 200 == CountColour( pixels, GUI::CRect( 100, 100, 20, 10 ), Red ) );
+        if ( rml )
+        {
+            // the drivers that cannot write a region make the texture again, the OpenGL driver does not
+            const UInt32 now = static_cast< guidriverRmlUI::CRmlUIContext* >( context )->GetTextureCreationCount();
+            fprintf( stderr, "Render: textures made before the region %u, after %u\n", (unsigned) created, (unsigned) now );
+            ASSERT_TRUE( now >= created && now <= created + 1 );
+        }
+
+        // a translucent premultiplied pixel is drawn as the same pixel registered the usual way
+        IMAGE::TPixelMapPtr translucent = MakeSolidImage( 20, 10, 100, 0, 0, 128 );        // premultiplied: the colour is 200 over alpha 128, as half red
+        IMAGE::TPixelMapPtr plain = MakeSolidImage( 20, 10, 200, 0, 0, 128 );               // not premultiplied
+        ASSERT_TRUE( context->RegisterImage( "TranslucentPremultiplied", translucent, 1, true ) );
+        ASSERT_TRUE( context->RegisterImage( "TranslucentPlain", plain, 1 ) );
+        GUI::CWidget* a = context->CreateWidget( "ImageFrame", "A", screen );
+        a->SetProperty( "Position", "0,300 0,300" );
+        a->SetProperty( "Size", "0,20 0,10" );
+        a->SetProperty( "Image", "TranslucentPremultiplied" );
+        GUI::CWidget* b = context->CreateWidget( "ImageFrame", "B", screen );
+        b->SetProperty( "Position", "0,400 0,300" );
+        b->SetProperty( "Size", "0,20 0,10" );
+        b->SetProperty( "Image", "TranslucentPlain" );
+        ASSERT_TRUE( Capture( context, pixels ) );
+        ASSERT_TRUE( Near( PixelAt( pixels, 305, 305 ), PixelAt( pixels, 405, 305 ) ) );
+        context->DestroyWidget( screen );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( ( prefix + "Text in a bitmap font is drawn in its colour, aligned in the label" ).C_String() )
     try
     {

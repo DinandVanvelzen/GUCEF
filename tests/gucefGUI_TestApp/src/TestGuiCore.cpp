@@ -883,6 +883,75 @@ PerformGuiCoreTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Core: Premultiplied images keep their pixels as they are, and parts of an image share its pixels" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateNullContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+
+        // a premultiplied image is used as it is, and says so; RGB pixels are refused (they cannot be premultiplied)
+        IMAGE::TPixelMapPtr atlas = MakeSolidImage( 40, 20, 100, 0, 0, 200 );
+        ASSERT_FALSE( context->IsImagePremultiplied( "Atlas" ) );
+        ASSERT_TRUE( context->RegisterImage( "Atlas", atlas, 2, true ) );
+        ASSERT_TRUE( context->IsImagePremultiplied( "Atlas" ) && 2 == context->GetImageDensity( "Atlas" ) );
+        IMAGE::TPixelMapPtr resolved;
+        UInt32 revision = 0;
+        ASSERT_TRUE( context->ResolveImage( "Atlas", resolved, revision ) && resolved.GetPointerAlways() == atlas.GetPointerAlways() );
+        IMAGE::TPixelMapPtr rgb( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 4, 2, IMAGE::PSF_RGB, GUCEF::DATATYPE_UINT8 ) );
+        ASSERT_FALSE( context->RegisterImage( "Rgb", rgb, 1, true ) );
+        ASSERT_FALSE( context->HasImage( "Rgb" ) );
+        // the same pixels registered the usual way are not premultiplied
+        ASSERT_TRUE( context->RegisterImage( "Plain", atlas, 1 ) && !context->IsImagePremultiplied( "Plain" ) );
+
+        // parts: a rectangle of an image, by its own alias
+        ASSERT_TRUE( context->RegisterSubImage( "Left", "Atlas", GUI::CRect( 0, 0, 20, 20 ) ) );
+        ASSERT_TRUE( context->RegisterSubImage( "Right", "Atlas", GUI::CRect( 20, 0, 20, 20 ) ) );
+        ASSERT_TRUE( context->HasImage( "Left" ) && context->IsImagePremultiplied( "Left" ) && 2 == context->GetImageDensity( "Left" ) );
+        CORE::CString base;
+        GUI::CRect where;
+        ASSERT_TRUE( context->GetImageSource( "Right", base, where ) && CORE::CString( "Atlas" ) == base && GUI::CRect( 20, 0, 20, 20 ) == where );
+        ASSERT_TRUE( context->GetImageSource( "Atlas", base, where ) && CORE::CString( "Atlas" ) == base && where.IsEmpty() );
+        ASSERT_FALSE( context->GetImageSource( "Nothing", base, where ) );
+        // the logical size of a part is its own size over the density
+        Int32 w = 0, h = 0;
+        ASSERT_TRUE( context->GetImageLogicalSize( "Left", w, h ) && 10 == w && 10 == h );
+        ASSERT_TRUE( context->GetImageLogicalSize( "Atlas", w, h ) && 20 == w && 10 == h );
+        ASSERT_TRUE( context->ResolveImage( "Left", resolved, revision ) && resolved.GetPointerAlways() == atlas.GetPointerAlways() );
+        // not a rectangle of the image, not an image of its own as parent, not itself
+        ASSERT_FALSE( context->RegisterSubImage( "Out", "Atlas", GUI::CRect( 30, 0, 20, 20 ) ) );
+        ASSERT_FALSE( context->RegisterSubImage( "Empty", "Atlas", GUI::CRect( 0, 0, 0, 5 ) ) );
+        ASSERT_FALSE( context->RegisterSubImage( "Deep", "Left", GUI::CRect( 0, 0, 5, 5 ) ) );
+        ASSERT_FALSE( context->RegisterSubImage( "Atlas", "Atlas", GUI::CRect( 0, 0, 5, 5 ) ) );
+        ASSERT_FALSE( context->RegisterSubImage( "Orphan", "NoSuchImage", GUI::CRect( 0, 0, 5, 5 ) ) );
+        // an image that has parts cannot become a part
+        ASSERT_FALSE( context->RegisterSubImage( "Atlas", "Plain", GUI::CRect( 0, 0, 5, 5 ) ) );
+
+        // the parts follow the image when it is registered again
+        IMAGE::TPixelMapPtr other = MakeSolidImage( 40, 20, 0, 100, 0, 200 );
+        ASSERT_TRUE( context->RegisterImage( "Atlas", other, 4, true ) );
+        ASSERT_TRUE( context->ResolveImage( "Right", resolved, revision ) && resolved.GetPointerAlways() == other.GetPointerAlways() && 4 == context->GetImageDensity( "Right" ) );
+        ASSERT_TRUE( context->GetImageSource( "Right", base, where ) && GUI::CRect( 20, 0, 20, 20 ) == where );
+
+        // changing a part changes that region of the image: the revision of the image goes up, a region outside the part is nothing
+        UInt32 before = 0;
+        ASSERT_TRUE( context->ResolveImage( "Atlas", resolved, before ) );
+        ASSERT_TRUE( context->UpdateImage( "Right" ) );
+        UInt32 after = 0;
+        ASSERT_TRUE( context->ResolveImage( "Atlas", resolved, after ) && after == before + 1 );
+        ASSERT_TRUE( context->UpdateImageRegion( "Left", GUI::CRect( 2, 2, 4, 4 ) ) );
+        ASSERT_FALSE( context->UpdateImageRegion( "Left", GUI::CRect( 30, 2, 4, 4 ) ) );
+
+        // unregistering the image takes its parts with it
+        ASSERT_TRUE( context->UnregisterImage( "Atlas" ) );
+        ASSERT_FALSE( context->HasImage( "Left" ) || context->HasImage( "Right" ) );
+        ASSERT_TRUE( context->HasImage( "Plain" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Core: Images register as RGBA with a revision, bitmap fonts measure and break text" )
     try
     {

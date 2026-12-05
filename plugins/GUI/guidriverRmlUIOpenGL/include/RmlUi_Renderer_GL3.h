@@ -67,6 +67,12 @@ public:
 	// Samples textures made from now on nearest (sharp pixels when scaled) instead of linear.
 	static void SetTextureFilterNearest(bool nearest);
 
+	// DV edit: the texture that the last GenerateTexture() made, and a way to write a rectangle of premultiplied pixels into a texture
+	// made by GenerateTexture(), so that a picture that changes a little is not uploaded again as a whole. 'row_bytes' is the distance
+	// between the starts of the rows of 'pixels'. Call it with the GL context current.
+	Rml::TextureHandle GetLastGeneratedTexture() const { return last_generated_texture; }
+	bool UpdateTextureRegion(Rml::TextureHandle texture, int x, int y, int width, int height, const Rml::byte* pixels, size_t row_bytes);
+
 	// -- Inherited from Rml::RenderInterface --
 
 	Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices, Rml::Span<const int> indices) override;
@@ -113,6 +119,7 @@ public:
 	void ResetProgram();
 
 private:
+	Rml::TextureHandle last_generated_texture = 0; // DV edit
 	void UseProgram(ProgramId program_id);
 	int GetUniformLocation(UniformId uniform_id) const;
 	void SubmitTransformUniform(Rml::Vector2f translation);

@@ -148,7 +148,7 @@ DrawLine( IMAGE::CPixelMap& target, Int32 x0, Int32 y0, Int32 x1, Int32 y1, Int3
 
 void
 DrawImage( IMAGE::CPixelMap& target, const IMAGE::CPixelMap& image, const CRect& destination, const CRect& sourceRect,
-           const CRect& clip, const CColour& tint, Float32 opacity )
+           const CRect& clip, const CColour& tint, Float32 opacity, bool premultiplied = false )
 {
     CRect source = sourceRect.IsEmpty() ? CRect( 0, 0, (Int32) image.GetWidthInPixels(), (Int32) image.GetHeightInPixels() ) : sourceRect;
     CRect area = destination.Intersection( clip );
@@ -176,8 +176,21 @@ DrawImage( IMAGE::CPixelMap& target, const IMAGE::CPixelMap& image, const CRect&
                 continue;
             const UInt8* in = pixels + ( (size_t) sy * imageWidth + sx ) * 4;
             UInt32 alpha = ( in[ 3 ] * tintAlpha + 127 ) / 255;
-            BlendPixel( row, (UInt8) ( ( in[ 0 ] * tint.r + 127 ) / 255 ), (UInt8) ( ( in[ 1 ] * tint.g + 127 ) / 255 ),
-                        (UInt8) ( ( in[ 2 ] * tint.b + 127 ) / 255 ), alpha );
+            UInt32 red = in[ 0 ], green = in[ 1 ], blue = in[ 2 ];
+            if ( premultiplied )
+            {
+                // the blend takes colours as they are: take the alpha out again
+                if ( 0 == in[ 3 ] )
+                    continue;
+                red = ( red * 255 + in[ 3 ] / 2 ) / in[ 3 ];
+                green = ( green * 255 + in[ 3 ] / 2 ) / in[ 3 ];
+                blue = ( blue * 255 + in[ 3 ] / 2 ) / in[ 3 ];
+                red = red > 255 ? 255 : red;
+                green = green > 255 ? 255 : green;
+                blue = blue > 255 ? 255 : blue;
+            }
+            BlendPixel( row, (UInt8) ( ( red * tint.r + 127 ) / 255 ), (UInt8) ( ( green * tint.g + 127 ) / 255 ),
+                        (UInt8) ( ( blue * tint.b + 127 ) / 255 ), alpha );
         }
     }
 }
@@ -275,13 +288,22 @@ CSoftwareRenderer::Execute( CGUIContext& context          ,
             case CDrawSurface::COMMAND_IMAGE:
             {
                 // the source is in logical pixels of the image: its pixels divided by its density
+                // (a part of another image is drawn from the pixels of that image, in the rectangle where the part is)
                 IMAGE::TPixelMapPtr pixels;
                 UInt32 revision = 0;
-                if ( context.ResolveImage( command.image, pixels, revision ) )
+                CString baseAlias = command.image;
+                CRect part;
+                context.GetImageSource( command.image, baseAlias, part );
+                if ( context.ResolveImage( baseAlias, pixels, revision ) )
                 {
                     Int32 density = (Int32) context.GetImageDensity( command.image );
-                    CRect source = command.source.IsEmpty() ? command.source : Scaled( command.source, density );
-                    DrawImage( target, *pixels, Scaled( rect, k ), source, current, command.colour, opacity );
+                    CRect source = part;
+                    if ( !command.source.IsEmpty() )
+                    {
+                        const CRect inside = Scaled( command.source, density );
+                        source = part.IsEmpty() ? inside : CRect( part.left + inside.left, part.top + inside.top, inside.width, inside.height );
+                    }
+                    DrawImage( target, *pixels, Scaled( rect, k ), source, current, command.colour, opacity, context.IsImagePremultiplied( command.image ) );
                 }
                 break;
             }

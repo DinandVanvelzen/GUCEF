@@ -1323,7 +1323,26 @@ Rml::TextureHandle RenderInterface_GL3::GenerateTexture(Rml::Span<const Rml::byt
 		Rml::Log::Message(Rml::Log::LT_ERROR, "Failed to generate texture.");
 		return {};
 	}
+	last_generated_texture = (Rml::TextureHandle)texture_id; // DV edit
 	return (Rml::TextureHandle)texture_id;
+}
+
+// DV edit
+bool RenderInterface_GL3::UpdateTextureRegion(Rml::TextureHandle texture, int x, int y, int width, int height, const Rml::byte* pixels, size_t row_bytes)
+{
+	if (texture == 0 || !pixels || width <= 0 || height <= 0 || row_bytes < size_t(width) * 4 || row_bytes % 4 != 0)
+		return false;
+	while (glGetError() != GL_NO_ERROR)
+	{
+	}
+	GLint previous = 0;
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+	glBindTexture(GL_TEXTURE_2D, (GLuint)texture);
+	glPixelStorei(GL_UNPACK_ROW_LENGTH, (GLint)(row_bytes / 4));
+	glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+	glBindTexture(GL_TEXTURE_2D, (GLuint)previous);
+	return glGetError() == GL_NO_ERROR;
 }
 
 void RenderInterface_GL3::DrawFullscreenQuad()

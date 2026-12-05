@@ -100,6 +100,10 @@ class GUIDRIVERRMLUIGL_PUBLIC_CPP CRmlUIOpenGLContext : public guidriverRmlUI::C
 
     virtual void OnRender( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual Rml::TextureHandle GetLastGeneratedTexture( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool UpdateTextureRegion( Rml::TextureHandle texture, Int32 x, Int32 y, Int32 width, Int32 height, const Rml::byte* pixels, size_t rowBytes ) GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
     /** Draws the documents into the framebuffer of the logical picture */

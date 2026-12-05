@@ -376,15 +376,20 @@ CRmlUIQuadBuilder::Execute( const GUI::CDrawSurface::TCommandVector& commands, c
             }
             case GUI::CDrawSurface::COMMAND_IMAGE:
             {
-                // the source is in logical pixels of the image: its pixels divided by its density
+                // the source is in logical pixels of the image: its pixels divided by its density. A part of another image is drawn
+                // from the texture of that image, in the rectangle where the part is
+                GUI::CRect part;
+                const CString textureAlias = m_context.GetImageTextureSource( command.image, part );
                 Int32 width = 0, height = 0;
-                if ( m_context.HasImageTexture( command.image, width, height ) )
+                if ( m_context.HasImageTexture( textureAlias, width, height ) )
                 {
-                    const UInt32 density = m_context.GetImageDensity( command.image );
-                    Use( command.image, false, width, height, density );
-                    GUI::CRect source = command.source.IsEmpty() ? GUI::CRect( 0, 0, width, height ) :
-                        GUI::CRect( command.source.left * (Int32) density, command.source.top * (Int32) density,
-                                    command.source.width * (Int32) density, command.source.height * (Int32) density );
+                    const UInt32 density = m_context.GetImageDensity( textureAlias );
+                    Use( textureAlias, false, width, height, density );
+                    const GUI::CRect whole = part.IsEmpty() ? GUI::CRect( 0, 0, width, height ) : part;
+                    GUI::CRect source = whole;
+                    if ( !command.source.IsEmpty() )
+                        source = GUI::CRect( whole.left + command.source.left * (Int32) density, whole.top + command.source.top * (Int32) density,
+                                             command.source.width * (Int32) density, command.source.height * (Int32) density );
                     Image( ToFrame( rect ), source, current, colour );
                 }
                 break;
