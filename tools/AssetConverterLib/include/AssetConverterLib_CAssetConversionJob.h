@@ -102,6 +102,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConversionJob : public CORE::CICloneabl
     bool validateOnly;                  /**< import, normalise, post-process and validate only: no cache check, no export, nothing written */
     CORE::CString assetPath;
     CORE::CString outputDir;            /**< the output folder of the run (CAssetPipelineOptions::outputDir); empty: that of the manifest */
+    CORE::CString::StringVector authoredInputPlacements;    /**< CAssetPipelineOptions::authoredInputPlacements */
 
     // results
     CConversionReport report;

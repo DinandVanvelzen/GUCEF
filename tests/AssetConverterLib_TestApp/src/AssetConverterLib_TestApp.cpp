@@ -49,6 +49,7 @@
 #include "TestAssetConverterPackIndex.h"
 #include "TestAssetConverterRigEdit.h"
 #include "TestAssetConverterSkinWeights.h"
+#include "TestAssetConverterRigQuality.h"
 #include "TestAssetConverterAnimation.h"
 
 /*-------------------------------------------------------------------------//
@@ -113,6 +114,7 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetConverterPackIndexTests();
             PerformAssetConverterRigEditTests();
             PerformAssetConverterSkinWeightTests();
+            PerformAssetConverterRigQualityTests();
             PerformAssetConverterAnimationTests();
             PerformAssetConverterCliTests();
         }

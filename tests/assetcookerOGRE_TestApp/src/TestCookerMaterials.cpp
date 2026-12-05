@@ -169,16 +169,17 @@ PerformCookerMaterialsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Materials: base colour factor and texture (sRGB, UV set, transform), metal-roughness factors as parameters" )
+    GUCEF_TESTFW_TESTCASE( "Materials: base colour factor and texture (sRGB, UV set, transform), metal-roughness factors as parameters; the pass colours of a lit material give the linear factors in the programs of the metal_roughness stage" )
     try
     {
         ASSERT_TRUE( parsed );
         Ogre::Pass* pass = GetPass( "Plain" );
         if ( GUCEF_NULL != pass )
         {
-            ASSERT_TRUE( NearColour( pass->getDiffuse(), 0.8f, 0.7f, 0.6f, 1.0f ) );
+            // what the programs of the stage compute from a pass colour (gammaToLinear) is the linear factor of the material
+            ASSERT_TRUE( NearColour( pass->getDiffuse().gammaToLinear(), 0.8f, 0.7f, 0.6f, 1.0f ) );
             // roughness in red, metalness in green, as the metal_roughness stage reads them without texture
-            ASSERT_TRUE( Near( pass->getSpecular().r, 0.75f ) && Near( pass->getSpecular().g, 0.25f ) );
+            ASSERT_TRUE( Near( pass->getSpecular().gammaToLinear().r, 0.75f ) && Near( pass->getSpecular().gammaToLinear().g, 0.25f ) );
             ASSERT_TRUE( 1 == pass->getNumTextureUnitStates() );
             if ( 1 == pass->getNumTextureUnitStates() )
             {
@@ -258,7 +259,8 @@ PerformCookerMaterialsTests( void )
         ASSERT_TRUE( parsed );
         Ogre::Pass* hot = GetPass( "Hot" );
         if ( GUCEF_NULL != hot )
-            ASSERT_TRUE( Near( hot->getSelfIllumination().r, 0.4f ) && Near( hot->getSelfIllumination().g, 0.8f ) && Near( hot->getSelfIllumination().b, 1.2f ) );
+            ASSERT_TRUE( Near( hot->getSelfIllumination().gammaToLinear().r, 0.4f ) && Near( hot->getSelfIllumination().gammaToLinear().g, 0.8f ) &&
+                         Near( hot->getSelfIllumination().gammaToLinear().b, 1.2f ) );
         Ogre::Pass* glow = GetPass( "Glow" );
         if ( GUCEF_NULL != glow )
         {

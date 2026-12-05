@@ -49,6 +49,11 @@
 
 #include "AssetConverterLib_CImportSettingsBuilder.h"
 
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -57,6 +62,14 @@
 
 namespace GUCEF {
 namespace ASSETCONVERTER {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      GLOBAL VARS                                                        //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+const CORE::CString CImportSettingsBuilder::AuthoredOverrideSuffix = ".import.json";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -109,6 +122,37 @@ CImportSettingsBuilder::GetOverridePath( const CAssetPackManifest& manifest, con
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CImportSettingsBuilder::GetAuthoredOverridePath( const CAssetPackManifest& manifest, const CORE::CString& assetPath )
+{GUCEF_TRACE;
+
+    const CORE::CString intermediate = manifest.GetIntermediatePath();
+    if ( intermediate.IsNULLOrEmpty() || assetPath.IsNULLOrEmpty() )
+        return CORE::CString::Empty;
+    return CVfsPaths::WithoutExtension( CVfsPaths::Join( intermediate, assetPath ) ) + AuthoredOverrideSuffix;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImportSettingsBuilder::ApplyAuthoredOverride( const CAssetPackManifest& manifest, const CORE::CString& assetPath, CORE::CDataNode& settings, CORE::CString::StringVector& appliedLayers )
+{GUCEF_TRACE;
+
+    const CORE::CString path = GetAuthoredOverridePath( manifest, assetPath );
+    if ( path.IsNULLOrEmpty() || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) )
+        return;
+    CORE::CDataNode authored;
+    if ( !CCanonicalJson::Load( path, authored ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "ImportSettingsBuilder: The authored override " << path << " cannot be read" );
+        return;
+    }
+    Merge( settings, authored );
+    appliedLayers.push_back( "authored override " + path );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CImportSettingsBuilder::Build( const CORE::CDataNode& importerDefaults ,
                                const CAssetPackManifest& manifest      ,
@@ -148,6 +192,8 @@ CImportSettingsBuilder::Build( const CORE::CDataNode& importerDefaults ,
             appliedLayers.push_back( "override " + overridePath );
         }
     }
+
+    ApplyAuthoredOverride( manifest, assetPath, settings, appliedLayers );
 }
 
 /*-------------------------------------------------------------------------*/

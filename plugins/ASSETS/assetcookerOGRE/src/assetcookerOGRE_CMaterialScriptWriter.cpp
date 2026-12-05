@@ -66,6 +66,23 @@ IsOne( Float32 value )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  A linear value as a colour channel of a pass with the metal_roughness lighting stage: the programs of that stage
+ *  take every pass colour for gamma encoded and raise it to 2.2 (Ogre::ColourValue::gammaToLinear()), the specular
+ *  colour with the roughness and the metalness included
+ */
+static Float32
+ForPassColour( Float32 linear )
+{
+    if ( linear <= 0.0f )
+        return 0.0f;
+    if ( IsOne( linear ) )
+        return 1.0f;
+    return (Float32) pow( (Float64) linear, 1.0 / 2.2 );
+}
+
+/*-------------------------------------------------------------------------*/
+
 static CORE::CString
 AddressMode( IMAGE::TWrapMode mode )
 {
@@ -383,10 +400,14 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     Line( 2, "pass" );
     Line( 2, "{" );
 
+    // the factors are linear (glTF); a lit pass holds them as the lighting stage reads them, alpha as it is
     const Float32* base = material.baseColorFactor;
-    Line( 3, "diffuse " + FormatNumber( base[ 0 ] ) + " " + FormatNumber( base[ 1 ] ) + " " + FormatNumber( base[ 2 ] ) + " " + FormatNumber( base[ 3 ] ) );
+    Float32 diffuse[ 3 ];
+    for ( UInt32 c=0; c<3; ++c )
+        diffuse[ c ] = material.unlit ? base[ c ] : ForPassColour( base[ c ] );
+    Line( 3, "diffuse " + FormatNumber( diffuse[ 0 ] ) + " " + FormatNumber( diffuse[ 1 ] ) + " " + FormatNumber( diffuse[ 2 ] ) + " " + FormatNumber( base[ 3 ] ) );
     if ( !material.unlit )
-        Line( 3, "specular " + FormatNumber( material.roughnessFactor ) + " " + FormatNumber( material.metallicFactor ) + " 0 1 0" );
+        Line( 3, "specular " + FormatNumber( ForPassColour( material.roughnessFactor ) ) + " " + FormatNumber( ForPassColour( material.metallicFactor ) ) + " 0 1 0" );
 
     const CORE::CString emissiveTexture = material.unlit ? CORE::CString::Empty : GetEmissive( material );
     if ( emissiveTexture.IsNULLOrEmpty() && !material.unlit )
@@ -395,7 +416,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
         const Float32 g = material.emissiveFactor[ 1 ] * material.emissiveStrength;
         const Float32 b = material.emissiveFactor[ 2 ] * material.emissiveStrength;
         if ( 0.0f != r || 0.0f != g || 0.0f != b )
-            Line( 3, "emissive " + FormatNumber( r ) + " " + FormatNumber( g ) + " " + FormatNumber( b ) );
+            Line( 3, "emissive " + FormatNumber( ForPassColour( r ) ) + " " + FormatNumber( ForPassColour( g ) ) + " " + FormatNumber( ForPassColour( b ) ) );
     }
 
     switch ( material.alphaMode )

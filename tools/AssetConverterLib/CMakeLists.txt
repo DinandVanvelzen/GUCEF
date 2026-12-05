@@ -59,6 +59,9 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetSubMesh.h
   include/AssetConverterLib_CAssetTexture.h
   include/AssetConverterLib_CAssetTextureReference.h
+  include/AssetConverterLib_CAuthoredClips.h
+  include/AssetConverterLib_CAuthoredInputFiles.h
+  include/AssetConverterLib_CAuthoredReplacements.h
   include/AssetConverterLib_CBoneLimitValidator.h
   include/AssetConverterLib_CBoneNameMirror.h
   include/AssetConverterLib_CCanonicalJson.h
@@ -138,6 +141,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CRigEditWeightSet.h
   include/AssetConverterLib_CRigMappingLookup.h
   include/AssetConverterLib_CRigMirrorPlane.h
+  include/AssetConverterLib_CRigQualityAnalyzer.h
   include/AssetConverterLib_CSizeReport.h
   include/AssetConverterLib_CSkinWeightMirror.h
   include/AssetConverterLib_CSkinWeightSolver.h
@@ -203,6 +207,9 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetSubMesh.cpp
   src/AssetConverterLib_CAssetTexture.cpp
   src/AssetConverterLib_CAssetTextureReference.cpp
+  src/AssetConverterLib_CAuthoredClips.cpp
+  src/AssetConverterLib_CAuthoredInputFiles.cpp
+  src/AssetConverterLib_CAuthoredReplacements.cpp
   src/AssetConverterLib_CBoneLimitValidator.cpp
   src/AssetConverterLib_CBoneNameMirror.cpp
   src/AssetConverterLib_CCanonicalJson.cpp
@@ -282,6 +289,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CRigEditWeightSet.cpp
   src/AssetConverterLib_CRigMappingLookup.cpp
   src/AssetConverterLib_CRigMirrorPlane.cpp
+  src/AssetConverterLib_CRigQualityAnalyzer.cpp
   src/AssetConverterLib_CSizeReport.cpp
   src/AssetConverterLib_CSkinWeightMirror.cpp
   src/AssetConverterLib_CSkinWeightSolver.cpp

@@ -67,6 +67,11 @@
 #define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #endif /* ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H ? */
 
+#ifndef ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H
+#include "AssetConverterLib_CAuthoredInputFiles.h"
+#define ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H
+#endif /* ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H ? */
+
 #include "AssetConverterLib_CRigEditPostProcessor.h"
 
 /*-------------------------------------------------------------------------//
@@ -184,6 +189,31 @@ CRigEditPostProcessor::HashDocuments( const CORE::CString& intermediateDir )
     CORE::CString::StringVector mappings;
     CRigMappingLookup::ListAllDocuments( intermediateDir, mappings );
     documents.insert( documents.end(), mappings.begin(), mappings.end() );
+    if ( documents.empty() )
+        return CORE::CString::Empty;
+    CORE::CString text;
+    for ( size_t i=0; i<documents.size(); ++i )
+        text += documents[ i ] + "=" + CContentHash::HashFile( CVfsPaths::Join( intermediateDir, documents[ i ] ) ) + "\n";
+    return CContentHash::HashText( text );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CRigEditPostProcessor::HashDocuments( const CORE::CString& intermediateDir, const CORE::CString::StringVector& placements )
+{GUCEF_TRACE;
+
+    CORE::CString::StringVector documents;
+    ListDocuments( intermediateDir, documents );
+    CORE::CString::StringVector mappings;
+    CRigMappingLookup::ListAllDocuments( intermediateDir, mappings );
+    documents.insert( documents.end(), mappings.begin(), mappings.end() );
+    CORE::CString::StringSet listed( documents.begin(), documents.end() );
+    CORE::CString::StringVector others;
+    CAuthoredInputFiles::ListAll( intermediateDir, placements, others );
+    for ( size_t i=0; i<others.size(); ++i )
+        if ( listed.end() == listed.find( others[ i ] ) )
+            documents.push_back( others[ i ] );
     if ( documents.empty() )
         return CORE::CString::Empty;
     CORE::CString text;

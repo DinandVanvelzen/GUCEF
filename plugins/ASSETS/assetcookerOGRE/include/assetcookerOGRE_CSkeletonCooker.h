@@ -81,6 +81,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CSkeletonCooker
 
     ~CSkeletonCooker();
 
+    /** The names of the bones of a skin, in the order of its joints, as Build() gives them */
+    static void GetBoneNames( const ASSETCONVERTER::CAssetScene& scene, UInt32 skinIndex, CORE::CString::StringVector& names );
+
     /** Builds the skeleton of the skin under the resource name, in the resource group of the cooker */
     bool Build( UInt32 skinIndex, const CORE::CString& resourceName );
 

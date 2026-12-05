@@ -171,6 +171,25 @@ CSkeletonCooker::Keep( void )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CSkeletonCooker::GetBoneNames( const ASSETCONVERTER::CAssetScene& scene, UInt32 skinIndex, CORE::CString::StringVector& names )
+{GUCEF_TRACE;
+
+    names.clear();
+    if ( skinIndex >= scene.skins.size() )
+        return;
+    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ skinIndex ];
+    CORE::CString::StringSet used;
+    for ( size_t j=0; j<skin.joints.size(); ++j )
+    {
+        const UInt32 node = skin.joints[ j ];
+        const CORE::CString nodeName = node < scene.nodes.size() ? scene.nodes[ node ].name : CORE::CString::Empty;
+        names.push_back( COutputNames::MakeUnique( COutputNames::Sanitize( nodeName, "bone" + CORE::UInt32ToString( (UInt32) j ) ), CORE::CString::Empty, used ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CSkeletonCooker::Build( UInt32 skinIndex, const CORE::CString& resourceName )
 {GUCEF_TRACE;
@@ -236,16 +255,14 @@ CSkeletonCooker::Build( UInt32 skinIndex, const CORE::CString& resourceName )
         m_skeleton = Ogre::SkeletonManager::getSingleton().create( resourceName.STL_String(), COgreCookEnvironment::ResourceGroupName.STL_String(), true );
 
         // the bones with their binding pose, relative to the parent bone
-        CORE::CString::StringSet boneNames;
+        CORE::CString::StringVector boneNames;
+        GetBoneNames( m_scene, skinIndex, boneNames );
         GUCEF::vector< CSceneMath::STrs > bindLocal( jointCount );
         for ( size_t j=0; j<jointCount; ++j )
         {
-            const UInt32 node = skin.joints[ j ];
-            const CORE::CString nodeName = node < m_scene.nodes.size() ? m_scene.nodes[ node ].name : CORE::CString::Empty;
-            const CORE::CString boneName = COutputNames::MakeUnique( COutputNames::Sanitize( nodeName, "bone" + CORE::UInt32ToString( (UInt32) j ) ), CORE::CString::Empty, boneNames );
             const Ogre::Affine3 local = parentJoint[ j ] >= 0 ? bindWorld[ parentJoint[ j ] ].inverse() * bindWorld[ j ] : bindWorld[ j ];
             bindLocal[ j ] = CSceneMath::Decompose( local );
-            Ogre::Bone* bone = m_skeleton->createBone( boneName.STL_String(), (unsigned short) j );
+            Ogre::Bone* bone = m_skeleton->createBone( boneNames[ j ].STL_String(), (unsigned short) j );
             bone->setPosition( bindLocal[ j ].position );
             bone->setOrientation( bindLocal[ j ].rotation );
             bone->setScale( bindLocal[ j ].scale );

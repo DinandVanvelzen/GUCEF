@@ -171,7 +171,7 @@ CFbxSceneReader::ReadFacts( const ufbx_scene& fbx )
 {GUCEF_TRACE;
 
     if ( m_scene.provenance.sourceFormat.IsNULLOrEmpty() )
-        m_scene.provenance.sourceFormat = "fbx";
+        m_scene.provenance.sourceFormat = UFBX_FILE_FORMAT_OBJ == fbx.metadata.file_format ? "obj" : "fbx";
     m_scene.provenance.sourceFormatVersion = CORE::UInt32ToString( fbx.metadata.version ) + ( fbx.metadata.ascii ? " ascii" : " binary" );
     m_scene.provenance.sourceEngine = ToString( fbx.metadata.creator );
     m_scene.normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;

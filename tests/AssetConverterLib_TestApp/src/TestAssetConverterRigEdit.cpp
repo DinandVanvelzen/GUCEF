@@ -288,6 +288,41 @@ RunManifest( const CORE::CString& manifestPath, CAssetPipeline& pipeline )
     return pipeline.RunPack( manifest, CAssetPipelineOptions(), report );
 }
 
+/** Writes a text file at a VFS path below "work/" */
+bool
+WriteVfsText( const CORE::CString& vfsPath, const CORE::CString& text )
+{
+    if ( 0 != vfsPath.HasSubstr( "work/", true ) )
+        return false;
+    return WriteWorkFile( vfsPath.CutChars( 5, true ), text );
+}
+
+bool
+RunManifestWithOptions( const CORE::CString& manifestPath, const CAssetPipelineOptions& options, CAssetPipeline& pipeline )
+{
+    CAssetPackManifest manifest;
+    if ( !manifest.Load( manifestPath ) )
+        return false;
+    CConversionReport report;
+    return pipeline.RunPack( manifest, options, report );
+}
+
+/** The placements of the authored inputs as the store gives them to the converter */
+void
+GetStorePlacements( CORE::CString::StringVector& placements )
+{
+    placements.clear();
+    placements.push_back( "{stem}.rigedit.json" );
+    placements.push_back( "{stem}.rigmap.json" );
+    placements.push_back( "{stem}.authored-clips/{name}.gucanim" );
+    placements.push_back( "{stem}.authored-clips/{name}.clip.json" );
+    placements.push_back( "{stem}.material-params.json" );
+    placements.push_back( "{stem}.replace/{name}.png" );
+    placements.push_back( "{stem}.replace/{name}.ktx2" );
+    placements.push_back( "{stem}.replace/{name}.glb" );
+    placements.push_back( "{stem}.import.json" );
+}
+
 bool
 WasImportedFor( const CAssetPipeline& pipeline, const CORE::CString& assetPath, TActivityReason reason )
 {
@@ -1322,6 +1357,120 @@ PerformAssetConverterRigEditTests( void )
         record = indexGone.FindResourceByPath( "props/rock.stub" );
         ASSERT_TRUE( GUCEF_NULL != record && !HasText( record->metadataFiles, "props/rock.rigedit.json" ) && !HasText( record->tags, CRigEditPostProcessor::IndexTag ) );
         ASSERT_TRUE( indexGone.producer.indexKey == indexBefore.producer.indexKey );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Authored inputs: the placements name the files of an asset and of the intermediate; temporary files, derived clips and other names are not authored inputs" )
+    try
+    {
+        CORE::CString::StringVector placements;
+        GetStorePlacements( placements );
+        ASSERT_TRUE( CAuthoredInputFiles::IsAuthoredInput( "a/b/model.rigedit.json", placements ) && CAuthoredInputFiles::IsAuthoredInput( "model.import.json", placements ) );
+        ASSERT_TRUE( CAuthoredInputFiles::IsAuthoredInput( "a/model.authored-clips/walk.gucanim", placements ) && CAuthoredInputFiles::IsAuthoredInput( "a/model.replace/albedo.png", placements ) );
+        ASSERT_TRUE( !CAuthoredInputFiles::IsAuthoredInput( "a/model.clips/walk.gucanim", placements ) && !CAuthoredInputFiles::IsAuthoredInput( "a/model.replace/albedo.bmp", placements ) );
+        ASSERT_TRUE( !CAuthoredInputFiles::IsAuthoredInput( "a/.model.rigedit.json.tmp-123", placements ) && !CAuthoredInputFiles::IsAuthoredInput( "a/model.rigmap.proposed.json", placements ) );
+        ASSERT_TRUE( !CAuthoredInputFiles::IsAuthoredInput( "model.authored-clips", placements ) && !CAuthoredInputFiles::IsAuthoredInput( "a/model.gltf", placements ) );
+
+        const CORE::CString folder = "work/authoredlist/intermediate";
+        ASSERT_TRUE( WriteVfsText( folder + "/props/rock.rigedit.json", "{}" ) && WriteVfsText( folder + "/props/rock.authored-clips/walk.gucanim", "clip" ) );
+        ASSERT_TRUE( WriteVfsText( folder + "/props/rock.replace/albedo.png", "png" ) && WriteVfsText( folder + "/props/rock[1].import.json", "{}" ) );
+        ASSERT_TRUE( WriteVfsText( folder + "/props/rockery.rigedit.json", "{}" ) && WriteVfsText( folder + "/props/rock.clips/derived.gucanim", "derived" ) );
+        CORE::CString::StringVector found;
+        CAuthoredInputFiles::ListOfAsset( folder, "props/rock.stub", placements, found );
+        ASSERT_TRUE( 3 == found.size() );
+        ASSERT_TRUE( 3 == found.size() && folder + "/props/rock.authored-clips/walk.gucanim" == found[ 0 ] && folder + "/props/rock.replace/albedo.png" == found[ 1 ] && folder + "/props/rock.rigedit.json" == found[ 2 ] );
+        CAuthoredInputFiles::ListOfAsset( folder, "props/rock[1].stub", placements, found );
+        ASSERT_TRUE( 1 == found.size() );
+        CAuthoredInputFiles::ListAll( folder, placements, found );
+        ASSERT_TRUE( 5 == found.size() );
+
+        // the hash of the index key: the rig edit documents alone give the hash they gave before; another authored file changes it
+        const CORE::CString rigOnly = "work/authoredhash/intermediate";
+        ASSERT_TRUE( WriteVfsText( rigOnly + "/props/rock.rigedit.json", "{}" ) && WriteVfsText( rigOnly + "/props/rock.rigmap.json", "{ \"map\": 1 }" ) );
+        const CORE::CString before = CRigEditPostProcessor::HashDocuments( rigOnly );
+        ASSERT_TRUE( !before.IsNULLOrEmpty() && before == CRigEditPostProcessor::HashDocuments( rigOnly, placements ) );
+        ASSERT_TRUE( WriteVfsText( rigOnly + "/props/rock.material-params.json", "{}" ) );
+        ASSERT_TRUE( before == CRigEditPostProcessor::HashDocuments( rigOnly ) && before != CRigEditPostProcessor::HashDocuments( rigOnly, placements ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Authored inputs: with the placements of the store the real converter applies a rig edit document, and each authored file of an asset converts that asset again; the pack index key follows the authored files" )
+    try
+    {
+        const CORE::CString manifest = WriteStandardPack( "rigauthored", CORE::CString::Empty );
+        const CORE::CString intermediate = "work/rigauthored/intermediate";
+        CAssetPipelineOptions options;
+        GetStorePlacements( options.authoredInputPlacements );
+        CAssetPipeline first;
+        ASSERT_TRUE( RunManifestWithOptions( manifest, options, first ) );
+        CPackIndexReader reader;
+        CPackIndexDocument indexBefore;
+        ASSERT_TRUE( CPackIndexReader::RESULT_OK == reader.Read( intermediate, indexBefore ) );
+
+        // the rig edit document is applied by the converter as before
+        CRigEditDocument document;
+        BuildPipelineDocument( document, false );
+        ASSERT_TRUE( document.Save( CRigEditPostProcessor::GetDocumentPath( intermediate, "props/rock.stub" ) ) );
+        CAssetPipeline second;
+        ASSERT_TRUE( RunManifestWithOptions( manifest, options, second ) );
+        ASSERT_TRUE( WasImportedFor( second, "props/rock.stub", ACTIVITYREASON_DEPENDENCY_CHANGED ) && WasCached( second, "props/crate.stub" ) );
+        CORE::CDataNode sidecar;
+        ASSERT_TRUE( CCanonicalJson::Load( CConversionSidecar::GetPath( intermediate, "props/rock.stub" ), sidecar ) );
+        const CORE::CDataNode* rig = sidecar.FindChild( "rig" );
+        const CORE::CDataNode* edits = GUCEF_NULL != rig ? rig->FindChild( "edits" ) : GUCEF_NULL;
+        ASSERT_TRUE( GUCEF_NULL != edits && 2 == edits->GetAttributeValueOrChildValueByName( "applied" ).AsUInt32() );
+
+        // an authored clip of the crate: the crate again, the rock stays; it is a dependency of the crate
+        const CORE::CString clip = intermediate + "/props/crate.authored-clips/walk.gucanim";
+        ASSERT_TRUE( WriteVfsText( clip, "clip 1" ) );
+        CAssetPipeline third;
+        ASSERT_TRUE( RunManifestWithOptions( manifest, options, third ) );
+        ASSERT_TRUE( WasImportedFor( third, "props/crate.stub", ACTIVITYREASON_DEPENDENCY_CHANGED ) && WasCached( third, "props/rock.stub" ) );
+        CAssetCacheEntry entry;
+        ASSERT_TRUE( entry.Load( CAssetCacheEntry::GetEntryPath( intermediate, "props/crate.stub" ) ) && entry.dependencies.end() != entry.dependencies.find( clip ) );
+        CPackIndexDocument indexAfter;
+        ASSERT_TRUE( CPackIndexReader::RESULT_OK == reader.Read( intermediate, indexAfter ) && indexAfter.producer.indexKey != indexBefore.producer.indexKey );
+        CAssetPipeline fourth;
+        ASSERT_TRUE( RunManifestWithOptions( manifest, options, fourth ) );
+        ASSERT_TRUE( WasCached( fourth, "props/crate.stub" ) && WasCached( fourth, "props/rock.stub" ) );
+
+        // changed and taken away: the crate again each time
+        ASSERT_TRUE( WriteVfsText( clip, "clip 2" ) );
+        CAssetPipeline fifth;
+        ASSERT_TRUE( RunManifestWithOptions( manifest, options, fifth ) );
+        ASSERT_TRUE( WasImportedFor( fifth, "props/crate.stub", ACTIVITYREASON_DEPENDENCY_CHANGED ) && WasCached( fifth, "props/rock.stub" ) );
+        ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( clip, false ) );
+        CAssetPipeline sixth;
+        ASSERT_TRUE( RunManifestWithOptions( manifest, options, sixth ) );
+        ASSERT_TRUE( WasImportedFor( sixth, "props/crate.stub", ACTIVITYREASON_DEPENDENCY_CHANGED ) && WasCached( sixth, "props/rock.stub" ) );
+
+        // a run that names no placements (the command line) has the default ones: the authored files take effect there too
+        CAssetCacheEntry beforeParams;
+        ASSERT_TRUE( beforeParams.Load( CAssetCacheEntry::GetEntryPath( intermediate, "props/crate.stub" ) ) );
+        ASSERT_TRUE( WriteVfsText( intermediate + "/props/crate.material-params.json", "{ \"materials\": [] }" ) );
+        CORE::CString detail;
+        bool sourceVerified = false;
+        ASSERT_TRUE( ACTIVITYREASON_DEPENDENCY_CHANGED == CAssetPipeline::CheckStoredEntry( beforeParams, CORE::CString::Empty, CORE::CString::Empty, detail, sourceVerified ) );
+        CAssetPipeline seventh;
+        ASSERT_TRUE( RunManifest( manifest, seventh ) );
+        ASSERT_TRUE( WasImportedFor( seventh, "props/crate.stub", ACTIVITYREASON_DEPENDENCY_CHANGED ) && WasCached( seventh, "props/rock.stub" ) );
+        CPackIndexDocument indexDefault;
+        ASSERT_TRUE( CPackIndexReader::RESULT_OK == reader.Read( intermediate, indexDefault ) && indexDefault.producer.indexKey != indexBefore.producer.indexKey );
+        CAssetPipeline eighth;
+        ASSERT_TRUE( RunManifest( manifest, eighth ) );
+        ASSERT_TRUE( WasCached( eighth, "props/crate.stub" ) && WasCached( eighth, "props/rock.stub" ) );
+        CAssetCacheEntry withParams;
+        ASSERT_TRUE( withParams.Load( CAssetCacheEntry::GetEntryPath( intermediate, "props/crate.stub" ) ) );
+        ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( intermediate + "/props/crate.material-params.json", false ) );
+        ASSERT_TRUE( ACTIVITYREASON_DEPENDENCY_CHANGED == CAssetPipeline::CheckStoredEntry( withParams, CORE::CString::Empty, CORE::CString::Empty, detail, sourceVerified ) );
     }
     catch ( ... )
     {

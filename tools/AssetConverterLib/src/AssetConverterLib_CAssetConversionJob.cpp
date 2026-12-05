@@ -54,6 +54,7 @@ CAssetConversionJob::CAssetConversionJob( void )
     , validateOnly( false )
     , assetPath()
     , outputDir()
+    , authoredInputPlacements()
     , report()
     , activity()
     , cacheEntry()
@@ -82,6 +83,7 @@ CAssetConversionJob::CAssetConversionJob( const CAssetConversionJob& src )
     , validateOnly( src.validateOnly )
     , assetPath( src.assetPath )
     , outputDir( src.outputDir )
+    , authoredInputPlacements( src.authoredInputPlacements )
     , report( src.report )
     , activity( src.activity )
     , cacheEntry( src.cacheEntry )
@@ -121,6 +123,7 @@ CAssetConversionJob::operator=( const CAssetConversionJob& src )
         validateOnly = src.validateOnly;
         assetPath = src.assetPath;
         outputDir = src.outputDir;
+        authoredInputPlacements = src.authoredInputPlacements;
         report = src.report;
         activity = src.activity;
         cacheEntry = src.cacheEntry;

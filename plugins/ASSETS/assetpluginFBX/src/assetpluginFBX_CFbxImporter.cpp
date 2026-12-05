@@ -102,7 +102,7 @@ CFbxImporter::CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
 {GUCEF_TRACE;
 
     const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( vfsPath );
-    return "fbx" == extension;
+    return "fbx" == extension || "obj" == extension;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -124,6 +124,7 @@ CFbxImporter::GetFileKinds( ASSETCONVERTER::TAssetFileKindVector& kinds ) const
 {GUCEF_TRACE;
 
     kinds.push_back( ASSETCONVERTER::CAssetFileKind( "fbx", ASSETCONVERTER::ASSETKIND_MODEL ) );
+    kinds.push_back( ASSETCONVERTER::CAssetFileKind( "obj", ASSETCONVERTER::ASSETKIND_MODEL ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -132,13 +133,13 @@ bool
 CFbxImporter::RecognisePack( const ASSETCONVERTER::CAssetPackListing& listing, ASSETCONVERTER::CAssetPackProfile& profile ) const
 {GUCEF_TRACE;
 
-    // a folder with FBX files and nothing that says it belongs to an engine: a pack of models
+    // a folder with FBX or OBJ files and nothing that says it belongs to an engine: a pack of models
     CORE::CString::StringVector keywords;
     keywords.push_back( "scene" );
     keywords.push_back( "demo" );
     keywords.push_back( "sample" );
     CORE::CString::StringVector models;
-    if ( 0 == listing.FindFilesRanked( "*.fbx", keywords, models, 16 ) )
+    if ( 0 == listing.FindFilesRanked( "*.fbx", keywords, models, 16 ) && 0 == listing.FindFilesRanked( "*.obj", keywords, models, 16 ) )
         return false;
     profile.Clear();
     profile.packType = "model-pack";

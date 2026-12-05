@@ -51,6 +51,9 @@ const CORE::CString CEnvelopeVisibilitySkinWeightMethod::TypeName = "envelopeVis
 
 namespace {
 
+/** A visible bone further than this times the distance of the nearest bone is not one the vertex sees */
+const Float64 FarthestSeenRatio = 8.0;
+
 /** The closest point of the segment a-b to p */
 void
 ClosestOnSegment( const Float64* p, const Float64* a, const Float64* b, Float64* out )
@@ -227,7 +230,10 @@ CEnvelopeVisibilitySkinWeightMethod::FindNearestBone( UInt32 weldedVertex, Int32
         if ( 1 == m_visible[ b ] )
             nearestBone = (Int32) b;
     }
-    const bool sawBone = nearestBone >= 0;
+    // a vertex whose near bones are all hidden (a spike, a fold, a turned triangle) can still see a bone far across open
+    // space: such a bone is not the one it lies at, the vertex counts as one that saw no bone
+    const Float64 nearest = m_distance[ m_order[ 0 ] ] > m_minDistance ? m_distance[ m_order[ 0 ] ] : m_minDistance;
+    const bool sawBone = nearestBone >= 0 && m_distance[ nearestBone ] <= nearest * FarthestSeenRatio;
     if ( !sawBone )
         nearestBone = (Int32) m_order[ 0 ];
     return sawBone;

@@ -118,6 +118,7 @@ configuration( { "LINUX32" } )
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
       "include/TestAssetConverterRigEdit.h",
+      "include/TestAssetConverterRigQuality.h",
       "include/TestAssetConverterRunModes.h",
       "include/TestAssetConverterSkinWeights.h",
       "include/TestAssetConverterSupport.h"
@@ -134,6 +135,7 @@ configuration( { "LINUX32" } )
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
       "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
       "src/TestAssetConverterRunModes.cpp",
       "src/TestAssetConverterSkinWeights.cpp",
       "src/TestAssetConverterSupport.cpp"
@@ -152,6 +154,7 @@ configuration( { "LINUX64" } )
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
       "include/TestAssetConverterRigEdit.h",
+      "include/TestAssetConverterRigQuality.h",
       "include/TestAssetConverterRunModes.h",
       "include/TestAssetConverterSkinWeights.h",
       "include/TestAssetConverterSupport.h"
@@ -168,6 +171,7 @@ configuration( { "LINUX64" } )
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
       "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
       "src/TestAssetConverterRunModes.cpp",
       "src/TestAssetConverterSkinWeights.cpp",
       "src/TestAssetConverterSupport.cpp"
@@ -186,6 +190,7 @@ configuration( { "WIN32" } )
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
       "include/TestAssetConverterRigEdit.h",
+      "include/TestAssetConverterRigQuality.h",
       "include/TestAssetConverterRunModes.h",
       "include/TestAssetConverterSkinWeights.h",
       "include/TestAssetConverterSupport.h"
@@ -202,6 +207,7 @@ configuration( { "WIN32" } )
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
       "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
       "src/TestAssetConverterRunModes.cpp",
       "src/TestAssetConverterSkinWeights.cpp",
       "src/TestAssetConverterSupport.cpp"
@@ -220,6 +226,7 @@ configuration( { "WIN64" } )
       "include/TestAssetConverterPipeline.h",
       "include/TestAssetConverterProcessing.h",
       "include/TestAssetConverterRigEdit.h",
+      "include/TestAssetConverterRigQuality.h",
       "include/TestAssetConverterRunModes.h",
       "include/TestAssetConverterSkinWeights.h",
       "include/TestAssetConverterSupport.h"
@@ -236,6 +243,7 @@ configuration( { "WIN64" } )
       "src/TestAssetConverterPipeline.cpp",
       "src/TestAssetConverterProcessing.cpp",
       "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
       "src/TestAssetConverterRunModes.cpp",
       "src/TestAssetConverterSkinWeights.cpp",
       "src/TestAssetConverterSupport.cpp"

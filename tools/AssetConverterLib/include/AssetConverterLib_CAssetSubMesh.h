@@ -107,6 +107,14 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSubMesh
      *  sets of this submesh.
      */
     void ExtractTriangles( const TUInt32Vector& triangles, CAssetSubMesh& out ) const;
+
+    /**
+     *  Gives every triangle the normal of its face, in the order of the triangles. A vertex that triangles of different
+     *  normals use becomes one vertex per normal, with its other streams, influences and position deltas; tangents and
+     *  the normal and tangent deltas of the morph targets are dropped as they belong to other normals. Vertices no
+     *  triangle uses go. Nothing changes when an index is outside the vertices.
+     */
+    void GenerateFlatNormals( void );
 };
 
 /*-------------------------------------------------------------------------//

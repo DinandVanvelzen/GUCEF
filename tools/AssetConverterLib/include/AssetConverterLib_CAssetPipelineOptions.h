@@ -95,6 +95,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPipelineOptions
     bool retryFailed;       /**< analyse again the resources that failed before */
     bool noCook;            /**< convert to the intermediate and stop there: no cooker runs, whatever the manifest names as cook targets */
     CORE::CString indexFolder;  /**< where the pack index is written; the intermediate folder of the pack when empty */
+    CORE::CString::StringVector authoredInputPlacements;    /**< the authored inputs of the intermediate as placements (CAuthoredInputFiles): part of the cache key of their asset and of the key of the pack index; empty: CAuthoredInputFiles::GetDefaultPlacements() */
     bool bypassLicence;     /**< a licence record that refuses the pack (or is not there) does not stop the run or the plan: the caller takes the responsibility, the report and the log say so. The record is read as it is, nothing of it changes */
 
     CAssetPipelineOptions( void );

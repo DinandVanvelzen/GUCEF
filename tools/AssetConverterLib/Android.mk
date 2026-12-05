@@ -69,6 +69,9 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetSubMesh.cpp \
   src/AssetConverterLib_CAssetTexture.cpp \
   src/AssetConverterLib_CAssetTextureReference.cpp \
+  src/AssetConverterLib_CAuthoredClips.cpp \
+  src/AssetConverterLib_CAuthoredInputFiles.cpp \
+  src/AssetConverterLib_CAuthoredReplacements.cpp \
   src/AssetConverterLib_CBoneLimitValidator.cpp \
   src/AssetConverterLib_CBoneNameMirror.cpp \
   src/AssetConverterLib_CCanonicalJson.cpp \
@@ -148,6 +151,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CRigEditWeightSet.cpp \
   src/AssetConverterLib_CRigMappingLookup.cpp \
   src/AssetConverterLib_CRigMirrorPlane.cpp \
+  src/AssetConverterLib_CRigQualityAnalyzer.cpp \
   src/AssetConverterLib_CSizeReport.cpp \
   src/AssetConverterLib_CSkinWeightMirror.cpp \
   src/AssetConverterLib_CSkinWeightSolver.cpp \

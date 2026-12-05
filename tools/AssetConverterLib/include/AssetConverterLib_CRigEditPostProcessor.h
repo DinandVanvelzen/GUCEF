@@ -93,6 +93,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigEditPostProcessor : public CIAssetPostPro
      *  conversion makes the index stale. Empty when the folder holds none.
      */
     static CORE::CString HashDocuments( const CORE::CString& intermediateDir );
+
+    /**
+     *  The hash of the authored inputs below the intermediate folder as HashDocuments( intermediateDir ), with the files
+     *  the placements name (CAuthoredInputFiles) after those, sorted. The same as HashDocuments( intermediateDir ) when
+     *  the placements name no other files. Empty when the folder holds none.
+     */
+    static CORE::CString HashDocuments( const CORE::CString& intermediateDir, const CORE::CString::StringVector& placements );
 };
 
 /*-------------------------------------------------------------------------//

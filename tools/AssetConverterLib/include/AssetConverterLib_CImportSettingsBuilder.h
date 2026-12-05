@@ -58,7 +58,9 @@ namespace ASSETCONVERTER {
  *  2. the pack-wide settings of the manifest (its rules and "nameHints");
  *  3. the presets of the manifest whose glob matches the path of the asset (and whose importer filter, if any, is
  *     the importer), top to bottom;
- *  4. the override of the asset, <overrides folder>/<asset path>.import.json, when it is there.
+ *  4. the override of the asset, <overrides folder>/<asset path>.import.json, when it is there;
+ *  5. the authored override of the asset beside its intermediate, <intermediate>/<asset path without its
+ *     extension>.import.json, when it is there (CAuthoredInputFiles).
  *
  *  A layer wins per key: values (attributes) of a later layer replace earlier ones, objects merge member by member,
  *  and an array replaces an earlier array as a whole. The sources of the layers that applied are listed, for the
@@ -73,6 +75,14 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CImportSettingsBuilder
 
     /** The VFS path of the override of an asset; empty when the manifest names no overrides folder */
     static CORE::CString GetOverridePath( const CAssetPackManifest& manifest, const CORE::CString& assetPath );
+
+    static const CORE::CString AuthoredOverrideSuffix;  /**< ".import.json" */
+
+    /** The VFS path of the authored override of an asset beside its intermediate; empty when the manifest has no intermediate */
+    static CORE::CString GetAuthoredOverridePath( const CAssetPackManifest& manifest, const CORE::CString& assetPath );
+
+    /** The fifth layer: merges the authored override of the asset over the settings when there is one */
+    static void ApplyAuthoredOverride( const CAssetPackManifest& manifest, const CORE::CString& assetPath, CORE::CDataNode& settings, CORE::CString::StringVector& appliedLayers );
 
     /**
      *  The effective settings of the asset; 'appliedLayers' gets a text per layer that applied ("defaults", "pack",

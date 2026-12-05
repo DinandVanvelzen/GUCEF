@@ -124,6 +124,79 @@ FindVertex( const CAssetSubMesh& subMesh, Float32 x, Float32 y, Float32 z, Float
 /*-------------------------------------------------------------------------*/
 
 static void
+TestObjImport( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "OBJ: a Wavefront file is imported with the materials and textures of the libraries it names (also by a path of another computer, and "
+                           "without a mtllib line the library of its own name); a folder of OBJ files is a model pack" )
+    try
+    {
+        TAssetImporterPtr importer;
+        REQUIRE( CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( "fbx", importer ) );
+        CAssetPackContext any;
+        ASSERT_TRUE( importer->CanImport( "pack/model.obj", any ) && importer->CanImport( "pack/MODEL.OBJ", any ) );
+        ASSERT_FALSE( importer->CanImport( "pack/model.mtl", any ) );
+        CAssetPackListing listing;
+        listing.AddFile( "models/rock.obj" );
+        listing.AddFile( "models/rock.mtl" );
+        CAssetPackProfile profile;
+        ASSERT_TRUE( importer->RecognisePack( listing, profile ) && "model-pack" == profile.packType );
+        TAssetFileKindVector declared;
+        importer->GetFileKinds( declared );
+        CAssetKindRegistry kinds;
+        kinds.RegisterFileKinds( declared, "importer:test" );
+        ASSERT_TRUE( ASSETKIND_MODEL == kinds.GetKindOfPath( "a.obj" ) );
+
+        const char* const quad = "v 0 0 0\nv 1 0 0\nv 1 2 0\nv 0 2 0\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\n";
+        const char* const face = "usemtl Painted\nf 1/1/1 2/2/1 3/3/1 4/4/1\n";
+        const char* const library = "newmtl Painted\r\nKd 0.5 0.25 1\r\nmap_Kd skin.png\r\n";
+        for ( UInt32 variant=0; variant<3; ++variant )
+        {
+            const CORE::CString name = "obj" + CORE::UInt32ToString( variant );
+            MakeWorkFolder( name );
+            CORE::CString statement;
+            CORE::CString libraryName = "quad.mtl";
+            if ( 0 == variant )
+            {
+                libraryName = "looks.mtl";
+                statement = "mtllib looks.mtl\r\n";
+            }
+            else
+            if ( 1 == variant )
+            {
+                libraryName = "looks.mtl";
+                statement = "mtllib C:\\Users\\artist\\work\\looks.mtl\n";
+            }
+            ASSERT_TRUE( WriteTestPng( "work/" + name + "/skin.png", 4, 4, 255, 0, 0, 255 ) );
+            ASSERT_TRUE( WriteWorkText( name + "/" + libraryName, library ) );
+            ASSERT_TRUE( WriteWorkText( name + "/quad.obj", statement + quad + face ) );
+
+            CAssetScene scene;
+            CConversionReport report;
+            REQUIRE( ImportFile( "work/" + name, "quad.obj", scene, report ) );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+            ASSERT_TRUE( "obj" == scene.provenance.sourceFormat );
+            REQUIRE( 1 == scene.meshes.size() && 1 == scene.meshes[ 0 ].subMeshes.size() );
+            const CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+            ASSERT_TRUE( 4 == subMesh.GetVertexCount() && 6 == subMesh.indices.size() );
+            // metres with +Y up: the coordinates are those of the file
+            ASSERT_TRUE( FindVertex( subMesh, 1.0f, 2.0f, 0.0f, 1.0f ) >= 0 );
+            REQUIRE( 1 == scene.materials.size() );
+            ASSERT_TRUE( "Painted" == scene.materials[ 0 ].name );
+            ASSERT_TRUE( scene.materials[ 0 ].baseColorTexture.IsUsed() && 1 == scene.textures.size() && 1 == scene.textures[ 0 ].sources.size() );
+            ASSERT_TRUE( "work/" + name + "/skin.png" == scene.textures[ 0 ].sources[ 0 ] );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestFbxPackRecogniser( void )
 {GUCEF_TRACE;
 
@@ -166,6 +239,7 @@ PerformFbxImportTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "assetpluginFBX.Import" );
 
     TestFbxPackRecogniser();
+    TestObjImport();
 
     GUCEF_TESTFW_TESTCASE( "Plugin: the importer \"fbx\" is registered with its version and takes .fbx files only" )
     try

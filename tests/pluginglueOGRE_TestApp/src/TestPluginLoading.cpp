@@ -58,6 +58,21 @@
 #define GUCEF_PLUGINGLUE_OGRE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_H ? */
 
+#ifndef GUCEF_TEST_LOG_CAPTURE_H
+#include "gucef_test_log_capture.h"
+#define GUCEF_TEST_LOG_CAPTURE_H
+#endif /* GUCEF_TEST_LOG_CAPTURE_H ? */
+
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
+#ifndef GUCEF_CORE_CPLUGINMETADATA_H
+#include "gucefCORE_CPluginMetaData.h"
+#define GUCEF_CORE_CPLUGINMETADATA_H
+#endif /* GUCEF_CORE_CPLUGINMETADATA_H ? */
+
 #include "TestPluginLoading.h"
 
 /*-------------------------------------------------------------------------//
@@ -174,6 +189,46 @@ TestLoadingOgrePlugins( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestOtherModuleIsNoOgrePlugin( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Plugin loading: a module that is not an Ogre plugin, offered to the adapter, is refused without an error" )
+        try
+        {
+            #ifdef GUCEF_DEBUG_MODE
+            const CORE::CString moduleName = "gucefMT_d";
+            #else
+            const CORE::CString moduleName = "gucefMT";
+            #endif
+            const CORE::CString modulePath = CORE::RelativePath( "$MODULEDIR$" );
+            void* module = CORE::LoadModuleDynamicly( CORE::CombinePath( modulePath, moduleName ) );
+            if ( GUCEF_NULL == module )
+                module = CORE::LoadModuleDynamicly( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( modulePath, ".." ), "lib" ), moduleName ) );
+            ASSERT_TRUE( GUCEF_NULL != module );
+            if ( GUCEF_NULL != module )
+            {
+                {
+                    CORE::TPluginMetaDataStoragePtr metaData( GUCEF_NEW CORE::CPluginMetaData() );
+                    metaData->SetModuleFilename( moduleName );
+                    TESTFW::CLogTextCapture capture;
+                    PLUGINGLUE::OGRE::COgrePluginAdapter adapter;
+                    ASSERT_FALSE( adapter.Link( module, metaData ) );
+                    ASSERT_FALSE( capture.Contains( "Failed to locate" ) );
+                    ASSERT_FALSE( capture.Contains( "There is no Ogre Root" ) );
+                }
+                CORE::UnloadModuleDynamicly( module );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestStaticPluginRegistry( void )
 {GUCEF_TRACE;
 
@@ -207,6 +262,7 @@ PerformPluginLoadingTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "pluginglueOGRE.PluginLoading" );
 
+    TestOtherModuleIsNoOgrePlugin();
     TestLoadingOgrePlugins();
     TestStaticPluginRegistry();
 }

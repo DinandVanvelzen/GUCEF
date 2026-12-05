@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
+
 #include "AssetConverterLib_CAssetSubMesh.h"
 
 /*-------------------------------------------------------------------------//
@@ -216,6 +218,99 @@ CAssetSubMesh::ExtractTriangles( const TUInt32Vector& triangles, CAssetSubMesh& 
     }
     if ( out.joints.empty() )
         out.influencesPerVertex = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSubMesh::GenerateFlatNormals( void )
+{GUCEF_TRACE;
+
+    const UInt32 vertexCount = GetVertexCount();
+    if ( 0 == vertexCount || indices.size() < 3 )
+        return;
+    for ( size_t i=0; i<indices.size(); ++i )
+        if ( indices[ i ] >= vertexCount )
+            return;
+
+    const CAssetSubMesh source( *this );
+    const UInt32 colourWidth = (UInt32) ( source.colours.size() / vertexCount );
+    const UInt32 influences = source.influencesPerVertex;
+    const bool skinned = influences > 0 && source.joints.size() == (size_t) vertexCount * influences &&
+                         source.weights.size() == (size_t) vertexCount * influences;
+    positions.clear();
+    normals.clear();
+    tangents.clear();
+    for ( UInt32 u=0; u<MaxUvSets; ++u )
+        uvSets[ u ].clear();
+    colours.clear();
+    masks.clear();
+    joints.clear();
+    weights.clear();
+    indices.clear();
+    for ( size_t t=0; t<morphTargets.size(); ++t )
+    {
+        morphTargets[ t ].positionDeltas.clear();
+        morphTargets[ t ].normalDeltas.clear();
+        morphTargets[ t ].tangentDeltas.clear();
+    }
+
+    // the vertices made of a vertex of the source, one per normal
+    GUCEF::map< UInt32, TUInt32Vector > made;
+    const size_t cornerCount = ( source.indices.size() / 3 ) * 3;
+    for ( size_t i=0; i<cornerCount; i+=3 )
+    {
+        const Float32* a = &source.positions[ (size_t) source.indices[ i ] * 3 ];
+        const Float32* b = &source.positions[ (size_t) source.indices[ i+1 ] * 3 ];
+        const Float32* c = &source.positions[ (size_t) source.indices[ i+2 ] * 3 ];
+        const Float64 ab[ 3 ] = { b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ], b[ 2 ] - a[ 2 ] };
+        const Float64 ac[ 3 ] = { c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ], c[ 2 ] - a[ 2 ] };
+        const Float64 n[ 3 ] = { ab[ 1 ] * ac[ 2 ] - ab[ 2 ] * ac[ 1 ], ab[ 2 ] * ac[ 0 ] - ab[ 0 ] * ac[ 2 ], ab[ 0 ] * ac[ 1 ] - ab[ 1 ] * ac[ 0 ] };
+        const Float64 length = sqrt( n[ 0 ] * n[ 0 ] + n[ 1 ] * n[ 1 ] + n[ 2 ] * n[ 2 ] );
+        // a triangle without an area has no face to take a normal from
+        const Float32 normal[ 3 ] = { length > 0.0 ? (Float32) ( n[ 0 ] / length ) : 0.0f ,
+                                      length > 0.0 ? (Float32) ( n[ 1 ] / length ) : 0.0f ,
+                                      length > 0.0 ? (Float32) ( n[ 2 ] / length ) : 1.0f };
+        for ( UInt32 corner=0; corner<3; ++corner )
+        {
+            const UInt32 vertex = source.indices[ i + corner ];
+            TUInt32Vector& candidates = made[ vertex ];
+            UInt32 index = GetVertexCount();
+            for ( size_t k=0; k<candidates.size(); ++k )
+            {
+                const Float32* other = &normals[ (size_t) candidates[ k ] * 3 ];
+                if ( other[ 0 ] * normal[ 0 ] + other[ 1 ] * normal[ 1 ] + other[ 2 ] * normal[ 2 ] > 0.99999f )
+                {
+                    index = candidates[ k ];
+                    break;
+                }
+            }
+            indices.push_back( index );
+            if ( index < GetVertexCount() )
+                continue;
+            candidates.push_back( index );
+            CopyVertex( source.positions, positions, vertex, 3, vertexCount );
+            normals.push_back( normal[ 0 ] );
+            normals.push_back( normal[ 1 ] );
+            normals.push_back( normal[ 2 ] );
+            for ( UInt32 u=0; u<MaxUvSets; ++u )
+                CopyVertex( source.uvSets[ u ], uvSets[ u ], vertex, 2, vertexCount );
+            CopyVertex( source.colours, colours, vertex, colourWidth, vertexCount );
+            CopyVertex( source.masks, masks, vertex, 4, vertexCount );
+            if ( skinned )
+            {
+                for ( UInt32 k=0; k<influences; ++k )
+                {
+                    joints.push_back( source.joints[ (size_t) vertex * influences + k ] );
+                    weights.push_back( source.weights[ (size_t) vertex * influences + k ] );
+                }
+            }
+            for ( size_t t=0; t<morphTargets.size(); ++t )
+                CopyVertex( source.morphTargets[ t ].positionDeltas, morphTargets[ t ].positionDeltas, vertex, 3, vertexCount );
+        }
+    }
+    if ( joints.empty() )
+        influencesPerVertex = 0;
 }
 
 /*-------------------------------------------------------------------------//

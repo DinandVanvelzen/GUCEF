@@ -29,6 +29,26 @@
 #include "OgreLodStrategy.h"
 #include "OgreCodec.h"
 
+#ifndef GUCEF_ANIMATION_H
+#include "gucefANIMATION.h"
+#define GUCEF_ANIMATION_H
+#endif /* GUCEF_ANIMATION_H ? */
+
+#ifndef ASSETCONVERTERLIB_CAUTHOREDCLIPS_H
+#include "AssetConverterLib_CAuthoredClips.h"
+#define ASSETCONVERTERLIB_CAUTHOREDCLIPS_H
+#endif /* ASSETCONVERTERLIB_CAUTHOREDCLIPS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETSKELETONBUILDER_H
+#include "AssetConverterLib_CAssetSkeletonBuilder.h"
+#define ASSETCONVERTERLIB_CASSETSKELETONBUILDER_H
+#endif /* ASSETCONVERTERLIB_CASSETSKELETONBUILDER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
+#include "AssetConverterLib_CRigMappingLookup.h"
+#define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
+#endif /* ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H ? */
+
 #ifndef GUCEF_TESTFW_H
 #include "gucef_test_framework.h"
 #define GUCEF_TESTFW_H
@@ -62,7 +82,98 @@ namespace {
 const Ogre::String CharacterGroup = "CookerCharacter";
 const Ogre::String LodGroup = "CookerLod";
 const Ogre::String ManyBonesGroup = "CookerManyBones";
+const Ogre::String NoNormalsGroup = "CookerNoNormals";
 const Float32 QuarterPi = 0.78539816f;
+
+const Ogre::String AuthoredGroup = "CookerAuthored";
+
+/** A rotation of 'degrees' about the X axis */
+MATH::TFloat32Quaternion
+TurnX( Float32 degrees )
+{
+    const Float32 half = degrees * 0.0087266463f;
+    return MATH::TFloat32Quaternion::FromXYZW( sinf( half ), 0.0f, 0.0f, cosf( half ) );
+}
+
+/** A skeleton space clip of one second that turns one bone from no turn to 'degrees' about X */
+bool
+MakeTurnClip( const CORE::CString& name, const CORE::CString& bone, Float32 degrees, ANIMATION::CAnimationClip& clip )
+{
+    clip.Clear();
+    clip.GetInfo().name = name;
+    clip.GetInfo().duration = 1.0f;
+    clip.GetInfo().frameRate = 30.0f;
+    clip.GetInfo().loop = true;
+    const Float32 times[ 2 ] = { 0.0f, 1.0f };
+    const MATH::TFloat32Quaternion keys[ 2 ] = { TurnX( 0.0f ), TurnX( degrees ) };
+    ANIMATION::CRotationTrack track;
+    return track.SetKeyedLinear( times, keys, 2 ) && clip.AddRotationTrack( bone, track );
+}
+
+bool
+StoreClip( const CORE::CString& vfsPath, const ANIMATION::CAnimationClip& clip )
+{
+    CORE::CDynamicBuffer buffer( 1024, true );
+    CORE::CString reason;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    vfs.CreateDir( CVfsPaths::FolderOf( vfsPath ) );
+    return ANIMATION::CGucAnimBinaryCodec().WriteClipToBuffer( clip, buffer, reason ) && vfs.StoreAsFile( vfsPath, buffer, 0, true );
+}
+
+/** The skeleton the cook of the folder "authored" wrote, loaded through its mesh; the group is made again */
+Ogre::SkeletonPtr
+LoadAuthoredSkeleton( void )
+{
+    DropOgreGroup( AuthoredGroup );
+    if ( !UseOgreGroup( AuthoredGroup, GetProfileDir( "authored" ), false ) )
+        return Ogre::SkeletonPtr();
+    Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "pack/Characters/Hero/BodyMesh.mesh", AuthoredGroup );
+    Ogre::SkeletonPtr skeleton = mesh && mesh->hasSkeleton() ? mesh->getSkeleton() : Ogre::SkeletonPtr();
+    if ( skeleton )
+        skeleton->load();
+    return skeleton;
+}
+
+/** A clip of one second that turns the Head and whose root moves one unit along Z */
+bool
+MakeTravelClip( const CORE::CString& name, bool loop, ANIMATION::CAnimationClip& clip )
+{
+    if ( !MakeTurnClip( name, "Head", 10.0f, clip ) )
+        return false;
+    clip.GetInfo().loop = loop;
+    const Float32 xz[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    return clip.GetRootMotion().Set( 1.0f, 2, xz, GUCEF_NULL, GUCEF_NULL, ANIMATION::CRootMotionTrack::ROOTMOTIONFLAG_EXTRACT_XZ );
+}
+
+/** How far an animation moves a bone from its binding place along Z at a time */
+Float32
+MoveOfBone( const Ogre::SkeletonPtr& skeleton, const Ogre::String& animation, const Ogre::String& bone, Float32 time )
+{
+    if ( !skeleton || !skeleton->hasAnimation( animation ) || !skeleton->hasBone( bone ) )
+        return -1000.0f;
+    skeleton->reset( true );
+    skeleton->getAnimation( animation )->apply( skeleton.get(), time );
+    Ogre::Bone* found = skeleton->getBone( bone );
+    const Float32 move = (Float32) ( found->getPosition().z - found->getInitialPosition().z );
+    skeleton->reset( true );
+    return move;
+}
+
+/** How far in degrees an animation turns a bone from its binding pose at a time */
+Float32
+TurnOfBone( const Ogre::SkeletonPtr& skeleton, const Ogre::String& animation, const Ogre::String& bone, Float32 time )
+{
+    if ( !skeleton || !skeleton->hasAnimation( animation ) || !skeleton->hasBone( bone ) )
+        return -1.0f;
+    skeleton->reset( true );
+    skeleton->getAnimation( animation )->apply( skeleton.get(), time );
+    Ogre::Bone* found = skeleton->getBone( bone );
+    const Ogre::Quaternion turn = found->getInitialOrientation().Inverse() * found->getOrientation();
+    const Float32 w = fabsf( (Float32) turn.w );
+    const Float32 degrees = 2.0f * (Float32) Ogre::Math::ACos( w > 1.0f ? 1.0f : w ).valueDegrees();
+    skeleton->reset( true );
+    return degrees;
+}
 
 /** Cooks the character of BuildCharacterScene() as "Characters/Hero.fbx" into "work/character" */
 bool
@@ -656,6 +767,51 @@ PerformCookerMeshesTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Mesh: a mesh without normals is cooked with those of its faces: the vertices of an edge between faces at an angle are split, and the report says so" )
+    try
+    {
+        MakeWorkFolder( "nonormals" );
+        CAssetScene scene;
+        scene.name = "Fold";
+        CAssetMesh fold;
+        fold.name = "FoldMesh";
+        CAssetSubMesh subMesh;
+        const Float32 corners[ 12 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+        subMesh.positions.assign( corners, corners + 12 );
+        const UInt32 faces[ 6 ] = { 0, 1, 2, 0, 3, 1 };
+        subMesh.indices.assign( faces, faces + 6 );
+        fold.subMeshes.push_back( subMesh );
+        scene.meshes.push_back( fold );
+        CAssetNode node;
+        node.name = "Fold";
+        node.mesh = 0;
+        scene.nodes.push_back( node );
+
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "nonormals", "Props/Fold.fbx", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "nonormals", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "no normals in the source" ) );
+        ASSERT_TRUE( UseOgreGroup( NoNormalsGroup, GetProfileDir( "nonormals" ) ) );
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().load( "pack/Props/Fold/FoldMesh.mesh", NoNormalsGroup );
+        ASSERT_TRUE( mesh && 1 == mesh->getNumSubMeshes() );
+        if ( mesh && 1 == mesh->getNumSubMeshes() )
+        {
+            const Ogre::SubMesh* cooked = mesh->getSubMesh( 0 );
+            ASSERT_TRUE( HasElement( cooked, Ogre::VES_NORMAL ) );
+            ASSERT_TRUE( 6 == cooked->vertexData->vertexCount && 6 == cooked->indexData->indexCount );
+        }
+        DropOgreGroup( NoNormalsGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Mesh: a rig of 60 bones is not split: one submesh, the same bones" )
     try
     {
@@ -752,6 +908,139 @@ PerformCookerMeshesTests( void )
                 ASSERT_TRUE( 1 == wave->getNumNodeTracks() && wave->hasNodeTrack( 3 ) );
             }
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Authored clips: the clips beside the intermediate of an asset are animations of its cooked skeleton, with their name and keys; removing them removes the animations" )
+    try
+    {
+        MakeWorkFolder( "authored" );
+        ASSERT_TRUE( WriteTestPng( "work/authored/src/tex/skin.png", 4, 4, 200, 150, 120, 255 ) && WriteTestPng( "work/authored/src/tex/normal.png", 4, 4, 128, 128, 255, 255 ) );
+        CAssetScene scene;
+        BuildCharacterScene( scene, "work/authored/src/tex" );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "authored", "Characters/Hero.fbx", asset ) );
+        settings.assets.push_back( asset );
+
+        const CORE::CString folder = CAuthoredClips::GetFolder( "work/authored/inter", "Characters/Hero.fbx" );
+        ASSERT_TRUE( "work/authored/inter/Characters/Hero.authored-clips" == folder );
+        ANIMATION::CAnimationClip clip;
+        // a new clip, one whose name a ".clip.json" gives, one that takes the place of the Walk of the source
+        ASSERT_TRUE( MakeTurnClip( "nod", "Head", 60.0f, clip ) && StoreClip( folder + "/nod.gucanim", clip ) );
+        ASSERT_TRUE( MakeTurnClip( "swish", "Tail", 40.0f, clip ) && StoreClip( folder + "/swish.gucanim", clip ) );
+        ASSERT_TRUE( WriteWorkText( "authored/inter/Characters/Hero.authored-clips/swish.clip.json",
+                                    "{ \"name\": \"Tail Swish\", \"loop\": false, \"tags\": [ \"test/tail\" ], \"events\": [ { \"time\": 0.5, \"name\": \"whoosh\" } ] }" ) );
+        ASSERT_TRUE( MakeTurnClip( "Walk", "Spine", 20.0f, clip ) && StoreClip( folder + "/Walk.gucanim", clip ) );
+        // the root motion of a clip that plays once goes into the root bone, a looping clip stays in place
+        ASSERT_TRUE( MakeTravelClip( "leap", false, clip ) && StoreClip( folder + "/leap.gucanim", clip ) );
+        ASSERT_TRUE( MakeTravelClip( "stride", true, clip ) && StoreClip( folder + "/stride.gucanim", clip ) );
+        // and two that cannot be used
+        ASSERT_TRUE( MakeTurnClip( "elsewhere", "NoSuchBone", 20.0f, clip ) && StoreClip( folder + "/elsewhere.gucanim", clip ) );
+        ASSERT_TRUE( WriteWorkText( "authored/inter/Characters/Hero.authored-clips/broken.gucanim", "not a clip" ) );
+
+        CAuthoredClips::TClipVector loaded;
+        CORE::CString::StringVector problems;
+        CAuthoredClips::LoadFolder( folder, loaded, problems );
+        ASSERT_TRUE( 6 == loaded.size() && 1 == problems.size() );
+        for ( size_t c=0; c<loaded.size(); ++c )
+        {
+            const ANIMATION::CAnimationClipInfo& info = loaded[ c ].clip->GetInfo();
+            if ( !loaded[ c ].path.EndsWith( "/swish.gucanim" ) )
+                continue;
+            ASSERT_TRUE( "Tail Swish" == info.name && !info.loop && 1 == info.tags.size() && "test/tail" == info.tags[ 0 ] );
+            ASSERT_TRUE( 1 == loaded[ c ].clip->GetEvents().GetEventCount() && "whoosh" == loaded[ c ].clip->GetEvents().GetEventName( 0 ) );
+        }
+
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "authored", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_WARNING, "moves no bone" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_WARNING, "broken.gucanim" ) );
+        Ogre::SkeletonPtr skeleton = LoadAuthoredSkeleton();
+        ASSERT_TRUE( (bool) skeleton );
+        if ( skeleton )
+        {
+            ASSERT_TRUE( 6 == skeleton->getNumAnimations() );
+            ASSERT_TRUE( Near( MoveOfBone( skeleton, "leap", "Hip", 1.0f ), 1.0f, 0.001f ) );
+            ASSERT_TRUE( Near( MoveOfBone( skeleton, "stride", "Hip", 1.0f ), 0.0f, 0.001f ) );
+            ASSERT_TRUE( skeleton->hasAnimation( "nod" ) && skeleton->hasAnimation( "Tail Swish" ) && skeleton->hasAnimation( "Walk" ) && skeleton->hasAnimation( "Wave" ) );
+            if ( skeleton->hasAnimation( "nod" ) )
+                ASSERT_TRUE( Near( (float) skeleton->getAnimation( "nod" )->getLength(), 1.0f ) );
+            ASSERT_TRUE( Near( TurnOfBone( skeleton, "nod", "Head", 0.0f ), 0.0f, 0.2f ) );
+            ASSERT_TRUE( Near( TurnOfBone( skeleton, "nod", "Head", 0.5f ), 30.0f, 0.5f ) );
+            ASSERT_TRUE( Near( TurnOfBone( skeleton, "nod", "Head", 1.0f ), 60.0f, 0.2f ) );
+            ASSERT_TRUE( Near( TurnOfBone( skeleton, "nod", "Tail", 1.0f ), 0.0f, 0.2f ) );
+            ASSERT_TRUE( Near( TurnOfBone( skeleton, "Tail Swish", "Tail", 1.0f ), 40.0f, 0.2f ) );
+            // the authored Walk stands in for that of the source: the Spine turns as it says, the Hip and the Head the Walk of
+            // the source moved are not moved any more
+            ASSERT_TRUE( Near( TurnOfBone( skeleton, "Walk", "Spine", 1.0f ), 20.0f, 0.2f ) );
+            ASSERT_TRUE( skeleton->hasAnimation( "Walk" ) && 1 == skeleton->getAnimation( "Walk" )->getNumNodeTracks() );
+        }
+
+        // without the files the animations are those of the source again
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( vfs.DeleteDir( folder, true ) );
+        CConversionReport again;
+        ASSERT_TRUE( CookIntermediate( "authored", settings, again ) );
+        skeleton = LoadAuthoredSkeleton();
+        ASSERT_TRUE( skeleton && 2 == skeleton->getNumAnimations() && skeleton->hasAnimation( "Walk" ) && !skeleton->hasAnimation( "nod" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Authored clips: a role space clip is cooked through the rig mapping beside the intermediate" )
+    try
+    {
+        CAssetScene scene;
+        BuildCharacterScene( scene, "work/authored/src/tex" );
+        CCookSettings settings;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "authored", "Characters/Hero.fbx", asset ) );
+        settings.assets.push_back( asset );
+
+        CAssetSkeletonBuilder::TSkinGroupVector groups;
+        CAssetSkeletonBuilder::GroupSkins( scene, groups );
+        ANIMATION::CSkeletonDefinition definition;
+        CAssetSkeletonBuilder::TJointVector joints;
+        ASSERT_TRUE( !groups.empty() && CAssetSkeletonBuilder::Build( scene, groups[ 0 ], "hero", definition, joints, GUCEF_NULL ) );
+        ANIMATION::CRigMapping mapping;
+        ANIMATION::CRigMapping::SBinding binding;
+        binding.profileId = "humanoid";
+        binding.partial = true;
+        binding.roles[ "Head" ] = "Head";
+        mapping.bindings.push_back( binding );
+        mapping.SetSkeleton( definition );
+        ANIMATION::CAnimationClip own;
+        ANIMATION::CAnimationClip role;
+        ASSERT_TRUE( MakeTurnClip( "role nod", "Head", 50.0f, own ) );
+        const ANIMATION::CRetargeter retargeter( ANIMATION::CAnimationGlobal::Instance()->GetRigProfileRegistry() );
+        ASSERT_TRUE( retargeter.ToRoleSpace( own, definition, mapping, "humanoid", role, 30.0f ) );
+        role.GetInfo().name = "role nod";
+        const CORE::CString folder = CAuthoredClips::GetFolder( "work/authored/inter", "Characters/Hero.fbx" );
+        ASSERT_TRUE( StoreClip( folder + "/role nod.gucanim", role ) );
+        CORE::CDynamicBuffer buffer( 1024, true );
+        CORE::CDynamicBufferAccess access( buffer );
+        ASSERT_TRUE( ANIMATION::CRigMappingJsonCodec().WriteRigMapping( mapping, access ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( vfs.StoreAsFile( CRigMappingLookup::GetMappingPath( "work/authored/inter", "Characters/Hero.fbx" ), buffer, 0, true ) );
+
+        CConversionReport report;
+        ASSERT_TRUE( CookIntermediate( "authored", settings, report ) );
+        ASSERT_FALSE( report.HasFailures() );
+        Ogre::SkeletonPtr skeleton = LoadAuthoredSkeleton();
+        ASSERT_TRUE( skeleton && skeleton->hasAnimation( "role nod" ) );
+        ASSERT_TRUE( Near( TurnOfBone( skeleton, "role nod", "Head", 1.0f ), 50.0f, 1.0f ) );
+        skeleton.reset();
+        DropOgreGroup( AuthoredGroup );
+        ASSERT_TRUE( vfs.DeleteDir( folder, true ) );
     }
     catch ( ... )
     {

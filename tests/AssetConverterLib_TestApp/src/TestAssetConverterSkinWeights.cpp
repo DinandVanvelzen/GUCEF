@@ -623,6 +623,43 @@ PerformAssetConverterSkinWeightTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Solver: a vertex whose near bones are hidden is not given to a target bone it sees far across open space" )
+    try
+    {
+        // a body tube with a bone along its axis, the lower end of it a target; a loose patch just outside the tube, turned
+        // to face it, and a second target far out on the other side of the patch
+        CAssetSubMesh subMesh;
+        subMesh.influencesPerVertex = 2;
+        AddTube( subMesh, 0.0f, 0.0f, 1.0f, -2.0f, 0.1f, 31, 16, false, 0 );
+        const UInt32 patch = subMesh.GetVertexCount();
+        const Float32 corners[ 3 ][ 3 ] = { { 0.15f, -0.01f, 0.5f }, { 0.15f, 0.01f, 0.5f }, { 0.15f, 0.0f, 0.52f } };
+        for ( UInt32 v=0; v<3; ++v )
+        {
+            for ( UInt32 i=0; i<3; ++i )
+                subMesh.positions.push_back( corners[ v ][ i ] );
+            subMesh.indices.push_back( patch + ( 0 == v ? 0 : 3 - v ) );
+            subMesh.joints.push_back( 0 ); subMesh.joints.push_back( 0 );
+            subMesh.weights.push_back( 1.0f ); subMesh.weights.push_back( 0.0f );
+        }
+        SSkinWeightProblem problem;
+        problem.subMesh = &subMesh;
+        problem.bones.push_back( Bone( "Body", 0, 1.0, -1.5, false ) );
+        problem.bones.push_back( Bone( "Tip", -1, -1.5, -2.0, true ) );
+        problem.bones.push_back( Bone( "Far", -1, 0.5, 0.4, true, 4.0 ) );
+        problem.parameters.smoothPasses = 0;
+        CSkinWeightSolver solver;
+        SSkinWeightResult result;
+        ASSERT_TRUE( solver.Solve( problem, result ) );
+        ASSERT_TRUE( result.weightSet.GetVertexCount() > 0 );
+        for ( UInt32 v=0; v<3; ++v )
+            ASSERT_TRUE( ListedIndex( result.weightSet, patch + v ) < 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Solver: only the region and its band are weighed, and they get the weights of a solve over every vertex" )
     try
     {

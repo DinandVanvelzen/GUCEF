@@ -101,6 +101,21 @@
 #define ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H
+#include "AssetConverterLib_CAuthoredInputFiles.h"
+#define ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H
+#endif /* ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H ? */
+
+#ifndef ASSETCONVERTERLIB_CAUTHOREDCLIPS_H
+#include "AssetConverterLib_CAuthoredClips.h"
+#define ASSETCONVERTERLIB_CAUTHOREDCLIPS_H
+#endif /* ASSETCONVERTERLIB_CAUTHOREDCLIPS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CAUTHOREDREPLACEMENTS_H
+#include "AssetConverterLib_CAuthoredReplacements.h"
+#define ASSETCONVERTERLIB_CAUTHOREDREPLACEMENTS_H
+#endif /* ASSETCONVERTERLIB_CAUTHOREDREPLACEMENTS_H ? */
+
 #ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
 #include "AssetConverterLib_CCanonicalJson.h"
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
@@ -615,6 +630,41 @@ SelectAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& o
     }
 }
 
+/**
+ *  Reads the authored mesh that stands in for the source of an asset. It is in the form of the intermediate, so it is
+ *  read with the defaults of the glTF importer, not with the settings of the source
+ */
+bool
+ImportReplacementMesh( const CORE::CString& meshPath, const CAssetPackManifest& manifest, CAssetScene& scene, CConversionReport& report )
+{
+    TAssetImporterPtr importer;
+    if ( !CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( "gltf", importer ) )
+    {
+        report.AddError( "AssetPipeline", meshPath, "the glTF importer that reads replacement meshes is not registered" );
+        return false;
+    }
+    CAssetPackManifest replacement;
+    replacement.id = manifest.id;
+    replacement.source = "/" + CVfsPaths::Normalize( CVfsPaths::FolderOf( meshPath ) );
+    replacement.intermediate = replacement.source;
+    CAssetPackContext replacementContext;
+    if ( !replacementContext.Open( replacement ) )
+    {
+        report.AddError( "AssetPipeline", meshPath, "the folder of the replacement mesh cannot be read" );
+        return false;
+    }
+    const CORE::CDataNode settings = scene.settings;
+    CORE::CDataNode defaults( "settings", GUCEF_DATATYPE_OBJECT );
+    importer->GetDefaultSettings( defaults );
+    scene.settings = defaults;
+    const bool imported = importer->Import( CVfsPaths::Join( CVfsPaths::FolderOf( meshPath ), CVfsPaths::NameOf( meshPath ) ), replacementContext, scene, report );
+    scene.settings = settings;
+    scene.AddDependency( meshPath );
+    if ( imported )
+        report.AddInfo( "AssetPipeline", meshPath, "the authored mesh takes the place of the source" );
+    return imported;
+}
+
 /** Writes the cache entry of an asset that converted without errors, with the files its report entry lists */
 void
 SaveCacheEntry( CAssetConversionJob& job, const CConversionReportEntry* entry, bool cookPending, const CORE::CString& intermediateDir )
@@ -625,6 +675,34 @@ SaveCacheEntry( CAssetConversionJob& job, const CConversionReportEntry* entry, b
     job.cacheEntry.cookPending = cookPending;
     if ( !job.cacheEntry.Save( CAssetCacheEntry::GetEntryPath( intermediateDir, job.assetPath ) ) )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry of " << job.assetPath << " cannot be written" );
+}
+
+/**
+ *  The authored inputs of an asset that are part of its cache key: those the run names, and the authored clips, which the
+ *  cookers read whatever the run names
+ */
+void
+ListAuthoredInputs( const CORE::CString& intermediateDir, const CORE::CString& assetPath, const CORE::CString::StringVector& named, CORE::CString::StringVector& paths )
+{
+    CORE::CString::StringVector placements;
+    const CORE::CString clips = CAuthoredInputFiles::StemToken + CAuthoredClips::FolderSuffix + "/" + CAuthoredInputFiles::NameToken;
+    placements.push_back( clips + CAuthoredClips::ClipSuffix );
+    placements.push_back( clips + CAuthoredClips::MetaSuffix );
+    for ( size_t i=0; i<named.size(); ++i )
+        if ( placements.end() == std::find( placements.begin(), placements.end(), named[ i ] ) )
+            placements.push_back( named[ i ] );
+    CAuthoredInputFiles::ListOfAsset( intermediateDir, assetPath, placements, paths );
+}
+
+/** The placements of a run: those it names, else every authored input the converter reads */
+CORE::CString::StringVector
+GetPlacementsOfRun( const CORE::CString::StringVector& named )
+{
+    if ( !named.empty() )
+        return named;
+    CORE::CString::StringVector placements;
+    CAuthoredInputFiles::GetDefaultPlacements( placements );
+    return placements;
 }
 
 /** A recorded path moved from below one folder to below another, when it was below the first */
@@ -727,6 +805,43 @@ CheckRigMappingDocuments( const CAssetCacheEntry& stored, CAssetCacheEntry& now 
         return;
     for ( CAssetCacheEntry::THashMap::const_iterator d = stored.dependencies.begin(); d != stored.dependencies.end(); ++d )
         if ( (*d).first.EndsWith( CRigMappingLookup::FileSuffix ) && !vfs.FileExists( (*d).first ) && documents.end() == std::find( documents.begin(), documents.end(), (*d).first ) )
+            now.dependencies[ (*d).first ] = CORE::CString::Empty;
+}
+
+/**
+ *  Puts the other authored inputs of the asset of a stored entry (CAuthoredInputFiles::GetDefaultPlacements()) into the
+ *  current state of that entry: one that came since the conversion, that differs or that is gone is a changed dependency.
+ */
+void
+CheckAuthoredFiles( const CAssetCacheEntry& stored, CAssetCacheEntry& now )
+{
+    const CORE::CString recordedDir = GetRecordedIntermediateDir( stored );
+    const CORE::CString intermediateDir = stored.intermediateDir.IsNULLOrEmpty() ? recordedDir : stored.intermediateDir;
+    if ( intermediateDir.IsNULLOrEmpty() )
+        return;
+    CORE::CString::StringVector placements;
+    CAuthoredInputFiles::GetDefaultPlacements( placements );
+    CORE::CString::StringVector paths;
+    CAuthoredInputFiles::ListOfAsset( intermediateDir, stored.assetPath, placements, paths );
+    CORE::CString::StringSet keys;
+    for ( size_t i=0; i<paths.size(); ++i )
+    {
+        CORE::CString key = paths[ i ];
+        CORE::CString relative;
+        if ( !recordedDir.IsNULLOrEmpty() && CVfsPaths::MakeRelative( intermediateDir, paths[ i ], relative ) )
+        {
+            const CORE::CString recorded = CVfsPaths::Join( recordedDir, relative );
+            if ( stored.dependencies.end() != stored.dependencies.find( recorded ) )
+                key = recorded;
+        }
+        keys.insert( key );
+        now.dependencies[ key ] = CContentHash::HashFile( paths[ i ] );
+    }
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    if ( !vfs.FileExists( CConversionSidecar::GetPath( intermediateDir, stored.assetPath ) ) )
+        return;
+    for ( CAssetCacheEntry::THashMap::const_iterator d = stored.dependencies.begin(); d != stored.dependencies.end(); ++d )
+        if ( keys.end() == keys.find( (*d).first ) && CAuthoredInputFiles::IsAuthoredInput( (*d).first, placements ) && !vfs.FileExists( (*d).first ) )
             now.dependencies[ (*d).first ] = CORE::CString::Empty;
 }
 
@@ -1281,6 +1396,7 @@ CAssetPipeline::CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CS
     // the authored input of the asset in the intermediate
     CheckRigEditDocument( stored, now );
     CheckRigMappingDocuments( stored, now );
+    CheckAuthoredFiles( stored, now );
     return stored.CompareWith( now, detail );
 }
 
@@ -1373,6 +1489,12 @@ CAssetPipeline::EvaluateCache( const CAssetConversionJob& job        ,
     for ( size_t i=0; i<mappingPaths.size(); ++i )
         if ( stored.dependencies.end() == stored.dependencies.find( mappingPaths[ i ] ) )
             dependencyPaths.push_back( mappingPaths[ i ] );
+    // and the other authored inputs of the asset the run names
+    CORE::CString::StringVector authoredPaths;
+    ListAuthoredInputs( intermediateDir, job.assetPath, job.authoredInputPlacements, authoredPaths );
+    for ( size_t i=0; i<authoredPaths.size(); ++i )
+        if ( stored.dependencies.end() == stored.dependencies.find( authoredPaths[ i ] ) )
+            dependencyPaths.push_back( authoredPaths[ i ] );
     HashFiles( dependencyPaths, now.dependencies );
     reason = stored.CompareWith( now, detail );
     if ( ACTIVITYREASON_UNCHANGED == reason )
@@ -1469,7 +1591,17 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     scene.provenance.importerName = job.importer->GetName();
     scene.provenance.importerVersion = job.importer->GetVersion();
     scene.provenance.converterVersion = CAssetConverterGlobal::GetConverterVersion();
-    const bool imported = job.importer->Import( vfsPath, context, scene, report );
+    // an authored mesh takes the place of what the importer makes of the source
+    CORE::CString replacementMesh;
+    CORE::CString replacementProblem;
+    bool imported = false;
+    if ( CAuthoredReplacements::FindMesh( intermediateDir, job.assetPath, replacementMesh, replacementProblem ) )
+        imported = ImportReplacementMesh( replacementMesh, manifest, scene, report );
+    else
+    if ( replacementProblem.IsNULLOrEmpty() )
+        imported = job.importer->Import( vfsPath, context, scene, report );
+    else
+        report.AddError( PipelineSource, job.assetPath, replacementProblem );
     if ( report.IsCancellationRequested() )
         return FinishCancelled( job, entry, startTicks );
     if ( !imported )
@@ -1496,6 +1628,9 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
         return false;
     }
+
+    // the authored material parameters and textures, which the post-processors and validators then see
+    CAuthoredReplacements::Apply( scene, intermediateDir, job.assetPath, report );
 
     // the post-processors: the stack of the manifest for the source format, else the default of the importer
     CPluginStackEntry::TEntryVector stack;
@@ -1622,6 +1757,10 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     report.AddOutputFile( sidecarPath, CORE::CString::StringVector() );
 
     // the cache entry as this run makes it; the pipeline adds the cooked files and stores it
+    CORE::CString::StringVector authoredPaths;
+    ListAuthoredInputs( intermediateDir, job.assetPath, job.authoredInputPlacements, authoredPaths );
+    for ( size_t i=0; i<authoredPaths.size(); ++i )
+        scene.AddDependency( authoredPaths[ i ] );
     HashFiles( scene.dependencies, current.dependencies );
     current.files = entry.files;
     current.ComputeKey();
@@ -1718,7 +1857,8 @@ namespace {
 
 /** The inputs of the pack index of a pack the pipeline holds open: one listing (the files the context already knows), the profile the recognisers give and the options */
 void
-MakeIndexInputs( const CAssetPackManifest& manifest, const CAssetPackContext& context, const CLicenceRecord* record, CAssetPackListing& listing, CAssetPackProfile& profile, CPackIndexBuildOptions& buildOptions )
+MakeIndexInputs( const CAssetPackManifest& manifest, const CAssetPackContext& context, const CLicenceRecord* record, const CORE::CString::StringVector& authoredInputPlacements,
+                 CAssetPackListing& listing, CAssetPackProfile& profile, CPackIndexBuildOptions& buildOptions )
 {GUCEF_TRACE;
 
     listing.SetVfsRoot( context.GetSourceRoot() );
@@ -1734,7 +1874,7 @@ MakeIndexInputs( const CAssetPackManifest& manifest, const CAssetPackContext& co
     buildOptions.tool = "AssetConverterLib";
     buildOptions.toolVersion = CORE::UInt32ToString( CAssetConverterGlobal::GetConverterVersion() );
     buildOptions.outputRoot = "intermediate";
-    buildOptions.authoredInputsHash = CRigEditPostProcessor::HashDocuments( manifest.GetIntermediatePath() );
+    buildOptions.authoredInputsHash = CRigEditPostProcessor::HashDocuments( manifest.GetIntermediatePath(), GetPlacementsOfRun( authoredInputPlacements ) );
     GUCEF::vector< TAssetImporterPtr > importers;
     registry.GetImporters( importers );
     for ( size_t i=0; i<importers.size(); ++i )
@@ -1771,7 +1911,7 @@ CAssetPipeline::UpdateIndex( const CAssetPackManifest& manifest, const CAssetPip
     CAssetPackListing listing;
     CAssetPackProfile profile;
     CPackIndexBuildOptions buildOptions;
-    MakeIndexInputs( manifest, context, recordRead ? &record : GUCEF_NULL, listing, profile, buildOptions );
+    MakeIndexInputs( manifest, context, recordRead ? &record : GUCEF_NULL, options.authoredInputPlacements, listing, profile, buildOptions );
 
     CPackIndexUpdateOptions updateOptions;
     updateOptions.level = ( options.analyse || options.reanalyse || options.retryFailed ) ? CPackIndexUpdateOptions::LEVEL_ANALYSIS : CPackIndexUpdateOptions::LEVEL_STRUCTURE;
@@ -1831,7 +1971,7 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
         CAssetPackListing indexListing;
         CAssetPackProfile indexProfile;
         CPackIndexBuildOptions indexBuildOptions;
-        MakeIndexInputs( manifest, context, recordRead ? &record : GUCEF_NULL, indexListing, indexProfile, indexBuildOptions );
+        MakeIndexInputs( manifest, context, recordRead ? &record : GUCEF_NULL, options.authoredInputPlacements, indexListing, indexProfile, indexBuildOptions );
         CPackIndexUpdateOptions indexUpdateOptions;
         indexUpdateOptions.redo.reindex = options.reindex;
         indexUpdateOptions.redo.reanalyse = options.reanalyse;
@@ -1915,6 +2055,7 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
         job.validateOnly = PIPELINEMODE_VALIDATE_ONLY == options.mode;
         job.assetPath = selected[ s ].assetPath;
         job.outputDir = options.outputDir;
+        job.authoredInputPlacements = GetPlacementsOfRun( options.authoredInputPlacements );
 
         CAssetCacheEntry current;
         CAssetCacheEntry stored;
@@ -2125,6 +2266,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
         job.validateOnly = validateOnly;
         job.assetPath = selected[ s ].assetPath;
         job.outputDir = options.outputDir;
+        job.authoredInputPlacements = GetPlacementsOfRun( options.authoredInputPlacements );
         jobs.push_back( job );
     }
     const CORE::CString::StringVector& files = context.GetFiles();

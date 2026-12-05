@@ -67,6 +67,11 @@
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
 #endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
 
+#ifndef ASSETCONVERTERLIB_CAUTHOREDCLIPS_H
+#include "AssetConverterLib_CAuthoredClips.h"
+#define ASSETCONVERTERLIB_CAUTHOREDCLIPS_H
+#endif /* ASSETCONVERTERLIB_CAUTHOREDCLIPS_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -101,7 +106,7 @@ namespace OGRE {
 
 const CORE::CString COgreCooker::TargetName = "ogre";
 const CORE::CString COgreCooker::CookedAreaName = "gucef-ogre3d";
-const UInt32 COgreCooker::Version = 6;     /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants); 5: the handedness (w) of generated tangents for +Y normal maps, keys on the arc of wide joint turns and along cubic splines; 6: files named by their path below the root of the resource group (no pack id), script names made from the path of their definition */
+const UInt32 COgreCooker::Version = 7;     /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants); 5: the handedness (w) of generated tangents for +Y normal maps, keys on the arc of wide joint turns and along cubic splines; 6: files named by their path below the root of the resource group (no pack id), script names made from the path of their definition; 7: the linear factors of lit materials as the pass colours of the metal_roughness stage read them */
 
 static const char* const IntermediateImporter = "gltf";
 
@@ -364,6 +369,33 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
             report.AddError( TargetName, gltfPath, "the intermediate cannot be read back" );
             continue;
         }
+
+        // a mesh without normals would be drawn without light: those of its faces, as glTF has it. Only the cooked files get
+        // them, the intermediate and the meshes built in memory keep the vertices of the source
+        for ( size_t m=0; m<scene.meshes.size(); ++m )
+        {
+            bool generated = false;
+            for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+            {
+                if ( scene.meshes[ m ].subMeshes[ s ].HasNormals() )
+                    continue;
+                scene.meshes[ m ].subMeshes[ s ].GenerateFlatNormals();
+                generated = true;
+            }
+            if ( generated )
+                report.AddInfo( TargetName, scene.meshes[ m ].name, "no normals in the source: the cooked mesh has those of its faces" );
+        }
+
+        // the authored clips of the asset become animations of its skeletons, by the names the runtime files give the bones
+        ASSETCONVERTER::CAuthoredClips::TBoneNameMap boneNames;
+        for ( size_t s=0; s<scene.skins.size(); ++s )
+        {
+            CORE::CString::StringVector names;
+            CSkeletonCooker::GetBoneNames( scene, (UInt32) s, names );
+            for ( size_t j=0; j<names.size(); ++j )
+                boneNames[ names[ j ] ] = scene.skins[ s ].joints[ j ];
+        }
+        ASSETCONVERTER::CAuthoredClips::AddToScene( scene, intermediateDir, asset.assetPath, &boneNames, report );
 
         CORE::CDataNode sidecar;
         if ( !asset.sidecarFile.IsNULLOrEmpty() && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( asset.sidecarFile ) )

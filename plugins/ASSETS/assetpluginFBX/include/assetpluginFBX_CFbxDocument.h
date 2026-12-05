@@ -59,8 +59,9 @@ namespace FBX {
 //-------------------------------------------------------------------------*/
 
 /**
- *  An FBX file, binary or ASCII: the bytes are read through the VFS and parsed by ufbx from memory, so a file in an
- *  archive of the VFS loads like any other. The scene is loaded as the file has it: the axes and the unit of the file
+ *  An FBX file, binary or ASCII, or a Wavefront OBJ file with the material libraries it names: the bytes are read through
+ *  the VFS and parsed by ufbx from memory, so a file in an archive of the VFS loads like any other. An OBJ file states no
+ *  axes or unit: it is taken as +Y up in metres. The scene is loaded as the file has it: the axes and the unit of the file
  *  stay (the importer states them for the normalisation), while what a scene graph of glTF cannot express is
  *  resolved by ufbx on load: geometry transforms are applied to the geometry (helper nodes where a mesh is shared),
  *  pivots become node transforms, scale inheritance is compensated, normals are generated where the file has none.

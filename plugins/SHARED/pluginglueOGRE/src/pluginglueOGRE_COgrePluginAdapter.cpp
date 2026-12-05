@@ -163,6 +163,33 @@ COgrePluginAdapter::Link( void* modulePtr                         ,
     if ( IsLoaded() || GUCEF_NULL == modulePtr || pluginMetaData.IsNULL() )
         return false;
 
+    // The name by which an application can hand over a plugin object: the module file name without directory,
+    // extension and the prefix and debug suffix of the platform, "libOgrePlugin_x_d.so" is "OgrePlugin_x"
+    const CORE::CString pluginName = COgrePluginManager::GetOgrePluginNameOfModule( pluginMetaData->GetModuleFilename() );
+
+    Ogre::Plugin* staticPlugin = COgrePluginManager::GetStaticOgrePlugin( pluginName );
+    CORE::TDefaultFuncPtr startFunc = GUCEF_NULL;
+    CORE::TDefaultFuncPtr stopFunc = GUCEF_NULL;
+    if ( GUCEF_NULL == staticPlugin )
+    {
+        startFunc = CORE::GetFunctionAddress( modulePtr, "dllStartPlugin", 0 ).funcPtr;
+        stopFunc = CORE::GetFunctionAddress( modulePtr, "dllStopPlugin", 0 ).funcPtr;
+        if ( GUCEF_NULL == startFunc && GUCEF_NULL == stopFunc )
+        {
+            // Not an error here: a module without a given type is offered to every plugin manager, and the plugin
+            // control reports a module that none, or not the one of its given type, takes
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "COgrePluginAdapter: Module " << CORE::PointerToString( modulePtr ) <<
+                " is not an Ogre plugin, it has neither dllStartPlugin nor dllStopPlugin and no plugin object is registered under the name " << pluginName );
+            return false;
+        }
+        if ( GUCEF_NULL == startFunc || GUCEF_NULL == stopFunc )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgrePluginAdapter: Failed to locate dllStartPlugin and dllStopPlugin in module: "
+                << CORE::PointerToString( modulePtr ) << " and no plugin object is registered under the name " << pluginName );
+            return false;
+        }
+    }
+
     if ( GUCEF_NULL == Ogre::Root::getSingletonPtr() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgrePluginAdapter: There is no Ogre Root to install the Ogre plugin "
@@ -172,11 +199,6 @@ COgrePluginAdapter::Link( void* modulePtr                         ,
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "COgrePluginAdapter: Linking Ogre plugin using module pointer: " << CORE::PointerToString( modulePtr ) );
 
-    // The name by which an application can hand over a plugin object: the module file name without directory,
-    // extension and the prefix and debug suffix of the platform, "libOgrePlugin_x_d.so" is "OgrePlugin_x"
-    const CORE::CString pluginName = COgrePluginManager::GetOgrePluginNameOfModule( pluginMetaData->GetModuleFilename() );
-
-    Ogre::Plugin* staticPlugin = COgrePluginManager::GetStaticOgrePlugin( pluginName );
     if ( GUCEF_NULL != staticPlugin )
     {
         // the application owns the plugin object and handed it over: no exports are needed
@@ -185,15 +207,8 @@ COgrePluginAdapter::Link( void* modulePtr                         ,
     }
     else
     {
-        m_funcPointers[ FUNCPTR_STARTPLUGIN ] = CORE::GetFunctionAddress( modulePtr, "dllStartPlugin", 0 ).funcPtr;
-        m_funcPointers[ FUNCPTR_STOPPLUGIN ] = CORE::GetFunctionAddress( modulePtr, "dllStopPlugin", 0 ).funcPtr;
-        if ( GUCEF_NULL == m_funcPointers[ FUNCPTR_STARTPLUGIN ] || GUCEF_NULL == m_funcPointers[ FUNCPTR_STOPPLUGIN ] )
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgrePluginAdapter: Failed to locate dllStartPlugin and dllStopPlugin in module: "
-                << CORE::PointerToString( modulePtr ) << " and no plugin object is registered under the name " << pluginName );
-            memset( m_funcPointers, 0, sizeof( m_funcPointers ) );
-            return false;
-        }
+        m_funcPointers[ FUNCPTR_STARTPLUGIN ] = startFunc;
+        m_funcPointers[ FUNCPTR_STOPPLUGIN ] = stopFunc;
 
         try
         {
