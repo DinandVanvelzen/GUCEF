@@ -6,6 +6,7 @@ dependencies/json-parser/*
 dependencies/minizip/*
 dependencies/zlib/*
 dependencies/zziplib/*
+platform/gucefANIMATION/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*

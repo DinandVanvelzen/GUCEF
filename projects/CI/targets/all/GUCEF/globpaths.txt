@@ -15,6 +15,7 @@ tests/Launcher_TestApp/*
 tests/MemoryLeakFinder_TestApp/*
 tests/OgreTools_TestApp/*
 tests/ProjectGen_TestApp/*
+tests/animpluginOGRE_TestApp/*
 tests/assetcookerOGRE_TestApp/*
 tests/assetpluginFBX_TestApp/*
 tests/assetpluginGLTF_TestApp/*
@@ -23,6 +24,7 @@ tests/assetpluginUNITY_TestApp/*
 tests/assetpluginUNREAL_TestApp/*
 tests/dbpluginPOSTGRESQL_TestApp/*
 tests/dbpluginVFSTABLES_TestApp/*
+tests/gucefANIMATION_TestApp/*
 tests/gucefASSETSTORE_TestApp/*
 tests/gucefAUDIO_TestApp/*
 tests/gucefAUDIO_TestCodecPlugin/*

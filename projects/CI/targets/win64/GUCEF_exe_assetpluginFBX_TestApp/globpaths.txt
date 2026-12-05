@@ -6,6 +6,7 @@ dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/ufbx/*
 dependencies/zlib/*
+platform/gucefANIMATION/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*

@@ -12,6 +12,7 @@ dependencies/libpq/*
 dependencies/minizip/*
 dependencies/zlib/*
 dependencies/zziplib/*
+platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUTH/*
 platform/gucefCOM/*

@@ -23,6 +23,7 @@ dependencies/protobuf/src/*
 dependencies/stbrumme-hash-library/*
 dependencies/ufbx/*
 dependencies/zziplib/*
+platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
@@ -77,6 +78,7 @@ plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginAWSS3/*
 plugins/VFS/vfspluginDRN/*
 plugins/VFS/vfspluginGUPPACK/*
+plugins/VFS/vfspluginISO9660/*
 plugins/VFS/vfspluginITV/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginPATCHER/*

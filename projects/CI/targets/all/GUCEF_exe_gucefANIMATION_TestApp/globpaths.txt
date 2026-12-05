@@ -1,0 +1,12 @@
+common/include/*
+common/test/include/*
+dependencies/json-builder/*
+dependencies/json-parser/*
+platform/gucefANIMATION/*
+platform/gucefCORE/*
+platform/gucefGEOMETRY/*
+platform/gucefMATH/*
+platform/gucefMT/*
+platform/gucefVFS/*
+plugins/CORE/dstorepluginJSONPARSER/*
+tests/gucefANIMATION_TestApp/*

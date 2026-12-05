@@ -11,6 +11,7 @@ dependencies/libarchive/*
 dependencies/ooz/*
 dependencies/ufbx/*
 dependencies/zlib/*
+platform/gucefANIMATION/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*

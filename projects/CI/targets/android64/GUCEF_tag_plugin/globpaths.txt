@@ -34,6 +34,7 @@ platform/gucefAUDIO/include/*
 platform/gucefCOM/include/*
 platform/gucefCOMCORE/include/*
 platform/gucefCORE/include/*
+platform/gucefGEOMETRY/include/*
 platform/gucefGUI/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/include/*

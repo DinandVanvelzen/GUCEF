@@ -31,6 +31,7 @@ platform/gucefCOMCORE/include/*
 platform/gucefCORE/include/*
 platform/gucefDRN/include/*
 platform/gucefGAMEGUI/*
+platform/gucefGEOMETRY/include/*
 platform/gucefGUI/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/*

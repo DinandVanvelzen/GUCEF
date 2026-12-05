@@ -5,6 +5,7 @@ dependencies/minizip/*
 dependencies/ooz/*
 dependencies/zlib/*
 dependencies/zziplib/*
+platform/gucefANIMATION/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*

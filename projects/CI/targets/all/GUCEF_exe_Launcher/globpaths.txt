@@ -13,6 +13,7 @@ platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefDRN/*
 platform/gucefDRNUTILS/*
+platform/gucefGEOMETRY/*
 platform/gucefGUI/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*

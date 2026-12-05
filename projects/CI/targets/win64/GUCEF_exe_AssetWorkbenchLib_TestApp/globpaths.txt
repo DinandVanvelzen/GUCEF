@@ -26,6 +26,7 @@ dependencies/monocypher/*
 dependencies/pugixml/*
 dependencies/zlib/*
 dependencies/zziplib/*
+platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
@@ -44,6 +45,7 @@ platform/gucefMT/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*
+plugins/ANIMATION/animpluginOGRE/*
 plugins/COMCORE/dbpluginVFSTABLES/*
 plugins/CORE/codecspluginMONOCYPHER/*
 plugins/CORE/codecspluginZLIB/*
@@ -61,6 +63,7 @@ plugins/OGRE/OgrePlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginDRN/*
+plugins/VFS/vfspluginISO9660/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*
 plugins/VFS/vfspluginZIP/*

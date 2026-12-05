@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules assetcookerOGRE depends on
-set( MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreMeshLodGenerator gucefCORE gucefGEOMETRY gucefHeaders gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+set( MODULE_DEPENDENCIES AssetConverterLib Ogre Ogre.CommonInclude OgreMeshLodGenerator gucefANIMATION gucefCORE gucefGEOMETRY gucefHeaders gucefIMAGE gucefMATH gucefMT gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 
 # The minimum C++ standard of assetcookerOGRE and the modules it depends on
 set( MODULE_MIN_CPP_STANDARD 14 )

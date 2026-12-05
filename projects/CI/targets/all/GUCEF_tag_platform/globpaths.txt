@@ -1,4 +1,5 @@
 common/include/*
+platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*

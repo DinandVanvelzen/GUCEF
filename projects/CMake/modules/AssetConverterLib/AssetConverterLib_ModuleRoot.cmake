@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules AssetConverterLib depends on
-set( MODULE_DEPENDENCIES gucefCORE gucefGEOMETRY gucefHeaders gucefIMAGE gucefMATH gucefMT gucefVFS )
+set( MODULE_DEPENDENCIES gucefANIMATION gucefCORE gucefGEOMETRY gucefHeaders gucefIMAGE gucefMATH gucefMT gucefVFS )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

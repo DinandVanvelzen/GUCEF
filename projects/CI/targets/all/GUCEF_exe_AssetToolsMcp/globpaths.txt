@@ -3,6 +3,7 @@ dependencies/cgltf/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
+platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUTH/*
 platform/gucefCOM/*

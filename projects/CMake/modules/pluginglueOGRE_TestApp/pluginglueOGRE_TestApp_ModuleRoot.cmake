@@ -12,16 +12,16 @@
 # Packages of the modules pluginglueOGRE_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefIMAGE gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefIMAGE gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefIMAGE gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefIMAGE gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES Ogre Ogre.CommonInclude gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefTestHeaders gucefVFS pluginglueOGRE pluginglueOGRECOMMON )
 endif( WIN64 )
 
 # The minimum C++ standard of pluginglueOGRE_TestApp and the modules it depends on

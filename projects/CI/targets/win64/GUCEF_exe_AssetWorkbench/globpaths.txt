@@ -27,8 +27,9 @@ dependencies/monocypher/*
 dependencies/ooz/*
 dependencies/pugixml/*
 dependencies/ufbx/*
-dependencies/zziplib/*
 dependencies/zlib/*
+dependencies/zziplib/*
+platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
@@ -47,6 +48,7 @@ platform/gucefMT/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*
+plugins/ANIMATION/animpluginOGRE/*
 plugins/ASSETS/assetcookerOGRE/*
 plugins/ASSETS/assetpluginFBX/*
 plugins/ASSETS/assetpluginGLTF/*

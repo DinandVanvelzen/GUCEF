@@ -15,7 +15,9 @@ dependencies/assimp/*
 dependencies/pugixml/*
 dependencies/zlib/*
 platform/gucefCORE/*
+platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*
+platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefVFS/*
 plugins/OGRE/OgrePlugin_GucefVFS/*

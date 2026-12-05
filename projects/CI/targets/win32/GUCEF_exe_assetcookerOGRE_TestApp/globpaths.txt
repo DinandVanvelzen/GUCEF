@@ -14,6 +14,7 @@ dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/pugixml/*
 dependencies/zlib/*
+platform/gucefANIMATION/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefIMAGE/*

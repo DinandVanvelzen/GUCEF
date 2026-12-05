@@ -38,6 +38,7 @@ dependencies/opus/*
 dependencies/pugixml/*
 dependencies/tiff/libtiff/*
 dependencies/zlib/*
+platform/gucefANIMATION/include/*
 platform/gucefASSETSTORE/include/*
 platform/gucefAUDIO/include/*
 platform/gucefAUTHGUI/include/*
@@ -57,6 +58,7 @@ platform/gucefMT/include/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
 platform/gucefWEB/include/*
+plugins/ANIMATION/animpluginOGRE/*
 plugins/AUDIO/audiovoicecodecOPUS/*
 plugins/COMCORE/dbpluginPOSTGRESQL/*
 plugins/GUI/guidriverImGui/*

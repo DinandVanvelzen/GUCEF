@@ -12,16 +12,16 @@
 # Packages of the modules AssetWorkbenchLib depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook Ogre Ogre.CommonInclude OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook Ogre Ogre.CommonInclude OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook Ogre Ogre.CommonInclude OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook Ogre Ogre.CommonInclude OgreRTShaderSystem gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook Ogre Ogre.CommonInclude OgreRTShaderSystem animpluginOGRE gucefANIMATION gucefASSETSTORE gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefWEB guidriverImGuiOgre guidriverOgre pluginglueOGRE )
 endif( WIN64 )
 
 # The minimum C++ standard of AssetWorkbenchLib and the modules it depends on

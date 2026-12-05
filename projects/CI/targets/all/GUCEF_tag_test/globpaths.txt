@@ -28,6 +28,7 @@ tests/AncestryDotComBackup_TestApp/*
 tests/GUPPatchingService_TestApp/*
 tests/ProjectGen_TestApp/*
 tests/dbpluginVFSTABLES_TestApp/*
+tests/gucefANIMATION_TestApp/*
 tests/gucefAUDIO_TestApp/*
 tests/gucefAUDIO_TestCodecPlugin/*
 tests/gucefAUTH_PluginsTestApp/*

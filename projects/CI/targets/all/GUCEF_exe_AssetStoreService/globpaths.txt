@@ -12,6 +12,7 @@ dependencies/monocypher/*
 dependencies/stbrumme-hash-library/*
 dependencies/ufbx/*
 dependencies/zziplib/*
+platform/gucefANIMATION/*
 platform/gucefASSETSTORE/*
 platform/gucefAUTH/*
 platform/gucefCOM/*

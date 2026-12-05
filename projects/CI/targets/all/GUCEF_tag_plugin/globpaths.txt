@@ -45,6 +45,7 @@ dependencies/stbrumme-hash-library/*
 dependencies/ufbx/*
 dependencies/utfcpp/*
 dependencies/zziplib/*
+platform/gucefANIMATION/*
 platform/gucefAUDIO/*
 platform/gucefAUTH/*
 platform/gucefCOM/*

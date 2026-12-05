@@ -80,6 +80,7 @@ dependencies/tiff/libtiff/*
 dependencies/ufbx/*
 dependencies/utfcpp/*
 dependencies/zlib/*
+platform/gucefANIMATION/include/*
 platform/gucefASSETSTORE/*
 platform/gucefAUDIO/include/*
 platform/gucefAUTH/include/*
@@ -107,6 +108,7 @@ platform/gucefPUBSUB/include/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
 platform/gucefWEB/include/*
+plugins/ANIMATION/animpluginOGRE/*
 plugins/ASSETS/assetcookerOGRE/*
 plugins/ASSETS/assetpluginFBX/*
 plugins/ASSETS/assetpluginGLTF/*
@@ -160,6 +162,7 @@ tests/AssetStoreConverterHook_TestApp/*
 tests/AssetWorkbenchLib_TestApp/*
 tests/Launcher_TestApp/*
 tests/OgreTools_TestApp/*
+tests/animpluginOGRE_TestApp/*
 tests/assetcookerOGRE_TestApp/*
 tests/assetpluginFBX_TestApp/*
 tests/assetpluginGLTF_TestApp/*
