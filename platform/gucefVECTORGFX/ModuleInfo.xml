@@ -1,0 +1,40 @@
+<ModuleInfoEntry>
+    <Module Name="gucefVECTORGFX" Type="SharedLibrary" Platform="All" Tags="platform">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>GUCEF module providing vector graphics: shapes, paints, anti-aliased rasterizing, drawings, and a scene and board engine</DescriptionHeadline>
+            <DescriptionDetails>Describes drawings as paths, paints and effects and renders them anti-aliased into pixel maps at any size; on top of that a scene with tiles, hit testing and operations, and a board layer for whiteboards and node graph editors</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefVFS" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" Scope="public" />
+            <Dependency Name="gucefCORE" Scope="public" />
+            <Dependency Name="gucefMATH" Scope="public" />
+            <Dependency Name="gucefGEOMETRY" Scope="public" />
+            <Dependency Name="gucefIMAGE" Scope="public" />
+            <Dependency Name="gucefVFS" Scope="public" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_VECTORGFX_BUILD_MODULE" />
+        </Preprocessor>
+        <Compiler>
+            <CompilerFlags CompilerName="G++" Flags="-ffp-contract=off" />
+            <CompilerFlags CompilerName="MSVC" Flags="/fp:precise" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>
