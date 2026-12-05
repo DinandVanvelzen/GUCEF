@@ -51,6 +51,8 @@ CGridExportSource::CGridExportSource( const CGridView& grid, bool rawValues )
     , m_columns()
     , m_titles()
     , m_rawValues( rawValues )
+    , m_copiedRows()
+    , m_isCopy( false )
 {GUCEF_TRACE;
 
     // the shown columns in the order shown
@@ -77,6 +79,8 @@ CGridExportSource::CGridExportSource( const TTableViewModelPtr& model, const TIn
     , m_columns()
     , m_titles()
     , m_rawValues( rawValues )
+    , m_copiedRows()
+    , m_isCopy( false )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<(UInt32)columns.size(); ++i )
@@ -108,6 +112,24 @@ CGridExportSource::IsDetached( void ) const
 {GUCEF_TRACE;
 
     return GUCEF_NULL == m_grid;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGridExportSource::Detach( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_grid )
+        return;
+    const UInt32 rows = m_grid->GetRowCount();
+    GUCEF::vector< TStringVector > copied;
+    copied.resize( rows );
+    for ( UInt32 r=0; r<rows; ++r )
+        GetRowTexts( r, copied[ r ] );
+    m_copiedRows.swap( copied );
+    m_isCopy = true;
+    m_grid = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -145,6 +167,8 @@ CGridExportSource::GetRowCount( void ) const
 
     if ( !m_model.IsNULL() )
         return m_model->GetRowCount();
+    if ( m_isCopy )
+        return (UInt32) m_copiedRows.size();
     return GUCEF_NULL != m_grid ? m_grid->GetRowCount() : 0;
 }
 
@@ -201,14 +225,24 @@ CGridExportSource::GetRowTexts( UInt32 row, TStringVector& cells ) const
         }
         return true;
     }
+    if ( m_isCopy )
+    {
+        if ( row >= (UInt32) m_copiedRows.size() )
+            return false;
+        cells = m_copiedRows[ row ];
+        return true;
+    }
     if ( GUCEF_NULL == m_grid || row >= m_grid->GetRowCount() )
         return false;
 
     // a string list: the row is split once, the cells are its text
     const CGridView::TStringVector rowCells = m_grid->GetRowCells( row );
+    const CIGridCellTextProvider* texts = m_grid->GetCellTextProvider();
     for ( UInt32 i=0; i<columnCount; ++i )
     {
         const UInt32 column = (UInt32) m_columns[ i ];
+        if ( GUCEF_NULL != texts && texts->GetCellFullText( *m_grid, (Int32) row, (Int32) column, cells[ i ] ) )
+            continue;
         if ( column < (UInt32) rowCells.size() )
             cells[ i ] = rowCells[ column ];
         else

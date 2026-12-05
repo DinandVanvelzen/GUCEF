@@ -112,6 +112,18 @@ CPopupMenu::ShowAt( Int32 x, Int32 y )
     if ( GUCEF_NULL == GetContext() )
         return false;
     SetIntProperty( EWidgetProperty_HoverIndex, -1 );
+
+    // all of the menu on the screen: what would be cut off is opened to the other side of the point, or moved in
+    Int32 width = 0, height = 0;
+    if ( GetProperty( EWidgetProperty_Size ).IsNULLOrEmpty() && GetNaturalSize( width, height ) )
+    {
+        const Int32 screenWidth = (Int32) GetContext()->GetLogicalWidth();
+        const Int32 screenHeight = (Int32) GetContext()->GetLogicalHeight();
+        if ( screenWidth > 0 && x + width > screenWidth )
+            x = x >= width ? x - width : ( screenWidth > width ? screenWidth - width : 0 );
+        if ( screenHeight > 0 && y + height > screenHeight )
+            y = y >= height ? y - height : ( screenHeight > height ? screenHeight - height : 0 );
+    }
     return GetContext()->ShowPopup( this, x, y );
 }
 

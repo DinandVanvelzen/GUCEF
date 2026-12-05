@@ -70,6 +70,10 @@ class CGridView;
  *  Made from a model and a list of columns it holds no grid (IsDetached()): it reads the model only and keeps it alive
  *  through the shared pointer, which is what an export on a pool thread needs; the model must then be safe to read from
  *  that thread while the export runs.
+ *
+ *  A grid with a string list and a provider of the whole texts (CGridView::SetCellTextProvider()) gives those texts.
+ *  Detach() reads such a source into memory at once, so it no longer reads the grid: the table is then the one there was
+ *  at that moment, whatever the application does with its rows, and it can be written on a pool thread.
  */
 class GUCEF_GUI_PUBLIC_CPP CGridExportSource : public CORE::CTSharedPtrCreator< CGridExportSource, MT::CMutex >
 {
@@ -87,8 +91,11 @@ class GUCEF_GUI_PUBLIC_CPP CGridExportSource : public CORE::CTSharedPtrCreator< 
 
     virtual ~CGridExportSource();
 
-    /** Reads a model only, no grid */
+    /** Reads a model or a copy of its own only, no grid */
     bool IsDetached( void ) const;
+
+    /** Copies the rows of a grid with a string list and lets the grid go; nothing to do for a source that is detached */
+    void Detach( void );
 
     UInt32 GetColumnCount( void ) const;
 
@@ -121,6 +128,8 @@ class GUCEF_GUI_PUBLIC_CPP CGridExportSource : public CORE::CTSharedPtrCreator< 
     TInt32Vector m_columns;
     TStringVector m_titles;
     bool m_rawValues;
+    GUCEF::vector< TStringVector > m_copiedRows;    /**< the rows of a source that was detached from a grid */
+    bool m_isCopy;
 };
 
 /*-------------------------------------------------------------------------*/

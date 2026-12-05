@@ -39,6 +39,16 @@
 #define GUCEF_GUI_CFORMEX_H
 #endif /* GUCEF_GUI_CFORMEX_H ? */
 
+#ifndef GUCEF_GUI_CIGRIDCELLTEXTPROVIDER_H
+#include "gucefGUI_CIGridCellTextProvider.h"
+#define GUCEF_GUI_CIGRIDCELLTEXTPROVIDER_H
+#endif /* GUCEF_GUI_CIGRIDCELLTEXTPROVIDER_H ? */
+
+#ifndef GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H
+#include "gucefGUI_CIGridContextMenuProvider.h"
+#define GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H
+#endif /* GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -71,13 +81,27 @@ namespace GUI {
  *  nothing of what an asset is. A double click or Enter on an entry notifies EntryActivatedEvent (TCloneableInt32 with the
  *  index of the entry, in the order they were added).
  *
+ *  Several rows can be selected (Ctrl and Shift). A right click, the menu key or Shift+F10 on the entries opens a menu:
+ *  Copy message (the whole message and details of the entry), Copy row, Copy selected rows (also Ctrl+C), Copy all shown
+ *  and Export to CSV (every entry shown, through the CSV export of the grid, to a file named after SetExportName() with
+ *  the date and time; a large report is written on a pool thread). The texts copied and exported are the whole texts of
+ *  the entries, line ends included, also where the grid shows a cell on one line or cuts it; copied rows are tab
+ *  separated text (CTabularText) of all the columns shown.
+ *
  *  The form builds its layout in code, as a window (Build()) or in the place of a widget of another form (Build( placeholder )).
  */
-class GUCEF_GUI_PUBLIC_CPP CReportViewForm : public CFormEx
+class GUCEF_GUI_PUBLIC_CPP CReportViewForm : public CFormEx    ,
+                                             private CIGridContextMenuProvider  ,
+                                             private CIGridCellTextProvider
 {
     public:
 
     static const CORE::CEvent EntryActivatedEvent;
+
+    /** The ids of the items the menu of the entries has besides the standard ones of CGridView */
+    static const CString ContextMenuCopyMessageId;
+    static const CString ContextMenuCopyShownId;
+    static const CString ContextMenuExportId;
 
     static void RegisterEvents( void );
 
@@ -196,6 +220,30 @@ class GUCEF_GUI_PUBLIC_CPP CReportViewForm : public CFormEx
     /** The index of the selected entry, -1 when none */
     Int32 GetSelectedEntry( void ) const;
 
+    /** The indices of all selected entries, ascending */
+    GUCEF::vector< UInt32 > GetSelectedEntries( void ) const;
+
+    /*
+     *  Copies and export
+     */
+
+    /** The whole message of an entry, with its details on the lines after it (the details alone when they start with the message); empty for an entry that is not there */
+    CString GetEntryMessageText( Int32 index ) const;
+
+    /** Puts GetEntryMessageText() on the clipboard; false for an entry that is not there or when the clipboard is not available */
+    bool CopyEntryMessage( Int32 index );
+
+    /** Puts every entry shown on the clipboard as tab separated text, under the titles of the columns */
+    bool CopyShownEntries( void );
+
+    /** Opens the file save dialog of a CSV export of the entries shown; false when it cannot start */
+    bool ExportShownEntries( void );
+
+    /** The start of the file name the export suggests, before the date and time; "report" by default */
+    void SetExportName( const CString& name );
+
+    const CString& GetExportName( void ) const;
+
     /** Shows the entries that came and the filters changed since the last time in the grid now */
     void Refresh( void );
 
@@ -221,6 +269,10 @@ class GUCEF_GUI_PUBLIC_CPP CReportViewForm : public CFormEx
     private:
 
     typedef CORE::CTEventHandlerFunctor< CReportViewForm > TEventCallback;
+
+    virtual bool GetContextMenuItems( const CGridView& grid, Int32 row, Int32 column, TContextMenuItemVector& items ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnContextMenuItem( CGridView& grid, Int32 row, Int32 column, const CString& itemId ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool GetCellFullText( const CGridView& grid, Int32 row, Int32 column, CString& text ) const GUCEF_VIRTUAL_OVERRIDE;
 
     void OnSeverityChecked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSeverityUnchecked( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -253,6 +305,9 @@ class GUCEF_GUI_PUBLIC_CPP CReportViewForm : public CFormEx
     bool m_dirty;
     UInt32 m_waitedInMs;
     Int32 m_selectedEntry;
+    GUCEF::vector< UInt32 > m_selectedEntries;  /**< the entries of all selected rows, ascending */
+    Int32 m_menuEntry;                          /**< the entry the context menu was opened for, -1 when none */
+    CString m_exportName;
     bool m_updatingWidgets;
     bool m_frameSubscribed;
 };

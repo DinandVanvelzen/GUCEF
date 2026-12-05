@@ -327,6 +327,7 @@ CLobbyForm::BuildLayout( CORE::CDataNode& layout )
         CORE::CDataNode* vote = GUI::CFormLayout::AddWidgetNode( *list, "Label", "Vote", "0,0 0,0", "1,0 0,28" );
         GUI::CFormLayout::SetWidgetNodeProperty( *vote, GUI::EWidgetProperty_TextColour, "255,220,120,255" );
         CORE::CDataNode* slots = GUI::CFormLayout::AddWidgetNode( *list, "GridView", "Slots", "0,0 0,0", "1,0 0,200" );
+        GUI::CFormLayout::SetWidgetNodeProperty( *slots, GUI::EWidgetProperty_DefaultContextMenu, "false" );     // the slots have a menu of their own
         GUI::CFormLayout::SetWidgetNodeProperty( *slots, GUI::EWidgetProperty_Columns, "#\nTeam\nPlayer\nFaction\nColour\nReady\nPing" );
         CORE::CDataNode* player = GUI::CFormLayout::AddWidgetNode( *list, "Panel", "PlayerRow", "0,0 0,0", m_compact ? CORE::CString( "1,0 0,36" ) : CORE::CString( "1,0 0,72" ) );
         AddPlayerControls( *player, "0,0", "0,0", "0.5,-73" );
@@ -357,6 +358,7 @@ CLobbyForm::BuildLayout( CORE::CDataNode& layout )
 
     // the left column: the slots, the local player, the chat
     CORE::CDataNode* slots = GUI::CFormLayout::AddWidgetNode( *window, "GridView", "Slots", "0,20 0," + columnsTop, leftWidth + " 0.3,0" );
+    GUI::CFormLayout::SetWidgetNodeProperty( *slots, GUI::EWidgetProperty_DefaultContextMenu, "false" );     // the slots have a menu of their own
     GUI::CFormLayout::SetWidgetNodeProperty( *slots, GUI::EWidgetProperty_Columns, "#\nTeam\nPlayer\nFaction\nColour\nReady\nPing" );
     AddPlayerControls( *window, "0,20", "0.3," + CORE::Int32ToString( ContentTop + 44 ), half );
     const Int32 belowControls = ContentTop + ( m_compact ? 88 : 124 );

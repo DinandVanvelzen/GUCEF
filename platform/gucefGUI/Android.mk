@@ -97,9 +97,11 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CHelpMarkupParser.cpp \
   src/gucefGUI_CHelpViewerForm.cpp \
   src/gucefGUI_CICarouselModel.cpp \
+  src/gucefGUI_CIContentItemDecorator.cpp \
   src/gucefGUI_CIContentTypeResolver.cpp \
   src/gucefGUI_CIDisplayTextTransform.cpp \
   src/gucefGUI_CIGUIContext.cpp \
+  src/gucefGUI_CIGridCellTextProvider.cpp \
   src/gucefGUI_CIGridContextMenuProvider.cpp \
   src/gucefGUI_CIGridExportTarget.cpp \
   src/gucefGUI_CIGridHelpProvider.cpp \

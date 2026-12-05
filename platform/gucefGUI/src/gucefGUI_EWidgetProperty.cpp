@@ -84,6 +84,7 @@ const char* const g_propertyNames[ EWidgetProperty_Count ] =
     "CrosshairColour",
     "CrosshairVisible",
     "Decimals",
+    "DefaultContextMenu",
     "DefaultSplitRatio",
     "Direction",
     "DisabledImage",

@@ -121,6 +121,7 @@ CGridColumnChooserForm::BuildLayout( CORE::CDataNode& layout )
     CFormLayout::SetWidgetNodeProperty( *list, EWidgetProperty_CellEditing, "true" );
     CFormLayout::SetWidgetNodeProperty( *list, EWidgetProperty_FitColumns, "true" );
     CFormLayout::SetWidgetNodeProperty( *list, EWidgetProperty_ScrollBars, "true" );
+    CFormLayout::SetWidgetNodeProperty( *list, EWidgetProperty_DefaultContextMenu, "false" );
 
     static const char* const buttonNames[] = { "MoveUp", "MoveDown", "Reset" };
     static const char* const buttonTexts[] = { "Move up", "Move down", "Reset to default" };

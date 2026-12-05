@@ -80,7 +80,40 @@ CGridColumnFitter::GetMinimumWidth( const TColumn& column )
             break;
         }
     }
+    if ( column.fit.contentMinimum && column.content > minimum )
+        minimum = column.content;
     return minimum;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGridColumnFitter::SelectCollapsed( const TColumnVector& columns, Int32 available, TBoolVector& collapsed )
+{GUCEF_TRACE;
+
+    const UInt32 count = (UInt32) columns.size();
+    collapsed.assign( count, false );
+    Int64 total = 0;
+    UInt32 kept = count;
+    for ( UInt32 i=0; i<count; ++i )
+        total += GetMinimumWidth( columns[ i ] );
+    while ( total > (Int64) available && kept > 1 )
+    {
+        // the collapsible column of the lowest priority that is still there, the last one of equals
+        Int32 pick = -1;
+        for ( UInt32 i=0; i<count; ++i )
+        {
+            if ( collapsed[ i ] || !columns[ i ].fit.collapsible )
+                continue;
+            if ( pick < 0 || columns[ i ].fit.priority <= columns[ pick ].fit.priority )
+                pick = (Int32) i;
+        }
+        if ( pick < 0 )
+            break;
+        collapsed[ pick ] = true;
+        total -= GetMinimumWidth( columns[ pick ] );
+        --kept;
+    }
 }
 
 /*-------------------------------------------------------------------------*/

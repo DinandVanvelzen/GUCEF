@@ -75,6 +75,16 @@ class GUCEF_GUI_PUBLIC_CPP CGridClipboard
 
     bool Copy( bool cut );
 
+    /**
+     *  Puts rows (in the order of the grid) on the clipboard as tab separated text: the shown columns in their order,
+     *  with their titles as a first line when asked. False when there is nothing to copy, when the text is larger than
+     *  a clipboard takes or when the clipboard is not available
+     */
+    bool CopyRows( const GUCEF::vector< Int32 >& rows, bool withTitles );
+
+    /** Puts the whole text of one cell on the clipboard, as it is (not quoted) */
+    bool CopyCell( Int32 row, Int32 column );
+
     bool Paste( void );
 
     bool Fill( bool down );

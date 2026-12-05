@@ -27,6 +27,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_CORE_CDATETIME_H
+#include "gucefCORE_CDateTime.h"
+#define GUCEF_CORE_CDATETIME_H
+#endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -80,6 +85,16 @@ namespace GUI {
 //-------------------------------------------------------------------------*/
 
 namespace {
+
+/** The number with zeroes in front up to the digits */
+CString
+Digits( UInt32 value, UInt32 digits )
+{
+    CString text = CORE::UInt32ToString( value );
+    while ( text.Length() < digits )
+        text = "0" + text;
+    return text;
+}
 
 const UInt32 MaxFileNameBytes = 100;
 
@@ -200,6 +215,17 @@ CGridCsvExportController::GetTargets( void ) const
 {GUCEF_TRACE;
 
     return m_targets;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CGridCsvExportController::MakeStampedName( const CString& name )
+{GUCEF_TRACE;
+
+    const CORE::CDateTime now = CORE::CDateTime::NowLocalDateTime();
+    return name + "-" + Digits( (UInt32) now.GetDate().GetYear(), 4 ) + Digits( now.GetDate().GetMonth(), 2 ) + Digits( now.GetDate().GetDay(), 2 ) + "-" +
+           Digits( now.GetTime().GetHours(), 2 ) + Digits( now.GetTime().GetMinutes(), 2 ) + Digits( now.GetTime().GetSeconds(), 2 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -413,6 +439,9 @@ CGridCsvExportController::ExportTo( const TGridExportTargetPtr& target, const CS
     m_source = ( GUCEF_NEW CGridExportSource( m_grid, m_options.rawValues ) )->CreateSharedPtr();
     if ( 0 == m_source->GetColumnCount() )
         return Fail( "The table has no columns to export" );
+    // the whole texts of a provider are read now: the file is the table of this moment, also when the rows of the grid change
+    if ( GUCEF_NULL != m_grid.GetCellTextProvider() )
+        m_source->Detach();
     if ( !m_target->OpenForWriting( m_path, m_stream, error ) )
         return Fail( error );
     m_exporting = true;

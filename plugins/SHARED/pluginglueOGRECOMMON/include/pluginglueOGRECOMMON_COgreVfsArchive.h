@@ -106,8 +106,10 @@ namespace OGRECOMMON {
  *
  *  The files and directories below the root are listed once, when the first query needs them, and the queries of
  *  Ogre are answered from that listing. The listing is built again after the VFS mounted or unmounted an archive,
- *  and when InvalidateListing() is called, which an application does after it added files to a writeable mount that
- *  Ogre should see. Names that are not in the listing do not exist for Ogre.
+ *  when a remote archive tells that the listing of a folder below the root arrived or that a file below it changed, and
+ *  when InvalidateListing() is called, which an application does after it added files to a writeable mount that Ogre
+ *  should see. Names that are not in the listing do not exist for Ogre. The index of a resource group of Ogre is made
+ *  from the listing when the location is added to the group: a group that must see the new files adds the location again.
  *
  *  The sizes of the files are asked of the VFS when a query needs them (listFileInfo(), findFileInfo()).
  *  The archive can be used from several threads.
@@ -159,6 +161,11 @@ class COgreVfsArchive : public Ogre::Archive ,
         SubscribeTo( &m_vfs, VFS::CVFS::ArchiveMountedEvent, mountedCallback );
         TEventCallback unmountedCallback( this, &COgreVfsArchive::OnVfsMountChanged );
         SubscribeTo( &m_vfs, VFS::CVFS::ArchiveUnmountedEvent, unmountedCallback );
+        // what a remote place tells of the files below the root: a listing that arrived brings files the listing of this archive does not have
+        TEventCallback listingCallback( this, &COgreVfsArchive::OnVfsContentChanged );
+        SubscribeTo( &m_vfs, VFS::CRemoteArchiveEvents::ListingArrivedEvent, listingCallback );
+        TEventCallback changedCallback( this, &COgreVfsArchive::OnVfsContentChanged );
+        SubscribeTo( &m_vfs, VFS::CRemoteArchiveEvents::FileChangedEvent, changedCallback );
         InvalidateListing();
     }
 
@@ -336,6 +343,28 @@ class COgreVfsArchive : public Ogre::Archive ,
         InvalidateListing();
     }
 
+    void OnVfsContentChanged( CORE::CNotifier* notifier   ,
+                              const CORE::CEvent& eventId ,
+                              CORE::CICloneable* evenData )
+    {GUCEF_TRACE;
+
+        // never takes the lock of the listing, see OnVfsMountChanged()
+        const VFS::CVfsArrivalInfo* info = static_cast< const VFS::CVfsArrivalInfo* >( evenData );
+        if ( GUCEF_NULL == info || IsBelowRoot( info->path ) )
+            InvalidateListing();
+    }
+
+    /** Whether a VFS path is the root of the archive or below it */
+    bool IsBelowRoot( const CORE::CString& vfsPath ) const
+    {GUCEF_TRACE;
+
+        const Ogre::String path = COgreArchiveListing::Normalize( vfsPath.C_String() );
+        const Ogre::String root = COgreArchiveListing::Normalize( m_root );
+        if ( root.empty() )
+            return true;
+        return path == root || ( path.size() > root.size() && 0 == path.compare( 0, root.size(), root ) && '/' == path[ root.size() ] );
+    }
+
     void WarnAboutWriteRequest( const Ogre::String& filename ) const
     {GUCEF_TRACE;
 
@@ -361,7 +390,8 @@ class COgreVfsArchive : public Ogre::Archive ,
         // the directories one level at a time, their names come back relative to the directory that was listed
         CollectDirectories( Ogre::String(), 0 );
 
-        const CORE::CString root = m_root.empty() ? CORE::CString( "/" ) : CORE::CString( m_root.c_str() );
+        // with a separator at the end the content of the root is asked for: a root that is an archive file of the VFS lists what is in it
+        const CORE::CString root = CORE::CString( ( m_root + "/" ).c_str() );
         VFS::CVFS::TStringVector files;
         m_vfs.GetFileList( files, root, true, true, CORE::CString::Empty, GUCEF_UINT32MAX );
         VFS::CVFS::TStringVector::const_iterator i = files.begin();
@@ -386,9 +416,9 @@ class COgreVfsArchive : public Ogre::Archive ,
         if ( depth >= MaxDirectoryDepth )
             return;
 
-        const Ogre::String location = directory.empty() ? m_root : m_root + "/" + directory;
+        const Ogre::String location = directory.empty() ? m_root + "/" : m_root + "/" + directory;
         VFS::CVFS::TStringVector children;
-        m_vfs.GetDirList( children, location.empty() ? CORE::CString( "/" ) : CORE::CString( location.c_str() ), false, false, CORE::CString::Empty, GUCEF_UINT32MAX );
+        m_vfs.GetDirList( children, CORE::CString( location.c_str() ), false, false, CORE::CString::Empty, GUCEF_UINT32MAX );
 
         VFS::CVFS::TStringVector::const_iterator i = children.begin();
         while ( i != children.end() )

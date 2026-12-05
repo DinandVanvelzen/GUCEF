@@ -86,6 +86,11 @@
 #define GUCEF_GUI_CCELLSTATUSCOLOURS_H
 #endif /* GUCEF_GUI_CCELLSTATUSCOLOURS_H ? */
 
+#ifndef GUCEF_GUI_CIGRIDCELLTEXTPROVIDER_H
+#include "gucefGUI_CIGridCellTextProvider.h"
+#define GUCEF_GUI_CIGRIDCELLTEXTPROVIDER_H
+#endif /* GUCEF_GUI_CIGRIDCELLTEXTPROVIDER_H ? */
+
 #ifndef GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H
 #include "gucefGUI_CIGridContextMenuProvider.h"
 #define GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H
@@ -129,7 +134,8 @@ class CPopupMenu;
  *  the other way round). A form that sorts the rows itself leaves Sortable off and sets SortColumn and
  *  SortAscending for the arrow in the header.
  *
- *  Everything below is optional and off by default; a grid that uses none of it is the grid described above.
+ *  Everything below but the standard context menu is optional and off by default; a grid that uses none of it is the
+ *  grid described above.
  *
  *  A model (SetModel) holds the data instead of the Rows property: the grid asks it for the cells it shows only, so
  *  a table of millions of rows is as cheap as one of ten; it follows the changes the model announces and keeps its
@@ -169,6 +175,11 @@ class CPopupMenu;
  *  the rows after filter and sort, the text of the cells) to a file chosen in the file save dialog. With a preference
  *  store (SetPreferenceStore) the choices of the user are kept per grid id and applied again the next time.
  *
+ *  Collapsing columns: a column with CGridColumnFit::collapsible leaves the grid when the room is too small for the
+ *  minimums of the columns (the width of its content when contentMinimum is set), the lowest priority first, and comes
+ *  back when the grid is wider; this is not HiddenColumns, which stays what the user or the application chose. In the
+ *  weighted fit (FitColumns) the fits set with SetColumnFit also hold the shares to their minimum and maximum.
+ *
  *  Fit policy (FitMode Fill or Content): every column gets its nominal or content width within the bounds of its
  *  CGridColumnFit, numbers never below their content; Fill shares the room left among the growing columns, Content
  *  leaves it free; when the columns do not fit they shrink by priority and the grid scrolls sideways. In every mode a
@@ -179,7 +190,11 @@ class CPopupMenu;
  *  marks a row that stands out with the bar only; SelectionOutline outlines the selected rows.
  *
  *  Context menu (SetContextMenuProvider): a right click, the menu key or Shift+F10 opens the items of the provider
- *  for the cell. Rows that fold open: a model with a row hierarchy gets an indent and a fold control in the first
+ *  for the cell. A grid without a provider offers the standard menu of a table (DefaultContextMenu, on unless set to
+ *  false): Copy cell, Copy row, Copy selected rows (also Ctrl+C; Copy selection in SelectionMode Cell, whose keys are
+ *  the ones of CellClipboard), Copy all and Export to CSV. A provider extends its own menu with these items (AppendDefaultContextMenuItems()); the grid carries them
+ *  out itself, the provider is not told of them. When something else opened a popup for the same right click (a
+ *  subscriber of MouseClickEvent with a menu of its own) the standard menu stays away. Rows that fold open: a model with a row hierarchy gets an indent and a fold control in the first
  *  column; a click on it, Right / Left (row selection) and numpad + / - open and close the row through the model.
  *
  *  These features are drawn by the own painter of gucefGUI (CWidgetPainter), which is what the drivers that draw
@@ -253,6 +268,13 @@ class GUCEF_GUI_PUBLIC_CPP CGridView : public CWidget
     };
     typedef struct SContextMenuChoice TContextMenuChoice;
     typedef CORE::CTCloneableObj< TContextMenuChoice > TContextMenuChoiceEventData;
+
+    /** The ids of the items of the standard context menu */
+    static const CString ContextMenuCopyCellId;
+    static const CString ContextMenuCopyRowId;
+    static const CString ContextMenuCopySelectedId;     /**< the selected rows, in SelectionMode Cell the selected cells */
+    static const CString ContextMenuCopyAllId;          /**< every row, under the titles of the columns */
+    static const CString ContextMenuExportCsvId;
 
     static void RegisterEvents( void );
 
@@ -423,6 +445,15 @@ class GUCEF_GUI_PUBLIC_CPP CGridView : public CWidget
      *  title or a cell with a help topic: nothing (the tooltip service shows the brief of the topic); else the Tooltip property
      */
     virtual CString GetTooltipAt( Int32 localX, Int32 localY ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  A tooltip for a row of the string list (by its place in the list as it was set; a grid that sorts its rows itself does not move it):
+     *  over a cell of the row the grid says it, after the whole text of the cell when that is cut. Empty for none. Replacing the rows
+     *  (SetRows(), Clear()) takes the tooltips away
+     */
+    void SetRowTooltip( Int32 row, const CString& tooltip );
+
+    void ClearRowTooltips( void );
 
     /*
      *  Help topics of the parts of the grid
@@ -787,6 +818,9 @@ class GUCEF_GUI_PUBLIC_CPP CGridView : public CWidget
     /** Whether the text of the footer cell of a column is wider than its room (the tooltip then shows the whole text) */
     bool IsFooterTextCut( UInt32 column ) const;
 
+    /** Whether the title of the column is wider than its room (it is drawn with "..." when the text overflow of the grid is "Ellipsis"); its tooltip then has the whole title */
+    bool IsColumnTitleCut( UInt32 column ) const;
+
     /*
      *  Cell statuses
      */
@@ -803,7 +837,7 @@ class GUCEF_GUI_PUBLIC_CPP CGridView : public CWidget
 
     CIGridContextMenuProvider* GetContextMenuProvider( void ) const;
 
-    /** Opens the context menu of a cell (row and column of the data, -1 outside a cell) at a point of the context; false without a provider, a context or items */
+    /** Opens the context menu of a cell (row and column of the data, -1 outside a cell) at a point of the context; false without a context or items: of the provider, without one of the standard menu */
     bool OpenContextMenu( Int32 row, Int32 column, Int32 x, Int32 y );
 
     bool IsContextMenuOpen( void ) const;
@@ -820,6 +854,41 @@ class GUCEF_GUI_PUBLIC_CPP CGridView : public CWidget
     Int32 GetContextMenuRow( void ) const;
 
     Int32 GetContextMenuColumn( void ) const;
+
+    /*
+     *  Standard context menu and copies of rows (DefaultContextMenu)
+     */
+
+    /** Whether the grid offers the standard menu and Ctrl+C: the DefaultContextMenu property */
+    bool IsDefaultContextMenuEnabled( void ) const;
+
+    /**
+     *  Adds the items of the standard menu for a cell (-1 for none) to 'items', behind a separator when there are items
+     *  already. Nothing is added, and false returned, when the standard menu is off or the grid has no rows or columns
+     */
+    bool AppendDefaultContextMenuItems( Int32 row, Int32 column, TContextMenuItemVector& items ) const;
+
+    static bool IsDefaultContextMenuItem( const CString& itemId );
+
+    /** Does what an item of the standard menu does for a cell, also for a menu of the application's own; false when it could not */
+    bool RunDefaultContextMenuItem( Int32 row, Int32 column, const CString& itemId );
+
+    /** Puts the whole text of a cell on the clipboard */
+    bool CopyCellToClipboard( Int32 row, Int32 column );
+
+    /** Puts rows on the clipboard as tab separated text: the shown columns, one line per row */
+    bool CopyRowsToClipboard( const TInt32Vector& rows );
+
+    /** The selected rows (CopyRowsToClipboard()), in SelectionMode Cell the selected cells (CopySelection()); false when nothing is selected */
+    bool CopySelectedToClipboard( void );
+
+    /** Every row the grid has (after filter and sort), under a line with the titles of the columns */
+    bool CopyAllToClipboard( void );
+
+    /** Where the whole text of the cells of a string list comes from, for copies and the CSV export; not owned, it must outlive the grid or be set to NULL first */
+    void SetCellTextProvider( CIGridCellTextProvider* provider );
+
+    CIGridCellTextProvider* GetCellTextProvider( void ) const;
 
     /*
      *  Rows that fold open (a model with a row hierarchy)
@@ -971,6 +1040,12 @@ class GUCEF_GUI_PUBLIC_CPP CGridView : public CWidget
     /** The widths of the columns by the fit policy, see CGridColumnFitter */
     TInt32Vector ComputePolicyWidths( Int32 available, UInt32 columns, const TInt32Vector& hidden ) const;
 
+    /** The columns that leave the grid for lack of room (CGridColumnFit::collapsible, lowest priority first), none when no column is collapsible or the grid has no width yet; they are in the hidden columns of the layout, not in HiddenColumns */
+    TInt32Vector ComputeCollapsedColumns( Int32 available, UInt32 columns, const TInt32Vector& hidden ) const;
+
+    /** Holds the shown columns of widths that were shared by weight to the minimums, maximums and priorities of the fits set on the grid (SetColumnFit); the room that a maximum leaves goes to the growing columns */
+    void ApplyColumnFits( TInt32Vector& widths, UInt32 columns, const GUCEF::vector< bool >& shown, Int32 available ) const;
+
     /** Measures the content of every column when it changed since the last time, the widths only growing unless reset; uses no layout, so the layout can call it */
     void EnsureContentWidths( UInt32 columns ) const;
 
@@ -984,6 +1059,12 @@ class GUCEF_GUI_PUBLIC_CPP CGridView : public CWidget
     bool OnContextMenuRequest( Int32 row, Int32 column, Int32 x, Int32 y );
 
     bool OnContextMenuKey( void );
+
+    /** A provider or the standard menu: a right click or the menu key may open a menu */
+    bool HasContextMenu( void ) const;
+
+    /** Ctrl+C and Ctrl+Insert copy the selected rows, for a grid in row mode with the standard menu (the keys of cells are the ones of CellClipboard) */
+    bool OnCopyKey( CKeyEventData& key );
 
     void OnContextMenuItemActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
@@ -1073,6 +1154,7 @@ class GUCEF_GUI_PUBLIC_CPP CGridView : public CWidget
     CGridColumnChooserForm* m_columnChooser;        /**< made when first opened, owned */
     CGridCsvExportController* m_csvExport;          /**< made when first needed, owned */
     CIGridHelpProvider* m_helpProvider;             /**< the topics of the columns and cells, not owned */
+    TStringVector m_rowTooltips;                    /**< by row, empty for none; shorter than the rows when the last rows have none */
 
     // fit policy and statuses
     GUCEF::map< UInt32, CGridColumnFit > m_columnFits;  /**< fit policies set on the grid, by column of the data */
@@ -1084,6 +1166,7 @@ class GUCEF_GUI_PUBLIC_CPP CGridView : public CWidget
 
     // context menu
     CIGridContextMenuProvider* m_contextMenuProvider;   /**< not owned */
+    CIGridCellTextProvider* m_cellTextProvider;         /**< not owned */
     CPopupMenu* m_contextMenu;                      /**< made in the context when first opened; destroyed with the grid */
     TContextMenuItemVector m_contextMenuItems;
     Int32 m_contextMenuRow;

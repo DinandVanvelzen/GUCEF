@@ -52,6 +52,16 @@
 #define GUCEF_GUI_CWIDGETPAINTER_H
 #endif /* GUCEF_GUI_CWIDGETPAINTER_H ? */
 
+#ifndef GUCEF_GUI_CGRIDVIEW_H
+#include "gucefGUI_CGridView.h"
+#define GUCEF_GUI_CGRIDVIEW_H
+#endif /* GUCEF_GUI_CGRIDVIEW_H ? */
+
+#ifndef GUCEF_GUI_CGRIDCSVEXPORTCONTROLLER_H
+#include "gucefGUI_CGridCsvExportController.h"
+#define GUCEF_GUI_CGRIDCSVEXPORTCONTROLLER_H
+#endif /* GUCEF_GUI_CGRIDCSVEXPORTCONTROLLER_H ? */
+
 #include "gucefGUI_CTransferQueueForm.h"
 
 /*-------------------------------------------------------------------------//
@@ -76,8 +86,13 @@ const CORE::CEvent CTransferQueueForm::RetryRequestedEvent = "GUCEF::GUI::CTrans
 const CORE::CEvent CTransferQueueForm::RemoveRequestedEvent = "GUCEF::GUI::CTransferQueueForm::RemoveRequestedEvent";
 const CORE::CEvent CTransferQueueForm::OpenFolderRequestedEvent = "GUCEF::GUI::CTransferQueueForm::OpenFolderRequestedEvent";
 const CORE::CEvent CTransferQueueForm::SelectionChangedEvent = "GUCEF::GUI::CTransferQueueForm::SelectionChangedEvent";
+const CString CTransferQueueForm::ContextMenuCopyMessageId = "GUCEF::GUI::CTransferQueueForm::ContextMenuCopyMessageId";
+const CString CTransferQueueForm::ContextMenuExportId = "GUCEF::GUI::CTransferQueueForm::ContextMenuExportId";
 
 namespace {
+
+/** The titles of the columns of the table of the copies and the export, by column */
+const char* const TextColumnTitles[] = { "Name", "State", "Status", "Kind", "Detail", "Message", "Bytes done", "Bytes total", "Folder" };
 
 /** The names of the buttons of a row, by action */
 const char* const ButtonNames[] = { "Pause", "Resume", "Cancel", "Retry", "Remove", "OpenFolder" };
@@ -236,6 +251,8 @@ CTransferQueueForm::CTransferQueueForm( void )
     : CFormEx()
     , m_model( GUCEF_NULL )
     , m_entries()
+    , m_tableEntries()
+    , m_exportName( "transfers" )
     , m_rows()
     , m_selectedId()
     , m_summary()
@@ -267,6 +284,8 @@ CTransferQueueForm::CTransferQueueForm( CIGUIContext* context )
     : CFormEx( context )
     , m_model( GUCEF_NULL )
     , m_entries()
+    , m_tableEntries()
+    , m_exportName( "transfers" )
     , m_rows()
     , m_selectedId()
     , m_summary()
@@ -331,6 +350,11 @@ CTransferQueueForm::BuildLayout( CORE::CDataNode& layout, bool asWindow, const C
 
     CORE::CDataNode* summary = CFormLayout::AddWidgetNode( *content, "Label", "Summary", "0,8 1,-22", "1,-16 0,20" );
     CFormLayout::SetWidgetNodeProperty( *summary, EWidgetProperty_VTextAlign, "Center" );
+
+    // the entries as text: what the copies and the CSV export of the form read, never shown
+    CORE::CDataNode* table = CFormLayout::AddWidgetNode( *content, "GridView", "TextTable", "0,0 0,0", "1,0 1,-24" );
+    CFormLayout::SetWidgetNodeProperty( *table, EWidgetProperty_Visible, "false" );
+    CFormLayout::SetWidgetNodeProperty( *table, EWidgetProperty_Tooltip, "The transfers as a table: what the copies and the CSV export of the list read" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -394,6 +418,18 @@ CTransferQueueForm::OnPostLayoutLoad( void )
         TEventCallback callback( this, &CTransferQueueForm::OnFrameStarted );
         SubscribeTo( context, CGUIContext::FrameStartedEvent, callback );
     }
+    CGridView* table = GetTextTable();
+    if ( GUCEF_NULL != table )
+    {
+        CString titles;
+        for ( UInt32 i=0; i<(UInt32) TEXTCOLUMN_COUNT; ++i )
+            titles += ( i > 0 ? "\n" : "" ) + CString( TextColumnTitles[ i ] );
+        table->SetProperty( EWidgetProperty_Columns, titles );
+        table->SetRows( CGridView::TRowVector() );
+        table->SetContextMenuProvider( this );
+        table->SetCellTextProvider( this );
+    }
+    m_tableEntries.clear();
     m_lastScroll = -1;
     m_rowsDirty = true;
     Refresh();
@@ -1004,6 +1040,200 @@ CTransferQueueForm::RealizeRows( void )
 
 /*-------------------------------------------------------------------------*/
 
+CGridView*
+CTransferQueueForm::GetTextTable( void ) const
+{GUCEF_TRACE;
+
+    return const_cast< CTransferQueueForm* >( this )->GetWidgetAs< CGridView >( "TextTable" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTransferQueueForm::IsContextMenuEnabled( void ) const
+{GUCEF_TRACE;
+
+    const CGridView* table = GetTextTable();
+    return GUCEF_NULL != table && table->IsDefaultContextMenuEnabled();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CTransferQueueForm::GetTextOf( const TEntry& entry, ETextColumn column )
+{GUCEF_TRACE;
+
+    switch ( column )
+    {
+        case TEXTCOLUMN_NAME:       return entry.name;
+        case TEXTCOLUMN_STATE:      return entry.stateText.IsNULLOrEmpty() ? CITransferQueueModel::StateToString( entry.state ) : entry.stateText;
+        case TEXTCOLUMN_STATUS:     return FormatEntryInfo( entry );
+        case TEXTCOLUMN_KIND:       return entry.kind;
+        case TEXTCOLUMN_DETAIL:     return entry.detail;
+        case TEXTCOLUMN_MESSAGE:    return entry.message;
+        case TEXTCOLUMN_BYTESDONE:  return CORE::UInt64ToString( entry.doneBytes );
+        case TEXTCOLUMN_BYTESTOTAL: return entry.totalBytes > 0 ? CORE::UInt64ToString( entry.totalBytes ) : CString::Empty;
+        case TEXTCOLUMN_FOLDER:     return entry.folder;
+        default:                    return CString::Empty;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CGridView*
+CTransferQueueForm::FillTextTable( void )
+{GUCEF_TRACE;
+
+    CGridView* table = GetTextTable();
+    if ( GUCEF_NULL == table )
+        return GUCEF_NULL;
+    if ( m_dirty )
+        Refresh();
+    m_tableEntries = m_entries;
+    CGridView::TRowVector rows;
+    rows.reserve( m_tableEntries.size() );
+    for ( size_t e=0; e<m_tableEntries.size(); ++e )
+    {
+        // a row of the grid is a line of text: the whole text of a cell is given by GetCellFullText()
+        CGridView::TStringVector cells;
+        for ( UInt32 c=0; c<(UInt32) TEXTCOLUMN_COUNT; ++c )
+            cells.push_back( OneLine( GetTextOf( m_tableEntries[ e ], (ETextColumn) c ) ) );
+        rows.push_back( cells );
+    }
+    table->SetRows( rows );
+    return table;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTransferQueueForm::GetCellFullText( const CGridView& grid, Int32 row, Int32 column, CString& text ) const
+{GUCEF_TRACE;
+
+    if ( row < 0 || row >= (Int32) m_tableEntries.size() || column < 0 || column >= (Int32) TEXTCOLUMN_COUNT )
+        return false;
+    text = GetTextOf( m_tableEntries[ row ], (ETextColumn) column );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTransferQueueForm::CopyEntry( const CString& id )
+{GUCEF_TRACE;
+
+    CGridView* table = FillTextTable();
+    const Int32 row = FindEntryIndex( id );
+    return GUCEF_NULL != table && row >= 0 && table->CopyRowsToClipboard( CGridView::TInt32Vector( 1, row ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTransferQueueForm::CopyEntryMessage( const CString& id )
+{GUCEF_TRACE;
+
+    CGridView* table = FillTextTable();
+    const Int32 row = FindEntryIndex( id );
+    return GUCEF_NULL != table && row >= 0 && !m_tableEntries[ row ].message.IsNULLOrEmpty() &&
+           table->CopyCellToClipboard( row, (Int32) TEXTCOLUMN_MESSAGE );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTransferQueueForm::CopyAllEntries( void )
+{GUCEF_TRACE;
+
+    CGridView* table = FillTextTable();
+    return GUCEF_NULL != table && !m_tableEntries.empty() && table->CopyAllToClipboard();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTransferQueueForm::ExportEntries( void )
+{GUCEF_TRACE;
+
+    CGridView* table = GetTextTable();
+    if ( GUCEF_NULL == table || table->GetCsvExportController().IsExporting() )
+        return false;
+    FillTextTable();
+    if ( m_tableEntries.empty() )
+        return false;
+    CGridCsvOptions& options = table->GetCsvExportOptions();
+    options.suggestedFileName = CGridCsvExportController::MakeStampedName( m_exportName );
+    // a long queue is written on a pool thread, from the copy of the texts the export takes first
+    options.useThreadPool = (UInt64) m_tableEntries.size() * (UInt64) TEXTCOLUMN_COUNT > options.immediateCellLimit;
+    return table->OpenCsvExport();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTransferQueueForm::SetExportName( const CString& name )
+{GUCEF_TRACE;
+
+    m_exportName = name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CString&
+CTransferQueueForm::GetExportName( void ) const
+{GUCEF_TRACE;
+
+    return m_exportName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTransferQueueForm::OpenContextMenu( const CString& id, Int32 x, Int32 y )
+{GUCEF_TRACE;
+
+    if ( !IsContextMenuEnabled() )
+        return false;
+    CGridView* table = FillTextTable();
+    return GUCEF_NULL != table && table->OpenContextMenu( id.IsNULLOrEmpty() ? -1 : FindEntryIndex( id ), -1, x, y );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTransferQueueForm::GetContextMenuItems( const CGridView& grid, Int32 row, Int32 column, TContextMenuItemVector& items )
+{GUCEF_TRACE;
+
+    if ( !grid.IsDefaultContextMenuEnabled() )
+        return false;
+    items.clear();
+    if ( row >= 0 && row < (Int32) m_tableEntries.size() )
+    {
+        items.push_back( CContextMenuItem( ContextMenuCopyMessageId, "Copy message", CString::Empty, !m_tableEntries[ row ].message.IsNULLOrEmpty() ) );
+        items.push_back( CContextMenuItem( CGridView::ContextMenuCopyRowId, "Copy row", "Ctrl+C" ) );
+    }
+    items.push_back( CContextMenuItem( CGridView::ContextMenuCopyAllId, "Copy all", CString::Empty, !m_tableEntries.empty() ) );
+    items.push_back( CContextMenuItem::Separator() );
+    items.push_back( CContextMenuItem( ContextMenuExportId, "Export to CSV...", CString::Empty, !m_tableEntries.empty() && !const_cast< CGridView& >( grid ).GetCsvExportController().IsExporting() ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTransferQueueForm::OnContextMenuItem( CGridView& grid, Int32 row, Int32 column, const CString& itemId )
+{GUCEF_TRACE;
+
+    // the message and the row are those of the table as the menu was made for it; the grid carries out its own items
+    if ( ContextMenuCopyMessageId == itemId )
+        grid.CopyCellToClipboard( row, (Int32) TEXTCOLUMN_MESSAGE );
+    else
+    if ( ContextMenuExportId == itemId )
+        ExportEntries();
+}
+
+/*-------------------------------------------------------------------------*/
+
 CString
 CTransferQueueForm::FormatEntryInfo( const TEntry& entry )
 {GUCEF_TRACE;
@@ -1157,29 +1387,36 @@ CTransferQueueForm::OnRowsMouseClick( CORE::CNotifier* notifier    ,
                                       CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    const CPointerEventData* pointer = static_cast< const CPointerEventData* >( CRoutedEventData::FromCloneable( eventData ) );
-    if ( GUCEF_NULL == pointer || MOUSEBUTTON_LEFT != pointer->button || EVENTPHASE_TUNNEL == pointer->phase )
+    CPointerEventData* pointer = static_cast< CPointerEventData* >( CRoutedEventData::FromCloneable( eventData ) );
+    if ( GUCEF_NULL == pointer || ( MOUSEBUTTON_LEFT != pointer->button && MOUSEBUTTON_RIGHT != pointer->button ) || EVENTPHASE_TUNNEL == pointer->phase )
+        return;
+    const bool menu = MOUSEBUTTON_RIGHT == pointer->button;
+    if ( menu && ( pointer->handled || !IsContextMenuEnabled() ) )
         return;
     CWidget* rows = GetWidget( "Rows" );
     CWidget* hit = pointer->source;
-    if ( GUCEF_NULL != hit && hit->IsRegisteredAs( "Button" ) )
+    if ( !menu && GUCEF_NULL != hit && hit->IsRegisteredAs( "Button" ) )
         return;     // a button has its own event
 
     // the row that was hit: the widget below the scroll panel that the source is, or is in
     while ( GUCEF_NULL != hit && hit->GetParentWidget() != rows )
         hit = hit->GetParentWidget();
-    if ( GUCEF_NULL == hit )
-        return;
-    for ( UInt32 r=0; r<(UInt32) m_rows.size(); ++r )
+    CString id;
+    for ( UInt32 r=0; r<(UInt32) m_rows.size() && GUCEF_NULL != hit; ++r )
     {
         if ( m_rows[ r ].panel == hit && m_rows[ r ].entryIndex >= 0 )
         {
-            const CString id = m_entries[ m_rows[ r ].entryIndex ].id;
-            rows->SetFocus();
-            ChangeSelection( id );
-            return;
+            id = m_entries[ m_rows[ r ].entryIndex ].id;
+            break;
         }
     }
+    if ( !id.IsNULLOrEmpty() )
+    {
+        rows->SetFocus();
+        ChangeSelection( id );
+    }
+    if ( menu && OpenContextMenu( id, pointer->x, pointer->y ) )
+        pointer->handled = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1193,6 +1430,30 @@ CTransferQueueForm::OnRowsKeyDown( CORE::CNotifier* notifier    ,
     CKeyEventData* key = static_cast< CKeyEventData* >( CRoutedEventData::FromCloneable( eventData ) );
     if ( GUCEF_NULL == key || key->handled || EVENTPHASE_BUBBLE == key->phase )
         return;
+    if ( IsContextMenuEnabled() )
+    {
+        if ( INPUT::KEYCODE_APPS == key->keyCode || ( INPUT::KEYCODE_F10 == key->keyCode && 0 != ( key->modifiers & INPUT::KEYMOD_SHIFT ) ) )
+        {
+            // below the name of the selected row, else at the top of the list
+            CWidget* anchor = m_selectedId.IsNULLOrEmpty() ? GUCEF_NULL : GetRowWidget( m_selectedId );
+            if ( GUCEF_NULL == anchor )
+                anchor = GetWidget( "Rows" );
+            if ( GUCEF_NULL != anchor )
+            {
+                const CRect& rect = anchor->GetRect();
+                if ( OpenContextMenu( m_selectedId, rect.left + (Int32) RowMargin, rect.top + (Int32) SecondLineTop ) )
+                    key->handled = true;
+            }
+            return;
+        }
+        if ( ( INPUT::KEYCODE_C == key->keyCode || INPUT::KEYCODE_INSERT == key->keyCode ) &&
+             0 != ( key->modifiers & INPUT::KEYMOD_CTRL ) && 0 == ( key->modifiers & ( INPUT::KEYMOD_SHIFT | INPUT::KEYMOD_ALT ) ) )
+        {
+            if ( !m_selectedId.IsNULLOrEmpty() && CopyEntry( m_selectedId ) )
+                key->handled = true;
+            return;
+        }
+    }
     if ( INPUT::KEYCODE_DELETE == key->keyCode && !m_selectedId.IsNULLOrEmpty() )
     {
         const CString id = m_selectedId;

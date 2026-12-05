@@ -44,17 +44,21 @@ CGridColumnFit::CGridColumnFit( void )
     , minWidth( 0 )
     , maxWidth( 0 )
     , priority( 0 )
+    , contentMinimum( false )
+    , collapsible( false )
 {GUCEF_TRACE;
 
 }
 
 /*-------------------------------------------------------------------------*/
 
-CGridColumnFit::CGridColumnFit( EMode fitMode, Int32 minimumWidth, Int32 maximumWidth, Int32 fitPriority )
+CGridColumnFit::CGridColumnFit( EMode fitMode, Int32 minimumWidth, Int32 maximumWidth, Int32 fitPriority, bool contentIsMinimum, bool mayCollapse )
     : mode( fitMode )
     , minWidth( minimumWidth )
     , maxWidth( maximumWidth )
     , priority( fitPriority )
+    , contentMinimum( contentIsMinimum )
+    , collapsible( mayCollapse )
 {GUCEF_TRACE;
 
 }
@@ -65,7 +69,8 @@ bool
 CGridColumnFit::operator==( const CGridColumnFit& other ) const
 {GUCEF_TRACE;
 
-    return mode == other.mode && minWidth == other.minWidth && maxWidth == other.maxWidth && priority == other.priority;
+    return mode == other.mode && minWidth == other.minWidth && maxWidth == other.maxWidth && priority == other.priority &&
+           contentMinimum == other.contentMinimum && collapsible == other.collapsible;
 }
 
 /*-------------------------------------------------------------------------*/

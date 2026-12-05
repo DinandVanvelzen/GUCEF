@@ -87,10 +87,12 @@ set( HEADER_FILES
   include/gucefGUI_CHelpMarkupParser.h
   include/gucefGUI_CHelpViewerForm.h
   include/gucefGUI_CICarouselModel.h
+  include/gucefGUI_CIContentItemDecorator.h
   include/gucefGUI_CIContentItemOrder.h
   include/gucefGUI_CIContentTypeResolver.h
   include/gucefGUI_CIDisplayTextTransform.h
   include/gucefGUI_CIGUIContext.h
+  include/gucefGUI_CIGridCellTextProvider.h
   include/gucefGUI_CIGridContextMenuProvider.h
   include/gucefGUI_CIGridExportTarget.h
   include/gucefGUI_CIGridHelpProvider.h
@@ -294,9 +296,11 @@ set( SOURCE_FILES
   src/gucefGUI_CHelpMarkupParser.cpp
   src/gucefGUI_CHelpViewerForm.cpp
   src/gucefGUI_CICarouselModel.cpp
+  src/gucefGUI_CIContentItemDecorator.cpp
   src/gucefGUI_CIContentTypeResolver.cpp
   src/gucefGUI_CIDisplayTextTransform.cpp
   src/gucefGUI_CIGUIContext.cpp
+  src/gucefGUI_CIGridCellTextProvider.cpp
   src/gucefGUI_CIGridContextMenuProvider.cpp
   src/gucefGUI_CIGridExportTarget.cpp
   src/gucefGUI_CIGridHelpProvider.cpp

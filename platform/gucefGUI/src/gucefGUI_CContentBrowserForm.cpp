@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <algorithm>
+#include <math.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -300,6 +301,161 @@ TileName( UInt32 slot )
     return "Tile_" + CORE::UInt32ToString( slot );
 }
 
+/** The colours and the names of what is drawn over an item */
+const CColour GlyphColour( 205, 207, 214, 255 );
+const CColour GlyphAccentColour( 90, 160, 255, 255 );
+const CColour GlyphWarningColour( 255, 190, 40, 255 );
+const CColour GlyphCheckColour( 90, 200, 120, 255 );
+const CColour DecorTextColour( 236, 239, 246, 255 );
+
+/** The names of the widgets of the decoration of an item, in the container of the row or the tile */
+const char* const DecorChevronName = "Chevron";
+const char* const DecorSpinnerName = "Spinner";
+const char* const DecorWarningName = "Warning";
+const char* const DecorBadgeName = "Badge";
+const char* const DecorBadgeTextName = "BadgeText";
+
+/** The column of the list of the details that holds the chevron when the form has a decorator */
+const Int32 DecorColumn = 5;
+
+/** The columns of the details by the data of the grid; the label of the decorations is the column before the chevron */
+const UInt32 NameColumn = 0;
+const UInt32 TypeColumn = 1;
+const UInt32 SizeColumn = 2;
+const UInt32 ModifiedColumn = 3;
+const UInt32 LabelColumn = 4;
+
+/** The text whose width is the least a Name column keeps */
+const char* const NameMinimumSample = "Abcdefghijkl";
+
+/** The room of a glyph in a row of the details and on a tile */
+Int32
+DetailsGlyphSize( Int32 rowHeight )
+{
+    const Int32 size = rowHeight - 6;
+    return size > 16 ? 16 : ( size < 8 ? 8 : size );
+}
+
+Int32
+TileGlyphSize( UInt32 thumbnailSize )
+{
+    const Int32 size = (Int32) thumbnailSize / 4;
+    return size > 24 ? 24 : ( size < 12 ? 12 : size );
+}
+
+/** The widget as a draw surface, NULL for none or another type */
+CDrawSurface*
+AsSurface( CWidget* widget )
+{
+    return GUCEF_NULL != widget && widget->IsRegisteredAs( "DrawSurface" ) ? static_cast< CDrawSurface* >( widget ) : GUCEF_NULL;
+}
+
+/** The chevron of an item that can be browsed into: thin in the colour of the text, thick in the accent colour when the item is open, so that the two differ at a glance */
+void
+PaintChevron( CDrawSurface& surface, Int32 size, const CColour& colour, Int32 thickness )
+{
+    surface.Clear();
+    surface.DrawLine( size * 3 / 8, size / 4, size * 5 / 8, size / 2, colour, thickness );
+    surface.DrawLine( size * 5 / 8, size / 2, size * 3 / 8, size * 3 / 4, colour, thickness );
+    surface.Commit();
+}
+
+/** The spokes of the spinner: the head is at 'frame' and the spokes behind it fade */
+void
+PaintSpinner( CDrawSurface& surface, Int32 size, UInt32 frame, const CColour& colour )
+{
+    surface.Clear();
+    const UInt32 spokes = (UInt32) CContentBrowserForm::SPINNER_FRAME_COUNT;
+    const double centre = (double) size / 2.0;
+    const double inner = (double) size * 0.22;
+    const double outer = (double) size * 0.46;
+    for ( UInt32 k=0; k<spokes; ++k )
+    {
+        const double angle = 6.283185307179586 * (double) k / (double) spokes;
+        const UInt32 age = ( frame + spokes - k ) % spokes;
+        CColour spoke = colour;
+        spoke.a = (UInt8) ( 255 - age * 200 / spokes );
+        surface.DrawLine( (Int32) ( centre + inner * sin( angle ) ), (Int32) ( centre - inner * cos( angle ) ),
+                          (Int32) ( centre + outer * sin( angle ) ), (Int32) ( centre - outer * cos( angle ) ), spoke, 2 );
+    }
+    surface.Commit();
+}
+
+void
+PaintWarning( CDrawSurface& surface, Int32 size )
+{
+    surface.Clear();
+    const Int32 top = 1, bottom = size - 2, left = 1, right = size - 2, middle = size / 2;
+    surface.DrawLine( middle, top, right, bottom, GlyphWarningColour, 2 );
+    surface.DrawLine( right, bottom, left, bottom, GlyphWarningColour, 2 );
+    surface.DrawLine( left, bottom, middle, top, GlyphWarningColour, 2 );
+    surface.DrawLine( middle, size * 2 / 5, middle, size * 3 / 5, GlyphWarningColour, 2 );
+    surface.FillRect( CRect( middle - 1, size * 7 / 10, 2, 2 ), GlyphWarningColour );
+    surface.Commit();
+}
+
+/** A registered image as it is, else one of the badges of the form; false when the name is neither */
+bool
+PaintBadge( CGUIContext& context, CDrawSurface& surface, Int32 size, const CString& name, bool accent )
+{
+    if ( context.HasImage( name ) )
+    {
+        surface.Clear();
+        surface.DrawImage( name, CRect( 0, 0, size, size ) );
+        surface.Commit();
+        return true;
+    }
+    if ( name == CIContentItemDecorator::BadgeCheck )
+    {
+        const CColour colour = accent ? GlyphAccentColour : GlyphCheckColour;
+        surface.Clear();
+        surface.DrawLine( size / 5, size / 2, size * 2 / 5, size * 7 / 10, colour, 2 );
+        surface.DrawLine( size * 2 / 5, size * 7 / 10, size * 4 / 5, size * 3 / 10, colour, 2 );
+        surface.Commit();
+        return true;
+    }
+    if ( name == CIContentItemDecorator::BadgeCircle )
+    {
+        const CColour colour = accent ? GlyphAccentColour : GlyphColour;
+        surface.Clear();
+        const double centre = (double) size / 2.0;
+        const double radius = centre - 1.5;
+        const UInt32 segments = 16;
+        for ( UInt32 k=0; k<segments; ++k )
+        {
+            const double a0 = 6.283185307179586 * (double) k / (double) segments;
+            const double a1 = 6.283185307179586 * (double) ( k + 1 ) / (double) segments;
+            surface.DrawLine( (Int32) ( centre + radius * sin( a0 ) ), (Int32) ( centre - radius * cos( a0 ) ),
+                              (Int32) ( centre + radius * sin( a1 ) ), (Int32) ( centre - radius * cos( a1 ) ), colour, 2 );
+        }
+        surface.Commit();
+        return true;
+    }
+    return false;
+}
+
+/** Whether an item has anything to show over it */
+bool
+HasDecoration( const CContentBrowserForm::SItem& item )
+{
+    return 0 != ( item.flags & ( CIContentItemDecorator::ITEMFLAG_BROWSABLE | CIContentItemDecorator::ITEMFLAG_BUSY | CIContentItemDecorator::ITEMFLAG_ERROR ) ) ||
+           !item.badgeIconName.IsNULLOrEmpty();
+}
+
+/** Puts a widget of the decoration in a place, or hides it */
+void
+PlaceGlyph( CWidget* widget, bool visible, Int32 x, Int32 y, Int32 size )
+{
+    if ( GUCEF_NULL == widget )
+        return;
+    widget->SetBoolProperty( EWidgetProperty_Visible, visible );
+    if ( visible )
+    {
+        widget->SetProperty( EWidgetProperty_Position, "0," + CORE::Int32ToString( x ) + " 0," + CORE::Int32ToString( y ) );
+        widget->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( size ) + " 0," + CORE::Int32ToString( size ) );
+    }
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -321,8 +477,34 @@ CContentBrowserForm::SItem::SItem( void )
     , rank( 0 )
     , typeName()
     , iconName()
+    , flags( CIContentItemDecorator::ITEMFLAG_NONE )
+    , badgeIconName()
+    , badgeText()
+    , statusText()
+    , decorated( false )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CContentBrowserForm::SItem::operator==( const SItem& other ) const
+{GUCEF_TRACE;
+
+    return name == other.name && path == other.path && isDirectory == other.isDirectory && hasSize == other.hasSize && size == other.size &&
+           hasModified == other.hasModified && ( !hasModified || modified == other.modified ) && hidden == other.hidden && sidecar == other.sidecar &&
+           rank == other.rank && typeName == other.typeName && iconName == other.iconName && flags == other.flags &&
+           badgeIconName == other.badgeIconName && badgeText == other.badgeText && statusText == other.statusText && decorated == other.decorated;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CContentBrowserForm::SItem::operator!=( const SItem& other ) const
+{GUCEF_TRACE;
+
+    return !( *this == other );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -370,6 +552,20 @@ CContentBrowserForm::CContentBrowserForm( void )
     , m_requestCount( 0 )
     , m_provider( GUCEF_NULL )
     , m_resolver( GUCEF_NULL )
+    , m_decorator( GUCEF_NULL )
+    , m_decorateScratch()
+    , m_decorateListed()
+    , m_decorationRequestCount( 0 )
+    , m_decorationsDirty( false )
+    , m_detailsDecorated( false )
+    , m_detailDecor()
+    , m_lastDetailsFirstRow( -1 )
+    , m_lastDetailsRowCount( 0 )
+    , m_lastDetailsWidth( 0 )
+    , m_lastDetailsHeight( 0 )
+    , m_spinnerActive( false )
+    , m_spinnerTimeInMs( 0 )
+    , m_spinnerFrame( 0 )
     , m_lastScroll( -1 )
     , m_lastViewportWidth( 0 )
     , m_lastViewportHeight( 0 )
@@ -421,6 +617,20 @@ CContentBrowserForm::CContentBrowserForm( CIGUIContext* context )
     , m_requestCount( 0 )
     , m_provider( GUCEF_NULL )
     , m_resolver( GUCEF_NULL )
+    , m_decorator( GUCEF_NULL )
+    , m_decorateScratch()
+    , m_decorateListed()
+    , m_decorationRequestCount( 0 )
+    , m_decorationsDirty( false )
+    , m_detailsDecorated( false )
+    , m_detailDecor()
+    , m_lastDetailsFirstRow( -1 )
+    , m_lastDetailsRowCount( 0 )
+    , m_lastDetailsWidth( 0 )
+    , m_lastDetailsHeight( 0 )
+    , m_spinnerActive( false )
+    , m_spinnerTimeInMs( 0 )
+    , m_spinnerFrame( 0 )
     , m_lastScroll( -1 )
     , m_lastViewportWidth( 0 )
     , m_lastViewportHeight( 0 )
@@ -450,6 +660,7 @@ CContentBrowserForm::~CContentBrowserForm()
     UnsubscribeAllFromObserver();
     m_provider = GUCEF_NULL;
     m_resolver = GUCEF_NULL;
+    m_decorator = GUCEF_NULL;
     CWidget* root = GetRootWidget();
     if ( GUCEF_NULL != m_itemMenu && GUCEF_NULL != root && GUCEF_NULL != root->GetContext() )
         root->GetContext()->DestroyWidget( m_itemMenu );
@@ -1001,6 +1212,13 @@ CContentBrowserForm::ReadDirectory( void )
             }
         }
         else
+        if ( CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE == result || CORE::FILESYSTEMACCESS_REMOTE_CONNECTION_PENDING == result ||
+             CORE::FILESYSTEMACCESS_REMOTE_CAPLIMIT_RETRY_LATER == result )
+        {
+            // a remote place that has not told yet: the listing follows when it arrives, and the folder is read again then
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "ContentBrowserForm: The folder " << m_currentDirectory << " is not known yet" );
+        }
+        else
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "ContentBrowserForm: The folder " << m_currentDirectory << " cannot be read" );
     }
     SortItems();
@@ -1091,6 +1309,25 @@ CContentBrowserForm::ShowItems( void )
     m_tilesDirty = true;
     if ( VIEWMODE_THUMBNAILS == m_viewMode )
         Update( 0 );
+    else
+    if ( GUCEF_NULL != m_decorator )
+        RefreshDetailsDecorations( true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CContentBrowserForm::GetNameMinimumWidth( void )
+{GUCEF_TRACE;
+
+    CGUIContext* context = GetGUIContext();
+    const CWidget* grid = GetWidget( "Items" );
+    if ( GUCEF_NULL == context || GUCEF_NULL == grid )
+        return 0;
+    Int32 width = 0;
+    Int32 height = 0;
+    context->MeasureText( grid->GetPropertyRef( EWidgetProperty_Font ), NameMinimumSample, 0, width, height );
+    return width + 2 * (Int32) CGridView::CELL_PADDING_LEFT;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1111,9 +1348,48 @@ CContentBrowserForm::ShowDetails( void )
         cells.push_back( item.typeName );
         cells.push_back( item.hasSize ? FormatSize( item.size ) : CString::Empty );
         cells.push_back( item.hasModified ? item.modified.ToIso8601DateString( true ) + " " + TwoDigits( item.modified.GetHours() ) + ":" + TwoDigits( item.modified.GetMinutes() ) : CString::Empty );
+        if ( GUCEF_NULL != m_decorator )
+        {
+            cells.push_back( item.badgeText );      // the label of the item, and the column that has its chevron
+            cells.push_back( CString::Empty );
+        }
         rows.push_back( cells );
     }
     m_updatingWidgets = true;
+    if ( ( GUCEF_NULL != m_decorator ) != m_detailsDecorated )
+    {
+        // the columns of the decorations come with the decorator and go with it
+        CGridView::TStringVector columns;
+        columns.push_back( "Name" );
+        columns.push_back( "Type" );
+        columns.push_back( "Size" );
+        columns.push_back( "Modified" );
+        if ( GUCEF_NULL != m_decorator )
+        {
+            columns.push_back( "Label" );
+            columns.push_back( CString::Empty );
+        }
+        grid->SetStringListProperty( EWidgetProperty_Columns, columns );
+        m_detailsDecorated = GUCEF_NULL != m_decorator;
+    }
+
+    // what a narrow pane keeps: the name, the label of the decorations whole (the width of its longest word), the chevron; Modified,
+    // then Size, then Type leave the list when the rest does not fit, and are back in a wider pane
+    grid->SetColumnFit( NameColumn, CGridColumnFit( CGridColumnFit::MODE_AUTO, GetNameMinimumWidth(), 0, 5 ) );
+    grid->SetColumnFit( TypeColumn, CGridColumnFit( CGridColumnFit::MODE_AUTO, 0, 0, 3, true, true ) );
+    grid->SetColumnFit( SizeColumn, CGridColumnFit( CGridColumnFit::MODE_AUTO, 0, 0, 2, true, true ) );
+    grid->SetColumnFit( ModifiedColumn, CGridColumnFit( CGridColumnFit::MODE_AUTO, 0, 0, 1, true, true ) );
+    if ( GUCEF_NULL != m_decorator )
+    {
+        const Int32 chevronRoom = DetailsGlyphSize( grid->GetRowHeight() ) + 12;
+        grid->SetColumnFit( LabelColumn, CGridColumnFit( CGridColumnFit::MODE_AUTO, 0, 0, 4, true, false ) );
+        grid->SetColumnFit( (UInt32) DecorColumn, CGridColumnFit( CGridColumnFit::MODE_AUTO, chevronRoom, chevronRoom, 0 ) );
+    }
+    else
+    {
+        grid->ClearColumnFit( LabelColumn );
+        grid->ClearColumnFit( (UInt32) DecorColumn );
+    }
     grid->SetRows( rows );
     grid->SetIntProperty( EWidgetProperty_SortColumn, m_sortColumn );
     grid->SetBoolProperty( EWidgetProperty_SortAscending, m_sortAscending );
@@ -1122,10 +1398,27 @@ CContentBrowserForm::ShowDetails( void )
     widths.push_back( 22 );
     widths.push_back( 12 );
     widths.push_back( 20 );
+    if ( GUCEF_NULL != m_decorator )
+    {
+        widths.clear();
+        widths.push_back( 29 );
+        widths.push_back( 14 );
+        widths.push_back( 14 );
+        widths.push_back( 16 );
+        widths.push_back( 15 );
+        widths.push_back( 12 );
+    }
     grid->SetIntListProperty( EWidgetProperty_ColumnWidths, widths );
     if ( !m_selection.empty() )
         grid->SetSelectedRows( m_selection );
+    if ( GUCEF_NULL != m_decorator )
+    {
+        for ( UInt32 i=0; i<(UInt32)m_listed.size(); ++i )
+            if ( !m_items[ m_listed[ i ] ].statusText.IsNULLOrEmpty() )
+                grid->SetRowTooltip( (Int32) i, m_items[ m_listed[ i ] ].statusText );
+    }
     m_updatingWidgets = false;
+    m_lastDetailsFirstRow = -1;     // the rows are other rows: the decorations of the rows in view are placed again
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1635,18 +1928,21 @@ bool
 CContentBrowserForm::GetContextMenuItems( const CGridView& grid, Int32 row, Int32 column, TContextMenuItemVector& items )
 {GUCEF_TRACE;
 
-    if ( m_itemActions.empty() || row < 0 || row >= (Int32) m_listed.size() )
-        return false;
-    // the menu is for the selection: a row that is not in it becomes the selection
-    if ( std::find( m_selection.begin(), m_selection.end(), row ) == m_selection.end() )
+    items.clear();
+    if ( !m_itemActions.empty() && row >= 0 && row < (Int32) m_listed.size() )
     {
-        TInt32Vector one( 1, row );
-        SelectItems( one );
+        // the menu is for the selection: a row that is not in it becomes the selection
+        if ( std::find( m_selection.begin(), m_selection.end(), row ) == m_selection.end() )
+        {
+            TInt32Vector one( 1, row );
+            SelectItems( one );
+        }
+        if ( SelectionHasFile() )
+            items = m_itemActions;
     }
-    if ( !SelectionHasFile() )
-        return false;
-    items = m_itemActions;
-    return true;
+    // the list is a table too: the copies and the export of the standard menu follow the actions
+    grid.AppendDefaultContextMenuItems( row, column, items );
+    return !items.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1811,13 +2107,22 @@ CContentBrowserForm::Update( UInt32 deltaInMs )
 
     UpdateToolbarLayout();
     if ( VIEWMODE_THUMBNAILS != m_viewMode )
+    {
+        if ( GUCEF_NULL != m_decorator )
+        {
+            RefreshDetailsDecorations( false );
+            AdvanceSpinner( deltaInMs );
+        }
         return;
+    }
     CScrollPanel* thumbs = CWidget::ToScrollPanel( GetWidget( "Thumbs" ) );
     if ( GUCEF_NULL == thumbs )
         return;
     const CRect viewport = thumbs->GetViewportRect();
     if ( m_tilesDirty || thumbs->GetScrollPosition() != m_lastScroll || viewport.width != m_lastViewportWidth || viewport.height != m_lastViewportHeight )
         RealizeTiles();
+    if ( GUCEF_NULL != m_decorator )
+        AdvanceSpinner( deltaInMs );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1864,7 +2169,7 @@ CContentBrowserForm::RealizeTiles( void )
         return;     // not laid out yet: the next frame
 
     const Int32 cellWidth = (Int32) m_thumbnailSize + 2 * (Int32) TILE_PADDING;
-    const Int32 cellHeight = (Int32) m_thumbnailSize + (Int32) TILE_LABEL_HEIGHT + 2 * (Int32) TILE_PADDING;
+    const Int32 cellHeight = TileCellHeight();
     const Int32 columns = viewport.width / cellWidth > 0 ? viewport.width / cellWidth : 1;
     const Int32 count = (Int32) m_listed.size();
     const Int32 rows = ( count + columns - 1 ) / columns;
@@ -1902,6 +2207,14 @@ CContentBrowserForm::RealizeTiles( void )
             break;
         m_tiles.push_back( tile );
     }
+    if ( GUCEF_NULL != m_decorator )
+    {
+        // the state of the items of the tiles in view, asked in one go
+        const Int32 firstItem = firstRow * columns;
+        const Int32 endItem = firstItem + (Int32) slots < count ? firstItem + (Int32) slots : count;
+        AskDecorator( (UInt32) firstItem, (UInt32) ( endItem > firstItem ? endItem : firstItem ) );
+        m_decorationsDirty = false;
+    }
     for ( UInt32 s=0; s<(UInt32)m_tiles.size(); ++s )
     {
         const Int32 item = firstRow * columns + (Int32) s;
@@ -1918,6 +2231,7 @@ CContentBrowserForm::RealizeTiles( void )
     m_lastViewportHeight = viewport.height;
     m_tilesDirty = false;
     RequestThumbnails();
+    UpdateSpinnerState();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1931,7 +2245,7 @@ CContentBrowserForm::BindTile( UInt32 slot, Int32 item )
     const Int32 size = (Int32) m_thumbnailSize;
     const Int32 pad = (Int32) TILE_PADDING;
     const Int32 cellWidth = size + 2 * pad;
-    const Int32 cellHeight = size + (Int32) TILE_LABEL_HEIGHT + 2 * pad;
+    const Int32 cellHeight = TileCellHeight();
     const Int32 column = item % (Int32) m_tilesPerRow;
     const Int32 row = item / (Int32) m_tilesPerRow;
     tile.item = item;
@@ -1939,7 +2253,7 @@ CContentBrowserForm::BindTile( UInt32 slot, Int32 item )
     CWidget* panel = tile.panel;
     panel->SetProperty( EWidgetProperty_Position, "0," + CORE::Int32ToString( column * cellWidth ) + " 0," + CORE::Int32ToString( row * cellHeight ) );
     panel->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( cellWidth - 2 ) + " 0," + CORE::Int32ToString( cellHeight - 2 ) );
-    panel->SetProperty( EWidgetProperty_Tooltip, entry.name );
+    panel->SetProperty( EWidgetProperty_Tooltip, entry.statusText.IsNULLOrEmpty() ? entry.name : entry.name + "\n" + entry.statusText );
     panel->SetBoolProperty( EWidgetProperty_Visible, true );
 
     CWidget* image = panel->GetChildWidget( "Image" );
@@ -1950,7 +2264,7 @@ CContentBrowserForm::BindTile( UInt32 slot, Int32 item )
     kind->SetProperty( EWidgetProperty_Position, "0," + CORE::Int32ToString( pad ) + " 0," + CORE::Int32ToString( pad + size / 2 - 10 ) );
     kind->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( size ) + " 0,20" );
     name->SetProperty( EWidgetProperty_Position, "0," + CORE::Int32ToString( pad ) + " 0," + CORE::Int32ToString( pad + size + 2 ) );
-    name->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( size ) + " 0," + CORE::Int32ToString( (Int32) TILE_LABEL_HEIGHT ) );
+    name->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( size ) + " 0," + CORE::Int32ToString( TileLabelHeight() ) );
     name->SetProperty( EWidgetProperty_Text, entry.isDirectory ? entry.name + "/" : entry.name );
 
     CImageFrame* frame = image->IsRegisteredAs( "ImageFrame" ) ? static_cast< CImageFrame* >( image ) : GUCEF_NULL;
@@ -1974,6 +2288,34 @@ CContentBrowserForm::BindTile( UInt32 slot, Int32 item )
     kind->SetBoolProperty( EWidgetProperty_Visible, !pictured );
     kind->SetProperty( EWidgetProperty_Text, entry.typeName );
     panel->SetColourProperty( EWidgetProperty_BackgroundColour, std::binary_search( m_selection.begin(), m_selection.end(), item ) ? TileSelectedColour : TileColour );
+
+    // the state of the item over the picture, when the form has a decorator
+    CWidget* decor = panel->GetChildWidget( "Decor" );
+    if ( GUCEF_NULL != m_decorator )
+    {
+        if ( GUCEF_NULL == decor )
+        {
+            CGUIContext* context = GetGUIContext();
+            decor = GUCEF_NULL != context ? context->CreateWidget( "Panel", "Decor", panel ) : GUCEF_NULL;
+            if ( GUCEF_NULL != decor )
+            {
+                decor->SetColourProperty( EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) );
+                decor->SetColourProperty( EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) );
+                decor->SetBoolProperty( EWidgetProperty_InputTransparent, true );
+                decor->SetProperty( EWidgetProperty_Position, "0,0 0,0" );
+                MakeDecorationWidgets( decor, true );
+            }
+        }
+        if ( GUCEF_NULL != decor )
+        {
+            decor->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( cellWidth - 2 ) + " 0," + CORE::Int32ToString( cellHeight - 2 ) );
+            decor->SetBoolProperty( EWidgetProperty_Visible, true );
+            ShowDecoration( decor, entry, cellWidth - 2, cellHeight - 2, true );
+        }
+    }
+    else
+    if ( GUCEF_NULL != decor )
+        HideDecoration( decor );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2069,7 +2411,7 @@ CContentBrowserForm::MoveTileSelection( Int32 step, bool absolute )
     CScrollPanel* thumbs = CWidget::ToScrollPanel( GetWidget( "Thumbs" ) );
     if ( GUCEF_NULL != thumbs && m_tilesPerRow > 0 )
     {
-        const Int32 cellHeight = (Int32) m_thumbnailSize + (Int32) TILE_LABEL_HEIGHT + 2 * (Int32) TILE_PADDING;
+        const Int32 cellHeight = TileCellHeight();
         const Int32 top = ( next / (Int32) m_tilesPerRow ) * cellHeight;
         const Int32 viewHeight = thumbs->GetViewportRect().height;
         Int32 scroll = thumbs->GetScrollPosition();
@@ -2641,6 +2983,8 @@ CContentBrowserForm::OnItemsColumnClicked( CORE::CNotifier* notifier    ,
         return;
     CGridView::TColumnClickedEventData* column = static_cast< CGridView::TColumnClickedEventData* >( eventData );
     const Int32 clicked = (Int32) column->GetData().column;
+    if ( clicked > 3 )
+        return;     // the columns of the decorations (the label, the chevron) have no order
     m_sortAscending = clicked == m_sortColumn ? !m_sortAscending : true;
     m_sortColumn = clicked;
     const bool hadSelection = !m_selection.empty();
@@ -2800,6 +3144,576 @@ CContentBrowserForm::OnFrameStarted( CORE::CNotifier* notifier    ,
 {GUCEF_TRACE;
 
     Update( GUCEF_NULL != eventData ? static_cast< CORE::TCloneableUInt32* >( eventData )->GetData() : 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::SetItemDecorator( CIContentItemDecorator* decorator )
+{GUCEF_TRACE;
+
+    if ( decorator == m_decorator )
+        return;
+    if ( GUCEF_NULL != m_decorator )
+        UnsubscribeFrom( m_decorator );
+    m_decorator = decorator;
+    if ( GUCEF_NULL != m_decorator )
+    {
+        TEventCallback callback( this, &CContentBrowserForm::OnItemsDecorationChanged );
+        SubscribeTo( m_decorator, CIContentItemDecorator::ItemsChangedEvent, callback );
+    }
+
+    // the state of the items is the decorator's: with another decorator, or none, the items are as they are listed
+    for ( UInt32 i=0; i<(UInt32)m_items.size(); ++i )
+    {
+        TItem& item = m_items[ i ];
+        item.flags = CIContentItemDecorator::ITEMFLAG_NONE;
+        item.badgeIconName.Clear();
+        item.badgeText.Clear();
+        item.statusText.Clear();
+        item.decorated = false;
+    }
+    m_decorationsDirty = true;
+    m_spinnerActive = false;
+    if ( GUCEF_NULL == m_decorator )
+        DestroyDecorationWidgets();
+    else
+    for ( UInt32 i=0; i<(UInt32)m_detailDecor.size(); ++i )
+        HideDecoration( m_detailDecor[ i ] );
+    ShowItems();
+    UpdateSpinnerState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIContentItemDecorator*
+CContentBrowserForm::GetItemDecorator( void ) const
+{GUCEF_TRACE;
+
+    return m_decorator;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CContentBrowserForm::GetDecorationRequestCount( void ) const
+{GUCEF_TRACE;
+
+    return m_decorationRequestCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CContentBrowserForm::IsSpinnerAnimating( void ) const
+{GUCEF_TRACE;
+
+    return m_spinnerActive;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CContentBrowserForm::GetSpinnerFrame( void ) const
+{GUCEF_TRACE;
+
+    return m_spinnerFrame;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CContentBrowserForm::GetSpinnerTimeInMs( void ) const
+{GUCEF_TRACE;
+
+    return m_spinnerTimeInMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CBreadcrumbBar::TItemVector
+CContentBrowserForm::GetBreadcrumbItems( void ) const
+{GUCEF_TRACE;
+
+    CBreadcrumbBar::TItemVector items;
+    if ( m_currentRoot >= (UInt32) m_roots.size() )
+        return items;
+    const CString directory = NormalizeDirectory( m_currentDirectory );
+    CString path = !directory.IsNULLOrEmpty() && '/' == directory[ 0 ] ? CString( "/" ) : CString::Empty;
+    items.push_back( CBreadcrumbBar::TItem( path, m_roots[ m_currentRoot ].name,
+                                            GUCEF_NULL != m_decorator ? m_decorator->GetSegmentIconName( m_currentDirectory, path ) : CString::Empty ) );
+    const UInt32 length = directory.Length();
+    UInt32 start = 0;
+    while ( start < length )
+    {
+        UInt32 end = start;
+        while ( end < length && '/' != directory[ end ] )
+            ++end;
+        if ( end > start )
+        {
+            path = JoinPath( path, directory.SubstrFromRange( start, end ) );
+            items.push_back( CBreadcrumbBar::TItem( path, directory.SubstrFromRange( start, end ),
+                                                    GUCEF_NULL != m_decorator ? m_decorator->GetSegmentIconName( m_currentDirectory, path ) : CString::Empty ) );
+        }
+        start = end + 1;
+    }
+    return items;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::OnItemsDecorationChanged( CORE::CNotifier* notifier    ,
+                                               const CORE::CEvent& eventId  ,
+                                               CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // the items in view are asked again with the next Update(): several changes in a frame are one ask
+    InvalidateDecorations();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::InvalidateDecorations( void )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<(UInt32)m_items.size(); ++i )
+        m_items[ i ].decorated = false;
+    m_decorationsDirty = true;
+    m_tilesDirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CContentBrowserForm::AskDecorator( UInt32 firstListed, UInt32 endListed )
+{GUCEF_TRACE;
+
+    m_decorateListed.clear();
+    if ( GUCEF_NULL == m_decorator )
+        return false;
+    if ( endListed > (UInt32) m_listed.size() )
+        endListed = (UInt32) m_listed.size();
+    UInt32 asked = 0;
+    for ( UInt32 l=firstListed; l<endListed; ++l )
+    {
+        const TItem& item = m_items[ m_listed[ l ] ];
+        if ( item.decorated )
+            continue;
+        if ( asked >= (UInt32) m_decorateScratch.size() )
+            m_decorateScratch.push_back( CIContentItemDecorator::TDecoratedItem() );
+        CIContentItemDecorator::TDecoratedItem& request = m_decorateScratch[ asked ];
+        request.path = item.path;
+        request.name = item.name;
+        request.isDirectory = item.isDirectory;
+        request.typeName = item.typeName;
+        request.flags = item.flags;
+        request.badgeIconName = item.badgeIconName;
+        request.badgeText = item.badgeText;
+        request.statusText = item.statusText;
+        m_decorateListed.push_back( l );
+        ++asked;
+    }
+    if ( 0 == asked )
+        return false;
+
+    // the vector is kept between asks: the decorator sees as many items as were asked
+    m_decorateScratch.resize( asked );
+    m_decorator->DecorateItems( m_currentDirectory, m_decorateScratch );
+    m_decorationRequestCount += asked;
+    bool textChanged = false;
+    const UInt32 answered = (UInt32) m_decorateScratch.size() < asked ? (UInt32) m_decorateScratch.size() : asked;
+    for ( UInt32 i=0; i<asked; ++i )
+    {
+        TItem& item = m_items[ m_listed[ m_decorateListed[ i ] ] ];
+        item.decorated = true;
+        if ( i >= answered )
+            continue;
+        const CIContentItemDecorator::TDecoratedItem& answer = m_decorateScratch[ i ];
+        if ( item.badgeText != answer.badgeText )
+            textChanged = true;
+        item.flags = answer.flags;
+        item.badgeIconName = answer.badgeIconName;
+        item.badgeText = answer.badgeText;
+        item.statusText = answer.statusText;
+    }
+    return textChanged;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::RefreshDetailsDecorations( bool force )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_decorator || VIEWMODE_DETAILS != m_viewMode )
+        return;
+    CGridView* grid = GetWidgetAs< CGridView >( "Items" );
+    if ( GUCEF_NULL == grid )
+        return;
+    const CRect& area = grid->GetRect();
+    if ( area.width <= 0 || area.height <= 0 || grid->GetRowHeight() <= 0 )
+        return;     // not laid out yet: the next frame
+
+    // the rows in view, and the one that is cut at the bottom
+    const Int32 count = (Int32) m_listed.size();
+    const Int32 first = grid->GetFirstScrolledRow() < count ? grid->GetFirstScrolledRow() : count;
+    Int32 visible = grid->GetVisibleRowCount() + 1;
+    if ( first + visible > count )
+        visible = count - first;
+    if ( visible < 0 )
+        visible = 0;
+    if ( !force && !m_decorationsDirty && first == m_lastDetailsFirstRow && visible == m_lastDetailsRowCount &&
+         area.width == m_lastDetailsWidth && area.height == m_lastDetailsHeight )
+        return;
+
+    m_decorationsDirty = false;
+    const bool textChanged = AskDecorator( (UInt32) first, (UInt32) ( first + visible ) );
+    if ( textChanged )
+    {
+        // the label is a cell of the list: the rows are made again, in the same place
+        const Int32 scroll = grid->GetIntProperty( EWidgetProperty_ScrollPosition );
+        ShowDetails();
+        grid->SetIntProperty( EWidgetProperty_ScrollPosition, scroll );
+    }
+    else
+    {
+        for ( UInt32 i=0; i<(UInt32)m_decorateListed.size(); ++i )
+            ApplyRowTooltip( *grid, m_decorateListed[ i ] );
+    }
+    PlaceDetailsDecorations( (UInt32) first, (UInt32) ( first + visible ) );
+    m_lastDetailsFirstRow = first;
+    m_lastDetailsRowCount = visible;
+    m_lastDetailsWidth = area.width;
+    m_lastDetailsHeight = area.height;
+    UpdateSpinnerState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::ApplyRowTooltip( CGridView& grid, UInt32 listed )
+{GUCEF_TRACE;
+
+    if ( listed < (UInt32) m_listed.size() )
+        grid.SetRowTooltip( (Int32) listed, m_items[ m_listed[ listed ] ].statusText );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::PlaceDetailsDecorations( UInt32 firstListed, UInt32 endListed )
+{GUCEF_TRACE;
+
+    CGridView* grid = GetWidgetAs< CGridView >( "Items" );
+    CGUIContext* context = GetGUIContext();
+    if ( GUCEF_NULL == grid || GUCEF_NULL == context )
+        return;
+    const UInt32 needed = endListed > firstListed ? endListed - firstListed : 0;
+    while ( (UInt32) m_detailDecor.size() < needed )
+    {
+        CWidget* container = context->CreateWidget( "Panel", "RowDecor_" + CORE::UInt32ToString( (UInt32) m_detailDecor.size() ), grid );
+        if ( GUCEF_NULL == container )
+            break;
+        container->SetColourProperty( EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) );
+        container->SetColourProperty( EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) );
+        container->SetBoolProperty( EWidgetProperty_InputTransparent, true );
+        container->SetBoolProperty( EWidgetProperty_Clip, true );
+        container->SetBoolProperty( EWidgetProperty_Visible, false );
+        MakeDecorationWidgets( container, false );
+        m_detailDecor.push_back( container );
+    }
+    for ( UInt32 i=0; i<(UInt32)m_detailDecor.size(); ++i )
+    {
+        CWidget* container = m_detailDecor[ i ];
+        CRect cell;
+        const UInt32 listed = firstListed + i;
+        if ( i < needed && listed < (UInt32) m_listed.size() && HasDecoration( m_items[ m_listed[ listed ] ] ) && grid->GetCellRect( (Int32) listed, DecorColumn, cell ) )
+        {
+            container->SetProperty( EWidgetProperty_Position, "0," + CORE::Int32ToString( cell.left ) + " 0," + CORE::Int32ToString( cell.top ) );
+            container->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( cell.width ) + " 0," + CORE::Int32ToString( cell.height ) );
+            container->SetBoolProperty( EWidgetProperty_Visible, true );
+            ShowDecoration( container, m_items[ m_listed[ listed ] ], cell.width, cell.height, false );
+        }
+        else
+            HideDecoration( container );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::MakeDecorationWidgets( CWidget* container, bool withBadgeText )
+{GUCEF_TRACE;
+
+    CGUIContext* context = GetGUIContext();
+    if ( GUCEF_NULL == context || GUCEF_NULL == container )
+        return;
+    const char* const glyphs[] = { DecorChevronName, DecorSpinnerName, DecorWarningName, DecorBadgeName };
+    for ( UInt32 i=0; i<sizeof( glyphs ) / sizeof( glyphs[ 0 ] ); ++i )
+    {
+        CWidget* glyph = context->CreateWidget( "DrawSurface", glyphs[ i ], container );
+        if ( GUCEF_NULL == glyph )
+            continue;
+        glyph->SetColourProperty( EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) );
+        glyph->SetBoolProperty( EWidgetProperty_InputTransparent, true );
+        glyph->SetBoolProperty( EWidgetProperty_Visible, false );
+    }
+    if ( withBadgeText )
+    {
+        CWidget* label = context->CreateWidget( "Label", DecorBadgeTextName, container );
+        if ( GUCEF_NULL != label )
+        {
+            label->SetProperty( EWidgetProperty_HTextAlign, "Center" );
+            label->SetProperty( EWidgetProperty_TextOverflow, "Ellipsis" );
+            label->SetColourProperty( EWidgetProperty_TextColour, DecorTextColour );
+            label->SetBoolProperty( EWidgetProperty_InputTransparent, true );
+            label->SetBoolProperty( EWidgetProperty_Visible, false );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::ShowDecoration( CWidget* container, const TItem& item, Int32 width, Int32 height, bool tile )
+{GUCEF_TRACE;
+
+    CGUIContext* context = GetGUIContext();
+    if ( GUCEF_NULL == context || GUCEF_NULL == container )
+        return;
+    const bool busy = 0 != ( item.flags & CIContentItemDecorator::ITEMFLAG_BUSY );
+    const bool chevron = !busy && 0 != ( item.flags & CIContentItemDecorator::ITEMFLAG_BROWSABLE );
+    const bool error = 0 != ( item.flags & CIContentItemDecorator::ITEMFLAG_ERROR );
+    const bool accent = 0 != ( item.flags & CIContentItemDecorator::ITEMFLAG_ACCENT );
+
+    // where the glyphs go: on a tile at the corners of the picture, in a row of the details at the end of the row
+    Int32 glyph, cornerX, cornerY, warningX, warningY, badgeX, badgeY;
+    bool warningRoom = true, badgeRoom = true, cornerRoom = true;
+    if ( tile )
+    {
+        const Int32 pad = (Int32) TILE_PADDING;
+        const Int32 size = (Int32) m_thumbnailSize;
+        glyph = TileGlyphSize( m_thumbnailSize );
+        cornerX = pad + size - glyph - 1;
+        cornerY = pad + size - glyph - 1;
+        warningX = pad + 2;
+        warningY = pad + 2;
+        badgeX = pad + 2;
+        badgeY = pad + size - glyph - 1;
+    }
+    else
+    {
+        CGridView* grid = GetWidgetAs< CGridView >( "Items" );
+        glyph = DetailsGlyphSize( GUCEF_NULL != grid ? grid->GetRowHeight() : 22 );
+        cornerX = width - glyph - 2;
+        cornerY = ( height - glyph ) / 2;
+        warningX = badgeX = cornerX - glyph - 2;
+        warningY = badgeY = cornerY;
+        cornerRoom = cornerX >= 0;
+        warningRoom = badgeRoom = warningX >= 0;
+        if ( height < 8 )
+            cornerRoom = warningRoom = badgeRoom = false;
+    }
+
+    const bool showSpinner = busy && cornerRoom;
+    const bool showChevron = chevron && cornerRoom;
+    const bool showWarning = error && warningRoom;
+    const bool badgeNamed = !item.badgeIconName.IsNULLOrEmpty() && ( !error || tile );
+    const bool showBadge = badgeNamed && badgeRoom;
+
+    CDrawSurface* surface = AsSurface( container->GetChildWidget( DecorChevronName ) );
+    PlaceGlyph( surface, showChevron, cornerX, cornerY, glyph );
+    if ( showChevron && GUCEF_NULL != surface )
+        PaintChevron( *surface, glyph, accent ? GlyphAccentColour : GlyphColour, accent ? 3 : 2 );
+    surface = AsSurface( container->GetChildWidget( DecorSpinnerName ) );
+    PlaceGlyph( surface, showSpinner, cornerX, cornerY, glyph );
+    if ( showSpinner && GUCEF_NULL != surface )
+        PaintSpinner( *surface, glyph, m_spinnerFrame, accent ? GlyphAccentColour : GlyphColour );
+    surface = AsSurface( container->GetChildWidget( DecorWarningName ) );
+    PlaceGlyph( surface, showWarning, warningX, warningY, glyph );
+    if ( showWarning && GUCEF_NULL != surface )
+        PaintWarning( *surface, glyph );
+    surface = AsSurface( container->GetChildWidget( DecorBadgeName ) );
+    PlaceGlyph( surface, showBadge, badgeX, badgeY, glyph );
+    if ( showBadge && GUCEF_NULL != surface && !PaintBadge( *context, *surface, glyph, item.badgeIconName, accent ) )
+        surface->SetBoolProperty( EWidgetProperty_Visible, false );
+
+    CWidget* label = container->GetChildWidget( DecorBadgeTextName );
+    if ( GUCEF_NULL != label )
+    {
+        const bool showLabel = tile && !item.badgeText.IsNULLOrEmpty();
+        label->SetBoolProperty( EWidgetProperty_Visible, showLabel );
+        if ( showLabel )
+        {
+            const Int32 pad = (Int32) TILE_PADDING;
+            const Int32 size = (Int32) m_thumbnailSize;
+            label->SetProperty( EWidgetProperty_Position, "0," + CORE::Int32ToString( pad ) + " 0," + CORE::Int32ToString( pad + size + 2 + TileLabelHeight() ) );
+            label->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( size ) + " 0," + CORE::Int32ToString( BadgeLineHeight() ) );
+            label->SetProperty( EWidgetProperty_Text, item.badgeText );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::DestroyDecorationWidgets( void )
+{GUCEF_TRACE;
+
+    // what the decorations made goes with the decorator: the form is the one it was without
+    CGUIContext* context = GetGUIContext();
+    if ( GUCEF_NULL != context )
+    {
+        for ( UInt32 i=0; i<(UInt32)m_detailDecor.size(); ++i )
+            context->DestroyWidget( m_detailDecor[ i ] );
+        for ( UInt32 s=0; s<(UInt32)m_tiles.size(); ++s )
+        {
+            CWidget* decor = m_tiles[ s ].panel->GetChildWidget( "Decor" );
+            if ( GUCEF_NULL != decor )
+                context->DestroyWidget( decor );
+        }
+    }
+    m_detailDecor.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::HideDecoration( CWidget* container )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != container )
+        container->SetBoolProperty( EWidgetProperty_Visible, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CContentBrowserForm::TileCellHeight( void )
+{GUCEF_TRACE;
+
+    return (Int32) m_thumbnailSize + TileLabelHeight() + 2 * (Int32) TILE_PADDING + ( GUCEF_NULL != m_decorator ? BadgeLineHeight() : 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CContentBrowserForm::TileLabelHeight( void )
+{GUCEF_TRACE;
+
+    // a line of the font of the name of a tile and a little room; never less than TILE_LABEL_HEIGHT
+    Int32 height = (Int32) TILE_LABEL_HEIGHT;
+    CGUIContext* context = GetGUIContext();
+    const CWidget* source = m_tiles.empty() ? GetRootWidget() : m_tiles[ 0 ].panel->GetChildWidget( "Name" );
+    if ( GUCEF_NULL != context && GUCEF_NULL != source )
+    {
+        const Int32 line = context->GetLineHeight( source->GetPropertyRef( EWidgetProperty_Font ) ) + 4;
+        if ( line > height )
+            height = line;
+    }
+    return height;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CContentBrowserForm::BadgeLineHeight( void )
+{GUCEF_TRACE;
+
+    // a line of the font of the labels of the tiles, and a little room; never less than TILE_BADGE_HEIGHT
+    Int32 height = (Int32) TILE_BADGE_HEIGHT;
+    CGUIContext* context = GetGUIContext();
+    const CWidget* source = m_tiles.empty() ? GetRootWidget() : m_tiles[ 0 ].panel->GetChildWidget( "Name" );
+    if ( GUCEF_NULL != context && GUCEF_NULL != source )
+    {
+        const Int32 line = context->GetLineHeight( source->GetPropertyRef( EWidgetProperty_Font ) ) + 4;
+        if ( line > height )
+            height = line;
+    }
+    return height;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::UpdateSpinnerState( void )
+{GUCEF_TRACE;
+
+    bool busy = false;
+    if ( GUCEF_NULL != m_decorator )
+    {
+        if ( VIEWMODE_THUMBNAILS == m_viewMode )
+        {
+            for ( UInt32 s=0; s<(UInt32)m_tiles.size() && !busy; ++s )
+                busy = m_tiles[ s ].item >= 0 && m_tiles[ s ].item < (Int32) m_listed.size() &&
+                       0 != ( m_items[ m_listed[ m_tiles[ s ].item ] ].flags & CIContentItemDecorator::ITEMFLAG_BUSY );
+        }
+        else
+        {
+            for ( Int32 r=m_lastDetailsFirstRow; r>=0 && r<m_lastDetailsFirstRow+m_lastDetailsRowCount && r<(Int32) m_listed.size() && !busy; ++r )
+                busy = 0 != ( m_items[ m_listed[ r ] ].flags & CIContentItemDecorator::ITEMFLAG_BUSY );
+        }
+    }
+    m_spinnerActive = busy;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::AdvanceSpinner( UInt32 deltaInMs )
+{GUCEF_TRACE;
+
+    // the frames of the context are the clock, as for the activity indicator: no timer, and nothing at all while no busy item is in view
+    if ( !m_spinnerActive )
+        return;
+    const UInt32 turn = (UInt32) SPINNER_FRAME_COUNT * (UInt32) SPINNER_FRAME_TIME_IN_MS;
+    m_spinnerTimeInMs = ( m_spinnerTimeInMs + deltaInMs % turn ) % turn;
+    const UInt32 frame = m_spinnerTimeInMs / (UInt32) SPINNER_FRAME_TIME_IN_MS;
+    if ( frame != m_spinnerFrame )
+    {
+        m_spinnerFrame = frame;
+        PaintSpinners();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::PaintSpinners( void )
+{GUCEF_TRACE;
+
+    if ( VIEWMODE_THUMBNAILS == m_viewMode )
+    {
+        for ( UInt32 s=0; s<(UInt32)m_tiles.size(); ++s )
+        {
+            if ( m_tiles[ s ].item < 0 )
+                continue;
+            CWidget* decor = m_tiles[ s ].panel->GetChildWidget( "Decor" );
+            CDrawSurface* spinner = GUCEF_NULL != decor ? AsSurface( decor->GetChildWidget( DecorSpinnerName ) ) : GUCEF_NULL;
+            if ( GUCEF_NULL != spinner && spinner->GetBoolProperty( EWidgetProperty_Visible ) )
+            {
+                const TItem& entry = m_items[ m_listed[ m_tiles[ s ].item ] ];
+                PaintSpinner( *spinner, TileGlyphSize( m_thumbnailSize ), m_spinnerFrame, 0 != ( entry.flags & CIContentItemDecorator::ITEMFLAG_ACCENT ) ? GlyphAccentColour : GlyphColour );
+            }
+        }
+        return;
+    }
+    CGridView* grid = GetWidgetAs< CGridView >( "Items" );
+    if ( GUCEF_NULL == grid )
+        return;
+    for ( UInt32 i=0; i<(UInt32)m_detailDecor.size(); ++i )
+    {
+        CDrawSurface* spinner = AsSurface( m_detailDecor[ i ]->GetChildWidget( DecorSpinnerName ) );
+        const Int32 listed = m_lastDetailsFirstRow + (Int32) i;
+        if ( GUCEF_NULL != spinner && m_detailDecor[ i ]->GetBoolProperty( EWidgetProperty_Visible ) && spinner->GetBoolProperty( EWidgetProperty_Visible ) &&
+             listed >= 0 && listed < (Int32) m_listed.size() )
+        {
+            const TItem& entry = m_items[ m_listed[ listed ] ];
+            PaintSpinner( *spinner, DetailsGlyphSize( grid->GetRowHeight() ), m_spinnerFrame, 0 != ( entry.flags & CIContentItemDecorator::ITEMFLAG_ACCENT ) ? GlyphAccentColour : GlyphColour );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

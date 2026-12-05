@@ -107,6 +107,7 @@ enum EWidgetProperty
     EWidgetProperty_CrosshairColour,
     EWidgetProperty_CrosshairVisible,
     EWidgetProperty_Decimals,
+    EWidgetProperty_DefaultContextMenu,
     EWidgetProperty_DefaultSplitRatio,
     EWidgetProperty_Direction,
     EWidgetProperty_DisabledImage,

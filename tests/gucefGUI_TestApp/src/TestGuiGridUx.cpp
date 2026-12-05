@@ -632,6 +632,38 @@ PerformGuiGridUxTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "GridUx: The title of a column that is shortened with an ellipsis has its whole text as the tooltip of the title, a title that fits has none, and without the ellipsis there is none" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = MakeContext( 1280, 960 );
+        GUI::CGUIContext* context = ContextOf( contextPtr );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL == context )
+            return;
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CGridView* grid = MakeGrid( context, screen, 10, 10, 400, 200 );
+        grid->SetProperty( "Columns", "Ab\nA title that does not fit its column" );
+        grid->SetProperty( "ColumnWidths", "100,60" );
+        GUI::CGridView::TRowVector rows;
+        GUI::CGridView::TStringVector cells;
+        cells.push_back( "x" );
+        cells.push_back( "y" );
+        rows.push_back( cells );
+        grid->SetRows( rows );
+        grid->SetProperty( "TextOverflow", "Ellipsis" );
+        PaintedCommands( context, grid );
+        ASSERT_TRUE( !grid->IsColumnTitleCut( 0 ) && grid->IsColumnTitleCut( 1 ) );
+        ASSERT_TRUE( "A title that does not fit its column" == grid->GetTooltipAt( 130, 8 ) && grid->GetTooltipAt( 50, 8 ).IsNULLOrEmpty() );
+        // a title is only shortened with the ellipsis: without it the title is cut at its column and the tooltip stays what it was
+        grid->SetProperty( "TextOverflow", "Clip" );
+        ASSERT_TRUE( grid->GetTooltipAt( 130, 8 ).IsNULLOrEmpty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "GridUx: A cell status gives the text and the marker its colour token; a marker follows the value, stands in a fixed slot that keeps the digits aligned, or leads; a link is underlined; StatusColours overrides a token" )
     try
     {
@@ -816,7 +848,8 @@ PerformGuiGridUxTests( void )
         CMenuProvider provider;
         Int32 x = 0, y = 0;
 
-        // no provider: a right click does nothing of the grid's own
+        // no provider and the standard menu switched off: a right click does nothing of the grid's own
+        grid->SetProperty( "DefaultContextMenu", "false" );
         ASSERT_TRUE( CellPoint( context, grid, 2, 1, x, y ) );
         RightClickAt( context, x, y );
         ASSERT_TRUE( GUCEF_NULL == context->GetPopup() && -1 == grid->GetSelectedRow() && 0 == provider.asked );

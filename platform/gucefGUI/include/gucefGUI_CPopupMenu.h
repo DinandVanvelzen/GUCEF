@@ -63,7 +63,7 @@ class GUCEF_GUI_PUBLIC_CPP CPopupMenu : public CWidget
 
     virtual ~CPopupMenu();
 
-    /** Opens the menu with its top left at the given position */
+    /** Opens the menu with its top left at the given position; a menu that would leave the screen there opens upwards or to the left of it instead */
     bool ShowAt( Int32 x, Int32 y );
 
     bool Close( void );

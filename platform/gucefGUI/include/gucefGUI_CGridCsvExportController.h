@@ -121,6 +121,9 @@ class GUCEF_GUI_PUBLIC_CPP CGridCsvExportController : public CORE::CObserver
     /** The name the dialog starts with: suggestedFileName of the options, else the name of the grid, else "table"; made safe for a file name, with ".csv" */
     CString GetSuggestedFileName( void ) const;
 
+    /** The name followed by the date and time of this computer, "<name>-20261231-235959": for files that are not to take each other's place */
+    static CString MakeStampedName( const CString& name );
+
     /** A name without separators, control characters, the characters Windows does not take in names, leading or trailing dots and blanks; at most 100 bytes */
     static CString SanitizeFileName( const CString& name );
 

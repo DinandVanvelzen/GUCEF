@@ -39,6 +39,16 @@
 #define GUCEF_GUI_CITRANSFERQUEUEMODEL_H
 #endif /* GUCEF_GUI_CITRANSFERQUEUEMODEL_H ? */
 
+#ifndef GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H
+#include "gucefGUI_CIGridContextMenuProvider.h"
+#define GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H
+#endif /* GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H ? */
+
+#ifndef GUCEF_GUI_CIGRIDCELLTEXTPROVIDER_H
+#include "gucefGUI_CIGridCellTextProvider.h"
+#define GUCEF_GUI_CIGRIDCELLTEXTPROVIDER_H
+#endif /* GUCEF_GUI_CIGRIDCELLTEXTPROVIDER_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -79,10 +89,19 @@ namespace GUI {
  *  CITransferQueueModel::PerformAction(); an application either subscribes or lets the model do it. A click on a row selects its
  *  entry (SelectionChangedEvent with the id) and Delete removes the selected entry when the model offers that.
  *
+ *  A right click on a row (or the menu key or Shift+F10 for the selected one) opens a menu with Copy message (why a transfer
+ *  failed, as it is), Copy row, Copy all and Export to CSV; Ctrl+C copies the selected row. What leaves the form as text comes
+ *  from a table of the entries (GetTextTable(), not shown) with a column for each of name, state, status (the line the row
+ *  shows), kind, detail, message, bytes done, bytes total and folder, so the copies and the CSV export are those of a grid;
+ *  texts of several lines are given whole. The table holds the entries as they were when the menu was opened or the copy or
+ *  export was asked for. The DefaultContextMenu property of the table switches the menu and the keys off.
+ *
  *  The form builds its layout in code, as a window (Build()) or in the place of a widget of another form (Build( placeholder )).
  *  The model is not owned and has to outlive the form or be taken away with SetModel( GUCEF_NULL ).
  */
-class GUCEF_GUI_PUBLIC_CPP CTransferQueueForm : public CFormEx
+class GUCEF_GUI_PUBLIC_CPP CTransferQueueForm : public CFormEx                   ,
+                                                private CIGridContextMenuProvider  ,
+                                                private CIGridCellTextProvider
 {
     public:
 
@@ -94,6 +113,9 @@ class GUCEF_GUI_PUBLIC_CPP CTransferQueueForm : public CFormEx
     static const CORE::CEvent OpenFolderRequestedEvent;     /**< TCloneableString: the id of the entry */
     static const CORE::CEvent SelectionChangedEvent;        /**< TCloneableString: the id of the selected entry, empty when the selection was cleared */
 
+    static const CString ContextMenuCopyMessageId;
+    static const CString ContextMenuExportId;
+
     static void RegisterEvents( void );
 
     typedef CITransferQueueModel::TEntry TEntry;
@@ -104,6 +126,22 @@ class GUCEF_GUI_PUBLIC_CPP CTransferQueueForm : public CFormEx
     {
         RefreshIntervalInMs = 250   ,   /**< how long changes of the model may wait before the rows show them, in milliseconds of frame time */
         RowHeight           = 56        /**< the height of the space of a row in pixels with a small font; GetRowHeight() is the height in use */
+    };
+
+    /** The columns of the table the entries are copied and exported as */
+    enum ETextColumn
+    {
+        TEXTCOLUMN_NAME = 0     ,
+        TEXTCOLUMN_STATE        ,   /**< the standard word of the state */
+        TEXTCOLUMN_STATUS       ,   /**< the line the row shows: FormatEntryInfo() */
+        TEXTCOLUMN_KIND         ,
+        TEXTCOLUMN_DETAIL       ,
+        TEXTCOLUMN_MESSAGE      ,
+        TEXTCOLUMN_BYTESDONE    ,
+        TEXTCOLUMN_BYTESTOTAL   ,
+        TEXTCOLUMN_FOLDER       ,
+
+        TEXTCOLUMN_COUNT
     };
 
     CTransferQueueForm( void );
@@ -173,6 +211,33 @@ class GUCEF_GUI_PUBLIC_CPP CTransferQueueForm : public CFormEx
     bool RequestAction( const CString& id, ETransferAction action );
 
     /*
+     *  Copies and export
+     */
+
+    /** Puts the row of the entry on the clipboard, tab separated; false when the entry is not there or there is no clipboard */
+    bool CopyEntry( const CString& id );
+
+    /** Puts the message of the entry on the clipboard as it is; false when the entry is not there or has no message */
+    bool CopyEntryMessage( const CString& id );
+
+    /** Puts every entry on the clipboard under the titles of the columns; false when there is none */
+    bool CopyAllEntries( void );
+
+    /** Opens the CSV export of every entry; false when there is none or an export is running */
+    bool ExportEntries( void );
+
+    /** What the names of the exported files start with, "transfers" by default; the date and time follow */
+    void SetExportName( const CString& name );
+
+    const CString& GetExportName( void ) const;
+
+    /** Opens the menu of the entry with the id (an empty id: of no entry) at a position of the screen; false when it cannot be */
+    bool OpenContextMenu( const CString& id, Int32 x, Int32 y );
+
+    /** The table (not shown) the menu, the copies and the export work on; NULL before the form is built */
+    CGridView* GetTextTable( void ) const;
+
+    /*
      *  What is shown
      */
 
@@ -221,6 +286,17 @@ class GUCEF_GUI_PUBLIC_CPP CTransferQueueForm : public CFormEx
 
     typedef CORE::CTEventHandlerFunctor< CTransferQueueForm > TEventCallback;
 
+    virtual bool GetContextMenuItems( const CGridView& grid, Int32 row, Int32 column, TContextMenuItemVector& items ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnContextMenuItem( CGridView& grid, Int32 row, Int32 column, const CString& itemId ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool GetCellFullText( const CGridView& grid, Int32 row, Int32 column, CString& text ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Puts the entries as they are now in the table the copies and the export read; NULL when there is no table */
+    CGridView* FillTextTable( void );
+
+    bool IsContextMenuEnabled( void ) const;
+
+    static CString GetTextOf( const TEntry& entry, ETextColumn column );
+
     /** A row widget with the widgets in it */
     struct SRow
     {
@@ -263,6 +339,8 @@ class GUCEF_GUI_PUBLIC_CPP CTransferQueueForm : public CFormEx
 
     CITransferQueueModel* m_model;
     TEntryVector m_entries;
+    TEntryVector m_tableEntries;    /**< the entries the table of the copies and the export holds */
+    CString m_exportName;
     TRowVector m_rows;
     CString m_selectedId;
     CString m_summary;

@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -57,6 +59,21 @@
 #define GUCEF_GUI_CCHECKBOX_H
 #endif /* GUCEF_GUI_CCHECKBOX_H ? */
 
+#ifndef GUCEF_GUI_CGRIDCSVEXPORTCONTROLLER_H
+#include "gucefGUI_CGridCsvExportController.h"
+#define GUCEF_GUI_CGRIDCSVEXPORTCONTROLLER_H
+#endif /* GUCEF_GUI_CGRIDCSVEXPORTCONTROLLER_H ? */
+
+#ifndef GUCEF_GUI_CGRIDCSVOPTIONS_H
+#include "gucefGUI_CGridCsvOptions.h"
+#define GUCEF_GUI_CGRIDCSVOPTIONS_H
+#endif /* GUCEF_GUI_CGRIDCSVOPTIONS_H ? */
+
+#ifndef GUCEF_GUI_CSECRETINPUT_H
+#include "gucefGUI_CSecretInput.h"
+#define GUCEF_GUI_CSECRETINPUT_H
+#endif /* GUCEF_GUI_CSECRETINPUT_H ? */
+
 #ifndef GUCEF_GUI_CEDITBOX_H
 #include "gucefGUI_CEditbox.h"
 #define GUCEF_GUI_CEDITBOX_H
@@ -80,6 +97,9 @@ namespace GUI {
 //-------------------------------------------------------------------------*/
 
 const CORE::CEvent CReportViewForm::EntryActivatedEvent = "GUCEF::GUI::CReportViewForm::EntryActivatedEvent";
+const CString CReportViewForm::ContextMenuCopyMessageId = "GUCEF::GUI::CReportViewForm::ContextMenuCopyMessageId";
+const CString CReportViewForm::ContextMenuCopyShownId = "GUCEF::GUI::CReportViewForm::ContextMenuCopyShownId";
+const CString CReportViewForm::ContextMenuExportId = "GUCEF::GUI::CReportViewForm::ContextMenuExportId";
 
 namespace {
 
@@ -180,6 +200,9 @@ CReportViewForm::CReportViewForm( void )
     , m_dirty( false )
     , m_waitedInMs( 0 )
     , m_selectedEntry( -1 )
+    , m_selectedEntries()
+    , m_menuEntry( -1 )
+    , m_exportName( "report" )
     , m_updatingWidgets( false )
     , m_frameSubscribed( false )
 {GUCEF_TRACE;
@@ -205,6 +228,9 @@ CReportViewForm::CReportViewForm( CIGUIContext* context )
     , m_dirty( false )
     , m_waitedInMs( 0 )
     , m_selectedEntry( -1 )
+    , m_selectedEntries()
+    , m_menuEntry( -1 )
+    , m_exportName( "report" )
     , m_updatingWidgets( false )
     , m_frameSubscribed( false )
 {GUCEF_TRACE;
@@ -223,6 +249,8 @@ CReportViewForm::CReportViewForm( CIGUIContext* context )
 CReportViewForm::~CReportViewForm()
 {GUCEF_TRACE;
 
+    // the grid, which asks the form for its menu and texts, goes with the content of the form; it is not looked up here, as
+    // the host it was built in may have destroyed it already
     UnsubscribeAllFromObserver();
 }
 
@@ -261,6 +289,7 @@ CReportViewForm::BuildLayout( CORE::CDataNode& layout, bool asWindow, const CStr
     CORE::CDataNode* entries = CFormLayout::AddWidgetNode( *content, "GridView", "Entries", "0,0 0,36", "1,0 0.7,-44" );
     CFormLayout::SetWidgetNodeProperty( *entries, EWidgetProperty_FitColumns, "true" );
     CFormLayout::SetWidgetNodeProperty( *entries, EWidgetProperty_TextOverflow, "Ellipsis" );
+    CFormLayout::SetWidgetNodeProperty( *entries, EWidgetProperty_MultiSelect, "true" );
     CFormLayout::AddWidgetNode( *content, "Label", "Status", "0,6 0.7,-4", "1,-12 0,24" );
     CORE::CDataNode* details = CFormLayout::AddWidgetNode( *content, "Textbox", "Details", "0,0 0.7,24", "1,0 0.3,-24" );
     CFormLayout::SetWidgetNodeProperty( *details, EWidgetProperty_ReadOnly, "true" );
@@ -331,6 +360,12 @@ CReportViewForm::OnPostLayoutLoad( void )
         SubscribeTo( widget, CGridView::SelectionChangedEvent, selectionCallback );
         TEventCallback itemCallback( this, &CReportViewForm::OnEntriesItemActivated );
         SubscribeTo( widget, CWidget::ItemActivatedEvent, itemCallback );
+        CGridView* grid = CWidget::As< CGridView >( widget );
+        if ( GUCEF_NULL != grid )
+        {
+            grid->SetContextMenuProvider( this );
+            grid->SetCellTextProvider( this );
+        }
     }
     CGUIContext* context = GetGUIContext();
     if ( GUCEF_NULL != context && !m_frameSubscribed )
@@ -433,6 +468,13 @@ CReportViewForm::RebuildShown( void )
     for ( UInt32 i=0; i<(UInt32)m_entries.size(); ++i )
         if ( IsShown( m_entries[ i ] ) )
             m_shown.push_back( i );
+
+    // what is not shown any more is not selected any more (both lists ascend)
+    GUCEF::vector< UInt32 > selected;
+    for ( UInt32 i=0; i<(UInt32)m_selectedEntries.size(); ++i )
+        if ( std::binary_search( m_shown.begin(), m_shown.end(), m_selectedEntries[ i ] ) )
+            selected.push_back( m_selectedEntries[ i ] );
+    m_selectedEntries.swap( selected );
     if ( m_selectedEntry >= 0 )
     {
         bool stillShown = false;
@@ -458,6 +500,7 @@ CReportViewForm::ShowRows( void )
         CGridView::TRowVector rows;
         CString colours;
         Int32 selectedRow = -1;
+        CGridView::TInt32Vector selectedRows;
         for ( UInt32 r=0; r<(UInt32)m_shown.size(); ++r )
         {
             const TEntry& entry = m_entries[ m_shown[ r ] ];
@@ -471,10 +514,19 @@ CReportViewForm::ShowRows( void )
             colours += ( r > 0 ? "\n" : "" ) + m_severityColours[ entry.severity ].ToString();
             if ( (Int32) m_shown[ r ] == m_selectedEntry )
                 selectedRow = (Int32) r;
+            if ( std::binary_search( m_selectedEntries.begin(), m_selectedEntries.end(), m_shown[ r ] ) )
+                selectedRows.push_back( (Int32) r );
         }
         m_updatingWidgets = true;
         grid->SetRows( rows );
         grid->SetProperty( EWidgetProperty_ItemColours, colours );
+        if ( !selectedRows.empty() )
+        {
+            grid->SetSelectedRows( selectedRows );
+            if ( selectedRow >= 0 )
+                grid->SetIntProperty( EWidgetProperty_SelectedRow, selectedRow );     // the cursor stays where it was
+        }
+        else
         if ( selectedRow >= 0 )
             grid->SetSelectedRow( selectedRow );
         m_updatingWidgets = false;
@@ -565,6 +617,8 @@ CReportViewForm::SetEntries( const TEntryVector& entries )
 
     m_entries = entries;
     m_selectedEntry = -1;
+    m_selectedEntries.clear();
+    m_menuEntry = -1;
     RebuildShown();
     Refresh();
 }
@@ -729,6 +783,7 @@ CReportViewForm::SelectEntry( Int32 index )
                 m_updatingWidgets = false;
             }
             m_selectedEntry = index;
+            m_selectedEntries.assign( 1, (UInt32) index );
             ShowDetails();
             return true;
         }
@@ -743,6 +798,148 @@ CReportViewForm::GetSelectedEntry( void ) const
 {GUCEF_TRACE;
 
     return m_selectedEntry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+GUCEF::vector< UInt32 >
+CReportViewForm::GetSelectedEntries( void ) const
+{GUCEF_TRACE;
+
+    return m_selectedEntries;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CReportViewForm::GetEntryMessageText( Int32 index ) const
+{GUCEF_TRACE;
+
+    if ( index < 0 || index >= (Int32) m_entries.size() )
+        return CString::Empty;
+    const TEntry& entry = m_entries[ index ];
+    if ( entry.details.IsNULLOrEmpty() || entry.details == entry.message )
+        return entry.message;
+    // details that start with the lines of the message hold the whole text already, such as a log message of several lines
+    if ( entry.message.IsNULLOrEmpty() || entry.details.StartsWith( entry.message + "\n" ) )
+        return entry.details;
+    return entry.message + "\n" + entry.details;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReportViewForm::CopyEntryMessage( Int32 index )
+{GUCEF_TRACE;
+
+    if ( index < 0 || index >= (Int32) m_entries.size() )
+        return false;
+    if ( !CSecretInput::WriteClipboardText( GetEntryMessageText( index ) ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "ReportViewForm: The message could not be put on the clipboard" );
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReportViewForm::CopyShownEntries( void )
+{GUCEF_TRACE;
+
+    CGridView* grid = GetWidgetAs< CGridView >( "Entries" );
+    if ( GUCEF_NULL == grid )
+        return false;
+    if ( m_dirty )
+        Refresh();      // also the entries that still wait for the grid
+    return grid->CopyAllToClipboard();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReportViewForm::ExportShownEntries( void )
+{GUCEF_TRACE;
+
+    CGridView* grid = GetWidgetAs< CGridView >( "Entries" );
+    if ( GUCEF_NULL == grid )
+        return false;
+    if ( m_dirty )
+        Refresh();
+    CGridCsvOptions& options = grid->GetCsvExportOptions();
+    options.suggestedFileName = CGridCsvExportController::MakeStampedName( m_exportName );
+    // a large report is written on a pool thread, from the copy of the texts the export takes first
+    options.useThreadPool = (UInt64) m_shown.size() * (UInt64) m_columns.size() > options.immediateCellLimit;
+    return grid->OpenCsvExport();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CReportViewForm::SetExportName( const CString& name )
+{GUCEF_TRACE;
+
+    m_exportName = name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CString&
+CReportViewForm::GetExportName( void ) const
+{GUCEF_TRACE;
+
+    return m_exportName;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReportViewForm::GetContextMenuItems( const CGridView& grid, Int32 row, Int32 column, TContextMenuItemVector& items )
+{GUCEF_TRACE;
+
+    m_menuEntry = row >= 0 ? GetShownEntryIndex( (UInt32) row ) : -1;
+    if ( !grid.IsDefaultContextMenuEnabled() )
+        return false;
+    items.clear();
+    if ( m_menuEntry >= 0 )
+    {
+        items.push_back( CContextMenuItem( ContextMenuCopyMessageId, "Copy message" ) );
+        items.push_back( CContextMenuItem( CGridView::ContextMenuCopyRowId, "Copy row" ) );
+    }
+    items.push_back( CContextMenuItem( CGridView::ContextMenuCopySelectedId, "Copy selected rows", "Ctrl+C", !m_selectedEntries.empty() ) );
+    items.push_back( CContextMenuItem( ContextMenuCopyShownId, "Copy all shown", CString::Empty, !m_shown.empty() ) );
+    items.push_back( CContextMenuItem::Separator() );
+    items.push_back( CContextMenuItem( ContextMenuExportId, "Export to CSV...", CString::Empty, !m_shown.empty() && !const_cast< CGridView& >( grid ).GetCsvExportController().IsExporting() ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CReportViewForm::OnContextMenuItem( CGridView& grid, Int32 row, Int32 column, const CString& itemId )
+{GUCEF_TRACE;
+
+    if ( ContextMenuCopyMessageId == itemId )
+        CopyEntryMessage( m_menuEntry );
+    else
+    if ( ContextMenuCopyShownId == itemId )
+        CopyShownEntries();
+    else
+    if ( ContextMenuExportId == itemId )
+        ExportShownEntries();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CReportViewForm::GetCellFullText( const CGridView& grid, Int32 row, Int32 column, CString& text ) const
+{GUCEF_TRACE;
+
+    if ( row < 0 || row >= (Int32) m_shown.size() || column < 0 || column >= (Int32) m_columns.size() )
+        return false;
+    text = m_entries[ m_shown[ row ] ].GetValue( m_columns[ column ].key );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -886,6 +1083,11 @@ CReportViewForm::OnEntriesSelectionChanged( CORE::CNotifier* notifier    ,
         return;
     const Int32 row = grid->GetSelectedRow();
     m_selectedEntry = row >= 0 && row < (Int32) m_shown.size() ? (Int32) m_shown[ row ] : -1;
+    const CGridView::TInt32Vector rows = grid->GetSelectedRows();
+    m_selectedEntries.clear();
+    for ( UInt32 i=0; i<(UInt32)rows.size(); ++i )
+        if ( rows[ i ] >= 0 && rows[ i ] < (Int32) m_shown.size() )
+            m_selectedEntries.push_back( m_shown[ rows[ i ] ] );
     ShowDetails();
 }
 

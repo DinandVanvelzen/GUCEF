@@ -265,6 +265,7 @@ class GUIDRIVEROGRE_PUBLIC_CPP COgreWindowContext : public GUI::CWindowContext  
     UInt64 m_overlaySequence;
     UInt64 m_frameCount;
     bool m_inFrame;
+    bool m_pacingFrames;            /**< subscribed to the pulse generator to pace the frames of a window without a platform window */
     GUI::CVideoSettings m_videoSettings;
     COgreSurfaceState m_surfaceState;
 };

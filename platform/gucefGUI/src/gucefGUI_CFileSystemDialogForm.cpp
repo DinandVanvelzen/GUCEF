@@ -643,6 +643,7 @@ CFileSystemDialogForm::BuildLayout( CORE::CDataNode& layout )
     CORE::CDataNode* entries = CFormLayout::AddWidgetNode( *window, "GridView", "Entries", "0,272 0,94", "1,-288 1,-288" );
     CFormLayout::SetWidgetNodeProperty( *entries, EWidgetProperty_Columns, "Name\nSize\nType\nModified" );
     CFormLayout::SetWidgetNodeProperty( *entries, EWidgetProperty_MultiSelect, CORE::BoolToString( m_options.multiSelect && !IsSaveMode() ) );
+    CFormLayout::SetWidgetNodeProperty( *entries, EWidgetProperty_DefaultContextMenu, "false" );     // the dialog has a menu of its own for files
     CFormLayout::AddWidgetNode( *window, "Label", "Status", "0,272 1,-188", "1,-288 0,26" );
 
     // the name of what is chosen, and the file types

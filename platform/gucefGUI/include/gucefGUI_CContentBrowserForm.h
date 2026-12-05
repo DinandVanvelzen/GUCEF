@@ -59,6 +59,16 @@
 #define GUCEF_GUI_CICONTENTTYPERESOLVER_H
 #endif /* GUCEF_GUI_CICONTENTTYPERESOLVER_H ? */
 
+#ifndef GUCEF_GUI_CICONTENTITEMDECORATOR_H
+#include "gucefGUI_CIContentItemDecorator.h"
+#define GUCEF_GUI_CICONTENTITEMDECORATOR_H
+#endif /* GUCEF_GUI_CICONTENTITEMDECORATOR_H ? */
+
+#ifndef GUCEF_GUI_CBREADCRUMBBAR_H
+#include "gucefGUI_CBreadcrumbBar.h"
+#define GUCEF_GUI_CBREADCRUMBBAR_H
+#endif /* GUCEF_GUI_CBREADCRUMBBAR_H ? */
+
 #ifndef GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H
 #include "gucefGUI_CIGridContextMenuProvider.h"
 #define GUCEF_GUI_CIGRIDCONTEXTMENUPROVIDER_H
@@ -113,6 +123,14 @@ class CPopupMenu;
  *  Shift+F10 in the list. Choosing one notifies ItemActionEvent with the id of the action; the items are the selection
  *  (GetSelectedPaths()). Without actions there is no menu.
  *
+ *  Item state (SetItemDecorator()): what the application knows of the items beyond their type, from an optional
+ *  CIContentItemDecorator: a disclosure chevron for an item that can be browsed into (at the end of the row of the details, in
+ *  the corner of the tile), a spinner in its place while the item is busy, a warning over the icon of an item that failed, the
+ *  accent colour, a small badge over the icon, a short label (a column of the details, under the thumbnail) and a status text
+ *  (the tooltip). The form asks for the items in view only: when the folder is read, when the view scrolls to new items and
+ *  when the decorator announces a change (CIContentItemDecorator::ItemsChangedEvent). The spinner turns on the frames of the
+ *  context, and only while an item in view is busy. Without a decorator the form is what it is without this.
+ *
  *  The form builds its layout in code, as a window (Build()) or in the place of a widget of another form (Build( placeholder )).
  */
 class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
@@ -143,7 +161,15 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
         MIN_THUMBNAIL_SIZE = 32         ,
         MAX_THUMBNAIL_SIZE = 256        ,
         TILE_PADDING = 6                ,
-        TILE_LABEL_HEIGHT = 24
+        TILE_LABEL_HEIGHT = 24          ,
+        TILE_BADGE_HEIGHT = 16          /**< the least height of the line under the name of a tile for the badge text; only while the form has an item decorator */
+    };
+
+    /** How the spinner of a busy item turns: the steps of a turn and the time of a step */
+    enum ESpinnerLayout
+    {
+        SPINNER_FRAME_COUNT = 8     ,
+        SPINNER_FRAME_TIME_IN_MS = 90
     };
 
     /** An item of the folder that is open */
@@ -161,8 +187,16 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
         Int32 rank;                 /**< the rank the order of the root gives it (CIContentItemOrder): lower first */
         CString typeName;
         CString iconName;
+        UInt32 flags;               /**< CIContentItemDecorator::EItemFlags bits, as the decorator last said */
+        CString badgeIconName;      /**< a small badge over the icon (a registered image, CIContentItemDecorator::BadgeCheck, BadgeCircle), empty for none */
+        CString badgeText;          /**< a short label: a column of the details, under the thumbnail (cut with "..." when it does not fit) */
+        CString statusText;         /**< the tooltip of the item */
+        bool decorated;             /**< the decorator was asked for the item since its state last changed */
 
         SItem( void );
+
+        bool operator==( const SItem& other ) const;
+        bool operator!=( const SItem& other ) const;
     };
     typedef struct SItem TItem;
     typedef GUCEF::vector< TItem > TItemVector;
@@ -201,6 +235,39 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
     void SetContentTypeResolver( CIContentTypeResolver* resolver );
 
     CIContentTypeResolver* GetContentTypeResolver( void ) const;
+
+    /**
+     *  The decorator of the state of the items (not owned, NULL for none: nothing more than the type is shown); it has to be there
+     *  while the form has it. The form subscribes to its ItemsChangedEvent and asks again for the items in view.
+     */
+    void SetItemDecorator( CIContentItemDecorator* decorator );
+
+    CIContentItemDecorator* GetItemDecorator( void ) const;
+
+    /**
+     *  The width in pixels that the Name column of the details keeps in a narrow pane: a dozen characters of the font of the list.
+     *  When the room is too small for the columns, Modified leaves the list first, then Size, then Type; the label of the decorations
+     *  is never narrower than its longest word. The columns come back when the pane is wider.
+     */
+    Int32 GetNameMinimumWidth( void );
+
+    /** How many items were asked of the decorator since the form was made (an item is asked again after a change) */
+    UInt32 GetDecorationRequestCount( void ) const;
+
+    /** Whether the spinner turns now: an item in view is busy; it is still while none is */
+    bool IsSpinnerAnimating( void ) const;
+
+    /** The step of the turn the spinners show, 0 to SPINNER_FRAME_COUNT - 1, and the time the spinners turned in total */
+    UInt32 GetSpinnerFrame( void ) const;
+
+    UInt32 GetSpinnerTimeInMs( void ) const;
+
+    /**
+     *  The segments of the folder that is open, from the root: its id is the path of the folder the segment names, its icon
+     *  the one the decorator names for it (CIContentItemDecorator::GetSegmentIconName(); none without a decorator). For a
+     *  CBreadcrumbBar of the application
+     */
+    CBreadcrumbBar::TItemVector GetBreadcrumbItems( void ) const;
 
     /*
      *  Navigation
@@ -399,6 +466,7 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
     void OnThumbnailReady( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnFrameStarted( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnItemMenuActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnItemsDecorationChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     /** The context menu of the list of the details view (CIGridContextMenuProvider) */
     virtual bool GetContextMenuItems( const CGridView& grid, Int32 row, Int32 column, TContextMenuItemVector& items ) GUCEF_VIRTUAL_OVERRIDE;
@@ -431,6 +499,23 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
     void MoveTileSelection( Int32 step, bool absolute );
     void NotifySelectionChanged( void );
     CString TypeNameOf( const TItem& item ) const;
+
+    /** The state of the items */
+    bool AskDecorator( UInt32 firstListed, UInt32 endListed );
+    void RefreshDetailsDecorations( bool force );
+    void PlaceDetailsDecorations( UInt32 firstListed, UInt32 endListed );
+    void ApplyRowTooltip( CGridView& grid, UInt32 listed );
+    void MakeDecorationWidgets( CWidget* container, bool withBadgeText );
+    void ShowDecoration( CWidget* container, const TItem& item, Int32 width, Int32 height, bool tile );
+    void HideDecoration( CWidget* container );
+    void DestroyDecorationWidgets( void );
+    void InvalidateDecorations( void );
+    void UpdateSpinnerState( void );
+    void AdvanceSpinner( UInt32 deltaInMs );
+    void PaintSpinners( void );
+    Int32 TileCellHeight( void );
+    Int32 TileLabelHeight( void );
+    Int32 BadgeLineHeight( void );
 
     /** The tree */
     void ResetTree( void );
@@ -471,6 +556,20 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
     UInt32 m_requestCount;
     CIThumbnailProvider* m_provider;
     CIContentTypeResolver* m_resolver;
+    CIContentItemDecorator* m_decorator;
+    CIContentItemDecorator::TDecoratedItemVector m_decorateScratch;     /**< the items of one ask, kept to ask again without allocating */
+    GUCEF::vector< UInt32 > m_decorateListed;                           /**< the listed indices of the items of the ask */
+    UInt32 m_decorationRequestCount;
+    bool m_decorationsDirty;
+    bool m_detailsDecorated;                /**< the list has the columns of the decorations */
+    GUCEF::vector< CWidget* > m_detailDecor;
+    Int32 m_lastDetailsFirstRow;
+    Int32 m_lastDetailsRowCount;
+    Int32 m_lastDetailsWidth;
+    Int32 m_lastDetailsHeight;
+    bool m_spinnerActive;
+    UInt32 m_spinnerTimeInMs;
+    UInt32 m_spinnerFrame;
     Int32 m_lastScroll;
     Int32 m_lastViewportWidth;
     Int32 m_lastViewportHeight;

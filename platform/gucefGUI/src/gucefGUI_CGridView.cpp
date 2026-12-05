@@ -126,6 +126,11 @@ const CORE::CEvent CGridView::PreferencesSaveFailedEvent = "GUCEF::GUI::CGridVie
 const CORE::CEvent CGridView::CsvExportFinishedEvent = "GUCEF::GUI::CGridView::CsvExportFinishedEvent";
 const CORE::CEvent CGridView::CsvExportCancelledEvent = "GUCEF::GUI::CGridView::CsvExportCancelledEvent";
 const CORE::CEvent CGridView::ContextMenuItemChosenEvent = "GUCEF::GUI::CGridView::ContextMenuItemChosenEvent";
+const CString CGridView::ContextMenuCopyCellId = "GUCEF::GUI::CGridView::ContextMenuCopyCellId";
+const CString CGridView::ContextMenuCopyRowId = "GUCEF::GUI::CGridView::ContextMenuCopyRowId";
+const CString CGridView::ContextMenuCopySelectedId = "GUCEF::GUI::CGridView::ContextMenuCopySelectedId";
+const CString CGridView::ContextMenuCopyAllId = "GUCEF::GUI::CGridView::ContextMenuCopyAllId";
+const CString CGridView::ContextMenuExportCsvId = "GUCEF::GUI::CGridView::ContextMenuExportCsvId";
 const CORE::CEvent CGridView::RowExpansionChangedEvent = "GUCEF::GUI::CGridView::RowExpansionChangedEvent";
 
 /*-------------------------------------------------------------------------//
@@ -334,6 +339,7 @@ CGridView::CGridView( void )
     , m_columnChooser( GUCEF_NULL )
     , m_csvExport( GUCEF_NULL )
     , m_helpProvider( GUCEF_NULL )
+    , m_rowTooltips()
     , m_columnFits()
     , m_contentWidths()
     , m_contentDirty( true )
@@ -341,6 +347,7 @@ CGridView::CGridView( void )
     , m_statusColoursText()
     , m_statusColoursParsed( false )
     , m_contextMenuProvider( GUCEF_NULL )
+    , m_cellTextProvider( GUCEF_NULL )
     , m_contextMenu( GUCEF_NULL )
     , m_contextMenuItems()
     , m_contextMenuRow( -1 )
@@ -581,6 +588,7 @@ CGridView::Clear( void )
         return;
     }
     SetProperty( EWidgetProperty_Rows, CString::Empty );
+    m_rowTooltips.clear();
     ClearSelection();
 }
 
@@ -597,6 +605,7 @@ CGridView::SetRows( const TRowVector& rows )
     for ( size_t i=0; i<rows.size(); ++i )
         joined.push_back( JoinCells( rows[ i ] ) );
     CUpdateScope scope( *this );
+    m_rowTooltips.clear();
     SetIntProperty( EWidgetProperty_SelectedRow, -1 );
     SetProperty( EWidgetProperty_SelectedRows, CString::Empty );
     SetIntProperty( EWidgetProperty_AnchorRow, -1 );
@@ -978,6 +987,24 @@ CGridView::IsFooterTextCut( UInt32 column ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CGridView::IsColumnTitleCut( UInt32 column ) const
+{GUCEF_TRACE;
+
+    CGUIContext* context = GetContext();
+    const CString title = GetColumnTitle( column );
+    if ( GUCEF_NULL == context || title.IsNULLOrEmpty() )
+        return false;
+    // the room the painter gives a title: the column without its paddings, and the arrow of the column the rows are sorted by
+    const bool sorted = (Int32) column == GetIntProperty( EWidgetProperty_SortColumn ) && GetColumnWidth( column ) > (Int32) SORT_ARROW_ROOM;
+    const Int32 room = GetColumnWidth( column ) - (Int32) CELL_PADDING_LEFT - (Int32) CELL_PADDING_RIGHT - ( sorted ? (Int32) SORT_ARROW_ROOM : 0 );
+    Int32 width = 0, height = 0;
+    context->MeasureText( GetPropertyRef( EWidgetProperty_Font ), title, 0, width, height );
+    return width > room;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CString
 CGridView::GetTooltipAt( Int32 localX, Int32 localY ) const
 {GUCEF_TRACE;
@@ -990,10 +1017,17 @@ CGridView::GetTooltipAt( Int32 localX, Int32 localY ) const
     }
     if ( "Ellipsis" == GetPropertyRef( EWidgetProperty_TextOverflow ) )
     {
+        // a title that is shortened says what it is
+        const THit titleHit = HitTest( localX, localY );
+        if ( HIT_COLUMN_HEADER == titleHit.kind && titleHit.column >= 0 && IsColumnTitleCut( (UInt32) titleHit.column ) )
+            return GetColumnTitle( (UInt32) titleHit.column );
         const Int32 row = GetRowAt( localY );
         const Int32 column = GetColumnAt( localX );
         if ( row >= 0 && column >= 0 && IsCellTextCut( (UInt32) column, (UInt32) row ) )
-            return GetText( (UInt32) column, (UInt32) row );
+        {
+            const CString whole = GetText( (UInt32) column, (UInt32) row );
+            return ( (UInt32) row < (UInt32) m_rowTooltips.size() && !m_rowTooltips[ row ].IsNULLOrEmpty() ) ? whole + "\n" + m_rowTooltips[ row ] : whole;
+        }
     }
     else
     if ( HasModel() )
@@ -1004,6 +1038,12 @@ CGridView::GetTooltipAt( Int32 localX, Int32 localY ) const
         SCellContent content;
         if ( row >= 0 && column >= 0 && GetCellContent( row, column, content ) && content.isNumber && IsCellTextCut( (UInt32) column, (UInt32) row ) )
             return GetText( (UInt32) column, (UInt32) row );
+    }
+    if ( !m_rowTooltips.empty() )
+    {
+        const Int32 row = GetRowAt( localY );
+        if ( row >= 0 && (UInt32) row < (UInt32) m_rowTooltips.size() && !m_rowTooltips[ row ].IsNULLOrEmpty() )
+            return m_rowTooltips[ row ];
     }
     if ( IsFooterShown() )
     {
@@ -1019,6 +1059,30 @@ CGridView::GetTooltipAt( Int32 localX, Int32 localY ) const
             return CString::Empty;
     }
     return CWidget::GetTooltipAt( localX, localY );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGridView::SetRowTooltip( Int32 row, const CString& tooltip )
+{GUCEF_TRACE;
+
+    if ( row < 0 )
+        return;
+    if ( tooltip.IsNULLOrEmpty() && (UInt32) row >= (UInt32) m_rowTooltips.size() )
+        return;
+    while ( (UInt32) row >= (UInt32) m_rowTooltips.size() )
+        m_rowTooltips.push_back( CString::Empty );
+    m_rowTooltips[ row ] = tooltip;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGridView::ClearRowTooltips( void )
+{GUCEF_TRACE;
+
+    m_rowTooltips.clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1452,6 +1516,7 @@ CGridView::ComputeBaseWidths( Int32 available, UInt32& columns, const TInt32Vect
                 if ( shown[ c ] )
                     used += result[ c ];
             }
+            ApplyColumnFits( result, columns, shown, available );
         }
         return result;
     }
@@ -1475,6 +1540,7 @@ CGridView::ComputeBaseWidths( Int32 available, UInt32& columns, const TInt32Vect
                     if ( shown[ i ] )
                         used += widths[ i ];
                 }
+                ApplyColumnFits( widths, columns, shown, available );
             }
         }
         return widths;
@@ -1563,7 +1629,9 @@ CGridView::EnsureLayout( void ) const
 
     // the strip of the header buttons is left free by the columns, over the whole height
     const Int32 viewWidth = rect.width - GetHeaderStripWidth();
-    const TInt32Vector hidden = GetEffectiveHiddenColumns();
+    TInt32Vector hidden = GetEffectiveHiddenColumns();
+    const TInt32Vector collapsed = ComputeCollapsedColumns( viewWidth - m_rowHeaderWidth, columns, hidden );
+    hidden.insert( hidden.end(), collapsed.begin(), collapsed.end() );
     m_baseWidths = ComputeBaseWidths( viewWidth - m_rowHeaderWidth, columns, hidden );
     m_layout.Compute( m_baseWidths, GetIntListProperty( EWidgetProperty_ColumnOrder ), hidden,
                       GetIntProperty( EWidgetProperty_FrozenColumns ), m_rowHeaderWidth, viewWidth,
@@ -3622,8 +3690,12 @@ CGridView::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& event
         return OnMouseReleased( false );
     if ( MouseClickEvent == eventId && MOUSEBUTTON_LEFT == static_cast< CPointerEventData* >( &eventData )->button )
         return OnMouseClicked( *static_cast< CPointerEventData* >( &eventData ) );
-    if ( MouseClickEvent == eventId && MOUSEBUTTON_RIGHT == static_cast< CPointerEventData* >( &eventData )->button && GUCEF_NULL != m_contextMenuProvider )
+    if ( MouseClickEvent == eventId && MOUSEBUTTON_RIGHT == static_cast< CPointerEventData* >( &eventData )->button && HasContextMenu() )
     {
+        // a subscriber of the click that opened a menu of its own has answered it: the standard menu does not take its place
+        if ( GUCEF_NULL == m_contextMenuProvider && GUCEF_NULL != GetContext() && GUCEF_NULL != GetContext()->GetPopup() )
+            return false;
+
         // the context menu of the cell under the pointer; over the header or below the rows the menu is for no cell
         const CPointerEventData* pointer = static_cast< CPointerEventData* >( &eventData );
         const THit hit = HitTest( pointer->localX, pointer->localY );
@@ -3635,12 +3707,14 @@ CGridView::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& event
     if ( KeyDownEvent == eventId )
     {
         CKeyEventData* key = static_cast< CKeyEventData* >( &eventData );
-        if ( GUCEF_NULL != m_contextMenuProvider &&
+        if ( HasContextMenu() &&
              ( INPUT::KEYCODE_APPS == key->keyCode || ( INPUT::KEYCODE_F10 == key->keyCode && 0 != ( key->modifiers & INPUT::KEYMOD_SHIFT ) ) ) )
             return OnContextMenuKey();
         if ( OnFoldKey( *key ) )
             return true;
-        return OnKeyPressed( *key );
+        if ( OnKeyPressed( *key ) )
+            return true;
+        return OnCopyKey( *key );
     }
     if ( KeyboardFocusLostEvent == eventId )
     {
@@ -4649,7 +4723,7 @@ CGridView::OnContentChanged( bool reset )
     m_contentDirty = true;
     if ( reset )
         m_contentWidths.clear();
-    if ( IsFitByPolicy() )
+    if ( IsFitByPolicy() || !m_columnFits.empty() )
         m_layoutDirty = true;
 }
 
@@ -4845,6 +4919,84 @@ CGridView::ComputePolicyWidths( Int32 available, UInt32 columns, const TInt32Vec
 
 /*-------------------------------------------------------------------------*/
 
+CGridView::TInt32Vector
+CGridView::ComputeCollapsedColumns( Int32 available, UInt32 columns, const TInt32Vector& hidden ) const
+{GUCEF_TRACE;
+
+    TInt32Vector result;
+    if ( available <= 0 || 0 == columns )
+        return result;
+    bool anyCollapsible = false;
+    for ( UInt32 c=0; c<columns && !anyCollapsible; ++c )
+        anyCollapsible = GetColumnFit( c ).collapsible;
+    if ( !anyCollapsible )
+        return result;
+
+    EnsureContentWidths( columns );
+    GUCEF::vector< bool > shown( columns, true );
+    for ( UInt32 i=0; i<(UInt32)hidden.size(); ++i )
+        if ( hidden[ i ] >= 0 && hidden[ i ] < (Int32) columns )
+            shown[ hidden[ i ] ] = false;
+    CGridColumnFitter::TColumnVector input;
+    GUCEF::vector< UInt32 > dataColumns;
+    for ( UInt32 c=0; c<columns; ++c )
+    {
+        if ( !shown[ c ] )
+            continue;
+        CGridColumnFitter::TColumn column;
+        column.content = c < (UInt32) m_contentWidths.size() ? m_contentWidths[ c ] : 0;
+        if ( !m_model.IsNULL() )
+            column.numeric = m_model->GetColumn( c ).IsNumeric() || m_model->GetColumn( c ).IsTemporal();
+        else
+            column.numeric = c < (UInt32) m_alignments.size() && "Right" == m_alignments[ c ];
+        column.fit = GetColumnFit( c );
+        input.push_back( column );
+        dataColumns.push_back( c );
+    }
+    CGridColumnFitter::TBoolVector collapsed;
+    CGridColumnFitter::SelectCollapsed( input, available, collapsed );
+    for ( UInt32 i=0; i<(UInt32)collapsed.size(); ++i )
+        if ( collapsed[ i ] )
+            result.push_back( (Int32) dataColumns[ i ] );
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGridView::ApplyColumnFits( TInt32Vector& widths, UInt32 columns, const GUCEF::vector< bool >& shown, Int32 available ) const
+{GUCEF_TRACE;
+
+    if ( m_columnFits.empty() || available <= 0 || 0 == columns )
+        return;
+    EnsureContentWidths( columns );
+    CGridColumnFitter::TColumnVector input;
+    GUCEF::vector< UInt32 > dataColumns;
+    for ( UInt32 c=0; c<columns && c<(UInt32)widths.size(); ++c )
+    {
+        if ( c >= (UInt32) shown.size() || !shown[ c ] )
+            continue;
+        CGridColumnFitter::TColumn column;
+        column.nominal = widths[ c ];
+        column.content = c < (UInt32) m_contentWidths.size() ? m_contentWidths[ c ] : 0;
+        if ( !m_model.IsNULL() )
+            column.numeric = m_model->GetColumn( c ).IsNumeric() || m_model->GetColumn( c ).IsTemporal();
+        else
+            column.numeric = c < (UInt32) m_alignments.size() && "Right" == m_alignments[ c ];
+        column.fit = GetColumnFit( c );
+        input.push_back( column );
+        dataColumns.push_back( c );
+    }
+    if ( input.empty() )
+        return;
+    CGridColumnFitter::TInt32Vector fitted;
+    CGridColumnFitter::Fit( input, available, true, fitted );
+    for ( UInt32 i=0; i<(UInt32)dataColumns.size() && i<(UInt32)fitted.size(); ++i )
+        widths[ dataColumns[ i ] ] = fitted[ i ];
+}
+
+/*-------------------------------------------------------------------------*/
+
 CString
 CGridView::FitContentText( const SCellContent& content, Int32 room, Int32 row, Int32 column, bool footer, bool& cut ) const
 {GUCEF_TRACE;
@@ -4951,10 +5103,16 @@ CGridView::OpenContextMenu( Int32 row, Int32 column, Int32 x, Int32 y )
 {GUCEF_TRACE;
 
     CGUIContext* context = GetContext();
-    if ( GUCEF_NULL == m_contextMenuProvider || GUCEF_NULL == context )
+    if ( GUCEF_NULL == context )
         return false;
     TContextMenuItemVector items;
-    if ( !m_contextMenuProvider->GetContextMenuItems( *this, row, column, items ) || items.empty() )
+    if ( GUCEF_NULL != m_contextMenuProvider )
+    {
+        if ( !m_contextMenuProvider->GetContextMenuItems( *this, row, column, items ) || items.empty() )
+            return false;
+    }
+    else
+    if ( !AppendDefaultContextMenuItems( row, column, items ) )
         return false;
     if ( GUCEF_NULL == m_contextMenu )
     {
@@ -5020,6 +5178,9 @@ CGridView::ChooseContextMenuItem( const CString& itemId )
     const Int32 row = m_contextMenuRow;
     const Int32 column = m_contextMenuColumn;
     const CString id = itemId;
+    if ( IsDefaultContextMenuItem( id ) )
+        RunDefaultContextMenuItem( row, column, id );
+    else
     if ( GUCEF_NULL != m_contextMenuProvider )
         m_contextMenuProvider->OnContextMenuItem( *this, row, column, id );
     TContextMenuChoiceEventData choice;
@@ -5124,6 +5285,161 @@ CGridView::OnContextMenuKey( void )
         }
     }
     return OpenContextMenu( row, row >= 0 ? column : -1, x, y );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::IsDefaultContextMenuEnabled( void ) const
+{GUCEF_TRACE;
+
+    return GetBoolProperty( EWidgetProperty_DefaultContextMenu );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::HasContextMenu( void ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_contextMenuProvider || IsDefaultContextMenuEnabled();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::AppendDefaultContextMenuItems( Int32 row, Int32 column, TContextMenuItemVector& items ) const
+{GUCEF_TRACE;
+
+    if ( !IsDefaultContextMenuEnabled() || 0 == GetRowCount() || GetFirstShownColumn() < 0 )
+        return false;
+    if ( !items.empty() )
+        items.push_back( CContextMenuItem::Separator() );
+    if ( row >= 0 && column >= 0 )
+        items.push_back( CContextMenuItem( ContextMenuCopyCellId, "Copy cell" ) );
+    if ( row >= 0 )
+        items.push_back( CContextMenuItem( ContextMenuCopyRowId, "Copy row" ) );
+    if ( IsCellMode() )
+    {
+        // the keys of the cells are for the grid that has them (CellClipboard, CellEditing)
+        const bool keys = GetBoolProperty( EWidgetProperty_CellClipboard ) || GetBoolProperty( EWidgetProperty_CellEditing );
+        items.push_back( CContextMenuItem( ContextMenuCopySelectedId, "Copy selection", keys ? CString( "Ctrl+C" ) : CString::Empty, !m_selection.IsEmpty() || ( m_cursorRow >= 0 && m_cursorColumn >= 0 ) ) );
+    }
+    else
+        items.push_back( CContextMenuItem( ContextMenuCopySelectedId, GetAllowMultiSelect() ? "Copy selected rows" : "Copy selected row", "Ctrl+C", !GetSelectedRows().empty() ) );
+    items.push_back( CContextMenuItem( ContextMenuCopyAllId, "Copy all" ) );
+    items.push_back( CContextMenuItem::Separator() );
+    items.push_back( CContextMenuItem( ContextMenuExportCsvId, "Export to CSV...", CString::Empty, GUCEF_NULL == m_csvExport || !m_csvExport->IsExporting() ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::IsDefaultContextMenuItem( const CString& itemId )
+{GUCEF_TRACE;
+
+    return ContextMenuCopyCellId == itemId || ContextMenuCopyRowId == itemId || ContextMenuCopySelectedId == itemId ||
+           ContextMenuCopyAllId == itemId || ContextMenuExportCsvId == itemId;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::RunDefaultContextMenuItem( Int32 row, Int32 column, const CString& itemId )
+{GUCEF_TRACE;
+
+    if ( ContextMenuCopyCellId == itemId )
+        return CopyCellToClipboard( row, column );
+    if ( ContextMenuCopyRowId == itemId )
+        return row >= 0 && CopyRowsToClipboard( TInt32Vector( 1, row ) );
+    if ( ContextMenuCopySelectedId == itemId )
+        return CopySelectedToClipboard();
+    if ( ContextMenuCopyAllId == itemId )
+        return CopyAllToClipboard();
+    if ( ContextMenuExportCsvId == itemId )
+        return OpenCsvExport();
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::CopyCellToClipboard( Int32 row, Int32 column )
+{GUCEF_TRACE;
+
+    return Clipboard()->CopyCell( row, column );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::CopyRowsToClipboard( const TInt32Vector& rows )
+{GUCEF_TRACE;
+
+    return Clipboard()->CopyRows( rows, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::CopySelectedToClipboard( void )
+{GUCEF_TRACE;
+
+    if ( IsCellMode() )
+        return Clipboard()->Copy( false );
+    return Clipboard()->CopyRows( GetSelectedRows(), false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::CopyAllToClipboard( void )
+{GUCEF_TRACE;
+
+    const Int32 count = (Int32) GetRowCount();
+    TInt32Vector rows;
+    rows.reserve( count );
+    for ( Int32 row=0; row<count; ++row )
+        rows.push_back( row );
+    return Clipboard()->CopyRows( rows, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridView::OnCopyKey( CKeyEventData& key )
+{GUCEF_TRACE;
+
+    const bool ctrl = 0 != ( key.modifiers & INPUT::KEYMOD_CTRL );
+    const bool other = 0 != ( key.modifiers & ( INPUT::KEYMOD_SHIFT | INPUT::KEYMOD_ALT ) );
+    if ( !ctrl || other || ( INPUT::KEYCODE_C != key.keyCode && INPUT::KEYCODE_INSERT != key.keyCode ) || IsCellMode() || !IsDefaultContextMenuEnabled() )
+        return false;
+
+    // with nothing selected the key is for what the grid is in
+    const TInt32Vector rows = GetSelectedRows();
+    if ( rows.empty() )
+        return false;
+    CopyRowsToClipboard( rows );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGridView::SetCellTextProvider( CIGridCellTextProvider* provider )
+{GUCEF_TRACE;
+
+    m_cellTextProvider = provider;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIGridCellTextProvider*
+CGridView::GetCellTextProvider( void ) const
+{GUCEF_TRACE;
+
+    return m_cellTextProvider;
 }
 
 /*-------------------------------------------------------------------------*/

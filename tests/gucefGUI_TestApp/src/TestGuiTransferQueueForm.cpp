@@ -27,6 +27,8 @@
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "gucefGUI_TestAssetFormSupport.h"
+#include "gucefGUI_TestGridEditSupport.h"
+#include "gucefGUI_TestGridExportSupport.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -205,6 +207,29 @@ CFormScene*
 BuildTransferQueueScene( GUI::CGUIContext* context )
 {
     return new CTransferScene( context );
+}
+
+/** A right click in the empty part of the first line of the row of the entry; true when that opened the menu */
+bool
+OpenEntryMenu( GUI::CGUIContext* context, GUI::CTransferQueueForm& form, const CORE::CString& id )
+{
+    context->RenderFrame( 500 );
+    GUI::CWidget* row = form.GetRowWidget( id );
+    if ( GUCEF_NULL == row )
+        return false;
+    ClickAt( context, row->GetRect().left + 3, row->GetRect().top + 30, GUI::MOUSEBUTTON_RIGHT );
+    context->RenderFrame( 500 );
+    return form.GetTextTable()->IsContextMenuOpen();
+}
+
+CORE::CString
+EntryMenuTexts( const GUI::CTransferQueueForm& form )
+{
+    const GUI::TContextMenuItemVector& items = form.GetTextTable()->GetContextMenuItems();
+    CORE::CString text;
+    for ( size_t i=0; i<items.size(); ++i )
+        text += ( i > 0 ? "|" : "" ) + ( items[ i ].separator ? CORE::CString( "-" ) : items[ i ].text + ( items[ i ].enabled ? "" : "(off)" ) );
+    return text;
 }
 
 }
@@ -995,6 +1020,164 @@ PerformGuiTransferQueueFormTests( void )
         context->RenderFrame( 16 );
         ASSERT_TRUE( (Int32) GUI::CTransferQueueForm::RowHeight == form.GetRowHeight() );
         form.SetModel( GUCEF_NULL );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "TransferQueue: The menu of a row copies why a transfer failed, the row and every entry as text; Ctrl+C, the menu key and Shift+F10; the DefaultContextMenu property switches it off" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        GridTest::CFakeClipboard clipboard;
+        GUI::CTransferQueueForm form( context );
+        ASSERT_TRUE( BuildInScreen( context, form ) );
+        CTestTransferModel model;
+        CTestTransferModel::TEntry& running = model.Add( "run", "ubuntu.iso", TModel::TRANSFERSTATE_RUNNING, 400, 100 );
+        running.kind = "Download";
+        running.detail = "from the mirror";
+        CTestTransferModel::TEntry& failed = model.Add( "fai", "failed.dat", TModel::TRANSFERSTATE_FAILED, 5000, 1200 );
+        failed.message = "Disk full\nfree \"some\" space";
+        form.SetModel( &model );
+        context->FlushChanges();
+        GUI::CGridView* table = form.GetTextTable();
+        ASSERT_TRUE( GUCEF_NULL != table && !table->IsVisible() );
+
+        // a right click selects the row and opens the menu
+        ASSERT_TRUE( OpenEntryMenu( context, form, "fai" ) );
+        ASSERT_TRUE( "fai" == form.GetSelectedEntryId() );
+        ASSERT_TRUE( "Copy message|Copy row|Copy all|-|Export to CSV..." == EntryMenuTexts( form ) );
+
+        // the message as it is, line end included
+        ASSERT_TRUE( table->ChooseContextMenuItem( GUI::CTransferQueueForm::ContextMenuCopyMessageId ) );
+        ASSERT_TRUE( failed.message == GridTest::CFakeClipboard::Text() && 1 == GridTest::CFakeClipboard::Writes() );
+
+        // the row: name, state, the line the row shows, kind, detail, the whole message, the bytes and the folder; the row the
+        // menu was opened for, also when the queue changed while it was open
+        ASSERT_TRUE( OpenEntryMenu( context, form, "fai" ) );
+        const CORE::CString failedRow = CORE::CString( "failed.dat\tFailed\t" ) + GUI::CTabularText::QuoteCell( "Failed: Disk full free \"some\" space" ) + "\t\t\t" +
+                                        GUI::CTabularText::QuoteCell( failed.message ) + "\t1200\t5000\t";
+        model.Remove( "run" );
+        model.Changed();
+        form.Refresh();
+        ASSERT_TRUE( table->ChooseContextMenuItem( GUI::CGridView::ContextMenuCopyRowId ) );
+        ASSERT_TRUE( failedRow == GridTest::CFakeClipboard::Text() );
+        CTestTransferModel::TEntry& queued = model.Add( "que", "queued.bin", TModel::TRANSFERSTATE_QUEUED, 200, 0 );
+        queued.stateText = "Waiting for a slot";
+        model.Changed();
+        form.Refresh();
+
+        // a transfer without a message has none to copy; Copy all: the titles and every entry as it is now
+        ASSERT_TRUE( OpenEntryMenu( context, form, "que" ) );
+        ASSERT_TRUE( "Copy message(off)|Copy row|Copy all|-|Export to CSV..." == EntryMenuTexts( form ) );
+        ASSERT_TRUE( table->ChooseContextMenuItem( GUI::CGridView::ContextMenuCopyAllId ) );
+        const CORE::CString titles = "Name\tState\tStatus\tKind\tDetail\tMessage\tBytes done\tBytes total\tFolder";
+        const CORE::CString queuedRow = "queued.bin\tWaiting for a slot\t" + GUI::CTransferQueueForm::FormatEntryInfo( model.entries[ 1 ] ) + "\t\t\t\t0\t200\t";
+        ASSERT_TRUE( titles + "\n" + failedRow + "\n" + queuedRow == GridTest::CFakeClipboard::Text() );
+        ASSERT_FALSE( form.CopyEntryMessage( "que" ) );
+        ASSERT_FALSE( form.CopyEntry( "nonsense" ) );
+
+        // below the rows the menu is for no entry
+        context->RenderFrame( 500 );
+        const GUI::CRect rows = form.GetWidget( "Rows" )->GetRect();
+        ClickAt( context, rows.left + 5, rows.Bottom() - 5, GUI::MOUSEBUTTON_RIGHT );
+        context->RenderFrame( 500 );
+        ASSERT_TRUE( table->IsContextMenuOpen() && "Copy all|-|Export to CSV..." == EntryMenuTexts( form ) );
+        table->CloseContextMenu();
+
+        // Ctrl+C copies the selected row, the menu key and Shift+F10 open its menu
+        ASSERT_TRUE( form.SelectEntry( "fai" ) );
+        context->SetFocus( form.GetWidget( "Rows" ) );
+        GridTest::CFakeClipboard::Text().Clear();
+        context->InjectKey( INPUT::KEYCODE_LCONTROL, true, INPUT::KEYMOD_CTRL );
+        PressKey( context, INPUT::KEYCODE_C, INPUT::KEYMOD_CTRL );
+        context->InjectKey( INPUT::KEYCODE_LCONTROL, false, 0 );
+        ASSERT_TRUE( failedRow == GridTest::CFakeClipboard::Text() );
+        PressKey( context, INPUT::KEYCODE_APPS );
+        ASSERT_TRUE( table->IsContextMenuOpen() && "Copy message|Copy row|Copy all|-|Export to CSV..." == EntryMenuTexts( form ) );
+        table->CloseContextMenu();
+        context->SetFocus( form.GetWidget( "Rows" ) );
+        context->InjectKey( INPUT::KEYCODE_LSHIFT, true, INPUT::KEYMOD_SHIFT );
+        PressKey( context, INPUT::KEYCODE_F10, INPUT::KEYMOD_SHIFT );
+        context->InjectKey( INPUT::KEYCODE_LSHIFT, false, 0 );
+        ASSERT_TRUE( table->IsContextMenuOpen() );
+        table->CloseContextMenu();
+
+        // off: no menu, no keys
+        table->SetBoolProperty( "DefaultContextMenu", false );
+        GridTest::CFakeClipboard::Text().Clear();
+        ASSERT_FALSE( OpenEntryMenu( context, form, "fai" ) );
+        context->SetFocus( form.GetWidget( "Rows" ) );
+        PressKey( context, INPUT::KEYCODE_APPS );
+        ASSERT_FALSE( table->IsContextMenuOpen() );
+        context->InjectKey( INPUT::KEYCODE_LCONTROL, true, INPUT::KEYMOD_CTRL );
+        PressKey( context, INPUT::KEYCODE_C, INPUT::KEYMOD_CTRL );
+        context->InjectKey( INPUT::KEYCODE_LCONTROL, false, 0 );
+        ASSERT_TRUE( GridTest::CFakeClipboard::Text().IsNULLOrEmpty() );
+
+        // an empty queue: the menu is there, nothing of it to be chosen
+        table->SetBoolProperty( "DefaultContextMenu", true );
+        model.entries.clear();
+        model.Changed();
+        form.Refresh();
+        ASSERT_TRUE( form.OpenContextMenu( CORE::CString::Empty, 20, 40 ) );
+        ASSERT_TRUE( "Copy all(off)|-|Export to CSV...(off)" == EntryMenuTexts( form ) );
+        table->CloseContextMenu();
+        ASSERT_FALSE( form.CopyAllEntries() );
+        ASSERT_FALSE( form.ExportEntries() );
+        form.SetModel( GUCEF_NULL );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "TransferQueue: Export to CSV writes every entry with its whole message to a file named after the queue with date and time" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), "gucefGUI_TestApp_TransferCsv" );
+        CORE::DeleteDir( dir, true );
+        CORE::CreateDirs( dir );
+        GUI::CTransferQueueForm form( context );
+        ASSERT_TRUE( BuildInScreen( context, form ) );
+        CTestTransferModel model;
+        CTestTransferModel::TEntry& failed = model.Add( "fai", "failed, once.dat", TModel::TRANSFERSTATE_FAILED, 5000, 1200 );
+        failed.message = "Disk full\nfree some space";
+        failed.folder = "/tmp/transfers";
+        form.SetModel( &model );
+        context->FlushChanges();
+        GUI::CGridView* table = form.GetTextTable();
+        GUI::CGridCsvExportController& controller = table->GetCsvExportController();
+        controller.ClearTargets();
+        controller.AddTarget( ( GUCEF_NEW GUI::CNativeGridExportTarget( "Scratch", dir ) )->CreateSharedPtr() );
+        controller.GetOptions().showResultMessage = false;
+        GridExportTest::CReportProbe probe( table );
+
+        ASSERT_TRUE( "transfers" == form.GetExportName() );
+        form.SetExportName( "ingest" );
+        ASSERT_TRUE( OpenEntryMenu( context, form, "fai" ) );
+        ASSERT_TRUE( table->ChooseContextMenuItem( GUI::CTransferQueueForm::ContextMenuExportId ) );
+        ASSERT_TRUE( controller.IsDialogOpen() );
+        const CORE::CString name = controller.GetDialog()->GetName();
+        const CORE::CString year = CORE::UInt32ToString( (UInt32) CORE::CDateTime::NowLocalDateTime().GetDate().GetYear() );
+        ASSERT_TRUE( 26 == name.Length() && name.StartsWith( "ingest-" + year ) && name.EndsWith( ".csv" ) );
+        ASSERT_TRUE( controller.GetDialog()->Accept() );
+        ASSERT_TRUE( 1 == probe.count && probe.last.success && 1 == probe.last.rowCount );
+        CORE::CString text;
+        CORE::LoadTextFileAsString( CORE::CombinePath( dir, name ), text );
+        const CORE::CString expected = CORE::CString( "Name,State,Status,Kind,Detail,Message,Bytes done,Bytes total,Folder\r\n" ) +
+                                       "\"failed, once.dat\",Failed," + GUI::CTransferQueueForm::FormatEntryInfo( failed ) + ",,,\"Disk full\nfree some space\",1200,5000,/tmp/transfers\r\n";
+        ASSERT_TRUE( expected == text );
+        form.SetModel( GUCEF_NULL );
+        CORE::DeleteDir( dir, true );
     }
     catch ( ... )
     {

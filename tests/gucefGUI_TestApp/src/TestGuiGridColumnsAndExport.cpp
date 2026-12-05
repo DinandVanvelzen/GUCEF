@@ -36,6 +36,7 @@
 #include "CDynamicBufferAccess.h"
 #include "gucefGUI_TestGridSupport.h"
 #include "gucefGUI_TestGridExportSupport.h"
+#include "gucefGUI_TestGridEditSupport.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -52,6 +53,83 @@ using namespace GridExportTest;
 #define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
 
 namespace {
+
+/** A menu of an application that adds an item of its own to the standard ones */
+class CExtendingMenu : public GUI::CIGridContextMenuProvider
+{
+    public:
+
+    CORE::CString told;
+
+    CExtendingMenu( void ) : GUI::CIGridContextMenuProvider(), told() {}
+
+    virtual bool GetContextMenuItems( const GUI::CGridView& grid, Int32 row, Int32 column, GUI::TContextMenuItemVector& items ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        items.push_back( GUI::CContextMenuItem( "open", "Open" ) );
+        grid.AppendDefaultContextMenuItems( row, column, items );
+        return true;
+    }
+
+    virtual void OnContextMenuItem( GUI::CGridView& grid, Int32 row, Int32 column, const CORE::CString& itemId ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        told += itemId;
+    }
+};
+
+/** Opens a popup of its own on a right click of the grid, as a form with a menu of its own does */
+class COwnPopup : public CORE::CObserver
+{
+    public:
+
+    GUI::CGUIContext* context;
+    GUI::CPopupMenu* menu;
+
+    COwnPopup( GUI::CGUIContext* guiContext, GUI::CGridView* grid )
+        : CORE::CObserver(), context( guiContext ), menu( GUCEF_NULL )
+    {
+        menu = GUI::CWidget::As< GUI::CPopupMenu >( context->CreateWidget( "PopupMenu", "OwnMenu", GUCEF_NULL ) );
+        GUI::CPopupMenu::TStringVector items;
+        items.push_back( "Mine" );
+        menu->SetItems( items );
+        SubscribeTo( grid, GUI::CWidget::MouseClickEvent );
+    }
+
+    virtual ~COwnPopup() GUCEF_VIRTUAL_OVERRIDE { UnsubscribeAllFromObserver(); }
+
+    virtual void OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        GUI::CPointerEventData* pointer = static_cast< GUI::CPointerEventData* >( eventData );
+        if ( GUI::CWidget::MouseClickEvent == eventId && GUI::MOUSEBUTTON_RIGHT == pointer->button && GUI::EVENTPHASE_TUNNEL != pointer->phase )
+            menu->ShowAt( pointer->x, pointer->y );
+    }
+};
+
+void
+RightClickCell( GUI::CGUIContext* context, GUI::CGridView* grid, Int32 row, Int32 column )
+{
+    Int32 x = 0, y = 0;
+    CellPoint( context, grid, row, column, x, y );
+    context->InjectMouseMove( x, y );
+    context->InjectMouseButton( GUI::MOUSEBUTTON_RIGHT, true );
+    context->InjectMouseButton( GUI::MOUSEBUTTON_RIGHT, false );
+    context->RenderFrame( 500 );
+}
+
+CORE::CString
+MenuTexts( const GUI::CGridView* grid )
+{
+    const GUI::TContextMenuItemVector& items = grid->GetContextMenuItems();
+    CORE::CString text;
+    for ( UInt32 i=0; i<(UInt32)items.size(); ++i )
+    {
+        if ( i > 0 )
+            text += "|";
+        text += items[ i ].separator ? CORE::CString( "-" ) : items[ i ].text + ( items[ i ].enabled ? "" : "(off)" );
+    }
+    return text;
+}
+
+/*-------------------------------------------------------------------------*/
 
 /** A model of five text columns: A, B (hidden by default), C (required), D, E */
 CTextTableModel*
@@ -1079,6 +1157,147 @@ PerformGuiGridColumnsAndExportTests( void )
         }
         ASSERT_TRUE( !controller.IsExporting() && probe.last.success && reference.Text() == FileText( onPool ) );
         CORE::DeleteDir( dir, true );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GridMenu: A grid without a provider offers the standard menu: a cell, a row, the selected rows and all rows as text, Ctrl+C, the CSV export; DefaultContextMenu switches it off" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = MakeContext( 1280, 960 );
+        GUI::CGUIContext* context = ContextOf( contextPtr );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL == context )
+            return;
+        CFakeClipboard clipboard;
+        GUI::CGridView* grid = MakeExportGrid( context, GUI::TTableViewModelPtr() );
+        grid->SetProperty( "Columns", "Symbol\nNote\nQty" );
+        grid->SetProperty( "Rows", "AAA\tfirst, one\t10\nBBB\tsay \"x\"\t20\nCCC\t\t30" );
+        grid->SetAllowMultiSelect( true );
+        ASSERT_TRUE( grid->IsDefaultContextMenuEnabled() && GUCEF_NULL == grid->GetContextMenuProvider() );
+
+        // Ctrl+C with nothing selected writes nothing
+        context->SetFocus( grid );
+        Chord( context, INPUT::KEYCODE_C, INPUT::KEYMOD_CTRL );
+        ASSERT_TRUE( 0 == CFakeClipboard::Writes() );
+
+        RightClickCell( context, grid, 1, 1 );
+        ASSERT_TRUE( grid->IsContextMenuOpen() && 1 == grid->GetSelectedRow() );
+        ASSERT_TRUE( "Copy cell|Copy row|Copy selected rows|Copy all|-|Export to CSV..." == MenuTexts( grid ) );
+        ASSERT_TRUE( grid->ChooseContextMenuItem( GUI::CGridView::ContextMenuCopyCellId ) );
+        ASSERT_TRUE( "say \"x\"" == CFakeClipboard::Text() );
+        RightClickCell( context, grid, 1, 1 );
+        ASSERT_TRUE( grid->ChooseContextMenuItem( GUI::CGridView::ContextMenuCopyRowId ) );
+        ASSERT_TRUE( "BBB\t\"say \"\"x\"\"\"\t20" == CFakeClipboard::Text() );
+
+        // the selected rows, and every row under the titles; a hidden column is not part of what is shown
+        GUI::CGridView::TInt32Vector rows;
+        rows.push_back( 0 );
+        rows.push_back( 2 );
+        grid->SetSelectedRows( rows );
+        context->SetFocus( grid );
+        Chord( context, INPUT::KEYCODE_C, INPUT::KEYMOD_CTRL );
+        ASSERT_TRUE( "AAA\tfirst, one\t10\nCCC\t\t30" == CFakeClipboard::Text() );
+        ASSERT_TRUE( grid->SetColumnHidden( 1, true ) );
+        CFakeClipboard::Text().Clear();
+        Chord( context, INPUT::KEYCODE_INSERT, INPUT::KEYMOD_CTRL );
+        ASSERT_TRUE( "AAA\t10\nCCC\t30" == CFakeClipboard::Text() );
+        RightClickCell( context, grid, 2, 0 );
+        ASSERT_TRUE( 2 == grid->GetSelectedRows().size() );
+        ASSERT_TRUE( grid->ChooseContextMenuItem( GUI::CGridView::ContextMenuCopyAllId ) );
+        ASSERT_TRUE( "Symbol\tQty\nAAA\t10\nBBB\t20\nCCC\t30" == CFakeClipboard::Text() );
+        ASSERT_TRUE( grid->SetColumnHidden( 1, false ) );
+
+        // the menu key, the export item opens the file dialog
+        grid->GetCsvExportController().ClearTargets();
+        grid->GetCsvExportController().AddTarget( ( GUCEF_NEW GUI::CNativeGridExportTarget( "Scratch", CORE::TempDir() ) )->CreateSharedPtr() );
+        context->SetFocus( grid );
+        PressKey( context, INPUT::KEYCODE_APPS );
+        ASSERT_TRUE( grid->IsContextMenuOpen() );
+        ASSERT_TRUE( grid->ChooseContextMenuItem( GUI::CGridView::ContextMenuExportCsvId ) );
+        ASSERT_TRUE( grid->GetCsvExportController().IsDialogOpen() );
+        grid->GetCsvExportController().GetDialog()->Cancel();
+
+        // a menu of an application with the standard items behind its own: the grid carries those out itself
+        CExtendingMenu extending;
+        grid->SetContextMenuProvider( &extending );
+        RightClickCell( context, grid, 0, 0 );
+        ASSERT_TRUE( "Open|-|Copy cell|Copy row|Copy selected rows|Copy all|-|Export to CSV..." == MenuTexts( grid ) );
+        ASSERT_TRUE( grid->ChooseContextMenuItem( GUI::CGridView::ContextMenuCopyCellId ) );
+        ASSERT_TRUE( "AAA" == CFakeClipboard::Text() && extending.told.IsNULLOrEmpty() );
+        RightClickCell( context, grid, 0, 0 );
+        ASSERT_TRUE( grid->ChooseContextMenuItem( "open" ) );
+        ASSERT_TRUE( "open" == extending.told );
+        grid->SetContextMenuProvider( GUCEF_NULL );
+
+        // somebody else answered the right click with a popup: that one stays
+        {
+            COwnPopup own( context, grid );
+            RightClickCell( context, grid, 1, 0 );
+            ASSERT_TRUE( context->GetPopup() == own.menu && !grid->IsContextMenuOpen() );
+            context->ClosePopup();
+            context->DestroyWidget( own.menu );
+        }
+
+        // switched off: no menu, no key, and the application's menu gets no standard items
+        grid->SetProperty( "DefaultContextMenu", "false" );
+        grid->SetSelectedRow( -1 );
+        const UInt32 writes = CFakeClipboard::Writes();
+        RightClickCell( context, grid, 2, 0 );
+        ASSERT_TRUE( !grid->IsContextMenuOpen() && GUCEF_NULL == context->GetPopup() && -1 == grid->GetSelectedRow() );
+        grid->SetSelectedRow( 0 );
+        context->SetFocus( grid );
+        Chord( context, INPUT::KEYCODE_C, INPUT::KEYMOD_CTRL );
+        PressKey( context, INPUT::KEYCODE_APPS );
+        ASSERT_TRUE( writes == CFakeClipboard::Writes() && !grid->IsContextMenuOpen() );
+        grid->SetContextMenuProvider( &extending );
+        RightClickCell( context, grid, 0, 0 );
+        ASSERT_TRUE( "Open" == MenuTexts( grid ) );
+        grid->CloseContextMenu();
+        grid->SetContextMenuProvider( GUCEF_NULL );
+
+        // a table without rows has nothing to offer
+        grid->SetProperty( "DefaultContextMenu", "true" );
+        grid->SetProperty( "Rows", CORE::CString::Empty );
+        context->FlushChanges();
+        ASSERT_FALSE( grid->OpenContextMenu( -1, -1, 50, 100 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GridMenu: A grid with a model in cell mode copies its selection with Ctrl+C and all rows as it shows them" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = MakeContext( 1280, 960 );
+        GUI::CGUIContext* context = ContextOf( contextPtr );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL == context )
+            return;
+        CFakeClipboard clipboard;
+        GUI::CGridView* grid = MakeExportGrid( context, GUI::TTableViewModelPtr( MakeQuotingModel() ) );
+        grid->SetProperty( "SelectionMode", "Cell" );
+        context->FlushChanges();
+        grid->SelectRange( 0, 0, 0, 1 );
+        context->SetFocus( grid );
+        Chord( context, INPUT::KEYCODE_C, INPUT::KEYMOD_CTRL );             // the keys of cells need CellClipboard
+        ASSERT_TRUE( 0 == CFakeClipboard::Writes() );
+        RightClickCell( context, grid, 0, 1 );
+        ASSERT_TRUE( grid->ChooseContextMenuItem( GUI::CGridView::ContextMenuCopySelectedId ) );
+        ASSERT_TRUE( "plain\ta,b" == CFakeClipboard::Text() );
+        RightClickCell( context, grid, 0, 2 );
+        ASSERT_TRUE( "Copy cell|Copy row|Copy selection|Copy all|-|Export to CSV..." == MenuTexts( grid ) );
+        ASSERT_TRUE( grid->ChooseContextMenuItem( GUI::CGridView::ContextMenuCopyRowId ) );
+        ASSERT_TRUE( "plain\ta,b\t1,234,567" == CFakeClipboard::Text() );
+        RightClickCell( context, grid, 1, 1 );
+        ASSERT_TRUE( grid->ChooseContextMenuItem( GUI::CGridView::ContextMenuCopyAllId ) );
+        GUI::CTabularText::TTable table;
+        ASSERT_TRUE( GUI::CTabularText::Parse( CFakeClipboard::Text(), table ) && 6 == table.size() && "Name" == table[ 0 ][ 0 ] && "line1\nline2" == table[ 2 ][ 1 ] );
     }
     catch ( ... )
     {

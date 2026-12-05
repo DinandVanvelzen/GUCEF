@@ -58,6 +58,10 @@ namespace GUI {
  *  3. too little room: the columns shrink by priority, lowest first; within a priority in proportion to the room each
  *     has above its minimum (rounded down), the rest taken in column order; never below the minimum;
  *  4. the total can be larger than the room: the grid then scrolls sideways.
+ *
+ *  SelectCollapsed() runs before the widths: when the minimums of the columns do not fit the room, the collapsible
+ *  columns (CGridColumnFit::collapsible) are left out, the lowest priority first and among equals the last column
+ *  first, until the minimums of the others fit; at least one column stays.
  */
 class GUCEF_GUI_PUBLIC_CPP CGridColumnFitter
 {
@@ -83,9 +87,13 @@ class GUCEF_GUI_PUBLIC_CPP CGridColumnFitter
     typedef struct SColumn TColumn;
     typedef GUCEF::vector< TColumn > TColumnVector;
     typedef GUCEF::vector< Int32 > TInt32Vector;
+    typedef GUCEF::vector< bool > TBoolVector;
 
     /** The widths, one per column in the order given; returns their total, which exceeds 'available' when the grid has to scroll */
     static Int32 Fit( const TColumnVector& columns, Int32 available, bool fill, TInt32Vector& widths );
+
+    /** Which columns leave the grid because the room is too small for the minimums of all of them, one flag per column in the order given */
+    static void SelectCollapsed( const TColumnVector& columns, Int32 available, TBoolVector& collapsed );
 
     /** The width the column never goes below */
     static Int32 GetMinimumWidth( const TColumn& column );

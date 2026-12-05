@@ -133,6 +133,7 @@ COgreWindowContext::COgreWindowContext( void )
     , m_overlaySequence( 0 )
     , m_frameCount( 0 )
     , m_inFrame( false )
+    , m_pacingFrames( false )
     , m_videoSettings()
     , m_surfaceState()
 {GUCEF_TRACE;
@@ -411,6 +412,7 @@ COgreWindowContext::Initialize( const GUI::CString& title                ,
         pulseGenerator->RequestPeriodicPulses( this, pulseInterval );
         TEventCallback pulse( this, &COgreWindowContext::OnPulse );
         SubscribeTo( pulseGenerator.GetPointerAlways(), CORE::CPulseGenerator::PulseEvent, pulse );
+        m_pacingFrames = true;
     }
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "OgreWindowContext: Made the Ogre render window \"" << m_renderWindow->getName() << "\" of "
@@ -529,9 +531,15 @@ void
 COgreWindowContext::Shutdown( void )
 {GUCEF_TRACE;
 
-    CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
-    pulseGenerator->RequestStopOfPeriodicUpdates( this );
-    UnsubscribeFrom( pulseGenerator.GetPointerAlways() );
+    // only what was subscribed is unsubscribed: while the pulse generator delivers a pulse (a window made from a handler of the pulse) the request is
+    // mailed to it, and a context that is taken apart before the mail is read is an observer that is gone when the mail is carried out
+    if ( m_pacingFrames )
+    {
+        m_pacingFrames = false;
+        CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+        pulseGenerator->RequestStopOfPeriodicUpdates( this );
+        UnsubscribeFrom( pulseGenerator.GetPointerAlways() );
+    }
 
     Ogre::Root* root = GetOgreRoot();
     if ( GUCEF_NULL != root )
@@ -728,7 +736,10 @@ COgreWindowContext::postRenderTargetUpdate( const Ogre::RenderTargetEvent& evt )
             sceneManager = last->getCamera()->getSceneManager();
     }
 
-    m_overlayViewport->_updateDimensions();
+    // not one of the window's viewports, so Ogre does not resize it with the window. Only on a new size: Ogre logs every recalculation
+    const Ogre::Rect overlayArea = m_overlayViewport->getActualDimensions();
+    if ( overlayArea.width() != static_cast< long >( m_renderWindow->getWidth() ) || overlayArea.height() != static_cast< long >( m_renderWindow->getHeight() ) )
+        m_overlayViewport->_updateDimensions();
     renderSystem->_setViewport( m_overlayViewport );
     renderSystem->_beginFrame();
     if ( 0 == viewportCount )

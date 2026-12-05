@@ -23,6 +23,16 @@
 
 #include <algorithm>
 
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_GUI_CGRIDEXPORTSOURCE_H
+#include "gucefGUI_CGridExportSource.h"
+#define GUCEF_GUI_CGRIDEXPORTSOURCE_H
+#endif /* GUCEF_GUI_CGRIDEXPORTSOURCE_H ? */
+
 #ifndef GUCEF_GUI_CSECRETINPUT_H
 #include "gucefGUI_CSecretInput.h"
 #define GUCEF_GUI_CSECRETINPUT_H
@@ -56,6 +66,9 @@ namespace GUI {
 //-------------------------------------------------------------------------*/
 
 namespace {
+
+/** The largest text a clipboard takes (see CORE::CX11Clipboard): building more would be for nothing */
+const UInt64 MaxClipboardBytes = 16 * 1024 * 1024;
 
 /** Keeps the changes of many cells together: the model's edit group and the update of the grid, closed in the reverse order */
 class CEditScope
@@ -289,6 +302,86 @@ CGridClipboard::PrepareRows( Int32 firstRow, Int32 lastRow ) const
     if ( m_grid.m_model.IsNULL() || lastRow < firstRow )
         return;
     m_grid.m_model->PrepareRange( CTableViewRange( (UInt32) firstRow, (UInt32) ( lastRow - firstRow + 1 ), 0, m_grid.m_model->GetColumnCount() ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridClipboard::CopyRows( const GUCEF::vector< Int32 >& rows, bool withTitles )
+{GUCEF_TRACE;
+
+    CGridExportSource source( m_grid, false );
+    if ( rows.empty() || 0 == source.GetColumnCount() )
+        return false;
+    GUCEF::vector< CString > lines;
+    lines.reserve( rows.size() + 1 );
+    UInt64 bytes = 0;
+    if ( withTitles )
+    {
+        lines.push_back( CTabularText::FormatRow( source.GetTitles() ) );
+        bytes += lines.back().ByteSize();
+    }
+    CTabularText::TRow cells;
+    for ( size_t i=0; i<rows.size() && bytes <= MaxClipboardBytes; ++i )
+    {
+        if ( rows[ i ] < 0 )
+            continue;
+        if ( 0 == i || rows[ i ] != rows[ i - 1 ] + 1 || 0 == i % 256 )
+        {
+            // a model that fetches in pages reads the run of rows that comes in one go
+            size_t last = i;
+            while ( last + 1 < rows.size() && last - i < 255 && rows[ last + 1 ] == rows[ last ] + 1 )
+                ++last;
+            source.PrepareRows( (UInt32) rows[ i ], (UInt32) ( last - i + 1 ) );
+        }
+        if ( !source.GetRowTexts( (UInt32) rows[ i ], cells ) )
+            continue;
+        lines.push_back( CTabularText::FormatRow( cells ) );
+        bytes += lines.back().ByteSize();
+    }
+    if ( bytes > MaxClipboardBytes )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "GridClipboard: Grid \"" << m_grid.GetName() << "\": the rows are more than a clipboard takes; export them as a CSV file instead" );
+        return false;
+    }
+    if ( lines.size() <= ( withTitles ? (size_t) 1 : (size_t) 0 ) )
+        return false;
+    if ( !CSecretInput::WriteClipboardText( CTabularText::JoinLines( lines ) ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "GridClipboard: Grid \"" << m_grid.GetName() << "\": the text could not be put on the clipboard" );
+        return false;
+    }
+    ClearOutline();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGridClipboard::CopyCell( Int32 row, Int32 column )
+{GUCEF_TRACE;
+
+    if ( row < 0 || column < 0 )
+        return false;
+    CGridExportSource source( m_grid, false );
+    CTabularText::TRow cells;
+    source.PrepareRows( (UInt32) row, 1 );
+    if ( !source.GetRowTexts( (UInt32) row, cells ) )
+        return false;
+    const CGridExportSource::TInt32Vector& columns = source.GetColumns();
+    for ( size_t i=0; i<columns.size() && i<cells.size(); ++i )
+    {
+        if ( columns[ i ] != column )
+            continue;
+        if ( !CSecretInput::WriteClipboardText( cells[ i ] ) )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "GridClipboard: Grid \"" << m_grid.GetName() << "\": the text could not be put on the clipboard" );
+            return false;
+        }
+        ClearOutline();
+        return true;
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

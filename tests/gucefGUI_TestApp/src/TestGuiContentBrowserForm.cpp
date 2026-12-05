@@ -108,6 +108,284 @@ TreeItems( GUI::CForm& form )
     return items;
 }
 
+/** A file system whose folder "/pending" is one that a remote place has not told yet, and whose folder "/broken" cannot be read */
+class CPendingContentFileSystem : public CTestContentFileSystem
+{
+    public:
+
+    virtual CORE::TFileSystemAccessResult TryGetFileSystemIterator( const CORE::CString& dirPath, CORE::TFileSystemIteratorPtr& iterator ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( "/pending" == dirPath )
+            return CORE::FILESYSTEMACCESS_REMOTE_NOT_YET_AVAILABLE;
+        if ( "/broken" == dirPath )
+            return CORE::FILESYSTEMACCESS_FAILED;
+        return CTestContentFileSystem::TryGetFileSystemIterator( dirPath, iterator );
+    }
+};
+
+/** Counts the warnings that say a folder cannot be read */
+class CCannotReadCounter : public CORE::CILogger
+{
+    public:
+
+    UInt32 count;
+    MT::CMutex lock;
+
+    CCannotReadCounter( void ) : CORE::CILogger(), count( 0 ), lock()
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( this );
+    }
+
+    virtual ~CCannotReadCounter() GUCEF_VIRTUAL_OVERRIDE
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( this );
+    }
+
+    UInt32 GetCount( void )
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
+        MT::CScopeMutex scope( lock );
+        return count;
+    }
+
+    virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CString& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex scope( lock );
+        if ( CORE::LOG_WARNING == logMsgType && logMessage.HasSubstr( "cannot be read" ) >= 0 )
+            ++count;
+    }
+
+    virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CVariantStream& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage.ToString(), threadId, timestamp );
+    }
+
+    virtual void LogWithoutFormatting( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CString& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage, threadId, timestamp );
+    }
+
+    virtual void LogWithoutFormatting( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CVariantStream& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Log( logMsgType, logLevel, logMessage.ToString(), threadId, timestamp );
+    }
+
+    virtual void FlushLog( void ) GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual void SetMinimalLogLevel( const Int32 logLevel ) GUCEF_VIRTUAL_OVERRIDE {}
+
+    virtual Int32 GetMinimalLogLevel( void ) const GUCEF_VIRTUAL_OVERRIDE { return CORE::LOGLEVEL_EVERYTHING; }
+};
+
+/** A folder of packs in the states the decorator shows, and as many other files as asked for after them */
+CORE::TFileSystemAccessPtr
+MakePackContent( UInt32 fillerCount = 0 )
+{
+    CTestContentFileSystem* fs = GUCEF_NEW CTestContentFileSystem();
+    fs->AddDirectory( "/packs" );
+    fs->AddDirectory( "/packs/sub" );
+    fs->AddFile( "/packs/a_remarkably_long_descriptive_name_of_the_kind_that_big_games_ship_in_their_packs.zip", 5000000 );
+    fs->AddFile( "/packs/b_open.zip", 100 );
+    fs->AddFile( "/packs/c_busy.zip", 200 );
+    fs->AddFile( "/packs/d_broken.zip", 300 );
+    fs->AddFile( "/packs/e_checked.zip", 400 );
+    fs->AddFile( "/packs/plain.png", 500 );
+    for ( UInt32 i=0; i<fillerCount; ++i )
+    {
+        CORE::CString number = CORE::UInt32ToString( i );
+        while ( number.Length() < 4 )
+            number = "0" + number;
+        fs->AddFile( "/packs/z" + number + ".dat", 10 + i );
+    }
+    return fs->CreateSharedPtr();
+}
+
+/** A decorator that answers from a table by file name, and keeps what it was asked */
+class CTestItemDecorator : public GUI::CIContentItemDecorator
+{
+    public:
+
+    struct SSpec
+    {
+        UInt32 flags;
+        CORE::CString badgeIcon;
+        CORE::CString badgeText;
+        CORE::CString status;
+
+        SSpec( void ) : flags( 0 ), badgeIcon(), badgeText(), status() {}
+    };
+
+    GUCEF::map< CORE::CString, SSpec > specs;
+    CORE::CString::StringVector askedPaths;
+    UInt32 calls;
+    CORE::CString lastFolder;
+    CORE::CString segmentIconPath;
+
+    CTestItemDecorator( void ) : GUI::CIContentItemDecorator(), specs(), askedPaths(), calls( 0 ), lastFolder(), segmentIconPath() {}
+
+    SSpec& Spec( const CORE::CString& name ) { return specs[ name ]; }
+
+    virtual void DecorateItems( const CORE::CString& folderPath, TDecoratedItemVector& items ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++calls;
+        lastFolder = folderPath;
+        for ( size_t i=0; i<items.size(); ++i )
+        {
+            askedPaths.push_back( items[ i ].path );
+            GUCEF::map< CORE::CString, SSpec >::const_iterator spec = specs.find( items[ i ].name );
+            if ( spec != specs.end() )
+            {
+                items[ i ].flags = (*spec).second.flags;
+                items[ i ].badgeIconName = (*spec).second.badgeIcon;
+                items[ i ].badgeText = (*spec).second.badgeText;
+                items[ i ].statusText = (*spec).second.status;
+            }
+            else
+            {
+                items[ i ].flags = 0;
+                items[ i ].badgeIconName.Clear();
+                items[ i ].badgeText.Clear();
+                items[ i ].statusText.Clear();
+            }
+        }
+    }
+
+    virtual CORE::CString GetSegmentIconName( const CORE::CString& folderPath, const CORE::CString& segmentPath ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        return segmentPath == segmentIconPath ? CORE::CString( "pack_glyph" ) : CORE::CString::Empty;
+    }
+
+    void Changed( void ) { NotifyObservers( ItemsChangedEvent ); }
+
+    UInt32 CountAsked( const CORE::CString& path ) const
+    {
+        UInt32 count = 0;
+        for ( size_t i=0; i<askedPaths.size(); ++i )
+            if ( askedPaths[ i ] == path )
+                ++count;
+        return count;
+    }
+};
+
+/** What a widget and everything below it is, as text: names, whether it is shown, and the properties the form sets; for comparing two forms */
+void
+Describe( GUI::CWidget* widget, CORE::CString& text )
+{
+    if ( GUCEF_NULL == widget )
+        return;
+    text += widget->GetName() + "|" + ( widget->GetBoolProperty( GUI::EWidgetProperty_Visible ) ? "v" : "h" ) + "|" + widget->GetProperty( GUI::EWidgetProperty_Text ) + "|" +
+            widget->GetProperty( GUI::EWidgetProperty_Tooltip ) + "|" + widget->GetProperty( GUI::EWidgetProperty_Position ) + "|" + widget->GetProperty( GUI::EWidgetProperty_Size ) + "\n";
+    GUI::CWidget::TWidgetSet children;
+    widget->GetChildWidgetSet( children );
+    GUCEF::map< CORE::CString, GUI::CWidget* > byName;
+    for ( GUI::CWidget::TWidgetSet::const_iterator i = children.begin(); i != children.end(); ++i )
+        byName[ (*i)->GetName() ] = *i;
+    for ( GUCEF::map< CORE::CString, GUI::CWidget* >::const_iterator i = byName.begin(); i != byName.end(); ++i )
+        Describe( (*i).second, text );
+}
+
+/** The widget of the decoration of a row of the details (the rows start at the first row in view) or of a tile: below the container, by name */
+GUI::CWidget*
+DetailsDecor( GUI::CGridView* grid, Int32 row, const char* part )
+{
+    GUI::CWidget* container = grid->GetChildWidget( "RowDecor_" + CORE::Int32ToString( row - grid->GetFirstScrolledRow() ) );
+    return GUCEF_NULL != container ? container->GetChildWidget( part ) : GUCEF_NULL;
+}
+
+GUI::CWidget*
+TileDecor( GUI::CContentBrowserForm& form, UInt32 slot, const char* part )
+{
+    GUI::CWidget* tile = form.GetWidget( "Thumbs" )->GetChildWidget( "Tile_" + CORE::UInt32ToString( slot ) );
+    GUI::CWidget* decor = GUCEF_NULL != tile ? tile->GetChildWidget( "Decor" ) : GUCEF_NULL;
+    return GUCEF_NULL != decor ? decor->GetChildWidget( part ) : GUCEF_NULL;
+}
+
+bool
+IsShown( GUI::CWidget* widget )
+{
+    return GUCEF_NULL != widget && widget->GetBoolProperty( GUI::EWidgetProperty_Visible );
+}
+
+GUI::CDrawSurface*
+AsSurface( GUI::CWidget* widget )
+{
+    return GUCEF_NULL != widget && widget->IsRegisteredAs( "DrawSurface" ) ? static_cast< GUI::CDrawSurface* >( widget ) : GUCEF_NULL;
+}
+
+/** The commands a draw surface holds, as text, to see that a drawing changed */
+CORE::CString
+CommandsOf( GUI::CWidget* widget )
+{
+    CORE::CString text;
+    GUI::CDrawSurface* surface = AsSurface( widget );
+    if ( GUCEF_NULL == surface )
+        return text;
+    const GUI::CDrawSurface::TCommandVector& commands = surface->GetCommands();
+    for ( size_t i=0; i<commands.size(); ++i )
+        text += CORE::Int32ToString( commands[ i ].type ) + ":" + CORE::Int32ToString( commands[ i ].x0 ) + "," + CORE::Int32ToString( commands[ i ].y0 ) + "," +
+                CORE::Int32ToString( commands[ i ].x1 ) + "," + CORE::Int32ToString( commands[ i ].y1 ) + "," + CORE::UInt32ToString( commands[ i ].colour.a ) + ";";
+    return text;
+}
+
+UInt32
+CommandCount( GUI::CWidget* widget )
+{
+    GUI::CDrawSurface* surface = AsSurface( widget );
+    return GUCEF_NULL != surface ? (UInt32) surface->GetCommands().size() : 0;
+}
+
+/** The colour of the first command of a draw surface */
+GUI::CColour
+FirstColour( GUI::CWidget* widget )
+{
+    GUI::CDrawSurface* surface = AsSurface( widget );
+    return GUCEF_NULL != surface && !surface->GetCommands().empty() ? surface->GetCommands()[ 0 ].colour : GUI::CColour( 0, 0, 0, 0 );
+}
+
+/** A form of the packs folder in a context, laid out */
+class CPackScene
+{
+    public:
+
+    GUI::TGuiContextPtr contextPtr;
+    GUI::CGUIContext* context;
+    GUI::CContentBrowserForm form;
+    CTestItemDecorator decorator;
+
+    /** glyphWidth: the width of the characters of the test font in pixels, 0 for the font of the context as it is */
+    explicit CPackScene( UInt32 fillerCount, bool decorate = true, Int32 glyphWidth = 0 )
+        : contextPtr( CreateFormContext() )
+        , context( static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() ) )
+        , form( context )
+        , decorator()
+    {
+        if ( glyphWidth > 0 )
+            context->RegisterFont( "Test", MakeTestFont( glyphWidth, glyphWidth * 3 / 2 ) );
+        context->RegisterImage( "icon_folder", MakeSolidImage( 8, 8, 200, 170, 60, 255 ) );
+        context->RegisterImage( "pack_glyph", MakeSolidImage( 8, 8, 120, 120, 220, 255 ) );
+        form.Build( "Content" );
+        form.AddRoot( "Content", MakePackContent( fillerCount ) );
+        if ( decorate )
+            form.SetItemDecorator( &decorator );
+        form.NavigateTo( "Content", "/packs" );
+        Frame( 16 );
+        Frame( 16 );
+    }
+
+    ~CPackScene()
+    {
+        form.SetItemDecorator( GUCEF_NULL );
+    }
+
+    /** A frame: the form follows the frames of the context, so its Update() runs with the time of the frame */
+    void Frame( UInt32 deltaInMs )
+    {
+        context->RenderFrame( deltaInMs );
+    }
+
+    GUI::CGridView* Grid( void ) { return form.GetWidgetAs< GUI::CGridView >( "Items" ); }
+};
+
 class CContentScene : public CFormScene
 {
     public:
@@ -140,6 +418,56 @@ CFormScene*
 BuildContentScene( GUI::CGUIContext* context )
 {
     return new CContentScene( context );
+}
+
+/** The browser of the packs folder with the state of the packs shown, in the details or as tiles */
+class CDecoratedContentScene : public CFormScene
+{
+    public:
+
+    GUI::CContentBrowserForm form;
+    CTestItemDecorator decorator;
+
+    CDecoratedContentScene( GUI::CGUIContext* context, bool thumbnails ) : CFormScene(), form( context ), decorator()
+    {
+        context->RegisterImage( "icon_folder", MakeSolidImage( 8, 8, 200, 170, 60, 255 ) );
+        context->RegisterImage( "pack_glyph", MakeSolidImage( 8, 8, 120, 120, 220, 255 ) );
+        GUI::CWidget* screen = MakeScreen( context );
+        form.Build( screen );
+        form.AddRoot( "Content", MakePackContent( 5 ) );
+        const CORE::CString longName = "a_remarkably_long_descriptive_name_of_the_kind_that_big_games_ship_in_their_packs.zip";
+        decorator.Spec( longName ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE | GUI::CIContentItemDecorator::ITEMFLAG_ACCENT;
+        decorator.Spec( longName ).badgeIcon = GUI::CIContentItemDecorator::BadgeCheck;
+        decorator.Spec( longName ).badgeText = "Converted for this site";
+        decorator.Spec( longName ).status = "Open on the server";
+        decorator.Spec( "b_open.zip" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BUSY;
+        decorator.Spec( "c_busy.zip" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE | GUI::CIContentItemDecorator::ITEMFLAG_ERROR;
+        decorator.Spec( "c_busy.zip" ).badgeIcon = "pack_glyph";
+        form.SetItemDecorator( &decorator );
+        form.NavigateTo( "Content", "/packs" );
+        if ( thumbnails )
+            form.SetViewMode( GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS );
+        context->RenderFrame( 16 );
+        form.Update( 0 );
+        context->RenderFrame( 16 );
+    }
+
+    virtual ~CDecoratedContentScene()
+    {
+        form.SetItemDecorator( GUCEF_NULL );
+    }
+};
+
+CFormScene*
+BuildDecoratedDetailsScene( GUI::CGUIContext* context )
+{
+    return new CDecoratedContentScene( context, false );
+}
+
+CFormScene*
+BuildDecoratedThumbnailsScene( GUI::CGUIContext* context )
+{
+    return new CDecoratedContentScene( context, true );
 }
 
 /**
@@ -239,6 +567,33 @@ PerformGuiContentBrowserFormTests( void )
         ASSERT_FALSE( inPlace.Build( static_cast< GUI::CWidget* >( GUCEF_NULL ) ) );
         ASSERT_TRUE( inPlace.Build( placeholder ) && placeholder == inPlace.GetRootWidget()->GetParentWidget() );
         ASSERT_TRUE( inPlace.AddRoot( "Other", MakeContent() ) && 6 == inPlace.GetListedCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser: A folder that a remote place has not told yet is read again when it arrives and is no warning, a folder that cannot be read is one" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        GUI::CContentBrowserForm form( context );
+        ASSERT_TRUE( form.Build() );
+        CPendingContentFileSystem* pending = GUCEF_NEW CPendingContentFileSystem();
+        pending->AddDirectory( "/pending" );
+        pending->AddDirectory( "/broken" );
+        pending->AddFile( "/a.png", 10 );
+        ASSERT_TRUE( form.AddRoot( "Content", pending->CreateSharedPtr() ) );
+        context->RenderFrame( 16 );
+        CCannotReadCounter counter;
+        ASSERT_TRUE( form.NavigateTo( "", "/pending" ) );
+        form.Update( 0 );
+        ASSERT_TRUE( 0 == counter.GetCount() && 0 == form.GetListedCount() );
+        ASSERT_TRUE( form.NavigateTo( "", "/broken" ) );
+        form.Update( 0 );
+        ASSERT_TRUE( 1 == counter.GetCount() );
     }
     catch ( ... )
     {
@@ -785,6 +1140,15 @@ PerformGuiContentBrowserFormTests( void )
         ASSERT_TRUE( form.IsItemActionsOpen() && 1 == form.GetSelection().size() && 4 == form.GetSelection()[ 0 ] );
         ASSERT_TRUE( grid->ChooseContextMenuItem( "open" ) );
         ASSERT_TRUE( 2 == chosen.count && "open" == static_cast< CORE::TCloneableString* >( chosen.data[ 1 ] )->GetData() && "/b.txt" == form.GetSelectedPaths()[ 0 ] );
+        const GUI::TContextMenuItemVector withActions = grid->GetContextMenuItems();
+        ASSERT_TRUE( withActions.size() > 5 && "open" == withActions[ 0 ].id && GUI::CGridView::ContextMenuExportCsvId == withActions.back().id );
+        grid->CloseContextMenu();
+
+        // a folder has none of the actions: the standard menu of the list only; switched off there is no menu at all
+        ASSERT_TRUE( grid->OpenContextMenu( 0, 0, 100, 100 ) );
+        ASSERT_TRUE( GUI::CGridView::ContextMenuCopyCellId == grid->GetContextMenuItems()[ 0 ].id );
+        grid->CloseContextMenu();
+        grid->SetProperty( "DefaultContextMenu", "false" );
         ASSERT_FALSE( grid->OpenContextMenu( 0, 0, 100, 100 ) );        // a folder
     }
     catch ( ... )
@@ -962,10 +1326,626 @@ PerformGuiContentBrowserFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: An item has the state fields, compares and copies with them, and starts without state" )
+    try
+    {
+        GUI::CContentBrowserForm::TItem plain;
+        ASSERT_TRUE( 0 == plain.flags && plain.badgeIconName.IsNULLOrEmpty() && plain.badgeText.IsNULLOrEmpty() && plain.statusText.IsNULLOrEmpty() && !plain.decorated );
+        GUI::CContentBrowserForm::TItem other;
+        ASSERT_TRUE( plain == other && !( plain != other ) );
+        GUI::CContentBrowserForm::TItem copy = plain;
+        ASSERT_TRUE( copy == plain );
+        copy.flags = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE | GUI::CIContentItemDecorator::ITEMFLAG_ACCENT;
+        ASSERT_TRUE( copy != plain );
+        copy = plain;
+        copy.badgeIconName = "check";
+        ASSERT_TRUE( copy != plain );
+        copy = plain;
+        copy.badgeText = "Open";
+        ASSERT_TRUE( copy != plain );
+        copy = plain;
+        copy.statusText = "Pack";
+        ASSERT_TRUE( copy != plain );
+        copy = plain;
+        copy.decorated = true;
+        ASSERT_TRUE( copy != plain );
+        other = copy;
+        ASSERT_TRUE( other == copy );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: Without a decorator the form is what it was, in both views, also after a decorator was set and taken away" )
+    try
+    {
+        CPackScene never( 0, false );
+        CPackScene once( 0, true );
+        once.form.SetItemDecorator( GUCEF_NULL );
+        once.Frame( 16 );
+        ASSERT_TRUE( 0 == never.decorator.calls );
+        ASSERT_TRUE( 4 == never.Grid()->GetColumnCount() && 4 == once.Grid()->GetColumnCount() );
+
+        CORE::CString neverDetails, onceDetails;
+        Describe( never.form.GetWidget( "Items" ), neverDetails );
+        Describe( once.form.GetWidget( "Items" ), onceDetails );
+        ASSERT_TRUE( neverDetails == onceDetails );
+        ASSERT_TRUE( neverDetails.HasSubstr( "Decor" ) < 0 );
+        ASSERT_TRUE( never.form.GetListedNames() == once.form.GetListedNames() );
+        for ( UInt32 r=0; r<never.Grid()->GetRowCount(); ++r )
+            ASSERT_TRUE( never.Grid()->GetRowCells( r ) == once.Grid()->GetRowCells( r ) );
+
+        never.form.SetViewMode( GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS );
+        once.form.SetViewMode( GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS );
+        never.Frame( 16 );
+        once.Frame( 16 );
+        CORE::CString neverTiles, onceTiles;
+        Describe( never.form.GetWidget( "Thumbs" ), neverTiles );
+        Describe( once.form.GetWidget( "Thumbs" ), onceTiles );
+        ASSERT_TRUE( neverTiles == onceTiles && neverTiles.HasSubstr( "Decor" ) < 0 && neverTiles.HasSubstr( "Tile_0" ) >= 0 );
+        ASSERT_TRUE( 0 == never.decorator.calls && !never.form.IsSpinnerAnimating() && 0 == never.form.GetDecorationRequestCount() );
+        ASSERT_TRUE( GUCEF_NULL == never.form.GetItemDecorator() && GUCEF_NULL == once.form.GetItemDecorator() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: The details ask the decorator for the rows in view only, again for rows that scroll into view, never twice for a row" )
+    try
+    {
+        CPackScene scene( 500 );
+        GUI::CGridView* grid = scene.Grid();
+        ASSERT_TRUE( 507 == scene.form.GetListedCount() && GUCEF_NULL != grid );     // the folder, the 6 files and 500 more
+        const Int32 visible = grid->GetVisibleRowCount();
+        ASSERT_TRUE( visible > 3 );
+        ASSERT_TRUE( scene.decorator.calls >= 1 && "/packs" == scene.decorator.lastFolder );
+        const UInt32 firstAsked = (UInt32) scene.decorator.askedPaths.size();
+        ASSERT_TRUE( firstAsked >= (UInt32) visible && firstAsked <= (UInt32) visible + 2 );
+        for ( UInt32 i=0; i<firstAsked; ++i )
+            ASSERT_TRUE( scene.decorator.askedPaths[ i ] == scene.form.GetListedItem( i ).path );   // the rows from the top, in order
+
+        // nothing changed: nothing is asked
+        const UInt32 calls = scene.decorator.calls;
+        scene.Frame( 16 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( calls == scene.decorator.calls );
+
+        // the rows far below come into view: those are asked, the rows between are not
+        grid->SetIntProperty( GUI::EWidgetProperty_ScrollPosition, 300 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( scene.decorator.calls > calls );
+        ASSERT_TRUE( 1 == scene.decorator.CountAsked( scene.form.GetListedItem( 301 ).path ) && 0 == scene.decorator.CountAsked( scene.form.GetListedItem( 150 ).path ) );
+        ASSERT_TRUE( scene.decorator.askedPaths.size() < (size_t) ( 2 * visible + 6 ) );
+        ASSERT_TRUE( scene.form.GetDecorationRequestCount() == (UInt32) scene.decorator.askedPaths.size() );
+
+        // back at the top the rows are known: no new ask, and no row was asked twice
+        grid->SetIntProperty( GUI::EWidgetProperty_ScrollPosition, 0 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( scene.decorator.askedPaths.size() < (size_t) ( 2 * visible + 6 ) );
+        for ( UInt32 i=0; i<scene.decorator.askedPaths.size(); ++i )
+            ASSERT_TRUE( 1 == scene.decorator.CountAsked( scene.decorator.askedPaths[ i ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: The thumbnail view asks for the tiles in view only, and again for tiles that scroll into view" )
+    try
+    {
+        CPackScene scene( 500 );
+        scene.form.SetThumbnailSize( 64 );
+        const size_t askedByDetails = scene.decorator.askedPaths.size();
+        scene.form.SetViewMode( GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS );
+        scene.Frame( 16 );
+        const UInt32 realized = scene.form.GetRealizedTileCount();
+        ASSERT_TRUE( realized > 0 && realized < 200 );
+        ASSERT_TRUE( scene.decorator.askedPaths.size() > 0 && scene.decorator.askedPaths.size() <= askedByDetails + (size_t) realized );
+        ASSERT_TRUE( 0 == scene.decorator.CountAsked( scene.form.GetListedItem( 400 ).path ) );
+        const size_t before = scene.decorator.askedPaths.size();
+        ASSERT_TRUE( before < askedByDetails + (size_t) realized + 1 );
+
+        GUI::CScrollPanel* thumbs = GUI::CWidget::ToScrollPanel( scene.form.GetWidget( "Thumbs" ) );
+        thumbs->SetScrollPosition( 40 * scene.form.GetTilesPerRow() * 20 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( scene.decorator.askedPaths.size() > before && scene.decorator.askedPaths.size() < before + (size_t) realized + 4 );
+        for ( UInt32 i=0; i<scene.decorator.askedPaths.size(); ++i )
+            ASSERT_TRUE( 1 == scene.decorator.CountAsked( scene.decorator.askedPaths[ i ] ) );
+        ASSERT_TRUE( 0 == scene.decorator.CountAsked( scene.form.GetListedItem( 506 ).path ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: ItemsChangedEvent makes the form ask for the items in view again, in one ask per frame however many changes came" )
+    try
+    {
+        CPackScene scene( 0 );
+        scene.decorator.Spec( "b_open.zip" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE;
+        scene.decorator.Changed();
+        scene.Frame( 16 );
+        GUI::CGridView* grid = scene.Grid();
+        const UInt32 askedBefore = scene.form.GetDecorationRequestCount();
+        const UInt32 callsBefore = scene.decorator.calls;
+        ASSERT_TRUE( IsShown( DetailsDecor( grid, 2, "Chevron" ) ) );       // the folder "sub/" is row 0, a_ is row 1, b_open is row 2
+
+        // the state of the item changes: the chevron goes, the spinner comes; three notifications, one ask
+        scene.decorator.Spec( "b_open.zip" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BUSY;
+        scene.decorator.Changed();
+        scene.decorator.Changed();
+        scene.decorator.Changed();
+        ASSERT_TRUE( callsBefore == scene.decorator.calls );                 // not asked until the frame
+        scene.Frame( 16 );
+        ASSERT_TRUE( callsBefore + 1 == scene.decorator.calls );
+        ASSERT_TRUE( scene.form.GetDecorationRequestCount() > askedBefore );
+        ASSERT_TRUE( !IsShown( DetailsDecor( grid, 2, "Chevron" ) ) && IsShown( DetailsDecor( grid, 2, "Spinner" ) ) );
+        ASSERT_TRUE( 0 != ( scene.form.GetListedItem( 2 ).flags & GUI::CIContentItemDecorator::ITEMFLAG_BUSY ) );
+
+        // a decorator that is not the form's own does not reach it any more
+        scene.form.SetItemDecorator( GUCEF_NULL );
+        const UInt32 calls = scene.decorator.calls;
+        scene.decorator.Changed();
+        scene.Frame( 16 );
+        ASSERT_TRUE( calls == scene.decorator.calls );
+        ASSERT_TRUE( 0 == scene.form.GetListedItem( 2 ).flags );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: Details rows show the chevron, the accent, the spinner, the warning, the badge, the label and the status as the flags say" )
+    try
+    {
+        CPackScene scene( 0 );
+        CTestItemDecorator& d = scene.decorator;
+        const UInt32 browsable = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE;
+        d.Spec( "a_remarkably_long_descriptive_name_of_the_kind_that_big_games_ship_in_their_packs.zip" ).flags = browsable;
+        d.Spec( "a_remarkably_long_descriptive_name_of_the_kind_that_big_games_ship_in_their_packs.zip" ).badgeText = "Local";
+        d.Spec( "b_open.zip" ).flags = browsable | GUI::CIContentItemDecorator::ITEMFLAG_ACCENT;
+        d.Spec( "b_open.zip" ).status = "Open on the server";
+        d.Spec( "c_busy.zip" ).flags = browsable | GUI::CIContentItemDecorator::ITEMFLAG_BUSY;
+        d.Spec( "d_broken.zip" ).flags = browsable | GUI::CIContentItemDecorator::ITEMFLAG_ERROR;
+        d.Spec( "d_broken.zip" ).status = "the archive is damaged";
+        d.Spec( "d_broken.zip" ).badgeIcon = GUI::CIContentItemDecorator::BadgeCheck;
+        d.Spec( "e_checked.zip" ).badgeIcon = GUI::CIContentItemDecorator::BadgeCheck;
+        d.Spec( "e_checked.zip" ).badgeText = "Converted";
+        d.Changed();
+        scene.Frame( 16 );
+        scene.Frame( 16 );
+        GUI::CGridView* grid = scene.Grid();
+        ASSERT_TRUE( 6 == grid->GetColumnCount() && 7 == grid->GetRowCount() );
+        const Int32 plain = 6;      // rows: sub/, a_, b_, c_, d_, e_, plain.png
+
+        // a plain file has nothing over it; a pack that can be browsed has the chevron, in grey
+        ASSERT_TRUE( !IsShown( DetailsDecor( grid, plain, "Chevron" ) ) && !IsShown( DetailsDecor( grid, plain, "Spinner" ) ) && !IsShown( DetailsDecor( grid, plain, "Warning" ) ) && !IsShown( DetailsDecor( grid, plain, "Badge" ) ) );
+        ASSERT_TRUE( IsShown( DetailsDecor( grid, 1, "Chevron" ) ) && CommandCount( DetailsDecor( grid, 1, "Chevron" ) ) > 0 );
+        ASSERT_FALSE( IsShown( DetailsDecor( grid, 1, "Spinner" ) ) );
+
+        // accent: the chevron is drawn in the accent colour, the other one is not
+        ASSERT_TRUE( IsShown( DetailsDecor( grid, 2, "Chevron" ) ) );
+        ASSERT_TRUE( FirstColour( DetailsDecor( grid, 2, "Chevron" ) ).b == 255 && FirstColour( DetailsDecor( grid, 2, "Chevron" ) ) != FirstColour( DetailsDecor( grid, 1, "Chevron" ) ) );
+
+        // busy: the spinner replaces the chevron
+        ASSERT_TRUE( IsShown( DetailsDecor( grid, 3, "Spinner" ) ) && !IsShown( DetailsDecor( grid, 3, "Chevron" ) ) && CommandCount( DetailsDecor( grid, 3, "Spinner" ) ) > 0 );
+
+        // failed: the warning over the icon in the place of the badge, with the chevron still there
+        ASSERT_TRUE( IsShown( DetailsDecor( grid, 4, "Warning" ) ) && IsShown( DetailsDecor( grid, 4, "Chevron" ) ) && !IsShown( DetailsDecor( grid, 4, "Badge" ) ) );
+
+        // the badge, and its text in the label column, which is cut with an ellipsis when it does not fit
+        ASSERT_TRUE( IsShown( DetailsDecor( grid, 5, "Badge" ) ) && CommandCount( DetailsDecor( grid, 5, "Badge" ) ) > 0 && !IsShown( DetailsDecor( grid, 5, "Chevron" ) ) );
+        ASSERT_TRUE( "Converted" == grid->GetText( 4, 5 ) && "Local" == grid->GetText( 4, 1 ) && grid->GetText( 4, plain ).IsNULLOrEmpty() );
+
+        // the status is the tooltip of the row, after the whole name when the name is cut
+        GUI::CRect cell;
+        ASSERT_TRUE( grid->GetCellRect( 2, 1, cell ) && "Open on the server" == grid->GetTooltipAt( cell.left + 3, cell.top + 3 ) );
+        ASSERT_TRUE( grid->GetCellRect( 4, 1, cell ) && "the archive is damaged" == grid->GetTooltipAt( cell.left + 3, cell.top + 3 ) );
+        ASSERT_TRUE( grid->GetCellRect( plain, 1, cell ) && grid->GetTooltipAt( cell.left + 3, cell.top + 3 ).IsNULLOrEmpty() );
+        ASSERT_TRUE( grid->GetCellRect( 4, 0, cell ) );
+        ASSERT_TRUE( grid->GetTooltipAt( cell.left + 3, cell.top + 3 ).HasSubstr( "the archive is damaged" ) >= 0 );
+
+        // sorting by the columns of the decorations changes nothing; by the name still does
+        const CORE::CString::StringVector names = scene.form.GetListedNames();
+        ASSERT_TRUE( grid->GetCellRect( 0, 4, cell ) );
+        ClickAt( scene.context, grid->GetRect().left + cell.left + 3, grid->GetRect().top + 4 );
+        ASSERT_TRUE( names == scene.form.GetListedNames() );
+        ASSERT_TRUE( grid->GetCellRect( 0, 0, cell ) );
+        ClickAt( scene.context, grid->GetRect().left + cell.left + 3, grid->GetRect().top + 4 );
+        ASSERT_TRUE( names != scene.form.GetListedNames() );        // the name column sorts the other way round
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: Tiles show the chevron in the corner, the spinner, the warning over the icon, the badge, the label under the thumbnail and the status in the tooltip" )
+    try
+    {
+        CPackScene scene( 0 );
+        CTestItemDecorator& d = scene.decorator;
+        const UInt32 browsable = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE;
+        d.Spec( "a_remarkably_long_descriptive_name_of_the_kind_that_big_games_ship_in_their_packs.zip" ).flags = browsable;
+        d.Spec( "a_remarkably_long_descriptive_name_of_the_kind_that_big_games_ship_in_their_packs.zip" ).badgeText = "A label that is far too long for a tile of this size";
+        d.Spec( "b_open.zip" ).flags = browsable | GUI::CIContentItemDecorator::ITEMFLAG_ACCENT;
+        d.Spec( "b_open.zip" ).status = "Open on the server";
+        d.Spec( "c_busy.zip" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BUSY;
+        d.Spec( "d_broken.zip" ).flags = browsable | GUI::CIContentItemDecorator::ITEMFLAG_ERROR;
+        d.Spec( "d_broken.zip" ).badgeIcon = GUI::CIContentItemDecorator::BadgeCircle;
+        d.Spec( "e_checked.zip" ).badgeIcon = "pack_glyph";
+        d.Changed();
+        scene.form.SetThumbnailSize( 64 );
+        scene.form.SetViewMode( GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS );
+        scene.Frame( 16 );
+        scene.Frame( 16 );
+
+        // the tiles are a line higher, for the label
+        GUI::CWidget* tile1 = scene.form.GetWidget( "Thumbs" )->GetChildWidget( "Tile_1" );
+        ASSERT_TRUE( GUCEF_NULL != tile1 );
+        ASSERT_TRUE( !IsShown( TileDecor( scene.form, 6, "Chevron" ) ) && !IsShown( TileDecor( scene.form, 6, "Spinner" ) ) && !IsShown( TileDecor( scene.form, 6, "Warning" ) ) &&
+                     !IsShown( TileDecor( scene.form, 6, "Badge" ) ) && !IsShown( TileDecor( scene.form, 6, "BadgeText" ) ) );
+        ASSERT_TRUE( IsShown( TileDecor( scene.form, 1, "Chevron" ) ) && IsShown( TileDecor( scene.form, 1, "BadgeText" ) ) );
+        ASSERT_TRUE( "A label that is far too long for a tile of this size" == TileDecor( scene.form, 1, "BadgeText" )->GetProperty( GUI::EWidgetProperty_Text ) &&
+                     "Ellipsis" == TileDecor( scene.form, 1, "BadgeText" )->GetProperty( GUI::EWidgetProperty_TextOverflow ) );
+        ASSERT_TRUE( IsShown( TileDecor( scene.form, 2, "Chevron" ) ) && FirstColour( TileDecor( scene.form, 2, "Chevron" ) ).b == 255 && FirstColour( TileDecor( scene.form, 2, "Chevron" ) ) != FirstColour( TileDecor( scene.form, 1, "Chevron" ) ) );
+        ASSERT_TRUE( scene.form.GetWidget( "Thumbs" )->GetChildWidget( "Tile_2" )->GetProperty( GUI::EWidgetProperty_Tooltip ).HasSubstr( "Open on the server" ) >= 0 );
+        ASSERT_TRUE( IsShown( TileDecor( scene.form, 3, "Spinner" ) ) && !IsShown( TileDecor( scene.form, 3, "Chevron" ) ) );
+        ASSERT_TRUE( IsShown( TileDecor( scene.form, 4, "Warning" ) ) && IsShown( TileDecor( scene.form, 4, "Chevron" ) ) && IsShown( TileDecor( scene.form, 4, "Badge" ) ) );
+        ASSERT_TRUE( IsShown( TileDecor( scene.form, 5, "Badge" ) ) && CommandCount( TileDecor( scene.form, 5, "Badge" ) ) > 0 );
+        ASSERT_TRUE( scene.form.GetWidget( "Thumbs" )->GetChildWidget( "Tile_5" )->GetChildWidget( "Decor" )->GetChildWidget( "Badge" ) == TileDecor( scene.form, 5, "Badge" ) );
+
+        // the corners are apart: the chevron at the bottom right of the picture, the warning at the top left
+        ASSERT_TRUE( TileDecor( scene.form, 4, "Warning" )->GetProperty( GUI::EWidgetProperty_Position ) != TileDecor( scene.form, 4, "Chevron" )->GetProperty( GUI::EWidgetProperty_Position ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: The spinner turns on the frames of the context, and only while an item in view is busy" )
+    try
+    {
+        CPackScene scene( 500 );
+        CTestItemDecorator& d = scene.decorator;
+        GUI::CGridView* grid = scene.Grid();
+        d.Spec( "c_busy.zip" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BUSY;
+        d.Spec( "z0400.dat" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BUSY;
+        d.Changed();
+        scene.Frame( 0 );
+
+        // a busy item is in view: the spinner turns, one step in 90 ms, and the drawing follows
+        ASSERT_TRUE( scene.form.IsSpinnerAnimating() && 0 == scene.form.GetSpinnerFrame() && 0 == scene.form.GetSpinnerTimeInMs() );
+        const CORE::CString frame0 = CommandsOf( DetailsDecor( grid, 3, "Spinner" ) );
+        ASSERT_TRUE( !frame0.IsNULLOrEmpty() );
+        scene.Frame( 100 );
+        ASSERT_TRUE( 1 == scene.form.GetSpinnerFrame() && 100 == scene.form.GetSpinnerTimeInMs() );
+        const CORE::CString frame1 = CommandsOf( DetailsDecor( grid, 3, "Spinner" ) );
+        ASSERT_TRUE( frame1 != frame0 );
+        scene.Frame( 20 );
+        ASSERT_TRUE( 1 == scene.form.GetSpinnerFrame() && 120 == scene.form.GetSpinnerTimeInMs() );
+        ASSERT_TRUE( frame1 == CommandsOf( DetailsDecor( grid, 3, "Spinner" ) ) );          // inside a step the drawing stays
+        scene.Frame( 1000 );
+        ASSERT_TRUE( scene.form.GetSpinnerFrame() < (UInt32) GUI::CContentBrowserForm::SPINNER_FRAME_COUNT );
+
+        // scrolled away from the busy item: nothing turns any more, the time stands still
+        grid->SetIntProperty( GUI::EWidgetProperty_ScrollPosition, 100 );
+        scene.Frame( 16 );
+        ASSERT_FALSE( scene.form.IsSpinnerAnimating() );
+        const UInt32 time = scene.form.GetSpinnerTimeInMs();
+        const UInt32 frame = scene.form.GetSpinnerFrame();
+        scene.Frame( 500 );
+        scene.Frame( 500 );
+        ASSERT_TRUE( time == scene.form.GetSpinnerTimeInMs() && frame == scene.form.GetSpinnerFrame() && !scene.form.IsSpinnerAnimating() );
+
+        // the other busy item comes into view: it turns again
+        grid->SetIntProperty( GUI::EWidgetProperty_ScrollPosition, 395 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( scene.form.IsSpinnerAnimating() );
+
+        // and when it is not busy any more
+        d.Spec( "z0400.dat" ).flags = 0;
+        d.Changed();
+        scene.Frame( 16 );
+        ASSERT_FALSE( scene.form.IsSpinnerAnimating() );
+
+        // the thumbnail view has the same rule
+        grid->SetIntProperty( GUI::EWidgetProperty_ScrollPosition, 0 );
+        scene.form.SetThumbnailSize( 64 );
+        scene.form.SetViewMode( GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS );
+        scene.Frame( 16 );
+        ASSERT_TRUE( scene.form.IsSpinnerAnimating() );
+        const CORE::CString tile0 = CommandsOf( TileDecor( scene.form, 3, "Spinner" ) );
+        ASSERT_TRUE( !tile0.IsNULLOrEmpty() );
+        scene.Frame( 100 );
+        ASSERT_TRUE( CommandsOf( TileDecor( scene.form, 3, "Spinner" ) ) != tile0 );
+        d.Spec( "c_busy.zip" ).flags = 0;
+        d.Changed();
+        scene.Frame( 16 );
+        ASSERT_FALSE( scene.form.IsSpinnerAnimating() );
+        ASSERT_FALSE( IsShown( TileDecor( scene.form, 3, "Spinner" ) ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: Rows with long names, a badge and a chevron lint clean in both views" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateLayoutLintContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        context->RegisterImage( "pack_glyph", MakeSolidImage( 8, 8, 120, 120, 220, 255 ) );
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CContentBrowserForm form( context );
+        CTestItemDecorator decorator;
+        form.Build( screen );
+        form.AddRoot( "Content", MakePackContent( 20 ) );
+        form.SetItemDecorator( &decorator );
+        const CORE::CString longName = "a_remarkably_long_descriptive_name_of_the_kind_that_big_games_ship_in_their_packs.zip";
+        decorator.Spec( longName ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE | GUI::CIContentItemDecorator::ITEMFLAG_ACCENT;
+        decorator.Spec( longName ).badgeIcon = GUI::CIContentItemDecorator::BadgeCheck;
+        decorator.Spec( longName ).badgeText = "Converted for this site";
+        decorator.Spec( longName ).status = "Open on the server";
+        decorator.Spec( "b_open.zip" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BUSY;
+        decorator.Spec( "c_busy.zip" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE | GUI::CIContentItemDecorator::ITEMFLAG_ERROR;
+        decorator.Spec( "c_busy.zip" ).badgeIcon = "pack_glyph";
+        form.NavigateTo( "Content", "/packs" );
+        for ( UInt32 pass=0; pass<2; ++pass )
+        {
+            context->RenderFrame( 16 );
+            form.Update( 0 );
+            context->RenderFrame( 16 );
+            ASSERT_TRUE( pass > 0 || ( GUCEF_NULL != DetailsDecor( form.GetWidgetAs< GUI::CGridView >( "Items" ), 1, "Chevron" ) && IsShown( DetailsDecor( form.GetWidgetAs< GUI::CGridView >( "Items" ), 1, "Chevron" ) ) ) );
+            ASSERT_TRUE( pass == 0 || IsShown( TileDecor( form, 1, "Chevron" ) ) );
+
+            GUI::TLayoutLintFindingVector findings;
+            GUI::CLayoutLint lint;
+            lint.Run( *context, GUI::CLayoutLintOptions(), findings );
+            UInt32 aboutDecorations = 0;
+            for ( size_t i=0; i<findings.size(); ++i )
+            {
+                if ( findings[ i ].widgetPath.HasSubstr( "Decor" ) >= 0 || findings[ i ].otherPath.HasSubstr( "Decor" ) >= 0 )
+                {
+                    ++aboutDecorations;
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ContentBrowser decorations lint: " << findings[ i ].Describe() );
+                }
+            }
+            ASSERT_TRUE( 0 == aboutDecorations );
+            form.SetThumbnailSize( 64 );
+            form.SetViewMode( GUI::CContentBrowserForm::VIEWMODE_THUMBNAILS );
+        }
+        form.SetItemDecorator( GUCEF_NULL );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser columns: In a narrow pane Modified, then Size, then Type leave the details, Name keeps its minimum and the labels of the decorations stay whole; the columns come back in a wider pane" )
+    try
+    {
+        CPackScene scene( 0, true, 9 );
+        CTestItemDecorator& d = scene.decorator;
+        const UInt32 browsable = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE;
+        static const char* const labels[] = { "Not converted", "opening...", "failed", "Ogre, cached", "Outdated" };
+        static const char* const files[] = { "a_remarkably_long_descriptive_name_of_the_kind_that_big_games_ship_in_their_packs.zip", "b_open.zip", "c_busy.zip", "d_broken.zip", "e_checked.zip" };
+        for ( UInt32 f=0; f<5; ++f )
+        {
+            d.Spec( files[ f ] ).flags = browsable;
+            d.Spec( files[ f ] ).badgeText = labels[ f ];
+        }
+        d.Spec( "plain.png" ).badgeText = "Ogre";
+        d.Changed();
+        GUI::CGridView* grid = scene.Grid();
+        const UInt32 widthsToTry[] = { 900, 620, 450, 380, 300 };
+        UInt32 shownBefore = 99;
+        Int32 shownAt450 = 0;
+        for ( UInt32 w=0; w<5; ++w )
+        {
+            grid->SetProperty( GUI::EWidgetProperty_Size, "0," + CORE::UInt32ToString( widthsToTry[ w ] ) + " 0,300" );
+            scene.Frame( 16 );
+            scene.Frame( 16 );
+            ASSERT_TRUE( (Int32) widthsToTry[ w ] == grid->GetRect().width );
+            ASSERT_TRUE( 6 == grid->GetColumnCount() );
+
+            // the columns leave in the order Modified, Size, Type: a column that is gone means the ones that go before it are gone
+            const bool type = !grid->IsColumnHidden( 1 );
+            const bool size = !grid->IsColumnHidden( 2 );
+            const bool modified = !grid->IsColumnHidden( 3 );
+            ASSERT_TRUE( !modified || size );
+            ASSERT_TRUE( !size || type );
+            ASSERT_TRUE( !grid->IsColumnHidden( 0 ) && !grid->IsColumnHidden( 4 ) && !grid->IsColumnHidden( 5 ) );
+            const UInt32 shown = ( type ? 1 : 0 ) + ( size ? 1 : 0 ) + ( modified ? 1 : 0 );
+            ASSERT_TRUE( shown <= shownBefore );        // narrower: never more columns
+            shownBefore = shown;
+            if ( 450 == widthsToTry[ w ] )
+                shownAt450 = (Int32) shown;
+
+            // the name keeps its minimum, the label its longest word, whole; what is shown fits the pane
+            ASSERT_TRUE( grid->GetColumnWidth( 0 ) >= scene.form.GetNameMinimumWidth() );
+            Int32 longest = 0;
+            for ( UInt32 l=0; l<5; ++l )
+            {
+                Int32 textWidth = 0, textHeight = 0;
+                scene.context->MeasureText( grid->GetPropertyRef( GUI::EWidgetProperty_Font ), labels[ l ], 0, textWidth, textHeight );
+                if ( textWidth > longest )
+                    longest = textWidth;
+                ASSERT_TRUE( labels[ l ] == grid->GetText( 4, (Int32) l + 1 ) );
+            }
+            ASSERT_TRUE( grid->GetColumnWidth( 4 ) >= longest + (Int32) GUI::CGridView::CELL_PADDING_LEFT + (Int32) GUI::CGridView::CELL_PADDING_RIGHT );
+            ASSERT_TRUE( grid->GetColumnLayout().GetContentWidth() <= grid->GetRect().width );
+        }
+
+        // wide: every column; at 450 px the room is short for the dates at least; the narrowest has lost more than 450 px did
+        grid->SetProperty( GUI::EWidgetProperty_Size, "0,900 0,300" );
+        scene.Frame( 16 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( !grid->IsColumnHidden( 1 ) && !grid->IsColumnHidden( 2 ) && !grid->IsColumnHidden( 3 ) );
+        ASSERT_TRUE( shownAt450 < 3 );
+        grid->SetProperty( GUI::EWidgetProperty_Size, "0,450 0,300" );
+        scene.Frame( 16 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( grid->IsColumnHidden( 3 ) );       // Modified is the first to go
+        // the decorations follow the columns: the chevron of a pack is in the last column, which is still there
+        ASSERT_TRUE( IsShown( DetailsDecor( grid, 1, "Chevron" ) ) );
+        grid->SetProperty( GUI::EWidgetProperty_Size, "0,900 0,300" );
+        scene.Frame( 16 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( !grid->IsColumnHidden( 1 ) && !grid->IsColumnHidden( 2 ) && !grid->IsColumnHidden( 3 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser columns: Without a decorator the columns are shared by their weights at normal widths, as before; in a narrow pane the dates leave first" )
+    try
+    {
+        CPackScene scene( 0, false, 9 );
+        GUI::CGridView* grid = scene.Grid();
+        grid->SetProperty( GUI::EWidgetProperty_Size, "0,900 0,300" );
+        scene.Frame( 16 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( 4 == grid->GetColumnCount() && 900 == grid->GetRect().width );
+        Int32 total = 0;
+        for ( UInt32 c=0; c<4; ++c )
+        {
+            ASSERT_TRUE( !grid->IsColumnHidden( c ) );
+            total += grid->GetColumnWidth( c );
+        }
+        const Int32 weights[] = { 46, 22, 12, 20 };
+        Int32 used = 0;
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            ASSERT_TRUE( weights[ c ] * total / 100 == grid->GetColumnWidth( c ) );
+            used += grid->GetColumnWidth( c );
+        }
+        ASSERT_TRUE( total - used == grid->GetColumnWidth( 3 ) );
+
+        grid->SetProperty( GUI::EWidgetProperty_Size, "0,200 0,300" );
+        scene.Frame( 16 );
+        scene.Frame( 16 );
+        ASSERT_TRUE( grid->IsColumnHidden( 3 ) && !grid->IsColumnHidden( 0 ) );
+        ASSERT_TRUE( grid->GetColumnWidth( 0 ) >= scene.form.GetNameMinimumWidth() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser columns: A narrow details view with decorated rows lints clean" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateLayoutLintContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CContentBrowserForm form( context );
+        CTestItemDecorator decorator;
+        form.Build( screen );
+        form.AddRoot( "Content", MakePackContent( 20 ) );
+        form.SetItemDecorator( &decorator );
+        decorator.Spec( "b_open.zip" ).flags = GUI::CIContentItemDecorator::ITEMFLAG_BROWSABLE;
+        decorator.Spec( "b_open.zip" ).badgeText = "Not converted";
+        form.NavigateTo( "Content", "/packs" );
+        GUI::CGridView* grid = form.GetWidgetAs< GUI::CGridView >( "Items" );
+        ASSERT_TRUE( GUCEF_NULL != grid );
+        grid->SetProperty( GUI::EWidgetProperty_Size, "0,450 0,300" );
+        for ( UInt32 pass=0; pass<3; ++pass )
+        {
+            context->RenderFrame( 16 );
+            form.Update( 0 );
+            context->RenderFrame( 16 );
+            GUI::TLayoutLintFindingVector findings;
+            GUI::CLayoutLint lint;
+            lint.Run( *context, GUI::CLayoutLintOptions(), findings );
+            UInt32 aboutDetails = 0;
+            for ( size_t i=0; i<findings.size(); ++i )
+            {
+                if ( findings[ i ].widgetPath.HasSubstr( "Items" ) >= 0 || findings[ i ].otherPath.HasSubstr( "Items" ) >= 0 )
+                {
+                    ++aboutDetails;
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ContentBrowser columns lint: " << findings[ i ].Describe() );
+                }
+            }
+            ASSERT_TRUE( 0 == aboutDetails );
+        }
+        form.SetItemDecorator( GUCEF_NULL );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: The segments of the path carry the icon the decorator names, and the breadcrumb bar draws it" )
+    try
+    {
+        CPackScene scene( 0 );
+        scene.form.NavigateTo( "Content", "/packs/sub" );
+        GUI::CBreadcrumbBar::TItemVector items = scene.form.GetBreadcrumbItems();
+        ASSERT_TRUE( 3 == items.size() && "Content" == items[ 0 ].text && "/" == items[ 0 ].id && "packs" == items[ 1 ].text && "/packs" == items[ 1 ].id && "sub" == items[ 2 ].text && "/packs/sub" == items[ 2 ].id );
+        ASSERT_TRUE( items[ 0 ].iconName.IsNULLOrEmpty() && items[ 1 ].iconName.IsNULLOrEmpty() && items[ 2 ].iconName.IsNULLOrEmpty() );
+        scene.decorator.segmentIconPath = "/packs";
+        items = scene.form.GetBreadcrumbItems();
+        ASSERT_TRUE( items[ 0 ].iconName.IsNULLOrEmpty() && "pack_glyph" == items[ 1 ].iconName && items[ 2 ].iconName.IsNULLOrEmpty() );
+
+        // without a decorator there is no icon
+        scene.form.SetItemDecorator( GUCEF_NULL );
+        items = scene.form.GetBreadcrumbItems();
+        ASSERT_TRUE( 3 == items.size() && items[ 1 ].iconName.IsNULLOrEmpty() );
+
+        // the bar draws the icon before the text and makes room for it
+        GUI::CWidget* screen = MakeScreen( scene.context );
+        GUI::CBreadcrumbBar* bar = GUI::CWidget::As< GUI::CBreadcrumbBar >( scene.context->CreateWidget( "BreadcrumbBar", "Crumbs", screen ) );
+        ASSERT_TRUE( GUCEF_NULL != bar );
+        bar->SetProperty( "Size", "0,400 0,28" );
+        scene.form.SetItemDecorator( &scene.decorator );
+        items = scene.form.GetBreadcrumbItems();
+        bar->SetItems( items );
+        bar->Layout( 400, 28 );
+        const Int32 withIcon = bar->GetItemRect( 1 ).width;
+        GUI::CBreadcrumbBar::TItemVector without = items;
+        without[ 1 ].iconName.Clear();
+        bar->SetItems( without );
+        bar->Layout( 400, 28 );
+        ASSERT_TRUE( withIcon > bar->GetItemRect( 1 ).width );
+        bar->SetItems( items );
+        bar->Layout( 400, 28 );
+        UInt32 images = 0;
+        for ( size_t i=0; i<bar->GetCommands().size(); ++i )
+            if ( GUI::CDrawSurface::COMMAND_IMAGE == bar->GetCommands()[ i ].type && "pack_glyph" == bar->GetCommands()[ i ].image )
+                ++images;
+        ASSERT_TRUE( 1 == images );
+        scene.form.SetItemDecorator( GUCEF_NULL );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+
     RunFormRenderTests( "content browser", &BuildContentScene );
     RunFormLintBaseline( "ContentBrowser", &BuildContentScene );
     RunFormLintBaseline( "ContentBrowserHost448", &BuildContentHost448Scene );
     RunFormLintBaseline( "ContentBrowserHost280", &BuildContentHost280Scene );
+    RunFormLintBaseline( "ContentBrowserDecoratedDetails", &BuildDecoratedDetailsScene );
+    RunFormLintBaseline( "ContentBrowserDecoratedTiles", &BuildDecoratedThumbnailsScene );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -59,6 +59,10 @@ namespace GUI {
  *  minWidth raises the minimum of every mode (0: the smallest width of a grid column); maxWidth caps the nominal width
  *  and the growth (0: no maximum) but never pushes a column below its minimum, so a number wider than maxWidth keeps
  *  its width. When the room is short the columns of the lowest priority shrink first.
+ *
+ *  contentMinimum makes the width of the content a minimum in every mode, so the text of the column is never cut. When
+ *  the room is too small for the minimums of all columns the columns that are collapsible leave the grid, the lowest
+ *  priority first, until the minimums of the others fit, and they come back when there is room again.
  */
 class GUCEF_GUI_PUBLIC_CPP CGridColumnFit
 {
@@ -75,11 +79,13 @@ class GUCEF_GUI_PUBLIC_CPP CGridColumnFit
     EMode mode;             /**< default MODE_AUTO */
     Int32 minWidth;         /**< pixels; 0 for the smallest width of a grid column */
     Int32 maxWidth;         /**< pixels; 0 for no maximum */
-    Int32 priority;         /**< the columns of the lowest priority shrink first; default 0 */
+    Int32 priority;         /**< the columns of the lowest priority shrink first (and collapse first); default 0 */
+    bool contentMinimum;    /**< the width of the content is a minimum of the column in every mode; default false */
+    bool collapsible;       /**< the column leaves the grid when the room is too small for the minimums of the columns; default false */
 
     CGridColumnFit( void );
 
-    CGridColumnFit( EMode fitMode, Int32 minimumWidth = 0, Int32 maximumWidth = 0, Int32 fitPriority = 0 );
+    CGridColumnFit( EMode fitMode, Int32 minimumWidth = 0, Int32 maximumWidth = 0, Int32 fitPriority = 0, bool contentIsMinimum = false, bool mayCollapse = false );
 
     bool operator==( const CGridColumnFit& other ) const;
 

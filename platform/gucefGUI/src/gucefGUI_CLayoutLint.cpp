@@ -495,7 +495,8 @@ CLayoutLintState::CheckText( Int32 index, const TCommand& command, Int32 offsetX
     const CRect run( command.x0 + offsetX, command.y0 + offsetY, width, lineHeight );
     const CRect area = command.textArea.IsEmpty() ? CRect() : CRect( command.textArea.left + offsetX, command.textArea.top + offsetY, command.textArea.width, command.textArea.height );
     const UInt32 flags = command.textFlags;
-    const bool elided = 0 != ( flags & CDrawSurface::TEXTFLAG_ELIDED ) || CLayoutLint::EndsWithEllipsis( command.text );
+    // a menu draws its items whole: dots at the end of one are part of the command ("Export..."), not a text that was shortened
+    const bool elided = 0 != ( flags & CDrawSurface::TEXTFLAG_ELIDED ) || ( !widget.IsRegisteredAs( "PopupMenu" ) && CLayoutLint::EndsWithEllipsis( command.text ) );
     const bool numeric = 0 != ( flags & CDrawSurface::TEXTFLAG_NUMERIC ) || CLayoutLint::LooksNumeric( command.text );
     const bool scrollX = 0 != ( flags & CDrawSurface::TEXTFLAG_SCROLLABLE_X );
 

@@ -93,6 +93,7 @@ ColourOr( const CWidget& widget, EWidgetProperty property, const CColour& fallba
 CBreadcrumbBar::SItem::SItem( void )
     : id()
     , text()
+    , iconName()
 {GUCEF_TRACE;
 
 }
@@ -102,6 +103,17 @@ CBreadcrumbBar::SItem::SItem( void )
 CBreadcrumbBar::SItem::SItem( const CString& itemId, const CString& itemText )
     : id( itemId )
     , text( itemText )
+    , iconName()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CBreadcrumbBar::SItem::SItem( const CString& itemId, const CString& itemText, const CString& itemIconName )
+    : id( itemId )
+    , text( itemText )
+    , iconName( itemIconName )
 {GUCEF_TRACE;
 
 }
@@ -284,6 +296,15 @@ CBreadcrumbBar::LineHeight( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+Int32
+CBreadcrumbBar::IconRoom( const TItem& item ) const
+{GUCEF_TRACE;
+
+    return item.iconName.IsNULLOrEmpty() ? 0 : LineHeight() + (Int32) ICON_GAP;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CBreadcrumbBar::Layout( Int32 width, Int32 height )
 {GUCEF_TRACE;
@@ -308,7 +329,7 @@ CBreadcrumbBar::Layout( Int32 width, Int32 height )
     Int32 total = 0;
     for ( UInt32 i=0; i<count; ++i )
     {
-        widths[ i ] = TextWidth( m_items[ i ].text ) + padding;
+        widths[ i ] = TextWidth( m_items[ i ].text ) + padding + IconRoom( m_items[ i ] );
         total += widths[ i ] + ( i > 0 ? separator : 0 );
         m_shownTexts[ i ] = m_items[ i ].text;
     }
@@ -342,7 +363,7 @@ CBreadcrumbBar::Layout( Int32 width, Int32 height )
         bool cut = false;
         CGUIContext* context = GetContext();
         if ( GUCEF_NULL != context )
-            m_shownTexts[ last ] = CWidgetPainter::FitText( *context, GetPropertyRef( EWidgetProperty_Font ), m_items[ last ].text, room - padding, cut );
+            m_shownTexts[ last ] = CWidgetPainter::FitText( *context, GetPropertyRef( EWidgetProperty_Font ), m_items[ last ].text, room - padding - IconRoom( m_items[ last ] ), cut );
         widths[ last ] = room > 0 ? room : 0;
     }
 
@@ -404,7 +425,13 @@ CBreadcrumbBar::Draw( void )
         const bool clickable = overflow || i + 1 < count;
         if ( clickable && key == m_hovered )
             FillRect( place, hoverColour );
-        DrawString( font, overflow ? CString( OverflowText ) : m_shownTexts[ (UInt32) i ], place.left + (Int32) ITEM_PADDING, textY, clickable ? linkColour : textColour );
+        Int32 textX = place.left + (Int32) ITEM_PADDING;
+        if ( !overflow && !m_items[ (UInt32) i ].iconName.IsNULLOrEmpty() )
+        {
+            DrawImage( m_items[ (UInt32) i ].iconName, CRect( textX, textY, lineHeight, lineHeight ) );
+            textX += IconRoom( m_items[ (UInt32) i ] );
+        }
+        DrawString( font, overflow ? CString( OverflowText ) : m_shownTexts[ (UInt32) i ], textX, textY, clickable ? linkColour : textColour );
         if ( m_drawnFocus && key == m_focused )
             StrokeRect( place, linkColour, 1 );
     }

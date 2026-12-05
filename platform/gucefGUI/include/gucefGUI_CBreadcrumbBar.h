@@ -61,6 +61,8 @@ class CPopupMenu;
  *  When the items do not fit, the items after the first collapse, from the front, into a "..." item that opens a menu
  *  of the collapsed items; the first and the last item stay. When even that does not fit, the last item is cut with "...".
  *
+ *  An item can carry the name of a registered image (SItem::iconName), drawn a line high before its text.
+ *
  *  The bar is a draw surface: it draws itself with commands, so every driver that shows a draw surface shows it, and it
  *  lays itself out again at every size. Widget type "BreadcrumbBar". Properties: Font, TextColour, SelectionColour,
  *  HoverColour, BackgroundColour.
@@ -77,9 +79,11 @@ class GUCEF_GUI_PUBLIC_CPP CBreadcrumbBar : public CDrawSurface
     {
         CString id;
         CString text;
+        CString iconName;       /**< a registered image drawn before the text, a line high; empty for none */
 
         SItem( void );
         SItem( const CString& itemId, const CString& itemText );
+        SItem( const CString& itemId, const CString& itemText, const CString& itemIconName );
     };
     typedef struct SItem TItem;
     typedef GUCEF::vector< TItem > TItemVector;
@@ -88,6 +92,7 @@ class GUCEF_GUI_PUBLIC_CPP CBreadcrumbBar : public CDrawSurface
     enum ELayout
     {
         ITEM_PADDING = 6        ,
+        ICON_GAP = 4            ,
         SEPARATOR_ROOM = 16
     };
 
@@ -171,6 +176,9 @@ class GUCEF_GUI_PUBLIC_CPP CBreadcrumbBar : public CDrawSurface
     Int32 TextWidth( const CString& text ) const;
 
     Int32 LineHeight( void ) const;
+
+    /** The room of the icon of an item and the gap after it, 0 for an item without one */
+    Int32 IconRoom( const TItem& item ) const;
 
     /** The items and the "..." item in the order they are shown, for the keys */
     TInt32Vector GetFocusOrder( void ) const;

@@ -409,6 +409,7 @@ CServerBrowserForm::BuildLayout( CORE::CDataNode& layout )
         columns += TitleOf( (TColumn) m_shownColumns[ i ] );
     }
     GUI::CFormLayout::SetWidgetNodeProperty( *listings, GUI::EWidgetProperty_Columns, columns );
+    GUI::CFormLayout::SetWidgetNodeProperty( *listings, GUI::EWidgetProperty_DefaultContextMenu, "false" );     // a screen of a game, not a table of an application
 
     // the status and the buttons, from the right: a strip along the bottom edge that nothing else uses
     CORE::CDataNode* footer = GUI::CFormLayout::AddWidgetNode( *window, "Panel", "ButtonRow", "0,1 1," + CORE::Int32ToString( -( WindowFooterHeight + 1 ) ), "1,-2 0," + CORE::Int32ToString( WindowFooterHeight ) );
