@@ -73,6 +73,10 @@ CORE::Int32 GUCEF_PLUGIN_CALLSPEC_PREFIX
 FONTPLUGINFREETYPE_ENTRY( GUCEFPlugin_Load )( CORE::UInt32 argc, const char** argv ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
+    // loaded again (a bootstrap config of a debug build and one of a release build that both name the plugin): what is registered stays as it is
+    if ( GUCEF_NULL != g_rasterizer )
+        return 1;
+
     g_rasterizer = GUCEF_NEW CFreeTypeFontRasterizer();
     if ( !g_rasterizer->IsInitialized() || !GUI::CGuiGlobal::Instance()->GetFontRasterizerRegistry().Register( g_rasterizer ) )
     {

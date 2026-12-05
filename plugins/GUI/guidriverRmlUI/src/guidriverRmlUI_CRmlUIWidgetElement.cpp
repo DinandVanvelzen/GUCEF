@@ -95,6 +95,8 @@ SameCommand( const GUI::CDrawSurface::TCommand& a, const GUI::CDrawSurface::TCom
             return a.x0 == b.x0 && a.y0 == b.y0 && a.x1 == b.x1 && a.y1 == b.y1 && a.thickness == b.thickness;
         case GUI::CDrawSurface::COMMAND_IMAGE:
             return a.source == b.source && a.image == b.image;
+        case GUI::CDrawSurface::COMMAND_VECTOR:
+            return a.x0 == b.x0 && a.y0 == b.y0 && a.image == b.image && a.text == b.text;
         case GUI::CDrawSurface::COMMAND_TEXT:
             return a.x0 == b.x0 && a.y0 == b.y0 && a.font == b.font && a.text == b.text;
         case GUI::CDrawSurface::COMMAND_POINTS:
@@ -189,6 +191,13 @@ class CRmlUIQuadBuilder
         AddQuad( (float) area.left, (float) area.top, (float) area.Right(), (float) area.Bottom(), u0, v0, u1, v1, colour );
     }
 
+    /**
+     *  The triangles of a mesh of a vector drawing (positions in pixels of the frame from the origin, straight colours), in the untextured batch: the
+     *  colours multiplied by the tint and the opacity and premultiplied as RmlUi has them. A mesh that lies inside the clip is taken as it is; triangles that
+     *  cross the clip are cut to it and the ones outside it are left out
+     */
+    void Vector( const VECTORGFX::CTessellatedMesh& mesh, Int32 originX, Int32 originY, const GUI::CRect& clip, const GUI::CColour& tint, Float32 opacity );
+
     void Flush( void )
     {
         if ( m_mesh.indices.empty() )
@@ -227,6 +236,9 @@ class CRmlUIQuadBuilder
 
     void Line( Int32 x0, Int32 y0, Int32 x1, Int32 y1, Int32 thickness, const GUI::CRect& clip, Rml::ColourbPremultiplied colour );
 
+    /** A triangle cut to a rectangle (what is left is a fan of up to five triangles) in the untextured mesh */
+    void ClippedTriangle( const float* a, const float* b, const float* c, const GUI::CRect& clip );
+
     void Glyphs( const CString& font, const CString& text, Int32 x, Int32 y, const GUI::CRect& clip, const GUI::CColour& colour, Float32 opacity );
 
     private:
@@ -242,6 +254,145 @@ class CRmlUIQuadBuilder
     UInt32 m_density;
     Int32 m_scale;
 };
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** A vertex while it is cut: x, y and the four premultiplied colour channels as floats */
+const UInt32 CutStride = 6;
+
+/** Keeps the part of a polygon on one side of an edge of the clip rectangle; 'axis' 0 is x and 1 is y, 'keepGreater' says which side stays */
+UInt32
+CutPolygon( const float* in, UInt32 count, float* out, UInt32 axis, float limit, bool keepGreater )
+{
+    UInt32 produced = 0;
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        const float* current = in + i * CutStride;
+        const float* next = in + ( ( i + 1 ) % count ) * CutStride;
+        const bool currentInside = keepGreater ? current[ axis ] >= limit : current[ axis ] <= limit;
+        const bool nextInside = keepGreater ? next[ axis ] >= limit : next[ axis ] <= limit;
+        if ( currentInside )
+        {
+            for ( UInt32 k=0; k<CutStride; ++k )
+                out[ produced * CutStride + k ] = current[ k ];
+            ++produced;
+        }
+        if ( currentInside != nextInside )
+        {
+            const float t = ( limit - current[ axis ] ) / ( next[ axis ] - current[ axis ] );
+            for ( UInt32 k=0; k<CutStride; ++k )
+                out[ produced * CutStride + k ] = current[ k ] + ( next[ k ] - current[ k ] ) * t;
+            ++produced;
+        }
+    }
+    return produced;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRmlUIQuadBuilder::ClippedTriangle( const float* a, const float* b, const float* c, const GUI::CRect& clip )
+{
+    // the polygon of a triangle cut by four edges has at most seven corners
+    float bufferA[ 8 * CutStride ], bufferB[ 8 * CutStride ];
+    for ( UInt32 k=0; k<CutStride; ++k )
+    {
+        bufferA[ k ] = a[ k ]; bufferA[ CutStride + k ] = b[ k ]; bufferA[ 2 * CutStride + k ] = c[ k ];
+    }
+    UInt32 count = 3;
+    count = CutPolygon( bufferA, count, bufferB, 0, (float) clip.left, true );
+    if ( count < 3 ) return;
+    count = CutPolygon( bufferB, count, bufferA, 0, (float) clip.Right(), false );
+    if ( count < 3 ) return;
+    count = CutPolygon( bufferA, count, bufferB, 1, (float) clip.top, true );
+    if ( count < 3 ) return;
+    count = CutPolygon( bufferB, count, bufferA, 1, (float) clip.Bottom(), false );
+    if ( count < 3 ) return;
+
+    const int base = (int) m_mesh.vertices.size();
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        const float* v = bufferA + i * CutStride;
+        Rml::Vertex vertex;
+        vertex.position = Rml::Vector2f( v[ 0 ], v[ 1 ] );
+        vertex.tex_coord = Rml::Vector2f( 0.0f, 0.0f );
+        vertex.colour = Rml::ColourbPremultiplied( (Rml::byte) ( v[ 2 ] + 0.5f ), (Rml::byte) ( v[ 3 ] + 0.5f ), (Rml::byte) ( v[ 4 ] + 0.5f ), (Rml::byte) ( v[ 5 ] + 0.5f ) );
+        m_mesh.vertices.push_back( vertex );
+    }
+    for ( UInt32 i=1; i+1<count; ++i )
+    {
+        m_mesh.indices.push_back( base );
+        m_mesh.indices.push_back( base + (int) i );
+        m_mesh.indices.push_back( base + (int) i + 1 );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRmlUIQuadBuilder::Vector( const VECTORGFX::CTessellatedMesh& mesh, Int32 originX, Int32 originY, const GUI::CRect& clip, const GUI::CColour& tint, Float32 opacity )
+{
+    if ( 0 == mesh.GetTriangleCount() || clip.IsEmpty() )
+        return;
+    float minX, minY, maxX, maxY;
+    if ( !mesh.GetBounds( minX, minY, maxX, maxY ) )
+        return;
+    minX += (float) originX; maxX += (float) originX; minY += (float) originY; maxY += (float) originY;
+    if ( maxX <= (float) clip.left || minX >= (float) clip.Right() || maxY <= (float) clip.top || minY >= (float) clip.Bottom() )
+        return;
+    const UInt32 alphaScale = Scaled( tint.a, opacity );
+    if ( 0 == alphaScale )
+        return;
+
+    UseColour();
+    const VECTORGFX::CTessellatedMesh::TVertexVector& vertices = mesh.GetVertices();
+    const VECTORGFX::CTessellatedMesh::TIndexVector& indices = mesh.GetIndices();
+
+    // a vertex as premultiplied floats: the straight colour times the tint, its alpha times the alpha of the tint and the opacity
+    const float scaleA = (float) alphaScale / 255.0f / 255.0f;
+    const bool inside = minX >= (float) clip.left && maxX <= (float) clip.Right() && minY >= (float) clip.top && maxY <= (float) clip.Bottom();
+    if ( inside )
+    {
+        const int base = (int) m_mesh.vertices.size();
+        m_mesh.vertices.reserve( m_mesh.vertices.size() + vertices.size() );
+        m_mesh.indices.reserve( m_mesh.indices.size() + indices.size() );
+        for ( size_t i=0; i<vertices.size(); ++i )
+        {
+            const VECTORGFX::STessellatedVertex& v = vertices[ i ];
+            const float alpha = (float) v.a * scaleA;
+            Rml::Vertex vertex;
+            vertex.position = Rml::Vector2f( v.x + (float) originX, v.y + (float) originY );
+            vertex.tex_coord = Rml::Vector2f( 0.0f, 0.0f );
+            vertex.colour = Rml::ColourbPremultiplied( (Rml::byte) ( (float) v.r * tint.r / 255.0f * alpha + 0.5f ), (Rml::byte) ( (float) v.g * tint.g / 255.0f * alpha + 0.5f ),
+                                                       (Rml::byte) ( (float) v.b * tint.b / 255.0f * alpha + 0.5f ), (Rml::byte) ( alpha * 255.0f + 0.5f ) );
+            m_mesh.vertices.push_back( vertex );
+        }
+        for ( size_t i=0; i<indices.size(); ++i )
+            m_mesh.indices.push_back( base + (int) indices[ i ] );
+        return;
+    }
+
+    for ( size_t t=0; t+2<indices.size(); t+=3 )
+    {
+        float corner[ 3 ][ CutStride ];
+        for ( UInt32 k=0; k<3; ++k )
+        {
+            const VECTORGFX::STessellatedVertex& v = vertices[ indices[ t + k ] ];
+            const float alpha = (float) v.a * scaleA;
+            corner[ k ][ 0 ] = v.x + (float) originX;
+            corner[ k ][ 1 ] = v.y + (float) originY;
+            corner[ k ][ 2 ] = (float) v.r * tint.r / 255.0f * alpha;
+            corner[ k ][ 3 ] = (float) v.g * tint.g / 255.0f * alpha;
+            corner[ k ][ 4 ] = (float) v.b * tint.b / 255.0f * alpha;
+            corner[ k ][ 5 ] = alpha * 255.0f;
+        }
+        ClippedTriangle( corner[ 0 ], corner[ 1 ], corner[ 2 ], clip );
+    }
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -392,6 +543,14 @@ CRmlUIQuadBuilder::Execute( const GUI::CDrawSurface::TCommandVector& commands, c
                                              command.source.width * (Int32) density, command.source.height * (Int32) density );
                     Image( ToFrame( rect ), source, current, colour );
                 }
+                break;
+            }
+            case GUI::CDrawSurface::COMMAND_VECTOR:
+            {
+                // the mesh of the drawing at the real size of the rectangle, in pixels of the frame from its top left
+                VECTORGFX::TTessellatedMeshPtr mesh = m_context.GetVectorMesh( command.image, command.text, (GUI::CDrawSurface::EVectorFit) command.x0, command.rect.width, command.rect.height );
+                if ( !mesh.IsNULL() )
+                    Vector( *mesh, rect.left * m_scale, rect.top * m_scale, current, command.colour, opacity );
                 break;
             }
             case GUI::CDrawSurface::COMMAND_TEXT:

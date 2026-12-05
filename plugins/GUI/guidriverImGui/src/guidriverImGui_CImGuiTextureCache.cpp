@@ -93,26 +93,57 @@ CImGuiTextureCache::FitsTexture( const ::ImTextureData& texture, const IMAGE::CP
 /*-------------------------------------------------------------------------*/
 
 void
-CImGuiTextureCache::CopyPixels( ::ImTextureData& texture, const IMAGE::CPixelMap& pixels )
+CImGuiTextureCache::Unpremultiply( ::ImTextureData& texture, const GUI::CRect& area )
+{GUCEF_TRACE;
+
+    const GUI::CRect r = area.Intersection( GUI::CRect( 0, 0, texture.Width, texture.Height ) );
+    for ( Int32 y=r.top; y<r.Bottom(); ++y )
+    {
+        UInt8* pixel = static_cast< UInt8* >( texture.GetPixelsAt( r.left, y ) );
+        for ( Int32 x=0; x<r.width; ++x, pixel+=4 )
+        {
+            const UInt32 a = pixel[ 3 ];
+            if ( 0 == a || 255 == a )
+                continue;
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const UInt32 v = ( (UInt32) pixel[ c ] * 255 + a / 2 ) / a;
+                pixel[ c ] = (UInt8) ( v > 255 ? 255 : v );
+            }
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiTextureCache::CopyPixels( ::ImTextureData& texture, const IMAGE::CPixelMap& pixels, bool premultiplied )
 {GUCEF_TRACE;
 
     // the pixels of a registered image are RGBA with 8 bits per channel (CGUIContext::RegisterImage() converts others)
     if ( IMAGE::PSF_RGBA == pixels.GetPixelStorageFormat() && GUCEF::DATATYPE_UINT8 == pixels.GetPixelComponentDataType() )
     {
         memcpy( texture.Pixels, pixels.GetDataPtr(), (size_t) texture.GetSizeInBytes() );
-        return;
     }
-    IMAGE::CPixelMap converted( pixels );
-    if ( converted.ConvertFormatTo( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) )
-        memcpy( texture.Pixels, converted.GetDataPtr(), (size_t) texture.GetSizeInBytes() );
     else
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ImGui: An image cannot be converted to RGBA for a texture" );
+    {
+        IMAGE::CPixelMap converted( pixels );
+        if ( converted.ConvertFormatTo( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) )
+            memcpy( texture.Pixels, converted.GetDataPtr(), (size_t) texture.GetSizeInBytes() );
+        else
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "ImGui: An image cannot be converted to RGBA for a texture" );
+            return;
+        }
+    }
+    if ( premultiplied )
+        Unpremultiply( texture, GUI::CRect( 0, 0, texture.Width, texture.Height ) );
 }
 
 /*-------------------------------------------------------------------------*/
 
 ::ImTextureData*
-CImGuiTextureCache::MakeTexture( const IMAGE::CPixelMap& pixels )
+CImGuiTextureCache::MakeTexture( const IMAGE::CPixelMap& pixels, bool premultiplied )
 {GUCEF_TRACE;
 
     ::ImTextureData* texture = IM_NEW( ImTextureData )();
@@ -122,7 +153,7 @@ CImGuiTextureCache::MakeTexture( const IMAGE::CPixelMap& pixels )
     texture->UsedRect.y = 0;
     texture->UsedRect.w = (unsigned short) texture->Width;
     texture->UsedRect.h = (unsigned short) texture->Height;
-    CopyPixels( *texture, pixels );
+    CopyPixels( *texture, pixels, premultiplied );
     // a user texture: the cache is the only caller of this experimental part of Dear ImGui
     ImGui::RegisterUserTexture( texture );
     return texture;
@@ -154,6 +185,7 @@ CImGuiTextureCache::GetImageTexture( const CString& reference )
          0 == pixels->GetWidthInPixels() || 0 == pixels->GetHeightInPixels() )
         return GUCEF_NULL;
 
+    const bool premultiplied = m_context.IsImagePremultiplied( reference );
     SEntry& entry = m_images[ reference ];
     if ( GUCEF_NULL != entry.texture && !entry.stale && entry.revision == revision )
         return entry.texture;
@@ -163,7 +195,7 @@ CImGuiTextureCache::GetImageTexture( const CString& reference )
          IMAGE::PSF_RGBA == pixels->GetPixelStorageFormat() && GUCEF::DATATYPE_UINT8 == pixels->GetPixelComponentDataType() &&
          ( ImTextureStatus_OK == entry.texture->Status || ImTextureStatus_WantUpdates == entry.texture->Status ) )
     {
-        CopyRegion( *entry.texture, *pixels, entry.region );
+        CopyRegion( *entry.texture, *pixels, entry.region, premultiplied );
         entry.hasRegion = false;
         entry.revision = revision;
         return entry.texture;
@@ -173,7 +205,7 @@ CImGuiTextureCache::GetImageTexture( const CString& reference )
     if ( GUCEF_NULL != entry.texture && FitsTexture( *entry.texture, *pixels ) )
     {
         // the whole texture changes
-        CopyPixels( *entry.texture, *pixels );
+        CopyPixels( *entry.texture, *pixels, premultiplied );
         if ( ImTextureStatus_OK == entry.texture->Status || ImTextureStatus_WantUpdates == entry.texture->Status )
         {
             ImTextureRect all;
@@ -190,7 +222,7 @@ CImGuiTextureCache::GetImageTexture( const CString& reference )
     else
     {
         ScheduleDestroy( entry.texture );
-        entry.texture = MakeTexture( *pixels );
+        entry.texture = MakeTexture( *pixels, premultiplied );
     }
     entry.revision = revision;
     entry.stale = false;
@@ -216,7 +248,7 @@ CImGuiTextureCache::GetFontTexture( const CString& fontName )
     if ( GUCEF_NULL != entry.texture && entry.source == source )
         return entry.texture;
     ScheduleDestroy( entry.texture );
-    entry.texture = MakeTexture( atlas );
+    entry.texture = MakeTexture( atlas, false );
     entry.source = source;
     return entry.texture;
 }
@@ -267,7 +299,7 @@ CImGuiTextureCache::OnImageRegionChanged( const CString& alias, const GUI::CRect
 /*-------------------------------------------------------------------------*/
 
 void
-CImGuiTextureCache::CopyRegion( ::ImTextureData& texture, const IMAGE::CPixelMap& pixels, const GUI::CRect& region )
+CImGuiTextureCache::CopyRegion( ::ImTextureData& texture, const IMAGE::CPixelMap& pixels, const GUI::CRect& region, bool premultiplied )
 {GUCEF_TRACE;
 
     const GUI::CRect r = region.Intersection( GUI::CRect( 0, 0, texture.Width, texture.Height ) );
@@ -277,6 +309,8 @@ CImGuiTextureCache::CopyRegion( ::ImTextureData& texture, const IMAGE::CPixelMap
     const size_t rowBytes = (size_t) r.width * 4;
     for ( Int32 y=r.top; y<r.Bottom(); ++y )
         memcpy( texture.GetPixelsAt( r.left, y ), source + ( (size_t) y * pixels.GetWidthInPixels() + r.left ) * 4, rowBytes );
+    if ( premultiplied )
+        Unpremultiply( texture, r );
     m_regionUploadPixels += (UInt64) r.width * r.height;
 
     ImTextureRect update;

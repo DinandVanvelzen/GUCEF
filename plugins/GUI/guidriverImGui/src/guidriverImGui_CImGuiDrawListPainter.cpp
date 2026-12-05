@@ -259,11 +259,15 @@ CImGuiDrawListPainter::PaintImage( const GUI::CDrawSurface::TCommand& command, c
     Int32 imageWidth = 0;
     Int32 imageHeight = 0;
     bool backendTexture = false;
-    if ( m_context.GetBackendImageTextureRef( command.image, textureRef ) )
+    // a part of another image (an atlas) is drawn from the texture of that image, in the rectangle where the part is
+    CString baseAlias = command.image;
+    GUI::CRect part;
+    m_context.GetImageSource( command.image, baseAlias, part );
+    if ( m_context.GetBackendImageTextureRef( baseAlias, textureRef ) )
     {
         IMAGE::TPixelMapPtr pixels;
         UInt32 revision = 0;
-        if ( !m_context.ResolveImage( command.image, pixels, revision ) || pixels.IsNULL() )
+        if ( !m_context.ResolveImage( baseAlias, pixels, revision ) || pixels.IsNULL() )
             return;
         imageWidth = (Int32) pixels->GetWidthInPixels();
         imageHeight = (Int32) pixels->GetHeightInPixels();
@@ -271,7 +275,7 @@ CImGuiDrawListPainter::PaintImage( const GUI::CDrawSurface::TCommand& command, c
     }
     else
     {
-        texture = m_context.GetTextureCache().GetImageTexture( command.image );
+        texture = m_context.GetTextureCache().GetImageTexture( baseAlias );
         if ( GUCEF_NULL == texture )
             return;
         textureRef = texture->GetTexRef();
@@ -283,7 +287,13 @@ CImGuiDrawListPainter::PaintImage( const GUI::CDrawSurface::TCommand& command, c
 
     // the source is in logical pixels of the image: its pixels divided by its density
     const Int32 density = (Int32) m_context.GetImageDensity( command.image );
-    GUI::CRect source = command.source.IsEmpty() ? GUI::CRect( 0, 0, imageWidth, imageHeight ) : ScaledRect( command.source, density );
+    const GUI::CRect whole = part.IsEmpty() ? GUI::CRect( 0, 0, imageWidth, imageHeight ) : part;
+    GUI::CRect source = whole;
+    if ( !command.source.IsEmpty() )
+    {
+        const GUI::CRect inside = ScaledRect( command.source, density );
+        source = GUI::CRect( whole.left + inside.left, whole.top + inside.top, inside.width, inside.height );
+    }
     if ( source.IsEmpty() )
         return;
 
@@ -294,6 +304,44 @@ CImGuiDrawListPainter::PaintImage( const GUI::CDrawSurface::TCommand& command, c
                          ImVec2( (float) target.left, (float) target.top ), ImVec2( (float) target.Right(), (float) target.Bottom() ),
                          ImVec2( source.left / width, source.top / height ), ImVec2( source.Right() / width, source.Bottom() / height ),
                          PackColour( command.colour, alpha ) );
+    ++m_quads;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImGuiDrawListPainter::PaintVector( const GUI::CDrawSurface::TCommand& command, const GUI::CRect& target, Float32 opacity )
+{GUCEF_TRACE;
+
+    const UInt32 alphaScale = ScaledAlpha( command.colour.a, opacity );
+    if ( target.IsEmpty() || 0 == alphaScale )
+        return;
+    VECTORGFX::TTessellatedMeshPtr mesh = m_context.GetVectorMesh( command.image, command.text, (GUI::CDrawSurface::EVectorFit) command.x0, command.rect.width, command.rect.height );
+    if ( mesh.IsNULL() || 0 == mesh->GetTriangleCount() )
+        return;
+    const VECTORGFX::CTessellatedMesh::TVertexVector& vertices = mesh->GetVertices();
+    const VECTORGFX::CTessellatedMesh::TIndexVector& indices = mesh->GetIndices();
+    // the indices of a draw list may be 16 bits: a mesh of a skin is far below that
+    if ( vertices.size() > 60000 )
+        return;
+
+    // the mesh is in pixels of the frame, the draw list in logical pixels
+    const UInt32 scale = m_context.GetRenderScale();
+    const float inverse = 1.0f / (float) ( 0 == scale ? 1 : scale );
+    const float originX = (float) target.left, originY = (float) target.top;
+    const ImVec2 white = m_drawList._Data->TexUvWhitePixel;
+
+    m_drawList.PrimReserve( (int) indices.size(), (int) vertices.size() );
+    const ImDrawIdx base = (ImDrawIdx) m_drawList._VtxCurrentIdx;
+    for ( size_t i=0; i<vertices.size(); ++i )
+    {
+        const VECTORGFX::STessellatedVertex& v = vertices[ i ];
+        const ImU32 colour = IM_COL32( (int) ( (float) v.r * command.colour.r / 255.0f + 0.5f ), (int) ( (float) v.g * command.colour.g / 255.0f + 0.5f ),
+                                       (int) ( (float) v.b * command.colour.b / 255.0f + 0.5f ), (int) ( (float) v.a * alphaScale / 255.0f + 0.5f ) );
+        m_drawList.PrimWriteVtx( ImVec2( originX + v.x * inverse, originY + v.y * inverse ), white, colour );
+    }
+    for ( size_t i=0; i<indices.size(); ++i )
+        m_drawList.PrimWriteIdx( (ImDrawIdx) ( base + (ImDrawIdx) indices[ i ] ) );
     ++m_quads;
 }
 
@@ -392,6 +440,11 @@ CImGuiDrawListPainter::Execute( const TCommandVector& commands, Int32 offsetX, I
             case GUI::CDrawSurface::COMMAND_IMAGE:
             {
                 PaintImage( command, rect, opacity );
+                break;
+            }
+            case GUI::CDrawSurface::COMMAND_VECTOR:
+            {
+                PaintVector( command, rect, opacity );
                 break;
             }
             case GUI::CDrawSurface::COMMAND_TEXT:

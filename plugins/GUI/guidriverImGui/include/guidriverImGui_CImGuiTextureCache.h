@@ -114,9 +114,12 @@ class GUIDRIVERIMGUI_PUBLIC_CPP CImGuiTextureCache
     CImGuiTextureCache( const CImGuiTextureCache& src );
     CImGuiTextureCache& operator=( const CImGuiTextureCache& src );
 
-    ::ImTextureData* MakeTexture( const IMAGE::CPixelMap& pixels );
-    void CopyPixels( ::ImTextureData& texture, const IMAGE::CPixelMap& pixels );
-    void CopyRegion( ::ImTextureData& texture, const IMAGE::CPixelMap& pixels, const GUI::CRect& region );
+    ::ImTextureData* MakeTexture( const IMAGE::CPixelMap& pixels, bool premultiplied );
+    void CopyPixels( ::ImTextureData& texture, const IMAGE::CPixelMap& pixels, bool premultiplied );
+    void CopyRegion( ::ImTextureData& texture, const IMAGE::CPixelMap& pixels, const GUI::CRect& region, bool premultiplied );
+
+    /** Dear ImGui blends straight colours: the pixels of an area that were multiplied by their alpha get their colours back */
+    static void Unpremultiply( ::ImTextureData& texture, const GUI::CRect& area );
     void ScheduleDestroy( ::ImTextureData* texture );
     static bool FitsTexture( const ::ImTextureData& texture, const IMAGE::CPixelMap& pixels );
 
