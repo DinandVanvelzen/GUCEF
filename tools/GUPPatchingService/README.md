@@ -184,7 +184,7 @@ The strategy of the guppack kind is a class of gucefPATCHER (`CGupPackContentUpd
 The packages `gucef-mcp` and `gucef-lablink` (and `ci/mcp/install.sh`) install into `/opt/<name>` as a directory per
 version (12 hex digits) and a `current` link; the service installs as the real directory `/opt/<name>/current` with earlier
 releases in `/opt/<name>/versions/<sequence>`. Both can update one install: neither breaks the other and a release is not
-applied twice. Design: section 11 of the GUPPatchingService design.
+applied twice.
 
 * **Adoption.** An install the service did not make (a `current` link or directory it has no record of) becomes its
   baseline, `external`: it owns no file of it and deletes nothing of it. The first update retires it to
@@ -241,7 +241,7 @@ itself, so `GUPPatchingService update self` also installs it the first time.
 
 ## The fleet hub (force push)
 
-A hub (the LabLink hub, design section 8 of the GUPPatchingService design) can force a node to update a target to a named
+A hub (the LabLink hub) can force a node to update a target to a named
 release now. An order is a trigger, never a payload: the node prepares from its own repositories, which verify the release as
 always, and carries the order out only when the manifest it verified is the one the order names. A target takes part only with
 `forcePush` `accept` (the default is `refuse`: such a target is left alone and reported `REFUSED`).

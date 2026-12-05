@@ -1,7 +1,7 @@
 # vfspluginPATCHER
 
 A VFS archive type `patcher` that presents one release of a patcher repository as a read only file tree: the release view of
-design section 5.5 of gucefPATCHER. It is the one place where a repository becomes a file tree. Code that reads through the VFS
+gucefPATCHER. It is the one place where a repository becomes a file tree. Code that reads through the VFS
 (`CVFS::GetFile`, `CVFS::FetchFileAsync`, the `vfs` URI scheme, the update engine copying into staging) reads the files of the
 release without knowing about blobs, URLs or transports.
 
@@ -66,7 +66,7 @@ plugin take it away again.
 | `maxFiles` | 1000000 | the most files a manifest may have (at most the limit of the document rules) |
 | `verifyBlobs` | true | every file is checked against the SHA-256 of the manifest (see Integrity) |
 | `verifyInMemoryMaxBytes` | 67108864 | identity blobs up to this size are fetched whole and verified before a byte of them is served; larger ones are read by range. 0 reads every identity blob by range |
-| `maxDecodedBlobBytes` | 536870912 | the largest blob the view decodes (zlib) or verifies in memory, at most 1 GiB. A zlib blob above it cannot be read (publish large files as identity, open question 3 of the design) |
+| `maxDecodedBlobBytes` | 536870912 | the largest blob the view decodes (zlib) or verifies in memory, at most 1 GiB. A zlib blob above it cannot be read (publish large files as identity) |
 | `blobMemoryMaxBytes` | 134217728 | the bytes of verified blobs and of the manifest kept in memory for reuse; the least recently used go first. A blob above it is handed to its reader and not kept |
 | `listReleaseFiles` | false | whether `.release` shows in the listing of the root. It is reached by its path either way |
 | `metadataTtlMs` | 600000 | how long the generic layer takes its metadata as current. The view changes only by `Refresh()`, which drops the metadata of the layer |
@@ -147,7 +147,7 @@ A mount that is refused leaves the text of the load result (`LOADRESULT_SIGNATUR
   zlib blobs, identity blobs up to `verifyInMemoryMaxBytes` and the manifest document. A blob that does not match fails the read
   with `FILESYSTEMACCESS_RESOURCE_CORRUPT` and nothing of it is served.
 * An identity blob above `verifyInMemoryMaxBytes` is read by range and cannot be checked before it is complete (the leaf hash
-  sidecar of design 5.2 is not built). Its runs are hashed as they pass when they are read in order from the start, and the run that
+  sidecar is not supported). Its runs are hashed as they pass when they are read in order from the start, and the run that
   completes the file is withheld when the digest does not match; with a block cache the layer checks every complete file and empties
   a wrong one. A reader that reads such a file by ranges can be given bytes of a damaged blob before the damage is found; lower
   `verifyInMemoryMaxBytes` only as far as that is acceptable. `verifyBlobs` off turns all of this off (for a trusted local mirror).
@@ -169,5 +169,5 @@ for `http` and `https`, the web module. Without the signature codec every mount 
 ## Not in this version
 
 Range verification with the leaf hash sidecar, the `btv2Root` of BitTorrent, a conditional request of the pointer (the URI layer has
-none: the bytes are compared), several repositories with failover (design section 8, which the update engine does with several
+none: the bytes are compared), several repositories with failover (which the update engine does with several
 mounts), events of a refresh, and a refresh that runs by itself.

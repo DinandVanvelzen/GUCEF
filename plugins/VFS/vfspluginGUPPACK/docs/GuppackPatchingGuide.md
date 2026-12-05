@@ -285,7 +285,7 @@ The two can be mixed: patch packs for the weeks between two releases, a rebuilt 
 ## 6. Fitting into gucefPATCHER and the release publisher
 
 `gucefPATCHER` publishes a release as a manifest of whole files, content addressed, in a static repository, and the
-launcher downloads what it does not have (see `gucefPATCHER_Design.md`; binary deltas are out of its scope). That works with guppack in two steps.
+launcher downloads what it does not have (it does no binary deltas). That works with guppack in two steps.
 
 1. **Method A needs no change of the patcher.** A patch pack, the catalog and an unchanged base are files of the
    release tree. The base is the same file as in the release before, so it is not downloaded again; the patch pack is new and small. The only

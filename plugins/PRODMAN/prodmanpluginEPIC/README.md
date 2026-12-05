@@ -45,7 +45,7 @@ None. The plugin needs neither the Epic Online Services SDK nor a running launch
 
 ## What is verified and what is not
 
-* The shape of the interface, the registry and the catalogue entry (store id, application id, page URL) are in the design of gucefPRODMAN (section 4).
-* The files, folders and arguments the detection reads come from `pluginglueEPIC` and are on its list of unverified facts (headers of `CEpicLaunchArguments` and `CEpicLauncherLocations`, design section 4.1): the use of `-epicapp` as the marker of a launch by the launcher is unverified, the files (`.egstore`, `LauncherInstalled.dat`, the `.item` manifests) are observed on installs and not documented by Epic, and the launcher has no Linux build.
-* The launch URI form `com.epicgames.launcher://apps/{app}?action=launch&silent=true` is not stated anywhere in the tree (the design only says "Epic's launch URI") and is unverified. It is the default of a configurable template.
+* The shape of the interface, the registry and the catalogue entry (store id, application id, page URL) are those of gucefPRODMAN.
+* The files, folders and arguments the detection reads come from `pluginglueEPIC` and are on its list of unverified facts (headers of `CEpicLaunchArguments` and `CEpicLauncherLocations`): the use of `-epicapp` as the marker of a launch by the launcher is unverified, the files (`.egstore`, `LauncherInstalled.dat`, the `.item` manifests) are observed on installs and not documented by Epic, and the launcher has no Linux build.
+* The launch URI form `com.epicgames.launcher://apps/{app}?action=launch&silent=true` is not stated anywhere in the tree and is unverified. It is the default of a configurable template.
 * The hosts `store.epicgames.com` and `www.epicgames.com` below `/store`, the only ones the purchase filter accepts, are not verified. The owner verifies all of these in the Epic partner portal.

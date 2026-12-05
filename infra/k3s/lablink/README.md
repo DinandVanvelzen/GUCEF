@@ -79,7 +79,7 @@ pushes, see [Updating the lab](#updating-the-lab). With the service on a node, i
 upgrades (`install.sh --upgrade`) share the install without fighting: the scripts and the service take the lock
 `/opt/<name>/.update.lock` while they change the install, the service adopts what a package installed, and a package
 upgrade over a release of the service keeps that release as `versions/package-<time>`
-([../host-node/update-coexistence.sh](../host-node/update-coexistence.sh), section 11 of the design). `make-media.sh
+([../host-node/update-coexistence.sh](../host-node/update-coexistence.sh)). `make-media.sh
 --release-repository DIR --release-key FILE` also publishes a signed release per product (`gucef-lablink`, `gucef-mcp`,
 `gucefMcpCi`, `GUPPatchingService`, channel `stable-<architecture>`) into the directory the hub shares
 (`gucefLabLink --patch-repository DIR`; `install.sh` of a cluster makes it, `LAB_PATCH_REPOSITORY`, default
@@ -127,8 +127,7 @@ Install once on every machine, then never again: every later change of the lab p
 client and the update service itself) is published as a signed release on the hub and pushed to the machines by one command. Each
 machine runs the update service (`GUPPatchingService`, service `gup-patching`), which takes the release from the hub, checks its
 signature against the public key it was installed with, stops the product, switches to the new release, starts it, waits for it to be
-healthy and goes back to the earlier release when it is not. How it works: [tools/GUPPatchingService/README.md](../../../tools/GUPPatchingService/README.md);
-the design and its trust reasoning (section 8.6): `GUPPatchingService_Design.md` of the design documents.
+healthy and goes back to the earlier release when it is not. How it works: [tools/GUPPatchingService/README.md](../../../tools/GUPPatchingService/README.md).
 
 ### First rollout checklist
 

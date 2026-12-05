@@ -2,8 +2,6 @@
 
 Generic scripts and templates for running a GUCEF service (a program built on GUCEF that runs unattended, such as a remote service host with its clients on the LAN) as a container on the k3s cluster of `infra/k3s`. This folder is a toolkit, not a module: it has no build files and no code. Each service has a folder of its own (for example `infra/k3s/assetstore/`, the asset store service) with its service file, its bootstrap file and its site settings, and uses the scripts here.
 
-The networking decisions the templates implement are those of `gucefASSETSTORE_RemoteNetworking_Design.md`, section 7 (outside this repository, with the other design documents).
-
 ## Contents
 
 | path | what |
@@ -237,7 +235,7 @@ The configured endpoint is the way to reach the service that always works: a pla
 a DNS name (for example `worker.lan`) or an address, and the session port (`tcp://worker.lan:47400`). Discovery is a
 convenience next to it: a client on the LAN asks "which services of this type are there" and gets candidates to offer.
 A candidate is never trusted for being found: the client still pairs with the one-time code and pins the service key,
-so a spoofed answer cannot become a trusted service (`gucefASSETSTORE_RemoteNetworking_Design.md`, N-D6).
+so a spoofed answer cannot become a trusted service.
 
 A pod network does not receive the broadcasts and multicasts of the LAN, and its address is not on the LAN. So the
 service file chooses a mode:
@@ -275,11 +273,11 @@ What the host network weakens, honestly:
 
 Why it is LAN only: broadcasts stay on the subnet and the multicast TTL is 1, so discovery never reaches beyond the
 local network; answers go by unicast to the asker only, are rate limited per source and are never larger than the query
-(see the design). The internet path is the configured endpoint, never discovery.
+The internet path is the configured endpoint, never discovery.
 
 The alternative that keeps `restricted`: set `DISCOVERY_MODE=off` and give clients the endpoint (the DNS name of the
 node or the servicelb address). An mDNS announcement made by the node itself (Avahi) is a further option that needs no
-change to the pod (follow-up F7 of the design).
+change to the pod.
 
 Firewall in lan mode: allow UDP `DISCOVERY_PORT` from the LAN prefix (queries arrive there; answers go from it to the
 asker's port), the session port and, during pairing, the pairing port from the LAN prefix; deny the health port from

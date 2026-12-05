@@ -201,7 +201,7 @@ the keyring, and only their sessions receive the prompts.
   (`ImportWebSession`, a paired device with the role `owner`; the client tool is part of the store plugin). The service
   keeps the cookies of the store's own domains sealed in `/data/credentials`, checks them once with the store, and a
   library sync that waits for a sign in goes on. When the store ends the session the sync waits with the notice
-  `SYNC_SIGN_IN_NEEDED` until a new session is handed over (library sync design 13.20). Store plugins are loaded through
+  `SYNC_SIGN_IN_NEEDED` until a new session is handed over. Store plugins are loaded through
   the bootstrap file like the other plugins and are named in the site settings (`"Plugins": [ ... ]`); the settings of a
   store go in the section `Stores.<store id>` of the site settings. A plugin that downloads over https needs the https
   client plugin `httpclientpluginCURL` (libcurl from `dependencies/curl`, the CA bundle of the `ca-certificates` package
@@ -254,7 +254,7 @@ store; `--allow-large true` for the size guard), `reprocess` (`--steps redownloa
 `--kinds a,b`, `--assets <paths or globs>`, `--targets ogre`, `--accept-errors true`, `--dry-run true`, `--follow true`.
 Limits for machine callers (MCP): the child `reprocess` of the service configuration (`maxJobsPerPackPerHour` 4,
 `maxMachineJobsPerHour` 20, `maxMachineRedownloadsPerDay` 6; a device with the role `owner` and the admin command line
-are not held to them unless `limitOwner`). Design: `gucefASSETSTORE_RemoteService_Design.md` section 17.
+are not held to them unless `limitOwner`).
 
 **Parallel jobs.** Packs are independent of each other (the assets of one pack are converted together in one job), so the
 jobs of different packs run at the same time, within a budget of threads and memory that the service computes from the
@@ -321,4 +321,3 @@ change.
     ssh k3smaster kubectl -n assetstore exec deployment/assetstore -- env GUCEF_CONSOLE_LOGGER=none /opt/assetstore/bin/AssetStoreService --config /opt/assetstore/config/site/AssetStoreService.json --data-dir /data --admin settings-set reprocess.maxConcurrentJobs=4 downloads.maxConcurrentJobs=2
     ssh k3smaster kubectl -n assetstore exec deployment/assetstore -- env GUCEF_CONSOLE_LOGGER=none /opt/assetstore/bin/AssetStoreService --config /opt/assetstore/config/site/AssetStoreService.json --data-dir /data --admin settings-reset reprocess.maxConcurrentJobs
 
-Design: `gucefASSETSTORE_RemoteService_Design.md` section 18.

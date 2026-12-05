@@ -163,8 +163,7 @@ or is stopped leaves the pointer of the target channel as it was.
 
 ### rotate-key and revoke-key
 
-Key statements let a client that trusts an old key trust a new one without a new installer (design section 5.4 of
-`gucefPATCHER_Design.md`). A statement is a small document signed by a key the client trusts, stored in the repository
+Key statements let a client that trusts an old key trust a new one without a new installer. A statement is a small document signed by a key the client trusts, stored in the repository
 under `keys/`.
 
 `rotate-key` makes the statement by which the key of `--private-key` introduces a new public key.

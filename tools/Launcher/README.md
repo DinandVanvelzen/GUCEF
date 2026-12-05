@@ -1,6 +1,6 @@
 # Launcher
 
-The product launcher and updater: a rail of products, artwork and news from a signed content pack, install, update and play with progress, launch of the product and closing itself afterwards, and its own update. It composes gucefPRODMAN (catalogue, registry, update coordinator, content feed, store integration), the forms of gucefPRODMANGUI and the widgets of gucefGUI. The design is `PatcherLauncher_Design.md` (section 14 records what the code does).
+The product launcher and updater: a rail of products, artwork and news from a signed content pack, install, update and play with progress, launch of the product and closing itself afterwards, and its own update. It composes gucefPRODMAN (catalogue, registry, update coordinator, content feed, store integration), the forms of gucefPRODMANGUI and the widgets of gucefGUI.
 
 ## Run
 

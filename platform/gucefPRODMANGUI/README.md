@@ -1,6 +1,6 @@
 # gucefPRODMANGUI
 
-Prebaked gucefGUI forms for the products of a launcher or the self update of an application, on top of gucefPRODMAN. The module depends on gucefGUI and gucefPRODMAN and uses existing gucefGUI widgets only; gucefPRODMAN has no GUI dependency. The design is in `PatcherLauncher_Design.md` (section 5.1 and 5.1.1) of the design documents.
+Prebaked gucefGUI forms for the products of a launcher or the self update of an application, on top of gucefPRODMAN. The module depends on gucefGUI and gucefPRODMAN and uses existing gucefGUI widgets only; gucefPRODMAN has no GUI dependency.
 
 ## Classes
 

@@ -323,7 +323,7 @@ pairing listener listens only while a window is open.
 
 The update service (`GUPPatchingService`) of a machine pairs with the patch endpoint of the hub once. Entering a code per machine is what this removes: once the hub approved a machine
 (`--approve`), the machine role of `gucefLabLink` asks the hub, over the link it has, for a one-time pairing code and pairs the update service of its own machine with it. Nobody
-enters a code. The trust reasoning (why the hub may give the code to that machine and to no other) is section 8.6.1 of the design of `GUPPatchingService`.
+enters a code.
 
 Hub (cluster role), on unless `--no-enroll`:
 

@@ -176,8 +176,8 @@ Archive specific settings, read from the archive's configuration (`"ArchiveSpeci
   the pump thread) is refused at once, because its answer could never be delivered there: the result code is `DRN_NSRESULT_WRONG_THREAD`,
   it is logged once, and nothing is pumped. A call that the metadata cache can answer does not block and is answered.
 * **Last result.** The calls return bool, size or empty string. `CDrnBridgeArchive::GetLastResult()` gives the result of the latest call of the
-  calling thread: the mapping onto `CORE::TFileSystemAccessResult` of the bridge design (`fileSystemResult`), the finer code of the
-  namespace client (`code`: unavailable, changed, integrity, wrong thread, ...) and a message. The values the design proposes for
+  calling thread: the mapping onto `CORE::TFileSystemAccessResult` (`fileSystemResult`), the finer code of the
+  namespace client (`code`: unavailable, changed, integrity, wrong thread, ...) and a message. Dedicated values for
   unavailable, changed, busy and integrity are not part of `TFileSystemAccessResult`: they map onto `FAILED` and `IN_USE` there. A refusal for a limit of the serving side (BUSY) that the retries did not get past is
   the retry-later result of the mapping (`REMOTE_CAPLIMIT_RETRY_LATER`).
 
@@ -220,7 +220,7 @@ place for it: `CDrnBridgeBackend` (stat, list, the source of the bytes, the stat
 * **Statistics.** `CVFS::GetRemoteStatistics()` fills `VFS::CVfsRemoteStatistics`: the stats, lists and handle opens of the connection (since the archive was mounted: a connection that is shared by mounts counts
   the calls of all of them), the retries of BUSY, the handles of the pool (open, peak, evictions, reopens), what was fetched and the counters of the cache and the jobs.
 * **Invalidation.** `CVFS::InvalidateRemoteMetadata()` (for a path or for all mounts) drops what the generic layer and the plugin both hold in memory, so that the next call goes to the share.
-* **Measured behaviour that a later phase of performance work starts from** (debug build, loopback, one process; `vfspluginDRN_TestApp baseline`): see the design document, "As built, steps D and E".
+* **Measured behaviour** (debug build, loopback, one process; `vfspluginDRN_TestApp baseline`).
 
 ## Not in this version
 

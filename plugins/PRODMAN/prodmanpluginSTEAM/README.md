@@ -38,6 +38,6 @@ None. The plugin needs neither the Steamworks SDK nor a running Steam.
 
 ## What is verified and what is not
 
-* The shape of the interface, the registry, the catalogue entry (store id, application id, page URL) and the launch URI form `steam://rungameid/<id>` are in the design of gucefPRODMAN (section 4). The URI form is the owner's design text and is not verified against the documentation of Steam.
-* Everything the detection reads comes from `pluginglueSTEAM` and is on its list of unverified facts (header of `CSteamLaunchDetector`, design section 4.1): `SteamAppId` and `SteamGameId`, the layout of `libraryfolders.vdf` and of the manifests, the `StateFlags` bits and the running flag are observed behaviour of the client, not documented by Valve; `steam_appid.txt` is documented in the Steamworks SDK.
+* The shape of the interface, the registry, the catalogue entry (store id, application id, page URL) and the launch URI form `steam://rungameid/<id>` are those of gucefPRODMAN. The URI form is not verified against the documentation of Steam.
+* Everything the detection reads comes from `pluginglueSTEAM` and is on its list of unverified facts (header of `CSteamLaunchDetector`): `SteamAppId` and `SteamGameId`, the layout of `libraryfolders.vdf` and of the manifests, the `StateFlags` bits and the running flag are observed behaviour of the client, not documented by Valve; `steam_appid.txt` is documented in the Steamworks SDK.
 * The host `store.steampowered.com`, the only one the purchase filter accepts, is not verified. The owner verifies it in the Steamworks partner portal.
