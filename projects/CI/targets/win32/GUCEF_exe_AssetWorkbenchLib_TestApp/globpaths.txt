@@ -42,6 +42,7 @@ platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATH/*
 platform/gucefMT/*
+platform/gucefVECTORGFX/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*

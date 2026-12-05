@@ -93,6 +93,7 @@ filter "ALL"
   include( "platform/gucefPATCHER" )
   include( "platform/gucefPRODMAN" )
   include( "platform/gucefPUBSUB" )
+  include( "platform/gucefVECTORGFX" )
   include( "platform/gucefVFS" )
   include( "platform/gucefVIDEO" )
   include( "platform/gucefWEB" )

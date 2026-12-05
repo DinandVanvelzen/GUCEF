@@ -121,6 +121,7 @@ configuration( { "LINUX32" } )
       "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
       "include/TestMipLevelFileSet.h",
+      "include/TestPixelMapCompositor.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h"
@@ -139,6 +140,7 @@ configuration( { "LINUX32" } )
       "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
       "src/TestMipLevelFileSet.cpp",
+      "src/TestPixelMapCompositor.cpp",
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
@@ -161,6 +163,7 @@ configuration( { "LINUX64" } )
       "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
       "include/TestMipLevelFileSet.h",
+      "include/TestPixelMapCompositor.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h"
@@ -179,6 +182,7 @@ configuration( { "LINUX64" } )
       "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
       "src/TestMipLevelFileSet.cpp",
+      "src/TestPixelMapCompositor.cpp",
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
@@ -201,6 +205,7 @@ configuration( { "WIN32" } )
       "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
       "include/TestMipLevelFileSet.h",
+      "include/TestPixelMapCompositor.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h"
@@ -219,6 +224,7 @@ configuration( { "WIN32" } )
       "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
       "src/TestMipLevelFileSet.cpp",
+      "src/TestPixelMapCompositor.cpp",
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",
@@ -241,6 +247,7 @@ configuration( { "WIN64" } )
       "include/TestKtx2ImageCodec.h",
       "include/TestMipChainGenerator.h",
       "include/TestMipLevelFileSet.h",
+      "include/TestPixelMapCompositor.h",
       "include/TestPixelMapConversion.h",
       "include/TestPixelMapResampler.h",
       "include/TestPngImageCodec.h"
@@ -259,6 +266,7 @@ configuration( { "WIN64" } )
       "src/TestKtx2ImageCodec.cpp",
       "src/TestMipChainGenerator.cpp",
       "src/TestMipLevelFileSet.cpp",
+      "src/TestPixelMapCompositor.cpp",
       "src/TestPixelMapConversion.cpp",
       "src/TestPixelMapResampler.cpp",
       "src/TestPngImageCodec.cpp",

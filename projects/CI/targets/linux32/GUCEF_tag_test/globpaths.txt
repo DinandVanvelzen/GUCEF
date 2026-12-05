@@ -105,6 +105,7 @@ platform/gucefPATCHER/include/*
 platform/gucefPRODMAN/include/*
 platform/gucefPRODMANGUI/*
 platform/gucefPUBSUB/include/*
+platform/gucefVECTORGFX/include/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
 platform/gucefWEB/include/*

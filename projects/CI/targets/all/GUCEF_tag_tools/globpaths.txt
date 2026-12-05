@@ -45,6 +45,7 @@ platform/gucefPATCHER/*
 platform/gucefPRODMAN/*
 platform/gucefPRODMANGUI/*
 platform/gucefPUBSUB/*
+platform/gucefVECTORGFX/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*

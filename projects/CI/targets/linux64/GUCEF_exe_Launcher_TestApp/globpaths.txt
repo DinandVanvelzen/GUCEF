@@ -26,6 +26,7 @@ platform/gucefMT/*
 platform/gucefPATCHER/*
 platform/gucefPRODMAN/*
 platform/gucefPRODMANGUI/*
+platform/gucefVECTORGFX/*
 platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*

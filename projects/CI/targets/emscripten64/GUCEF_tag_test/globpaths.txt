@@ -16,6 +16,7 @@ platform/gucefINPUT/*
 platform/gucefMATH/include/*
 platform/gucefMATH/src/*
 platform/gucefMT/include/*
+platform/gucefVECTORGFX/include/*
 platform/gucefVFS/include/*
 platform/gucefVIDEO/include/*
 platform/gucefWEB/include/*

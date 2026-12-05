@@ -23,6 +23,8 @@ LOCAL_MODULE_FILENAME := libfontpluginFREETYPE
 
 LOCAL_SRC_FILES := \
   src/fontpluginFREETYPE_CFreeTypeFontRasterizer.cpp \
+  src/fontpluginFREETYPE_CFreeTypeGlyphOutlineExtractor.cpp \
+  src/fontpluginFREETYPE_CFreeTypeGlyphOutlineFont.cpp \
   src/fontpluginFREETYPE_pluginAPI.cpp
 
 LOCAL_C_INCLUDES := \
@@ -48,6 +50,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \
@@ -61,7 +64,8 @@ LOCAL_SHARED_LIBRARIES := \
   gucefCORE \
   gucefGUI \
   gucefIMAGE \
-  gucefMT
+  gucefMT \
+  gucefVECTORGFX
 
 include $(BUILD_SHARED_LIBRARY)
 

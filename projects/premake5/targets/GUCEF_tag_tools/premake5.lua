@@ -76,6 +76,7 @@ filter "ALL"
   include( "platform/gucefPRODMAN" )
   include( "platform/gucefPRODMANGUI" )
   include( "platform/gucefPUBSUB" )
+  include( "platform/gucefVECTORGFX" )
   include( "platform/gucefVFS" )
   include( "platform/gucefVIDEO" )
   include( "platform/gucefWEB" )

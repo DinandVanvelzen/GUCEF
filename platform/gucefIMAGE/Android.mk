@@ -52,7 +52,9 @@ LOCAL_SRC_FILES := \
   src/gucefIMAGE_CMmpxImageUpscaler.cpp \
   src/gucefIMAGE_CPixel.cpp \
   src/gucefIMAGE_CPixelMap.cpp \
+  src/gucefIMAGE_CPixelMapBlur.cpp \
   src/gucefIMAGE_CPixelMapChannelAccess.cpp \
+  src/gucefIMAGE_CPixelMapCompositor.cpp \
   src/gucefIMAGE_CPixelMapResampler.cpp \
   src/gucefIMAGE_CPngImageCodec.cpp \
   src/gucefIMAGE_CTextureContainerSource.cpp

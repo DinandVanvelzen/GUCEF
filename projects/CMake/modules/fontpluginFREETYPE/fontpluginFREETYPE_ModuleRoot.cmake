@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules fontpluginFREETYPE depends on
-set( MODULE_DEPENDENCIES freetype gucefCORE gucefGUI gucefHeaders gucefIMAGE gucefMT )
+set( MODULE_DEPENDENCIES freetype gucefCORE gucefGUI gucefHeaders gucefIMAGE gucefMT gucefVECTORGFX )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

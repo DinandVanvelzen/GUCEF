@@ -26,6 +26,7 @@ if (LINUX32)
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
+    include/TestPixelMapCompositor.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
@@ -46,6 +47,7 @@ if (LINUX32)
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
+    src/TestPixelMapCompositor.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
@@ -68,6 +70,7 @@ elseif (LINUX64)
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
+    include/TestPixelMapCompositor.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
@@ -88,6 +91,7 @@ elseif (LINUX64)
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
+    src/TestPixelMapCompositor.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
@@ -110,6 +114,7 @@ elseif (WIN32)
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
+    include/TestPixelMapCompositor.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
@@ -130,6 +135,7 @@ elseif (WIN32)
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
+    src/TestPixelMapCompositor.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp
@@ -152,6 +158,7 @@ elseif (WIN64)
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
+    include/TestPixelMapCompositor.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
     include/TestPngImageCodec.h
@@ -172,6 +179,7 @@ elseif (WIN64)
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
+    src/TestPixelMapCompositor.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
     src/TestPngImageCodec.cpp

@@ -29,10 +29,10 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "freetype", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT" } )
+links( { "freetype", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX" } )
 
 configuration( {} )
-links( { "freetype", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT" } )
+links( { "freetype", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefMT", "gucefVECTORGFX" } )
 
 
 configuration( {} )
@@ -43,6 +43,8 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/fontpluginFREETYPE_CFreeTypeFontRasterizer.h",
+  "include/fontpluginFREETYPE_CFreeTypeGlyphOutlineExtractor.h",
+  "include/fontpluginFREETYPE_CFreeTypeGlyphOutlineFont.h",
   "include/fontpluginFREETYPE_config.h",
   "include/fontpluginFREETYPE_macros.h",
   "include/fontpluginFREETYPE_pluginAPI.h"
@@ -54,12 +56,14 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/fontpluginFREETYPE_CFreeTypeFontRasterizer.cpp",
+  "src/fontpluginFREETYPE_CFreeTypeGlyphOutlineExtractor.cpp",
+  "src/fontpluginFREETYPE_CFreeTypeGlyphOutlineFont.cpp",
   "src/fontpluginFREETYPE_pluginAPI.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../dependencies/freetype/include", "../../../dependencies/freetype/include/freetype", "../../../dependencies/freetype/include/freetype/config", "../../../dependencies/freetype/include/freetype/internal", "../../../dependencies/freetype/include/freetype/internal/services", "../../../dependencies/freetype/src", "../../../dependencies/freetype/src/winfonts", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/freetype/include", "../../../dependencies/freetype/include/freetype", "../../../dependencies/freetype/include/freetype/config", "../../../dependencies/freetype/include/freetype/internal", "../../../dependencies/freetype/include/freetype/internal/services", "../../../dependencies/freetype/src", "../../../dependencies/freetype/src/winfonts", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )

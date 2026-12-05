@@ -13,6 +13,8 @@
 
 set( HEADER_FILES 
   include/fontpluginFREETYPE_CFreeTypeFontRasterizer.h
+  include/fontpluginFREETYPE_CFreeTypeGlyphOutlineExtractor.h
+  include/fontpluginFREETYPE_CFreeTypeGlyphOutlineFont.h
   include/fontpluginFREETYPE_config.h
   include/fontpluginFREETYPE_macros.h
   include/fontpluginFREETYPE_pluginAPI.h
@@ -20,6 +22,8 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/fontpluginFREETYPE_CFreeTypeFontRasterizer.cpp
+  src/fontpluginFREETYPE_CFreeTypeGlyphOutlineExtractor.cpp
+  src/fontpluginFREETYPE_CFreeTypeGlyphOutlineFont.cpp
   src/fontpluginFREETYPE_pluginAPI.cpp
 )
 
@@ -34,13 +38,13 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "fontpluginFREETYPE" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} freetype gucefCORE gucefGUI gucefIMAGE gucefMT )
-target_link_libraries( ${MODULE_NAME} PUBLIC freetype gucefCORE gucefGUI gucefIMAGE gucefMT )
+add_dependencies( ${MODULE_NAME} freetype gucefCORE gucefGUI gucefIMAGE gucefMT gucefVECTORGFX )
+target_link_libraries( ${MODULE_NAME} PUBLIC freetype gucefCORE gucefGUI gucefIMAGE gucefMT gucefVECTORGFX )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "FONTPLUGINFREETYPE_BUILD_MODULE;MODULE_CONSENSUS_NAME=fontpluginFREETYPE;MODULE_IS_PLUGIN=1;MODULE_NAME=fontpluginFREETYPE;MODULE_SEMVER=1_0_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 1.0.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 1.0.0.0 )
 
-include_directories( ../../../common/include ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api ../../../platform/gucefCOM/include ../../../platform/gucefCOMCORE/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefGEOMETRY/include ../../../platform/gucefGUI/include ../../../platform/gucefIMAGE/include ../../../platform/gucefINPUT/include ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src ../../../platform/gucefMT/include ../../../platform/gucefVFS/include ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api ../../../platform/gucefWEB/include include )
+include_directories( ../../../common/include ../../../dependencies/freetype/include ../../../dependencies/freetype/include/freetype ../../../dependencies/freetype/include/freetype/config ../../../dependencies/freetype/include/freetype/internal ../../../dependencies/freetype/include/freetype/internal/services ../../../dependencies/freetype/src ../../../dependencies/freetype/src/winfonts ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api ../../../platform/gucefCOM/include ../../../platform/gucefCOMCORE/include ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefGEOMETRY/include ../../../platform/gucefGUI/include ../../../platform/gucefIMAGE/include ../../../platform/gucefINPUT/include ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src ../../../platform/gucefMT/include ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVFS/include ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api ../../../platform/gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../../../platform/gucefCORE/include/android )
