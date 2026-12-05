@@ -68,10 +68,10 @@
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
 
-#ifndef GUCEF_CORE_DVCPPOSWRAP_H
-#include "DVCPPOSWRAP.h"
-#define GUCEF_CORE_DVCPPOSWRAP_H
-#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
 
 
 #ifndef GUCEF_CORE_CINIPARSER_H
@@ -803,7 +803,7 @@ PerformConfigStoreTests( void )
     // Loading a plugin opens a config scope, and a plugin may make configurables, under the lock of the plugin control,
     // while loading the config calls every configurable, the plugin control included, which takes that lock. Taking
     // the config store's lock for the scope and the registrations would deadlock the two threads
-    GUCEF_TESTFW_TESTCASE( "ConfigStore: A plugin loaded on one thread while another thread loads the config: no deadlock" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ConfigStore: A plugin loaded on one thread while another thread loads the config: no deadlock" )
     try
     {
         SConfigLockOrderCase* lockCase = GUCEF_NEW SConfigLockOrderCase();

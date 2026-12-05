@@ -832,7 +832,7 @@ PerformReleasePublisherTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "20,000 files are published within a generous time" )
+    GUCEF_TESTFW_LONG_TESTCASE( "20,000 files are published within a generous time" )
     try
     {
         CPublisherFixture fixture( "patcher_publish_scale" );

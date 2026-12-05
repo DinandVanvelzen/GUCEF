@@ -329,7 +329,7 @@ RunSideBySide( SToolsRemoteFixture& fixture )
         return;
     }
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": tools remote: the tools answer through CRemoteAssetStoreService as they do on the in-process service: search, packs, the converter, the reprocessing plan, previews of the catalog and publication writes" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": tools remote: the tools answer through CRemoteAssetStoreService as they do on the in-process service: search, packs, the converter, the reprocessing plan, previews of the catalog and publication writes" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             CToolsFixture local( world.serverService, MakeToolSettings( "tpl-" + fixture.label.ReplaceChar( '_', '-' ), base ) );
@@ -400,7 +400,7 @@ RunSideBySide( SToolsRemoteFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": tools remote: a service that cannot be reached at the start, refuses the link after the device was revoked, and is reachable again after a new pairing is opened again by the keeper without a person; the operations it lists are known without a call" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": tools remote: a service that cannot be reached at the start, refuses the link after the device was revoked, and is reachable again after a new pairing is opened again by the keeper without a person; the operations it lists are known without a call" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             // a second device of the MCP process, paired while the host runs, opened while it does not

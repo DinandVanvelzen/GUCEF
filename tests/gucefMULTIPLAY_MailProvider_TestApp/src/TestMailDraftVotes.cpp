@@ -271,7 +271,7 @@ PerformMailDraftVoteTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "matchprovidermail: the table and the decisions before the record exists" );
 
-    GUCEF_TESTFW_TESTCASE( "DraftVotes: the host publishes the table as the draft changes and every player holds the same signed table, with the keys of the others from it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "DraftVotes: the host publishes the table as the draft changes and every player holds the same signed table, with the keys of the others from it" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "DraftVotes: the host publishes the table as the draft changes and every player holds the same signed table, with the keys of the others from it" ), "not the case that was asked for" );
     try
     {
@@ -325,7 +325,7 @@ PerformMailDraftVoteTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "DraftVotes: an invitee proposes a force start, another votes, the host carries it out and every player counts the same tally" )
+    GUCEF_TESTFW_LONG_TESTCASE( "DraftVotes: an invitee proposes a force start, another votes, the host carries it out and every player counts the same tally" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "DraftVotes: an invitee proposes a force start, another votes, the host carries it out and every player counts the same tally" ), "not the case that was asked for" );
     try
     {
@@ -393,7 +393,7 @@ PerformMailDraftVoteTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "DraftVotes: a kick by vote takes the player out and lowers the seats, the others keep their answer and join the game at once" )
+    GUCEF_TESTFW_LONG_TESTCASE( "DraftVotes: a kick by vote takes the player out and lowers the seats, the others keep their answer and join the game at once" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "DraftVotes: a kick by vote takes the player out and lowers the seats, the others keep their answer and join the game at once" ), "not the case that was asked for" );
     try
     {
@@ -463,7 +463,7 @@ PerformMailDraftVoteTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "DraftVotes: under VOTE the host does not remove a player alone: the direct removal is refused with the reason, a table that drops a player without a decision that passed is refused by every player, and a player who declined can be tidied away; under BOSS the host removes directly" )
+    GUCEF_TESTFW_LONG_TESTCASE( "DraftVotes: under VOTE the host does not remove a player alone: the direct removal is refused with the reason, a table that drops a player without a decision that passed is refused by every player, and a player who declined can be tidied away; under BOSS the host removes directly" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "DraftVotes: under VOTE the host does not remove a player alone: the direct removal is refused with the reason, a table that drops a player without a decision that passed is refused by every player, and a player who declined can be tidied away; under BOSS the host removes directly" ), "not the case that was asked for" );
     try
     {
@@ -565,7 +565,7 @@ PerformMailDraftVoteTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "DraftVotes: a host that does not carry out a passed decision is shown as ignoring it after the time it is given, and carrying it out afterwards is seen by all" )
+    GUCEF_TESTFW_LONG_TESTCASE( "DraftVotes: a host that does not carry out a passed decision is shown as ignoring it after the time it is given, and carrying it out afterwards is seen by all" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "DraftVotes: a host that does not carry out a passed decision is shown as ignoring it after the time it is given, and carrying it out afterwards is seen by all" ), "not the case that was asked for" );
     try
     {
@@ -631,7 +631,7 @@ PerformMailDraftVoteTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "DraftVotes: two rosters of the host for one revision are shown as equivocation, a roster of a stranger and a vote of a stranger count for nothing" )
+    GUCEF_TESTFW_LONG_TESTCASE( "DraftVotes: two rosters of the host for one revision are shown as equivocation, a roster of a stranger and a vote of a stranger count for nothing" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "DraftVotes: two rosters of the host for one revision are shown as equivocation, a roster of a stranger and a vote of a stranger count for nothing" ), "not the case that was asked for" );
     try
     {
@@ -710,7 +710,7 @@ PerformMailDraftVoteTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "DraftVotes: a player who chooses to watch before the record exists is listed as watching by the host, and watches in the record" )
+    GUCEF_TESTFW_LONG_TESTCASE( "DraftVotes: a player who chooses to watch before the record exists is listed as watching by the host, and watches in the record" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "DraftVotes: a player who chooses to watch before the record exists is listed as watching by the host, and watches in the record" ), "not the case that was asked for" );
     try
     {
@@ -766,7 +766,7 @@ PerformMailDraftVoteTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "DraftVotes: the votes and the table survive a restart of a player's application and of the host's" )
+    GUCEF_TESTFW_LONG_TESTCASE( "DraftVotes: the votes and the table survive a restart of a player's application and of the host's" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "DraftVotes: the votes and the table survive a restart of a player's application and of the host's" ), "not the case that was asked for" );
     try
     {
@@ -813,7 +813,7 @@ PerformMailDraftVoteTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "DraftVotes: a player who proposes on an older table gets the table of the host again, once" )
+    GUCEF_TESTFW_LONG_TESTCASE( "DraftVotes: a player who proposes on an older table gets the table of the host again, once" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "DraftVotes: a player who proposes on an older table gets the table of the host again, once" ), "not the case that was asked for" );
     try
     {

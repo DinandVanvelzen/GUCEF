@@ -328,7 +328,7 @@ PerformAdoptionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: a release that is not healthy over a package install is rolled back to it: its files are back as current" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: a release that is not healthy over a package install is rolled back to it: its files are back as current" )
     try
     {
         CServiceWorld world( "CoexRollback" );
@@ -450,7 +450,7 @@ PerformLockTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: an install script waits, then refuses with a clear message, while the tool applies; the lock is free after the apply" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: an install script waits, then refuses with a clear message, while the tool applies; the lock is free after the apply" )
     try
     {
         CServiceWorld world( "CoexLockTool" );
@@ -530,7 +530,7 @@ SelfTarget( const CORE::CString& healthFile, const CORE::CString& launcher )
 static void
 PerformSelfUpdateTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: the resident service hands its own update to a helper outside its control group, which switches the release and starts the service" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: the resident service hands its own update to a helper outside its control group, which switches the release and starts the service" )
     try
     {
         CServiceWorld world( "SelfUpdate" );
@@ -571,7 +571,7 @@ PerformSelfUpdateTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: a self update whose new service is not healthy is rolled back by the helper: the old release runs again and is not tried again" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: a self update whose new service is not healthy is rolled back by the helper: the old release runs again and is not tried again" )
     try
     {
         CServiceWorld world( "SelfUpdateRollback" );

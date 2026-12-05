@@ -160,7 +160,7 @@ PerformSha1Tests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: SHA-1 of the 1 GiB message of the NIST examples (2^33 bits, the length takes both words) is its vector" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: SHA-1 of the 1 GiB message of the NIST examples (2^33 bits, the length takes both words) is its vector" )
         try
         {
             // 16777216 times the 64 byte pattern, fed in pieces of 64 KiB

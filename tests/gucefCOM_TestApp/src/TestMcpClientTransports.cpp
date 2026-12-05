@@ -310,7 +310,7 @@ TestRpcClient( void )
 void
 TestRpcTlsClient( void )
 {
-    GUCEF_TESTFW_TESTCASE( "Test: A client over RPC with TLS trusts the pinned authority only" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A client over RPC with TLS trusts the pinned authority only" )
         CORE::CString whyNot;
         GUCEF_TESTFW_SKIP_IF( !TESTFW::CTlsTestCerts::IsToolAvailable(), "the openssl command line tool is not available" );
         GUCEF_TESTFW_SKIP_IF( !COMCORE::CComCoreGlobal::Instance()->GetTlsProviderRegistry().IsAnyAvailable( whyNot ), "this system has no TLS provider" );

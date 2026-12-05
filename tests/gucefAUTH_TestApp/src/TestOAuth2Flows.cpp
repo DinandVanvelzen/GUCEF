@@ -478,7 +478,7 @@ PerformCodeFlowTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Every kind of wrong id token is refused, nothing is stored or linked, a good one after them works" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Every kind of wrong id token is refused, nothing is stored or linked, a good one after them works" )
         GUCEF_TESTFW_SKIP_IF( !Prerequisites(), "The json, rsa or ed25519 codec is not available" );
         try
         {
@@ -532,7 +532,7 @@ static void
 PerformKeyTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Test: A key id the cache does not know gives one refresh and then a failure, not a loop; a rotated key is found by that refresh" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A key id the cache does not know gives one refresh and then a failure, not a loop; a rotated key is found by that refresh" )
         GUCEF_TESTFW_SKIP_IF( !Prerequisites(), "The json, rsa or ed25519 codec is not available" );
         try
         {
@@ -588,7 +588,7 @@ PerformKeyTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: The key set is kept as long as the provider says; a set that is stale is fetched again" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The key set is kept as long as the provider says; a set that is stale is fetched again" )
         GUCEF_TESTFW_SKIP_IF( !Prerequisites(), "The json, rsa or ed25519 codec is not available" );
         try
         {
@@ -1118,7 +1118,7 @@ PerformDeviceTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: The device flow ends as denied, as expired, as timed out and as cancelled, and then stops polling" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The device flow ends as denied, as expired, as timed out and as cancelled, and then stops polling" )
         GUCEF_TESTFW_SKIP_IF( !Prerequisites(), "The json, rsa or ed25519 codec is not available" );
         try
         {

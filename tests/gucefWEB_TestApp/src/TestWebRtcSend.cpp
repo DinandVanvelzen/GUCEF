@@ -225,7 +225,7 @@ PerformWebRtcSendTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: What is sent stays readable when the sequence number rolls over, and a burst is cut at the rate limit" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: What is sent stays readable when the sequence number rolls over, and a burst is cut at the rate limit" )
         try
         {
             CTestSink sink;
@@ -278,7 +278,7 @@ PerformWebRtcSendTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Without connectivity checks of the peer the consent expires: nothing is sent and the call closes" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Without connectivity checks of the peer the consent expires: nothing is sent and the call closes" )
         try
         {
             CTestSink sink;

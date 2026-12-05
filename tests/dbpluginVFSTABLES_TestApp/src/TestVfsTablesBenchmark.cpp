@@ -22,7 +22,7 @@
  *  GUCEF_TEST_BENCHMARK=1 the table has 200 symbols over 20 years (about a million rows in 4000 files), otherwise
  *  20 symbols over 5 years. The numbers are reported, not judged; the counts of rows and files are checked.
  *
- *  Only with GUCEF_TEST_BENCHMARK=1: the history of one symbol read from venue day files (one file per trading day holding
+ *  The second case reads the history of one symbol from venue day files (one file per trading day holding
  *  100 symbols, 5218 files by default or GUCEF_TEST_BENCHMARK_FILES), sync and async with 1 to 64 files in flight, with the
  *  footers cold and warm: the cost per small file of listing, opening, reading the footer and decoding.
  */
@@ -427,9 +427,7 @@ PerformVfsTablesBenchmarkTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Benchmark: the history of one symbol from thousands of small venue day files, sync and async with 1 to 64 files in flight, footers cold and warm (GUCEF_TEST_BENCHMARK=1)" )
-        const char* enabled = getenv( "GUCEF_TEST_BENCHMARK" );
-        GUCEF_TESTFW_SKIP_IF( GUCEF_NULL == enabled || '\0' == *enabled || '0' == *enabled, "GUCEF_TEST_BENCHMARK is not set" );
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Benchmark: the history of one symbol from thousands of small venue day files, sync and async with 1 to 64 files in flight, footers cold and warm (GUCEF_TEST_BENCHMARK=1)" )
         try
         {
             // twenty years of trading days by default (5218 files of 100 symbols), GUCEF_TEST_BENCHMARK_FILES for another number

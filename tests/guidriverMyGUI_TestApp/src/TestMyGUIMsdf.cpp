@@ -368,7 +368,7 @@ PerformMyGUIMsdfTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "A TrueType font of the VFS becomes an MSDF font, the text has the size of the bitmap font and stays sharp when it is larger" )
+    GUCEF_TESTFW_LONG_TESTCASE( "A TrueType font of the VFS becomes an MSDF font, the text has the size of the bitmap font and stays sharp when it is larger" )
     try
     {
         ConfigureDriver( driver, true, "auto" );

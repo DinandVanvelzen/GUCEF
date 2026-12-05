@@ -263,7 +263,7 @@ PerformDataTableScanTests( void )
 
     ThreadPoolPtr threadPool = CORETEST::GetDataTableTestThreadPool( ScanTestPoolName, ScanTestThreads );
 
-    GUCEF_TESTFW_TESTCASE( "Test: sync and async scans give the same rows for every column type and null pattern" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: sync and async scans give the same rows for every column type and null pattern" )
         try
         {
             static const UInt32 nullPercents[] = { 0, 35, 100 };

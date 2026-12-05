@@ -480,7 +480,7 @@ PerformKeyringUnlockFormTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "KeyringUnlockForm: After wrong codes it shows the wait before the next try, counts it down with Submit disabled, and allows a try again when it is over" )
+    GUCEF_TESTFW_LONG_TESTCASE( "KeyringUnlockForm: After wrong codes it shows the wait before the next try, counts it down with Submit disabled, and allows a try again when it is over" )
         GUCEF_TESTFW_SKIP_IF( !available, "The argon2id or xchacha20-poly1305 codec is not available" );
         try
         {

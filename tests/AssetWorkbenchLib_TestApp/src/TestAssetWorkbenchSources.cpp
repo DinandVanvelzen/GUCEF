@@ -1117,7 +1117,7 @@ static void
 TestSourcesLayoutLint( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Sources: the layout lint over the shell with the Sources, Content and Scene tabs, from 640 x 480 to ultrawide and pseudo-localised, stays within its budget" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Sources: the layout lint over the shell with the Sources, Content and Scene tabs, from 640 x 480 to ultrawide and pseudo-localised, stays within its budget" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )

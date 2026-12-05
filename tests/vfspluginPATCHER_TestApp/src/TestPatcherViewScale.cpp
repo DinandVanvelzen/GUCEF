@@ -69,7 +69,7 @@ void
 TestLargeManifest( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Scale: a manifest of 100,000 files mounts, stats and lists within a bound of time, with an index of bounded memory" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Scale: a manifest of 100,000 files mounts, stats and lists within a bound of time, with an index of bounded memory" )
     try
     {
         CTestRepository repository( "patcherview_scale" );

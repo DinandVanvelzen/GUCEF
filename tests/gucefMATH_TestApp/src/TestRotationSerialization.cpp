@@ -460,7 +460,7 @@ PerformRotationSerializationTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RotationSerialization: 10^4 seeded values of each float kind round trip through text bit for bit" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RotationSerialization: 10^4 seeded values of each float kind round trip through text bit for bit" )
     try
     {
         // round trip of every rotation kind

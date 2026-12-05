@@ -405,7 +405,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "address ranges: a listener refuses channels from outside them before any handshake (the pairing and the session listener), accepts those inside; an entry that is no range stops the start" )
+    GUCEF_TESTFW_LONG_TESTCASE( "address ranges: a listener refuses channels from outside them before any handshake (the pairing and the session listener), accepts those inside; an entry that is no range stops the start" )
     try
     {
         // outside the ranges: nothing pairs, nothing is registered
@@ -600,7 +600,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "black-holed path: the link timeout ends the link, reconnects wait, and the session comes back when the path does" )
+    GUCEF_TESTFW_LONG_TESTCASE( "black-holed path: the link timeout ends the link, reconnects wait, and the session comes back when the path does" )
     try
     {
         CRemoteWorld world( "t6" );
@@ -637,7 +637,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "case B and C: the RPC session is lost while the client session lives: Session/Resume replays the ring; beyond the ring RESUME_GAP and Resync" )
+    GUCEF_TESTFW_LONG_TESTCASE( "case B and C: the RPC session is lost while the client session lives: Session/Resume replays the ring; beyond the ring RESUME_GAP and Resync" )
     try
     {
         CRemoteWorld world( "t7" );
@@ -752,7 +752,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "upload staging over an attached bulk channel: blocks written over the bulk link, the link cut mid-upload, the rest sent from the received ranges, digests checked at the commit" )
+    GUCEF_TESTFW_LONG_TESTCASE( "upload staging over an attached bulk channel: blocks written over the bulk link, the link cut mid-upload, the rest sent from the received ranges, digests checked at the commit" )
     try
     {
         CRemoteWorld world( "t9" );
@@ -873,7 +873,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "drain: SERVICE_STOPPING with the hint, a new Hello refused DRAINING, the drain waits for a running call and ends when it is done, GOODBYE; the client waits for the hint and opens a new session at the restarted host" )
+    GUCEF_TESTFW_LONG_TESTCASE( "drain: SERVICE_STOPPING with the hint, a new Hello refused DRAINING, the drain waits for a running call and ends when it is done, GOODBYE; the client waits for the hint and opens a new session at the restarted host" )
     try
     {
         // The drain time is long on purpose: the drain must end because the running call finished, not because time ran out
@@ -969,7 +969,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "drain time: a call that does not finish holds the drain until its drain time, then GOODBYE ends it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "drain time: a call that does not finish holds the drain until its drain time, then GOODBYE ends it" )
     try
     {
         CRemoteWorld world( "t10b" );
@@ -1103,7 +1103,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "a client without an event stream is told of the drain by the refusal of its Hello: ServiceStoppingEvent once, also over repeated refusals" )
+    GUCEF_TESTFW_LONG_TESTCASE( "a client without an event stream is told of the drain by the refusal of its Hello: ServiceStoppingEvent once, also over repeated refusals" )
     try
     {
         CRemoteWorld world( "t16" );
@@ -1174,7 +1174,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "a revoked device is refused although its token is unexpired; the client fails without a retry storm" )
+    GUCEF_TESTFW_LONG_TESTCASE( "a revoked device is refused although its token is unexpired; the client fails without a retry storm" )
     try
     {
         CRemoteWorld world( "t11" );
@@ -1207,7 +1207,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "reconnect backoff: refused connections are retried with growing jittered delays within the cap, not in a tight loop" )
+    GUCEF_TESTFW_LONG_TESTCASE( "reconnect backoff: refused connections are retried with growing jittered delays within the cap, not in a tight loop" )
     try
     {
         CRemoteWorld world( "t12" );
@@ -1287,7 +1287,7 @@ PerformDrnUtilsRemoteServiceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "soak-lite: three clients through repeated cuts; sessions, rings, staging, threads and descriptors stay within their bounds" )
+    GUCEF_TESTFW_LONG_TESTCASE( "soak-lite: three clients through repeated cuts; sessions, rings, staging, threads and descriptors stay within their bounds" )
     try
     {
         CRemoteWorld world( "t14" );

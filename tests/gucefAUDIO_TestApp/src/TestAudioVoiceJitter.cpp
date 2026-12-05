@@ -2075,7 +2075,7 @@ PerformDriftTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceJitter: Drift through the real sinc resampler: +300 ppm for 3 minutes, delay held, ratio within bounds, output finite" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceJitter: Drift through the real sinc resampler: +300 ppm for 3 minutes, delay held, ratio within bounds, output finite" )
     try
     {
         SSimConfig config;
@@ -2207,7 +2207,7 @@ PerformDriftTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceJitter: Long run: 3 simulated hours of jitter, loss, duplicates, drift and wrap-around stay stable" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceJitter: Long run: 3 simulated hours of jitter, loss, duplicates, drift and wrap-around stay stable" )
     try
     {
         SSimConfig config;

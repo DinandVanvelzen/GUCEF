@@ -470,7 +470,7 @@ PerformUnrealOodleTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Provider with fake tools: error answers, truncated output, garbage, a hung tool, a crashed child that is replaced once, a slow tool" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Provider with fake tools: error answers, truncated output, garbage, a hung tool, a crashed child that is replaced once, a slow tool" )
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     GUCEF_TESTFW_SKIP( "The fake tools are shell scripts" );
     #endif

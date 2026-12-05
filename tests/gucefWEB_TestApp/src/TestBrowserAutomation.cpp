@@ -1561,7 +1561,7 @@ PerformPageNavigationTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Navigate gives true for a slow document, false without a commit, with an error or a lost session, and never hangs" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Navigate gives true for a slow document, false without a commit, with an error or a lost session, and never hangs" )
         try
         {
             browser.ForgetConnection();

@@ -359,7 +359,7 @@ PerformAssetWorkbenchLoadingTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Loading: A job that takes 2 s keeps the frames under 100 ms, the indicator is there within 300 ms, the progress shows and the result is made when it is ready" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Loading: A job that takes 2 s keeps the frames under 100 ms, the indicator is there within 300 ms, the progress shows and the result is made when it is ready" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )

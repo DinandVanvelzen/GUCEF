@@ -662,7 +662,7 @@ PerformRayCastsTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "RayCasts" );
 
-    GUCEF_TESTFW_TESTCASE( "RayCasts: sphere, AABB, OBB and capsule, 10000 seeded rays each in Float32 and Float64 against marching on Contains" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RayCasts: sphere, AABB, OBB and capsule, 10000 seeded rays each in Float32 and Float64 against marching on Contains" )
     try
     {
         SRaySweep s1;

@@ -884,7 +884,7 @@ PerformServiceDiscoveryTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A candidate that is not heard again within its TTL is lost, on the pulse generator of the finder" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A candidate that is not heard again within its TTL is lost, on the pulse generator of the finder" )
         try
         {
             CORE::PulseGeneratorPtr pulse = CORE::CPulseGenerator::CreateSharedObj();

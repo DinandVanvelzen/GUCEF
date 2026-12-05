@@ -484,7 +484,7 @@ PerformMailTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Bounces and automatic replies that carry the header are neither read nor answered, and mail of the player's own address is never processed" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Bounces and automatic replies that carry the header are neither read nor answered, and mail of the player's own address is never processed" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Bounces and automatic replies that carry the header are neither read nor answered, and mail of the player's own address is never processed" ), "not the case that was asked for" );
     try
     {
@@ -537,7 +537,7 @@ PerformMailTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Processed mail is marked read and may be copied to a folder, and never deleted" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Processed mail is marked read and may be copied to a folder, and never deleted" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Processed mail is marked read and may be copied to a folder, and never deleted" ), "not the case that was asked for" );
     try
     {
@@ -698,7 +698,7 @@ PerformMailTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Processed mail, a move that fails (the folder does not exist): the mail stays where it is, is not flagged deleted, is not read again, and the player is told" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Processed mail, a move that fails (the folder does not exist): the mail stays where it is, is not flagged deleted, is not read again, and the player is told" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Processed mail, a move that fails (the folder does not exist): the mail stays where it is, is not flagged deleted, is not read again, and the player is told" ), "not the case that was asked for" );
     try
     {
@@ -743,7 +743,7 @@ PerformMailTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "POP3: with pop3DeleteAfterProcessing the mails of matches that were processed are deleted at the end of the session, other mail never, and by default nothing" )
+    GUCEF_TESTFW_LONG_TESTCASE( "POP3: with pop3DeleteAfterProcessing the mails of matches that were processed are deleted at the end of the session, other mail never, and by default nothing" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "POP3: with pop3DeleteAfterProcessing the mails of matches that were processed are deleted at the end of the session, other mail never, and by default nothing" ), "not the case that was asked for" );
     try
     {
@@ -813,7 +813,7 @@ PerformMailTransportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Mailbox connection: a dropped connection is made again, a refused login is reported and the player's secrets are in no log" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Mailbox connection: a dropped connection is made again, a refused login is reported and the player's secrets are in no log" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Mailbox connection: a dropped connection is made again, a refused login is reported and the player's secrets are in no log" ), "not the case that was asked for" );
     try
     {

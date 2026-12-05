@@ -692,7 +692,7 @@ PerformMcpCiDeployTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: ci_deploy guards: not listed, scope, missing confirm, run not green, image failed, scratch to live, unpublished commit, pull policy Never; each refusal changes nothing and is audited" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: ci_deploy guards: not listed, scope, missing confirm, run not green, image failed, scratch to live, unpublished commit, pull policy Never; each refusal changes nothing and is audited" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit || !hasShell, "needs tools/gucefMcpCi, git and /bin/sh" );
@@ -825,7 +825,7 @@ PerformMcpCiDeployTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: ci_deploy to live: the exact kubectl calls (change cause, image by digest, rollout status), unchanged when asked again, release status, a failed and a timed out rollout reported without undo, rollback, the audit" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: ci_deploy to live: the exact kubectl calls (change cause, image by digest, rollout status), unchanged when asked again, release status, a failed and a timed out rollout reported without undo, rollback, the audit" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit || !hasShell, "needs tools/gucefMcpCi, git and /bin/sh" );
@@ -1084,7 +1084,7 @@ PerformMcpCiDeployTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Proxy to gateway: submit of a published commit, images, release status and deploy through the gateway; scopes from the tokens file (none is build, unknown ignored), 403 scope, one deploy per target at a time (409), a revoked token" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Proxy to gateway: submit of a published commit, images, release status and deploy through the gateway; scopes from the tokens file (none is build, unknown ignored), 403 scope, one deploy per target at a time (409), a revoked token" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit || !hasShell, "needs tools/gucefMcpCi, git and /bin/sh" );

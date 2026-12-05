@@ -282,7 +282,7 @@ PerformTaskMemoryRetentionTests( void )
     CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
     taskManager.RegisterTaskConsumerFactory( CRetentionQuickTask::TaskType, &quickTaskFactory );
 
-    GUCEF_TESTFW_TESTCASE( "Test: Thousands of tasks queued on a thread pool and awaited leave no memory behind" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Thousands of tasks queued on a thread pool and awaited leave no memory behind" )
         GUCEF_TESTFW_SKIP_IF( !CORETEST::IsLiveHeapMeasurementAvailable(), "the live heap cannot be measured in this build" );
         try
         {

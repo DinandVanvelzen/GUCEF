@@ -1156,7 +1156,7 @@ RunRemoteSuite( SRevisionServiceFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": remote: a file of more than 4 MiB goes up in blocks and comes back through the client in the parts of the wire, as the local service gives it" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": remote: a file of more than 4 MiB goes up in blocks and comes back through the client in the parts of the wire, as the local service gives it" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             const UInt32 size = 5 * 1024 * 1024 + 7;

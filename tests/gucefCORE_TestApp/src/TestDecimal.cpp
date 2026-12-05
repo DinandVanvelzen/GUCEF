@@ -1552,7 +1552,7 @@ PerformDecimalFloatTests( void )
 static void
 PerformDecimalPropertyTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "Test: properties of the exact operations against the reference" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: properties of the exact operations against the reference" )
         try
         {
             const UInt64 seed = g_testSeedDecimal + 101;
@@ -1623,7 +1623,7 @@ PerformDecimalPropertyTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Divide, MulDiv, Multiply and Add with a context equal the exactly rounded reference for every mode" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Divide, MulDiv, Multiply and Add with a context equal the exactly rounded reference for every mode" )
         try
         {
             const UInt64 seed = g_testSeedDecimal + 202;

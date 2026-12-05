@@ -1886,7 +1886,7 @@ PerformDRNRpcTransportPerformanceTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefDRN.RpcTransportPerformance" );
 
-    GUCEF_TESTFW_TESTCASE( "Latency: a unary call over drn beside a raw DRN application message round trip on the same encrypted tcp link" )
+    GUCEF_TESTFW_PERF_TESTCASE( "Latency: a unary call over drn beside a raw DRN application message round trip on the same encrypted tcp link" )
     try
     {
         CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-latency" );
@@ -1953,7 +1953,7 @@ PerformDRNRpcTransportPerformanceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Performance: unary latency and pipelined throughput over drn (tcp), RpcPerfUnary of the conformance suite" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Performance: unary latency and pipelined throughput over drn (tcp), RpcPerfUnary of the conformance suite" )
     try
     {
         const bool ownThreads[] = { false, true };
@@ -2362,7 +2362,7 @@ PerformDRNRpcTransportThreadingTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Threading: a session destroyed on the application thread while calls are in flight and another thread stops its RPC listener: the component goes under the node lock" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Threading: a session destroyed on the application thread while calls are in flight and another thread stops its RPC listener: the component goes under the node lock" )
     try
     {
         for ( UInt32 round=0; round<20; ++round )

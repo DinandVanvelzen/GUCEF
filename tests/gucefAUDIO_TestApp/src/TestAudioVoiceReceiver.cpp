@@ -798,7 +798,7 @@ PerformPlayoutTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceReceiver: Clock drift engages the resampler: bit for bit before, no step at the switch, the drift found, no underruns" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceReceiver: Clock drift engages the resampler: bit for bit before, no step at the switch, the drift found, no underruns" )
     try
     {
         const Float64 drifts[ 2 ] = { 300.0, -300.0 };

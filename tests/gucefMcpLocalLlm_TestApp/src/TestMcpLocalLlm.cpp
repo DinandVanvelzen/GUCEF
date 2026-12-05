@@ -1947,7 +1947,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Endpoint order: this machine, then the others, then ephemeral ones of other machines; unreachable ones are not checked again at once" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Endpoint order: this machine, then the others, then ephemeral ones of other machines; unreachable ones are not checked again at once" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer, "tools/gucefMcpLocalLlm is not next to the test application" );
@@ -2007,7 +2007,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Model routing: a call naming a model goes to a server running it, the configured model is preferred, unknown models are refused" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Model routing: a call naming a model goes to a server running it, the configured model is preferred, unknown models are refused" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer, "tools/gucefMcpLocalLlm is not next to the test application" );
@@ -2380,7 +2380,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: switch_local_model passes only catalogue names to the switch command and refuses unfit, undownloaded, busy and unknown cases" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: switch_local_model passes only catalogue names to the switch command and refuses unfit, undownloaded, busy and unknown cases" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
@@ -2594,7 +2594,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: What an agent reports while it is stopped at the timeout is part of the result" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: What an agent reports while it is stopped at the timeout is part of the result" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
@@ -2800,7 +2800,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A delegated change is reported against the state before it, with verify, scope flags and bounded attempts (both protocol versions)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A delegated change is reported against the state before it, with verify, scope flags and bounded attempts (both protocol versions)" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
@@ -2930,7 +2930,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Tasks: without the extension a delegated task blocks and returns its result (both protocol versions)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Tasks: without the extension a delegated task blocks and returns its result (both protocol versions)" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
@@ -2980,7 +2980,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Tasks: a client with the extension gets a task at once and fetches its result" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Tasks: a client with the extension gets a task at once and fetches its result" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
@@ -3023,7 +3023,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Tasks: tasks/cancel stops the agent and frees its slot" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Tasks: tasks/cancel stops the agent and frees its slot" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
@@ -3067,7 +3067,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Tasks: the outcome of a task can be fetched after a server restart" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Tasks: the outcome of a task can be fetched after a server restart" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
@@ -3119,7 +3119,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Tasks: agent runs beyond the session limit queue in order, local_llm_status shows the queue" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Tasks: agent runs beyond the session limit queue in order, local_llm_status shows the queue" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash || !GitAvailable(), "needs tools/gucefMcpLocalLlm, bash and git" );
@@ -3374,7 +3374,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: ask_local_llm: agentic decides between the agent and a direct answer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: ask_local_llm: agentic decides between the agent and a direct answer" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
@@ -3514,7 +3514,7 @@ PerformMcpLocalLlmTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: ask_local_llm: agent runs wait for the one request slot, report it and can be cancelled while they wait" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: ask_local_llm: agent runs wait for the one request slot, report it and can be cancelled while they wait" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
@@ -4031,7 +4031,7 @@ PerformMcpLocalLlmAgentTaskTests( void )
     const bool hasBash = true;
     #endif
 
-    GUCEF_TESTFW_TESTCASE( "Test: run_agent_task: the outcomes of the agent script, the report from report.md or the answer, the calls per tool; the scratch directory is empty at the start and removed after" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: run_agent_task: the outcomes of the agent script, the report from report.md or the answer, the calls per tool; the scratch directory is empty at the start and removed after" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
@@ -4170,7 +4170,7 @@ PerformMcpLocalLlmAgentTaskTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: run_agent_task: arguments are refused before a profile or a slot is used" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: run_agent_task: arguments are refused before a profile or a slot is used" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );
@@ -4323,7 +4323,7 @@ PerformMcpLocalLlmAgentTaskTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: run_agent_task over HTTP: the caller token of a profile sees and calls run_agent_task for its own profile only; the lab token keeps every tool" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: run_agent_task over HTTP: the caller token of a profile sees and calls run_agent_task for its own profile only; the lab token keeps every tool" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasBash, "needs tools/gucefMcpLocalLlm and bash" );

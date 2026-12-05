@@ -812,7 +812,7 @@ PerformChatHubVoiceTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: a bot with a voice greets the caller, answers aloud what is said and remembers the call in the chat" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: a bot with a voice greets the caller, answers aloud what is said and remembers the call in the chat" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );

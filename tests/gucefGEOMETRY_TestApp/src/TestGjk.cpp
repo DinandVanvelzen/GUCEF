@@ -960,7 +960,7 @@ PerformGjkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Gjk: box and hull distances equal the brute-force polytope distance within 1e-5 (Float64; 1e-4 Float32), overlap equals SAT, 10000 seeded pairs" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Gjk: box and hull distances equal the brute-force polytope distance within 1e-5 (Float64; 1e-4 Float32), overlap equals SAT, 10000 seeded pairs" )
     try
     {
         ASSERT_TRUE( BoxDistanceSweep< Float64 >( 511, ScaledCount( 10000 ), 1.0e-5 ) );
@@ -1115,7 +1115,7 @@ PerformGjkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Gjk: TFixed32_32 GJK and casts at sizes 10 to 1000 and offsets 10^3 to 10^5 (boxes, hulls and triangles 10^4 apart at 10^5) match the Float64 references" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Gjk: TFixed32_32 GJK and casts at sizes 10 to 1000 and offsets 10^3 to 10^5 (boxes, hulls and triangles 10^4 apart at 10^5) match the Float64 references" )
     try
     {
         ASSERT_TRUE( FixedScaleGjkSweep( 571 ) );

@@ -514,7 +514,7 @@ PerformGeneratorFeatureTests( void )
     // The dependencies of dependencies were gathered by following every path through the dependency graph instead of
     // visiting every module once, which grows exponentially with the depth of the graph: generating the build files of
     // a few hundred modules took minutes, spent determining the targets per platform
-    GUCEF_TESTFW_TESTCASE( "Generator: dependency closures and per platform targets of a deep dependency graph are quick and complete" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Generator: dependency closures and per platform targets of a deep dependency graph are quick and complete" )
     try
     {
         ASSERT_TRUE( EnsureXmlCodecIsAvailable() );

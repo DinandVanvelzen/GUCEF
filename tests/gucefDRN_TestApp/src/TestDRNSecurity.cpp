@@ -1510,7 +1510,7 @@ PerformDRNSecurityTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Security: a peer whose clock runs fast is reported, an honest peer is not" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Security: a peer whose clock runs fast is reported, an honest peer is not" )
     try
     {
         DRN::CDRNNodeSettings settingsB = SecurityNodeSettings();

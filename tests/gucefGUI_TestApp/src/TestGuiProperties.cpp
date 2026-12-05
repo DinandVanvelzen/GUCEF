@@ -497,7 +497,7 @@ PerformGuiPropertyTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefGUI.Properties" );
 
-    GUCEF_TESTFW_TESTCASE( "Properties: Benchmark of property get, set, theme lookup, paint and frame capture on a page of 200 widgets, by name and by id (numbers in the log)" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Properties: Benchmark of property get, set, theme lookup, paint and frame capture on a page of 200 widgets, by name and by id (numbers in the log)" )
     try
     {
         SBenchPage page;
@@ -1128,7 +1128,7 @@ PerformGuiPropertyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Properties: The theme gives the same value by id and by name as the theme tree says, over every widget type, every state, class and name" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Properties: The theme gives the same value by id and by name as the theme tree says, over every widget type, every state, class and name" )
     try
     {
         GUI::TGuiContextPtr contextPtr = CreateNullContext();

@@ -398,7 +398,7 @@ static void
 PerformDecayTimeTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioReverb: Measured T60 (Schroeder backward integral, one third octave band) is the decay time at 500 Hz and decay time x high frequency ratio at 4 kHz, for both qualities, late reverberation alone and with the early reflections" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioReverb: Measured T60 (Schroeder backward integral, one third octave band) is the decay time at 500 Hz and decay time x high frequency ratio at 4 kHz, for both qualities, late reverberation alone and with the early reflections" )
     try
     {
         struct SCase { Float32 size; Float32 decay; Float32 hfRatio; };
@@ -797,7 +797,7 @@ static void
 PerformStabilityTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioReverb: At the longest decay time, largest size, full diffusion and modulation, loud noise stays bounded and the tail dies away after it, both qualities" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioReverb: At the longest decay time, largest size, full diffusion and modulation, loud noise stays bounded and the tail dies away after it, both qualities" )
     try
     {
         for ( UInt32 quality=0; quality<2; ++quality )
@@ -858,7 +858,7 @@ PerformStabilityTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioReverb: Random parameters in every block (size included) keep the output finite and bounded for 30 s, both qualities, stereo and 5.1" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioReverb: Random parameters in every block (size included) keep the output finite and bounded for 30 s, both qualities, stereo and 5.1" )
     try
     {
         for ( UInt32 variant=0; variant<3; ++variant )
@@ -889,7 +889,7 @@ PerformStabilityTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioReverb: A change of the size makes no clicks: the largest step from sample to sample during the change stays near that of the steady output before and after it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioReverb: A change of the size makes no clicks: the largest step from sample to sample during the change stays near that of the steady output before and after it" )
     try
     {
         const Float32 changes[][2] = { { 0.6f, 1.0f }, { 1.0f, 0.1f }, { 0.2f, 0.9f }, { 0.5f, 0.55f }, { 0.1f, 0.6f } };
@@ -1198,7 +1198,7 @@ static void
 PerformRepeatabilityTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioReverb: The output is bit for bit the same however the audio is split into blocks, 10 s of noise, both qualities, stereo and 5.1, defaults and extreme settings" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioReverb: The output is bit for bit the same however the audio is split into blocks, 10 s of noise, both qualities, stereo and 5.1, defaults and extreme settings" )
     try
     {
         for ( UInt32 variant=0; variant<4; ++variant )
@@ -1296,7 +1296,7 @@ static void
 PerformDenormalTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioReverb: After the tail the output is exactly silent: no denormal numbers in the output, for short and long decay times" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioReverb: After the tail the output is exactly silent: no denormal numbers in the output, for short and long decay times" )
     try
     {
         const Float32 decays[] = { 0.1f, 0.5f, 2.0f };

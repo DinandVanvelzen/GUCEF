@@ -624,7 +624,7 @@ PerformHookRevisionTests( void )
             }
         GUCEF_TESTFW_TESTCASE_END;
 
-        GUCEF_TESTFW_TESTCASE( "Every intermediate adjustment kind changes what the real converter and Ogre cooker write: a rig edit with an authored clip and its metadata, material parameters, a replacement texture, a conversion override and a replacement mesh; revision 0 takes them away" )
+        GUCEF_TESTFW_LONG_TESTCASE( "Every intermediate adjustment kind changes what the real converter and Ogre cooker write: a rig edit with an authored clip and its metadata, material parameters, a replacement texture, a conversion override and a replacement mesh; revision 0 takes them away" )
             try
             {
                 ASSERT_TRUE( cooker );

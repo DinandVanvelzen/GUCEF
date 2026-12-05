@@ -738,7 +738,7 @@ RunConverterLockStallTests( CPipelineConverterHook& hook )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Lock stall: a lock inside the converter that stays busy ends the job after the bounded runs; a cancel ends the wait; convert_file without a jobKey is not run again; the locks of the run are let go of" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Lock stall: a lock inside the converter that stays busy ends the job after the bounded runs; a cancel ends the wait; convert_file without a jobKey is not run again; the locks of the run are let go of" )
         try
         {
             bool ranAgain = false;
@@ -791,7 +791,7 @@ RunConverterLockStallTests( CPipelineConverterHook& hook )
         hook.SetSettings( original );
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Lock stall: an index job whose converter meets a busy lock runs again, for the packs without an index, those of the storage and one pack; a storage scan lists the index it could not make and goes on" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Lock stall: an index job whose converter meets a busy lock runs again, for the packs without an index, those of the storage and one pack; a storage scan lists the index it could not make and goes on" )
         try
         {
             ASSERT_TRUE( opened );

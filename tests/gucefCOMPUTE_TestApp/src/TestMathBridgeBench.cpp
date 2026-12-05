@@ -118,8 +118,7 @@ PerformMathBridgeBenchmarks( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "MathBridgeBenchmarks" );
 
-    GUCEF_TESTFW_TESTCASE( "MathBridgeBenchmarks: multi-core crossover per kernel (report only, GUCEF_TEST_COMPUTE_BENCH=1)" )
-    GUCEF_TESTFW_SKIP_IF( GUCEF_TESTFW_GETENV( "GUCEF_TEST_COMPUTE_BENCH" ) != "1", "GUCEF_TEST_COMPUTE_BENCH=1 runs the benchmarks" );
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "MathBridgeBenchmarks: multi-core crossover per kernel (report only)" )
     try
     {
 

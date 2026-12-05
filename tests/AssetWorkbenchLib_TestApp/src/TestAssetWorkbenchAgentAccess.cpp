@@ -1095,7 +1095,7 @@ static void
 TestAgentHttpConversation( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Agent access over streamable HTTP: initialize, tools/list, session_info, asset_open of a store asset, rig_inspect, a confirmed rig_edit; "
+    GUCEF_TESTFW_LONG_TESTCASE( "Agent access over streamable HTTP: initialize, tools/list, session_info, asset_open of a store asset, rig_inspect, a confirmed rig_edit; "
                            "the page Agent lists the calls of claude-code, Show selects the new bone and Undo to here takes the change back; the client of gucefCOM talks to it too; "
                            "no token and a wrong token get 401, New token makes the old one worthless; the connection command is copied to the clipboard and the token is in no log" )
     try
@@ -1290,7 +1290,7 @@ static void
 TestAgentDenied( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Agent access, a question that is not allowed: Deny, Escape and no answer in time are not-confirmed and change nothing; a question about an asset "
+    GUCEF_TESTFW_LONG_TESTCASE( "Agent access, a question that is not allowed: Deny, Escape and no answer in time are not-confirmed and change nothing; a question about an asset "
                            "that is not shown any more when allowed is a change-conflict" )
     try
     {
@@ -1351,7 +1351,7 @@ static void
 TestAgentTurnRules( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Agent access, the turn rules: paused, a dialog of the person, a bone tool, a text field being edited, a gizmo drag and a weight stroke hold a change, which runs when the person is done "
+    GUCEF_TESTFW_LONG_TESTCASE( "Agent access, the turn rules: paused, a dialog of the person, a bone tool, a text field being edited, a gizmo drag and a weight stroke hold a change, which runs when the person is done "
                            "or answers busy after the wait; reads and dry runs go on; a stale expectedRevision is change-conflict; mode_set is user-active while the person works unless "
                            "they let the agent switch modes; one agent has the seat until the person releases it" )
     try
@@ -1661,7 +1661,7 @@ static void
 TestAgentCatalogWrites( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Agent access with the group catalog: the preview of asset_tags_set asks nothing; apply asks in the dialog of the workbench, Deny writes nothing and "
+    GUCEF_TESTFW_LONG_TESTCASE( "Agent access with the group catalog: the preview of asset_tags_set asks nothing; apply asks in the dialog of the workbench, Deny writes nothing and "
                            "Allow writes once; while paused the apply is held and answers busy, or is asked once the person resumes" )
     try
     {
@@ -1738,7 +1738,7 @@ static void
 TestAgentFollowModeAndSettings( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Agent access, follow mode and the settings: with follow mode the tool list is that of the mode shown; the group Agent access of the general settings "
+    GUCEF_TESTFW_LONG_TESTCASE( "Agent access, follow mode and the settings: with follow mode the tool list is that of the mode shown; the group Agent access of the general settings "
                            "shows the state and writes the preferences; its layout is clean at 1280 x 720 to 3440 x 1440" )
     try
     {

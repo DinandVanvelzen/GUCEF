@@ -273,7 +273,7 @@ PerformUpdateTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: a release whose health check fails is rolled back, the service restarted and the sequence recorded bad" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: a release whose health check fails is rolled back, the service restarted and the sequence recorded bad" )
     try
     {
         CServiceWorld world( "Rollback" );
@@ -337,7 +337,7 @@ PerformUpdateTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: launch starts the product of the install with its launch plan and reports the process, the exit code of a product it waits for is its own" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: launch starts the product of the install with its launch plan and reports the process, the exit code of a product it waits for is its own" )
     try
     {
         CServiceWorld world( "Launch" );

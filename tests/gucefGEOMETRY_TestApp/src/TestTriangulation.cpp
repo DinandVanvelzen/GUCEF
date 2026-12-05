@@ -595,7 +595,7 @@ PerformTriangulationTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Triangulation: seeded simple star polygons with holes: n - 2 + 2h counter-clockwise triangles, exact area, no overlap" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Triangulation: seeded simple star polygons with holes: n - 2 + 2h counter-clockwise triangles, exact area, no overlap" )
     try
     {
         ASSERT_TRUE( ( RandomPolygons< Int32 >( "Int32", 7101, ScaledCount( 400 ), MakeInt32 ) ) );

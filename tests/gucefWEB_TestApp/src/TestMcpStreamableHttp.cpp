@@ -1367,7 +1367,7 @@ static void
 PerformMcpHttpHardeningTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Test: Requests refused before dispatch (401, 403 for Host and Origin) are audited once each, as not authenticated, and a flood of them is summed up" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Requests refused before dispatch (401, 403 for Host and Origin) are audited once each, as not authenticated, and a flood of them is summed up" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !McpTestJsonAvailable(), "the json codec plugin is not available" );

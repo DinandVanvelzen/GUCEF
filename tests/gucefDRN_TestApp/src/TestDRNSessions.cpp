@@ -666,7 +666,7 @@ PerformDRNSessionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Sessions: A node whose thread does not end within the stop timeout keeps its task until the thread ended; the node is never left to a running task" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Sessions: A node whose thread does not end within the stop timeout keeps its task until the thread ended; the node is never left to a running task" )
     try
     {
         DRN::CDRNNodeSettings settings;

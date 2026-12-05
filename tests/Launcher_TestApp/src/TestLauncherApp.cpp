@@ -374,7 +374,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Single instance: a second start hands its command line to the first and ends, the first selects the product" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Single instance: a second start hands its command line to the first and ends, the first selects the product" )
     try
     {
         CAppFixture fixture( "Single" );
@@ -420,7 +420,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Play: the product starts, the launcher closes after it when the setting says so, and does not when it does not" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Play: the product starts, the launcher closes after it when the setting says so, and does not when it does not" )
     try
     {
         CAppFixture fixture( "PlayClose" );
@@ -467,7 +467,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Play from the command line: the product that --product --play names is started as soon as it can be, then the launcher closes" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Play from the command line: the product that --product --play names is started as soon as it can be, then the launcher closes" )
     try
     {
         CAppFixture fixture( "PlayLine" );
@@ -499,7 +499,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Play fails: a product whose program cannot start is reported to the player and the launcher stays open" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Play fails: a product whose program cannot start is reported to the player and the launcher stays open" )
     try
     {
         CAppFixture fixture( "PlayFails" );
@@ -649,7 +649,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Refresh: a new content pack changes the art and the accent colour in the open window, a new catalogue changes the rail" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Refresh: a new content pack changes the art and the accent colour in the open window, a new catalogue changes the rail" )
     try
     {
         CAppFixture fixture( "Refresh" );
@@ -706,7 +706,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Threading: while a download runs, the slowest pulse of the launcher on the GUI thread stays under its bound" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Threading: while a download runs, the slowest pulse of the launcher on the GUI thread stays under its bound" )
     try
     {
         CAppFixture fixture( "Pulse" );
@@ -749,7 +749,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Uninstall: the files and the record of an install go, the product is not installed afterwards, and a product that runs or that a store manages is refused" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Uninstall: the files and the record of an install go, the product is not installed afterwards, and a product that runs or that a store manages is refused" )
     try
     {
         CAppFixture fixture( "Uninstall" );
@@ -788,7 +788,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Store-managed: the store is found through the registry, the launcher does not update itself, and what the store owns is never written" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Store-managed: the store is found through the registry, the launcher does not update itself, and what the store owns is never written" )
     try
     {
         CAppFixture fixture( "StoreMode" );
@@ -867,7 +867,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Program: the executable captures a state, answers --help and refuses an option it does not know" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Program: the executable captures a state, answers --help and refuses an option it does not know" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveEnvironment(), "the plugins of the launcher are not there" );
@@ -921,7 +921,7 @@ PerformLauncherAppTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Program: two processes of the executable are one launcher, the second hands its command line to the first and ends" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Program: two processes of the executable are one launcher, the second hands its command line to the first and ends" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveEnvironment(), "the plugins of the launcher are not there" );

@@ -724,7 +724,7 @@ PerformUnrealPackageTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Memory: a package of 48 MiB is read by range: the header only, payloads and exports on demand, budgets enforced" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Memory: a package of 48 MiB is read by range: the header only, payloads and exports on demand, budgets enforced" )
     try
     {
         CTestPackageWriter writer( -9, 522, 1018 );

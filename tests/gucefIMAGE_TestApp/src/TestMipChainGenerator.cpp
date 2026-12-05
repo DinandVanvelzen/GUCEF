@@ -594,7 +594,7 @@ PerformMipChainGeneratorTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MipChain: Benchmark of a 2048x2048 RGBA8 mip chain with the Kaiser filter" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "MipChain: Benchmark of a 2048x2048 RGBA8 mip chain with the Kaiser filter" )
     try
     {
         IMAGE::TPixelMapPtr big( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 2048, 2048, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );

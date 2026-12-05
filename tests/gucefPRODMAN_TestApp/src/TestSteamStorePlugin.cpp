@@ -949,7 +949,7 @@ TestPluginRegistration( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: The registration functions of the plugin work on a registry of their own, and logs hold nothing of an install" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The registration functions of the plugin work on a registry of their own, and logs hold nothing of an install" )
         try
         {
             TESTFW::CLogTextCapture capture;

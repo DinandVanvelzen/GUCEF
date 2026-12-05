@@ -293,7 +293,7 @@ PerformPathTests( void )
         ASSERT_TRUE( resampled.Serialize( node, settings ) && back.Deserialize( node, settings ) && back.GetPointCount() == resampled.GetPointCount() && back.GetLength() == resampled.GetLength() );
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Path: closest point on a parametric curve matches dense sampling with golden section refinement" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Path: closest point on a parametric curve matches dense sampling with golden section refinement" )
         const UInt64 seed = 8675309;
         MathReference::CSeededSequence rng( seed );
         const CTBezierCurve3< TFloat64Point2D > bezier( TFloat64Point2D( 0, 0 ), TFloat64Point2D( 1, 5 ), TFloat64Point2D( 4, -5 ), TFloat64Point2D( 5, 0 ) );

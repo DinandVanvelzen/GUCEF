@@ -1087,7 +1087,7 @@ PerformAssetStoreRemoteSharesTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
 
-    GUCEF_TESTFW_TESTCASE( "Remote shares: a download to a folder through a link that drops completes, is digest checked, and a cancelled one continues from its part" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Remote shares: a download to a folder through a link that drops completes, is digest checked, and a cancelled one continues from its part" )
         try
         {
             ASSERT_TRUE( w.started );
@@ -1162,7 +1162,7 @@ PerformAssetStoreRemoteSharesTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Remote shares: a large file (64 MiB) streams through the block cache over the loopback link: whole by a fetch and sequentially through the VFS, both digest right, the second pass from the cache" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Remote shares: a large file (64 MiB) streams through the block cache over the loopback link: whole by a fetch and sequentially through the VFS, both digest right, the second pass from the cache" )
         try
         {
             ASSERT_TRUE( w.started );
@@ -1459,7 +1459,7 @@ PerformAssetStoreRemoteSharesTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Remote shares: a file that is kept offline keeps its old complete copy when the file changed on the service and the link is gone, and is fetched again by itself, still kept, when the link is up" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Remote shares: a file that is kept offline keeps its old complete copy when the file changed on the service and the link is gone, and is fetched again by itself, still kept, when the link is up" )
         try
         {
             ASSERT_TRUE( w.started );

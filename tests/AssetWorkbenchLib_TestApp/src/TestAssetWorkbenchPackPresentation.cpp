@@ -1306,7 +1306,7 @@ static void
 TestShellConverted( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Pack presentation: the own scene of a pack is converted in the background and shown, a character opens on its portrait with the camera of its hints, and a scene that cannot be converted gives way to the showcase with the reason" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Pack presentation: the own scene of a pack is converted in the background and shown, a character opens on its portrait with the camera of its hints, and a scene that cannot be converted gives way to the showcase with the reason" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )

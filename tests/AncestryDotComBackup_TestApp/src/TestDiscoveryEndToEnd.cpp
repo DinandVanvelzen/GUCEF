@@ -215,7 +215,8 @@ PerformDiscoveryEndToEndTests( void )
 
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING AncestryDotComBackup discovery end to end TESTS" );
 
-    GUCEF_TESTFW_SUITE_SCOPE( "DiscoveryEndToEnd" );
+    // one browser serves the cases: the first starts it, so they are selected together
+    GUCEF_TESTFW_CLASSIFIED_SUITE_SCOPE( "DiscoveryEndToEnd", GUCEF_TESTFW_LONG_RUNNING );
 
     // GUCEF_TEST_BROWSER=<path> makes the test run with another browser, such as Chromium
     CChromeBrowser browser;
@@ -240,7 +241,7 @@ PerformDiscoveryEndToEndTests( void )
     CDataLayout layout( dir, "e2e" );
     CORE::DeleteFile( layout.GetDiscoveryJournalPath() );
 
-    GUCEF_TESTFW_TESTCASE( "Test: Discovery records what a page in a real browser requests" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Discovery records what a page in a real browser requests" )
         try
         {
             ASSERT_TRUE( listening );

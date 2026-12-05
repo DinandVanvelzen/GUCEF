@@ -911,7 +911,7 @@ PerformMatchListFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MatchList: 300 matches with names of 200 characters scroll with the wheel, the thumb and the keys, and the selection stays in view" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MatchList: 300 matches with names of 200 characters scroll with the wheel, the thumb and the keys, and the selection stays in view" )
     try
     {
         GUI::TGuiContextPtr contextPtr = CreateSizedFormContext( 1242, 952, true );

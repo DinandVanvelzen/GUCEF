@@ -897,7 +897,7 @@ PerformBatchKernelsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "BatchKernels: every provider equals the scalar provider for the counts, 4 byte misalignment, in place and the tested strides" )
+    GUCEF_TESTFW_LONG_TESTCASE( "BatchKernels: every provider equals the scalar provider for the counts, 4 byte misalignment, in place and the tested strides" )
     try
     {
         CMathBatchDispatcher best;
@@ -1486,9 +1486,7 @@ PerformBatchKernelsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "BatchKernels: batch benchmarks per kernel and provider, 2^4 to 2^24 elements (opt-in: GUCEF_TEST_MATH_BENCH=1)" )
-    GUCEF_TESTFW_REQUIRE_ENV( bench, "GUCEF_TEST_MATH_BENCH" );
-    GUCEF_TESTFW_SKIP_IF( bench != "1", "GUCEF_TEST_MATH_BENCH is not 1" );
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "BatchKernels: batch benchmarks per kernel and provider, 2^4 to 2^24 elements" )
     try
     {
         CMathBatchDispatcher best;

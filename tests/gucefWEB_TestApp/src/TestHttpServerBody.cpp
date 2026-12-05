@@ -1359,7 +1359,7 @@ PerformHardeningTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: 1000 sequential connections are all answered and leave no state or sockets behind" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: 1000 sequential connections are all answered and leave no state or sockets behind" )
         try
         {
             CBodyTestServer server;

@@ -2715,10 +2715,10 @@ TestParityLockTimeLimits( void )
 
 template< class TForm >
 static void
-RunParityCase( const char* scenario, void (*scenarioBody)( void ) )
+RunParityCase( const char* scenario, void (*scenarioBody)( void ), UInt32 traits = GUCEF_TESTFW_FUNCTIONAL )
 {
     const CString caseName = CString( "AbstractFactoryParity_" ) + scenario + "_" + TForm::Name();
-    GUCEF_TESTFW_TESTCASE( caseName.C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( caseName.C_String(), traits )
         try
         {
             ResetParityState();
@@ -2771,8 +2771,8 @@ RunParityScenariosOnMoreThreads( void )
     RunParityCase< TForm >( "RemovalCycleWithOwnedFactories", &TestParityRemovalCycleWithOwnedFactories< TForm > );
     RunParityCase< TForm >( "RetiringUnderLoad", &TestParityRetiringUnderLoad< TForm > );
     RunParityCase< TForm >( "Stress", &TestParityStress< TForm > );
-    RunParityCase< TForm >( "LongRemovalWaitWarnings", &TestParityLongRemovalWaitWarnings< TForm > );
-    RunParityCase< TForm >( "RemovalUnderHeldLock", &TestParityRemovalUnderHeldLock< TForm > );
+    RunParityCase< TForm >( "LongRemovalWaitWarnings", &TestParityLongRemovalWaitWarnings< TForm >, GUCEF_TESTFW_LONG_RUNNING );
+    RunParityCase< TForm >( "RemovalUnderHeldLock", &TestParityRemovalUnderHeldLock< TForm >, GUCEF_TESTFW_LONG_RUNNING );
 }
 
 /** The scenarios of the notifying forms on more threads, with a mutex */

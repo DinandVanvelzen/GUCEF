@@ -1144,7 +1144,7 @@ PerformVfsAsyncCallsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "A mount or an unmount on this thread does not wait for a slow call of a remote place that runs asynchronously" )
+    GUCEF_TESTFW_LONG_TESTCASE( "A mount or an unmount on this thread does not wait for a slow call of a remote place that runs asynchronously" )
     try
     {
         E env( "gucefvfs-async-m1" );

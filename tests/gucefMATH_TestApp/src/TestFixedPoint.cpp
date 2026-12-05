@@ -287,7 +287,7 @@ PerformFixedPointTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "FixedPoint: 10^6 seeded products and quotients per format equal the CBigInteger DivideRounded reference" )
+    GUCEF_TESTFW_LONG_TESTCASE( "FixedPoint: 10^6 seeded products and quotients per format equal the CBigInteger DivideRounded reference" )
     try
     {
         ASSERT_TRUE( 0 == ( CountBigIntegerReferenceMismatches< Int32, 16 >( 1616, 1000000 ) ) );

@@ -1242,7 +1242,7 @@ static void
 TestThroughput( const TESTFW::CTlsTestCerts& certs )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "OpenSslProvider: a large download arrives complete, for the read block sizes of the socket" )
+    GUCEF_TESTFW_LONG_TESTCASE( "OpenSslProvider: a large download arrives complete, for the read block sizes of the socket" )
     {
         SProviderSetup setup;
         Prepare( setup, certs );

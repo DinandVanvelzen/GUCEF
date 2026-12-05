@@ -830,7 +830,7 @@ PerformPubSubPlugin_FIXIntegrationTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     // B3: Session-level messages delivered when includeSessionLevelMsgs=true
-    GUCEF_TESTFW_TESTCASE( "B3: Session-level msgs delivered with includeSessionLevelMsgs=true" )
+    GUCEF_TESTFW_LONG_TESTCASE( "B3: Session-level msgs delivered with includeSessionLevelMsgs=true" )
         try
         {
             CORE::CBusyWaitPulseGeneratorDriver driver;
@@ -1396,7 +1396,7 @@ PerformPubSubPlugin_FIXIntegrationTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     // F2: Client auto-reconnect after server-side close
-    GUCEF_TESTFW_TESTCASE( "F2: Client auto-reconnect after server-side close" )
+    GUCEF_TESTFW_LONG_TESTCASE( "F2: Client auto-reconnect after server-side close" )
         try
         {
             CORE::CBusyWaitPulseGeneratorDriver driver;

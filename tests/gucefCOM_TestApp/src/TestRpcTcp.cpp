@@ -975,8 +975,8 @@ TestTlsRefusals( void )
 
 /*-------------------------------------------------------------------------*/
 
-#define RUN_RPC_CASE( name, call )                                  \
-    GUCEF_TESTFW_TESTCASE( "rpc_tcp: " name )                       \
+#define RUN_RPC_CLASSIFIED_CASE( name, traits, call )                                  \
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( "rpc_tcp: " name, traits )                       \
     try                                                             \
     {                                                               \
         call;                                                       \
@@ -991,6 +991,12 @@ TestTlsRefusals( void )
     }                                                               \
     GUCEF_TESTFW_TESTCASE_END;
 
+#define RUN_RPC_CASE( name, call ) \
+    RUN_RPC_CLASSIFIED_CASE( name, GUCEF_TESTFW_FUNCTIONAL, call )
+
+#define RUN_RPC_LONG_CASE( name, call ) \
+    RUN_RPC_CLASSIFIED_CASE( name, GUCEF_TESTFW_LONG_RUNNING, call )
+
 void
 PerformRpcTcpTests( void )
 {GUCEF_TRACE;
@@ -1001,13 +1007,13 @@ PerformRpcTcpTests( void )
     RUN_RPC_CASE( "calls, streams and reflection through a host on a loopback listener", TestCallsThroughHost() );
     RUN_RPC_CASE( "a peer without the preface or with an oversized frame is disconnected; loopback only", TestPrefaceAndFrameLimits() );
     RUN_RPC_CASE( "calls and streams over TLS between transports that both require a secure transport", TestCallsOverTls() );
-    RUN_RPC_CASE( "TLS: an untrusted authority, a plain client and a plain transport for a secure host are refused; bind and configuration", TestTlsRefusals() );
+    RUN_RPC_LONG_CASE( "TLS: an untrusted authority, a plain client and a plain transport for a secure host are refused; bind and configuration", TestTlsRefusals() );
     RUN_RPC_CASE( "a session resumes from loopback onto tcp", TestResumeFromLoopbackOntoTcp() );
     RUN_RPC_CASE( "an authenticated session does not resume over unauthenticated tcp", TestNoStepDownOntoTcp() );
     RUN_RPC_CASE( "MCP tools/list over gucef.mcp.Session/Exchange through the relay", TestMcpOverRpc() );
     RUN_RPC_CASE( "MCP over RPC: the channel of a client that does not read is bounded and ends", TestMcpChannelOfAClientThatDoesNotRead() );
     RUN_RPC_CASE( "a transport on a task of its own is subscribed to from another thread while frames flow", TestSubscribeWhileFramesFlow() );
-    RUN_RPC_CASE( "the send path of a tcp transport allocates nothing per frame once warm", TestTcpSendPathAllocatesNothing() );
+    RUN_RPC_LONG_CASE( "the send path of a tcp transport allocates nothing per frame once warm", TestTcpSendPathAllocatesNothing() );
     TestConformanceOverTcp( false );
     TestConformanceOverTcp( true );
     {
@@ -1017,7 +1023,7 @@ PerformRpcTcpTests( void )
     }
     {
         GUCEF_TESTFW_SUITE_SCOPE( "rpc_perf" );
-        RUN_RPC_CASE( "unary latency and throughput over tcp on the test thread", TestPerfOverTcp( false ) );
+        RUN_RPC_LONG_CASE( "unary latency and throughput over tcp on the test thread", TestPerfOverTcp( false ) );
         RUN_RPC_CASE( "unary latency and throughput over tcp, protocol on tasks of its own", TestPerfOverTcp( true ) );
     }
 }

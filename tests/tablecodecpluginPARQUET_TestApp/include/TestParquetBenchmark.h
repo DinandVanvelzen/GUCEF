@@ -25,7 +25,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** The decode throughput benchmark, opt-in with GUCEF_TEST_BENCHMARK=1 */
+/** The decode throughput benchmark, a performance case (GUCEF_TEST_SELECT performance or all) */
 void PerformParquetBenchmarkTests( void );
 
 /*-------------------------------------------------------------------------*/

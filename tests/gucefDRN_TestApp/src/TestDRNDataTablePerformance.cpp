@@ -270,7 +270,7 @@ PerformDRNDataTablePerformanceTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefDRN.DataTablePerformance" );
 
-    GUCEF_TESTFW_TESTCASE( "Performance: SetValue, GetValueByIndex and delta encoding on a 100,000 key grid without a table" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Performance: SetValue, GetValueByIndex and delta encoding on a 100,000 key grid without a table" )
     try
     {
         CGridBenchmark benchmark;
@@ -286,7 +286,7 @@ PerformDRNDataTablePerformanceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Performance: With a table attached to the grid on both members the hot path still does not allocate, and the grid has no observer of the table" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Performance: With a table attached to the grid on both members the hot path still does not allocate, and the grid has no observer of the table" )
     try
     {
         UInt32 plainAllocations = 0;
@@ -368,7 +368,7 @@ PerformDRNDataTablePerformanceTests( void )
     GUCEF_TESTFW_SKIP_IF( !IsAllocationCountingAvailable(), GetAllocationCountingUnavailableReason() );
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Performance: A reliable 20,000 key grid snapshotted to a subscriber over tcp: messages, packets, bytes and time" )
+    GUCEF_TESTFW_PERF_TESTCASE( "Performance: A reliable 20,000 key grid snapshotted to a subscriber over tcp: messages, packets, bytes and time" )
     try
     {
         // the message budget of the replicator on a stream channel decides how many messages a snapshot takes
@@ -416,7 +416,7 @@ PerformDRNDataTablePerformanceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Performance: A policy that allows public items costs nothing while no item is public: the grid benchmark and the allocation free hot path" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Performance: A policy that allows public items costs nothing while no item is public: the grid benchmark and the allocation free hot path" )
     try
     {
         // both grids exist side by side and every operation is measured on both in pairs, right after each other: the
@@ -457,7 +457,7 @@ PerformDRNDataTablePerformanceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Performance: A reliable 100,000 key grid of 60 byte values snapshotted to four subscribers: CPU and packets per MB, CONFIDENTIAL against PUBLIC mac and none, udp and tcp" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Performance: A reliable 100,000 key grid of 60 byte values snapshotted to four subscribers: CPU and packets per MB, CONFIDENTIAL against PUBLIC mac and none, udp and tcp" )
     try
     {
         // a sanitizer build is many times slower: a fifth of the keys there, the figures of such a run say nothing anyway
@@ -563,7 +563,7 @@ PerformDRNDataTablePerformanceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Performance: SetValue, GetValueByIndex and delta encoding on a 100,000 key grid stay within the recorded bound with a table attached and with a table scanning in the background" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Performance: SetValue, GetValueByIndex and delta encoding on a 100,000 key grid stay within the recorded bound with a table attached and with a table scanning in the background" )
     try
     {
         CGridBenchmark benchmark;

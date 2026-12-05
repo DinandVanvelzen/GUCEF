@@ -182,7 +182,7 @@ PerformFormLayoutTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Layouts: The account page in the settings window keeps its controls apart and inside from 600 x 900 to 5120 x 1440" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Layouts: The account page in the settings window keeps its controls apart and inside from 600 x 900 to 5120 x 1440" )
     try
     {
         UInt32 marginsTried = 0;

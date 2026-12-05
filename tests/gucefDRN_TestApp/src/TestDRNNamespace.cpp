@@ -2672,7 +2672,7 @@ PerformDRNNamespaceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Namespace: random bodies for every opcode of the namespace never crash the serving side, never close the link and are answered or counted" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Namespace: random bodies for every opcode of the namespace never crash the serving side, never close the link and are answered or counted" )
     try
     {
         CORE::CString root = TestDirectory( "fuzz" );
@@ -4027,7 +4027,7 @@ PerformDRNNamespaceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Archives: the archives a member opened are given up when its link drops, when the session closes, and when it goes while its open is still under way" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Archives: the archives a member opened are given up when its link drops, when the session closes, and when it goes while its open is still under way" )
     try
     {
         CORE::CString root = TestDirectory( "archivedrop" );

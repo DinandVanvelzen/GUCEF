@@ -361,7 +361,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "nothing is exposed by default: default settings expose nothing, allow nothing, and a host with them registers no service and publishes no table" )
+    GUCEF_TESTFW_LONG_TESTCASE( "nothing is exposed by default: default settings expose nothing, allow nothing, and a host with them registers no service and publishes no table" )
     try
     {
         DRNUTILS::CSchedulerHostSettings defaults;

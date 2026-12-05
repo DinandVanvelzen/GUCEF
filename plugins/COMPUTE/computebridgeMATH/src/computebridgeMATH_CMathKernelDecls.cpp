@@ -90,7 +90,7 @@ CreateCpuFactory( void )
 
 /**
  *  One row. The cost numbers are single thread costs per item of the best provider and the speedups of the
- *  benchmarks of this bridge on the reference machine (GUCEF_TEST_COMPUTE_BENCH=1), the initial values of the cost
+ *  benchmarks of this bridge on the reference machine (the performance cases of gucefCOMPUTE_TestApp), the initial values of the cost
  *  model; CComputeSettings replaces the thresholds that follow from them.
  */
 template < typename TKernelTraits >

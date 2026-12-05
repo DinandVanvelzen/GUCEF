@@ -195,6 +195,118 @@ SanitizerOptionCount( const CORE::CString& options, const char* name )
     return count;
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** Restores the selection of the run when it goes out of scope */
+class CSelectionRestore
+{
+    public:
+
+    CSelectionRestore( void ) {}
+
+    ~CSelectionRestore()
+    {
+        Context().SetSelection( TESTFW::GetEnvVar( GUCEF_TESTFW_SELECT_ENV ).c_str() );
+    }
+
+    private:
+
+    CSelectionRestore( const CSelectionRestore& );
+    CSelectionRestore& operator=( const CSelectionRestore& );
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether exactly the given combinations of traits are selected */
+bool
+Selects( bool functionalShort, bool functionalLong, bool performanceShort, bool performanceLong )
+{
+    return functionalShort == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) &&
+           functionalLong == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_LONG_RUNNING ) &&
+           performanceShort == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_PERFORMANCE ) &&
+           performanceLong == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_PERFORMANCE | GUCEF_TESTFW_LONG_RUNNING );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+RunSelectionSuite( void )
+{
+    GUCEF_TESTFW_SUITE_SCOPE( "TestFrameworkSelection" );
+
+    GUCEF_TESTFW_TESTCASE( "Test: the selection words choose the kind and the duration of the tests that run" )
+        try
+        {
+            CSelectionRestore restore;
+            ASSERT_TRUE( Context().SetSelection( "" ) );
+            ASSERT_TRUE( Selects( true, true, false, false ) );
+            ASSERT_TRUE( Context().SetSelection( GUCEF_NULL ) );
+            ASSERT_TRUE( Selects( true, true, false, false ) );
+            ASSERT_TRUE( Context().SetSelection( "functional,short" ) );
+            ASSERT_TRUE( Selects( true, false, false, false ) );
+            ASSERT_TRUE( Context().SetSelection( "performance" ) );
+            ASSERT_TRUE( Selects( false, false, true, true ) );
+            ASSERT_TRUE( Context().SetSelection( "long" ) );
+            ASSERT_TRUE( Selects( false, true, false, true ) );
+            ASSERT_TRUE( Context().SetSelection( "short" ) );
+            ASSERT_TRUE( Selects( true, false, true, false ) );
+            ASSERT_TRUE( Context().SetSelection( " performance , long " ) );
+            ASSERT_TRUE( Selects( false, false, false, true ) );
+            ASSERT_TRUE( Context().SetSelection( "all" ) );
+            ASSERT_TRUE( Selects( true, true, true, true ) );
+            ASSERT_FALSE( Context().SetSelection( "functional,quick" ) );
+            ASSERT_TRUE( Selects( false, false, false, false ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: the traits of a suite apply to its cases and to the suites opened inside it" )
+        try
+        {
+            CSelectionRestore restore;
+            ASSERT_TRUE( Context().SetSelection( "functional,short" ) );
+            {
+                GUCEF_TESTFW_CLASSIFIED_SUITE_SCOPE( "TestFrameworkSelection.Long", GUCEF_TESTFW_LONG_RUNNING );
+                ASSERT_FALSE( GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) );
+                {
+                    GUCEF_TESTFW_SUITE_SCOPE( "TestFrameworkSelection.InLong" );
+                    ASSERT_FALSE( GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) );
+                }
+            }
+            ASSERT_TRUE( GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: the body of a case that is not selected does not run" )
+        try
+        {
+            CSelectionRestore restore;
+            ASSERT_TRUE( Context().SetSelection( "functional,short" ) );
+            const UInt32 skippedBefore = Context().GetSkippedCount();
+            bool ran = false;
+
+            // reported as skipped on purpose
+            GUCEF_TESTFW_LONG_PERF_TESTCASE( "Test: never selected here" )
+                ran = true;
+            GUCEF_TESTFW_TESTCASE_END
+
+            ASSERT_FALSE( ran );
+            ASSERT_TRUE( skippedBefore + 1 == Context().GetSkippedCount() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -282,7 +394,7 @@ PerformTestFrameworkSuitesTests( void )
         ASSERT_TRUE( looseAtStart + 1 == Context().GetCaseCount( Context().GetAppName() ) );
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: the JUnit XML of nested suites is well formed, every suite on its own" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: the JUnit XML of nested suites is well formed, every suite on its own" )
         try
         {
             CORE::CString path = CORE::RelativePath( "$CURWORKDIR$" );
@@ -364,6 +476,8 @@ PerformTestFrameworkSuitesTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    RunSelectionSuite();
 }
 
 /*-------------------------------------------------------------------------*/

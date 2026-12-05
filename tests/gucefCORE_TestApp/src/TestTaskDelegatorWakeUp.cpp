@@ -1042,7 +1042,7 @@ PerformTaskDelegatorWakeUpTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Idle worker threads of a pool wait for a task to be queued instead of looking every cycle delay; a queued task starts at once, also several queued at once, and the threads stop at once" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Idle worker threads of a pool wait for a task to be queued instead of looking every cycle delay; a queued task starts at once, also several queued at once, and the threads stop at once" )
         try
         {
             typedef CTFactory< CTaskConsumer, CQueuedTickTask, MT::CMutex > TQueuedTickTaskFactory;
@@ -1138,7 +1138,7 @@ PerformTaskDelegatorWakeUpTests( void )
 
     // WaitForAllTasksToFinish() and GetAllTaskIdsForTasksWithWork() take the pool lock and the lock of the task queue while the
     // workers take tasks out of the queue, start them and end them: neither side may wait for the other for good
-    GUCEF_TESTFW_TESTCASE( "Waiting for all tasks of a pool and asking for the tasks with work while tasks are queued, started and ended by the workers: no stall" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Waiting for all tasks of a pool and asking for the tasks with work while tasks are queued, started and ended by the workers: no stall" )
         try
         {
             typedef CTFactory< CTaskConsumer, CQueuedTickTask, MT::CMutex > TQueuedTickTaskFactory;
@@ -1250,7 +1250,7 @@ PerformTaskDelegatorWakeUpTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "A dedicated task between cycles a long delay apart, without periodic pulses, sleeps the whole delay instead of waking at every pulse window; an immediate pulse request still wakes it, a stop ends it at once" )
+    GUCEF_TESTFW_LONG_TESTCASE( "A dedicated task between cycles a long delay apart, without periodic pulses, sleeps the whole delay instead of waking at every pulse window; an immediate pulse request still wakes it, a stop ends it at once" )
         try
         {
             const char* delayPoolName = "gucefCORE_TestApp.TaskDelegatorWakeUp.LongDelay";
@@ -1430,7 +1430,7 @@ PerformTaskDelegatorWakeUpTests( void )
 
     // A worker that has just finished a task must take the next queued task at once, and otherwise wait for the pool's
     // wake-up: it must not sleep the cycle delay of the active object (10 ms) after the task, as a task queued then waited
-    GUCEF_TESTFW_TESTCASE( "A pool worker that finished a task picks up the next queued task at once: tasks queued one after the other, a backlog queued at once and tasks of several producers are not paced by the cycle delay, and each runs exactly once" )
+    GUCEF_TESTFW_LONG_TESTCASE( "A pool worker that finished a task picks up the next queued task at once: tasks queued one after the other, a backlog queued at once and tasks of several producers are not paced by the cycle delay, and each runs exactly once" )
         try
         {
             CTaskManager& taskManager = CCoreGlobal::Instance()->GetTaskManager();
@@ -1643,7 +1643,7 @@ PerformTaskDelegatorWakeUpTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
     // The worker that waits for a task after its last one must not spin, and not wake more often than the idle workers do
-    GUCEF_TESTFW_TESTCASE( "Workers that just finished work wait for the next task without spinning: no processor time and no more than a wake-up per idle wait over a window" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Workers that just finished work wait for the next task without spinning: no processor time and no more than a wake-up per idle wait over a window" )
         try
         {
             CTaskManager& taskManager = CCoreGlobal::Instance()->GetTaskManager();

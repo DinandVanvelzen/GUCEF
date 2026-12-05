@@ -301,7 +301,7 @@ PerformConvexDecompositionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ConvexDecomposition: seeded star polygons with holes: convex disjoint pieces, exact total area, count bounds" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ConvexDecomposition: seeded star polygons with holes: convex disjoint pieces, exact total area, count bounds" )
     try
     {
         ASSERT_TRUE( ( RandomPolygons< Int32 >( "Int32", 7501, ScaledCount( 300 ), MakeInt32 ) ) );

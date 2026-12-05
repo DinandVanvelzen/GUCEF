@@ -344,7 +344,7 @@ PerformDrnUtilsSoakTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "soak: viewer churn, watch streams, viewing mode and command load keep memory, threads and file descriptors bounded (GUCEF_TEST_SOAK_MINUTES for a long run)" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "soak: viewer churn, watch streams, viewing mode and command load keep memory, threads and file descriptors bounded (GUCEF_TEST_SOAK_MINUTES for a long run)" )
     try
     {
         UInt32 minutes = 0;

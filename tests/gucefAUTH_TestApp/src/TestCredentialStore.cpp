@@ -680,7 +680,7 @@ PerformCredentialStoreTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Two threads with an instance each store into one store at the same time without losing a slot" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Two threads with an instance each store into one store at the same time without losing a slot" )
         GUCEF_TESTFW_SKIP_IF( !AUTH::CFileCredentialStore::IsAvailable(), "The xchacha20-poly1305 codec is not available" );
         try
         {
@@ -717,7 +717,7 @@ PerformCredentialStoreTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A second process stores into one store at the same time as this one without losing a slot" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A second process stores into one store at the same time as this one without losing a slot" )
         GUCEF_TESTFW_SKIP_IF( !AUTH::CFileCredentialStore::IsAvailable(), "The xchacha20-poly1305 codec is not available" );
         #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_LINUX )
         GUCEF_TESTFW_SKIP( "The test application is started again as a second process on Linux" );

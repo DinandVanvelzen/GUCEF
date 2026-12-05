@@ -659,7 +659,7 @@ PerformDrnBridgeLimitTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Limits: the listing and the stat that the serving side refuses as busy are tried again like the open, and the caller gets whole answers" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Limits: the listing and the stat that the serving side refuses as busy are tried again like the open, and the caller gets whole answers" )
     try
     {
         CLimitBed bed( "listbusy" );
@@ -836,7 +836,7 @@ PerformDrnBridgeLimitTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Limits: a mount that makes many calls at once does not starve a mount that makes few: the request budget of the member is shared first come first served and nobody is refused" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Limits: a mount that makes many calls at once does not starve a mount that makes few: the request budget of the member is shared first come first served and nobody is refused" )
     try
     {
         CLimitBed bed( "fair" );

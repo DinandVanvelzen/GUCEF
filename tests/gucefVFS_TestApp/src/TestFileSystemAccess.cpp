@@ -857,7 +857,7 @@ PerformLateFileTests( bool zipAvailable )
 {
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
 
-    GUCEF_TESTFW_TESTCASE( "VfsFileSystemAccess: A file written into a mounted directory after the mount was read from is found by every way of loading, whatever the mount options" )
+    GUCEF_TESTFW_LONG_TESTCASE( "VfsFileSystemAccess: A file written into a mounted directory after the mount was read from is found by every way of loading, whatever the mount options" )
         try
         {
             // plain, sub archives mounted automatically, those recursively, and mounted at the root of the VFS

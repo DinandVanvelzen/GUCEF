@@ -688,7 +688,7 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": added, changed and removed files are found, only the new and changed ones are read; a removed file is marked missing and recovers; a touched file changes nothing; the members of a changed zip follow" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": added, changed and removed files are found, only the new and changed ones are read; a removed file is marked missing and recovers; a touched file changes nothing; the members of a changed zip follow" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             TAssetRecordVector assets;
@@ -758,14 +758,16 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
     GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a pack whose folder is gone is marked missing and kept; it recovers with its state when the folder returns" ).C_String() )
         try
         {
+            TAssetRecordVector assets;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( packId, assets ) && !assets.empty() );
+            const size_t assetCount = assets.size();
             vfs.CreateDir( s.root + "/away" );
             ASSERT_TRUE( vfs.MoveDir( s.Original( "VendorA/PackOne" ), s.root + "/away/PackOne" ) );
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.missing && 0 == report.adopted );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && ASSETPACK_STATE_MISSING == pack.state && !pack.stateReason.IsNULLOrEmpty() );
-            TAssetRecordVector assets;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( packId, assets ) && assets.size() >= 8 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( packId, assets ) && assetCount == assets.size() );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.missing && 1 == report.unchanged );
             ASSERT_TRUE( vfs.MoveDir( s.root + "/away/PackOne", s.Original( "VendorA/PackOne" ) ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.recovered && 0 == report.adopted && 0 == report.filesAdded );
@@ -882,7 +884,7 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
 void
 RunSettleTests( SScanFixture& fixture )
 {
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a pack with a file that changed within the settle time is left for the next run, new packs and known ones; the default is 60 seconds" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": a pack with a file that changed within the settle time is left for the next run, new packs and known ones; the default is 60 seconds" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             ASSERT_TRUE( 60 == CAssetStorageScanSettings().settleSeconds );
@@ -2066,7 +2068,7 @@ RunServiceTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
     GUCEF_TESTFW_TESTCASE_END;
     service.Close();
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": service: a service that closes while a scan runs stops it without half done packs; the next start scans by itself shortly after it opens and finishes the work" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": service: a service that closes while a scan runs stops it without half done packs; the next start scans by itself shortly after it opens and finishes the work" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             for ( UInt32 p=0; p<6; ++p )
@@ -2496,7 +2498,7 @@ RunLockStallTests( SScanFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: a lock that stays busy ends the scan job after the bounded runs again, with a message; the pack the scan held is let go of, so a job of the pack runs" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": lock stall: a lock that stays busy ends the scan job after the bounded runs again, with a message; the pack the scan held is let go of, so a job of the pack runs" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         TLockHolderTaskPtr holder;
         try
         {
@@ -2549,7 +2551,7 @@ RunLockStallTests( SScanFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: an index job waits out a busy lock and finishes, for one pack and for the packs of the storage; a lock that stays busy ends it with a message" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": lock stall: an index job waits out a busy lock and finishes, for one pack and for the packs of the storage; a lock that stays busy ends it with a message" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             CAssetJobEntry job;
@@ -2615,7 +2617,7 @@ RunLockStallTests( SScanFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": lock stall: the commit of a regeneration and of a rollback waits out a busy lock without converting again: one generation is replaced, the authored inputs stay; a lock that stays busy leaves the outputs as they were" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": lock stall: the commit of a regeneration and of a rollback waits out a busy lock without converting again: one generation is replaced, the authored inputs stay; a lock that stays busy leaves the outputs as they were" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();

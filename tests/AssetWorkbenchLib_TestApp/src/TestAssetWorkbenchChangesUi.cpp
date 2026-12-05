@@ -650,7 +650,7 @@ void
 TestEditFromRevision( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "ChangesUi: a comparison fetches a revision and the current revision into folders of their own and describes per file what differs; "
+    GUCEF_TESTFW_LONG_TESTCASE( "ChangesUi: a comparison fetches a revision and the current revision into folders of their own and describes per file what differs; "
                            "an edit from revision 1 puts its files into the working copy based on the current revision 2, replacing pending changes, and "
                            "publishes without a conflict as revision 3 with the files of revision 1; an edit from revision 0 removes the files; an edit from "
                            "the current revision leaves no copy; a copy that is publishing is refused" )
@@ -976,7 +976,7 @@ void
 TestChangesInterface( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "ChangesUi: the status strip counts the changes; the Changes page lists them with the diff, discards a file after the confirmation; the Publish "
+    GUCEF_TESTFW_LONG_TESTCASE( "ChangesUi: the status strip counts the changes; the Changes page lists them with the diff, discards a file after the confirmation; the Publish "
                            "dialog needs notes, previews, publishes to adjusted r1; the History tab lists the revisions with their author and notes, opens a revision "
                            "and makes revision 0 current again; a conflict is rebased and published; a service too old for revisions, no service and a licence that "
                            "refuses say so; the console and the automation do the same; the layout lint is clean at 1280 x 720 to 3440 x 1440; pictures of each" )

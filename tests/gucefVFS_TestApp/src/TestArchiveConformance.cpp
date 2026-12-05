@@ -484,7 +484,7 @@ TestExistenceAndSize( const SSuiteContext& ctx )
     VFS::CArchive& archive = *ctx.archive;
     const CArchiveConformanceTree::TEntryVector& entries = ctx.tree->GetEntries();
 
-    GUCEF_TESTFW_TESTCASE( "FileExists: every file of the tree exists and no directory is a file" )
+    GUCEF_TESTFW_LONG_TESTCASE( "FileExists: every file of the tree exists and no directory is a file" )
     try
     {
         for ( CArchiveConformanceTree::TEntryVector::const_iterator i = entries.begin(); i != entries.end(); ++i )
@@ -1069,7 +1069,7 @@ TestReadingFiles( const SSuiteContext& ctx )
     const CArchiveConformanceTree& tree = *ctx.tree;
     const TStringVector files = AllFilePaths( tree, false );
 
-    GUCEF_TESTFW_TESTCASE( "GetFile: the content of every file is read byte exact from start to end, with and without the file kept in memory" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GetFile: the content of every file is read byte exact from start to end, with and without the file kept in memory" )
     try
     {
         for ( TStringVector::const_iterator i = files.begin(); i != files.end(); ++i )
@@ -1229,7 +1229,7 @@ TestReadingFiles( const SSuiteContext& ctx )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GetFile: many reads at random places of one file, in any order, through one access" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GetFile: many reads at random places of one file, in any order, through one access" )
     try
     {
         const TEntry* big = tree.FindEntry( CArchiveConformanceTree::BigFile );
@@ -1979,7 +1979,7 @@ void
 TestParallelReads( const SSuiteContext& ctx )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Several threads read, query and list the same archive at once, all with the right content" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Several threads read, query and list the same archive at once, all with the right content" )
     GUCEF_TESTFW_SKIP_IF( !ctx.caps->supportsConcurrentCallers, "the archive is called by one thread, which also works what the archive waits for" );
     try
     {
@@ -2038,7 +2038,7 @@ TestChangeDetection( const SSuiteContext& ctx )
     CArchiveConformanceFixture& fixture = *ctx.fixture;
     const CORE::CString path = JoinPath( CArchiveConformanceTree::MutateDir, "changing.bin" );
 
-    GUCEF_TESTFW_TESTCASE( "Change detection: a file that changes size is seen with its new size, hash, time and content, also when it was read before" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Change detection: a file that changes size is seen with its new size, hash, time and content, also when it was read before" )
     GUCEF_TESTFW_SKIP_IF( !ctx.caps->canMutateTree, "the fixture cannot change the content behind the archive" );
     try
     {

@@ -244,7 +244,7 @@ PerformTaskPoolHotPathTests( void )
 
     CORE::CString report;
 
-    GUCEF_TESTFW_TESTCASE( "thread pool hot path figures (empty tasks)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "thread pool hot path figures (empty tasks)" )
     {
         // a pool that never gets a thread: its tasks are carried out by the caller
         CORE::ThreadPoolPtr callerPool = taskManager.GetOrCreateThreadPool( "test.hotpath.caller" );

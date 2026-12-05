@@ -489,7 +489,7 @@ PerformDRNReplicationTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Grids: 64 players at 60 Hz stay within the byte budget and the subscriber gets the final positions" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Grids: 64 players at 60 Hz stay within the byte budget and the subscriber gets the final positions" )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "arena", "udp" );

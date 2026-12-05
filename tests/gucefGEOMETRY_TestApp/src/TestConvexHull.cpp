@@ -707,7 +707,7 @@ PerformConvexHullTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "ConvexHull" );
 
-    GUCEF_TESTFW_TESTCASE( "ConvexHull: 2D hull equals gift wrapping with exact cross products, counter-clockwise, convex, collinear points left out or kept" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ConvexHull: 2D hull equals gift wrapping with exact cross products, counter-clockwise, convex, collinear points left out or kept" )
     try
     {
         ASSERT_TRUE( Hull2DDegenerate() );

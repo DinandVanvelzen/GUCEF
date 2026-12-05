@@ -28,8 +28,8 @@
 /**
  *  Measures the cost of a lock and unlock pair of the mutex (CMutex and the C level mutex, also re-entered) and the
  *  read/write lock (reader and writer), uncontended on one thread and contended by several threads.
- *  Report only, nothing is asserted: the numbers are written to the log. Switched off by default, run with
- *  GUCEF_TEST_MT_LOCK_BENCH=1, preferably in an optimised build.
+ *  Report only, nothing is asserted: the numbers are written to the log. Performance cases (GUCEF_TEST_SELECT
+ *  performance or all), preferably in an optimised build.
  */
 void
 PerformLockBenchmarks( void );

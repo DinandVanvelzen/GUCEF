@@ -928,7 +928,7 @@ TestMalformedDocuments( void )
     for ( UInt32 c=0; c<2; ++c )
     {
         CORE::CString caseName = CORE::CString( "truncated and mutated documents through " ) + codecs[ c ];
-        GUCEF_TESTFW_TESTCASE( caseName.C_String() )
+        GUCEF_TESTFW_CLASSIFIED_TESTCASE( caseName.C_String(), caseName.HasSubstr( "through dnc" ) >= 0 ? GUCEF_TESTFW_LONG_RUNNING : GUCEF_TESTFW_FUNCTIONAL )
         GUCEF_TESTFW_SKIP_IF( !IsCodecAvailable( codecs[ c ] ), "the data store codec is not available" );
         try
         {

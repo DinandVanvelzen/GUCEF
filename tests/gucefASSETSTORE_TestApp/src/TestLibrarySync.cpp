@@ -580,7 +580,7 @@ PerformLibrarySyncUnitTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Library sync: a listing of 20000 items in pages of 100, with a repeated page, is reduced and planned in bounded time; the plan is the same for the same inputs" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Library sync: a listing of 20000 items in pages of 100, with a repeated page, is reduced and planned in bounded time; the plan is the same for the same inputs" )
         try
         {
             CAssetLibrarySyncSpec spec;
@@ -2134,7 +2134,7 @@ RunLibrarySyncServiceSuite( SSyncFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": marks and the listing: an ignored item is left out, an item that left a complete listing is reported and its packs kept, a listing page that fails is asked again" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": marks and the listing: an ignored item is left out, an item that left a complete listing is reported and its packs kept, a listing page that fails is asked again" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             ASSERT_TRUE( GUCEF_NULL != store );
@@ -3477,7 +3477,7 @@ RunLibrarySyncScheduleSuite( SSyncFixture& fixture )
             }
         GUCEF_TESTFW_TESTCASE_END;
 
-        GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a session that ends during the downloads makes the run wait for a sign in with SYNC_SIGN_IN_NEEDED, without failing an item or asking again in a loop; after the sign in the refused downloads are retried and the run ends with every pack" ).C_String() )
+        GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": a session that ends during the downloads makes the run wait for a sign in with SYNC_SIGN_IN_NEEDED, without failing an item or asking again in a loop; after the sign in the refused downloads are retried and the run ends with every pack" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
             try
             {
                 ASSERT_TRUE( started && process.Start( config ) );

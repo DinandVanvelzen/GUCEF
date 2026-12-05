@@ -227,7 +227,7 @@ PerformNoiseTests( void )
         ASSERT_TRUE( fabs( noise.Noise3D( 0.37, 1.25, 2.5 ) - noise.Noise3D( 256.37, 1.25 - 256.0, 2.5 + 512.0 ) ) < 1e-9 );
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Noise: every noise stays within [-1, 1] over 10^6 points and uses most of the range" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Noise: every noise stays within [-1, 1] over 10^6 points and uses most of the range" )
         const CPerlinNoise perlin( 1 );
         const COpenSimplex2Noise simplex( 1 );
         const CValueNoise value( 1 );
@@ -338,7 +338,7 @@ PerformNoiseTests( void )
         ASSERT_TRUE( worstGrid < 1e-12 );
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Noise: Worley F1 and F2 are Lipschitz continuous in their metric, which proves that no feature point is missed" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Noise: Worley F1 and F2 are Lipschitz continuous in their metric, which proves that no feature point is missed" )
         const TWorleyMetric metrics[ 3 ] = { WORLEYMETRIC_EUCLIDEAN, WORLEYMETRIC_MANHATTAN, WORLEYMETRIC_CHEBYSHEV };
         const Float32 jitters[ 3 ] = { 1.0f, 0.6f, 0.2f };
         for ( UInt32 m=0; m<3; ++m )
@@ -508,7 +508,7 @@ PerformNoiseTests( void )
         ASSERT_TRUE( 2.5 == scaled.GetSettings().frequency && perlin == scaled.GetNoise() );
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Noise: CTFractalNoise of every type and noise stays within [-1, 1], more octaves add detail, the types differ" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Noise: CTFractalNoise of every type and noise stays within [-1, 1], more octaves add detail, the types differ" )
         const CPerlinNoise perlin( 5 );
         const COpenSimplex2Noise simplex( 5 );
         const TFractalType types[ 4 ] = { FRACTALTYPE_FBM, FRACTALTYPE_RIDGED, FRACTALTYPE_BILLOW, FRACTALTYPE_PINGPONG };

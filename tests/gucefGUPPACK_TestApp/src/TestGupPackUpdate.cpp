@@ -588,7 +588,7 @@ PerformGupPackUpdateTests( void )
     // the journal and the recovery
     // ------------------------------------------------------------------------------------------------
 
-    GUCEF_TESTFW_TESTCASE( "Test: An update of a pack that is cut at every step of its journal is, after the recovery, the old version or the new one, never a mixture" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: An update of a pack that is cut at every step of its journal is, after the recovery, the old version or the new one, never a mixture" )
         try
         {
             ASSERT_TRUE( built );

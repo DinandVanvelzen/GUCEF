@@ -189,7 +189,7 @@ PerformPmGuiEndToEndTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "PmGui.EndToEnd" );
 
-    GUCEF_TESTFW_TESTCASE( "A product is installed and played through the forms on a real product manager: button, status line, list and queue follow it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "A product is installed and played through the forms on a real product manager: button, status line, list and queue follow it" )
     try
     {
         ASSERT_TRUE( PrepareCodecs() );

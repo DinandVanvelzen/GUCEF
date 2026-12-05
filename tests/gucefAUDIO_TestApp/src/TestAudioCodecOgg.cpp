@@ -266,7 +266,7 @@ PerformAudioCodecOggTests( void )
 
     // ---- Vorbis ----
 
-    GUCEF_TESTFW_TESTCASE( "CodecOgg: Vorbis round trips: exact length, no shift, level within half a decibel, SNR of at least 30 dB at high quality" )
+    GUCEF_TESTFW_LONG_TESTCASE( "CodecOgg: Vorbis round trips: exact length, no shift, level within half a decibel, SNR of at least 30 dB at high quality" )
     try
     {
         const UInt32 rates[] = { 8000, 22050, 44100, 48000 };

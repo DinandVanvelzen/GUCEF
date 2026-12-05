@@ -748,7 +748,7 @@ PerformLatencyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceLink: Wi-Fi (3 ms + Pareto, 1 % loss): end to end at most 80 ms once the margin adapted, late frames within 1 %; compared with the margin rule for late percentage 0" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceLink: Wi-Fi (3 ms + Pareto, 1 % loss): end to end at most 80 ms once the margin adapted, late frames within 1 %; compared with the margin rule for late percentage 0" )
     try
     {
         // 0: PCM with the margin rule of the wireless profile; 1: Opus low delay with it; 2: PCM with the rule for
@@ -839,7 +839,7 @@ PerformLossTests( void )
 
     const bool opus = LoadOpus();
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceLink: Burst loss (Gilbert-Elliott, 3 %, bursts of 3): concealment, redundancy and Opus forward error correction make up for the lost frames; redundancy recovers more and the output follows the input closer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceLink: Burst loss (Gilbert-Elliott, 3 %, bursts of 3): concealment, redundancy and Opus forward error correction make up for the lost frames; redundancy recovers more and the output follows the input closer" )
     try
     {
         // 0: PCM in 5 ms frames, concealment; 1: the same with RFC 2198 redundancy (a 5 ms PCM frame and its copy fit a
@@ -945,7 +945,7 @@ void
 PerformDriftTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceLink: Clock drift between the units (+-100 to +-300 ppm, 10 simulated minutes at +-200 ppm): no underrun after the start, the latency stays within 3 ms of its value at 30 s" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceLink: Clock drift between the units (+-100 to +-300 ppm, 10 simulated minutes at +-200 ppm): no underrun after the start, the latency stays within 3 ms of its value at 30 s" )
     try
     {
         struct SCase { Float64 ppm; Float64 seconds; };
@@ -975,7 +975,7 @@ PerformDriftTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceLink: Clock drift of +-0.5 %, the most the playout corrects: the ratio has headroom left, the latency returns to where it was" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceLink: Clock drift of +-0.5 %, the most the playout corrects: the ratio has headroom left, the latency returns to where it was" )
     try
     {
         const Float64 drifts[] = { 5000.0, -5000.0 };
@@ -1356,7 +1356,7 @@ void
 PerformLongRunTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceLink: Long run: one simulated hour of a call over Wi-Fi with jitter, loss, duplicates and drift stays stable" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceLink: Long run: one simulated hour of a call over Wi-Fi with jitter, loss, duplicates and drift stays stable" )
     try
     {
         // 16 kHz with 20 ms periods and frames keeps the hour short in wall time; the stalls are left to the Wi-Fi tests

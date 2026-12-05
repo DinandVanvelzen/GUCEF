@@ -816,7 +816,7 @@ PerformTransferStageTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "a file of 64 MiB is staged with a buffer of the chunk size" )
+    GUCEF_TESTFW_LONG_TESTCASE( "a file of 64 MiB is staged with a buffer of the chunk size" )
     try
     {
         CTransferRig rig( "TransferLarge", TReleaseFileVector() );
@@ -851,7 +851,7 @@ PerformTransferStageTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "20,000 small files are staged within a generous time" )
+    GUCEF_TESTFW_LONG_TESTCASE( "20,000 small files are staged within a generous time" )
     try
     {
         const TReleaseFileVector files = MakeFiles( 20000, "scale" );

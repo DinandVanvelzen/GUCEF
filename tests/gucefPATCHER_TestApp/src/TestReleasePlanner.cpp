@@ -978,7 +978,7 @@ TestLargeManifest( void )
 {
     GUCEF_TESTFW_SUITE_SCOPE( "LargeManifest" );
 
-    GUCEF_TESTFW_TESTCASE( "50000 files are planned in a sane time" )
+    GUCEF_TESTFW_LONG_TESTCASE( "50000 files are planned in a sane time" )
     try
     {
         const UInt32 fileCount = 50000;

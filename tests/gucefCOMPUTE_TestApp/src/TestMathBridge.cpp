@@ -657,7 +657,7 @@ PerformMathBridgeTests( void )
 
     /*---------------------------------------------------------------------*/
 
-    GUCEF_TESTFW_TESTCASE( "MathBridge: every bridged kernel at the forced MULTICORE tier is bit-identical with the scalar provider: counts 0 to 10^5, misaligned, in place, strided, small chunks" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MathBridge: every bridged kernel at the forced MULTICORE tier is bit-identical with the scalar provider: counts 0 to 10^5, misaligned, in place, strided, small chunks" )
     try
     {
         REQUIRE_TRUE( ReloadBridge( PROVIDERTIER_MULTICORE ) );
@@ -691,7 +691,7 @@ PerformMathBridgeTests( void )
 
     /*---------------------------------------------------------------------*/
 
-    GUCEF_TESTFW_TESTCASE( "MathBridge: the result is bit-identical for 1, 2 and N workers of the job system" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MathBridge: the result is bit-identical for 1, 2 and N workers of the job system" )
     try
     {
         REQUIRE_TRUE( ReloadBridge( PROVIDERTIER_MULTICORE ) );
@@ -909,7 +909,7 @@ PerformMathBridgeTests( void )
 
     /*---------------------------------------------------------------------*/
 
-    GUCEF_TESTFW_TESTCASE( "MathBridge: the CPU kernel of every bridged kernel, run through a device, equals the scalar provider" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MathBridge: the CPU kernel of every bridged kernel, run through a device, equals the scalar provider" )
     try
     {
         REQUIRE_TRUE( ReloadBridge( PROVIDERTIER_NONE ) );

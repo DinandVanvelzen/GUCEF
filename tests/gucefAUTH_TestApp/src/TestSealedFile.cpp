@@ -848,7 +848,7 @@ PerformSealedFileTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A 64 MiB file is sealed and opened in 1 MiB segments without being held in memory" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A 64 MiB file is sealed and opened in 1 MiB segments without being held in memory" )
         GUCEF_TESTFW_SKIP_IF( !AUTH::CAuthCrypto::IsAeadAvailable(), "The xchacha20-poly1305 codec is not available" );
         try
         {

@@ -1,7 +1,7 @@
 /*
  *  gucef common header: lightweight header-only test framework with JUnit XML output
  *
- *  Copyright (C) 1998 - 2020.  Dinand Vanvelzen
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -43,6 +43,21 @@
  *    GUCEF_TESTFW_WRITE_RESULTS( "MyApp_Results.xml" );
  *    return GUCEF_TESTFW_EXITCODE;
  *
+ *  Classification and selection:
+ *
+ *    A case is functional or performance (GUCEF_TESTFW_PERFORMANCE), and brief or long running
+ *    (GUCEF_TESTFW_LONG_RUNNING). GUCEF_TESTFW_LONG_TESTCASE, GUCEF_TESTFW_PERF_TESTCASE and
+ *    GUCEF_TESTFW_LONG_PERF_TESTCASE declare such cases, GUCEF_TESTFW_CLASSIFIED_SUITE_SCOPE a suite whose cases all
+ *    have the given traits. The environment variable GUCEF_TEST_SELECT chooses what runs, a comma separated list of:
+ *
+ *      functional, performance     the kind; both when neither is named
+ *      short, long                 the duration; both when neither is named
+ *      all                         everything
+ *
+ *    Unset or empty selects "functional". For example "functional,short" for the quick run and "performance" for the
+ *    benchmarks. A case that is not selected is reported as skipped and its body does not run. Code outside the cases
+ *    that only serves unselected cases can ask GUCEF_TESTFW_IS_SELECTED( traits ).
+ *
  *  Optional: Hook logging via callback:
  *
  *    void MyLogCallback( ETestEvent event, ... ) { ... }
@@ -73,8 +88,29 @@
 
 #include <string>
 #include <vector>
-#include <ctime>    /* clock(), clock_t, CLOCKS_PER_SEC */
+#include <ctime>    /* clock(), CLOCKS_PER_SEC */
 #include <cstdlib>  /* getenv() */
+
+#if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+#include <sys/time.h>   /* gettimeofday() */
+#endif
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSIFICATION                                                     //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/*
+ *  Traits of a test case or suite, combined with |.
+ *  A test without traits is a functional test that runs briefly.
+ */
+#define GUCEF_TESTFW_FUNCTIONAL     0x00    /**< checks behaviour */
+#define GUCEF_TESTFW_PERFORMANCE    0x01    /**< measures speed, throughput or resource use */
+#define GUCEF_TESTFW_LONG_RUNNING   0x02    /**< takes 2 seconds or more in a debug build */
+
+/** The environment variable that selects the tests to run, see CTestContext::SetSelection() */
+#define GUCEF_TESTFW_SELECT_ENV     "GUCEF_TEST_SELECT"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -233,8 +269,21 @@ public:
      */
     void SetEventCallback( TTestEventCallback callback, void* userData );
 
+    /**
+     *  Choose the tests that run, with the words described at the top of this header. NULL or an empty string selects
+     *  "functional". Init() applies the environment variable GUCEF_TEST_SELECT.
+     *  @return false for a word that is not known: nothing is selected then
+     */
+    bool SetSelection( const char* selection );
+
+    /** @return true when a case with these traits, plus those of the open suites, runs. */
+    bool IsSelected( UInt32 traits ) const;
+
+    /** Abandons the current test case as skipped unless IsSelected( traits ). Used by the test case macros. */
+    void SkipUnlessSelected( UInt32 traits ) const;
+
     /** Open a new test suite, inside the one that is open, if any.  Matched by EndSuite(). */
-    void BeginSuite( const char* name );
+    void BeginSuite( const char* name, UInt32 traits = GUCEF_TESTFW_FUNCTIONAL );
 
     /** Close the current test suite and record its wall-clock duration; the suite it was opened in is current again. */
     void EndSuite();
@@ -301,7 +350,8 @@ private:
     struct SOpenSuite
     {
         size_t  suiteIndex;
-        clock_t start;
+        double  start;
+        UInt32  traits;      /**< its own traits and those of the suites it was opened in */
     };
 
     /** A test case that is open */
@@ -309,7 +359,7 @@ private:
     {
         size_t  suiteIndex;
         size_t  caseIndex;
-        clock_t start;
+        double  start;
     };
 
     CTestContext();
@@ -320,6 +370,9 @@ private:
     const STestSuite* CurrentSuite() const;
     STestCase* CurrentCase();
     const STestCase* CurrentCase() const;
+
+    /** Wall clock time in seconds from an arbitrary start, so that waiting counts */
+    static double WallClockSeconds();
 
     /** The case for a failure where no case is open: the implicit case of the current suite, made when needed */
     STestCase* CaseForFailure();
@@ -333,6 +386,7 @@ private:
     size_t                  m_appSuite;         /**< the suite of the cases outside every suite, NoSuite until one ran */
     TTestEventCallback      m_callback;
     void*                   m_callbackUserData;
+    UInt32                  m_selectedBuckets;  /**< bit per combination of traits: 1 << traits */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -345,9 +399,9 @@ class CSuiteGuard
 {
 public:
 
-    explicit CSuiteGuard( const char* name )
+    explicit CSuiteGuard( const char* name, UInt32 traits = GUCEF_TESTFW_FUNCTIONAL )
     {
-        CTestContext::Instance().BeginSuite( name );
+        CTestContext::Instance().BeginSuite( name, traits );
     }
 
     ~CSuiteGuard()
@@ -417,15 +471,43 @@ private:
         GUCEF_TESTFW_PASTE( gucef_suite_, __LINE__ )( name )
 
 /*
+ *  GUCEF_TESTFW_CLASSIFIED_SUITE_SCOPE( name, traits )
+ *    A suite whose cases, and those of the suites opened inside it, all have these traits.
+ */
+#define GUCEF_TESTFW_CLASSIFIED_SUITE_SCOPE( name, traits ) \
+    ::GUCEF::TESTFW::CSuiteGuard \
+        GUCEF_TESTFW_PASTE( gucef_suite_, __LINE__ )( name, traits )
+
+/*
+ *  GUCEF_TESTFW_IS_SELECTED( traits )
+ *    True when a case with these traits would run here.
+ */
+#define GUCEF_TESTFW_IS_SELECTED( traits ) \
+    ::GUCEF::TESTFW::CTestContext::Instance().IsSelected( traits )
+
+/*
  *  GUCEF_TESTFW_TESTCASE( name ) ... GUCEF_TESTFW_TESTCASE_END
  *    Wrap a named test block.  Any std::exception or unknown exception thrown
  *    inside is caught and recorded as a failure rather than propagating.
  */
-#define GUCEF_TESTFW_TESTCASE( name ) \
+#define GUCEF_TESTFW_CLASSIFIED_TESTCASE( name, traits ) \
     { \
     ::GUCEF::TESTFW::CTestCaseGuard \
         GUCEF_TESTFW_PASTE( gucef_tc_, __LINE__ )( name ); \
-    try {
+    try { \
+        ::GUCEF::TESTFW::CTestContext::Instance().SkipUnlessSelected( traits );
+
+#define GUCEF_TESTFW_TESTCASE( name ) \
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( name, GUCEF_TESTFW_FUNCTIONAL )
+
+#define GUCEF_TESTFW_LONG_TESTCASE( name ) \
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( name, GUCEF_TESTFW_LONG_RUNNING )
+
+#define GUCEF_TESTFW_PERF_TESTCASE( name ) \
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( name, GUCEF_TESTFW_PERFORMANCE )
+
+#define GUCEF_TESTFW_LONG_PERF_TESTCASE( name ) \
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( name, GUCEF_TESTFW_PERFORMANCE | GUCEF_TESTFW_LONG_RUNNING )
 
 #define GUCEF_TESTFW_TESTCASE_END \
     } catch ( const ::GUCEF::TESTFW::STestSkipRequest& gucef_skip_ ) { \
@@ -637,7 +719,101 @@ CTestContext::CTestContext()
     , m_appSuite( NoSuite )
     , m_callback( GUCEF_NULL )
     , m_callbackUserData( GUCEF_NULL )
+    , m_selectedBuckets( 0 )
 {
+    SetSelection( GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+double CTestContext::WallClockSeconds()
+{
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    // the Microsoft runtime counts elapsed time in clock()
+    return static_cast<double>( clock() ) / static_cast<double>( CLOCKS_PER_SEC );
+
+    #else
+
+    struct timeval now;
+    gettimeofday( &now, GUCEF_NULL );
+    return static_cast<double>( now.tv_sec ) + static_cast<double>( now.tv_usec ) / 1000000.0;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool CTestContext::SetSelection( const char* selection )
+{
+    const std::string words( selection != GUCEF_NULL ? selection : "" );
+    bool functional = false;
+    bool performance = false;
+    bool brief = false;
+    bool longRunning = false;
+    bool any = false;
+    bool known = true;
+
+    std::string::size_type start = 0;
+    while ( start <= words.size() )
+    {
+        std::string::size_type end = words.find( ',', start );
+        if ( end == std::string::npos )
+            end = words.size();
+        std::string word;
+        for ( std::string::size_type i = start; i < end; ++i )
+        {
+            if ( words[ i ] != ' ' )
+                word += words[ i ];
+        }
+        start = end + 1;
+        if ( word.empty() )
+            continue;
+
+        any = true;
+        if ( word == "functional" )         functional = true;
+        else if ( word == "performance" )   performance = true;
+        else if ( word == "short" )         brief = true;
+        else if ( word == "long" )          longRunning = true;
+        else if ( word == "all" )           functional = performance = brief = longRunning = true;
+        else                                known = false;
+    }
+
+    m_selectedBuckets = 0;
+    if ( !known )
+        return false;
+    if ( !any )
+        functional = true;
+    if ( !functional && !performance )
+        functional = performance = true;
+    if ( !brief && !longRunning )
+        brief = longRunning = true;
+
+    for ( UInt32 traits = 0; traits < 4; ++traits )
+    {
+        const bool kindSelected = ( traits & GUCEF_TESTFW_PERFORMANCE ) != 0 ? performance : functional;
+        const bool durationSelected = ( traits & GUCEF_TESTFW_LONG_RUNNING ) != 0 ? longRunning : brief;
+        if ( kindSelected && durationSelected )
+            m_selectedBuckets |= 1u << traits;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool CTestContext::IsSelected( UInt32 traits ) const
+{
+    if ( !m_openSuites.empty() )
+        traits |= m_openSuites.back().traits;
+    return ( m_selectedBuckets & ( 1u << ( traits & 3u ) ) ) != 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void CTestContext::SkipUnlessSelected( UInt32 traits ) const
+{
+    if ( !IsSelected( traits ) )
+        throw STestSkipRequest( "not selected by " GUCEF_TESTFW_SELECT_ENV );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -755,11 +931,19 @@ void CTestContext::Init( const char* appName )
     m_appSuite = NoSuite;
 
     FireEvent( GUCEF_TESTFW_EVENT_INIT, m_appName.c_str(), GUCEF_NULL, 0, 0 );
+
+    const std::string selection = GetEnvVar( GUCEF_TESTFW_SELECT_ENV );
+    if ( !SetSelection( selection.c_str() ) )
+    {
+        // fails the run: a mistyped selection must not pass with nothing tested
+        const std::string message = "unknown word in " GUCEF_TESTFW_SELECT_ENV ": " + selection;
+        RecordFailure( message.c_str(), __FILE__, __LINE__ );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
 
-void CTestContext::BeginSuite( const char* name )
+void CTestContext::BeginSuite( const char* name, UInt32 traits )
 {
     STestSuite suite;
     suite.name   = ( name != GUCEF_NULL ) ? name : "";
@@ -768,7 +952,8 @@ void CTestContext::BeginSuite( const char* name )
 
     SOpenSuite open;
     open.suiteIndex = m_suites.size() - 1;
-    open.start      = clock();
+    open.start      = WallClockSeconds();
+    open.traits     = m_openSuites.empty() ? traits : ( traits | m_openSuites.back().traits );
     m_openSuites.push_back( open );
 
     FireEvent( GUCEF_TESTFW_EVENT_SUITE_BEGIN, GUCEF_NULL, GUCEF_NULL, 0, 0 );
@@ -786,10 +971,7 @@ void CTestContext::EndSuite()
     while ( !m_openCases.empty() && m_openCases.back().suiteIndex >= open.suiteIndex )
         EndTestCase();
 
-    const clock_t now = clock();
-    m_suites[ open.suiteIndex ].durationSec =
-        static_cast<double>( now - open.start ) /
-        static_cast<double>( CLOCKS_PER_SEC );
+    m_suites[ open.suiteIndex ].durationSec = WallClockSeconds() - open.start;
 
     FireEvent( GUCEF_TESTFW_EVENT_SUITE_END, GUCEF_NULL, GUCEF_NULL, 0, 0 );
 
@@ -826,7 +1008,7 @@ void CTestContext::BeginTestCase( const char* name )
     SOpenCase open;
     open.suiteIndex = suiteIndex;
     open.caseIndex  = m_suites[ suiteIndex ].cases.size() - 1;
-    open.start      = clock();
+    open.start      = WallClockSeconds();
     m_openCases.push_back( open );
 
     FireEvent( GUCEF_TESTFW_EVENT_CASE_BEGIN, GUCEF_NULL, GUCEF_NULL, 0, 0 );
@@ -839,10 +1021,7 @@ void CTestContext::EndTestCase()
     STestCase* currentCase = CurrentCase();
     if ( currentCase != GUCEF_NULL )
     {
-        const clock_t now = clock();
-        currentCase->durationSec =
-            static_cast<double>( now - m_openCases.back().start ) /
-            static_cast<double>( CLOCKS_PER_SEC );
+        currentCase->durationSec = WallClockSeconds() - m_openCases.back().start;
 
         UInt32 failureCount = static_cast<UInt32>( currentCase->failures.size() );
         FireEvent( GUCEF_TESTFW_EVENT_CASE_END, GUCEF_NULL, GUCEF_NULL, 0, failureCount );

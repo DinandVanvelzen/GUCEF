@@ -430,7 +430,7 @@ PerformContainmentTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Containment: the plane-bounded volume contains spheres, boxes, oriented boxes, segments, triangles, capsules, cylinders and cones (Float32 and Float64)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Containment: the plane-bounded volume contains spheres, boxes, oriented boxes, segments, triangles, capsules, cylinders and cones (Float32 and Float64)" )
     try
     {
         ASSERT_TRUE( ( ContainmentSweep< Float32, CTPlaneBoundedVolume< Float32 >, CTSphere< Float32 > >( "volume-sphere32", 941, 3000, 1.8 ) ) );

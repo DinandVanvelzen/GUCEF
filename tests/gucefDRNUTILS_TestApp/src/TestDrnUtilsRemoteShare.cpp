@@ -1600,7 +1600,7 @@ PerformDrnUtilsRemoteShareHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteShareHost-3 the roles of the registry at the call: a role taken away takes effect at the next call and a role given back works again; a revoked device cannot continue" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteShareHost-3 the roles of the registry at the call: a role taken away takes effect at the next call and a role given back works again; a revoked device cannot continue" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !RpcTestJsonCodecAvailable(), "the JSON codec plugin is not available" );

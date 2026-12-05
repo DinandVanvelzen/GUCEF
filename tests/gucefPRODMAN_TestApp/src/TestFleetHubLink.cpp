@@ -980,7 +980,7 @@ PerformHubLinkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "FleetHubLink: a hub that is away at the start is reached once it comes; after a restart of the hub the node announces again by itself" )
+    GUCEF_TESTFW_LONG_TESTCASE( "FleetHubLink: a hub that is away at the start is reached once it comes; after a restart of the hub the node announces again by itself" )
     try
     {
         ASSERT_TRUE( EnsureCryptoCodecs() );
@@ -1031,7 +1031,7 @@ PerformHubLinkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "FleetHubLink: discovery on the local network: pair --hub discover finds the hub and pairs; a link without an address of the hub finds it by its key and service id and links; another key is not taken" )
+    GUCEF_TESTFW_LONG_TESTCASE( "FleetHubLink: discovery on the local network: pair --hub discover finds the hub and pairs; a link without an address of the hub finds it by its key and service id and links; another key is not taken" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !CanBroadcastHere(), "There is no route for a broadcast on this host" );
@@ -1103,7 +1103,7 @@ PerformHubLinkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "FleetHubLink: a revoked device is refused, the link ends and does not try again in a loop; an unpaired node waits for a pairing and links once it is there" )
+    GUCEF_TESTFW_LONG_TESTCASE( "FleetHubLink: a revoked device is refused, the link ends and does not try again in a loop; an unpaired node waits for a pairing and links once it is there" )
     try
     {
         ASSERT_TRUE( EnsureCryptoCodecs() );
@@ -1140,7 +1140,7 @@ PerformHubLinkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "FleetHubLink: a hub without fleet support is linked to but not used: unsupported, nothing announced, no retry storm" )
+    GUCEF_TESTFW_LONG_TESTCASE( "FleetHubLink: a hub without fleet support is linked to but not used: unsupported, nothing announced, no retry storm" )
     try
     {
         ASSERT_TRUE( EnsureCryptoCodecs() );

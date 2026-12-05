@@ -508,7 +508,7 @@ PerformLauncherSelfUpdateTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SelfUpdate: a newer release is found, staged, and the apply is handed to the helper, then the launcher is asked to close" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SelfUpdate: a newer release is found, staged, and the apply is handed to the helper, then the launcher is asked to close" )
     try
     {
         ASSERT_TRUE( EnsureJson() );
@@ -573,7 +573,7 @@ PerformLauncherSelfUpdateTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SelfUpdate: without a helper that starts the apply is refused with its reason, and an up to date launcher has nothing to apply" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SelfUpdate: without a helper that starts the apply is refused with its reason, and an up to date launcher has nothing to apply" )
     try
     {
         ASSERT_TRUE( EnsureJson() );
@@ -622,7 +622,7 @@ PerformLauncherSelfUpdateTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-    GUCEF_TESTFW_TESTCASE( "SelfUpdate: the helper is started with --apply-self-update, the target and the files of this run" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SelfUpdate: the helper is started with --apply-self-update, the target and the files of this run" )
     try
     {
         ASSERT_TRUE( EnsureJson() );

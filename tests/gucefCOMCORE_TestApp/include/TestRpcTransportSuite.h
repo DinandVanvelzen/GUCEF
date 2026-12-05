@@ -827,8 +827,8 @@ TestFragmentationLarge( CIRpcConformanceTransports& transports )
 
 /*-------------------------------------------------------------------------*/
 
-#define GUCEF_RPC_TRANSPORTSUITE_CASE( name, call )                 \
-    GUCEF_TESTFW_TESTCASE( ( prefix + name ).C_String() )           \
+#define GUCEF_RPC_TRANSPORTSUITE_CLASSIFIED_CASE( name, traits, call )                 \
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( prefix + name ).C_String(), traits )           \
     try                                                             \
     {                                                               \
         call;                                                       \
@@ -838,6 +838,12 @@ TestFragmentationLarge( CIRpcConformanceTransports& transports )
         GUCEF_TESTFW_ERRORHERE;                                     \
     }                                                               \
     GUCEF_TESTFW_TESTCASE_END;
+
+#define GUCEF_RPC_TRANSPORTSUITE_CASE( name, call ) \
+    GUCEF_RPC_TRANSPORTSUITE_CLASSIFIED_CASE( name, GUCEF_TESTFW_FUNCTIONAL, call )
+
+#define GUCEF_RPC_TRANSPORTSUITE_LONG_CASE( name, call ) \
+    GUCEF_RPC_TRANSPORTSUITE_CLASSIFIED_CASE( name, GUCEF_TESTFW_LONG_RUNNING, call )
 
 inline void
 PerformRpcTransportSuiteTests( CIRpcConformanceTransports& transports )
@@ -853,9 +859,9 @@ PerformRpcTransportSuiteTests( CIRpcConformanceTransports& transports )
     GUCEF_RPC_TRANSPORTSUITE_CASE( GUCEF::CORE::CString( "resume continues both seq counters, a lost frame goes once more" ), RpcTransportSuite::TestResumeContinuesBothCounters( transports ) );
     GUCEF_RPC_TRANSPORTSUITE_CASE( GUCEF::CORE::CString( "RESUME_GAP after DROP_OLDEST: a new session, idempotent calls issued again" ), RpcTransportSuite::TestResumeGap( transports ) );
     GUCEF_RPC_TRANSPORTSUITE_CASE( GUCEF::CORE::CString( "a gap on a reliable transport suspends, the resume repairs it" ), RpcTransportSuite::TestGapOnReliableTransport( transports ) );
-    GUCEF_RPC_TRANSPORTSUITE_CASE( GUCEF::CORE::CString( "lossy, duplicating, reordering mail-like transport: every call once, streams past their credit in order" ), RpcTransportSuite::TestLossyMailLikeTransport( transports ) );
+    GUCEF_RPC_TRANSPORTSUITE_LONG_CASE( GUCEF::CORE::CString( "lossy, duplicating, reordering mail-like transport: every call once, streams past their credit in order" ), RpcTransportSuite::TestLossyMailLikeTransport( transports ) );
     GUCEF_RPC_TRANSPORTSUITE_CASE( GUCEF::CORE::CString( "fragmentation: a 2 MB message in 4 KB frames, a small call passes it" ), RpcTransportSuite::TestFragmentation( transports ) );
-    GUCEF_RPC_TRANSPORTSUITE_CASE( GUCEF::CORE::CString( "fragmentation: 10 MB in REQUEST, RESPONSE, both STREAM_MSG directions and RESULT" ), RpcTransportSuite::TestFragmentationLarge( transports ) );
+    GUCEF_RPC_TRANSPORTSUITE_LONG_CASE( GUCEF::CORE::CString( "fragmentation: 10 MB in REQUEST, RESPONSE, both STREAM_MSG directions and RESULT" ), RpcTransportSuite::TestFragmentationLarge( transports ) );
 }
 
 #undef GUCEF_RPC_TRANSPORTSUITE_CASE

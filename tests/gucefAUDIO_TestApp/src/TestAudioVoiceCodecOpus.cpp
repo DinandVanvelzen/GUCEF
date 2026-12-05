@@ -313,7 +313,7 @@ void
 PerformRoundTripTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceCodecOpus: Round trips of a speech-like signal reach 15 dB SNR at 48 kbit/s at the delay the encoder reports (low delay profile), and the robust profile keeps the signal in time, at all frame sizes" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceCodecOpus: Round trips of a speech-like signal reach 15 dB SNR at 48 kbit/s at the delay the encoder reports (low delay profile), and the robust profile keeps the signal in time, at all frame sizes" )
     {
         GUCEF_TESTFW_SKIP_IF( !LoadOpusPlugin(), "the Opus voice codec plugin is not available on this platform" );
         try

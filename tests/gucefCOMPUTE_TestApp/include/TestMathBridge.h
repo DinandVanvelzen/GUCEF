@@ -36,7 +36,7 @@ void
 PerformMathBridgeTests( void );
 
 /**
- *  Opt in with GUCEF_TEST_COMPUTE_BENCH=1: per bridged kernel and tier the time over batch sizes of 2^8 to 2^24, the
+ *  Performance cases (GUCEF_TEST_SELECT performance or all): per bridged kernel and tier the time over batch sizes of 2^8 to 2^24, the
  *  crossover where the multi-core tier beats SIMD, and the fork-join latency. Reports only: no test fails on a time
  */
 void

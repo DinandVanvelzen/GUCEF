@@ -234,7 +234,7 @@ PerformIdTokenVerifyTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A server finds a rotated key with one refresh, not more than one per interval; keys of the discovery document work" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A server finds a rotated key with one refresh, not more than one per interval; keys of the discovery document work" )
         GUCEF_TESTFW_SKIP_IF( !Prerequisites(), "The json, rsa or ed25519 codec is not available" );
         try
         {

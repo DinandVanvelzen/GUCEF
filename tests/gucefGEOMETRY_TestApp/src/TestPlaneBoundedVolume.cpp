@@ -653,7 +653,7 @@ PerformPlaneBoundedVolumeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "PlaneBoundedVolume: polygon clipping of 2000 seeded triangles against seeded volumes" )
+    GUCEF_TESTFW_LONG_TESTCASE( "PlaneBoundedVolume: polygon clipping of 2000 seeded triangles against seeded volumes" )
     try
     {
         ASSERT_TRUE( 0 == ClipPolygonSweep< Float32 >( 811, 2000 ) );
@@ -665,7 +665,7 @@ PerformPlaneBoundedVolumeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "PlaneBoundedVolume: conservative and exact overlap tests of spheres and boxes against references by Dykstra's projection" )
+    GUCEF_TESTFW_LONG_TESTCASE( "PlaneBoundedVolume: conservative and exact overlap tests of spheres and boxes against references by Dykstra's projection" )
     try
     {
         UInt32 overlapping = 0;
@@ -771,7 +771,7 @@ PerformPlaneBoundedVolumeTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
-    GUCEF_TESTFW_TESTCASE( "PlaneBoundedVolume: unbounded volumes have no convex body and no bounds, and the exact overlap tests still decide them" )
+    GUCEF_TESTFW_LONG_TESTCASE( "PlaneBoundedVolume: unbounded volumes have no convex body and no bounds, and the exact overlap tests still decide them" )
     try
     {
         /* the open-topped unit box: five planes, z >= 0 side open upwards */

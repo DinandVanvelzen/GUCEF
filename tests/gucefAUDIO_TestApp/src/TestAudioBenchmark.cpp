@@ -68,9 +68,6 @@
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
 #define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
 
-#define SKIP_UNLESS_BENCH() \
-    GUCEF_TESTFW_SKIP_IF( GUCEF_TESTFW_GETENV( "GUCEF_TEST_AUDIO_BENCH" ) != "1", "GUCEF_TEST_AUDIO_BENCH is not 1" )
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -785,14 +782,17 @@ void
 PerformAudioBenchmarkTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING audio BENCHMARKS (report only, GUCEF_TEST_AUDIO_BENCH=1)" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING audio BENCHMARKS (report only)" );
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefAUDIO.Benchmark" );
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: Decode cost per block of 500 ms for each codec (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: Decode cost per block of 500 ms for each codec (report only, opt in)" )
     try
     {
+        // a plugin that another suite left loaded is used as it is and is not this case's to unload
+        const bool flacWasLoaded = !FindCodec( "flac" ).IsNULL();
+        const bool oggWasLoaded = !FindCodec( "ogg" ).IsNULL();
+        const bool mp3WasLoaded = !FindCodec( "mp3" ).IsNULL();
         const bool hasFlac = LoadPlugin( "audiocodecpluginFLAC", "audiobenchflac", "flac" );
         const bool hasOgg = LoadPlugin( "audiocodecpluginOGG", "audiobenchogg", "ogg" );
         const bool hasMp3 = LoadPlugin( "audiocodecpluginMP3", "audiobenchmp3", "mp3" );
@@ -859,7 +859,9 @@ PerformAudioBenchmarkTests( void )
                                               ( 3 == k ? " (frames made in code, a light spectrum)" : "" ) );
         }
 
-        ASSERT_TRUE( UnloadPlugin( "audiobenchflac", "flac" ) && UnloadPlugin( "audiobenchogg", "ogg" ) && UnloadPlugin( "audiobenchmp3", "mp3" ) );
+        ASSERT_TRUE( flacWasLoaded || UnloadPlugin( "audiobenchflac", "flac" ) );
+        ASSERT_TRUE( oggWasLoaded || UnloadPlugin( "audiobenchogg", "ogg" ) );
+        ASSERT_TRUE( mp3WasLoaded || UnloadPlugin( "audiobenchmp3", "mp3" ) );
     }
     catch ( ... )
     {
@@ -867,8 +869,7 @@ PerformAudioBenchmarkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: Mix cost per block of 256 frames at 48 kHz with N voices (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: Mix cost per block of 256 frames at 48 kHz with N voices (report only, opt in)" )
     try
     {
         const UInt32 counts[ 5 ] = { 1, 8, 32, 64, 128 };
@@ -888,8 +889,7 @@ PerformAudioBenchmarkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: The typical game graph: 64 voices on 4 buses, compressor, equalizer, master limiter, without and with a reverb send (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: The typical game graph: 64 voices on 4 buses, compressor, equalizer, master limiter, without and with a reverb send (report only, opt in)" )
     try
     {
         // 0: without reverb, 1: with a reverb bus in normal quality that the sfx and voice buses send to, 2: the same in low quality
@@ -934,8 +934,7 @@ PerformAudioBenchmarkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: 64 voices with a filter each and one send to an aux bus (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: 64 voices with a filter each and one send to an aux bus (report only, opt in)" )
     try
     {
         AUDIO::CAudioEngine engine;
@@ -963,8 +962,7 @@ PerformAudioBenchmarkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: Cost of each built-in effect and the limiter per block of 256 frames (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: Cost of each built-in effect and the limiter per block of 256 frames (report only, opt in)" )
     try
     {
         AUDIO::CAudioEngine stereo;
@@ -1015,8 +1013,7 @@ PerformAudioBenchmarkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: Sinc resampler against the linear resampler, per 10 ms of mono audio (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: Sinc resampler against the linear resampler, per 10 ms of mono audio (report only, opt in)" )
     try
     {
         struct SCase { const char* name; Float64 inputRate; Float64 outputRate; };
@@ -1048,8 +1045,7 @@ PerformAudioBenchmarkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: ApplyBusLayout on the owner side: building, applying the same layout again and changing it (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: ApplyBusLayout on the owner side: building, applying the same layout again and changing it (report only, opt in)" )
     try
     {
         const AUDIO::CAudioBusLayout first = MakeLayout( false );
@@ -1100,8 +1096,7 @@ PerformAudioBenchmarkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: Voice codecs per 10 ms of mono audio at 48 kHz: Opus encode, decode and concealment in both profiles at complexity 0, 5 and 10, and the pcm codec (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: Voice codecs per 10 ms of mono audio at 48 kHz: Opus encode, decode and concealment in both profiles at complexity 0, 5 and 10, and the pcm codec (report only, opt in)" )
     try
     {
         const bool hasOpus = VoiceCodecTest::LoadVoiceCodecPlugin( "audiovoicecodecOPUS", "audiobenchvoiceopus", "opus" );
@@ -1186,8 +1181,7 @@ PerformAudioBenchmarkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: The whole intercom unit per 10 ms of audio: capture path, sender, packets, receivers with jitter buffer, playout, sinc resampler and decode, mix with the ducker; as a percentage of one core, projected for a Pi 4 and a Pi Zero 2 W (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: The whole intercom unit per 10 ms of audio: capture path, sender, packets, receivers with jitter buffer, playout, sinc resampler and decode, mix with the ducker; as a percentage of one core, projected for a Pi 4 and a Pi Zero 2 W (report only, opt in)" )
     try
     {
         const bool hasOpus = VoiceCodecTest::LoadVoiceCodecPlugin( "audiovoicecodecOPUS", "audiobenchunitopus", "opus" );
@@ -1255,8 +1249,7 @@ PerformAudioBenchmarkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioBenchmark: Noise suppressor and echo canceller per 10 ms of mono audio at 16 kHz: settings, idle, double talk and the render tap; against the budget of 0.30 % of one core for both, projected for a Pi 4 and a Pi Zero 2 W (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "AudioBenchmark: Noise suppressor and echo canceller per 10 ms of mono audio at 16 kHz: settings, idle, double talk and the render tap; against the budget of 0.30 % of one core for both, projected for a Pi 4 and a Pi Zero 2 W (report only, opt in)" )
     try
     {
         const Float64 pi4Factor = 4.0;

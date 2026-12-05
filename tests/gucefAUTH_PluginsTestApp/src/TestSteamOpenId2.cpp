@@ -407,7 +407,7 @@ PerformSteamOpenId2Tests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: The profile of Steam says that Steam is installed and who used it, and keeps that for a moment; the provider asks it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The profile of Steam says that Steam is installed and who used it, and keeps that for a moment; the provider asks it" )
         try
         {
             CLoadedSteamPlugin plugin;

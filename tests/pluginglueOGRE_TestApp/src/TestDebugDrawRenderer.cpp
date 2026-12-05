@@ -184,7 +184,8 @@ void
 TearDownOgre( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != Ogre::MaterialManager::getSingletonPtr() )
+    // the setup is made by a test case, so there is nothing to remove when no case that needs it ran
+    if ( GUCEF_NULL != Ogre::MaterialManager::getSingletonPtr() && Ogre::MaterialManager::getSingleton().resourceExists( OccluderMaterial, Ogre::RGN_INTERNAL ) )
         Ogre::MaterialManager::getSingleton().remove( OccluderMaterial, Ogre::RGN_INTERNAL );
     PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetRootSetup().DestroyRoot();
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( OgrePluginGroup );

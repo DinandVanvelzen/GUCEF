@@ -692,7 +692,7 @@ TestConsoleAndCommands( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Console: the commands help, open, layout, layout lint, convert and jobs run and answer in the output; an unknown command is left to others" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Console: the commands help, open, layout, layout lint, convert and jobs run and answer in the output; an unknown command is left to others" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )

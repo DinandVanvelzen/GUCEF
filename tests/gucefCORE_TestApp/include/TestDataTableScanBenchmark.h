@@ -25,7 +25,7 @@
 //-------------------------------------------------------------------------*/
 
 /**
- *  The scan benchmark, run only when GUCEF_TEST_BENCHMARK is set: rows of a timestamp, a float64 and a dictionary
+ *  The scan benchmark, a performance case (GUCEF_TEST_SELECT performance or all): rows of a timestamp, a float64 and a dictionary
  *  encoded text column in a memory table, scanned through typed spans, through CVariant cells and async, with the
  *  rows per second and the heap allocations logged. Gates the zero allocation steady state and zero pool misses.
  *  GUCEF_TEST_BENCHMARK_ROWS sets the row count (default 10,000,000; 1,000,000 in debug builds).

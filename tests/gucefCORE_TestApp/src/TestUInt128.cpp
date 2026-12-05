@@ -312,7 +312,7 @@ PerformUInt128Tests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: random products, sums and differences match the reference" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: random products, sums and differences match the reference" )
         try
         {
             CSplitMix64 rng( g_testSeedUInt128 + 1 );

@@ -572,7 +572,7 @@ PerformLabLinkCiTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "CI gateway tokens: one per machine and the same again, distinct per machine, bounded, the hash file, removal and approvals" )
+    GUCEF_TESTFW_LONG_TESTCASE( "CI gateway tokens: one per machine and the same again, distinct per machine, bounded, the hash file, removal and approvals" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -912,7 +912,7 @@ PerformLabLinkCiTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "CI machine: an approved machine writes the CI files, again only when they change, removes them when the hub has no CI; a lab secret machine and --no-ci do not ask" )
+    GUCEF_TESTFW_LONG_TESTCASE( "CI machine: an approved machine writes the CI files, again only when they change, removes them when the hub has no CI; a lab secret machine and --no-ci do not ask" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );

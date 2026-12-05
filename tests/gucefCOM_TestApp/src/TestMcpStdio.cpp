@@ -594,7 +594,7 @@ PerformMcpStdioTests( void )
 
     #endif
 
-    GUCEF_TESTFW_TESTCASE( "Test: End to end: the child process gucefMcpEcho over its standard streams, in the 2026-07-28 era" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: End to end: the child process gucefMcpEcho over its standard streams, in the 2026-07-28 era" )
         try
         {
             const CORE::CString exe = FindEchoServer();

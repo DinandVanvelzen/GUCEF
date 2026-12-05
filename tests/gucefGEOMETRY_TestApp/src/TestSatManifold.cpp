@@ -634,7 +634,7 @@ PerformSatManifoldTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SatManifold: TFixed32_32 box manifolds are consistent, agree with an independent Float64 reference (EPA depth, brute-force distance) and match the pinned hash" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SatManifold: TFixed32_32 box manifolds are consistent, agree with an independent Float64 reference (EPA depth, brute-force distance) and match the pinned hash" )
     try
     {
         UInt64 hash = 0;

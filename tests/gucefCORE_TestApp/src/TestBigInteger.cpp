@@ -552,7 +552,7 @@ TestAddSubtractCompare( void )
 static void
 TestShifts( void )
 {
-    GUCEF_TESTFW_TESTCASE( "CBigInteger: shifts are multiplication and floor division by powers of two" )
+    GUCEF_TESTFW_LONG_TESTCASE( "CBigInteger: shifts are multiplication and floor division by powers of two" )
         try
         {
             ASSERT_TRUE( ( CBigInteger( -5 ) >> 1 ) == -3 );
@@ -620,7 +620,7 @@ TestShifts( void )
 static void
 TestText( void )
 {
-    GUCEF_TESTFW_TESTCASE( "CBigInteger: decimal text equals the reference digits and every base round trips" )
+    GUCEF_TESTFW_LONG_TESTCASE( "CBigInteger: decimal text equals the reference digits and every base round trips" )
         try
         {
             CSplitMix64 rng( g_testSeedBigInteger + 4 );
@@ -836,7 +836,7 @@ TestNoAllocationForSmallValues( void )
 static void
 TestMultiplication( void )
 {
-    GUCEF_TESTFW_TESTCASE( "CBigInteger: schoolbook and Karatsuba products and squares against the reference" )
+    GUCEF_TESTFW_LONG_TESTCASE( "CBigInteger: schoolbook and Karatsuba products and squares against the reference" )
         try
         {
             CSplitMix64 rng( g_testSeedBigInteger + 10 );
@@ -2603,8 +2603,7 @@ struct SFromStringBenchmark
 static void
 TestBenchmarks( void )
 {
-    GUCEF_TESTFW_TESTCASE( "CBigInteger: benchmarks (opt-in: GUCEF_CORE_TESTAPP_BIGINTEGER_BENCHMARK)" )
-        GUCEF_TESTFW_REQUIRE_ENV( enabled, "GUCEF_CORE_TESTAPP_BIGINTEGER_BENCHMARK" );
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "CBigInteger: benchmarks" )
         try
         {
             CSplitMix64 rng( g_testSeedBigInteger + 100 );

@@ -499,7 +499,7 @@ PerformServiceHealthHttpEndpointsTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A check that blocks the thread of the registry fails live and ready within the staleness window while the server keeps answering" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A check that blocks the thread of the registry fails live and ready within the staleness window while the server keeps answering" )
         try
         {
             CORE::PulseGeneratorPtr registryPulse = CORE::CPulseGenerator::CreateSharedObj();

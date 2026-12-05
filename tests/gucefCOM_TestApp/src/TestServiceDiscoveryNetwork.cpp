@@ -452,7 +452,7 @@ PerformServiceDiscoveryNetworkTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A candidate whose announcements stop is lost when its TTL runs out" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A candidate whose announcements stop is lost when its TTL runs out" )
         try
         {
             UInt16 finderPort = TESTFW::FindFreeUdpPort( 47845 );

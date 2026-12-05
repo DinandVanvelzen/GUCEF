@@ -514,7 +514,8 @@ void
 PerformRealBrowserTests( void )
 {
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING real browser TESTS" );
-    GUCEF_TESTFW_SUITE_SCOPE( "RealBrowser" );
+    // one browser serves all cases: the first starts it, so they are selected together
+    GUCEF_TESTFW_CLASSIFIED_SUITE_SCOPE( "RealBrowser", GUCEF_TESTFW_LONG_RUNNING );
 
     WEB::CDevToolsBrowser browser;
     const CORE::CString browserOverride = CORE::GetEnv( "GUCEF_TEST_BROWSER" );
@@ -539,7 +540,7 @@ PerformRealBrowserTests( void )
     const CORE::CString profile = CORE::CombinePath( dir.GetPath(), "profile" );
     const CORE::CString run = CORE::CombinePath( dir.GetPath(), "run" );
 
-    GUCEF_TESTFW_TESTCASE( "Test: A real browser reports labels, refuses navigations, gives downloads and hands over response bodies" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A real browser reports labels, refuses navigations, gives downloads and hands over response bodies" )
         try
         {
             ASSERT_TRUE( listening );

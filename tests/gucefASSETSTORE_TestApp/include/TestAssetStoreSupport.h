@@ -170,6 +170,15 @@ GetFutureResult( const GUCEF::CORE::CFutureResult& future, T& result, GUCEF::UIn
     return true;
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** Traits of a case that runs once per backend of a suite and takes long on the vfstables backend only */
+inline GUCEF::UInt32
+VfsTablesTraits( const GUCEF::CORE::CString& label )
+{
+    return label.HasSubstr( "vfstables" ) >= 0 ? GUCEF_TESTFW_LONG_RUNNING : GUCEF_TESTFW_FUNCTIONAL;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

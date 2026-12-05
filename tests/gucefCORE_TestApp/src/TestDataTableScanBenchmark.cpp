@@ -228,9 +228,7 @@ PerformDataTableScanBenchmarkTests( void )
 {
     GUCEF_TESTFW_SUITE_SCOPE( "DataTableScanBenchmark" );
 
-    GUCEF_TESTFW_TESTCASE( "Test: benchmark: Int64, Float64 and dictionary text scanned through spans, CVariant cells and async" )
-        const char* enabled = getenv( "GUCEF_TEST_BENCHMARK" );
-        GUCEF_TESTFW_SKIP_IF( GUCEF_NULL == enabled || '\0' == *enabled || '0' == *enabled, "GUCEF_TEST_BENCHMARK is not set" );
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Test: benchmark: Int64, Float64 and dictionary text scanned through spans, CVariant cells and async" )
         try
         {
             #ifdef GUCEF_DEBUG_MODE

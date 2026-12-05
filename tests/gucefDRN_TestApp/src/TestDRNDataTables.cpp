@@ -552,7 +552,7 @@ PerformDRNDataTableTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Tables: A scan of a replica shows the state of one update tick while deltas arrive" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Tables: A scan of a replica shows the state of one update tick while deltas arrive" )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "dt-tick", "mem" );
@@ -1032,7 +1032,7 @@ PerformDRNDataTableTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Items: a host that publishes and destroys grids for as long as it runs keeps publishing them, past a million items made" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Items: a host that publishes and destroys grids for as long as it runs keeps publishing them, past a million items made" )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "dt-many", "mem" );

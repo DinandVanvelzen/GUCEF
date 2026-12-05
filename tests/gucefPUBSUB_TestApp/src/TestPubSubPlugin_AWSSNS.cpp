@@ -108,7 +108,7 @@ PerformPubSubPlugin_AWSSNSTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     // Test 2: A client can be created and tells what SNS can do: publish to topics but not pull messages from them
-    GUCEF_TESTFW_TESTCASE( "Test 2: Client supports publishing but not subscribing" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test 2: Client supports publishing but not subscribing" )
         try
         {
             PUBSUB::CPubSubClientFactory& factory = PUBSUB::CPubSubGlobal::Instance()->GetPubSubClientFactory();

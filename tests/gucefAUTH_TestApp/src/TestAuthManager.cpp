@@ -489,7 +489,7 @@ PerformAuthManagerTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A login that says the default time gets the time of the settings, a device code gets what the provider says up to half an hour, an explicit time stays" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A login that says the default time gets the time of the settings, a device code gets what the provider says up to half an hour, an explicit time stays" )
         GUCEF_TESTFW_SKIP_IF( !Prerequisites(), "The json or ed25519 codec is not available" );
         try
         {
@@ -770,7 +770,7 @@ PerformAuthManagerTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A login can be cancelled, runs out of time, or is ended by the manager when the provider does not react" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A login can be cancelled, runs out of time, or is ended by the manager when the provider does not react" )
         GUCEF_TESTFW_SKIP_IF( !Prerequisites(), "The json or ed25519 codec is not available" );
         try
         {

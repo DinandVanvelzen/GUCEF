@@ -695,7 +695,7 @@ PerformPolygonBooleansTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "PolygonBooleans: seeded star polygons with holes: planar results, exact identities among the results, scanline reference within 1e-3" )
+    GUCEF_TESTFW_LONG_TESTCASE( "PolygonBooleans: seeded star polygons with holes: planar results, exact identities among the results, scanline reference within 1e-3" )
     try
     {
         ASSERT_TRUE( ( RandomCases< Int32 >( "Int32", 8501, ScaledCount( 150 ), MakeInt32, 100000.0, 40, 600, 1.0 ) ) );
@@ -733,7 +733,7 @@ PerformPolygonBooleansTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "PolygonBooleans: many separate pieces with holes scale about as n log n (4096 against 16384, time ratio below 8)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "PolygonBooleans: many separate pieces with holes scale about as n log n (4096 against 16384, time ratio below 8)" )
     try
     {
         ASSERT_TRUE( ScalingWithPieces() );
@@ -744,9 +744,7 @@ PerformPolygonBooleansTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "PolygonBooleans: 65536 and 262144 separate pieces with holes (timing reported; opt-in: GUCEF_TEST_MATH_BENCH=1)" )
-    GUCEF_TESTFW_REQUIRE_ENV( bench, "GUCEF_TEST_MATH_BENCH" );
-    GUCEF_TESTFW_SKIP_IF( bench != "1", "GUCEF_TEST_MATH_BENCH is not 1" );
+    GUCEF_TESTFW_PERF_TESTCASE( "PolygonBooleans: 65536 and 262144 separate pieces with holes (timing reported)" )
     try
     {
         Float64 medium = 0.0, large = 0.0;

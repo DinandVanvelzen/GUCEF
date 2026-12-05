@@ -449,7 +449,7 @@ PerformUdpDiscoveryTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: An advertiser announces again before the TTL runs out" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: An advertiser announces again before the TTL runs out" )
         try
         {
             COM::CUdpBroadcastDiscoveryClient advertiser;
@@ -799,7 +799,7 @@ PerformMdnsDiscoveryTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: The mDNS client shares port 5353 with the responder of the system and finds printers it announces" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The mDNS client shares port 5353 with the responder of the system and finds printers it announces" )
         bool opened = false;
         COM::CMdnsDiscoveryClient client;
         CDiscoveryEventRecorder recorder;

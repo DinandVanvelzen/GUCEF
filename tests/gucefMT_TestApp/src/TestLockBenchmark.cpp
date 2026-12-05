@@ -67,9 +67,6 @@
 
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
 
-#define SKIP_UNLESS_BENCH() \
-    GUCEF_TESTFW_SKIP_IF( GUCEF_TESTFW_GETENV( "GUCEF_TEST_MT_LOCK_BENCH" ) != "1", "GUCEF_TEST_MT_LOCK_BENCH is not 1" )
-
 using namespace GUCEF;
 
 /*-------------------------------------------------------------------------//
@@ -345,12 +342,11 @@ void
 PerformLockBenchmarks( void )
 {GUCEF_TRACE;
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING lock BENCHMARKS (report only, GUCEF_TEST_MT_LOCK_BENCH=1)" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING lock BENCHMARKS (report only)" );
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefMT.LockBenchmark" );
 
-    GUCEF_TESTFW_TESTCASE( "LockBenchmark: Uncontended lock and unlock on one thread (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "LockBenchmark: Uncontended lock and unlock on one thread (report only, opt in)" )
     try
     {
         MeasureUncontended( "CMutex, uncontended", LOCKKIND_CMUTEX );
@@ -365,8 +361,7 @@ PerformLockBenchmarks( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "LockBenchmark: Lock and unlock contended by 4 threads (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "LockBenchmark: Lock and unlock contended by 4 threads (report only, opt in)" )
     try
     {
         MeasureContended( "CMutex, 4 threads", LOCKKIND_CMUTEX );

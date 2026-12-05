@@ -1025,7 +1025,7 @@ PerformAssetStoreRemoteFaultTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Remote faults: the service drains: the client is told, mutations are refused, reads still answer; after the restart it connects again" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Remote faults: the service drains: the client is told, mutations are refused, reads still answer; after the restart it connects again" )
         try
         {
             world.host->BeginDrain( "test drain", 1 );
@@ -1090,7 +1090,7 @@ PerformAssetStoreRemoteSignInRoleTests( void )
     }
     CIAssetStoreService& client = *clientPtr;
 
-    GUCEF_TESTFW_TESTCASE( "Remote sign in roles: only the owner devices drive a sign in and the keyring: a device with the role mcp is refused every operation of them, gets no prompt, and cannot answer one" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Remote sign in roles: only the owner devices drive a sign in and the keyring: a device with the role mcp is refused every operation of them, gets no prompt, and cannot answer one" )
         try
         {
             CFakeSignInStoreProviderFactory signInFactory( "faultsign", false );

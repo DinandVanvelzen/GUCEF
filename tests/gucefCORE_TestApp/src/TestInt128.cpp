@@ -361,7 +361,7 @@ PerformInt128Tests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: CUInt128 MultiplyChecked 128 by 128, Multiply128Low, bitwise helpers and comparison" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: CUInt128 MultiplyChecked 128 by 128, Multiply128Low, bitwise helpers and comparison" )
         try
         {
             CUInt128 out;
@@ -495,7 +495,7 @@ PerformInt128Tests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: CInt128 add, subtract, negate, checked variants" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: CInt128 add, subtract, negate, checked variants" )
         try
         {
             CInt128 out;
@@ -543,7 +543,7 @@ PerformInt128Tests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: CInt128 multiply" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: CInt128 multiply" )
         try
         {
             // INT64_MIN * INT64_MIN == 2^126
@@ -592,7 +592,7 @@ PerformInt128Tests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: CInt128 division semantics table truncating and floor" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: CInt128 division semantics table truncating and floor" )
         try
         {
             // n, d, truncating q, r, floor q, r

@@ -493,6 +493,20 @@ ServiceSuiteFindPrompt( GUCEF::ASSETSTORE::CIAssetStoreService& service, const G
 
 /*-------------------------------------------------------------------------*/
 
+/** Takes the stores of the service suite and their factories away: the factories are objects of the suite */
+inline void
+RemoveServiceSuiteStores( void )
+{
+    const char* const storeIds[] = { "svcstore", "signstore", "signstore2", "webstorefake" };
+    for ( int i=0; i<4; ++i )
+    {
+        GUCEF::ASSETSTORE::CAssetStoreGlobal::Instance()->GetRegistry().RemoveProvider( storeIds[ i ] );
+        GUCEF::ASSETSTORE::CAssetStoreGlobal::Instance()->GetProviderFactory().UnregisterConcreteFactory( storeIds[ i ] );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  The equivalence suite: the same bodies for every implementation of CIAssetStoreService, every method group exercised
  *  in its synchronous and its asynchronous form where both matter. Results of operations that an implementation does
@@ -652,8 +666,11 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
 
     if ( servicePtr.IsNULL() || !servicePtr->IsCatalogueAvailable() )
     {
+        RemoveServiceSuiteStores();
         CFakeStoreProvider::SetServer( GUCEF_NULL );
         server.Stop();
+        if ( ownAnalyzer )
+            analyzers.Unregister( analyzer->GetName() );
         return;
     }
     CIAssetStoreService& service = *servicePtr;
@@ -1268,7 +1285,7 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( label + " service: the sign in of an online store through prompts: an address and a code, a text that is no code, a code the store refuses, the right code, the end of the session, a new sign in, cancel and sign out" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( label + " service: the sign in of an online store through prompts: an address and a code, a text that is no code, a code the store refuses, the right code, the end of the session, a new sign in, cancel and sign out" ).C_String(), ASSETSTORETEST::VfsTablesTraits( label ) )
         try
         {
             TESTFW::CLogTextCapture* capture = GUCEF_NEW TESTFW::CLogTextCapture();
@@ -1564,14 +1581,7 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
 
     // the end of the run
     servicePtr->Close();
-    CAssetStoreGlobal::Instance()->GetRegistry().RemoveProvider( "svcstore" );
-    CAssetStoreGlobal::Instance()->GetProviderFactory().UnregisterConcreteFactory( "svcstore" );
-    CAssetStoreGlobal::Instance()->GetRegistry().RemoveProvider( "signstore" );
-    CAssetStoreGlobal::Instance()->GetProviderFactory().UnregisterConcreteFactory( "signstore" );
-    CAssetStoreGlobal::Instance()->GetRegistry().RemoveProvider( "signstore2" );
-    CAssetStoreGlobal::Instance()->GetProviderFactory().UnregisterConcreteFactory( "signstore2" );
-    CAssetStoreGlobal::Instance()->GetRegistry().RemoveProvider( "webstorefake" );
-    CAssetStoreGlobal::Instance()->GetProviderFactory().UnregisterConcreteFactory( "webstorefake" );
+    RemoveServiceSuiteStores();
     CFakeStoreProvider::SetServer( GUCEF_NULL );
     server.Stop();
     if ( ownAnalyzer )

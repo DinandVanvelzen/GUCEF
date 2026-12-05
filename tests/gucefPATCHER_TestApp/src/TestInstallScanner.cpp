@@ -399,7 +399,7 @@ PerformInstallScannerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "a scan on a pool of one thread gives what a scan on a pool of eight gives" )
+    GUCEF_TESTFW_LONG_TESTCASE( "a scan on a pool of one thread gives what a scan on a pool of eight gives" )
     try
     {
         CScratchInstall install( "ScanParallel" );

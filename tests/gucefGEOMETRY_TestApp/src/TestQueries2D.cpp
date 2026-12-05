@@ -559,7 +559,7 @@ PerformQueries2DTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Queries2D: shapes against a concave polygon: overlap by grid witnesses, apart by margins" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Queries2D: shapes against a concave polygon: overlap by grid witnesses, apart by margins" )
     try
     {
         ASSERT_TRUE( ConcaveSweep< Segment >( "segment", 1041, 600 ) );

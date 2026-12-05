@@ -1225,7 +1225,7 @@ PerformProductUpdaterTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "an update of 5,000 files runs end to end within a generous time" )
+    GUCEF_TESTFW_LONG_TESTCASE( "an update of 5,000 files runs end to end within a generous time" )
     try
     {
         CUpdaterRig rig( "UpdScale" );

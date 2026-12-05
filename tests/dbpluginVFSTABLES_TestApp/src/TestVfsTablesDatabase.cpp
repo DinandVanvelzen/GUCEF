@@ -1530,7 +1530,7 @@ PerformVfsTablesDatabaseTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Database: a level of more than 65535 partitions is listed whole and in numeric order, a fixed key is found without listing it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Database: a level of more than 65535 partitions is listed whole and in numeric order, a fixed key is found without listing it" )
         try
         {
             const CString dir = MountFreshDirectory( "wide", "vfstests/wide", true );
@@ -1580,7 +1580,7 @@ PerformVfsTablesDatabaseTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Database: one write of 2000 partitions, read whole, by key and through async scans" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Database: one write of 2000 partitions, read whole, by key and through async scans" )
         try
         {
             MountFreshDirectory( "many", "vfstests/many", true );

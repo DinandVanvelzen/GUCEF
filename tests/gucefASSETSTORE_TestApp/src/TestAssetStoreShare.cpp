@@ -596,7 +596,7 @@ PerformAssetStoreShareTests( void )
 
     VFSPLUGIN::DRNBRIDGE::CDrnBridgeGlobal::Instance();
 
-    GUCEF_TESTFW_TESTCASE( "Share: the root of the primary store is shared under the name of the settings by the host; no name, no share; locations below one folder share that folder, locations with nothing in common one share each under the id" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Share: the root of the primary store is shared under the name of the settings by the host; no name, no share; locations below one folder share that folder, locations with nothing in common one share each under the id" )
         try
         {
             {
@@ -1006,7 +1006,7 @@ PerformAssetStoreShareTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Share, registry: the role taken away in the registry takes effect at the next call and the role given back works again; a revoked device cannot continue" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Share, registry: the role taken away in the registry takes effect at the next call and the role given back works again; a revoked device cannot continue" )
         try
         {
             ASSERT_TRUE( ready );
@@ -1185,7 +1185,7 @@ PerformAssetStoreShareTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Share, the node's thread: the first read of a pack whose restrictions are not kept yet is not refused: the node answers busy at once (no query of the catalogue on its thread, however slow it is), the pool makes the answer, the client asks again by itself and the read succeeds; the owner and the machine role are not looked up and not delayed, and the next read is decided at once" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Share, the node's thread: the first read of a pack whose restrictions are not kept yet is not refused: the node answers busy at once (no query of the catalogue on its thread, however slow it is), the pool makes the answer, the client asks again by itself and the read succeeds; the owner and the machine role are not looked up and not delayed, and the next read is decided at once" )
         try
         {
             ASSERT_TRUE( ready );
@@ -1286,7 +1286,7 @@ PerformAssetStoreShareTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Share, retries that run out: when the lookup takes longer than the retries of the client wait, the read ends with the retry-later result and the words of the lookup, nothing is left stuck, and the next call succeeds without anyone doing anything" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Share, retries that run out: when the lookup takes longer than the retries of the client wait, the read ends with the retry-later result and the words of the lookup, nothing is left stuck, and the next call succeeds without anyone doing anything" )
         try
         {
             ASSERT_TRUE( ready );

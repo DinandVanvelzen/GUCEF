@@ -875,7 +875,7 @@ PerformListingTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A browser with the lan provider holds sockets and timers only while it is started, and nothing is listed or reported after it stopped" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A browser with the lan provider holds sockets and timers only while it is started, and nothing is listed or reported after it stopped" )
         GUCEF_TESTFW_SKIP_IF( GUCEF::TESTFW::CountOpenSockets() < 0, "The open sockets of this process cannot be counted on this platform" );
         const SLoopbackPorts ports;
         try
@@ -945,7 +945,7 @@ PerformListingTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: The ping service gives back its probes, sockets and timer when its targets are removed" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The ping service gives back its probes, sockets and timer when its targets are removed" )
         GUCEF_TESTFW_SKIP_IF( GUCEF::TESTFW::CountOpenSockets() < 0, "The open sockets of this process cannot be counted on this platform" );
         const SLoopbackPorts ports;
         try

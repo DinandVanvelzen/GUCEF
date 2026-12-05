@@ -1008,7 +1008,7 @@ PerformMeshBvhTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MeshBvh: 10^5 seeded rays on a 20k triangle sphere, a soup and a closed box equal the scan (hit, distance, triangle except ties, RayCastAll sets)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MeshBvh: 10^5 seeded rays on a 20k triangle sphere, a soup and a closed box equal the scan (hit, distance, triangle except ties, RayCastAll sets)" )
     try
     {
         ASSERT_TRUE( RaySweep( "rays sphere Float64", sphere, 20711, ScaledCount( 100000 ), 4.0 ) );
@@ -1024,7 +1024,7 @@ PerformMeshBvhTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MeshBvh: 10^4 seeded closest points equal the scan (relative 1e-12 Float64, 1e-6 Float32); limits honoured" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MeshBvh: 10^4 seeded closest points equal the scan (relative 1e-12 Float64, 1e-6 Float32); limits honoured" )
     try
     {
         ASSERT_TRUE( ClosestPointSweep( "closest sphere Float64", sphere, 20721, ScaledCount( 10000 ), 4.0, 1e-12 ) );
@@ -1050,7 +1050,7 @@ PerformMeshBvhTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MeshBvh: Overlap / Overlaps of spheres, boxes, oriented boxes, capsules and QueryBox equal the scan" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MeshBvh: Overlap / Overlaps of spheres, boxes, oriented boxes, capsules and QueryBox equal the scan" )
     try
     {
         ASSERT_TRUE( OverlapSweep( "overlap sphere Float64", sphere, 20741, ScaledCount( 2000 ), 3.0 ) );
@@ -1063,7 +1063,7 @@ PerformMeshBvhTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MeshBvh: mesh queries (closest points, deepest contact, sphere and capsule casts) equal the scans over the triangles" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MeshBvh: mesh queries (closest points, deepest contact, sphere and capsule casts) equal the scans over the triangles" )
     try
     {
         ASSERT_TRUE( MeshQuerySweep( "mesh queries box Float64", box, 20751, ScaledCount( 300 ), 3.0, 1e-9 ) );

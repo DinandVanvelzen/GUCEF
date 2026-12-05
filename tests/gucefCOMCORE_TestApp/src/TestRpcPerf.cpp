@@ -173,7 +173,7 @@ PerformRpcPerfTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "rpc_perf" );
 
-    GUCEF_TESTFW_TESTCASE( "rpc_perf: unary latency and throughput over loopback on the test thread" )
+    GUCEF_TESTFW_LONG_TESTCASE( "rpc_perf: unary latency and throughput over loopback on the test thread" )
     try
     {
         CPerfLoopbackTransports transports( false );

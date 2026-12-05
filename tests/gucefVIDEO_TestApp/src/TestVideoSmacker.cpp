@@ -1120,7 +1120,7 @@ PerformVideoSmackerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Smacker: Damaged files are refused or end as failed, they never crash" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Smacker: Damaged files are refused or end as failed, they never crash" )
     try
     {
         // not a Smacker file, a header that is too short, a size that is not plausible

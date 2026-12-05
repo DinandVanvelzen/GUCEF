@@ -2304,7 +2304,7 @@ static void
 TestPhotoTiledEqualsSingle( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Photobooth: a 320x200 photo in render tiles of 64 and 100 equals the single tile photo, at supersample 1 and 2, perspective and orthographic: mean difference below 0.05 LSB, no channel value off by more than 2 from what the single tile photo has with the content within 1/128 render pixel of its place" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Photobooth: a 320x200 photo in render tiles of 64 and 100 equals the single tile photo, at supersample 1 and 2, perspective and orthographic: mean difference below 0.05 LSB, no channel value off by more than 2 from what the single tile photo has with the content within 1/128 render pixel of its place" )
     try
     {
         if ( !HaveWindow() )
@@ -3586,7 +3586,7 @@ static void
 TestShadowTechniques( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Photobooth: texture shadows of the shader generator per shadow texture format: a lit floor and spheres with shadows equal the picture without shadows where the geometry says lit (no acne) and are darkened where it says shadow (no missing or detached shadow); with shadows off again the picture is byte identical" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Photobooth: texture shadows of the shader generator per shadow texture format: a lit floor and spheres with shadows equal the picture without shadows where the geometry says lit (no acne) and are darkened where it says shadow (no missing or detached shadow); with shadows off again the picture is byte identical" )
     try
     {
         if ( !HaveWindow() )
@@ -3752,7 +3752,7 @@ static void
 TestPhotoTiledEqualsSingleWithShadows( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Photobooth: with shadows on, a tiled photo differs from the single tile photo only where it does without shadows (triangle edges): the shadows have no seams, and where the tiled photo is within the tolerance without shadows it is with them" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Photobooth: with shadows on, a tiled photo differs from the single tile photo only where it does without shadows (triangle edges): the shadows have no seams, and where the tiled photo is within the tolerance without shadows it is with them" )
     try
     {
         if ( !HaveWindow() )

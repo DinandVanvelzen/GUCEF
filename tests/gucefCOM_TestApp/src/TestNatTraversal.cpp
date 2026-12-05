@@ -881,7 +881,7 @@ PerformUpnpPluginTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "UpnpPlugin" );
 
-    GUCEF_TESTFW_TESTCASE( "Test: The UPnP plugin registers its port mapper, which answers asking for the external address" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The UPnP plugin registers its port mapper, which answers asking for the external address" )
         COMCORE::CPortMapperFactory& factory = COMCORE::CComCoreGlobal::Instance()->GetPortMapperFactory();
         if ( !factory.IsConstructible( "upnp" ) )
             LoadPlugin( "comcorepluginUPNP" );

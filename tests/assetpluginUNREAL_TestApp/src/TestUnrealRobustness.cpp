@@ -196,7 +196,7 @@ PerformUnrealRobustnessTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Corruption: every byte of the header replaced, every 32 bit value set to an extreme, random bytes anywhere" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Corruption: every byte of the header replaced, every 32 bit value set to an extreme, random bytes anywhere" )
     try
     {
         const UInt8 replacements[] = { 0x00, 0xFF, 0x7F, 0x80 };

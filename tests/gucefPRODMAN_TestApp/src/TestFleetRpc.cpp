@@ -1784,7 +1784,7 @@ static void
 PerformScaleAndThreadingTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "FleetRpc: 200 nodes in one process run an order in canary and percentage waves to completion" )
+    GUCEF_TESTFW_LONG_TESTCASE( "FleetRpc: 200 nodes in one process run an order in canary and percentage waves to completion" )
     try
     {
         CFleetRpcFixture f;
@@ -1865,7 +1865,7 @@ PerformScaleAndThreadingTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "FleetRpc: Every call is answered within a bound while the coordinator is busy, and the nodes heal after" )
+    GUCEF_TESTFW_LONG_TESTCASE( "FleetRpc: Every call is answered within a bound while the coordinator is busy, and the nodes heal after" )
     try
     {
         CFleetRpcFixture f;

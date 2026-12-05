@@ -336,7 +336,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A paired client without an endpoint finds its service on the LAN and connects; another key is not taken; with discovery off it does not connect" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A paired client without an endpoint finds its service on the LAN and connects; another key is not taken; with discovery off it does not connect" )
         try
         {
             UInt16 hostDiscoveryPort = TESTFW::FindFreeUdpPort( 47863 );
@@ -408,7 +408,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
-    GUCEF_TESTFW_TESTCASE( "Test: A pairing client without a pairing endpoint finds the pairing listener on the LAN; a spoofer is no more trusted than any address, a given endpoint wins" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A pairing client without a pairing endpoint finds the pairing listener on the LAN; a spoofer is no more trusted than any address, a given endpoint wins" )
         try
         {
             UInt16 hostDiscoveryPort = TESTFW::FindFreeUdpPort( 47866 );

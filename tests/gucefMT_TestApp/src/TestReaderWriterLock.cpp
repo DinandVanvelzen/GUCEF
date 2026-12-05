@@ -3224,11 +3224,11 @@ PerformReaderWriterLockTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     // spin up worker threads and run test workloads from that context
-    GUCEF_TESTFW_TESTCASE( "MultiThread: WritersPriority=true, ScopeObjects=false" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MultiThread: WritersPriority=true, ScopeObjects=false" )
         try { PerformReaderWriterLockTests( true, false ); } catch(...) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MultiThread: WritersPriority=true, ScopeObjects=true" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MultiThread: WritersPriority=true, ScopeObjects=true" )
         try { PerformReaderWriterLockTests( true, true ); } catch(...) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 

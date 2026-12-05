@@ -632,7 +632,7 @@ PerformSmoothingTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioEqualizer: Random changes of every band at every block for 60 s leave the output finite and bounded" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioEqualizer: Random changes of every band at every block for 60 s leave the output finite and bounded" )
     try
     {
         AUDIO::CEqualizerEffect equalizer;

@@ -786,7 +786,7 @@ PerformIrcClientTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: PING is answered, a silent server is pinged and given up on" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: PING is answered, a silent server is pinged and given up on" )
         try
         {
             CFakeIrcServer server;

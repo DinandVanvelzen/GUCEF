@@ -310,7 +310,7 @@ PerformClosestPointsTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "ClosestPoints" );
 
-    GUCEF_TESTFW_TESTCASE( "ClosestPoints: segment cells against dense sampling and alternating projection, Float32 and Float64" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ClosestPoints: segment cells against dense sampling and alternating projection, Float32 and Float64" )
     try
     {
         ASSERT_TRUE( ( RunClosestCase< Float32, CTSegment3D< Float32 >, CTSegment3D< Float32 > >( "segment-segment32", 301, false ) ) );
@@ -328,7 +328,7 @@ PerformClosestPointsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ClosestPoints: triangle and sphere cells against dense sampling and alternating projection, Float32 and Float64" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ClosestPoints: triangle and sphere cells against dense sampling and alternating projection, Float32 and Float64" )
     try
     {
         ASSERT_TRUE( ( RunClosestCase< Float32, CTTriangle3D< Float32 >, CTTriangle3D< Float32 > >( "triangle-triangle32", 311, true ) ) );
@@ -348,7 +348,7 @@ PerformClosestPointsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ClosestPoints: sphere-box, capsule-capsule and box-box cells against dense sampling and alternating projection, Float32 and Float64" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ClosestPoints: sphere-box, capsule-capsule and box-box cells against dense sampling and alternating projection, Float32 and Float64" )
     try
     {
         ASSERT_TRUE( ( RunClosestCase< Float32, CTSphere< Float32 >, CTAxisAlignedBox3D< Float32 > >( "sphere-aabb32", 331, true ) ) );

@@ -1666,7 +1666,7 @@ PerformLoggingTests( void )
     // A thread which takes its front buffer while another thread swaps it got the lock of one buffer and released that of
     // the other: the buffer stayed locked for good and the next flush waited for it forever. Run in a child process so a
     // failure cannot leave the logging of this process stuck
-    GUCEF_TESTFW_TESTCASE( "Test 25: A thread which logs while another thread flushes its log buffers leaves no buffer locked" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test 25: A thread which logs while another thread flushes its log buffers leaves no buffer locked" )
         try
         {
             char exePath[ 4096 ];

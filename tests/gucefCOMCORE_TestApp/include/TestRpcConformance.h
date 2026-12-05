@@ -710,8 +710,8 @@ RpcConformanceTeardownWithCallsOutstanding( CIRpcConformanceTransports& transpor
 
 /*-------------------------------------------------------------------------*/
 
-#define GUCEF_RPC_CONFORMANCE_CASE( name, call )                                                \
-    GUCEF_TESTFW_TESTCASE( ( prefix + name ).C_String() )                                       \
+#define GUCEF_RPC_CONFORMANCE_CLASSIFIED_CASE( name, traits, call )                                                \
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( prefix + name ).C_String(), traits )                                       \
     try                                                                                         \
     {                                                                                           \
         call;                                                                                   \
@@ -721,6 +721,12 @@ RpcConformanceTeardownWithCallsOutstanding( CIRpcConformanceTransports& transpor
         GUCEF_TESTFW_ERRORHERE;                                                                 \
     }                                                                                           \
     GUCEF_TESTFW_TESTCASE_END;
+
+#define GUCEF_RPC_CONFORMANCE_CASE( name, call ) \
+    GUCEF_RPC_CONFORMANCE_CLASSIFIED_CASE( name, GUCEF_TESTFW_FUNCTIONAL, call )
+
+#define GUCEF_RPC_CONFORMANCE_LONG_CASE( name, call ) \
+    GUCEF_RPC_CONFORMANCE_CLASSIFIED_CASE( name, GUCEF_TESTFW_LONG_RUNNING, call )
 
 /**
  *  The conformance suite over the given transports: unary calls, all stream kinds with credits and cancellation,
@@ -739,7 +745,7 @@ PerformRpcConformanceTests( CIRpcConformanceTransports& transports )
     GUCEF_RPC_CONFORMANCE_CASE( GUCEF::CORE::CString( "ACCEPTED, STATUS_QUERY, RESULT" ), RpcConformanceAcceptedAndResult( transports ) );
     GUCEF_RPC_CONFORMANCE_CASE( GUCEF::CORE::CString( "handlers on the notification thread call into the endpoints" ), RpcConformanceNotificationThreadHandlers( transports ) );
     GUCEF_RPC_CONFORMANCE_CASE( GUCEF::CORE::CString( "graceful close with GOODBYE" ), RpcConformanceGracefulClose( transports ) );
-    GUCEF_RPC_CONFORMANCE_CASE( GUCEF::CORE::CString( "endpoints and transports torn down with thousands of calls outstanding" ), RpcConformanceTeardownWithCallsOutstanding( transports ) );
+    GUCEF_RPC_CONFORMANCE_LONG_CASE( GUCEF::CORE::CString( "endpoints and transports torn down with thousands of calls outstanding" ), RpcConformanceTeardownWithCallsOutstanding( transports ) );
 }
 
 #undef GUCEF_RPC_CONFORMANCE_CASE

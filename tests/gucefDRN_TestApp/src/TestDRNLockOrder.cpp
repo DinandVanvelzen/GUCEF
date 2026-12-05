@@ -527,7 +527,7 @@ PerformDRNLockOrderTests( void )
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING DRN node lock order TESTS" );
     GUCEF_TESTFW_SUITE_SCOPE( "DRNLockOrder" );
 
-    GUCEF_TESTFW_TESTCASE( "Nodes on the pulse generator of the application, which another thread pulses, are called from a third thread while their links carry traffic: no deadlock" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Nodes on the pulse generator of the application, which another thread pulses, are called from a third thread while their links carry traffic: no deadlock" )
         try
         {
             RunNodeLockOrderTest( false, false );
@@ -538,7 +538,7 @@ PerformDRNLockOrderTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Nodes on threads of their own whose session events the application answers from its pulse thread while a third thread calls into the nodes: no deadlock" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Nodes on threads of their own whose session events the application answers from its pulse thread while a third thread calls into the nodes: no deadlock" )
         try
         {
             RunNodeLockOrderTest( true, true );

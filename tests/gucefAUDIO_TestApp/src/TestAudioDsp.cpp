@@ -221,7 +221,7 @@ static void
 PerformBiquadDesignTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioDsp: The analytic magnitude of every biquad design equals the response of the filter run on an impulse" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioDsp: The analytic magnitude of every biquad design equals the response of the filter run on an impulse" )
     try
     {
         const Float64 frequencies[] = { 150.0, 1000.0, 7000.0 };
@@ -312,7 +312,7 @@ static void
 PerformSvfTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioDsp: The magnitude response of the state variable filter equals the analytic response of the Audio EQ Cookbook, per response type" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioDsp: The magnitude response of the state variable filter equals the analytic response of the Audio EQ Cookbook, per response type" )
     try
     {
         const Float64 frequencies[] = { 250.0, 1000.0, 5000.0, 12000.0 };

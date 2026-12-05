@@ -875,7 +875,7 @@ PerformMcpCiTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: ci_status follows a run from queued to running to failed; wait_seconds ends with the run and is bounded; a run is found without run info; unknown run ids" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: ci_status follows a run from queued to running to failed; wait_seconds ends with the run and is bounded; a run is found without run info; unknown run ids" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit, "needs tools/gucefMcpCi and git" );

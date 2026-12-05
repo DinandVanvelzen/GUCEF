@@ -621,7 +621,7 @@ PerformMcpCiGatewayTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Proxy to gateway to the fake Forgejo over loopback HTTP: unpushed, modified and untracked work as a full bundle, then incremental ones against have commits; status, report, job details with the log saved here, cancel, cleanup; the repository stays as it was" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Proxy to gateway to the fake Forgejo over loopback HTTP: unpushed, modified and untracked work as a full bundle, then incremental ones against have commits; status, report, job details with the log saved here, cancel, cleanup; the repository stays as it was" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit, "needs tools/gucefMcpCi and git" );
@@ -887,7 +887,7 @@ PerformMcpCiGatewayTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Uploads: too large, a bad SHA-256, truncated, chunks out of order or too large, a bundle against an unknown base, a damaged bundle, the most uploads at a time, abandoned uploads removed with their files" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Uploads: too large, a bad SHA-256, truncated, chunks out of order or too large, a bundle against an unknown base, a damaged bundle, the most uploads at a time, abandoned uploads removed with their files" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit, "needs tools/gucefMcpCi and git" );
@@ -1027,7 +1027,7 @@ PerformMcpCiGatewayTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A chunk that fails is resumed from where the gateway is: a lost answer and a lost chunk between proxy and gateway; a snapshot larger than the gateway takes is refused before it is sent" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A chunk that fails is resumed from where the gateway is: a lost answer and a lost chunk between proxy and gateway; a snapshot larger than the gateway takes is refused before it is sent" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit, "needs tools/gucefMcpCi and git" );
@@ -1133,7 +1133,7 @@ PerformMcpCiGatewayTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Waiting statuses are bounded and hold no thread: beyond the limit 503 at once, other requests are served meanwhile, the waits end with their bound" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Waiting statuses are bounded and hold no thread: beyond the limit 503 at once, other requests are served meanwhile, the waits end with their bound" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !hasServer || !hasGit, "needs tools/gucefMcpCi and git" );

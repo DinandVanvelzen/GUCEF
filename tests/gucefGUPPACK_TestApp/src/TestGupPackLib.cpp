@@ -2064,136 +2064,134 @@ PerformGupPackLibTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     // ------------------------------------------------------------------------------------------------
-    // as-built numbers: only when asked for with GUCEF_GUPPACK_BENCH=<megabytes>
+    // as-built numbers of 64 MiB packs, GUCEF_GUPPACK_BENCH=<megabytes> sets another size
     // ------------------------------------------------------------------------------------------------
 
-    GUCEF_TESTFW_TESTCASE( "Test: Throughput of packs of every profile (only measures when GUCEF_GUPPACK_BENCH is set)" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Test: Throughput of packs of every profile" )
         try
         {
             const char* const benchSize = getenv( "GUCEF_GUPPACK_BENCH" );
-            if ( GUCEF_NULL != benchSize )
+            const UInt32 requested = GUCEF_NULL != benchSize ? (UInt32) atoi( benchSize ) : 0;
+            const UInt32 megabytes = requested > 0 ? requested : 64;
+            const UInt32 total = megabytes * 1024 * 1024;
+            CORE::CDynamicBuffer random = MakeRandom( 4 * 1024 * 1024, 201 );          // a few MiB repeated: the speed of reading, not of making the data
+            CORE::CDynamicBuffer text = MakeText( 4 * 1024 * 1024, 202 );
+
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Benchmark workers: " << CORE::UInt32ToString( CGupPackWorkers::Instance().GetWorkerCount() ) );
+
+            // the parts that a protected read is made of, each on its own: 64 KiB blocks, as the reader fetches them
             {
-                const UInt32 megabytes = (UInt32) atoi( benchSize ) > 0 ? (UInt32) atoi( benchSize ) : 64;
-                const UInt32 total = megabytes * 1024 * 1024;
-                CORE::CDynamicBuffer random = MakeRandom( 4 * 1024 * 1024, 201 );          // a few MiB repeated: the speed of reading, not of making the data
-                CORE::CDynamicBuffer text = MakeText( 4 * 1024 * 1024, 202 );
+                const UInt32 blockSize = 65536;
+                const UInt32 blocks = total / blockSize;
+                const double perSecond = (double) MT::PrecisionTimerResolution();
+                UInt8 digest[ 32 ];
+                UInt64 start = MT::PrecisionTickCount();
+                for ( UInt32 b = 0; b < blocks; ++b )
+                    CORE::CSha256::Hash( static_cast< const UInt8* >( random.GetConstBufferPtr() ) + ( b % 60 ) * blockSize, blockSize, digest );
+                double seconds = (double) ( MT::PrecisionTickCount() - start ) / perSecond;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Benchmark part sha256: " << CORE::UInt32ToString( (UInt32) ( (double) megabytes / seconds ) ) << " MiB/s" );
 
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Benchmark workers: " + CORE::UInt32ToString( CGupPackWorkers::Instance().GetWorkerCount() ) );
-
-                // the parts that a protected read is made of, each on its own: 64 KiB blocks, as the reader fetches them
+                SGupPackKeySet keySet;
+                if ( CGupPackCrypto::DeriveKeys( keys.contentKey, keys.titleId, keys.keyId, keys.domainId, 1, CGupPackCrypto::CipherTypeName(), keySet ) )
                 {
-                    const UInt32 blockSize = 65536;
-                    const UInt32 blocks = total / blockSize;
-                    const double perSecond = (double) MT::PrecisionTimerResolution();
-                    UInt8 digest[ 32 ];
-                    UInt64 start = MT::PrecisionTickCount();
+                    CORE::CDynamicBuffer sealed( true ), opened( true );
+                    const UInt8 aad[ 4 ] = { 1, 2, 3, 4 };
+                    CGupPackCrypto::Seal( keySet.blockKey, keySet.blockSivKey, aad, 4, random.GetConstBufferPtr(), blockSize, sealed );
+                    start = MT::PrecisionTickCount();
                     for ( UInt32 b = 0; b < blocks; ++b )
-                        CORE::CSha256::Hash( static_cast< const UInt8* >( random.GetConstBufferPtr() ) + ( b % 60 ) * blockSize, blockSize, digest );
-                    double seconds = (double) ( MT::PrecisionTickCount() - start ) / perSecond;
-                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, CORE::CString( "Benchmark part sha256: " ) + CORE::UInt32ToString( (UInt32) ( (double) megabytes / seconds ) ) + " MiB/s" );
-
-                    SGupPackKeySet keySet;
-                    if ( CGupPackCrypto::DeriveKeys( keys.contentKey, keys.titleId, keys.keyId, keys.domainId, 1, CGupPackCrypto::CipherTypeName(), keySet ) )
                     {
-                        CORE::CDynamicBuffer sealed( true ), opened( true );
-                        const UInt8 aad[ 4 ] = { 1, 2, 3, 4 };
+                        opened.Clear( false );
+                        CGupPackCrypto::Open( keySet.blockKey, aad, 4, sealed.GetConstBufferPtr(), sealed.GetDataSize(), opened );
+                    }
+                    seconds = (double) ( MT::PrecisionTickCount() - start ) / perSecond;
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Benchmark part open: " << CORE::UInt32ToString( (UInt32) ( (double) megabytes / seconds ) ) << " MiB/s" );
+                    start = MT::PrecisionTickCount();
+                    for ( UInt32 b = 0; b < blocks; ++b )
+                    {
+                        sealed.Clear( false );
                         CGupPackCrypto::Seal( keySet.blockKey, keySet.blockSivKey, aad, 4, random.GetConstBufferPtr(), blockSize, sealed );
-                        start = MT::PrecisionTickCount();
-                        for ( UInt32 b = 0; b < blocks; ++b )
-                        {
-                            opened.Clear( false );
-                            CGupPackCrypto::Open( keySet.blockKey, aad, 4, sealed.GetConstBufferPtr(), sealed.GetDataSize(), opened );
-                        }
-                        seconds = (double) ( MT::PrecisionTickCount() - start ) / perSecond;
-                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, CORE::CString( "Benchmark part open: " ) + CORE::UInt32ToString( (UInt32) ( (double) megabytes / seconds ) ) + " MiB/s" );
-                        start = MT::PrecisionTickCount();
-                        for ( UInt32 b = 0; b < blocks; ++b )
-                        {
-                            sealed.Clear( false );
-                            CGupPackCrypto::Seal( keySet.blockKey, keySet.blockSivKey, aad, 4, random.GetConstBufferPtr(), blockSize, sealed );
-                        }
-                        seconds = (double) ( MT::PrecisionTickCount() - start ) / perSecond;
-                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, CORE::CString( "Benchmark part seal: " ) + CORE::UInt32ToString( (UInt32) ( (double) megabytes / seconds ) ) + " MiB/s" );
                     }
+                    seconds = (double) ( MT::PrecisionTickCount() - start ) / perSecond;
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Benchmark part seal: " << CORE::UInt32ToString( (UInt32) ( (double) megabytes / seconds ) ) << " MiB/s" );
                 }
-
-                struct SCase { const char* name; UInt32 profile; bool compressed; };
-                const SCase cases[] = { { "p0 raw", 0, false }, { "p0 deflate blocks", 0, true }, { "p1 raw", 1, false }, { "p2 raw", 2, false }, { "p2 deflate blocks", 2, true } };
-                for ( size_t c = 0; c < sizeof( cases ) / sizeof( cases[ 0 ] ); ++c )
-                {
-                    const CORE::CString file = CORE::CombinePath( dir, "bench.guppack" );
-                    CGupPackBuilderSettings settings = SecureSettings( keys, "bench", cases[ c ].profile );
-                    if ( cases[ c ].profile == 0 )
-                        settings.GetSecurity().SetSign( false );
-                    const CORE::CDynamicBuffer& source = cases[ c ].compressed ? text : random;
-
-                    // build
-                    const UInt64 buildStart = MT::PrecisionTickCount();
-                    {
-                        CORE::CFileAccess output( file, "wb" );
-                        CGupPackBuilder builder( output, settings );
-                        CGupPackEntrySettings entry = Scope( cases[ c ].compressed ? GUPPACK_SCOPE_BLOCK : GUPPACK_SCOPE_NONE );
-                        ASSERT_TRUE( builder.AddEntry( "bench/data.bin", source.GetConstBufferPtr(), source.GetDataSize(), entry ) );
-                        for ( UInt32 written = source.GetDataSize(); written < total; written += source.GetDataSize() )
-                            ASSERT_TRUE( builder.AddEntry( "bench/data" + CORE::UInt32ToString( written ) + ".bin", source.GetConstBufferPtr(), source.GetDataSize(), entry ) );
-                        ASSERT_TRUE( builder.Finish() );
-                    }
-                    const UInt64 buildEnd = MT::PrecisionTickCount();
-
-                    // mount and read every entry in whole, in 1 MiB steps
-                    if ( cases[ c ].profile > 0 )
-                        SetPolicy( keys, &provider, "/gpbench", cases[ c ].profile );
-                    else
-                    {
-                        CGupPackTrustPolicy open;
-                        CGupPackPolicyRegistry::Instance().SetPolicy( "/gpbench", open );
-                    }
-                    const UInt64 mountStart = MT::PrecisionTickCount();
-                    ASSERT_TRUE( vfs.MountArchive( "gpbench", "gptemp/bench.guppack", "guppack", "gpbench", false, false ) );
-                    const UInt64 mountEnd = MT::PrecisionTickCount();
-                    UInt64 bytesRead = 0;
-
-                    // when an allocation counter is preloaded (a measurement helper, not part of the plugin) the allocations of the read are reported
-                    typedef unsigned long long ( *TCounterFunction )( void );
-                    TCounterFunction allocCalls = (TCounterFunction) dlsym( RTLD_DEFAULT, "alloccount_calls" );
-                    TCounterFunction allocBytes = (TCounterFunction) dlsym( RTLD_DEFAULT, "alloccount_bytes" );
-                    const unsigned long long callsBefore = GUCEF_NULL != allocCalls ? allocCalls() : 0;
-                    const unsigned long long bytesBefore = GUCEF_NULL != allocBytes ? allocBytes() : 0;
-                    const UInt64 readStart = MT::PrecisionTickCount();
-                    CTestPackMounts::TStringVector entries;
-                    vfs.GetFileList( entries, "gpbench/bench", false, false, CORE::CString::EmptyStringSet );
-                    CORE::CDynamicBuffer chunk( 1024 * 1024, true );
-                    for ( size_t e = 0; e < entries.size(); ++e )
-                    {
-                        TTestPackResourcePtr resource = vfs.GetFile( "gpbench/bench/" + entries[ e ], "rb", false );
-                        if ( resource.IsNULL() )
-                            continue;
-                        CORE::IOAccessPtr access = resource->GetAccess();
-                        chunk.SetDataSize( 0 );
-                        UInt32 got = 0;
-                        while ( 0 != ( got = access->Read( chunk.GetBufferPtr(), 1, 1024 * 1024 ) ) )
-                            bytesRead += got;
-                    }
-                    const UInt64 readEnd = MT::PrecisionTickCount();
-                    if ( GUCEF_NULL != allocCalls && GUCEF_NULL != allocBytes )
-                    {
-                        const UInt32 blocksRead = (UInt32) ( bytesRead / 65536 );
-                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, CORE::CString( "Benchmark allocations " ) + cases[ c ].name + ": " + CORE::UInt32ToString( (UInt32) ( ( allocCalls() - callsBefore ) / ( blocksRead > 0 ? blocksRead : 1 ) ) ) +
-                            " per 64 KiB block, " + CORE::UInt32ToString( (UInt32) ( ( allocBytes() - bytesBefore ) / ( blocksRead > 0 ? blocksRead : 1 ) ) ) + " bytes per block" );
-                    }
-                    ASSERT_TRUE( vfs.UnmountArchiveByName( "gpbench" ) );
-
-                    const double perSecond = (double) MT::PrecisionTimerResolution();
-                    const double buildSeconds = (double) ( buildEnd - buildStart ) / perSecond;
-                    const double readSeconds = (double) ( readEnd - readStart ) / perSecond;
-                    const double mountMs = 1000.0 * (double) ( mountEnd - mountStart ) / perSecond;
-                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, CORE::CString( "Benchmark " ) + cases[ c ].name + ": " + CORE::UInt32ToString( megabytes ) + " MiB, build " +
-                        CORE::UInt32ToString( (UInt32) ( megabytes / ( buildSeconds > 0 ? buildSeconds : 1 ) ) ) + " MiB/s, mount " + CORE::UInt32ToString( (UInt32) mountMs ) +
-                        " ms, sequential read " + CORE::UInt32ToString( (UInt32) ( (double) ( bytesRead / ( 1024 * 1024 ) ) / ( readSeconds > 0 ? readSeconds : 1 ) ) ) + " MiB/s" );
-                    ASSERT_TRUE( bytesRead >= total );
-                }
-                CORE::DeleteFile( CORE::CombinePath( dir, "bench.guppack" ) );
             }
+
+            struct SCase { const char* name; UInt32 profile; bool compressed; };
+            const SCase cases[] = { { "p0 raw", 0, false }, { "p0 deflate blocks", 0, true }, { "p1 raw", 1, false }, { "p2 raw", 2, false }, { "p2 deflate blocks", 2, true } };
+            for ( size_t c = 0; c < sizeof( cases ) / sizeof( cases[ 0 ] ); ++c )
+            {
+                const CORE::CString file = CORE::CombinePath( dir, "bench.guppack" );
+                CGupPackBuilderSettings settings = SecureSettings( keys, "bench", cases[ c ].profile );
+                if ( cases[ c ].profile == 0 )
+                    settings.GetSecurity().SetSign( false );
+                const CORE::CDynamicBuffer& source = cases[ c ].compressed ? text : random;
+
+                // build
+                const UInt64 buildStart = MT::PrecisionTickCount();
+                {
+                    CORE::CFileAccess output( file, "wb" );
+                    CGupPackBuilder builder( output, settings );
+                    CGupPackEntrySettings entry = Scope( cases[ c ].compressed ? GUPPACK_SCOPE_BLOCK : GUPPACK_SCOPE_NONE );
+                    ASSERT_TRUE( builder.AddEntry( "bench/data.bin", source.GetConstBufferPtr(), source.GetDataSize(), entry ) );
+                    for ( UInt32 written = source.GetDataSize(); written < total; written += source.GetDataSize() )
+                        ASSERT_TRUE( builder.AddEntry( "bench/data" + CORE::UInt32ToString( written ) + ".bin", source.GetConstBufferPtr(), source.GetDataSize(), entry ) );
+                    ASSERT_TRUE( builder.Finish() );
+                }
+                const UInt64 buildEnd = MT::PrecisionTickCount();
+
+                // mount and read every entry in whole, in 1 MiB steps
+                if ( cases[ c ].profile > 0 )
+                    SetPolicy( keys, &provider, "/gpbench", cases[ c ].profile );
+                else
+                {
+                    CGupPackTrustPolicy open;
+                    CGupPackPolicyRegistry::Instance().SetPolicy( "/gpbench", open );
+                }
+                const UInt64 mountStart = MT::PrecisionTickCount();
+                ASSERT_TRUE( vfs.MountArchive( "gpbench", "gptemp/bench.guppack", "guppack", "gpbench", false, false ) );
+                const UInt64 mountEnd = MT::PrecisionTickCount();
+                UInt64 bytesRead = 0;
+
+                // when an allocation counter is preloaded (a measurement helper, not part of the plugin) the allocations of the read are reported
+                typedef unsigned long long ( *TCounterFunction )( void );
+                TCounterFunction allocCalls = (TCounterFunction) dlsym( RTLD_DEFAULT, "alloccount_calls" );
+                TCounterFunction allocBytes = (TCounterFunction) dlsym( RTLD_DEFAULT, "alloccount_bytes" );
+                const unsigned long long callsBefore = GUCEF_NULL != allocCalls ? allocCalls() : 0;
+                const unsigned long long bytesBefore = GUCEF_NULL != allocBytes ? allocBytes() : 0;
+                const UInt64 readStart = MT::PrecisionTickCount();
+                CTestPackMounts::TStringVector entries;
+                vfs.GetFileList( entries, "gpbench/bench", false, false, CORE::CString::EmptyStringSet );
+                CORE::CDynamicBuffer chunk( 1024 * 1024, true );
+                for ( size_t e = 0; e < entries.size(); ++e )
+                {
+                    TTestPackResourcePtr resource = vfs.GetFile( "gpbench/bench/" + entries[ e ], "rb", false );
+                    if ( resource.IsNULL() )
+                        continue;
+                    CORE::IOAccessPtr access = resource->GetAccess();
+                    chunk.SetDataSize( 0 );
+                    UInt32 got = 0;
+                    while ( 0 != ( got = access->Read( chunk.GetBufferPtr(), 1, 1024 * 1024 ) ) )
+                        bytesRead += got;
+                }
+                const UInt64 readEnd = MT::PrecisionTickCount();
+                if ( GUCEF_NULL != allocCalls && GUCEF_NULL != allocBytes )
+                {
+                    const UInt32 blocksRead = (UInt32) ( bytesRead / 65536 );
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Benchmark allocations " << cases[ c ].name << ": " << CORE::UInt32ToString( (UInt32) ( ( allocCalls() - callsBefore ) / ( blocksRead > 0 ? blocksRead : 1 ) ) ) <<
+                        " per 64 KiB block, " << CORE::UInt32ToString( (UInt32) ( ( allocBytes() - bytesBefore ) / ( blocksRead > 0 ? blocksRead : 1 ) ) ) << " bytes per block" );
+                }
+                ASSERT_TRUE( vfs.UnmountArchiveByName( "gpbench" ) );
+
+                const double perSecond = (double) MT::PrecisionTimerResolution();
+                const double buildSeconds = (double) ( buildEnd - buildStart ) / perSecond;
+                const double readSeconds = (double) ( readEnd - readStart ) / perSecond;
+                const double mountMs = 1000.0 * (double) ( mountEnd - mountStart ) / perSecond;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Benchmark " << cases[ c ].name << ": " << CORE::UInt32ToString( megabytes ) << " MiB, build " <<
+                    CORE::UInt32ToString( (UInt32) ( megabytes / ( buildSeconds > 0 ? buildSeconds : 1 ) ) ) << " MiB/s, mount " << CORE::UInt32ToString( (UInt32) mountMs ) <<
+                    " ms, sequential read " << CORE::UInt32ToString( (UInt32) ( (double) ( bytesRead / ( 1024 * 1024 ) ) / ( readSeconds > 0 ? readSeconds : 1 ) ) ) << " MiB/s" );
+                ASSERT_TRUE( bytesRead >= total );
+            }
+            CORE::DeleteFile( CORE::CombinePath( dir, "bench.guppack" ) );
         }
         catch ( ... )
         {

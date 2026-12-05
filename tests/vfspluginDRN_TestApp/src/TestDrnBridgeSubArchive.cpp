@@ -868,7 +868,7 @@ TestUnloadAndThreads( void )
         bed.Stop();
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SubArchive: the mount going away does not wait for a serving side that is linked and does not answer; its leases go when the answers come" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SubArchive: the mount going away does not wait for a serving side that is linked and does not answer; its leases go when the answers come" )
         CSubBed bed( "unloadstall" );
         try
         {

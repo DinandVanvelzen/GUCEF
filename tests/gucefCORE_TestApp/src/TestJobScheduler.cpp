@@ -1289,7 +1289,7 @@ PerformIdleTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-    GUCEF_TESTFW_TESTCASE( "the dispatcher thread makes no voluntary context switch in 5 s with nothing due" )
+    GUCEF_TESTFW_LONG_TESTCASE( "the dispatcher thread makes no voluntary context switch in 5 s with nothing due" )
     {
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t10-real" );
         settings.SetDispatcherPoolName( "test.js.dispatch.idle" );
@@ -1504,7 +1504,7 @@ PerformMainThreadTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "MAIN_THREAD runs are carried out by the main pulse generator's thread, the dispatcher never waits for them" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MAIN_THREAD runs are carried out by the main pulse generator's thread, the dispatcher never waits for them" )
     {
         CORE::PulseGeneratorPtr mainPulse = CORE::CPulseGenerator::CreateSharedObj();
         CORE::CJobSchedulerSettings settings = MakeJsSettings( "js-t15-main" );

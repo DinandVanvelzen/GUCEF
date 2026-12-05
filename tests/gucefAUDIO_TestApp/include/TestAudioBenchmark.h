@@ -28,7 +28,7 @@
 /**
  *  Report only measurements of the performance budget: decoding per block of 500 ms for each codec, mixing at
  *  48 kHz with 256 frames per block, each built-in effect and the master limiter per block, and ApplyBusLayout.
- *  Opt in with the environment variable GUCEF_TEST_AUDIO_BENCH=1, skipped otherwise. The numbers go to the log; the
+ *  Performance cases: they run when GUCEF_TEST_SELECT asks for them (performance or all). The numbers go to the log; the
  *  tests fail only when something could not be set up, never on a time.
  */
 void

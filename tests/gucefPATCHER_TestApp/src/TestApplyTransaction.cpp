@@ -569,7 +569,8 @@ static void
 TestCrashMatrix( const SScenario& scenario, TX::TApplyMode mode )
 {
     CORE::CString caseName = CORE::CString( "crash after every step, then recover: " ) + scenario.name + ", " + ModeName( mode );
-    GUCEF_TESTFW_TESTCASE( caseName.C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( caseName.C_String(),
+                                      caseName.HasSubstr( "every operation, inPlace" ) >= 0 ? GUCEF_TESTFW_LONG_RUNNING : GUCEF_TESTFW_FUNCTIONAL )
     try
     {
         // the reference: the whole apply without a crash, and how many changes on disk it makes
@@ -1493,7 +1494,7 @@ TestJournalDocument( void )
 static void
 TestLargePlan( void )
 {
-    GUCEF_TESTFW_TESTCASE( "a plan of 10000 files is applied and rolled back within a generous time" )
+    GUCEF_TESTFW_LONG_TESTCASE( "a plan of 10000 files is applied and rolled back within a generous time" )
     try
     {
         const UInt32 fileCount = 10000;

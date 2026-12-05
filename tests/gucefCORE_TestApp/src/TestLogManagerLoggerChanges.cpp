@@ -1122,7 +1122,8 @@ PerformLogManagerLoggerChangeTests( void )
     {
         const char* caseName = caseNames[ c ];
         const CORE::CString caseTitle = CORE::CString( "Loggers added and removed while the log is delivered, case " ) + caseName + ": every message once and in order, no logger called after its removal";
-        GUCEF_TESTFW_TESTCASE( caseTitle.C_String() )
+        GUCEF_TESTFW_CLASSIFIED_TESTCASE( caseTitle.C_String(),
+                                          caseTitle.HasSubstr( "case race:" ) >= 0 || caseTitle.HasSubstr( "case stop:" ) >= 0 ? GUCEF_TESTFW_LONG_RUNNING : GUCEF_TESTFW_FUNCTIONAL )
             try
             {
                 char exePath[ 4096 ];
@@ -1170,7 +1171,7 @@ PerformLogManagerLoggerChangeTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Cost per message of the logging thread (CLoggingTask): handing a message over, and its delivery on that thread" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Cost per message of the logging thread (CLoggingTask): handing a message over, and its delivery on that thread" )
         try
         {
             ASSERT_TRUE( MeasureLoggingTask() );

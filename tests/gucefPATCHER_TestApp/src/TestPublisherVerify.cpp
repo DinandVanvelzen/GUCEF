@@ -533,7 +533,7 @@ PerformPublisherVerifyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "the PatchSetGenerator tool: promote, rotate-key, revoke-key and the policy of symbolic links end to end" )
+    GUCEF_TESTFW_LONG_TESTCASE( "the PatchSetGenerator tool: promote, rotate-key, revoke-key and the policy of symbolic links end to end" )
     try
     {
         const CORE::CString tool = FindTool();

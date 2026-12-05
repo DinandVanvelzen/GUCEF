@@ -265,7 +265,7 @@ RunPoolTaskEndsAtExitChild( void )
 static void
 PerformCounterTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "the counters equal the queued, started, finished, failed and cancelled tasks after 10 000 tasks over 4 pools" )
+    GUCEF_TESTFW_LONG_TESTCASE( "the counters equal the queued, started, finished, failed and cancelled tasks after 10 000 tasks over 4 pools" )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         ClearJsRunLog();
@@ -638,7 +638,7 @@ PerformRegistryTests( void )
     GUCEF_TESTFW_TESTCASE_END;
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-    GUCEF_TESTFW_TESTCASE( "a pool task that ends while the process exits (exit handlers and static destructors) ends the process cleanly" )
+    GUCEF_TESTFW_LONG_TESTCASE( "a pool task that ends while the process exits (exit handlers and static destructors) ends the process cleanly" )
     {
         char exePath[ 4096 ];
         ssize_t exePathLength = readlink( "/proc/self/exe", exePath, sizeof( exePath ) - 1 );

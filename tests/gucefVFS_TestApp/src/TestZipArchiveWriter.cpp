@@ -454,7 +454,7 @@ PerformZipArchiveWriterTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: An archive with more than 65535 entries uses ZIP64" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: An archive with more than 65535 entries uses ZIP64" )
         try
         {
             const UInt32 entryCount = 70000;

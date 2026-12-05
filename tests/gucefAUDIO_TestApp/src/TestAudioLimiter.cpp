@@ -322,7 +322,7 @@ static void
 PerformLookaheadTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioLimiter: Lookahead mode never lets a sample through above the ceiling: impulses, square waves, +20 dB noise, edges of blocks" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioLimiter: Lookahead mode never lets a sample through above the ceiling: impulses, square waves, +20 dB noise, edges of blocks" )
     try
     {
         const UInt32 frames = 24000;

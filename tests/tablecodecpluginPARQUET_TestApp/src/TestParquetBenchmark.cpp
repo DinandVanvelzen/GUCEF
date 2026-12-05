@@ -322,8 +322,7 @@ PerformParquetBenchmarkTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "tablecodecpluginPARQUET.Benchmark" );
 
-    GUCEF_TESTFW_TESTCASE( "Benchmark: decoding a file of ts, close and symbol: PLAIN pages in place, the dictionary column as indices, cells, and GZIP (GUCEF_TEST_BENCHMARK=1)" )
-    GUCEF_TESTFW_REQUIRE_ENV( enabled, "GUCEF_TEST_BENCHMARK" );
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Benchmark: decoding a file of ts, close and symbol: PLAIN pages in place, the dictionary column as indices, cells, and GZIP (GUCEF_TEST_BENCHMARK=1)" )
     try
     {
         #ifdef GUCEF_DEBUG_MODE

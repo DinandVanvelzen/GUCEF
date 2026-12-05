@@ -1783,7 +1783,7 @@ static void
 TestMcpAnimTools( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Workbench MCP: animation tools on the test model: rig_mapping_set maps a serpent body that rig_mapping_get names as the agent's; clip_search and "
+    GUCEF_TESTFW_LONG_TESTCASE( "Workbench MCP: animation tools on the test model: rig_mapping_set maps a serpent body that rig_mapping_get names as the agent's; clip_search and "
                            "clip_preview of the model's clip; clip_generate bakes a slither draft that clip_check passes; a key planted by clip_edit is a loop pop until it is undone; "
                            "a batch with a bad command changes nothing; the person's step is not the agent's to undo; view_capture of the draft at a time with joint names and the "
                            "unweighted heat map puts the pose back; clip_save puts it in the library, clip_retarget bakes it back in place; breathing refuses a model without a chest, "
@@ -2622,7 +2622,7 @@ static void
 TestMcpPromptWalk( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Workbench MCP prompts: the recipes walk on the real tools and an in-process store, call by call as written: find-and-import finds the model and opens it; "
+    GUCEF_TESTFW_LONG_TESTCASE( "Workbench MCP prompts: the recipes walk on the real tools and an in-process store, call by call as written: find-and-import finds the model and opens it; "
                            "check-and-fix-rig applies the suggested rig_edit of a finding and checks again until the unweighted top is fixed, tests the pose and saves; animate-model "
                            "maps the rig, generates a clip, checks, closes, previews and saves it; publish-revision previews, is confirmed and publishes revision 1 that the history shows" )
     try
@@ -2853,7 +2853,7 @@ static void
 TestMcpRemoteStore( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Workbench MCP on a remote store: asset_open fetches and shows the asset; the rig tools and view_capture work on it; rig_save goes to a working copy of that "
+    GUCEF_TESTFW_LONG_TESTCASE( "Workbench MCP on a remote store: asset_open fetches and shows the asset; the rig tools and view_capture work on it; rig_save goes to a working copy of that "
                            "store and revision_publish to that store; the base of a working copy is the revision that was opened, so a change made elsewhere is a conflict; opened "
                            "again it shows what is current there; content a licence withholds stays withheld, also once its files are in the cache" )
     try

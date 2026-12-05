@@ -385,7 +385,7 @@ static void
 PerformRatioTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "SincResampler: 60 s of audio makes exactly the number of frames the ratio asks for (within one frame, under 1 ppm)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SincResampler: 60 s of audio makes exactly the number of frames the ratio asks for (within one frame, under 1 ppm)" )
     try
     {
         const Float64 steps[] = { 48000.0 / 44100.0, 44100.0 / 48000.0, 1.0 + 300.0e-6, 1.0 - 300.0e-6, 1.005, 0.995, 3.0 };
@@ -417,7 +417,7 @@ PerformRatioTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SincResampler: the frequency of a tone through 60 s at a drift ratio and at 48 kHz to 44.1 kHz is the ratio times the input frequency within 1 ppm" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SincResampler: the frequency of a tone through 60 s at a drift ratio and at 48 kHz to 44.1 kHz is the ratio times the input frequency within 1 ppm" )
     try
     {
         const Float64 steps[] = { 1.0 + 300.0e-6, 1.0 - 100.0e-6, 48000.0 / 44100.0 };

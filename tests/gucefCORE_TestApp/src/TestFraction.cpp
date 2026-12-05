@@ -1509,7 +1509,7 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Int64 arithmetic against the exact reference, 20000 seeded cases per operation" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Int64 arithmetic against the exact reference, 20000 seeded cases per operation" )
         try
         {
             CSplitMix64 rng( g_testSeedFraction + 10 );

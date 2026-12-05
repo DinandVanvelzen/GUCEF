@@ -614,7 +614,7 @@ TestRenderGate( void )
 static void
 TestRenderChildProblems( void )
 {
-    GUCEF_TESTFW_TESTCASE( "Render hook, a child that misbehaves: one that hangs is ended after its time, one that crashes or fails fails its targets only; a cancel and a stop end the child "
+    GUCEF_TESTFW_LONG_TESTCASE( "Render hook, a child that misbehaves: one that hangs is ended after its time, one that crashes or fails fails its targets only; a cancel and a stop end the child "
                            "at once; a second call while the one slot is taken and nothing may queue is busy; the hook works on and leaves no work folder or process" )
     try
     {
@@ -811,7 +811,7 @@ TestRenderThroughTools( void )
 static void
 TestRenderSheetResource( void )
 {
-    GUCEF_TESTFW_TESTCASE( "Render sheets over MCP: a sheet above 1 MiB is scaled down, and sheetUri names the resource that gives the same picture; the resource follows the "
+    GUCEF_TESTFW_LONG_TESTCASE( "Render sheets over MCP: a sheet above 1 MiB is scaled down, and sheetUri names the resource that gives the same picture; the resource follows the "
                            "licence as the tool does (the gate of the tools and that of the renderer), at every read; a sheet that was never given out is not found" )
     try
     {

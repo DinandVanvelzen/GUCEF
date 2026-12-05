@@ -291,7 +291,7 @@ PerformMailLifecycleTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Match life: turns by attachment to everybody, to the end; every participant holds and verified every revision, and the mails are threaded" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Match life: turns by attachment to everybody, to the end; every participant holds and verified every revision, and the mails are threaded" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Match life: turns by attachment to everybody, to the end; every participant holds and verified every revision, and the mails are threaded" ), "not the case that was asked for" );
     try
     {
@@ -388,7 +388,7 @@ PerformMailLifecycleTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Match life: turns as text in the body to the next player only; the player who missed one asks the table for it and catches up" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Match life: turns as text in the body to the next player only; the player who missed one asks the table for it and catches up" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Match life: turns as text in the body to the next player only; the player who missed one asks the table for it and catches up" ), "not the case that was asked for" );
     try
     {
@@ -558,7 +558,7 @@ PerformMailLifecycleTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Nudge: one reminder per participant per day, only to the player whose turn it is, signed, and a repeat from outside is ignored" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Nudge: one reminder per participant per day, only to the player whose turn it is, signed, and a repeat from outside is ignored" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Nudge: one reminder per participant per day, only to the player whose turn it is, signed, and a repeat from outside is ignored" ), "not the case that was asked for" );
     try
     {
@@ -782,7 +782,7 @@ PerformMailLifecycleTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Restart: the matches, the position in the chain and the mails already read survive a restart of the provider" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Restart: the matches, the position in the chain and the mails already read survive a restart of the provider" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Restart: the matches, the position in the chain and the mails already read survive a restart of the provider" ), "not the case that was asked for" );
     try
     {

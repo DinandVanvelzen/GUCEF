@@ -28,7 +28,7 @@
  *  Tests the arbitrary precision CBigInteger: representation and storage, arithmetic, division (Knuth algorithm D),
  *  number theory, two's complement bit operations, text in every base, float, decimal and byte conversions.
  *  Results are checked against the independent base 10^9 reference of TestDecimalReference.h, identities and
- *  published constants. Opt-in benchmarks run when GUCEF_CORE_TESTAPP_BIGINTEGER_BENCHMARK is set.
+ *  published constants. The benchmarks are performance cases (GUCEF_TEST_SELECT performance or all).
  */
 void
 PerformBigIntegerTests( void );

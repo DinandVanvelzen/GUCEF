@@ -508,7 +508,7 @@ PerformDRNEncryptionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Encryption: a cipher offer changed on the way, a downgrade, fails the handshake" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Encryption: a cipher offer changed on the way, a downgrade, fails the handshake" )
     try
     {
         DRN::CDRNNodeSettings settings = EncryptionNodeSettings();
@@ -525,7 +525,7 @@ PerformDRNEncryptionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Encryption: changed packets are dropped on udp, the stream is closed on tcp" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Encryption: changed packets are dropped on udp, the stream is closed on tcp" )
     try
     {
         CLinkedPair udp;
@@ -890,7 +890,7 @@ PerformDRNEncryptionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Encryption: every AEAD provider seals and opens a datagram, timed" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Encryption: every AEAD provider seals and opens a datagram, timed" )
     try
     {
         // the providers there are now, then those of codecspluginOPENSSL when it is there
@@ -945,7 +945,7 @@ PerformDRNEncryptionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Encryption: the cost of a packet and the latency it adds" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Encryption: the cost of a packet and the latency it adds" )
     try
     {
         // seal and open a full datagram many times

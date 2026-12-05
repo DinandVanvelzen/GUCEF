@@ -101,7 +101,7 @@ PerformMailChainTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "matchprovidermail: lost, late, repeated, forged and wrong turns" );
 
-    GUCEF_TESTFW_TESTCASE( "Lost mail: the outbox sends it again after the quiet period and the receivers catch up; the resend operation and the acknowledgement end it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Lost mail: the outbox sends it again after the quiet period and the receivers catch up; the resend operation and the acknowledgement end it" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Lost mail: the outbox sends it again after the quiet period and the receivers catch up; the resend operation and the acknowledgement end it" ), "not the case that was asked for" );
     try
     {
@@ -211,7 +211,7 @@ PerformMailChainTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Old package: a turn that is replayed later changes nothing" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Old package: a turn that is replayed later changes nothing" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Old package: a turn that is replayed later changes nothing" ), "not the case that was asked for" );
     try
     {
@@ -302,7 +302,7 @@ PerformMailChainTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Forged turns: a stranger, the wrong player, a changed container and a good turn from a strange sender" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Forged turns: a stranger, the wrong player, a changed container and a good turn from a strange sender" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Forged turns: a stranger, the wrong player, a changed container and a good turn from a strange sender" ), "not the case that was asked for" );
     try
     {
@@ -366,7 +366,7 @@ PerformMailChainTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Game check: a turn the game does not accept is kept with the reason, announced and never applied; a base that is missing is asked for" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Game check: a turn the game does not accept is kept with the reason, announced and never applied; a base that is missing is asked for" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Game check: a turn the game does not accept is kept with the reason, announced and never applied; a base that is missing is asked for" ), "not the case that was asked for" );
     try
     {

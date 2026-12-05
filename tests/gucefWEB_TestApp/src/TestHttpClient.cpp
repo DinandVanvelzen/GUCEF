@@ -1909,7 +1909,7 @@ PerformLocalHttpsTests( WEB::CHTTPClient& client, const CORE::CString& backendNa
     const UInt16 otherBundlePort = TESTFW::FindFreeTcpPort();
     static const CORE::CString answer = "ns:http://specs.openid.net/auth/2.0\nis_valid:true\n";
 
-    GUCEF_TESTFW_TESTCASE( ( "Test (" + backendName + "): https works end to end with a trusted certificate and an untrusted one is refused" ).C_String() )
+    GUCEF_TESTFW_LONG_TESTCASE( ( "Test (" + backendName + "): https works end to end with a trusted certificate and an untrusted one is refused" ).C_String() )
         try
         {
             ASSERT_TRUE( WEB::CHttpClientRequestOptions().verifyPeer );

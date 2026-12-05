@@ -816,7 +816,7 @@ PerformDRNResourceTransferTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Resources: a 256 MiB file arrives whole and verified while both sides hold no more than their bounds in memory" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Resources: a 256 MiB file arrives whole and verified while both sides hold no more than their bounds in memory" )
     try
     {
         CORE::CString root = TestDirectory( "large" );
@@ -850,7 +850,7 @@ PerformDRNResourceTransferTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Resources: a fetch cut off by a lost link resumes in a new session with the chunks it held, and after a restart of the requester from its persisted state" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Resources: a fetch cut off by a lost link resumes in a new session with the chunks it held, and after a restart of the requester from its persisted state" )
     try
     {
         CORE::CString root = TestDirectory( "resume" );
@@ -1065,7 +1065,7 @@ PerformDRNResourceTransferTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Resources: concurrent fetches over one link share it fairly; a limit of open resources answers BUSY; a cancelled fetch keeps its part and ends the serving side's read" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Resources: concurrent fetches over one link share it fairly; a limit of open resources answers BUSY; a cancelled fetch keeps its part and ends the serving side's read" )
     try
     {
         CORE::CString root = TestDirectory( "fair" );

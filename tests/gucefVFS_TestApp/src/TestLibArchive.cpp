@@ -759,7 +759,7 @@ PerformLibArchiveTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A zip archive with more than 65535 entries mounts with all its entries" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A zip archive with more than 65535 entries mounts with all its entries" )
         try
         {
             const UInt32 entryCount = 70000;

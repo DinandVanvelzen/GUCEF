@@ -30,6 +30,18 @@
 
 #ifdef __cplusplus
 
+#include <string.h>
+
+#ifndef GUCEF_STL_H
+#include "gucef_stl.h"
+#define GUCEF_STL_H
+#endif /* GUCEF_STL_H ? */
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
@@ -50,8 +62,7 @@ class CLogTextCapture : public CORE::CILogger
 
     CLogTextCapture( void )
         : CORE::CILogger()
-        , m_text()
-        , m_messageCount( 0 )
+        , m_messages()
         , m_lock()
     {
         CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( this );
@@ -62,27 +73,45 @@ class CLogTextCapture : public CORE::CILogger
         CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( this );
     }
 
-    /** logs that are still on their way to the loggers are delivered first */
+    /** looked for within each message; logs that are still on their way to the loggers are delivered first */
     bool Contains( const CORE::CString& text )
     {
         CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
         MT::CScopeMutex lock( m_lock );
-        return m_text.HasSubstr( text, true ) >= 0;
+        GUCEF::vector< CORE::CString >::const_iterator i = m_messages.begin();
+        while ( i != m_messages.end() )
+        {
+            if ( (*i).HasSubstr( text, true ) >= 0 )
+                return true;
+            ++i;
+        }
+        return false;
     }
 
+    /** all messages, one per line */
     CORE::CString GetText( void )
     {
         CORE::CCoreGlobal::Instance()->GetLogManager().FlushLogs();
         MT::CScopeMutex lock( m_lock );
-        return m_text;
+
+        // joined in a byte buffer: appending to a string examines all of its content every time
+        CORE::CDynamicBuffer joined( true );
+        GUCEF::vector< CORE::CString >::const_iterator i = m_messages.begin();
+        while ( i != m_messages.end() )
+        {
+            if ( !(*i).IsNULLOrEmpty() )
+                joined.Append( (*i).C_String(), (UInt32) strlen( (*i).C_String() ) );
+            joined.Append( "\n", 1 );
+            ++i;
+        }
+        joined.Append( "", 1 );
+        return CORE::CString( static_cast< const char* >( joined.GetConstBufferPtr() ) );
     }
 
     virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CString& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
     {
         MT::CScopeMutex lock( m_lock );
-        m_text += logMessage;
-        m_text += "\n";
-        ++m_messageCount;
+        m_messages.push_back( logMessage );
     }
 
     virtual void Log( const CORE::TLogMsgType logMsgType, const Int32 logLevel, const CORE::CVariantStream& logMessage, const TSystemThreadId threadId, const CORE::CTimestamp& timestamp ) GUCEF_VIRTUAL_OVERRIDE
@@ -108,8 +137,7 @@ class CLogTextCapture : public CORE::CILogger
 
     private:
 
-    CORE::CString m_text;
-    UInt32 m_messageCount;
+    GUCEF::vector< CORE::CString > m_messages;
     MT::CMutex m_lock;
 };
 

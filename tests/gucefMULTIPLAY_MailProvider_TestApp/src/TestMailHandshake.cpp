@@ -266,7 +266,7 @@ PerformMailHandshakeTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "matchprovidermail: introduction by address" );
 
-    GUCEF_TESTFW_TESTCASE( "Handshake: three players with addresses only, the replies arrive in the other order, the game is made from the keys that were introduced, the invitees join at once and the game is played" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Handshake: three players with addresses only, the replies arrive in the other order, the game is made from the keys that were introduced, the invitees join at once and the game is played" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Handshake: three players with addresses only, the replies arrive in the other order, the game is made from the keys that were introduced, the invitees join at once and the game is played" ), "not the case that was asked for" );
     try
     {
@@ -346,7 +346,7 @@ PerformMailHandshakeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Handshake: the invitee sees the settings of the game with the request, joins at once when the record has exactly those settings, and waits for an answer of their own when it has others" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Handshake: the invitee sees the settings of the game with the request, joins at once when the record has exactly those settings, and waits for an answer of their own when it has others" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Handshake: the invitee sees the settings of the game with the request, joins at once when the record has exactly those settings, and waits for an answer of their own when it has others" ), "not the case that was asked for" );
     try
     {
@@ -397,7 +397,7 @@ PerformMailHandshakeTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
-    GUCEF_TESTFW_TESTCASE( "Handshake: a draft that got fewer seats after the request was sent (a player was taken out) is still the table the others agreed to: they join at once and their state is not asked for again; more seats, or a provider that does not know the seats setting, ask them" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Handshake: a draft that got fewer seats after the request was sent (a player was taken out) is still the table the others agreed to: they join at once and their state is not asked for again; more seats, or a provider that does not know the seats setting, ask them" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Handshake: a draft that got fewer seats after the request was sent (a player was taken out) is still the table the others agreed to: they join at once and their state is not asked for again; more seats, or a provider that does not know the seats setting, ask them" ), "not the case that was asked for" );
     try
     {
@@ -498,7 +498,7 @@ PerformMailHandshakeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Handshake: duplicated, held back and late replies: a duplicate changes nothing, a held reply arrives later and counts, a reply after the game was started has no draft to join" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Handshake: duplicated, held back and late replies: a duplicate changes nothing, a held reply arrives later and counts, a reply after the game was started has no draft to join" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Handshake: duplicated, held back and late replies: a duplicate changes nothing, a held reply arrives later and counts, a reply after the game was started has no draft to join" ), "not the case that was asked for" );
     try
     {
@@ -555,7 +555,7 @@ PerformMailHandshakeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Handshake: one player declines, one never answers and the request expires, the creator asks the silent one again with a new nonce, and the game is played by those who introduced" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Handshake: one player declines, one never answers and the request expires, the creator asks the silent one again with a new nonce, and the game is played by those who introduced" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Handshake: one player declines, one never answers and the request expires, the creator asks the silent one again with a new nonce, and the game is played by those who introduced" ), "not the case that was asked for" );
     try
     {
@@ -617,7 +617,7 @@ PerformMailHandshakeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Handshake: forged replies are refused: a wrong key, a wrong nonce and a wrong From introduce nobody, and the notices have codes only" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Handshake: forged replies are refused: a wrong key, a wrong nonce and a wrong From introduce nobody, and the notices have codes only" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Handshake: forged replies are refused: a wrong key, a wrong nonce and a wrong From introduce nobody, and the notices have codes only" ), "not the case that was asked for" );
     try
     {
@@ -713,7 +713,7 @@ PerformMailHandshakeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Handshake: a key that changed is held for the creator to decide: accepted it is used and the game is made with it, refused the player is left out" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Handshake: a key that changed is held for the creator to decide: accepted it is used and the game is made with it, refused the player is left out" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Handshake: a key that changed is held for the creator to decide: accepted it is used and the game is made with it, refused the player is left out" ), "not the case that was asked for" );
     try
     {

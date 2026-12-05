@@ -2333,7 +2333,7 @@ PerformRemoteArchiveCases( const char* suiteName )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Failure injection: a link that drops in the middle of a run keeps the blocks that arrived whole, the read ends with the transport result, and a retry fetches only what is missing" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Failure injection: a link that drops in the middle of a run keeps the blocks that arrived whole, the read ends with the transport result, and a retry fetches only what is missing" )
     try
     {
         CEnvHolder envHolder( "gucefvfs-cut" );

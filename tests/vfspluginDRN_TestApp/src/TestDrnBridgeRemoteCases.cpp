@@ -603,7 +603,7 @@ PerformDrnBridgeRemoteCases( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Thread that never waits, end to end: with a link that takes 400 ms per call every call of a marked thread returns within 100 ms, the events of what it asked for arrive on the pumping thread, and then the same calls are answered from what arrived, the bytes from the cache" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Thread that never waits, end to end: with a link that takes 400 ms per call every call of a marked thread returns within 100 ms, the events of what it asked for arrive on the pumping thread, and then the same calls are answered from what arrived, the bytes from the cache" )
     try
     {
         E env( "nowait", false );

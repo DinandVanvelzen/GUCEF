@@ -111,6 +111,39 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Switches the opening of archives because a path passes through them off for the scope, so that only the mounts that
+ *  the mount settings ask for serve a path
+ */
+class COnDemandOpeningOffScope
+{
+    public:
+
+    explicit COnDemandOpeningOffScope( GUCEF::VFS::CVFS& vfs )
+        : m_vfs( vfs )
+        , m_wasEnabled( vfs.GetSubArchiveHost().IsOnDemandEnabled() )
+    {GUCEF_TRACE;
+
+        m_vfs.GetSubArchiveHost().SetOnDemandEnabled( false );
+    }
+
+    ~COnDemandOpeningOffScope()
+    {GUCEF_TRACE;
+
+        m_vfs.GetSubArchiveHost().SetOnDemandEnabled( m_wasEnabled );
+    }
+
+    private:
+
+    COnDemandOpeningOffScope( const COnDemandOpeningOffScope& src );
+    COnDemandOpeningOffScope& operator=( const COnDemandOpeningOffScope& src );
+
+    GUCEF::VFS::CVFS& m_vfs;
+    bool m_wasEnabled;
+};
+
 using namespace GUCEF;
 using namespace GUCEF::GUPPACK;
 using namespace GUCEF::VFSPLUGIN::GUPPACK;
@@ -663,6 +696,7 @@ PerformGupPackTests( void )
     GUCEF_TESTFW_TESTCASE( "Test: Packs inside packs mount recursively, compressed or as passthrough, up to the depth limit" )
         try
         {
+            const COnDemandOpeningOffScope onDemandOff( vfs );
             // level 4 inside 3 inside 2 inside 1 inside 0, each with a file of its own
             CORE::CDynamicBuffer inner;
             CORE::CString innerName;
@@ -723,6 +757,7 @@ PerformGupPackTests( void )
     GUCEF_TESTFW_TESTCASE( "Test: A pack inside a pack mounts from a resource without recursion when the settings do not ask for it" )
         try
         {
+            const COnDemandOpeningOffScope onDemandOff( vfs );
             ASSERT_TRUE( vfs.MountArchive( "gpouter", "gptemp/level2.guppack", "guppack", "gpouter", false, false ) );
             ASSERT_TRUE( vfs.FileExists( "gpouter/nested/inner.guppack" ) );
             VFS::TBasicVfsResourcePtr resource = vfs.GetFile( "gpouter/nested/inner.guppack", "rb", false );
@@ -1007,10 +1042,6 @@ PerformGupPackTests( void )
 
     // ------------------------------------------------------------------------------------------------
     // the reference packs: their bytes are pinned, so that the format cannot change unnoticed
-    // ------------------------------------------------------------------------------------------------
-
-    // ------------------------------------------------------------------------------------------------
-    // as-built numbers: only when asked for with GUCEF_GUPPACK_BENCH=<megabytes>
     // ------------------------------------------------------------------------------------------------
 
     GUCEF_TESTFW_TESTCASE( "Test: The mount settings reach the library: the policy is looked up by the mount path, blocks are verified when asked, and the cache budget is accepted" )

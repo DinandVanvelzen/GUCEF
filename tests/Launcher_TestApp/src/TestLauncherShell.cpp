@@ -297,7 +297,7 @@ PerformLauncherShellTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "Launcher.Shell" );
 
-    GUCEF_TESTFW_TESTCASE( "Shots: every shot state renders and the capture is a PNG of the size asked for" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Shots: every shot state renders and the capture is a PNG of the size asked for" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveGui(), "the font plugin or the null driver is not there" );
@@ -330,7 +330,7 @@ PerformLauncherShellTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Shots: the shapes of the windows, ultrawide first, render at their own size" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Shots: the shapes of the windows, ultrawide first, render at their own size" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveGui(), "the font plugin or the null driver is not there" );
@@ -360,7 +360,7 @@ PerformLauncherShellTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Layout lint: the shell has no clipped text, overlap or other error in any state at the window sizes of a launcher" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Layout lint: the shell has no clipped text, overlap or other error in any state at the window sizes of a launcher" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveGui(), "the font plugin or the null driver is not there" );
@@ -417,7 +417,7 @@ PerformLauncherShellTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Hero: the art is chosen for the shape of the panel, covers it, keeps the focal point and the safe area in view" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Hero: the art is chosen for the shape of the panel, covers it, keeps the focal point and the safe area in view" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveGui(), "the font plugin or the null driver is not there" );
@@ -734,7 +734,7 @@ PerformLauncherShellTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "States: loading, offline and a failed catalogue say why the window is as it is" )
+    GUCEF_TESTFW_LONG_TESTCASE( "States: loading, offline and a failed catalogue say why the window is as it is" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveGui(), "the font plugin or the null driver is not there" );
@@ -784,7 +784,7 @@ PerformLauncherShellTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Window: a narrow window gives the news up for the text of the hero, a wide one has both" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Window: a narrow window gives the news up for the text of the hero, a wide one has both" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveGui(), "the font plugin or the null driver is not there" );

@@ -547,7 +547,7 @@ PerformChatHubMatrixTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: the Matrix backend keeps trying to log in with a wrong password and reports nothing as connected" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: the Matrix backend keeps trying to log in with a wrong password and reports nothing as connected" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !EnsureJsonCodec(), "the JSON codec plugin is not next to the test application" );

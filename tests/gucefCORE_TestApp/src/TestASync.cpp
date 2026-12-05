@@ -840,7 +840,7 @@ void TestTaskChaining3DeepWithResultPassing()
 
 void TestMemoryManagement()
 {
-    GUCEF_TESTFW_TESTCASE( "Test 6: Memory Management" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test 6: Memory Management" )
         try
         {
             GUCEF_LOG(CORE::LOGLEVEL_NORMAL, "Test 6: Memory Management");
@@ -1141,7 +1141,7 @@ void TestClearChain()
 
 void TestTaskTypeOperations()
 {
-    GUCEF_TESTFW_TESTCASE( "Test 12: Task Type Operations" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test 12: Task Type Operations" )
         try
         {
             GUCEF_LOG(CORE::LOGLEVEL_NORMAL, "Test 12: Task Type Operations");

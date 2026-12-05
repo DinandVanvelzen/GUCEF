@@ -761,7 +761,7 @@ RunWebViewConformanceSuite( const TWebViewEnginePtr& engineArgument )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Conformance: closing with commands pending ends them; commands after the close fail; 500 create and close cycles" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Conformance: closing with commands pending ends them; commands after the close fail; 500 create and close cycles" )
     try
     {
         TWebViewPtr view = CreateTestView( *engine, MakeTestSettings() );

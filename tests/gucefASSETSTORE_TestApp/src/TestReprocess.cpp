@@ -1884,7 +1884,7 @@ RunReprocessParallelSuite( SReprocessFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": parallel: a job that reads as ended holds no slot, no memory and no threads any more" ).C_String() )
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( ( fixture.label + ": parallel: a job that reads as ended holds no slot, no memory and no threads any more" ).C_String(), ASSETSTORETEST::VfsTablesTraits( fixture.label ) )
         try
         {
             CAssetReprocessGuard& guard = local.GetReprocessGuard();

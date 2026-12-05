@@ -289,7 +289,7 @@ PerformDrnUtilsTablesTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DrnUtilsTables" );
 
-    GUCEF_TESTFW_TESTCASE( "the jobs, lanes and runs grids arrive typed on a replica; hidden jobs and private item keys are never published; the replica equals the local snapshot table (CSV)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "the jobs, lanes and runs grids arrive typed on a replica; hidden jobs and private item keys are never published; the replica equals the local snapshot table (CSV)" )
     try
     {
         CORE::PulseGeneratorPtr pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
@@ -466,7 +466,7 @@ PerformDrnUtilsTablesTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "task tables: pools, threads, tasks and scheduled jobs are published while a viewer watches and emptied after the viewing grace" )
+    GUCEF_TESTFW_LONG_TESTCASE( "task tables: pools, threads, tasks and scheduled jobs are published while a viewer watches and emptied after the viewing grace" )
     try
     {
         CDrnUtilsRpcWorld rpc;
@@ -526,7 +526,7 @@ PerformDrnUtilsTablesTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "grid access rules: patterns and roles decide subscriptions, writes are always refused; a member without the view role cannot subscribe to the grids" )
+    GUCEF_TESTFW_LONG_TESTCASE( "grid access rules: patterns and roles decide subscriptions, writes are always refused; a member without the view role cannot subscribe to the grids" )
     try
     {
         DRNUTILS::CDrnUtilsRoleMap roles;

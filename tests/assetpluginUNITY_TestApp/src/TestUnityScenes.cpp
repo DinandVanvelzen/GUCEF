@@ -413,7 +413,7 @@ PerformUnitySceneTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Scene conversion is repeatable: the same package gives the same counts twice, with the instances of one prefab sharing its mesh" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Scene conversion is repeatable: the same package gives the same counts twice, with the instances of one prefab sharing its mesh" )
     try
     {
         ASSERT_TRUE( written );

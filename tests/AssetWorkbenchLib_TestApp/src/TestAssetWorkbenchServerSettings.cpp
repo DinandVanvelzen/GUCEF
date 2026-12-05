@@ -221,7 +221,7 @@ void
 TestServerSettingsPage( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "ServerSettings: connected as an owner device the menu has Server/Settings...; the page shows the settings of the server with their source and apply mode and the sync profile of a store; an edit out of range is refused by its editor, Apply sends one and the server applies it at once, a change by another client is shown, Reset to site value; disconnected the item and the page go" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ServerSettings: connected as an owner device the menu has Server/Settings...; the page shows the settings of the server with their source and apply mode and the sync profile of a store; an edit out of range is refused by its editor, Apply sends one and the server applies it at once, a change by another client is shown, Reset to site value; disconnected the item and the page go" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -312,7 +312,7 @@ void
 TestServerSettingsReadOnlyAndConsole( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "ServerSettings: a device without the owner role sees the public settings read only with the reason, a server that does not allow changes makes the page read only for the owner too; the console commands server settings, server set and server reset, and their refusals in words" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ServerSettings: a device without the owner role sees the public settings read only with the reason, a server that does not allow changes makes the page read only for the owner too; the console commands server settings, server set and server reset, and their refusals in words" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )

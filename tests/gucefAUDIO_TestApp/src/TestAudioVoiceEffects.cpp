@@ -696,7 +696,7 @@ static void
 PerformThreadTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioVoiceEffects: Pitch, send level and effect slot settings set from another thread while the audio thread renders" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioVoiceEffects: Pitch, send level and effect slot settings set from another thread while the audio thread renders" )
     try
     {
         AUDIO::CAudioEngine engine;

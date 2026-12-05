@@ -1255,7 +1255,7 @@ PerformLabLinkWebTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Web: the command line adds, changes, disables and lists users, with the password on standard input; the running hub follows" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Web: the command line adds, changes, disables and lists users, with the password on standard input; the running hub follows" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -1315,7 +1315,7 @@ PerformLabLinkWebTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Web: the hub as a program over plain HTTP on loopback: page, no credentials, token, login, cookie, logout, Host; no port without --web" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Web: the hub as a program over plain HTTP on loopback: page, no credentials, token, login, cookie, logout, Host; no port without --web" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -1409,7 +1409,7 @@ PerformLabLinkWebTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Web: the hub as a program over HTTPS: the certificate is used, the cookie is Secure with the __Host- prefix" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Web: the hub as a program over HTTPS: the certificate is used, the cookie is Secure with the __Host- prefix" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );

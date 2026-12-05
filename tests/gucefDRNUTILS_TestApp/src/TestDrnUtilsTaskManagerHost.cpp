@@ -369,7 +369,7 @@ PerformDrnUtilsTaskManagerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Watch: a viewer without credit holds one sample at the host; the latest sample wins, older ones are replaced, and it arrives as soon as the viewer grants credit" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Watch: a viewer without credit holds one sample at the host; the latest sample wins, older ones are replaced, and it arrives as soon as the viewer grants credit" )
     try
     {
         CTaskWorld w;
@@ -426,7 +426,7 @@ PerformDrnUtilsTaskManagerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Viewing mode: the sampler is idle while nobody watches, samples at most once per second on its own pool while a Watch is open, and stops after the grace period" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Viewing mode: the sampler is idle while nobody watches, samples at most once per second on its own pool while a Watch is open, and stops after the grace period" )
     try
     {
         CTaskWorld w;

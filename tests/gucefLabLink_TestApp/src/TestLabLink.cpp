@@ -432,7 +432,7 @@ PerformLabLinkTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Trust: another secret, another key or an address outside the ranges gets nowhere" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Trust: another secret, another key or an address outside the ranges gets nowhere" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -479,7 +479,7 @@ PerformLabLinkTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Trust: a cluster only answers machines in its ranges" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Trust: a cluster only answers machines in its ranges" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -502,7 +502,7 @@ PerformLabLinkTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Approval: a machine without the secret waits, links once approved, and is refused once revoked" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Approval: a machine without the secret waits, links once approved, and is refused once revoked" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -822,7 +822,7 @@ PerformLabLinkTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Report: nodes report to the hub, the lab secret makes them unverified, an approval verifies, a claim on an approved machine is refused, a silent node goes offline" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Report: nodes report to the hub, the lab secret makes them unverified, an approval verifies, a claim on an approved machine is refused, a silent node goes offline" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -1037,7 +1037,7 @@ PerformLabLinkTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Storage: a hub that restarts knows its nodes again, as unknown until they report, with their last seen; and runs on without the database" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Storage: a hub that restarts knows its nodes again, as unknown until they report, with their last seen; and runs on without the database" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );

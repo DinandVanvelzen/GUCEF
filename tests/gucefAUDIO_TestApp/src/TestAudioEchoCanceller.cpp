@@ -768,7 +768,7 @@ void
 PerformDriftAndLongRunTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioEchoCanceller: Clock drift between playback and capture of +-100 ppm (10 minutes) and +-300 ppm (3 minutes): the drift is found, the reference resampled, the ERLE held" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioEchoCanceller: Clock drift between playback and capture of +-100 ppm (10 minutes) and +-300 ppm (3 minutes): the drift is found, the reference resampled, the ERLE held" )
     try
     {
         const Float64 drifts[] = { 100.0, -100.0, 300.0, -300.0 };
@@ -814,7 +814,7 @@ PerformDriftAndLongRunTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioEchoCanceller: One hour of simulated call (a far talker, double talk bursts every two minutes, noise): no divergence, the ERLE held to the end" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioEchoCanceller: One hour of simulated call (a far talker, double talk bursts every two minutes, noise): no divergence, the ERLE held to the end" )
     try
     {
         // GUCEF_TEST_AUDIO_ECHO_LONG_MINUTES shortens it for a quick run
@@ -1552,7 +1552,7 @@ void
 PerformIntercomTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "AudioEchoCanceller: Intercom call (16 kHz): with the canceller instead of half duplex B hears its own voice 40 dB down while A talks over B at full level; with both, half duplex hands over once the canceller converged" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioEchoCanceller: Intercom call (16 kHz): with the canceller instead of half duplex B hears its own voice 40 dB down while A talks over B at full level; with both, half duplex hands over once the canceller converged" )
     try
     {
         SCallResult none, halfDuplex, canceller, both;

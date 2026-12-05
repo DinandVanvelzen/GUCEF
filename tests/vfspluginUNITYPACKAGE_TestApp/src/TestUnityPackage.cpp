@@ -635,7 +635,7 @@ PerformUnityPackageTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: An entry too large for memory is streamed with seeking" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: An entry too large for memory is streamed with seeking" )
         try
         {
             // larger than what is loaded into memory when opened, the pattern compresses to next to nothing

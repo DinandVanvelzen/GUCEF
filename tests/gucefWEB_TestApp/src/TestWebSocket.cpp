@@ -1003,7 +1003,7 @@ PerformWebSocketTests( void )
     // generator, under the lock of the TCP connection, and the server answers from within its message event. A send
     // must not hold the lock of the web socket connection while it takes the lock of the TCP connection: the receiving
     // side takes them the other way around
-    GUCEF_TESTFW_TESTCASE( "Test: A connection sent on from another thread while the server answers from within its message event: no deadlock, every message whole and in order" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A connection sent on from another thread while the server answers from within its message event: no deadlock, every message whole and in order" )
         try
         {
             CWsThreadsCase* wsCase = GUCEF_NEW CWsThreadsCase();

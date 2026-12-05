@@ -447,7 +447,7 @@ PerformPackDeltaDeliveryTests( void )
     CPackKey key;
     CPackKey otherKey;
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: the packs of v1 to v4 are published with their deltas, the tool installs v1, reaches v3 by the chain of deltas and v4 by the base when a delta blob is damaged" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: the packs of v1 to v4 are published with their deltas, the tool installs v1, reaches v3 by the chain of deltas and v4 by the base when a delta blob is damaged" )
     try
     {
         ASSERT_TRUE( key.ready );
@@ -520,7 +520,7 @@ PerformPackDeltaDeliveryTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: a delta signed by a key that the settings do not trust, and a pack key that is not trusted at all, end in the base" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: a delta signed by a key that the settings do not trust, and a pack key that is not trusted at all, end in the base" )
     try
     {
         ASSERT_TRUE( key.ready && otherKey.ready );
@@ -583,7 +583,7 @@ PerformPackDeltaDeliveryTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: an update of the pack that was cut, in the work of the engine and in the installed pack, at every step of the journal, is recovered and the pack is the published one" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: an update of the pack that was cut, in the work of the engine and in the installed pack, at every step of the journal, is recovered and the pack is the published one" )
     try
     {
         ASSERT_TRUE( key.ready );

@@ -2078,7 +2078,7 @@ PerformLabLinkFleetTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Fleet: an order survives a restart of the hub (same key, the device still paired); halt, resume and cancel from the command line; a target that refuses; a revoked node is refused" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Fleet: an order survives a restart of the hub (same key, the device still paired); halt, resume and cancel from the command line; a target that refuses; a revoked node is refused" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -2218,7 +2218,7 @@ PerformLabLinkFleetTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Fleet: the real programs: GUPPatchingService pairs with the gucefLabLink cluster, reads the releases only from the share of the hub over its link, takes pushed orders to Done; halt and cancel before an apply; the hub killed mid-order and restarted, the order restored and done" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Fleet: the real programs: GUPPatchingService pairs with the gucefLabLink cluster, reads the releases only from the share of the hub over its link, takes pushed orders to Done; halt and cancel before an apply; the hub killed mid-order and restarted, the order restored and done" )
         try
         {
             const CORE::CString lablink = CORE::RelativePath( "$MODULEDIR$/gucefLabLink" );
@@ -2350,7 +2350,7 @@ PerformLabLinkFleetTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Enrollment: the update service of an approved machine is paired with no code entered by anybody (the code is given to the program in its environment, not on its command line), the section Hub of its settings follows, the hub knows it as that machine, a machine that is not approved any more loses its device, and an approval again gives it a new one" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Enrollment: the update service of an approved machine is paired with no code entered by anybody (the code is given to the program in its environment, not on its command line), the section Hub of its settings follows, the hub knows it as that machine, a machine that is not approved any more loses its device, and an approval again gives it a new one" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -2441,7 +2441,7 @@ PerformLabLinkFleetTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Enrollment: a machine that links with the lab secret only gets no code, a token of the lab secret is refused by the hub whoever it names, and once approved the same machine is enrolled" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Enrollment: a machine that links with the lab secret only gets no code, a token of the lab secret is refused by the hub whoever it names, and once approved the same machine is enrolled" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -2500,7 +2500,7 @@ PerformLabLinkFleetTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Enrollment: a pairing window of an operator is never closed for a machine (it is told to wait and gets its code after), and a device that pairs through the window of a machine under another name is revoked at once" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Enrollment: a pairing window of an operator is never closed for a machine (it is told to wait and gets its code after), and a device that pairs through the window of a machine under another name is revoked at once" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );
@@ -2587,7 +2587,7 @@ PerformLabLinkFleetTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Enrollment: a hub of gucef.lab 1.2 and a hub that does not enroll answer the call as not implemented, the machine asks again only after an hour; a machine without the update service does nothing" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Enrollment: a hub of gucef.lab 1.2 and a hub that does not enroll answer the call as not implemented, the machine asks again only after an hour; a machine without the update service does nothing" )
         try
         {
             GUCEF_TESTFW_SKIP_IF( !LoadCryptography(), "codecspluginMONOCYPHER is not available" );

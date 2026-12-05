@@ -1510,7 +1510,7 @@ PerformGucefLobbyTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A lobby server that advertises on the LAN, its lobby and its client give back every socket and timer when they stop, as often as they are started" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A lobby server that advertises on the LAN, its lobby and its client give back every socket and timer when they stop, as often as they are started" )
         GUCEF_TESTFW_SKIP_IF( GUCEF::TESTFW::CountOpenSockets() < 0, "The open sockets of this process cannot be counted on this platform" );
         try
         {

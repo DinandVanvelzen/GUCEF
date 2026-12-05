@@ -1621,7 +1621,7 @@ PerformGupPackDeltaTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: 400 rounds of damage to deltas never crash the reader and never let changed content through" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: 400 rounds of damage to deltas never crash the reader and never let changed content through" )
         try
         {
             // a signed one, an unsigned one and a protected one

@@ -833,7 +833,7 @@ PerformParquetHardeningTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Hardening: every truncation of small files and seeded bit flips, byte replacements and truncations of valid files give a status and never crash" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Hardening: every truncation of small files and seeded bit flips, byte replacements and truncations of valid files give a status and never crash" )
     try
     {
         GUCEF::vector< TBytes > bases;

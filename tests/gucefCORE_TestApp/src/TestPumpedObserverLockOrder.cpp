@@ -461,7 +461,7 @@ SubscribeThreadMain( void* data ) GUCEF_CALLSPEC_SUFFIX
 static void
 PerformSubscriptionCountLockOrderTest( void )
 {
-    GUCEF_TESTFW_TESTCASE( "An observer asked for its subscription count while another thread subscribes and unsubscribes it: no deadlock" )
+    GUCEF_TESTFW_LONG_TESTCASE( "An observer asked for its subscription count while another thread subscribes and unsubscribes it: no deadlock" )
         try
         {
             // The case stays when a thread did not end: that thread may still use it
@@ -532,7 +532,7 @@ PerformPumpedObserverLockOrderTests( void )
 
     PerformSubscriptionCountLockOrderTest();
 
-    GUCEF_TESTFW_TESTCASE( "Two pumped observers on two pulse threads mail each other from within the delivery of their mail: no deadlock" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Two pumped observers on two pulse threads mail each other from within the delivery of their mail: no deadlock" )
         try
         {
             SMailLockOrderCase& lockCase = *CreateMailLockOrderCase();
@@ -570,7 +570,7 @@ PerformPumpedObserverLockOrderTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Two thread safe notifiers on two pulse threads whose observers raise an event of the other one from thread: no deadlock" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Two thread safe notifiers on two pulse threads whose observers raise an event of the other one from thread: no deadlock" )
         try
         {
             SMailLockOrderCase& lockCase = *CreateMailLockOrderCase();

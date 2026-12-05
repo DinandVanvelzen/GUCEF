@@ -739,7 +739,7 @@ PerformDrnUtilsDrnTests( const char* exePath )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "two processes: a child hosts a real CJobScheduler over drn; the parent views, runs now (success and a refused job told apart), watches; the link is killed, the changes made while away arrive after the reconnect without RESET; the child exits 0 on SIGTERM with its state saved in its state file" )
+    GUCEF_TESTFW_LONG_TESTCASE( "two processes: a child hosts a real CJobScheduler over drn; the parent views, runs now (success and a refused job told apart), watches; the link is killed, the changes made while away arrive after the reconnect without RESET; the child exits 0 on SIGTERM with its state saved in its state file" )
     try
     {
         GUCEF_TESTFW_SKIP_IF( GUCEF_NULL == exePath || '\0' == *exePath, "the path of the test application is not known" );

@@ -637,7 +637,7 @@ PerformMailStorageTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Outbox: a mail that nobody confirmed is sent again after the quiet period, to those who did not confirm, with the same Message-ID, up to a limit" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Outbox: a mail that nobody confirmed is sent again after the quiet period, to those who did not confirm, with the same Message-ID, up to a limit" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Outbox: a mail that nobody confirmed is sent again after the quiet period, to those who did not confirm, with the same Message-ID, up to a limit" ), "not the case that was asked for" );
     try
     {

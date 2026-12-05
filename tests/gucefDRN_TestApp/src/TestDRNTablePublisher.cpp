@@ -851,7 +851,7 @@ PerformDRNTablePublisherTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Published tables: a late subscriber gets the whole table, consistent; publishing 10,000 rows of 20 columns with 1% changed sends only those rows" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Published tables: a late subscriber gets the whole table, consistent; publishing 10,000 rows of 20 columns with 1% changed sends only those rows" )
     try
     {
         CPageWorld world( "pub-late" );
@@ -1151,7 +1151,7 @@ PerformDRNTablePublisherTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Published tables: the rows are decoded without the node lock; a node on a thread of its own keeps pulsing while a scan decodes" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Published tables: the rows are decoded without the node lock; a node on a thread of its own keeps pulsing while a scan decodes" )
     try
     {
         CPageWorld world( "pub-unlocked" );

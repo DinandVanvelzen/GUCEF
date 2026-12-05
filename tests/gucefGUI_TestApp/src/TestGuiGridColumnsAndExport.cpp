@@ -1055,7 +1055,7 @@ PerformGuiGridColumnsAndExportTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GridCsvExport: A large table is written in slices over frames; a change of the rows during it ends it with an error and no file; an export on a pool gives the same file" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GridCsvExport: A large table is written in slices over frames; a change of the rows during it ends it with an error and no file; an export on a pool gives the same file" )
     try
     {
         GUI::TGuiContextPtr contextPtr = MakeContext( 1024, 768 );

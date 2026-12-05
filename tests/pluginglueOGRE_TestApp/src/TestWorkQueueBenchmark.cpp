@@ -90,9 +90,6 @@ using PLUGINGLUE::OGRE::COgreTaskWorkQueue;
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
 #define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
 
-#define SKIP_UNLESS_BENCH() \
-    GUCEF_TESTFW_SKIP_IF( GUCEF_TESTFW_GETENV( "GUCEF_TEST_OGRE_BENCH" ) != "1", "GUCEF_TEST_OGRE_BENCH is not 1" )
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      ALLOCATION COUNTING                                                //
@@ -368,8 +365,7 @@ static void
 BenchThroughput( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "WorkQueueBenchmark: throughput and overhead per task, empty tasks and tasks of 10 us, 100 us and 1 ms, 2 worker threads (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "WorkQueueBenchmark: throughput and overhead per task, empty tasks and tasks of 10 us, 100 us and 1 ms, 2 worker threads (report only, opt in)" )
     try
     {
         const UInt64 workNs[ 4 ] = { 0, 10000, 100000, 1000000 };
@@ -417,8 +413,7 @@ static void
 BenchLatency( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "WorkQueueBenchmark: time from addTask() to the start of the task, with a busy and with an idle queue (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "WorkQueueBenchmark: time from addTask() to the start of the task, with a busy and with an idle queue (report only, opt in)" )
     try
     {
         for ( UInt32 q=0; q<2; ++q )
@@ -460,8 +455,7 @@ static void
 BenchMainThreadTasks( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "WorkQueueBenchmark: processMainThreadTasks() per call, empty and with 1, 100 and 10000 queued main thread tasks (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "WorkQueueBenchmark: processMainThreadTasks() per call, empty and with 1, 100 and 10000 queued main thread tasks (report only, opt in)" )
     try
     {
         for ( UInt32 q=0; q<2; ++q )
@@ -508,8 +502,7 @@ static void
 BenchConcurrentAdd( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "WorkQueueBenchmark: addTask() from four threads at once, 25000 empty tasks each (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "WorkQueueBenchmark: addTask() from four threads at once, 25000 empty tasks each (report only, opt in)" )
     try
     {
         for ( UInt32 q=0; q<2; ++q )
@@ -550,8 +543,7 @@ static void
 BenchIdle( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "WorkQueueBenchmark: processor time of the idle worker threads over 10 s (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "WorkQueueBenchmark: processor time of the idle worker threads over 10 s (report only, opt in)" )
     #if ( !defined( __linux__ ) )
     GUCEF_TESTFW_SKIP( "the processor time of a thread is read from /proc" );
     #endif
@@ -607,8 +599,7 @@ static void
 BenchAllocations( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "WorkQueueBenchmark: memory allocations per task, background and main thread tasks (report only, opt in)" )
-    SKIP_UNLESS_BENCH();
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "WorkQueueBenchmark: memory allocations per task, background and main thread tasks (report only, opt in)" )
     if ( 1 != GUCEF_OGRE_BENCH_COUNTS_ALLOCATIONS )
         GUCEF_TESTFW_SKIP( "allocations are counted only in builds without sanitizers on Linux" );
     try
@@ -662,7 +653,7 @@ PerformWorkQueueBenchmarkTests( void )
     // with it Ogre's queue pays for the GUCEF log. The comparison is made at Ogre's default level, where they are not
     // logged (but still formatted); one run at the level of the adapter shows that cost
     Ogre::Log* log = GUCEF_NULL != Ogre::LogManager::getSingletonPtr() ? Ogre::LogManager::getSingleton().getDefaultLog() : GUCEF_NULL;
-    if ( GUCEF_NULL != log && "1" == GUCEF_TESTFW_GETENV( "GUCEF_TEST_OGRE_BENCH" ) )
+    if ( GUCEF_NULL != log && GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_PERFORMANCE | GUCEF_TESTFW_LONG_RUNNING ) )
     {
         const UInt64 count = 20000;
         Ogre::WorkQueue* queue = MakeQueue( false );

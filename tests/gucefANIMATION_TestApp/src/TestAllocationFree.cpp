@@ -107,7 +107,7 @@ RunUpdates( CAnimationUpdateBatch& batch, CAnimationGraphInstance* const* instan
 void
 PerformAllocationFreeTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "AllocationFree: 1000 warm updates of 100 instances with events, layers, blend space, retargeting and modifiers allocate nothing, serial and on the task pool" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AllocationFree: 1000 warm updates of 100 instances with events, layers, blend space, retargeting and modifiers allocate nothing, serial and on the task pool" )
     try
     {
         STestBatchScene scene;

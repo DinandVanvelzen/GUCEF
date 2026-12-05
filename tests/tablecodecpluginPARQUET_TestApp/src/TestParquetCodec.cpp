@@ -907,7 +907,7 @@ PerformParquetCodecTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Codec: through CFileDataTable scans, row groups are pruned on statistics and dictionaries, and random conjunctions select the rows a memory table selects" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Codec: through CFileDataTable scans, row groups are pruned on statistics and dictionaries, and random conjunctions select the rows a memory table selects" )
     try
     {
         CDataTableDefinition definition;

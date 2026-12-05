@@ -1426,7 +1426,7 @@ PerformDRNLimitTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Limits: the upload rate of a member is held to its own limit while another member, which the policy gave none, is not; the buffered bytes of a member stay within its limit" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Limits: the upload rate of a member is held to its own limit while another member, which the policy gave none, is not; the buffered bytes of a member stay within its limit" )
     try
     {
         CLimitFixture fixture( "lim_rate" );
@@ -1700,7 +1700,7 @@ PerformDRNLimitTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Limits: a client with an announced request limit of 2 and 8 callers never has more than 2 requests under way, none is refused BUSY; without the announcement or without the throttle the server refuses" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Limits: a client with an announced request limit of 2 and 8 callers never has more than 2 requests under way, none is refused BUSY; without the announcement or without the throttle the server refuses" )
     try
     {
         CLimitFixture fixture( "lim_throttle" );

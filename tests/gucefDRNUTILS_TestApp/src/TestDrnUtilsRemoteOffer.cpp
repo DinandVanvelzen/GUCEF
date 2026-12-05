@@ -384,7 +384,7 @@ PerformDrnUtilsRemoteOfferTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "a service the client offers: in the HELLO of its control channel, bound and called by the host over the session the client opened; the caller is the pinned host; the device calls the host's service by its role" )
+    GUCEF_TESTFW_LONG_TESTCASE( "a service the client offers: in the HELLO of its control channel, bound and called by the host over the session the client opened; the caller is the pinned host; the device calls the host's service by its role" )
     try
     {
         CRemoteWorld world( "o1" );

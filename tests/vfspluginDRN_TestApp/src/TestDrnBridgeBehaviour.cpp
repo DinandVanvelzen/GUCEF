@@ -999,7 +999,7 @@ void
 TestListingCost( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Listing cost: a large directory costs a request per page, a repeat within the time costs none, and after it one small revalidation" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Listing cost: a large directory costs a request per page, a repeat within the time costs none, and after it one small revalidation" )
         CBed bed( "listcost" );
         try
         {

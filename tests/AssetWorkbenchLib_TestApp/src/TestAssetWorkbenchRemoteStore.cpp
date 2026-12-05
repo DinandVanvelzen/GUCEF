@@ -441,7 +441,7 @@ static void
 TestRemoteStoreDiscovery( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteStore: a store service that announces itself is found on the network (here the loopback interface) and offered, never trusted; choosing it makes its address the address and its pairing port the pairing port" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteStore: a store service that announces itself is found on the network (here the loopback interface) and offered, never trusted; choosing it makes its address the address and its pairing port the pairing port" )
     try
     {
         WBREMOTETEST::CRemoteWorld world( "discover", true );
@@ -596,7 +596,7 @@ static void
 TestRemoteStoreUnreachable( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteStore: a paired computer whose service is not there is told so in plain words and tries again with a backoff until the service is back or the person disconnects" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteStore: a paired computer whose service is not there is told so in plain words and tries again with a backoff until the service is back or the person disconnects" )
     try
     {
         WBREMOTETEST::CRemoteWorld world( "unreachable" );
@@ -655,7 +655,7 @@ static void
 TestRemoteStoreWorkbench( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteStore: connected, the Sources tab, the search, the details, the transfers and the bulk conversion work on the remote service and the tab says which store it is; a drop keeps the view and the service; disconnect falls back to the store of this computer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteStore: connected, the Sources tab, the search, the details, the transfers and the bulk conversion work on the remote service and the tab says which store it is; a drop keeps the view and the service; disconnect falls back to the store of this computer" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -766,7 +766,7 @@ static void
 TestRemoteStorePage( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteStore: the settings page Remote store and the menu entry File, Connect to store: the address of the settings, the wrong code in words, the field emptied, pairing and connecting, the service shown, Disconnect, Apply keeps the address, and no layout lint findings" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteStore: the settings page Remote store and the menu entry File, Connect to store: the address of the settings, the wrong code in words, the field emptied, pairing and connecting, the service shown, Disconnect, Apply keeps the address, and no layout lint findings" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -873,7 +873,7 @@ static void
 TestRemoteStoreConsole( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteStore: the console commands remote, connect, pair and disconnect, and the command line options --store-endpoint and --store-pair-code" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteStore: the console commands remote, connect, pair and disconnect, and the command line options --store-endpoint and --store-pair-code" )
     try
     {
         // the command line
@@ -1088,7 +1088,7 @@ static void
 TestRemoteStoreReconnect( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteStore: a session that ends connected is connected again at the next start (the address and the state kept in the preferences, an indicator while it connects), a service that is not there leaves the store of this computer in use with one message, the status and Retry now, the switch turns it off, and a disconnect by the person clears it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteStore: a session that ends connected is connected again at the next start (the address and the state kept in the preferences, an indicator while it connects), a service that is not there leaves the store of this computer in use with one message, the status and Retry now, the switch turns it off, and a disconnect by the person clears it" )
     try
     {
         // the preferences keep the switch, the state and the address
@@ -1235,7 +1235,7 @@ static void
 TestRemoteFilesOpen( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteFiles: a result of the remote store opens in the 3D view and the texture view from the files of the service: the Fetching state, the block cache on this computer, no read of the interface thread waits, the files are not on the disk of this computer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteFiles: a result of the remote store opens in the 3D view and the texture view from the files of the service: the Fetching state, the block cache on this computer, no read of the interface thread waits, the files are not on the disk of this computer" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1448,7 +1448,7 @@ static void
 TestRemoteFilesDownload( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteFiles: Download to folder and Keep offline: a job in the jobs list and the transfer queue with progress, the files digest checked in the folder, the console command download, and what is kept offline opens from the cache while the service is gone" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteFiles: Download to folder and Keep offline: a job in the jobs list and the transfer queue with progress, the files digest checked in the folder, the console command download, and what is kept offline opens from the cache while the service is gone" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1537,7 +1537,7 @@ static void
 TestRemoteFilesCompanions( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteFiles: a single asset is downloaded and kept offline with its companion files from the relations of the catalogue (its texture); for an asset without relations the files its model names are found by name" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteFiles: a single asset is downloaded and kept offline with its companion files from the relations of the catalogue (its texture); for an asset without relations the files its model names are found by name" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1633,7 +1633,7 @@ static void
 TestRemoteFilesThumbnails( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteFiles: the pictures of the results come from the service for the visible rows only, in one batch, and are kept on this computer; a render of the workbench is put on the service" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteFiles: the pictures of the results come from the service for the visible rows only, in one batch, and are kept on this computer; a render of the workbench is put on the service" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -1924,7 +1924,7 @@ static void
 TestRemoteOpenStoreItem( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteStore: opening an item of an online store in the Sources tab (double click, Enter, the action Open): an item that is in the library opens its pack, the model shown from the files of the service; one that is not asks to download and convert it and queues the job; a failure is reported" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteStore: opening an item of an online store in the Sources tab (double click, Enter, the action Open): an item that is in the library opens its pack, the model shown from the files of the service; one that is not asks to download and convert it and queues the job; a failure is reported" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -2126,7 +2126,7 @@ static void
 TestRemoteFilesNeverWait( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteFiles: the thread of the interface never waits for the service: with a link that answers nothing the content browser, the lists of the VFS and the open of a pack come back at once, and what arrives later is shown without a call that waits" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteFiles: the thread of the interface never waits for the service: with a link that answers nothing the content browser, the lists of the VFS and the open of a pack come back at once, and what arrives later is shown without a call that waits" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -2220,7 +2220,7 @@ static void
 TestRemoteFilesMigration( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteFiles: settings and cache of the previous version: the settings load and are kept, the old cache folder is left alone and the cache of the new files is made beside it, the digests of the catalogue reach the hash of a picture, keeping offline that does not fit says so in words, and a lost link is told to the views" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteFiles: settings and cache of the previous version: the settings load and are kept, the old cache folder is left alone and the cache of the new files is made beside it, the digests of the catalogue reach the hash of a picture, keeping offline that does not fit says so in words, and a lost link is told to the views" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -2853,7 +2853,7 @@ static void
 TestRemotePackOpen( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemotePacks: a zip of the remote store shows as a pack that can be opened, opens on the server by a double click (busy, then open, the browser inside it, nothing of the zip transferred), the zip in it opens the same way, the breadcrumb marks the pack, a pack that opened while the browser was elsewhere is offered, Close on server ends the lease, and the console commands do the same" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemotePacks: a zip of the remote store shows as a pack that can be opened, opens on the server by a double click (busy, then open, the browser inside it, nothing of the zip transferred), the zip in it opens the same way, the breadcrumb marks the pack, a pack that opened while the browser was elsewhere is offered, Close on server ends the lease, and the console commands do the same" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -2997,7 +2997,7 @@ static void
 TestRemotePackFailures( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemotePacks: a damaged zip, a server that is at its limit and a server that cannot open packs each say so on the row and in the tooltip, Retry opens the zip that was replaced, and the rows and the breadcrumb pass the layout lint in both views" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemotePacks: a damaged zip, a server that is at its limit and a server that cannot open packs each say so on the row and in the tooltip, Retry opens the zip that was replaced, and the rows and the breadcrumb pass the layout lint in both views" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -3118,7 +3118,7 @@ static void
 TestRemoteModels( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteModels: the models in a zip of a pack of the remote store carry a badge per state (not converted, Ogre, Ogre cached, outdated with its reason, failed); a double click converts what is not converted or outdated first as a job of the service (the view says so, the outdated version is never shown) and shows the cooked output, fetches the cooked files of what is current, a failure says why with a Retry, and a model outside a pack is a quick look" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteModels: the models in a zip of a pack of the remote store carry a badge per state (not converted, Ogre, Ogre cached, outdated with its reason, failed); a double click converts what is not converted or outdated first as a job of the service (the view says so, the outdated version is never shown) and shows the cooked output, fetches the cooked files of what is current, a failure says why with a Retry, and a model outside a pack is a quick look" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -3451,7 +3451,7 @@ static void
 TestRemoteStorageScan( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "RemoteStorageScan: content placed by hand on the storage of the server, with nothing of the vendor in the other areas, is registered as a pack by \"remote scan-storage\" without anything below original changing; the models inside its zip then carry their badge in the folder that was shown already, and a double click converts one and shows it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RemoteStorageScan: content placed by hand on the storage of the server, with nothing of the vendor in the other areas, is registered as a pack by \"remote scan-storage\" without anything below original changing; the models inside its zip then carry their badge in the folder that was shown already, and a double click converts one and shows it" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -3574,7 +3574,7 @@ static void
 TestRemoteHandoffStoreItem( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Handoff: an item of an online store handed to a mode: one in the library opens in the mode; one that is not asks to import it and continue, "
+    GUCEF_TESTFW_LONG_TESTCASE( "Handoff: an item of an online store handed to a mode: one in the library opens in the mode; one that is not asks to import it and continue, "
                            "Open in Import and Conversion selects it there, Cancel does nothing, Import and continue queues the import, shows the mode and its progress and opens the model in the mode once it is imported" )
     try
     {

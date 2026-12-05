@@ -415,11 +415,9 @@ static void
 TestLargeMesh( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Weight paint (measurement): a skinned tube of 1.4 million triangles: preparing the surface, dabs, a stroke commit and an undo, timed" )
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "Weight paint (measurement): a skinned tube of 1.4 million triangles: preparing the surface, dabs, a stroke commit and an undo, timed" )
     try
     {
-        if ( GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_PERF" ).empty() )
-            GUCEF_TESTFW_SKIP( "set GUCEF_TEST_PERF=1 for the measurement on a large mesh" );
         const UInt32 sides = 600, rings = 1180;
         ASSETCONVERTER::CAssetScene base;
         BuildTestTubeScene( base, true );

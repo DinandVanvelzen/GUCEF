@@ -1298,7 +1298,7 @@ PerformVfsSubArchiveTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A pack without leases is unmounted when it has been idle for the idle time, one with a lease is not" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A pack without leases is unmounted when it has been idle for the idle time, one with a lease is not" )
         try
         {
             REQUIRE( mounted );
@@ -3150,7 +3150,7 @@ PerformVfsSubArchiveTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Packs inside packs open on demand at any depth, and an explicit open inside a closed one opens those around it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Packs inside packs open on demand at any depth, and an explicit open inside a closed one opens those around it" )
         try
         {
             REQUIRE( mounted && demandMade );
@@ -3185,7 +3185,7 @@ PerformVfsSubArchiveTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: An open file below a pack opened on demand keeps it: it is neither closed for being idle nor to make room" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: An open file below a pack opened on demand keeps it: it is neither closed for being idle nor to make room" )
         try
         {
             REQUIRE( mounted );

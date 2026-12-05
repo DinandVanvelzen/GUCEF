@@ -887,7 +887,7 @@ PerformProcessTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: CProcess pipes: standard input to a child and its output back" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: CProcess pipes: standard input to a child and its output back" )
         try
         {
             CORE::CProcess::TStringVector args;

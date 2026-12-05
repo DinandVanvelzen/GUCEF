@@ -1070,7 +1070,7 @@ PerformDRNLinkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Links: Nodes on threads of their own stopped one after the other: a channel let go of on the stopping thread while its peer's node still runs (TSan)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Links: Nodes on threads of their own stopped one after the other: a channel let go of on the stopping thread while its peer's node still runs (TSan)" )
     try
     {
         // the first node's links and channels go on the calling thread once its own thread ended (its channel reaper
@@ -1126,7 +1126,7 @@ PerformDRNLinkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Idle: a node on a thread of its own that listens on tcp and udp and has no link pulses a few times per second, not every millisecond (a service that runs unattended)" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Idle: a node on a thread of its own that listens on tcp and udp and has no link pulses a few times per second, not every millisecond (a service that runs unattended)" )
     try
     {
         DRN::CDRNNodeSettings settings = TestNodeSettings();
@@ -1146,7 +1146,7 @@ PerformDRNLinkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Idle: traffic to an idle node on a thread of its own does not wait for its idle interval: a tcp link after 1.5 s of idle is operational within 500 ms, and both nodes pulse at their pulse interval while it is up" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Idle: traffic to an idle node on a thread of its own does not wait for its idle interval: a tcp link after 1.5 s of idle is operational within 500 ms, and both nodes pulse at their pulse interval while it is up" )
     try
     {
         DRN::CDRNNodeSettings settings = TestNodeSettings();

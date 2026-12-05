@@ -747,7 +747,7 @@ PerformServiceHubTests( void )
     const TThreadId previousDriver = pulse->GetPulseDriverThreadId();
     pulse->SetPulseDriverThreadId( MT::GetCurrentThreadID() );
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: paired with a hub, the resident service carries out a force push of v2 (prepare, stop, swap, start, done), refuses for a refusing target, refuses a wrong digest, converges after a restart of the hub, and is refused once revoked" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: paired with a hub, the resident service carries out a force push of v2 (prepare, stop, swap, start, done), refuses for a refusing target, refuses a wrong digest, converges after a restart of the hub, and is refused once revoked" )
     try
     {
         CServiceWorld world( "Hub" );
@@ -898,7 +898,7 @@ PerformServiceHubTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "GUPPatchingService: a hub that is away at the start does not stop the service: it updates by its policy, the link retries, and once the hub comes the node is linked and announces what it runs" )
+    GUCEF_TESTFW_LONG_TESTCASE( "GUPPatchingService: a hub that is away at the start does not stop the service: it updates by its policy, the link retries, and once the hub comes the node is linked and announces what it runs" )
     try
     {
         CServiceWorld world( "HubAway" );

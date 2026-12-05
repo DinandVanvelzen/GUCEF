@@ -389,7 +389,7 @@ PerformTimeOfImpactTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "TimeOfImpact" );
 
-    GUCEF_TESTFW_TESTCASE( "TimeOfImpact: a fast thin box against a wall with rotation does not tunnel: the reported time precedes the first penetrating sample" )
+    GUCEF_TESTFW_LONG_TESTCASE( "TimeOfImpact: a fast thin box against a wall with rotation does not tunnel: the reported time precedes the first penetrating sample" )
     try
     {
         ASSERT_TRUE( ThinBoxSweep< Float64 >( 901, ScaledCount( 300 ), 1.0e-9 ) );

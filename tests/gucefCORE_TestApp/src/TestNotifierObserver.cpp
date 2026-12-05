@@ -873,7 +873,7 @@ WaitForChurn( CChurnThread& churn, UInt32 rounds, UInt32 stallLimitInMs )
 static void
 PerformNotifierThreadingTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "Test: Gateway notifiers can be created and destroyed on a thread that does not pump their pulse generator while it is being pumped" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Gateway notifiers can be created and destroyed on a thread that does not pump their pulse generator while it is being pumped" )
     try
     {
         const UInt32 rounds = 2000;
@@ -900,7 +900,7 @@ PerformNotifierThreadingTests( void )
     catch( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Gateway notifiers subscribed to a notifier that sends from another thread can be destroyed on a thread that does not pump their pulse generator" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Gateway notifiers subscribed to a notifier that sends from another thread can be destroyed on a thread that does not pump their pulse generator" )
     try
     {
         const UInt32 rounds = 3000;

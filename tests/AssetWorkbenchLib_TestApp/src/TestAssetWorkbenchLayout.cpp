@@ -436,7 +436,7 @@ static void
 TestLayoutImport( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Layout: Import and Conversion on its pages Browse (the primary store), Jobs, Reports and Bulk at 1280 x 720 to 3440 x 1440: the lint, a picture of each" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Layout: Import and Conversion on its pages Browse (the primary store), Jobs, Reports and Bulk at 1280 x 720 to 3440 x 1440: the lint, a picture of each" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )
@@ -759,7 +759,7 @@ static void
 TestLayoutAnimatorTemplates( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Layout: the page Templates of the clip library side of Animator: the rig templates and candidates of the store, the decisions through the console, the harvest started in Import and Conversion; the lint at 1280 x 720 to 3440 x 1440, a picture of each" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Layout: the page Templates of the clip library side of Animator: the rig templates and candidates of the store, the decisions through the console, the harvest started in Import and Conversion; the lint at 1280 x 720 to 3440 x 1440, a picture of each" )
     try
     {
         if ( GetMainTestWindow().IsNULL() )

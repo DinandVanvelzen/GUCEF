@@ -319,7 +319,7 @@ PerformAssetConverterPackIndexTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Sharding: 5,000 resources go to shards cut at group borders and at 2,000; one reader gives them all back; one change rewrites one shard" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Sharding: 5,000 resources go to shards cut at group borders and at 2,000; one reader gives them all back; one change rewrites one shard" )
     try
     {
         CAssetPackListing listing;

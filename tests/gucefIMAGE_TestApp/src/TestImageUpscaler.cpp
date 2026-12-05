@@ -319,7 +319,7 @@ PerformImageUpscalerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Upscalers: The ncnn plugin upscales with Real-ESRGAN 2, 3 and 4 times, keeping the picture and its alpha" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Upscalers: The ncnn plugin upscales with Real-ESRGAN 2, 3 and 4 times, keeping the picture and its alpha" )
     if ( !LoadNcnnUpscalerPlugin() )
         GUCEF_TESTFW_SKIP( "the ncnn upscaler plugin is not there" );
     try
@@ -436,7 +436,7 @@ PerformImageUpscalerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Upscalers: An upscale on a thread of a pool gives the same picture as on the calling thread" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Upscalers: An upscale on a thread of a pool gives the same picture as on the calling thread" )
     try
     {
         IMAGE::CImageUpscaler* mmpx = IMAGE::CImageGlobal::Instance()->GetImageUpscalerRegistry().Get( "mmpx" );

@@ -515,7 +515,7 @@ PerformFixedPointFunctionsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "FixedPointFunctions: accuracy against Float64 over 2^16 seeded inputs per function within the accuracy limits" )
+    GUCEF_TESTFW_LONG_TESTCASE( "FixedPointFunctions: accuracy against Float64 over 2^16 seeded inputs per function within the accuracy limits" )
     try
     {
         SAccuracyTargets narrow = { 2, 3, 4 };      // Q16.16

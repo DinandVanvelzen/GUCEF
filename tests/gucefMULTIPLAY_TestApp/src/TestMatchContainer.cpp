@@ -350,7 +350,7 @@ PerformMatchContainerTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: Containers of many sizes like the saved game of a galaxy read back exactly after gzip, whatever the size" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: Containers of many sizes like the saved game of a galaxy read back exactly after gzip, whatever the size" )
         GUCEF_TESTFW_SKIP_IF( !MULTIPLAY::CPlayerIdentity::IsKeyPairAvailable(), "There is no ed25519 signature codec" );
         try
         {

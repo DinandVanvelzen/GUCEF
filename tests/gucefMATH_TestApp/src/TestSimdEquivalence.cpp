@@ -416,7 +416,7 @@ PerformSimdEquivalenceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SimdEquivalence: 10^6 seeded inputs per operation, the build's backend equals the scalar primary templates bit for bit" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SimdEquivalence: 10^6 seeded inputs per operation, the build's backend equals the scalar primary templates bit for bit" )
     try
     {
         MathReference::CSeededSequence sequence( EquivalenceSeed );
@@ -502,7 +502,7 @@ PerformSimdEquivalenceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SimdEquivalence: hashes of the value-type results for the comparison with the GUCEF_MATH_SIMD=NONE build" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SimdEquivalence: hashes of the value-type results for the comparison with the GUCEF_MATH_SIMD=NONE build" )
     try
     {
         MathReference::CSeededSequence sequence( EquivalenceSeed );
@@ -536,9 +536,7 @@ PerformSimdEquivalenceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SimdEquivalence: value-type benchmarks, scalar against the build's backend (opt-in: GUCEF_TEST_MATH_BENCH=1)" )
-    GUCEF_TESTFW_REQUIRE_ENV( bench, "GUCEF_TEST_MATH_BENCH" );
-    GUCEF_TESTFW_SKIP_IF( bench != "1", "GUCEF_TEST_MATH_BENCH is not 1" );
+    GUCEF_TESTFW_LONG_PERF_TESTCASE( "SimdEquivalence: value-type benchmarks, scalar against the build's backend" )
     try
     {
         const UInt32 ringSize = 1024;

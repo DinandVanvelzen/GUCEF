@@ -860,7 +860,7 @@ PerformDRNStreamResumeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Streams: A steady stream with sequences on every entry does not allocate after warm-up" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Streams: A steady stream with sequences on every entry does not allocate after warm-up" )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "stream-no-alloc", "mem" );

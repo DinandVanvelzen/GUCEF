@@ -763,7 +763,7 @@ PerformDelaunayTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Delaunay: seeded points with crossing constraints: locally Delaunay, constraints present, hull tiled, in every kind" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Delaunay: seeded points with crossing constraints: locally Delaunay, constraints present, hull tiled, in every kind" )
     try
     {
         ASSERT_TRUE( ( RandomSets< Float64 >( "Float64", 8101, ScaledCount( 40 ), 300, 12, MakeFloat64, 4000.0, 1e-9, true ) ) );

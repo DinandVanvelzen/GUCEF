@@ -184,7 +184,7 @@ PerformMailDecisionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Decision: a tie changes nothing, and a turn that claims a decision that did not pass is refused" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Decision: a tie changes nothing, and a turn that claims a decision that did not pass is refused" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Decision: a tie changes nothing, and a turn that claims a decision that did not pass is refused" ), "not the case that was asked for" );
     try
     {
@@ -298,7 +298,7 @@ PerformMailDecisionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Decision: a participant cannot sign the turn of another without a decision that passed and names the one who is up" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Decision: a participant cannot sign the turn of another without a decision that passed and names the one who is up" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Decision: a participant cannot sign the turn of another without a decision that passed and names the one who is up" ), "not the case that was asked for" );
     try
     {
@@ -362,7 +362,7 @@ PerformMailDecisionTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Decision: proposals and votes that are forged, repeated or in the wrong place are ignored, and a player cannot sign for another" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Decision: proposals and votes that are forged, repeated or in the wrong place are ignored, and a player cannot sign for another" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Decision: proposals and votes that are forged, repeated or in the wrong place are ignored, and a player cannot sign for another" ), "not the case that was asked for" );
     try
     {
@@ -687,7 +687,7 @@ PerformMailLobbyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Lobby: a kick before the start by vote removes the player from the table; the votes of others, of strangers and the forged ones do not" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Lobby: a kick before the start by vote removes the player from the table; the votes of others, of strangers and the forged ones do not" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Lobby: a kick before the start by vote removes the player from the table; the votes of others, of strangers and the forged ones do not" ), "not the case that was asked for" );
     try
     {
@@ -765,7 +765,7 @@ PerformMailLobbyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Lobby: under the BOSS policy the creator cancels a match that has not started alone; every invitee is told with a signed cancel and nothing else can cancel it" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Lobby: under the BOSS policy the creator cancels a match that has not started alone; every invitee is told with a signed cancel and nothing else can cancel it" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Lobby: under the BOSS policy the creator cancels a match that has not started alone; every invitee is told with a signed cancel and nothing else can cancel it" ), "not the case that was asked for" );
     try
     {
@@ -823,7 +823,7 @@ PerformMailLobbyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Lobby: under the VOTE policy the creator does not cancel alone: the direct cancel is refused, a cancel mail of the creator alone is refused by everybody, and a cancel passes by the vote of the players who accepted" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Lobby: under the VOTE policy the creator does not cancel alone: the direct cancel is refused, a cancel mail of the creator alone is refused by everybody, and a cancel passes by the vote of the players who accepted" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Lobby: under the VOTE policy the creator does not cancel alone: the direct cancel is refused, a cancel mail of the creator alone is refused by everybody, and a cancel passes by the vote of the players who accepted" ), "not the case that was asked for" );
     try
     {
@@ -1024,7 +1024,7 @@ PerformMailLobbyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Lobby: a first turn a client refuses makes that participant a spectator on every machine, with the reason; the spectator gets the turns, holds none and does not vote" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Lobby: a first turn a client refuses makes that participant a spectator on every machine, with the reason; the spectator gets the turns, holds none and does not vote" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Lobby: a first turn a client refuses makes that participant a spectator on every machine, with the reason; the spectator gets the turns, holds none and does not vote" ), "not the case that was asked for" );
     try
     {
@@ -1105,7 +1105,7 @@ PerformMailLobbyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Lobby: when one person is left to play, every turn of that person and the evidence of the start still go to the spectators" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Lobby: when one person is left to play, every turn of that person and the evidence of the start still go to the spectators" )
     GUCEF_TESTFW_SKIP_IF( !MailTestWanted( "Lobby: when one person is left to play, every turn of that person and the evidence of the start still go to the spectators" ), "not the case that was asked for" );
     try
     {

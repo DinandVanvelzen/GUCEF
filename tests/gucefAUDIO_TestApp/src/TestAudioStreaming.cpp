@@ -919,7 +919,7 @@ PerformAudioStreamingTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioStreaming: A voice that loops three times restarts its stream by seek in the threaded engine without losing, repeating or reordering a frame" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioStreaming: A voice that loops three times restarts its stream by seek in the threaded engine without losing, repeating or reordering a frame" )
     GUCEF_TESTFW_SKIP_IF( 0 == shortSet->count, "no codec plugin is there" );
     try
     {
@@ -931,7 +931,7 @@ PerformAudioStreamingTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioStreaming: A stream that loops three times by itself plays seamlessly through the threaded engine" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioStreaming: A stream that loops three times by itself plays seamlessly through the threaded engine" )
     GUCEF_TESTFW_SKIP_IF( 0 == shortSet->count, "no codec plugin is there" );
     try
     {
@@ -943,7 +943,7 @@ PerformAudioStreamingTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioStreaming: A source slower than the playback gives silence and underruns, loses nothing, and the voice ends only at the end of the source" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioStreaming: A source slower than the playback gives silence and underruns, loses nothing, and the voice ends only at the end of the source" )
     GUCEF_TESTFW_SKIP_IF( 0 == shortSet->count, "no codec plugin is there" );
     try
     {
@@ -1063,7 +1063,7 @@ PerformAudioStreamingTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AudioStreaming: A looping stream survives a reopen with another rate, resampled, and keeps playing" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AudioStreaming: A looping stream survives a reopen with another rate, resampled, and keeps playing" )
     GUCEF_TESTFW_SKIP_IF( 0 == shortSet->count, "no codec plugin is there" );
     try
     {
