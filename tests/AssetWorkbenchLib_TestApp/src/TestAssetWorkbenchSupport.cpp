@@ -371,13 +371,23 @@ CreateWorkbenchContext( void )
 
 /*-------------------------------------------------------------------------*/
 
-static CORE::CString
+CORE::CString
 GetTestWorkDir( void )
 {GUCEF_TRACE;
 
     CORE::CString dir = CORE::RelativePath( "$CURWORKDIR$" );
     CORE::AppendToPath( dir, "AssetWorkbenchLib_TestApp_Work" );
     return dir;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+RemoveTestData( void )
+{GUCEF_TRACE;
+
+    const CORE::CString dir = GetTestWorkDir();
+    return !CORE::DirExists( dir ) || CORE::DeleteDir( dir, true );
 }
 
 /*-------------------------------------------------------------------------*/

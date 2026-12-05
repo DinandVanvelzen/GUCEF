@@ -134,6 +134,9 @@ CSkinWeightDisplay::CSkinWeightDisplay( void )
     , m_dirtyCount( 0 )
     , m_shownNames()
     , m_shownBone()
+    , m_highlighted()
+    , m_highlightedCount( 0 )
+    , m_highlightsShown( false )
     , m_boneCount( 0 )
     , m_bound( false )
     , m_boundMesh( 0 )
@@ -372,6 +375,8 @@ CSkinWeightDisplay::Attach( Ogre::SceneManager& sceneManager, Ogre::SceneNode& n
         m_dirtyList.assign( vertices, 0 );
         m_dirtyCount = 0;
         m_shownBone.assign( m_boneCount, 0 );
+        m_highlighted.assign( vertices, 0 );
+        m_highlightedCount = 0;
         m_mesh->_setBounds( from->getBounds(), false );
         m_mesh->_setBoundingSphereRadius( from->getBoundingSphereRadius() );
         m_mesh->_notifySkeleton( from->getSkeleton() );
@@ -433,6 +438,9 @@ CSkinWeightDisplay::Detach( void )
     m_dirtyList.clear();
     m_dirtyCount = 0;
     m_shownBone.clear();
+    m_highlighted.clear();
+    m_highlightedCount = 0;
+    m_highlightsShown = false;
     m_boneCount = 0;
     m_bound = false;
     m_jointBones.clear();
@@ -579,12 +587,105 @@ Float32
 CSkinWeightDisplay::GetShownWeight( UInt32 vertex ) const
 {GUCEF_TRACE;
 
+    if ( vertex >= GetVertexCount() )
+        return 0.0f;
     const size_t at = (size_t) vertex * Influences;
     Float32 weight = 0.0f;
     for ( UInt32 k=0; k<Influences; ++k )
         if ( m_weights[ at + k ] > 0.0f && m_bones[ at + k ] < m_shownBone.size() && 0 != m_shownBone[ m_bones[ at + k ] ] )
             weight += m_weights[ at + k ];
     return weight > 1.0f ? 1.0f : weight;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CSkinWeightDisplay::GetHeat( UInt32 vertex ) const
+{GUCEF_TRACE;
+
+    if ( vertex >= (UInt32) m_highlighted.size() )
+        return 0.0f;
+    if ( m_highlightsShown )
+        return 0 != m_highlighted[ vertex ] ? 1.0f : 0.0f;
+    return GetShownWeight( vertex );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSkinWeightDisplay::SetHighlighted( UInt32 vertex, bool highlighted )
+{GUCEF_TRACE;
+
+    if ( vertex >= (UInt32) m_highlighted.size() || ( 0 != m_highlighted[ vertex ] ) == highlighted )
+        return;
+    m_highlighted[ vertex ] = highlighted ? 1 : 0;
+    if ( highlighted )
+        ++m_highlightedCount;
+    else
+        --m_highlightedCount;
+    if ( m_highlightsShown )
+        MarkDirty( vertex );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSkinWeightDisplay::IsHighlighted( UInt32 vertex ) const
+{GUCEF_TRACE;
+
+    return vertex < (UInt32) m_highlighted.size() && 0 != m_highlighted[ vertex ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSkinWeightDisplay::SetSceneVertexHighlighted( UInt32 sceneVertex, bool highlighted )
+{GUCEF_TRACE;
+
+    if ( !m_bound || (size_t) sceneVertex + 1 >= m_sceneStart.size() )
+        return;
+    for ( UInt32 i=m_sceneStart[ sceneVertex ]; i<m_sceneStart[ sceneVertex + 1 ]; ++i )
+        SetHighlighted( m_sceneVertices[ i ], highlighted );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSkinWeightDisplay::ClearHighlights( void )
+{GUCEF_TRACE;
+
+    for ( UInt32 v=0; v<(UInt32) m_highlighted.size() && m_highlightedCount > 0; ++v )
+        SetHighlighted( v, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CSkinWeightDisplay::GetHighlightedCount( void ) const
+{GUCEF_TRACE;
+
+    return m_highlightedCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSkinWeightDisplay::SetHighlightsShown( bool shown )
+{GUCEF_TRACE;
+
+    if ( shown == m_highlightsShown )
+        return;
+    m_highlightsShown = shown;
+    MarkAllDirty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSkinWeightDisplay::AreHighlightsShown( void ) const
+{GUCEF_TRACE;
+
+    return m_highlightsShown;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -709,6 +810,8 @@ CSkinWeightDisplay::Flush( void )
             }
             memcpy( b + 4, weights, sizeof( weights ) );
             UInt8* c = static_cast< UInt8* >( colour.pData ) + ( local - set.dirtyFirst ) * colourSize;
+            if ( m_highlightsShown )
+                shown = 0 != m_highlighted[ v ] ? 1.0f : 0.0f;
             const Float32 heat[ 2 ] = { shown > 1.0f ? 1.0f : shown, 0.5f };
             memcpy( c, heat, sizeof( heat ) );
             Float32 r = 0.3f, g = 0.3f, bl = 0.3f;

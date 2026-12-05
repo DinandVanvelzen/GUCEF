@@ -39,7 +39,17 @@
 #define GUCEF_ANIMATION_H
 #endif /* GUCEF_ANIMATION_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CRIGEDITHISTORY_H
+#include "AssetWorkbenchLib_CRigEditHistory.h"
+#define ASSETWORKBENCHLIB_CRIGEDITHISTORY_H
+#endif /* ASSETWORKBENCHLIB_CRIGEDITHISTORY_H ? */
+
 #include "AssetWorkbenchLib_CClipAuthoring.h"
+
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -66,6 +76,14 @@ const Float32 CClipAuthoring::RoleSpaceSampleRate = 30.0f;
 //-------------------------------------------------------------------------*/
 
 namespace {
+
+MT::CTAtomic< UInt32 > g_clipStepSerial( 0 );
+
+UInt64
+NextStepSerial( void )
+{
+    return (UInt64) ++g_clipStepSerial;
+}
 
 /** Half the room around the time of a key that finds it */
 const Float32 KeyMargin = 0.0005f;
@@ -143,6 +161,11 @@ CClipAuthoring::CClipAuthoring( void )
     , m_hasCopied( false )
     , m_modelPath()
     , m_savedPaths()
+    , m_author( CRigEditHistory::UserAuthor )
+    , m_groupDepth( -1 )
+    , m_groupSavedDepth( 0 )
+    , m_groupRedo()
+    , m_revision( 0 )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -155,6 +178,7 @@ CClipAuthoring::~CClipAuthoring()
 
     DeleteSteps( m_undo );
     DeleteSteps( m_redo );
+    DeleteSteps( m_groupRedo );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -185,6 +209,7 @@ void
 CClipAuthoring::Changed( void )
 {GUCEF_TRACE;
 
+    ++m_revision;
     NotifyObservers( ChangedEvent );
 }
 
@@ -201,6 +226,8 @@ CClipAuthoring::Start( const ANIMATION::CAnimationClip& clip, const ANIMATION::T
     m_skeleton = skeleton;
     DeleteSteps( m_undo );
     DeleteSteps( m_redo );
+    DeleteSteps( m_groupRedo );
+    m_groupDepth = -1;
     m_savedPaths.clear();
     return true;
 }
@@ -286,6 +313,8 @@ CClipAuthoring::Close( void )
     m_skeleton = ANIMATION::TSkeletonDefinitionPtr();
     DeleteSteps( m_undo );
     DeleteSteps( m_redo );
+    DeleteSteps( m_groupRedo );
+    m_groupDepth = -1;
     m_savedDepth = 0;
     m_savedPaths.clear();
     m_modelPath.Clear();
@@ -309,6 +338,24 @@ bool CClipAuthoring::CanUndo( void ) const { return !m_undo.empty(); }
 bool CClipAuthoring::CanRedo( void ) const { return !m_redo.empty(); }
 CORE::CString CClipAuthoring::GetUndoDescription( void ) const { return m_undo.empty() ? CORE::CString::Empty : m_undo.back().description; }
 CORE::CString CClipAuthoring::GetRedoDescription( void ) const { return m_redo.empty() ? CORE::CString::Empty : m_redo.back().description; }
+CORE::CString CClipAuthoring::GetUndoAuthor( void ) const { return m_undo.empty() ? CORE::CString::Empty : m_undo.back().author; }
+CORE::CString CClipAuthoring::GetRedoAuthor( void ) const { return m_redo.empty() ? CORE::CString::Empty : m_redo.back().author; }
+UInt64 CClipAuthoring::GetUndoSerial( void ) const { return m_undo.empty() ? 0 : m_undo.back().serial; }
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipAuthoring::IsApplied( UInt64 serial ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_undo.size(); ++i )
+        if ( m_undo[ i ].serial == serial )
+            return true;
+    return false;
+}
+void CClipAuthoring::SetAuthor( const CORE::CString& author ) { m_author = author.IsNULLOrEmpty() ? CRigEditHistory::UserAuthor : author; }
+const CORE::CString& CClipAuthoring::GetAuthor( void ) const { return m_author; }
+UInt32 CClipAuthoring::GetRevision( void ) const { return m_revision; }
 
 /*-------------------------------------------------------------------------*/
 
@@ -355,6 +402,8 @@ CClipAuthoring::Run( TCommandVector& commands, const CORE::CString& description,
     SStep step;
     step.commands = commands;
     step.description = description;
+    step.author = m_author;
+    step.serial = NextStepSerial();
     m_undo.push_back( step );
     commands.clear();
     Changed();
@@ -367,7 +416,7 @@ bool
 CClipAuthoring::Undo( void )
 {GUCEF_TRACE;
 
-    if ( m_undo.empty() )
+    if ( m_undo.empty() || m_groupDepth >= 0 )
         return false;
     SStep step = m_undo.back();
     m_undo.pop_back();
@@ -384,7 +433,7 @@ bool
 CClipAuthoring::Redo( void )
 {GUCEF_TRACE;
 
-    if ( m_redo.empty() )
+    if ( m_redo.empty() || m_groupDepth >= 0 )
         return false;
     SStep step = m_redo.back();
     m_redo.pop_back();
@@ -653,6 +702,161 @@ CClipAuthoring::RemoveEvent( UInt32 index, CORE::CString& problem )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CClipAuthoring::AddSyncMarker( Float32 time, const CORE::CString& name, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( name.IsNULLOrEmpty() )
+        return Refuse( problem, "the sync marker needs a name" );
+    if ( m_editor.IsOpen() && !( time >= 0.0f && time <= m_editor.GetInfo().duration + KeyMargin ) )
+        return Refuse( problem, "the time lies outside the clip" );
+    ANIMATION::CAnimationClipEditor::SMarker marker;
+    marker.time = time;
+    marker.name = name;
+    TCommandVector commands;
+    commands.push_back( GUCEF_NEW ANIMATION::CSetSyncMarkerCommand( marker ) );
+    return Run( commands, "Sync marker " + name + " at " + CORE::FloatToString( time ) + " s", problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipAuthoring::RemoveSyncMarker( UInt32 index, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( !m_editor.IsOpen() || index >= (UInt32) m_editor.GetMarkers().size() )
+        return Refuse( problem, "there is no such sync marker" );
+    const CORE::CString name = m_editor.GetMarkers()[ index ].name;
+    TCommandVector commands;
+    commands.push_back( GUCEF_NEW ANIMATION::CSetSyncMarkerCommand( index ) );
+    return Run( commands, "Delete the sync marker " + name, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipAuthoring::RunCommands( TCommandVector& commands, const CORE::CString& description, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    return Run( commands, description, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipAuthoring::SamplePose( Float32 time, ANIMATION::CPose& pose, CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    if ( !m_editor.IsOpen() || m_skeleton.IsNULL() || m_editor.GetClip().IsNULL() )
+        return Refuse( problem, "no clip is being authored (anim clip new, or edit a copy)" );
+    ANIMATION::CClipBinding binding;
+    if ( !binding.Bind( m_editor.GetClip(), m_skeleton ) )
+        return Refuse( problem, "the clip cannot be bound to the skeleton" );
+    ANIMATION::CClipBinding::SState state;
+    binding.PrepareState( state );
+    pose.Reserve( m_skeleton->GetBoneCount() );
+    if ( !binding.Sample( time, state, pose ) )
+        return Refuse( problem, "the clip cannot be sampled" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipAuthoring::HasStepsOfOtherAuthors( const CORE::CString& author ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_undo.size(); ++i )
+        if ( m_undo[ i ].author != author )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipAuthoring::BeginGroup( void )
+{GUCEF_TRACE;
+
+    if ( m_groupDepth >= 0 || !m_editor.IsOpen() )
+        return false;
+    m_groupDepth = (Int32) m_undo.size();
+    m_groupSavedDepth = m_savedDepth;
+    // what can be redone stays when the group runs nothing
+    m_groupRedo = m_redo;
+    m_redo.clear();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CClipAuthoring::EndGroup( const CORE::CString& description )
+{GUCEF_TRACE;
+
+    if ( m_groupDepth < 0 )
+        return;
+    const size_t first = (size_t) m_groupDepth;
+    m_groupDepth = -1;
+    if ( m_undo.size() <= first )
+    {
+        m_redo = m_groupRedo;
+        m_groupRedo.clear();
+        return;
+    }
+    DeleteSteps( m_groupRedo );
+    SStep merged;
+    merged.description = description;
+    merged.author = m_author;
+    merged.serial = NextStepSerial();
+    for ( size_t i=first; i<m_undo.size(); ++i )
+        merged.commands.insert( merged.commands.end(), m_undo[ i ].commands.begin(), m_undo[ i ].commands.end() );
+    m_undo.resize( first );
+    m_undo.push_back( merged );
+    if ( m_savedDepth > (Int32) first )
+        m_savedDepth = -1;
+    Changed();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CClipAuthoring::CancelGroup( void )
+{GUCEF_TRACE;
+
+    if ( m_groupDepth < 0 )
+        return;
+    const size_t first = (size_t) m_groupDepth;
+    m_groupDepth = -1;
+    const bool changed = m_undo.size() > first;
+    while ( m_undo.size() > first )
+    {
+        SStep& step = m_undo.back();
+        for ( size_t c=step.commands.size(); c>0; --c )
+            m_editor.Undo( *step.commands[ c-1 ] );
+        for ( size_t c=0; c<step.commands.size(); ++c )
+            GUCEF_DELETE step.commands[ c ];
+        m_undo.pop_back();
+    }
+    DeleteSteps( m_redo );
+    m_redo = m_groupRedo;
+    m_groupRedo.clear();
+    m_savedDepth = m_groupSavedDepth;
+    if ( changed )
+        Changed();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipAuthoring::IsGroupOpen( void ) const
+{GUCEF_TRACE;
+
+    return m_groupDepth >= 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CClipAuthoring::GetKeyedTargets( CORE::CString::StringSet& targets ) const
 {GUCEF_TRACE;
@@ -668,19 +872,30 @@ CClipAuthoring::GetKeyedTargets( CORE::CString::StringSet& targets ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CClipAuthoring::MakeClipsToSave( const ANIMATION::TRigMappingPtr& mapping, TClipVector& clips, CORE::CString::StringVector& kinds, CORE::CString& problem ) const
+CClipAuthoring::MakeSkeletonClip( ANIMATION::CAnimationClip& clip, CORE::CString& problem ) const
 {GUCEF_TRACE;
 
-    clips.clear();
-    kinds.clear();
     if ( !m_editor.IsOpen() || m_skeleton.IsNULL() )
         return Refuse( problem, "no clip is being authored" );
-    ANIMATION::CAnimationClip clip;
     CORE::CString reason;
     if ( !m_editor.BuildClip( clip, &reason ) )
         return Refuse( problem, "the clip is not valid: " + reason );
     if ( clip.GetInfo().licence.IsNULLOrEmpty() )
         clip.GetInfo().licence = "own-work";
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CClipAuthoring::MakeClipsToSave( const ANIMATION::TRigMappingPtr& mapping, TClipVector& clips, CORE::CString::StringVector& kinds, CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    clips.clear();
+    kinds.clear();
+    ANIMATION::CAnimationClip clip;
+    if ( !MakeSkeletonClip( clip, problem ) )
+        return false;
 
     CORE::CString::StringSet keyed;
     GetKeyedTargets( keyed );

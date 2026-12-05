@@ -398,6 +398,10 @@ class CAnimatorWorkspace;
 class CWorkbenchAnimation;
 class CWorkbenchWeightPaint;
 class CWorkbenchAssetPresenter;
+class CWorkbenchChangesController;
+class CChangesPanelForm;
+class CPublishRevisionForm;
+class CAssetHistoryForm;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -604,6 +608,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     GUI::CViewportForm* GetViewport( void ) const;
     GUI::CTimelineForm* GetTimeline( void ) const;
     GUI::CPropertyInspectorForm* GetInspector( void ) const;
+
+    /** The tabs Details (the inspector) and History (the revisions of a store asset) that the Catalog and Import modes show */
+    GUI::CWidget* GetAssetDetails( void ) const;
     GUI::CImageViewForm* GetImageView( void ) const;
     GUI::CImageViewForm* GetUvView( void ) const;
     GUI::CReportViewForm* GetReport( void ) const;
@@ -663,6 +670,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     COrbitController& GetController( void );
     CModelView& GetModelView( void );
 
+    /** The capture of the window given to Initialize(); NULL before it or when none was given */
+    CAssetCapture* GetCapture( void ) const;
+
     /** The joints selected in the skeleton of the model, shared by the viewport, the bone tree (Scene tab, root Skeleton) and the inspector */
     CRigSelection& GetRigSelection( void );
 
@@ -678,6 +688,48 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     /** The rig edit session of the model that is shown */
     CRigEditSession& GetRigEditSession( void );
+
+    /**
+     *  The working copies of the store assets the workbench changed (rig edits, rig mappings, authored clips): saved there, read
+     *  over the version of the service, published as revisions. Its service follows the service of the sources
+     */
+    TWorkbenchChangeSetPtr GetChangeSet( void ) const;
+
+    /** The requests of the interface, the console and the automation on the working copies and on the revisions of the service */
+    CWorkbenchChangesController* GetChangesController( void ) const;
+
+    /** The page Changes of the drawer, the Publish revision dialog and the History tab of the asset details */
+    CChangesPanelForm* GetChangesPanel( void ) const;
+    CPublishRevisionForm* GetPublishForm( void ) const;
+    CAssetHistoryForm* GetHistoryForm( void ) const;
+
+    /** Opens the Publish revision dialog; false before Initialize() */
+    bool OpenPublishDialog( void );
+
+    /**
+     *  A converted file of a store asset (the intermediate of its pack) that is shown in the place of its original: its rig
+     *  edits go into the working copy of the original asset. A file of the intermediate area with an original at the same path
+     *  in the pack is found without it
+     */
+    void SetStoreOriginal( const CORE::CString& convertedVfsPath, const CORE::CString& originalVfsPath );
+
+    /**
+     *  The current revision of the store asset that is shown when it was opened: what a working copy made of it takes as its
+     *  base (CWorkbenchChangeSet::NoteOpenedRevision()), until another asset is shown
+     */
+    void NoteOpenedRevision( Int64 revision );
+
+    /** An asset that was asked to be shown, while the Catalog shows its grid, is shown in its viewer */
+    void RevealShownAsset( void );
+
+    /** The original of a converted file of a store asset (SetStoreOriginal(), or the same path in the original area); the path itself otherwise */
+    CORE::CString GetStoreOriginal( const CORE::CString& vfsPath ) const;
+
+    /** The key of the service the asset at a path of the VFS is of: local, or the remote store of the connection */
+    CORE::CString GetServiceKeyOfPath( const CORE::CString& vfsPath ) const;
+
+    /** The service key of the working copies of the assets of the remote store service */
+    CORE::CString GetRemoteServiceKey( void ) const;
 
     /** The gizmo and the edits of the joints in the 3D view */
     CJointEditTool& GetJointEditTool( void );
@@ -933,6 +985,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     static const CORE::CString ActionDrawerJobs;        /**< "Drawer:jobs": the drawer on the page Jobs, or closed (Ctrl+J) */
     static const CORE::CString StatusCellJobs;          /**< "Jobs": the counts of the jobs; a click opens the drawer on Jobs */
     static const CORE::CString StatusCellRemote;        /**< "Remote": the state of the remote store, only when one is set up; a click opens its settings page */
+    static const CORE::CString ActionDrawerChanges;     /**< "Drawer:changes": the drawer on the page Changes, or closed */
+    static const CORE::CString ActionPublishChanges;    /**< "Changes:publish": the Publish revision dialog */
+    static const CORE::CString StatusCellAgent;         /**< "Agent": the agent access, only while it is on (CWorkbenchAgentAccess); a click opens the page Agent */
+    static const CORE::CString StatusCellChanges;       /**< "Changes": the changes of the working copies that are not published; a click opens the page Changes */
     static const CORE::CString StatusCellMessages;      /**< "Messages": warnings and errors since the page Messages was last shown; a click opens it */
 
     /** The frame, NULL before Initialize() */
@@ -1344,6 +1400,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void OnRigSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnJointModeChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnRigSessionEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnChangeSetEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    /** The events of the working copies, the requests to the service that ended, the asset of the History tab */
+    void UpdateChangeSet( void );
+    void UpdateHistorySubject( void );
+    void OnChangesFormEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnJointEdited( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnRigEditDialogClosed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBoneToolEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -1353,6 +1414,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     bool StartPendingBoneTool( void );
     /** The joint pick rests while a bone tool runs, the chain panel shows Add chain, the banner its instruction */
     void UpdateBoneToolState( void );
+    /** Reads the folder of the scene browser again; a joint folder that is gone gives way to the nearest one that is left */
+    void RefreshSceneBrowser( void );
     /** Offers automatic weights for bones that were added (a dialog), when the model has a mesh */
     void OfferAutoWeights( const CORE::CString::StringVector& bones );
     /** Commits one operation of the Rig menu or the console and reports it */
@@ -1564,6 +1627,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CServerSettingsForm* m_serverSettingsForm;
     CServerSettingsController* m_serverSettingsController;
     UInt32 m_jobSummaryWaitMs;
+    Int32 m_statusStripWidth;                   /**< the width the cells of the status strip were placed for */
     CWorkbenchJobSummary m_shownSummary;
     GUI::CWidget* m_sourcesHost;
     CAssetSourcesPane* m_sources;
@@ -1610,6 +1674,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CResourceViewThumbnailProvider* m_resourceThumbs;
     CAssetCapture* m_capture;
     CWorkbenchHandoff* m_handoff;                   /**< asks to import or reprocess what a mode is to get and is not ready */
+    TWorkbenchChangeSetPtr m_changeSet;
+    UInt64 m_changeRefreshTick;                     /**< when the requests on the working copies were last updated */
+    CWorkbenchChangesController* m_changes;
+    CChangesPanelForm* m_changesPanel;
+    CPublishRevisionForm* m_publishForm;
+    CAssetHistoryForm* m_historyForm;
+    GUI::CWidget* m_assetDetails;                   /**< the tabs Details and History */
+    CORE::CString::StringMap m_storeOriginals;      /**< converted files shown in the place of their originals, by normalised VFS path */
+    CORE::CString m_openedRevisionShown;            /**< the shown path NoteOpenedRevision() was told for, empty without a note */
+    CORE::CString m_historySubject;                 /**< the mode and the asset the History tab was last given */
 };
 
 /*-------------------------------------------------------------------------//

@@ -64,6 +64,7 @@ namespace ASSETWORKBENCH {
  *  skeleton instance of the one it stands for (which is hidden while it is there), on a copy of the mesh with
  *    - four influences per vertex in a blend stream of its own, which SetInfluences() writes into,
  *    - a texture coordinate (set HeatTextureSet) with the weight of the shown bones, for the heat ramp with its contour lines,
+ *      or, while highlights are shown, 1 for a highlighted vertex and 0 for the others,
  *    - a colour stream with the colour of the strongest bone of the vertex.
  *  The other streams, the index buffers and the materials are those of the mesh it copies, so it looks like it with its own
  *  materials too. Animations and posed bones drive both. The mesh that is shown is not changed.
@@ -72,7 +73,8 @@ namespace ASSETWORKBENCH {
  *  vertices to those of a mesh of an asset scene (numbered through its submeshes, as CWeightPaintSurface numbers them) and the
  *  joints of its skin to the bones by name; SetSceneVertex() and SyncFromScene() then work with the scene.
  *
- *  Changes are written to the buffers by Flush(). After Attach() nothing of SetInfluences(), SetSceneVertex() and Flush() allocates.
+ *  Changes are written to the buffers by Flush(). After Attach() nothing of SetInfluences(), SetSceneVertex(), the highlight
+ *  functions and Flush() allocates.
  *  Use it on the thread of the renderer.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CSkinWeightDisplay
@@ -107,6 +109,26 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkinWeightDisplay
 
     /** The weight of the shown bones at a vertex (their sum): what the heat map shows */
     Float32 GetShownWeight( UInt32 vertex ) const;
+
+    /** What the heat coordinate of a vertex holds: its highlight (1 or 0) while highlights are shown, else GetShownWeight() */
+    Float32 GetHeat( UInt32 vertex ) const;
+
+    /** Marks a vertex, for the heat coordinate while highlights are shown */
+    void SetHighlighted( UInt32 vertex, bool highlighted );
+    bool IsHighlighted( UInt32 vertex ) const;
+
+    /** Marks the vertices of the display that stand for a vertex of the bound scene mesh */
+    void SetSceneVertexHighlighted( UInt32 sceneVertex, bool highlighted );
+
+    /** Unmarks every vertex */
+    void ClearHighlights( void );
+
+    /** The number of vertices of the display that are marked */
+    UInt32 GetHighlightedCount( void ) const;
+
+    /** Whether the heat coordinate shows the highlights instead of the weight of the shown bones */
+    void SetHighlightsShown( bool shown );
+    bool AreHighlightsShown( void ) const;
 
     /** The vertex nearest to a point in the space of the mesh (every vertex is looked at); false while nothing is shown */
     bool FindNearestVertex( Float32 x, Float32 y, Float32 z, UInt32& vertex ) const;
@@ -181,6 +203,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkinWeightDisplay
     UInt32 m_dirtyCount;
     CORE::CString::StringVector m_shownNames;
     GUCEF::vector< UInt8 > m_shownBone;             /**< per bone handle */
+    GUCEF::vector< UInt8 > m_highlighted;           /**< per vertex */
+    UInt32 m_highlightedCount;
+    bool m_highlightsShown;
     UInt32 m_boneCount;
     // the binding to a scene
     bool m_bound;

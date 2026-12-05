@@ -341,6 +341,8 @@ CJointEditTool::BuildFromScene( const ASSETCONVERTER::CAssetScene& scene, CORE::
             if ( !m_materialCopies[ i ].IsNULLOrEmpty() && name == m_materialCopies[ i ] )
                 m_model.SetSubMeshMaterial( e, name, m_materialCopyGroups[ i ] );
     }
+    // what the inspector tells of materials and textures is that of the copies, not of the placeholders
+    m_model.RefreshMaterialStatistics();
     if ( m_hasBuilt )
         cooker->ReleaseInMemory( m_built );
     m_built = built;
@@ -567,7 +569,14 @@ CJointEditTool::UpdateSkeleton( void ) const
 
     Ogre::Entity* entity = m_model.GetEntity();
     if ( GUCEF_NULL != entity && entity->hasSkeleton() )
-        entity->getSkeleton()->_updateTransforms();
+    {
+        // reading the joints must not take away the mark the entity skins moved bones by
+        Ogre::SkeletonInstance* skeleton = entity->getSkeleton();
+        const bool moved = skeleton->getManualBonesDirty();
+        skeleton->_updateTransforms();
+        if ( moved )
+            skeleton->_notifyManualBonesDirty();
+    }
 }
 
 /*-------------------------------------------------------------------------*/

@@ -443,8 +443,10 @@ CWeightPaintTool::GetInstruction( void ) const
     if ( m_bone.IsNULLOrEmpty() )
         return "Weight paint: click the model to pick the bone that owns that spot, or pick one in the panel";
     CORE::CString text = "Painting " + m_bone + " (" + SWeightBrushSettings::GetModeName( m_settings.mode ) + ")";
-    text += m_session.IsModified() ? ", not saved *" : ", saved";
-    text += " | drag paints, beside the model orbits | Shift smooths, Ctrl subtracts, [ ] size, B picks the bone, Ctrl+Z undo, Ctrl+S save, Esc ends";
+    // short enough for a window of 1280 pixels; the help of the workbench has the rest of the keys
+    if ( m_session.IsModified() )
+        text += " *";
+    text += " | Shift smooths, Ctrl subtracts, [ ] size, B pick, Esc ends";
     return text;
 }
 
@@ -860,7 +862,11 @@ CWeightPaintTool::FollowPose( void )
     }
     // the surface in the shape the skinning gives it, from the weights and the bones
     Ogre::SkeletonInstance* skeleton = entity->getSkeleton();
+    // reading the bones must not take away the mark the entity skins moved bones by
+    const bool moved = skeleton->getManualBonesDirty();
     skeleton->_updateTransforms();
+    if ( moved )
+        skeleton->_notifyManualBonesDirty();
     m_boneOffsets.assign( m_boneNames.size(), Ogre::Affine3::IDENTITY );
     for ( size_t j=0; j<m_boneNames.size(); ++j )
     {

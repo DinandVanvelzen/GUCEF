@@ -62,6 +62,11 @@
 #define ASSETWORKBENCHLIB_CASSETMOUNTER_H
 #endif /* ASSETWORKBENCHLIB_CASSETMOUNTER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CMESHINSPECTOR_H
+#include "AssetWorkbenchLib_CMeshInspector.h"
+#define ASSETWORKBENCHLIB_CMESHINSPECTOR_H
+#endif /* ASSETWORKBENCHLIB_CMESHINSPECTOR_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -96,6 +101,21 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     {
         VIEWS_PER_SHEET = 4 ,
         SHEET_MARGIN = 4        /**< pixels around the tiles and between them */
+    };
+
+    /** What a contact sheet showed */
+    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSheetInfo
+    {
+        EAssetKind kind;
+        bool hasBounds;                 /**< a 3D asset: boundsMin and boundsMax are its bounds */
+        Float32 boundsMin[ 3 ];
+        Float32 boundsMax[ 3 ];
+        UInt32 meshCount;               /**< the meshes the statistics are of: 1 for a model, those of the entities of a scene */
+        SMeshStatistics statistics;     /**< the sum over those meshes; zero without one */
+        UInt32 pictureWidth;            /**< a texture or picture: its own size */
+        UInt32 pictureHeight;
+
+        SSheetInfo( void );
     };
 
     /** The window whose frames draw the stage; NULL draws the frames with the Root of Ogre alone (frame listeners run, no window is drawn) */
@@ -155,8 +175,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
      */
     bool CaptureFourViewsOf( CModelView* model, COrbitController& controller, IMAGE::TPixelMapPtr& sheet );
 
-    /** The contact sheet of an asset of the mounts: a model, scene, material or texture; false for other kinds. 'fourViews' draws the four view layout instead of the four fixed views of the contact sheet (not for textures) */
-    bool CaptureContactSheet( CAssetMounter& mounter, const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& sheet, bool fourViews = false );
+    /** The contact sheet of an asset of the mounts: a model, scene, material or texture; false for other kinds. 'fourViews' draws the four view layout instead of the four fixed views of the contact sheet (not for textures). 'info' receives what the sheet showed */
+    bool CaptureContactSheet( CAssetMounter& mounter, const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& sheet, bool fourViews = false, SSheetInfo* info = GUCEF_NULL );
 
     /** One picture of an asset whose longest side is at most 'size': three quarter view of a model, scene or material, or the texture scaled */
     bool CaptureThumbnail( CAssetMounter& mounter, const CORE::CString& vfsPath, UInt32 size, IMAGE::TPixelMapPtr& pixels );
@@ -197,6 +217,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
 
     bool CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& vfsPath, EAssetKind kind, bool sheetNotThumbnail, UInt32 thumbnailSize, IMAGE::TPixelMapPtr& result, bool fourViews = false, const SPhotoRequest* photo = GUCEF_NULL );
     bool TakePhotoOfStage( const CORE::CString& vfsPath, CModelView* model, COrbitController& controller, const SPhotoRequest& photo );
+    static void CollectSceneInfo( Ogre::SceneNode* root, SSheetInfo& info );
 
     private:
 
@@ -204,6 +225,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     CWorkbenchStage m_stage;
     UInt32 m_tileSize;
     const bool* m_preferCooked;
+    SSheetInfo* m_sheetInfo;        /**< what the running CaptureContactSheet() asked for, GUCEF_NULL otherwise */
 };
 
 /*-------------------------------------------------------------------------//

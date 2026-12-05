@@ -928,7 +928,7 @@ CWorkbenchAssetPresenter::FinishOpen( EAssetKind kind, const CORE::CString& path
         }
     }
     m_shell.m_assetContext.SetLoadState( shown ? CWorkbenchAssetContext::LOADSTATE_LOADED : CWorkbenchAssetContext::LOADSTATE_FAILED,
-                                         shown ? CORE::CString::Empty : CORE::CString( "The asset could not be shown: the messages say why" ) );
+                                         shown ? CORE::CString::Empty : "The file could not be loaded as a " + CAssetTypeResolver::GetKindName( kind ).Lowercase() + "; the log names the cause" );
     m_shell.UpdateEmptyState();
     m_shell.m_stage.MarkDirty();
 }
@@ -1079,6 +1079,16 @@ CWorkbenchAssetPresenter::ShowScene( const CORE::CString& path )
 
     CORE::CString relative;
     const CORE::CString group = m_shell.m_mounter.GetResourceGroup( path, relative );
+    // a scene of the cooked area of a pack names its meshes and pictures from that area, whichever way it is opened
+    const CORE::CString normalised = CAssetMounter::NormalizePath( path );
+    const Int32 cookedAt = normalised.HasSubstr( "/" + ASSETSTORE::CPackStorageLayout::CookedArea + "/", true );
+    CORE::CString area, packFolder, below;
+    if ( !group.IsNULLOrEmpty() && cookedAt > 0 &&
+         ASSETSTORE::CPackStorageLayout::SplitAreaPath( normalised.CutChars( (UInt32) cookedAt + 1, true ), area, packFolder, below ) )
+    {
+        m_shell.m_mounter.AddScopedResourceLocation( normalised.SubstrToIndex( (UInt32) cookedAt, true ) + "/" + ASSETSTORE::CPackStorageLayout::CookedArea, packFolder );
+        CParticlePreview::ParseMaterialsNear( group, relative );
+    }
     if ( group.IsNULLOrEmpty() || !m_scene.Load( group, relative ) )
     {
         m_shell.ReportProblem( path, "The scene cannot be loaded" );

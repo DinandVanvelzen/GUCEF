@@ -77,6 +77,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSceneView
     /** The node the scene hangs on; NULL when nothing is loaded */
     Ogre::SceneNode* GetRoot( void ) const;
 
+    /** The mesh of the scene when it is one entity with a skeleton and no other entity; false otherwise */
+    bool GetSingleSkinnedMesh( CORE::CString& meshName ) const;
+
     /** How many nodes the scene has, not counting the one the stage gives it */
     UInt32 GetNodeCount( void ) const;
     UInt32 GetObjectCount( void ) const;

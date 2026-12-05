@@ -216,6 +216,37 @@ CSceneView::GetRoot( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CSceneView::GetSingleSkinnedMesh( CORE::CString& meshName ) const
+{GUCEF_TRACE;
+
+    meshName.Clear();
+    if ( GUCEF_NULL == m_root )
+        return false;
+    GUCEF::vector< Ogre::SceneNode* > nodes( 1, m_root );
+    UInt32 entities = 0;
+    for ( size_t n=0; n<nodes.size(); ++n )
+    {
+        Ogre::SceneNode* node = nodes[ n ];
+        for ( size_t o=0; o<node->numAttachedObjects(); ++o )
+        {
+            Ogre::MovableObject* object = node->getAttachedObject( o );
+            if ( "Entity" != object->getMovableType() )
+                continue;
+            ++entities;
+            Ogre::Entity* entity = static_cast< Ogre::Entity* >( object );
+            if ( entity->getMesh() && entity->getMesh()->hasSkeleton() )
+                meshName = CORE::CString( entity->getMesh()->getName().c_str() );
+        }
+        const Ogre::Node::ChildNodeMap children = node->getChildren();
+        for ( Ogre::Node::ChildNodeMap::const_iterator child = children.begin(); child != children.end(); ++child )
+            nodes.push_back( static_cast< Ogre::SceneNode* >( *child ) );
+    }
+    return 1 == entities && !meshName.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CSceneView::GetNodeCount( void ) const
 {GUCEF_TRACE;

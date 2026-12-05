@@ -124,6 +124,11 @@
 #define ASSETWORKBENCHLIB_CREMOTEREFERENCEDDISCOVERY_H
 #endif /* ASSETWORKBENCHLIB_CREMOTEREFERENCEDDISCOVERY_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CREMOTEADJUSTMENTDISCOVERY_H
+#include "AssetWorkbenchLib_CRemoteAdjustmentDiscovery.h"
+#define ASSETWORKBENCHLIB_CREMOTEADJUSTMENTDISCOVERY_H
+#endif /* ASSETWORKBENCHLIB_CREMOTEADJUSTMENTDISCOVERY_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CSTOREITEMOPENLOOKUP_H
 #include "AssetWorkbenchLib_CStoreItemOpenLookup.h"
 #define ASSETWORKBENCHLIB_CSTOREITEMOPENLOOKUP_H
@@ -335,6 +340,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     /** The folder of the block cache and the pictures of the remote files; empty (the default): the folder "remote" in the cache folder of the user */
     void SetRemoteCacheFolder( const CORE::CString& folder );
 
+    /** The folder of the disk the block cache and the pictures of the remote files are in */
+    CORE::CString GetRemoteCacheBase( void ) const;
+
     /** The prefix of the VFS paths of the mounts of a remote store; empty (the default): the paths of the catalogue open unchanged. For a process that has the service in it too (tests) */
     void SetRemoteMountPrefix( const CORE::CString& prefix );
 
@@ -378,6 +386,30 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
 
     /** How many opens of a result of a remote store were completed (the views were asked to open), for tests */
     UInt32 GetRemoteOpenCount( void ) const;
+
+    /** How an open that OpenRemoteAssetById() started stands */
+    enum ERemoteOpenState
+    {
+        REMOTEOPENSTATE_UNKNOWN = 0 ,   /**< not the open that runs nor the one that ended last: another asset was opened */
+        REMOTEOPENSTATE_RUNNING     ,   /**< its file set or its files are being fetched */
+        REMOTEOPENSTATE_OPENED      ,   /**< the files are in the cache and the views were asked to open it */
+        REMOTEOPENSTATE_FAILED          /**< it did not work */
+    };
+
+    /**
+     *  Opens a file set of an asset of the remote store as a result of the search is opened, its converted file or its original;
+     *  'ticket' names this open for the calls below. False when the page works on no remote store or its files are not mounted
+     */
+    bool OpenRemoteFileSet( const ASSETSTORE::CAssetFileSet& files, const CORE::CString& name, bool converted, UInt32& ticket );
+
+    /** 'openedPath' is the VFS path the views were asked to open (OPENED), 'problem' why it did not work (FAILED) */
+    ERemoteOpenState GetRemoteOpenState( UInt32 ticket, CORE::CString& openedPath, CORE::CString& problem ) const;
+
+    /** Whether no open of a remote asset is under way and no file that a view missed waits to be fetched */
+    bool IsRemoteOpenSettled( void ) const;
+
+    /** Ends the open of the ticket when it still runs */
+    void CancelRemoteOpen( UInt32 ticket );
 
     /*
      *  Primary store
@@ -497,6 +529,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     /** The service as the in-process implementation, GUCEF_NULL for another implementation */
     ASSETSTORE::CLocalAssetStoreService* GetLocalService( void ) const;
 
+    /** The service this page opened in this process, kept while a remote one is in use; empty when none could be made */
+    const ASSETSTORE::TAssetStoreServicePtr& GetOwnServicePtr( void ) const;
+
+    /** The service of the page (GetService()) as the pointer that keeps it; empty when none is in use */
+    const ASSETSTORE::TAssetStoreServicePtr& GetServicePtr( void ) const;
+
+    /** The key of the result selected in the search: an asset id, or "pack:" and the pack id; empty without one */
+    const CORE::CString& GetSelectedResultKey( void ) const;
+
     CAssetStoreTransferModel* GetTransferModel( void ) const;
     CPrimaryStoreSearchModel* GetSearchModel( void ) const;
     GUI::CAssetSearchForm* GetSearchForm( void ) const;
@@ -605,7 +646,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     void OnRemoteFilesArrived( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnDownloadActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnKeepOfflineActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
-    CORE::CString GetRemoteCacheBase( void ) const;
     CORE::CString GetPackFolderOfClientPath( const CORE::CString& clientPath ) const;
     void AddPackListings( ASSETSTORE::TRemoteFileTransferPtr& transfer, const CORE::CString& clientPackFolder ) const;
     bool GetResultTarget( const CORE::CString& key, CORE::CString& packId, CORE::CString& assetId ) const;
@@ -679,6 +719,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
         CORE::CString folderPath;                /**< a pack: the folder to show when its list is known */
         UInt32 retries;
         bool pack;                               /**< a pack: its folder is shown, not its asset */
+        UInt32 ticket;                           /**< of OpenRemoteAssetById(), 0 for an open of the interface */
+        CORE::CString cookedOf;                  /**< the original whose cooked output the opened scene is, empty otherwise */
         UInt64 finishedTicks;                    /**< when the files of the last open were all in: a miss of the views soon after is fetched */
         CORE::CString packFolder;                /**< the folder of the pack that the resource group is made of when the files are in (the lists of its folders are known then) */
         CORE::CString::StringVector folders;     /**< the folders of the files of the pack */
@@ -697,6 +739,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     CORE::CString m_remotePrefix;
     CORE::CString::StringVector m_remoteRoots;   /**< the locations of the remote store that the mounter adopted */
     SRemoteOpen m_open;
+    UInt32 m_openTicket;                         /**< the ticket given last by OpenRemoteAssetById() */
+    UInt32 m_endedTicket;                        /**< the ticket whose open ended last, with how it ended */
+    ERemoteOpenState m_endedState;
+    CORE::CString m_endedPath;
+    CORE::CString m_endedProblem;
     CStoreItemOpenLookup m_itemOpen;            /**< what an open of a row of the Sources tab shows: the pack of an item, the asset of a pack */
     GUI::CMessageBoxForm* m_notInLibrary;       /**< the question "Not in the library yet: download and convert now?" */
     CORE::CString m_askedStoreId;               /**< the item the question is about */

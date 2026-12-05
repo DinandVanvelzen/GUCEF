@@ -82,6 +82,8 @@ namespace ASSETWORKBENCH {
  *  reference pose corrections the converter solves). From the skeleton and the mapping it lists the sources the time
  *  line offers:
  *    - the clips of the model (cooked Ogre animations), skeleton space;
+ *    - the authored clips of the asset (SetAssetClips()), as clips of the model: one of the name of a cooked animation
+ *      stands in for it;
  *    - procedural motion that needs no clip: the slither or sway of a body or tail chain, breathing, look-at, the
  *      quadruped gaits; graphs made here from the bones and roles of the skeleton;
  *    - the graphs of the data folder of gucefANIMATION (animgraphs) whose profile the mapping binds, with the
@@ -195,6 +197,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
                          const TClipPtrVector* companions = GUCEF_NULL );
 
     /**
+     *  The authored clips of the asset the model is of (published, or in its working copy): 'clip', 'origin' (the file) and
+     *  'description' of each entry are used, the rest follows from the clip. They replace those given before and are listed
+     *  as clips of the model. What is selected stays selected by name. Detach() forgets them
+     */
+    void SetAssetClips( const TSourceVector& clips );
+
+    /**
      *  The clip being authored (skeleton space): added as the source "Authoring: <name>", or that source gets the new clip; when it
      *  is selected it is bound again and shown at the same time. 'index' receives the source
      */
@@ -293,6 +302,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
     ANIMPLUGINOGRE::COgreAnimatedEntity m_animated;
     TSourceVector m_sources;
     TSourceVector m_libraryClips;           /**< kept over a new listing */
+    TSourceVector m_assetClips;             /**< kept over a new listing */
     Int32 m_selected;
     ANIMATION::CAnimationPlayer m_player;
     ANIMATION::CAnimationGraphInstance m_graph;

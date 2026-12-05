@@ -443,6 +443,94 @@ TestStageAndCapture( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Colour: a cube of a cooked material (metal_roughness stage) is about as bright as one of the plain material of the same colour, as the lights are drawn "
+                           "with the power pi while only physically based materials are shown; the linear colour factor of a glTF model is gamma encoded once" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
+        ASSERT_TRUE( capture.Initialize( TileSize ) );
+
+        // the colour of a brown crate as a plain pass colour, and as the cooker writes it for the factor
+        const float red = 170.0f / 255.0f, green = 110.0f / 255.0f, blue = 60.0f / 255.0f;
+        Ogre::MaterialPtr plain = Ogre::MaterialManager::getSingleton().create( "AssetWorkbenchTest/PlainBrown", TestGroup );
+        Ogre::Pass* plainPass = plain->getTechnique( 0 )->getPass( 0 );
+        plainPass->setLightingEnabled( true );
+        plainPass->setDiffuse( red, green, blue, 1.0f );
+        plainPass->setAmbient( red, green, blue );
+        const CORE::CString script = "material \"AssetWorkbenchTest/CookedBrown\"\n{\n technique\n {\n pass\n {\n diffuse 0.666667 0.431373 0.235294 1\n specular 0.953 0 0 1 0\n"
+                                     " rtshader_system\n {\n lighting_stage metal_roughness\n }\n }\n }\n}\n";
+        Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( "CookedBrown.material", const_cast< char* >( script.C_String() ), script.ByteSize() - 1, false, true ) );
+        Ogre::MaterialManager::getSingleton().parseScript( stream, TestGroup );
+        Ogre::MaterialPtr cooked = Ogre::MaterialManager::getSingleton().getByName( "AssetWorkbenchTest/CookedBrown", TestGroup );
+        ASSERT_TRUE( (bool) cooked );
+        ASSERT_TRUE( CWorkbenchStage::IsPhysicallyBased( cooked ) );
+        ASSERT_FALSE( CWorkbenchStage::IsPhysicallyBased( plain ) );
+
+        ASSERT_TRUE( (bool) MakeLitCube( capture.GetStage(), "TestCubePlain", "AssetWorkbenchTest/PlainBrown" ) );
+        ASSERT_TRUE( (bool) MakeLitCube( capture.GetStage(), "TestCubeCooked", "AssetWorkbenchTest/CookedBrown" ) );
+        capture.GetStage().SetLightPreset( CWorkbenchStage::LIGHTPRESET_STUDIO );
+        IMAGE::TPixelMapPtr plainSheet, cookedSheet;
+        ASSERT_TRUE( capture.CaptureMeshSheet( TestGroup, "TestCubePlain", plainSheet ) );
+        ASSERT_TRUE( 1.0f == capture.GetStage().GetLightPowerScale() );
+        ASSERT_TRUE( capture.CaptureMeshSheet( TestGroup, "TestCubeCooked", cookedSheet ) );
+        ASSERT_TRUE( fabsf( capture.GetStage().GetLightPowerScale() - (float) Ogre::Math::PI ) < 1e-4f );
+        Int32 px = 0, py = 0;
+        TileSpot( TileSize, 0, 0, 0, px, py );
+        UInt8 plainRgba[ 4 ];
+        UInt8 cookedRgba[ 4 ];
+        GetPixel( plainSheet, px, py, plainRgba );
+        GetPixel( cookedSheet, px, py, cookedRgba );
+        GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "Colour: plain " << (UInt32) plainRgba[ 0 ] << " " << (UInt32) plainRgba[ 1 ] << " " << (UInt32) plainRgba[ 2 ] <<
+                   ", cooked " << (UInt32) cookedRgba[ 0 ] << " " << (UInt32) cookedRgba[ 1 ] << " " << (UInt32) cookedRgba[ 2 ] );
+        ASSERT_TRUE( plainRgba[ 0 ] > 100 );
+        for ( UInt32 c=0; c<3; ++c )
+            ASSERT_TRUE( cookedRgba[ c ] * 100 > plainRgba[ c ] * 75 && cookedRgba[ c ] * 100 < plainRgba[ c ] * 135 );
+        // the plain one is drawn with the plain power again
+        ASSERT_TRUE( capture.CaptureMeshSheet( TestGroup, "TestCubePlain", plainSheet ) );
+        ASSERT_TRUE( 1.0f == capture.GetStage().GetLightPowerScale() );
+
+        // the picture of the metal_roughness stage counts as a texture of the material before the shader generator made its layer
+        Ogre::TextureManager::getSingleton().createManual( "AssetWorkbenchTest/Base", TestGroup, Ogre::TEX_TYPE_2D, 4, 4, 0, Ogre::PF_BYTE_RGBA );
+        Ogre::TextureManager::getSingleton().createManual( "AssetWorkbenchTest/MetalRoughness", TestGroup, Ogre::TEX_TYPE_2D, 4, 4, 0, Ogre::PF_BYTE_RGBA );
+        const CORE::CString textured = "material \"AssetWorkbenchTest/CookedTextured\"\n{\n technique\n {\n pass\n {\n texture_unit\n {\n texture AssetWorkbenchTest/Base\n }\n"
+                                       " rtshader_system\n {\n lighting_stage metal_roughness texture \"AssetWorkbenchTest/MetalRoughness\"\n }\n }\n }\n}\n";
+        Ogre::DataStreamPtr texturedStream( OGRE_NEW Ogre::MemoryDataStream( "CookedTextured.material", const_cast< char* >( textured.C_String() ), textured.ByteSize() - 1, false, true ) );
+        Ogre::MaterialManager::getSingleton().parseScript( texturedStream, TestGroup );
+        CORE::CString::StringVector texturedNames, texturedGroups;
+        texturedNames.push_back( "AssetWorkbenchTest/CookedTextured" );
+        texturedGroups.push_back( TestGroup );
+        SMeshStatistics counted;
+        CMeshInspector::GetMaterialStatistics( texturedNames, texturedGroups, counted );
+        ASSERT_TRUE( 1 == counted.materialCount && 2 == counted.textureCount );
+
+        // what the loader of a glTF model makes: the linear factor as the diffuse colour, a white ambient reflectance
+        Ogre::MaterialPtr factor = Ogre::MaterialManager::getSingleton().create( "AssetWorkbenchTest/GltfFactor", TestGroup );
+        Ogre::Pass* factorPass = factor->getTechnique( 0 )->getPass( 0 );
+        factorPass->setDiffuse( 0.402f, 0.1559f, 0.0452f, 0.5f );
+        factorPass->setAmbient( 1.0f, 1.0f, 1.0f );
+        CORE::CString::StringVector names, groups;
+        names.push_back( "AssetWorkbenchTest/GltfFactor" );
+        groups.push_back( TestGroup );
+        CModelView::ApplySourceColourSpace( "model.obj", names, groups );
+        ASSERT_TRUE( 0.402f == factorPass->getDiffuse().r );
+        CModelView::ApplySourceColourSpace( "Model.GLTF", names, groups );
+        CModelView::ApplySourceColourSpace( "Model.GLTF", names, groups );
+        const Ogre::ColourValue encoded = factorPass->getDiffuse();
+        ASSERT_TRUE( fabsf( encoded.r - 0.661f ) < 0.005f && fabsf( encoded.g - 0.430f ) < 0.005f && fabsf( encoded.b - 0.245f ) < 0.005f && 0.5f == encoded.a );
+        ASSERT_TRUE( factorPass->getAmbient().r == encoded.r && factorPass->getAmbient().g == encoded.g && factorPass->getAmbient().b == encoded.b );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/
@@ -910,6 +998,23 @@ TestMaterialView( void )
         CMaterialView::ParseMaterialNames( "// nothing\nmaterial   Spaced   {\n}\n  material \"Two Words\"\n{\n}\nmaterials x\n", names );
         ASSERT_TRUE( 2 == names.size() && "Spaced" == names[ 0 ] && "Two Words" == names[ 1 ] );
 
+        // a Wavefront material library: a script per newmtl; a picture that is not there is left out
+        const CORE::CString library = "# made by hand\r\nnewmtl Blue\r\nKd 0 0 1\r\nKa 0 0 0.2\r\nNs 12\r\nmap_Kd checker.png\r\n"
+                                      "newmtl Gone\nKd 1 0 0\nd 0.5\nmap_Kd nothere.png\n";
+        CORE::CString::StringVector pictures;
+        CMaterialView::ListWavefrontTextures( library, "scripts/", pictures );
+        ASSERT_TRUE( 2 == pictures.size() && "scripts/checker.png" == pictures[ 0 ] && "scripts/nothere.png" == pictures[ 1 ] );
+        CORE::CString::StringSet present;
+        present.insert( pictures[ 0 ] );
+        CORE::CString script;
+        ASSERT_TRUE( CMaterialView::TranslateWavefrontLibrary( library, "scripts/crate.mtl", "scripts/", &present, script ) );
+        CMaterialView::ParseMaterialNames( script, names );
+        ASSERT_TRUE( 2 == names.size() && "scripts/crate.mtl/Blue" == names[ 0 ] && "scripts/crate.mtl/Gone" == names[ 1 ] );
+        ASSERT_TRUE( script.HasSubstr( "scripts/checker.png", true ) >= 0 && script.HasSubstr( "nothere", true ) < 0 );
+        CORE::CString unused;
+        ASSERT_FALSE( CMaterialView::TranslateWavefrontLibrary( "# nothing\n", "x.mtl", CORE::CString::Empty, GUCEF_NULL, unused ) );
+        ASSERT_TRUE( WriteTestFile( dir + "/scripts/crate.mtl", "newmtl Blue\nKd 0 0 1\nKa 0 0 0.2\nNs 12\n" ) );
+
         CAssetCapture capture( AsOgreWindow( GetMainTestWindow() ) );
         ASSERT_TRUE( capture.Initialize( TileSize ) );
         CMaterialView view( capture.GetStage() );
@@ -971,6 +1076,31 @@ TestMaterialView( void )
         // the capture path shows the material too
         IMAGE::TPixelMapPtr thumbnail;
         ASSERT_TRUE( capture.CaptureThumbnail( mounter, "avmat/scripts/test.material", 64, thumbnail ) && 64 == thumbnail->GetWidthInPixels() );
+
+        // a .mtl is a material asset of its own: its materials are shown on the preview shape, also read a second time
+        for ( UInt32 pass2=0; pass2<2; ++pass2 )
+        {
+            const CORE::CString mtlGroup = mounter.GetResourceGroup( "avmat/scripts/crate.mtl", relative );
+            ASSERT_TRUE( view.LoadScript( mtlGroup, relative ) );
+            ASSERT_TRUE( 1 == view.GetMaterialNames().size() && relative + "/Blue" == view.GetSelectedMaterial() && view.GetPreview().IsLoaded() );
+            view.GetPreview().FrameInController( controller );
+            capture.GetStage().ApplyController( controller );
+            ASSERT_TRUE( capture.RenderStage( picture ) );
+        }
+        view.WriteInspectorData( data = CORE::CDataNode() );
+        const CORE::CDataNode* blue = data.FindChild( "Pass" );
+        ASSERT_TRUE( GUCEF_NULL != blue && "0,0,255,255" == blue->GetAttributeValue( "Diffuse" ).AsString() );
+        // the capture brings its own preview to the stage: the one of this view leaves it
+        view.Unload();
+        thumbnail.Unlink();
+        const bool captured = capture.CaptureThumbnail( mounter, "avmat/scripts/crate.mtl", 64, thumbnail ) && !thumbnail.IsNULL() && 64 == thumbnail->GetWidthInPixels();
+        ASSERT_TRUE( captured );
+        if ( captured )
+        {
+            UInt8 blueRgba[ 4 ];
+            GetPixel( thumbnail, 32, 32, blueRgba );
+            ASSERT_TRUE( blueRgba[ 2 ] > 40 && blueRgba[ 0 ] < blueRgba[ 2 ] / 2 && blueRgba[ 1 ] < blueRgba[ 2 ] / 2 );
+        }
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {

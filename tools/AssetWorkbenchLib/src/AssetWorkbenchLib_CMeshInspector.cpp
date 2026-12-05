@@ -23,6 +23,8 @@
 //-------------------------------------------------------------------------*/
 
 #include <Ogre.h>
+#include <OgreShaderGenerator.h>
+#include <OgreShaderCookTorranceLighting.h>
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -245,15 +247,34 @@ CMeshInspector::GetStatistics( const Ogre::MeshPtr& mesh, SMeshStatistics& stati
     }
     statistics.boundingRadius = mesh->getBoundingSphereRadius();
 
+    CORE::CString::StringVector materialNames( materials.begin(), materials.end() );
+    const CORE::CString::StringVector groupNames( materialNames.size(), CORE::CString( mesh->getGroup().c_str() ) );
+    GetMaterialStatistics( materialNames, groupNames, statistics );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshInspector::GetMaterialStatistics( const CORE::CString::StringVector& materialNames, const CORE::CString::StringVector& groupNames, SMeshStatistics& statistics )
+{GUCEF_TRACE;
+
+    statistics.materialNames.clear();
+    statistics.textureNames.clear();
+    statistics.textureMemory = 0;
+
+    GUCEF::map< CORE::CString, CORE::CString > materials;
+    for ( size_t i=0; i<materialNames.size() && i<groupNames.size(); ++i )
+        materials[ materialNames[ i ] ] = groupNames[ i ];
+
     // the materials and their textures: a texture counts once however many materials use it
-    GUCEF::set< CORE::CString > textures;
-    GUCEF::set< CORE::CString >::const_iterator m = materials.begin();
+    GUCEF::map< CORE::CString, CORE::CString > textures;
+    GUCEF::map< CORE::CString, CORE::CString >::const_iterator m = materials.begin();
     while ( m != materials.end() )
     {
-        statistics.materialNames.push_back( *m );
+        statistics.materialNames.push_back( (*m).first );
         try
         {
-            Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName( (*m).STL_String(), mesh->getGroup() );
+            Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName( (*m).first.STL_String(), (*m).second.STL_String() );
             if ( material )
             {
                 for ( unsigned short t=0; t<material->getNumTechniques(); ++t )
@@ -267,35 +288,49 @@ CMeshInspector::GetStatistics( const Ogre::MeshPtr& mesh, SMeshStatistics& stati
                             Ogre::TextureUnitState* unit = pass->getTextureUnitState( u );
                             for ( unsigned int f=0; f<unit->getNumFrames(); ++f )
                                 if ( !unit->getFrameTextureName( f ).empty() )
-                                    textures.insert( unit->getFrameTextureName( f ) );
+                                    textures[ unit->getFrameTextureName( f ) ] = (*m).second;
                         }
                     }
+                }
+                // the picture of the metal_roughness stage is a setting of the shader generator: its layer is only made
+                // when the generator makes the shaders, which may be later than this
+                Ogre::RTShader::ShaderGenerator* generator = Ogre::RTShader::ShaderGenerator::getSingletonPtr();
+                Ogre::RTShader::RenderState* state = GUCEF_NULL != generator && generator->hasRenderState( Ogre::MSN_SHADERGEN )
+                                                     ? generator->getRenderState( Ogre::MSN_SHADERGEN, *material, 0 ) : GUCEF_NULL;
+                const Ogre::RTShader::SubRenderState* lighting = GUCEF_NULL == state ? GUCEF_NULL : state->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING );
+                if ( GUCEF_NULL != lighting )
+                {
+                    const Ogre::String& map = static_cast< const Ogre::RTShader::CookTorranceLighting* >( lighting )->getMetalRoughnessMapName();
+                    const Ogre::String group = (*m).second.STL_String();
+                    if ( !map.empty() && ( Ogre::TextureManager::getSingleton().getByName( map, group ) ||
+                                           Ogre::ResourceGroupManager::getSingleton().resourceExists( group, map ) ) )
+                        textures[ map ] = (*m).second;
                 }
             }
         }
         catch ( const Ogre::Exception& e )
         {
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CMeshInspector: The material " << *m << " cannot be read: " << e.getFullDescription() );
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CMeshInspector: The material " << (*m).first << " cannot be read: " << e.getFullDescription() );
         }
         ++m;
     }
     statistics.materialCount = (UInt32) statistics.materialNames.size();
 
-    GUCEF::set< CORE::CString >::const_iterator t = textures.begin();
+    GUCEF::map< CORE::CString, CORE::CString >::const_iterator t = textures.begin();
     while ( t != textures.end() )
     {
-        statistics.textureNames.push_back( *t );
+        statistics.textureNames.push_back( (*t).first );
         try
         {
-            Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().getByName( (*t).STL_String(), mesh->getGroup() );
+            Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().getByName( (*t).first.STL_String(), (*t).second.STL_String() );
             if ( !texture )
-                texture = Ogre::TextureManager::getSingleton().load( (*t).STL_String(), mesh->getGroup() );
+                texture = Ogre::TextureManager::getSingleton().load( (*t).first.STL_String(), (*t).second.STL_String() );
             if ( texture )
                 statistics.textureMemory += texture->getSize();
         }
         catch ( const Ogre::Exception& e )
         {
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CMeshInspector: The texture " << *t << " cannot be loaded: " << e.getDescription() );
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CMeshInspector: The texture " << (*t).first << " cannot be loaded: " << e.getDescription() );
         }
         ++t;
     }

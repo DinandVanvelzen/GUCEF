@@ -179,9 +179,10 @@ TestResolver( void )
         ASSERT_TRUE( "Material" == resolver.GetTypeName( "a.material", false ) && "Scene" == resolver.GetTypeName( "a.scene", false ) );
         ASSERT_TRUE( "Skeleton" == resolver.GetTypeName( "a.skeleton", false ) && "Other" == resolver.GetTypeName( "a.bin", false ) );
         ASSERT_TRUE( "Audio" == resolver.GetTypeName( "a.wav", false ) && "ZIP pack" == resolver.GetTypeName( "a.zip", false ) && "Metadata" == resolver.GetTypeName( "a.png.meta", false ) && "Document" == resolver.GetTypeName( "a.md", false ) );
-        // only what the views read is opened: a .umap or .mtl has a kind of its own but no view
+        // only what the views read is opened: a .umap has a kind of its own but no view
+        ASSERT_TRUE( CAssetTypeResolver::HasView( "a.mtl" ) && ASSETKIND_MATERIAL == CAssetTypeResolver::GetKind( "a.mtl" ) );
         ASSERT_TRUE( CAssetTypeResolver::HasView( "a.fbx" ) && CAssetTypeResolver::HasView( "a.png" ) && CAssetTypeResolver::HasView( "a.dds" ) && CAssetTypeResolver::HasView( "a.material" ) && CAssetTypeResolver::HasView( "a.scene" ) );
-        ASSERT_TRUE( !CAssetTypeResolver::HasView( "a.umap" ) && !CAssetTypeResolver::HasView( "a.mtl" ) && !CAssetTypeResolver::HasView( "a.wav" ) && !CAssetTypeResolver::HasView( "a.meta" ) );
+        ASSERT_TRUE( !CAssetTypeResolver::HasView( "a.umap" ) && !CAssetTypeResolver::HasView( "a.wav" ) && !CAssetTypeResolver::HasView( "a.meta" ) );
         ASSERT_TRUE( resolver.IsSidecar( "a.png.meta", false ) && !resolver.IsSidecar( "a.png", false ) && !resolver.IsSidecar( "meta", true ) );
         CORE::CString::StringVector imageExtensions, textureExtensions;
         CAssetTypeResolver::GetExtensions( ASSETKIND_IMAGE, imageExtensions );

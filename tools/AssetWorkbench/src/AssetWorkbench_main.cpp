@@ -57,6 +57,11 @@
 #define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_CSTANDARDOUTPUTWRITER_H
+#include "gucefCORE_CStandardOutputWriter.h"
+#define GUCEF_CORE_CSTANDARDOUTPUTWRITER_H
+#endif /* GUCEF_CORE_CSTANDARDOUTPUTWRITER_H ? */
+
 #ifndef GUCEF_OSMAIN_H
 #include "gucef_osmain.h"
 #define GUCEF_OSMAIN_H
@@ -129,12 +134,23 @@ TakeOverSettingsOfFormerName( const GUCEF::CORE::CString& appName )
     GUCEF_LOG( GUCEF::CORE::LOGLEVEL_IMPORTANT, appName << ": No settings of this name yet, took over the settings of the former name " << formerFile << " into " << settingsFile );
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** SIGTERM and SIGINT: only the async-signal-safe stop request; the main loop ends and the workbench is taken down */
+void
+StopSignalHandler( int signal )
+{
+    GUCEF::CORE::CGUCEFApplication::RequestStopFromSignal( signal );
+}
+
 }
 
 /*-------------------------------------------------------------------------*/
 
 GUCEF_OSMAIN_BEGIN
 {GUCEF_TRACE;
+
+    GUCEF_OSMAIN_SIGNAL_HANDLER( StopSignalHandler );
 
     // the systems whose plugins the bootstrap config loads
     GUCEF::CORE::CCoreGlobal::Instance();
@@ -153,8 +169,11 @@ GUCEF_OSMAIN_BEGIN
         logManager.SetNativeConsoleLoggerInOwnWindow( false );
         logManager.SetNativeConsoleLoggerEnabled( true );
         GUCEF::ASSETWORKBENCH::CWorkbenchApp::LogUsage();
-        return 1;
+        return workbench.IsHeadless() ? 2 : 1;
     }
+    // standard output carries MCP only: the console loggers made from here on write to standard error
+    if ( workbench.IsMcpStdio() )
+        GUCEF::CORE::CStandardOutputWriter::ClaimExclusive();
     workbench.RegisterEventHandlers();
 
     // the plugins and the settings
@@ -203,7 +222,7 @@ GUCEF_OSMAIN_BEGIN
     while ( !workbench.IsFinished() && !GUCEF::CORE::CGUCEFApplication::IsStopRequestedFromSignal() )
     {
         pulseGenerator->ForceDirectPulse();
-        GUCEF::MT::PrecisionDelay( 4 );
+        GUCEF::MT::PrecisionDelay( workbench.GetPulseIntervalMs() );
     }
     workbench.Shutdown();
     GUCEF::CORE::CCoreGlobal::Instance()->GetApplication().Stop();

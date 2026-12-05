@@ -46,7 +46,8 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The materials of an Ogre .material script. The script is read from a resource group, the material that is picked is put on a
+ *  The materials of an Ogre .material script, or of a Wavefront material library (.mtl), which is shown through the Ogre
+ *  script TranslateWavefrontLibrary() makes of it. The script is read from a resource group, the material that is picked is put on a
  *  preview shape (a sphere, a cube or a plane, made by Ogre) that sits in the stage like a model does (GetPreview()), and the
  *  inspector lists the first pass of the first technique: the lighting colours, the shininess, the culling and depth settings,
  *  and one row per texture slot with the size, format and memory of its texture. The colours, the shininess, the lighting switch
@@ -68,7 +69,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMaterialView
 
     ~CMaterialView();
 
-    /** Reads the script of a resource group and shows its first material */
+    /** Reads the script (or .mtl library) of a resource group and shows its first material */
     bool LoadScript( const CORE::CString& groupName, const CORE::CString& scriptName );
 
     /** Shows a material that Ogre knows already (also one of a model) */
@@ -88,6 +89,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMaterialView
 
     /** The names of the materials a script defines ("material <name>" at the start of a line, with the quotes of a name taken off) */
     static void ParseMaterialNames( const CORE::CString& scriptText, CORE::CString::StringVector& names );
+
+    /**
+     *  An Ogre material script for the materials of a Wavefront material library: per "newmtl" a material named
+     *  namePrefix + "/" + its name with the colours (Ka, Kd, Ks and Ns), the opacity (d, Tr) and the texture of map_Kd below
+     *  'textureFolder'. A picture that 'textures' does not list (when it is given) is left out. False for a text without materials
+     */
+    static bool TranslateWavefrontLibrary( const CORE::CString& libraryText, const CORE::CString& namePrefix, const CORE::CString& textureFolder,
+                                           const CORE::CString::StringSet* textures, CORE::CString& script );
+
+    /** The picture files map_Kd names, as TranslateWavefrontLibrary() places them below 'textureFolder' */
+    static void ListWavefrontTextures( const CORE::CString& libraryText, const CORE::CString& textureFolder, CORE::CString::StringVector& files );
 
     void WriteInspectorData( CORE::CDataNode& root ) const;
     void GetInspectorDescriptors( GUI::CPropertyInspectorForm::TDescriptorMap& descriptors ) const;

@@ -101,6 +101,10 @@ CORE::CString
 CWorkbenchFrame::DrawerPageToString( TDrawerPage page )
 {GUCEF_TRACE;
 
+    if ( DRAWERPAGE_CHANGES == page )
+        return "changes";
+    if ( DRAWERPAGE_AGENT == page )
+        return "agent";
     return DRAWERPAGE_JOBS == page ? CORE::CString( "jobs" ) : CORE::CString( "messages" );
 }
 
@@ -116,6 +120,12 @@ CWorkbenchFrame::StringToDrawerPage( const CORE::CString& text, TDrawerPage& pag
     else
     if ( "jobs" == lower )
         page = DRAWERPAGE_JOBS;
+    else
+    if ( "changes" == lower )
+        page = DRAWERPAGE_CHANGES;
+    else
+    if ( "agent" == lower )
+        page = DRAWERPAGE_AGENT;
     else
         return false;
     return true;
@@ -202,13 +212,14 @@ CWorkbenchFrame::Build( GUI::CGUIContext& context, GUI::CWidget& root )
         return false;
     m_drawerTabs->SetProperty( GUI::EWidgetProperty_Position, "0,0 0,0" );
     m_drawerTabs->SetProperty( GUI::EWidgetProperty_Size, Part( "1", -(Int32) DrawerCloseWidth ) + " 1,0" );
-    m_drawerTabs->SetProperty( GUI::EWidgetProperty_Tabs, "Messages\nJobs" );
+    m_drawerTabs->SetProperty( GUI::EWidgetProperty_Tabs, "Messages\nJobs\nChanges\nAgent" );
     m_drawerTabs->SetProperty( GUI::EWidgetProperty_TabSizing, "Content" );
     m_drawerTabs->SetProperty( GUI::EWidgetProperty_TextOverflow, "Ellipsis" );
     for ( UInt32 i=0; i<(UInt32) DRAWERPAGE_COUNT; ++i )
     {
         GUI::CWidget* page = context.CreateWidget( "TabContentPane", "DrawerTabsPage" + CORE::UInt32ToString( i ), m_drawerTabs );
-        m_drawerPages[ i ] = GUCEF_NULL != page ? MakeFramePanel( context, 0 == i ? "MessagesHost" : "JobsHost", page, "0,0,0,0" ) : GUCEF_NULL;
+        static const char* const hosts[ DRAWERPAGE_COUNT ] = { "MessagesHost", "JobsHost", "ChangesHost", "AgentHost" };
+        m_drawerPages[ i ] = GUCEF_NULL != page ? MakeFramePanel( context, hosts[ i ], page, "0,0,0,0" ) : GUCEF_NULL;
         if ( GUCEF_NULL == m_drawerPages[ i ] )
             return false;
     }

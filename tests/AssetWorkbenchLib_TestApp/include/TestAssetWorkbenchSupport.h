@@ -87,6 +87,12 @@ GUCEF::GUIDRIVEROGRE::COgreWindowContext* AsOgreWindow( GUCEF::GUI::TWindowConte
 /** An ImGuiOgre context in the main window with the font and the theme of the workbench, at the real resolution of the window */
 GUCEF::GUI::TGuiContextPtr CreateWorkbenchContext( void );
 
+/** The folder of everything the tests write, below the working folder */
+GUCEF::CORE::CString GetTestWorkDir( void );
+
+/** Removes that folder with what is in it: before a run, and after one that passed */
+bool RemoveTestData( void );
+
 /** A folder of the tests that is empty, below the work folder of the test application */
 GUCEF::CORE::CString MakeCleanTestDir( const GUCEF::CORE::CString& name );
 

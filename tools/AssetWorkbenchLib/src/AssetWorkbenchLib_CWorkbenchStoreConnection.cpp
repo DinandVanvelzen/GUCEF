@@ -606,6 +606,32 @@ CWorkbenchStoreConnection::GetStateText( void ) const
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+CWorkbenchStoreConnection::GetShortStateText( void ) const
+{GUCEF_TRACE;
+
+    switch ( m_state )
+    {
+        case STATE_DISCOVERING:
+            return "Looking for services...";
+        case STATE_PAIRING:
+            return "Pairing...";
+        case STATE_CONNECTING:
+        {
+            const CORE::CString where = m_settings.endpoint.IsNULLOrEmpty() ? CORE::CString( "the store service" ) : m_settings.endpoint;
+            return ( m_retrying ? "Cannot reach " : "Connecting to " ) + where;
+        }
+        case STATE_CONNECTED:
+            return "Connected to " + ( m_activeEndpoint.IsNULLOrEmpty() ? GetStoreLabel() : m_activeEndpoint );
+        case STATE_OFFLINE:
+            return "Offline: " + m_activeEndpoint;
+        default:
+            return "Not connected";
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 CWorkbenchStoreConnection::GetServerSummary( void ) const
 {GUCEF_TRACE;
 

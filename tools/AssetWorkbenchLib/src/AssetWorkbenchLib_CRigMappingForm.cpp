@@ -208,11 +208,11 @@ CRigMappingForm::Build( GUI::CWidget* placeholder )
     Set( title, GUI::EWidgetProperty_Text, "Rig mapping" );
     Set( title, GUI::EWidgetProperty_TextOverflow, "Ellipsis" );
     Set( title, GUI::EWidgetProperty_Tooltip, "The roles of the rig profiles the bones play: retargeted clips, masks and procedural motion find the bones by them" );
-    CORE::CDataNode* summary = GUI::CFormLayout::AddWidgetNode( *root, "Label", "Summary", "0,8 0,32", "1,-16 0,44" );
+    CORE::CDataNode* summary = GUI::CFormLayout::AddWidgetNode( *root, "Label", "Summary", "0,8 0,32", "1,-16 0,88" );
     Set( summary, GUI::EWidgetProperty_WordWrap, "true" );
     Set( summary, GUI::EWidgetProperty_VTextAlign, "Top" );
     Set( summary, GUI::EWidgetProperty_TextOverflow, "Ellipsis" );
-    CORE::CDataNode* grid = GUI::CFormLayout::AddWidgetNode( *root, "GridView", "Roles", "0,8 0,80", "1,-16 1,-226" );
+    CORE::CDataNode* grid = GUI::CFormLayout::AddWidgetNode( *root, "GridView", "Roles", "0,8 0,124", "1,-16 1,-270" );
     Set( grid, GUI::EWidgetProperty_FitColumns, "true" );
     Set( grid, GUI::EWidgetProperty_Tooltip, "The roles of the profiles the mapping binds (* required), the bone of each, the confidence of the auto mapper and why; select one to change its bone" );
     Set( grid, GUI::EWidgetProperty_TextOverflow, "Ellipsis" );

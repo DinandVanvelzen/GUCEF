@@ -106,6 +106,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CClipAuthoring : public CORE::CNotifier
     };
     typedef GUCEF::vector< SKeyId > TKeyIdVector;
     typedef GUCEF::vector< ANIMATION::CAnimationClip > TClipVector;
+    typedef GUCEF::vector< ANIMATION::CIAnimationEditCommand* > TCommandVector;
 
     CClipAuthoring( void );
 
@@ -204,6 +205,33 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CClipAuthoring : public CORE::CNotifier
     /** Deletes an event by its index in time order */
     bool RemoveEvent( UInt32 index, CORE::CString& problem );
 
+    /** Adds a sync marker of a name at a time */
+    bool AddSyncMarker( Float32 time, const CORE::CString& name, CORE::CString& problem );
+
+    /** Deletes a sync marker by its index in time order */
+    bool RemoveSyncMarker( UInt32 index, CORE::CString& problem );
+
+    /** Runs commands of the clip editor as one step (all of them or, when one refuses, none); takes them over */
+    bool RunCommands( TCommandVector& commands, const CORE::CString& description, CORE::CString& problem );
+
+    /** The pose of the clip at a time, bone by bone of the skeleton; bones without a track keep their bind transform */
+    bool SamplePose( Float32 time, ANIMATION::CPose& pose, CORE::CString& problem ) const;
+
+    /*
+     *  Groups: the steps run from BeginGroup() to EndGroup() become one step of the history
+     */
+
+    /** False when a group is open already or no clip is being authored */
+    bool BeginGroup( void );
+
+    /** The steps of the group become one step with this description; a group without steps leaves the history as it was */
+    void EndGroup( const CORE::CString& description );
+
+    /** Takes the steps of the group back; the history is as it was before the group */
+    void CancelGroup( void );
+
+    bool IsGroupOpen( void ) const;
+
     /*
      *  History
      */
@@ -215,9 +243,32 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CClipAuthoring : public CORE::CNotifier
     CORE::CString GetUndoDescription( void ) const;
     CORE::CString GetRedoDescription( void ) const;
 
+    /** The author of the step Undo() takes back, of the step Redo() applies again; empty when there is none */
+    CORE::CString GetUndoAuthor( void ) const;
+    CORE::CString GetRedoAuthor( void ) const;
+
+    /** The serial of the step Undo() takes back, unique among the steps of the process; 0 when there is nothing to undo */
+    UInt64 GetUndoSerial( void ) const;
+
+    /** Whether the step of a serial applies: it can be undone */
+    bool IsApplied( UInt64 serial ) const;
+
+    /** Whether a step of the history that can be undone is of another author than 'author' */
+    bool HasStepsOfOtherAuthors( const CORE::CString& author ) const;
+
+    /** Goes up with every change of the clip, of the history and of the saved state */
+    UInt32 GetRevision( void ) const;
+
+    /** The author the steps from now on are kept with: CRigEditHistory::UserAuthor by default, empty sets that */
+    void SetAuthor( const CORE::CString& author );
+    const CORE::CString& GetAuthor( void ) const;
+
     /*
      *  Saving
      */
+
+    /** The clip as it is, in the space of the skeleton it is authored on, with a licence when it has none. False with the reason */
+    bool MakeSkeletonClip( ANIMATION::CAnimationClip& clip, CORE::CString& problem ) const;
 
     /**
      *  The clips to save: with a mapping one role space clip per profile whose bones the clip keys (tags without a profile
@@ -241,13 +292,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CClipAuthoring : public CORE::CNotifier
 
     private:
 
-    typedef GUCEF::vector< ANIMATION::CIAnimationEditCommand* > TCommandVector;
-
     /** A step of the history: the commands it ran, in order */
     struct SStep
     {
         TCommandVector commands;
         CORE::CString description;
+        CORE::CString author;
+        UInt64 serial;
+
+        SStep( void ) : commands(), description(), author(), serial( 0 ) {}
     };
     typedef GUCEF::vector< SStep > TStepVector;
 
@@ -276,6 +329,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CClipAuthoring : public CORE::CNotifier
     bool m_hasCopied;
     CORE::CString m_modelPath;
     CORE::CString::StringVector m_savedPaths;
+    CORE::CString m_author;                 /**< the author of the steps run now */
+    Int32 m_groupDepth;                     /**< the undo depth where the open group started, -1 without a group */
+    Int32 m_groupSavedDepth;                /**< the saved depth when the group started */
+    TStepVector m_groupRedo;                /**< the steps to redo when the group started, kept aside */
+    UInt32 m_revision;
 };
 
 /*-------------------------------------------------------------------------//

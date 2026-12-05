@@ -400,6 +400,7 @@ CShowcaseView::AddModel( const CORE::CString& groupName, const CORE::CString& me
             materialNames.push_back( entry.entity->getSubEntity( i )->getMaterialName() );
             materialGroups.push_back( entry.entity->getSubEntity( i )->getMaterial() ? entry.entity->getSubEntity( i )->getMaterial()->getGroup() : Ogre::String() );
         }
+        CModelView::ApplySourceColourSpace( meshName, materialNames, materialGroups );
         CModelView::RemoveMissingTextures( materialNames, materialGroups, groupName );
         // the materials are set again, as the model view does after it: the shader generator then builds its state from what is left of them
         CWorkbenchMaterials::Ensure();

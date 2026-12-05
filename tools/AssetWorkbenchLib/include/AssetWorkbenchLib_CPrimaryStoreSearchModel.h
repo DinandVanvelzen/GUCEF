@@ -130,6 +130,21 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPrimaryStoreSearchModel : public GUI::CISear
     static void ToStoreQuery( const GUI::CSearchQuery& query, ASSETSTORE::CAssetSearchQuery& storeQuery );
     static void FromStoreQuery( const ASSETSTORE::CAssetSearchQuery& storeQuery, GUI::CSearchQuery& query );
 
+    /** The id of the filter group of the revisions: the choices "adjusted", "original" and "needs-review" */
+    static const char* const GroupRevisions;
+
+    /** The badge of the revisions of a hit: "adjusted r3", "adjusted r3, needs review", for a pack "adjusted (2 assets)"; empty when not adjusted */
+    static CORE::CString DescribeRevision( const ASSETSTORE::CAssetSearchHit& hit );
+
+    /** Whether the service searches by the revisions of the assets (it has the revision operations); the filter is offered only then */
+    bool HasRevisionFilter( void ) const;
+
+    /** Says whether the service has the revisions (ServiceHasRevisions() of what it says it offers); off until then */
+    void SetRevisionFilter( bool hasRevisions );
+
+    /** Whether what a service says it offers includes the search by revisions */
+    static bool ServiceHasRevisions( const ASSETSTORE::CAssetServiceInfo& info );
+
     virtual void GetFilterDescription( GUI::CSearchFilterDescription& description ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 RequestSearch( const GUI::CSearchQuery& query ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void GetResultColumns( TColumnVector& columns ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -191,6 +206,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPrimaryStoreSearchModel : public GUI::CISear
     THitMap m_hits;
     CRemoteThumbnailSource* m_remoteThumbnails;
     UInt32 m_nextRequestId;
+    bool m_hasRevisions;
 };
 
 /*-------------------------------------------------------------------------//

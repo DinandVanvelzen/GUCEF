@@ -216,6 +216,8 @@ CWorkbenchStage::CWorkbenchStage( const CORE::CString& name )
     , m_backgroundOutputWidth( 0 )
     , m_backgroundOutputHeight( 0 )
     , m_backgroundCounter( 0 )
+    , m_lightPowerScale( 1.0f )
+    , m_shadingSignature( 0 )
 {GUCEF_TRACE;
 
     m_backgroundCorners[ 0 ] = m_backgroundCorners[ 3 ] = -1.0f;
@@ -1441,6 +1443,7 @@ CWorkbenchStage::PlaceLight( UInt32 index )
     node->setOrientation( Ogre::Vector3::NEGATIVE_UNIT_Z.getRotationTo( ( -from ).normalisedCopy() ) );
 
     const Ogre::ColourValue colour( setting.colour[ 0 ], setting.colour[ 1 ], setting.colour[ 2 ] );
+    light->setPowerScale( m_lightPowerScale );
     light->setDiffuseColour( colour * setting.intensity );
     light->setSpecularColour( colour * ( setting.specularFactor * setting.intensity ) );
     if ( !directional )
@@ -1873,6 +1876,7 @@ CWorkbenchStage::OnViewportUpdate( Ogre::Viewport* viewport )
 
     if ( GUCEF_NULL == m_cameraLightRig )
         return;
+    UpdateLightPowerScale();
     if ( m_shadowCasters > 0 && viewport->getShadowsEnabled() )
         UpdateShadowBounds();
     if ( GUCEF_NULL != m_captureTarget && viewport == m_captureTarget->GetViewport() )
@@ -1888,6 +1892,89 @@ CWorkbenchStage::OnViewportUpdate( Ogre::Viewport* viewport )
             return;
         }
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CWorkbenchStage::GetLightPowerScale( void ) const
+{GUCEF_TRACE;
+
+    return m_lightPowerScale;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchStage::UpdateLightPowerScale( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_sceneManager )
+        return;
+
+    // which materials are shown, without an allocation: only a change of them is looked into
+    UInt32 signature = 2166136261u;
+    const Ogre::SceneManager::MovableObjectMap& entities = m_sceneManager->getMovableObjects( Ogre::MOT_ENTITY );
+    Ogre::SceneManager::MovableObjectMap::const_iterator e;
+    for ( e = entities.begin(); e != entities.end(); ++e )
+    {
+        const Ogre::Entity* entity = static_cast< const Ogre::Entity* >( (*e).second );
+        if ( !entity->isInScene() || !entity->getVisible() )
+            continue;
+        for ( unsigned int s=0; s<entity->getNumSubEntities(); ++s )
+        {
+            const Ogre::SubEntity* part = entity->getSubEntity( s );
+            const Ogre::Material* material = part->getMaterial().get();
+            if ( GUCEF_NULL == material || !part->isVisible() )
+                continue;
+            signature = ( signature ^ (UInt32) material->getHandle() ) * 16777619u;
+            signature = ( signature ^ (UInt32) material->getStateCount() ) * 16777619u;
+        }
+    }
+    if ( signature == m_shadingSignature )
+        return;
+    m_shadingSignature = signature;
+
+    bool physicallyBased = false;
+    bool otherLit = false;
+    for ( e = entities.begin(); e != entities.end() && !otherLit; ++e )
+    {
+        const Ogre::Entity* entity = static_cast< const Ogre::Entity* >( (*e).second );
+        if ( !entity->isInScene() || !entity->getVisible() )
+            continue;
+        for ( unsigned int s=0; s<entity->getNumSubEntities() && !otherLit; ++s )
+        {
+            const Ogre::SubEntity* part = entity->getSubEntity( s );
+            const Ogre::MaterialPtr& material = part->getMaterial();
+            if ( !material || !part->isVisible() || 0 == material->getNumTechniques() || 0 == material->getTechnique( 0 )->getNumPasses() ||
+                 !material->getTechnique( 0 )->getPass( 0 )->getLightingEnabled() )
+                continue;
+            if ( IsPhysicallyBased( material ) )
+                physicallyBased = true;
+            else
+                otherLit = true;
+        }
+    }
+
+    const Float32 scale = physicallyBased && !otherLit ? (Float32) Ogre::Math::PI : 1.0f;
+    if ( scale == m_lightPowerScale )
+        return;
+    m_lightPowerScale = scale;
+    for ( size_t i=0; i<m_lightSlots.size(); ++i )
+        m_lightSlots[ i ].light->setPowerScale( m_lightPowerScale );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchStage::IsPhysicallyBased( const Ogre::MaterialPtr& material )
+{GUCEF_TRACE;
+
+    Ogre::RTShader::ShaderGenerator* generator = Ogre::RTShader::ShaderGenerator::getSingletonPtr();
+    if ( !material || GUCEF_NULL == generator || !generator->hasRenderState( Ogre::MSN_SHADERGEN ) )
+        return false;
+    Ogre::RTShader::RenderState* state = generator->getRenderState( Ogre::MSN_SHADERGEN, *material, 0 );
+    return GUCEF_NULL != state && GUCEF_NULL != state->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING );
 }
 
 /*-------------------------------------------------------------------------*/

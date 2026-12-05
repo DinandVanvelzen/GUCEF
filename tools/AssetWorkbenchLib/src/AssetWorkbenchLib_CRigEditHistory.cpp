@@ -34,6 +34,11 @@
 
 #include "AssetWorkbenchLib_CRigEditHistory.h"
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -49,12 +54,33 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const CORE::CString CRigEditHistory::UserAuthor = "user";
+const CORE::CString CRigEditHistory::AgentAuthorPrefix = "agent:";
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+MT::CTAtomic< UInt32 > g_stepSerial( 0 );
+
+UInt64
+NextSerial( void )
+{
+    return (UInt64) ++g_stepSerial;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CRigEditHistory::CRigEditHistory( void )
     : m_base()
     , m_header()
     , m_sets( GUCEF_DATATYPE_OBJECT )
     , m_checkFingerprints( true )
     , m_operations()
+    , m_authors()
+    , m_serials()
     , m_checkpoints()
     , m_cursor( 0 )
     , m_savedCursor( 0 )
@@ -83,6 +109,8 @@ CRigEditHistory::Clear( void )
     m_sets.SetName( "weightSets" );
     m_checkFingerprints = true;
     m_operations.clear();
+    m_authors.clear();
+    m_serials.clear();
     m_checkpoints.clear();
     m_cursor = 0;
     m_savedCursor = 0;
@@ -162,7 +190,11 @@ CRigEditHistory::Reset( const ASSETCONVERTER::CAssetScene& base, const ASSETCONV
         return false;
     }
     for ( UInt32 i=0; i<document.GetOperationCount(); ++i )
+    {
         m_operations.push_back( *document.GetOperation( i ) );
+        m_authors.push_back( UserAuthor );
+        m_serials.push_back( NextSerial() );
+    }
     // the geometry of the source does not change in a session: fingerprints that match the base once need not be taken again
     // by every application (on a big mesh they take longer than the application itself)
     m_checkFingerprints = !MatchesFingerprints( m_header, m_base );
@@ -318,18 +350,19 @@ CRigEditHistory::DropCheckpointsAfter( UInt32 cursor )
 /*-------------------------------------------------------------------------*/
 
 bool
-CRigEditHistory::Commit( const CORE::CDataNode& operation, ASSETCONVERTER::CAssetScene& scene, CORE::CString& message )
+CRigEditHistory::Commit( const CORE::CDataNode& operation, ASSETCONVERTER::CAssetScene& scene, CORE::CString& message, const CORE::CString& author )
 {GUCEF_TRACE;
 
     TOperationVector operations;
     operations.push_back( operation );
-    return CommitGroup( operations, TWeightSetPtrVector(), scene, message );
+    return CommitGroup( operations, TWeightSetPtrVector(), scene, message, author );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CRigEditHistory::CommitGroup( const TOperationVector& operations, const TWeightSetPtrVector& weightSets, ASSETCONVERTER::CAssetScene& scene, CORE::CString& message )
+CRigEditHistory::CommitGroup( const TOperationVector& operations, const TWeightSetPtrVector& weightSets, ASSETCONVERTER::CAssetScene& scene, CORE::CString& message,
+                              const CORE::CString& author )
 {GUCEF_TRACE;
 
     message.Clear();
@@ -358,6 +391,8 @@ CRigEditHistory::CommitGroup( const TOperationVector& operations, const TWeightS
                 m_sets.DelChild( result );
         }
         m_operations.resize( m_cursor );
+        m_authors.resize( m_cursor );
+        m_serials.resize( m_cursor );
         DropCheckpointsAfter( m_cursor );
         if ( m_savedCursor > m_cursor )
             m_savedValid = false;
@@ -380,12 +415,16 @@ CRigEditHistory::CommitGroup( const TOperationVector& operations, const TWeightS
             op.SetAttribute( "result", key );
         }
         m_operations.push_back( op );
+        m_authors.push_back( author.IsNULLOrEmpty() ? UserAuthor : author );
+        m_serials.push_back( NextSerial() );
     }
     const UInt32 count = (UInt32) operations.size();
     if ( !ApplyRange( m_cursor, m_cursor + count, scene, message ) )
     {
         // the applier can have changed the scene part way: back to the state at the cursor from the nearest checkpoint
         m_operations.resize( m_cursor );
+        m_authors.resize( m_cursor );
+        m_serials.resize( m_cursor );
         for ( size_t i=0; i<addedSets.size(); ++i )
             m_sets.DelChild( addedSets[ i ] );
         MoveTo( m_cursor, scene );
@@ -403,6 +442,39 @@ CRigEditHistory::CommitGroup( const TOperationVector& operations, const TWeightS
         Capture( scene, m_cursor, checkpoint );
         m_checkpoints.push_back( checkpoint );
     }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRigEditHistory::JoinSteps( UInt64 firstSerial )
+{GUCEF_TRACE;
+
+    UInt32 first = 0;
+    while ( first < m_cursor && m_serials[ first ] != firstSerial )
+        ++first;
+    if ( first >= m_cursor || !IsStepBoundary( first ) )
+        return false;
+    for ( UInt32 i=first + 1; i<m_cursor; ++i )
+        if ( m_authors[ i ] != m_authors[ first ] )
+            return false;
+    if ( first + 1 == m_cursor )
+        return true;
+    const UInt32 group = m_operations[ first ].GetAttributeValueOrChildValueByName( "id" ).AsUInt32( 0 );
+    for ( UInt32 i=first; i<m_cursor; ++i )
+        m_operations[ i ].SetAttribute( "group", group );
+    // a checkpoint inside the step is no state an undo or redo can stop at
+    size_t kept = 0;
+    for ( size_t c=0; c<m_checkpoints.size(); ++c )
+    {
+        if ( m_checkpoints[ c ].cursor > first && m_checkpoints[ c ].cursor < m_cursor )
+            continue;
+        if ( kept != c )
+            m_checkpoints[ kept ] = m_checkpoints[ c ];
+        ++kept;
+    }
+    m_checkpoints.resize( kept );
     return true;
 }
 
@@ -502,6 +574,63 @@ CRigEditHistory::GetOperation( UInt32 index ) const
 {GUCEF_TRACE;
 
     return index < (UInt32) m_operations.size() ? &m_operations[ index ] : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CRigEditHistory::GetAuthor( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < (UInt32) m_authors.size() ? m_authors[ index ] : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CRigEditHistory::GetSerial( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < (UInt32) m_serials.size() ? m_serials[ index ] : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRigEditHistory::IsApplied( UInt64 serial ) const
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_cursor && i<(UInt32) m_serials.size(); ++i )
+        if ( m_serials[ i ] == serial )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CRigEditHistory::GetUndoAuthor( void ) const
+{GUCEF_TRACE;
+
+    return CanUndo() ? GetAuthor( m_cursor - 1 ) : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CRigEditHistory::GetRedoAuthor( void ) const
+{GUCEF_TRACE;
+
+    return CanRedo() ? GetAuthor( m_cursor ) : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRigEditHistory::IsAgentAuthor( const CORE::CString& author )
+{GUCEF_TRACE;
+
+    return author.StartsWith( AgentAuthorPrefix );
 }
 
 /*-------------------------------------------------------------------------*/

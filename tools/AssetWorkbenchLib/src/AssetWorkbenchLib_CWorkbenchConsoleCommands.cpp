@@ -98,12 +98,26 @@
 #define GUCEF_ANIMATION_CHUMANOIDPLACEHOLDERCLIPS_H
 #endif /* GUCEF_ANIMATION_CHUMANOIDPLACEHOLDERCLIPS_H ? */
 
+#ifndef GUCEF_ANIMATION_CANIMATIONGLOBAL_H
+#include "gucefANIMATION_CAnimationGlobal.h"
+#define GUCEF_ANIMATION_CANIMATIONGLOBAL_H
+#endif /* GUCEF_ANIMATION_CANIMATIONGLOBAL_H ? */
+
+#ifndef GUCEF_ANIMATION_CPROCEDURALCLIPGENERATORREGISTRY_H
+#include "gucefANIMATION_CProceduralClipGeneratorRegistry.h"
+#define GUCEF_ANIMATION_CPROCEDURALCLIPGENERATORREGISTRY_H
+#endif /* GUCEF_ANIMATION_CPROCEDURALCLIPGENERATORREGISTRY_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
 #include "AssetWorkbenchLib_CWorkbenchWeightPaint.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H ? */
 
 #include "AssetWorkbenchLib_CWorkbenchConsoleCommands.h"
+#include "AssetWorkbenchLib_CWorkbenchChangesController.h"
+#include "AssetWorkbenchLib_CPublishRevisionForm.h"
+#include "AssetWorkbenchLib_CAssetHistoryForm.h"
+#include "AssetWorkbenchLib_CWorkbenchJobsForm.h"
 #include "AssetWorkbenchLib_CWorkbenchHandoff.h"
 
 /*-------------------------------------------------------------------------//
@@ -151,6 +165,18 @@ CORE::CString
 VectorText( const Ogre::Vector3& v )
 {
     return CORE::DoubleToString( v.x ) + ", " + CORE::DoubleToString( v.y ) + ", " + CORE::DoubleToString( v.z );
+}
+
+CORE::CString
+PointText( const CWorkbenchAutomation::TPoint& p )
+{
+    return CORE::DoubleToString( p.x ) + ", " + CORE::DoubleToString( p.y ) + ", " + CORE::DoubleToString( p.z );
+}
+
+bool
+Succeeded( CWorkbenchAutomation::TStatus status )
+{
+    return CWorkbenchAutomationResult::IsSuccess( status );
 }
 
 /** The text without the white space around it and without a pair of quotes around the rest */
@@ -253,13 +279,14 @@ CWorkbenchConsoleCommands::TakeConsolePhoto( const CORE::CString::StringVector& 
     UnsubscribeFrom( *job );
     TEventCallback taken( this, &CWorkbenchConsoleCommands::OnPhotoTaken );
     SubscribeTo( job, CPhotoboothJob::PhotoTakenEvent, taken );
-    if ( !photobooth->TakePicture( shot ) )
+    CORE::CString message;
+    if ( !Succeeded( m_automation.TakePhoto( shot, message ) ) )
     {
-        m_console.AppendLine( photobooth->GetStatus() );
+        m_console.AppendLine( message );
         return false;
     }
     m_photoStarted = true;
-    m_console.AppendLine( "taking picture ..." );
+    m_console.AppendLine( message );
     return true;
 }
 
@@ -439,6 +466,17 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
         { "remote", "remote [open-pack <vfs path> | close-pack <vfs path> | scan-storage | retry | reconnect on|off]", "tells the state of the connection to the remote asset store service and what it is (and whether the start connects again to the store of the last session), tries a connect that waits for its next attempt at once (retry), switches connecting again at the start on or off (reconnect), opens a pack file of the VFS as a folder in place (the server opens the packs of the remote store) or ends the lease on it, or has the service scan its storage and register the packs placed there (a job)", &CWorkbenchConsoleCommands::CommandRemote },
         { "download", "download <pack id> <folder>", "copies the files of a pack of the remote asset store service to a folder of this computer (checked against their digests, continued when the link breaks), as a job", &CWorkbenchConsoleCommands::CommandDownload },
         { "offline", "offline <pack id> [release]", "keeps the files of a pack of the remote asset store service in the cache of this computer so they open without the service, or lets them go again, as a job", &CWorkbenchConsoleCommands::CommandOffline },
+        { "changes", "changes [list | diff <asset> [<entry>] | discard <asset> [<entry> ...] [yes] | publish [preview] <notes> | state]",
+          "the edits of store assets that are not published (the working copies): lists them per file, shows what changed in a file against its base revision, "
+          "discards them (asks for yes first), previews or publishes them as new revisions with notes (the result is printed when the service answered), or tells "
+          "the state of the publication; an asset is its id, its path or its file name", &CWorkbenchConsoleCommands::CommandChanges },
+        { "history", "history [<asset id>]", "lists the revisions of a store asset (the asset of the History tab by default): number, state, author, date, files and notes",
+          &CWorkbenchConsoleCommands::CommandHistory },
+        { "revision", "revision make-current <asset id> <revision> <notes> | compare <asset id> <revision> | edit <asset id> <revision> [yes]",
+          "makes an earlier revision of a store asset current again as a new revision, with notes; compares a revision with the current revision (per file a line "
+          "diff of text, else sizes and SHA-256); or puts the files of a revision into the working copy of the asset, based on the current revision, so it is "
+          "published as a new revision (pending changes of the copy are only replaced with yes)",
+          &CWorkbenchConsoleCommands::CommandRevision },
         { "photo", "photo [take [<width>x<height>] [ss=<1|2|4>] [rig=<name>] [out=<folder>] | settings | export <file> | import <file> | folder | rigs | queue [list | set <path>;<path>... | next | prev | take-all | cancel | clear]]", "takes a picture with the settings of the photobooth (with values for this picture only), prints, writes or reads those settings, shows the output folder in the file manager, lists the light rigs, or works the queue of the Photobooth mode (several assets photographed in turn)", &CWorkbenchConsoleCommands::CommandPhoto },
         { "layout", "layout <Browse | Review | Preview | lint [on | off | report]>", "puts the Catalog in the fold state of a layout name, or runs the layout lint", &CWorkbenchConsoleCommands::CommandLayout },
         { "catalog", "catalog [grid | viewer [<vfs path>] | reveal | source <local | vfs | remote | root name> | search <words> | select <vfs path> | activate <vfs path> | photobooth | animator | rigging]", "tells the state of the Asset Catalog (grid or viewer, the asset the handoffs are for and which apply); shows the grid or the viewer (on an asset), reveals the asset that is shown in the browser, shows a source (root) of the browser, filters its folder by words, selects an asset in its folder, or hands the asset to Photobooth, Animator or Rigging", &CWorkbenchConsoleCommands::CommandCatalog },
@@ -446,9 +484,9 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
         { "harvest", "harvest [state | start | refresh | show | select <template id or index> | candidate <index, id or name> | preview | accept [<tag>,...] [source=<n>] [threshold=<0..1>] | reject | tags <tag>,... | reset]",
           "the clip harvest of the asset store service: tells the rig templates and the candidates of the selected one, starts the harvest job (Import and Conversion), reads the templates again, shows them (Animator, page Templates), selects a template or a candidate, "
           "plays the candidate on the representative model, or decides on it: accept (baked to role space into the clip library with the tags; a lower threshold accepts a proposed rig mapping that is less sure), reject, set its tags, or reset it to pending", &CWorkbenchConsoleCommands::CommandHarvest },
-        { "mode", "mode [<catalog | import | photobooth | animator | rigging> [<vfs path>] | back | forward | recent [<n>] | layout [reset | save <name> | apply <name> | list | lint [report]] | drawer [messages | jobs | off] | panel <left | right | bottom> [fold | unfold | toggle]]",
+        { "mode", "mode [<catalog | import | photobooth | animator | rigging> [<vfs path>] | back | forward | recent [<n>] | layout [reset | save <name> | apply <name> | list | lint [report]] | drawer [messages | jobs | changes | agent | off] | panel <left | right | bottom> [fold | unfold | toggle]]",
           "tells the mode that is shown, the modes, the asset that is open, the documents with edits that are not saved and the drawer; switches to a mode, with an asset (as the handoff: asks to import or reprocess what is not ready); goes back or forward; "
-          "lists the recent assets or opens one; resets, keeps, applies or lists the layouts of the mode or runs its lint; opens the drawer on the page Messages or Jobs, or closes it; folds or unfolds the panels of the mode at a side", &CWorkbenchConsoleCommands::CommandMode },
+          "lists the recent assets or opens one; resets, keeps, applies or lists the layouts of the mode or runs its lint; opens the drawer on the page Messages, Jobs or Changes, or closes it; folds or unfolds the panels of the mode at a side", &CWorkbenchConsoleCommands::CommandMode },
         { "redo", "redo <reindex | reanalyse | reimport | reconvert | rethumbnail>", "does a step of the pack work again (the pack of the resource view, or the pack selected in the sources tab) as a job", &CWorkbenchConsoleCommands::CommandRedo },
         { "redownload", "redownload [<pack id>] [--no-convert] [--allow-large] [--no-repair]", "downloads the original of a pack of the store again from its store and verifies it: the same files change nothing (missing or damaged ones are put back), other files become a new pack, as a job", &CWorkbenchConsoleCommands::CommandRedownload },
         { "regen", "regen <intermediate | target> [<pack id> | .] [<asset path or glob> ...] [--failed] [--statuses a,b] [--kinds a,b] [--targets ogre] [--no-cook] [--accept-errors]", "makes the intermediate or the engine target resources of a pack (or of assets of it) again with the converter as it is now, as a job; the replaced outputs are kept for a rollback", &CWorkbenchConsoleCommands::CommandRegen },
@@ -477,10 +515,12 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
                   "library [open | close | rescan | add <vfs folder> | filter <profile>|- [<tag>|-] [<words>] | list | preview <path or name> | edit <path or name>] | placeholders [list | write [<vfs folder>]] | "
                   "clip [state | open | close | new [<name>] [<seconds>] | copy [<source>] | edit <library path> | set [name=<name>] [length=<seconds>] [loop=on|off] [tags=<a,b>] | key [all | <bone> ...] | "
                   "copypose | pastepose | tracks | select <from> <to> [<track words>] | delete [<from> <to>] | move <seconds> | ease <Smooth|Linear|Step|EaseInOutQuad|...> | mirror [clip] | "
-                  "event <name> | unevent <index> | undo | redo | save | discard] | tab clip|graph|rig | tracks all|keyed|selected|<words> [<words>]]",
+                  "event <name> | unevent <index> | undo | redo | save | discard] | clips [<words>] | generate <generator> [<seconds>] [<name>] [<setting>=<value> ...] | "
+                  "retarget <clip id> [<name>] [inplace] | check [<clip id>] | tab clip|graph|rig | tracks all|keyed|selected|<words> [<words>]]",
           "the animation of the model through gucefANIMATION: lists and plays its clips, procedural motion, graphs and placeholder clips, sets the time, the parameters, the root motion "
           "and the clip of the layers of a graph; the rig mapping form (roles, confidences, save as .rigmap.json); the clip library (filter, preview retargeted, edit a copy); writes the humanoid placeholder clips; "
-          "authors a clip: new or a copy, the settings, keys of the posed (rig edit pose) or named bones at the time of the time line, key selection on the time line, delete, move and ease keys, copy and paste a pose, mirror, events, undo, redo, save into the clip library, discard; tab and tracks show the Animator mode with that tab or that filter of the key tracks",
+          "authors a clip: new or a copy, the settings, keys of the posed (rig edit pose) or named bones at the time of the time line, key selection on the time line, delete, move and ease keys, copy and paste a pose, mirror, events, undo, redo, save into the clip library, discard; "
+          "lists the clips (clips), makes a draft clip of a procedural generator (generate) or of another clip (retarget), checks a clip for loop pops, joint limits, foot sliding and root drift (check); tab and tracks show the Animator mode with that tab or that filter of the key tracks",
           &CWorkbenchConsoleCommands::CommandAnim },
         { "source", "source [cooked | quicklook]", "tells which source the shown model, scene or pack comes from (the cooked Ogre output or the quick look) and what its cooked output is; cooked or quicklook switches the preference", &CWorkbenchConsoleCommands::CommandSource },
         { "ogre", "ogre", "Convert for Ogre: converts the shown model, scene or pack into cooked Ogre output as a job, and shows that when it is done", &CWorkbenchConsoleCommands::CommandOgre },
@@ -496,11 +536,18 @@ CWorkbenchConsoleCommands::CWorkbenchConsoleCommands( CWorkbenchShell& shell, GU
     : CORE::CObserver()
     , m_shell( shell )
     , m_console( console )
+    , m_automation( shell )
     , m_followedSettings( GUCEF_NULL )
     , m_followingPacks( false )
     , m_followingScans( false )
     , m_printSettings( false )
     , m_photoStarted( false )
+    , m_followingChanges( false )
+    , m_publishStarted( false )
+    , m_historyAsked()
+    , m_makeCurrentStarted( false )
+    , m_compareStarted( false )
+    , m_editStarted( false )
 {GUCEF_TRACE;
 
     TEventCallback callback( this, &CWorkbenchConsoleCommands::OnCommandEntered );
@@ -513,6 +560,15 @@ CWorkbenchConsoleCommands::~CWorkbenchConsoleCommands()
 {GUCEF_TRACE;
 
     UnsubscribeAllFromObserver();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchAutomation&
+CWorkbenchConsoleCommands::GetAutomation( void )
+{GUCEF_TRACE;
+
+    return m_automation;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -747,7 +803,8 @@ CWorkbenchConsoleCommands::CommandOpen( const CORE::CString& argument )
     }
     // a path of the disk is mounted and shown, a path that is not of the disk is an asset of the VFS
     const CORE::CString diskPath = CORE::ResolveVars( argument );
-    const bool opened = CORE::FileExists( diskPath ) || CORE::DirExists( diskPath ) ? m_shell.OpenLocation( diskPath ) : m_shell.OpenAsset( argument );
+    CORE::CString message;
+    const bool opened = Succeeded( CORE::FileExists( diskPath ) || CORE::DirExists( diskPath ) ? m_automation.OpenLocation( diskPath, message ) : m_automation.OpenAsset( argument, message ) );
     m_console.AppendLine( opened ? "Opened " + argument : "Cannot open " + argument + " (the report of the workbench says why)" );
     return opened;
 }
@@ -793,6 +850,292 @@ CWorkbenchConsoleCommands::CommandDownload( const CORE::CString& argument )
     CORE::CString message;
     const bool started = sources->DownloadPack( packId, folder, message );
     m_console.AppendLine( started ? "The download of " + packId + " to " + folder + " is queued, see the transfers" : "The download cannot start: " + message );
+    return started;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchConsoleCommands::FollowChanges( void )
+{GUCEF_TRACE;
+
+    CWorkbenchChangesController* changes = m_shell.GetChangesController();
+    if ( m_followingChanges || GUCEF_NULL == changes )
+        return;
+    m_followingChanges = true;
+    TEventCallback callback( this, &CWorkbenchConsoleCommands::OnChangesEvent );
+    SubscribeTo( changes, CWorkbenchChangesController::PublishEndedEvent, callback );
+    SubscribeTo( changes, CWorkbenchChangesController::HistoryEvent, callback );
+    SubscribeTo( changes, CWorkbenchChangesController::MakeCurrentEndedEvent, callback );
+    SubscribeTo( changes, CWorkbenchChangesController::ComparedEvent, callback );
+    SubscribeTo( changes, CWorkbenchChangesController::EditStartedEvent, callback );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchConsoleCommands::OnChangesEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( CWorkbenchChangesController::PublishEndedEvent == eventId && m_publishStarted )
+    {
+        m_publishStarted = false;
+        bool busy = false;
+        bool wasApply = false;
+        CWorkbenchChangeSet::SPublishResult result;
+        CORE::CString message;
+        m_automation.GetPublishState( busy, result, wasApply, message );
+        Say( CORE::CString( wasApply ? "Publication: " : "Preview: " ) + result.code + ( result.message.IsNULLOrEmpty() ? CORE::CString::Empty : ", " + result.message ) );
+        const CORE::CString::StringVector lines = CPublishRevisionForm::DescribePublication( result, wasApply ).ParseElements( '\n', false );
+        for ( size_t l=0; l<lines.size(); ++l )
+            Say( lines[ l ] );
+        return;
+    }
+    if ( CWorkbenchChangesController::HistoryEvent == eventId )
+    {
+        const CORE::TCloneableString* assetId = static_cast< const CORE::TCloneableString* >( eventData );
+        if ( GUCEF_NULL != assetId && assetId->GetData() == m_historyAsked && !m_historyAsked.IsNULLOrEmpty() )
+        {
+            m_historyAsked.Clear();
+            PrintHistory( assetId->GetData() );
+        }
+        return;
+    }
+    if ( CWorkbenchChangesController::MakeCurrentEndedEvent == eventId && m_makeCurrentStarted )
+    {
+        m_makeCurrentStarted = false;
+        bool busy = false;
+        CWorkbenchChangeSet::SPackPublication outcome;
+        CORE::CString message;
+        m_automation.GetMakeCurrentState( busy, outcome, message );
+        Say( CWorkbenchChangeSet::ResultOk == outcome.code ? "Make current: queued as change set " + outcome.setId + " (job " + outcome.jobId + ")"
+                                                         : "Make current: " + outcome.code + ", " + outcome.message );
+        return;
+    }
+    if ( CWorkbenchChangesController::ComparedEvent == eventId && m_compareStarted )
+    {
+        m_compareStarted = false;
+        bool busy = false;
+        CORE::CString text, message;
+        m_automation.GetComparison( busy, text, message );
+        const CORE::CString::StringVector lines = text.ParseElements( '\n', true );
+        for ( size_t l=0; l<lines.size(); ++l )
+            Say( lines[ l ] );
+        return;
+    }
+    if ( CWorkbenchChangesController::EditStartedEvent == eventId && m_editStarted )
+    {
+        m_editStarted = false;
+        bool busy = false, succeeded = false;
+        Int64 base = -1;
+        CORE::CString message;
+        m_automation.GetEditFromRevisionState( busy, succeeded, base, message );
+        Say( succeeded ? "Edit from revision: the working copy is based on r" + CORE::Int64ToString( base ) + "; publish it with changes publish"
+                       : "Edit from revision failed: " + message );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandChanges( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    FollowChanges();
+    const CORE::CString::StringVector words = TrimArgument( argument ).ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString( "list" ) : words[ 0 ].Lowercase();
+    CORE::CString message;
+    if ( "list" == verb )
+    {
+        CWorkbenchAutomation::TChangeEntryVector entries;
+        if ( !Succeeded( m_automation.ListChanges( entries, message ) ) )
+        {
+            Say( message );
+            return false;
+        }
+        Say( message );
+        for ( size_t e=0; e<entries.size(); ++e )
+        {
+            const CWorkbenchAutomation::SChangeEntry& entry = entries[ e ];
+            Say( "  " + ( entry.assetId.IsNULLOrEmpty() ? CORE::CString( "(id not known yet)" ) : entry.assetId ) + " " + entry.assetPath + " base " +
+                 ( entry.baseRevision < 0 ? CORE::CString( "?" ) : "r" + CORE::Int64ToString( entry.baseRevision ) ) + ": " +
+                 ( entry.entryKey.IsNULLOrEmpty() ? CORE::CString( "-" ) : entry.change + " " + entry.entryKey + " (" + entry.kind + ", " + CORE::UInt64ToString( entry.sizeBytes ) + " bytes)" ) +
+                 ", " + entry.state + ( entry.problem.IsNULLOrEmpty() ? CORE::CString::Empty : ", failed: " + entry.problem ) );
+        }
+        return true;
+    }
+    if ( "diff" == verb )
+    {
+        if ( words.size() < 2 )
+        {
+            Say( "Usage: changes diff <asset> [<entry>]" );
+            return false;
+        }
+        CORE::CString diff;
+        if ( !Succeeded( m_automation.DiffChange( words[ 1 ], words.size() > 2 ? words[ 2 ] : CORE::CString::Empty, diff, message ) ) )
+        {
+            Say( message );
+            return false;
+        }
+        const CORE::CString::StringVector lines = diff.ParseElements( '\n', true );
+        for ( size_t l=0; l<lines.size(); ++l )
+            Say( lines[ l ] );
+        return true;
+    }
+    if ( "discard" == verb )
+    {
+        if ( words.size() < 2 )
+        {
+            Say( "Usage: changes discard <asset> [<entry> ...] [yes]" );
+            return false;
+        }
+        const bool confirmed = "yes" == words.back().Lowercase();
+        CORE::CString::StringVector entries;
+        for ( size_t w=2; w<words.size(); ++w )
+            if ( !( confirmed && w + 1 == words.size() ) )
+                entries.push_back( words[ w ] );
+        if ( !confirmed )
+        {
+            Say( "This discards " + ( entries.empty() ? CORE::CString( "every change" ) : CORE::UInt32ToString( (UInt32) entries.size() ) + " changed files" ) + " of " + words[ 1 ] +
+                 "; the edits are lost. Repeat the command with yes at the end to do it" );
+            return false;
+        }
+        CORE::CString::StringVector discarded;
+        const bool done = Succeeded( m_automation.DiscardChanges( words[ 1 ], entries, discarded, message ) );
+        Say( message );
+        return done;
+    }
+    if ( "publish" == verb )
+    {
+        const bool preview = words.size() > 1 && "preview" == words[ 1 ].Lowercase();
+        CORE::CString notes;
+        for ( size_t w=preview ? 2 : 1; w<words.size(); ++w )
+            notes += ( notes.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ w ];
+        if ( notes.IsNULLOrEmpty() )
+        {
+            Say( "Notes are required: changes publish [preview] <notes>" );
+            return false;
+        }
+        const bool started = Succeeded( m_automation.PublishChanges( notes, CORE::CString::StringVector(), !preview, message ) );
+        m_publishStarted = started;
+        Say( started ? message + "; the result is printed when the service answered" : "That cannot start: " + message );
+        return started;
+    }
+    if ( "state" == verb )
+    {
+        bool busy = false;
+        bool wasApply = false;
+        CWorkbenchChangeSet::SPublishResult result;
+        const CWorkbenchAutomation::TStatus status = m_automation.GetPublishState( busy, result, wasApply, message );
+        if ( busy )
+            Say( "A publication runs: " + message );
+        else
+        if ( Succeeded( status ) )
+            Say( CORE::CString( wasApply ? "The last publication: " : "The last preview: " ) + result.code + ( result.message.IsNULLOrEmpty() ? CORE::CString::Empty : ", " + result.message ) );
+        else
+            Say( "Nothing was published by this workbench yet" );
+        return true;
+    }
+    Say( "Usage: changes [list | diff <asset> [<entry>] | discard <asset> [<entry> ...] [yes] | publish [preview] <notes> | state]" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchConsoleCommands::PrintHistory( const CORE::CString& assetId )
+{GUCEF_TRACE;
+
+    CORE::CDataNode history;
+    CORE::CString message;
+    if ( !Succeeded( m_automation.GetAssetHistory( assetId, history, message ) ) )
+    {
+        Say( "The revisions of " + assetId + " cannot be read: " + message );
+        return;
+    }
+    const Int64 current = history.GetAttributeValueOrChildValueByName( "currentRevision" ).AsInt64( 0, true );
+    const bool adjusted = history.GetAttributeValueOrChildValueByName( "adjusted" ).AsBool( false, true );
+    const bool review = history.GetAttributeValueOrChildValueByName( "needsReview" ).AsBool( false, true );
+    Say( "History of " + assetId + ": current r" + CORE::Int64ToString( current ) + ( adjusted ? ", adjusted" : ", not adjusted" ) + ( review ? ", needs review" : "" ) );
+    const CORE::CDataNode* list = history.FindChild( "revisions" );
+    for ( CORE::CDataNode::const_iterator r = GUCEF_NULL == list ? history.ConstEnd() : list->ConstBegin(); GUCEF_NULL != list && r != list->ConstEnd(); ++r )
+    {
+        CORE::CString::StringVector entries;
+        (*r)->GetValuesOfChildByName( "entries", entries );
+        CORE::CString notes = (*r)->GetAttributeValueOrChildValueByName( "notes" ).AsString( CORE::CString::Empty, true ).ReplaceChar( '\n', ' ' );
+        Say( "  r" + (*r)->GetAttributeValueOrChildValueByName( "revision" ).AsString( CORE::CString::Empty, true ) + " " +
+             (*r)->GetAttributeValueOrChildValueByName( "state" ).AsString( CORE::CString::Empty, true ) + " by " + CAssetHistoryForm::DescribeAuthor( *(*r) ) + " at " +
+             CWorkbenchJobsForm::FormatTime( (*r)->GetAttributeValueOrChildValueByName( "createdMs" ).AsInt64( 0, true ) ) + ", " +
+             CORE::UInt32ToString( (UInt32) entries.size() ) + " files: " + notes );
+    }
+    Say( "  r0 the plain conversion of the original" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandHistory( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    FollowChanges();
+    CORE::CString assetId = TrimArgument( argument );
+    if ( assetId.IsNULLOrEmpty() && GUCEF_NULL != m_shell.GetHistoryForm() )
+        assetId = m_shell.GetHistoryForm()->GetAssetId();
+    if ( assetId.IsNULLOrEmpty() )
+    {
+        Say( "Usage: history <asset id> (or select a store asset for the History tab first)" );
+        return false;
+    }
+    CORE::CString message;
+    if ( !Succeeded( m_automation.RequestAssetHistory( assetId, message ) ) )
+    {
+        Say( message );
+        return false;
+    }
+    m_historyAsked = assetId;
+    Say( message );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandRevision( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    FollowChanges();
+    const CORE::CString::StringVector words = TrimArgument( argument ).ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString::Empty : words[ 0 ].Lowercase();
+    const bool known = ( "make-current" == verb && words.size() >= 4 ) || ( "compare" == verb && 3 == words.size() ) ||
+                       ( "edit" == verb && ( 3 == words.size() || ( 4 == words.size() && "yes" == words[ 3 ].Lowercase() ) ) );
+    if ( !known )
+    {
+        Say( "Usage: revision make-current <asset id> <revision> <notes> | revision compare <asset id> <revision> | revision edit <asset id> <revision> [yes]" );
+        return false;
+    }
+    const CORE::CString number = 0 == words[ 2 ].Lowercase().HasChar( 'r' ) ? words[ 2 ].CutChars( 1, true ) : words[ 2 ];
+    const Int64 revision = CORE::StringToInt64( number, -1 );
+    CORE::CString message;
+    if ( "compare" == verb )
+    {
+        const bool started = Succeeded( m_automation.CompareRevision( words[ 1 ], revision, message ) );
+        m_compareStarted = started;
+        Say( started ? message + "; the comparison is printed when the files are fetched" : "That cannot start: " + message );
+        return started;
+    }
+    if ( "edit" == verb )
+    {
+        const bool started = Succeeded( m_automation.EditFromRevision( words[ 1 ], revision, 4 == words.size(), message ) );
+        m_editStarted = started;
+        Say( started ? message + "; the outcome is printed when it is done" : "That cannot start: " + message );
+        return started;
+    }
+    CORE::CString notes;
+    for ( size_t w=3; w<words.size(); ++w )
+        notes += ( notes.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ w ];
+    const bool started = Succeeded( m_automation.MakeRevisionCurrent( words[ 1 ], revision, notes, message ) );
+    m_makeCurrentStarted = started;
+    Say( started ? message + "; the outcome is printed when the service answered" : "That cannot start: " + message );
     return started;
 }
 
@@ -1315,7 +1658,7 @@ CWorkbenchConsoleCommands::CommandMode( const CORE::CString& argument )
         CWorkbenchFrame::TDrawerPage drawerPage = frame->GetDrawerPage();
         if ( !page.IsNULLOrEmpty() && !CWorkbenchFrame::StringToDrawerPage( page, drawerPage ) )
         {
-            m_console.AppendLine( "There is no page " + words[ 1 ] + " in the drawer: messages, jobs or off" );
+            m_console.AppendLine( "There is no page " + words[ 1 ] + " in the drawer: messages, jobs, changes, agent or off" );
             return false;
         }
         if ( !m_shell.ShowDrawer( drawerPage ) )
@@ -1440,7 +1783,8 @@ CWorkbenchConsoleCommands::CommandMode( const CORE::CString& argument )
         m_console.AppendLine( "Workspace: " + workspaces.GetActiveId() );
         return true;
     }
-    if ( !workspaces.SwitchTo( words[ 0 ], CORE::CString::Empty ) )
+    CORE::CString message;
+    if ( !Succeeded( m_automation.SetMode( words[ 0 ], message ) ) )
     {
         m_console.AppendLine( "The workspace " + words[ 0 ] + " cannot be shown now" );
         return false;
@@ -1892,8 +2236,8 @@ CWorkbenchConsoleCommands::CommandRigAuthoring( const CORE::CString::StringVecto
     if ( "edit" == verb && words.size() > 1 && ( "pose" == words[ 1 ].Lowercase() || "bind" == words[ 1 ].Lowercase() ) && !m_shell.GetModelView().GetSkeletonOverlay().IsAttached() )
     {
         // a model without a skeleton of its own: the rig edit document can give it one
-        if ( !m_shell.StartJointEdit( "bind" == words[ 1 ].Lowercase() ? CRigEditSession::MODE_BIND : CRigEditSession::MODE_POSE ) )
-            TellRig( m_console, "Joint edit cannot start: " + session.GetProblem() );
+        if ( !Succeeded( m_automation.StartRigEdit( "bind" == words[ 1 ].Lowercase() ? CRigEditSession::MODE_BIND : CRigEditSession::MODE_POSE, message ) ) )
+            TellRig( m_console, "Joint edit cannot start: " + message );
         else
             TellRig( m_console, "Joint edit " + words[ 1 ].Lowercase() + "; the rig edit document is " + session.GetPlace().documentLocation );
         return true;
@@ -2063,22 +2407,22 @@ CWorkbenchConsoleCommands::CommandRigAuthoring( const CORE::CString::StringVecto
         bones.push_back( words[ i ] );
     bool done = false;
     if ( "insert" == verb && 1 == bones.size() )
-        done = m_shell.InsertBone( bones[ 0 ], message );
+        done = Succeeded( m_automation.InsertBone( bones[ 0 ], message ) );
     else
     if ( "delete" == verb && !bones.empty() )
-        done = m_shell.DeleteBones( bones, message );
+        done = Succeeded( m_automation.DeleteBones( bones, message ) );
     else
     if ( "rename" == verb && 2 == bones.size() )
-        done = m_shell.RenameBone( bones[ 0 ], bones[ 1 ], message );
+        done = Succeeded( m_automation.RenameBone( bones[ 0 ], bones[ 1 ], message ) );
     else
     if ( "reparent" == verb && 2 == bones.size() )
-        done = m_shell.ReparentBone( bones[ 0 ], "none" == bones[ 1 ].Lowercase() ? CORE::CString::Empty : bones[ 1 ], message );
+        done = Succeeded( m_automation.ReparentBone( bones[ 0 ], "none" == bones[ 1 ].Lowercase() ? CORE::CString::Empty : bones[ 1 ], message ) );
     else
     if ( "mirror" == verb && !bones.empty() )
-        done = m_shell.MirrorBones( bones, message );
+        done = Succeeded( m_automation.MirrorBones( bones, message ) );
     else
     if ( "weights" == verb )
-        done = m_shell.AutoWeights( bones.empty() ? m_shell.GetRigSelection().GetSelected() : bones, message );
+        done = Succeeded( m_automation.AutoWeights( bones, message ) );
     else
     if ( "refit" == verb && 2 == bones.size() )
         done = addChain.Refit( bones[ 0 ], CORE::StringToUInt32( bones[ 1 ], 0 ), message );
@@ -2415,15 +2759,13 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
     {
         CORE::CString::StringVector names;
         for ( size_t i=1; i<words.size(); ++i )
-        {
-            if ( overlay.FindJoint( words[ i ] ) < 0 )
-            {
-                m_console.AppendLine( "The skeleton has no joint " + words[ i ] );
-                return true;
-            }
             names.push_back( words[ i ] );
+        CORE::CString message;
+        if ( !Succeeded( m_automation.SetSelection( names, message ) ) )
+        {
+            m_console.AppendLine( message );
+            return true;
         }
-        m_shell.GetRigSelection().SelectAll( names );
     }
     else
     if ( "size" == verb && words.size() > 1 )
@@ -2438,41 +2780,29 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
     else
     if ( "where" == verb && words.size() > 1 )
     {
-        Ogre::Vector3 posed, rest;
-        if ( !m_shell.GetJointEditTool().GetJointModelPosition( words[ 1 ], posed, rest ) )
+        CWorkbenchAutomation::TPoint posed, rest;
+        CORE::CString message;
+        if ( !Succeeded( m_automation.GetJointPosition( words[ 1 ], posed, rest, message ) ) )
         {
-            // without a joint edit: the skeleton of the overlay says it
-            const Int32 index = overlay.FindJoint( words[ 1 ] );
-            if ( index < 0 )
-            {
-                TellRig( m_console, "The skeleton has no joint " + words[ 1 ] );
-                return true;
-            }
-            overlay.Refresh();
-            const CSkeletonOverlay::SJoint& joint = overlay.GetJoint( (UInt32) index );
-            posed = Ogre::Vector3( joint.position.x, joint.position.y, joint.position.z );
-            rest = Ogre::Vector3( joint.bindPosition.x, joint.bindPosition.y, joint.bindPosition.z );
+            TellRig( m_console, message );
+            return true;
         }
-        TellRig( m_console, words[ 1 ] + " in the model: posed " + VectorText( posed ) + "; rest (bind) " + VectorText( rest ) );
+        TellRig( m_console, words[ 1 ] + " in the model: posed " + PointText( posed ) + "; rest (bind) " + PointText( rest ) );
         return true;
     }
     else
     if ( "edit" == verb && ( "off" == value || "pose" == value || "bind" == value ) )
     {
         CRigEditSession& session = m_shell.GetRigEditSession();
+        CORE::CString message;
         if ( "off" == value )
         {
-            if ( session.IsModified() )
-            {
-                TellRig( m_console, "The rig edits are not saved: rig save, or rig discard to drop them" );
-                return true;
-            }
-            m_shell.StopJointEdit( false );
-            TellRig( m_console, "Joint edit is off" );
+            m_automation.StopRigEdit( false, message );
+            TellRig( m_console, message );
             return true;
         }
-        if ( !m_shell.StartJointEdit( "bind" == value ? CRigEditSession::MODE_BIND : CRigEditSession::MODE_POSE ) )
-            TellRig( m_console, "Joint edit cannot start: " + session.GetProblem() );
+        if ( !Succeeded( m_automation.StartRigEdit( "bind" == value ? CRigEditSession::MODE_BIND : CRigEditSession::MODE_POSE, message ) ) )
+            TellRig( m_console, "Joint edit cannot start: " + message );
         else
             TellRig( m_console, CORE::CString( "Joint edit " ) + value + "; the rig edit document is " + session.GetPlace().documentLocation );
         return true;
@@ -2488,17 +2818,17 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
             return true;
         }
         CORE::CString message;
-        CJointEditTool& tool = m_shell.GetJointEditTool();
+        const CWorkbenchAutomation::TVector vector3( vector.x, vector.y, vector.z );
         bool done = false;
         if ( rotate )
-            done = tool.RotateJoint( words[ 1 ], vector, CORE::StringToFloat( words[ 5 ], 0.0f ), message );
+            done = Succeeded( m_automation.RotateJoint( words[ 1 ], vector3, CORE::StringToFloat( words[ 5 ], 0.0f ), message ) );
         else
         if ( "move" == verb )
-            done = tool.MoveJoint( words[ 1 ], vector, message );
+            done = Succeeded( m_automation.MoveJoint( words[ 1 ], vector3, message ) );
         else
-            done = tool.SetJointModelPosition( words[ 1 ], vector, message );
+            done = Succeeded( m_automation.PlaceJoint( words[ 1 ], CWorkbenchAutomation::TPoint( vector.x, vector.y, vector.z ), message ) );
         Ogre::Vector3 posed, rest;
-        if ( done && tool.GetJointModelPosition( words[ 1 ], posed, rest ) )
+        if ( done && m_shell.GetJointEditTool().GetJointModelPosition( words[ 1 ], posed, rest ) )
             TellRig( m_console, words[ 1 ] + " " + verb + ": posed " + VectorText( posed ) + "; rest (bind) " + VectorText( rest ) + "; " + m_shell.GetRigEditSession().DescribeState() );
         else
             TellRig( m_console, "The joint was not changed: " + message );
@@ -2531,37 +2861,45 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
     else
     if ( "reset" == verb )
     {
-        m_shell.GetJointEditTool().ResetPose();
-        TellRig( m_console, "The pose is reset: every joint is in its rest pose" );
+        CORE::CString message;
+        m_automation.ResetPose( message );
+        TellRig( m_console, message );
         return true;
     }
     else
     if ( "undo" == verb || "redo" == verb )
     {
-        CRigEditSession& session = m_shell.GetRigEditSession();
-        const bool done = "undo" == verb ? session.Undo() : session.Redo();
-        TellRig( m_console, done ? verb + " done; " + session.DescribeState() : "Nothing to " + verb );
+        CORE::CString message;
+        UInt32 done = 0;
+        if ( "undo" == verb )
+            m_automation.UndoRig( 1, done, message );
+        else
+            m_automation.RedoRig( 1, done, message );
+        TellRig( m_console, message );
         return true;
     }
     else
     if ( "save" == verb )
     {
-        const bool saved = m_shell.SaveRigEdits();
-        TellRig( m_console, saved ? "The rig edits are saved to " + m_shell.GetRigEditSession().GetPlace().documentLocation : "The rig edits are not saved: " + m_shell.GetRigEditSession().GetProblem() );
+        CORE::CString message;
+        const bool saved = Succeeded( m_automation.SaveRig( message ) );
+        TellRig( m_console, saved ? "The rig edits are saved to " + message : "The rig edits are not saved: " + message );
         return true;
     }
     else
     if ( "discard" == verb )
     {
-        m_shell.StopJointEdit( false );
-        TellRig( m_console, "The rig edits that were not saved are dropped; joint edit is off" );
+        CORE::CString message;
+        m_automation.StopRigEdit( true, message );
+        TellRig( m_console, message );
         return true;
     }
     else
     if ( "cook" == verb )
     {
-        const bool started = m_shell.CookRigEdits();
-        TellRig( m_console, started ? "Apply and cook is started: the cooked output is shown when it is done" : "Apply and cook did not start: see the report" );
+        CORE::CString message;
+        m_automation.CookRig( message );
+        TellRig( m_console, message );
         return true;
     }
     else
@@ -2581,19 +2919,20 @@ CWorkbenchConsoleCommands::CommandRig( const CORE::CString& argument )
     else
     if ( "edits" == verb )
     {
-        const CRigEditHistory* history = m_shell.GetRigEditSession().GetHistory();
-        if ( GUCEF_NULL == history )
+        CWorkbenchAutomation::TRigEditEntryVector entries;
+        CORE::CString message;
+        if ( !Succeeded( m_automation.GetRigEdits( entries, message ) ) )
         {
-            TellRig( m_console, "There is no joint edit" );
+            TellRig( m_console, message );
             return true;
         }
-        for ( UInt32 i=0; i<history->GetOperationCount(); ++i )
+        for ( size_t i=0; i<entries.size(); ++i )
         {
-            const CORE::CDataNode* op = history->GetOperation( i );
-            TellRig( m_console, CORE::CString( i < history->GetCursor() ? "  " : "  (undone) " ) + op->GetAttributeValueOrChildValueByName( "op" ).AsString() + " " +
-                                op->GetAttributeValueOrChildValueByName( "bone" ).AsString() );
+            const CWorkbenchAutomation::SRigEditEntry& entry = entries[ i ];
+            TellRig( m_console, CORE::CString( entry.applied ? "  " : "  (undone) " ) + entry.op + " " + entry.bone +
+                                ( entry.author == CRigEditHistory::UserAuthor ? CORE::CString::Empty : " (" + entry.author + ")" ) );
         }
-        TellRig( m_console, m_shell.GetRigEditSession().DescribeState() );
+        TellRig( m_console, message );
         return true;
     }
     else
@@ -2831,6 +3170,9 @@ CWorkbenchConsoleCommands::CommandAnim( const CORE::CString& argument )
     if ( "clip" == verb )
         return CommandAnimClip( words );
     else
+    if ( "clips" == verb || "generate" == verb || "retarget" == verb || "check" == verb )
+        return CommandAnimClipTools( verb, words );
+    else
     if ( "placeholders" == verb )
     {
         if ( words.size() >= 2 && words[ 1 ].Equals( "write", false ) )
@@ -2902,12 +3244,39 @@ CWorkbenchConsoleCommands::CommandAnimMap( const CORE::CString::StringVector& wo
     else
     if ( "save" == verb )
     {
-        CORE::CString vfsPath, location;
+        CORE::CString vfsPath, location, message;
         animation->GetMappingDocument( vfsPath, location );
-        if ( !animation->SaveMapping( problem ) )
-            Say( "anim map save: " + problem );
+        const CWorkbenchAutomation::TStatus status = m_automation.SaveRigMapping( message );
+        if ( !Succeeded( status ) )
+            Say( "anim map save: " + message );
         else
-            Say( "Saving the rig mapping to " + location + ( animation->IsBusy() ? " once the skeleton of the converter is read" : CORE::CString::Empty ) );
+            Say( "Saving the rig mapping to " + location + ( CWorkbenchAutomationResult::STATUS_STARTED == status ? " once the skeleton of the converter is read" : CORE::CString::Empty ) );
+    }
+    else
+    if ( "propose" == verb )
+    {
+        ANIMATION::CRigMappingProposal proposal;
+        CORE::CString message;
+        if ( !Succeeded( m_automation.ProposeRigMapping( words.size() >= 3 ? words[ 2 ] : CORE::CString::Empty, proposal, message ) ) )
+            Say( "anim map propose: " + message );
+        else
+        {
+            Say( "Proposal (fit " + CORE::FloatToString( proposal.fit ) + "), " + CORE::UInt32ToString( (UInt32) proposal.roles.size() ) + " roles:" );
+            for ( size_t r=0; r<proposal.roles.size(); ++r )
+                Say( proposal.roles[ r ].profileId + "." + proposal.roles[ r ].role + " = " + ( proposal.roles[ r ].bones.empty() ? CORE::CString( "-" ) : proposal.roles[ r ].bones.front() ) +
+                     ( proposal.roles[ r ].bones.size() > 1 ? ".." + proposal.roles[ r ].bones.back() : CORE::CString::Empty ) + " (" + CORE::FloatToString( proposal.roles[ r ].confidence ) + ")" );
+            for ( size_t w=0; w<proposal.warnings.size(); ++w )
+                Say( "warning: " + proposal.warnings[ w ] );
+        }
+    }
+    else
+    if ( "accept" == verb )
+    {
+        CORE::CString message;
+        if ( !Succeeded( m_automation.SetRigMapping( words.size() >= 3 ? words[ 2 ] : CORE::CString::Empty, true, CWorkbenchAutomation::TMappingChangeVector(), message ) ) )
+            Say( "anim map accept: " + message );
+        else
+            Say( message );
     }
     else
     if ( "load" == verb )
@@ -2926,7 +3295,7 @@ CWorkbenchConsoleCommands::CommandAnimMap( const CORE::CString::StringVector& wo
         Say( "Mapping: " + animator.DescribeMapping() );
     }
     else
-        Say( "Usage: anim map [open | close | rows | set <profile.Role> <bone>|<first>..<last> | clear <profile.Role> | add <profile> [<attach role>] | save | load | revert]" );
+        Say( "Usage: anim map [open | close | rows | set <profile.Role> <bone>|<first>..<last> | clear <profile.Role> | add <profile> [<attach role>] | save | load | revert | propose [<profile>] | accept [<profile>]]" );
     return true;
 }
 
@@ -3093,7 +3462,14 @@ CWorkbenchConsoleCommands::CommandAnimClip( const CORE::CString::StringVector& w
             if ( "tags" == key )
                 tags = value.ParseElements( ',', false );
         }
-        done = animation->SetClipSettings( name, duration, loop, tags, problem );
+        CWorkbenchAutomation::SClipEdit edit;
+        edit.kind = CWorkbenchAutomation::SClipEdit::KIND_SET_INFO;
+        edit.text = name;
+        edit.seconds = duration;
+        edit.loop = loop ? 1 : 0;
+        edit.tags = tags;
+        edit.hasTags = true;
+        done = Succeeded( m_automation.EditClip( CWorkbenchAutomation::TClipEditVector( 1, edit ), problem ) );
     }
     else
     if ( "key" == verb )
@@ -3136,8 +3512,17 @@ CWorkbenchConsoleCommands::CommandAnimClip( const CORE::CString::StringVector& w
         return true;
     }
     else
+    if ( "delete" == verb && words.size() >= 4 )
+    {
+        CWorkbenchAutomation::SClipEdit edit;
+        edit.kind = CWorkbenchAutomation::SClipEdit::KIND_REMOVE_KEYS;
+        edit.from = CORE::StringToFloat( words[ 2 ] );
+        edit.to = CORE::StringToFloat( words[ 3 ] );
+        done = Succeeded( m_automation.EditClip( CWorkbenchAutomation::TClipEditVector( 1, edit ), problem ) );
+    }
+    else
     if ( "delete" == verb )
-        done = words.size() >= 4 ? authoring.RemoveKeysInRange( CORE::StringToFloat( words[ 2 ] ), CORE::StringToFloat( words[ 3 ] ), problem ) : animation->DeleteSelectedKeys( problem );
+        done = animation->DeleteSelectedKeys( problem );
     else
     if ( "move" == verb && words.size() >= 3 )
         done = animation->MoveSelectedKeys( CORE::StringToFloat( words[ 2 ] ), problem );
@@ -3145,26 +3530,43 @@ CWorkbenchConsoleCommands::CommandAnimClip( const CORE::CString::StringVector& w
     if ( "ease" == verb && words.size() >= 3 )
         done = animation->EaseSelectedKeys( words[ 2 ], problem );
     else
-    if ( "mirror" == verb )
-        done = animation->Mirror( words.size() >= 3 && words[ 2 ].Equals( "clip", false ), problem );
-    else
-    if ( "event" == verb && !rest.IsNULLOrEmpty() )
-        done = animation->AddEvent( rest, problem );
-    else
-    if ( "unevent" == verb && words.size() >= 3 )
-        done = authoring.RemoveEvent( CORE::StringToUInt32( words[ 2 ] ), problem );
+    if ( "mirror" == verb || ( "event" == verb && !rest.IsNULLOrEmpty() ) || ( "unevent" == verb && words.size() >= 3 ) )
+    {
+        // at the time of the time line, as the buttons of the authoring form do
+        const Float32 time = animation->GetTimelineTime();
+        CWorkbenchAutomation::SClipEdit edit;
+        if ( "mirror" == verb )
+        {
+            const bool wholeClip = words.size() >= 3 && words[ 2 ].Equals( "clip", false );
+            edit.kind = CWorkbenchAutomation::SClipEdit::KIND_MIRROR_POSE;
+            edit.from = wholeClip ? -1.0f : time;
+            edit.to = wholeClip ? -1.0f : time;
+        }
+        else
+        if ( "event" == verb )
+        {
+            edit.kind = CWorkbenchAutomation::SClipEdit::KIND_SET_EVENT;
+            edit.time = time;
+            edit.text = rest;
+        }
+        else
+        {
+            edit.kind = CWorkbenchAutomation::SClipEdit::KIND_REMOVE_EVENT;
+            edit.index = CORE::StringToUInt32( words[ 2 ] );
+        }
+        done = Succeeded( m_automation.EditClip( CWorkbenchAutomation::TClipEditVector( 1, edit ), problem ) );
+    }
     else
     if ( "undo" == verb || "redo" == verb )
     {
-        done = "undo" == verb ? animation->UndoClip() : animation->RedoClip();
-        if ( !done )
-            problem = "there is nothing to " + verb;
+        UInt32 steps = 0;
+        done = Succeeded( "undo" == verb ? m_automation.UndoClip( 1, steps, problem ) : m_automation.RedoClip( 1, steps, problem ) );
     }
     else
     if ( "save" == verb )
     {
         CORE::CString::StringVector written;
-        done = animation->SaveClip( written, problem );
+        done = Succeeded( m_automation.SaveClip( CORE::CString::Empty, GUCEF_NULL, written, problem ) );
         for ( size_t w=0; done && w<written.size(); ++w )
             Say( "wrote " + written[ w ] );
     }
@@ -3178,6 +3580,119 @@ CWorkbenchConsoleCommands::CommandAnimClip( const CORE::CString::StringVector& w
         Say( "anim clip " + verb + ": " + problem );
     else
         Say( authoring.Describe() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandAnimClipTools( const CORE::CString& verb, const CORE::CString::StringVector& words )
+{GUCEF_TRACE;
+
+    CORE::CString message;
+    if ( "clips" == verb )
+    {
+        CWorkbenchAutomation::SClipQuery query;
+        for ( size_t i=1; i<words.size(); ++i )
+            query.text += ( 1 == i ? CORE::CString::Empty : CORE::CString( " " ) ) + words[ i ];
+        CWorkbenchAutomation::TClipInfoVector clips;
+        if ( !Succeeded( m_automation.SearchClips( query, clips, message ) ) )
+        {
+            Say( "anim clips: " + message );
+            return true;
+        }
+        if ( clips.empty() )
+            Say( "No clips" );
+        for ( size_t c=0; c<clips.size(); ++c )
+            Say( clips[ c ].id + ": " + clips[ c ].name + " (" + CORE::FloatToString( clips[ c ].seconds ) + " s" + ( clips[ c ].loop ? ", loops" : CORE::CString::Empty ) +
+                 ( clips[ c ].profile.IsNULLOrEmpty() ? CORE::CString::Empty : ", " + clips[ c ].profile ) + ")" );
+        return true;
+    }
+    if ( "generate" == verb )
+    {
+        if ( words.size() < 2 )
+        {
+            CORE::CString::StringSet types;
+            ANIMATION::CAnimationGlobal::Instance()->GetProceduralClipGeneratorRegistry().ObtainTypeNames( types );
+            CORE::CString list;
+            for ( CORE::CString::StringSet::const_iterator i = types.begin(); i != types.end(); ++i )
+                list += ( list.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( ", " ) ) + (*i);
+            Say( "anim generate <generator> [<seconds>] [<name>] [<setting>=<value> ...]: the generators are " + list );
+            return true;
+        }
+        // the settings as key=value, a list of values separated by commas
+        CORE::CDataNode parameters( "parameters", GUCEF_DATATYPE_OBJECT );
+        Float32 seconds = 0.0f;
+        CORE::CString name;
+        for ( size_t i=2; i<words.size(); ++i )
+        {
+            const Int32 equals = words[ i ].HasChar( '=', true );
+            if ( equals > 0 )
+            {
+                const CORE::CString key = words[ i ].SubstrFromRange( 0, (UInt32) equals );
+                const CORE::CString value = words[ i ].SubstrFromRange( (UInt32) equals + 1, words[ i ].Length() );
+                if ( value.HasChar( ',', true ) >= 0 )
+                {
+                    CORE::CDataNode* list = parameters.AddChild( key, GUCEF_DATATYPE_ARRAY );
+                    const CORE::CString::StringVector values = value.ParseElements( ',', false );
+                    for ( size_t v=0; v<values.size(); ++v )
+                        list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_STRING )->SetValue( CORE::CVariant( values[ v ] ) );
+                }
+                else
+                    parameters.SetAttribute( key, value );
+            }
+            else
+            if ( 2 == i && CORE::StringToFloat( words[ i ] ) > 0.0f )
+                seconds = CORE::StringToFloat( words[ i ] );
+            else
+                name = words[ i ];
+        }
+        CORE::CDataNode used;
+        if ( !Succeeded( m_automation.GenerateClip( words[ 1 ], parameters, name, seconds, -1, used, message ) ) )
+            Say( "anim generate: " + message );
+        else
+            Say( message );
+        return true;
+    }
+    if ( "retarget" == verb )
+    {
+        if ( words.size() < 2 )
+        {
+            Say( "anim retarget <clip id> [<name>] [inplace]" );
+            return true;
+        }
+        const bool inplace = words.size() >= 3 && "inplace" == words.back();
+        const CORE::CString name = words.size() >= 3 && !( inplace && 3 == words.size() ) ? words[ 2 ] : CORE::CString::Empty;
+        CORE::CString::StringVector unmapped;
+        if ( !Succeeded( m_automation.RetargetClip( words[ 1 ], name, inplace ? CORE::CString( "inplace" ) : CORE::CString( "keep" ), unmapped, message ) ) )
+            Say( "anim retarget: " + message );
+        else
+        {
+            Say( message );
+            for ( size_t u=0; u<unmapped.size(); ++u )
+                Say( "no bone for " + unmapped[ u ] );
+        }
+        return true;
+    }
+    // check
+    ANIMATION::CClipQualityAnalyzer::SResult result;
+    const CORE::CString id = words.size() >= 2 ? words[ 1 ] : CORE::CString( "authored" );
+    if ( !Succeeded( m_automation.CheckClip( id, ANIMATION::CClipQualityAnalyzer::SSettings(), result, message ) ) )
+    {
+        Say( "anim check: " + message );
+        return true;
+    }
+    if ( result.findings.empty() )
+        Say( "anim check " + id + ": no findings (" + CORE::UInt32ToString( result.samples ) + " samples)" );
+    for ( size_t f=0; f<result.findings.size(); ++f )
+    {
+        const ANIMATION::CClipQualityAnalyzer::SFinding& finding = result.findings[ f ];
+        Say( finding.severity + " " + finding.code + ": " + ( finding.joints.empty() ? CORE::CString( "-" ) : finding.joints[ 0 ] ) +
+             ( finding.joints.size() > 1 ? " and " + CORE::UInt32ToString( (UInt32) finding.joints.size() - 1 ) + " more" : CORE::CString::Empty ) +
+             ", " + CORE::FloatToString( finding.value ) + " " + finding.unit + " (limit " + CORE::FloatToString( finding.limit ) + ")" );
+    }
+    for ( size_t s=0; s<result.skipped.size(); ++s )
+        Say( "skipped " + result.skipped[ s ] );
     return true;
 }
 

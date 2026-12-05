@@ -23,6 +23,8 @@
 //-------------------------------------------------------------------------*/
 
 #include "gucefCORE_Logging.h"
+#include "gucefVFS_CVFS.h"
+#include "gucefVFS_CVfsGlobal.h"
 #include "AssetConverterLib_CRigEditDocument.h"
 #include "AssetWorkbenchLib_CRigEditOperations.h"
 #include "AssetWorkbenchLib_CRigEditSession.h"
@@ -83,6 +85,9 @@ CRigEditSession::SPlace::SPlace( void )
     , documentLocation()
     , quickLook( false )
     , cookRequest()
+    , serviceKey()
+    , servicePath()
+    , baseDocumentVfsPath()
 {GUCEF_TRACE;
 
 }
@@ -114,6 +119,9 @@ CRigEditSession::CRigEditSession( GUI::CActivityService* activity )
     , m_probe( GUCEF_NULL )
     , m_weighting( false )
     , m_weightSummary()
+    , m_author( CRigEditHistory::UserAuthor )
+    , m_weightAuthor( CRigEditHistory::UserAuthor )
+    , m_changeSet( GUCEF_NULL )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -175,7 +183,10 @@ CRigEditSession::Begin( const SPlace& place, EMode mode )
         m_problem = "The rig edit folder " + place.cookRequest.cacheFolder + " cannot be made";
         return false;
     }
-    CRigEditSessionJob* job = GUCEF_NEW CRigEditSessionJob( place.sourceVfsPath, place.assetPath, place.documentVfsPath );
+    // the working copy of a store asset is read over the version of the service
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString readPath = !place.baseDocumentVfsPath.IsNULLOrEmpty() && !vfs.FileExists( place.documentVfsPath ) ? place.baseDocumentVfsPath : place.documentVfsPath;
+    CRigEditSessionJob* job = GUCEF_NEW CRigEditSessionJob( place.sourceVfsPath, place.assetPath, readPath );
     m_jobPtr = TAssetLoadJobPtr( job );
     m_job = job;
     m_loading = true;
@@ -260,7 +271,7 @@ CRigEditSession::OnLoadFinished( CORE::CNotifier* notifier, const CORE::CEvent& 
             sets.push_back( &solved[ i ] );
         CORE::CString message;
         const UInt32 signature = GetSkinningSignature();
-        if ( !m_history->CommitGroup( job->GetWeightOperations(), sets, *m_scene, message ) )
+        if ( !m_history->CommitGroup( job->GetWeightOperations(), sets, *m_scene, message, m_weightAuthor ) )
         {
             m_problem = "The automatic weights were not applied: " + message;
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CRigEditSession: " << m_problem );
@@ -566,7 +577,7 @@ CRigEditSession::Commit( const CORE::CDataNode& operation, CORE::CString& messag
         return false;
     }
     const UInt32 signature = GetSkinningSignature();
-    if ( !m_history->Commit( operation, *m_scene, message ) )
+    if ( !m_history->Commit( operation, *m_scene, message, m_author ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CRigEditSession: The operation " << operation.GetAttributeValueOrChildValueByName( "op" ).AsString() << " was skipped: " << message );
         return false;
@@ -598,6 +609,15 @@ CRigEditSession::SetBind( const CORE::CString& bone, const MATH::TFloat32Matrix4
 /*-------------------------------------------------------------------------*/
 
 bool
+CRigEditSession::JoinSteps( UInt64 firstSerial )
+{GUCEF_TRACE;
+
+    return IsActive() && !m_weighting && m_history->JoinSteps( firstSerial );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CRigEditSession::CommitGroup( const CRigEditHistory::TOperationVector& operations, const CRigEditHistory::TWeightSetPtrVector& weightSets, CORE::CString& message )
 {GUCEF_TRACE;
 
@@ -612,7 +632,7 @@ CRigEditSession::CommitGroup( const CRigEditHistory::TOperationVector& operation
         return false;
     }
     const UInt32 signature = GetSkinningSignature();
-    if ( !m_history->CommitGroup( operations, weightSets, *m_scene, message ) )
+    if ( !m_history->CommitGroup( operations, weightSets, *m_scene, message, m_author ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CRigEditSession: A step of " << (UInt32) operations.size() << " operations was skipped: " << message );
         return false;
@@ -631,6 +651,42 @@ CRigEditSession::GetSurfaceProbe( void )
 {GUCEF_TRACE;
 
     return IsActive() ? m_probe : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRigEditSession::SetAuthor( const CORE::CString& author )
+{GUCEF_TRACE;
+
+    m_author = author.IsNULLOrEmpty() ? CRigEditHistory::UserAuthor : author;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CRigEditSession::GetAuthor( void ) const
+{GUCEF_TRACE;
+
+    return m_author;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CRigEditSession::GetUndoAuthor( void ) const
+{GUCEF_TRACE;
+
+    return IsActive() ? m_history->GetUndoAuthor() : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CRigEditSession::GetRedoAuthor( void ) const
+{GUCEF_TRACE;
+
+    return IsActive() ? m_history->GetRedoAuthor() : CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -667,6 +723,7 @@ CRigEditSession::StartAutoWeights( const CORE::CString::StringVector& targets, c
     m_weighting = true;
     m_weightSummary.Clear();
     m_weightTargets = targets;
+    m_weightAuthor = m_author;
     m_loader.DescribeNext( "rigedit", "weights", m_place.sourceVfsPath );
     if ( m_loader.Begin( m_jobPtr, "Automatic weights for " + CORE::UInt32ToString( (UInt32) targets.size() ) + ( 1 == targets.size() ? " bone" : " bones" ) ).HasNoFuture() )
     {
@@ -687,6 +744,25 @@ CRigEditSession::IsSolvingWeights( void ) const
 {GUCEF_TRACE;
 
     return m_weighting;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRigEditSession::CancelAutoWeights( void )
+{GUCEF_TRACE;
+
+    if ( !m_weighting )
+        return false;
+    // the job in flight is dropped: its end is no news
+    m_job = GUCEF_NULL;
+    m_loader.Cancel();
+    m_jobPtr = TAssetLoadJobPtr();
+    m_weighting = false;
+    m_problem = "The automatic weights were cancelled";
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CRigEditSession: Automatic weights for " << m_place.sourceVfsPath << " cancelled" );
+    NotifyObservers( WeightsEvent );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -801,11 +877,34 @@ CRigEditSession::Save( void )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CRigEditSession: " << m_problem );
         return false;
     }
+    if ( !m_place.servicePath.IsNULLOrEmpty() )
+    {
+        CORE::CString problem;
+        if ( GUCEF_NULL == m_changeSet )
+            problem = "there are no working copies";
+        else
+            m_changeSet->RecordFile( m_place.serviceKey, m_place.servicePath, m_place.assetPath, "rig-edit", CORE::CString::Empty, CORE::CString::Empty, problem );
+        if ( !problem.IsNULLOrEmpty() )
+        {
+            m_problem = "The rig edit document is not recorded in the working copy: " + problem;
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CRigEditSession: " << m_problem );
+            return false;
+        }
+    }
     m_history->MarkSaved();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CRigEditSession: Saved " << document.GetOperationCount() << " rig edit operations to " << m_place.documentLocation <<
                " (" << m_lastCompacted << " weight operations merged)" );
     Changed( false );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRigEditSession::SetChangeSet( CWorkbenchChangeSet* changeSet )
+{GUCEF_TRACE;
+
+    m_changeSet = changeSet;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -932,6 +1031,17 @@ CRigEditSession::StartCook( void )
     CPackAssetConverter::SRequest request = m_place.cookRequest;
     request.force = true;
     request.cook = true;
+    // a store asset: the files of its working copy are the authored inputs of the conversion in the cache, as the service places them
+    if ( !m_place.servicePath.IsNULLOrEmpty() && GUCEF_NULL != m_changeSet )
+    {
+        const CORE::CString intermediate = "/" + CPackAssetConverter::GetCacheMountPoint( request ) + "/intermediate";
+        CORE::CString problem;
+        if ( !m_changeSet->PlaceIntermediateFiles( m_place.serviceKey, m_place.servicePath, m_place.assetPath, intermediate, problem ) )
+        {
+            m_problem = "The files of the working copy cannot be placed for the conversion: " + problem;
+            return false;
+        }
+    }
     // the importer that read the model for the session converts it
     if ( request.converter.IsNULLOrEmpty() )
         request.converter = m_importerName;
@@ -980,8 +1090,8 @@ CRigEditSession::DescribeState( void ) const
         return "Reading the rig ...";
     if ( !IsActive() )
         return CORE::CString::Empty;
-    // the state first, the keys last: a narrow view cuts the end off
-    CORE::CString text = MODE_BIND == m_mode ? "Editing bind pose: moving a joint changes the rig" : "Posing to test: nothing is saved (Rig, Reset pose)";
+    // short enough for a window of 1280 pixels: the state first, the keys last
+    CORE::CString text = MODE_BIND == m_mode ? "Editing bind pose" : "Posing to test: nothing is saved (Rig, Reset pose)";
     const UInt32 count = m_history->GetCursor();
     text += " | " + CORE::UInt32ToString( count ) + ( 1 == count ? " change" : " changes" );
     if ( m_history->IsModified() )
@@ -990,6 +1100,7 @@ CRigEditSession::DescribeState( void ) const
         text += ", saved";
     if ( m_cooking )
         text += " | converting ...";
+    else
     if ( MODE_BIND == m_mode )
         text += " | Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save";
     return text;

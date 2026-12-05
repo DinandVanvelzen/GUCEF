@@ -163,8 +163,9 @@ CAssetTypeResolver::HasViewForExtension( EAssetKind kind, const CORE::CString& e
         case ASSETKIND_TEXTURE:
         case ASSETKIND_SKELETON:
         case ASSETKIND_PARTICLE:    return true;
-        // the views read the scripts of Ogre: the .material of a material kind, the .scene of a scene kind
-        case ASSETKIND_MATERIAL:    return "material" == extension.Lowercase();
+        // the views read the scripts of Ogre: the .material of a material kind, the .scene of a scene kind. A Wavefront
+        // material library (.mtl) is shown through the material script it is translated to
+        case ASSETKIND_MATERIAL:    return "material" == extension.Lowercase() || "mtl" == extension.Lowercase();
         case ASSETKIND_SCENE:       return "scene" == extension.Lowercase();
         default:                    return false;
     }

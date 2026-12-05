@@ -198,6 +198,7 @@
 #include "gucefVFS_CVfsGlobal.h"
 #include "gucefASSETSTORE_CPackStorageLayout.h"
 #include "AssetWorkbenchLib_CPackPresentationJob.h"
+#include "gucefASSETSTORE_CRemoteAssetShares.h"
 #include "AssetConverterLib_CRigEditDocument.h"
 #include "AssetConverterLib_CRigEditPostProcessor.h"
 #include "AssetConverterLib_CVfsPaths.h"
@@ -218,6 +219,31 @@
 #include "AssetWorkbenchLib_CWorkbenchAssetPresenter.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHASSETPRESENTER_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHASSETPRESENTER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPRIMARYSTORESEARCHMODEL_H
+#include "AssetWorkbenchLib_CPrimaryStoreSearchModel.h"
+#define ASSETWORKBENCHLIB_CPRIMARYSTORESEARCHMODEL_H
+#endif /* ASSETWORKBENCHLIB_CPRIMARYSTORESEARCHMODEL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCHANGESCONTROLLER_H
+#include "AssetWorkbenchLib_CWorkbenchChangesController.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCHANGESCONTROLLER_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCHANGESCONTROLLER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCHANGESPANELFORM_H
+#include "AssetWorkbenchLib_CChangesPanelForm.h"
+#define ASSETWORKBENCHLIB_CCHANGESPANELFORM_H
+#endif /* ASSETWORKBENCHLIB_CCHANGESPANELFORM_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPUBLISHREVISIONFORM_H
+#include "AssetWorkbenchLib_CPublishRevisionForm.h"
+#define ASSETWORKBENCHLIB_CPUBLISHREVISIONFORM_H
+#endif /* ASSETWORKBENCHLIB_CPUBLISHREVISIONFORM_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CASSETHISTORYFORM_H
+#include "AssetWorkbenchLib_CAssetHistoryForm.h"
+#define ASSETWORKBENCHLIB_CASSETHISTORYFORM_H
+#endif /* ASSETWORKBENCHLIB_CASSETHISTORYFORM_H ? */
 
 namespace GUCEF {
 namespace ASSETWORKBENCH {
@@ -373,6 +399,10 @@ const CORE::CString CWorkbenchShell::ActionDrawerJobs = "Drawer:jobs";
 const CORE::CString CWorkbenchShell::StatusCellJobs = "Jobs";
 const CORE::CString CWorkbenchShell::StatusCellRemote = "Remote";
 const CORE::CString CWorkbenchShell::StatusCellMessages = "Messages";
+const CORE::CString CWorkbenchShell::ActionDrawerChanges = "Drawer:changes";
+const CORE::CString CWorkbenchShell::ActionPublishChanges = "Changes:publish";
+const CORE::CString CWorkbenchShell::StatusCellChanges = "Changes";
+const CORE::CString CWorkbenchShell::StatusCellAgent = "Agent";
 const CORE::CString CWorkbenchShell::ActionFoldLeft = "FoldLeftSide";
 const CORE::CString CWorkbenchShell::ActionFoldRight = "FoldRightSide";
 const CORE::CString CWorkbenchShell::ActionPreview = "PreviewLayout";
@@ -412,6 +442,8 @@ const SMenuItem g_menuItemsBeforeTask[] =
     { "View/-", "", false },
     { "View/Messages   Ctrl+M", "Drawer:messages", false },
     { "View/Jobs   Ctrl+J", "Drawer:jobs", false },
+    { "View/Changes", "Drawer:changes", false },
+    { "View/Publish revision...", "Changes:publish", false },
     { "View/Developer console", "DeveloperConsole", false },
     { GUCEF_NULL, GUCEF_NULL, false }
 };
@@ -775,6 +807,7 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_serverSettingsForm( GUCEF_NULL )
     , m_serverSettingsController( GUCEF_NULL )
     , m_jobSummaryWaitMs( 0 )
+    , m_statusStripWidth( 0 )
     , m_shownSummary()
     , m_sourcesHost( GUCEF_NULL )
     , m_sources( GUCEF_NULL )
@@ -817,6 +850,16 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter )
     , m_resourceThumbs( GUCEF_NULL )
     , m_capture( GUCEF_NULL )
     , m_handoff( GUCEF_NULL )
+    , m_changeSet( GUCEF_NEW CWorkbenchChangeSet() )
+    , m_changeRefreshTick( 0 )
+    , m_changes( GUCEF_NULL )
+    , m_changesPanel( GUCEF_NULL )
+    , m_publishForm( GUCEF_NULL )
+    , m_historyForm( GUCEF_NULL )
+    , m_assetDetails( GUCEF_NULL )
+    , m_storeOriginals()
+    , m_openedRevisionShown()
+    , m_historySubject()
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -880,6 +923,24 @@ CWorkbenchShell::BuildLayout( void )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The forms of the drawer cannot be built" );
         return false;
     }
+    // the page Changes: the edits of store assets that are not published, and the dialog that publishes them; the requests to the
+    // service run on the pool of the change set
+    m_changes = GUCEF_NEW CWorkbenchChangesController();
+    m_changes->SetChangeSet( m_changeSet );
+    m_changesPanel = GUCEF_NEW CChangesPanelForm();
+    m_publishForm = GUCEF_NEW CPublishRevisionForm( m_context );
+    GUI::CWidget* changesHost = m_frame->GetDrawerPageHost( CWorkbenchFrame::DRAWERPAGE_CHANGES );
+    if ( GUCEF_NULL == changesHost || !m_changesPanel->Build( changesHost ) || !m_publishForm->Build() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The forms of the changes of store assets cannot be built" );
+        return false;
+    }
+    changesHost->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicImporting );
+    m_changesPanel->SetController( m_changes );
+    m_publishForm->SetController( m_changes );
+    TEventCallback changesFormCallback( this, &CWorkbenchShell::OnChangesFormEvent );
+    SubscribeTo( m_changesPanel, CChangesPanelForm::PublishRequestedEvent, changesFormCallback );
+    SubscribeTo( m_changes, CWorkbenchChangesController::ChangedEvent, changesFormCallback );
 
     // the home of the forms the modes borrow: a hidden panel below the root, beside the frame; a mode takes the forms it shows
     // into its own widgets while it is active and gives them back here when it is left
@@ -929,8 +990,24 @@ CWorkbenchShell::BuildFormHome( GUI::CWidget& home )
     for ( UInt32 i=0; i<3; ++i )
         if ( GUCEF_NULL == centerPages[ i ] )
             return false;
-    GUI::CWidget* inspectorHost = MakePanel( *m_context, "InspectorHost", sidePage, "0,0 0,0", "1,0 1,0" );
-    m_inspectorHost = inspectorHost;
+    // the details of the asset: the inspector, and the history of a store asset beside it
+    m_inspectorHost = MakePanel( *m_context, "InspectorHost", sidePage, "0,0 0,0", "1,0 1,0" );
+    GUI::CWidget* detailPages[ 2 ] = { GUCEF_NULL, GUCEF_NULL };
+    m_assetDetails = GUCEF_NULL != m_inspectorHost ? MakeTabs( *m_context, "AssetDetails", m_inspectorHost, "0,0 0,0", "1,0 1,0", "Details\nHistory", 2, detailPages ) : GUCEF_NULL;
+    if ( GUCEF_NULL == m_assetDetails || GUCEF_NULL == detailPages[ 0 ] || GUCEF_NULL == detailPages[ 1 ] )
+        return false;
+    m_assetDetails->SetProperty( GUI::EWidgetProperty_Tooltip, "Details: what the asset is; History: the revisions of an asset of the store" );
+    GUI::CWidget* inspectorHost = MakePanel( *m_context, "InspectorPage", detailPages[ 0 ], "0,0 0,0", "1,0 1,0" );
+    GUI::CWidget* historyHost = MakePanel( *m_context, "HistoryPage", detailPages[ 1 ], "0,0 0,0", "1,0 1,0" );
+    if ( GUCEF_NULL == historyHost )
+        return false;
+    m_historyForm = GUCEF_NEW CAssetHistoryForm();
+    if ( !m_historyForm->Build( historyHost ) )
+        return false;
+    m_historyForm->SetController( m_changes );
+    TEventCallback historyCallback( this, &CWorkbenchShell::OnChangesFormEvent );
+    SubscribeTo( m_historyForm, CAssetHistoryForm::OpenRequestedEvent, historyCallback );
+    historyHost->SetProperty( GUI::EWidgetProperty_HelpTopic, CWorkbenchHelp::TopicViews );
     m_photoboothHost = MakePanel( *m_context, "PhotoboothHost", sidePage, "0,0 0,0", "1,0 1,0" );
     if ( GUCEF_NULL == inspectorHost || GUCEF_NULL == m_photoboothHost )
         return false;
@@ -1111,6 +1188,13 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_presenter->m_autoThumbnails.SetFolder( thumbnailCacheFolder );
     m_presenter->m_autoThumbnails.SetEnabled( m_preferences->automaticThumbnails );
     m_packCacheFolder = thumbnailCacheFolder.IsNULLOrEmpty() ? CORE::RelativePath( "$CACHEDIR$/AssetWorkbench/packs" ) : CORE::CString( thumbnailCacheFolder + "_packs" );
+    // the changes to store assets that are not published, kept over restarts
+    const CORE::CString workingCopies = thumbnailCacheFolder.IsNULLOrEmpty() ? CORE::RelativePath( "$CACHEDIR$/AssetWorkbench/working-copies" ) : CORE::CString( thumbnailCacheFolder + "_working-copies" );
+    if ( !m_changeSet->Open( workingCopies ) )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The working copies cannot be kept in " << workingCopies << "; edits of store assets cannot be saved" );
+    // the files of a revision opened in the History tab are fetched beside the working copies, read only for the workbench
+    if ( GUCEF_NULL != m_historyForm && m_changeSet->IsOpen() )
+        m_historyForm->SetFetchFolder( m_changeSet->GetStore().GetRootVfsPath() + "/.revisions" );
 
     // animation: the panel over the 3D view, the rig mapping form and the clip library browser (its folder is in the cache)
     GUI::CWidget* viewportHost = GUCEF_NULL != m_viewport ? m_viewport->GetParent() : GUCEF_NULL;
@@ -1239,6 +1323,8 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
         // the cells at the right of the activity: what is not shown takes no room (a cell without text is not shown)
         GUI::CStatusStripForm* strip = m_frame->GetStatusStrip();
         strip->SetActivityService( &m_activity );
+        strip->AddCell( StatusCellAgent, "The agent that works with you: click for the page Agent", 120 );
+        strip->AddCell( StatusCellChanges, "The edits of store assets that are not published: click for the page Changes", 120 );
         strip->AddCell( StatusCellJobs, "The jobs of the workbench and of the asset store service: click for the page Jobs (Ctrl+J)", 120 );
         strip->AddCell( StatusCellRemote, "The remote asset store service: click for its settings", 120 );
         strip->AddCell( StatusCellMessages, "Warnings and errors since the messages were last looked at: click for the page Messages (Ctrl+M)", 90 );
@@ -1281,6 +1367,9 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     SubscribeTo( &m_rigSession, CRigEditSession::CookedEvent, rigSessionCallback );
     SubscribeTo( &m_rigSession, CRigEditSession::EndedEvent, rigSessionCallback );
     SubscribeTo( &m_rigSession, CRigEditSession::WeightsEvent, rigSessionCallback );
+    m_rigSession.SetChangeSet( m_changeSet.GetPointerAlways() );
+    TEventCallback changeSetCallback( this, &CWorkbenchShell::OnChangeSetEvent );
+    SubscribeTo( m_changeSet.GetPointerAlways(), CWorkbenchChangeSet::FilesReplacedEvent, changeSetCallback );
     TEventCallback boneToolCallback( this, &CWorkbenchShell::OnBoneToolEvent );
     SubscribeTo( &m_addBone, CRigAuthoringTool::StateChangedEvent, boneToolCallback );
     SubscribeTo( &m_addBone, CRigAuthoringTool::CommittedEvent, boneToolCallback );
@@ -1365,6 +1454,23 @@ CWorkbenchShell::Shutdown( void )
     m_presenter->m_presentationSummaryLoader.Update( 0 );
     m_rigSession.End();
     m_rigSession.SetJobRegistry( GUCEF_NULL );
+    m_rigSession.SetChangeSet( GUCEF_NULL );
+    // the requests on the working copies end before the change set closes and the service goes
+    if ( GUCEF_NULL != m_changes )
+        m_changes->Shutdown();
+    if ( GUCEF_NULL != m_changesPanel )
+        m_changesPanel->SetController( GUCEF_NULL );
+    if ( GUCEF_NULL != m_publishForm )
+        m_publishForm->SetController( GUCEF_NULL );
+    if ( GUCEF_NULL != m_historyForm )
+        m_historyForm->SetController( GUCEF_NULL );
+    GUCEF_DELETE m_publishForm;     m_publishForm = GUCEF_NULL;
+    GUCEF_DELETE m_changesPanel;    m_changesPanel = GUCEF_NULL;
+    GUCEF_DELETE m_historyForm;     m_historyForm = GUCEF_NULL;
+    GUCEF_DELETE m_changes;         m_changes = GUCEF_NULL;
+    m_assetDetails = GUCEF_NULL;
+    m_changeSet->SetService( GUCEF_NULL, CWorkbenchChangeSet::LocalServiceKey );
+    m_changeSet->Close();
     m_loader.SetJobRegistry( GUCEF_NULL, CORE::CString::Empty );
     m_presenter->m_indexLoader.SetJobRegistry( GUCEF_NULL, CORE::CString::Empty );
     m_activity.Detach();
@@ -1845,12 +1951,35 @@ CWorkbenchShell::OpenAsset( const CORE::CString& vfsPath )
 
     if ( !m_presenter->OpenAsset( vfsPath ) )
         return false;
-    // a request to show an asset (the command line, the console, a script) shows it: in the Catalog that is its viewer, not the
-    // preview of the grid, which follows the selection of the browser
+    // a request to show an asset (the command line, the console, a script) shows it
+    RevealShownAsset();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::RevealShownAsset( void )
+{GUCEF_TRACE;
+
+    // in the Catalog that is its viewer, not the preview of the grid, which follows the selection of the browser
     if ( GUCEF_NULL != m_catalogWorkspace && GUCEF_NULL != m_frame && CCatalogWorkspace::WorkspaceId == m_frame->GetWorkspaces().GetActiveId() &&
          CCatalogWorkspace::STATE_GRID == m_catalogWorkspace->GetState() && CCatalogWorkspace::IsViewerKind( m_assetContext.GetShownKind() ) )
         m_catalogWorkspace->ShowViewer();
-    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::NoteOpenedRevision( Int64 revision )
+{GUCEF_TRACE;
+
+    CRigEditSession::SPlace place;
+    const CORE::CString shown = m_assetContext.GetShownPath();
+    if ( revision < 0 || shown.IsNULLOrEmpty() || !GetRigEditPlace( shown, place ) || place.servicePath.IsNULLOrEmpty() )
+        return;
+    m_changeSet->NoteOpenedRevision( place.serviceKey, place.servicePath, revision );
+    m_openedRevisionShown = shown;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2050,6 +2179,47 @@ CWorkbenchShell::OnBrowserItemActivated( CORE::CNotifier* notifier, const CORE::
     if ( CAssetMounter::NormalizePath( path->GetData() ) == m_assetContext.GetShownPath() )
         return;
     OpenAssetInteractive( path->GetData() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::RefreshSceneBrowser( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_sceneBrowser )
+        return;
+    if ( SkeletonRootName == m_sceneBrowser->GetCurrentRootName() )
+    {
+        const CORE::TFileSystemAccessPtr tree = m_model.GetSkeletonOverlay().GetJointTree();
+        const CORE::CString directory = m_sceneBrowser->GetCurrentDirectory();
+        CORE::CString left = directory;
+        while ( !tree.IsNULL() && !left.IsNULLOrEmpty() && "/" != left )
+        {
+            CORE::TFileSystemIteratorPtr iterator;
+            if ( CORE::FILESYSTEMACCESS_SUCCESS == tree->TryGetFileSystemIterator( left, iterator ) )
+                break;
+            // the folder above: what is before the last separator that does not end the path
+            const char* const text = left.C_String();
+            UInt32 end = left.ByteSize() - 1;
+            if ( end > 0 && '/' == text[ end-1 ] )
+                --end;
+            while ( end > 0 && '/' != text[ end-1 ] )
+                --end;
+            const CORE::CString above( text, end > 0 ? end-1 : 0 );
+            left = above;
+        }
+        if ( left != directory )
+        {
+            // up to a folder that is still there; the tree of folders is read again below, it holds the joint that went
+            m_syncingJointTree = true;
+            m_sceneBrowser->NavigateTo( SkeletonRootName, left );
+            m_sceneBrowser->Refresh();
+            m_syncingJointTree = false;
+            return;
+        }
+    }
+    m_sceneBrowser->Refresh();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3466,6 +3636,14 @@ CWorkbenchShell::UpdateStatusCells( void )
     if ( GUCEF_NULL == strip )
         return;
 
+    // a window that changed its width: the cells are placed for the new one
+    const Int32 stripWidth = GUCEF_NULL != strip->GetRootWidget() ? strip->GetRootWidget()->GetRect().width : 0;
+    if ( stripWidth != m_statusStripWidth )
+    {
+        m_statusStripWidth = stripWidth;
+        strip->Relayout();
+    }
+
     // the jobs: shown while something needs attention (running, waiting or failed jobs); the page Jobs, the jobs menu and the
     // console show them at any time
     const CWorkbenchJobSummary summary = GetJobSummary();
@@ -3474,12 +3652,32 @@ CWorkbenchShell::UpdateStatusCells( void )
     strip->SetCellText( StatusCellJobs, any ? summary.ToShortText() : CORE::CString::Empty );
     strip->SetCellTooltip( StatusCellJobs, summary.ToText() + ": click for the page Jobs (Ctrl+J)" );
 
+    // the changes of the working copies: shown while there are some, or while they are being published
+    if ( GUCEF_NULL != m_changes )
+    {
+        const UInt32 count = m_changes->GetChangeCount();
+        CORE::CString text;
+        if ( m_changes->IsPublishing() )
+            text = "Publishing";
+        else
+        if ( count > 0 )
+            text = CORE::UInt32ToString( count ) + ( 1 == count ? " change" : " changes" );
+        strip->SetCellText( StatusCellChanges, text );
+        strip->SetCellTooltip( StatusCellChanges, CORE::UInt32ToString( count ) + " changes of " + CORE::UInt32ToString( (UInt32) m_changes->GetCopies().size() ) +
+                               " store assets are not published: click for the page Changes" );
+    }
+
     // the remote asset store service: only when one is set up (paired, connected or being connected)
     CORE::CString remote;
+    CORE::CString remoteDetail;
     if ( GUCEF_NULL != m_storeConnection && m_storeConnection->IsInitialized() &&
          ( m_storeConnection->IsConnected() || m_storeConnection->IsBusy() || m_storeConnection->IsPaired() ) )
-        remote = "Remote: " + m_storeConnection->GetStateText();
+    {
+        remote = "Remote: " + m_storeConnection->GetShortStateText();
+        remoteDetail = m_storeConnection->GetStateText() + " ";
+    }
     strip->SetCellText( StatusCellRemote, remote );
+    strip->SetCellTooltip( StatusCellRemote, remoteDetail + "The remote asset store service: click for its settings" );
 
     // the messages: the warnings and the errors since the page Messages was last shown; the info lines never count
     if ( GUCEF_NULL != m_report )
@@ -3554,6 +3752,12 @@ CWorkbenchShell::OnStatusCellClicked( CORE::CNotifier* notifier, const CORE::CEv
         return;
     if ( StatusCellJobs == cell->GetData() )
         ShowDrawer( CWorkbenchFrame::DRAWERPAGE_JOBS );
+    else
+    if ( StatusCellAgent == cell->GetData() )
+        ShowDrawer( CWorkbenchFrame::DRAWERPAGE_AGENT );
+    else
+    if ( StatusCellChanges == cell->GetData() )
+        ShowDrawer( CWorkbenchFrame::DRAWERPAGE_CHANGES );
     else
     if ( StatusCellMessages == cell->GetData() )
         ShowDrawer( CWorkbenchFrame::DRAWERPAGE_MESSAGES );
@@ -4306,6 +4510,12 @@ CWorkbenchShell::ExecuteAction( const CORE::CString& actionId )
     if ( ActionDrawerJobs == actionId )
         return ShowDrawer( CWorkbenchFrame::DRAWERPAGE_JOBS, true );
     else
+    if ( ActionDrawerChanges == actionId )
+        return ShowDrawer( CWorkbenchFrame::DRAWERPAGE_CHANGES, true );
+    else
+    if ( ActionPublishChanges == actionId )
+        return OpenPublishDialog();
+    else
     if ( ActionPhotobooth == actionId )
         return GUCEF_NULL != m_photobooth && m_photobooth->SetOn( !m_photobooth->IsOn() );
     else
@@ -5004,8 +5214,12 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
     m_logger.Pump( m_report );
     m_loader.Update();
     m_rigSession.Update();
+    UpdateChangeSet();
     // the documents with edits that are not saved, for the badges of the modes (a change of the flags only is told)
     m_assetContext.SetDirty( CWorkbenchAssetContext::DOCUMENT_RIG, m_rigSession.IsModified() );
+    // a rebase of the working copy of the rig that is open would read it again over its steps that are not saved
+    if ( !m_changeSet.IsNULL() )
+        m_changeSet->SetUnsavedEditsPath( m_rigSession.IsActive() && m_rigSession.IsModified() ? m_rigSession.GetPlace().servicePath : CORE::CString::Empty );
     m_assetContext.SetDirty( CWorkbenchAssetContext::DOCUMENT_CLIP, GUCEF_NULL != m_animation && m_animation->IsClipModified() );
     // the time line gets the height it asks for (the rows of clips, the key tracks), as far as the 3D view keeps room for its tool
     // bar and the panels over it; the time line fits its key track rows into what it gets
@@ -5383,6 +5597,7 @@ CWorkbenchSignIn* CWorkbenchShell::GetSignIn( void ) const { return m_signIn; }
 CThumbnailProvider* CWorkbenchShell::GetThumbnailProvider( void ) const { return m_thumbnails; }
 CWorkbenchStage& CWorkbenchShell::GetStage( void ) { return m_stage; }
 COrbitController& CWorkbenchShell::GetController( void ) { return m_controller; }
+CAssetCapture* CWorkbenchShell::GetCapture( void ) const { return m_capture; }
 CModelView& CWorkbenchShell::GetModelView( void ) { return m_model; }
 CRigSelection& CWorkbenchShell::GetRigSelection( void ) { return m_rigSelection; }
 CJointPickTool& CWorkbenchShell::GetJointPickTool( void ) { return m_jointPick; }
@@ -5400,6 +5615,7 @@ bool CWorkbenchShell::IsOpening( void ) const { return m_loader.IsBusy() || m_pr
 bool CWorkbenchShell::IsBusy( void ) const { return IsOpening() || IsRevealPending() || m_rigSession.IsBusy() || ( GUCEF_NULL != m_animation && m_animation->IsBusy() ) || ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsBusy() ); }
 CWorkbenchAnimation* CWorkbenchShell::GetAnimation( void ) const { return m_animation; }
 CRigEditSession& CWorkbenchShell::GetRigEditSession( void ) { return m_rigSession; }
+TWorkbenchChangeSetPtr CWorkbenchShell::GetChangeSet( void ) const { return m_changeSet; }
 CJointEditTool& CWorkbenchShell::GetJointEditTool( void ) { return m_jointEdit; }
 GUI::CMessageBoxForm* CWorkbenchShell::GetRigEditDialog( void ) const { return m_rigEditDialog; }
 GUI::CMessageBoxForm* CWorkbenchShell::GetRigAskDialog( void ) const { return m_rigAskDialog; }
@@ -5584,6 +5800,10 @@ CWorkbenchShell::UpdateModelServices( void )
     // and the catalogue that says which folders are packs
     if ( GUCEF_NULL != m_packs )
         m_packs->SetService( GUCEF_NULL != m_sources ? m_sources->GetService() : GUCEF_NULL );
+    // the working copies are recorded against the same service
+    ASSETSTORE::CIAssetStoreService* service = GUCEF_NULL != m_sources ? m_sources->GetService() : GUCEF_NULL;
+    m_changeSet->SetService( service, GUCEF_NULL == service || service->IsInProcess() ? CWorkbenchChangeSet::LocalServiceKey :
+                                      GetRemoteServiceKey() );
     // packs that came or went (a storage scan): the rows ask again
     if ( GUCEF_NULL != m_packs && GUCEF_NULL != m_sources )
         m_packs->SetPackSetRevision( m_sources->GetPackSetRevision() );
@@ -6346,19 +6566,55 @@ CWorkbenchShell::GetRigEditPlace( const CORE::CString& modelPath, CRigEditSessio
 {GUCEF_TRACE;
 
     place = CRigEditSession::SPlace();
-    const CORE::CString path = CAssetMounter::NormalizePath( modelPath );
+    // a converted file of a store asset edits the rig of its original asset
+    const CORE::CString path = CAssetMounter::NormalizePath( GetStoreOriginal( modelPath ) );
     if ( path.IsNULLOrEmpty() )
         return false;
     place.sourceVfsPath = "/" + path;
     CORE::CString root, packFolder, relative;
     if ( CCookedOutputResolver::SplitStorePath( path, root, packFolder, relative ) && !relative.IsNULLOrEmpty() )
     {
-        // an asset of a pack of a store: beside its .conversion.json in the intermediate of the pack, where the converter reads it
+        // an asset of a pack of a store: the service has its document beside its .conversion.json in the intermediate of the pack
         place.assetPath = relative;
-        const CORE::CString intermediate = ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::IntermediateArea ), packFolder );
-        place.documentVfsPath = "/" + ASSETCONVERTER::CVfsPaths::Normalize( ASSETCONVERTER::CRigEditPostProcessor::GetDocumentPath( intermediate, relative ) );
-        place.documentLocation = place.documentVfsPath + " (the intermediate of the pack)";
         place.quickLook = false;
+        const CORE::CString intermediate = ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::IntermediateArea ), packFolder );
+        const CORE::CString serviceDocument = "/" + ASSETCONVERTER::CVfsPaths::Normalize( ASSETCONVERTER::CRigEditPostProcessor::GetDocumentPath( intermediate, relative ) );
+        // the edits go into the working copy of the asset (a remote share is read only; a local pack changes through revisions too)
+        CORE::CString servicePath;
+        if ( CWorkbenchPackDecorator::IsRemoteStorePath( path ) )
+        {
+            ASSETSTORE::CRemoteAssetShares* shares = GUCEF_NULL != m_sources ? m_sources->GetRemoteFiles() : GUCEF_NULL;
+            if ( GUCEF_NULL == shares || !shares->ToServicePath( path, servicePath ) )
+                servicePath.Clear();
+        }
+        else
+        {
+            servicePath = path;
+        }
+        const CORE::CString serviceKey = GetServiceKeyOfPath( path );
+        const CORE::CString workingFile = servicePath.IsNULLOrEmpty() || !m_changeSet->IsOpen() ? CORE::CString::Empty :
+                                          m_changeSet->GetWorkingFilePath( serviceKey, servicePath, relative, "rig-edit", CORE::CString::Empty );
+        if ( workingFile.IsNULLOrEmpty() )
+        {
+            // without working copies the document of the service is all there is; it cannot be saved where the share is read only
+            place.documentVfsPath = serviceDocument;
+            place.documentLocation = serviceDocument + " (the intermediate of the pack)";
+            return true;
+        }
+        place.serviceKey = serviceKey;
+        place.servicePath = servicePath;
+        place.documentVfsPath = "/" + workingFile;
+        place.baseDocumentVfsPath = serviceDocument;
+        const CORE::CString& storeRoot = m_changeSet->GetStore().GetRootVfsPath();
+        place.documentLocation = CORE::CombinePath( m_changeSet->GetStore().GetDiskFolder(), workingFile.CutChars( storeRoot.Length() + 1, true ) ) +
+                                 " (the working copy of the asset: published as a revision)";
+        // Apply and cook converts the model in the workbench cache with the files of the working copy: what the service will make of them
+        CPackAssetConverter::SRequest& request = place.cookRequest;
+        request.id = "rigedit_" + CPackPresentationJob::MakeId( path );
+        request.sourceFolder = "/" + ASSETSTORE::CPackStorageLayout::Join( ASSETSTORE::CPackStorageLayout::Join( root, ASSETSTORE::CPackStorageLayout::OriginalArea ), packFolder );
+        request.assetPath = relative;
+        request.cacheFolder = CORE::CombinePath( CORE::CombinePath( m_packCacheFolder, "rigedit" ), request.id );
+        request.cook = true;
         return true;
     }
     // a model outside a pack: its document is kept in the rig edit folder of the workbench cache, the intermediate of the conversion
@@ -6378,6 +6634,212 @@ CWorkbenchShell::GetRigEditPlace( const CORE::CString& modelPath, CRigEditSessio
     return true;
 }
 
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::SetStoreOriginal( const CORE::CString& convertedVfsPath, const CORE::CString& originalVfsPath )
+{GUCEF_TRACE;
+
+    const CORE::CString converted = CAssetMounter::NormalizePath( convertedVfsPath );
+    const CORE::CString original = CAssetMounter::NormalizePath( originalVfsPath );
+    if ( converted.IsNULLOrEmpty() )
+        return;
+    if ( original.IsNULLOrEmpty() || original == converted )
+        m_storeOriginals.erase( converted );
+    else
+        m_storeOriginals[ converted ] = original;
+    m_historySubject.Clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CWorkbenchShell::GetStoreOriginal( const CORE::CString& vfsPath ) const
+{GUCEF_TRACE;
+
+    const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
+    CORE::CString::StringMap::const_iterator known = m_storeOriginals.find( path );
+    if ( known != m_storeOriginals.end() )
+        return (*known).second;
+    // the intermediate area of a store location: the original at the same path in the pack
+    const CORE::CString marker = "/" + ASSETSTORE::CPackStorageLayout::IntermediateArea + "/";
+    const Int32 at = ( "/" + path ).HasSubstr( marker, false );
+    if ( at >= 0 )
+    {
+        const CORE::CString original = ( "/" + path ).SubstrToIndex( (UInt32) at, true ) + "/" + ASSETSTORE::CPackStorageLayout::OriginalArea + "/" +
+                                       ( "/" + path ).CutChars( (UInt32) at + marker.Length(), true );
+        const CORE::CString normalised = CAssetMounter::NormalizePath( original );
+        if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( normalised ) )
+            return normalised;
+    }
+    return vfsPath;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CWorkbenchShell::GetServiceKeyOfPath( const CORE::CString& vfsPath ) const
+{GUCEF_TRACE;
+
+    if ( !CWorkbenchPackDecorator::IsRemoteStorePath( vfsPath ) )
+        return CWorkbenchChangeSet::LocalServiceKey;
+    return GetRemoteServiceKey();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CWorkbenchShell::GetRemoteServiceKey( void ) const
+{GUCEF_TRACE;
+
+    const CORE::CString endpoint = GUCEF_NULL != m_storeConnection ? m_storeConnection->GetEndpoint() : CORE::CString::Empty;
+    return endpoint.IsNULLOrEmpty() ? CORE::CString( "remote" ) : "remote-" + endpoint;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::UpdateChangeSet( void )
+{GUCEF_TRACE;
+
+    const UInt64 now = MT::PrecisionTickCount();
+    const UInt64 resolution = MT::PrecisionTimerResolution();
+    const UInt32 delta = 0 == resolution || 0 == m_changeRefreshTick ? 0 : (UInt32) ( ( now - m_changeRefreshTick ) * 1000 / resolution );
+    m_changeRefreshTick = now;
+    // what is shown next was read anew
+    if ( !m_openedRevisionShown.IsNULLOrEmpty() && m_openedRevisionShown != m_assetContext.GetShownPath() )
+    {
+        m_openedRevisionShown.Clear();
+        m_changeSet->ForgetOpenedRevision();
+    }
+    if ( GUCEF_NULL == m_changes )
+    {
+        m_changeSet->Update();
+        return;
+    }
+    // the requests go to the service of the sources (a shell without sources keeps the service it was given); every one runs on
+    // the pool of the change set, none waits here
+    if ( GUCEF_NULL != m_sources )
+        m_changes->SetService( m_sources->GetServicePtr() );
+    m_changes->Update( delta );
+    UpdateHistorySubject();
+    if ( GUCEF_NULL != m_historyForm )
+        m_historyForm->Update();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::UpdateHistorySubject( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_historyForm || GUCEF_NULL == m_frame )
+        return;
+    // only a change of the mode or of the asset is looked at again
+    const bool import = CImportWorkspace::WorkspaceId == m_frame->GetWorkspaces().GetActiveId() && GUCEF_NULL != m_sources;
+    const CORE::CString subject = import ? "import|" + m_sources->GetSelectedResultKey() : "shown|" + m_assetContext.GetShownPath();
+    if ( subject == m_historySubject )
+        return;
+    m_historySubject = subject;
+    // Import and Conversion: the result selected in the search of the primary store; elsewhere the asset that is shown
+    if ( import )
+    {
+        const CORE::CString key = m_sources->GetSelectedResultKey();
+        if ( key.IsNULLOrEmpty() )
+            m_historyForm->SetNoAsset( "Select an asset in the search results to see its revisions" );
+        else
+        if ( 0 == key.HasSubstr( CPrimaryStoreSearchModel::PackKeyPrefix ) )
+            m_historyForm->SetNoAsset( "Revisions are kept per asset: select an asset of the pack to see its history" );
+        else
+        {
+            ASSETSTORE::CAssetSearchHit hit;
+            const bool known = GUCEF_NULL != m_sources->GetSearchModel() && m_sources->GetSearchModel()->FindHit( key, hit );
+            m_historyForm->SetAsset( key, known ? hit.name : key );
+        }
+        return;
+    }
+    CRigEditSession::SPlace place;
+    const CORE::CString shown = m_assetContext.GetShownPath();
+    if ( shown.IsNULLOrEmpty() )
+    {
+        m_historyForm->SetNoAsset( "Open an asset of the store to see its revisions" );
+        return;
+    }
+    if ( !GetRigEditPlace( shown, place ) || place.quickLook || place.servicePath.IsNULLOrEmpty() )
+    {
+        m_historyForm->SetNoAsset( "The asset is not in a pack of the store: it has no revisions" );
+        return;
+    }
+    m_historyForm->SetAssetPath( place.servicePath, place.assetPath, ASSETCONVERTER::CVfsPaths::NameOf( place.assetPath ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnChangesFormEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( CChangesPanelForm::PublishRequestedEvent == eventId )
+    {
+        OpenPublishDialog();
+        return;
+    }
+    if ( CWorkbenchChangesController::ChangedEvent == eventId )
+    {
+        // the count of the strip follows the copies at once
+        UpdateStatusCells();
+        return;
+    }
+    if ( CAssetHistoryForm::OpenRequestedEvent == eventId )
+    {
+        const CORE::TCloneableString* path = static_cast< const CORE::TCloneableString* >( eventData );
+        if ( GUCEF_NULL != path && !path->GetData().IsNULLOrEmpty() )
+            OpenAsset( "/" + CAssetMounter::NormalizePath( path->GetData() ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchShell::OpenPublishDialog( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_publishForm )
+        return false;
+    if ( GUCEF_NULL != m_changes )
+        m_changes->ReadCopies();
+    return m_publishForm->Open();
+}
+
+/*-------------------------------------------------------------------------*/
+
+GUI::CWidget* CWorkbenchShell::GetAssetDetails( void ) const { return m_assetDetails; }
+CWorkbenchChangesController* CWorkbenchShell::GetChangesController( void ) const { return m_changes; }
+CChangesPanelForm* CWorkbenchShell::GetChangesPanel( void ) const { return m_changesPanel; }
+CPublishRevisionForm* CWorkbenchShell::GetPublishForm( void ) const { return m_publishForm; }
+CAssetHistoryForm* CWorkbenchShell::GetHistoryForm( void ) const { return m_historyForm; }
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnChangeSetEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // files of a working copy were put back (discard, rebase): an open rig edit of that asset reads its document again
+    const CORE::TCloneableString* path = static_cast< const CORE::TCloneableString* >( eventData );
+    if ( CWorkbenchChangeSet::FilesReplacedEvent != eventId || !( m_rigSession.IsActive() || m_rigSession.IsLoading() ) ||
+         m_rigSession.GetPlace().servicePath.IsNULLOrEmpty() )
+        return;
+    if ( GUCEF_NULL != path && !path->GetData().IsNULLOrEmpty() && path->GetData() != m_rigSession.GetPlace().servicePath )
+        return;
+    const CRigEditSession::EMode mode = m_rigSession.GetMode();
+    m_rigSession.End();
+    if ( GUCEF_NULL != m_report )
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, m_assetContext.GetShownPath(), "Rig edits replaced",
+                            "The working copy of the asset changed outside the joint edit: its rig is read again" );
+    StartJointEdit( mode );
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -6643,8 +7105,7 @@ CWorkbenchShell::OnRigSessionEvent( CORE::CNotifier* notifier, const CORE::CEven
             m_presenter->m_sourceText = "the rig edit scene (" + m_rigSession.GetImporterName() + " import of the source, normalised, rig edits applied), built by the Ogre cooker";
             SetJointSelectMode( true );
             SetModelToggles( false );
-            if ( GUCEF_NULL != m_sceneBrowser )
-                m_sceneBrowser->Refresh();
+            RefreshSceneBrowser();
             StartPendingBoneTool();
         }
     }
@@ -6675,8 +7136,7 @@ CWorkbenchShell::OnRigSessionEvent( CORE::CNotifier* notifier, const CORE::CEven
         if ( m_model.GetSkeletonOverlay().IsAttached() && !m_jointPick.IsActive() && BONETOOL_NONE == GetActiveBoneTool() &&
              !( GUCEF_NULL != m_weightPaint && m_weightPaint->IsOn() ) )
             SetJointSelectMode( true );
-        if ( GUCEF_NULL != m_sceneBrowser )
-            m_sceneBrowser->Refresh();
+        RefreshSceneBrowser();
     }
     else
     if ( CRigEditSession::WeightsEvent == eventId )
@@ -6954,8 +7414,7 @@ CWorkbenchShell::OnBoneToolEvent( CORE::CNotifier* notifier, const CORE::CEvent&
         // a single bone gets its weights on request: the chain asks its own options
         if ( notifier == &m_addBone && !added.empty() )
             OfferAutoWeights( added );
-        if ( GUCEF_NULL != m_sceneBrowser )
-            m_sceneBrowser->Refresh();
+        RefreshSceneBrowser();
     }
     UpdateBoneToolState();
 }

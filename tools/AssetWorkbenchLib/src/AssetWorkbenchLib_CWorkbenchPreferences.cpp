@@ -94,6 +94,7 @@ CWorkbenchPreferences::CWorkbenchPreferences( void )
     , lightRigs()
     , activeLightRig( CStageLightRig::GetSeededRigName( 0 ) )
     , photobooth()
+    , agentAccess()
 {GUCEF_TRACE;
 
     AddMissingSeededLightRigs();
@@ -406,6 +407,7 @@ CWorkbenchPreferences::Save( CORE::CDataNode& section ) const
     for ( size_t i=0; i<lightRigs.size(); ++i )
         lightRigs[ i ].SaveConfig( *rigs->AddChild( CStageLightRig::RigNodeName, GUCEF_DATATYPE_OBJECT ) );
     photobooth.SaveConfig( section );
+    agentAccess.Save( section );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -475,6 +477,7 @@ CWorkbenchPreferences::Load( const CORE::CDataNode& section )
     activeLightRig = section.GetAttributeValueOrChildValueByName( ActiveLightRigName ).AsString( activeLightRig, true );
     if ( GUCEF_NULL != section.FindChild( CPhotoboothSettings::ConfigSectionName ) )
         photobooth.LoadConfig( section );
+    agentAccess.Load( section );
 }
 
 /*-------------------------------------------------------------------------//

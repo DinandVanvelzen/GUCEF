@@ -112,6 +112,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMeshInspector
     /** The counts, features, bounds and the materials and textures of a mesh; loads the textures of its materials to know their size */
     static void GetStatistics( const Ogre::MeshPtr& mesh, SMeshStatistics& statistics );
 
+    /**
+     *  The materials and textures of the statistics for materials given by name and the resource group each is in (two
+     *  lists of the same length): the materials and textures members are set, the rest is left. A material or texture
+     *  counts once however often it is given or used; loads the textures to know their size
+     */
+    static void GetMaterialStatistics( const CORE::CString::StringVector& materialNames, const CORE::CString::StringVector& groupNames, SMeshStatistics& statistics );
+
     /** The geometry of a sub mesh; false for a sub mesh that does not exist or buffers that cannot be read */
     static bool ReadSubMesh( const Ogre::MeshPtr& mesh, UInt32 subMeshIndex, SSubMeshGeometry& geometry );
 

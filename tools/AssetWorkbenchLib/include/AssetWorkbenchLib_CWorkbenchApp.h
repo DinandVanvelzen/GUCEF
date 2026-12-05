@@ -80,6 +80,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHCREDENTIALS_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHCREDENTIALS_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CCAPTURERESULTDOCUMENT_H
+#include "AssetWorkbenchLib_CCaptureResultDocument.h"
+#define ASSETWORKBENCHLIB_CCAPTURERESULTDOCUMENT_H
+#endif /* ASSETWORKBENCHLIB_CCAPTURERESULTDOCUMENT_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CPHOTOBOOTHCOMMANDLINE_H
 #include "AssetWorkbenchLib_CPhotoboothCommandLine.h"
 #define ASSETWORKBENCHLIB_CPHOTOBOOTHCOMMANDLINE_H
@@ -100,6 +105,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHSETTINGSLAYER_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSETTINGSLAYER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHHEADLESSHOST_H
+#include "AssetWorkbenchLib_CWorkbenchHeadlessHost.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHHEADLESSHOST_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHHEADLESSHOST_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -108,6 +118,7 @@
 
 namespace GUCEF { namespace GUI { class CGUIInputAdapter; } }
 namespace GUCEF { namespace INPUT { class CInputContext; } }
+namespace GUCEF { namespace ASSETWORKBENCH { class CWorkbenchAgentAccess; } }
 
 namespace GUCEF {
 namespace ASSETWORKBENCH {
@@ -126,6 +137,11 @@ namespace ASSETWORKBENCH {
  *      --open <vfs path>               an asset to show at the start
  *      --renderer <name>               OpenGL or Vulkan (the renderer of the video settings otherwise)
  *      --capture <folder> <vfs path>...  headless: a contact sheet PNG per asset into the folder, then exit
+ *      --capture-result <file.json>    with --capture: what was written and what failed, with bounds and statistics (CCaptureResultDocument)
+ *      --capture-stage <stage>         with --capture: source, intermediate or cooked; the label of the entries of the result. What is
+ *                                      captured is what the mounts give; with source and intermediate no cooked output of a store takes the
+ *                                      place of the file that is asked for
+ *      --capture-deadline <ms>         with --capture: the process ends with exit code 6 when the run takes longer than this
  *      --thumbnail-cache <folder>      where the thumbnails are kept (the cache folder of the user otherwise)
  *      --tile <pixels>                 the size of one view of a contact sheet (256)
  *      --offscreen                     no window on the screen (always when --capture runs without a display)
@@ -136,10 +152,24 @@ namespace ASSETWORKBENCH {
  *                                      and --screenshot goes on; the address of the settings otherwise (worker.lan:47400)
  *      --store-pair-code <code>        pair this computer with the service at --store-endpoint (or the address of the settings) with the one-time code of a pairing window of
  *                                      the server, then connect; for scripted runs (the code is blanked in the argument list once it is read)
+ *      --headless --mcp stdio|tcp[:port]|https[:port]
+ *                                      no window and no input: the session is served to one agent over MCP (CWorkbenchHeadlessHost);
+ *                                      https with --mcp-tls-cert, --mcp-tls-key, --mcp-tls-ca, --mcp-bind and --mcp-allowed-host,
+ *                                      with --store-endpoint for a remote store; --mcp-token-file, --mcp-exposure or --mcp-groups,
+ *                                      --mcp-profile, --state-dir and --idle-pulse-hz tune it; the section "AssetToolSet" of the settings
+ *                                      holds the tool roots (upload folders with their licence class). The run ends when standard input
+ *                                      closes (stdio), on SIGTERM or SIGINT
  *      --bootstrap <file>, --config <file>, --log <file>, --help
  *
+ *  With a window the settings (General, Agent access; off by default) let an agent of this computer work in the running
+ *  workbench (CWorkbenchAgentAccess); --state-dir names the folder of its token, exposure and endpoint files
+ *  ($APPDATADIR$/AssetWorkbench/agent otherwise).
+ *
  *  With --capture no GUI is made: the window is only the place Ogre draws in, and it is Ogre's own headless surface when there is no
- *  display. The exit code is 0 when every sheet was written, 3 when one was not, 2 and above 3 for a start that failed.
+ *  display. The exit code is 0 when every sheet was written, 3 when one was not, 2 and above 3 for a start that failed, 6 when
+ *  the time of --capture-deadline passed.
+ *  With --headless the exit code is 0 after a stop, 2 for options that cannot be read, 3 when the section "AssetToolSet" of the
+ *  settings is refused and 4 when the renderer or the transport did not start.
  *
  *  Sign in: the sessions of the online stores that sign in on a web site are kept in a key file store and the passwords the owner saves in a
  *  keyring code store, both in the folder "Auth" of the settings folder (CWorkbenchCredentials), installed for the store plugins from the
@@ -185,6 +215,23 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
 
     /** Whether the workbench wants to end: its window was closed, the capture is done or the start failed */
     bool IsFinished( void ) const;
+
+    /** --headless: the session is served over MCP without a window */
+    bool IsHeadless( void ) const;
+
+    /** --headless --mcp stdio: standard output carries MCP only */
+    bool IsMcpStdio( void ) const;
+
+    /** How long the program waits between pulses of the application: longer while a headless workbench is idle */
+    UInt32 GetPulseIntervalMs( void ) const;
+
+    /** The host of a headless run once it started, GUCEF_NULL otherwise */
+    CWorkbenchHeadlessHost* GetHeadlessHost( void ) const;
+
+    /** The agent access of the window, GUCEF_NULL for a headless run and a capture */
+    CWorkbenchAgentAccess* GetAgentAccess( void ) const;
+
+    static const UInt32 PulseIntervalMs = 4;        /**< the wait between pulses of the application while the workbench works */
 
     /**
      *  Takes everything the workbench made down: the input, the forms, the render paths, the window and the mounts. It is not done in a
@@ -261,11 +308,19 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     bool StartInteractive( void );
     bool CreateInput( void );
     void CaptureNext( void );
+    void SaveCaptureResult( void );
     void TakeCommandLinePhoto( void );
     void StepScript( void );
     void ConfigureStoreConnection( void );
     bool StepStoreConnection( void );
     void FinishPairOnly( void );
+    bool StartHeadless( Int32& exitCode );
+
+    /** The options of the MCP transport of the command line */
+    void SetTransportSettings( CWorkbenchHeadlessHost::SSettings& settings ) const;
+    void StartAgentAccess( void );
+    /** Frames of the window that is on no screen while the agent of a headless run works, at most OffscreenFrameRate */
+    void StepHeadless( void );
     void Stop( Int32 exitCode );
 
     CWorkbenchApp( const CWorkbenchApp& src );              /**< not implemented: the application is unique */
@@ -292,6 +347,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     CORE::CString m_viewName;
     CORE::CString m_layoutName;
     CORE::CString m_captureFolder;
+    CORE::CString m_captureResultFile;      /**< --capture-result */
+    CORE::CString m_captureStage;           /**< --capture-stage */
+    UInt32 m_captureDeadlineMs;             /**< --capture-deadline, 0 for none */
+    CCaptureResultDocument m_captureResult;
+    bool m_neverPreferCooked;               /**< false: what the capture is told when the stage asked for is not the cooked one */
     CORE::CString m_thumbnailCacheFolder;
     CORE::CString m_screenshotFile;
     CORE::CString m_searchText;
@@ -321,6 +381,22 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     Int32 m_minimalLogLevel;
     UInt32 m_tileSize;
     bool m_offscreen;
+    bool m_headless;                        /**< --headless */
+    CORE::CString m_mcpSpec;                /**< --mcp stdio|tcp[:port]|https[:port] */
+    CORE::CString m_mcpTokenFile;           /**< --mcp-token-file */
+    CORE::CString m_mcpGroups;              /**< --mcp-groups */
+    CORE::CString m_mcpProfile;             /**< --mcp-profile */
+    CORE::CString m_mcpExposure;            /**< --mcp-exposure */
+    CORE::CString m_mcpTlsCert;             /**< --mcp-tls-cert */
+    CORE::CString m_mcpTlsKey;              /**< --mcp-tls-key */
+    CORE::CString m_mcpTlsCa;               /**< --mcp-tls-ca */
+    CORE::CString m_mcpBind;                /**< --mcp-bind */
+    CORE::CString::StringVector m_mcpAllowedHosts; /**< --mcp-allowed-host */
+    CORE::CDataNode m_toolSetSection;       /**< the section "AssetToolSet" of the settings */
+    bool m_hasToolSetSection;
+    bool m_remoteStoreAsked;                /**< the run was asked to work on a remote store */
+    CORE::CString m_stateDir;               /**< --state-dir */
+    UInt32 m_idlePulseHz;                   /**< --idle-pulse-hz */
     bool m_capturing;                       /**< --capture or --photobooth: a run without the forms that ends when it is done */
     bool m_photoboothMode;                  /**< --photobooth-mode */
     CORE::CString m_startMode;              /**< --mode <id> (--photobooth-mode: photobooth) */
@@ -346,6 +422,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchApp : public CORE::CGloballyConfigu
     CWorkbenchSettingsLayer* m_layer;
     INPUT::CInputContext* m_input;
     GUI::CGUIInputAdapter* m_inputAdapter;
+    CWorkbenchHeadlessHost* m_headlessHost;
+    CWorkbenchAgentAccess* m_agentAccess;
+    UInt64 m_lastFrameTick;
     UInt32 m_nextCapture;
     UInt32 m_captureFailures;
     UInt32 m_scriptStage;

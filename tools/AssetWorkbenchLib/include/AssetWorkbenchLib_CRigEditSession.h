@@ -55,6 +55,11 @@
 #define ASSETWORKBENCHLIB_CRIGEDITSESSIONJOB_H
 #endif /* ASSETWORKBENCHLIB_CRIGEDITSESSIONJOB_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHCHANGESET_H
+#include "AssetWorkbenchLib_CWorkbenchChangeSet.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHCHANGESET_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHCHANGESET_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -81,9 +86,11 @@ namespace ASSETWORKBENCH {
  *    (nothing is recorded), MODE_BIND changes the rig: every edit is a setBind operation of the document.
  *  - The scene is in the space of the document: the normalised intermediate (metres, +Y up), the space the cooked mesh of the
  *    model is in. Every change of it raises GetRevision() and ChangedEvent follows; the display is rebuilt from it.
- *  - The document is the file of SPlace::documentVfsPath: in the intermediate of a pack beside the .conversion.json of the
- *    asset, or, for a model outside a pack, in the rig edit folder of the workbench cache (SPlace::documentLocation says where,
- *    in words). It only reaches cooked output through a conversion: StartCook() saves it and converts the model with it.
+ *  - The document is the file of SPlace::documentVfsPath: for an asset of a store pack in the working copy of the asset
+ *    (CWorkbenchChangeSet: Save() records it there, a publication makes it a revision; while the copy has none the document of
+ *    the service, SPlace::baseDocumentVfsPath, is read), for a model outside a pack in the rig edit folder of the workbench cache
+ *    (SPlace::documentLocation says where, in words). It only reaches cooked output through a conversion: StartCook() saves it
+ *    and converts the model with it in the workbench cache, with the files of the working copy as authored inputs.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditSession : public CORE::CObservingNotifier
 {
@@ -112,6 +119,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditSession : public CORE::CObservingNoti
         CORE::CString documentVfsPath;      /**< where the document is read and written */
         CORE::CString documentLocation;     /**< where that is, for the user: a path of the disk when there is one */
         bool quickLook;                     /**< a model outside a pack: its document is in the workbench cache */
+        CORE::CString serviceKey;           /**< an asset of a store pack: the service of its working copy; empty for a quick look */
+        CORE::CString servicePath;          /**< the path of the model in the VFS of that service */
+        CORE::CString baseDocumentVfsPath;  /**< the document of the service, read while the working copy has none; empty for none */
         CPackAssetConverter::SRequest cookRequest;  /**< the conversion of StartCook(), with the document in its intermediate; no cache folder: StartCook() is not possible */
 
         SPlace( void );
@@ -124,6 +134,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditSession : public CORE::CObservingNoti
 
     /** The registry the load and the cook are jobs of when they take long (not owned, NULL for none) */
     void SetJobRegistry( CWorkbenchJobRegistry* registry );
+
+    /** The working copies a document of a store asset is recorded in when saved (not owned, NULL for none) */
+    void SetChangeSet( CWorkbenchChangeSet* changeSet );
 
     /** Starts a session (one that runs ends first, its changes are dropped); false when it cannot start */
     bool Begin( const SPlace& place, EMode mode );
@@ -185,8 +198,22 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditSession : public CORE::CObservingNoti
      */
     bool CommitGroup( const CRigEditHistory::TOperationVector& operations, const CRigEditHistory::TWeightSetPtrVector& weightSets, CORE::CString& message );
 
+    /** CRigEditHistory::JoinSteps(): the steps from the operation of a serial up to now become one step */
+    bool JoinSteps( UInt64 firstSerial );
+
     /** The surface of the model for the bone tools, made by the load; NULL while there is none */
     CRigSurfaceProbe* GetSurfaceProbe( void );
+
+    /**
+     *  The author the operations committed from now on are kept with in the history (CRigEditHistory::UserAuthor by default,
+     *  empty sets that). Automatic weights are kept with the author of the time they started
+     */
+    void SetAuthor( const CORE::CString& author );
+    const CORE::CString& GetAuthor( void ) const;
+
+    /** The author of the step Undo() takes back, of the step Redo() applies again; empty when there is none */
+    const CORE::CString& GetUndoAuthor( void ) const;
+    const CORE::CString& GetRedoAuthor( void ) const;
 
     /**
      *  Automatic skin weights for bones, on a thread of a pool with progress: the region around
@@ -196,6 +223,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditSession : public CORE::CObservingNoti
      */
     bool StartAutoWeights( const CORE::CString::StringVector& targets, const CORE::CString& attach );
     bool IsSolvingWeights( void ) const;
+    /** Stops the automatic weights that run: nothing of them is committed, GetProblem() says they were cancelled, WeightsEvent follows. False when none run */
+    bool CancelAutoWeights( void );
     const CORE::CString& GetWeightSummary( void ) const;
     /** The bones of the last automatic weights that started */
     const CORE::CString::StringVector& GetWeightTargets( void ) const;
@@ -285,6 +314,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditSession : public CORE::CObservingNoti
     CRigSurfaceProbe* m_probe;
     bool m_weighting;
     CORE::CString m_weightSummary;
+    CORE::CString m_author;                 /**< the author of the operations committed now */
+    CORE::CString m_weightAuthor;           /**< the author of the automatic weights in flight */
+    CWorkbenchChangeSet* m_changeSet;
 };
 
 /*-------------------------------------------------------------------------//

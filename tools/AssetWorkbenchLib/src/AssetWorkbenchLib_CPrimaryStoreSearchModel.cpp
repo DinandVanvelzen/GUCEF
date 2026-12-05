@@ -74,6 +74,7 @@ namespace ASSETWORKBENCH {
 
 
 const CORE::CString CPrimaryStoreSearchModel::PackKeyPrefix = "pack:";
+const char* const CPrimaryStoreSearchModel::GroupRevisions = "revisions";
 
 namespace {
 
@@ -186,6 +187,7 @@ CPrimaryStoreSearchModel::CPrimaryStoreSearchModel( ASSETSTORE::CIAssetStoreServ
     , m_hits()
     , m_remoteThumbnails( GUCEF_NULL )
     , m_nextRequestId( 1 )
+    , m_hasRevisions( false )
 {GUCEF_TRACE;
 
     TEventCallback callback( this, &CPrimaryStoreSearchModel::OnCatalogueChanged );
@@ -268,6 +270,12 @@ CPrimaryStoreSearchModel::ToStoreQuery( const GUI::CSearchQuery& query, ASSETSTO
     storeQuery.pageIndex = query.pageIndex;
     storeQuery.pageSize = query.pageSize > 0 ? query.pageSize : 50;
     storeQuery.withFacets = true;
+    CORE::CString::StringSet revisions;
+    GetSet( query, GroupRevisions, revisions );
+    const bool adjusted = revisions.find( "adjusted" ) != revisions.end();
+    const bool original = revisions.find( "original" ) != revisions.end();
+    storeQuery.adjusted = adjusted == original ? -1 : ( adjusted ? 1 : 0 );
+    storeQuery.needsReview = revisions.find( "needs-review" ) != revisions.end();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -297,6 +305,12 @@ CPrimaryStoreSearchModel::FromStoreQuery( const ASSETSTORE::CAssetSearchQuery& s
     SetRangeOf( query, RangeSize, storeQuery.minAssetBytes, storeQuery.maxAssetBytes, BytesPerMegabyte );
     SetRangeOf( query, RangeTriangles, storeQuery.minTriangles, storeQuery.maxTriangles, 1.0 );
     SetRangeOf( query, RangeTexture, storeQuery.minTextureResolution, storeQuery.maxTextureResolution, 1.0 );
+    if ( 1 == storeQuery.adjusted )
+        query.AddChoice( GroupRevisions, "adjusted" );
+    if ( 0 == storeQuery.adjusted )
+        query.AddChoice( GroupRevisions, "original" );
+    if ( storeQuery.needsReview )
+        query.AddChoice( GroupRevisions, "needs-review" );
     query.sort = storeQuery.sort;
     query.pageSize = (UInt32) storeQuery.pageSize;
     CORE::CDataNodeSerializableSettings serializerSettings;
@@ -361,9 +375,68 @@ CPrimaryStoreSearchModel::GetFilterDescription( GUI::CSearchFilterDescription& d
     for ( UInt32 i=0; i<sizeof( Allowed ) / sizeof( Allowed[ 0 ] ); ++i )
         description.AddChoice( GroupAllows, Allowed[ i ].value, Allowed[ i ].label );
 
+    if ( m_hasRevisions )
+    {
+        description.AddChoiceGroup( GroupRevisions, "Revisions" ).tooltip = "Assets (and packs with assets) whose current revision adjusts them, those that are as converted from their originals, or those with an adjustment that waits for review";
+        description.AddChoice( GroupRevisions, "adjusted", "Adjusted" );
+        description.AddChoice( GroupRevisions, "original", "Not adjusted" );
+        description.AddChoice( GroupRevisions, "needs-review", "Needs review" );
+    }
+
     description.AddRangeGroup( RangeSize, "Size of the file", "MB" );
     description.AddRangeGroup( RangeTriangles, "Polygons", "triangles" );
     description.AddRangeGroup( RangeTexture, "Texture size", "px" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPrimaryStoreSearchModel::DescribeRevision( const ASSETSTORE::CAssetSearchHit& hit )
+{GUCEF_TRACE;
+
+    CORE::CString text;
+    if ( hit.assetId.IsNULLOrEmpty() )
+    {
+        if ( hit.adjustedAssets > 0 )
+            text = "adjusted (" + CORE::Int64ToString( hit.adjustedAssets ) + ( 1 == hit.adjustedAssets ? " asset)" : " assets)" );
+    }
+    else
+    if ( hit.adjustedAssets > 0 )
+        text = "adjusted r" + CORE::Int64ToString( hit.currentRevision );
+    if ( hit.needsReview )
+        text += text.IsNULLOrEmpty() ? CORE::CString( "needs review" ) : CORE::CString( ", needs review" );
+    return text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPrimaryStoreSearchModel::HasRevisionFilter( void ) const
+{GUCEF_TRACE;
+
+    return m_hasRevisions;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPrimaryStoreSearchModel::SetRevisionFilter( bool hasRevisions )
+{GUCEF_TRACE;
+
+    if ( hasRevisions == m_hasRevisions )
+        return;
+    m_hasRevisions = hasRevisions;
+    NotifyObservers( FilterDescriptionChangedEvent );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPrimaryStoreSearchModel::ServiceHasRevisions( const ASSETSTORE::CAssetServiceInfo& info )
+{GUCEF_TRACE;
+
+    CORE::CString refusal;
+    return info.CanUseRevisionOperation( ASSETSTORE::CAssetServiceOperations::GetAssetRevisions, refusal );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -377,6 +450,7 @@ CPrimaryStoreSearchModel::GetResultColumns( TColumnVector& columns ) const
     columns.push_back( TColumn( "kind", "Kind", 20 ) );
     columns.push_back( TColumn( "pack", "Pack", 28 ) );
     columns.push_back( TColumn( "size", "Size", 12 ) );
+    columns.push_back( TColumn( "revision", "Revision", 18 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -561,6 +635,12 @@ CPrimaryStoreSearchModel::RequestSearch( const GUI::CSearchQuery& query )
     const UInt32 requestId = m_nextRequestId++;
     ASSETSTORE::CAssetSearchQuery storeQuery;
     ToStoreQuery( query, storeQuery );
+    // a service without the revisions would ignore the filter and answer everything: it is not sent to one
+    if ( !m_hasRevisions )
+    {
+        storeQuery.adjusted = -1;
+        storeQuery.needsReview = false;
+    }
     if ( !m_service.IsCatalogueAvailable() )
     {
         TSearchCompletedEventData data;
@@ -613,6 +693,13 @@ CPrimaryStoreSearchModel::Complete( UInt32 requestId, const CORE::CFutureResult&
         row.values[ "kind" ] = row.typeName;
         row.values[ "pack" ] = hit.packTitle;
         row.values[ "size" ] = GUI::CTransferQueueForm::FormatSize( hit.sizeBytes > 0 ? (UInt64) hit.sizeBytes : 0 );
+        const CORE::CString revision = DescribeRevision( hit );
+        row.values[ "revision" ] = revision;
+        if ( !revision.IsNULLOrEmpty() )
+        {
+            row.subtitle += " - " + revision;
+            row.tooltip += ( row.tooltip.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( "; " ) ) + revision;
+        }
         completion.page.rows.push_back( row );
         m_hits[ row.key ] = hit;
     }
@@ -620,6 +707,13 @@ CPrimaryStoreSearchModel::Complete( UInt32 requestId, const CORE::CFutureResult&
     ASSETSTORE::CAssetSearchResultPage::TFacetMap::const_iterator f;
     for ( f = page->facets.begin(); f != page->facets.end(); ++f )
     {
+        if ( "adjusted" == (*f).first )
+        {
+            // the facet of the store counts yes and no; the choices of the form are adjusted and original
+            for ( ASSETSTORE::CAssetSearchResultPage::TValueCountMap::const_iterator c = (*f).second.begin(); c != (*f).second.end(); ++c )
+                completion.page.facets[ GroupRevisions ][ "yes" == (*c).first ? CORE::CString( "adjusted" ) : CORE::CString( "original" ) ] = (*c).second;
+            continue;
+        }
         const CORE::CString group = "licenceClass" == (*f).first ? CORE::CString( GroupLicence ) : (*f).first;
         completion.page.facets[ group ] = (*f).second;
     }

@@ -118,12 +118,6 @@ JoinSegments( const CORE::CString::StringVector& segments, size_t first, size_t 
     return joined;
 }
 
-bool
-StartsWithFolder( const CORE::CString& path, const CORE::CString& folder )
-{
-    return path.Length() > folder.Length() && path.SubstrFromRange( 0, folder.Length() ) == folder && '/' == path[ folder.Length() ];
-}
-
 }
 
 /*-------------------------------------------------------------------------*/
@@ -264,34 +258,9 @@ CORE::CString
 CCookedOutputResolver::Reroot( const CORE::CString& recorded, const CORE::CString& cookedFolder, const CORE::CString& profile )
 {GUCEF_TRACE;
 
-    const CORE::CString file = ASSETCONVERTER::CVfsPaths::Normalize( recorded );
-    const CORE::CString folder = ASSETCONVERTER::CVfsPaths::Normalize( cookedFolder );
-    if ( StartsWithFolder( file, folder ) )
-        return file;
-    // the entry was written where the VFS had other names for the places: the last parts of the cooked folder
-    // ("gucef-ogre3d/<site folder>/<pack name>") say where the cooked area starts in what it recorded
-    CORE::CString::StringVector segments;
-    SplitSegments( folder, segments );
-    const size_t markerParts = 1 + ASSETSTORE::CPackStorageLayout::PackFolderParts;
-    if ( segments.size() >= markerParts )
-    {
-        const CORE::CString marker = "/" + JoinSegments( segments, segments.size() - markerParts, segments.size() ) + "/";
-        const Int32 at = ( "/" + file ).HasSubstr( marker, true );
-        if ( at >= 0 )
-            return ASSETCONVERTER::CVfsPaths::Join( folder, ( "/" + file ).CutChars( (UInt32) at + marker.Length(), true ) );
-    }
-    // a conversion into a staging folder that was put in place afterwards ("<staging>/<job>/gucef-ogre3d/..."): what follows the cooked
-    // area is the path below the cooked folder of the pack
-    const CORE::CString areaMarker = "/" + ASSETSTORE::CPackStorageLayout::CookedArea + "/";
-    const Int32 inArea = ( "/" + file ).HasSubstr( areaMarker, false );
-    if ( inArea >= 0 && ( "/" + folder ).HasSubstr( areaMarker, true ) >= 0 )
-        return ASSETCONVERTER::CVfsPaths::Join( folder, ( "/" + file ).CutChars( (UInt32) inArea + areaMarker.Length(), true ) );
-    // a conversion that wrote to a mount of its own ("out/<profile>/..."): the folder of the profile is below the cooked folder
-    const CORE::CString profileMarker = "/" + profile + "/";
-    const Int32 inProfile = ( "/" + file ).HasSubstr( profileMarker, true );
-    if ( inProfile >= 0 )
-        return ASSETCONVERTER::CVfsPaths::Join( folder, ( "/" + file ).CutChars( (UInt32) inProfile + 1, true ) );
-    return file;
+    return ASSETSTORE::CPackStorageLayout::RelocateRecordedPath( ASSETCONVERTER::CVfsPaths::Normalize( recorded ),
+                                                                 ASSETCONVERTER::CVfsPaths::Normalize( cookedFolder ),
+                                                                 ASSETSTORE::CPackStorageLayout::CookedArea, profile );
 }
 
 /*-------------------------------------------------------------------------*/

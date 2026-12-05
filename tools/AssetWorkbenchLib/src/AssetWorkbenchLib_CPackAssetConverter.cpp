@@ -62,6 +62,11 @@
 #define ASSETCONVERTERLIB_CASSETPIPELINE_H
 #endif /* ASSETCONVERTERLIB_CASSETPIPELINE_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
 #include "AssetConverterLib_CAssetPackContext.h"
 #define ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
@@ -327,6 +332,8 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
     job.exporter = exporter;
     job.assetPath = request.assetPath;
     job.reimport = request.force;
+    // the files a store reads beside the intermediate of an asset (a working copy placed there) count here as they do there
+    ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( job.authoredInputPlacements );
     if ( request.cook )
         job.cookerVersions[ "cooker:" + cooker->GetTargetName() ] = cooker->GetVersion();
     if ( GUCEF_NULL != control )

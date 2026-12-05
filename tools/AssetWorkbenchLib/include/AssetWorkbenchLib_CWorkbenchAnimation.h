@@ -182,14 +182,23 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
     GUI::CWidget* GetLibraryHost( void ) const;
     GUI::CWidget* GetAuthoringHost( void ) const;
 
-    /** Where the mapping file of the model that is shown is: its VFS path and, for the user, where that is; false when it has none */
+    /**
+     *  Where the mapping file of the model that is shown is written: its VFS path and, for the user, where that is; false when it has
+     *  none. For an asset of a store pack that is its working copy
+     */
     bool GetMappingDocument( CORE::CString& vfsPath, CORE::CString& location ) const;
+
+    /** The mapping file that is read: that of the working copy, else that of the service; false when neither is there */
+    bool GetMappingReadPath( CORE::CString& vfsPath ) const;
 
     /** Uses the mapping of the form (or the animator's) and writes it; may finish later (IsBusy()). False with the reason */
     bool SaveMapping( CORE::CString& problem );
 
     /** Reads the mapping file of the model into the animator; false when there is none or it does not fit */
     bool LoadMapping( CORE::CString& problem );
+
+    /** Uses a mapping on the model: the animator and the time line take it, and the rig mapping form when it is shown */
+    bool SetMapping( const ANIMATION::CRigMapping& mapping, CORE::CString& problem );
 
     /*
      *  Clip library
@@ -203,6 +212,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
 
     /** Reads the folders of the library again */
     bool RescanLibrary( CORE::CString& report );
+
+    /**
+     *  The authored clips of the asset of the model shown, as clips of the model: those its published revision put beside
+     *  its intermediate, with those of its working copy over them. Reads them again; the sources are listed again only
+     *  when they changed
+     */
+    void RefreshAssetClips( void );
 
     /** Plays a clip of the library (its VFS path) on the model; false with the reason */
     bool PreviewLibraryClip( const CORE::CString& vfsPath, CORE::CString& problem );
@@ -228,6 +244,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
 
     /** A copy of a clip of the library (its VFS path) to edit, baked onto the model when it is in role space */
     bool EditCopyOfLibraryClip( const CORE::CString& vfsPath, const CORE::CString& name, CORE::CString& problem );
+
+    /** A copy of a clip in memory to edit (a generated or retargeted draft), baked onto the model when it is in role space */
+    bool EditCopyOfClip( const ANIMATION::CAnimationClip& clip, const CORE::CString& name, CORE::CString& problem );
 
     /** Keys the pose the model shows at the time of the time line: all bones, the bones named, or (neither) the posed and selected joints */
     bool KeyPose( bool allBones, const CORE::CString::StringVector& bones, CORE::CString& problem );
@@ -334,6 +353,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAnimation : public CORE::CObserving
     GUCEF::vector< CClipAuthoring::SKeyId > m_keyTracks;               /**< the track of each key track row (its time unused) */
     GUCEF::vector< GUCEF::vector< Float32 > > m_keyTimes;              /**< the times of the keys of each row */
     CRigEditSession* m_sceneSession;        /**< reads the scene of the model for a save when the shell's session does not run */
+    CORE::CString m_assetClipKey;           /**< the files of the authored clips of the asset as they were last listed */
     ANIMATION::CAnimationClipLibrary m_library;
     CORE::CString m_cacheFolder;
     bool m_libraryMounted;

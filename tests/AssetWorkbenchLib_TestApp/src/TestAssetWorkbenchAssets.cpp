@@ -25,6 +25,13 @@
 #include <math.h>
 #include <string.h>
 
+#include <Ogre.h>
+
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -565,4 +572,96 @@ BuildTestRigScene( GUCEF::ASSETCONVERTER::CAssetScene& scene )
         skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( j ).Inverse() );
     }
     scene.skins.push_back( skin );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+BuildTestOgreModel( const GUCEF::ASSETCONVERTER::CAssetScene& scene, const GUCEF::CORE::CString& prefix, GUCEF::CORE::CDataNode& built )
+{
+    using namespace GUCEF;
+    if ( scene.skins.empty() || scene.meshes.empty() || scene.meshes[ 0 ].subMeshes.empty() )
+        return false;
+    const Ogre::String name = prefix.STL_String();
+    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ 0 ];
+    Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().create( name + ".skeleton", Ogre::RGN_DEFAULT, true );
+    for ( size_t j=0; j<skin.joints.size(); ++j )
+    {
+        const ASSETCONVERTER::CAssetNode& node = scene.nodes[ skin.joints[ j ] ];
+        Ogre::Bone* bone = skeleton->createBone( node.name.STL_String(), (unsigned short) j );
+        bone->setPosition( node.transform.position.x, node.transform.position.y, node.transform.position.z );
+    }
+    for ( size_t j=0; j<skin.joints.size(); ++j )
+        for ( size_t p=0; p<skin.joints.size(); ++p )
+            if ( scene.nodes[ skin.joints[ j ] ].parent == (Int32) skin.joints[ p ] )
+                skeleton->getBone( (unsigned short) p )->addChild( skeleton->getBone( (unsigned short) j ) );
+    skeleton->setBindingPose();
+
+    const ASSETCONVERTER::CAssetSubMesh& source = scene.meshes[ 0 ].subMeshes[ 0 ];
+    const UInt32 vertices = source.GetVertexCount();
+    Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual( name + ".mesh", Ogre::RGN_DEFAULT );
+    Ogre::SubMesh* subMesh = mesh->createSubMesh();
+    subMesh->useSharedVertices = false;
+    subMesh->setMaterialName( "BaseWhite" );
+    subMesh->vertexData = OGRE_NEW Ogre::VertexData();
+    subMesh->vertexData->vertexCount = vertices;
+    subMesh->vertexData->vertexDeclaration->addElement( 0, 0, Ogre::VET_FLOAT3, Ogre::VES_POSITION );
+    subMesh->vertexData->vertexDeclaration->addElement( 0, 12, Ogre::VET_FLOAT3, Ogre::VES_NORMAL );
+    Ogre::HardwareVertexBufferSharedPtr buffer = Ogre::HardwareBufferManager::getSingleton().createVertexBuffer( 24, vertices, Ogre::HBU_GPU_ONLY, true );
+    GUCEF::vector< Float32 > points;
+    Ogre::AxisAlignedBox bounds;
+    for ( UInt32 v=0; v<vertices; ++v )
+    {
+        points.insert( points.end(), source.positions.begin() + v * 3, source.positions.begin() + v * 3 + 3 );
+        points.insert( points.end(), source.normals.begin() + v * 3, source.normals.begin() + v * 3 + 3 );
+        bounds.merge( Ogre::Vector3( source.positions[ v * 3 ], source.positions[ v * 3 + 1 ], source.positions[ v * 3 + 2 ] ) );
+    }
+    buffer->writeData( 0, points.size() * sizeof( Float32 ), &points[ 0 ], true );
+    subMesh->vertexData->vertexBufferBinding->setBinding( 0, buffer );
+    GUCEF::vector< UInt16 > indices( source.indices.begin(), source.indices.end() );
+    subMesh->indexData->indexCount = indices.size();
+    subMesh->indexData->indexBuffer = Ogre::HardwareBufferManager::getSingleton().createIndexBuffer( Ogre::HardwareIndexBuffer::IT_16BIT, indices.size(), Ogre::HBU_GPU_ONLY, true );
+    subMesh->indexData->indexBuffer->writeData( 0, indices.size() * 2, &indices[ 0 ], true );
+    for ( UInt32 v=0; v<vertices; ++v )
+    {
+        for ( UInt32 k=0; k<source.influencesPerVertex; ++k )
+        {
+            if ( !( source.weights[ v * source.influencesPerVertex + k ] > 0.0f ) )
+                continue;
+            Ogre::VertexBoneAssignment assignment;
+            assignment.vertexIndex = v;
+            assignment.boneIndex = (unsigned short) source.joints[ v * source.influencesPerVertex + k ];
+            assignment.weight = source.weights[ v * source.influencesPerVertex + k ];
+            subMesh->addBoneAssignment( assignment );
+        }
+    }
+    mesh->_setBounds( bounds, false );
+    mesh->_setBoundingSphereRadius( bounds.getMaximum().length() > bounds.getMinimum().length() ? bounds.getMaximum().length() : bounds.getMinimum().length() );
+    mesh->_notifySkeleton( skeleton );
+    mesh->load();
+
+    built.Clear();
+    built.SetAttribute( "resourceGroup", Ogre::RGN_DEFAULT );
+    CORE::CDataNode* entry = built.AddChild( "mesh" );
+    entry->SetAttribute( "name", prefix + ".mesh" );
+    entry->SetAttribute( "mesh", "0" );
+    entry->SetAttribute( "skin", "0" );
+    entry->SetAttribute( "skeleton", prefix + ".skeleton" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+ReleaseTestOgreModel( const GUCEF::CORE::CDataNode& built )
+{
+    const GUCEF::CORE::CDataNode* entry = built.FindChild( "mesh" );
+    if ( GUCEF_NULL == entry || GUCEF_NULL == Ogre::MeshManager::getSingletonPtr() )
+        return;
+    Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName( entry->GetAttributeValue( "name" ).AsString().STL_String(), Ogre::RGN_DEFAULT );
+    if ( mesh )
+        Ogre::MeshManager::getSingleton().remove( mesh );
+    Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().getByName( entry->GetAttributeValue( "skeleton" ).AsString().STL_String(), Ogre::RGN_DEFAULT );
+    if ( skeleton )
+        Ogre::SkeletonManager::getSingleton().remove( skeleton );
 }

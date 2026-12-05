@@ -123,7 +123,7 @@ const char* const TabNames[ CRiggingWorkspace::TAB_COUNT ] = { "joint", "tool", 
 const char* const ToolNames[ CRiggingWorkspace::TOOL_COUNT ] = { "select", "addbone", "addchain", "paint" };
 
 /** The room of the edit mode control (Bind | Pose test) at the start of the tool bar */
-const Int32 EditModeWidth = 150;
+const Int32 EditModeWidth = 168;
 
 /** The part of the bones panel the tree of the joints takes beside the list of the joint folder (the joints below the one that is open, by name) */
 const Float32 TreeFolderShare = 0.5f;
@@ -136,7 +136,7 @@ const Int32 PageRowStep = 30;
 const Int32 ToolButtonsTop = 50;
 const Int32 ToolButtonRows = 4;
 const Int32 WeightsButtonsTop = 6;
-const Int32 WeightsInfoHeight = 40;
+const Int32 WeightsInfoHeight = 48;      /**< two lines of the hint */
 
 /** The actions of the shell the mode does through CWorkbenchShell::ExecuteAction() */
 const char* const ShellRigBind = "RigEdit:bind";
@@ -510,14 +510,14 @@ CRiggingWorkspace::Build( GUI::CGUIContext& context, GUI::CWidget& root )
     m_editMode->SetProperty( GUI::EWidgetProperty_Tabs, "Bind\nPose test" );
     m_editMode->SetProperty( GUI::EWidgetProperty_TextOverflow, "Ellipsis" );
     m_editMode->SetProperty( GUI::EWidgetProperty_Tooltip, "Bind edits the rig (the rest pose, saved as rig edits); Pose test moves the joints to test the skin and saves nothing" );
-    AddToolbarButton( context, ActionSelect, "Select", "Sel", "No tool: a click selects joints (Esc ends a tool)", 64, 40, 0 );
+    AddToolbarButton( context, ActionSelect, "Select", "Sel", "No tool: a click selects joints (Esc ends a tool)", 64, 36, 0 );
     AddToolbarButton( context, ActionAddBone, "Add bone", "Bone", "Add a bone: click the model where it goes, a child of the selected joint or a root bone", 84, 48, 0 );
-    AddToolbarButton( context, ActionAddChain, "Add chain", "Chain", "Add a chain fitted from the selected joint to a tip you click; its options are on the tab Tool", 80, 50, 0 );
-    AddToolbarButton( context, ActionInsert, "Insert", "Ins", "Insert a bone: split the selected bone at its middle", 60, 40, 0 );
-    AddToolbarButton( context, ActionPaint, "Paint", "Paint", "Paint the skin weights of the selected bone (Ctrl+Shift+P); the brush is on the tab Weights", 60, 46, 0 );
+    AddToolbarButton( context, ActionAddChain, "Add chain", "Chain", "Add a chain fitted from the selected joint to a tip you click; its options are on the tab Tool", 84, 56, 0 );
+    AddToolbarButton( context, ActionInsert, "Insert", "Ins", "Insert a bone: split the selected bone at its middle", 60, 36, 0 );
+    AddToolbarButton( context, ActionPaint, "Paint", "Paint", "Paint the skin weights of the selected bone (Ctrl+Shift+P); the brush is on the tab Weights", 60, 52, 0 );
     AddToolbarButton( context, ActionXRay, "X-ray", "X-ray", "See the skeleton through the model, or hidden by it", 60, 60, 1 );
     AddToolbarButton( context, ActionNames, "Names: sel.", "Names", "The names of the joints: none, the selected ones, all", 104, 60, 1 );
-    AddToolbarButton( context, CWorkbenchShell::ActionDocumentUndo, "Undo", "Undo", "Undo the last rig edit (Ctrl+Z)", 56, 46, 2 );
+    AddToolbarButton( context, CWorkbenchShell::ActionDocumentUndo, "Undo", "Undo", "Undo the last rig edit (Ctrl+Z)", 56, 52, 2 );
     AddToolbarButton( context, CWorkbenchShell::ActionDocumentRedo, "Redo", "Redo", "Redo the rig edit that was undone (Ctrl+Y)", 56, 46, 2 );
     AddToolbarButton( context, CWorkbenchShell::ActionDocumentSave, "Save", "Save", "Save the rig edit document (Ctrl+S)", 56, 46, 2 );
     AddToolbarButton( context, ActionCook, "Cook", "Cook", "Apply and cook: save the rig edits and convert the model with them (Ctrl+Shift+K)", 60, 48, 2 );
@@ -542,7 +542,7 @@ CRiggingWorkspace::Build( GUI::CGUIContext& context, GUI::CWidget& root )
 
     // Tool: what the tool does, the bone actions, then the chain options of Add chain
     GUI::CWidget* toolPage = m_tabHosts[ TAB_TOOL ];
-    m_toolInfo = MakeLabel( context, "rigging.ToolInfo", toolPage, "0,6 0,4", "1,-12 0,42", true );
+    m_toolInfo = MakeLabel( context, "rigging.ToolInfo", toolPage, "0,6 0,2", "1,-12 0,48", true );
     const Int32 y0 = ToolButtonsTop;
     AddPageButton( context, toolPage, ActionDelete, "Delete", "Delete the selected bones: the children go to the parent, the weights too", 0, 2, y0 );
     AddPageButton( context, toolPage, ActionRename, "Rename... (F2)", "Rename the selected bone", 1, 2, y0 );
@@ -1205,18 +1205,26 @@ CRiggingWorkspace::UpdateStates( void )
     const ETool tool = GetActiveTool();
     CORE::CString toolText;
     if ( TOOL_ADDCHAIN == tool )
-        toolText = "Add chain: click the tip of the chain on the model; the options below fit it, Create adds it (Esc cancels).";
+        toolText = "Add chain: click the tip of the chain on the model (Esc cancels).";
     else
     if ( TOOL_ADDBONE == tool )
-        toolText = "Add bone: click the model where the bone goes: a child of the selected joint, or a root bone (Esc cancels).";
+        toolText = "Add bone: click the model where the bone goes (Esc cancels).";
     else
-        toolText = "Select joints in the tree or the view; the actions below work on the selection. Add chain shows its options here.";
+        toolText = "Select joints in the tree or view; the actions below work on them.";
+    // two lines of a narrow panel hold the text; the tooltip says the rest
     if ( m_toolInfo->GetProperty( GUI::EWidgetProperty_Text ) != toolText )
+    {
         m_toolInfo->SetProperty( GUI::EWidgetProperty_Text, toolText );
-    const CORE::CString weightsText = TOOL_PAINT == tool ? CORE::CString( "Painting: drag over the model; the brush and the deform test are below." )
-                                                         : CORE::CString( "Select a joint, then Paint weights (the brush and the deform test show here), or Automatic weights." );
+        m_toolInfo->SetProperty( GUI::EWidgetProperty_Tooltip, TOOL_ADDCHAIN == tool ? "The options below fit the chain to the tip you click, Create adds it" :
+                                                               ( TOOL_ADDBONE == tool ? "The bone is a child of the selected joint, or a root bone without one" : "Add chain shows its options here" ) );
+    }
+    const CORE::CString weightsText = TOOL_PAINT == tool ? CORE::CString( "Painting: drag over the model; brush and deform test below." )
+                                                         : CORE::CString( "Select a joint, then Paint weights, or use Automatic weights." );
     if ( m_weightsInfo->GetProperty( GUI::EWidgetProperty_Text ) != weightsText )
+    {
         m_weightsInfo->SetProperty( GUI::EWidgetProperty_Text, weightsText );
+        m_weightsInfo->SetProperty( GUI::EWidgetProperty_Tooltip, "While painting, the brush and the deform test show on this page" );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

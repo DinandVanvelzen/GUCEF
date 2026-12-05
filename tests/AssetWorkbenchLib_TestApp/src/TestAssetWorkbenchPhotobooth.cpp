@@ -2198,11 +2198,115 @@ TestPhotoCompositeEquivalence( void )
 
 /*-------------------------------------------------------------------------*/
 
+namespace {
+
+/** The smallest and largest value of every channel value over a set of pictures of the same size */
+struct SChannelRange
+{
+    GUCEF::vector< UInt8 > lowest;
+    GUCEF::vector< UInt8 > highest;
+
+    void Add( const IMAGE::TPixelMapPtr& picture )
+    {
+        const size_t count = (size_t) picture->GetPixelCount() * picture->GetNumberOfChannelsPerPixel();
+        const UInt8* data = static_cast< const UInt8* >( picture->GetDataPtr() );
+        if ( lowest.empty() )
+        {
+            lowest.assign( data, data + count );
+            highest.assign( data, data + count );
+            return;
+        }
+        for ( size_t i=0; i<count; ++i )
+        {
+            lowest[ i ] = data[ i ] < lowest[ i ] ? data[ i ] : lowest[ i ];
+            highest[ i ] = data[ i ] > highest[ i ] ? data[ i ] : highest[ i ];
+        }
+    }
+
+    /** Pixels of which a channel value of the picture is more than the tolerance outside of the range */
+    UInt32 CountPixelsOutside( const IMAGE::TPixelMapPtr& picture, Int32 tolerance ) const
+    {
+        const UInt32 channels = picture->GetNumberOfChannelsPerPixel();
+        const UInt8* data = static_cast< const UInt8* >( picture->GetDataPtr() );
+        UInt32 pixels = 0;
+        for ( UInt32 i=0; i<picture->GetPixelCount(); ++i )
+        {
+            bool outside = false;
+            for ( UInt32 c=0; c<channels; ++c )
+            {
+                const size_t at = (size_t) i * channels + c;
+                outside = outside || (Int32) data[ at ] < (Int32) lowest[ at ] - tolerance || (Int32) data[ at ] > (Int32) highest[ at ] + tolerance;
+            }
+            pixels += outside ? 1 : 0;
+        }
+        return pixels;
+    }
+
+    /** Pixels of which a channel value varies by more than the tolerance over the pictures */
+    UInt32 CountPixelsThatVary( UInt32 channels, Int32 tolerance ) const
+    {
+        UInt32 pixels = 0;
+        for ( size_t i=0; i + channels <= lowest.size(); i += channels )
+        {
+            bool varies = false;
+            for ( UInt32 c=0; c<channels; ++c )
+                varies = varies || (Int32) highest[ i + c ] - (Int32) lowest[ i + c ] > tolerance;
+            pixels += varies ? 1 : 0;
+        }
+        return pixels;
+    }
+};
+
+/**
+ *  The single tile photo with the content where it is and moved by 1/128 of a render pixel in the 8 directions of the picture.
+ *  A rasteriser places vertices on a grid of subpixels (1/256 of a pixel with 8 subpixel bits), so a sample that lies closer to a
+ *  triangle edge, or to where two surfaces cross, is covered or not depending on how the vertex positions round. The pixels that
+ *  differ between these photos are the ones that holds for; all others have one value.
+ */
+bool
+TakeSubPixelRange( CPhotoboothCapture& photo, CWorkbenchStage& stage, const CPhotoboothSettings& settings, const IMAGE::TPixelMapPtr& unmoved, SChannelRange& range )
+{
+    Ogre::Camera* camera = stage.GetCamera();
+    Ogre::SceneNode* content = stage.GetContentNode();
+    const Ogre::Vector3 home = content->getPosition();
+    const Float32 viewHeight = CWorkbenchViewLayout::PROJECTION_ORTHOGRAPHIC == settings.projection
+                                   ? stage.GetMainOrthoHeight()
+                                   : 2.0f * Ogre::Math::Tan( camera->getFOVy() * 0.5f ) * ( camera->getParentSceneNode()->_getDerivedPosition() - content->_getDerivedPosition() ).length();
+    const Float32 step = viewHeight / (Float32) ( settings.height * settings.supersample ) / 128.0f;
+    const Ogre::Quaternion orientation = camera->getParentSceneNode()->_getDerivedOrientation();
+    const Ogre::Vector3 right = orientation * Ogre::Vector3::UNIT_X;
+    const Ogre::Vector3 up = orientation * Ogre::Vector3::UNIT_Y;
+
+    range.lowest.clear();
+    range.highest.clear();
+    range.Add( unmoved );
+    bool ok = true;
+    for ( Int32 y=-1; y<=1 && ok; ++y )
+    {
+        for ( Int32 x=-1; x<=1 && ok; ++x )
+        {
+            if ( 0 == x && 0 == y )
+                continue;
+            content->setPosition( home + right * ( step * (Float32) x ) + up * ( step * (Float32) y ) );
+            CPhotoboothResult moved;
+            ok = photo.Run( settings, moved ) && 1 == moved.tiles;
+            if ( ok )
+                range.Add( moved.picture );
+        }
+    }
+    content->setPosition( home );
+    return ok;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestPhotoTiledEqualsSingle( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Photobooth: a 320x200 photo in render tiles of 64 and 100 equals the single tile photo, at supersample 1 and 2, perspective and orthographic: mean difference below 0.05 LSB, no channel value off by more than 2" )
+    GUCEF_TESTFW_TESTCASE( "Photobooth: a 320x200 photo in render tiles of 64 and 100 equals the single tile photo, at supersample 1 and 2, perspective and orthographic: mean difference below 0.05 LSB, no channel value off by more than 2 from what the single tile photo has with the content within 1/128 render pixel of its place" )
     try
     {
         if ( !HaveWindow() )
@@ -2233,6 +2337,11 @@ TestPhotoTiledEqualsSingle( void )
                 settings.maxRenderTile = 1024;
                 CPhotoboothResult single;
                 ASSERT_TRUE( photo.Run( settings, single ) && 1 == single.tiles );
+                SChannelRange range;
+                ASSERT_TRUE( TakeSubPixelRange( photo, stage, settings, single.picture, range ) );
+                // edges and crossing surfaces only: the check below is exact for all but a few pixels
+                const UInt32 undecided = range.CountPixelsThatVary( single.picture->GetNumberOfChannelsPerPixel(), 2 );
+                ASSERT_TRUE( undecided < single.picture->GetPixelCount() / 200 );
                 for ( UInt32 t=0; t<2; ++t )
                 {
                     settings.maxRenderTile = tileSizes[ t ];
@@ -2241,7 +2350,8 @@ TestPhotoTiledEqualsSingle( void )
                     Float64 mean = 0.0;
                     Int32 largest = 0;
                     CompareBytes( single.picture, tiled.picture, mean, largest );
-                    const bool ok = mean < 0.05 && largest <= 2;
+                    const UInt32 outside = range.CountPixelsOutside( tiled.picture, 2 );
+                    const bool ok = mean < 0.05 && 0 == outside;
                     if ( !ok )
                     {
                         ++failures;
@@ -2249,7 +2359,8 @@ TestPhotoTiledEqualsSingle( void )
                         DumpPicture( tiled.picture, "photobooth_tiled_" + RendererKey() + "_" + CORE::UInt32ToString( projection ) + "_" + CORE::UInt32ToString( s ) + "_" + CORE::UInt32ToString( tileSizes[ t ] ) );
                     }
                     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Photobooth tiled | " << RendererKey() << " | " << ( 0 == projection ? "perspective" : "orthographic" ) << " | supersample " << s
-                               << " | tile " << tileSizes[ t ] << " | " << tiled.tiles << " tiles | mean " << mean << " | largest " << largest << ( ok ? " | ok" : " | FAIL" ) );
+                               << " | tile " << tileSizes[ t ] << " | " << tiled.tiles << " tiles | mean " << mean << " | largest " << largest
+                               << " | undecided pixels " << undecided << " | pixels off by more than 2 from the range " << outside << ( ok ? " | ok" : " | FAIL" ) );
                 }
             }
         }

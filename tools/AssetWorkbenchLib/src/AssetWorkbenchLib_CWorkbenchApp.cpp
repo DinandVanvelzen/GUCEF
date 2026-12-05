@@ -75,6 +75,33 @@
 #endif /* ASSETWORKBENCHLIB_CIMPORTWORKSPACE_H ? */
 
 #include "AssetWorkbenchLib_CWorkbenchConsoleCommands.h"
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHHEADLESSHOST_H
+#include "AssetWorkbenchLib_CWorkbenchHeadlessHost.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHHEADLESSHOST_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHHEADLESSHOST_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHAGENTACCESS_H
+#include "AssetWorkbenchLib_CWorkbenchAgentAccess.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHAGENTACCESS_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHAGENTACCESS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHGENERALSETTINGSFORM_H
+#include "AssetWorkbenchLib_CWorkbenchGeneralSettingsForm.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHGENERALSETTINGSFORM_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHGENERALSETTINGSFORM_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#include "gucefASSETSTORE_CAssetToolsProfile.h"
+#define GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCAPTUREDEADLINETASKCONSUMER_H
+#include "AssetWorkbenchLib_CCaptureDeadlineTaskConsumer.h"
+#define ASSETWORKBENCHLIB_CCAPTUREDEADLINETASKCONSUMER_H
+#endif /* ASSETWORKBENCHLIB_CCAPTUREDEADLINETASKCONSUMER_H ? */
+
+#include <exception>
+
 #include "AssetWorkbenchLib_CWorkbenchApp.h"
 #include "AssetWorkbenchLib_CWorkbenchHandoff.h"
 
@@ -163,6 +190,11 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_resourceViewOverride( -1 )
     , m_resourcePath()
     , m_captureFolder()
+    , m_captureResultFile()
+    , m_captureStage()
+    , m_captureDeadlineMs( 0 )
+    , m_captureResult()
+    , m_neverPreferCooked( false )
     , m_screenshotFile()
     , m_searchText()
     , m_openResult( false )
@@ -192,6 +224,22 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_minimalLogLevel( CORE::LOGLEVEL_NORMAL )
     , m_tileSize( DefaultTileSize )
     , m_offscreen( false )
+    , m_headless( false )
+    , m_mcpSpec()
+    , m_mcpTokenFile()
+    , m_mcpTlsCert()
+    , m_mcpTlsKey()
+    , m_mcpTlsCa()
+    , m_mcpBind()
+    , m_mcpAllowedHosts()
+    , m_mcpGroups()
+    , m_mcpProfile()
+    , m_mcpExposure()
+    , m_toolSetSection()
+    , m_hasToolSetSection( false )
+    , m_remoteStoreAsked( false )
+    , m_stateDir()
+    , m_idlePulseHz( 10 )
     , m_capturing( false )
     , m_photoboothMode( false )
     , m_startMode()
@@ -215,6 +263,9 @@ CWorkbenchApp::CWorkbenchApp( int argc, char** argv )
     , m_layer( GUCEF_NULL )
     , m_input( GUCEF_NULL )
     , m_inputAdapter( GUCEF_NULL )
+    , m_headlessHost( GUCEF_NULL )
+    , m_agentAccess( GUCEF_NULL )
+    , m_lastFrameTick( 0 )
     , m_nextCapture( 0 )
     , m_captureFailures( 0 )
     , m_scriptStage( 0 )
@@ -273,6 +324,9 @@ CWorkbenchApp::LogUsage( void )
         "  --layout <name>                    the Catalog at the start in the fold state of a layout name: Browse, Review or Preview\n"
         "  --renderer <name>                  draw with this renderer (OpenGL, Vulkan) instead of the one of the video settings\n"
         "  --capture <folder> <vfs path>...   headless: write a contact sheet PNG of every asset into the folder and exit\n"
+        "  --capture-result <file.json>       with --capture: write what was captured and what failed, with bounds and statistics, to this file\n"
+        "  --capture-stage <stage>            with --capture: source, intermediate or cooked, the label of the entries of the result\n"
+        "  --capture-deadline <ms>            with --capture: end the process (exit code 6) when the run takes longer than this\n"
         "  --tile <pixels>                    the size of one view of a contact sheet (default " << DefaultTileSize << ")\n"
         "  --photobooth <settings.json> <model>\n"
         "                                     headless: take the photo of the settings (as 'photo export' writes them) of a model of a\n"
@@ -299,6 +353,27 @@ CWorkbenchApp::LogUsage( void )
         "  --command <console command>        run a command of the console once what is opening is shown (before --screenshot); repeat for more,\n"
         "                                     for example --command \"rig mode joints\" --command \"rig select Bone_008\"; the line \"wait <seconds>\"\n"
         "                                     holds the next command that long (work of a service that the workbench does not wait for)\n"
+        "  --headless                         no window and no input: the session is served to one agent over MCP (needs --mcp); the run ends when\n"
+        "                                     standard input closes (stdio), on SIGTERM or SIGINT. Exit codes: 0 stopped, 2 bad options, 4 the\n"
+        "                                     renderer or the transport did not start\n"
+        "  --mcp stdio|tcp[:port]|https[:port]\n"
+        "                                     with --headless: MCP over standard input and output, over TCP on 127.0.0.1, or over streamable HTTP with\n"
+        "                                     TLS at /mcp (port 0 or none: a free port, written with the token file to <state dir>/mcp-endpoint.json);\n"
+        "                                     a TCP or HTTPS client gives the token\n"
+        "  --mcp-token-file <file>            with --mcp tcp or https: the token file (made owner-only at the first start; <state dir>/mcp-token otherwise)\n"
+        "  --mcp-tls-cert <file>              with --mcp https (required): the certificate chain of the server, PEM\n"
+        "  --mcp-tls-key <file>               with --mcp https (required): the private key of the certificate, PEM\n"
+        "  --mcp-tls-ca <file>                with --mcp https: the CA certificate clients trust, named in the endpoint file\n"
+        "  --mcp-bind <address>               with --mcp https: the IPv4 address served (127.0.0.1); another than a loopback one needs --mcp-allowed-host\n"
+        "  --mcp-allowed-host <name>          with --mcp https: a host name clients use for this computer (the Host they send); repeat for more\n"
+        "  --mcp-groups <list>                with --headless and no exposure file: the write groups, session,rig,anim (the default), publish, store, catalog, convert,\n"
+        "                                     author, or none\n"
+        "  --mcp-exposure <file>              with --headless: the exposure file (GUCEF.AssetTools.McpExposure) that says what the agent may do, read again when it\n"
+        "                                     changes; the section AssetToolSet of the settings may name it too, and holds the tool roots (upload folders)\n"
+        "  --mcp-profile <name>               with --headless: the tool profile, find, rig, anim, publish, workflow or full (that of the exposure file)\n"
+        "  --state-dir <folder>               the folder of the endpoint file and the token file (--headless: $APPDATADIR$/AssetWorkbench/headless,\n"
+        "                                     the agent access of the window: $APPDATADIR$/AssetWorkbench/agent)\n"
+        "  --idle-pulse-hz <n>                with --headless: the pulses per second while no agent works (10)\n"
         "  --bootstrap <file>                 the bootstrap config (plugins) to use instead of the one next to the executable\n"
         "  --config <file>                    the settings file to use instead of the settings of the user\n"
         "  --log <file>                       also write the log to this file\n"
@@ -324,6 +399,35 @@ CWorkbenchApp::ParseCommandLine( void )
             return false;
         else if ( "--offscreen" == arg )
             m_offscreen = true;
+        else if ( "--headless" == arg )
+        {
+            m_headless = true;
+            m_offscreen = true;
+        }
+        else if ( "--mcp" == arg && hasValue )
+            m_mcpSpec = m_argv[ ++i ];
+        else if ( "--mcp-tls-cert" == arg && hasValue )
+            m_mcpTlsCert = m_argv[ ++i ];
+        else if ( "--mcp-tls-key" == arg && hasValue )
+            m_mcpTlsKey = m_argv[ ++i ];
+        else if ( "--mcp-tls-ca" == arg && hasValue )
+            m_mcpTlsCa = m_argv[ ++i ];
+        else if ( "--mcp-bind" == arg && hasValue )
+            m_mcpBind = m_argv[ ++i ];
+        else if ( "--mcp-allowed-host" == arg && hasValue )
+            m_mcpAllowedHosts.push_back( m_argv[ ++i ] );
+        else if ( "--mcp-token-file" == arg && hasValue )
+            m_mcpTokenFile = m_argv[ ++i ];
+        else if ( "--mcp-groups" == arg && hasValue )
+            m_mcpGroups = m_argv[ ++i ];
+        else if ( "--mcp-profile" == arg && hasValue )
+            m_mcpProfile = m_argv[ ++i ];
+        else if ( "--mcp-exposure" == arg && hasValue )
+            m_mcpExposure = m_argv[ ++i ];
+        else if ( "--state-dir" == arg && hasValue )
+            m_stateDir = m_argv[ ++i ];
+        else if ( "--idle-pulse-hz" == arg && hasValue )
+            m_idlePulseHz = CORE::StringToUInt32( m_argv[ ++i ], 0 );
         else if ( "--photobooth" == arg && i+2 < m_argc )
         {
             m_capturing = true;
@@ -405,6 +509,26 @@ CWorkbenchApp::ParseCommandLine( void )
             m_logFile = m_argv[ ++i ];
         else if ( arg.Length() > 0 && '-' != arg[ 0 ] )
             m_openLocations.push_back( arg );
+        else if ( "--capture-result" == arg && hasValue )
+            m_captureResultFile = m_argv[ ++i ];
+        else if ( "--capture-stage" == arg && hasValue )
+        {
+            m_captureStage = m_argv[ ++i ];
+            if ( "source" != m_captureStage && "intermediate" != m_captureStage && "cooked" != m_captureStage )
+            {
+                GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --capture-stage takes source, intermediate or cooked" );
+                return false;
+            }
+        }
+        else if ( "--capture-deadline" == arg && hasValue )
+        {
+            m_captureDeadlineMs = CORE::StringToUInt32( m_argv[ ++i ], 0 );
+            if ( 0 == m_captureDeadlineMs )
+            {
+                GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --capture-deadline takes a time in milliseconds" );
+                return false;
+            }
+        }
         else if ( "--capture" == arg && hasValue )
         {
             // the folder, then the assets up to the next option
@@ -424,10 +548,66 @@ CWorkbenchApp::ParseCommandLine( void )
         GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --photobooth-out and --photobooth-result go with --photobooth <settings.json> <model>" );
         return false;
     }
+    if ( m_captureAssets.empty() && ( !m_captureResultFile.IsNULLOrEmpty() || !m_captureStage.IsNULLOrEmpty() || 0 != m_captureDeadlineMs ) )
+    {
+        GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --capture-result, --capture-stage and --capture-deadline go with --capture <folder> <vfs path>..." );
+        return false;
+    }
     if ( m_capturing && m_captureAssets.empty() && !m_photobooth.IsAsked() )
     {
         GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --capture needs a folder and at least one asset" );
         return false;
+    }
+    if ( m_headless || !m_mcpSpec.IsNULLOrEmpty() )
+    {
+        CORE::CString transport;
+        UInt16 port = 0;
+        CORE::CString::StringSet groups;
+        if ( !m_headless )
+        {
+            GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --mcp goes with --headless" );
+            return false;
+        }
+        if ( !CWorkbenchHeadlessHost::ParseTransport( m_mcpSpec, transport, port ) )
+        {
+            GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --headless needs --mcp stdio, tcp, tcp:<port>, https or https:<port>" );
+            return false;
+        }
+        if ( !m_mcpGroups.IsNULLOrEmpty() && !CWorkbenchHeadlessHost::ParseGroups( m_mcpGroups, groups ) )
+        {
+            GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --mcp-groups takes session, rig, anim, publish, store, catalog, convert, author (separated by commas) or none" );
+            return false;
+        }
+        if ( !m_mcpGroups.IsNULLOrEmpty() && !m_mcpExposure.IsNULLOrEmpty() )
+        {
+            GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --mcp-groups does not go with --mcp-exposure: the exposure file says which groups are enabled" );
+            return false;
+        }
+        if ( !m_mcpProfile.IsNULLOrEmpty() && !ASSETSTORE::CAssetToolsProfile::IsKnown( m_mcpProfile ) )
+        {
+            GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --mcp-profile takes one of " << ASSETSTORE::CAssetToolsProfile::GetChoices() );
+            return false;
+        }
+        CWorkbenchHeadlessHost::SSettings transportSettings;
+        transportSettings.transport = transport;
+        transportSettings.port = port;
+        SetTransportSettings( transportSettings );
+        CORE::CString problem;
+        if ( !CWorkbenchHeadlessHost::CheckTransportSettings( transportSettings, problem ) )
+        {
+            GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": " << problem );
+            return false;
+        }
+        if ( 0 == m_idlePulseHz || m_idlePulseHz > 1000 )
+        {
+            GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --idle-pulse-hz takes 1 to 1000" );
+            return false;
+        }
+        if ( m_capturing || !m_screenshotFile.IsNULLOrEmpty() || m_storePairOnly )
+        {
+            GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --headless does not go with --capture, --photobooth, --screenshot or --store-pair-only" );
+            return false;
+        }
     }
     return true;
 }
@@ -462,6 +642,10 @@ const CORE::CString& CWorkbenchApp::GetBootstrapConfigFile( void ) const { retur
 const CORE::CString& CWorkbenchApp::GetConfigFile( void ) const { return m_configFile; }
 Int32 CWorkbenchApp::GetMinimalLogLevel( void ) const { return m_minimalLogLevel; }
 const CORE::CString& CWorkbenchApp::GetLogFile( void ) const { return m_logFile; }
+bool CWorkbenchApp::IsHeadless( void ) const { return m_headless; }
+bool CWorkbenchApp::IsMcpStdio( void ) const { return m_headless && CWorkbenchHeadlessHost::TransportStdio == m_mcpSpec; }
+CWorkbenchHeadlessHost* CWorkbenchApp::GetHeadlessHost( void ) const { return m_headlessHost; }
+CWorkbenchAgentAccess* CWorkbenchApp::GetAgentAccess( void ) const { return m_agentAccess; }
 Int32 CWorkbenchApp::GetExitCode( void ) const { return m_exitCode; }
 bool CWorkbenchApp::IsCapturing( void ) const { return m_capturing; }
 bool CWorkbenchApp::IsFinished( void ) const { return m_stopRequested; }
@@ -568,6 +752,12 @@ CWorkbenchApp::LoadConfig( const CORE::CDataNode& globalConfig )
         m_preferences.maxSceneSeconds = CWorkbenchPreferences::DefaultMaxSceneSeconds;
     }
     m_preferences.settingsVersion = CWorkbenchPreferences::CurrentSettingsVersion;
+    const CORE::CDataNode* toolSet = globalConfig.FindChild( ASSETSTORE::CAssetToolSetSettings::SectionName );
+    if ( GUCEF_NULL != toolSet )
+    {
+        m_toolSetSection = *toolSet;
+        m_hasToolSetSection = true;
+    }
     if ( !m_sourcesSettings.Load( globalConfig ) )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The settings of the asset sources cannot be read completely, defaults are used for what is wrong" );
     m_credentials.ApplySettings( m_sourcesSettings );
@@ -604,6 +794,13 @@ void
 CWorkbenchApp::Start( void )
 {GUCEF_TRACE;
 
+    // the watch first: mounting an archive can hang as well as drawing
+    if ( 0 != m_captureDeadlineMs && !CCaptureDeadlineTaskConsumer::Start( m_captureDeadlineMs ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The deadline of the capture cannot be watched" );
+        Stop( 4 );
+        return;
+    }
     if ( m_mountSpecs.empty() && m_capturing && !m_photobooth.IsAsked() )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": There is nothing mounted, give --mount <mountPoint>=<folder or archive>" );
@@ -626,11 +823,135 @@ CWorkbenchApp::Start( void )
     }
     if ( !CreateWorkbenchWindow() )
     {
-        Stop( 2 );
+        Stop( m_headless ? 4 : 2 );
         return;
     }
     if ( m_capturing ? !StartCapture() : !StartInteractive() )
-        Stop( m_capturing ? 5 : 3 );
+    {
+        Stop( m_capturing ? 5 : ( m_headless ? 4 : 3 ) );
+        return;
+    }
+    Int32 headlessExitCode = 4;
+    if ( m_headless && !StartHeadless( headlessExitCode ) )
+        Stop( headlessExitCode );
+    else
+    if ( !m_headless && !m_capturing )
+        StartAgentAccess();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::StartAgentAccess( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_shell || GUCEF_NULL != m_agentAccess )
+        return;
+    CWorkbenchAgentAccess::SOptions options;
+    if ( !m_stateDir.IsNULLOrEmpty() )
+        options.stateDir = m_stateDir;
+    m_agentAccess = GUCEF_NEW CWorkbenchAgentAccess( *m_shell, options );
+    if ( GUCEF_NULL != m_layer && GUCEF_NULL != m_layer->GetGeneralPage() )
+        m_layer->GetGeneralPage()->SetAgentAccess( m_agentAccess );
+    // a start that fails is told in the strip and the log; the workbench works on without it
+    m_agentAccess->ApplySettings( m_preferences.agentAccess );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CWorkbenchApp::GetPulseIntervalMs( void ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_headlessHost && !m_stopRequested ? m_headlessHost->GetPulseIntervalMs() : PulseIntervalMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::SetTransportSettings( CWorkbenchHeadlessHost::SSettings& settings ) const
+{GUCEF_TRACE;
+
+    settings.profile = m_mcpProfile;
+    settings.tokenFile = m_mcpTokenFile;
+    settings.tlsCertificateFile = m_mcpTlsCert;
+    settings.tlsKeyFile = m_mcpTlsKey;
+    settings.tlsCaFile = m_mcpTlsCa;
+    settings.bindAddress = m_mcpBind;
+    settings.allowedHosts = m_mcpAllowedHosts;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchApp::StartHeadless( Int32& exitCode )
+{GUCEF_TRACE;
+
+    exitCode = 4;
+    CWorkbenchHeadlessHost::SSettings settings;
+    if ( m_hasToolSetSection )
+    {
+        // strictly: a section with one wrong member changes nothing and the run does not start
+        CORE::CString problem;
+        if ( !settings.tools.LoadStrict( m_toolSetSection, problem ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The settings are refused: " << problem );
+            exitCode = 3;
+            return false;
+        }
+    }
+    if ( !m_mcpExposure.IsNULLOrEmpty() )
+        settings.tools.exposureFile = m_mcpExposure;
+    if ( !m_mcpGroups.IsNULLOrEmpty() && !settings.tools.exposureFile.IsNULLOrEmpty() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --mcp-groups does not go with the exposure file the settings name: the file says which groups are enabled" );
+        exitCode = 2;
+        return false;
+    }
+    settings.remoteStore = m_remoteStoreAsked;
+    CWorkbenchHeadlessHost::ParseTransport( m_mcpSpec, settings.transport, settings.port );
+    SetTransportSettings( settings );
+    if ( !m_mcpGroups.IsNULLOrEmpty() )
+        CWorkbenchHeadlessHost::ParseGroups( m_mcpGroups, settings.groups );
+    settings.profile = m_mcpProfile;
+    if ( !m_stateDir.IsNULLOrEmpty() )
+        settings.stateDir = m_stateDir;
+    settings.idlePulseHz = m_idlePulseHz;
+    settings.activePulseIntervalMs = PulseIntervalMs;
+    m_headlessHost = GUCEF_NEW CWorkbenchHeadlessHost( *m_shell, settings );
+    CORE::CString error;
+    if ( !m_headlessHost->Start( error ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The MCP host did not start: " << error );
+        GUCEF_DELETE m_headlessHost;
+        m_headlessHost = GUCEF_NULL;
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::StepHeadless( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_headlessHost )
+        return;
+    if ( m_headlessHost->IsShutdownRequested() )
+    {
+        Stop( 0 );
+        return;
+    }
+    // an idle session draws nothing; while an agent works the views and the forms are brought up to date by the frames
+    if ( !m_headlessHost->Update() || GUCEF_NULL == m_ogreWindow )
+        return;
+    const UInt64 now = MT::PrecisionTickCount();
+    const UInt64 resolution = MT::PrecisionTimerResolution();
+    if ( 0 != m_lastFrameTick && 0 != resolution && ( now - m_lastFrameTick ) * 1000 / resolution < 1000 / OffscreenFrameRate )
+        return;
+    m_lastFrameTick = now;
+    m_ogreWindow->RenderFrame( GUCEF_NULL );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -688,6 +1009,9 @@ CWorkbenchApp::CreateWorkbenchWindow( void )
     if ( !m_renderer.IsNULLOrEmpty() )
         windowSettings.SetRenderer( m_renderer );
     ApplyDrawingSettings( windowSettings, offscreen, m_capturing );
+    // a headless run draws its frames itself, and only while an agent works (StepHeadless())
+    if ( m_headless )
+        windowSettings.SetFrequency( 0 );
     if ( offscreen && !windowSettings.GetRenderer().IsNULLOrEmpty() && !windowSettings.GetRenderer().Equals( "OpenGL", false ) )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": Without a display only the renderer OpenGL can draw, " << windowSettings.GetRenderer() << " needs a window" );
     m_window = backend->CreateWindowContext( WindowTitle, windowSettings, &params );
@@ -725,6 +1049,10 @@ CWorkbenchApp::StartCapture( void )
         m_capture->SetPreferCookedFlag( &m_preferences.preferCookedOutput );
         return true;
     }
+    // a source or intermediate capture shows the file that is asked for, not the cooked output a store may have of it
+    if ( "source" == m_captureStage || "intermediate" == m_captureStage )
+        m_capture->SetPreferCookedFlag( &m_neverPreferCooked );
+    m_captureResult.Start( m_captureStage, m_tileSize );
     const CORE::CString folder = CORE::RelativePath( m_captureFolder );
     if ( !CORE::DirExists( folder ) && !CORE::CreateDirs( folder ) )
     {
@@ -743,6 +1071,8 @@ CWorkbenchApp::CaptureNext( void )
 
     if ( m_nextCapture >= (UInt32) m_captureAssets.size() )
     {
+        m_captureResult.SetComplete();
+        SaveCaptureResult();
         Stop( 0 == m_captureFailures ? 0 : 3 );
         return;
     }
@@ -751,17 +1081,51 @@ CWorkbenchApp::CaptureNext( void )
     bool done = false;
     CViewPresetTracker::EPreset viewPreset = CViewPresetTracker::PRESET_FRAME;
     const bool fourViews = !m_viewName.IsNULLOrEmpty() && CViewPresetTracker::TryParsePreset( m_viewName, viewPreset ) && CViewPresetTracker::PRESET_FOUR_VIEWS == viewPreset;
-    if ( m_capture->CaptureContactSheet( m_mounter, asset, sheet, fourViews ) )
+    CAssetCapture::SSheetInfo info;
+    CORE::CString reason = "the asset cannot be loaded or drawn";
+    try
     {
-        const CORE::CString file = CORE::CombinePath( CORE::RelativePath( m_captureFolder ), CAssetCapture::MakeSheetFileName( asset ) );
-        done = CAssetCapture::WritePng( sheet, file );
-        if ( done )
-            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": Wrote " << file << " (" << sheet->GetWidthInPixels() << "x" << sheet->GetHeightInPixels() << ") for " << asset );
+        if ( m_capture->CaptureContactSheet( m_mounter, asset, sheet, fourViews, &info ) )
+        {
+            const CORE::CString name = CAssetCapture::MakeSheetFileName( asset );
+            const CORE::CString file = CORE::CombinePath( CORE::RelativePath( m_captureFolder ), name );
+            done = CAssetCapture::WritePng( sheet, file );
+            if ( done )
+            {
+                GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": Wrote " << file << " (" << sheet->GetWidthInPixels() << "x" << sheet->GetHeightInPixels() << ") for " << asset );
+                m_captureResult.AddSheet( asset, name, info, fourViews );
+            }
+            else
+                reason = "the sheet cannot be written";
+        }
+    }
+    catch ( const std::exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The capture of " << asset << " failed: " << e.what() );
+        reason = "the asset cannot be loaded or drawn: an exception";
     }
     if ( !done )
     {
         ++m_captureFailures;
+        m_captureResult.AddFailure( asset, reason );
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": No contact sheet for " << asset );
+    }
+    SaveCaptureResult();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchApp::SaveCaptureResult( void )
+{GUCEF_TRACE;
+
+    if ( m_captureResultFile.IsNULLOrEmpty() )
+        return;
+    CORE::CString problem;
+    if ( !m_captureResult.Save( CORE::RelativePath( m_captureResultFile ), problem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The result of the capture cannot be written: " << problem );
+        ++m_captureFailures;
     }
 }
 
@@ -815,7 +1179,7 @@ CWorkbenchApp::StartInteractive( void )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The forms of the workbench cannot be made" );
         return false;
     }
-    if ( !CreateInput() )
+    if ( !CreateInput() && !m_headless )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": The window has no input, the workbench cannot be used" );
     // the layout of the last session comes back, and is kept again when the user shapes it
     m_shell->SetPreferences( &m_preferences );
@@ -1065,6 +1429,13 @@ CWorkbenchApp::OnSettingsApplied( CORE::CNotifier* notifier, const CORE::CEvent&
     m_generalSettings = m_layer->GetGeneralSettings();
     m_audioSettings = m_layer->GetAudioSettings();
     m_settingsDirty = true;
+    if ( GUCEF_NULL != m_agentAccess )
+    {
+        m_agentAccess->ApplySettings( m_preferences.agentAccess );
+        // Apply leaves the window open: its page shows the endpoint as it is after it
+        if ( GUCEF_NULL != m_layer->GetGeneralPage() )
+            m_layer->GetGeneralPage()->ShowAgentState();
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1124,6 +1495,13 @@ CWorkbenchApp::OnPulse( CORE::CNotifier* notifier, const CORE::CEvent& eventId, 
     if ( m_stopRequested )
         return;
     const UInt64 frequency = MT::PrecisionTimerResolution();
+    // a headless run keeps nothing of its session in the settings of the user
+    if ( m_headless )
+    {
+        m_recentDirty = false;
+        m_layoutDirty = false;
+        m_settingsDirty = false;
+    }
     if ( m_recentDirty || m_settingsDirty || ( m_layoutDirty && ( 0 == frequency || ( MT::PrecisionTickCount() - m_layoutChangedTick ) * 1000 / frequency >= LayoutQuietTimeInMs ) ) )
     {
         m_recentDirty = false;
@@ -1142,6 +1520,9 @@ CWorkbenchApp::OnPulse( CORE::CNotifier* notifier, const CORE::CEvent& eventId, 
     {
         m_shell->Update( ThumbnailBudgetInMs );
         StepScript();
+        StepHeadless();
+        if ( GUCEF_NULL != m_agentAccess )
+            m_agentAccess->Update();
     }
 }
 
@@ -1168,6 +1549,8 @@ CWorkbenchApp::ConfigureStoreConnection( void )
         Stop( 2 );
         return;
     }
+    // a run that asks for a remote store works on it only (the headless host)
+    m_remoteStoreAsked = !m_storePairCode.IsEmpty() || reconnect || !m_storeEndpoint.IsNULLOrEmpty() || m_preferences.remoteConnectAtStart;
     if ( !m_storePairCode.IsEmpty() )
     {
         // a pairing only run does not connect afterwards: its outcome is that this computer is paired
@@ -1190,7 +1573,8 @@ CWorkbenchApp::ConfigureStoreConnection( void )
         else
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": This computer is not paired with a store service, so it does not connect: use --store-pair-code or Settings, Remote store" );
     }
-    if ( !m_storeScriptStarted && m_preferences.remoteLanDiscovery )
+    // there is nobody to choose among the stores a run without a window would find
+    if ( !m_storeScriptStarted && m_preferences.remoteLanDiscovery && !m_headless )
         connection->Discover();
 }
 
@@ -1439,7 +1823,21 @@ CWorkbenchApp::Shutdown( void )
 {GUCEF_TRACE;
 
     // the order of an Ogre application: the input, the workbench and its GUI, the render paths, then the window; the Root goes
-    // when the Ogre support library unloads
+    // when the Ogre support library unloads. The MCP host of a headless run goes first: its calls work on the workbench
+    if ( GUCEF_NULL != m_headlessHost )
+    {
+        m_headlessHost->Stop();
+        GUCEF_DELETE m_headlessHost;
+        m_headlessHost = GUCEF_NULL;
+    }
+    if ( GUCEF_NULL != m_agentAccess )
+    {
+        if ( GUCEF_NULL != m_layer && GUCEF_NULL != m_layer->GetGeneralPage() )
+            m_layer->GetGeneralPage()->SetAgentAccess( GUCEF_NULL );
+        m_agentAccess->Shutdown();
+        GUCEF_DELETE m_agentAccess;
+        m_agentAccess = GUCEF_NULL;
+    }
     if ( GUCEF_NULL != m_inputAdapter )
     {
         m_inputAdapter->Detach();
@@ -1487,6 +1885,9 @@ CWorkbenchApp::Shutdown( void )
     m_mounter.UnmountAll();
     // the saved passwords are locked again when the workbench ends
     m_credentials.Shutdown();
+    // the run is through its own teardown: the watch of its deadline ends with it
+    if ( 0 != m_captureDeadlineMs )
+        CCaptureDeadlineTaskConsumer::Stop();
 }
 
 /*-------------------------------------------------------------------------//

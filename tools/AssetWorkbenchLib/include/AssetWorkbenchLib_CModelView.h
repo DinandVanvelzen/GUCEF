@@ -188,6 +188,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
      */
     static void RemoveMissingTextures( const CORE::CString::StringVector& baseMaterials, const CORE::CString::StringVector& baseMaterialGroups, const CORE::CString& groupName );
 
+    /**
+     *  The colour factors of a glTF model are linear; the loader puts them in the materials as they are, with a white
+     *  ambient reflectance. For a mesh of a .gltf or .glb file the diffuse colour of its materials (named with their
+     *  groups) is made the gamma encoded factor, which both the shading in display space and the metal_roughness stage
+     *  read it as, and a material without that stage gets it as its ambient colour too. A material is adjusted once; a
+     *  mesh of another format is left alone
+     */
+    static void ApplySourceColourSpace( const CORE::CString& meshName, const CORE::CString::StringVector& baseMaterials, const CORE::CString::StringVector& baseMaterialGroups );
+
     /** Takes the mesh and what was drawn for it out of the stage, and out of Ogre */
     void Unload( void );
 
@@ -299,6 +308,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelView
      *  says where to look first, the group of the mesh and the groups of the other sub meshes follow
      */
     bool SetSubMeshMaterial( UInt32 index, const CORE::CString& materialName, const CORE::CString& groupName = CORE::CString::Empty );
+
+    /** Counts the materials and textures of the statistics again from those the sub meshes have, after they were given others */
+    void RefreshMaterialStatistics( void );
 
     /** The names of the materials of the resource group of the mesh, to pick from */
     void GetMaterialChoices( CORE::CString::StringVector& names ) const;

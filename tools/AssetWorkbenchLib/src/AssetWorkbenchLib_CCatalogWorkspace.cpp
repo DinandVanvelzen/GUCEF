@@ -532,8 +532,9 @@ CCatalogWorkspace::OnEnter( const CORE::CString& previousId, const CORE::CString
             Borrow( breadcrumb->GetParentWidget(), m_grid );
         if ( GUCEF_NULL != browser && GUCEF_NULL != browser->GetRootWidget() )
             Borrow( browser->GetRootWidget()->GetParentWidget(), m_grid );
-        if ( GUCEF_NULL != m_shell.GetInspector() )
-            Borrow( m_shell.GetInspector()->GetRootWidget(), m_inspectorHost );
+        // the details of the asset: the inspector and the History tab
+        if ( GUCEF_NULL != m_shell.GetAssetDetails() )
+            Borrow( m_shell.GetAssetDetails(), m_inspectorHost );
         if ( GUCEF_NULL != m_shell.GetImageView() )
             Borrow( m_shell.GetImageView()->GetRootWidget(), m_viewerPages[ ViewerPageImage ] );
         if ( GUCEF_NULL != m_shell.GetUvView() )
@@ -1073,9 +1074,25 @@ CCatalogWorkspace::UpdateViewerTitle( void )
         text += "  (opening...)";
     else
     if ( !context.GetSourceDescription().IsNULLOrEmpty() )
-        text += "  -  " + context.GetSourceDescription();
+        text += "  -  " + GetBriefSourceDescription( context.GetSourceDescription() );
     m_title->SetProperty( GUI::EWidgetProperty_Text, text );
-    m_title->SetProperty( GUI::EWidgetProperty_Tooltip, path );
+    m_title->SetProperty( GUI::EWidgetProperty_Tooltip, context.GetSourceDescription().IsNULLOrEmpty() ? path : path + "\n" + context.GetSourceDescription() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CCatalogWorkspace::GetBriefSourceDescription( const CORE::CString& description )
+{GUCEF_TRACE;
+
+    if ( description.Lowercase().HasSubstr( "quick look", true ) < 0 )
+        return description;
+    CORE::CString brief = "quick look, not converted";
+    if ( description.HasSubstr( "Convert for Ogre", true ) >= 0 )
+        brief += "; use Convert for Ogre";
+    if ( description.HasSubstr( "Prefer cooked output is off", true ) >= 0 )
+        brief += "; Prefer cooked output is off";
+    return brief;
 }
 
 /*-------------------------------------------------------------------------*/

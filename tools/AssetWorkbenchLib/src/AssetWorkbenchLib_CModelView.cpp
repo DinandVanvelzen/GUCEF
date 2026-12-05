@@ -398,6 +398,7 @@ CModelView::LoadMesh( const CORE::CString& groupName, const CORE::CString& meshN
             m_baseMaterialGroups.push_back( m_entity->getSubEntity( i )->getMaterial() ? m_entity->getSubEntity( i )->getMaterial()->getGroup() : Ogre::String() );
         }
 
+        ApplySourceColourSpace( meshName, m_baseMaterials, m_baseMaterialGroups );
         RemoveMissingTextures();
         CMeshInspector::GetStatistics( m_mesh, m_statistics );
         if ( 0 == m_statistics.subMeshCount || 0 == m_statistics.vertexCount )
@@ -509,6 +510,44 @@ CModelView::ReleaseHeld( void )
     m_heldGroup.Clear();
     m_heldMaterials.clear();
     m_heldTextures.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::ApplySourceColourSpace( const CORE::CString& meshName, const CORE::CString::StringVector& baseMaterials, const CORE::CString::StringVector& baseMaterialGroups )
+{GUCEF_TRACE;
+
+    static const char* const AppliedBinding = "AssetWorkbench.GammaEncodedFactors";
+
+    const CORE::CString name = meshName.Lowercase();
+    if ( !name.EndsWith( ".gltf" ) && !name.EndsWith( ".glb" ) )
+        return;
+    for ( size_t i=0; i<baseMaterials.size() && i<baseMaterialGroups.size(); ++i )
+    {
+        Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName( baseMaterials[ i ].STL_String(), baseMaterialGroups[ i ].STL_String() );
+        if ( !material || material->getGroup() == Ogre::RGN_INTERNAL || 0 == material->getNumTechniques() || 0 == material->getTechnique( 0 )->getNumPasses() )
+            continue;
+        Ogre::UserObjectBindings& bindings = material->getTechnique( 0 )->getPass( 0 )->getUserObjectBindings();
+        if ( bindings.getUserAny( AppliedBinding ).has_value() )
+            continue;
+        bindings.setUserAny( AppliedBinding, Ogre::Any( true ) );
+        const bool physicallyBased = CWorkbenchStage::IsPhysicallyBased( material );
+        for ( unsigned short t=0; t<material->getNumTechniques(); ++t )
+        {
+            Ogre::Technique* technique = material->getTechnique( t );
+            for ( unsigned short p=0; p<technique->getNumPasses(); ++p )
+            {
+                Ogre::Pass* pass = technique->getPass( p );
+                const Ogre::ColourValue factor = pass->getDiffuse();
+                const Ogre::ColourValue encoded( powf( std::max( factor.r, 0.0f ), 1.0f / 2.2f ), powf( std::max( factor.g, 0.0f ), 1.0f / 2.2f ),
+                                                 powf( std::max( factor.b, 0.0f ), 1.0f / 2.2f ), factor.a );
+                pass->setDiffuse( encoded );
+                if ( !physicallyBased )
+                    pass->setAmbient( Ogre::ColourValue( encoded.r, encoded.g, encoded.b ) );
+            }
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1235,6 +1274,21 @@ CModelView::GetSubMeshMaterial( UInt32 index ) const
 {GUCEF_TRACE;
 
     return index < m_baseMaterials.size() ? m_baseMaterials[ index ] : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelView::RefreshMaterialStatistics( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_entity )
+        return;
+    CORE::CString::StringVector groups( m_baseMaterialGroups );
+    for ( size_t i=0; i<groups.size(); ++i )
+        if ( groups[ i ].IsNULLOrEmpty() )
+            groups[ i ] = m_groupName;
+    CMeshInspector::GetMaterialStatistics( m_baseMaterials, groups, m_statistics );
 }
 
 /*-------------------------------------------------------------------------*/

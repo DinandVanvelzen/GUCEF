@@ -353,6 +353,7 @@ CModelAnimator::Detach( void )
     m_selected = -1;
     m_sources.clear();
     m_libraryClips.clear();
+    m_assetClips.clear();
     m_authored = SSource();
     m_hasAuthored = false;
     m_mapping = ANIMATION::TRigMappingPtr();
@@ -512,6 +513,39 @@ CModelAnimator::ListSources( void )
         source.lengthInMs = (UInt32) ( clip->GetInfo().duration * 1000.0f + 0.5f );
         source.loops = true;
         source.clip = Share( clip );
+        m_sources.push_back( source );
+    }
+
+    // the authored clips of the asset: clips of the model, in place of a cooked animation of the same name
+    const size_t cooked = m_sources.size();
+    for ( size_t a=0; a<m_assetClips.size(); ++a )
+    {
+        SSource source = m_assetClips[ a ];
+        if ( source.clip.IsNULL() )
+            continue;
+        const ANIMATION::CAnimationClipInfo& info = source.clip->GetInfo();
+        const CORE::CString wanted = info.name.IsNULLOrEmpty() ? CORE::CString( "clip" ) : info.name;
+        source.kind = SOURCEKIND_MODEL_CLIP;
+        source.name = wanted;
+        source.lengthInMs = (UInt32) ( info.duration * 1000.0f + 0.5f );
+        source.loops = info.loop;
+        size_t place = m_sources.size();
+        for ( size_t i=0; i<cooked && place == m_sources.size(); ++i )
+            if ( m_sources[ i ].name == wanted && m_sources[ i ].origin.IsNULLOrEmpty() )
+                place = i;
+        if ( place < m_sources.size() )
+        {
+            m_sources[ place ] = source;
+            continue;
+        }
+        UInt32 n = 2;
+        for ( size_t i=0; i<m_sources.size(); ++i )
+        {
+            if ( m_sources[ i ].name != source.name )
+                continue;
+            source.name = wanted + " " + CORE::UInt32ToString( n++ );
+            i = (size_t) -1;
+        }
         m_sources.push_back( source );
     }
 
@@ -1059,6 +1093,37 @@ CModelAnimator::BindCompanions( const SSource& source, CORE::CString& problem )
         m_companionBones.push_back( bones );
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CModelAnimator::SetAssetClips( const TSourceVector& clips )
+{GUCEF_TRACE;
+
+    if ( clips.empty() && m_assetClips.empty() )
+        return;
+    m_assetClips = clips;
+    if ( GUCEF_NULL == m_entity || m_skeleton.IsNULL() )
+        return;
+    const CORE::CString selected = m_selected >= 0 && m_selected < (Int32) m_sources.size() ? m_sources[ m_selected ].name : CORE::CString::Empty;
+    const Float64 time = m_time;
+    Unbind();
+    m_selected = -1;
+    if ( GUCEF_NULL != m_bindings )
+        m_bindings->Clear();
+    ListSources();
+    CORE::CString ignored;
+    for ( size_t i=0; i<m_sources.size() && !selected.IsNULLOrEmpty(); ++i )
+    {
+        if ( m_sources[ i ].name != selected )
+            continue;
+        if ( Select( (Int32) i, ignored ) )
+            SetTime( time, false );
+        return;
+    }
+    if ( !selected.IsNULLOrEmpty() && m_animated.IsBound() )
+        m_animated.Unbind( true );
 }
 
 /*-------------------------------------------------------------------------*/

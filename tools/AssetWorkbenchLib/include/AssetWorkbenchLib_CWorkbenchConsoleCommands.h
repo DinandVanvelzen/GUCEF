@@ -35,6 +35,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSHELL_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHAUTOMATION_H
+#include "AssetWorkbenchLib_CWorkbenchAutomation.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHAUTOMATION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHAUTOMATION_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -76,6 +81,8 @@ namespace ASSETWORKBENCH {
  *                                              lists them (or opens their page), changes one, or puts one back to its site value
  *
  *  A command that is not here is not an error of the console: the line stays in the output and other observers of the console see it.
+ *  The commands of the session, the rig edits and the photos go through the automation facade (CWorkbenchAutomation), with
+ *  the person at the workbench as their author.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObserver
 {
@@ -94,6 +101,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
 
     /** Runs a command line as the console gives it; false for a command that is not one of these. The answer is in the output of the console */
     bool Run( const CORE::CString& commandLine );
+
+    /** The automation facade the commands work through */
+    CWorkbenchAutomation& GetAutomation( void );
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -152,9 +162,19 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool CommandAnimMap( const CORE::CString::StringVector& words );
     bool CommandAnimLibrary( const CORE::CString::StringVector& words );
     bool CommandAnimClip( const CORE::CString::StringVector& words );
+    bool CommandAnimClipTools( const CORE::CString& verb, const CORE::CString::StringVector& words );
     /** Writes a line to the console and to the log (scripts read the log) */
     void Say( const CORE::CString& line );
     bool CommandPhoto( const CORE::CString& argument );
+
+    /** The changes of store assets that are not published, the history of an asset and making a revision current again */
+    bool CommandChanges( const CORE::CString& argument );
+    bool CommandHistory( const CORE::CString& argument );
+    bool CommandRevision( const CORE::CString& argument );
+    /** Follows the ends of the requests of the controller of the changes that the console started (once) */
+    void FollowChanges( void );
+    void OnChangesEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void PrintHistory( const CORE::CString& assetId );
     bool PhotoQueue( const CORE::CString& verb, const CORE::CString& paths );
     bool CommandImport( const CORE::CString& argument );
     bool CommandHarvest( const CORE::CString& argument );
@@ -177,11 +197,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
 
     CWorkbenchShell& m_shell;
     GUI::CDeveloperConsoleForm& m_console;
+    CWorkbenchAutomation m_automation;
     CServerSettingsController* m_followedSettings;      /**< the controller whose answers are followed, not owned */
     bool m_followingPacks;                              /**< the answers of the pack opens and closes are printed */
     bool m_followingScans;                              /**< the answers to the requests of storage scans are printed */
     bool m_printSettings;                               /**< the next description of the settings goes to the console */
     bool m_photoStarted;                                /**< the console started the photo that is being taken: its outcome is printed */
+    bool m_followingChanges;                            /**< the ends of the requests on the changes and revisions are followed */
+    bool m_publishStarted;                              /**< the console started the publication that runs: its outcome is printed */
+    CORE::CString m_historyAsked;                       /**< the asset whose history the console asked for */
+    bool m_makeCurrentStarted;
+    bool m_compareStarted;                              /**< the console started the comparison that runs: its text is printed */
+    bool m_editStarted;                                 /**< the console started the edit from a revision that runs: its outcome is printed */
 };
 
 /*-------------------------------------------------------------------------//

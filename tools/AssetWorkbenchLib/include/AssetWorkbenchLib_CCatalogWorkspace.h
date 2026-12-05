@@ -159,6 +159,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCatalogWorkspace : public GUI::CWorkspace
     /** Whether the viewer state shows an asset of the kind (a double click opens it): models, scenes, textures, pictures, materials, effects, skeletons */
     static bool IsViewerKind( EAssetKind kind );
 
+    /**
+     *  What the title of the viewer says about the source of what it shows: short enough to stand behind the name of the
+     *  asset in a narrow window. A quick look says that it is not the converted output, whether Convert for Ogre helps
+     *  and whether the preference for cooked output is off; any other description is kept. The tooltip of the title has
+     *  the whole description
+     */
+    static CORE::CString GetBriefSourceDescription( const CORE::CString& description );
+
     /** The workspace id of the legacy window layout in the settings ("workbench") */
     static const CORE::CString LegacyWorkspaceId;
 

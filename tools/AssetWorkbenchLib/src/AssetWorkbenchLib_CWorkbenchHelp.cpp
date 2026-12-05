@@ -303,7 +303,7 @@ const char* const g_document_modes =
     "An asset that is in an online store and not in the primary store yet is offered for import first: Import and continue imports it and continues in the mode when it is there; Open in Import and Conversion shows it there. An asset whose original is gone and that has no converted file is offered for a reprocessing that downloads the original again. While an asset loads, the mode shows its progress.\n"
     "\n"
     "# In the developer console\n"
-    "mode tells the mode, the asset and what is not saved; mode <catalog|import|photobooth|animator|rigging> [<vfs path>], mode back, mode forward, mode recent [<n>], mode layout [reset|save <name>|apply <name>|list|lint], mode panel <left|right|bottom> [fold|unfold|toggle], mode drawer [messages|jobs|off]. On the command line: --mode <id> with --open <vfs path>.\n";
+    "mode tells the mode, the asset and what is not saved; mode <catalog|import|photobooth|animator|rigging> [<vfs path>], mode back, mode forward, mode recent [<n>], mode layout [reset|save <name>|apply <name>|list|lint], mode panel <left|right|bottom> [fold|unfold|toggle], mode drawer [messages|jobs|changes|agent|off]. On the command line: --mode <id> with --open <vfs path>.\n";
 
 const char* const g_document_catalog =
     "@id workbench.catalog\n"

@@ -249,6 +249,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreConnection : public CORE::CObs
     /** The state in words, for a person */
     CORE::CString GetStateText( void ) const;
 
+    /** The state in a few words, for a cell of the status strip: what it is and which service */
+    CORE::CString GetShortStateText( void ) const;
+
     /** What went wrong last, in words that say what to do; empty when nothing did */
     const CORE::CString& GetErrorText( void ) const;
 

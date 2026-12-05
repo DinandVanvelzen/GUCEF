@@ -166,11 +166,30 @@ Blit( const IMAGE::TPixelMapPtr& source, IMAGE::TPixelMapPtr& target, UInt32 x, 
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+CAssetCapture::SSheetInfo::SSheetInfo( void )
+    : kind( ASSETKIND_OTHER )
+    , hasBounds( false )
+    , meshCount( 0 )
+    , statistics()
+    , pictureWidth( 0 )
+    , pictureHeight( 0 )
+{GUCEF_TRACE;
+
+    for ( int i=0; i<3; ++i )
+    {
+        boundsMin[ i ] = 0.0f;
+        boundsMax[ i ] = 0.0f;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 CAssetCapture::CAssetCapture( GUIDRIVEROGRE::COgreWindowContext* window )
     : m_window( window )
     , m_stage( "Capture" )
     , m_tileSize( 0 )
     , m_preferCooked( GUCEF_NULL )
+    , m_sheetInfo( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -418,6 +437,11 @@ CAssetCapture::CaptureTextureSheet( const CORE::CString& vfsPath, UInt32 size, b
     // fitted in the square, keeping the shape of the picture
     const UInt32 width = source->GetWidthInPixels();
     const UInt32 height = source->GetHeightInPixels();
+    if ( GUCEF_NULL != m_sheetInfo )
+    {
+        m_sheetInfo->pictureWidth = width;
+        m_sheetInfo->pictureHeight = height;
+    }
     const Float32 scale = (Float32) size / (Float32) ( width > height ? width : height );
     UInt32 targetWidth = (UInt32) ( (Float32) width * scale + 0.5f );
     UInt32 targetHeight = (UInt32) ( (Float32) height * scale + 0.5f );
@@ -485,8 +509,22 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
                     meshRelative = cookedRelative;
                 }
             }
+            // a cooked mesh names materials of the scripts next to it: they exist before the mesh is loaded
+            if ( meshGroup == group && "mesh" == extension )
+                CParticlePreview::ParseMaterialsNear( meshGroup, meshRelative );
             if ( !model.LoadMesh( meshGroup, meshRelative ) )
                 return false;
+            if ( GUCEF_NULL != m_sheetInfo && model.GetMesh() )
+            {
+                m_sheetInfo->statistics = model.GetStatistics();
+                m_sheetInfo->meshCount = 1;
+                m_sheetInfo->hasBounds = true;
+                for ( int i=0; i<3; ++i )
+                {
+                    m_sheetInfo->boundsMin[ i ] = m_sheetInfo->statistics.boundsMin[ i ];
+                    m_sheetInfo->boundsMax[ i ] = m_sheetInfo->statistics.boundsMax[ i ];
+                }
+            }
             model.FrameInController( controller );
             shown = &model;
             break;
@@ -503,6 +541,8 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
         {
             if ( !scene.Load( group, relative ) )
                 return false;
+            if ( GUCEF_NULL != m_sheetInfo && GUCEF_NULL != scene.GetRoot() )
+                CollectSceneInfo( scene.GetRoot(), *m_sheetInfo );
             // particle systems are shown after they have run a while
             if ( particles.Collect( scene.GetRoot() ) > 0 )
                 particles.SetTime( CaptureParticleTime );
@@ -607,14 +647,90 @@ CAssetCapture::TakePhoto( CAssetMounter& mounter, const CORE::CString& vfsPath, 
 
 /*-------------------------------------------------------------------------*/
 
+void
+CAssetCapture::CollectSceneInfo( Ogre::SceneNode* root, SSheetInfo& info )
+{GUCEF_TRACE;
+
+    Ogre::AxisAlignedBox bounds;
+    GUCEF::set< CORE::CString > counted;
+    GUCEF::vector< Ogre::SceneNode* > nodes;
+    nodes.push_back( root );
+    while ( !nodes.empty() )
+    {
+        Ogre::SceneNode* node = nodes.back();
+        nodes.pop_back();
+        for ( size_t i=0; i<node->numAttachedObjects(); ++i )
+        {
+            Ogre::MovableObject* object = node->getAttachedObject( i );
+            if ( "Entity" != object->getMovableType() )
+                continue;
+            const Ogre::AxisAlignedBox& objectBox = object->getWorldBoundingBox( true );
+            if ( objectBox.isFinite() )
+                bounds.merge( objectBox );
+            const Ogre::MeshPtr& mesh = static_cast< Ogre::Entity* >( object )->getMesh();
+            if ( !mesh || !counted.insert( CORE::CString( mesh->getName() ) ).second )
+                continue;
+            SMeshStatistics one;
+            CMeshInspector::GetStatistics( mesh, one );
+            SMeshStatistics& sum = info.statistics;
+            const bool first = 0 == info.meshCount;
+            ++info.meshCount;
+            sum.subMeshCount += one.subMeshCount;
+            sum.vertexCount += one.vertexCount;
+            sum.triangleCount += one.triangleCount;
+            sum.boneCount += one.boneCount;
+            sum.animationCount += one.animationCount;
+            sum.materialCount += one.materialCount;
+            sum.textureCount += one.textureCount;
+            sum.textureMemory += one.textureMemory;
+            if ( one.lodLevelCount > sum.lodLevelCount )
+                sum.lodLevelCount = one.lodLevelCount;
+            if ( one.uvSetCount > sum.uvSetCount )
+                sum.uvSetCount = one.uvSetCount;
+            sum.hasNormals = first ? one.hasNormals : sum.hasNormals && one.hasNormals;
+            sum.hasTangents = first ? one.hasTangents : sum.hasTangents && one.hasTangents;
+            sum.hasVertexColours = sum.hasVertexColours || one.hasVertexColours;
+            sum.hasSkeleton = sum.hasSkeleton || one.hasSkeleton;
+            if ( one.boundingRadius > sum.boundingRadius )
+                sum.boundingRadius = one.boundingRadius;
+        }
+        Ogre::Node::ChildNodeMap::const_iterator child = node->getChildren().begin();
+        while ( child != node->getChildren().end() )
+        {
+            nodes.push_back( static_cast< Ogre::SceneNode* >( *child ) );
+            ++child;
+        }
+    }
+    if ( bounds.isFinite() )
+    {
+        info.hasBounds = true;
+        info.boundsMin[ 0 ] = bounds.getMinimum().x;
+        info.boundsMin[ 1 ] = bounds.getMinimum().y;
+        info.boundsMin[ 2 ] = bounds.getMinimum().z;
+        info.boundsMax[ 0 ] = bounds.getMaximum().x;
+        info.boundsMax[ 1 ] = bounds.getMaximum().y;
+        info.boundsMax[ 2 ] = bounds.getMaximum().z;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
-CAssetCapture::CaptureContactSheet( CAssetMounter& mounter, const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& sheet, bool fourViews )
+CAssetCapture::CaptureContactSheet( CAssetMounter& mounter, const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& sheet, bool fourViews, SSheetInfo* info )
 {GUCEF_TRACE;
 
     const EAssetKind kind = CAssetTypeResolver::GetKind( vfsPath );
-    if ( ASSETKIND_TEXTURE == kind || ASSETKIND_IMAGE == kind )
-        return CaptureTextureSheet( vfsPath, GetSheetSize( m_tileSize ), true, sheet );
-    return CaptureNonTexture( mounter, vfsPath, kind, true, 0, sheet, fourViews );
+    if ( GUCEF_NULL != info )
+    {
+        *info = SSheetInfo();
+        info->kind = kind;
+    }
+    m_sheetInfo = info;
+    const bool captured = ( ASSETKIND_TEXTURE == kind || ASSETKIND_IMAGE == kind ) ?
+                          CaptureTextureSheet( vfsPath, GetSheetSize( m_tileSize ), true, sheet ) :
+                          CaptureNonTexture( mounter, vfsPath, kind, true, 0, sheet, fourViews );
+    m_sheetInfo = GUCEF_NULL;
+    return captured;
 }
 
 /*-------------------------------------------------------------------------*/

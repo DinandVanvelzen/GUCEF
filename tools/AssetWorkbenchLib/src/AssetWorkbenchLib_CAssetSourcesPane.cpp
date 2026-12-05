@@ -131,6 +131,11 @@
 #define GUCEF_ASSETSTORE_CASSETCATALOGUECHANGE_H
 #endif /* GUCEF_ASSETSTORE_CASSETCATALOGUECHANGE_H ? */
 
+#ifndef GUCEF_VFS_CVFSSUBARCHIVELEASE_H
+#include "gucefVFS_CVfsSubArchiveLease.h"
+#define GUCEF_VFS_CVFSSUBARCHIVELEASE_H
+#endif /* GUCEF_VFS_CVFSSUBARCHIVELEASE_H ? */
+
 #include "AssetWorkbenchLib_CAssetSourcesPane.h"
 #define ASSETWORKBENCHLIB_CASSETSOURCESPANE_H
 #endif /* ASSETWORKBENCHLIB_CASSETSOURCESPANE_H ? */
@@ -271,6 +276,11 @@ CAssetSourcesPane::CAssetSourcesPane( CAssetMounter& mounter )
     , m_remotePrefix()
     , m_remoteRoots()
     , m_open()
+    , m_openTicket( 0 )
+    , m_endedTicket( 0 )
+    , m_endedState( REMOTEOPENSTATE_UNKNOWN )
+    , m_endedPath()
+    , m_endedProblem()
     , m_itemOpen()
     , m_notInLibrary( GUCEF_NULL )
     , m_askedStoreId()
@@ -370,6 +380,11 @@ CAssetSourcesPane::Open( const CAssetSourcesSettings& settings )
     m_transferModel = GUCEF_NEW CAssetStoreTransferModel( *m_service );
     m_searchModel = GUCEF_NEW CPrimaryStoreSearchModel( *m_service );
     m_searchModel->SetRemoteThumbnails( m_remoteThumbs );
+    {
+        // the service of this process says at once whether it searches by revisions
+        ASSETSTORE::CAssetServiceInfo info;
+        m_searchModel->SetRevisionFilter( ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->GetServiceInfo( info ) && CPrimaryStoreSearchModel::ServiceHasRevisions( info ) );
+    }
     if ( opened )
         AdoptLocations();
     return opened;
@@ -2511,6 +2526,13 @@ CAssetSourcesPane::ShowRecords( bool havePack, const ASSETSTORE::CAssetPackRecor
     else
     if ( havePack )
         CAssetStoreInspectorData::FillPack( pack, data );
+    // the revisions as the search gave them: "adjusted r3", "needs review"
+    ASSETSTORE::CAssetSearchHit hit;
+    if ( GUCEF_NULL != m_searchModel && m_searchModel->HasRevisionFilter() && m_searchModel->FindHit( m_selectedResultKey, hit ) )
+    {
+        const CORE::CString revision = CPrimaryStoreSearchModel::DescribeRevision( hit );
+        data.SetAttribute( "Revision", revision.IsNULLOrEmpty() ? CORE::CString( "not adjusted" ) : revision );
+    }
     m_inspector->ClearDescriptors();
     m_inspector->SetDataCopy( data );
 }
@@ -2723,6 +2745,15 @@ CAssetSourcesPane::SwitchService( const ASSETSTORE::TAssetStoreServicePtr& servi
     m_transferModel = GUCEF_NEW CAssetStoreTransferModel( *m_service );
     m_searchModel = GUCEF_NEW CPrimaryStoreSearchModel( *m_service );
     m_searchModel->SetRemoteThumbnails( m_remoteThumbs );
+    // the search by revisions as the service said it offers it when it was connected; a service that predates it would ignore the filter
+    if ( GUCEF_NULL != info )
+        m_searchModel->SetRevisionFilter( CPrimaryStoreSearchModel::ServiceHasRevisions( *info ) );
+    else
+    if ( m_service->IsInProcess() )
+    {
+        ASSETSTORE::CAssetServiceInfo local;
+        m_searchModel->SetRevisionFilter( ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->GetServiceInfo( local ) && CPrimaryStoreSearchModel::ServiceHasRevisions( local ) );
+    }
 
     // the files of a service that is not in this process are mounted here, the ones of the service that went are not
     if ( m_service->IsInProcess() )
@@ -2789,7 +2820,7 @@ CAssetSourcesPane::SwitchService( const ASSETSTORE::TAssetStoreServicePtr& servi
 //-------------------------------------------------------------------------*/
 
 CAssetSourcesPane::SRemoteOpen::SRemoteOpen( void )
-    : active( false ), key(), assetId(), name(), converted( false ), future( CORE::TASKSTATUS_UNDEFINED ), awaitingFuture( false ), jobId( 0 ), openPath(), folderPath(), retries( 0 ), pack( false ), finishedTicks( 0 )
+    : active( false ), key(), assetId(), name(), converted( false ), future( CORE::TASKSTATUS_UNDEFINED ), awaitingFuture( false ), jobId( 0 ), openPath(), folderPath(), retries( 0 ), pack( false ), ticket( 0 ), finishedTicks( 0 )
 {GUCEF_TRACE;
 
 }
@@ -2823,6 +2854,68 @@ CRemoteThumbnailSource* CAssetSourcesPane::GetRemoteThumbnails( void ) const { r
 CORE::CString CAssetSourcesPane::GetRemoteOpenText( void ) const { return m_remoteOpenText; }
 bool CAssetSourcesPane::IsRemoteOpenBusy( void ) const { return m_open.active; }
 UInt32 CAssetSourcesPane::GetRemoteOpenCount( void ) const { return m_remoteOpens; }
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetSourcesPane::OpenRemoteFileSet( const ASSETSTORE::CAssetFileSet& files, const CORE::CString& name, bool converted, UInt32& ticket )
+{GUCEF_TRACE;
+
+    ticket = 0;
+    if ( GUCEF_NULL == m_remoteFiles || GUCEF_NULL == m_service || GUCEF_NULL == m_fetchJobs )
+        return false;
+    if ( m_open.active )
+        FinishRemoteOpen( "Another result was opened", false );
+    ticket = ++m_openTicket;
+    m_open = SRemoteOpen();
+    m_open.active = true;
+    m_open.ticket = ticket;
+    m_open.assetId = files.assetId;
+    m_open.key = "asset:" + files.assetId;
+    m_open.name = name;
+    m_open.converted = converted;
+    // a transfer that cannot start ends the open at once, which the state of the ticket then says
+    BeginRemoteOpenFetch( files );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CAssetSourcesPane::ERemoteOpenState
+CAssetSourcesPane::GetRemoteOpenState( UInt32 ticket, CORE::CString& openedPath, CORE::CString& problem ) const
+{GUCEF_TRACE;
+
+    openedPath.Clear();
+    problem.Clear();
+    if ( 0 == ticket )
+        return REMOTEOPENSTATE_UNKNOWN;
+    if ( m_open.active && m_open.ticket == ticket )
+        return REMOTEOPENSTATE_RUNNING;
+    if ( m_endedTicket != ticket )
+        return REMOTEOPENSTATE_UNKNOWN;
+    openedPath = m_endedPath;
+    problem = m_endedProblem;
+    return m_endedState;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetSourcesPane::IsRemoteOpenSettled( void ) const
+{GUCEF_TRACE;
+
+    return !m_open.active && m_missedPaths.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSourcesPane::CancelRemoteOpen( UInt32 ticket )
+{GUCEF_TRACE;
+
+    if ( 0 != ticket && m_open.active && m_open.ticket == ticket )
+        FinishRemoteOpen( "The open of " + m_open.name + " was cancelled", false );
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -3108,6 +3201,13 @@ CAssetSourcesPane::FinishRemoteOpen( const CORE::CString& problem, bool failure 
     }
     else
         m_remoteOpenText.Clear();
+    if ( 0 != m_open.ticket )
+    {
+        m_endedTicket = m_open.ticket;
+        m_endedState = REMOTEOPENSTATE_FAILED;
+        m_endedPath.Clear();
+        m_endedProblem = problem;
+    }
     if ( 0 != m_open.jobId && GUCEF_NULL != m_fetchJobs )
         m_fetchJobs->Cancel( m_open.jobId );
     m_open = SRemoteOpen();
@@ -3149,11 +3249,13 @@ CAssetSourcesPane::UpdateRemote( void )
         if ( count > 0 )
         {
             const UInt32 retries = m_open.retries + 1;
+            const UInt32 ticket = m_open.ticket;
             const CORE::CString path = m_open.openPath;
             const CORE::CString name = m_open.name;
             m_open = SRemoteOpen();
             m_open.active = true;
             m_open.retries = retries;
+            m_open.ticket = ticket;
             m_open.openPath = path;
             m_open.name = name;
             m_open.jobId = m_fetchJobs->Start( transfer, "open", "Fetching the rest of " + name, path );
@@ -3260,13 +3362,34 @@ CAssetSourcesPane::BeginRemoteOpenFetch( const ASSETSTORE::CAssetFileSet& files 
     }
     if ( total > m_remoteFiles->GetSettings().maxPrefetchBytes )
         transfer->SetFetchLimit( m_remoteFiles->GetSettings().openWithoutPrefetchBytes );
-    if ( ASSETKIND_MODEL == CAssetTypeResolver::GetKind( clientPath ) && !converted )
+    CORE::CString original = files.mainVfsPath.IsNULLOrEmpty() ? CORE::CString::Empty : CAssetMounter::NormalizePath( m_remoteFiles->ToClientPath( files.mainVfsPath ) );
+    // a converted scene is cooked output of its original: the cooked files come with it, and their folder gets a resource group
+    if ( converted && ASSETKIND_SCENE == CAssetTypeResolver::GetKind( clientPath ) && !original.IsNULLOrEmpty() && original != clientPath )
     {
-        transfer->SetDiscovery( GUCEF_NEW CRemoteCookedDiscovery( clientPath, CORE::CString::Empty ), true );
-        // the companion files come from the relations of the asset (they are in the file set); the search by name is the fallback for an
-        // asset without relations
-        if ( !packFolder.IsNULLOrEmpty() && 0 == files.relationCount )
-            transfer->AddDiscovery( GUCEF_NEW CRemoteReferencedDiscovery( clientPath, packFolder ), true );
+        m_open.cookedOf = original;
+        transfer->SetDiscovery( GUCEF_NEW CRemoteCookedDiscovery( original, CORE::CString::Empty ), true );
+    }
+    if ( ASSETKIND_MODEL == CAssetTypeResolver::GetKind( clientPath ) )
+    {
+        if ( !converted )
+        {
+            original = clientPath;
+            transfer->SetDiscovery( GUCEF_NEW CRemoteCookedDiscovery( clientPath, CORE::CString::Empty ), true );
+            // the companion files come from the relations of the asset (they are in the file set); the search by name is the fallback for an
+            // asset without relations
+            if ( !packFolder.IsNULLOrEmpty() && 0 == files.relationCount )
+                transfer->AddDiscovery( GUCEF_NEW CRemoteReferencedDiscovery( clientPath, packFolder ), true );
+        }
+        else
+        {
+            // the buffers and pictures a converted file names lie in the folders of its pack in the intermediate area
+            const CORE::CString intermediateFolder = GetPackFolderOfClientPath( clientPath );
+            if ( !intermediateFolder.IsNULLOrEmpty() )
+                transfer->AddDiscovery( GUCEF_NEW CRemoteReferencedDiscovery( clientPath, intermediateFolder ), true );
+        }
+        // the rig edit, the mapping and the clips published for the asset, which are read without a wait
+        if ( !original.IsNULLOrEmpty() )
+            transfer->AddDiscovery( GUCEF_NEW CRemoteAdjustmentDiscovery( original ), true );
     }
 
     // the lists of the areas of the pack: what the Convert for Ogre of the shell and the cooked output of the views ask of the VFS without a wait
@@ -3293,6 +3416,30 @@ CAssetSourcesPane::BeginRemoteOpenFetch( const ASSETSTORE::CAssetFileSet& files 
 
     // the resource group of the pack is made when the files are in (Ogre reads the lists of the folders when a group is made): the folders are kept for then
     m_open.packFolder = packFolder;
+    const Int32 fileSlash = clientPath.HasChar( '/', false );
+    const CORE::CString fileFolder = fileSlash > 0 ? clientPath.SubstrFromRange( 0, (UInt32) fileSlash ) : CORE::CString::Empty;
+    if ( converted )
+    {
+        // a converted file is in another area than the originals: the group is that of its pack folder there
+        const CORE::CString convertedFolder = GetPackFolderOfClientPath( clientPath );
+        if ( !convertedFolder.IsNULLOrEmpty() )
+        {
+            m_open.packFolder = convertedFolder;
+            folders.insert( fileFolder );
+        }
+    }
+    else
+    if ( !packFolder.IsNULLOrEmpty() && clientPath.Length() > packFolder.Length() + 1 && 0 == clientPath.HasSubstr( packFolder + "/", true ) )
+    {
+        // a member of an archive file of the pack: a group of the whole pack does not list into the archive, the folder of the member is its own
+        CORE::CString::StringVector archiveFiles;
+        VFS::CVfsSubArchiveLease::GetArchiveFilesOfPath( clientPath.CutChars( packFolder.Length() + 1, true ), archiveFiles );
+        if ( !archiveFiles.empty() )
+        {
+            m_open.packFolder = fileFolder;
+            folders.insert( fileFolder );
+        }
+    }
     for ( GUCEF::set< CORE::CString >::const_iterator i = folders.begin(); i != folders.end(); ++i )
         m_open.folders.push_back( *i );
 
@@ -3470,24 +3617,34 @@ CAssetSourcesPane::OnFetchJobEnded( CORE::CNotifier* notifier, const CORE::CEven
         return;
     }
     const CORE::CString path = m_open.openPath;
+    const CORE::CString cookedOf = m_open.cookedOf;
     const UInt32 retries = m_open.retries;
+    const UInt32 ticket = m_open.ticket;
     const CORE::CString name = m_open.name;
     if ( !m_open.packFolder.IsNULLOrEmpty() )
         m_mounter.AdoptRemotePack( m_open.packFolder, m_open.folders );
     m_open = SRemoteOpen();
     m_open.openPath = path;
     m_open.retries = retries;
+    m_open.ticket = ticket;
     m_open.name = name;
     m_open.finishedTicks = MT::PrecisionTickCount();
+    if ( 0 != ticket )
+    {
+        m_endedTicket = ticket;
+        m_endedState = REMOTEOPENSTATE_OPENED;
+        m_endedPath = path;
+        m_endedProblem.Clear();
+    }
     m_remoteOpenText.Clear();
     ++m_remoteOpens;
 
     // the folders of the cooked files of a model get their own resource group (the lists of the folders are known to the cache by now: no wait)
-    if ( ASSETKIND_MODEL == CAssetTypeResolver::GetKind( path ) )
+    if ( ASSETKIND_MODEL == CAssetTypeResolver::GetKind( path ) || !cookedOf.IsNULLOrEmpty() )
     {
         CCookedOutputResolver::SOptions options;
         CCookedOutputResolver::SCookedOutput cooked;
-        CCookedOutputResolver::LocateInStore( path, CORE::CString::Empty, options, cooked );
+        CCookedOutputResolver::LocateInStore( cookedOf.IsNULLOrEmpty() ? path : cookedOf, CORE::CString::Empty, options, cooked );
         if ( cooked.IsLocated() && !cooked.cookedFolder.IsNULLOrEmpty() )
         {
             GUCEF::set< CORE::CString > cookedFolders;
@@ -3709,6 +3866,8 @@ UInt32 CAssetSourcesPane::GetMountedDownloadCount( void ) const { return m_mount
 UInt32 CAssetSourcesPane::GetStartedIngestCount( void ) const { return m_startedIngests; }
 UInt32 CAssetSourcesPane::GetStartedConversionCount( void ) const { return m_startedConversions; }
 const CORE::CString& CAssetSourcesPane::GetSelectedPackId( void ) const { return m_selectedPackId; }
+const ASSETSTORE::TAssetStoreServicePtr& CAssetSourcesPane::GetServicePtr( void ) const { return m_servicePtr; }
+const CORE::CString& CAssetSourcesPane::GetSelectedResultKey( void ) const { return m_selectedResultKey; }
 ASSETSTORE::CIAssetConverterHook* CAssetSourcesPane::GetConverterHook( void ) const { return m_hook; }
 
 /*-------------------------------------------------------------------------*/
@@ -3721,6 +3880,15 @@ CAssetSourcesPane::GetLocalService( void ) const
     if ( GUCEF_NULL == m_service || ASSETSTORE::CAssetStoreServiceConfig::LocalImplementationId != m_service->GetType() )
         return GUCEF_NULL;
     return static_cast< ASSETSTORE::CLocalAssetStoreService* >( m_service );
+}
+
+/*-------------------------------------------------------------------------*/
+
+const ASSETSTORE::TAssetStoreServicePtr&
+CAssetSourcesPane::GetOwnServicePtr( void ) const
+{GUCEF_TRACE;
+
+    return m_localPtr;
 }
 
 /*-------------------------------------------------------------------------*/

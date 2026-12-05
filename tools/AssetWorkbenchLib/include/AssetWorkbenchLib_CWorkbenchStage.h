@@ -304,6 +304,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
     /** Lights the stage with the built-in rig of the preset */
     void SetLightPreset( ELightPreset preset );
 
+    /**
+     *  The power the lights of the rig are drawn with: pi while the lit materials of the shown entities all use the
+     *  physically based metal_roughness lighting stage, which spreads the diffuse light over pi, 1 otherwise. So a light
+     *  of intensity 1 gives a surface that faces it the same brightness in either kind of shading. Brought up to date
+     *  before every viewport is drawn
+     */
+    Float32 GetLightPowerScale( void ) const;
+
+    /** Whether the shader generator draws the material with the physically based metal_roughness lighting stage */
+    static bool IsPhysicallyBased( const Ogre::MaterialPtr& material );
+
     /** The preset whose name the rig that is shown has, LIGHTPRESET_COUNT for a rig of another name */
     ELightPreset GetLightPreset( void ) const;
 
@@ -455,6 +466,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
     static bool EnsureShadowScheme( UInt32 shadowCasterCount );
     static Ogre::MaterialPtr EnsureShadowCasterMaterial( void );
     void PlaceLight( UInt32 index );
+    void UpdateLightPowerScale( void );
     void ApplyMainProjection( void );
     void ReleaseCaptureTarget( void );
     Ogre::Rectangle2D* MakeBackdropRectangle( Ogre::uint8 renderQueue );
@@ -522,6 +534,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStage
     UInt32 m_backgroundOutputHeight;
     Float32 m_backgroundCorners[ 4 ];       /**< left, top, right, bottom */
     UInt32 m_backgroundCounter;
+    Float32 m_lightPowerScale;
+    UInt32 m_shadingSignature;              /**< of the materials the light power was last chosen for */
 };
 
 /*-------------------------------------------------------------------------//

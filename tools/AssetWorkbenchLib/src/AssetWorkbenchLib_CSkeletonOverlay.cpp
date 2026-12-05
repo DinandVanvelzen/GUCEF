@@ -668,11 +668,15 @@ void
 CSkeletonOverlay::ReadPose( void )
 {GUCEF_TRACE;
 
-    // the skeleton as the animation has it now
-    m_entity->_updateAnimation();
+    // the skeleton as the animation has it now. Another entity may stand in for this one and share its skeleton (the
+    // display of the skin weights): the mark moved bones are skinned by stays, or that entity keeps the old shape
     Ogre::SkeletonInstance* skeleton = m_entity->getSkeleton();
+    const bool moved = skeleton->getManualBonesDirty();
+    m_entity->_updateAnimation();
     for ( size_t i=0; i<m_joints.size() && i<(size_t) skeleton->getNumBones(); ++i )
         m_joints[ i ].position = ToPoint( skeleton->getBone( (unsigned short) i )->_getDerivedPosition() );
+    if ( moved )
+        skeleton->_notifyManualBonesDirty();
 }
 
 /*-------------------------------------------------------------------------*/

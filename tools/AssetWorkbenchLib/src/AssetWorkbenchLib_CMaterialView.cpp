@@ -78,6 +78,91 @@ ParseColour( const CORE::CString& text, Ogre::ColourValue& colour )
 
 const char* const CullingNames[] = { "None", "Clockwise", "Anticlockwise" };
 
+/** The keyword of a line in lower case and what follows it; comments and empty lines give an empty keyword */
+void
+SplitStatement( const CORE::CString& line, CORE::CString& keyword, CORE::CString& rest )
+{
+    keyword.Clear();
+    rest.Clear();
+    const CORE::CString text = line.ReplaceChar( '\t', ' ' ).Trim( true ).Trim( false );
+    if ( text.IsNULLOrEmpty() || '#' == text[ 0 ] )
+        return;
+    const Int32 space = text.HasChar( ' ', true );
+    keyword = ( space > 0 ? text.SubstrToIndex( (UInt32) space, true ) : text ).Lowercase();
+    if ( space > 0 )
+        rest = text.CutChars( (UInt32) space + 1, true ).Trim( true ).Trim( false );
+}
+
+/** The picture of a map statement below the folder: the last word after options, else the whole rest (names with spaces) */
+CORE::CString
+PictureOf( const CORE::CString& rest, const CORE::CString& folder )
+{
+    CORE::CString name = rest;
+    if ( '-' == rest[ 0 ] )
+    {
+        const CORE::CString::StringVector words = rest.ParseElements( ' ', false );
+        name = words.empty() ? CORE::CString::Empty : words.back();
+    }
+    name = name.ReplaceChar( '\\', '/' ).ReplaceChar( '"', '\'' );
+    // a path of another computer: the file of that name beside the library
+    if ( name.HasChar( ':' ) >= 0 || ( !name.IsNULLOrEmpty() && '/' == name[ 0 ] ) )
+        name = CORE::ExtractFilename( name );
+    return folder + name;
+}
+
+void
+ReadColour( const CORE::CString& rest, Float32* colour )
+{
+    const CORE::CString::StringVector words = rest.ParseElements( ' ', false );
+    for ( size_t i=0; i<3 && i<words.size(); ++i )
+        colour[ i ] = CORE::StringToFloat( words[ i ], colour[ i ] );
+    // one value is a grey
+    if ( 1 == words.size() )
+        colour[ 1 ] = colour[ 2 ] = colour[ 0 ];
+}
+
+/** A material of a Wavefront library as an Ogre material */
+struct SWavefrontMaterial
+{
+    CORE::CString name;
+    Float32 ambient[ 3 ];
+    Float32 diffuse[ 3 ];
+    Float32 specular[ 3 ];
+    Float32 shininess;
+    Float32 opacity;
+    CORE::CString picture;
+
+    SWavefrontMaterial( void ) : name(), shininess( 0.0f ), opacity( 1.0f ), picture()
+    {
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            ambient[ i ] = 1.0f;
+            diffuse[ i ] = 0.8f;
+            specular[ i ] = 0.0f;
+        }
+    }
+
+    static CORE::CString Colour( const Float32* c )
+    {
+        return CORE::FloatToString( c[ 0 ] ) + " " + CORE::FloatToString( c[ 1 ] ) + " " + CORE::FloatToString( c[ 2 ] );
+    }
+
+    void AppendTo( CORE::CString& script ) const
+    {
+        if ( name.IsNULLOrEmpty() )
+            return;
+        script += "material \"" + name + "\"\n{\n    technique\n    {\n        pass\n        {\n";
+        script += "            ambient " + Colour( ambient ) + " 1\n";
+        script += "            diffuse " + Colour( diffuse ) + " " + CORE::FloatToString( opacity ) + "\n";
+        script += "            specular " + Colour( specular ) + " 1 " + CORE::FloatToString( shininess ) + "\n";
+        if ( opacity < 1.0f )
+            script += "            scene_blend alpha_blend\n            depth_write off\n";
+        if ( !picture.IsNULLOrEmpty() )
+            script += "            texture_unit\n            {\n                texture \"" + picture + "\"\n            }\n";
+        script += "        }\n    }\n}\n";
+    }
+};
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -157,6 +242,76 @@ CMaterialView::ParseMaterialNames( const CORE::CString& scriptText, CORE::CStrin
 
 /*-------------------------------------------------------------------------*/
 
+void
+CMaterialView::ListWavefrontTextures( const CORE::CString& libraryText, const CORE::CString& textureFolder, CORE::CString::StringVector& files )
+{GUCEF_TRACE;
+
+    files.clear();
+    const CORE::CString::StringVector lines = libraryText.ReplaceChar( '\r', '\n' ).ParseElements( '\n', false );
+    for ( size_t i=0; i<lines.size(); ++i )
+    {
+        CORE::CString keyword, rest;
+        SplitStatement( lines[ i ], keyword, rest );
+        if ( "map_kd" == keyword && !rest.IsNULLOrEmpty() )
+            files.push_back( PictureOf( rest, textureFolder ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialView::TranslateWavefrontLibrary( const CORE::CString& libraryText        ,
+                                          const CORE::CString& namePrefix         ,
+                                          const CORE::CString& textureFolder      ,
+                                          const CORE::CString::StringSet* textures,
+                                          CORE::CString& script                   )
+{GUCEF_TRACE;
+
+    script.Clear();
+    SWavefrontMaterial material;
+    const CORE::CString::StringVector lines = libraryText.ReplaceChar( '\r', '\n' ).ParseElements( '\n', false );
+    for ( size_t i=0; i<lines.size(); ++i )
+    {
+        CORE::CString keyword, rest;
+        SplitStatement( lines[ i ], keyword, rest );
+        if ( "newmtl" == keyword && !rest.IsNULLOrEmpty() )
+        {
+            material.AppendTo( script );
+            material = SWavefrontMaterial();
+            material.name = namePrefix + "/" + rest.ReplaceChar( '"', '\'' );
+        }
+        else
+        if ( "ka" == keyword )
+            ReadColour( rest, material.ambient );
+        else
+        if ( "kd" == keyword )
+            ReadColour( rest, material.diffuse );
+        else
+        if ( "ks" == keyword )
+            ReadColour( rest, material.specular );
+        else
+        if ( "ns" == keyword )
+            material.shininess = CORE::StringToFloat( rest, 0.0f );
+        else
+        if ( "d" == keyword )
+            material.opacity = CORE::StringToFloat( rest, 1.0f );
+        else
+        if ( "tr" == keyword )
+            material.opacity = 1.0f - CORE::StringToFloat( rest, 0.0f );
+        else
+        if ( "map_kd" == keyword && !rest.IsNULLOrEmpty() )
+        {
+            const CORE::CString picture = PictureOf( rest, textureFolder );
+            if ( GUCEF_NULL == textures || textures->end() != textures->find( picture ) )
+                material.picture = picture;
+        }
+    }
+    material.AppendTo( script );
+    return !script.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CMaterialView::LoadScript( const CORE::CString& groupName, const CORE::CString& scriptName )
 {GUCEF_TRACE;
@@ -165,7 +320,26 @@ CMaterialView::LoadScript( const CORE::CString& groupName, const CORE::CString& 
     try
     {
         Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource( scriptName.STL_String(), groupName.STL_String() );
-        const CORE::CString text = stream->getAsString();
+        CORE::CString text = stream->getAsString();
+        if ( scriptName.Lowercase().EndsWith( ".mtl" ) )
+        {
+            const Int32 slash = scriptName.HasChar( '/', false );
+            const CORE::CString folder = slash >= 0 ? scriptName.SubstrToIndex( (UInt32) slash + 1, true ) : CORE::CString::Empty;
+            CORE::CString::StringVector named;
+            ListWavefrontTextures( text, folder, named );
+            CORE::CString::StringSet present;
+            for ( size_t i=0; i<named.size(); ++i )
+                if ( Ogre::ResourceGroupManager::getSingleton().resourceExists( groupName.STL_String(), named[ i ].STL_String() ) )
+                    present.insert( named[ i ] );
+            CORE::CString script;
+            if ( !TranslateWavefrontLibrary( text, scriptName, folder, &present, script ) )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CMaterialView: The library " << scriptName << " defines no material" );
+                return false;
+            }
+            text = script;
+            stream = Ogre::DataStreamPtr( OGRE_NEW Ogre::MemoryDataStream( ( scriptName + ".material" ).STL_String(), (void*) text.C_String(), text.ByteSize() - 1, false, true ) );
+        }
         ParseMaterialNames( text, m_materialNames );
         // a script that was read before is read again: the materials of it that are there are taken out, as Ogre refuses the same name twice
         for ( size_t i=0; i<m_materialNames.size(); ++i )

@@ -50,6 +50,11 @@
 #define ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H
 #endif /* ASSETWORKBENCHLIB_CPHOTOBOOTHSETTINGS_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHAGENTACCESSSETTINGS_H
+#include "AssetWorkbenchLib_CWorkbenchAgentAccessSettings.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHAGENTACCESSSETTINGS_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHAGENTACCESSSETTINGS_H ? */
+
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
 #define ASSETWORKBENCHLIB_MACROS_H
@@ -85,6 +90,7 @@ namespace ASSETWORKBENCH {
  *    - "RemoteReconnect", "RemoteLastConnected", "RemoteLastEndpoint": whether a session that ended connected to a remote store connects to it again
  *      at the next start (on by default), and the state and address of the last session, which the workbench keeps itself;
  *    - "Photobooth": the settings of the photobooth (CPhotoboothSettings);
+ *    - "AgentAccess": whether an agent may work in the running workbench, and how (CWorkbenchAgentAccessSettings);
  *    - "LightRigs", "ActiveLightRig": the light rigs of the 3D view ("LightRig" nodes, see CStageLightRig) and the name of the one that lights it.
  *      A file of a version below 3 gets the built-in rigs added once; from version 3 on all rigs are the user's.
  *
@@ -144,6 +150,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPreferences
     TStageLightRigVector lightRigs;                     /**< the light rigs, one per name, in the order the lists show them; the built-in ones to start with */
     CORE::CString activeLightRig;                       /**< the name of the rig that lights the 3D view: "Studio" by default */
     CPhotoboothSettings photobooth;                     /**< the settings of the photobooth, the section "Photobooth" */
+    CWorkbenchAgentAccessSettings agentAccess;          /**< the agent access, the child "AgentAccess"; off by default */
 
     CWorkbenchPreferences( void );
 

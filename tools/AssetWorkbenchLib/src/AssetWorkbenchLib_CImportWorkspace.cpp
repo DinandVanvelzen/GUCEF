@@ -605,8 +605,9 @@ CImportWorkspace::OnEnter( const CORE::CString& previousId, const CORE::CString&
             Borrow( pane->GetHost(), m_browseHost );
             pane->SetStoreListShown( false );
         }
-        if ( GUCEF_NULL != m_shell.GetInspector() )
-            Borrow( m_shell.GetInspector()->GetRootWidget(), m_inspectorHost );
+        // the details of the asset: the inspector and the History tab
+        if ( GUCEF_NULL != m_shell.GetAssetDetails() )
+            Borrow( m_shell.GetAssetDetails(), m_inspectorHost );
         CWorkbenchJobsForm* jobs = m_shell.GetJobsForm();
         m_jobsForm = jobs;
         if ( GUCEF_NULL != jobs )

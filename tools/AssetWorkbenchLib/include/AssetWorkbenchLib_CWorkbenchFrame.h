@@ -90,22 +90,23 @@ namespace ASSETWORKBENCH {
  *    AssetChipWidth; with less than AssetChipMinWidth left it is not shown.
  *  - Deck: the room of the workspaces between the top bar and the drawer; the workspace manager (GetWorkspaces()) keeps their
  *    roots there and shows the active one.
- *  - Bottom drawer: pages Messages and Jobs above the status strip, closed by default (0 pixels); open it takes DrawerPercent of
+ *  - Bottom drawer: pages Messages, Jobs, Changes and Agent above the status strip, closed by default (0 pixels); open it takes DrawerPercent of
  *    the height below the top bar, at least DrawerMinHeight as long as the workspace keeps DeckMinHeight. Its header has the tabs
  *    of the pages and Close. It is global: not part of the layout of a workspace and not kept in the settings.
  *  - Status strip (CStatusStripForm, StatusStripHeight): the activity of the application in its first cell, the cells the
- *    application adds at the right (jobs, remote store, messages).
+ *    application adds at the right (agent, changes, jobs, remote store, messages).
  *
  *  Resolution classes: the workspace manager checks the size of the deck after every frame of the context, and the frame once more
  *  after the frame of the application (Update()), so a workspace gets the layout of its resolution class at once; a workspace that
  *  keeps one layout for every size says so itself (GUI::CWorkspace::HasLayoutPerResolutionClass()).
  *
  *  Events:
- *      DrawerChangedEvent          TCloneableString: the page shown ("messages", "jobs"), empty when the drawer closed
+ *      DrawerChangedEvent          TCloneableString: the page shown ("messages", "jobs", "changes", "agent"), empty when the drawer closed
  *      AssetChipActivatedEvent     no data: the asset chip was clicked
  *
  *  Widgets (by name, below the root given to Build()): TopBar, TopBar/MenuHost, TopBar/SwitcherHost, TopBar/AssetChip, Deck,
- *  Drawer, Drawer/DrawerTabs (pages DrawerTabsPage0 Messages and DrawerTabsPage1 Jobs), Drawer/DrawerClose, StatusHost.
+ *  Drawer, Drawer/DrawerTabs (pages DrawerTabsPage0 Messages, DrawerTabsPage1 Jobs, DrawerTabsPage2 Changes and DrawerTabsPage3
+ *  Agent), Drawer/DrawerClose, StatusHost.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchFrame : public CORE::CObservingNotifier
 {
@@ -120,6 +121,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchFrame : public CORE::CObservingNoti
     {
         DRAWERPAGE_MESSAGES = 0 ,
         DRAWERPAGE_JOBS         ,
+        DRAWERPAGE_CHANGES      ,
+        DRAWERPAGE_AGENT        ,
         DRAWERPAGE_COUNT
     };
     typedef enum EDrawerPage TDrawerPage;
@@ -136,7 +139,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchFrame : public CORE::CObservingNoti
         DrawerCloseWidth = 80       /**< the room of Close at the right of the tabs of the drawer */
     };
 
-    /** "messages", "jobs" */
+    /** "messages", "jobs", "changes", "agent" */
     static CORE::CString DrawerPageToString( TDrawerPage page );
     static bool StringToDrawerPage( const CORE::CString& text, TDrawerPage& page );
 

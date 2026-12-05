@@ -95,6 +95,12 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchSettings.h"
 #include "TestAssetWorkbenchRemoteStore.h"
 #include "TestAssetWorkbenchServerSettings.h"
+#include "TestAssetWorkbenchAutomation.h"
+#include "TestAssetWorkbenchMcp.h"
+#include "TestAssetWorkbenchChangeSet.h"
+#include "TestAssetWorkbenchChangesUi.h"
+#include "TestAssetWorkbenchHeadless.h"
+#include "TestAssetWorkbenchAgentAccess.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -126,6 +132,9 @@ GUCEF_OSMAIN_BEGIN
         GUI::CGuiGlobal::Instance();
         COMCORE::CComCoreGlobal::Instance();
         ASSETSTORE::CAssetStoreGlobal::Instance();
+
+        // what an earlier run left (it keeps its files when it fails) does not add up
+        RemoveTestData();
 
         // the pack indexes of the packs the tests open are kept in a folder of the tests, which starts empty
         {
@@ -179,6 +188,8 @@ GUCEF_OSMAIN_BEGIN
         const bool onlyBasic = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_BASIC" ).empty();
         // GUCEF_TEST_ONLY_REMOTE=1 runs only the suite of the connection to a remote asset store service
         const bool onlyRemote = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_REMOTE" ).empty();
+        // GUCEF_TEST_ONLY_CHANGES=1 runs only the suite of the working copies of store assets and their publication
+        const bool onlyChanges = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_CHANGES" ).empty();
         // GUCEF_TEST_ONLY_PHOTOBOOTH=1 runs only the suites of the photobooth (the stage, the photos, the files and the use of it), =app only the latter
         const bool onlyPhotobooth = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_PHOTOBOOTH" ).empty();
         if ( onlyPhotobooth )
@@ -227,6 +238,40 @@ GUCEF_OSMAIN_BEGIN
         // GUCEF_TEST_ONLY_SIGNIN=1 runs only the suite of signing in to the stores
         if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_SIGNIN" ).empty() )
             PerformAssetWorkbenchSignInTests();
+        else
+        // GUCEF_TEST_ONLY_AUTOMATION=1 runs only the suite of the automation facade and its inbox
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_AUTOMATION" ).empty() )
+            PerformAssetWorkbenchAutomationTests();
+        else
+        // GUCEF_TEST_ONLY_MCP_ANIM=1 runs only the suite of the animation tools of the session
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_MCP_ANIM" ).empty() )
+            PerformAssetWorkbenchMcpAnimTests();
+        else
+        if ( onlyChanges )
+            PerformAssetWorkbenchChangeSetTests();
+        else
+        // GUCEF_TEST_ONLY_CHANGES_UI=1 runs only the suite of the publication in the interface: the pool forms, the Changes page, the Publish dialog, the History tab
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_CHANGES_UI" ).empty() )
+            PerformAssetWorkbenchChangesUiTests();
+        else
+        // GUCEF_TEST_ONLY_MCP_PROMPTS=1 runs only the suite of the MCP prompts
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_MCP_PROMPTS" ).empty() )
+            PerformAssetWorkbenchMcpPromptTests();
+        else
+        // GUCEF_TEST_ONLY_MCP=1 runs only the suites of the MCP tools of the session and of the headless host
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_MCP" ).empty() )
+        {
+            PerformAssetWorkbenchMcpTests();
+            PerformAssetWorkbenchMcpAnimTests();
+            PerformAssetWorkbenchMcpPromptTests();
+            PerformAssetWorkbenchHeadlessTests();
+        }
+        else
+        // GUCEF_TEST_ONLY_AGENT=1 runs only the suite of the agent access of the running workbench
+        if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_AGENT" ).empty() )
+        {
+            PerformAssetWorkbenchAgentAccessTests();
+        }
         else
         // GUCEF_TEST_ONLY_BONES=1 runs only the suites of bone authoring (the blocks, and the tools in the shell)
         if ( !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_BONES" ).empty() )
@@ -287,6 +332,8 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchPackIndexSourceTests();
             PerformAssetWorkbenchServiceAdapterTests();
             PerformAssetWorkbenchModeTests();
+            PerformAssetWorkbenchChangeSetTests();
+            PerformAssetWorkbenchChangesUiTests();
             GUCEF_TESTFW_SUITE_SCOPE( "AssetWorkbenchLib.Windows" );
             GUCEF_TESTFW_TESTCASE( "Windows: the suites of the shell, the views, the sources, the open dialogs, the settings and the remote store need a window" )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
@@ -302,6 +349,14 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchPhotoboothTests();
             PerformAssetWorkbenchPhotoboothAppTests();
             PerformAssetWorkbenchShellTests();
+            PerformAssetWorkbenchAutomationTests();
+            PerformAssetWorkbenchMcpTests();
+            PerformAssetWorkbenchMcpAnimTests();
+            PerformAssetWorkbenchMcpPromptTests();
+            PerformAssetWorkbenchHeadlessTests();
+            PerformAssetWorkbenchAgentAccessTests();
+            PerformAssetWorkbenchChangeSetTests();
+            PerformAssetWorkbenchChangesUiTests();
             PerformAssetWorkbenchAnimationTests();
             PerformAssetWorkbenchViewTests();
             PerformAssetWorkbenchParticleTests();
@@ -321,9 +376,9 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetWorkbenchModeTests();
             PerformAssetWorkbenchLayoutTests();
         }
-        for ( UInt32 repeat=onlyViews ? 0 : 1; !onlyPhotobooth && !onlySettings && !onlyPacks && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyBasic && repeat<viewRepeats; ++repeat )
+        for ( UInt32 repeat=onlyViews ? 0 : 1; !onlyPhotobooth && !onlySettings && !onlyPacks && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyBasic && repeat<viewRepeats && !onlyChanges; ++repeat )
             PerformAssetWorkbenchViewTests();
-        if ( !onlyPhotobooth && !onlySettings && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyPacks && !onlyViews && !onlyBasic )
+        if ( !onlyPhotobooth && !onlySettings && !onlyJobs && !onlySources && !onlyAnimation && !onlyRemote && !onlyPacks && !onlyViews && !onlyBasic && !onlyChanges )
             PerformAssetWorkbenchMemberOutputTests();
         TearDownWorkbenchTests();
 
@@ -332,6 +387,19 @@ GUCEF_OSMAIN_BEGIN
         CORE::CString xmlPath = CORE::RelativePath( "$CURWORKDIR$" );
         CORE::AppendToPath( xmlPath, "AssetWorkbenchLib_TestApp_Results.xml" );
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
+
+        // a run that passed leaves nothing behind but its log and results; the files of one that failed stay for the diagnosis
+        if ( 0 == GUCEF_TESTFW_EXITCODE )
+        {
+            if ( !RemoveTestData() )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "The test data below " << GetTestWorkDir() << " cannot be removed" );
+            }
+        }
+        else
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "The test data stays below " << GetTestWorkDir() );
+        }
 
         CORE::CCoreGlobal::Instance()->GetLogManager().ClearLoggers();
         return GUCEF_TESTFW_EXITCODE;

@@ -156,6 +156,9 @@ CRigPoseTester::Reset( Ogre::Entity* entity )
             bone->setManuallyControlled( false );
             bone->reset();
         }
+        // a bone handed back says nothing of itself: the mesh is skinned again
+        if ( !m_moved.empty() )
+            skeleton->_notifyManualBonesDirty();
     }
     m_moved.clear();
     m_bones.clear();
@@ -232,6 +235,8 @@ CRigPoseTester::Apply( Ogre::Entity& entity, const CORE::CString& joint, const S
         }
     }
     entity.getSkeleton()->_updateTransforms();
+    // the update of the transforms cleared the mark the entity skins the mesh again by
+    entity.getSkeleton()->_notifyManualBonesDirty();
     return true;
 }
 

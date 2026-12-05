@@ -91,6 +91,16 @@
 #define ASSETCONVERTERLIB_CRIGEDITDOCUMENT_H
 #endif /* ASSETCONVERTERLIB_CRIGEDITDOCUMENT_H ? */
 
+#ifndef ASSETCONVERTERLIB_CAUTHOREDCLIPS_H
+#include "AssetConverterLib_CAuthoredClips.h"
+#define ASSETCONVERTERLIB_CAUTHOREDCLIPS_H
+#endif /* ASSETCONVERTERLIB_CAUTHOREDCLIPS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CCONTENTHASH_H
+#include "AssetConverterLib_CContentHash.h"
+#define ASSETCONVERTERLIB_CCONTENTHASH_H
+#endif /* ASSETCONVERTERLIB_CCONTENTHASH_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -522,7 +532,7 @@ CWorkbenchAnimation::OnModelShown( void )
     if ( animator.IsAttached() )
     {
         CORE::CString vfsPath, location;
-        if ( GetMappingDocument( vfsPath, location ) && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) )
+        if ( GetMappingDocument( vfsPath, location ) && GetMappingReadPath( vfsPath ) )
         {
             CORE::CString problem;
             if ( LoadMapping( problem ) )
@@ -530,6 +540,9 @@ CWorkbenchAnimation::OnModelShown( void )
             else
                 Report( false, "The rig mapping cannot be used", problem );
         }
+        // after the mapping, which role space clips are played through
+        m_assetClipKey.Clear();
+        RefreshAssetClips();
     }
     UpdateVisibility();
 }
@@ -903,6 +916,27 @@ CWorkbenchAnimation::GetMappingDocument( CORE::CString& vfsPath, CORE::CString& 
 /*-------------------------------------------------------------------------*/
 
 bool
+CWorkbenchAnimation::GetMappingReadPath( CORE::CString& vfsPath ) const
+{GUCEF_TRACE;
+
+    CORE::CString location;
+    if ( !GetMappingDocument( vfsPath, location ) )
+        return false;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    if ( vfs.FileExists( vfsPath ) )
+        return true;
+    // a store asset whose working copy has no mapping: the mapping of the service
+    CRigEditSession::SPlace place;
+    const CORE::CString& suffix = ASSETCONVERTER::CRigEditDocument::FileSuffix;
+    if ( !m_shell.GetRigEditPlace( m_shell.GetShownPath(), place ) || !place.baseDocumentVfsPath.EndsWith( suffix ) )
+        return false;
+    vfsPath = place.baseDocumentVfsPath.SubstrFromRange( 0, place.baseDocumentVfsPath.Length() - suffix.Length() ) + ASSETCONVERTER::CRigMappingLookup::FileSuffix;
+    return vfs.FileExists( vfsPath );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWorkbenchAnimation::LoadMapping( CORE::CString& problem )
 {GUCEF_TRACE;
 
@@ -914,7 +948,7 @@ CWorkbenchAnimation::LoadMapping( CORE::CString& problem )
     }
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     CORE::CDynamicBuffer buffer;
-    if ( !vfs.FileExists( vfsPath ) || !vfs.LoadFile( buffer, vfsPath, "rb" ) )
+    if ( !GetMappingReadPath( vfsPath ) || !vfs.LoadFile( buffer, vfsPath, "rb" ) )
     {
         problem = "there is no mapping file " + location;
         return false;
@@ -927,7 +961,28 @@ CWorkbenchAnimation::LoadMapping( CORE::CString& problem )
         problem = "the file " + location + " is not a rig mapping";
         return false;
     }
-    return m_shell.GetModelView().GetAnimator().SetMapping( mapping, problem ) && ( RefreshTimeline(), true );
+    return SetMapping( mapping, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchAnimation::SetMapping( const ANIMATION::CRigMapping& mapping, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    CModelAnimator& animator = m_shell.GetModelView().GetAnimator();
+    if ( ASSETKIND_MODEL != m_shell.GetShownKind() || !animator.IsAttached() )
+    {
+        problem = "no model with a skeleton is shown";
+        return false;
+    }
+    if ( !animator.SetMapping( mapping, problem ) )
+        return false;
+    RefreshTimeline();
+    // the form shows what is in use, so that its save writes this mapping
+    if ( IsMappingFormShown() && GUCEF_NULL != m_mappingForm && !animator.GetMapping().IsNULL() )
+        m_mappingForm->SetData( *animator.GetSkeleton(), animator.GetProposal(), *animator.GetMapping() );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1041,6 +1096,16 @@ CWorkbenchAnimation::WriteMapping( const ASSETCONVERTER::CAssetScene& scene, COR
     if ( !codec.WriteRigMapping( mapping, access ) )
         problem = "the mapping cannot be written as JSON";
     else
+    if ( !place.servicePath.IsNULLOrEmpty() )
+    {
+        // a store asset: into its working copy, recorded for the publication
+        CORE::CString written;
+        CORE::CString reason;
+        if ( !m_shell.GetChangeSet()->StoreFile( place.serviceKey, place.servicePath, place.assetPath, "rig-mapping", CORE::CString::Empty, CORE::CString::Empty,
+                                                 buffer, written, reason ) )
+            problem = "the file " + location + " cannot be written: " + reason;
+    }
+    else
     {
         vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( vfsPath ) );
         if ( !vfs.StoreAsFile( vfsPath, buffer, 0, true ) )
@@ -1056,6 +1121,104 @@ CWorkbenchAnimation::WriteMapping( const ASSETCONVERTER::CAssetScene& scene, COR
     if ( GUCEF_NULL != m_mappingForm )
         m_mappingForm->SetStatus( message );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchAnimation::RefreshAssetClips( void )
+{GUCEF_TRACE;
+
+    CModelAnimator& animator = m_shell.GetModelView().GetAnimator();
+    if ( !animator.IsAttached() )
+        return;
+
+    // per file name of a clip its VFS path and where it is from
+    GUCEF::map< CORE::CString, CORE::CString > files;
+    GUCEF::map< CORE::CString, bool > unpublished;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CRigEditSession::SPlace place;
+    const CORE::CString& documentSuffix = ASSETCONVERTER::CRigEditDocument::FileSuffix;
+    if ( ASSETKIND_MODEL == m_shell.GetShownKind() && m_shell.GetRigEditPlace( m_shell.GetShownPath(), place ) && !place.quickLook )
+    {
+        const CORE::CString document = place.baseDocumentVfsPath.IsNULLOrEmpty() ? place.documentVfsPath : place.baseDocumentVfsPath;
+        if ( document.EndsWith( documentSuffix ) )
+        {
+            const CORE::CString folder = document.SubstrFromRange( 0, document.Length() - documentSuffix.Length() ) + ASSETCONVERTER::CAuthoredClips::FolderSuffix;
+            if ( vfs.DirExists( folder ) )
+            {
+                VFS::CVFS::TStringVector found;
+                vfs.GetFileList( found, folder, false, true, "*" + ASSETCONVERTER::CAuthoredClips::ClipSuffix, GUCEF_UINT32MAX );
+                for ( size_t f=0; f<found.size(); ++f )
+                {
+                    const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( found[ f ] );
+                    if ( name.EndsWith( ASSETCONVERTER::CAuthoredClips::ClipSuffix ) && files.size() < ASSETCONVERTER::CAuthoredClips::MaxClips )
+                        files[ name ] = ASSETCONVERTER::CVfsPaths::Join( folder, name );
+                }
+            }
+        }
+
+        // the working copy: what is not published yet over what is, without what it removes
+        CAssetWorkingCopy copy;
+        if ( !place.servicePath.IsNULLOrEmpty() && m_shell.GetChangeSet()->IsOpen() && m_shell.GetChangeSet()->GetCopy( place.serviceKey, place.servicePath, copy ) )
+        {
+            CAssetWorkingCopy::TChangeVector changes;
+            copy.GetChanges( changes );
+            for ( size_t c=0; c<changes.size(); ++c )
+                if ( "clip" == changes[ c ].kind && CAssetWorkingCopy::ChangeRemoved == changes[ c ].change )
+                    files.erase( ASSETCONVERTER::CVfsPaths::NameOf( changes[ c ].relativePath ) );
+            for ( size_t e=0; e<copy.files.size(); ++e )
+            {
+                const ASSETSTORE::CAssetRevisionEntry& entry = copy.files[ e ].entry;
+                if ( "clip" != entry.kind || entry.removes )
+                    continue;
+                const CORE::CString path = m_shell.GetChangeSet()->GetWorkingFilePath( place.serviceKey, place.servicePath, entry.GetEntryKey() );
+                if ( path.IsNULLOrEmpty() || !vfs.FileExists( "/" + path ) )
+                    continue;
+                const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( entry.relativePath );
+                bool changed = false;
+                for ( size_t c=0; c<changes.size() && !changed; ++c )
+                    changed = changes[ c ].entryKey == entry.GetEntryKey();
+                if ( changed || files.end() == files.find( name ) )
+                {
+                    files[ name ] = "/" + path;
+                    unpublished[ name ] = changed;
+                }
+            }
+        }
+    }
+
+    CORE::CString key;
+    for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator f=files.begin(); f!=files.end(); ++f )
+    {
+        const CORE::CString meta = ASSETCONVERTER::CVfsPaths::WithoutExtension( (*f).second ) + ASSETCONVERTER::CAuthoredClips::MetaSuffix;
+        key += (*f).second + "|" + ASSETCONVERTER::CContentHash::HashFile( (*f).second ) + "|" +
+               ( vfs.FileExists( meta ) ? ASSETCONVERTER::CContentHash::HashFile( meta ) : CORE::CString::Empty ) + "\n";
+    }
+    if ( key == m_assetClipKey )
+        return;
+    m_assetClipKey = key;
+
+    CModelAnimator::TSourceVector clips;
+    for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator f=files.begin(); f!=files.end(); ++f )
+    {
+        CModelAnimator::SSource source;
+        CORE::CString problem;
+        if ( !ASSETCONVERTER::CAuthoredClips::LoadClip( (*f).second, source.clip, problem ) )
+        {
+            Report( false, "A clip of the asset cannot be read", (*f).second + ": " + problem );
+            continue;
+        }
+        source.origin = (*f).second;
+        source.description = unpublished[ (*f).first ] ? "a clip of the asset in its working copy, not published yet" : "a published clip of the asset";
+        clips.push_back( source );
+    }
+    animator.SetAssetClips( clips );
+    RefreshTimeline();
+    if ( !clips.empty() )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchAnimation: " << (UInt32) clips.size() << " authored clip(s) of " << m_shell.GetShownPath() );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1438,6 +1601,23 @@ CWorkbenchAnimation::EditCopyOfLibraryClip( const CORE::CString& vfsPath, const 
 /*-------------------------------------------------------------------------*/
 
 bool
+CWorkbenchAnimation::EditCopyOfClip( const ANIMATION::CAnimationClip& clip, const CORE::CString& name, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    const CModelAnimator& animator = m_shell.GetModelView().GetAnimator();
+    if ( ASSETKIND_MODEL != m_shell.GetShownKind() || !animator.IsAttached() )
+    {
+        problem = "no model with a skeleton is shown";
+        return false;
+    }
+    if ( !m_authoring.EditCopy( clip, animator.GetSkeleton(), animator.GetMapping(), name, problem ) )
+        return false;
+    return StartAuthoring( problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWorkbenchAnimation::KeyPose( bool allBones, const CORE::CString::StringVector& bones, CORE::CString& problem )
 {GUCEF_TRACE;
 
@@ -1721,13 +1901,34 @@ CWorkbenchAnimation::SaveClip( CORE::CString::StringVector& written, CORE::CStri
         }
         written.push_back( path );
     }
+    // a clip made for a model of a store pack: the one in the space of its skeleton goes into the working copy of the model too,
+    // as it is: a role space clip holds the part of one profile only
+    CRigEditSession::SPlace place;
+    if ( ASSETKIND_MODEL == m_shell.GetShownKind() && m_shell.GetRigEditPlace( m_shell.GetShownPath(), place ) && !place.servicePath.IsNULLOrEmpty() && !clips.empty() )
+    {
+        ANIMATION::CAnimationClip own;
+        CORE::CDynamicBuffer buffer( 4096, true );
+        CORE::CString reason;
+        CORE::CString path;
+        if ( !m_authoring.MakeSkeletonClip( own, reason ) || !codec.WriteClipToBuffer( own, buffer, reason ) ||
+             !m_shell.GetChangeSet()->StoreFile( place.serviceKey, place.servicePath, place.assetPath, "clip", FileNameOf( own.GetInfo().name ),
+                                                 CORE::CString::Empty, buffer, path, reason ) )
+        {
+            problem = "the clip cannot be written into the working copy of the model: " + reason;
+            return false;
+        }
+        written.push_back( "/" + path );
+    }
     m_authoring.SetSavedPaths( written );
     m_authoring.MarkSaved();
     CORE::CString report;
     RescanLibrary( report );
+    RefreshAssetClips();
     CORE::CString message = "Saved " + m_authoring.GetEditor().GetInfo().name + " to the clip library:";
-    for ( size_t w=0; w<written.size(); ++w )
+    for ( size_t w=0; w<written.size() && w<kinds.size(); ++w )
         message += ( 0 == w ? " " : ", " ) + written[ w ] + " (" + kinds[ w ] + ( "skeleton" == kinds[ w ] ? CORE::CString( " space" ) : CORE::CString( " role space" ) ) + ")";
+    if ( written.size() > kinds.size() )
+        message += "; for the working copy of the model: " + written.back();
     Report( true, "Clip saved", message );
     Say( true, message );
     return true;

@@ -752,6 +752,12 @@ TestShellModel( void )
         ASSERT_TRUE( shell.OpenAsset( store.SourceVfs() ) && model.IsLoaded() );
         ASSERT_TRUE( "original/" + store.pack + "/" + store.asset == model.GetMeshName() && TestGltfVertexCount == model.GetStatistics().vertexCount );
         ASSERT_TRUE( Contains( shell.GetShownSourceDescription(), "quick look" ) && Contains( shell.GetShownSourceDescription(), "Prefer cooked output is off" ) );
+        // the title of the viewer says it in a line that fits a narrow window
+        const CORE::CString brief = CCatalogWorkspace::GetBriefSourceDescription( shell.GetShownSourceDescription() );
+        ASSERT_TRUE( "quick look, not converted; Prefer cooked output is off" == brief );
+        ASSERT_TRUE( "quick look, not converted; use Convert for Ogre" ==
+                     CCatalogWorkspace::GetBriefSourceDescription( "quick look: loaded at run time through the Assimp codec, not the converted output; cooked output: none (not converted yet), use Convert for Ogre" ) );
+        ASSERT_TRUE( "cooked Ogre v1 output (gucef-ogre3d)" == CCatalogWorkspace::GetBriefSourceDescription( "cooked Ogre v1 output (gucef-ogre3d)" ) );
         ASSERT_TRUE( Contains( shell.GetSourceReport(), "Prefer cooked output is off" ) );
         shell.SetCookedOutputPreferred( true );
 

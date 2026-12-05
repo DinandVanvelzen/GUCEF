@@ -26,6 +26,8 @@
 #include <string.h>
 
 #include <Ogre.h>
+#include <OgreMeshSerializer.h>
+#include <OgreSkeletonSerializer.h>
 
 #ifndef GUCEF_TESTFW_H
 #include "gucef_test_framework.h"
@@ -54,6 +56,7 @@
 #include "AssetConverterLib_CAssetScene.h"
 #include "AssetConverterLib_CRigEditDocument.h"
 #include "gucefGUI_CLayoutLint.h"
+#include "gucefANIMATION_CPose.h"
 
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchAssets.h"
@@ -384,6 +387,142 @@ TestShellModel( void )
         // taken away again
         shell.CloseAsset();
         ASSERT_TRUE( ASSETKIND_OTHER == shell.GetShownKind() && !shell.GetModelView().IsLoaded() && shell.GetTimeline()->GetClips().empty() );
+        fixture.Frames( 2 );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Writes the files a cooker leaves for a skinned model: <name>.mesh and <name>.skeleton with the animation "Wave" of the upper bone */
+static bool
+WriteTestSkinnedOgreFiles( const CORE::CString& folder, const CORE::CString& name )
+{GUCEF_TRACE;
+
+    const Ogre::String meshName = ( name + ".mesh" ).STL_String();
+    const Ogre::String skeletonName = ( name + ".skeleton" ).STL_String();
+    Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().create( skeletonName, Ogre::RGN_DEFAULT, true );
+    Ogre::Bone* root = skeleton->createBone( "Root", 0 );
+    Ogre::Bone* top = skeleton->createBone( "Top", 1 );
+    root->addChild( top );
+    top->setPosition( 0.0f, 1.0f, 0.0f );
+    skeleton->setBindingPose();
+    Ogre::NodeAnimationTrack* track = skeleton->createAnimation( "Wave", 1.0f )->createNodeTrack( 1, top );
+    track->createNodeKeyFrame( 0.0f );
+    track->createNodeKeyFrame( 1.0f )->setRotation( Ogre::Quaternion( Ogre::Degree( 90 ), Ogre::Vector3::UNIT_Z ) );
+
+    Ogre::ManualObject builder( "AvSkinBuilder" );
+    builder.begin( "BaseWhite", Ogre::RenderOperation::OT_TRIANGLE_LIST, Ogre::RGN_DEFAULT );
+    const Ogre::Real corners[ 4 ][ 2 ] = { { -0.5f, 0.0f }, { 0.5f, 0.0f }, { 0.5f, 2.0f }, { -0.5f, 2.0f } };
+    for ( int v=0; v<4; ++v )
+    {
+        builder.position( corners[ v ][ 0 ], corners[ v ][ 1 ], 0.0f );
+        builder.normal( 0.0f, 0.0f, 1.0f );
+    }
+    builder.quad( 0, 1, 2, 3 );
+    builder.end();
+    Ogre::MeshPtr mesh = builder.convertToMesh( meshName, Ogre::RGN_DEFAULT );
+    mesh->_notifySkeleton( skeleton );
+    for ( UInt32 v=0; v<4; ++v )
+    {
+        Ogre::VertexBoneAssignment assignment;
+        assignment.vertexIndex = v;
+        assignment.boneIndex = (unsigned short) ( v < 2 ? 0 : 1 );
+        assignment.weight = 1.0f;
+        mesh->getSubMesh( 0 )->addBoneAssignment( assignment );
+    }
+    mesh->_compileBoneAssignments();
+
+    Ogre::MeshSerializer meshWriter;
+    meshWriter.exportMesh( mesh.get(), ( folder + "/" + name + ".mesh" ).STL_String() );
+    Ogre::SkeletonSerializer skeletonWriter;
+    skeletonWriter.exportSkeleton( skeleton.get(), ( folder + "/" + name + ".skeleton" ).STL_String() );
+    Ogre::MeshManager::getSingleton().remove( mesh );
+    Ogre::SkeletonManager::getSingleton().remove( skeleton );
+    return CORE::FileExists( folder + "/" + name + ".mesh" ) && CORE::FileExists( folder + "/" + name + ".skeleton" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestShellCookedSkinnedScene( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Shell: a cooked scene of one skinned mesh names that mesh and the mesh plays its skeleton animations; a scene without one such entity does not; a .mtl opens as a material" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CShellFixture fixture( "shell_cooked_skin" );
+        ASSERT_TRUE( fixture.ready );
+        CWorkbenchShell& shell = *fixture.shell;
+        ASSERT_TRUE( WriteTestSkinnedOgreFiles( fixture.dir, "AvSkin" ) );
+        ASSERT_TRUE( WriteTestFile( fixture.dir + "/skin.scene", BuildTestScene( "AvSkin.mesh" ) ) );
+        ASSERT_TRUE( WriteTestFile( fixture.dir + "/twice.scene", "<scene formatVersion=\"1.1\"><nodes>"
+                                    "<node name=\"A\"><entity name=\"First\" meshFile=\"AvSkin.mesh\" /></node>"
+                                    "<node name=\"B\"><entity name=\"Second\" meshFile=\"AvSkin.mesh\" /></node></nodes></scene>\n" ) );
+        ASSERT_TRUE( WriteTestFile( fixture.dir + "/scripts/crate.mtl", "newmtl Blue\nKd 0 0 1\n" ) );
+        fixture.Frames( 2 );
+
+        CORE::CString meshName;
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "skin.scene" ) ) && ASSETKIND_SCENE == shell.GetShownKind() );
+        fixture.Frames( 2 );
+        ASSERT_TRUE( shell.GetSceneView().GetSingleSkinnedMesh( meshName ) && "AvSkin.mesh" == meshName );
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "twice.scene" ) ) );
+        fixture.Frames( 2 );
+        ASSERT_FALSE( shell.GetSceneView().GetSingleSkinnedMesh( meshName ) );
+        ASSERT_TRUE( meshName.IsNULLOrEmpty() || "AvSkin.mesh" == meshName );
+
+        // a cooked scene names its mesh beside itself or from the root of the cooked output above it
+        CORE::CString::StringVector places;
+        CWorkbenchStoreAssetOpen::ListSceneResourcePaths( "store/cooked/disk/Pack/model/model.scene", "disk/Pack/model/body.mesh", places );
+        ASSERT_TRUE( 6 == places.size() && "store/cooked/disk/Pack/model/disk/Pack/model/body.mesh" == places[ 0 ] );
+        // the place the mesh is in the layout of a store: from the cooked root
+        ASSERT_TRUE( "store/cooked/disk/Pack/model/body.mesh" == places[ 3 ] );
+        ASSERT_TRUE( "disk/Pack/model/body.mesh" == places[ places.size() - 1 ] );
+        CWorkbenchStoreAssetOpen::ListSceneResourcePaths( "model.scene", "body.mesh", places );
+        ASSERT_TRUE( 1 == places.size() && "body.mesh" == places[ 0 ] );
+
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "AvSkin.mesh" ) ) && ASSETKIND_MODEL == shell.GetShownKind() );
+        fixture.Frames( 3 );
+        CModelAnimator& animator = shell.GetModelView().GetAnimator();
+        ASSERT_TRUE( animator.IsAttached() );
+        const Int32 wave = animator.FindSource( "Wave" );
+        ASSERT_TRUE( wave >= 0 && CModelAnimator::SOURCEKIND_MODEL_CLIP == animator.GetSources()[ wave ].kind );
+        CORE::CString problem;
+        ASSERT_TRUE( animator.Select( wave, problem ) );
+        ANIMATION::CPose atStart;
+        animator.SetTime( 0.0, false );
+        ASSERT_TRUE( animator.ReadDisplayedPose( atStart ) );
+        ANIMATION::CPose later;
+        animator.SetTime( 0.75, false );
+        ASSERT_TRUE( animator.ReadDisplayedPose( later ) );
+        ASSERT_TRUE( 2 == atStart.GetBoneCount() && 2 == later.GetBoneCount() );
+        ASSERT_TRUE( fabsf( atStart.GetRotation( 1 ).z - later.GetRotation( 1 ).z ) > 0.3f );
+
+        // a sub mesh given another material, as the rig edit view does: the textures counted are those of the new one
+        CModelView& model = shell.GetModelView();
+        ASSERT_TRUE( 0 == model.GetStatistics().textureCount );
+        const Ogre::String group = model.GetGroupName().C_String();
+        Ogre::MaterialPtr painted = Ogre::MaterialManager::getSingleton().create( "AvSkinPainted", group );
+        painted->getTechnique( 0 )->getPass( 0 )->createTextureUnitState( "checker.png" );
+        ASSERT_TRUE( model.SetSubMeshMaterial( 0, "AvSkinPainted", model.GetGroupName() ) );
+        model.RefreshMaterialStatistics();
+        ASSERT_TRUE( 1 == model.GetStatistics().materialCount && 1 == model.GetStatistics().textureCount && 0 < model.GetStatistics().textureMemory );
+        ASSERT_TRUE( "checker.png" == model.GetStatistics().textureNames[ 0 ] && 4 == model.GetStatistics().vertexCount );
+
+        ASSERT_TRUE( shell.OpenAsset( AvShellPath( "scripts/crate.mtl" ) ) );
+        ASSERT_TRUE( ASSETKIND_MATERIAL == shell.GetShownKind() && shell.GetMaterialView().GetPreview().IsLoaded() );
+        ASSERT_TRUE( shell.GetMaterialView().GetSelectedMaterial().EndsWith( "crate.mtl/Blue" ) );
+        ASSERT_TRUE( "0,0,255,255" == shell.GetInspector()->GetValue( "Pass@Diffuse" ) );
         fixture.Frames( 2 );
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
@@ -892,6 +1031,8 @@ TestShellJointEdit( void )
         ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionDocumentSave ) && !session.IsModified() );
         ASSERT_TRUE( CORE::FileExists( place.documentLocation ) );
         ASSERT_TRUE( session.DescribeState().HasSubstr( "Editing bind pose" ) == 0 && session.DescribeState().HasSubstr( "saved" ) >= 0 );
+        // the line of the view has room for it in a window of 1280 pixels
+        ASSERT_TRUE( session.DescribeState().Length() <= 90 );
 
         // the Joint page: the model position of the joint is typed in
         CORE::CString::StringVector editable;
@@ -1831,83 +1972,12 @@ class CPaintTestCooker : public ASSETCONVERTER::CIAssetCooker
     virtual bool BuildInMemory( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& options, CORE::CDataNode& built, ASSETCONVERTER::CConversionReport& )
     {
         ++builds;
-        const Ogre::String prefix = "painttest/" + options.GetAttributeValue( "name" ).AsString().STL_String() + "/" + Ogre::StringConverter::toString( builds );
-        const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ 0 ];
-        Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().create( prefix + ".skeleton", Ogre::RGN_DEFAULT, true );
-        for ( size_t j=0; j<skin.joints.size(); ++j )
-        {
-            const ASSETCONVERTER::CAssetNode& node = scene.nodes[ skin.joints[ j ] ];
-            Ogre::Bone* bone = skeleton->createBone( node.name.STL_String(), (unsigned short) j );
-            bone->setPosition( node.transform.position.x, node.transform.position.y, node.transform.position.z );
-        }
-        for ( size_t j=0; j<skin.joints.size(); ++j )
-            for ( size_t p=0; p<skin.joints.size(); ++p )
-                if ( scene.nodes[ skin.joints[ j ] ].parent == (Int32) skin.joints[ p ] )
-                    skeleton->getBone( (unsigned short) p )->addChild( skeleton->getBone( (unsigned short) j ) );
-        skeleton->setBindingPose();
-
-        const ASSETCONVERTER::CAssetSubMesh& source = scene.meshes[ 0 ].subMeshes[ 0 ];
-        const UInt32 vertices = source.GetVertexCount();
-        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual( prefix + ".mesh", Ogre::RGN_DEFAULT );
-        Ogre::SubMesh* subMesh = mesh->createSubMesh();
-        subMesh->useSharedVertices = false;
-        subMesh->setMaterialName( "BaseWhite" );
-        subMesh->vertexData = OGRE_NEW Ogre::VertexData();
-        subMesh->vertexData->vertexCount = vertices;
-        subMesh->vertexData->vertexDeclaration->addElement( 0, 0, Ogre::VET_FLOAT3, Ogre::VES_POSITION );
-        subMesh->vertexData->vertexDeclaration->addElement( 0, 12, Ogre::VET_FLOAT3, Ogre::VES_NORMAL );
-        Ogre::HardwareVertexBufferSharedPtr buffer = Ogre::HardwareBufferManager::getSingleton().createVertexBuffer( 24, vertices, Ogre::HBU_GPU_ONLY, true );
-        GUCEF::vector< Float32 > points;
-        for ( UInt32 v=0; v<vertices; ++v )
-        {
-            points.insert( points.end(), source.positions.begin() + v * 3, source.positions.begin() + v * 3 + 3 );
-            points.insert( points.end(), source.normals.begin() + v * 3, source.normals.begin() + v * 3 + 3 );
-        }
-        buffer->writeData( 0, points.size() * sizeof( Float32 ), &points[ 0 ], true );
-        subMesh->vertexData->vertexBufferBinding->setBinding( 0, buffer );
-        GUCEF::vector< UInt16 > indices( source.indices.begin(), source.indices.end() );
-        subMesh->indexData->indexCount = indices.size();
-        subMesh->indexData->indexBuffer = Ogre::HardwareBufferManager::getSingleton().createIndexBuffer( Ogre::HardwareIndexBuffer::IT_16BIT, indices.size(), Ogre::HBU_GPU_ONLY, true );
-        subMesh->indexData->indexBuffer->writeData( 0, indices.size() * 2, &indices[ 0 ], true );
-        for ( UInt32 v=0; v<vertices; ++v )
-        {
-            for ( UInt32 k=0; k<source.influencesPerVertex; ++k )
-            {
-                if ( !( source.weights[ v * source.influencesPerVertex + k ] > 0.0f ) )
-                    continue;
-                Ogre::VertexBoneAssignment assignment;
-                assignment.vertexIndex = v;
-                assignment.boneIndex = (unsigned short) source.joints[ v * source.influencesPerVertex + k ];
-                assignment.weight = source.weights[ v * source.influencesPerVertex + k ];
-                subMesh->addBoneAssignment( assignment );
-            }
-        }
-        mesh->_setBounds( Ogre::AxisAlignedBox( -0.25f, 0.0f, -0.25f, 0.25f, 3.0f, 0.25f ), false );
-        mesh->_setBoundingSphereRadius( 3.1f );
-        mesh->_notifySkeleton( skeleton );
-        mesh->load();
-
-        built.Clear();
-        built.SetAttribute( "resourceGroup", Ogre::RGN_DEFAULT );
-        CORE::CDataNode* entry = built.AddChild( "mesh" );
-        entry->SetAttribute( "name", CORE::CString( prefix.c_str() ) + ".mesh" );
-        entry->SetAttribute( "mesh", "0" );
-        entry->SetAttribute( "skin", "0" );
-        entry->SetAttribute( "skeleton", CORE::CString( prefix.c_str() ) + ".skeleton" );
-        return true;
+        return BuildTestOgreModel( scene, "painttest/" + options.GetAttributeValue( "name" ).AsString() + "/" + CORE::UInt32ToString( builds ), built );
     }
     virtual void ReleaseInMemory( const CORE::CDataNode& built )
     {
         ++releases;
-        const CORE::CDataNode* entry = built.FindChild( "mesh" );
-        if ( GUCEF_NULL == entry || GUCEF_NULL == Ogre::MeshManager::getSingletonPtr() )
-            return;
-        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName( entry->GetAttributeValue( "name" ).AsString().STL_String(), Ogre::RGN_DEFAULT );
-        if ( mesh )
-            Ogre::MeshManager::getSingleton().remove( mesh );
-        Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().getByName( entry->GetAttributeValue( "skeleton" ).AsString().STL_String(), Ogre::RGN_DEFAULT );
-        if ( skeleton )
-            Ogre::SkeletonManager::getSingleton().remove( skeleton );
+        ReleaseTestOgreModel( built );
     }
 };
 
@@ -1999,6 +2069,8 @@ TestShellWeightPaint( void )
         brush.radius = 0.3f;
         brush.strength = 0.8f;
         tool.SetSettings( brush );
+        // the line of the view has room for it in a window of 1280 pixels
+        ASSERT_TRUE( tool.GetInstruction().HasSubstr( "Painting Bone1" ) == 0 && tool.GetInstruction().Length() <= 90 );
         CWeightPaintSurface::SHit hit;
         ASSERT_TRUE( tool.PickModel( x, y, hit ) );
         const CWeightPaintTool::TPoint painted = hit.point;
@@ -2359,6 +2431,7 @@ PerformAssetWorkbenchShellTests( void )
     TestShellLayout();
     TestShellModel();
     TestShellTextureMaterialScene();
+    TestShellCookedSkinnedScene();
     TestShellReportAndThumbnails();
     TestShellLogViewMenu();
     TestShellKindsAndPacks();

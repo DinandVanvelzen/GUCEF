@@ -85,6 +85,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditHistory
     /** A step with weight sets of this many vertices gets a checkpoint after it: undoing a later step does not apply it again */
     enum { LargeStepVertices = 50000 };
 
+    /** The author of the operations of the person at the workbench, and of those of a document that was read: "user" */
+    static const CORE::CString UserAuthor;
+    /** The author of the operations of an agent is this ("agent:") followed by the name of its client */
+    static const CORE::CString AgentAuthorPrefix;
+
     CRigEditHistory( void );
 
     ~CRigEditHistory();
@@ -102,9 +107,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditHistory
     /**
      *  Applies a new operation to the scene (which is the state at the cursor) and keeps it after the cursor; the operations after
      *  the cursor are dropped. The operation gets the next free id. False, with the reason of the applier in 'message' and nothing
-     *  kept, when the applier skipped it
+     *  kept, when the applier skipped it. 'author' is kept with the operation; empty is UserAuthor
      */
-    bool Commit( const CORE::CDataNode& operation, ASSETCONVERTER::CAssetScene& scene, CORE::CString& message );
+    bool Commit( const CORE::CDataNode& operation, ASSETCONVERTER::CAssetScene& scene, CORE::CString& message, const CORE::CString& author = CORE::CString::Empty );
 
     typedef GUCEF::vector< CORE::CDataNode > TOperationVector;
     typedef GUCEF::vector< const ASSETCONVERTER::CRigEditWeightSet* > TWeightSetPtrVector;
@@ -116,7 +121,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditHistory
      *  per operation (NULL for none): the set is kept in the document under "w<id>" and the operation names it as its "result".
      *  All or nothing: false, with the reason of the applier in 'message' and nothing kept, when one of them was skipped
      */
-    bool CommitGroup( const TOperationVector& operations, const TWeightSetPtrVector& weightSets, ASSETCONVERTER::CAssetScene& scene, CORE::CString& message );
+    bool CommitGroup( const TOperationVector& operations, const TWeightSetPtrVector& weightSets, ASSETCONVERTER::CAssetScene& scene, CORE::CString& message,
+                      const CORE::CString& author = CORE::CString::Empty );
+
+    /**
+     *  Makes the steps from the operation of a serial up to the cursor one step: one undo takes them all back. They must apply
+     *  and be of one author; false with nothing changed otherwise
+     */
+    bool JoinSteps( UInt64 firstSerial );
 
     /** One operation back: 'scene' becomes the state before it. False when there is nothing to undo */
     bool Undo( ASSETCONVERTER::CAssetScene& scene );
@@ -135,6 +147,27 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditHistory
 
     /** The operation at an index, NULL past the end */
     const CORE::CDataNode* GetOperation( UInt32 index ) const;
+
+    /** The author of the operation at an index (UserAuthor, or AgentAuthorPrefix and a client name); empty past the end */
+    const CORE::CString& GetAuthor( UInt32 index ) const;
+
+    /** The author of the step Undo() takes back; empty when there is nothing to undo */
+    const CORE::CString& GetUndoAuthor( void ) const;
+
+    /** The author of the step Redo() applies again; empty when there is nothing to redo */
+    const CORE::CString& GetRedoAuthor( void ) const;
+
+    /**
+     *  The serial of the operation at an index, unique among the operations of every history of the process: it names the
+     *  operation while the history keeps it, whatever is undone and redone around it. 0 past the end
+     */
+    UInt64 GetSerial( UInt32 index ) const;
+
+    /** Whether the operation of a serial applies: it is before the cursor */
+    bool IsApplied( UInt64 serial ) const;
+
+    /** Whether an author is that of an agent */
+    static bool IsAgentAuthor( const CORE::CString& author );
 
     /** The document as it applies now: the header of the document of Reset() with the operations before the cursor, and only the weight sets they name */
     void GetDocument( ASSETCONVERTER::CRigEditDocument& document ) const;
@@ -221,6 +254,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditHistory
     CORE::CDataNode m_sets;                         /**< the weight sets by their keys: kept apart so that a commit costs what it adds, not what there is */
     bool m_checkFingerprints;                       /**< the base of the document does not match the source: the applier checks every time */
     TOperationVector m_operations;
+    CORE::CString::StringVector m_authors;          /**< the author of each operation, by index */
+    GUCEF::vector< UInt64 > m_serials;              /**< the serial of each operation, by index */
     TRigStateVector m_checkpoints;                  /**< by cursor, the first one that of the base scene */
     UInt32 m_cursor;
     UInt32 m_savedCursor;

@@ -81,6 +81,19 @@ void BuildTestRigScene( GUCEF::ASSETCONVERTER::CAssetScene& scene );
  */
 void BuildTestTubeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, bool skinned );
 
+namespace GUCEF { namespace CORE { class CDataNode; } }
+
+/**
+ *  What a cooker of the tests builds in memory for the display of a rig edit: an Ogre mesh of the first submesh of the first mesh
+ *  of the scene (positions, normals, indices, the weights as bone assignments) and a skeleton of the joints of its first skin, in
+ *  the default resource group, named after 'prefix'; 'built' gets the entry the joint edit reads ("mesh" with name, mesh 0, skin 0
+ *  and skeleton). False for a scene without a skinned mesh
+ */
+bool BuildTestOgreModel( const GUCEF::ASSETCONVERTER::CAssetScene& scene, const GUCEF::CORE::CString& prefix, GUCEF::CORE::CDataNode& built );
+
+/** Removes the mesh and the skeleton of an entry of BuildTestOgreModel() */
+void ReleaseTestOgreModel( const GUCEF::CORE::CDataNode& built );
+
 /*-------------------------------------------------------------------------*/
 
 #endif /* ASSETWORKBENCHLIB_TESTAPP_TESTASSETS_H ? */

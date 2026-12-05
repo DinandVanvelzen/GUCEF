@@ -1173,11 +1173,13 @@ TestRemoteStoreReconnect( void )
         const UInt32 warningsBefore = unreachableMessages();
         ASSERT_TRUE( shell.ReconnectLastSession() );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return connection.IsRetrying(); }, 6000 ) );
+        // what holds between two attempts is looked at before the next pulse: the delay of the first new attempt is 0, so it
+        // starts with the next update of the connection and the texts say "Connecting" from then on
         ASSERT_TRUE( !fixture.Pane().IsUsingRemoteService() && connection.GetStateText().HasSubstr( "Cannot reach " + nobody ) >= 0 );
+        shell.RefreshJobSummary();
+        ASSERT_TRUE( shell.GetFrame()->GetStatusStrip()->GetCellText( CWorkbenchShell::StatusCellRemote ).HasSubstr( "Cannot reach " + nobody ) >= 0 );
         fixture.Frames( 5 );
         ASSERT_TRUE( warningsBefore + 1 == unreachableMessages() );
-        shell.RefreshJobSummary();
-        ASSERT_TRUE( shell.GetFrame()->GetStatusStrip()->GetCellText( CWorkbenchShell::StatusCellRemote ).HasSubstr( "Cannot reach" ) >= 0 );
         ASSERT_TRUE( shell.ExecuteAction( CWorkbenchShell::ActionConnectStore ) && fixture.layer->IsOpen() );
         // (between two attempts: the page follows within a frame)
         ASSERT_TRUE( fixture.WaitFor( [&]() { return connection.IsRetrying() && "Retry now" == TextOf( page->GetWidget( "Connect" ) ); }, 6000 ) );
