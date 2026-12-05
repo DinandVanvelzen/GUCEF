@@ -100,6 +100,7 @@ set( HEADER_FILES
   include/gucefGUI_CIGridPreferenceStore.h
   include/gucefGUI_CIHelpSource.h
   include/gucefGUI_CISearchModel.h
+  include/gucefGUI_CISkin.h
   include/gucefGUI_CITableViewModel.h
   include/gucefGUI_CIThumbnailProvider.h
   include/gucefGUI_CITickerModel.h
@@ -107,6 +108,7 @@ set( HEADER_FILES
   include/gucefGUI_CITransferQueueModel.h
   include/gucefGUI_CIViewportController.h
   include/gucefGUI_CImageFrame.h
+  include/gucefGUI_CImageSkin.h
   include/gucefGUI_CImageViewForm.h
   include/gucefGUI_CInputSettingsForm.h
   include/gucefGUI_CInstallSettings.h
@@ -176,6 +178,7 @@ set( HEADER_FILES
   include/gucefGUI_CTableViewColumn.h
   include/gucefGUI_CTableViewRange.h
   include/gucefGUI_CTabularText.h
+  include/gucefGUI_CTextEditor.h
   include/gucefGUI_CTextbox.h
   include/gucefGUI_CTicker.h
   include/gucefGUI_CTickerItem.h
@@ -189,6 +192,7 @@ set( HEADER_FILES
   include/gucefGUI_CTreeview.h
   include/gucefGUI_CUDim.h
   include/gucefGUI_CUVector.h
+  include/gucefGUI_CVectorSkin.h
   include/gucefGUI_CVfsGridExportTarget.h
   include/gucefGUI_CVideoOptions.h
   include/gucefGUI_CVideoSettings.h
@@ -317,6 +321,7 @@ set( SOURCE_FILES
   src/gucefGUI_CIGridPreferenceStore.cpp
   src/gucefGUI_CIHelpSource.cpp
   src/gucefGUI_CISearchModel.cpp
+  src/gucefGUI_CISkin.cpp
   src/gucefGUI_CITableViewModel.cpp
   src/gucefGUI_CIThumbnailProvider.cpp
   src/gucefGUI_CITickerModel.cpp
@@ -324,6 +329,7 @@ set( SOURCE_FILES
   src/gucefGUI_CITransferQueueModel.cpp
   src/gucefGUI_CIViewportController.cpp
   src/gucefGUI_CImageFrame.cpp
+  src/gucefGUI_CImageSkin.cpp
   src/gucefGUI_CImageViewForm.cpp
   src/gucefGUI_CInputSettingsForm.cpp
   src/gucefGUI_CInstallSettings.cpp
@@ -393,6 +399,7 @@ set( SOURCE_FILES
   src/gucefGUI_CTableViewColumn.cpp
   src/gucefGUI_CTableViewRange.cpp
   src/gucefGUI_CTabularText.cpp
+  src/gucefGUI_CTextEditor.cpp
   src/gucefGUI_CTextbox.cpp
   src/gucefGUI_CTicker.cpp
   src/gucefGUI_CTickerItem.cpp
@@ -406,6 +413,7 @@ set( SOURCE_FILES
   src/gucefGUI_CTreeview.cpp
   src/gucefGUI_CUDim.cpp
   src/gucefGUI_CUVector.cpp
+  src/gucefGUI_CVectorSkin.cpp
   src/gucefGUI_CVfsGridExportTarget.cpp
   src/gucefGUI_CVideoOptions.cpp
   src/gucefGUI_CVideoSettings.cpp
@@ -454,13 +462,13 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "gucefGUI" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefVIDEO gucefWEB )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVFS gucefVIDEO gucefWEB )
+add_dependencies( ${MODULE_NAME} gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUI_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefGUI;MODULE_NAME=gucefGUI;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
-include_directories( ../../common/include ../gucefAUDIO/include ../gucefAUDIO/include/c_api ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefGEOMETRY/include ../gucefIMAGE/include ../gucefINPUT/include ../gucefMATH/include ../gucefMATH/src ../gucefMT/include ../gucefVFS/include ../gucefVIDEO/include ../gucefVIDEO/include/c_api ../gucefWEB/include include )
+include_directories( ../../common/include ../gucefAUDIO/include ../gucefAUDIO/include/c_api ../gucefCOM/include ../gucefCOMCORE/include ../gucefCORE/include ../gucefCORE/include/c_api ../gucefGEOMETRY/include ../gucefIMAGE/include ../gucefINPUT/include ../gucefMATH/include ../gucefMATH/src ../gucefMT/include ../gucefVECTORGFX/include ../gucefVFS/include ../gucefVIDEO/include ../gucefVIDEO/include/c_api ../gucefWEB/include include )
 
 if ( ANDROID32 )
   include_directories( ../gucefCORE/include/android )

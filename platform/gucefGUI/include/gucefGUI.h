@@ -820,6 +820,11 @@
 #define GUCEF_GUI_CBREADCRUMBBAR_H
 #endif /* GUCEF_GUI_CBREADCRUMBBAR_H ? */
 
+#ifndef GUCEF_GUI_CTEXTEDITOR_H
+#include "gucefGUI_CTextEditor.h"
+#define GUCEF_GUI_CTEXTEDITOR_H
+#endif /* GUCEF_GUI_CTEXTEDITOR_H ? */
+
 #ifndef GUCEF_GUI_CSLIDER_H
 #include "gucefGUI_CSlider.h"
 #define GUCEF_GUI_CSLIDER_H

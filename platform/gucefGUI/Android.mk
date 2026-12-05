@@ -109,6 +109,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CIGridPreferenceStore.cpp \
   src/gucefGUI_CIHelpSource.cpp \
   src/gucefGUI_CISearchModel.cpp \
+  src/gucefGUI_CISkin.cpp \
   src/gucefGUI_CITableViewModel.cpp \
   src/gucefGUI_CIThumbnailProvider.cpp \
   src/gucefGUI_CITickerModel.cpp \
@@ -116,6 +117,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CITransferQueueModel.cpp \
   src/gucefGUI_CIViewportController.cpp \
   src/gucefGUI_CImageFrame.cpp \
+  src/gucefGUI_CImageSkin.cpp \
   src/gucefGUI_CImageViewForm.cpp \
   src/gucefGUI_CInputSettingsForm.cpp \
   src/gucefGUI_CInstallSettings.cpp \
@@ -185,6 +187,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CTableViewColumn.cpp \
   src/gucefGUI_CTableViewRange.cpp \
   src/gucefGUI_CTabularText.cpp \
+  src/gucefGUI_CTextEditor.cpp \
   src/gucefGUI_CTextbox.cpp \
   src/gucefGUI_CTicker.cpp \
   src/gucefGUI_CTickerItem.cpp \
@@ -198,6 +201,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CTreeview.cpp \
   src/gucefGUI_CUDim.cpp \
   src/gucefGUI_CUVector.cpp \
+  src/gucefGUI_CVectorSkin.cpp \
   src/gucefGUI_CVfsGridExportTarget.cpp \
   src/gucefGUI_CVideoOptions.cpp \
   src/gucefGUI_CVideoSettings.cpp \
@@ -249,6 +253,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../gucefMATH/include \
   $(MY_MODULE_PATH)/../gucefMATH/src \
   $(MY_MODULE_PATH)/../gucefMT/include \
+  $(MY_MODULE_PATH)/../gucefVECTORGFX/include \
   $(MY_MODULE_PATH)/../gucefVFS/include \
   $(MY_MODULE_PATH)/../gucefVIDEO/include \
   $(MY_MODULE_PATH)/../gucefVIDEO/include/c_api \
@@ -265,6 +270,7 @@ LOCAL_SHARED_LIBRARIES := \
   gucefINPUT \
   gucefMATH \
   gucefMT \
+  gucefVECTORGFX \
   gucefVFS \
   gucefVIDEO \
   gucefWEB

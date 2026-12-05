@@ -72,6 +72,7 @@ void PerformGuiWidgetTests( void );
 void PerformGuiLayoutTests( void );
 void PerformGuiMediaTests( void );
 void PerformGuiRenderTests( void );
+void PerformGuiSkinTests( void );
 void PerformGuiInputTests( void );
 void PerformGuiArbitrationTests( void );
 void PerformGuiOnScreenKeyboardTests( void );
@@ -123,6 +124,7 @@ void PerformGuiInstallSettingsTests( void );
 void PerformGuiCarouselTests( void );
 void PerformGuiRichTextViewTests( void );
 void PerformGuiTickerTests( void );
+void PerformGuiTextEditorTests( void );
 void PerformGuiLocalizedStringsTests( void );
 void PerformGuiWorkspaceTests( void );
 

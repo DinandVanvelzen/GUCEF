@@ -27,6 +27,9 @@
 #define GUCEF_GUI_UTILS_H
 #endif /* GUCEF_GUI_UTILS_H ? */
 
+#include <math.h>
+#include <algorithm>
+
 #ifndef GUCEF_GUI_CWIDGETPAINTER_H
 #include "gucefGUI_CWidgetPainter.h"
 #define GUCEF_GUI_CWIDGETPAINTER_H
@@ -195,6 +198,73 @@ DrawImage( IMAGE::CPixelMap& target, const IMAGE::CPixelMap& image, const CRect&
     }
 }
 
+/**
+ *  The triangles of a mesh (vertices in pixels of the frame from (originX, originY), straight RGBA), each pixel taking the interpolated
+ *  colour at its centre. A pixel on an edge shared by two triangles belongs to one of them, so translucent meshes are not blended twice there
+ */
+void
+FillMesh( IMAGE::CPixelMap& target, const VECTORGFX::CTessellatedMesh& mesh, Int32 originX, Int32 originY, const CRect& clip, const CColour& tint, Float32 opacity )
+{
+    const VECTORGFX::CTessellatedMesh::TVertexVector& vertices = mesh.GetVertices();
+    const VECTORGFX::CTessellatedMesh::TIndexVector& indices = mesh.GetIndices();
+    UInt8* data = static_cast< UInt8* >( target.GetDataPtr() );
+    const UInt32 width = target.GetWidthInPixels();
+    const Float64 tintAlpha = (Float64) Scaled( tint.a, opacity ) / 255.0;
+
+    for ( size_t t=0; t+2<indices.size(); t+=3 )
+    {
+        const VECTORGFX::STessellatedVertex* v[ 3 ] = { &vertices[ indices[ t ] ], &vertices[ indices[ t + 1 ] ], &vertices[ indices[ t + 2 ] ] };
+        const Float64 ax = v[ 0 ]->x + originX, ay = v[ 0 ]->y + originY;
+        const Float64 bx = v[ 1 ]->x + originX, by = v[ 1 ]->y + originY;
+        const Float64 cx = v[ 2 ]->x + originX, cy = v[ 2 ]->y + originY;
+        const Float64 area = ( bx - ax ) * ( cy - ay ) - ( cx - ax ) * ( by - ay );
+        if ( 0.0 == area )
+            continue;
+        if ( area < 0.0 )
+        {
+            // the same triangle the other way round
+            std::swap( v[ 1 ], v[ 2 ] );
+        }
+        const Float64 x0 = v[ 0 ]->x + originX, y0 = v[ 0 ]->y + originY, x1 = v[ 1 ]->x + originX, y1 = v[ 1 ]->y + originY, x2 = v[ 2 ]->x + originX, y2 = v[ 2 ]->y + originY;
+        const Float64 size = area < 0.0 ? -area : area;
+
+        Float64 minX = x0 < x1 ? x0 : x1; minX = minX < x2 ? minX : x2;
+        Float64 maxX = x0 > x1 ? x0 : x1; maxX = maxX > x2 ? maxX : x2;
+        Float64 minY = y0 < y1 ? y0 : y1; minY = minY < y2 ? minY : y2;
+        Float64 maxY = y0 > y1 ? y0 : y1; maxY = maxY > y2 ? maxY : y2;
+        Int32 left = (Int32) floor( minX ), right = (Int32) ceil( maxX ), top = (Int32) floor( minY ), bottom = (Int32) ceil( maxY );
+        if ( left < clip.left ) left = clip.left;
+        if ( top < clip.top ) top = clip.top;
+        if ( right > clip.Right() ) right = clip.Right();
+        if ( bottom > clip.Bottom() ) bottom = clip.Bottom();
+
+        // an edge owns the pixels on it when it points down, or sideways to the left
+        const bool own0 = y2 != y1 ? y2 > y1 : x2 < x1;
+        const bool own1 = y0 != y2 ? y0 > y2 : x0 < x2;
+        const bool own2 = y1 != y0 ? y1 > y0 : x1 < x0;
+        for ( Int32 y=top; y<bottom; ++y )
+        {
+            const Float64 py = (Float64) y + 0.5;
+            UInt8* row = data + ( (size_t) y * width + left ) * 4;
+            for ( Int32 x=left; x<right; ++x, row+=4 )
+            {
+                const Float64 px = (Float64) x + 0.5;
+                const Float64 e0 = ( x2 - x1 ) * ( py - y1 ) - ( y2 - y1 ) * ( px - x1 );
+                const Float64 e1 = ( x0 - x2 ) * ( py - y2 ) - ( y0 - y2 ) * ( px - x2 );
+                const Float64 e2 = ( x1 - x0 ) * ( py - y0 ) - ( y1 - y0 ) * ( px - x0 );
+                if ( e0 < 0.0 || e1 < 0.0 || e2 < 0.0 || ( 0.0 == e0 && !own0 ) || ( 0.0 == e1 && !own1 ) || ( 0.0 == e2 && !own2 ) )
+                    continue;
+                const Float64 w0 = e0 / size, w1 = e1 / size, w2 = e2 / size;
+                const Float64 alpha = ( w0 * v[ 0 ]->a + w1 * v[ 1 ]->a + w2 * v[ 2 ]->a ) * tintAlpha;
+                const Float64 r = ( w0 * v[ 0 ]->r + w1 * v[ 1 ]->r + w2 * v[ 2 ]->r ) * tint.r / 255.0;
+                const Float64 g = ( w0 * v[ 0 ]->g + w1 * v[ 1 ]->g + w2 * v[ 2 ]->g ) * tint.g / 255.0;
+                const Float64 b = ( w0 * v[ 0 ]->b + w1 * v[ 1 ]->b + w2 * v[ 2 ]->b ) * tint.b / 255.0;
+                BlendPixel( row, (UInt8) ( r + 0.5 ), (UInt8) ( g + 0.5 ), (UInt8) ( b + 0.5 ), (UInt32) ( alpha + 0.5 ) );
+            }
+        }
+    }
+}
+
 /** A rectangle in logical pixels in the pixels of a frame drawn at a render scale */
 CRect
 Scaled( const CRect& rect, Int32 scale )
@@ -305,6 +375,14 @@ CSoftwareRenderer::Execute( CGUIContext& context          ,
                     }
                     DrawImage( target, *pixels, Scaled( rect, k ), source, current, command.colour, opacity, context.IsImagePremultiplied( command.image ) );
                 }
+                break;
+            }
+            case CDrawSurface::COMMAND_VECTOR:
+            {
+                // the mesh of the drawing at the real pixel size of the rectangle, in pixels of the frame from its top left
+                VECTORGFX::TTessellatedMeshPtr mesh = context.GetVectorMesh( command.image, command.text, (CDrawSurface::EVectorFit) command.x0, command.rect.width, command.rect.height );
+                if ( !mesh.IsNULL() )
+                    FillMesh( target, *mesh, rect.left * k, rect.top * k, current, command.colour, opacity );
                 break;
             }
             case CDrawSurface::COMMAND_TEXT:

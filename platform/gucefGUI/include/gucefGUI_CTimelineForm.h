@@ -230,6 +230,9 @@ class GUCEF_GUI_PUBLIC_CPP CTimelineForm : public CFormEx
 
     bool IsPlaying( void ) const;
 
+    /** Whether the user drags selected keys now */
+    bool IsDraggingKeys( void ) const;
+
     /** A step of the step buttons, 33 ms by default (about a frame at 30 per second) */
     void SetStepInMs( UInt32 stepInMs );
 

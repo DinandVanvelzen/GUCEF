@@ -131,6 +131,19 @@ class GUCEF_GUI_PUBLIC_CPP CWidgetPainter
     /** Pixels between the edges of a button and its text, left and right */
     enum { ButtonTextPadding = 4 };
 
+    /**
+     *  Draws the skin that the widget names in a Skin property (Skin, TrackSkin ...) in 'area': the skin of the context of that name, vector or
+     *  image. False when the widget has no such property or it is empty, the context has no skin of the name or the skin cannot draw; nothing
+     *  was added then and the caller draws the plain look
+     */
+    static bool PaintSkin( const CWidget& widget, CGUIContext& context, EWidgetProperty property, const CRect& area, TCommandVector& commands );
+
+    /** As above for a part of the widget that has a state of its own (CWidget::STATE_* flags): a row, a tab */
+    static bool PaintSkin( const CWidget& widget, CGUIContext& context, EWidgetProperty property, const CRect& area, TCommandVector& commands, UInt32 state );
+
+    /** Adds an image in nine parts (the corners as they are, the edges stretched in one direction, the middle in both); false when the image is not known. See ImageInsets */
+    static bool PaintNineParts( TCommandVector& commands, CGUIContext& context, const CString& image, const CRect& target, const CRect& insets, const CColour& tint );
+
     /** The left of a text of 'textWidth' pixels in a cell from 'left' with 'width' pixels for an alignment (Left, Center, Right) and padding */
     static Int32 AlignText( Int32 left, Int32 width, Int32 textWidth, const CString& hAlign, Int32 padLeft, Int32 padRight );
 
@@ -140,6 +153,9 @@ class GUCEF_GUI_PUBLIC_CPP CWidgetPainter
     private:
 
     static void PaintBox( const CWidget& widget, const CRect& area, TCommandVector& commands );
+
+    /** As PaintBox() for a context that knows the size of the background image, which the box can draw in nine parts (ImageInsets) */
+    static void PaintBox( const CWidget& widget, CGUIContext& context, const CRect& area, TCommandVector& commands );
     static void PaintButton( const CWidget& widget, CGUIContext& context, const CRect& area, TCommandVector& commands );
     static void PaintEditbox( const CWidget& widget, CGUIContext& context, const CRect& area, TCommandVector& commands );
     static void PaintRows( const CWidget& widget, CGUIContext& context, const CRect& area, TCommandVector& commands );

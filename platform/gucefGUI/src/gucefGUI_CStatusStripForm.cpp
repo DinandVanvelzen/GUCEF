@@ -55,6 +55,7 @@ namespace GUI {
 //-------------------------------------------------------------------------*/
 
 const CORE::CEvent CStatusStripForm::CellClickedEvent = "GUCEF::GUI::CStatusStripForm::CellClickedEvent";
+const CORE::CEvent CStatusStripForm::CellActionEvent = "GUCEF::GUI::CStatusStripForm::CellActionEvent";
 
 namespace {
 
@@ -62,6 +63,12 @@ CString
 CellWidgetName( const CString& name )
 {
     return "Cell_" + name;
+}
+
+CString
+ActionWidgetName( const CString& name )
+{
+    return "CellAction_" + name;
 }
 
 /** The pill of a badge: light text on a dark red, readable (contrast above 4.5) on every theme */
@@ -81,6 +88,7 @@ CStatusStripForm::RegisterEvents( void )
 {GUCEF_TRACE;
 
     CellClickedEvent.Initialize();
+    CellActionEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -209,6 +217,7 @@ CStatusStripForm::MakeCellWidgets( const TCell& cell )
         text->SetBoolProperty( EWidgetProperty_InputTransparent, true );
         text->SetProperty( EWidgetProperty_VTextAlign, "Center" );
         text->SetProperty( EWidgetProperty_HTextAlign, "Center" );
+        text->SetProperty( EWidgetProperty_TextOverflow, "Ellipsis" );
     }
     CWidget* badge = context->CreateWidget( "Label", "Badge", button );
     if ( GUCEF_NULL != badge )
@@ -234,6 +243,26 @@ CStatusStripForm::UpdateCellWidgets( const TCell& cell )
     if ( GUCEF_NULL == button )
         return;
     button->SetProperty( EWidgetProperty_Tooltip, cell.tooltip );
+    CWidget* action = GetWidget( ActionWidgetName( cell.name ) );
+    if ( GUCEF_NULL == action && !cell.action.IsNULLOrEmpty() )
+    {
+        // only a cell that is given an action has a button for it
+        CWidget* root = GetRootWidget();
+        CGUIContext* context = GetGUIContext();
+        if ( GUCEF_NULL != root && GUCEF_NULL != context )
+            action = context->CreateWidget( "Button", ActionWidgetName( cell.name ), root );
+        if ( GUCEF_NULL != action )
+        {
+            action->SetVisibility( false );
+            TEventCallback actionCallback( this, &CStatusStripForm::OnActionActivated );
+            SubscribeTo( action, CWidget::ActivatedEvent, actionCallback );
+        }
+    }
+    if ( GUCEF_NULL != action )
+    {
+        action->SetProperty( EWidgetProperty_Text, cell.action );
+        action->SetProperty( EWidgetProperty_Tooltip, cell.actionTooltip );
+    }
     CWidget* text = button->FindWidget( "Text" );
     if ( GUCEF_NULL != text )
         text->SetProperty( EWidgetProperty_Text, cell.text );
@@ -260,6 +289,7 @@ CStatusStripForm::Relayout( void )
     GUCEF::vector< Int32 > widths( m_cells.size(), 0 );
     GUCEF::vector< Int32 > textWidths( m_cells.size(), 0 );
     GUCEF::vector< Int32 > badgeWidths( m_cells.size(), 0 );
+    GUCEF::vector< Int32 > actionWidths( m_cells.size(), 0 );
     Int32 total = 0;
     for ( UInt32 i=0; i<(UInt32) m_cells.size(); ++i )
     {
@@ -267,9 +297,12 @@ CStatusStripForm::Relayout( void )
         CWidget* button = GetWidget( CellWidgetName( cell.name ) );
         if ( GUCEF_NULL == button )
             continue;
+        CWidget* action = GetWidget( ActionWidgetName( cell.name ) );
         if ( !IsShown( cell ) )
         {
             button->SetVisibility( false );
+            if ( GUCEF_NULL != action )
+                action->SetVisibility( false );
             continue;
         }
         CWidget* text = button->FindWidget( "Text" );
@@ -290,6 +323,46 @@ CStatusStripForm::Relayout( void )
             cellWidth = (Int32) cell.minWidth;
         widths[ i ] = cellWidth;
         total += cellWidth + (Int32) CellSpacing;
+        if ( GUCEF_NULL != action )
+        {
+            if ( cell.action.IsNULLOrEmpty() )
+            {
+                action->SetVisibility( false );
+            }
+            else
+            {
+                Int32 actionWidth = 0;
+                context->MeasureText( action->GetPropertyRef( EWidgetProperty_Font ), cell.action, 0, actionWidth, height );
+                actionWidths[ i ] = actionWidth + 2 * (Int32) CellPadding;
+                total += actionWidths[ i ];
+            }
+        }
+    }
+
+    // too wide for the strip: the widest cells give way until all of them are on screen
+    CWidget* root = GetRootWidget();
+    const Int32 room = GUCEF_NULL != root ? root->GetRect().width - (Int32) ActivityMinWidth - (Int32) CellSpacing : 0;
+    while ( room > 0 && total > room )
+    {
+        Int32 widest = -1, next = (Int32) NarrowCellWidth;
+        for ( UInt32 i=0; i<(UInt32) m_cells.size(); ++i )
+            if ( widths[ i ] > (Int32) NarrowCellWidth && ( widest < 0 || widths[ i ] > widths[ widest ] ) )
+                widest = (Int32) i;
+        if ( widest < 0 )
+            break;
+        for ( UInt32 i=0; i<(UInt32) m_cells.size(); ++i )
+            if ( widths[ i ] < widths[ widest ] && widths[ i ] > next )
+                next = widths[ i ];
+        // down to the next widest, or as far as is needed
+        Int32 taken = widths[ widest ] - next;
+        if ( taken <= 0 )
+            taken = 8;
+        if ( taken > total - room )
+            taken = total - room;
+        if ( taken > widths[ widest ] - (Int32) NarrowCellWidth )
+            taken = widths[ widest ] - (Int32) NarrowCellWidth;
+        widths[ widest ] -= taken;
+        total -= taken;
     }
 
     // from the right end: the cells in the order they were added; the activity takes the rest
@@ -319,7 +392,19 @@ CStatusStripForm::Relayout( void )
             badge->SetProperty( EWidgetProperty_Position, "1,-" + CORE::Int32ToString( (Int32) CellPadding + badgeWidths[ i ] ) + " 0,4" );
             badge->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( badgeWidths[ i ] ) + " 1,-8" );
         }
-        offset -= widths[ i ] + (Int32) CellSpacing;
+        if ( actionWidths[ i ] > 0 )
+        {
+            CWidget* action = GetWidget( ActionWidgetName( m_cells[ i ].name ) );
+            offset -= widths[ i ];
+            action->SetProperty( EWidgetProperty_Position, "1,-" + CORE::Int32ToString( offset ) + " 0,0" );
+            action->SetProperty( EWidgetProperty_Size, "0," + CORE::Int32ToString( actionWidths[ i ] ) + " 1,0" );
+            action->SetVisibility( true );
+            offset -= actionWidths[ i ] + (Int32) CellSpacing;
+        }
+        else
+        {
+            offset -= widths[ i ] + (Int32) CellSpacing;
+        }
     }
     activityHost->SetProperty( EWidgetProperty_Size, "1,-" + CORE::Int32ToString( total + (Int32) CellSpacing ) + " 1,0" );
 }
@@ -358,6 +443,12 @@ CStatusStripForm::RemoveCell( const CString& name )
     {
         UnsubscribeFrom( button );
         context->DestroyWidget( button );
+    }
+    CWidget* action = GetWidget( ActionWidgetName( name ) );
+    if ( GUCEF_NULL != action && GUCEF_NULL != context )
+    {
+        UnsubscribeFrom( action );
+        context->DestroyWidget( action );
     }
     m_cells.erase( m_cells.begin() + index );
     Relayout();
@@ -484,6 +575,65 @@ CStatusStripForm::IsCellShown( const CString& name ) const
 
     const Int32 index = FindCell( name );
     return index >= 0 && IsShown( m_cells[ index ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStatusStripForm::SetCellAction( const CString& name, const CString& text, const CString& tooltip )
+{GUCEF_TRACE;
+
+    const Int32 index = FindCell( name );
+    if ( index < 0 )
+        return false;
+    if ( m_cells[ index ].action == text && m_cells[ index ].actionTooltip == tooltip )
+        return true;
+    m_cells[ index ].action = text;
+    m_cells[ index ].actionTooltip = tooltip;
+    UpdateCellWidgets( m_cells[ index ] );
+    Relayout();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CString
+CStatusStripForm::GetCellActionText( const CString& name ) const
+{GUCEF_TRACE;
+
+    const Int32 index = FindCell( name );
+    return index >= 0 ? m_cells[ index ].action : CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStatusStripForm::ClickCellAction( const CString& name )
+{GUCEF_TRACE;
+
+    if ( !IsCellShown( name ) || GetCellActionText( name ).IsNULLOrEmpty() )
+        return false;
+    CORE::TCloneableString eventData( name );
+    NotifyObservers( CellActionEvent, &eventData );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CStatusStripForm::OnActionActivated( CORE::CNotifier* notifier    ,
+                                     const CORE::CEvent& eventId  ,
+                                     CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<(UInt32) m_cells.size(); ++i )
+    {
+        if ( notifier == static_cast< CORE::CNotifier* >( GetWidget( ActionWidgetName( m_cells[ i ].name ) ) ) )
+        {
+            ClickCellAction( m_cells[ i ].name );
+            return;
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

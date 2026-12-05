@@ -420,11 +420,12 @@ CLayoutLintState::PaintNode( Int32 index )
             }
             case CDrawSurface::COMMAND_FILLRECT:
             case CDrawSurface::COMMAND_IMAGE:
+            case CDrawSurface::COMMAND_VECTOR:
             {
                 SFill fill;
                 fill.rect = clips.back().Intersection( CRect( command.rect.left + rect.left, command.rect.top + rect.top, command.rect.width, command.rect.height ) );
                 fill.colour = command.colour;
-                fill.unknown = CDrawSurface::COMMAND_IMAGE == command.type;
+                fill.unknown = CDrawSurface::COMMAND_IMAGE == command.type || CDrawSurface::COMMAND_VECTOR == command.type;
                 if ( !fill.rect.IsEmpty() && ( fill.unknown || fill.colour.a > 0 ) )
                     fills.push_back( fill );
                 break;

@@ -20,6 +20,7 @@
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefVIDEO" />
@@ -32,6 +33,7 @@
             <Dependency Name="gucefMATH" Scope="public" />
             <Dependency Name="gucefGEOMETRY" Scope="public" />
             <Dependency Name="gucefIMAGE" Scope="public" />
+            <Dependency Name="gucefVECTORGFX" Scope="public" />
             <Dependency Name="gucefINPUT" Scope="public" />
             <Dependency Name="gucefAUDIO" Scope="public" />
             <Dependency Name="gucefVIDEO" Scope="public" />

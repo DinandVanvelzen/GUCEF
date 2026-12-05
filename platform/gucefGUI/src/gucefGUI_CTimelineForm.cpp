@@ -832,6 +832,15 @@ CTimelineForm::IsPlaying( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CTimelineForm::IsDraggingKeys( void ) const
+{GUCEF_TRACE;
+
+    return m_dragging;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CTimelineForm::SetStepInMs( UInt32 stepInMs )
 {GUCEF_TRACE;

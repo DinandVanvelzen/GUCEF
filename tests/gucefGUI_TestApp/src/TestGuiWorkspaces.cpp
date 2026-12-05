@@ -868,6 +868,63 @@ PerformGuiWorkspaceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Status strip: cells that are too wide for the strip are narrowed, the widest first, so that all of them stay on screen; with room they have their full width again" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = contextPtr.IsNULL() ? GUCEF_NULL : contextPtr->AsGUIContext();
+        ASSERT_TRUE( GUCEF_NULL != context );
+        context->SetLogicalResolution( 1600, 900 );
+        GUI::CWidget* screen = MakeScreen( context );
+        GUI::CWidget* bottom = context->CreateWidget( "Panel", "Bottom", screen );
+        bottom->SetProperty( "Position", "0,0 1,-26" );
+        bottom->SetProperty( "Size", "1,0 0,26" );
+        GUI::CStatusStripForm strip;
+        ASSERT_TRUE( strip.Build( bottom ) );
+        ASSERT_TRUE( strip.AddCell( "source", "Source" ) && strip.AddCell( "store", "Store" ) && strip.AddCell( "agent", "Agent" ) && strip.AddCell( "short", "Short" ) );
+        strip.SetCellText( "source", "Source: a pack with a long name in a folder of the library" );
+        strip.SetCellText( "store", "Store: connected to the asset server at 127.0.0.1:12345" );
+        strip.SetCellText( "agent", "Agent: waiting for the answer to a question about publishing" );
+        strip.SetCellText( "short", "OK" );
+        const char* const names[] = { "source", "store", "agent", "short" };
+
+        // the application tells the strip that its size is known or changed
+        context->RenderFrame( 16 );
+        strip.Relayout();
+        context->RenderFrame( 16 );
+        const Int32 wide = strip.GetCellRect( "source" ).width;
+        ASSERT_TRUE( wide > 200 && strip.GetCellRect( "short" ).Right() <= 1600 );
+
+        bottom->SetProperty( "Size", "0,640 0,26" );
+        context->RenderFrame( 16 );
+        strip.Relayout();
+        context->RenderFrame( 16 );
+        Int32 right = 0;
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            ASSERT_TRUE( strip.IsCellShown( names[ i ] ) );
+            const GUI::CRect cell = strip.GetCellRect( names[ i ] );
+            ASSERT_TRUE( !cell.IsEmpty() && cell.left >= right && cell.Right() <= 640 );
+            right = cell.Right();
+        }
+        ASSERT_TRUE( strip.GetCellRect( "source" ).width < wide );
+        ASSERT_TRUE( strip.GetCellRect( "short" ).width < 60 );
+        ASSERT_TRUE( strip.GetWidget( "Activity" )->GetRect().width >= 100 );
+        ASSERT_TRUE( strip.GetWidget( "Activity" )->GetRect().Right() <= strip.GetCellRect( "source" ).left );
+
+        bottom->SetProperty( "Size", "1,0 0,26" );
+        context->RenderFrame( 16 );
+        strip.Relayout();
+        context->RenderFrame( 16 );
+        ASSERT_TRUE( strip.GetCellRect( "source" ).width == wide );
+        ASSERT_TRUE( strip.GetCellRect( "short" ).Right() <= 1600 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Split button: a menu opened below a button (CPopupMenu::ShowAt()) gives the choice of the item, so no widget of its own is needed" )
     try
     {

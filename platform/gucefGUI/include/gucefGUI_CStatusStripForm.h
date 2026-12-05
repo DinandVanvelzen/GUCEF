@@ -63,19 +63,27 @@ namespace GUI {
  *  for). Cells keep the order they were added in, from the left, at the right end of the strip.
  *
  *  A cell is shown while it is visible (SetCellVisible(), the default) and has something to say (a text or a badge): a cell
- *  without either takes no room. A cell is as wide as its text and badge with padding, at least its minimum width. The strip
- *  follows changes at once; it does nothing per frame.
+ *  without either takes no room. A cell is as wide as its text and badge with padding, at least its minimum width. When the
+ *  cells together are wider than the strip leaves them (the activity keeps ActivityMinWidth), the widest ones are narrowed,
+ *  their text ending in an ellipsis, so that every cell stays on screen. The strip follows changes at once; it does nothing
+ *  per frame: an application whose window changes its size calls Relayout().
+ *
+ *  A cell may have an action (SetCellAction()): a second button joined to its right side for what is done at once, such as a
+ *  pause of what the cell stands for. It is shown with its cell.
  *
  *  Events:
  *      CellClickedEvent    TCloneableString: the name of the cell
+ *      CellActionEvent     TCloneableString: the name of the cell whose action was pressed
  *
- *  Widgets (by name): Activity (the host of the activity indicator), Cell_<name> (the button of a cell), Cell_<name>/Badge.
+ *  Widgets (by name): Activity (the host of the activity indicator), Cell_<name> (the button of a cell), Cell_<name>/Badge,
+ *  CellAction_<name> (the button of the action of a cell).
  */
 class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
 {
     public:
 
     static const CORE::CEvent CellClickedEvent;
+    static const CORE::CEvent CellActionEvent;
 
     static void RegisterEvents( void );
 
@@ -85,7 +93,9 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
         CellSpacing = 4         ,   /**< between the cells, and at the ends */
         CellPadding = 8         ,   /**< left and right of the text of a cell */
         BadgePadding = 5        ,   /**< left and right of the text of a badge */
-        BadgeGap = 6                /**< between the text and the badge */
+        BadgeGap = 6            ,   /**< between the text and the badge */
+        ActivityMinWidth = 160  ,   /**< what the cells leave the activity at least */
+        NarrowCellWidth = 60        /**< a narrowed cell is not made narrower than this */
     };
 
     CStatusStripForm( void );
@@ -130,6 +140,14 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
     /** Whether the cell is on screen now: visible, with a text or a badge */
     bool IsCellShown( const CString& name ) const;
 
+    /** The action of a cell: an empty text takes it away */
+    bool SetCellAction( const CString& name, const CString& text, const CString& tooltip = CString::Empty );
+
+    CString GetCellActionText( const CString& name ) const;
+
+    /** Does what a click on the action does (CellActionEvent); false for a cell that is not shown or has no action */
+    bool ClickCellAction( const CString& name );
+
     /** Where the cell is, in the coordinates of the context; empty for a cell that is not shown or before a layout */
     CRect GetCellRect( const CString& name );
 
@@ -157,6 +175,8 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
         CString text;
         CString badge;
         CString tooltip;
+        CString action;
+        CString actionTooltip;
         UInt32 minWidth;
         bool visible;
     };
@@ -169,6 +189,7 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
     static bool IsShown( const TCell& cell );
 
     void OnCellActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnActionActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     CStatusStripForm( const CStatusStripForm& src );
     CStatusStripForm& operator=( const CStatusStripForm& src );

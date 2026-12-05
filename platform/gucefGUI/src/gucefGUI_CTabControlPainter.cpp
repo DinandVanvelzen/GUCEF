@@ -156,8 +156,15 @@ CTabControlPainter::Paint( const CTabControl& tabs, CGUIContext& context, const 
         if ( header.IsEmpty() )
             continue;           // not shown: the tabs overflow
         const bool active = (Int32) i == tabs.GetActiveTab();
-        Fill( commands, header, ColourOr( tabs, active ? EWidgetProperty_ActiveTabColour : EWidgetProperty_TabColour, BoxColour ) );
-        Stroke( commands, header, BoxBorderColour, 1 );
+        // a tab skin draws the tab; the active tab is the checked state of the skin
+        UInt32 tabState = tabs.GetState() & ( CWidget::STATE_DISABLED | CWidget::STATE_FOCUSED );
+        if ( active )
+            tabState |= CWidget::STATE_CHECKED;
+        if ( !CWidgetPainter::PaintSkin( tabs, context, active ? EWidgetProperty_ActiveTabSkin : EWidgetProperty_TabSkin, header, commands, tabState ) )
+        {
+            Fill( commands, header, ColourOr( tabs, active ? EWidgetProperty_ActiveTabColour : EWidgetProperty_TabColour, BoxColour ) );
+            Stroke( commands, header, BoxBorderColour, 1 );
+        }
 
         // the title in the room left of the badge; a title wider than its tab: cut with "..." within the padding of the tab (the tooltip has the whole title)
         const Int32 badgeRoom = tabs.GetTabBadgeRoom( i );

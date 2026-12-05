@@ -177,6 +177,50 @@ Image( CWidgetPainter::TCommandVector& commands, const CString& image, const CRe
     commands.push_back( command );
 }
 
+/**
+ *  An image in nine parts: the corners as they are, the edges stretched in one direction and the middle in both, so that a frame drawn once
+ *  fits any size. 'insets' holds the width of the left part, the height of the top part, the width of the right part and the height of the
+ *  bottom part (a rectangle's left, top, width and height) in logical pixels of the image. False when the image is not known.
+ */
+bool
+NineSlice( CWidgetPainter::TCommandVector& commands, CGUIContext& context, const CString& image, const CRect& target, const CRect& insets, const CColour& tint )
+{
+    Int32 imageWidth = 0, imageHeight = 0;
+    if ( image.IsNULLOrEmpty() || !context.GetImageLogicalSize( image, imageWidth, imageHeight ) || imageWidth <= 0 || imageHeight <= 0 )
+        return false;
+    Int32 l = insets.left < 0 ? 0 : insets.left, t = insets.top < 0 ? 0 : insets.top;
+    Int32 r = insets.width < 0 ? 0 : insets.width, b = insets.height < 0 ? 0 : insets.height;
+    if ( l + r > imageWidth ) { r = imageWidth - l; }
+    if ( t + b > imageHeight ) { b = imageHeight - t; }
+    // a target smaller than the two sides: the sides share it
+    Int32 tl = l, tr = r, tt = t, tb = b;
+    if ( tl + tr > target.width )
+    {
+        tl = l + r > 0 ? target.width * l / ( l + r ) : 0;
+        tr = target.width - tl;
+    }
+    if ( tt + tb > target.height )
+    {
+        tt = t + b > 0 ? target.height * t / ( t + b ) : 0;
+        tb = target.height - tt;
+    }
+    const Int32 sx[ 4 ] = { 0, l, imageWidth - r, imageWidth };
+    const Int32 sy[ 4 ] = { 0, t, imageHeight - b, imageHeight };
+    const Int32 dx[ 4 ] = { target.left, target.left + tl, target.Right() - tr, target.Right() };
+    const Int32 dy[ 4 ] = { target.top, target.top + tt, target.Bottom() - tb, target.Bottom() };
+    for ( UInt32 row=0; row<3; ++row )
+    {
+        for ( UInt32 column=0; column<3; ++column )
+        {
+            const CRect source( sx[ column ], sy[ row ], sx[ column + 1 ] - sx[ column ], sy[ row + 1 ] - sy[ row ] );
+            const CRect part( dx[ column ], dy[ row ], dx[ column + 1 ] - dx[ column ], dy[ row + 1 ] - dy[ row ] );
+            if ( !source.IsEmpty() && !part.IsEmpty() )
+                Image( commands, image, part, source, tint );
+        }
+    }
+    return true;
+}
+
 void
 Line( CWidgetPainter::TCommandVector& commands, Int32 x0, Int32 y0, Int32 x1, Int32 y1, const CColour& colour )
 {
@@ -613,6 +657,73 @@ CWidgetPainter::PaintText( CGUIContext& context     ,
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CWidgetPainter::PaintSkin( const CWidget& widget, CGUIContext& context, EWidgetProperty property, const CRect& area, TCommandVector& commands )
+{GUCEF_TRACE;
+
+    if ( !widget.HasProperty( property ) )
+        return false;
+    const CString& name = widget.GetPropertyRef( property );
+    if ( name.IsNULLOrEmpty() )
+        return false;
+    const CISkin* skin = context.FindSkin( name );
+    return GUCEF_NULL != skin && skin->Paint( widget, context, area, commands );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWidgetPainter::PaintSkin( const CWidget& widget, CGUIContext& context, EWidgetProperty property, const CRect& area, TCommandVector& commands, UInt32 state )
+{GUCEF_TRACE;
+
+    if ( !widget.HasProperty( property ) )
+        return false;
+    const CString& name = widget.GetPropertyRef( property );
+    if ( name.IsNULLOrEmpty() )
+        return false;
+    const CISkin* skin = context.FindSkin( name );
+    return GUCEF_NULL != skin && skin->PaintInState( widget, context, area, commands, state );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWidgetPainter::PaintNineParts( TCommandVector& commands, CGUIContext& context, const CString& image, const CRect& target, const CRect& insets, const CColour& tint )
+{GUCEF_TRACE;
+
+    return NineSlice( commands, context, image, target, insets, tint );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWidgetPainter::PaintBox( const CWidget& widget, CGUIContext& context, const CRect& area, TCommandVector& commands )
+{GUCEF_TRACE;
+
+    // a skin draws the box; the border of the plain look is part of the skin's own drawing
+    if ( PaintSkin( widget, context, EWidgetProperty_Skin, area, commands ) )
+        return;
+
+    // a background picture with insets is drawn in nine parts, which is what a frame needs to fit any size
+    if ( widget.HasProperty( EWidgetProperty_BackgroundImage ) && widget.HasProperty( EWidgetProperty_ImageInsets ) )
+    {
+        const CRect insets = widget.GetRectProperty( EWidgetProperty_ImageInsets );
+        if ( !insets.IsEmpty() || insets.left > 0 || insets.top > 0 || insets.width > 0 || insets.height > 0 )
+        {
+            Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, CColour( 0, 0, 0, 0 ) ) );
+            if ( NineSlice( commands, context, widget.GetPropertyRef( EWidgetProperty_BackgroundImage ), area, insets, CColour( 255, 255, 255, 255 ) ) )
+            {
+                if ( widget.HasProperty( EWidgetProperty_BorderColour ) )
+                    Stroke( commands, area, ColourOr( widget, EWidgetProperty_BorderColour, CColour( 0, 0, 0, 0 ) ), widget.GetIntProperty( EWidgetProperty_BorderWidth ) );
+                return;
+            }
+        }
+    }
+    PaintBox( widget, area, commands );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CWidgetPainter::PaintBox( const CWidget& widget, const CRect& area, TCommandVector& commands )
 {GUCEF_TRACE;
@@ -654,10 +765,19 @@ CWidgetPainter::PaintButton( const CWidget& widget, CGUIContext& context, const 
     UInt32 state = widget.GetState();
     bool checkbox = IsA( widget, "Checkbox" );
 
+    // a skin of the widget draws the button; its text comes on top as always
+    const bool skinned = !checkbox && PaintSkin( widget, context, EWidgetProperty_Skin, area, commands );
+    if ( skinned )
+    {
+    }
+    else
     if ( !image.IsNULLOrEmpty() )
     {
-        // a picture button: the picture of the state is the button
-        Image( commands, image, area, CRect(), CColour( 255, 255, 255, 255 ) );
+        // a picture button: the picture of the state is the button (in nine parts when the button has insets, so that one picture fits any size)
+        const CRect insets = widget.HasProperty( EWidgetProperty_ImageInsets ) ? widget.GetRectProperty( EWidgetProperty_ImageInsets ) : CRect();
+        const bool inParts = insets.left > 0 || insets.top > 0 || insets.width > 0 || insets.height > 0;
+        if ( !inParts || !NineSlice( commands, context, image, area, insets, CColour( 255, 255, 255, 255 ) ) )
+            Image( commands, image, area, CRect(), CColour( 255, 255, 255, 255 ) );
     }
     else
     if ( checkbox )
@@ -665,10 +785,13 @@ CWidgetPainter::PaintButton( const CWidget& widget, CGUIContext& context, const 
         // a box on the left with a mark when checked, the text next to it
         Int32 size = area.height < 14 ? area.height : 14;
         CRect box( area.left, area.top + ( area.height - size ) / 2, size, size );
-        Fill( commands, box, FieldColour );
-        Stroke( commands, box, 0 != ( state & CWidget::STATE_HOVERED ) ? FocusColour : BoxBorderColour, 1 );
-        if ( 0 != ( state & CWidget::STATE_CHECKED ) )
-            Fill( commands, CRect( box.left + 3, box.top + 3, size - 6, size - 6 ), TextColourOf( widget ) );
+        if ( !PaintSkin( widget, context, EWidgetProperty_CheckSkin, box, commands ) )
+        {
+            Fill( commands, box, FieldColour );
+            Stroke( commands, box, 0 != ( state & CWidget::STATE_HOVERED ) ? FocusColour : BoxBorderColour, 1 );
+            if ( 0 != ( state & CWidget::STATE_CHECKED ) )
+                Fill( commands, CRect( box.left + 3, box.top + 3, size - 6, size - 6 ), TextColourOf( widget ) );
+        }
         PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), widget.GetPropertyRef( EWidgetProperty_Text ), CRect( area.left + size + 4, area.top, area.width - size - 4, area.height ),
                    "Left", "Center", false, TextColourOf( widget ), commands, OverflowOf( widget, TEXTOVERFLOW_ELLIPSISEND ) );
         return;
@@ -693,7 +816,7 @@ CWidgetPainter::PaintButton( const CWidget& widget, CGUIContext& context, const 
         }
     }
 
-    if ( 0 != ( state & CWidget::STATE_FOCUSED ) && image.IsNULLOrEmpty() )
+    if ( 0 != ( state & CWidget::STATE_FOCUSED ) && image.IsNULLOrEmpty() && !skinned )
         Stroke( commands, CRect( area.left + 1, area.top + 1, area.width - 2, area.height - 2 ), FocusColour, 1 );
 
     // the text inside the padding of the button, shortened with "..." when it does not fit (its tooltip is then the whole text)
@@ -708,9 +831,25 @@ void
 CWidgetPainter::PaintEditbox( const CWidget& widget, CGUIContext& context, const CRect& area, TCommandVector& commands )
 {GUCEF_TRACE;
 
-    Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
-    if ( !widget.IsPropertySet( EWidgetProperty_BackgroundColour ) )
-        Stroke( commands, area, widget.HasFocus() ? FocusColour : BoxBorderColour, 1 );
+    bool drawnAsImage = PaintSkin( widget, context, EWidgetProperty_Skin, area, commands );
+    if ( !drawnAsImage && widget.HasProperty( EWidgetProperty_ImageInsets ) )
+    {
+        const CRect insets = widget.GetRectProperty( EWidgetProperty_ImageInsets );
+        if ( insets.left > 0 || insets.top > 0 || insets.width > 0 || insets.height > 0 )
+        {
+            // the picture of the box in nine parts, another one while it has the focus
+            CString box = widget.HasFocus() && widget.HasProperty( EWidgetProperty_FocusImage ) ? widget.GetPropertyRef( EWidgetProperty_FocusImage ) : CString::Empty;
+            if ( box.IsNULLOrEmpty() )
+                box = widget.GetPropertyRef( EWidgetProperty_BackgroundImage );
+            drawnAsImage = NineSlice( commands, context, box, area, insets, CColour( 255, 255, 255, 255 ) );
+        }
+    }
+    if ( !drawnAsImage )
+    {
+        Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
+        if ( !widget.IsPropertySet( EWidgetProperty_BackgroundColour ) )
+            Stroke( commands, area, widget.HasFocus() ? FocusColour : BoxBorderColour, 1 );
+    }
 
     CString font = widget.GetPropertyRef( EWidgetProperty_Font );
     CString text = widget.GetPropertyRef( EWidgetProperty_Text );
@@ -771,7 +910,14 @@ CWidgetPainter::PaintRows( const CWidget& widget, CGUIContext& context, const CR
         for ( Int32 row = scroll, y = area.top; row < (Int32) items.size() && y < area.Bottom(); ++row, y += rowHeight )
         {
             CRect rowRect( area.left, y, area.width, rowHeight );
+            // a row skin draws every row in the state of the row: checked when selected, hovered under the pointer
+            UInt32 rowState = list->IsItemDisabled( row ) ? (UInt32) CWidget::STATE_DISABLED : 0;
             if ( list->IsItemSelected( row ) )
+                rowState |= CWidget::STATE_CHECKED;
+            if ( row == hoverIndex && !list->IsItemDisabled( row ) )
+                rowState |= CWidget::STATE_HOVERED;
+            const bool skinnedRow = PaintSkin( widget, context, EWidgetProperty_RowSkin, rowRect, commands, rowState );
+            if ( !skinnedRow && list->IsItemSelected( row ) )
                 Fill( commands, rowRect, selectionColour );
             CColour rowColour = textColour;
             CColour itemColour;
@@ -785,7 +931,7 @@ CWidgetPainter::PaintRows( const CWidget& widget, CGUIContext& context, const CR
             const CString text = ellipsis ? FitText( context, font, shown, room, cut ) : shown;
             Text( commands, font, text, textLeft, y + ( rowHeight - lineHeight ) / 2, list->IsItemDisabled( row ) ? disabledColour : rowColour,
                   CDrawSurface::TEXTFLAG_SCROLLABLE_Y | ( cut ? CDrawSurface::TEXTFLAG_ELIDED : 0 ), rowRect );
-            if ( row == hoverIndex && !list->IsItemDisabled( row ) )
+            if ( row == hoverIndex && !list->IsItemDisabled( row ) && !skinnedRow )
                 Stroke( commands, rowRect, hoverColour, 1 );
         }
     }
@@ -911,7 +1057,7 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     }
     if ( IsA( widget, "Label" ) )
     {
-        PaintBox( widget, area, commands );
+        PaintBox( widget, context, area, commands );
         PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), widget.GetPropertyRef( EWidgetProperty_Text ), area, widget.GetPropertyRef( EWidgetProperty_HTextAlign ),
                    widget.GetPropertyRef( EWidgetProperty_VTextAlign ), widget.GetBoolProperty( EWidgetProperty_WordWrap ), TextColourOf( widget ), commands,
                    OverflowOf( widget, TEXTOVERFLOW_ELLIPSISEND ) );
@@ -933,7 +1079,8 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
         else
         if ( popup && background.a < 255 )
             background.a = 255;
-        Fill( commands, area, background );
+        if ( !PaintSkin( widget, context, EWidgetProperty_Skin, area, commands ) )
+            Fill( commands, area, background );
         PaintRows( widget, context, area, commands );
         if ( popup )
         {
@@ -962,8 +1109,11 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     }
     if ( IsA( widget, "Combobox" ) )
     {
-        Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
-        Stroke( commands, area, widget.HasFocus() ? FocusColour : BoxBorderColour, 1 );
+        if ( !PaintSkin( widget, context, EWidgetProperty_Skin, area, commands ) )
+        {
+            Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
+            Stroke( commands, area, widget.HasFocus() ? FocusColour : BoxBorderColour, 1 );
+        }
         CRect arrow( area.Right() - area.height, area.top, area.height, area.height );
         DownArrow( commands, arrow, TextColourOf( widget ) );
         PushClip( commands, CRect( area.left, area.top, area.width - area.height, area.height ) );
@@ -974,8 +1124,11 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     }
     if ( const CSpinner* spinner = AsType< CSpinner >( widget ) )
     {
-        Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
-        Stroke( commands, area, widget.HasFocus() ? FocusColour : BoxBorderColour, 1 );
+        if ( !PaintSkin( widget, context, EWidgetProperty_Skin, area, commands ) )
+        {
+            Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
+            Stroke( commands, area, widget.HasFocus() ? FocusColour : BoxBorderColour, 1 );
+        }
         Int32 part = area.width / 4;
         CColour colour = TextColourOf( widget );
         PaintText( context, widget.GetPropertyRef( EWidgetProperty_Font ), "-", CRect( 0, 0, part, area.height ), "Center", "Center", false, colour, commands );
@@ -987,25 +1140,44 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     if ( const CSlider* slider = AsType< CSlider >( widget ) )
     {
         CString trackImage = widget.GetPropertyRef( EWidgetProperty_TrackImage );
+        const bool skinnedTrack = PaintSkin( widget, context, EWidgetProperty_TrackSkin, area, commands );
+        if ( skinnedTrack )
+        {
+        }
+        else
         if ( !trackImage.IsNULLOrEmpty() )
             Image( commands, trackImage, area, CRect(), CColour( 255, 255, 255, 255 ) );
         else
             Fill( commands, area, ColourOr( widget, EWidgetProperty_TrackColour, BoxColour ) );
         CRect thumb = slider->GetThumbRect();
         CString thumbImage = widget.GetPropertyRef( EWidgetProperty_ThumbImage );
+        const bool skinnedThumb = PaintSkin( widget, context, EWidgetProperty_ThumbSkin, thumb, commands );
+        if ( skinnedThumb )
+        {
+        }
+        else
         if ( !thumbImage.IsNULLOrEmpty() )
             Image( commands, thumbImage, thumb, CRect(), CColour( 255, 255, 255, 255 ) );
         else
             Fill( commands, thumb, ColourOr( widget, EWidgetProperty_ThumbColour, BoxBorderColour ) );
-        if ( widget.HasFocus() )
+        if ( widget.HasFocus() && !skinnedTrack )
             Stroke( commands, area, FocusColour, 1 );
         return;
     }
     if ( const CProgressBar* progress = AsType< CProgressBar >( widget ) )
     {
-        Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
+        if ( !PaintSkin( widget, context, EWidgetProperty_TrackSkin, area, commands ) )
+            Fill( commands, area, ColourOr( widget, EWidgetProperty_BackgroundColour, FieldColour ) );
         CRect bar( 0, 0, (Int32) ( (Float32) area.width * progress->GetFraction() + 0.5f ), area.height );
         CString barImage = widget.GetPropertyRef( EWidgetProperty_BarImage );
+        if ( bar.IsEmpty() )
+        {
+        }
+        else
+        if ( PaintSkin( widget, context, EWidgetProperty_BarSkin, bar, commands ) )
+        {
+        }
+        else
         if ( !barImage.IsNULLOrEmpty() )
             Image( commands, barImage, bar, CRect(), CColour( 255, 255, 255, 255 ) );
         else
@@ -1083,7 +1255,7 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
     }
 
     // panels, forms, the containers, windows and plain widgets
-    PaintBox( widget, area, commands );
+    PaintBox( widget, context, area, commands );
     if ( IsA( widget, "GroupBox" ) )
     {
         // the frame; its top line goes through the middle of the caption, with a gap where the caption is
@@ -1123,7 +1295,8 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
         Int32 titleHeight = widget.GetIntProperty( EWidgetProperty_TitleHeight );
         CRect title( 0, 0, area.width, titleHeight );
         CColour titleColour = ColourOr( widget, EWidgetProperty_TitleColour, CColour( 255, 255, 255, 255 ) );
-        Fill( commands, title, ColourOr( widget, EWidgetProperty_TitleBarColour, BoxColour ) );
+        if ( !PaintSkin( widget, context, EWidgetProperty_TitleBarSkin, title, commands ) )
+            Fill( commands, title, ColourOr( widget, EWidgetProperty_TitleBarColour, BoxColour ) );
 
         // the fold button at the right end of the title bar, with the title in what is left
         Int32 textRight = area.width - 8;

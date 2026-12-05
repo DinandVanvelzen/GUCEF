@@ -81,6 +81,7 @@ GUCEF_OSMAIN_BEGIN
         PerformGuiLayoutTests();
         PerformGuiMediaTests();
         PerformGuiRenderTests();
+        PerformGuiSkinTests();
         PerformGuiInputTests();
         PerformGuiArbitrationTests();
         PerformGuiOnScreenKeyboardTests();
@@ -128,6 +129,7 @@ GUCEF_OSMAIN_BEGIN
         PerformGuiCarouselTests();
         PerformGuiRichTextViewTests();
         PerformGuiTickerTests();
+        PerformGuiTextEditorTests();
         PerformGuiLocalizedStringsTests();
         PerformGuiWorkspaceTests();
         // GUCEF_TEST_REPEAT_SPLITTER=<n> runs the suite of the splitters and the layout n times (to see that it does not depend on the order)

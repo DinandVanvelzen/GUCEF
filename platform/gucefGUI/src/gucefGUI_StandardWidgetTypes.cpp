@@ -165,11 +165,13 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     widget.AddProperty( Prop( EWidgetProperty_StyleClass, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Common", "Theme classes, separated by spaces" ) );
     widget.AddProperty( Prop( EWidgetProperty_Opacity, PD::VALUETYPE_FLOAT, "1", DEFAULTFLAGS, "Common", "1 opaque, 0 invisible" ) );
     widget.AddProperty( Prop( EWidgetProperty_BackgroundColour, PD::VALUETYPE_COLOUR, "", DEFAULTFLAGS, "Look", "Fills the widget; empty for none" ) );
+    widget.AddProperty( Prop( EWidgetProperty_Skin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin (a vector drawing or pictures, registered with the context or defined by a Skin node of the theme) that draws the box of the widget in place of its plain look; empty for the plain look" ) );
     widget.AddProperty( Prop( EWidgetProperty_LintIgnore, PD::VALUETYPE_STRINGLIST, "", DEFAULTFLAGS, "Layout", "Layout lint rules (ids such as L01 or names such as Overlap) not reported for the widget and what is in it: an intended case, with its reason where it is set" ) );
     registry.RegisterType( widget );
 
     CWidgetTypeInfo panel = Type( "Panel", "Widget", "Containers", &CPanel::Create, "A rectangle holding other widgets" );
     panel.AddProperty( Prop( EWidgetProperty_BackgroundImage, PD::VALUETYPE_IMAGE, "", LAYOUTFLAGS, "Look", "A picture filling the panel" ) );
+    panel.AddProperty( Prop( EWidgetProperty_ImageInsets, PD::VALUETYPE_RECT, "", LAYOUTFLAGS, "Look", "With a background picture: the width of its left part, the height of its top part, the width of its right part and the height of its bottom part (left, top, width and height of the rectangle) in logical pixels of the picture; the picture is then drawn in nine parts, the corners as they are and the rest stretched, so one picture fits any size" ) );
     panel.AddProperty( Prop( EWidgetProperty_BorderColour, PD::VALUETYPE_COLOUR, "", DEFAULTFLAGS, "Look", "Colour of the border; empty for none" ) );
     panel.AddProperty( Prop( EWidgetProperty_BorderWidth, PD::VALUETYPE_INT, "1", DEFAULTFLAGS, "Look", "Width of the border in pixels" ) );
     registry.RegisterType( panel );
@@ -213,6 +215,7 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     window.AddProperty( Prop( EWidgetProperty_TitleVisible, PD::VALUETYPE_BOOL, "true", LAYOUTFLAGS, "Window", "Whether the title bar is shown" ) );
     window.AddProperty( Prop( EWidgetProperty_TitleHeight, PD::VALUETYPE_INT, "20", LAYOUTFLAGS, "Window", "Height of the title bar" ) );
     window.AddProperty( Prop( EWidgetProperty_TitleBarColour, PD::VALUETYPE_COLOUR, "40,60,110,255", DEFAULTFLAGS, "Window", "Colour of the title bar" ) );
+    window.AddProperty( Prop( EWidgetProperty_TitleBarSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Window", "The name of the skin that draws the title bar; empty for its colour" ) );
     window.AddProperty( Prop( EWidgetProperty_TitleColour, PD::VALUETYPE_COLOUR, "255,255,255,255", DEFAULTFLAGS, "Window", "Colour of the title" ) );
     window.AddProperty( EnumProp( EWidgetProperty_TextOverflow, "EllipsisEnd", "Clip,Ellipsis,EllipsisEnd,EllipsisStart,EllipsisMiddle", DEFAULTFLAGS, "Text", "A title wider than the title bar: cut, or shortened with \"...\" at its end, start or middle (the tooltip then shows the whole title)" ) );
     window.AddProperty( Prop( EWidgetProperty_Movable, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Window", "Whether the user can move the window by its title bar" ) );
@@ -279,6 +282,7 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     button.AddProperty( Prop( EWidgetProperty_Text, PD::VALUETYPE_STRING, "", LAYOUTFLAGS, "Text", "The text on the button" ) );
     AddTextProperties( button, "255,255,255,255" );
     button.AddProperty( Prop( EWidgetProperty_NormalImage, PD::VALUETYPE_IMAGE, "", LAYOUTFLAGS, "Look", "The picture of the button" ) );
+    button.AddProperty( Prop( EWidgetProperty_ImageInsets, PD::VALUETYPE_RECT, "", LAYOUTFLAGS, "Look", "The pictures of the button in nine parts: the width of the left part, the height of the top part, the width of the right part and the height of the bottom part (left, top, width and height of the rectangle) in logical pixels of the picture; the corners stay as they are and the rest is stretched" ) );
     button.AddProperty( Prop( EWidgetProperty_HoverImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "The picture while the pointer is on the button" ) );
     button.AddProperty( Prop( EWidgetProperty_PushedImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "The picture while the button is pressed" ) );
     button.AddProperty( Prop( EWidgetProperty_DisabledImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "The picture while the button is disabled" ) );
@@ -292,11 +296,15 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     CWidgetTypeInfo checkbox = Type( "Checkbox", "Button", "Common", &CCheckbox::Create, "A button that is on or off" );
     checkbox.AddProperty( Prop( EWidgetProperty_Checked, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Common", "Whether it is on" ) );
     checkbox.AddProperty( Prop( EWidgetProperty_CheckedImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "The picture while it is on" ) );
+    checkbox.AddProperty( Prop( EWidgetProperty_CheckSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin that draws the box of the check box (its checked state is the checked state of the skin); empty for the plain look" ) );
     registry.RegisterType( checkbox );
 
     CWidgetTypeInfo editbox = Type( "Editbox", "Widget", "Common", &CEditbox::Create, "One line of text the user types" );
     editbox.AddProperty( Prop( EWidgetProperty_Text, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Text", "The text" ) );
     AddTextProperties( editbox, "255,255,255,255" );
+    editbox.AddProperty( Prop( EWidgetProperty_BackgroundImage, PD::VALUETYPE_IMAGE, "", LAYOUTFLAGS, "Look", "The picture of the box, drawn in nine parts with ImageInsets" ) );
+    editbox.AddProperty( Prop( EWidgetProperty_FocusImage, PD::VALUETYPE_IMAGE, "", LAYOUTFLAGS, "Look", "The picture of the box while it has the focus, drawn in nine parts with ImageInsets" ) );
+    editbox.AddProperty( Prop( EWidgetProperty_ImageInsets, PD::VALUETYPE_RECT, "", LAYOUTFLAGS, "Look", "The width of the left part, the height of the top part, the width of the right part and the height of the bottom part (left, top, width and height of the rectangle) of the pictures of the box in logical pixels, which are then drawn in nine parts" ) );
     editbox.AddProperty( Prop( EWidgetProperty_MaxLength, PD::VALUETYPE_INT, "0", DEFAULTFLAGS, "Text", "Most characters the text may have; 0 for no limit" ) );
     editbox.AddProperty( Prop( EWidgetProperty_ReadOnly, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Text", "The user cannot change the text" ) );
     editbox.AddProperty( Prop( EWidgetProperty_SelectAllOnFocus, PD::VALUETYPE_BOOL, "false", DEFAULTFLAGS, "Text", "The text is selected when the box gets the focus, so typing replaces it" ) );
@@ -325,6 +333,7 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     listbox.AddProperty( Prop( EWidgetProperty_DisabledItems, PD::VALUETYPE_INTLIST, "", DEFAULTFLAGS, "Items", "Rows that cannot be chosen" ) );
     listbox.AddProperty( PD( EWidgetProperty_ItemColours, PD::VALUETYPE_STRINGLIST, "", DEFAULTFLAGS, "Items", "Per row an \"r,g,b,a\" colour: the row gets a marker of that colour at its left and its text in it; an empty entry is a plain row" ) );
     listbox.AddProperty( EnumProp( EWidgetProperty_TextOverflow, "Clip", "Clip,Ellipsis", DEFAULTFLAGS, "Text", "A row wider than the list: cut at the edge, or cut with \"...\" (the tooltip then shows the whole text)" ) );
+    listbox.AddProperty( Prop( EWidgetProperty_RowSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Rows", "The name of the skin that draws every row (selected is its checked state, under the pointer its hover state); empty for the plain rows" ) );
     AddTextProperties( listbox, "255,255,255,255" );
     listbox.AddProperty( Prop( EWidgetProperty_DisabledTextColour, PD::VALUETYPE_COLOUR, "128,128,128,255", DEFAULTFLAGS, "Text", "The colour of the text of a disabled row" ) );
     listbox.AddProperty( Prop( EWidgetProperty_Focusable, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Input", "Whether the widget can get the keyboard focus" ) );
@@ -363,6 +372,8 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     slider.AddProperty( Prop( EWidgetProperty_ThumbColour, PD::VALUETYPE_COLOUR, "200,200,200,255", DEFAULTFLAGS, "Look", "Colour of the thumb" ) );
     slider.AddProperty( Prop( EWidgetProperty_TrackImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "Picture of the track" ) );
     slider.AddProperty( Prop( EWidgetProperty_ThumbImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "Picture of the thumb" ) );
+    slider.AddProperty( Prop( EWidgetProperty_TrackSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin that draws the track; empty for the colour or picture of the track" ) );
+    slider.AddProperty( Prop( EWidgetProperty_ThumbSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin that draws the thumb; empty for the colour or picture of the thumb" ) );
     slider.AddProperty( Prop( EWidgetProperty_Focusable, PD::VALUETYPE_BOOL, "true", DEFAULTFLAGS, "Input", "Whether the widget can get the keyboard focus" ) );
     registry.RegisterType( slider );
 
@@ -377,6 +388,8 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     progress.AddProperty( Prop( EWidgetProperty_Max, PD::VALUETYPE_FLOAT, "100", DEFAULTFLAGS, "Value", "All done" ) );
     progress.AddProperty( Prop( EWidgetProperty_BarColour, PD::VALUETYPE_COLOUR, "60,140,60,255", DEFAULTFLAGS, "Look", "Colour of the bar" ) );
     progress.AddProperty( Prop( EWidgetProperty_BarImage, PD::VALUETYPE_IMAGE, "", DEFAULTFLAGS, "Look", "Picture of the bar" ) );
+    progress.AddProperty( Prop( EWidgetProperty_TrackSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin that draws what is behind the bar; empty for the background colour" ) );
+    progress.AddProperty( Prop( EWidgetProperty_BarSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin that draws the bar; empty for the colour or picture of the bar" ) );
     registry.RegisterType( progress );
 
     CWidgetTypeInfo carousel = Type( "Carousel", "Widget", "Containers", &CCarousel::Create, "One slide at a time out of the slides of a model, with dots and arrows to go to the others; slides change by a timer, a swipe, the keys or the arrows" );
@@ -487,6 +500,8 @@ RegisterStandardWidgetTypes( CWidgetTypeRegistry& registry )
     registry.RegisterType( Type( "RenderContext", "DrawSurface", "Media", &CRenderContext::Create, "A draw surface under its older name" ) );
 
     CWidgetTypeInfo tabs = Type( "TabControl", "Widget", "Containers", &CTabControl::Create, "Pages with tabs" );
+    tabs.AddProperty( Prop( EWidgetProperty_TabSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin that draws the tabs that are not active; empty for the colour of the tabs" ) );
+    tabs.AddProperty( Prop( EWidgetProperty_ActiveTabSkin, PD::VALUETYPE_STRING, "", DEFAULTFLAGS, "Look", "The name of the skin that draws the active tab; empty for the colour of the active tab" ) );
     tabs.AddProperty( Prop( EWidgetProperty_Tabs, PD::VALUETYPE_STRINGLIST, "", LAYOUTFLAGS, "Items", "The tab titles, one per page" ) );
     tabs.AddProperty( Prop( EWidgetProperty_ActiveTab, PD::VALUETYPE_INT, "0", DEFAULTFLAGS, "Items", "The page shown" ) );
     tabs.AddProperty( Prop( EWidgetProperty_TabHeight, PD::VALUETYPE_INT, "20", LAYOUTFLAGS, "Look", "Height of the tabs" ) );

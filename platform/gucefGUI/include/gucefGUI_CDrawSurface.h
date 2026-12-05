@@ -66,7 +66,16 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
         COMMAND_TEXT        = 4 ,
         COMMAND_POINTS      = 5 ,
         COMMAND_PUSHCLIP    = 6 ,
-        COMMAND_POPCLIP     = 7
+        COMMAND_POPCLIP     = 7 ,
+        COMMAND_VECTOR      = 8
+    };
+
+    /** How the units of a drawing are placed in the rectangle of a vector command */
+    enum EVectorFit
+    {
+        VECTORFIT_UNITS     = 0 ,   /**< a unit of the drawing is a logical pixel of the rectangle (drawings that take their size as parameters) */
+        VECTORFIT_STRETCH   = 1 ,   /**< the drawing fills the rectangle, each direction scaled on its own */
+        VECTORFIT_CONTAIN   = 2     /**< the drawing keeps its proportions and is centred in the rectangle */
     };
 
     struct SPoint
@@ -97,15 +106,15 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
         ECommandType type;
         CRect rect;             /**< fill, stroke, the target of an image, the clip */
         CRect source;           /**< the part of the image, empty for all of it */
-        Int32 x0;               /**< a line from (x0,y0) to (x1,y1); the pen position of text */
-        Int32 y0;
+        Int32 x0;               /**< a line from (x0,y0) to (x1,y1); the pen position of text; the fit of a vector (EVectorFit) */
+        Int32 y0;               /**< for a vector: the vector revision of the context (CGUIContext::GetVectorRevision()) when it was painted */
         Int32 x1;
         Int32 y1;
         Int32 thickness;
         CColour colour;         /**< colour of fills, lines, points and text; the tint of an image */
-        CString image;          /**< image name (registered with the context, or a VFS path) */
+        CString image;          /**< image name (registered with the context, or a VFS path); the name of the drawing of a vector */
         CString font;
-        CString text;
+        CString text;           /**< the text; the parameters of a vector ('name=value' pairs joined with ';') */
         TPointVector points;
         UInt32 textFlags;       /**< ETextFlags of a text command */
         CRect textArea;         /**< the room a text was fitted to (the label, the cell, the row); empty when not said */
@@ -132,6 +141,13 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
 
     /** Draws the 'source' part of the image (all of it when empty) into 'target', scaled to fit, multiplied by 'tint' */
     void DrawImage( const CString& image, const CRect& target, const CRect& source = CRect(), const CColour& tint = CColour( 255, 255, 255, 255 ) );
+
+    /**
+     *  Draws a vector drawing registered with the context (CGUIContext::RegisterVectorDrawing()) in 'target': the drawing is made into a
+     *  mesh of triangles at the real pixel size of the target and never becomes a picture. 'parameters' are 'name=value' pairs joined with ';'
+     *  that the drawing reads (state, size, colours); 'tint' multiplies the colours of the drawing
+     */
+    void DrawVector( const CString& drawing, const CRect& target, const CString& parameters = CString::Empty, EVectorFit fit = VECTORFIT_UNITS, const CColour& tint = CColour( 255, 255, 255, 255 ) );
 
     /** Draws one line of text with its top left at (x,y) */
     void DrawString( const CString& font, const CString& text, Int32 x, Int32 y, const CColour& colour );

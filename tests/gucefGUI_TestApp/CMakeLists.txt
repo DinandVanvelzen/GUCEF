@@ -77,7 +77,9 @@ if (ANDROID32)
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
+    src/TestGuiSkins.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
@@ -159,7 +161,9 @@ elseif (ANDROID64)
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
+    src/TestGuiSkins.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
@@ -241,7 +245,9 @@ elseif (EMSCRIPTEN32)
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
+    src/TestGuiSkins.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
@@ -323,7 +329,9 @@ elseif (EMSCRIPTEN64)
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
+    src/TestGuiSkins.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
@@ -405,7 +413,9 @@ elseif (LINUX32)
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
+    src/TestGuiSkins.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
@@ -487,7 +497,9 @@ elseif (LINUX64)
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
+    src/TestGuiSkins.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
@@ -569,7 +581,9 @@ elseif (WIN32)
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
+    src/TestGuiSkins.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp
@@ -651,7 +665,9 @@ elseif (WIN64)
     src/TestGuiScrollPanel.cpp
     src/TestGuiSecretInput.cpp
     src/TestGuiSettings.cpp
+    src/TestGuiSkins.cpp
     src/TestGuiSplitter.cpp
+    src/TestGuiTextEditor.cpp
     src/TestGuiTicker.cpp
     src/TestGuiTimelineForm.cpp
     src/TestGuiTooltipAndHelp.cpp

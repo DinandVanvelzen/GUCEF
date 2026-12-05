@@ -177,6 +177,23 @@ CDrawSurface::DrawImage( const CString& image, const CRect& target, const CRect&
 /*-------------------------------------------------------------------------*/
 
 void
+CDrawSurface::DrawVector( const CString& drawing, const CRect& target, const CString& parameters, EVectorFit fit, const CColour& tint )
+{GUCEF_TRACE;
+
+    TCommand command;
+    command.type = COMMAND_VECTOR;
+    command.image = drawing;
+    command.rect = target;
+    command.text = parameters;
+    command.x0 = (Int32) fit;
+    command.y0 = 0;
+    command.colour = tint;
+    m_building.push_back( command );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CDrawSurface::DrawString( const CString& font, const CString& text, Int32 x, Int32 y, const CColour& colour )
 {GUCEF_TRACE;
 

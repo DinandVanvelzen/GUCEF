@@ -124,6 +124,9 @@
 #define GUCEF_GUI_CLAYOUTDEBUGOVERLAY_H
 #endif /* GUCEF_GUI_CLAYOUTDEBUGOVERLAY_H ? */
 
+#include "gucefVECTORGFX_CDrawingLoader.h"
+#include "gucefGUI_CVectorSkin.h"
+#include "gucefGUI_CImageSkin.h"
 #include "gucefGUI_CGUIContext.h"
 
 /*-------------------------------------------------------------------------//
@@ -263,6 +266,11 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_dirtyWidgets()
     , m_updateWidgets()
     , m_images()
+    , m_vectorDrawings()
+    , m_meshCache()
+    , m_vectorRevision( 0 )
+    , m_skins()
+    , m_themeSkins()
     , m_fonts()
     , m_handlerCache()
     , m_theme()
@@ -289,6 +297,7 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_pointerX( 0 )
     , m_pointerY( 0 )
     , m_buttonStates( 0 )
+    , m_userInputSerial( 0 )
     , m_modifiers( 0 )
     , m_hovered( GUCEF_NULL )
     , m_pressed( GUCEF_NULL )
@@ -973,6 +982,231 @@ CGUIContext::GetImageLogicalSize( const CString& reference, Int32& width, Int32&
 /*-------------------------------------------------------------------------*/
 
 bool
+CGUIContext::RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingPtr& drawing )
+{GUCEF_TRACE;
+
+    if ( name.IsNULLOrEmpty() || drawing.IsNULL() )
+        return false;
+    SVectorEntry& entry = m_vectorDrawings[ name ];
+    entry.drawing = drawing;
+    ++entry.revision;
+    ++m_vectorRevision;
+    m_meshCache.Remove( name );
+    MarkAllWidgetsDirty();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::LoadVectorDrawing( const CString& name, const CString& vfsPath )
+{GUCEF_TRACE;
+
+    VECTORGFX::TDrawingPtr drawing( GUCEF_NEW VECTORGFX::CDrawing() );
+    if ( !VECTORGFX::CDrawingLoader::Load( vfsPath, *drawing ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: the vector drawing " << vfsPath << " could not be read" );
+        return false;
+    }
+    return RegisterVectorDrawing( name, drawing );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::UnregisterVectorDrawing( const CString& name )
+{GUCEF_TRACE;
+
+    TVectorMap::iterator i = m_vectorDrawings.find( name );
+    if ( i == m_vectorDrawings.end() )
+        return false;
+    m_vectorDrawings.erase( i );
+    ++m_vectorRevision;
+    m_meshCache.Remove( name );
+    MarkAllWidgetsDirty();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::HasVectorDrawing( const CString& name ) const
+{GUCEF_TRACE;
+
+    return m_vectorDrawings.find( name ) != m_vectorDrawings.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+VECTORGFX::TDrawingPtr
+CGUIContext::GetVectorDrawing( const CString& name ) const
+{GUCEF_TRACE;
+
+    TVectorMap::const_iterator i = m_vectorDrawings.find( name );
+    if ( i == m_vectorDrawings.end() )
+        return VECTORGFX::TDrawingPtr();
+    return (*i).second.drawing;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CGUIContext::GetVectorRevision( void ) const
+{GUCEF_TRACE;
+
+    return m_vectorRevision;
+}
+
+/*-------------------------------------------------------------------------*/
+
+VECTORGFX::TTessellatedMeshPtr
+CGUIContext::GetVectorMesh( const CString& drawing, const CString& parameters, CDrawSurface::EVectorFit fit, Int32 width, Int32 height )
+{GUCEF_TRACE;
+
+    TVectorMap::const_iterator found = m_vectorDrawings.find( drawing );
+    if ( found == m_vectorDrawings.end() || width <= 0 || height <= 0 )
+        return VECTORGFX::TTessellatedMeshPtr();
+    const VECTORGFX::CDrawing& source = *(*found).second.drawing;
+
+    // the parameters: 'name=value' pairs joined with ';'
+    VECTORGFX::CDrawingParameters values;
+    if ( !parameters.IsNULLOrEmpty() )
+    {
+        CString::StringVector pairs = parameters.ParseElements( ';', false );
+        for ( UInt32 i=0; i<(UInt32)pairs.size(); ++i )
+        {
+            const char* text = pairs[ i ].C_String();
+            const char* equals = GUCEF_NULL != text ? strchr( text, '=' ) : GUCEF_NULL;
+            if ( GUCEF_NULL != equals )
+                values.Set( CString( text, (UInt32) ( equals - text ) ), CString( equals + 1 ) );
+        }
+    }
+
+    const Float64 scale = (Float64) m_renderScale;
+    VECTORGFX::SAffine2D placement = VECTORGFX::SAffine2D::Scaling( scale, scale );
+    if ( CDrawSurface::VECTORFIT_STRETCH == fit )
+        placement = VECTORGFX::CDrawingRenderer::FitTransform( source.GetWidth(), source.GetHeight(), (Float64) width * scale, (Float64) height * scale, VECTORGFX::DRAWINGFIT_STRETCH );
+    else
+    if ( CDrawSurface::VECTORFIT_CONTAIN == fit )
+        placement = VECTORGFX::CDrawingRenderer::FitTransform( source.GetWidth(), source.GetHeight(), (Float64) width * scale, (Float64) height * scale, VECTORGFX::DRAWINGFIT_CONTAIN );
+    return m_meshCache.GetPlaced( drawing, (*found).second.revision, source, values, placement );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::RegisterSkin( const CString& name, const TSkinPtr& skin )
+{GUCEF_TRACE;
+
+    if ( name.IsNULLOrEmpty() || skin.IsNULL() )
+        return false;
+    m_skins[ name ] = skin;
+    MarkAllWidgetsDirty();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::UnregisterSkin( const CString& name )
+{GUCEF_TRACE;
+
+    TSkinMap::iterator i = m_skins.find( name );
+    if ( i == m_skins.end() )
+        return false;
+    m_skins.erase( i );
+    MarkAllWidgetsDirty();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CISkin*
+CGUIContext::FindSkin( const CString& name ) const
+{GUCEF_TRACE;
+
+    TSkinMap::const_iterator i = m_skins.find( name );
+    if ( i != m_skins.end() )
+        return (*i).second.GetPointerAlways();
+    i = m_themeSkins.find( name );
+    if ( i != m_themeSkins.end() )
+        return (*i).second.GetPointerAlways();
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::MarkAllWidgetsDirty( void )
+{GUCEF_TRACE;
+
+    for ( TWidgetSet::iterator i=m_widgets.begin(); i!=m_widgets.end(); ++i )
+    {
+        CWidget* widget = *i;
+        widget->MarkAllPropertiesDirty();
+        m_dirtyWidgets.insert( widget );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::CompileThemeSkin( const CORE::CDataNode& skinNode )
+{GUCEF_TRACE;
+
+    const CString name = skinNode.GetAttributeValue( "name" ).AsString();
+    const CString kind = skinNode.GetAttributeValue( "kind" ).AsString();
+    if ( name.IsNULLOrEmpty() )
+        return;
+
+    if ( kind == "vector" )
+    {
+        const CString drawing = skinNode.GetAttributeValue( "drawing" ).AsString();
+        const CString file = skinNode.GetAttributeValue( "file" ).AsString();
+        if ( !file.IsNULLOrEmpty() && !HasVectorDrawing( drawing ) )
+            LoadVectorDrawing( drawing, file );
+        const CString fitName = skinNode.GetAttributeValue( "fit" ).AsString();
+        CDrawSurface::EVectorFit fit = CDrawSurface::VECTORFIT_UNITS;
+        if ( fitName == "stretch" )
+            fit = CDrawSurface::VECTORFIT_STRETCH;
+        else
+        if ( fitName == "contain" )
+            fit = CDrawSurface::VECTORFIT_CONTAIN;
+        CString parameters;
+        for ( CORE::CDataNode::const_iterator p=skinNode.ConstBegin(); p!=skinNode.ConstEnd(); ++p )
+        {
+            if ( (*p)->GetName() != "Parameter" )
+                continue;
+            if ( !parameters.IsNULLOrEmpty() )
+                parameters += ';';
+            parameters += (*p)->GetAttributeValue( "name" ).AsString();
+            parameters += '=';
+            parameters += (*p)->GetAttributeValue( "value" ).AsString();
+        }
+        m_themeSkins[ name ] = TSkinPtr( GUCEF_NEW CVectorSkin( drawing, fit, parameters ) );
+        return;
+    }
+    if ( kind == "image" )
+    {
+        CImageSkin* skin = GUCEF_NEW CImageSkin();
+        skin->SetNormalImage( skinNode.GetAttributeValue( "normal" ).AsString() );
+        skin->SetHoverImage( skinNode.GetAttributeValue( "hover" ).AsString() );
+        skin->SetPressedImage( skinNode.GetAttributeValue( "pressed" ).AsString() );
+        skin->SetDisabledImage( skinNode.GetAttributeValue( "disabled" ).AsString() );
+        skin->SetFocusImage( skinNode.GetAttributeValue( "focus" ).AsString() );
+        skin->SetCheckedImage( skinNode.GetAttributeValue( "checked" ).AsString() );
+        CRect insets;
+        if ( CRect::FromString( skinNode.GetAttributeValue( "insets" ).AsString(), insets ) )
+            skin->SetInsets( insets );
+        m_themeSkins[ name ] = TSkinPtr( skin );
+        return;
+    }
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GUIContext: the skin " << name << " of the theme has the unknown kind \"" << kind << "\"" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CGUIContext::UpdateImage( const CString& alias )
 {GUCEF_TRACE;
 
@@ -1257,12 +1491,18 @@ CGUIContext::CompileTheme( void )
     m_themeStyles.clear();
     m_themeStateStyles.clear();
     m_themeCustomIndex.clear();
+    m_themeSkins.clear();
     for ( UInt32 i=0; i<(UInt32)EWidgetProperty_Count; ++i )
         m_themeIndex[ i ].clear();
 
     for ( CORE::CDataNode::const_iterator s=m_theme.ConstBegin(); s!=m_theme.ConstEnd(); ++s )
     {
         const CORE::CDataNode* styleNode = (*s);
+        if ( styleNode->GetName() == "Skin" )
+        {
+            CompileThemeSkin( *styleNode );
+            continue;
+        }
         if ( styleNode->GetName() != "Style" )
             continue;
 
@@ -1927,7 +2167,10 @@ CGUIContext::InjectMouseButton( TMouseButton button, bool down )
 
     // a press hides the tooltip until the pointer moves again
     if ( down )
+    {
+        ++m_userInputSerial;
         m_tooltips.OnInputPressed();
+    }
 
     const UInt32 bit = 1u << (UInt32) button;
     const bool consumed = PreviewMouseButton( button, down );
@@ -2068,7 +2311,10 @@ CGUIContext::InjectMouseWheel( Int32 delta )
 
     // the wheel hides the tooltip until the pointer moves again
     if ( 0 != delta )
+    {
+        ++m_userInputSerial;
         m_tooltips.OnInputPressed();
+    }
 
     if ( PreviewMouseWheel( delta ) )
         return;
@@ -2149,7 +2395,10 @@ CGUIContext::InjectKey( INPUT::KeyCode keyCode, bool down, UInt32 modifiers )
 
     // a key hides the tooltip until the pointer moves again
     if ( down )
+    {
+        ++m_userInputSerial;
         m_tooltips.OnInputPressed();
+    }
 
     if ( PreviewKey( keyCode, down, modifiers ) )
     {
@@ -2229,7 +2478,10 @@ void
 CGUIContext::InjectText( const CString& text )
 {GUCEF_TRACE;
 
-    if ( text.IsNULLOrEmpty() || PreviewText( text ) )
+    if ( text.IsNULLOrEmpty() )
+        return;
+    ++m_userInputSerial;
+    if ( PreviewText( text ) )
         return;
     FlushLayoutIfNeeded();
     CWidget* target = GetKeyboardTarget();

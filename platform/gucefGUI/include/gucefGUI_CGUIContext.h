@@ -40,6 +40,21 @@
 #define GUCEF_IMAGE_CPIXELMAP_H
 #endif /* GUCEF_IMAGE_CPIXELMAP_H ? */
 
+#ifndef GUCEF_VECTORGFX_CDRAWING_H
+#include "gucefVECTORGFX_CDrawing.h"
+#define GUCEF_VECTORGFX_CDRAWING_H
+#endif /* GUCEF_VECTORGFX_CDRAWING_H ? */
+
+#ifndef GUCEF_VECTORGFX_CDRAWINGMESHCACHE_H
+#include "gucefVECTORGFX_CDrawingMeshCache.h"
+#define GUCEF_VECTORGFX_CDRAWINGMESHCACHE_H
+#endif /* GUCEF_VECTORGFX_CDRAWINGMESHCACHE_H ? */
+
+#ifndef GUCEF_GUI_CISKIN_H
+#include "gucefGUI_CISkin.h"
+#define GUCEF_GUI_CISKIN_H
+#endif /* GUCEF_GUI_CISKIN_H ? */
+
 #ifndef GUCEF_GUI_CIGUICONTEXT_H
 #include "gucefGUI_CIGUIContext.h"
 #define GUCEF_GUI_CIGUICONTEXT_H
@@ -250,6 +265,45 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     /** Tells the context and the driver that the pixels of a registered image changed */
     bool UpdateImage( const CString& alias );
 
+    /*
+     *  Vector drawings and skins
+     */
+
+    /**
+     *  Registers a vector drawing under a name. The drawing stays a drawing: COMMAND_VECTOR commands that name it are drawn from meshes the
+     *  context makes of it at the real pixel size (GetVectorMesh()), never from pictures. Registering a name again replaces the drawing and
+     *  makes every mesh of the old one invalid. The context keeps the drawing alive
+     */
+    bool RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingPtr& drawing );
+
+    /** Reads a .gupvgfx drawing from a VFS path and registers it */
+    bool LoadVectorDrawing( const CString& name, const CString& vfsPath );
+
+    bool UnregisterVectorDrawing( const CString& name );
+
+    bool HasVectorDrawing( const CString& name ) const;
+
+    /** The registered drawing; an empty pointer when there is none */
+    VECTORGFX::TDrawingPtr GetVectorDrawing( const CString& name ) const;
+
+    /**
+     *  The mesh of a drawing for a rectangle of 'width' x 'height' logical pixels, at the render scale of the context: vertices are in pixels of
+     *  the frame from the top left of the rectangle, in straight RGBA. 'parameters' are 'name=value' pairs joined with ';'. Meshes are kept and
+     *  handed out again for the same drawing, size, scale and parameters. An empty pointer for a drawing that is not registered or cannot be drawn
+     */
+    VECTORGFX::TTessellatedMeshPtr GetVectorMesh( const CString& drawing, const CString& parameters, CDrawSurface::EVectorFit fit, Int32 width, Int32 height );
+
+    /** Goes up every time a registered vector drawing is replaced or removed */
+    UInt32 GetVectorRevision( void ) const;
+
+    /** Registers a skin under a name (see CISkin); a name that exists is replaced. The skin is shared */
+    bool RegisterSkin( const CString& name, const TSkinPtr& skin );
+
+    bool UnregisterSkin( const CString& name );
+
+    /** The skin of the name: one that was registered, else one the theme defines with a 'Skin' node; NULL when there is none. Good until the next SetTheme() or RegisterSkin() */
+    const CISkin* FindSkin( const CString& name ) const;
+
     /**
      *  As UpdateImage() for a part of the image only, in pixels of the image: drivers that can upload a rectangle of a
      *  texture upload that part (OnImageRegionChanged()), others treat it as a change of the whole image. A web page that
@@ -452,6 +506,9 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     void InjectText( const CString& text );
 
     void InjectNavigation( TNavigation direction );
+
+    /** Goes up with every button press, wheel turn, key press and text the user gave: a change says the user is at work */
+    UInt32 GetUserInputSerial( void ) const { return m_userInputSerial; }
 
     void ProcessWindowMouseMove( Int32 windowX, Int32 windowY );
 
@@ -661,6 +718,16 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     friend class CDispatchScope;
 
     typedef GUCEF::map< CString, TImageEntry > TImageMap;
+
+    struct SVectorEntry
+    {
+        VECTORGFX::TDrawingPtr drawing;
+        UInt32 revision;
+
+        SVectorEntry( void ) : drawing(), revision( 0 ) {}
+    };
+    typedef GUCEF::map< CString, SVectorEntry > TVectorMap;
+    typedef GUCEF::map< CString, TSkinPtr > TSkinMap;
     typedef GUCEF::map< CString, TBitmapFontPtr > TFontMap;
     typedef GUCEF::map< CString, CWidgetHandler* > THandlerCache;
 
@@ -700,6 +767,8 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     bool StyleMatches( const SThemeStyle& style, const CWidget& widget, bool ignoreState, Int32& score, UInt32& widgetState, bool& widgetStateKnown ) const;
     const CWidgetPropertyValue* FindThemeValue( const CWidget& widget, const TThemeIndexVector& index ) const;
     void CompileTheme( void );
+    void CompileThemeSkin( const CORE::CDataNode& skinNode );
+    void MarkAllWidgetsDirty( void );
 
     CGUIDriver* m_driver;
     TWindowContextPtr m_windowContext;
@@ -710,6 +779,11 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     TWidgetSet m_dirtyWidgets;
     TWidgetSet m_updateWidgets;
     TImageMap m_images;
+    TVectorMap m_vectorDrawings;
+    VECTORGFX::CDrawingMeshCache m_meshCache;
+    UInt32 m_vectorRevision;
+    TSkinMap m_skins;
+    TSkinMap m_themeSkins;
     TFontMap m_fonts;
     THandlerCache m_handlerCache;
     CORE::CDataNode m_theme;
@@ -736,6 +810,7 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     Int32 m_pointerX;
     Int32 m_pointerY;
     UInt32 m_buttonStates;
+    UInt32 m_userInputSerial;
     UInt32 m_modifiers;
     CWidget* m_hovered;
     CWidget* m_pressed;
